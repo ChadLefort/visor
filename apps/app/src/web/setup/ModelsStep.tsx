@@ -1,4 +1,6 @@
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
+import { implicitModel } from '@visor/shared/setup/implicit-model';
+import { CLAUDE_CODE, CLAUDE_PLAN } from '@visor/shared/setup/provider-copy';
 import type { ModelLoginStatus } from '@visor/shared/setup/setup';
 import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
@@ -14,7 +16,6 @@ import { ProviderPicker } from '~/web/settings/model-logins/ProviderPicker';
 import { ThinkingSelect } from '~/web/settings/ModelSettings';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-import { implicitModel } from './providers';
 import { SetupOption } from './SetupOption';
 import '~/web/settings/assets/settings.css';
 
@@ -71,25 +72,22 @@ const DefaultModel: FC<DefaultModelProps> = ({
   );
 };
 
-const CLAUDE_CODE = 'claude-code';
-const CLAUDE_LOGIN = 'claude auth login';
-
 const ClaudeCodeSteps: FC = () => (
   <ol className="setup-login-steps">
     <li>
-      <span>Install Claude Code, if you haven't.</span>
+      <span>{CLAUDE_PLAN.install}</span>
     </li>
     <li>
-      <span>Sign in with your Claude plan.</span>
+      <span>{CLAUDE_PLAN.signIn}</span>
       <span className="setup-command">
-        <code>{CLAUDE_LOGIN}</code>
-        <IconButton label="Copy command" onPress={() => copy(CLAUDE_LOGIN)}>
+        <code>{CLAUDE_PLAN.command}</code>
+        <IconButton label="Copy command" onPress={() => copy(CLAUDE_PLAN.command)}>
           <Copy size={14} />
         </IconButton>
       </span>
     </li>
     <li>
-      <span>Come back here. Claude Code shows as signed in, with its models.</span>
+      <span>{CLAUDE_PLAN.after}</span>
     </li>
   </ol>
 );
@@ -119,8 +117,8 @@ export const ModelsStep: FC<SettingsGroupProps> = (group) => {
         {!claudeCodeReady && (
           <SetupOption
             icon={ClaudeCodeIcon}
-            title="Use your Claude subscription"
-            description="Visor uses Claude Code's own sign-in, so there's nothing else to install."
+            title={CLAUDE_PLAN.title}
+            description={CLAUDE_PLAN.about}
           >
             <ClaudeCodeSteps />
           </SetupOption>

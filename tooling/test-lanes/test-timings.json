@@ -325,7 +325,7 @@
     "apps/app/src/web/settings/draft.test.ts": 1,
     "apps/app/src/web/settings/editor/EditorSettings.test.tsx": 1,
     "apps/app/src/web/settings/instances/restart-backends.test.ts": 1,
-    "apps/app/src/web/setup/providers.test.ts": 1,
+    "packages/shared/src/setup/implicit-model.test.ts": 1,
     "apps/app/src/web/shared/filters/filters.test.ts": 1,
     "apps/app/src/web/shared/plain-text.test.ts": 1,
     "apps/app/src/web/tickets/completion-views.test.ts": 1,
@@ -350,6 +350,6 @@
     "apps/app/src/web/data/connection-health.test.ts": 0,
     "apps/app/src/web/runs/statusline/RuntimeError.test.tsx": 0,
     "apps/app/src/web/runs/statusline/color.test.ts": 0,
-    "apps/app/src/web/setup/tools.test.ts": 0
+    "packages/shared/src/setup/tool-state.test.ts": 0
   }
 }

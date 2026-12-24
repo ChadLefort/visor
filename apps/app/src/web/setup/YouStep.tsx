@@ -1,6 +1,12 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
+import {
+  canSetOwnerPassword,
+  newPasswordProblem,
+  OWNER_PASSWORD_COPY,
+  PASSWORD_MISMATCH,
+} from '@visor/shared/auth/owner-password';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -15,10 +21,6 @@ import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-cli
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { useSession } from '~/web/auth/queries';
 import { ProfileFields } from '~/web/profile/ProfileFields';
-import {
-  canSetOwnerPassword,
-  newPasswordProblem,
-} from '~/web/settings/authentication/authentication';
 
 import { SetupOption } from './SetupOption';
 import '~/web/runs/assets/lifecycle.css';
@@ -36,7 +38,7 @@ const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
 
       if (problem) return problem;
 
-      return password === confirm ? undefined : "The passwords don't match.";
+      return password === confirm ? undefined : PASSWORD_MISMATCH;
     }),
     onSubmit: async ({ value, formApi }) => {
       await save.mutateAsync(value.password);
@@ -87,7 +89,7 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly str
             value={field.state.value}
             onChange={field.handleChange}
             isInvalid={mismatch}
-            errorMessage="The passwords don't match."
+            errorMessage={PASSWORD_MISMATCH}
           />
         )}
       </form.Field>
@@ -183,8 +185,8 @@ export const YouStep: FC = () => (
     <ProfileFields saveButton={false} />
     <SetupOption
       icon={Smartphone}
-      title="Sign in from your phone"
-      description="This computer signs in on its own. A password lets your phone or another computer in too."
+      title={OWNER_PASSWORD_COPY.title}
+      description={OWNER_PASSWORD_COPY.about}
       badge="Optional"
     >
       <PasswordFields />

@@ -14,10 +14,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
 import { isMissing } from '../fs-errors';
-import { contains } from '../profile/paths.node';
+import { abbreviateHome, contains } from '../profile/paths.node';
 import {
   hasSlashOnly,
   isSafeSkillFilePath,
@@ -43,9 +43,6 @@ import type {
 const SKIPPED_ENTRIES = new Set(['.git', 'node_modules', '.DS_Store', SKILL_MANIFEST_FILE]);
 
 const DEFAULT_CLI: SkillCliIdentity = { id: 'default' };
-
-const abbreviateHome = (path: string, home: string) =>
-  contains(home, path) ? join('~', relative(home, path)) : path;
 
 const hashText = (file: string, content: string) => {
   const normalized = file === 'SKILL.md' ? stripSlashOnly(content) : content;

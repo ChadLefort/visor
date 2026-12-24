@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { ToolCheck } from '@visor/shared/setup/setup';
+import { skillsToInstall } from '@visor/shared/setup/skill-choice';
 import { call } from '@visor/ui/api';
 import { hc } from 'hono/client';
 
@@ -41,9 +42,7 @@ export const chosenSkills = async (client: QueryClient, declined: readonly strin
     .query({ ...skillChecksOptions, staleTime: 'static' })
     .catch(() => undefined);
 
-  return (checks?.skills ?? [])
-    .filter((skill) => !skill.installed && !declined.includes(skill.name))
-    .map((skill) => skill.name);
+  return skillsToInstall(checks?.skills ?? [], declined).map((skill) => skill.name);
 };
 
 export const installSkills = (names: string[], force?: boolean) =>

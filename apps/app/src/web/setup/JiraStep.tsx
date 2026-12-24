@@ -1,4 +1,5 @@
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import { JIRA_SETUP_COPY } from '@visor/shared/jira/jira-setup';
 import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -15,7 +16,7 @@ import { useRefreshBackend } from './api';
 import { JIRA_PARTS } from './jira-setup';
 import type { JiraSetup } from './jira-setup';
 import { JiraReady } from './JiraReady';
-import type { StepProps } from './steps';
+import type { StepProps } from './step-props';
 
 type JiraStepProps = StepProps & { jira: JiraSetup };
 
@@ -82,7 +83,7 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
   if (!jira.boards.data?.boards.length) {
     return (
       <p className="setup-muted" role="status">
-        Jira has no boards you can see. Make one in Jira, or skip and add it later in Settings.
+        {JIRA_SETUP_COPY.noBoards}
       </p>
     );
   }
@@ -94,9 +95,7 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
       onChange={(id) => jira.choose(Number(id))}
       isDisabled={jira.busy}
     >
-      <Label className="setup-muted">
-        Visor follows one board's columns. Switch any time from the Jira view.
-      </Label>
+      <Label className="setup-muted">{JIRA_SETUP_COPY.board}</Label>
       {jira.boards.data?.boards.map((board) => (
         <RadioField key={board.id} value={String(board.id)}>
           <RadioButton className="setup-jira-board">
@@ -115,10 +114,7 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
 // Its own notes cover a key with no projects, so nothing here blocks Continue.
 const KeyProjects: FC<StepProps> = ({ value, onChange, disabled }) => (
   <div className="setup-jira-mapping">
-    <p className="setup-muted">
-      Choose the projects each key's tickets work in. A ticket starts in the first project, and its
-      agent can move it to another.
-    </p>
+    <p className="setup-muted">{JIRA_SETUP_COPY.projects}</p>
     <JiraKeyProjects
       value={value}
       onChange={onChange}
@@ -139,8 +135,7 @@ export const JiraStep: FC<JiraStepProps> = (props) => {
       {jira.part === 2 && (
         <div className="setup-jira-mapping">
           <p className="setup-muted">
-            Visor put each Jira status in the stage its name and category suggest. Move any that
-            landed in the wrong stage
+            {JIRA_SETUP_COPY.mapping} Move any that landed in the wrong stage
             {jira.unsure?.length ? ', starting with the ones marked not sure' : ''}. You can change
             this later in Settings, Jira.
           </p>

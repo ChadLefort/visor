@@ -1,4 +1,5 @@
 import { docsUrl } from '../site';
+import type { ModelLoginState, ModelProvider } from './setup';
 
 export const PROVIDER_COPY: Readonly<
   Record<string, { tile: string; row: string; note?: string; docs?: string }>
@@ -23,4 +24,51 @@ export const PROVIDER_COPY: Readonly<
   },
   xai: { tile: 'SuperGrok or X Premium', row: 'xAI account' },
   openrouter: { tile: 'OpenRouter account', row: 'OpenRouter account' },
+};
+
+export const providerTile = (provider: ModelProvider) =>
+  PROVIDER_COPY[provider.id]?.tile ?? (provider.signIn ? 'Your account' : 'API key');
+
+export const providerRow = (provider: ModelProvider, account?: string) => {
+  const kind = PROVIDER_COPY[provider.id]?.row ?? (provider.signIn ? 'Account' : 'API key');
+
+  return account ? `${kind} · ${account}` : kind;
+};
+
+const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
+
+const rank = ({ id }: ModelProvider) => FEATURED.indexOf(id);
+
+export const featuredProviders = (providers: readonly ModelProvider[]) => ({
+  first: providers.filter((each) => rank(each) >= 0).toSorted((a, b) => rank(a) - rank(b)),
+  rest: providers.filter((each) => rank(each) < 0),
+});
+
+export const CLAUDE_CODE = 'claude-code';
+
+export const CLAUDE_PLAN = {
+  title: 'Use your Claude subscription',
+  about: "Visor uses Claude Code's own sign-in, so there's nothing else to install.",
+  install: "Install Claude Code, if you haven't.",
+  signIn: 'Sign in with your Claude plan.',
+  command: 'claude auth login',
+  after: 'Come back here. Claude Code shows as signed in, with its models.',
+} as const;
+
+const hostOf = (url: string, fallback: string) =>
+  URL.canParse(url) ? new URL(url).host : fallback;
+
+export const loginTitle = ({ method }: Pick<ModelLoginState, 'method'>, name: string) =>
+  method === 'api_key' ? `Add your ${name} key` : `Sign in to ${name}`;
+
+export const loginDone = ({ method }: Pick<ModelLoginState, 'method'>, name: string) =>
+  method === 'api_key' ? `Saved your ${name} key.` : `Signed in to ${name}.`;
+
+export const loginPage = (name: string) => `Open the ${name} sign-in page and approve Visor.`;
+
+// Device codes go to the provider's own page, like github.com or auth.openai.com.
+export const loginCode = ({ verificationUri }: { verificationUri: string }, name: string) => {
+  const host = hostOf(verificationUri, name);
+
+  return { host, about: `Copy this code, then enter it on ${host}.` };
 };

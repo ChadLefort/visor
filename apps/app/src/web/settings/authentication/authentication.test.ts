@@ -2,6 +2,7 @@ import { expect, it, mock } from 'bun:test';
 
 import { AuthenticationMetadataSchema } from '@visor/shared/auth/auth';
 import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
+import { newPasswordProblem } from '@visor/shared/auth/owner-password';
 import { ApiError } from '@visor/ui/api';
 import * as z from 'zod/mini';
 
@@ -9,7 +10,6 @@ import {
   canChangeOwnerPassword,
   changeOwnerPassword,
   configureOwnerPassword,
-  newPasswordProblem,
   refreshAuthenticationMetadata,
   revokeOwnerLocalTrust,
 } from './authentication';

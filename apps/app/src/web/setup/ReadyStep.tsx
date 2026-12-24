@@ -1,5 +1,10 @@
 import { DEFAULT_APPEARANCE, resolveTheme } from '@visor/shared/appearance/themes';
 import { initialsOf } from '@visor/shared/avatars/initials';
+import { implicitModel } from '@visor/shared/setup/implicit-model';
+import { jiraSummary, READY_COPY } from '@visor/shared/setup/ready-copy';
+import { installedSkills } from '@visor/shared/setup/skill-choice';
+import type { SetupStepId } from '@visor/shared/setup/steps';
+import { neededTools } from '@visor/shared/setup/tool-state';
 import { CircleAlert, CircleCheck } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
@@ -10,12 +15,10 @@ import { useModelLogins } from '~/web/settings/model-logins/api';
 import { useAppearance } from '~/web/themes/apply';
 
 import { useSkillChecks, useToolChecks } from './api';
-import { implicitModel } from './providers';
-import type { StepId, StepProps } from './steps';
-import { neededTools } from './tools';
+import type { StepProps } from './step-props';
 
 type SummaryRowProps = {
-  step: StepId;
+  step: SetupStepId;
   label: string;
   ready: boolean;
   onEdit: StepProps['onEdit'];
@@ -40,9 +43,7 @@ const SummaryRow: FC<SummaryRowProps> = ({ step, label, ready, onEdit, children 
 // Jira is optional, so a skipped step is as ready as a picked board.
 const JiraSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit }) => (
   <SummaryRow step="jira" label="Jira" ready onEdit={onEdit}>
-    {value.jiraBoard.id === undefined
-      ? 'Skipped'
-      : `${value.jiraBoard.name}${value.jiraEnabled ? ', starts tickets automatically' : ''}`}
+    {jiraSummary(value)}
   </SummaryRow>
 );
 
@@ -51,14 +52,10 @@ const ProjectsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 
   return (
     <SummaryRow step="projects" label="Projects" ready={projects.length > 0} onEdit={onEdit}>
-      {projects.length
-        ? projects.map((project) => project.name).join(', ')
-        : 'None yet; add one any time'}
+      {projects.length ? projects.map((project) => project.name).join(', ') : READY_COPY.noProjects}
     </SummaryRow>
   );
 };
-
-const count = (done: number, total: number, noun: string) => `${done} of ${total} ${noun}`;
 
 const ToolsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
   const tools = useToolChecks().data;
@@ -69,7 +66,7 @@ const ToolsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 
   return (
     <SummaryRow step="tools" label="Tools" ready={needed.ready === needed.total} onEdit={onEdit}>
-      {count(needed.ready, needed.total, 'ready')}
+      {needed.ready} of {needed.total} ready
     </SummaryRow>
   );
 };
@@ -79,11 +76,14 @@ const SkillsSummary: FC<Pick<StepProps, 'onEdit'>> = ({ onEdit }) => {
 
   if (!skills?.length) return null;
 
-  const installed = skills.filter((skill) => skill.installed).length;
-
   return (
-    <SummaryRow step="skills" label="Skills" ready={installed === skills.length} onEdit={onEdit}>
-      {count(installed, skills.length, 'installed')}
+    <SummaryRow
+      step="skills"
+      label="Skills"
+      ready={skills.every((skill) => skill.installed)}
+      onEdit={onEdit}
+    >
+      {installedSkills(skills)}
     </SummaryRow>
   );
 };
@@ -112,22 +112,16 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
           {theme.name}
         </SummaryRow>
         <SummaryRow step="models" label="Model" ready={Boolean(chosen.model)} onEdit={onEdit}>
-          {model?.name ?? chosen.model ?? 'Not signed in yet'}
+          {model?.name ?? chosen.model ?? READY_COPY.noModel}
         </SummaryRow>
         <ToolsSummary onEdit={onEdit} />
         <ProjectsSummary onEdit={onEdit} />
         <JiraSummary value={value} onEdit={onEdit} />
         <SkillsSummary onEdit={onEdit} />
       </ul>
-      <p className="setup-footnote">
-        Settings also has workflow stages, models, calendars, linked instances, notifications and
-        shortcuts.
-      </p>
-      <p className="setup-footnote">
-        New tasks start in Manual and pause after each stage. Each task has its own Auto switch, and
-        Settings has the default and whether Visor starts when you log in.
-      </p>
-      <p className="setup-footnote">Once you're in, start a Jira ticket, a todo or a chat.</p>
+      <p className="setup-footnote">{READY_COPY.settings}</p>
+      <p className="setup-footnote">{READY_COPY.modes}</p>
+      <p className="setup-footnote">{READY_COPY.first}</p>
     </>
   );
 };

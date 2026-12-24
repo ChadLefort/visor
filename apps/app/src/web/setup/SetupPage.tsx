@@ -1,5 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
+import { implicitModel } from '@visor/shared/setup/implicit-model';
+import { READY_COPY } from '@visor/shared/setup/ready-copy';
+import { SETUP_STEPS } from '@visor/shared/setup/steps';
+import type { SetupStepId } from '@visor/shared/setup/steps';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { toast } from '@visor/ui/toasts/toast';
@@ -20,16 +24,14 @@ import type { JiraSetup } from './jira-setup';
 import { JiraStep } from './JiraStep';
 import { ModelsStep } from './ModelsStep';
 import { ProjectsStep } from './ProjectsStep';
-import { implicitModel } from './providers';
 import { ReadyStep } from './ReadyStep';
 import { SkillsStep } from './SkillsStep';
-import { STEPS } from './steps';
-import type { StepId, StepProps } from './steps';
+import type { StepProps } from './step-props';
 import { ToolsStep } from './ToolsStep';
 import { YouStep } from './YouStep';
 import './assets/setup.css';
 
-const BODIES: Record<Exclude<StepId, 'jira'>, FC<StepProps>> = {
+const BODIES: Record<Exclude<SetupStepId, 'jira'>, FC<StepProps>> = {
   you: YouStep,
   appearance: AppearanceStep,
   models: ModelsStep,
@@ -39,7 +41,7 @@ const BODIES: Record<Exclude<StepId, 'jira'>, FC<StepProps>> = {
   done: ReadyStep,
 };
 
-const StepBody: FC<StepProps & { id: StepId; jira: JiraSetup }> = ({ id, jira, ...props }) => {
+const StepBody: FC<StepProps & { id: SetupStepId; jira: JiraSetup }> = ({ id, jira, ...props }) => {
   if (id === 'jira') return <JiraStep {...props} jira={jira} />;
 
   const Body = BODIES[id];
@@ -74,7 +76,7 @@ type StepListProps = { current: number; reached: number; onGo: (index: number) =
 
 const StepList: FC<StepListProps> = ({ current, reached, onGo }) => (
   <ol className="setup-steps" aria-label="Setup steps">
-    {STEPS.map((step, index) => {
+    {SETUP_STEPS.map((step, index) => {
       const done = index <= reached && index !== current;
 
       const content = (
@@ -111,7 +113,7 @@ const StepList: FC<StepListProps> = ({ current, reached, onGo }) => (
 
 const StepProgress: FC<{ reached: number }> = ({ reached }) => (
   <div className="setup-progress" aria-hidden="true">
-    {STEPS.map((step, index) => (
+    {SETUP_STEPS.map((step, index) => (
       <span key={step.id} data-done={index <= reached || undefined} />
     ))}
   </div>
@@ -156,12 +158,12 @@ const StepActions: FC<StepActionsProps> = ({
   onSkip,
   waiting,
 }) => {
-  const last = current === STEPS.length - 1;
+  const last = current === SETUP_STEPS.length - 1;
 
   return (
     <footer className="setup-actions">
       <span className="setup-count">
-        Step {current + 1} of {STEPS.length}
+        Step {current + 1} of {SETUP_STEPS.length}
       </span>
       {current > 0 && (
         <Button className="button button-quiet" onPress={onBack}>
@@ -175,7 +177,7 @@ const StepActions: FC<StepActionsProps> = ({
         </Button>
       )}
       <Button className="button button-primary" isDisabled={busy || waiting} onPress={onNext}>
-        {last ? 'Start using Visor' : 'Continue'}
+        {last ? READY_COPY.start : 'Continue'}
         {last ? (
           <Rocket size={16} aria-hidden="true" />
         ) : (
@@ -189,14 +191,14 @@ const StepActions: FC<StepActionsProps> = ({
 const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const [current, setCurrent] = useState(0);
   const rerun = snapshot.settings.setupRerun === true;
-  const [reached, setReached] = useState(() => (rerun ? STEPS.length - 1 : 0));
+  const [reached, setReached] = useState(() => (rerun ? SETUP_STEPS.length - 1 : 0));
   const heading = useStepFocus(current);
   const draft = useSetupDraft(snapshot);
   const refresh = useRefreshBackend();
   const logins = useModelLogins();
   const client = useQueryClient();
   const installSkills = useInstallSkills();
-  const step = STEPS[current] ?? STEPS[0];
+  const step = SETUP_STEPS[current] ?? SETUP_STEPS[0];
 
   const jira = useJiraSetup(snapshot.settings.jiraBoard.id, ({ board }) =>
     draft.onChange({ jiraBoard: board }),
@@ -235,7 +237,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const next = () => {
     if (step.id === 'jira' && jira.next()) return;
 
-    if (current < STEPS.length - 1) return void go(current + 1);
+    if (current < SETUP_STEPS.length - 1) return void go(current + 1);
 
     // The backend reads the login shell and Pi's models again first, so the sign-ins, tokens and
     // model extensions added during setup work without restarting it. Then setup saves the model
@@ -293,7 +295,7 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
               value={draft.value}
               onChange={draft.onChange}
               disabled={busy}
-              onEdit={(id) => void go(STEPS.findIndex((item) => item.id === id))}
+              onEdit={(id) => void go(SETUP_STEPS.findIndex((item) => item.id === id))}
             />
           </div>
           <StepActions

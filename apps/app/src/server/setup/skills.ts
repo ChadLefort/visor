@@ -1,4 +1,5 @@
 import { offers } from '@visor/shared/cli/cli-capabilities';
+import { abbreviateHome } from '@visor/shared/profile/paths.node';
 import type { SkillChecks } from '@visor/shared/setup/setup';
 import {
   SkillActionReportSchema,
@@ -15,7 +16,6 @@ import {
 import { capture } from '~/lib/processes/capture';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { cliExecutable } from '~/server/cli/executable';
-import { abbreviateHome } from '~/server/files/paths';
 import { homeDirectory } from '~/server/runtime/home';
 
 const CLI_SKILL_TIMEOUT_MS = 10_000;

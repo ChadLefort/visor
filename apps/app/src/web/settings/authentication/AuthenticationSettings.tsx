@@ -1,5 +1,6 @@
 import { AuthenticationMetadataSchema } from '@visor/shared/auth/auth';
 import type { AuthenticationMetadata, AuthenticationSource } from '@visor/shared/auth/auth';
+import { canSetOwnerPassword } from '@visor/shared/auth/owner-password';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { ChevronRight } from 'lucide-react';
 import { lazy, Suspense, useRef, useState } from 'react';
@@ -12,7 +13,6 @@ import type { OidcReturnState } from '../routes';
 import {
   canChangeOwnerPassword,
   canRevokeLocalTrust,
-  canSetOwnerPassword,
   changeOwnerPassword,
   configureOwnerPassword,
   refreshAuthenticationMetadata,

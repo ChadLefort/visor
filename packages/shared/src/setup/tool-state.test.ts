@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { neededTools } from './tools';
+import { neededTools } from './tool-state';
 
 test('gh and jira are optional, so only the rest count toward ready', () => {
   expect(

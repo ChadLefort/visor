@@ -2,11 +2,11 @@ import { constants } from 'node:fs';
 import { access, readdir, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 
-import { contains } from '@visor/shared/profile/paths.node';
+import { abbreviateHome, contains } from '@visor/shared/profile/paths.node';
 import type { DirectorySuggestion } from '@visor/shared/projects/directories';
 import { RequestError } from '@visor/shared/responses';
 
-import { abbreviateHome, expandHome } from '~/server/files/paths';
+import { expandHome } from '~/server/files/paths';
 
 const SYSTEM_DIRECTORIES = [
   '/System',

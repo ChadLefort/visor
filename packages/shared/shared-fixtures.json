@@ -8,7 +8,7 @@
   "apps/app/src/web/github/stack-entries.fixtures.json",
   "apps/app/src/web/settings/instructions/council-summary.fixtures.json",
   "apps/app/src/web/settings/settings-search.fixtures.json",
-  "apps/app/src/web/setup/implicit-model.fixtures.json",
+  "packages/shared/src/setup/implicit-model.fixtures.json",
   "apps/app/src/web/shared/markdown/file-reference.fixtures.json",
   "apps/app/src/web/terminal/chat-history.fixtures.json",
   "packages/brand/src/dither/eye-pixels.fixtures.json",

@@ -41,7 +41,7 @@ private struct ImplicitCase: Decodable {
 }
 
 @Test func impliesTheModelTheWebsSetupSaves() throws {
-  let path = "apps/app/src/web/setup/implicit-model.fixtures.json"
+  let path = "packages/shared/src/setup/implicit-model.fixtures.json"
   let statuses = try sharedFixture(path, as: [ModelLoginStatus].self)
 
   for (item, status) in zip(try sharedFixture(path, as: [ImplicitCase].self), statuses) {

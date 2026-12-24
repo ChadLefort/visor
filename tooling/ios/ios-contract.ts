@@ -5,7 +5,6 @@ import { STAGE_COPY } from '@visor/app/src/web/jira/stage-copy';
 import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
 import { GROUPS, SECTIONS } from '@visor/app/src/web/settings/sections';
 import type { Section, SectionPlace } from '@visor/app/src/web/settings/sections';
-import { STEPS } from '@visor/app/src/web/setup/steps';
 import {
   IDLE_MS,
   INTRO_FADE_MS,
@@ -499,6 +498,7 @@ import {
   MODEL_LOGIN_POLL_MS,
   ModelLoginStateSchema,
 } from '@visor/shared/setup/setup';
+import { SETUP_STEPS } from '@visor/shared/setup/steps';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SITE_ORIGIN } from '@visor/shared/site';
@@ -1657,7 +1657,7 @@ export const iosContract = () =>
       ...settingsPanesContract(),
       frame: frameContract(),
       settingsSections: settingsSectionsContract(),
-      setupSteps: STEPS,
+      setupSteps: SETUP_STEPS,
       setupTools: SETUP_TOOL_COPY,
       macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),
       ownerMessage: ownerMessage(),

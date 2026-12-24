@@ -1,4 +1,11 @@
 import type { SkillCheck } from '@visor/shared/setup/setup';
+import {
+  declinedSkills,
+  installedSkills,
+  SKILLS_FOLDER,
+  skillsToInstall,
+  skillSummary,
+} from '@visor/shared/setup/skill-choice';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { Loading } from '@visor/ui/feedback/ui';
 import { Check, CircleCheck } from 'lucide-react';
@@ -6,19 +13,16 @@ import type { FC } from 'react';
 import { CheckboxButton, CheckboxField } from 'react-aria-components';
 
 import { useSkillChecks } from './api';
-import type { StepProps } from './steps';
+import type { StepProps } from './step-props';
 import '@visor/ui/controls/assets/checkbox.css';
 import '~/web/settings/assets/settings.css';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-// A skill's description opens with what it does; the rest tells agents when to use it.
-const summary = (description: string) => /^.+?[.!?](?=\s|$)/s.exec(description)?.[0] ?? description;
-
 const SkillText: FC<{ skill: SkillCheck }> = ({ skill }) => (
   <span className="setup-row-text">
     <strong className="mono">{skill.name}</strong>
-    <span className="setup-muted setup-skill-summary">{summary(skill.description)}</span>
+    <span className="setup-muted setup-skill-summary">{skillSummary(skill.description)}</span>
   </span>
 );
 
@@ -48,22 +52,12 @@ const SkillRow: FC<SkillRowProps> = ({ skill, checked, disabled, onToggle }) =>
     </li>
   );
 
-const declineList = (declined: string[] | undefined, name: string, checked: boolean) => {
-  const next = checked
-    ? (declined ?? []).filter((item) => item !== name)
-    : [...(declined ?? []), name];
-
-  return next.length ? next : undefined;
-};
-
 type SkillsMeterProps = { skills: SkillCheck[]; declined: string[] | undefined };
 
 const SkillsMeter: FC<SkillsMeterProps> = ({ skills, declined }) => {
   const installed = skills.filter((skill) => skill.installed).length;
 
-  const chosen = skills.filter(
-    (skill) => !skill.installed && !declined?.includes(skill.name),
-  ).length;
+  const chosen = skillsToInstall(skills, declined).length;
 
   return (
     <div className="setup-summary-bar">
@@ -72,16 +66,26 @@ const SkillsMeter: FC<SkillsMeterProps> = ({ skills, declined }) => {
         aria-label="Installed skills"
         value={installed}
         maxValue={skills.length}
-        valueLabel={`${installed} of ${skills.length} installed`}
+        valueLabel={installedSkills(skills)}
         color="var(--accent)"
       />
       <span role="status">
-        {installed} of {skills.length} installed
+        {installedSkills(skills)}
         {chosen > 0 && `, ${chosen} to install`}
       </span>
     </div>
   );
 };
+
+type WithFolderProps = { text: readonly [string, string]; folder: string };
+
+const WithFolder: FC<WithFolderProps> = ({ text: [before, after], folder }) => (
+  <span>
+    {before}
+    <code>{folder}</code>
+    {after}
+  </span>
+);
 
 export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
   const checks = useSkillChecks();
@@ -91,7 +95,7 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
     return (
       <p className="setup-banner">
         <CircleCheck size={18} aria-hidden="true" />
-        Visor uses the skills in <code>{checks.data.folder}</code>. This copy has none to add.
+        <WithFolder text={SKILLS_FOLDER.none} folder={checks.data.folder} />
       </p>
     );
   }
@@ -110,7 +114,9 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
               checked={!value.declinedSkills?.includes(skill.name)}
               disabled={disabled}
               onToggle={(checked) =>
-                onChange({ declinedSkills: declineList(value.declinedSkills, skill.name, checked) })
+                onChange({
+                  declinedSkills: declinedSkills(value.declinedSkills, skill.name, checked),
+                })
               }
             />
           ))}
@@ -118,8 +124,7 @@ export const SkillsStep: FC<StepProps> = ({ value, onChange, disabled }) => {
       )}
       {checks.data && skills.length > 0 && (
         <p className="setup-footnote">
-          Continue installs the checked skills into <code>{checks.data.folder}</code>. A skill you
-          already have stays as it is.
+          <WithFolder text={SKILLS_FOLDER.install} folder={checks.data.folder} />
         </p>
       )}
     </>

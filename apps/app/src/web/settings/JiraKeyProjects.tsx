@@ -1,3 +1,4 @@
+import { keyProjectsNote, relinkedKey } from '@visor/shared/jira/jira-setup';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import type { Project } from '@visor/shared/projects/projects';
 import { DEFAULT_WORKFLOW_ID, workflowChoices } from '@visor/shared/workflow/workflow-config';
@@ -22,14 +23,6 @@ import { LinkChips } from '~/web/planning/LinkChips';
 import '~/web/link-picker/assets/link-picker.css';
 
 import type { SettingsGroupProps } from './draft';
-
-type Links = NonNullable<SettingsGroupProps['value']['jiraProjects']>;
-
-const relinked = (links: Links, key: string, paths: string[]): Links => {
-  const { [key]: _replaced, ...rest } = links;
-
-  return paths.length ? { ...rest, [key]: paths } : rest;
-};
 
 type Workflows = NonNullable<SettingsGroupProps['value']['jiraWorkflows']>;
 
@@ -138,27 +131,6 @@ const KeyProjects: FC<KeyProjectsProps> = ({
   );
 };
 
-const keyNote = (linked: string[], projects: Project[] | undefined) => {
-  if (!projects) return undefined;
-
-  const gone = linked.filter((path) => !projects.some((project) => project.path === path));
-  const kept = linked.length - gone.length;
-
-  if (!linked.length) {
-    return projects.length
-      ? "Its tickets don't start until you link a project."
-      : 'Add a project first. Jira tickets start only in a project.';
-  }
-
-  if (!gone.length) return undefined;
-
-  const named = `${gone.map(repositoryName).join(', ')} ${gone.length === 1 ? "isn't a project" : "aren't projects"} anymore`;
-
-  return kept
-    ? `${named}, so tickets skip ${gone.length === 1 ? 'it' : 'them'}.`
-    : `${named}, so its tickets don't start until you link another.`;
-};
-
 type JiraKeyProjectsProps = SettingsGroupProps & { keys: string[] };
 
 export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChange, disabled }) => {
@@ -175,7 +147,7 @@ export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChang
       <ul className="jira-key-projects" aria-labelledby="jira-project-keys">
         {keys.map((key) => {
           const linked = links[key] ?? [];
-          const note = keyNote(linked, projects);
+          const note = keyProjectsNote(linked, projects);
 
           return (
             <li key={key}>
@@ -185,7 +157,7 @@ export const JiraKeyProjects: FC<JiraKeyProjectsProps> = ({ keys, value, onChang
                 linked={linked}
                 projects={projects ?? []}
                 disabled={disabled}
-                onChange={(paths) => onChange({ jiraProjects: relinked(links, key, paths) })}
+                onChange={(paths) => onChange({ jiraProjects: relinkedKey(links, key, paths) })}
               />
               <KeyWorkflow
                 projectKey={key}

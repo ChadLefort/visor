@@ -5,6 +5,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '@visor/shared/auth/auth';
+import { newPasswordProblem } from '@visor/shared/auth/owner-password';
 import { docsUrl } from '@visor/shared/site';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
@@ -13,8 +14,6 @@ import { Button, Form } from 'react-aria-components';
 
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { HelpTip } from '~/web/settings/HelpTip';
-
-import { newPasswordProblem } from './authentication';
 
 type PasswordChangeProps = {
   disallow?: readonly string[];

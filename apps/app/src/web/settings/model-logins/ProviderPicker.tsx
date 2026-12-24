@@ -1,4 +1,9 @@
-import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
+import {
+  featuredProviders,
+  PROVIDER_COPY,
+  providerRow,
+  providerTile,
+} from '@visor/shared/setup/provider-copy';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginState, ModelProvider } from '@visor/shared/setup/setup';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
@@ -34,17 +39,6 @@ import { CopilotUsageSection } from './CopilotUsageSource';
 import { LoginPanel } from './ProviderLogin';
 import { ProviderMark } from './ProviderMark';
 import '~/web/shared/assets/setup-controls.css';
-
-const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
-
-const tileCaption = (provider: ModelProvider) =>
-  PROVIDER_COPY[provider.id]?.tile ?? (provider.signIn ? 'Your account' : 'API key');
-
-const rowCaption = (provider: ModelProvider, account?: string) => {
-  const kind = PROVIDER_COPY[provider.id]?.row ?? (provider.signIn ? 'Account' : 'API key');
-
-  return account ? `${kind} · ${account}` : kind;
-};
 
 type Actions = {
   busy: boolean;
@@ -109,7 +103,7 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
           <ProviderMark provider={provider} size={22} className="provider-mark" />
           <div className="provider-text">
             <strong>{provider.name}</strong>
-            <span>{rowCaption(provider, accounts?.get(provider.id))}</span>
+            <span>{providerRow(provider, accounts?.get(provider.id))}</span>
             {PROVIDER_COPY[provider.id]?.note && (
               <span className="provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
             )}
@@ -142,7 +136,7 @@ const Tile: FC<TileProps> = ({ provider, busy, onSignIn }) => (
     <ProviderMark provider={provider} size={22} className="provider-mark" />
     <div className="provider-text">
       <strong>{provider.name}</strong>
-      <span>{tileCaption(provider)}</span>
+      <span>{providerTile(provider)}</span>
     </div>
     <Button
       className="button"
@@ -172,13 +166,7 @@ const ProviderTiles: FC<Omit<AddProps, 'featured'>> = ({ providers, busy, onSign
 
 const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
   const [open, setOpen] = useState(false);
-  const rank = (id: string) => FEATURED.indexOf(id);
-
-  const first = featured
-    ? providers.filter(({ id }) => rank(id) >= 0).toSorted((a, b) => rank(a.id) - rank(b.id))
-    : [];
-
-  const rest = featured ? providers.filter(({ id }) => rank(id) < 0) : providers;
+  const { first, rest } = featured ? featuredProviders(providers) : { first: [], rest: providers };
 
   if (!providers.length) return null;
 

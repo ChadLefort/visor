@@ -1,3 +1,4 @@
+import { loginCode, loginDone, loginPage, loginTitle } from '@visor/shared/setup/provider-copy';
 import type { ModelLoginState } from '@visor/shared/setup/setup';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Input } from '@visor/ui/controls/controls';
@@ -67,15 +68,11 @@ const AnswerForm: FC<{ prompt: NonNullable<ModelLoginState['prompt']> }> = ({ pr
   );
 };
 
-// Device codes go to the provider's own page, like github.com or auth.openai.com.
-const hostOf = (url: string, fallback: string) =>
-  URL.canParse(url) ? new URL(url).host : fallback;
-
 const LoginSteps: FC<{ login: ModelLoginState; name: string }> = ({ login, name }) => (
   <ol className="setup-login-steps">
     {login.url && (
       <li>
-        <span>Open the {name} sign-in page and approve Visor.</span>
+        <span>{loginPage(name)}</span>
         <a
           className="button button-primary"
           href={login.url}
@@ -89,7 +86,7 @@ const LoginSteps: FC<{ login: ModelLoginState; name: string }> = ({ login, name 
     )}
     {login.code && (
       <li>
-        <span>Copy this code, then enter it on {hostOf(login.code.verificationUri, name)}.</span>
+        <span>{loginCode(login.code, name).about}</span>
         <span className="setup-code-row">
           <code className="setup-code">{login.code.userCode}</code>
           <IconButton label="Copy code" onPress={() => copy(login.code?.userCode ?? '')}>
@@ -102,7 +99,7 @@ const LoginSteps: FC<{ login: ModelLoginState; name: string }> = ({ login, name 
             rel="noopener noreferrer"
           >
             <ExternalLink size={16} aria-hidden="true" />
-            Open {hostOf(login.code.verificationUri, name)}
+            Open {loginCode(login.code, name).host}
           </a>
         </span>
       </li>
@@ -120,13 +117,12 @@ type LoginPanelProps = { login: ModelLoginState; name: string };
 export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
   const cancel = useCancelModelLogin();
   const start = useStartModelLogin();
-  const key = login.method === 'api_key';
 
   if (login.status === 'done') {
     return (
       <p className="setup-banner" role="status">
         <CircleCheck size={18} aria-hidden="true" />
-        {key ? `Saved your ${name} key.` : `Signed in to ${name}.`}
+        {loginDone(login, name)}
       </p>
     );
   }
@@ -135,7 +131,7 @@ export const LoginPanel: FC<LoginPanelProps> = ({ login, name }) => {
     <section className="setup-login" role="status" aria-label={`Signing in to ${name}`}>
       <header className="setup-login-heading">
         {login.status === 'waiting' && <LiveMascot className="setup-waiting" state="thinking" />}
-        <strong>{key ? `Add your ${name} key` : `Sign in to ${name}`}</strong>
+        <strong>{loginTitle(login, name)}</strong>
         {login.status === 'waiting' && (
           <Button className="button button-quiet" onPress={() => cancel.mutate(undefined)}>
             Cancel

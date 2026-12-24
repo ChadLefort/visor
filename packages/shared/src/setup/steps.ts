@@ -1,14 +1,8 @@
-import type { SettingsGroupProps } from '../settings/draft';
-
-export type StepId =
+export type SetupStepId =
   'you' | 'appearance' | 'models' | 'tools' | 'projects' | 'jira' | 'skills' | 'done';
 
-export type StepProps = SettingsGroupProps & {
-  onEdit: (step: StepId) => void;
-};
-
-type Step = {
-  id: StepId;
+export type SetupStep = {
+  id: SetupStepId;
   title: string;
   hint: string;
   heading: string;
@@ -16,7 +10,7 @@ type Step = {
   skip?: string;
 };
 
-export const STEPS: readonly Step[] = [
+export const SETUP_STEPS: readonly SetupStep[] = [
   {
     id: 'you',
     title: 'You',

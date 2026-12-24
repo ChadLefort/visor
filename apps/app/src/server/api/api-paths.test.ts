@@ -12,6 +12,7 @@ import type { InstalledToolsApp } from '~/server/integrations/installed-tools-ro
 import type { JiraApp } from '~/server/jira/route';
 import type { KeybindingsApp } from '~/server/keybindings/route';
 import type { LinkApp } from '~/server/link/route';
+import type { BackgroundApp } from '~/server/local-backend/background-route';
 import type { LocalTasksApp } from '~/server/local-tasks/route';
 import type { ModelsApp } from '~/server/models/route';
 import type { NeedsApp } from '~/server/needs/route';
@@ -21,7 +22,7 @@ import type { PlanningApp } from '~/server/planning/route';
 import type { RepositoriesApp } from '~/server/repositories/route';
 import type { SectionsApp } from '~/server/sections/route';
 import type { SettingsApp } from '~/server/settings/route';
-import type { CapabilitiesApp } from '~/server/setup/route';
+import type { CapabilitiesApp, SetupApp } from '~/server/setup/route';
 import type { SitesApp } from '~/server/sites/route';
 import type { TodosApp } from '~/server/todos/route';
 import type { UploadsApp } from '~/server/uploads/route';
@@ -31,6 +32,7 @@ import type { ConversationsApp } from './api';
 
 type ServedApp =
   | ArchiveApp
+  | BackgroundApp
   | CalendarApp
   | CapabilitiesApp
   | ConversationsApp
@@ -50,6 +52,7 @@ type ServedApp =
   | RepositoriesApp
   | SectionsApp
   | SettingsApp
+  | SetupApp
   | SitesApp
   | TodosApp
   | UploadsApp

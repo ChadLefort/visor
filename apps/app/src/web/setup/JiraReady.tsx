@@ -1,4 +1,5 @@
-import { boardStatuses, linkedProjectKeys, orList } from '@visor/shared/jira/jira-panel';
+import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import { JIRA_SETUP_COPY, jiraReady } from '@visor/shared/jira/jira-setup';
 import { Check } from 'lucide-react';
 import type { FC } from 'react';
 
@@ -6,18 +7,13 @@ import '~/web/settings/assets/jira-settings.css';
 import '~/web/settings/assets/settings.css';
 import { SettingSwitch } from '~/web/settings/SettingSwitch';
 
-import type { StepProps } from './steps';
+import type { StepProps } from './step-props';
 
 // Unlike Settings' switch, this one only edits setup's draft, which saves with the step.
-const IntakeSwitch: FC<StepProps & { building: string[] }> = ({
-  value,
-  onChange,
-  disabled,
-  building,
-}) => (
+const IntakeSwitch: FC<StepProps & { about: string }> = ({ value, onChange, disabled, about }) => (
   <SettingSwitch
-    label="Start assigned Jira tickets automatically"
-    description={`New tickets assigned to you in ${orList(building)} start on their own, except sub-tasks and epics. Agents start work on them without asking.`}
+    label={JIRA_SETUP_COPY.intake}
+    description={about}
     isSelected={value.jiraEnabled}
     isDisabled={disabled}
     onChange={(jiraEnabled) => onChange({ jiraEnabled })}
@@ -26,22 +22,19 @@ const IntakeSwitch: FC<StepProps & { building: string[] }> = ({
 
 export const JiraReady: FC<StepProps> = (props) => {
   const board = props.value.jiraBoard;
-  const building = boardStatuses(board, 'building');
-  const testing = boardStatuses(board, 'testing');
+  const ready = jiraReady(board);
 
   return (
     <>
       <ul className="setup-jira-ready">
         <li>
           <Check size={16} aria-hidden="true" />
-          {building.length
-            ? `Your assigned tickets in ${orList(building)} wait in the sidebar, ready to start`
-            : 'No column is Building yet, so Jira intake has nowhere to start tickets'}
+          {ready.waiting}
         </li>
-        {testing[0] && (
+        {ready.move && (
           <li>
             <Check size={16} aria-hidden="true" />
-            Needs you asks you to move approved work to {testing[0]}
+            {ready.move}
           </li>
         )}
         <li>
@@ -58,7 +51,7 @@ export const JiraReady: FC<StepProps> = (props) => {
           </span>
         </li>
       </ul>
-      {building.length > 0 && <IntakeSwitch {...props} building={building} />}
+      {ready.intake && <IntakeSwitch {...props} about={ready.intake} />}
     </>
   );
 };

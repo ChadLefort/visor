@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import type { ModelLoginStatus } from '@visor/shared/setup/setup';
-
+import { implicitModel } from './implicit-model';
 import cases from './implicit-model.fixtures.json';
-import { implicitModel } from './providers';
+import type { ModelLoginStatus } from './setup';
 
 test.each(cases)('$name', ({ current, providers, piDefault, implied }) => {
   expect<object>(

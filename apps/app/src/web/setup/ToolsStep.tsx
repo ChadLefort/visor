@@ -1,5 +1,7 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
+import { neededText, neededTools, toolState } from '@visor/shared/setup/tool-state';
+import type { ToolTone } from '@visor/shared/setup/tool-state';
 import { IconButton } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
@@ -22,27 +24,12 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { useLinkTool, useToolChecks } from './api';
-import { neededTools } from './tools';
 
-const statusOf = (check: ToolCheck) => {
-  if (!check.installed && SETUP_TOOL_COPY[check.tool].optional) {
-    return { icon: CircleMinus, tone: 'optional', badge: '', text: 'Not installed' };
-  }
-
-  if (!check.installed) {
-    return { icon: CircleX, tone: 'missing', badge: 'badge-danger', text: 'Not installed' };
-  }
-
-  if (check.signedIn === false) {
-    return { icon: CircleAlert, tone: 'signed-out', badge: 'badge-warning', text: 'Signed out' };
-  }
-
-  return {
-    icon: CircleCheck,
-    tone: 'ready',
-    badge: 'badge-accent',
-    text: check.bundled ? 'From the app' : 'Ready',
-  };
+const TONES: Record<ToolTone, { icon: typeof CircleCheck; badge: string }> = {
+  optional: { icon: CircleMinus, badge: 'badge' },
+  missing: { icon: CircleX, badge: 'badge badge-danger' },
+  'signed-out': { icon: CircleAlert, badge: 'badge badge-warning' },
+  ready: { icon: CircleCheck, badge: 'badge badge-accent' },
 };
 
 type LinkProps = {
@@ -90,12 +77,12 @@ const Linked: FC<{ linked: LinkedTool }> = ({ linked }) => (
 type ToolRowProps = { check: ToolCheck; linking: boolean; onLink: LinkProps['onLink'] };
 
 const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
-  const status = statusOf(check);
-  const Icon = status.icon;
+  const { tone, text } = toolState(check);
+  const { icon: Icon, badge } = TONES[tone];
   const label = SETUP_TOOL_COPY[check.tool];
 
   return (
-    <li className="setup-row" data-tone={status.tone}>
+    <li className="setup-row" data-tone={tone}>
       <Icon size={20} aria-hidden="true" />
       <div className="setup-row-text">
         <span className="setup-row-title">
@@ -114,7 +101,7 @@ const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
           </div>
         )}
       </div>
-      <span className={status.badge ? `badge ${status.badge}` : 'badge'}>{status.text}</span>
+      <span className={badge}>{text}</span>
     </li>
   );
 };
@@ -160,7 +147,8 @@ export const ToolsStep: FC = () => {
       `Couldn't link ${SETUP_TOOL_COPY[tool].name} into ~/.local/bin`,
     );
 
-  const { ready: done, total } = neededTools(tools.data ?? []);
+  const needed = neededTools(tools.data ?? []);
+  const { ready: done, total } = needed;
 
   return (
     <>
@@ -170,11 +158,11 @@ export const ToolsStep: FC = () => {
           aria-label="Ready tools"
           value={done}
           maxValue={total || 1}
-          valueLabel={tools.data ? `${done} of ${total} needed ready` : 'Checking'}
+          valueLabel={tools.data ? neededText(needed) : 'Checking'}
           color="var(--accent)"
         />
         <span role="status">
-          {tools.data ? `${done} of ${total} needed ready` : 'Checking…'}
+          {tools.data ? neededText(needed) : 'Checking…'}
           {tools.data && done < total && (
             <span className="setup-muted"> · run a command below, then check again</span>
           )}

@@ -1,10 +1,6 @@
-import {
-  AuthenticationMetadataSchema,
-  ChangePasswordSchema,
-  PASSWORD_LENGTH,
-  PasswordSchema,
-} from '@visor/shared/auth/auth';
+import { AuthenticationMetadataSchema, ChangePasswordSchema } from '@visor/shared/auth/auth';
 import type { AuthenticationMetadata } from '@visor/shared/auth/auth';
+import { canSetOwnerPassword, isNewOwnerPassword } from '@visor/shared/auth/owner-password';
 import { ApiError } from '@visor/ui/api';
 
 export const AUTHENTICATION_KEY = ['authentication'] as const;
@@ -15,21 +11,11 @@ export type ChangeOwnerPassword = (currentPassword: string, newPassword: string)
 
 export type RevokeLocalTrust = () => Promise<void>;
 
-export const canSetOwnerPassword = (metadata: AuthenticationMetadata | null) =>
-  metadata?.passwordConfigured === false &&
-  metadata.localTrust === 'enabled' &&
-  metadata.authSource === 'trusted-local';
-
 export const canChangeOwnerPassword = (metadata: AuthenticationMetadata | null) =>
   metadata?.passwordConfigured === true && metadata.authSource !== null;
 
 export const canRevokeLocalTrust = (metadata: AuthenticationMetadata | null) =>
   metadata?.localTrust === 'enabled' && metadata.authSource !== null;
-
-const isNewOwnerPassword = (password: string) => PasswordSchema.safeParse(password).success;
-
-export const newPasswordProblem = (password: string) =>
-  isNewOwnerPassword(password) ? undefined : `Enter ${PASSWORD_LENGTH}.`;
 
 export type AuthenticationActionResult = {
   status:
