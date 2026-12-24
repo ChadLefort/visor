@@ -1,6 +1,8 @@
 import { expect, test, visit } from './demo.fixture';
+import { firstPicks } from './visual/capture.fixture';
 
 test('Home greets the owner and opens what needs them', async ({ page }) => {
+  await firstPicks(page);
   await visit(page, '/');
 
   await expect(page).toHaveURL(/\/chat$/);

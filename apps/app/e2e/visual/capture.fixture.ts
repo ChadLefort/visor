@@ -14,6 +14,18 @@ export const THEMES = ['one-dark', 'github-light'] as const;
 
 export const freezeClock = (page: Page) => page.clock.setFixedTime(DEMO_NOW);
 
+// Keep random picks like Home's greeting on their first everyday line.
+export const firstPicks = (page: Page) =>
+  page.addInitScript(() => {
+    let step = 0;
+
+    Math.random = () => {
+      step = (step + 1) % 1_000_000;
+
+      return (step - 1) * 1e-9;
+    };
+  });
+
 export const fontsLoaded = (page: Page) =>
   page.evaluate(async () => {
     await document.fonts.ready;

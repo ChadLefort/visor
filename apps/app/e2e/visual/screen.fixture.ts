@@ -4,7 +4,7 @@ import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
 
 import { demoWrite, expect, readDashboard, test as demoTest } from '../demo.fixture';
-import { fontsLoaded, THEMES } from './capture.fixture';
+import { firstPicks, fontsLoaded, THEMES } from './capture.fixture';
 
 /**
  * The demo's test, whose pages leave the demo as they found it. Opening a finished conversation
@@ -13,16 +13,7 @@ import { fontsLoaded, THEMES } from './capture.fixture';
  */
 export const test = demoTest.extend({
   page: async ({ page }, use) => {
-    // Keep random picks like Home's greeting on their first everyday line for stable baselines.
-    await page.addInitScript(() => {
-      let step = 0;
-
-      Math.random = () => {
-        step = (step + 1) % 1_000_000;
-
-        return (step - 1) * 1e-9;
-      };
-    });
+    await firstPicks(page);
     await page.route('**/api/conversations/seen', (route) =>
       route.fulfill({ json: { viewed: false } }),
     );
