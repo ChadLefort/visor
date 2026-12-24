@@ -33,7 +33,7 @@ export const genericProvider: GenericProvider = {
       args: [
         'dev',
         '--host',
-        origin === localOrigin(port) ? '127.0.0.1' : '0.0.0.0',
+        origin === localOrigin(port) || process.platform === 'darwin' ? '127.0.0.1' : '0.0.0.0',
         '--port',
         String(port),
       ],

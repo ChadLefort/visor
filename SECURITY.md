@@ -37,7 +37,7 @@ Bypassing any of these boundaries is a vulnerability:
 - Ordinary chats using their allowed tools. Ordinary chats run unsandboxed by design; only memory reviews run in a sandbox, and chats and crons you put in a VM run there.
 - Users you allowed to message the bot via Discord or voice exercising ordinary chat capabilities.
 - Documented sandbox limits. The sandbox protects listed secret stores, not the whole machine or the network.
-- Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally. Protect your default branch on GitHub as well.
+- Documented workflow guard limits. The guard inspects top-level commands, not what invoked scripts do internally, and it lets agents push tags and create GitHub releases, also in a project that deploys from them. Protect your default branch and such tags on GitHub as well.
 - The local DevTools port of the desktop browser pane or a configured Chrome instance. Chrome exposes DevTools locally without auth, so other local processes can reach it.
 - A reverse proxy on the same machine making its clients look local: they share one sign-in rate limit, and device sign-in can't tell them apart.
 - Anything a process holding a valid MCP token does within that token's tier. A client token is briefly visible to other local users in the process list while `visor mcp connect claude` runs.

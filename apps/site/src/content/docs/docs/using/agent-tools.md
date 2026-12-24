@@ -33,7 +33,7 @@ Staged work never merges, deploys, or pushes the default branch, and Research an
 - **Refusals.** A refusal names the first non-read-only program, subcommand, and flag, such as `bun install`, never other arguments that might contain secrets. Code runners like `awk`, `node`, and `python3` stay blocked in read-only stages.
 - **Ticket-spawned chats.** A chat started by a ticket's agent keeps the ticket's guard rules, except it may transition the linked Jira ticket when you ask, like Publish does. Comments and other Jira writes stay blocked.
 - **Loops and dynamic commands.** A `for` loop over plain words checks each word, so `for t in lint test; do bun run $t; done` works. Dynamic commands where an unknown variable could merge, deploy, push, or change Jira, like `visor $x` becoming `visor deploy`, are refused.
-- **Scope.** The guard inspects the command itself, not what scripts like `bash release.sh`, Makefile targets, or `node -e` do internally. Protect your default branch on GitHub too.
+- **Scope.** The guard inspects the command itself, not what scripts like `bash release.sh`, Makefile targets, or `node -e` do internally. Protect your default branch on GitHub too. Pushing tags and creating GitHub releases aren't blocked either, so if a project deploys from its tags, protect those on GitHub as well.
 
 Refused calls appear like normal failed tool calls. Three consecutive refusals on the same tool in one turn end the turn until your next message.
 
