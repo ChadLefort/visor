@@ -10,7 +10,7 @@ const marks = z.array(ModelMarkSchema).parse(fixtures.marks);
 test.each(fixtures.cases)('$name', ({ model, runnable, unavailable }) => {
   const [provider = '', modelId = ''] = model.split('/');
 
-  expect(unavailableModel({ provider, modelId }, marks, runnable ?? undefined) ?? null).toEqual(
-    unavailable as ReturnType<typeof unavailableModel> | null,
-  );
+  const found = unavailableModel({ provider, modelId }, marks, runnable ?? undefined);
+
+  expect<unknown>(found ?? null).toEqual(unavailable);
 });
