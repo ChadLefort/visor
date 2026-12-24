@@ -273,7 +273,6 @@ it('lists open todos, pages completed ones newest first, and finds any by id unt
   const done: Todo[] = [];
 
   for (const title of ['Order flowers', 'Send invites', 'Pay deposit']) {
-    // Two finished in the same millisecond have no newest one.
     setSystemTime(Date.now() + 1000);
 
     const made = await create({ ...draft, title });
