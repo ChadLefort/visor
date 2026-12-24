@@ -104,7 +104,7 @@ nonisolated final class MentionChip: NSObject, @unchecked Sendable {
 
   func box(left: CGFloat, baseline: CGFloat, room: CGFloat) -> CGRect {
     let height = (font.pointSize * Self.height).rounded()
-    let middle = baseline - (font.ascender + font.descender) / 2
+    let middle = baseline - font.capHeight / 2
 
     return CGRect(x: left, y: (middle - height / 2).rounded(), width: min(width, room), height: height)
   }
@@ -147,7 +147,7 @@ nonisolated final class MentionChip: NSObject, @unchecked Sendable {
     let height = font.ascender - font.descender
 
     words.draw(
-      with: CGRect(x: left, y: baseline - font.ascender, width: (right - left).rounded(.up), height: height),
+      with: CGRect(x: left, y: baseline - font.ascender.rounded(), width: (right - left).rounded(.up), height: height),
       options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], context: nil)
   }
 }
