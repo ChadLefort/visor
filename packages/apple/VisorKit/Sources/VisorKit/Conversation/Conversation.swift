@@ -98,6 +98,9 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let thinking: String?
   public let council: CouncilReportNote?
   public let run: Ticket.RunRow?
+  let sendOutcome: SendOutcome?
+
+  struct SendOutcome: Decodable, Sendable, Hashable { let ids: [String] }
 
   public struct ShellCommand: Decodable, Sendable, Hashable {
     public let requestId: String?
@@ -134,6 +137,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     thinking = nil
     council = nil
     run = nil
+    sendOutcome = nil
   }
 
   public struct Workflow: Decodable, Sendable, Hashable {
@@ -510,6 +514,7 @@ public struct ConversationSnapshot: Decodable, Sendable, Hashable {
   public var todos: [ConversationTodo]?
   public var artifacts: [ArtifactSummary]?
   public var claudeArtifacts: [ClaudeArtifact]?
+  public var handOffs: [HandOff]?
   public var split: Split?
   public var council: Council?
   public var agent: AgentStatus

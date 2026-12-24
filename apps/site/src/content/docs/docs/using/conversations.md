@@ -204,7 +204,7 @@ Mentioning an instance in your [linked group](/docs/settings/instances/#link-ins
 
 Your [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat) are in the same list, linked or not, and so are those of linked instances. A chat in a VM works on that VM's project and runs only Claude Code's models. In a VM's own chat, `@` lists instances and other VMs only if you [let VMs use them](/docs/settings/instances/#let-vms-use-your-instances).
 
-In the web app and the terminal chat, a card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed. The Mac and iPhone apps don't show the card. If a remote chat doesn't start, open the conversation in the web app to see why and retry it.
+In the web app and the terminal chat, a card under your message opens the remote chat. Answers and wait states report back under the instance badge. Once all remote chats from the message report back, the local agent speaks only if it has something to add. If an instance is unreachable or rejects the model, the card offers **Try again**, plus a default-model retry if the model failed. The Mac and iPhone apps show the card only when the remote chat couldn't start.
 
 Example:
 

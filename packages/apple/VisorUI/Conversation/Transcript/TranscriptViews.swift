@@ -57,7 +57,10 @@ struct TimelineRow: View {
 
           InstructionsRow(message: message, stage: stage)
         } else {
-          UserBubble(message: message)
+          VStack(alignment: .trailing, spacing: 8) {
+            UserBubble(message: message)
+            ForEach(message.failedHandOffs(among: model.handOffs)) { FailedHandOff(handOff: $0) }
+          }
         }
       case .assistant:
         if let thinking = message.thinking {
