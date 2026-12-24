@@ -6,6 +6,7 @@ struct ConversationPane: View {
   let draft: ComposerDraft
   var showsChecklist = false
   @Environment(\.openAgent) private var openAgent
+  @Environment(AppModel.self) private var app
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
@@ -53,6 +54,8 @@ struct ConversationPane: View {
       .environment(\.composerVimHost, vimHost)
       .opensArtifactsInBrowserPane(model.key, offered: model.instance == nil)
       .opensCommits(chat.commitLinks, model: model, opened: $commit)
+      .environment(chat.mentions)
+      .readsMentions(into: chat.mentions, of: MentionPlace(messagesOf: model, app: app))
       .presentsArtifacts()
       .keepsTranscriptRows(in: chat.rows)
       .environment(model)

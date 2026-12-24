@@ -206,7 +206,7 @@ struct MarkdownTextView: View {
   var maxLength: Int? = nil
   var submitsOnReturn = false
   var commandToken = false
-  var mentionTokens: Set<String> = []
+  var mentions = MentionSources()
   var caretRevision = 0
   var selectionRevision = 0
   var accessibilityLabelText: String? = nil
@@ -230,7 +230,7 @@ struct MarkdownTextView: View {
       text: $text, selectionRange: $selectionRange, isFocused: $isFocused,
       focusRequest: focusRequest + triggerFocusRequest, blurRequest: blurRequest, mode: mode, theme: theme,
       baseSize: baseSize, lineSpacing: lineSpacing, inset: inset, maxLength: maxLength,
-      submitsOnReturn: submitsOnReturn, commandToken: commandToken, mentionTokens: mentionTokens,
+      submitsOnReturn: submitsOnReturn, commandToken: commandToken, mentions: mentions,
       caretRevision: caretRevision, selectionRevision: selectionRevision,
       accessibilityLabelText: accessibilityLabelText ?? placeholder,
       accessibilityIdentifierText: accessibilityIdentifierText, placeholder: placeholder, intake: intake,
@@ -294,7 +294,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
   let maxLength: Int?
   let submitsOnReturn: Bool
   let commandToken: Bool
-  let mentionTokens: Set<String>
+  let mentions: MentionSources
   let caretRevision: Int
   let selectionRevision: Int
   let accessibilityLabelText: String
@@ -497,7 +497,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
     func restyle(_ textView: LiveMarkdownNSTextView) {
       styler.apply(
         to: textView, mode: parent.mode, baseSize: parent.baseSize, lineSpacing: parent.lineSpacing,
-        commandToken: parent.commandToken, mentionTokens: parent.mentionTokens)
+        commandToken: parent.commandToken, mentions: parent.mentions)
     }
 
     func handleFocusRequests(_ textView: LiveMarkdownNSTextView, focus: Int, blur: Int) {
@@ -563,6 +563,19 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
       restyle(textView)
       publishSelection(textView)
       parent.mentionTyping?.moved(in: textView)
+    }
+
+    func textView(_ textView: NSTextView, shouldSetSpellingState value: Int, range: NSRange) -> Int {
+      styler.holdsMention(range) || MentionQuery.inToken(range, of: textView.string) ? 0 : value
+    }
+
+    func textView(
+      _ textView: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange
+    ) -> NSRange {
+      switch NSApp.currentEvent?.type {
+      case .leftMouseDown, .leftMouseDragged, .leftMouseUp: styler.landing(new)
+      default: new
+      }
     }
 
     private func publishSelection(_ textView: LiveMarkdownNSTextView) {

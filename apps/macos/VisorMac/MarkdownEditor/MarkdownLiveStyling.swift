@@ -18,7 +18,8 @@ final class MarkdownLiveStyler {
     let baseSize: CGFloat
     let lineSpacing: CGFloat
     let commandToken: Bool
-    let mentionTokens: Set<String>
+    let mentions: MentionSources
+    let focused: Bool
   }
 
   private struct StateKey: Equatable {
@@ -28,13 +29,18 @@ final class MarkdownLiveStyler {
     let baseSize: CGFloat
     let lineSpacing: CGFloat
     let commandToken: Bool
-    let mentionTokens: Set<String>
-    let activeMask: [NSRange]
+    let glyphs: Glyphs
+  }
+
+  private struct Glyphs: Equatable {
+    var hidden: [NSRange] = []
+    var chips: [FoundMention] = []
   }
 
   private var lastAsked: Asked?
   private var lastKey: StateKey?
-  private var lastGlyphRanges: [NSRange] = []
+  private var lastGlyphs = Glyphs()
+  private var found: [FoundMention] = []
   private var parsedText = ""
   private var parsedDocument = MarkdownLiveDocument.parse("")
 
@@ -49,7 +55,7 @@ final class MarkdownLiveStyler {
 
   func apply(
     to textView: NSTextView, mode: MarkdownEditorMode, baseSize: CGFloat, lineSpacing: CGFloat,
-    commandToken: Bool, mentionTokens: Set<String>
+    commandToken: Bool, mentions: MentionSources
   ) {
     guard let storage = textView.textStorage else { return }
 
@@ -58,24 +64,32 @@ final class MarkdownLiveStyler {
     let theme = ThemeStore.shared.theme
     let asked = Asked(
       text: text, selection: selection, mode: mode, theme: theme, baseSize: baseSize, lineSpacing: lineSpacing,
-      commandToken: commandToken, mentionTokens: mentionTokens)
+      commandToken: commandToken, mentions: mentions, focused: textView.window?.firstResponder === textView)
 
     guard asked != lastAsked else { return }
 
-    lastAsked = asked
-
     let isCommand = commandToken && mode == .markdown && SlashMatching.isQuery(text)
+
+    if mode != .markdown || isCommand {
+      found = []
+    } else if text != lastAsked?.text || mentions != lastAsked?.mentions || mode != lastAsked?.mode {
+      found = mentions.find(in: text)
+    }
+
+    lastAsked = asked
 
     if mode == .markdown, !isCommand, text != parsedText {
       parsedText = text
       parsedDocument = MarkdownLiveDocument.parse(text)
     }
 
-    let glyphMask = computeGlyphMask(
-      text: text, mode: mode, isCommand: isCommand, selection: selection)
+    // As on the web, a mention shows as typed while the caret is on it, and as its chip in a field left alone.
+    let chips = found.filter { !asked.focused || !MarkdownLiveDocument.touching(selection, range: $0.range) }
+    let glyphs = Glyphs(
+      hidden: computeGlyphMask(text: text, mode: mode, isCommand: isCommand, selection: selection), chips: chips)
     let key = StateKey(
       text: text, mode: mode, theme: theme, baseSize: baseSize, lineSpacing: lineSpacing,
-      commandToken: isCommand, mentionTokens: mentionTokens, activeMask: glyphMask)
+      commandToken: isCommand, glyphs: glyphs)
 
     textView.typingAttributes = baseTypingAttributes(mode: mode, baseSize: baseSize, lineSpacing: lineSpacing)
 
@@ -86,7 +100,7 @@ final class MarkdownLiveStyler {
     let full = NSRange(location: 0, length: storage.length)
 
     guard full.length > 0 else {
-      lastGlyphRanges = []
+      lastGlyphs = Glyphs()
 
       return
     }
@@ -106,19 +120,36 @@ final class MarkdownLiveStyler {
     } else if mode == .markdown {
       applyMarkdown(
         document: parsedDocument, text: text, selection: selection, baseSize: baseSize,
-        lineSpacing: lineSpacing, mentionTokens: mentionTokens, to: storage)
+        lineSpacing: lineSpacing, to: storage)
+
+      for chip in chips { storage.drawChip(for: chip) }
     }
 
     storage.endEditing()
 
-    if glyphMask != lastGlyphRanges, let layoutManager = textView.layoutManager {
-      lastGlyphRanges = glyphMask
+    if glyphs != lastGlyphs, let layoutManager = textView.layoutManager {
+      lastGlyphs = glyphs
       layoutManager.invalidateGlyphs(forCharacterRange: full, changeInLength: 0, actualCharacterRange: nil)
       layoutManager.invalidateLayout(forCharacterRange: full, actualCharacterRange: nil)
       textView.needsDisplay = true
     } else {
-      lastGlyphRanges = glyphMask
+      lastGlyphs = glyphs
     }
+  }
+
+  func holdsMention(_ range: NSRange) -> Bool {
+    found.contains { NSIntersectionRange($0.range, range).length > 0 }
+  }
+
+  /// Where a click or drag lands: a chip is one thing to the pointer, so it never stops inside its hidden syntax.
+  func landing(_ range: NSRange) -> NSRange {
+    let chips = lastGlyphs.chips.map(\.range)
+    let end = NSMaxRange(range)
+    let inside = { (at: Int) in chips.first { at > $0.location && at < NSMaxRange($0) } }
+    let upper = inside(end).map(NSMaxRange) ?? end
+    let lower = range.length == 0 ? upper : inside(range.location)?.location ?? range.location
+
+    return NSRange(location: lower, length: upper - lower)
   }
 
   private func computeGlyphMask(
@@ -168,7 +199,7 @@ final class MarkdownLiveStyler {
 
   private func applyMarkdown(
     document: MarkdownLiveDocument, text: String, selection: NSRange, baseSize: CGFloat, lineSpacing: CGFloat,
-    mentionTokens: Set<String>, to storage: NSTextStorage
+    to storage: NSTextStorage
   ) {
     let dim = NSColor(Palette.dim)
     let muted = NSColor(Palette.muted)
@@ -181,7 +212,6 @@ final class MarkdownLiveStyler {
     applyListItems(document.listItems, selection: selection, dim: dim, muted: muted, to: storage)
     applyInlineSpans(document.inlineSpans, selection: selection, baseSize: baseSize, dim: dim, to: storage)
     applyLinks(document.links, bareURLs: document.bareURLs, selection: selection, dim: dim, to: storage)
-    applyMentions(in: text, selection: selection, knownTokens: mentionTokens, to: storage)
   }
 
   private func applyHeadings(
@@ -369,20 +399,6 @@ final class MarkdownLiveStyler {
     for url in bareURLs {
       storage.addAttributes(
         [.foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue], range: url)
-    }
-  }
-
-  private func applyMentions(
-    in text: String, selection: NSRange, knownTokens: Set<String>, to storage: NSTextStorage
-  ) {
-    guard !knownTokens.isEmpty else { return }
-
-    let pill = NSColor(Palette.accent.opacity(0.14))
-    let color = NSColor(Palette.accent)
-
-    for range in MentionQuery.findTokenRanges(in: text, knownTokens: knownTokens)
-    where !MarkdownLiveDocument.touching(selection, range: range) {
-      storage.addAttributes([.foregroundColor: color, .markdownMention: pill], range: range)
     }
   }
 

@@ -18,7 +18,7 @@ struct ComposerCard<Chips: View>: View {
   var stopLabel = "Stop"
   var showDictationAlert = true
   var slim = false
-  var mentionTokens: Set<String> = []
+  var mentions: MentionSources = MentionSources()
   var onShellTrigger: ((String, Bool) -> Bool)?
   var onExitShell: (() -> Void)?
   var onStopShell: (() -> Void)?
@@ -38,7 +38,7 @@ struct ComposerCard<Chips: View>: View {
     mode: ComposerMode = .message, dictation: Dictation, canSend: Bool, working: Bool = false,
     attach: (() -> Void)? = nil, tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?,
     send: @escaping () -> Void, stop: @escaping () -> Void = {}, stopLabel: String = "Stop",
-    showDictationAlert: Bool = true, slim: Bool = false, mentionTokens: Set<String> = [],
+    showDictationAlert: Bool = true, slim: Bool = false, mentions: MentionSources = MentionSources(),
     onShellTrigger: ((String, Bool) -> Bool)? = nil, onExitShell: (() -> Void)? = nil,
     onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil, macFocused: Binding<Bool>? = nil,
     focusRequest: Int = 0, blurRequest: Int = 0, caret: Binding<TextSelection?>? = nil,
@@ -60,7 +60,7 @@ struct ComposerCard<Chips: View>: View {
     self.stopLabel = stopLabel
     self.showDictationAlert = showDictationAlert
     self.slim = slim
-    self.mentionTokens = mentionTokens
+    self.mentions = mentions
     self.onShellTrigger = onShellTrigger
     self.onExitShell = onExitShell
     self.onStopShell = onStopShell
@@ -77,7 +77,7 @@ struct ComposerCard<Chips: View>: View {
     dictation: Dictation, canSend: Bool, working: Bool = false, attach: (() -> Void)? = nil,
     tray: AttachmentTray? = nil, lead: AnyView? = nil, chips: Chips?, send: @escaping () -> Void,
     stop: @escaping () -> Void = {}, stopLabel: String = "Stop", showDictationAlert: Bool = true, slim: Bool = false,
-    mentionTokens: Set<String> = [], onShellTrigger: ((String, Bool) -> Bool)? = nil,
+    mentions: MentionSources = MentionSources(), onShellTrigger: ((String, Bool) -> Bool)? = nil,
     onExitShell: (() -> Void)? = nil, onStopShell: (() -> Void)? = nil, onStash: (() -> Void)? = nil,
     macFocused: Binding<Bool>? = nil, focusRequest: Int = 0, blurRequest: Int = 0,
     caret: Binding<TextSelection?>? = nil, removeLastClip: (() -> Bool)? = nil
@@ -86,7 +86,7 @@ struct ComposerCard<Chips: View>: View {
       textSource: .binding(text), focused: focused, placeholder: placeholder, mode: mode, dictation: dictation,
       canSend: canSend, working: working, attach: attach, tray: tray, lead: lead, chips: chips, send: send,
       stop: stop, stopLabel: stopLabel, showDictationAlert: showDictationAlert, slim: slim,
-      mentionTokens: mentionTokens, onShellTrigger: onShellTrigger, onExitShell: onExitShell,
+      mentions: mentions, onShellTrigger: onShellTrigger, onExitShell: onExitShell,
       onStopShell: onStopShell, onStash: onStash, macFocused: macFocused, focusRequest: focusRequest,
       blurRequest: blurRequest, caret: caret, removeLastClip: removeLastClip)
   }
@@ -110,7 +110,7 @@ struct ComposerCard<Chips: View>: View {
       ComposerTextField(
         source: textSource, focused: focused, macFocused: macFocusBinding, focusRequest: focusRequest,
         blurRequest: blurRequest + ownBlurRequest, placeholder: placeholder, mode: mode, dictation: dictation,
-        slim: slim, trayPresent: tray != nil, mentionTokens: mentionTokens, onShellTrigger: onShellTrigger,
+        slim: slim, trayPresent: tray != nil, mentions: mentions, onShellTrigger: onShellTrigger,
         caret: caret)
 
       if dictation.active {
@@ -190,7 +190,7 @@ private struct ComposerTextField: View {
   let dictation: Dictation
   let slim: Bool
   let trayPresent: Bool
-  let mentionTokens: Set<String>
+  let mentions: MentionSources
   var onShellTrigger: ((String, Bool) -> Bool)?
   var caret: Binding<TextSelection?>?
   @Environment(\.composerCaret) private var caretEye
@@ -226,7 +226,7 @@ private struct ComposerTextField: View {
             minHeight: slim ? 0 : storedHeight,
             maxHeight: slim ? ComposerLook.control.height : max(320, storedHeight),
             maxLength: ServerLimits.server.message, submitsOnReturn: true, commandToken: ComposerLook.commandToken,
-            mentionTokens: mode.isShell ? [] : mentionTokens, caretRevision: source.caretRevision,
+            mentions: mode.isShell ? MentionSources() : mentions, caretRevision: source.caretRevision,
             selectionRevision: source.selectionRevision, accessibilityLabelText: placeholder,
             accessibilityIdentifierText: "composer-field", onShellTrigger: onShellTrigger,
             onCaretAcross: caretEye.map { eye in { eye.follow($0) } }

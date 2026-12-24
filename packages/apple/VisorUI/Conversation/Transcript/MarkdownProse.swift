@@ -115,6 +115,9 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
   let blocks: [MarkdownBlock]
   let mentions: Set<String>
   private let drawn = Mutex<(look: Look, pieces: [MarkdownPiece])?>(nil)
+  #if os(macOS)
+    private let chipped = Mutex<(plain: [MarkdownPiece], found: [[FoundMention]], pieces: [MarkdownPiece])?>(nil)
+  #endif
 
   private struct Look: Hashable, Sendable {
     let theme: VisorTheme
@@ -181,6 +184,29 @@ nonisolated final class MarkdownRead: @unchecked Sendable {
 
     return built
   }
+
+  #if os(macOS)
+    /// The pieces with what they mention drawn as chips, kept while they name the same things.
+    @MainActor
+    func pieces(
+      naming sources: MentionSources, commits: [String: String], size: DynamicTypeSize, bright: Bool
+    ) -> [MarkdownPiece] {
+      let plain = pieces(commits: commits, size: size, bright: bright)
+      let found = plain.map { $0.mentions(sources) }
+
+      guard found.contains(where: { !$0.isEmpty }) else { return plain }
+
+      if let kept = chipped.withLock({ $0 }), kept.found == found, zip(kept.plain, plain).allSatisfy({ $0.same($1) }) {
+        return kept.pieces
+      }
+
+      let pieces = zip(plain, found).map { $0.drawingChips(for: $1) }
+
+      chipped.withLock { $0 = (plain, found, pieces) }
+
+      return pieces
+    }
+  #endif
 
   @concurrent static func warm(_ items: ArraySlice<TimelineItem>, style: MarkdownStyle, bright: MarkdownStyle) async {
     for case let markdown? in items.map(\.markdown) where cache.object(forKey: markdown.text as NSString) == nil {
@@ -264,6 +290,37 @@ nonisolated struct MarkdownPiece: @unchecked Sendable {
     return pieces
   }
 }
+
+#if os(macOS)
+  extension MarkdownPiece {
+    fileprivate func same(_ other: MarkdownPiece) -> Bool {
+      switch (kind, other.kind) {
+      case (.prose(let prose), .prose(let next)): prose === next
+      case (.block, .block): true
+      default: false
+      }
+    }
+
+    fileprivate func mentions(_ sources: MentionSources) -> [FoundMention] {
+      guard case .prose(let prose) = kind else { return [] }
+
+      return sources.find(in: prose.string).filter {
+        prose.attribute(.backgroundColor, at: $0.range.location, effectiveRange: nil) == nil
+      }
+    }
+
+    @MainActor
+    fileprivate func drawingChips(for found: [FoundMention]) -> MarkdownPiece {
+      guard case .prose(let prose) = kind, !found.isEmpty else { return self }
+
+      let drawn = NSMutableAttributedString(attributedString: prose)
+
+      for mention in found { drawn.drawChip(for: mention) }
+
+      return MarkdownPiece(kind: .prose(NSAttributedString(attributedString: drawn)), gap: gap)
+    }
+  }
+#endif
 
 nonisolated final class MarkdownProse {
   let gap: CGFloat

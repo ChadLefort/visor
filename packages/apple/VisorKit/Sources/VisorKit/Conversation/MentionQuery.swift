@@ -5,6 +5,7 @@ public struct MentionRules: Decodable, Sendable, Equatable {
   public let councilPrefix: String
   public let agentPrefix: String
   public let newAgent: String
+  let fileContext: String
 
   public static var shared: MentionRules { Contract.shared.mentionRules }
 }
@@ -87,65 +88,25 @@ public struct MentionQuery: Equatable, Sendable {
   }
 
   public static func mentionedFiles(in text: String, from attached: [FileMention]) -> [FileMention] {
-    guard !attached.isEmpty, text.contains("@") else { return [] }
+    let named = MentionSources.files(attached.map(\.path), namedIn: text)
 
-    let masked = maskCode(in: text) as NSString
-    let sortedPaths = attached.map(\.path).sorted { $0.utf16.count > $1.utf16.count }
-    var matched: Set<String> = []
-    var searchStart = 0
-
-    while searchStart < masked.length {
-      let found = masked.range(
-        of: "@", options: [], range: NSRange(location: searchStart, length: masked.length - searchStart))
-
-      guard found.location != NSNotFound else { break }
-
-      if startsMention(in: masked, at: found.location) {
-        let tokenStart = found.location + 1
-
-        if let path = sortedPaths.first(where: { matchesFile($0, in: masked, at: tokenStart) }) {
-          matched.insert(path)
-        }
-      }
-
-      searchStart = found.location + 1
-    }
-
-    return attached.filter { matched.contains($0.path) }
+    return attached.filter { named.contains($0.path) }
   }
 
-  public static func findTokenRanges(in text: String, knownTokens: Set<String>) -> [NSRange] {
-    guard !knownTokens.isEmpty, text.contains("@") else { return [] }
+  /// Whether `range` is part of an `@` token, whatever it names.
+  public static func inToken(_ range: NSRange, of text: String) -> Bool {
+    let source = text as NSString
 
-    let masked = maskCode(in: text) as NSString
-    let sorted = knownTokens.sorted { $0.utf16.count > $1.utf16.count }
-    var ranges: [NSRange] = []
-    var searchStart = 0
+    guard range.location < source.length else { return false }
 
-    while searchStart < masked.length {
-      let found = masked.range(
-        of: "@", options: [], range: NSRange(location: searchStart, length: masked.length - searchStart))
+    var start = range.location
 
-      guard found.location != NSNotFound else { break }
+    while start > 0, !isStop(source.character(at: start)) { start -= 1 }
 
-      let at = found.location
-
-      if startsMention(in: masked, at: at),
-        let token = sorted.first(where: { matchesFile($0, in: masked, at: at + 1) })
-      {
-        let range = NSRange(location: at, length: (token as NSString).length + 1)
-
-        ranges.append(range)
-        searchStart = NSMaxRange(range)
-      } else {
-        searchStart = at + 1
-      }
-    }
-
-    return ranges
+    return source.character(at: start) == 0x40 && startsMention(in: source, at: start)
   }
 
-  private static func startsMention(in source: NSString, at index: Int) -> Bool {
+  static func startsMention(in source: NSString, at index: Int) -> Bool {
     guard index > 0 else { return true }
 
     let previous = source.character(at: index - 1)
@@ -161,7 +122,7 @@ public struct MentionQuery: Equatable, Sendable {
     return UnicodeScalar(unit).map { CharacterSet.whitespacesAndNewlines.contains($0) } ?? false
   }
 
-  private static func matchesFile(_ path: String, in source: NSString, at index: Int) -> Bool {
+  static func matchesFile(_ path: String, in source: NSString, at index: Int) -> Bool {
     let length = (path as NSString).length
 
     guard index + length <= source.length else { return false }
@@ -198,7 +159,7 @@ public struct MentionQuery: Equatable, Sendable {
     return index == wanted.endIndex ? 4 : nil
   }
 
-  private static func maskCode(in text: String) -> String {
+  static func maskCode(in text: String) -> String {
     guard text.contains("`") else { return text }
 
     let regex = /```[\s\S]*?(?:```|$)|`[^`\n]*`/

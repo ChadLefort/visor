@@ -29,6 +29,7 @@ struct NewChatComposer: View {
   @State private var dictation = Dictation()
   @State private var mentions = MentionSearch()
   #if os(macOS)
+    @State private var mentionLists = MentionLists()
     @State private var hold = ComposerHold()
     @Environment(\.paneFocused) private var paneFocused
     @Environment(\.vimCovered) private var covered
@@ -105,6 +106,13 @@ struct NewChatComposer: View {
           fileLimitReached: mentionedCount >= ServerLimits.server.fileMentions)
       }
     }
+    #if os(macOS)
+      .readsMentions(
+        into: mentionLists,
+        of: MentionPlace(
+          client: app.client, chat: nil, instances: { instances }, agents: { [] },
+          mentions: { draft.buffer.text.contains("@") }))
+    #endif
     .task(id: runsInQuery?.key) { await runsInAnswer?.watch() }
     .onChange(of: runsInAnswer?.value) { _, answer in if let answer { runsInBefore = answer } }
     .task(id: app.client?.server.origin) { await capabilities?.load() }
@@ -132,8 +140,7 @@ struct NewChatComposer: View {
         placeholder: placeholder,
         dictation: dictation, canSend: canSend, attach: { attaching = true }, tray: tray,
         lead: placeAbove ? AnyView(ComposerChips { placeChips }) : nil, chips: chips, send: send,
-        mentionTokens: mentions.knownTokens(
-          app: app, instances: instances, runningAgents: [], fileMentions: draft.fileMentions),
+        mentions: named,
         macFocused: $macFocused, focusRequest: focusRequest, blurRequest: blurRequest,
         removeLastClip: removeLastClip
       )
@@ -142,6 +149,14 @@ struct NewChatComposer: View {
     .disabled(sending)
     .composerPlace(docked ? "home" : "new-chat")
     .environment(\.composerCaret, app.homeEye)
+  }
+
+  private var named: MentionSources {
+    #if os(macOS)
+      mentionLists.sources(files: draft.fileMentions.map(\.path))
+    #else
+      MentionSources()
+    #endif
   }
 
   @ViewBuilder private var menus: some View {
