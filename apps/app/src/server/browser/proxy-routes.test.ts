@@ -16,21 +16,18 @@ test('reads the names the proxy routes to workspaces, with the local port behind
   // route from the Docker provider, and the dashboard.
   const data = {
     routers: {
-      'aaaa-teacher-client@file': router(
-        'Host(`proj-2.app.shop.localhost`)',
-        'aaaa-teacher-client',
-      ),
-      'aaaa-teacher-api@file': router('Host(`proj-2.api.shop.localhost`)', 'aaaa-teacher-api'),
+      'aaaa-board-client@file': router('Host(`proj-2.app.shop.localhost`)', 'aaaa-board-client'),
+      'aaaa-board-api@file': router('Host(`proj-2.api.shop.localhost`)', 'aaaa-board-api'),
       'bbbb-web@docker': router('Host(`proj-1.web.shop.localhost`)', 'bbbb-web'),
       'dashboard@docker': router('Host(`proxy.visor.localhost`)', 'api@internal'),
       'off@file': router('Host(`proj-3.app.shop.localhost`)', 'off', 'disabled'),
       'paths@file': router('Host(`proj-4.app.shop.localhost`) && PathPrefix(`/v2`)', 'paths'),
-      'again@file': router('Host(`proj-2.app.shop.localhost`)', 'aaaa-teacher-api'),
+      'again@file': router('Host(`proj-2.app.shop.localhost`)', 'aaaa-board-api'),
       'away@docker': router('Host(`shop.example.com`)', 'bbbb-web'),
     },
     services: {
-      'aaaa-teacher-client@file': upstream('http://host.docker.internal:3001'),
-      'aaaa-teacher-api@file': upstream('http://host.docker.internal:3000'),
+      'aaaa-board-client@file': upstream('http://host.docker.internal:3001'),
+      'aaaa-board-api@file': upstream('http://host.docker.internal:3000'),
       'bbbb-web@docker': upstream('http://172.18.0.4:5173'),
       'api@internal': { status: 'enabled' },
     },

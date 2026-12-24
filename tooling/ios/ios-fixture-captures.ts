@@ -97,12 +97,14 @@ export const CAPTURES: Record<string, Capture> = {
   },
 };
 
+const DEMO_HOME = /\/[^"'\s]*\/visor-demo-\w+\/home/g;
+
 export const captured = async (origin: string, { path = '', schema, trim }: Capture) => {
   const reply = await fetch(new URL(path, origin));
 
   if (!reply.ok) throw new Error(`${path} answered ${reply.status}.`);
 
-  const body: unknown = await reply.json();
+  const body: unknown = JSON.parse((await reply.text()).replace(DEMO_HOME, '/home/chell'));
   const kept = z.parse(schema, body);
 
   return trim ? kept : body;

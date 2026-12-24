@@ -53,7 +53,7 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 
 - **Sharing with the phone.** The target builds `apps/macos/VisorMac` with `VisorUI` and `VisorLook` from `packages/apple`, which the phone builds too. When the Mac needs a file of the phone's, move it to `VisorUI` instead of copying it, and put its UIKit parts behind `#if canImport(UIKit)`.
 - **Local backend.** When no remote or LAN Visor is saved, `VisorMac` launches the bundled backend payload off the main thread (`Contents/MacOS/bun --no-env-file Contents/Resources/app/server/backend-cli.js launch`), trades its one-time claim at `POST /api/auth/local-launch`, saves the session in Keychain (`VisorKeychainService`), and connects. Quitting leaves the backend running; a remote or LAN Visor saved in Keychain stays as is. Keep the native executable name off `Visor` (it ships as `VisorMac`, unsandboxed) so `Contents/MacOS/Visor` remains free for the login agent.
-- **Preview install.** `bun run mac:release --identity "Apple Development: Chad" --bundle-id com.visor.ios.mac.preview --keychain-service visor.preview --output /tmp/visor-release` builds the preview with its backend and Chromium. An installed app keeps its settings, browser profile and sign-ins only while the bundle identifier, the Keychain service and the signing identity stay the same.
+- **Preview install.** `bun run mac:release --identity "Apple Development: <Name>" --bundle-id com.visor.ios.mac.preview --keychain-service visor.preview --output /tmp/visor-release` builds the preview with its backend and Chromium. An installed app keeps its settings, browser profile and sign-ins only while the bundle identifier, the Keychain service and the signing identity stay the same.
 - **Transparency.** Settings has the window's opacity, within `WINDOW_OPACITY` from `packages/shared/src/appearance/window-look.ts`, and how clear its glass is. `GlassLevel` owns the levels: on Clear and Regular the sidebar, drawers, panels and popovers are glass over what's behind them (`floatingGlass` and `popoverSurface`), with a dark layer under them in dark themes so text stays readable, and a control on glass is a plain fill, since glass on glass turns milky. Solid paints them opaque. Both settings stay on that Mac, and Reduce Transparency turns them off. The window paints the one background, so panes leave theirs clear.
 - **Checks.** `bun run test:swift` builds it, signed to run locally.
 
@@ -73,7 +73,7 @@ bun run mac:release notarize apps/app/desktop-release/Visor-Native-<version>.dmg
 # Signed with this Mac's own identity, also over SSH, where the login keychain is locked:
 bun run mac:release --local-signing --output /tmp/visor-release
 # Local dry run (no Apple submission):
-bun run mac:release --identity "Apple Development: Chad" --no-notarize --output /tmp/visor-release
+bun run mac:release --identity "Apple Development: <Name>" --no-notarize --output /tmp/visor-release
 ```
 
 - **Owner prerequisites.** A shipping release requires: (1) a `Developer ID Application` certificate installed in the keychain (passed via `--identity` or `VISOR_SIGN_IDENTITY`) so redeploys keep a stable code signature and do not drop Local Network permission; and (2) a `notarytool` keychain profile created once with `xcrun notarytool store-credentials <profile> --apple-id <id> --team-id <team> --password <app-specific-password>` (passed via `--notary-profile` or `APPLE_NOTARY_PROFILE`, or CI env `APPLE_ID` / `APPLE_APP_PASSWORD` / `APPLE_TEAM_ID`).

@@ -68,10 +68,10 @@ Todos never self-start; that violates the [product contract](north-star.md).
 
 ### Rex hosts without Visor
 
-Removed from main on 2026-12-05 to cut SSH and socket handling the owner rarely needed; the code is on the local branch `rex-hosts`. Until then, a pane on any linked Visor reaches a host with `ssh` or `rex -S`.
+Removed from main on 2026-12-05 (commit 1ee926ff6) to cut SSH and socket handling the owner rarely needed. Until then, a pane on any linked Visor reaches a host with `ssh` or `rex -S`.
 
 - If it returns, adding a host is a deliberate step: the owner adds it from the app, confirms it, and it's saved, with Rex's `hosts.put` and `hosts.remove` keeping Rex's list in step.
-- Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `chad@atlas` beside a labelled "Atlas" for the same endpoint.
+- Don't list every host in Rex's list automatically. It holds duplicates, such as an auto-added `user@atlas` beside a labelled "Atlas" for the same endpoint.
 
 ### Pane chat on machines without Visor
 

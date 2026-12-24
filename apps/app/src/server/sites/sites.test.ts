@@ -172,7 +172,7 @@ const proxied = (name: string): DevServer => ({
 
 const proxiedSites = (lan?: SiteHost) =>
   createSites({
-    devServers: async () => [proxied('ap-1.student'), proxied('ap-2.student')],
+    devServers: async () => [proxied('test-1.board'), proxied('test-2.board')],
     conversations: async () => ({ tickets: [] }),
     projects: async () => [],
     origin: 'http://127.0.0.1:3141',
@@ -210,8 +210,8 @@ test("a proxied site's mirror asks the proxy for it by its own name", async () =
   const pages = await Promise.all(listed.map(({ address }) => openListed(address ?? '')));
 
   expect(await Promise.all(pages.map(({ page }) => page.text()))).toEqual([
-    `ap-1.student.localhost:${proxy.port}`,
-    `ap-2.student.localhost:${proxy.port}`,
+    `test-1.board.localhost:${proxy.port}`,
+    `test-2.board.localhost:${proxy.port}`,
   ]);
   sites.close();
 });

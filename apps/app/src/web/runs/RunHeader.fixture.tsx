@@ -28,13 +28,12 @@ const linkedChat: Ticket = {
 
 const ticketChat: Ticket = {
   ...generalTicket,
-  key: 'chat-i18n',
+  key: 'chat-dropper',
   kind: 'chat',
   summary: "Let's look into this issue",
   linkedTicket: {
-    key: 'AP-5457',
-    summary:
-      'CI i18n job silently fails to commit translations since the @formatjs/cli-lib 9 upgrade',
+    key: 'TEST-457',
+    summary: 'Cube dropper silently fails to reset the pressure plates since the turret 9 upgrade',
   },
 };
 

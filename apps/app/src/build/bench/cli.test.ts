@@ -277,7 +277,7 @@ it('keeps iPhone runs out of full runs and their baselines, and in a baseline of
     '--only',
     'ios',
     '--device',
-    '00008150-000204403C78401C',
+    '00008150-000000000000001E',
     '--runs',
     '1',
   ]);
@@ -376,7 +376,7 @@ it('warns about a run the machine throttled through, and leaves it out of a base
 });
 
 it('measures the iPhone on another Mac and compares its run here', async () => {
-  const phone = ['--only', 'ios', '--device', '00008150-000204403C78401C', '--host', 'mac-m1'];
+  const phone = ['--only', 'ios', '--device', '00008150-000000000000001E', '--host', 'mac-m1'];
   const { directory, outcome } = await runFixture(['bench', ...phone]);
 
   expect(outcome.result.machine).toMatchObject({ host: 'mac-m1', platform: 'iphoneos' });
@@ -423,9 +423,9 @@ it('runs the iPhone, Mac and Lighthouse groups only on their own, and a device o
   for (const [args, message] of [
     [['--only', 'ios,bundle'], 'The ios group runs on its own.'],
     [['--only', 'mac,bundle'], 'The mac group runs on its own.'],
-    [['--only', 'mac', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
+    [['--only', 'mac', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
     [['--only', 'bundle,lighthouse'], 'The lighthouse group runs on its own.'],
-    [['--only', 'bundle', '--device', '00008150-000204403C78401C'], '--device needs --only ios.'],
+    [['--only', 'bundle', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
     [['--only', 'bundle', '--host', 'mac-m1'], '--host needs --only ios.'],
     [['baseline', '--only', 'ios', '--host', 'mac-m1'], '--host runs only with bun run bench.'],
   ] as const) {

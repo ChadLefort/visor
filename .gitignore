@@ -49,6 +49,11 @@ xcuserdata/
 *.p12
 *.pfx
 *.p8
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+secrets.yaml
 .dev.vars
 .dev.vars.*
 
@@ -99,6 +104,10 @@ Thumbs.db
 *.swp
 *.swo
 *~
+.claude/
+.vscode/
+.idea/
+.pi/
 
 # Compiled workspace programs
 /apps/cli/dist/

@@ -13,7 +13,7 @@ type Link = NonNullable<Parameters<typeof measureOnHost>[4]>;
 type Ran = Awaited<ReturnType<Link['run']>>;
 
 const SHA = '0c9e8fc72aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-const UDID = '00008150-000204403C78401C';
+const UDID = '00008150-000000000000001E';
 
 const sh = async (args: string[], env?: Record<string, string>): Promise<Ran> => {
   const child = Bun.spawn(['/bin/sh', ...args], {

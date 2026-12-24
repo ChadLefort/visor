@@ -114,7 +114,7 @@
         "toolName": "ask",
         "toolCallId": "tool:1796163000000:perm01",
         "toolPhase": "call",
-        "toolArguments": "{\"question\":\"Post this comment on AP-5368?\",\"command\":\"jira issue comment add AP-5368 \\\"No code change needed.\\\"\",\"options\":[{\"label\":\"Ignored\"},{\"label\":\"Also ignored\"}]}"
+        "toolArguments": "{\"question\":\"Post this comment on TEST-468?\",\"command\":\"jira issue comment add TEST-468 \\\"No code change needed.\\\"\",\"options\":[{\"label\":\"Ignored\"},{\"label\":\"Also ignored\"}]}"
       },
       {
         "id": "462:0",
@@ -128,7 +128,7 @@
     ],
     "question": {
       "id": "460:0:1",
-      "question": "Post this comment on AP-5368?",
+      "question": "Post this comment on TEST-468?",
       "options": [
         {
           "label": "Allow"
@@ -137,7 +137,7 @@
           "label": "Decline"
         }
       ],
-      "command": "jira issue comment add AP-5368 \"No code change needed.\""
+      "command": "jira issue comment add TEST-468 \"No code change needed.\""
     },
     "replies": null
   },
