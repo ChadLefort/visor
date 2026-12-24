@@ -50,7 +50,7 @@
   enum BenchSuites {
     static let all = [
       "frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout", "glass", "menus",
-      "settings", "writing",
+      "settings", "writing", "mentions",
     ]
 
     static func steps(
@@ -73,6 +73,7 @@
       case "menus": menus(script, heavy: heavy)
       case "settings": settings(script)
       case "writing": writing(script, heavy: heavy)
+      case "mentions": mentions(script, heavy: heavy)
       default: nil
       }
     }
