@@ -19,7 +19,7 @@ struct ProjectBar<Name: View>: View {
 
       if working > 0 { WorkingBadge(count: working) }
 
-      HStack(spacing: 0) {
+      HStack(spacing: Space.xs) {
         HeaderButton(title: "New chat in \(project.name)", symbol: "plus", size: ControlHeight.small, action: start)
 
         if known {

@@ -497,10 +497,11 @@ private struct SidebarHeader: View {
         }
       }
       .frame(minHeight: project == nil ? 28 : 44)
-      .padding(.horizontal, Space.xs)
+      .padding(.leading, Space.xs)
+      .padding(.trailing, project == nil ? Space.xs : Space.xxs)
       .background {
         if let wash = project?.wash(0.12) {
-          RoundedRectangle(cornerRadius: Space.sm, style: .continuous).fill(wash)
+          RoundedRectangle(cornerRadius: Space.xs, style: .continuous).fill(wash)
         }
       }
     }
