@@ -88,6 +88,7 @@ const askNow = async (
     return {
       instance,
       items: [],
+      unreadable: true,
       error: `${instance.name} sent an answer this instance can't read.`,
     };
   }

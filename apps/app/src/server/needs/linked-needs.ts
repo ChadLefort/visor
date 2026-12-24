@@ -11,4 +11,9 @@ export const SharedNeedsSchema = z.object({
 
 export type SharedNeeds = z.infer<typeof SharedNeedsSchema>;
 
-export type LinkedNeedsNow = (LinkedNow[number] & SharedNeeds & { commands?: number })[];
+export type LinkedNeedsNow = (LinkedNow[number] &
+  SharedNeeds & {
+    commands?: number;
+    /** It answered, but with something this Visor can't read, so `error` doesn't mean it's away. */
+    unreadable?: true;
+  })[];

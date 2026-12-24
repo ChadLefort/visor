@@ -131,7 +131,7 @@ test('after a sign-out the next message says so, and one after signing in again 
   expect(await failure()).toBeUndefined();
 });
 
-test('a tool call in a project chat starts nothing but Claude Code again', async () => {
+test('a tool call in a project chat starts Claude Code again and nothing else', async () => {
   const { counted } = await openChat();
   const repository = await mkdtemp(join(tmpdir(), 'visor-turn-'));
 
@@ -156,6 +156,6 @@ test('a tool call in a project chat starts nothing but Claude Code again', async
     );
   };
 
-  expect(await spawnedBy(1)).toEqual({ git: 1, claude: 2 });
-  expect(await spawnedBy(4)).toEqual({ git: 1, claude: 5 });
+  expect(await spawnedBy(1)).toEqual({ claude: 2 });
+  expect(await spawnedBy(4)).toEqual({ claude: 5 });
 });
