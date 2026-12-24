@@ -5,8 +5,8 @@
   "type": "module",
   "main": "src/index.ts",
   "scripts": {
-    "deploy": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 deploy",
-    "dev": "WRANGLER_SEND_METRICS=false bunx wrangler@4.168.0 dev",
+    "deploy": "WRANGLER_SEND_METRICS=false bunx --minimum-release-age 259200 wrangler@4.168.0 deploy",
+    "dev": "WRANGLER_SEND_METRICS=false bunx --minimum-release-age 259200 wrangler@4.168.0 dev",
     "typecheck": "bun --check --tsconfig-override tsconfig.json",
     "test": "cd ../.. && bun test apps/push-relay/"
   },

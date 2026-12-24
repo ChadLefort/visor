@@ -31,7 +31,7 @@ Generation fails if `node_modules` drifts from `bun.lock`, if Electrobun or Andr
 
 ## When something changes
 
-- **Added or updated npm dependency.** Run `bun run notices` and commit the updated files.
+- **Added or updated npm dependency.** Run `bun run notices` and commit the updated files. Bun picks only versions that have been out for 3 days (`minimumReleaseAge` in the root `bunfig.toml`).
 - **New Electrobun release.** Check its bundled CEF version and update `ELECTROBUN` in `components.ts`.
 - **New CEF for the Mac app.** Update `tooling/ios/cef-pin.ts` with the version, build and SHA-256.
 - **New Android dependency.** Add it and its POM transitive deps to `ANDROID` in `components.ts`.
