@@ -4,6 +4,7 @@ import VisorKit
 
 final class TranscriptController: NSViewController, TranscriptShowing {
   static let earlierRowID = "earlier"
+  private static let slice = 0.0025
 
   var tapped: () -> Void = {}
   var loadEarlier: () -> Void = {}
@@ -85,6 +86,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       self.arrange()
     }
     document.pressed = { [weak self] in self?.tapped() }
+    document.leaves = { [weak self] in self?.trimSoon() }
     document.scrolled = { [weak self] motion, count in self?.read(motion, count: count) ?? false }
     document.jumped = { [weak self] forward, sections in self?.jump(forward: forward, sections: sections) }
 
@@ -387,7 +389,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
 
       let knownHeight = !isStale && rows.hasHeight(id, across: across)
 
-      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > 0.0025 {
+      if !mustMeasure.contains(index) && (CACurrentMediaTime() - budgetStart) > Self.slice {
         deferred = true
 
         continue
@@ -480,6 +482,34 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
 
     arrange()
+  }
+
+  /// Once the frame without the transcript has left, lets go of the rows it won't need first when it's back.
+  private func trimSoon() {
+    let holding = Set(pool.built.filter { pool.view(for: $0).map(holdsAttention) == true })
+
+    afterCommit { [weak self] in self?.trim(holding) }
+  }
+
+  private func trim(_ holding: Set<String>) {
+    guard view.window == nil, placed else { return }
+
+    let started = CACurrentMediaTime()
+    var unneeded = TranscriptTrim.unneeded(pool.built, at: indexByID, near: nearby(), holding: holding)[...]
+
+    while CACurrentMediaTime() - started < Self.slice {
+      if let id = unneeded.popFirst() { pool.release(id) } else if !pool.releaseParked() { return }
+    }
+
+    DispatchQueue.main.async { [weak self] in self?.trim(holding) }
+  }
+
+  private func holdsAttention(_ row: NSView) -> Bool {
+    if row.window?.firstResponder === row || (row as? NSTextView).map({ $0.selectedRange().length > 0 }) == true {
+      return true
+    }
+
+    return row.subviews.contains(where: holdsAttention)
   }
 
   private func lay() {

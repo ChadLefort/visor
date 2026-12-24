@@ -12,6 +12,9 @@ protocol TranscriptCellManaging: AnyObject {
   func frameAll(_ place: (String) -> CGRect?)
   func recycle(_ id: String)
   func recycleOutside(keeping: (String) -> Bool, focused: NSView?)
+  var built: [String] { get }
+  func release(_ id: String)
+  func releaseParked() -> Bool
   func removeAll()
 }
 
@@ -140,6 +143,27 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
       return
     }
 
+    drop(cell)
+  }
+
+  var built: [String] { Array(active.keys) }
+
+  func release(_ id: String) {
+    if let cell = active.removeValue(forKey: id) { drop(cell) }
+  }
+
+  func releaseParked() -> Bool {
+    guard let kind = parked.first(where: { !$0.value.isEmpty })?.key, let cell = parked[kind]?.popLast() else {
+      return false
+    }
+
+    parkedCount -= 1
+    drop(cell)
+
+    return true
+  }
+
+  private func drop(_ cell: CellHost) {
     cell.host.view.removeFromSuperview()
     cell.host.removeFromParent()
   }
@@ -157,10 +181,7 @@ final class TranscriptCellPool<Cell: View>: TranscriptCellManaging {
   }
 
   func removeAll() {
-    for cell in Array(active.values) + parked.values.flatMap(\.self) {
-      cell.host.view.removeFromSuperview()
-      cell.host.removeFromParent()
-    }
+    for cell in Array(active.values) + parked.values.flatMap(\.self) { drop(cell) }
 
     active.removeAll()
     parked.removeAll()
