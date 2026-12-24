@@ -11,7 +11,6 @@ import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harne
 
 import { viewStream } from '~/lib/http/view-stream.server';
 import type { ViewStreams } from '~/lib/http/view-stream.server';
-import { createPromiseCache } from '~/server/cache/promises';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
 import { liveText } from '~/server/runtime/snapshot/snapshot';
@@ -26,12 +25,6 @@ const runningShell = (item: unknown) =>
   typeof item === 'object' &&
   item !== null &&
   (item as Partial<Message>).shell?.status === 'running';
-
-/**
- * How long one dashboard read serves other streams at the same commit count: about one tick, so
- * a desktop window and a phone read once between them.
- */
-const SHARED_READ_MS = 750;
 
 type EventsContext = ViewStreams & {
   app: Application;
@@ -190,12 +183,6 @@ const snapshotStream =
 export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
-  const dashboardReads = createPromiseCache<number, Awaited<ReturnType<Application['dashboard']>>>({
-    ttlMs: SHARED_READ_MS,
-  });
-
-  const readDashboard = () => dashboardReads.read(app.commits.settled, () => app.dashboard());
-
   const dashboard = (request: Request, window?: DashboardWindow) => {
     // A desktop window's stream doubles as its signal that the inline browser pane is available.
     // Another computer's window names that computer instead, and its pane is never this one's.
@@ -205,16 +192,12 @@ export const createEvents = (context: EventsContext) => {
 
     return viewStream(context, request, {
       event: VIEW_STREAMS.dashboard.event,
-      value: readDashboard,
+      value: app.sharedDashboard.read,
       authorized: () => authenticated(request),
       intervalMs: 750,
       // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
-      watch: (changed) =>
-        app.settings.appearance.watch(() => {
-          dashboardReads.clear();
-          changed();
-        }),
+      watch: app.sharedDashboard.watch,
       notices: (notify) => {
         const pairings = app.browserExtension.pairings.subscribe(() =>
           notify(VIEW_STREAMS.dashboard.notice, {}),

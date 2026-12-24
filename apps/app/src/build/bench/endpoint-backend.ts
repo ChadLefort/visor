@@ -119,7 +119,6 @@ const chamberFile = () => ({
   text: `// Sample ${(highlights += 1)}\n${"export const chamber = async (subject: string) => ['Test', subject].join(' ');\n".repeat(1000)}`,
 });
 
-// Two clients on one chat, each reading it again after the agent's next step.
 const followed = async (counted: CountedApplication, key: string) => {
   const { harness, conversations } = counted.app;
   const id = await conversations.conversationId(key);

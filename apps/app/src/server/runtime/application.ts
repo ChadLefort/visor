@@ -1148,7 +1148,7 @@ const linkedInstanceStatus = (
 
 const createInstanceServices = (
   core: ApplicationCore,
-  dashboard: () => Promise<Dashboard>,
+  dashboard: Pick<ReturnType<typeof createDashboardReader>, 'read' | 'shared'>,
   commits: CommitCounts,
   snapshot: (key: string) => Promise<{ messages: readonly Message[] }>,
   agentPanes: AgentPanes,
@@ -1179,7 +1179,7 @@ const createInstanceServices = (
     backendRestart: core.options.backendRestart,
     nowItems: nowItemsOf(core, {
       view: () => link.view(),
-      dashboard,
+      dashboard: dashboard.shared.read,
       dismissals,
       activities: (current) => push.linkedActivities(current),
     }),
@@ -1191,7 +1191,7 @@ const createInstanceServices = (
     frameChat: (key) =>
       readFrameChat(
         {
-          dashboard,
+          dashboard: dashboard.shared.read,
           messages: async (chat) => (await snapshot(chat)).messages,
           instances: () => mentionInstances(link.view()),
         },
@@ -1220,7 +1220,7 @@ const createInstanceServices = (
     logger.warning('Couldn’t read whether VMs can use other instances: {error}', { error });
   });
 
-  const push = createInstancePush(core, link, dashboard, commits, agentPanes);
+  const push = createInstancePush(core, link, dashboard.read, commits, agentPanes);
 
   const instanceStatus = linkedInstanceStatus(core, link);
   const shared = createSharingParts(core, link);
@@ -1491,7 +1491,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     held: late.link().heldReminders(),
   }));
 
-  const dashboard = dashboardReader.read;
   const dashboardConversations = dashboardReader.conversations;
 
   const conversationKeys = async () =>
@@ -1503,7 +1502,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   const instances = createInstanceServices(
     core,
-    dashboard,
+    dashboardReader,
     commits.counts,
     views.snapshot,
     agentPanes,
@@ -1539,7 +1538,8 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     views,
     lifecycle,
     commits,
-    dashboard,
+    dashboard: dashboardReader.read,
+    sharedDashboard: dashboardReader.shared,
     dashboardConversations,
     conversationKeys,
     archivedReuse,
@@ -1701,6 +1701,7 @@ const createApplicationReads = (
     repositoryProvider: core.integrations.repositoryProvider,
     jira: createJiraFeature(core, jiraSyncSignal),
     dashboard: parts.dashboard,
+    sharedDashboard: parts.sharedDashboard,
     dashboardConversations: parts.dashboardConversations,
     archived: archivedOf(core, parts),
     commits: parts.commits.counts,

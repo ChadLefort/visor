@@ -13,7 +13,7 @@ import type { LinkedNeedsNow } from './linked-needs';
 import { createNeeds } from './service';
 
 export type NeedsApplication = {
-  dashboard: () => Promise<Dashboard>;
+  sharedDashboard: { read: () => Promise<Dashboard> };
   link: {
     linkedNow: () => Promise<LinkedNeedsNow>;
     sharedChanged: () => void;
@@ -29,7 +29,7 @@ export type NeedsApplication = {
 
 export const openNeeds = (app: NeedsApplication, ghInstalled: () => boolean) =>
   createNeeds({
-    dashboard: app.dashboard,
+    dashboard: app.sharedDashboard.read,
     linked: () => app.link.linkedNow(),
     // No caller's signal reaches these reads, since every request shares them.
     pulls: () => app.panels.github.readPulls(),

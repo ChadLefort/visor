@@ -1,10 +1,12 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { afterEach, expect, it, setSystemTime, spyOn } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { createDesktopBrowsers } from '~/server/browser/desktop';
 import { settleChat } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { openCountedApplication, seedChats, seedToolCalls } from '~/server/work-count.fixture';
 import type { CountedApplication } from '~/server/work-count.fixture';
 
@@ -16,8 +18,11 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-const open = async (config = loadConfig()) => {
-  const counted = await openCountedApplication({ config });
+const open = async (
+  config = loadConfig(),
+  options: Pick<ApplicationOptions, 'desktopBrowsers'> = {},
+) => {
+  const counted = await openCountedApplication({ config, ...options });
 
   cleanups.push(counted.close);
 
@@ -133,6 +138,44 @@ it('shows a changed workflow at once on work whose conversation has not changed'
 
   expect(before?.map(({ id }) => id)).not.toContain('launch');
   expect((await stagesOf())?.map(({ id }) => id)).toContain('launch');
+});
+
+it('builds one dashboard for everything that shows it after a change', async () => {
+  const counted = await open();
+  const { app } = counted;
+  const [key] = await seedChats(counted, 1);
+
+  await app.dashboard();
+
+  const builds = spyOn(app.settings.appearance, 'read');
+
+  await counted.request('POST', `/api/tickets/${key}/title`, { title: 'Renamed' });
+  builds.mockClear();
+
+  await Promise.all([
+    app.sharedDashboard.read(),
+    app.needs.read(),
+    app.needs.shared(),
+    app.frame.chat(key).catch(() => undefined),
+  ]);
+
+  expect(builds).toHaveBeenCalledTimes(1);
+
+  const { revision, settings } = await app.settings.snapshot();
+
+  await app.settings.update({ revision, settings: { ...settings, eventNotifications: false } });
+
+  expect((await app.sharedDashboard.read()).reminderNotices?.events).toBe(false);
+});
+
+it('answers without the tabs of a window that never does', async () => {
+  const desktopBrowsers = createDesktopBrowsers();
+
+  const counted = await open(loadConfig(), {
+    desktopBrowsers: { ...desktopBrowsers, refresh: () => new Promise(() => {}) },
+  });
+
+  expect((await readDashboard(counted)).status).toBe(200);
 });
 
 it('carries no more for more archived chats than their count', async () => {

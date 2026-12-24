@@ -315,7 +315,7 @@ const openStreams = async (keys: string[] = []) => {
 
 test("the dashboard's stream doesn't reread while nothing is committed, and does once something is", async () => {
   const { app, events, request, reader, tick, poll } = await openStreams();
-  const readDashboard = spyOn(app, 'dashboard');
+  const readDashboard = spyOn(app.sharedDashboard, 'read');
   const stream = reader(events.dashboard(request()));
 
   expect(await stream.next()).toStartWith('event: dashboard\n');
@@ -382,7 +382,7 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   const dashboard = await app.dashboard();
   let revision = 0;
 
-  const readDashboard = spyOn(app, 'dashboard').mockImplementation(async () => ({
+  const readDashboard = spyOn(app.sharedDashboard, 'read').mockImplementation(async () => ({
     ...dashboard,
     jira: { ...dashboard.jira, error: `${revision++}${'é'.repeat(600_000)}` },
   }));
@@ -432,11 +432,10 @@ const windowOf = async (query: string) => {
 
   const app = {
     commits: { settled: 0 },
-    dashboard: async () => ({}),
+    sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: { watchHarnesses: () => () => {} },
     settings: {
-      appearance: { watch: () => () => {} },
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },
@@ -504,7 +503,7 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
 
   const app = {
     commits: { settled: 0 },
-    dashboard: async () => ({}),
+    sharedDashboard: { read: async () => ({}), watch: () => () => {} },
     browserExtension: { pairings: { subscribe: () => () => {} } },
     terminals: {
       watchHarnesses: (listener: typeof tell) => {
@@ -515,7 +514,6 @@ test('the dashboard stream tells a page what each open shell runs, then each cha
       },
     },
     settings: {
-      appearance: { watch: () => () => {} },
       instances: { watch: () => () => {} },
       watch: () => () => {},
     },

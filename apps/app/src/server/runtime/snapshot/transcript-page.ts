@@ -9,7 +9,6 @@ export type TranscriptPage = {
   entries: readonly EntryMessages[];
   earlier: boolean;
   newest?: EntryId;
-  /** The active context's size, unless only the whole context can tell it. */
   contextTokens?: number;
   thinking: boolean;
 };

@@ -70,7 +70,6 @@ const openPages = async () => {
   return {
     harness,
     conversation: await harness.root(context),
-    // The page read on from the kept one, once it's the same as one read from nothing.
     follow: async (conversation: Conversation, kept?: TranscriptPage, thinking = false) => {
       const read = (from?: TranscriptPage) =>
         conversation.commit(

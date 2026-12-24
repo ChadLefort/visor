@@ -23,11 +23,6 @@ const followsOn = (value: ConversationSnapshot, live: Readonly<LiveState>) =>
   (live.run ? String(live.run.taskId) : undefined) === value.responseActivity?.id &&
   !providerTraits(value.ticket.provider).turnTool;
 
-/**
- * Follows conversations for their open streams, which share each read of one between them. Its page
- * of messages is kept until the last of them closes, except with pictures inline, whose data would
- * stay in memory.
- */
 export const createFollower = (
   read: (key: string, options?: SnapshotOptions, kept?: TranscriptPage) => Promise<SnapshotRead>,
   commits: CommitCounts,

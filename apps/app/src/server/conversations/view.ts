@@ -42,7 +42,6 @@ type ConversationViewDependencies = {
 
 const KEPT_ESTIMATES = 256;
 
-// The size of contexts only a full read can tell, each until its conversation has a newer entry.
 const contextEstimates = () => {
   const estimates = createPromiseCache<string, number>({
     maxEntries: KEPT_ESTIMATES,

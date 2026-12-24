@@ -14,7 +14,7 @@ import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Beszel } from '~/server/beszel/service';
 import type { ChatPanes } from '~/server/browser/panes';
-import { createPromiseCache, memoPromise } from '~/server/cache/promises';
+import { createPromiseCache, memoPromise, within } from '~/server/cache/promises';
 import { aroundToday } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import type { ProjectActionsView } from '~/server/chats/project-runtime';
@@ -280,7 +280,7 @@ const readDashboard = async (
     harness.snapshot(JiraDoc, root.id, context),
     readSurfaceReplies(harness, root, context),
     elsewhere.listed(),
-    refreshBrowsers(),
+    within(refreshBrowsers(), BROWSER_WAIT_MS, undefined),
   ]);
 
   const items = shownRows(tickets, {
@@ -330,7 +330,9 @@ const readDashboard = async (
 
 const BROWSER_REFRESH_MS = 2000;
 
-const SHARED_CONVERSATIONS_MS = 750;
+const BROWSER_WAIT_MS = 150;
+
+const SHARED_READ_MS = 750;
 
 const readDashboardConversations = async (
   core: DashboardSources,
@@ -374,17 +376,39 @@ export const createDashboardReader = (
   const reuse = (): DashboardReuse => ({ open: reuseTickets(), archived: checkedArchived() });
 
   const conversationReads = createPromiseCache<number, Pick<Dashboard, 'tickets' | 'chats'>>({
-    ttlMs: SHARED_CONVERSATIONS_MS,
+    ttlMs: SHARED_READ_MS,
   });
 
+  const read = () =>
+    readDashboard(core, projects, {
+      reuse: reuse(),
+      elsewhere,
+      ...link(),
+      refreshBrowsers,
+    });
+
+  const reads = createPromiseCache<number, Dashboard>({ ttlMs: SHARED_READ_MS });
+  const watchers = new Set<() => void>();
+
+  const changed = () => {
+    reads.clear();
+
+    for (const watcher of watchers) watcher();
+  };
+
+  core.settings.watch(changed);
+  core.settings.appearance.watch(changed);
+
   return {
-    read: () =>
-      readDashboard(core, projects, {
-        reuse: reuse(),
-        elsewhere,
-        ...link(),
-        refreshBrowsers,
-      }),
+    read,
+    shared: {
+      read: () => reads.read(commits.settled, read),
+      watch: (watcher: () => void) => {
+        watchers.add(watcher);
+
+        return () => watchers.delete(watcher);
+      },
+    },
     conversations: () =>
       conversationReads.read(commits.settled, () =>
         readDashboardConversations(core, { reuse: reuse(), elsewhere }),
