@@ -531,6 +531,16 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
 
 type Pass = { modules: string; imports: string[]; destination: string; shared: Set<string> };
 
+const resolveEntries = async (modules: string, specifiers: Iterable<string>) =>
+  new Map(
+    await Promise.all(
+      [...specifiers].map(
+        async (specifier) =>
+          [specifier, await realpath(Bun.resolveSync(specifier, dirname(modules)))] as const,
+      ),
+    ),
+  );
+
 const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
   const wanted = new Map(RESOURCE_PACKAGES.map((name) => [name, new Set<string>()]));
   const runtime = new Set<string>();
@@ -555,14 +565,7 @@ const bundlePass = async ({ modules, imports, destination, shared }: Pass) => {
 
     const extra = UNTRACEABLE[name] ?? {};
 
-    const entries = new Map(
-      await Promise.all(
-        [...(wanted.get(name) ?? [])].map(
-          async (specifier) =>
-            [specifier, await realpath(Bun.resolveSync(specifier, dirname(modules)))] as const,
-        ),
-      ),
-    );
+    const entries = await resolveEntries(modules, wanted.get(name) ?? []);
 
     const imported = [
       ...new Set([
