@@ -148,17 +148,17 @@ struct VmChip: View {
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
-              HStack(spacing: Space.xs) {
-                Button("Cancel") { confirmingRemove = false }
-                  .buttonStyle(BoardButtonStyle(small: true))
-
-                Button(VmWords.shared.delete.action, role: .destructive) {
+              PopoverAnswers(
+                dismiss: PopoverAnswer(label: "Cancel") { confirmingRemove = false },
+                confirm: PopoverAnswer(
+                  label: VmWords.shared.delete.action, role: .destructive, prominent: true
+                ) {
                   confirmingRemove = false
                   run("Deleting…", VmsService.remove(vm.folder))
-                }
-                .buttonStyle(BoardButtonStyle(prominent: true, small: true))
-                .tint(Palette.red)
-              }
+                },
+                small: true, startsOnConfirm: false
+              )
+              .tint(Palette.red)
             }
             .padding(.horizontal, Space.sm)
             .padding(.vertical, Space.xs)
