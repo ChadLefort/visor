@@ -2,6 +2,7 @@ import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { hostedEditorOwner } from '@visor/shared/navigation/keybindings';
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { runCommand } from '@visor/ui/commands/registry';
+import { MacHostContext } from '@visor/ui/responsive/mac-host';
 import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
@@ -114,8 +115,6 @@ export const held = <Actions>() => {
 };
 
 export const PhoneHostContext = createContext(false);
-
-export const MacHostContext = createContext(false);
 
 const useIsPhoneHost = () => use(PhoneHostContext);
 
