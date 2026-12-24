@@ -4,12 +4,29 @@ import { getSharedHighlighter } from '@pierre/diffs';
 import type { ThemeSyntaxSettings } from '@pierre/highlights';
 import dracula from '@pierre/highlights/themes/dracula';
 import nord from '@pierre/highlights/themes/nord';
-import { contrast, READABLE_CONTRAST, SYNTAX_THEMES } from '@visor/shared/appearance/themes';
+import { codeSurfaces } from '@visor/shared/appearance/code-surfaces';
+import {
+  autoTheme,
+  BUILT_IN_THEMES,
+  contrast,
+  mixHex,
+  READABLE_CONTRAST,
+  SYNTAX_THEMES,
+} from '@visor/shared/appearance/themes';
 import type { SyntaxTheme } from '@visor/shared/appearance/themes';
 
 import './diff-themes';
 import { loadHighlightTheme } from './highlights';
-import { codeThemeSurfaces, drawnOn, readableCodeTheme } from './readable-code';
+import { readableCodeTheme } from './readable-code';
+
+const surfacesOf = (id: SyntaxTheme) =>
+  codeSurfaces(
+    BUILT_IN_THEMES.find(({ syntax }) => syntax === id) ??
+      autoTheme(SYNTAX_THEMES.find(([known]) => known === id)?.[2] ?? 'dark'),
+  );
+
+const drawnOn = (color: string, surface: string) =>
+  mixHex(surface, color.slice(0, 7), Number.parseInt(color.slice(7) || 'ff', 16) / 255);
 
 const colorOf = (set: string | ThemeSyntaxSettings | undefined) =>
   (typeof set === 'string' ? set : set?.color) ?? '';
@@ -26,7 +43,7 @@ const colorsOf = async (id: SyntaxTheme) => {
 const themes = SYNTAX_THEMES.map(([id]) => id);
 
 test.each(themes)('%s reads on every background code is drawn on', async (id) => {
-  const { surfaces } = codeThemeSurfaces(id);
+  const surfaces = surfacesOf(id);
   const colors = [...(await colorsOf(id))].filter(([, color]) => color);
 
   const hard = Object.entries(surfaces).flatMap(([name, surface]) =>
@@ -40,7 +57,7 @@ test.each(themes)('%s reads on every background code is drawn on', async (id) =>
 });
 
 test.each(themes)('%s keeps comments quieter than its code', async (id) => {
-  const { panel } = codeThemeSurfaces(id).surfaces;
+  const { panel } = surfacesOf(id);
   const colors = await colorsOf(id);
   const loudness = (scope: string) => contrast((colors.get(scope) ?? '').slice(0, 7), panel);
 

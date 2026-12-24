@@ -157,7 +157,7 @@ const CHUNK_GROUPS = [
   HIGHLIGHTS_WASM_GROUP,
   {
     name: 'diff-core',
-    test: /\/node_modules\/(?:(?:diff|hast-util-to-html|lru_map)\/|@pierre\/diffs\/dist\/(?:utils|i18n|constants\.js|sprite\.js|style\.js|highlighter\/highlighterType\.js))/,
+    test: /\/node_modules\/(?:(?:diff|hast-util-to-html|lru_map|@pierre\/(?:patches|theming))\/|@pierre\/diffs\/dist\/(?:utils|i18n|constants\.js|sprite\.js|style\.js|highlighter\/highlighterType\.js))/,
     includeDependenciesRecursively: false,
   },
   {

@@ -1,4 +1,4 @@
-import type { Theme as CodeTheme } from '@pierre/highlights';
+import type { Theme as CodeTheme, ThemeSyntaxSettings } from '@pierre/highlights';
 import { codeSurfaces } from '@visor/shared/appearance/code-surfaces';
 import {
   autoTheme,
@@ -16,14 +16,14 @@ const STEP = 0.01;
 
 const QUIET_SCOPE = /^(?:comment|hint|predictive)\b/;
 
-export const codeThemeSurfaces = (syntax: SyntaxTheme) => {
+const codeThemeSurfaces = (syntax: SyntaxTheme) => {
   const scheme = SYNTAX_THEMES.find(([id]) => id === syntax)?.[2] ?? 'dark';
   const theme = BUILT_IN_THEMES.find((item) => item.syntax === syntax) ?? autoTheme(scheme);
 
   return { scheme, surfaces: codeSurfaces(theme) };
 };
 
-export const drawnOn = (color: string, surface: string) =>
+const drawnOn = (color: string, surface: string) =>
   mixHex(surface, color.slice(0, 7), Number.parseInt(color.slice(7) || 'ff', 16) / 255);
 
 /**
@@ -55,7 +55,7 @@ export const readableCodeTheme = (syntax: SyntaxTheme, theme: CodeTheme): CodeTh
     style: {
       ...theme.style,
       ...(foreground ? { 'editor.foreground': readable(foreground) } : {}),
-      syntax: Object.fromEntries(scopes),
+      syntax: Object.fromEntries<string | ThemeSyntaxSettings>(scopes),
     },
   };
 };
