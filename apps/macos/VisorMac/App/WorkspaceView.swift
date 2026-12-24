@@ -4,9 +4,10 @@ import VisorKit
 struct WorkspaceView: View {
   @Environment(AppModel.self) private var app
   @Environment(DrawerWidths.self) private var drawers
+  @Environment(PaneStore.self) private var paneStore
   // oxlint-disable-next-line visor/comments -- a window's first frame waits until SwiftUI has built everything its first update holds
   /// The window goes on screen empty first, and the workspace, which takes a few hundred milliseconds to build, fills
-  /// it straight after.
+  /// it straight after with the page or panes last shown, when the saved dashboard already knows them.
   @State private var windowShown = false
   @AppStorage(HomeSizes.lastEye) private var startEye = HomeSizes.firstEye
 
@@ -23,7 +24,11 @@ struct WorkspaceView: View {
       } else if app.localBackend.stopped {
         LocalBackendStoppedView()
       } else if !windowShown {
-        Color.clear.afterFirstFrame { windowShown = true }
+        Color.clear.afterFirstFrame {
+          SavedPanes.restore(into: paneStore)
+          SavedPage.restore(in: paneStore)
+          windowShown = true
+        }
       } else if app.loadingWorkspace {
         StartLoading(
           caption: app.localBackend.starting

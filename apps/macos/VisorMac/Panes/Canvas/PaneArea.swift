@@ -105,7 +105,7 @@ private struct PaneLayer: View {
       let origin = proxy.frame(in: .global).origin
       let area = store.area.offsetBy(dx: -origin.x, dy: -origin.y)
 
-      if store.chrome {
+      if store.chrome, !store.area.isEmpty {
         let room = PaneArea.room(in: area.size)
 
         PaneCanvas(workspace: store.shown, models: store.models, environment: environment)
