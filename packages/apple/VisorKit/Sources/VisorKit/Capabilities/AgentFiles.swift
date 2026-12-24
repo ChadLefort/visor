@@ -47,7 +47,13 @@ public struct DefinitionFile: Decodable, Sendable, Hashable, Identifiable {
 }
 
 public struct DefinitionFiles: Decodable, Sendable, Hashable {
+  public struct Limit: Decodable, Sendable, Hashable {
+    public let path: String
+    public let problem: String
+  }
+
   public let files: [DefinitionFile]
+  public let limits: [Limit]?
 }
 
 public enum DefinitionKind: String, Sendable, Hashable, CaseIterable {
@@ -82,10 +88,10 @@ extension VisorClient {
     return try await post("/api/project-instructions", Project(project: project, text: text))
   }
 
-  public func definitions(_ kind: DefinitionKind, project: String?) async throws -> [DefinitionFile] {
+  public func definitions(_ kind: DefinitionKind, project: String?) async throws -> DefinitionFiles {
     let path = project.map { Self.path(kind.path, ["project": $0]) } ?? kind.path
 
-    return try await get(path, as: DefinitionFiles.self).files
+    return try await get(path)
   }
 
   public func saveDefinition(

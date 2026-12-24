@@ -87,14 +87,18 @@ struct PhoneFrameCardSheet: View {
             }
           }
 
-          if card.kind == "entity" {
-            let domain = FrameEditor.entityDomain(card.entity ?? "")
+          if card.kind == "camera" {
+            Toggle(
+              "Fill the frame when the doorbell rings",
+              isOn: Binding(get: { card.ring != false }, set: { card.ring = $0 }))
+          }
 
-            if domain == "light" {
-              Toggle("Show ring", isOn: Binding(get: { card.ring != false }, set: { card.ring = $0 }))
-            }
-            if domain == "media" || domain == "climate" {
-              Toggle("Show controls", isOn: Binding(get: { card.controls != false }, set: { card.controls = $0 }))
+          if card.kind == "entity", FrameEditor.entityDomain(card.entity ?? "") == "vacuum" {
+            Picker(
+              "Card shows", selection: Binding(get: { card.controls == true }, set: { card.controls = $0 ? true : nil })
+            ) {
+              Text("Routines").tag(false)
+              Text("Buttons").tag(true)
             }
           }
         }

@@ -73,6 +73,7 @@ struct Contract: Decodable, Sendable {
   let rail: RailContract
   let keys: KeysContract
   let weatherWords: [String: String]
+  let homepageKeyAbout: String
   let search: SearchRules
   let snooze: SnoozeRules
   let greetings: GreetingRules

@@ -32,7 +32,7 @@ public struct SpeechWords: Decodable, Sendable {
   public struct ListenAbout: Decodable, Sendable {
     public let everywhere: String
     public let command: String
-    public let here: String
+    public let mac: String
   }
 
   public static var shared: SpeechWords { Contract.shared.speechWords }

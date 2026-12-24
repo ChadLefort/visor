@@ -7,8 +7,8 @@ struct InstructionsView: View {
   @Environment(\.pageColumnSpec) private var column
   @State private var project: String?
   @State private var instructions = Resource<[InstructionsFile]>()
-  @State private var subagents = Resource<[DefinitionFile]>()
-  @State private var councils = Resource<[DefinitionFile]>()
+  @State private var subagents = Resource<DefinitionFiles>()
+  @State private var councils = Resource<DefinitionFiles>()
   @State private var picked: InstructionsPick? = .instructions
   @State private var naming: DefinitionNaming?
   @State private var removing: DefinitionRemoval?
@@ -97,7 +97,8 @@ struct InstructionsView: View {
     }
     .edgeFades()
     .onDeleteCommand {
-      guard case .definition(let kind, let id) = picked, let file = files(kind).value?.first(where: { $0.id == id }),
+      guard case .definition(let kind, let id) = picked,
+        let file = files(kind).value?.files.first(where: { $0.id == id }),
         file.writable
       else { return }
 
@@ -117,11 +118,12 @@ struct InstructionsView: View {
 
   @ViewBuilder
   private func definitions<Before: View>(
-    _ kind: DefinitionKind, _ files: Resource<[DefinitionFile]>, @ViewBuilder before: () -> Before
+    _ kind: DefinitionKind, _ files: Resource<DefinitionFiles>, @ViewBuilder before: () -> Before
   ) -> some View {
     let scope = project == nil ? "global" : "project"
-    let own = (files.value ?? []).filter { $0.scope == scope }
-    let inherited = (files.value ?? []).filter { $0.scope != scope }
+    let listed = files.value?.files ?? []
+    let own = listed.filter { $0.scope == scope }
+    let inherited = listed.filter { $0.scope != scope }
 
     HStack(spacing: Space.xs) {
       Text(project == nil ? kind.title : "\(kind.title) in \(place)")
@@ -166,6 +168,13 @@ struct InstructionsView: View {
 
     if files.value != nil, own.isEmpty {
       DefinitionEmpty(kind: kind, inProject: project != nil)
+    }
+
+    ForEach(files.value?.limits ?? [], id: \.path) { limit in
+      Text(limit.problem)
+        .font(.system(size: 12))
+        .foregroundStyle(Palette.dim)
+        .padding(.horizontal, Space.xs)
     }
 
     if let problem = files.problem {
@@ -239,7 +248,7 @@ struct InstructionsView: View {
         status(instructions.problem)
       }
     case .definition(let kind, let id):
-      if let file = files(kind).value?.first(where: { $0.id == id }) {
+      if let file = files(kind).value?.files.first(where: { $0.id == id }) {
         InstructionsFileEditor(
           title: file.name,
           definition: InstructionsDefinition(
@@ -348,7 +357,7 @@ struct InstructionsView: View {
 
   private func unsaved(_ path: String?) -> Bool { path.map { kept.instructionDrafts[draftKey($0)] != nil } ?? false }
 
-  private func files(_ kind: DefinitionKind) -> Resource<[DefinitionFile]> {
+  private func files(_ kind: DefinitionKind) -> Resource<DefinitionFiles> {
     kind == .subagent ? subagents : councils
   }
 
@@ -385,7 +394,7 @@ struct InstructionsView: View {
   }
 
   private func remove(_ removal: DefinitionRemoval) async {
-    let removed = await app.attempt("Couldn't delete \(removal.file.name)") { [project] in
+    let removed: Void? = await app.attempt("Couldn't delete \(removal.file.name)") { [project] in
       try await $0.removeDefinition(removal.kind, removal.file, project: project)
     }
 

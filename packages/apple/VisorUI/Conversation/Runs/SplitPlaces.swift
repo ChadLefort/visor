@@ -45,6 +45,10 @@ extension ConversationModel {
     return link?.mentioned(inVm: ticket?.workingVm) ?? []
   }
 
+  func offersMove(_ run: Run, in app: AppModel) -> Bool {
+    run.active && ticket?.worksInVm != true && !runPlaces(in: app).isEmpty
+  }
+
   func runHere(in app: AppModel) -> String {
     instance?.url ?? app.group.link?.selfURL ?? RunTarget.here
   }

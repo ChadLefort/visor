@@ -15,9 +15,14 @@ public enum StartRuntime: Hashable, Sendable, CaseIterable {
 
   var id: String { chosen?.rawValue ?? Self.projectDefault }
 
-  private var projectWords: RuntimeWords? { Contract.shared.startRuntimes[Self.projectDefault] }
+  private var words: RuntimeWords? { Contract.shared.startRuntimes[id] }
 
-  public var title: String { chosen?.title ?? projectWords?.label ?? "" }
-  public var detail: String { chosen?.detail ?? projectWords?.description ?? "" }
+  public var title: String { words?.label ?? "" }
+  public var detail: String { words?.description ?? "" }
   public var symbol: String { chosen?.symbol ?? "folder" }
+
+  /// The runtimes to offer, given what's installed, or nil while that isn't known.
+  public static func offered(_ tools: VmTools?) -> [Self] {
+    allCases.filter { tools?.vm != false || $0.words?.needsVm != true }
+  }
 }

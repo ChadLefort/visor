@@ -86,7 +86,7 @@ struct PermissionsList: View {
     if let problem = model.problem { return problem }
 
     return backendHere
-      ? "A missing check doesn't always mean access is off. If macOS asks to restart Visor, restart its backend in Settings, Instances, since quitting leaves it running."
+      ? "A missing check doesn't always mean access is off. If macOS asks to restart Visor, choose Restart Backend in the Visor menu, since quitting leaves it running."
       : "Visor's backend runs on another computer, so its permissions are set there. These are the ones this Mac's app uses."
   }
 

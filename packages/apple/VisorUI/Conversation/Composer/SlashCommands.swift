@@ -135,7 +135,7 @@ enum SlashCommands {
     }
 
     if let showFork = sources.showFork, ticket.repository != nil {
-      commands.append(.init(name: "fork", description: "Fork this conversation to Visor") { _ in showFork() })
+      commands.append(.init("fork") { _ in showFork() })
     }
 
     if let url = sources.links?.github.available {

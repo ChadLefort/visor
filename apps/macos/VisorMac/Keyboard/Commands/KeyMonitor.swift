@@ -541,7 +541,8 @@ final class KeyMonitor {
   private func textInput(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey || (view as? NSTextField)?.isEditable == true
+    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey
+      || (view as? NSTextField)?.isEditable == true
   }
 }
 
