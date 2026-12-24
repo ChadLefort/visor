@@ -16,7 +16,7 @@ const JobSchema = z.object({
 });
 
 const WorkflowSchema = z.object({
-  jobs: z.catchall(z.object({ check: JobSchema }), JobSchema),
+  jobs: z.catchall(z.object({ check: JobSchema, mac: JobSchema }), JobSchema),
 });
 
 const workflow = WorkflowSchema.parse(
@@ -39,5 +39,17 @@ test('only the jobs that need a Mac ask for one', () => {
     job['runs-on'].startsWith('ubuntu-') ? [] : [name],
   );
 
-  expect(onMacs).toEqual(['check', 'test', 'browser']);
+  expect(onMacs).toEqual(['mac']);
+});
+
+test('the Mac runs what the check and test jobs skip on Linux', () => {
+  const runs = workflow.jobs.mac.steps.flatMap(({ run }) => (run ? [run.trim()] : []));
+
+  expect(runs).toEqual([
+    'bun tooling/ios/swift.ts format --check',
+    'bun tooling/ios/swift.ts lint',
+    'bun tooling/test-lanes/test-lanes.ts --parallel=1 --mac',
+  ]);
+  expect(manifest.scripts['check:format']).toContain(runs[0] ?? '');
+  expect(manifest.scripts.lint).toContain(runs[1] ?? '');
 });

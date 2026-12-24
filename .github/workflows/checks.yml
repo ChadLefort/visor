@@ -2,6 +2,9 @@
 # together rather than one after another. A pull request runs only the tests its change reaches;
 # a push to main, or a run started by hand, runs all of them.
 #
+# Everything runs on Linux, where Visor runs too and GitHub has a machine at once. Its free Macs are
+# few, so only the mac job asks for one, and only when the change reaches what it checks.
+#
 # The owner runs no paid CI, so it runs by itself only where runners cost nothing, on a public
 # repository. On a private one every job is skipped unless the run was started by hand.
 name: Checks
@@ -15,9 +18,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to a pull request replaces its run; every push to main is checked.
+# A newer push to a pull request replaces its run. Every push to main has a group of its own, since
+# GitHub drops the waiting run of a shared one, and the mac job reads only its own push's change.
 concurrency:
-  group: checks-${{ github.ref }}
+  group: checks-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -36,10 +40,40 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: echo "base=${BASE_REF:+origin/$BASE_REF}" >> "$GITHUB_OUTPUT"
 
-  # macOS, since the desktop typecheck needs Electrobun's SDK for it.
+  # Whether the change reaches the Kotlin tests and what only a Mac checks, so a job it doesn't reach
+  # never asks for a machine.
+  reach:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      kotlin: ${{ steps.reach.outputs.kotlin }}
+      mac: ${{ steps.reach.outputs.mac }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      # The same Bun as .github/actions/setup/action.yml.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      # A push to main runs everything on Linux, but asks for a Mac only when what it pushed needs one.
+      - id: reach
+        name: What the change reaches
+        env:
+          BASE: ${{ needs.plan.outputs.base }}
+          MAC_BASE: ${{ needs.plan.outputs.base || github.event.before }}
+        run: bun tooling/test-lanes/reach.ts "$BASE" "$MAC_BASE" >> "$GITHUB_OUTPUT"
+
+  # The Swift parts skip themselves here; the mac job runs them.
   check:
     needs: plan
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       # Fallow's health score reads the history for change coupling.
@@ -96,11 +130,11 @@ jobs:
       - name: Docs
         run: bun run check:docs
 
-  # The bun tests, each job its share of the files. macOS, since the desktop app's install,
-  # packaging and icon tests need its tools and layout.
+  # The bun tests, each job its share of the files. A test only a Mac runs skips itself here; the mac
+  # job runs its file.
   test:
     needs: plan
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       # One share failing doesn't stop the other, so a run reports everything that broke.
@@ -122,9 +156,30 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
         run: bun tooling/test-lanes/test-lanes.ts --parallel=1 ${BASE:+--changed "$BASE"} --shard=${{ matrix.shard }}/2
 
+  # What only a Mac checks: Swift's format and lint, and the test files `macTests` in
+  # tooling/test-lanes/lanes.ts finds, like those that sign and pack the desktop app.
+  mac:
+    needs: reach
+    if: ${{ needs.reach.outputs.mac == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup
+
+      - name: Swift format
+        run: bun tooling/ios/swift.ts format --check
+
+      - name: Swift lint
+        run: bun tooling/ios/swift.ts lint
+
+      - name: Mac tests
+        run: bun tooling/test-lanes/test-lanes.ts --parallel=1 --mac
+
   browser:
     needs: plan
-    runs-on: xcode-27
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -144,6 +199,7 @@ jobs:
 
       - name: Browser tests
         env:
+          CHROME_BIN: /usr/bin/google-chrome
           BASE: ${{ needs.plan.outputs.base }}
         run: |
           if [ -n "$BASE" ]; then
@@ -155,13 +211,12 @@ jobs:
   # The frame app's Kotlin unit tests, when the change reaches its Android project or the TypeScript
   # Gradle generates Kotlin from.
   kotlin:
-    needs: plan
+    needs: reach
+    if: ${{ needs.reach.outputs.kotlin == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
 
       # The same Bun as .github/actions/setup/action.yml. Gradle runs Bun to write the frame's
       # generated Kotlin.
@@ -172,25 +227,15 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - id: reach
-        name: Changes the Kotlin tests
-        env:
-          BASE: ${{ needs.plan.outputs.base }}
-        run: bun tooling/test-lanes/kotlin-changed.ts ${BASE:+"$BASE"} >> "$GITHUB_OUTPUT"
-
-      - if: steps.reach.outputs.kotlin == 'true'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
-      - if: steps.reach.outputs.kotlin == 'true'
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
 
       - name: Install the Android platform
-        if: steps.reach.outputs.kotlin == 'true'
         run: sdkmanager "build-tools;36.0.0" "platforms;android-34"
 
       - name: Kotlin tests
-        if: steps.reach.outputs.kotlin == 'true'
         run: bun run frame:test:kotlin
