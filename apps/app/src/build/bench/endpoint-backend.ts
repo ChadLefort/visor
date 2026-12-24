@@ -3,6 +3,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { LiveDoc } from '@earendil-works/pi-durable';
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { timingsLine } from '@visor/shared/build/bench-timings';
 import { PROFILE_DATABASE } from '@visor/shared/build/desktop-runtime';
@@ -33,6 +35,9 @@ const ARCHIVED = 270;
 const TURNS = 300;
 const RUN_CALLS = 100;
 const RUN_OUTPUT = 'chamber open\n'.repeat(1000);
+const LONG_RUN_CALLS = 3000;
+const REPLY_TOKENS = 1000;
+const PICTURE_BYTES = 500_000;
 const TODOS = 300;
 const ROUNDS = 3;
 const SAMPLES = 20;
@@ -61,13 +66,24 @@ const agingClock = () => {
   };
 };
 
+const PNG_HEADER = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ';
+
+const picture = () =>
+  Buffer.concat([Buffer.from(PNG_HEADER, 'base64'), Buffer.alloc(PICTURE_BYTES)]).toString(
+    'base64',
+  );
+
 const seed = async (counted: CountedApplication) => {
   const keys = await seedChats(counted, CHATS);
-  const [long, open] = keys;
+  const [long, open, pictures, run] = keys;
 
   await seedTurns(counted, long, TURNS);
 
-  for (const key of keys.slice(2, -ARCHIVED)) {
+  await seedToolCalls(counted, pictures, 70, { text: RUN_OUTPUT, tokens: REPLY_TOKENS });
+  await seedToolCalls(counted, pictures, 30, { image: picture(), tokens: REPLY_TOKENS });
+  await seedToolCalls(counted, run, LONG_RUN_CALLS, { text: RUN_OUTPUT, tokens: REPLY_TOKENS });
+
+  for (const key of keys.slice(4, -ARCHIVED)) {
     await seedToolCalls(counted, key, RUN_CALLS, { text: RUN_OUTPUT });
   }
 
@@ -92,7 +108,7 @@ const seed = async (counted: CountedApplication) => {
     );
   }
 
-  return { long, open, todo: todos[0] };
+  return { long, open, pictures, run, todo: todos[0] };
 };
 
 let highlights = 0;
@@ -102,6 +118,38 @@ const chamberFile = () => ({
   path: 'src/chamber.ts',
   text: `// Sample ${(highlights += 1)}\n${"export const chamber = async (subject: string) => ['Test', subject].join(' ');\n".repeat(1000)}`,
 });
+
+// Two clients on one chat, each reading it again after the agent's next step.
+const followed = async (counted: CountedApplication, key: string) => {
+  const { harness, conversations } = counted.app;
+  const id = await conversations.conversationId(key);
+  const streams = [0, 1].map(() => conversations.follow(key, id, { imageRefs: true }));
+
+  return {
+    before: () => seedToolCalls(counted, key, 1, { tokens: REPLY_TOKENS }),
+    run: async () => {
+      const live = await harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT);
+
+      await Promise.all(streams.map(({ read }) => read(live)));
+
+      return { status: 200, text: '' };
+    },
+  };
+};
+
+const followEndpoints = async (
+  counted: CountedApplication,
+  { pictures, run }: Awaited<ReturnType<typeof seed>>,
+): Promise<Endpoint[]> => [
+  {
+    name: 'conversation follow after a step (30 pictures)',
+    ...(await followed(counted, pictures)),
+  },
+  {
+    name: 'conversation follow after a step (3,000 calls)',
+    ...(await followed(counted, run)),
+  },
+];
 
 // Nothing running, as the dashboard reads it, so a message's reply is over before the next sample.
 const idle = async ({ app }: CountedApplication) => {
@@ -253,7 +301,11 @@ const counted = await openCountedApplication({
 
 try {
   const seeded = await seed(counted);
-  const timings = await time(endpoints(counted, seeded, agingClock()));
+
+  const timings = await time([
+    ...endpoints(counted, seeded, agingClock()),
+    ...(await followEndpoints(counted, seeded)),
+  ]);
 
   console.log(timingsLine('endpoint', timings));
 } finally {

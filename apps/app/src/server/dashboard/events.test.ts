@@ -73,11 +73,14 @@ const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderU
     harness: { observeDoc: async () => undefined },
     commits,
     conversations: {
-      follow: () => async () => ({
-        messages: [],
-        partial: '',
-        ticket: { status: state.status },
-        agent: { fast: state.fast, providerUsage: usage.readSnapshot(selection) },
+      follow: () => ({
+        read: async () => ({
+          messages: [],
+          partial: '',
+          ticket: { status: state.status },
+          agent: { fast: state.fast, providerUsage: usage.readSnapshot(selection) },
+        }),
+        release: () => {},
       }),
     },
     browserExtension: { control: { subscribe: () => () => {} } },
@@ -336,12 +339,15 @@ test("a conversation's stream rereads only after its own commits", async () => {
   const read: string[] = [];
 
   spyOn(app.conversations, 'follow').mockImplementation((key, id, options) => {
-    const snapshot = follow(key, id, options);
+    const followed = follow(key, id, options);
 
-    return (live) => {
-      read.push(key);
+    return {
+      ...followed,
+      read: (live) => {
+        read.push(key);
 
-      return snapshot(live);
+        return followed.read(live);
+      },
     };
   });
 

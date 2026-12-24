@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { Conversation, ConversationId, Harness, LiveState } from '@earendil-works/pi-durable';
+import type { Conversation, Harness, Tx } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
 import { isChat } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
@@ -8,18 +8,22 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { withArchiveMark } from '~/server/archive/archive';
+import { createPromiseCache } from '~/server/cache/promises';
 import { readEntryImage } from '~/server/conversations/entry-image';
+import { createFollower } from '~/server/conversations/follower';
+import type { SnapshotOptions, SnapshotRead } from '~/server/conversations/follower';
 import { readTicketState } from '~/server/conversations/tickets';
-import { estimateActiveContext } from '~/server/models/agent';
+import { estimateActiveContext, loadContextCounter } from '~/server/models/agent';
 import type { ApplicationModelState } from '~/server/models/application-models';
 import { contextBurden } from '~/server/models/context-burden';
-import { providerTraits } from '~/server/models/provider-traits';
 import type { UsageReader } from '~/server/models/runtime';
 import { withCompletionViewIn } from '~/server/notices/cleared';
 import type { CommitCounts } from '~/server/runtime/commits';
 import { directoryOrHome } from '~/server/runtime/home';
 import { createCacheMissCounter } from '~/server/runtime/snapshot/session-usage';
-import { readEarlier, readSnapshot, withLive } from '~/server/runtime/snapshot/snapshot';
+import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
+import { readTranscriptPage } from '~/server/runtime/snapshot/transcript-page';
+import type { TranscriptPage } from '~/server/runtime/snapshot/transcript-page';
 import type { ReadSettings } from '~/server/settings/repository';
 import { artifactResponse, readArtifact, removeArtifacts } from '~/server/workflow/artifacts';
 import { WorkspaceDoc } from '~/server/workflow/documents';
@@ -36,20 +40,24 @@ type ConversationViewDependencies = {
   readSettings: ReadSettings;
 };
 
-const contextEstimates = (commits: CommitCounts) => {
-  const estimates = new Map<ConversationId, { entries: number; tokens: number }>();
+const KEPT_ESTIMATES = 256;
 
-  return async (conversation: Conversation) => {
-    const entries = commits.entryConversations.get(conversation.id) ?? 0;
-    const known = estimates.get(conversation.id);
+// The size of contexts only a full read can tell, each until its conversation has a newer entry.
+const contextEstimates = () => {
+  const estimates = createPromiseCache<string, number>({
+    maxEntries: KEPT_ESTIMATES,
+    lastGood: true,
+  });
 
-    if (known?.entries === entries) return known.tokens;
+  const keyOf = ({ id }: Conversation, { newest }: TranscriptPage) => `${id}:${newest}`;
 
-    const tokens = await estimateActiveContext(await conversation.context(context));
-
-    estimates.set(conversation.id, { entries, tokens });
-
-    return tokens;
+  return {
+    known: (conversation: Conversation, page: TranscriptPage) =>
+      page.contextTokens ?? estimates.last(keyOf(conversation, page))?.value,
+    read: (conversation: Conversation, page: TranscriptPage) =>
+      estimates.read(keyOf(conversation, page), async () =>
+        estimateActiveContext(await conversation.context(context)),
+      ),
   };
 };
 
@@ -59,38 +67,68 @@ type InlineConversationSnapshot = Omit<ConversationSnapshot, 'messages'> & {
   messages: InlineMessage[];
 };
 
-type SnapshotOptions = { imageRefs?: boolean };
-
 const createSnapshotReader = (
   { harness, root, engine, modelState, readSettings }: ConversationViewDependencies,
   usage: UsageReader,
-  estimate: (conversation: Conversation) => Promise<number>,
 ) => {
-  const read = async (key: string, options?: SnapshotOptions) => {
+  const estimates = contextEstimates();
+
+  const read = async (
+    key: string,
+    options?: SnapshotOptions,
+    kept?: TranscriptPage,
+  ): Promise<SnapshotRead> => {
     const conversation = await engine.conversationFor(key);
-    const contextTokens = await estimate(conversation);
     const settings = await readSettings();
     const workflowOf = workflowLookup(settings);
-    const thinking = settings.showThinking === true;
+    const count = await loadContextCounter();
 
     await modelState.whenLoaded();
 
-    const value = await harness.commit(
-      (tx) =>
-        readSnapshot(tx, conversation.id, {
-          models: modelState.models,
-          workflowOf,
-          contextTokens,
-          providerUsage: usage.read,
-          marked: async (read, ticket) =>
-            withCompletionViewIn(read, root.id, await withArchiveMark(read, root.id, ticket)),
-          thinking,
+    const pageOf = (tx: Tx, from?: TranscriptPage) =>
+      readTranscriptPage(
+        tx,
+        conversation.id,
+        {
+          count,
+          thinking: settings.showThinking === true,
           ...(options?.imageRefs ? { imageRefsKey: key } : {}),
-        }),
-      context,
-    );
+        },
+        from,
+      );
 
-    return { value, thinking };
+    const valueOf = (tx: Tx, page: TranscriptPage, contextTokens: number) =>
+      readSnapshot(tx, conversation.id, {
+        models: modelState.models,
+        workflowOf,
+        contextTokens,
+        providerUsage: usage.read,
+        marked: async (read, ticket) =>
+          withCompletionViewIn(read, root.id, await withArchiveMark(read, root.id, ticket)),
+        page,
+      });
+
+    const { page: first, value } = await harness.commit(async (tx) => {
+      const page = await pageOf(tx, kept);
+      const contextTokens = estimates.known(conversation, page);
+
+      return {
+        page,
+        value: contextTokens === undefined ? undefined : await valueOf(tx, page, contextTokens),
+      };
+    }, context);
+
+    if (value) return { page: first, value };
+
+    // oxlint-disable-next-line visor/comments -- Pi Durable runs one commit at a time
+    // The whole context is read between two commits, since inside one it would wait for itself.
+    const estimated = await estimates.read(conversation, first);
+
+    return harness.commit(async (tx) => {
+      const page = await pageOf(tx, first);
+
+      return { page, value: await valueOf(tx, page, page.contextTokens ?? estimated) };
+    }, context);
   };
 
   async function snapshot(key: string): Promise<InlineConversationSnapshot>;
@@ -102,54 +140,14 @@ const createSnapshotReader = (
   return { read, snapshot };
 };
 
-// oxlint-disable-next-line visor/comments -- usage and settings change outside Pi Durable commits
-// Usage and settings live outside the Harness, so a stream reads them again at least this often.
-const FOLLOW_REUSE_MS = 5000;
-
-type Held = { settled: number; at: number; value: ConversationSnapshot; thinking: boolean };
-
-const reusable = (held: Held, settled: number, live: Readonly<LiveState>) =>
-  held.settled === settled &&
-  Date.now() - held.at < FOLLOW_REUSE_MS &&
-  (live.run ? String(live.run.taskId) : undefined) === held.value.responseActivity?.id &&
-  !providerTraits(held.value.ticket.provider).turnTool;
-
-const createFollower =
-  (
-    read: ReturnType<typeof createSnapshotReader>['read'],
-    commits: CommitCounts,
-    root: ConversationId,
-  ) =>
-  (key: string, id: ConversationId, options?: SnapshotOptions) => {
-    let held: Held | undefined;
-
-    const settled = () =>
-      (commits.settledConversations.get(id) ?? 0) + (commits.settledConversations.get(root) ?? 0);
-
-    return async (live: Readonly<LiveState> | undefined): Promise<ConversationSnapshot> => {
-      const before = settled();
-
-      if (held && live && reusable(held, before, live)) {
-        return withLive(held.value, live, held.thinking);
-      }
-
-      const { value, thinking } = await read(key, options);
-
-      held = { settled: before, at: Date.now(), value, thinking };
-
-      return value;
-    };
-  };
-
 export const createConversationViews = (
   dependencies: ConversationViewDependencies,
   usage: UsageReader,
   commits: CommitCounts,
 ) => {
   const { harness, engine, readSettings } = dependencies;
-  const estimate = contextEstimates(commits);
   const readCacheMisses = createCacheMissCounter();
-  const { read, snapshot } = createSnapshotReader(dependencies, usage, estimate);
+  const { read, snapshot } = createSnapshotReader(dependencies, usage);
 
   return {
     conversationId: async (key: string) => (await engine.conversationFor(key)).id,

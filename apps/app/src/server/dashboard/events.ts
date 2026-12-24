@@ -58,7 +58,7 @@ const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage
     : usage;
 
 const snapshotReader = (
-  read: ReturnType<Application['conversations']['follow']>,
+  read: ReturnType<Application['conversations']['follow']>['read'],
   live: () => Readonly<LiveState> | undefined,
   pace: ReplyPaces,
 ) => {
@@ -155,13 +155,15 @@ const snapshotStream =
     const finished = finish(request);
     const imageRefs = wantsImageRefs(request.headers);
 
+    const followed = app.conversations.follow(
+      key,
+      conversationId,
+      imageRefs ? { imageRefs: true } : undefined,
+    );
+
     return viewStream(context, request, {
       event: VIEW_STREAMS.snapshot.event,
-      value: snapshotReader(
-        app.conversations.follow(key, conversationId, imageRefs ? { imageRefs: true } : undefined),
-        live.latest,
-        pace,
-      ),
+      value: snapshotReader(followed.read, live.latest, pace),
       authorized: () => authenticated(request),
       intervalMs: 150,
       commits: () =>
@@ -170,6 +172,7 @@ const snapshotStream =
         live.changes(),
       onClose: () => {
         live.stop();
+        followed.release();
         finished?.();
       },
       // Streaming text and tool output change many times a second; the messages far less often.

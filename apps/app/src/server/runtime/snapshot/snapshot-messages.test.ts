@@ -70,7 +70,7 @@ test('sizes a stored picture from its header once, though each read parses a fre
   decodeSpy.mockClear();
 
   const reads = [structuredClone(entry), structuredClone(entry)].map((fresh) =>
-    snapshotMessages([fresh], {}, { imageRefsKey: 'PROJ-1' }),
+    snapshotMessages([fresh], { imageRefsKey: 'PROJ-1' }),
   );
 
   for (const messages of reads) {

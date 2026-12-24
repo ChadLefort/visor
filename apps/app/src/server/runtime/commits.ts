@@ -20,7 +20,6 @@ export type CommitCounts = {
   conversations: Map<ConversationId, number>;
   ownConversations: Map<ConversationId, number>;
   settledConversations: Map<ConversationId, number>;
-  entryConversations: Map<ConversationId, number>;
   /** The conversation each subagent works for, so its usage and progress count there too. */
   owners: Map<ConversationId, ConversationId>;
 };
@@ -67,20 +66,13 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
   }
 
   const touched = new Set<ConversationId>();
-  const entryTouched = new Set<ConversationId>();
 
   for (const change of changes) {
-    const changesContext = change.type === 'entry' || change.type === 'conversation';
+    let id = changedConversation(change);
 
-    for (let id = changedConversation(change); id !== undefined; id = commits.owners.get(id)) {
-      const seen = touched.has(id);
-      const seenEntry = entryTouched.has(id);
-
+    while (id !== undefined && !touched.has(id)) {
       touched.add(id);
-
-      if (changesContext) entryTouched.add(id);
-
-      if (seen && (!changesContext || seenEntry)) break;
+      id = commits.owners.get(id);
     }
   }
 
@@ -88,8 +80,6 @@ const countCommit = (commits: CommitCounts, { changes }: CommitPublication) => {
     raise(commits.conversations, id);
 
     if (settled) raise(commits.settledConversations, id);
-
-    if (entryTouched.has(id)) raise(commits.entryConversations, id);
   }
 
   return settled ? touched : undefined;
@@ -135,7 +125,6 @@ const forget = (commits: CommitCounts, gone: ReadonlySet<ConversationId>) => {
     commits.conversations.delete(id);
     commits.ownConversations.delete(id);
     commits.settledConversations.delete(id);
-    commits.entryConversations.delete(id);
     commits.owners.delete(id);
   }
 };
@@ -151,7 +140,6 @@ export const countCommits = (harness: Harness) => {
     conversations: new Map(),
     ownConversations: new Map(),
     settledConversations: new Map(),
-    entryConversations: new Map(),
     owners: new Map(),
   };
 
