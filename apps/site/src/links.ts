@@ -5,4 +5,4 @@ export const INSTALL_STEPS = docsUrl('install/macos/');
 export const TERMINAL_STEPS = docsUrl('install/terminal/');
 export const FROM_CHECKOUT = docsUrl('install/from-source/');
 export const TOUR = 'https://www.youtube.com/watch?v=tQlHmlC6Rn8';
-export const INTRO = 'https://www.youtube.com/watch?v=1ubUP8oH_FA';
+export const INTRO = 'https://www.youtube.com/watch?v=-MimWBgCVzg';
