@@ -47,6 +47,10 @@ const SUITES = [
 
 const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'editor']);
 
+// oxlint-disable-next-line visor/comments -- the scenario checks what pages are told and measures nothing
+/** Checks rather than measures, so it runs only when named. */
+const NAMED_ONLY = 'browser-media';
+
 const SCENARIOS = [
   'launch',
   'fresh',
@@ -60,6 +64,7 @@ const SCENARIOS = [
   'soak',
   'browser',
   'browser-unblocked',
+  NAMED_ONLY,
   ...SUITES,
 ] as const;
 
@@ -468,6 +473,8 @@ const measure = async (context: Launch, identity: Identity) => {
     measured.browserUnblocked = await launch('browser-unblocked', context);
   }
 
+  if (wanted.has(NAMED_ONLY)) measured.browserMedia = await launch(NAMED_ONLY, context);
+
   const suites: Record<string, unknown> = {};
 
   for (const suite of SUITES) {
@@ -543,7 +550,7 @@ const { positionals, values } = parseArgs({
     out: { type: 'string' },
     scenarios: {
       type: 'string',
-      default: SCENARIOS.filter((name) => !OWN_DEMOS.has(name)).join(','),
+      default: SCENARIOS.filter((name) => !OWN_DEMOS.has(name) && name !== NAMED_ONLY).join(','),
     },
     shaped: { type: 'string' },
     'busy-layout': { type: 'string' },
