@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 
-type Call = { say: string; name: string; args: Parameters<typeof fauxToolCall>[1] };
+import { callTool } from './replies/replies';
+import type { Call } from './replies/replies';
 
 type Part = {
   title: string;
@@ -147,11 +148,7 @@ export const chamberRunReply = async (
 
   const next = part.holds.steps[results];
 
-  if (next) {
-    return fauxAssistantMessage([fauxText(next.say), fauxToolCall(next.name, next.args)], {
-      stopReason: 'toolUse',
-    });
-  }
+  if (next) return callTool(next.say, next.name, next.args);
 
   await sleep(HOLD_MS, undefined, { signal }).catch(() => {});
 

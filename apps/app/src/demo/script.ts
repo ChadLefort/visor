@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 
-import type { TextContent, ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import type { ToolCall, TranscriptContext } from '@earendil-works/pi-ai';
+import { fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { getCurrentSystemPrompt } from '@earendil-works/pi-ai/utils/transcript';
 import type { Stage } from '@visor/shared/chats/ticket';
 import { parseSkillBlock, skillCommand } from '@visor/shared/skills/skill-block';
@@ -9,14 +9,15 @@ import * as z from 'zod/mini';
 
 import { COMMIT_MESSAGE_SYSTEM_PROMPT } from '~/server/git/commit-message';
 
+import { cakeChatReply } from './cake/cake-chat';
 import { chamberRunReply } from './chamber-runs';
 import { demoCommentReply } from './comments';
 import { DEMO_REPO } from './github';
 import { livePassReply } from './heavy-chat/live-pass';
 import { openTicketWork } from './open-ticket';
+import { reply, resultsIn, stageIn, textOf } from './replies/replies';
+import type { ChatReply, Message } from './replies/replies';
 import { sideChatReply } from './side-chats';
-
-type Message = TranscriptContext['messages'][number];
 
 type ToolResult = Extract<Message, { role: 'toolResult' }>;
 
@@ -44,14 +45,6 @@ type Scenario = {
   followUp?: FollowUp;
 };
 
-const textOf = (message: Message) =>
-  typeof message.content === 'string'
-    ? message.content
-    : message.content
-        .filter((block): block is TextContent => block.type === 'text')
-        .map((block) => block.text)
-        .join('\n');
-
 const quote = (message: Message) => {
   const text = textOf(message);
   const skill = parseSkillBlock(text);
@@ -64,9 +57,6 @@ const quote = (message: Message) => {
 
 const hasImage = (message: Message) =>
   typeof message.content !== 'string' && message.content.some((block) => block.type === 'image');
-
-const stageIn = (message: Message) =>
-  [...textOf(message).matchAll(/## Stage: ([a-z][a-z0-9-]*)/g)].at(-1)?.[1];
 
 const step = (say: string, name: string, args: ToolCall['arguments']): Step => ({
   say,
@@ -720,11 +710,6 @@ const chatReply = (scenarios: Scenario[], repository: string, messages: Message[
   );
 };
 
-const reply = (say: string, call?: ToolCall) =>
-  call
-    ? fauxAssistantMessage([fauxText(say), call], { stopReason: 'toolUse' })
-    : fauxAssistantMessage(say);
-
 const report = (stage: string, result: Report) =>
   reply(
     result.summary.split('\n')[0] ?? '',
@@ -861,18 +846,28 @@ const demoCommitMessage = (prompt: string) => {
 };
 
 export const createDemoResponder =
-  (scenarios: Scenario[], repository: string) =>
+  (scenarios: Scenario[], repository: string, stories: ChatReply[] = []) =>
   (transcript: TranscriptContext, options?: { signal?: AbortSignal }) => {
     // What was said, without the prompt and tool updates the runtime puts between messages. One can
     // follow the owner's message, like the section a todo linked to the conversation adds.
     const messages = transcript.messages.filter((message) => message.role !== 'system');
     const last = messages.at(-1);
 
-    if (getCurrentSystemPrompt(transcript.messages) === COMMIT_MESSAGE_SYSTEM_PROMPT) {
+    const prompt = getCurrentSystemPrompt(transcript.messages);
+
+    if (prompt === COMMIT_MESSAGE_SYSTEM_PROMPT) {
       return reply(demoCommitMessage(last ? textOf(last) : ''));
     }
 
     const assigned = messages.filter((message) => message.role === 'user').map(textOf);
+    const results = resultsIn(messages);
+
+    for (const story of [...stories, cakeChatReply]) {
+      const told = story({ owner: assigned, messages, results, prompt });
+
+      if (told) return told;
+    }
+
     const asked = messages.findLastIndex((message) => message.role === 'user');
 
     const pass = livePassReply(
@@ -902,11 +897,8 @@ export const createDemoResponder =
 
     if (start === -1) {
       return (
-        sideChatReply(
-          assigned[0] ?? '',
-          messages.filter((message) => message.role === 'toolResult').length,
-          assigned.length,
-        ) ?? chatReply(scenarios, repository, messages)
+        sideChatReply(assigned[0] ?? '', results, assigned.length) ??
+        chatReply(scenarios, repository, messages)
       );
     }
 

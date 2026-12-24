@@ -53,3 +53,12 @@ it('knows a hand-off by its prompt wherever the mention sits', () => {
   expect(reply?.stopReason).not.toBe('toolUse');
   expect(text(reply)).toContain('Started it on GLaDOS.');
 });
+
+it('fixes the chamber board only once it is asked to, and works for a while', () => {
+  const first = 'Can you check the chamber board on phones?';
+
+  expect(text(sideChatReply(first, 0, 1))).toContain('Want me to fix what I find');
+  expect(text(sideChatReply(first, 0, 2))).toContain('"name":"read"');
+  expect(text(sideChatReply(first, 1, 2))).toContain('"name":"edit"');
+  expect(text(sideChatReply(first, 2, 2))).toContain('Chamber 04 now leads the board');
+});
