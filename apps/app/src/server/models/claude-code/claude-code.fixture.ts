@@ -145,6 +145,8 @@ exec '${process.execPath}' '${script}'
 
   return {
     signIn,
+    /** What `claude auth status` prints, word for word. */
+    answerStatus: (text: string) => writeFile(login, text),
     steps,
     count: async (kind: z.infer<typeof StepSchema>['kind']) =>
       (await steps()).filter((step) => step.kind === kind).length,

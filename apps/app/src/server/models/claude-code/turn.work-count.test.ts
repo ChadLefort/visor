@@ -1,6 +1,7 @@
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { LiveDoc } from '@earendil-works/pi-durable';
 import * as z from 'zod/mini';
 
 import { settleChat } from '~/server/runtime/application.fixture';
@@ -12,6 +13,8 @@ import { claudeCodeModels, installFakeClaude } from './claude-code.fixture';
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
+  setSystemTime();
+
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
@@ -86,4 +89,40 @@ test('each answer keeps how long it waited for Claude Code, and how much was rep
     expect(process).toBeLessThanOrEqual(replayed);
     expect(replayed).toBeLessThanOrEqual(done);
   }
+});
+
+const LOGGED_OUT =
+  'Claude Code is installed but not logged in. Run `claude auth login` and try again.';
+
+test('nothing a send or a tool call does waits for the sign-in once it is known', async () => {
+  const { claude, send } = await openChat();
+
+  await send('Look in 3 rounds.');
+  expect(await claude.count('auth')).toBe(0);
+
+  // A minute later one look runs beside the send, however many places ask.
+  setSystemTime(new Date(Date.now() + 61_000));
+  await send('Look in 3 rounds.');
+  expect(await claude.count('auth')).toBe(1);
+});
+
+test('after a sign-out the next message says so, and one after signing in again works at once', async () => {
+  const { claude, counted, key, send } = await openChat();
+
+  const failure = async () => {
+    const id = await counted.app.conversations.conversationId(key);
+
+    return (await counted.app.harness.snapshot(LiveDoc, id, BACKGROUND_CONTEXT))?.runFailure
+      ?.detail;
+  };
+
+  await claude.signIn(false);
+  await send('What about the next chamber?');
+  expect(await failure()).toBe(LOGGED_OUT);
+
+  expect((await send('And the one after?')).status).toBe(503);
+
+  await claude.signIn(true);
+  expect((await send('And now?')).status).toBe(202);
+  expect(await failure()).toBeUndefined();
 });
