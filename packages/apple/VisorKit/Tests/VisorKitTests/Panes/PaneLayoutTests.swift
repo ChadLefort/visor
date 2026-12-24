@@ -168,6 +168,16 @@ struct PaneLayoutTests {
     #expect(frames.neighbor(of: chat, .left, recent: []) == nil)
   }
 
+  @Test(arguments: 0..<20) func equalNeighboursNeverFocusedAreReachedFromTheTop(_ run: Int) {
+    let (from, top, bottom) = (PaneID("from \(run)"), PaneID("top \(run)"), PaneID("bottom \(run)"))
+    let stack = PaneNode.split(axis: .column, children: [.leaf(top), .leaf(bottom)], shares: [0.5, 0.5])
+    let row = PaneNode.split(axis: .row, children: [.leaf(from), stack], shares: [0.5, 0.5])
+    let frames = PaneFrames.solve(row, in: board, gap: 8, least: .zero)
+
+    #expect(frames.neighbor(of: from, .right, recent: []) == top)
+    #expect(frames.neighbor(of: from, .right, recent: [bottom]) == bottom)
+  }
+
   @Test func maximizeFollowsFocusAndASplitRestores() throws {
     var workspace = mainBoard
 

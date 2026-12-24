@@ -56,7 +56,7 @@ final class KeyMonitor {
       return .take
     }
 
-    if VimGlide.shared.holds(event) { return .take }
+    if VimGlide.shared.holds(event) || PaneStore.shared.canvas?.keyHold.takes(event) == true { return .take }
 
     if let taken = VimControls.shared.answer(event), taken { return .take }
 
@@ -81,6 +81,11 @@ final class KeyMonitor {
     if let mapAnswer = handlePaneMapKey(event) { return mapAnswer }
 
     if let hosted = handleHostedEditorKey(event) { return hosted }
+
+    if answersForOnePage(event) {
+      reset()
+      return .take
+    }
 
     if let sidebarAnswer = handleSidebarKey(event) { return sidebarAnswer }
 
@@ -145,6 +150,14 @@ final class KeyMonitor {
     if vim, !web, pressed.isEmpty, let answer = handleMotion(chord, event: event, commands: commands) { return answer }
 
     return handleActions(chord, event: event, commands: commands, vim: vim, web: web)
+  }
+
+  private func answersForOnePage(_ event: NSEvent) -> Bool {
+    guard let window = event.window, PaneWindows.shared.isMain(window), !PaneStore.shared.chrome,
+      commands?.app.signedOut == false, window.attachedSheet == nil, let chord = KeyChord(event)
+    else { return false }
+
+    return PaneKeys.answers(chord)
   }
 
   private func leavesFocus(_ event: NSEvent) -> Bool {
@@ -389,6 +402,8 @@ final class KeyMonitor {
   private func perform(_ hit: VimMotionKey, like event: NSEvent, in window: NSWindow?) -> Answer {
     let steps = min(max(hit.count ?? 1, 1), 200)
 
+    if PaneFocus.readUnclaimed(hit.motion, count: steps, in: window) { return .take }
+
     VimGlide.shared.arm(hit.motion, for: event, in: window)
 
     if VimScroller.read(hit.motion, count: steps, in: window) { return .take }
@@ -512,7 +527,9 @@ final class KeyMonitor {
   private func textInput(_ responder: NSResponder?) -> Bool {
     guard let view = responder as? NSView else { return false }
 
-    return view is NSText || view is any NSTextInputClient || view is any TakesEveryKey
+    if let text = view as? NSText { return text.isEditable }
+
+    return view is any NSTextInputClient || view is any TakesEveryKey
       || (view as? NSTextField)?.isEditable == true
   }
 }
@@ -573,7 +590,7 @@ extension KeyMonitor {
   }
 
   fileprivate func webTypes(_ responder: NSResponder?) -> Bool {
-    inWebView(responder) && BrowserFocus.keys(responder)?.state.scrolls != true
+    inWebView(responder) && !(responder is DiffWebView) && BrowserFocus.keys(responder)?.state.scrolls != true
   }
 
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {

@@ -15,8 +15,9 @@ struct EditorWebView: NSViewRepresentable {
 
     EditorWindowLook.install(context.environment, in: configuration)
 
-    let web = WKWebView(frame: .zero, configuration: configuration)
+    let web = DiffWebView(frame: .zero, configuration: configuration)
 
+    web.editor = editor
     web.navigationDelegate = context.coordinator
     EditorWindowLook.clear(web)
     #if DEBUG

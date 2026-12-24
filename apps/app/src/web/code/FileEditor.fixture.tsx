@@ -21,6 +21,7 @@ import { sanitizeDocs } from '@visor/editor/testing/lsp/docs.ts';
 import { runCommand, useCommands, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { MacHostContext } from '@visor/ui/responsive/mac-host';
 import { FileSearch } from 'lucide-react';
 import { useState } from 'react';
 
@@ -167,15 +168,17 @@ element.style.cssText = 'display:flex;height:100vh';
 createRoot(element).render(
   <PreferencesProvider>
     <QueryClientProvider client={client}>
-      <EditorHostContext value={host}>
-        <ContextMenuProvider>
-          <Editor />
-          <SnippetChips folder="/repo" />
-          <LeaderKeys />
-          <FindFiles />
-          <CommandsReady />
-        </ContextMenuProvider>
-      </EditorHostContext>
+      <MacHostContext value={asked.has('mac')}>
+        <EditorHostContext value={host}>
+          <ContextMenuProvider>
+            <Editor />
+            <SnippetChips folder="/repo" />
+            <LeaderKeys />
+            <FindFiles />
+            <CommandsReady />
+          </ContextMenuProvider>
+        </EditorHostContext>
+      </MacHostContext>
     </QueryClientProvider>
   </PreferencesProvider>,
 );

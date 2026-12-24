@@ -352,6 +352,10 @@
       "scope": "branch"
     },
     "sendReview": null,
+    "scroll": {
+      "motion": "half-down",
+      "count": 2
+    },
     "run": "comment-lines"
   },
   "commands": [

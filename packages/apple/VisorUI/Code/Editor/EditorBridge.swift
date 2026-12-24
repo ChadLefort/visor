@@ -156,6 +156,10 @@ final class EditorBridge {
 
   func showFile(_ path: String) { tabCall(.showFile, path) }
 
+  func scroll(by motion: VimMotion, count: Int) {
+    Task { _ = try? await call(.scroll, ["motion": motion.rawValue, "count": count]) }
+  }
+
   func switchFolder(_ folder: String, file: String?, line: Int? = nil) async -> Bool {
     directory = folder
     tabs = []

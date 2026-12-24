@@ -15,6 +15,7 @@ import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { animateDetails } from '@visor/ui/controls/disclosure-motion';
 import { useTabFocus } from '@visor/ui/controls/tab-focus';
 import { TooltipInset } from '@visor/ui/controls/tooltip-inset';
+import { MacHostContext } from '@visor/ui/responsive/mac-host';
 import { themeScript } from '@visor/ui/themes/cache';
 import { autoThemeCss } from '@visor/ui/themes/css';
 import { Toasts } from '@visor/ui/toasts/Toasts';
@@ -31,7 +32,6 @@ import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
 import {
-  MacHostContext,
   PhoneHostContext,
   PhoneHostSearchSchema,
   useHostTheme,

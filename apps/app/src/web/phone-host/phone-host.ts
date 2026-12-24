@@ -2,6 +2,7 @@ import { watchSelection } from '@visor/editor/file-editor/selection-watch';
 import { hostedEditorOwner } from '@visor/shared/navigation/keybindings';
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
 import { runCommand } from '@visor/ui/commands/registry';
+import { MacHostContext } from '@visor/ui/responsive/mac-host';
 import { param, searchSchema } from '@visor/ui/search-params';
 import { createContext, use, useEffect, useState, useSyncExternalStore } from 'react';
 import * as z from 'zod/mini';
@@ -11,6 +12,7 @@ import { PhoneInputs, PhoneMessageSchema } from '~/web/code/phone-protocol';
 import type { HostMethod, PhoneMessage, PhoneMethods } from '~/web/code/phone-protocol';
 
 import { watchDialogs } from './dialog-watch';
+import { scrollHosted } from './hosted-scroll';
 
 type PhoneBridge = { postMessage: (message: PhoneMessage) => void };
 
@@ -70,6 +72,7 @@ export const createPhoneHost = (win: PhoneWindow) => {
     win.visorPhone = {
       ...methods,
       run: (command) => runCommand(PhoneInputs.run.parse(command)),
+      scroll: scrollHosted,
       theme: (id) => hostTheme.setState({ theme: PhoneInputs.theme.parse(id) }),
     };
 
@@ -114,8 +117,6 @@ export const held = <Actions>() => {
 };
 
 export const PhoneHostContext = createContext(false);
-
-export const MacHostContext = createContext(false);
 
 const useIsPhoneHost = () => use(PhoneHostContext);
 

@@ -185,6 +185,10 @@ export const PhoneInputs = {
   layout: GitLayoutSchema,
   theme: z.string().check(z.minLength(1)),
   sendReview: z.unknown(),
+  scroll: z.object({
+    motion: z.enum(['down', 'up', 'half-down', 'half-up', 'page-down', 'page-up', 'first', 'last']),
+    count: z.int().check(z.gt(0)),
+  }),
   run: z.string(),
 };
 
@@ -196,7 +200,7 @@ export type DiffMethod = 'showFile' | 'scope' | 'addToReview' | 'sendReview';
 
 export type GitFileMethod = 'side' | 'layout';
 
-export type HostMethod = 'run' | 'theme';
+export type HostMethod = 'run' | 'scroll' | 'theme';
 
 export type EditorMethod =
   'openTab' | 'closeTab' | 'closeOtherTabs' | 'readEdits' | 'takeEdits' | 'leaveTab' | 'openFolder';

@@ -72,6 +72,13 @@ final class TextVim {
 
   func prepareLandingNormal() { landingNormal = true }
 
+  func landNormal(in window: NSWindow?, _ move: () -> Void) {
+    landingNormal = true
+    move()
+    VimFocus.shared.syncResponder(in: window)
+    landingNormal = false
+  }
+
   func resetToInsert(in textView: NSTextView? = nil) {
     let target = textView ?? activeTextView
 

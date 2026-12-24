@@ -77,7 +77,7 @@ private struct PaneFrameView: View {
     .vimArea(.pane(model.id), dims: false)
     .opacity(dragging ? 0.4 : 1)
     .animation(dragging ? DeskMotion.hover : nil, value: dragging)
-    .onHover { hovering = $0 }
+    .onPointer { hovering = $0 }
     .onChange(of: floating) { hovering = false }
     .onGeometryChange(for: Double.self) {
       $0.size.width
