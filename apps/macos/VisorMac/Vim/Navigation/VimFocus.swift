@@ -200,7 +200,9 @@ final class VimFocus {
 
     let center = CGPoint(x: frame.midX, y: frame.midY)
     let matches = anchors.compactMap { entry -> (area: VimArea, size: CGFloat)? in
-      guard let view = entry.view, view.window === window, !view.isHiddenOrHasHiddenAncestor else { return nil }
+      guard let view = entry.view, view.window === window, view.windowPart === target.windowPart,
+        !view.isHiddenOrHasHiddenAncestor
+      else { return nil }
 
       let box = view.convert(view.bounds, to: nil)
 

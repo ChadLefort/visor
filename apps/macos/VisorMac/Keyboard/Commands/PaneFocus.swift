@@ -41,8 +41,12 @@ enum PaneFocus {
 
     guard window.firstResponder is PanePageView else { return }
 
-    if let body = readingView(in: room.view, inside: room.frame) ?? tableView(in: room.view, inside: room.frame) {
-      window.makeFirstResponder(body)
+    if let reader = readingView(in: room.view, inside: room.frame) {
+      window.makeFirstResponder(reader)
+    } else if let steps = arrowSteps(in: room.view, inside: room.frame) {
+      steps.takeKeys()
+    } else if let table = tableView(in: room.view, inside: room.frame) {
+      window.makeFirstResponder(table)
     }
   }
 
@@ -191,6 +195,12 @@ enum PaneFocus {
         return
       }
 
+      if let steps = arrowSteps(in: room.view, inside: room.frame) {
+        VimFocus.shared.land(on: .content, in: window)
+        steps.takeKeys()
+        return
+      }
+
       if let table = tableView(in: room.view, inside: room.frame) {
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(table)
@@ -239,6 +249,12 @@ enum PaneFocus {
     if let editor = view as? CodeEditorWebView { return contains(editor, in: rect) && isShown(editor) ? editor : nil }
 
     return children(of: view).lazy.compactMap { codeEditor(in: $0, inside: rect) }.first
+  }
+
+  private static func arrowSteps(in view: NSView, inside rect: CGRect) -> ArrowStepsView? {
+    if let steps = view as? ArrowStepsView { return contains(steps, in: rect) ? steps : nil }
+
+    return children(of: view).lazy.compactMap { arrowSteps(in: $0, inside: rect) }.first
   }
 
   private static func room(of area: VimArea, in window: NSWindow) -> (view: NSView, frame: CGRect)? {
