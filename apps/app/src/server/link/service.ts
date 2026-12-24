@@ -725,7 +725,14 @@ const connect = (options: LinkOptions) => {
   });
 
   const leader = createLeaderLine(state, { answers, look, heardChange: now.heardChange });
-  const inStep = createInStep(state, { isAway, answers, lined: lines.has, sync: lines.sync });
+
+  const inStep = createInStep(state, {
+    isAway,
+    answers,
+    lined: lines.has,
+    reached: heardFrom,
+    sync: lines.sync,
+  });
 
   return {
     state,

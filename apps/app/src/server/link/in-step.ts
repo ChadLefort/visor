@@ -27,6 +27,7 @@ export type Channel = {
   isAway: (url: string) => boolean;
   answers: (url: string) => Promise<boolean>;
   lined: (url: string) => boolean;
+  reached: (url: string) => void;
   sync: (digest: string) => void;
 };
 
@@ -215,9 +216,16 @@ const createTrading = (
 
       if (follows) away.answered();
 
-      if (untraded) await failedWith(peer, digest);
-      else if (state.unsaved) agreements.forget(peer);
+      if (untraded) {
+        await failedWith(peer, digest);
+
+        return;
+      }
+
+      if (state.unsaved) agreements.forget(peer);
       else agreements.agree(peer, settled);
+
+      channel.reached(peer);
     } catch (error) {
       if (follows) away.missed(error);
 

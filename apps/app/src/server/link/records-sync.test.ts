@@ -422,6 +422,26 @@ test('a word that lands while the trade before it is finishing is still acted on
   expect(titles(imac)).toEqual({ 'todo-a': 'Water the plants', 'todo-b': 'Call the dentist' });
 });
 
+test('a sync that gets through to a leader that was away opens the line again at once', async () => {
+  vi.useFakeTimers();
+
+  const { tower, imac } = await linkedTrio();
+
+  await tower.service.setSync({ todos: true });
+  await pushes();
+  imac.online = false;
+  sleep(tower);
+  await pushes();
+  tower.asleep = false;
+  edit(imac, todo('todo-a', 1, 'Made on iMac'));
+  await pushes();
+  expect(titles(tower)).toEqual({ 'todo-a': 'Made on iMac' });
+
+  edit(tower, todo('todo-b', 1, 'Made on Tower'));
+  await pushes();
+  expect(titles(imac)).toEqual({ 'todo-a': 'Made on iMac', 'todo-b': 'Made on Tower' });
+});
+
 test('a line that went quiet without closing is opened again, and what changed meanwhile arrives', async () => {
   vi.useFakeTimers();
 
