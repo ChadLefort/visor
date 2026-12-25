@@ -8,6 +8,7 @@ import { TERMINAL_PACKAGE, terminalPackageName } from '@visor/shared/build/termi
 import type { TerminalPlatform } from '@visor/shared/build/terminal-package.node';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
+import { listedChecksum } from './listed-checksum';
 import { REPOSITORY } from './repository';
 
 // oxlint-disable-next-line visor/comments -- Homebrew's name for macOS 27, the app's minimum
@@ -110,5 +111,9 @@ export const releaseSha256 = (version: string, file: string) => {
     throw new Error(`No ${name} in release v${version}: ${stderr.toString().trim()}`);
   }
 
-  return stdout.toString().trim().split(/\s+/)[0] ?? '';
+  const digest = listedChecksum(stdout.toString(), file);
+
+  if (!digest) throw new Error(`${name} in release v${version} has no checksum for ${file}.`);
+
+  return digest;
 };
