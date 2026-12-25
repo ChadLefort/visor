@@ -155,7 +155,7 @@ struct MacProgressPanel: View {
   private func sectionHeader(
     _ id: String, symbol: String, title: String, @ViewBuilder pill: () -> some View
   ) -> some View {
-    let open = $folded.open(id)
+    let open = $folded[open: id]
 
     return Button {
       DeskMotion.panel { open.wrappedValue.toggle() }

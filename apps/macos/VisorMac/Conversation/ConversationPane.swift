@@ -11,6 +11,7 @@ struct ConversationPane: View {
   @State private var sideChat: String?
   @State private var vimHost = ComposerVimHost()
   @State private var blurComposer = 0
+  @State private var filled = false
   @Environment(\.isEnabled) private var enabled
   @Binding var commit: GitCommitRef?
   var composing: FocusState<Bool>.Binding
@@ -24,18 +25,23 @@ struct ConversationPane: View {
 
     return Color.clear
       .background {
-        ConversationRows(
-          model: model, scroll: scroll,
-          tapped: {
-            composing.wrappedValue = false
-            blurComposer += 1
+        GhostFirst {
+          ConversationRows(
+            model: model, scroll: scroll,
+            tapped: {
+              composing.wrappedValue = false
+              blurComposer += 1
+            }
+          ) { restored in
+            draft.restore(restored)
+            composing.wrappedValue = true
           }
-        ) { restored in
-          draft.restore(restored)
-          composing.wrappedValue = true
+          .onAppear { filled = true }
+        } ghost: {
+          TranscriptGhost().transcriptRoom()
         }
       }
-      .overlay { if model.opening { TranscriptGhost().transcriptRoom() } }
+      .overlay { if filled, model.opening { TranscriptGhost().transcriptRoom().followsGhost() } }
       .overlay(alignment: .topTrailing) {
         AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }

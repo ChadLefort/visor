@@ -37,13 +37,12 @@ final class JiraBoardPage {
 
   func shownColumns(_ board: JiraBoard, cards: [JiraIssue], backlog: Bool) -> [ShownJiraColumn] {
     let hidden = backlog ? nil : board.backlogColumn
-    let shown = cards.filter(narrowing.holds)
+    let shown = Dictionary(grouping: cards.filter(narrowing.holds), by: board.column(of:))
 
     return board.shownColumns.compactMap { item in
       guard item.name != hidden, column == nil || column == item.name else { return nil }
 
-      return ShownJiraColumn(
-        name: item.name, lanes: item.lanes, issues: shown.filter { board.column(of: $0) == item.name })
+      return ShownJiraColumn(name: item.name, lanes: item.lanes, issues: shown[item.name] ?? [])
     }
   }
 

@@ -74,6 +74,7 @@
       var content = BenchMark()
       var trips: BenchTrips?
       var (requests, answered) = (requested, started)
+      var quietBefore = false
 
       let begin = {
         started = CACurrentMediaTime()
@@ -95,7 +96,13 @@
 
         guard settles else { return now - arrived < Self.quiet }
 
-        return now - max(meter.lastBusy, answered, arrived) < Self.quiet && now - arrived < Self.longestSettle
+        // oxlint-disable-next-line visor/comments -- a display link can call before the run loop ends a long stretch
+        // A stretch still running isn't in `lastBusy` yet, so quiet counts once the next frame finds it too.
+        let quiet = now - max(meter.lastBusy, answered, arrived) >= Self.quiet
+
+        defer { quietBefore = quiet }
+
+        return !(quiet && quietBefore) && now - arrived < Self.longestSettle
       }
 
       var sample = meter.stop(frames: recorded)

@@ -7,7 +7,7 @@ extension GhostSamples {
 
   private static let jiraColumns = ["To Do", "In Progress", "Code Review", "Done"]
 
-  private static let jiraIssues: [JiraIssue] = decode(
+  static let jiraIssues: [JiraIssue] = decode(
     (0..<8).map { index in
       #"{"key":"GHOST-\#(index + 100)","summary":"\#(line(index))","status":"To Do","type":"Story","priority":"Medium","updated":"2026-01-01T09:00:00.000Z"}"#
     })

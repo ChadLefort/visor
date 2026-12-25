@@ -5,7 +5,25 @@ struct RouteScreen: View {
   let route: Route
 
   var body: some View {
-    screen.id(identity)
+    Group {
+      if opensAtOnce {
+        screen
+      } else {
+        GhostFirst {
+          screen
+        } ghost: {
+          PageGhost(route: route)
+        }
+      }
+    }
+    .id(identity)
+  }
+
+  private var opensAtOnce: Bool {
+    switch route {
+    case .settings, .sites, .site, .newPage, .editor, .terminal, .terminals, .rexTerminal, .newChat: true
+    default: false
+    }
   }
 
   // oxlint-disable-next-line visor/comments -- SwiftUI takes down and builds every toolbar item of a view whose identity changes

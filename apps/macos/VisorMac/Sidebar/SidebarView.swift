@@ -295,7 +295,7 @@ private struct ConversationGroups: View {
     _ group: SidebarGroup, in groups: [SidebarGroup], active: String?, ring: Bool, rows: [SidebarRow],
     arranging: Arranging?, open folding: Binding<Bool>? = nil
   ) -> some View {
-    let open = folding ?? $folded.open(group.id)
+    let open = folding ?? $folded[open: group.id]
 
     // oxlint-disable-next-line visor/comments -- AppKit's section chevron and which SwiftUI sections show it
     // AppKit's own section chevron sits trailing and shows on hover, so it's off and the header folds the rows instead.
@@ -330,7 +330,7 @@ private struct ConversationGroups: View {
       }
     } header: {
       SidebarHeader(
-        group: group, open: open, ruled: ruled(group, in: groups), steps: steps(group, arranging),
+        group: group, open: open, ruled: ruled(group, in: groups), order: arranging?.projects, moves: projects,
         active: group.rows.contains { $0.shows(selected) } || (starting != nil && group.project == starting)
       )
       .projectReorderable(group, arranging, projects: projects, held: $heldProject)
@@ -368,17 +368,6 @@ private struct ConversationGroups: View {
     step()
 
     return .handled
-  }
-
-  private func steps(_ group: SidebarGroup, _ arranging: Arranging?) -> [RowStep] {
-    guard let path = group.project, let arranging, let project = arranging.named.first(where: { $0.path == path })
-    else { return [] }
-
-    return RowStep.both { by in
-      Order.stepPlacement(arranging.projects, path, by: by).map { placement in
-        { projects.move(project, placement, in: arranging.projects, app: app) }
-      }
-    }
   }
 
   private func chatProject(_ row: SidebarRow, in group: SidebarGroup) -> Project? {
@@ -471,7 +460,8 @@ private struct SidebarHeader: View {
   let group: SidebarGroup
   @Binding var open: Bool
   let ruled: Bool
-  let steps: [RowStep]
+  let order: [[String]]?
+  let moves: ProjectMoves
   let active: Bool
 
   var body: some View {
@@ -483,7 +473,7 @@ private struct SidebarHeader: View {
 
       Group {
         if let project {
-          ProjectBar(project: project, known: known != nil, working: open ? 0 : group.working, steps: steps) {
+          ProjectBar(project: project, known: known != nil, working: open ? 0 : group.working, steps: steps(known)) {
             title(project)
           }
         } else {
@@ -507,6 +497,16 @@ private struct SidebarHeader: View {
     }
     .padding(.top, project == nil ? Space.sm : 0)
     .padding(.bottom, Space.xxs)
+  }
+
+  private func steps(_ project: Project?) -> [RowStep] {
+    guard let project, let order else { return [] }
+
+    return RowStep.both { by in
+      Order.stepPlacement(order, project.path, by: by).map { placement in
+        { moves.move(project, placement, in: order, app: app) }
+      }
+    }
   }
 
   private func title(_ project: Project?) -> some View {

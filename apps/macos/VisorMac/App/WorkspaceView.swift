@@ -158,9 +158,12 @@ private struct DockedPages: View {
           let size = root == place ? nil : kept.size(behind: root)
 
           Group {
-            if let first = root.path.first { RouteScreen(route: first) } else { HomeView() }
+            if let first = root.path.first {
+              RouteScreen(route: first)
+            } else {
+              HomeView().modifier(DeskMotion.PageArrival())
+            }
           }
-          .modifier(DeskMotion.PageArrival())
           .shownOnTop(top)
           .environment(\.placeBehind, root != place)
           .modifier(PageSeen(shown: top))

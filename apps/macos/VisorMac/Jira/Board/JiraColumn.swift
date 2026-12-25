@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct JiraColumn: View {
+  let place: Int
   let column: ShownJiraColumn
   let board: JiraBoard
   let drag: BoardDrag
@@ -16,6 +17,7 @@ struct JiraColumn: View {
   let onDrop: ([String]) -> Void
   @Environment(\.paneModel) private var pane
   @State private var targeted = false
+  @State private var filled = false
 
   private var refuses: Bool { drag.refuses(column.name, on: board) }
 
@@ -29,7 +31,9 @@ struct JiraColumn: View {
             JiraNotice(text: notice) { drag.notices[column.name] = nil }
           }
 
-          ForEach(column.issues) { issue in
+          if !filled { ghosts }
+
+          ForEach(filled ? column.issues : []) { issue in
             JiraBoardCard(
               issue: issue, column: column, board: board, linked: linked.contains(issue.key),
               visor: runs[issue.key], chosen: chosen == issue.key, lifted: drag.lifted?.key == issue.key,
@@ -80,11 +84,21 @@ struct JiraColumn: View {
       .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: Self.radius, bottomTrailingRadius: Self.radius))
     }
     .jiraLane(targeted: targeted && !refuses)
+    .background { if !filled { AfterFrames(count: place + 1) { filled = true } } }
     .opacity(refuses ? 0.55 : 1)
     .modifier(ColumnDrop(column: column.name, board: board, drag: drag, targeted: $targeted, onDrop: onDrop))
     .onChange(of: targeted) { if targeted, !refuses { Haptics.alignment() } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(column.name), \(column.issues.count) issues")
+  }
+
+  private var ghosts: some View {
+    ForEach(Array(GhostSamples.jiraIssues.prefix(min(column.issues.count, Self.ghosts)).enumerated()), id: \.offset) {
+      row, issue in
+      JiraCard(issue: issue, in: column, of: board, linked: false, look: .desk)
+        .ghostRow(row, label: "Loading \(column.name)")
+        .followsGhost()
+    }
   }
 
   private func lift(_ issue: JiraIssue) {
@@ -93,6 +107,7 @@ struct JiraColumn: View {
       PaneDragItem(title: issue.key, pages: Place.jira.path + [.jiraIssue(issue.key)], home: pane?.id))
   }
 
+  private static let ghosts = 3
   fileprivate static let radius: CGFloat = 16
   private static let inset = Space.xs
   static let header = JiraColumnHeader.Look(

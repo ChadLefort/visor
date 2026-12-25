@@ -1,7 +1,7 @@
 import Foundation
 import VisorKit
 
-struct SidebarRow: Identifiable {
+struct SidebarRow: Identifiable, Equatable {
   struct Runs: Hashable {
     let count: Int
     let open: Bool

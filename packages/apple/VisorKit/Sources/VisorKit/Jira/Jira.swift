@@ -168,6 +168,7 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   public let columns: [Column]
   public let stages: [String: String]
   public let backlog: String?
+  public let lanes: [Lane]
 
   public init(
     id: Int?, name: String, projectKeys: [String], columns: [Column], stages: [String: String], backlog: String? = nil
@@ -178,6 +179,7 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     self.columns = columns
     self.stages = stages
     self.backlog = backlog
+    lanes = Self.lanes(columns, stages: stages)
   }
 
   private enum CodingKeys: String, CodingKey {
@@ -193,9 +195,10 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
     columns = try container.decode([Column].self, forKey: .columns)
     stages = try container.decode([String: String].self, forKey: .stages)
     backlog = try container.decodeIfPresent(String.self, forKey: .backlog)
+    lanes = Self.lanes(columns, stages: stages)
   }
 
-  public var lanes: [Lane] {
+  private static func lanes(_ columns: [Column], stages: [String: String]) -> [Lane] {
     columns.flatMap { column in
       column.statuses.compactMap { status in
         let stage = stages[status.id]
@@ -206,9 +209,7 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
   }
 
   public var shownColumns: [(name: String, lanes: [Lane])] {
-    let lanes = lanes
-
-    return columns.compactMap { column in
+    columns.compactMap { column in
       let held = lanes.filter { $0.column == column.name }
 
       return held.isEmpty ? nil : (column.name, held)

@@ -179,9 +179,9 @@ struct JiraView: View {
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
           HStack(alignment: .top, spacing: Self.gap) {
-            ForEach(shown, id: \.name) { item in
+            ForEach(Array(shown.enumerated()), id: \.element.name) { place, item in
               JiraColumn(
-                column: item, board: board, drag: drag, linked: linked, runs: runs, chosen: cursor,
+                place: place, column: item, board: board, drag: drag, linked: linked, runs: runs, chosen: cursor,
                 onOpen: { open($0.key) },
                 model: page.model,
                 onMoved: {},

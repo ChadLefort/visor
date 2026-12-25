@@ -2,15 +2,28 @@ import SwiftUI
 import VisorKit
 
 struct SidebarRowItem: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   let row: SidebarRow
   let selected: Bool
   let places: RowPlaces?
   let project: Project?
 
   var body: some View {
-    item.paneLiftable(
+    SidebarRowLabel(row: row, selected: selected, project: project)
+      .modifier(SidebarRowActions(row: row, places: places))
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- SwiftUI runs a modifier's body again when the modifier's values change, not when its content does
+/// What a row does: its menu, drag and landing. Only the label knows whether the row is chosen, so lighting a row
+/// builds none of these again.
+private struct SidebarRowActions: ViewModifier {
+  @Environment(AppModel.self) private var app
+  @Environment(\.openURL) private var openURL
+  let row: SidebarRow
+  let places: RowPlaces?
+
+  func body(content: Content) -> some View {
+    item(content).paneLiftable(
       row.id, name: row.title,
       lift: { lift in
         guard let moves = places?.moves else { return }
@@ -28,9 +41,9 @@ struct SidebarRowItem: View {
     return row.pages(app, from: place == .home ? nil : place)
   }
 
-  @ViewBuilder private var item: some View {
-    let label = SidebarRowLabel(row: row, selected: selected, project: project).help(
-      row.detail.isEmpty ? row.title : "\(row.title)\n\(row.detail)")
+  @ViewBuilder
+  private func item(_ content: Content) -> some View {
+    let label = content.help(row.detail.isEmpty ? row.title : "\(row.title)\n\(row.detail)")
 
     switch row.target {
     case .need(_, let ticket?): label.conversationMenu(ticket)
