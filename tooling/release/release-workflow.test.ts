@@ -8,7 +8,7 @@ import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
 
-import { visorCask } from './homebrew-cask';
+import { visorCask, visorCliCask } from './homebrew-cask';
 import { releaseFiles, withChecksums } from './release-files';
 import { REQUIRED_SECRETS } from './required-secrets';
 
@@ -74,11 +74,29 @@ test('the release uploads exactly the files the docs name', async () => {
   expect(files.toSorted()).toEqual([...new Set(named)].toSorted());
 });
 
-test('the Homebrew cask installs the DMG the release uploads', () => {
-  const cask = visorCask({ version: '0.1.0', sha256: '0'.repeat(64) });
-  const url = /^ {2}url "(.+)"$/m.exec(cask)?.[1] ?? '';
+const caskFile = (cask: string) =>
+  basename(/^ {2}url "(.+)"$/m.exec(cask)?.[1] ?? '').replaceAll('#{version}', '<version>');
 
-  expect(files).toContain(basename(url).replaceAll('#{version}', '<version>'));
+test('the Homebrew casks install the files the release uploads', () => {
+  const none = '0'.repeat(64);
+  const app = caskFile(visorCask({ version: '0.1.0', sha256: none }));
+
+  const cli = caskFile(
+    visorCliCask({
+      version: '0.1.0',
+      sha256: { 'macos-arm64': none, 'linux-arm64': none, 'linux-x64': none },
+    }),
+  );
+
+  expect(files).toContain(app);
+
+  for (const [os, arch] of [
+    ['macos', 'arm64'],
+    ['linux', 'arm64'],
+    ['linux', 'x64'],
+  ] as const) {
+    expect(files).toContain(cli.replace('#{os}', os).replace('#{arch}', arch));
+  }
 });
 
 test('the app downloads the copies for VMs that the release uploads', () => {

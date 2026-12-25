@@ -37,7 +37,7 @@ Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on
 
 - [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-<version>.dmg` and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
-- [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen.
+- [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen. Run `brew install --cask chadlefort/visor/visor-cli`, or unpack the download.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 
 You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, projects, Jira and skills, and the Mac app adds a step for macOS permissions. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).

@@ -149,6 +149,14 @@ test('only a build with a version of its own asks, and never one inside a VM', (
   ).toEqual([undefined, undefined, undefined, undefined, undefined]);
 });
 
+test('a terminal download from Homebrew names its own cask, on a Mac and on Linux', () => {
+  for (const prefix of ['/opt/homebrew', '/home/linuxbrew/.linuxbrew']) {
+    const program = `${prefix}/Caskroom/visor-cli/0.1.0/visor/bun`;
+
+    expect(homebrewUpgrade('0.1.0', { program })).toBe('brew upgrade --cask visor-cli');
+  }
+});
+
 test('the brew command comes only with the app Homebrew installed at this version', async () => {
   const caskroom = await mkdtemp(join(tmpdir(), 'visor-caskroom-'));
   const program = '/Applications/Visor.app/Contents/MacOS/bun';

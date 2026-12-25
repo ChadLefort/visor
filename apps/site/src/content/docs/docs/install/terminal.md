@@ -7,7 +7,15 @@ This download is Visor without the desktop app: one folder with the `visor` CLI,
 
 You need `git`, and an Apple silicon Mac or a Linux machine with glibc, such as Ubuntu, Debian, Fedora or Arch.
 
-## Install
+## Install with Homebrew
+
+```sh
+brew install --cask chadlefort/visor/visor-cli
+```
+
+This works on a Mac and on Linux. Homebrew checks the download against the release and puts `visor` on your PATH. Then [start it](#start-it).
+
+## Install by hand
 
 Download the file for your computer and its `.sha256` from the [latest release](https://github.com/ChadLefort/visor/releases/latest):
 
@@ -64,6 +72,8 @@ visor durable start
 
 Your chats and settings are in the profile, so they stay.
 
+With Homebrew, run `visor durable stop`, `brew upgrade --cask visor-cli` and `visor durable start`.
+
 ## Uninstall
 
 ```sh
@@ -71,5 +81,7 @@ visor durable at-login off
 visor durable stop
 rm -rf ~/.local/share/visor ~/.local/bin/visor
 ```
+
+With Homebrew, run `brew uninstall --cask visor-cli` in place of the last line.
 
 Delete `~/.config/visor` too if you want to remove your chats and settings ([where your data lives](/docs/install/data/)). [Backups](/docs/install/data/#backups) in `~/.visor-backups` hold copies of them and your model sign-ins, and the sign-ins themselves are in `~/.pi/agent/auth.json`, which Pi uses too.

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-import { visorCask } from './homebrew-cask';
+import { visorCask, visorCliCask } from './homebrew-cask';
 
 const SHA = 'd9116f63d71fbf4974a5a95b83aee6dd7476d6c8a22fed90a39e3e5ca4d26e90';
 
@@ -15,6 +15,18 @@ test("the cask pins the release's version and checksum, for Apple silicon", () =
   );
   expect(cask).toContain('depends_on arch: :arm64');
   expect(cask).toContain('app "Visor.app"');
+});
+
+test('the terminal cask gives each computer its own checksum', () => {
+  const sums = { 'macos-arm64': SHA, 'linux-arm64': '1'.repeat(64), 'linux-x64': '2'.repeat(64) };
+  const cask = visorCliCask({ version: '0.1.0', sha256: sums });
+
+  expect(cask).toMatch(new RegExp(`arm: +"${SHA}"`));
+  expect(cask).toMatch(/arm64_linux: +"1{64}"/);
+  expect(cask).toMatch(/x86_64_linux: +"2{64}"/);
+  expect(() =>
+    visorCliCask({ version: '0.1.0', sha256: { ...sums, 'linux-x64': 'missing' } }),
+  ).toThrow('Not a SHA-256');
 });
 
 test('the cask asks for the macOS the app is built for', async () => {

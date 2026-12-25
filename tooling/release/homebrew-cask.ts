@@ -4,6 +4,8 @@ import {
   macDmgName,
   NATIVE_BUNDLE_ID,
 } from '@visor/shared/build/desktop-runtime';
+import { TERMINAL_PACKAGE, terminalPackageName } from '@visor/shared/build/terminal-package.node';
+import type { TerminalPlatform } from '@visor/shared/build/terminal-package.node';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
 import { REPOSITORY } from './repository';
@@ -11,10 +13,21 @@ import { REPOSITORY } from './repository';
 // oxlint-disable-next-line visor/comments -- Homebrew's name for macOS 27, the app's minimum
 const MACOS = ':golden_gate';
 
-export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
+const LIVECHECK = `livecheck do
+    url :url
+    strategy :github_latest
+  end`;
+
+const requireRelease = (version: string, sums: string[]) => {
   if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error(`Not a release version: ${version}`);
 
-  if (!/^[0-9a-f]{64}$/.test(sha256)) throw new Error(`Not a SHA-256: ${sha256}`);
+  for (const sum of sums) {
+    if (!/^[0-9a-f]{64}$/.test(sum)) throw new Error(`Not a SHA-256: ${sum}`);
+  }
+};
+
+export const visorCask = ({ version, sha256 }: { version: string; sha256: string }) => {
+  requireRelease(version, [sha256]);
 
   return `cask "visor" do
   version "${version}"
@@ -25,10 +38,7 @@ export const visorCask = ({ version, sha256 }: { version: string; sha256: string
   desc "App for working with coding agents side by side"
   homepage "${SITE_ORIGIN}/"
 
-  livecheck do
-    url :url
-    strategy :github_latest
-  end
+  ${LIVECHECK}
 
   depends_on arch: :arm64
   depends_on macos: ${MACOS}
@@ -45,8 +55,40 @@ end
 `;
 };
 
-export const releaseSha256 = (version: string) => {
-  const name = `${macDmgName(version)}.sha256`;
+type TerminalSums = Record<TerminalPlatform, string>;
+
+export const visorCliCask = ({ version, sha256 }: { version: string; sha256: TerminalSums }) => {
+  requireRelease(version, Object.values(sha256));
+
+  return `cask "visor-cli" do
+  arch arm: "arm64", intel: "x64"
+  os macos: "macos", linux: "linux"
+
+  version "${version}"
+  sha256 arm:          "${sha256['macos-arm64']}",
+         arm64_linux:  "${sha256['linux-arm64']}",
+         x86_64_linux: "${sha256['linux-x64']}"
+
+  on_macos do
+    depends_on arch: :arm64
+  end
+
+  url "${GITHUB}/releases/download/v#{version}/${terminalPackageName('#{version}', 'macos-arm64').replace('macos-arm64', '#{os}-#{arch}')}"
+  name "${APP_NAME} for the terminal"
+  desc "Work with coding agents side by side, without the desktop app"
+  homepage "${SITE_ORIGIN}/"
+
+  ${LIVECHECK}
+
+  binary "${TERMINAL_PACKAGE.directory}/${TERMINAL_PACKAGE.visor}"
+
+  zap trash: "~/.config/visor"
+end
+`;
+};
+
+export const releaseSha256 = (version: string, file: string) => {
+  const name = `${file}.sha256`;
 
   const { exitCode, stdout, stderr } = Bun.spawnSync(
     [
