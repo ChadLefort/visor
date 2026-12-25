@@ -27,7 +27,24 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-const repository = async () => {
+const commitIn = (cwd: string, message: string) =>
+  execa(
+    'git',
+    [
+      '-c',
+      'user.name=t',
+      '-c',
+      'user.email=t@t',
+      'commit',
+      '--quiet',
+      '--allow-empty',
+      '-m',
+      message,
+    ],
+    { cwd },
+  );
+
+const repository = async (branch = 'main') => {
   const root = await mkdtemp(join(tmpdir(), 'managed-worktree-'));
   const source = join(root, 'source');
   const hooks = join(root, 'hooks');
@@ -36,21 +53,9 @@ const repository = async () => {
   await mkdir(hooks);
   await writeFile(join(hooks, 'post-checkout'), '#!/bin/sh\ntouch "$PWD/hook-ran"\n');
   await chmod(join(hooks, 'post-checkout'), 0o755);
-  await execa('git', ['init', '--quiet', '--initial-branch=main', source]);
+  await execa('git', ['init', '--quiet', `--initial-branch=${branch}`, source]);
   await execa('git', ['-C', source, 'config', 'core.hooksPath', hooks]);
-  await execa('git', [
-    '-C',
-    source,
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@t',
-    'commit',
-    '--quiet',
-    '--allow-empty',
-    '-m',
-    'start',
-  ]);
+  await commitIn(source, 'start');
 
   return { root, source };
 };
@@ -77,6 +82,36 @@ it.each([
   });
 
   expect(await ran(workspace)).toBe(hooked);
+});
+
+it('branches from the default branch, whatever its name and wherever it is', async () => {
+  const { root, source } = await repository('develop');
+  const clone = join(root, 'clone');
+  const git = async (...args: string[]) => (await execa('git', args)).stdout;
+
+  const make = async (sourceRepo: string, name: string) =>
+    prepare(provider, {
+      sourceRepo,
+      root: join(root, 'worktrees'),
+      name,
+      branch: name,
+      setupFiles: [],
+      mode: 'vm',
+    });
+
+  const start = await git('-C', source, 'rev-parse', 'HEAD');
+
+  expect(await make(source, 'no-remote')).toMatchObject({ baseCommit: start });
+
+  await git('clone', '--quiet', source, clone);
+  await git('-C', clone, 'checkout', '--quiet', '-b', 'main');
+  await git('-C', clone, 'branch', '--quiet', '-D', 'develop');
+  await commitIn(clone, 'ahead');
+
+  const { workspace } = await make(clone, 'only-on-the-remote');
+
+  expect(await git('-C', workspace, 'rev-parse', 'HEAD')).toBe(start);
+  expect(await git('-C', workspace, 'status', '--short', '--branch')).toBe('## only-on-the-remote');
 });
 
 it('reuses the requested branch without overwriting its setup files', async () => {
@@ -116,18 +151,7 @@ it('never writes a setup file through a link the branch tracks in its place', as
   await writeFile(join(root, 'leak'), 'secret');
   await symlink('../leak', join(source, '.env'));
   await execa('git', ['-C', source, 'add', '.env']);
-  await execa('git', [
-    '-C',
-    source,
-    '-c',
-    'user.name=t',
-    '-c',
-    'user.email=t@t',
-    'commit',
-    '--quiet',
-    '-m',
-    'link',
-  ]);
+  await commitIn(source, 'link');
 
   const prepared = await prepare(provider, {
     sourceRepo: source,

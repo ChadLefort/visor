@@ -1,3 +1,4 @@
+import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import {
   JIRA_ASK,
@@ -6,7 +7,7 @@ import {
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow/workflow-policy';
 
-import { DEFAULT_BRANCHES, PUSH_HOOKS } from '~/server/workspaces/git-policy';
+import { PUSH_HOOKS } from '~/server/workspaces/git-policy';
 
 import {
   API_DEPLOYS,

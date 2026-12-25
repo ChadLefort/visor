@@ -5,6 +5,7 @@ import { dirname, isAbsolute, join, normalize } from 'node:path';
 import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { errorCode } from '@visor/shared/fs-errors';
+import { findDefaultBranch } from '@visor/shared/git/default-branch';
 import { execa } from 'execa';
 
 import { exists } from '../files';
@@ -17,17 +18,27 @@ import { installPackages } from './install';
 const git = async (cwd: string, args: string[]) =>
   (await execa('git', args, { cwd })).stdout.trim();
 
-const refExists = (cwd: string, ref: string) =>
-  execa('git', ['rev-parse', '--verify', '--quiet', ref], { cwd, reject: false }).then(
-    (result) => result.exitCode === 0,
-  );
+const ask = async (cwd: string, args: readonly string[]) => {
+  const { exitCode, stdout } = await execa('git', args, { cwd, reject: false });
+
+  return exitCode === 0 ? stdout.trim() : undefined;
+};
+
+const branchExists = async (cwd: string, branch: string) =>
+  (await ask(cwd, ['rev-parse', '--verify', '--quiet', `refs/heads/${branch}`])) !== undefined;
 
 export const defaultBranch = async (sourceRepo: string) => {
-  for (const branch of ['main', 'master']) {
-    if (await refExists(sourceRepo, `refs/heads/${branch}`)) return branch;
+  const found = await findDefaultBranch((args) => ask(sourceRepo, args));
+
+  if (found) {
+    return (await branchExists(sourceRepo, found.name)) ? found.name : `origin/${found.name}`;
   }
 
-  throw new ManagedError('The repository has no local main or master branch.');
+  const current = await ask(sourceRepo, ['symbolic-ref', '--quiet', '--short', 'HEAD']);
+
+  if (current) return current;
+
+  throw new ManagedError("Visor can't tell which branch is the repository's default.");
 };
 
 const relative = (file: string) => {
@@ -102,9 +113,9 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 
     await mkdir(input.root, { recursive: true });
 
-    const args = (await refExists(input.sourceRepo, `refs/heads/${input.branch}`))
+    const args = (await branchExists(input.sourceRepo, input.branch))
       ? [workspace, input.branch]
-      : ['-b', input.branch, workspace, await defaultBranch(input.sourceRepo)];
+      : ['--no-track', '-b', input.branch, workspace, await defaultBranch(input.sourceRepo)];
 
     // oxlint-disable-next-line visor/comments -- pnpm 11 installs packages before it runs a script
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host

@@ -113,14 +113,14 @@ In the Mac app, press ⇧⌘S and drag over part of the screen. The picture is a
 
 A chip by a new chat's message box shows where it works, such as **In the directory** or **No directory**. Click it to change that:
 
-- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or an existing worktree showing branch, last activity, and linked Jira ticket. The web app shows its open PR too. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
+- **In a project.** Pick **In the directory** for your checkout, **New worktree** branched from the repository's default branch on first edit, or an existing worktree showing branch, last activity, and linked Jira ticket. The web app shows its open PR too. Chats in existing worktrees stay in the project's section in [Work](/docs/using/sidebar-and-needs-you/#chats-and-work).
 - **Outside projects.** Pick **No directory**, a recent directory, or **Choose directory…**, which opens a directory dialog in the Linux app or path autocomplete in a browser. The chat works there without adding it as a project, and non-Git directories edit directly without worktree options. A chat with **No directory** lists under Chats, and one in a chosen directory under Work. The Mac and iPhone apps offer only **No directory** and your projects, so [add the directory as a project](/docs/using/projects-and-worktrees/#add-a-project) first.
 
 In a project, if you've [set up VMs](/docs/using/vms/#set-up-devvm), a second chip picks **This computer** or a VM.
 
 In the Mac app, a project's **+** opens a page for a new chat in that project. The menu at the top of the page switches to another project. Each project keeps the message you started there until you send it, even after you quit Visor.
 
-On the iPhone, a new chat in a project shows the same chip beside the project's. Tap it to pick **In the directory** for your checkout, **New worktree** branched from main on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
+On the iPhone, a new chat in a project shows the same chip beside the project's. Tap it to pick **In the directory** for your checkout, **New worktree** branched from the repository's default branch on first edit, or one of the project's existing worktrees. Each worktree shows its branch, when it was last used and its Jira ticket. Picking an existing worktree links its ticket.
 
 Visor validates chosen directories before starting. The directory must exist and be readable. It can't be your home directory, a parent of home or Visor data, or `~/Library`. System directories like `/usr`, `/etc` and `/System` are out too, and so are hidden home directories like `~/.ssh` and `~/.config`. Symlinks are resolved before checking. Only you can pick a chat's directory; remote instances can only clone into the [clone directory](/docs/using/orchestration/#the-clone-directory) you configured.
 

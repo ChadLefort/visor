@@ -152,6 +152,7 @@
     "./git/change-offers": "./src/git/change-offers.ts",
     "./git/checkout": "./src/git/checkout.ts",
     "./git/commit-ids": "./src/git/commit-ids.ts",
+    "./git/default-branch": "./src/git/default-branch.ts",
     "./git/diff-scopes": "./src/git/diff-scopes.ts",
     "./git/git": "./src/git/git.ts",
     "./git/git.fixtures.json": "./src/git/git.fixtures.json",

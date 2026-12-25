@@ -1,39 +1,12 @@
-import { captureGit } from '~/server/processes/git';
+import { findDefaultBranch } from '@visor/shared/git/default-branch';
 
-/** The default branch's usual names; a repository's own is what its remote's HEAD names. */
-export const DEFAULT_BRANCHES: ReadonlySet<string> = new Set(['main', 'master']);
+import { captureGit } from '~/server/processes/git';
 
 export const PUSH_HOOKS = 'visor-hooks';
 
-const ask = (args: readonly string[]) => captureGit(args, { timeout: 10_000 });
+export const defaultBranch = (repository: string) =>
+  findDefaultBranch(async (args) => {
+    const { code, stdout } = await captureGit(['-C', repository, ...args], { timeout: 10_000 });
 
-export const defaultBranch = async (repository: string) => {
-  const origin = await ask([
-    '-C',
-    repository,
-    'symbolic-ref',
-    '--quiet',
-    'refs/remotes/origin/HEAD',
-  ]);
-
-  if (origin.code === 0) {
-    const ref = origin.stdout.trim();
-
-    return { ref, name: ref.replace(/^refs\/remotes\/origin\//, '') };
-  }
-
-  for (const name of DEFAULT_BRANCHES) {
-    const local = await ask([
-      '-C',
-      repository,
-      'rev-parse',
-      '--verify',
-      '--quiet',
-      `refs/heads/${name}`,
-    ]);
-
-    if (local.code === 0) return { ref: `refs/heads/${name}`, name };
-  }
-
-  return undefined;
-};
+    return code === 0 ? stdout : undefined;
+  });

@@ -32,7 +32,7 @@ struct NewChatWhere: View {
       PopoverPanel(width: PopoverWidth.rich) {
         PopoverHeading("Where Visor edits")
         option(.directory)
-        option(.newWorktree, detail: "Branches from main on its first edit")
+        option(.newWorktree, detail: "Starts from the default branch on its first edit")
 
         if worktrees.value?.isEmpty != true {
           PopoverSeparator()
@@ -76,7 +76,7 @@ struct NewChatWhere: View {
         List {
           Section {
             option(.directory)
-            option(.newWorktree, detail: "Branches from main on its first edit")
+            option(.newWorktree, detail: "Starts from the default branch on its first edit")
           }
           .listRowBackground(Palette.panel)
 

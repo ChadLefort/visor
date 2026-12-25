@@ -42,7 +42,7 @@ const useProjectPlaces = (project: Project | undefined, { where, goTo }: NewChat
     {
       id: 'worktree',
       label: 'New worktree',
-      detail: 'from main',
+      detail: 'from the default branch',
       mark: <span fg={hex.blue}>{icons.worktree}</span>,
       current: inProject?.kind === 'worktree',
       run: place({ kind: 'worktree' }),

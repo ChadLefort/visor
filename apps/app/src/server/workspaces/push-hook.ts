@@ -1,11 +1,12 @@
 import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { captureGit } from '~/server/processes/git';
 
-import { DEFAULT_BRANCHES, PUSH_HOOKS } from './git-policy';
+import { PUSH_HOOKS } from './git-policy';
 import { ManagedError } from './managed-cli';
 
 // oxlint-disable-next-line visor/comments

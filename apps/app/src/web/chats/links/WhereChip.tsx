@@ -118,7 +118,7 @@ const ProjectPlaces: FC<PlaceMenuProps & { project: Project }> = ({ project, pla
           <>
             <GitBranchPlus size={16} aria-hidden="true" />
             <Text slot="label">
-              New worktree <span className="where-hint">from main</span>
+              New worktree <span className="where-hint">from the default branch</span>
             </Text>
             <Selected isSelected={isSelected} />
           </>

@@ -844,7 +844,7 @@ test('opens the Where menu upward, and a worktree links its ticket and then its 
   expect(box && chip && box.y + box.height <= chip.y).toBe(true);
   await expect(menu.getByRole('menuitemradio')).toHaveText([
     /In the directory/,
-    /New worktree from main/,
+    /New worktree from the default branch/,
     /PROJ-5334-settings-update.*ago.*PROJ-5334 · In Review/,
     /PROJ-5011-drizzle-seeds.*ago.*PROJ-5011 · In Progress/,
   ]);
