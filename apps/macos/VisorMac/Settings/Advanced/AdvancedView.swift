@@ -34,7 +34,7 @@ struct AdvancedView: View {
         LabeledContent("Port range") {
           HStack(spacing: Space.xs) {
             portField("First port", text: $first)
-            Text("to").foregroundStyle(Palette.muted)
+            Text("to").foregroundStyle(Palette.muted).fixedSize()
             portField("Last port", text: $last)
 
             if let count {
