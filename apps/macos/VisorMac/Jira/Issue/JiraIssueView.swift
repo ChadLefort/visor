@@ -3,7 +3,6 @@ import VisorKit
 
 struct JiraIssueView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   @Environment(\.windowVisibility) private var window
   let key: String
   @State private var page: JiraIssuePage
@@ -27,7 +26,7 @@ struct JiraIssueView: View {
       if let detail {
         DetailPage {
           JiraIssueCrumbs(key: key)
-          heading(detail)
+          JiraIssueHeading(issue: detail.issue, board: page.board) { actions(detail) }
         } main: {
           LazyVStack(alignment: .leading, spacing: 0) {
             description(detail)
@@ -64,19 +63,7 @@ struct JiraIssueView: View {
   private func actions(_ detail: JiraIssueDetail) -> some View {
     RefreshButton { await page.refresh(app) }
 
-    if let link {
-      Button {
-        openURL(link)
-      } label: {
-        Label {
-          Text("Jira")
-        } icon: {
-          BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 15, height: 15)
-            .foregroundStyle(Palette.blue)
-        }
-      }
-      .buttonStyle(ToolbarButtonStyle())
-    }
+    JiraLink(issue: detail.issue)
 
     if page.canStart(detail, app) {
       RuntimePicker(runtime: $runtime).disabled(starting)
@@ -93,34 +80,6 @@ struct JiraIssueView: View {
       .buttonStyle(ToolbarButtonStyle(prominent: true))
       .disabled(starting)
       .accessibilityIdentifier("jira-start")
-    }
-  }
-
-  private var link: URL? { detail?.issue.url.flatMap(URL.init(string:)) }
-
-  private func heading(_ detail: JiraIssueDetail) -> some View {
-    let issue = detail.issue
-
-    return DetailHeading(title: issue.summary) {
-      JiraStatusMenu(key: key, status: issue.status, board: page.board) {}
-      Text(issue.type)
-      Text(issue.key).font(.mono(14))
-
-      Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(issue.key) }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.plain)
-        .hint("Copy ticket key")
-
-      if let link {
-        Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
-          .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
-          .hint("Copy ticket link")
-      }
-
-      Text("updated \(issue.updatedDate.ago)")
-    } actions: {
-      actions(detail)
     }
   }
 
@@ -388,6 +347,57 @@ struct JiraIssueView: View {
     guard await page.send(app) else { return }
 
     typing = false
+  }
+}
+
+struct JiraIssueHeading<Actions: View>: View {
+  let issue: JiraIssue
+  let board: JiraBoardModel
+  @ViewBuilder let actions: Actions
+
+  var body: some View {
+    DetailHeading(title: issue.summary) {
+      JiraStatusMenu(key: issue.key, status: issue.status, board: board) {}
+      Text(issue.type)
+      Text(issue.key).font(.mono(14))
+
+      Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(issue.key) }
+        .labelStyle(.iconOnly)
+        .buttonStyle(.plain)
+        .hint("Copy ticket key")
+
+      if let link = issue.url.flatMap(URL.init(string:)) {
+        Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.plain)
+          .hint("Copy ticket link")
+      }
+
+      Text("updated \(issue.updatedDate.ago)")
+    } actions: {
+      actions
+    }
+  }
+}
+
+struct JiraLink: View {
+  @Environment(\.openURL) private var openURL
+  let issue: JiraIssue
+
+  var body: some View {
+    if let link = issue.url.flatMap(URL.init(string:)) {
+      Button {
+        openURL(link)
+      } label: {
+        Label {
+          Text("Jira")
+        } icon: {
+          BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().frame(width: 15, height: 15)
+            .foregroundStyle(Palette.blue)
+        }
+      }
+      .buttonStyle(ToolbarButtonStyle())
+    }
   }
 }
 

@@ -5,7 +5,7 @@ struct UsageTotals: View {
   let totals: [UsageTotal]
 
   var body: some View {
-    UsageColumns(count: totals.count, least: 200, even: true) {
+    UsageColumns(least: 200, even: true) {
       ForEach(totals) { total in
         VStack(alignment: .leading, spacing: Space.xs) {
           Text(total.label).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
@@ -35,36 +35,40 @@ struct UsageTotals: View {
   }
 }
 
-struct UsageColumns<Content: View>: View {
-  let count: Int
+struct UsageColumns: PlainLayout {
   let least: CGFloat
   var even = false
-  @ViewBuilder let content: Content
-  @State private var width: CGFloat = 0
 
-  var body: some View {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let width = proposal.width ?? least
+
+    return CGSize(width: width, height: frames(subviews, width: width).map(\.maxY).max() ?? 0)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    for (card, frame) in zip(subviews, frames(subviews, width: bounds.width)) {
+      card.place(frame, in: bounds, height: frame.height)
+    }
+  }
+
+  private func frames(_ subviews: Subviews, width: CGFloat) -> [CGRect] {
     let gap = Space.md
-    let fit = max(1, min(count, Int((width + gap) / (least + gap))))
-    let columns = even ? (1...fit).last { count % $0 == 0 } ?? 1 : fit
+    let fit = max(1, Int(min(CGFloat(subviews.count), (width + gap) / (least + gap))))
+    let columns = even ? (1...fit).last { subviews.count % $0 == 0 } ?? 1 : fit
+    let column = max((width - gap * CGFloat(columns - 1)) / CGFloat(columns), 0)
+    var frames: [CGRect] = []
+    var top: CGFloat = 0
 
-    Grid(horizontalSpacing: gap, verticalSpacing: gap) {
-      Group(subviews: content) { cells in
-        ForEach(Array(stride(from: 0, to: cells.count, by: columns)), id: \.self) { start in
-          GridRow {
-            ForEach(cells[start..<min(start + columns, cells.count)]) { $0 }
+    for start in stride(from: 0, to: subviews.count, by: columns) {
+      let row = start..<min(start + columns, subviews.count)
+      let height = row.map { subviews[$0].height(at: column) }.max() ?? 0
 
-            ForEach(0..<(start + columns - min(start + columns, cells.count)), id: \.self) { _ in
-              Color.clear.gridCellUnsizedAxes(.vertical)
-            }
-          }
-        }
+      frames += row.map {
+        CGRect(x: CGFloat($0 - start) * (column + gap), y: top, width: column, height: height)
       }
+      top += height + gap
     }
-    .frame(maxWidth: .infinity)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width
-    } action: {
-      width = $0
-    }
+
+    return frames
   }
 }

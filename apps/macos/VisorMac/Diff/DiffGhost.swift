@@ -21,9 +21,9 @@ struct DiffGhost: View {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(0..<(file == 0 ? 12 : 8), id: \.self) { line in
             Text(GhostSamples.line(file + line).prefix(14 + (line * 7) % 30))
-              .font(.mono(DiffLineCell.fontSize))
-              .padding(.leading, DiffLineCell.gutter + CGFloat(line % 3) * 16)
-              .frame(height: DiffLineCell.height)
+              .font(.mono(DiffMetrics.fontSize))
+              .padding(.leading, DiffMetrics.gutter + CGFloat(line % 3) * 16)
+              .frame(height: DiffMetrics.height)
           }
         }
         .lineLimit(1)

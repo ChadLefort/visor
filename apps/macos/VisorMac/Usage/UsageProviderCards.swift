@@ -5,10 +5,13 @@ struct UsageProviderCards: View {
   let cards: [UsageCard]
   let reading: Bool
   let days: Int
+  var charts = true
   let open: (String) -> Void
   @AppStorage("usage.cardShapes") private var remembered = Data()
 
   var body: some View {
+    let coming = reading ? shapes.filter { shape in !cards.contains { $0.provider == shape.provider } } : []
+
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text("Providers").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
@@ -20,22 +23,29 @@ struct UsageProviderCards: View {
       }
       .padding(.top, Space.sm)
 
-      if reading {
-        UsageColumns(count: shapes.count, least: 480) {
-          ForEach(Array(shapes.enumerated()), id: \.offset) { index, shape in UsageCardBone(shape: shape, index: index)
-          }
-        }
-      } else if cards.isEmpty {
+      if cards.isEmpty, !reading {
         UsageNote(text: "Visor can't read any account's limits or spend right now.")
       } else {
-        UsageColumns(count: cards.count, least: 480) {
-          ForEach(cards) { card in UsageProviderCard(card: card, days: days) { open(card.provider) } }
+        UsageColumns(least: 480) {
+          ForEach(cards) { card in
+            UsageProviderCard(card: card, days: days, foot: foot(of: card)) { open(card.provider) }
+          }
+
+          ForEach(Array(coming.enumerated()), id: \.element.provider) { index, shape in
+            UsageCardBone(shape: shape, index: index)
+          }
         }
-        .onChange(of: cards.map(UsageCardShape.init), initial: true) { _, next in
-          remembered = (try? JSONEncoder().encode(next)) ?? remembered
+        .onChange(of: reading ? nil : cards.map(UsageCardShape.init), initial: true) { _, next in
+          if let next { remembered = (try? JSONEncoder().encode(next)) ?? remembered }
         }
       }
     }
+  }
+
+  private func foot(of card: UsageCard) -> UsageProviderCard.Foot {
+    if card.spend != nil { return charts ? .chart : .bones }
+
+    return reading && shapes.first { $0.provider == card.provider }?.spend != false ? .bones : .none
   }
 
   private var shapes: [UsageCardShape] {
@@ -45,9 +55,12 @@ struct UsageProviderCards: View {
 
 struct UsageCardShape: Codable, Equatable {
   static let standard = [
-    UsageCardShape(windows: 3, banked: false, spend: true), UsageCardShape(windows: 2, banked: false, spend: true),
+    UsageCardShape(provider: "anthropic", named: false, windows: 3, banked: false, spend: true),
+    UsageCardShape(provider: "openai-codex", named: false, windows: 2, banked: false, spend: true),
   ]
 
+  let provider: String
+  let named: Bool
   let windows: Int
   let banked: Bool
   let spend: Bool
@@ -55,6 +68,8 @@ struct UsageCardShape: Codable, Equatable {
 
 extension UsageCardShape {
   init(_ card: UsageCard) {
+    provider = card.provider
+    named = card.usage?.account?.accountName != nil
     windows = card.usage?.account?.limits?.count ?? 0
     banked = card.usage?.account?.banked != nil
     spend = card.spend != nil
@@ -70,7 +85,10 @@ private struct UsageCardBone: View {
       VStack(alignment: .leading, spacing: Space.md) {
         HStack(spacing: Space.sm) {
           RoundedRectangle(cornerRadius: 8).fill(Palette.text.opacity(0.06)).frame(width: 28, height: 28)
-          Text(index == 0 ? "Anthropic" : "Codex").font(.system(size: 16, weight: .semibold))
+          VStack(alignment: .leading, spacing: 1) {
+            Text(ProviderName.of(shape.provider)).font(.system(size: 16, weight: .semibold))
+            if shape.named { Text("someone@example.com").font(.system(size: 14)) }
+          }
           Spacer(minLength: Space.sm)
           Text("Details").font(.system(size: 14, weight: .medium))
         }
@@ -96,22 +114,27 @@ private struct UsageCardBone: View {
       .padding(.bottom, Space.md)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-      if shape.spend {
-        HStack(spacing: Space.lg) {
-          VStack(alignment: .leading, spacing: Space.xxs) {
-            Text("$000.00").font(.mono(18, weight: .bold))
-            Text("00M tokens · 30 days").font(.system(size: 12))
-          }
-          RoundedRectangle(cornerRadius: 6).fill(Palette.text.opacity(0.06)).frame(height: 40)
-        }
-        .padding(.horizontal, Space.lg)
-        .padding(.vertical, 14)
-        .cardHairline()
-      }
+      if shape.spend { UsageFootBones() }
     }
     .foregroundStyle(Palette.muted)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .boardCard()
     .ghost(index * 3, label: index == 0 ? "Reading this account's limits" : nil)
+  }
+}
+
+struct UsageFootBones: View {
+  var body: some View {
+    HStack(spacing: Space.lg) {
+      VStack(alignment: .leading, spacing: Space.xxs) {
+        Text("$000.00").font(.mono(18, weight: .bold))
+        Text("00M tokens · 30 days").font(.system(size: 12))
+      }
+      RoundedRectangle(cornerRadius: 6).fill(Palette.text.opacity(0.06)).frame(height: 40)
+    }
+    .foregroundStyle(Palette.muted)
+    .padding(.horizontal, Space.lg)
+    .padding(.vertical, 14)
+    .cardHairline()
   }
 }

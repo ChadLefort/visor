@@ -70,7 +70,7 @@ final class MacGitCommitModel {
         continue
       }
 
-      let patchFiles = PatchFile.parse(diff.patch)
+      let patchFiles = await PatchFile.parsed(diff.patch)
 
       if patchFiles.isEmpty {
         var placeholder = PatchFile(path: entry.path)

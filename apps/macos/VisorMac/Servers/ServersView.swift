@@ -43,7 +43,8 @@ private struct ServersBoard: View {
     VStack(spacing: 0) {
       if mode != .systems || !covered {
         ServersHeader(
-          mode: $mode, range: $feed.range, subtitle: subtitle, beszel: feed.beszel(app).flatMap(URL.init(string:)))
+          mode: $mode, range: $feed.range, subtitle: feed.subtitle(mode, app),
+          beszel: feed.beszel(app).flatMap(URL.init(string:)))
       }
 
       Group {
@@ -61,14 +62,6 @@ private struct ServersBoard: View {
     .task(id: feed.range) { await feed.followSystems(app, in: window) }
     .onChange(of: feed.range) { detailRange = feed.range }
     .task(id: mode) { if mode == .containers { await feed.followFleet(app, in: window) } }
-  }
-
-  private var subtitle: String? {
-    switch mode {
-    case .systems: feed.overview(app).map { ServersReadLine($0).line }
-    case .containers: feed.fleet(app).value.map { ServersReadLine($0).line }
-    case .vms: app.queries[VmsService.list].value.map { VmsSection.note($0) }
-    }
   }
 
   @ViewBuilder private var systems: some View {
@@ -112,7 +105,7 @@ private struct ServersBoard: View {
     } else if feed.systems(app).problem != nil {
       ResourceStatus(resource: feed.systems(app), failure: "Can't read the servers")
     } else {
-      SystemsGhost(systems: GhostSamples.systems, range: feed.range)
+      SystemsGhost(overview: nil, range: feed.range)
     }
   }
 
@@ -243,6 +236,16 @@ private struct ServersHeader: View {
   }
 }
 
+extension ServersFeed {
+  fileprivate func subtitle(_ mode: ServersMode, _ app: AppModel) -> String? {
+    switch mode {
+    case .systems: overview(app).map { ServersReadLine($0).line }
+    case .containers: fleet(app).value.map { ServersReadLine($0).line }
+    case .vms: app.queries[VmsService.list].value.map { VmsSection.note($0) }
+    }
+  }
+}
+
 struct ServersGhost: View {
   @Environment(AppModel.self) private var app
   @AppStorage("serversMode") private var mode = ServersMode.systems
@@ -254,15 +257,13 @@ struct ServersGhost: View {
 
     VStack(spacing: 0) {
       ServersHeader(
-        mode: .constant(mode), range: .constant(feed.range), subtitle: nil,
+        mode: .constant(mode), range: .constant(feed.range), subtitle: feed.subtitle(mode, app),
         beszel: feed.beszel(app).flatMap(URL.init(string:)))
 
       Group {
         switch mode {
         case .systems:
-          let systems = feed.overview(app)?.systems ?? []
-
-          SystemsGhost(systems: systems.isEmpty ? GhostSamples.systems : systems, range: feed.range)
+          SystemsGhost(overview: feed.overview(app), range: feed.range)
         case .containers: FleetGhost()
         case .vms: VmsGhost()
         }
@@ -273,17 +274,26 @@ struct ServersGhost: View {
 }
 
 private struct SystemsGhost: View {
-  let systems: [ServersOverview.System]
+  let overview: ServersOverview?
   let range: String
 
   var body: some View {
+    let known = overview?.systems ?? []
+    let systems = known.isEmpty ? GhostSamples.systems : known
+
     ScrollView {
-      LazyVGrid(columns: SystemsGrid.columns, alignment: .leading, spacing: SystemsGrid.gap) {
-        ForEach(Array(systems.enumerated()), id: \.offset) { index, system in
-          ServerCardRow(system: system, range: range).ghostRow(index, label: "Loading servers")
-            .padding(.vertical, 18)
-            .padding(.horizontal, Space.lg)
-            .boardCard()
+      VStack(spacing: Space.md) {
+        ForEach(overview?.notices ?? []) { _ in
+          RoundedRectangle(cornerRadius: Space.rowRadius).fill(Palette.yellow.opacity(0.08)).frame(height: 53)
+        }
+
+        LazyVGrid(columns: SystemsGrid.columns, alignment: .leading, spacing: SystemsGrid.gap) {
+          ForEach(Array(systems.enumerated()), id: \.offset) { index, system in
+            ServerCardRow(system: system, range: range).ghostRow(index, label: "Loading servers")
+              .padding(.vertical, 18)
+              .padding(.horizontal, Space.lg)
+              .boardCard()
+          }
         }
       }
       .frame(maxWidth: ServersLook.widest)

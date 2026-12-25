@@ -12,14 +12,14 @@ struct DiffColorsTests {
     let highlight = try JSONDecoder().decode(
       CodeHighlight.self,
       from: Data(##"{"language":"ts","theme":"dark","background":"#000000","colors":[],"lines":[]}"##.utf8))
-    var colors = DiffColors()
+    let colors = DiffColors()
 
     colors.set(highlight, for: "a.ts")
     colors.set(highlight, for: "b.ts")
     colors.keep(for: new, after: old)
 
-    #expect(colors["a.ts"] == highlight)
-    #expect(colors["b.ts"] == nil)
+    #expect(colors["a.ts"].highlight == highlight)
+    #expect(colors["b.ts"].highlight == nil)
     #expect(DiffColors.look(of: old[0]) == DiffColors.look(of: new[0]))
     #expect(DiffColors.look(of: old[1]) != DiffColors.look(of: new[1]))
   }

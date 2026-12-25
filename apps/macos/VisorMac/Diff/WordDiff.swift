@@ -1,7 +1,9 @@
-import VisorKit
-
 enum WordDiff {
+  private static let longest = 2_000
+
   static func changed(_ old: String, _ new: String) -> (old: Range<Int>, new: Range<Int>)? {
+    guard old.utf8.count <= longest, new.utf8.count <= longest else { return nil }
+
     let before = Array(old)
     let after = Array(new)
     var start = 0
@@ -30,19 +32,6 @@ enum WordDiff {
     let added = start..<(after.count - end)
 
     return removed.isEmpty && added.isEmpty ? nil : (removed, added)
-  }
-
-  static func ranges<Row: DiffRow>(_ rows: [SplitRow<Row>]) -> [String: Range<Int>] {
-    var ranges: [String: Range<Int>] = [:]
-
-    for case .pair(let old?, let new?) in rows where old.line.kind == .removed && new.line.kind == .added {
-      if let changed = changed(old.line.text, new.line.text) {
-        ranges[old.id] = changed.old
-        ranges[new.id] = changed.new
-      }
-    }
-
-    return ranges
   }
 
   private static func splits(_ before: [Character], _ after: [Character], at index: Int) -> Bool {

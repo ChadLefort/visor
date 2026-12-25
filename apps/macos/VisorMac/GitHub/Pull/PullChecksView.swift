@@ -59,7 +59,7 @@ struct PullChecksView: View {
     } action: {
       width = $0
     }
-    .boardCard()
+    .boardCard(flush: expanded?.wrappedValue ?? false)
   }
 
   private var list: some View {

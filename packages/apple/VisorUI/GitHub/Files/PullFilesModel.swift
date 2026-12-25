@@ -22,7 +22,7 @@ final class PullFilesModel {
   let pull = Resource<GithubPullDetail>()
   var folded: Set<String> = []
   var writing: GithubReviewComment?
-  private(set) var colors = DiffColors()
+  let colors = DiffColors()
   private(set) var viewed: Set<String> = []
   private(set) var resolving: Set<String> = []
   @ObservationIgnored private var confirmed: Set<String> = []
@@ -36,7 +36,6 @@ final class PullFilesModel {
 
   var files: [PatchFile]? { diff.value }
   var draftKey: String { PullReviewDrafts.key(repository, number) }
-  private var threads: [GithubThread] { pull.value?.threads ?? [] }
 
   func mark(_ path: String, viewed on: Bool, _ app: AppModel) {
     show(path, viewed: on)
@@ -73,7 +72,13 @@ final class PullFilesModel {
     }
   }
 
+  func threads(in file: PatchFile) -> [GithubThread] {
+    pull.value?.threads.filter { $0.path == file.path && !$0.outdated } ?? []
+  }
+
   func rows(_ file: PatchFile, pending comments: [GithubReviewComment]) -> [Row] {
+    let threads = threads(in: file)
+    let comments = comments.filter { $0.path == file.path }
     var index = 0
 
     return file.hunks.enumerated().flatMap { number, hunk in
@@ -84,7 +89,7 @@ final class PullFilesModel {
           let here = threads.filter { $0.sits(on: line, in: file.path) }
           let place = GithubReviewComment.place(of: line)
           let pending = comments.filter {
-            $0.path == file.path && $0.side == place?.side && $0.line == place?.line
+            $0.side == place?.side && $0.line == place?.line
           }
 
           defer { index += 1 }

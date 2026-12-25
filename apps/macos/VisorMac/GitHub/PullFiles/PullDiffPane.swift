@@ -2,11 +2,11 @@ import SwiftUI
 import VisorKit
 
 struct PullDiffPane: View {
-  @Environment(AppModel.self) private var app
   let model: PullFilesModel
   let layout: DiffLayout
   let place: DiffPlace
   @State private var draft = LineCommentDraft()
+  @State private var texts = DiffTexts()
 
   var body: some View {
     ScrollViewReader { proxy in
@@ -18,18 +18,7 @@ struct PullDiffPane: View {
           }
 
           ForEach(model.files ?? [], id: \.path) { file in
-            Section {
-              if !model.folded.contains(file.path) { lines(file) }
-            } header: {
-              header(file)
-                .id(file.path)
-                .onFileVisibilityChange { visible in
-                  place.header(of: file.path, visible: visible, in: model.files ?? [])
-                }
-                .task(id: DiffColors.look(of: file)) { await model.color(file, app) }
-            } footer: {
-              Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-            }
+            PullDiffSection(model: model, file: file, layout: layout, place: place, texts: texts, draft: draft)
           }
         }
         .padding(.bottom, Space.lg)
@@ -53,8 +42,39 @@ struct PullDiffPane: View {
       }
     }
   }
+}
 
-  private func header(_ file: PatchFile) -> some View {
+private struct PullDiffSection: View {
+  @Environment(AppModel.self) private var app
+  let model: PullFilesModel
+  let file: PatchFile
+  let layout: DiffLayout
+  let place: DiffPlace
+  let texts: DiffTexts
+  let draft: LineCommentDraft
+
+  var body: some View {
+    Section {
+      if !model.folded.contains(file.path) {
+        DiffFileLines(
+          text: texts.text(of: file, layout: layout, notes: notes), colors: model.colors[file.path],
+          comment: { comment(on: $0) }, note: { note($0) })
+      }
+    } header: {
+      header
+        .id(file.path)
+        .onFileVisibilityChange { place.header(of: file.path, visible: $0, in: model.files ?? []) }
+        .task(id: DiffColors.look(of: file)) { await model.color(file, app) }
+    } footer: {
+      Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+    }
+  }
+
+  private var notes: [DiffNote] {
+    model.threads(in: file).map(DiffNote.thread) + pending.filter { $0.path == file.path }.map(DiffNote.pending)
+  }
+
+  private var header: some View {
     let open = !model.folded.contains(file.path)
     let seen = model.viewed.contains(file.path)
 
@@ -62,7 +82,7 @@ struct PullDiffPane: View {
       file: file, open: open,
       viewed: Binding(get: { seen }, set: { model.mark(file.path, viewed: $0, app) })
     ) {
-      fold(file)
+      fold()
     } actions: {
       Menu("More", systemImage: "ellipsis") {
         Button("Copy path", systemImage: "doc.on.doc") { Clipboard.copy(file.path) }
@@ -76,7 +96,7 @@ struct PullDiffPane: View {
       if open { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
     }
     .itemActions {
-      Button(open ? "Collapse" : "Expand", systemImage: open ? "chevron.up" : "chevron.down") { fold(file) }
+      Button(open ? "Collapse" : "Expand", systemImage: open ? "chevron.up" : "chevron.down") { fold() }
       Button(seen ? "Mark as not viewed" : "Mark as viewed", systemImage: seen ? "circle" : "checkmark.circle") {
         model.mark(file.path, viewed: !seen, app)
       }
@@ -86,64 +106,8 @@ struct PullDiffPane: View {
     }
   }
 
-  private func fold(_ file: PatchFile) {
+  private func fold() {
     if model.folded.remove(file.path) == nil { model.folded.insert(file.path) }
-  }
-
-  @ViewBuilder
-  private func lines(_ file: PatchFile) -> some View {
-    let rows = model.rows(file, pending: pending)
-    let colors = model.colors[file.path]
-    let pairs = SplitRow.rows(rows)
-    let words = WordDiff.ranges(pairs)
-
-    switch layout {
-    case .unified:
-      ForEach(rows, id: \.id) { row in
-        Group {
-          switch row.content {
-          case .hunk(let header): hunk(header).id(row.id)
-          case .line(let line, let index):
-            DiffLineCell(
-              line: line, colors: colors, index: index, changed: words[row.id]
-            )
-            .commentable { comment(on: line, in: file) }
-          case .thread, .pending: note(row).padding(.leading, DiffLineCell.gutter)
-          }
-        }
-        .diffPanelRow()
-      }
-    case .split:
-      ForEach(pairs) { row in
-        Group {
-          switch row {
-          case .hunk(let id, let header): hunk(header).id(id)
-          case .pair(let old, let new):
-            HStack(spacing: 0) {
-              side(old, in: file, colors: colors, old: true, changed: old.flatMap { words[$0.id] })
-              Rectangle().fill(Palette.borderSubtle).frame(width: 1)
-              side(new, in: file, colors: colors, old: false, changed: new.flatMap { words[$0.id] })
-            }
-            .fixedSize(horizontal: false, vertical: true)
-          case .note(let row): note(row).padding(.leading, DiffLineCell.gutter)
-          }
-        }
-        .diffPanelRow()
-      }
-    }
-  }
-
-  private func side(
-    _ side: DiffSide?, in file: PatchFile, colors: CodeHighlight?, old: Bool, changed: Range<Int>?
-  ) -> some View {
-    DiffLineCell(
-      line: side?.line, old: old, new: !old, colors: colors, index: side?.index ?? 0, changed: changed
-    )
-    .commentable { if let side { comment(on: side.line, in: file) } }
-  }
-
-  private func hunk(_ header: String) -> some View {
-    DiffHunkHeader(header: header)
   }
 
   private var pending: [GithubReviewComment] {
@@ -154,7 +118,7 @@ struct PullDiffPane: View {
     return saved + [writing]
   }
 
-  private func comment(on line: PatchFile.Line, in file: PatchFile) {
+  private func comment(on line: PatchFile.Line) {
     model.comment(on: line, in: file)
     draft.text = model.writing?.body ?? ""
   }
@@ -171,9 +135,9 @@ struct PullDiffPane: View {
   }
 
   @ViewBuilder
-  private func note(_ row: PullFilesModel.Row) -> some View {
+  private func note(_ note: DiffNote) -> some View {
     Group {
-      switch row.content {
+      switch note {
       case .pending(let comment) where comment.id == model.writing?.id:
         editor(comment)
       case .pending(let comment):
@@ -199,7 +163,6 @@ struct PullDiffPane: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.panelLight.opacity(0.92), in: .rect(cornerRadius: 14))
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.borderSubtle) }
-      case .hunk, .line: EmptyView()
       }
     }
     .font(.system(size: 13))
@@ -238,38 +201,5 @@ private struct LineCommentEditor: View {
     } close: {
       close()
     }
-  }
-}
-
-extension View {
-  fileprivate func diffPanelRow() -> some View {
-    background(Palette.panel)
-  }
-
-  fileprivate func commentable(_ comment: @escaping () -> Void) -> some View {
-    modifier(Commentable(comment: comment))
-  }
-}
-
-private struct Commentable: ViewModifier {
-  let comment: () -> Void
-  @State private var hovered = false
-
-  func body(content: Content) -> some View {
-    content
-      .overlay { if hovered { Palette.accent.opacity(0.08).allowsHitTesting(false) } }
-      .overlay(alignment: .leading) {
-        if hovered {
-          Button("Comment on this line", systemImage: "plus.bubble.fill", action: comment)
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .font(.system(size: 12))
-            .foregroundStyle(Palette.accent)
-            .padding(.leading, 4)
-            .hint("Comment on this line")
-        }
-      }
-      .onHover { hovered = $0 }
-      .accessibilityAction(named: "Comment", comment)
   }
 }

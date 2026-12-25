@@ -20,7 +20,9 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
   public var change = "modified"
   public var prevObjectId: String?
   public var newObjectId: String?
-  public var hunks: [Hunk] = []
+  public private(set) var hunks: [Hunk] = []
+  public private(set) var added = 0
+  public private(set) var removed = 0
 
   public init(
     path: String, from: String? = nil, change: String = "modified",
@@ -32,12 +34,15 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
     self.prevObjectId = prevObjectId
     self.newObjectId = newObjectId
     self.hunks = hunks
+    added = hunks.reduce(0) { $0 + $1.lines.count { $0.kind == .added } }
+    removed = hunks.reduce(0) { $0 + $1.lines.count { $0.kind == .removed } }
   }
 
   public var id: String { path }
-  public var added: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .added }.count } }
-  public var removed: Int { hunks.reduce(0) { $0 + $1.lines.filter { $0.kind == .removed }.count } }
   public var counts: (added: Int, removed: Int)? { (added, removed) }
+
+  @concurrent
+  public static func parsed(_ patch: String) async -> [PatchFile] { parse(patch) }
 
   public static func parse(_ patch: String) -> [PatchFile] {
     var files: [PatchFile] = []
@@ -118,9 +123,11 @@ public struct PatchFile: Sendable, Hashable, ChangedFile {
       case "+":
         hunk.lines.append(Line(kind: .added, text: text, old: nil, new: new))
         new += 1
+        file.added += 1
       case "-":
         hunk.lines.append(Line(kind: .removed, text: text, old: old, new: nil))
         old += 1
+        file.removed += 1
       case "\\":
         hunk.lines.append(Line(kind: .note, text: text.trimmingCharacters(in: .whitespaces), old: nil, new: nil))
       default:

@@ -18,6 +18,11 @@ final class ReviewDiff {
     let activeScope = scope
 
     await diff.load(client) { [key] in try await $0.workspaceDiff(key, scope: activeScope) }
-    patch.show(diff.value?.patch.map(PatchFile.parse) ?? [])
+
+    let files = await PatchFile.parsed(diff.value?.patch ?? "")
+
+    guard scope == activeScope else { return }
+
+    patch.show(files)
   }
 }

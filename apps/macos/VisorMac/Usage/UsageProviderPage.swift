@@ -75,9 +75,12 @@ struct UsageProviderGhost: View {
           UsageProviderTile(provider: provider, size: 44)
         }
 
-        if let usage { UsageLimitsCard(usage: usage).ghost() }
+        if let usage { UsageLimitsCard(usage: usage) }
 
-        UsageHistoryGhost()
+        UsageHistoryGhost(
+          totals: app.queries[UsageService.history(of: provider, range)].value.map {
+            UsageTotal.provider($0, days: range.days)
+          })
       }
       .usagePage(top: Space.lg)
     }
@@ -86,8 +89,15 @@ struct UsageProviderGhost: View {
 }
 
 private struct UsageHistoryGhost: View {
+  var totals: [UsageTotal]?
+
   var body: some View {
-    UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Per day"])
+    if let totals {
+      UsageTotals(totals: totals)
+    } else {
+      UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Per day"])
+    }
+
     UsageDailyChart.ghost(title: "Spend by model")
     UsageDailyChart.ghost(title: "Tokens over time", height: 180)
   }

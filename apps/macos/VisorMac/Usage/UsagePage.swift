@@ -59,7 +59,7 @@ struct UsagePage: View {
     return ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
         UsageHeader(
-          title: "Usage", detail: UsageCard.detail(cards, accounts), range: $spot.range,
+          title: "Usage", detail: UsageCard.detail(cards, accounts) ?? (reading ? " " : nil), range: $spot.range,
           refresh: UsageHeader.Refresh(busy: accounts.busy) {
             await accounts.refresh?()
             await load()
@@ -111,15 +111,24 @@ struct UsageGhost: View {
 
   private var overview: some View {
     let limits = (app.catalog.usage.value ?? []).filter(\.shownOnUsage)
-    let cards = UsageCard.all(limits: limits, history: app.queries[UsageService.history(spot.range)].value)
+    let history = app.queries[UsageService.history(spot.range)].value
+    let cards = UsageCard.all(limits: limits, history: history)
 
     return ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
         UsageHeader(
           title: "Usage", detail: UsageCard.detail(cards, UsageAccounts(app)) ?? " ", range: .constant(spot.range),
           refresh: UsageHeader.Refresh(busy: false) {})
-        UsageSpendGhost()
-        UsageProviderCards(cards: cards, reading: true, days: spot.range.days, open: { _ in })
+
+        if let history {
+          UsageTotals(totals: UsageTotal.overview(history, days: spot.range.days))
+          UsageDailyChart.ghost(title: "Spend over time")
+        } else {
+          UsageSpendGhost()
+        }
+
+        UsageProviderCards(
+          cards: cards, reading: history == nil, days: spot.range.days, charts: false, open: { _ in })
       }
       .usagePage()
     }

@@ -17,16 +17,13 @@ struct PullView: View {
   }
 
   @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   let repository: String
   let number: Int
   @State private var model: PullFilesModel
   @State private var tab: Tab
-  @State private var reviewing = false
   @State private var closing = false
   @State private var changing = false
   @State private var mergeNote: String?
-  @State private var asking = false
   @State private var guiding = false
   @State private var expanded = false
   @AppStorage("pullDiffLayout") private var layout = DiffLayout.unified
@@ -62,7 +59,7 @@ struct PullView: View {
             if !expanded { top(detail) }
             files(detail)
           }
-          .detailColumn(bottom: Space.lg)
+          .detailColumn(bottom: Space.lg, full: expanded)
           .onExitCommand { expanded = false }
         case .checks:
           VStack(alignment: .leading, spacing: DesktopPage.gap) {
@@ -72,7 +69,7 @@ struct PullView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
           }
-          .detailColumn(bottom: Space.lg)
+          .detailColumn(bottom: Space.lg, full: expanded)
           .onExitCommand { expanded = false }
         }
       } else if model.pull.loading {
@@ -93,12 +90,20 @@ struct PullView: View {
     VStack(alignment: .leading, spacing: DesktopPage.gap) {
       PullCrumbs(repository: repository, number: number)
 
-      DetailHeading(
-        reference: number.issueReference, title: detail.pull.title, stacksUnder: 740
-      ) {
-        facts(detail)
+      PullHeading(pull: detail.pull, part: PullStackPart(detail)) {
+        PullStatusPopover(repository: repository, detail: detail, busy: changing) { action in
+          if action == .close { closing = true } else { Task { await change(action) } }
+        } merged: { outcome in
+          mergeNote = outcome.note
+          await model.loadPull(app)
+        }
+        .pullCloseConfirmation(number, isPresented: $closing) { Task { await change(.close) } }
       } actions: {
-        actions(detail)
+        PullActions(pull: detail.pull, detail: detail) {
+          await refresh()
+        } reviewed: {
+          await model.loadPull(app)
+        }
       }
 
       UnderlineTabs(label: "Pull request sections", selection: $tab, choices: Tab.allCases.map(choice))
@@ -116,7 +121,7 @@ struct PullView: View {
       PullFilesColumn(model: model, detail: detail, layout: layout)
     }
     .frame(maxHeight: .infinity, alignment: .top)
-    .boardCard()
+    .boardCard(flush: expanded)
   }
 
   private func filesBar(_ detail: GithubPullDetail) -> some View {
@@ -160,53 +165,6 @@ struct PullView: View {
     }
   }
 
-  @ViewBuilder
-  private func actions(_ detail: GithubPullDetail) -> some View {
-    RefreshButton { await refresh() }
-
-    Button("Ask Visor", systemImage: "bubble.left") {
-      Task {
-        asking = true
-        await app.chat(about: detail, guided: false)
-        asking = false
-      }
-    }
-    .buttonStyle(ToolbarButtonStyle())
-    .hint("Ask Visor")
-    .disabled(asking)
-
-    if let link = URL(string: detail.pull.url) {
-      Button {
-        openURL(link)
-      } label: {
-        Label {
-          Text("GitHub")
-        } icon: {
-          Image("Brand-Github").renderingMode(.template)
-        }
-      }
-      .buttonStyle(ToolbarButtonStyle())
-      .hint("Open on GitHub")
-    }
-
-    if detail.pull.state == .open {
-      let pending = app.reviewDrafts.comments(model.draftKey).count
-
-      Button(pending > 0 ? "Review (\(pending))" : "Review", systemImage: "pencil.line") { reviewing.toggle() }
-        .buttonStyle(ToolbarButtonStyle(prominent: true))
-        .help("Submit a review")
-        .anchoredPopover(isPresented: $reviewing, arrowEdge: .bottom) {
-          PullReviewPopover(
-            repository: repository, number: number, head: detail.merge?.head ?? "",
-            ownPull: detail.viewer == detail.pull.author
-          ) {
-            reviewing = false
-            await model.loadPull(app)
-          }
-        }
-    }
-  }
-
   private func choice(_ tab: Tab) -> UnderlineTabs<Tab>.Choice {
     let count =
       switch tab {
@@ -216,57 +174,6 @@ struct PullView: View {
       }
 
     return .init(value: tab, title: tab.rawValue, symbol: tab.symbol, count: count)
-  }
-
-  private func facts(_ detail: GithubPullDetail) -> some View {
-    let pull = detail.pull
-
-    return Group {
-      PullStatusPopover(repository: repository, detail: detail, busy: changing) { action in
-        if action == .close { closing = true } else { Task { await change(action) } }
-      } merged: { outcome in
-        mergeNote = outcome.note
-        await model.loadPull(app)
-      }
-      .pullCloseConfirmation(number, isPresented: $closing) { Task { await change(.close) } }
-
-      if pull.conflicts { StagePill(label: "Conflicts", stage: "stopped") }
-
-      HStack(spacing: Space.xs) {
-        Button("Copy branch", systemImage: "doc.on.doc") { Clipboard.copy(pull.branch) }
-          .hint("Copy branch name")
-
-        if let link = URL(string: pull.url) {
-          Button("Copy link", systemImage: "link") { Clipboard.copy(link) }
-            .hint("Copy link")
-        }
-      }
-      .labelStyle(.iconOnly)
-      .buttonStyle(HoverRowStyle(radius: 6))
-
-      HStack(spacing: Space.xxs) {
-        Text(pull.author).fontWeight(.semibold).foregroundStyle(Palette.text)
-        Text("wants to merge")
-      }
-      .lineLimit(1)
-
-      BranchChip(name: pull.branch)
-
-      HStack(spacing: Space.xxs) {
-        Text("into")
-        BranchChip(name: pull.base)
-      }
-      .lineLimit(1)
-
-      DiffStat(additions: pull.additions, deletions: pull.deletions)
-
-      if let stack = detail.stack, let part = stack.pulls.first(where: { $0.number == number }) {
-        Label("\(part.position)/\(stack.pulls.count)", systemImage: "square.3.layers.3d")
-          .help("Part \(part.position) of stack \(stack.number.issueReference)")
-      }
-
-      Text("updated \(pull.updated.ago)").foregroundStyle(Palette.dim).lineLimit(1)
-    }
   }
 
   private var detail: GithubPullDetail? { model.pull.value }

@@ -10,12 +10,13 @@ final class DiffPlace {
     case hunk(String)
   }
 
-  private var marked = MarkedFile()
-  private var hunk: String?
+  private(set) var file: String?
+  @ObservationIgnored private var marked = MarkedFile() {
+    didSet { if marked.path != file { file = marked.path } }
+  }
+  @ObservationIgnored private var hunk: String?
   fileprivate private(set) var jump: Jump?
   @ObservationIgnored private var landing: Jump?
-
-  var file: String? { marked.path }
 
   func show(_ files: [PatchFile]) {
     marked.keep(in: files)

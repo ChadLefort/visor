@@ -6,7 +6,6 @@ import VisorKit
 struct RunView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
-  @Environment(\.openURL) private var openURL
   let repository: String
   let id: Int
   @State private var rerun: Rerun?
@@ -17,14 +16,10 @@ struct RunView: View {
         RunCrumbs(repository: repository, id: id)
 
         if let detail {
-          DetailHeading(title: detail.run.heading) {
-            facts(detail.run)
-          } actions: {
-            actions(detail.run)
-          }
+          RunHeading(run: detail.run) { await load() }
           RunJobs(repository: repository, jobs: detail.jobs) { rerun = .job($0) }
         } else if run.loading {
-          RunDetailGhost()
+          RunDetailGhost(repository: repository, id: id)
         }
       }
       .detailColumn()
@@ -48,27 +43,25 @@ struct RunView: View {
     }
   }
 
-  @ViewBuilder
-  private func actions(_ run: GithubRun) -> some View {
-    RefreshButton { await load() }
+  private var run: Cached<GithubRunDetail> { app.queries[GitHubService.run(repository, id)] }
+  private var detail: GithubRunDetail? { run.value }
 
-    if let link = URL(string: run.url) {
-      Button {
-        openURL(link)
-      } label: {
-        Label {
-          Text("GitHub")
-        } icon: {
-          Image("Brand-Github").renderingMode(.template)
-        }
-      }
-      .buttonStyle(ToolbarButtonStyle())
-      .help("Open the run on GitHub")
-    }
+  private func start(_ choice: Rerun) async {
+    rerun = nil
+
+    if await app.start(choice, repository: repository, run: id) { await load() }
   }
 
-  private func facts(_ run: GithubRun) -> some View {
-    Group {
+  private func load() async { await run.refresh() }
+}
+
+struct RunHeading: View {
+  @Environment(\.openURL) private var openURL
+  let run: GithubRun
+  let refresh: () async -> Void
+
+  var body: some View {
+    DetailHeading(title: run.heading) {
       HStack(spacing: Space.xs) {
         CheckGlyph(state: run.state, size: 15)
         Text(run.state.runLabel)
@@ -83,17 +76,22 @@ struct RunView: View {
       BranchChip(name: run.branch)
       Text(run.trigger)
       Text(run.created.ago)
+    } actions: {
+      RefreshButton { await refresh() }
+
+      if let link = URL(string: run.url) {
+        Button {
+          openURL(link)
+        } label: {
+          Label {
+            Text("GitHub")
+          } icon: {
+            Image("Brand-Github").renderingMode(.template)
+          }
+        }
+        .buttonStyle(ToolbarButtonStyle())
+        .help("Open the run on GitHub")
+      }
     }
   }
-
-  private var run: Cached<GithubRunDetail> { app.queries[GitHubService.run(repository, id)] }
-  private var detail: GithubRunDetail? { run.value }
-
-  private func start(_ choice: Rerun) async {
-    rerun = nil
-
-    if await app.start(choice, repository: repository, run: id) { await load() }
-  }
-
-  private func load() async { await run.refresh() }
 }

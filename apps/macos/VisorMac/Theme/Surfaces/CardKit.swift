@@ -15,10 +15,10 @@ nonisolated enum PageCard {
 }
 
 extension View {
-  func boardCard() -> some View {
-    let shape = RoundedRectangle(cornerRadius: CardLook.radius, style: .continuous)
+  func boardCard(flush: Bool = false) -> some View {
+    let shape = RoundedRectangle(cornerRadius: flush ? 0 : CardLook.radius, style: .continuous)
 
-    return cardSurface(shape).clipShape(shape)
+    return cardSurface(shape, open: flush ? [.trailing, .bottom] : []).clipShape(shape)
   }
 
   fileprivate func cardSurface(_ shape: some InsettableShape, open: Edge.Set = [], wash: Color? = nil) -> some View {
@@ -26,8 +26,7 @@ extension View {
       .overlay { if let wash { shape.fill(wash) } }
       .overlay {
         shape.strokeBorder(CardLook.edge)
-          .padding(.top, open.contains(.top) ? -1 : 0)
-          .padding(.bottom, open.contains(.bottom) ? -1 : 0)
+          .padding(open, -1)
       }
   }
 

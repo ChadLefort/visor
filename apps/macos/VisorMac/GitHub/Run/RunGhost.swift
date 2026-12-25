@@ -1,4 +1,5 @@
 import SwiftUI
+import VisorKit
 
 struct RunGhost: View {
   let repository: String
@@ -8,7 +9,7 @@ struct RunGhost: View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
         RunCrumbs(repository: repository, id: id)
-        RunDetailGhost()
+        RunDetailGhost(repository: repository, id: id)
       }
       .detailColumn()
     }
@@ -18,11 +19,22 @@ struct RunGhost: View {
 }
 
 struct RunDetailGhost: View {
+  @Environment(AppModel.self) private var app
+  let repository: String
+  let id: Int
+
   var body: some View {
-    DetailHeading(title: "Move the checkout copy") {
-      Text("In progress  Preview  ghost-branch  push  an hour ago").lineLimit(1)
+    let listed = app.queries[GitHubService.runs].value?.first { $0.repository == repository && $0.id == id }
+
+    if let listed {
+      RunHeading(run: listed) {}.allowsHitTesting(false)
+    } else {
+      DetailHeading(title: "Move the checkout copy") {
+        Text("In progress  Preview  ghost-branch  push  an hour ago").lineLimit(1)
+      }
+      .ghost()
     }
-    .ghost()
+
     RunJobsGhost()
   }
 }

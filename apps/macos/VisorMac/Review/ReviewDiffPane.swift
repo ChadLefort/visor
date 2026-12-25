@@ -66,7 +66,9 @@ struct ReviewDiffPane: View {
           ForEach(patch.files, id: \.path) { file in
             Section {
               if !patch.folded.contains(file.path) {
-                PatchLines(patch: patch, file: file, layout: layout)
+                DiffFileLines(text: patch.text(of: file, layout: layout), colors: patch.colors[file.path]) { _ in
+                  EmptyView()
+                }
               }
             } header: {
               fileHeader(file)

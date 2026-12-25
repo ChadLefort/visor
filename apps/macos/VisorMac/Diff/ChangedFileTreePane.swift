@@ -23,11 +23,18 @@ struct DiffSidebarFile: ChangedFile, Equatable {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI walks every row of a List whose body runs again
+/// The file being read, apart from the files so a scroll through the diff redraws the rows it marks and not the list.
+@Observable
+final class DiffSidebarMark {
+  fileprivate(set) var current: String?
+}
+
 struct DiffSidebarContent {
   let owner: UUID
   let files: [DiffSidebarFile]
   let folder: String?
-  let current: String?
+  let mark: DiffSidebarMark
   let viewed: Set<String>?
   let setViewed: ((String, Bool) -> Void)?
   let commentCounts: [String: Int]
@@ -104,6 +111,7 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
   @Environment(\.vimCovered) private var covered
   @Environment(\.placeBehind) private var behind
   @State private var owner = UUID()
+  @State private var mark = DiffSidebarMark()
   @State private var publishedPane: PaneID?
 
   private struct Stamp: Equatable {
@@ -111,7 +119,6 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
     let paneID: PaneID?
     let files: [DiffSidebarFile]
     let folder: String?
-    let current: String?
     let viewed: Set<String>?
     let commentCounts: [String: Int]
   }
@@ -132,12 +139,13 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 
   private var stamp: Stamp {
     Stamp(
-      active: active, paneID: pane?.id, files: mappedFiles, folder: folder, current: current,
-      viewed: viewedPaths, commentCounts: commentCounts)
+      active: active, paneID: pane?.id, files: mappedFiles, folder: folder, viewed: viewedPaths,
+      commentCounts: commentCounts)
   }
 
   func body(content: Content) -> some View {
     content
+      .onChange(of: current, initial: true) { _, next in mark.current = next }
       .onChange(of: stamp, initial: true) { _, next in sync(next) }
       .onDisappear { DiffSidebarStore.shared.retract(owner, for: publishedPane) }
   }
@@ -162,15 +170,30 @@ private struct DiffSidebarModifier<File: ChangedFile>: ViewModifier {
 
     DiffSidebarStore.shared.publish(
       DiffSidebarContent(
-        owner: owner, files: next.files, folder: next.folder, current: next.current, viewed: next.viewed,
+        owner: owner, files: next.files, folder: next.folder, mark: mark, viewed: next.viewed,
         setViewed: toggleViewed, commentCounts: next.commentCounts, onSelect: onSelect),
       for: next.paneID)
   }
 }
 
-struct ChangedFileTreePane: View {
-  private static let step: CGFloat = 10
+@Observable
+private final class TreeCursor {
+  var chosen: String?
+  fileprivate(set) var revealed: String?
 
+  func choose(_ path: String) {
+    chosen = path
+    revealed = path
+  }
+
+  func follow(_ path: String, choosing: Bool) {
+    if choosing { chosen = path }
+
+    revealed = path
+  }
+}
+
+struct ChangedFileTreePane: View {
   let content: DiffSidebarContent
   var area: VimArea = .sidebar
   @Environment(VimFocus.self) private var vimFocus
@@ -178,7 +201,7 @@ struct ChangedFileTreePane: View {
   @State private var tree = FileTree(changed: [DiffSidebarFile]())
   @State private var byPath: [String: DiffSidebarFile] = [:]
   @State private var browsing = FileTree.Browsing()
-  @State private var chosen: String?
+  @State private var cursor = TreeCursor()
 
   private var files: [DiffSidebarFile] { content.files }
 
@@ -198,14 +221,11 @@ struct ChangedFileTreePane: View {
     .padding(.horizontal, SidebarSectionInsets.pane)
     .onChange(of: content.owner) { _, _ in
       browsing.query = ""
-      chosen = content.current
+      cursor.chosen = content.mark.current
     }
     .onChange(of: files, initial: true) { _, _ in syncTree() }
-    .onChange(of: content.current) { _, next in
-      if let next, !vimFocus.holdsCursor(in: area) { chosen = next }
-    }
     .onChange(of: vimFocus.focusedArea) { _, focused in
-      if focused == area, chosen == nil { chosen = content.current ?? rows.first?.path }
+      if focused == area, cursor.chosen == nil { cursor.chosen = content.mark.current ?? rows.first?.path }
     }
   }
 
@@ -246,70 +266,64 @@ struct ChangedFileTreePane: View {
   }
 
   private func list(_ rows: [FileTree.Row]) -> some View {
-    ScrollViewReader { proxy in
-      // oxlint-disable-next-line visor/comments -- a sidebar List's selection pops NavigationSplitView's detail stack
-      // The tree keeps its cursor itself: a selection on a List in the sidebar column would send the page behind
-      // it back to its place's root each time the cursor moved.
-      List {
-        ForEach(rows) { row in
+    // oxlint-disable-next-line visor/comments -- a sidebar List's selection pops NavigationSplitView's detail stack
+    // The tree keeps its cursor itself: a selection on a List in the sidebar column would send the page behind
+    // it back to its place's root each time the cursor moved.
+    List {
+      // oxlint-disable-next-line visor/comments -- a List walks every row again when a row isn't always a single view
+      // The stack makes each row one view whatever is inside, so a row that changes doesn't have them all counted.
+      ForEach(rows) { row in
+        HStack(spacing: 0) {
           if row.kind == .directory {
-            folderRow(row)
-              .treeListRow()
-              .tag(row.path)
+            TreeFolderRow(row: row, cursor: cursor, area: area) { browsing.toggle(row.path) }
           } else if let file = byPath[row.path] {
-            fileRow(row, file: file)
-              .treeListRow()
-              .tag(row.path)
+            TreeFileRow(row: row, file: file, content: content, cursor: cursor, area: area)
           }
         }
+        .treeListRow()
+        .tag(row.path)
       }
-      .listStyle(.sidebar)
-      .padding(.horizontal, -Space.xs)
-      .scrollContentBackground(.hidden)
-      .scrollEdgeFades()
-      .focusSection()
-      .environment(\.defaultMinListRowHeight, 30)
-      .environment(\.sidebarRowSize, .small)
-      .overlay {
-        if rows.isEmpty, browsing.searching {
-          ContentUnavailableView.search(text: browsing.query)
-        }
+    }
+    .listStyle(.sidebar)
+    .padding(.horizontal, -Space.xs)
+    .scrollContentBackground(.hidden)
+    .scrollEdgeFades()
+    .focusSection()
+    .environment(\.defaultMinListRowHeight, 30)
+    .environment(\.sidebarRowSize, .small)
+    .overlay {
+      if rows.isEmpty, browsing.searching {
+        ContentUnavailableView.search(text: browsing.query)
       }
-      .onChange(of: content.current) { _, next in
-        guard let next else { return }
+    }
+    .background { TreeFollower(rows: rows, mark: content.mark, cursor: cursor, area: area) }
+    .onKeyPress(.return) {
+      guard let chosen = cursor.chosen else { return .ignored }
 
-        withAnimation(.snappy) { proxy.scrollTo(next, anchor: .center) }
-      }
-      .onKeyPress(.return) {
-        guard let chosen else { return .ignored }
+      activate(chosen)
 
-        activate(chosen)
-
-        return .handled
-      }
-      .onKeyPress { press in
-        handleTreeKey(press, rows: rows, proxy: proxy)
-      }
+      return .handled
+    }
+    .onKeyPress { press in
+      handleTreeKey(press, rows: rows)
     }
   }
 
-  private func handleTreeKey(_ press: KeyPress, rows: [FileTree.Row], proxy: ScrollViewProxy) -> KeyPress.Result {
+  private func handleTreeKey(_ press: KeyPress, rows: [FileTree.Row]) -> KeyPress.Result {
     guard press.modifiers.isEmpty, !rows.isEmpty else { return .ignored }
 
-    let currentPath = chosen ?? content.current
+    let currentPath = cursor.chosen ?? content.mark.current
     let index = rows.firstIndex { $0.path == currentPath }
 
     switch press.key {
     case KeyEquivalent("j"), .downArrow:
       let next = index.map { min($0 + 1, rows.count - 1) } ?? 0
-      chosen = rows[next].path
-      proxy.scrollTo(rows[next].path, anchor: .center)
+      cursor.choose(rows[next].path)
       return .handled
 
     case KeyEquivalent("k"), .upArrow:
       let prev = index.map { max($0 - 1, 0) } ?? (rows.count - 1)
-      chosen = rows[prev].path
-      proxy.scrollTo(rows[prev].path, anchor: .center)
+      cursor.choose(rows[prev].path)
       return .handled
 
     case .leftArrow, KeyEquivalent("h"):
@@ -329,13 +343,93 @@ struct ChangedFileTreePane: View {
     }
   }
 
-  private func folderRow(_ row: FileTree.Row) -> some View {
-    let selected = chosen == row.path
+  private func activate(_ path: String) {
+    if byPath[path] != nil {
+      content.onSelect(path)
+    } else {
+      DeskMotion.panel { browsing.toggle(path) }
+    }
+  }
+
+  private func syncTree() {
+    let next = FileTree(changed: files)
+
+    browsing.open.formUnion(next.allDirectories.subtracting(tree.allDirectories))
+    tree = next
+    byPath = Dictionary(files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
+  }
+}
+
+private enum TreeRowLook {
+  static let step: CGFloat = 10
+}
+
+private struct TreeFollower: View {
+  let rows: [FileTree.Row]
+  let mark: DiffSidebarMark
+  let cursor: TreeCursor
+  let area: VimArea
+  @Environment(VimFocus.self) private var vimFocus
+
+  var body: some View {
+    TreeReveal(path: cursor.revealed, row: rows.firstIndex { $0.path == cursor.revealed })
+      .onChange(of: mark.current) { _, next in
+        if let next { cursor.follow(next, choosing: !vimFocus.holdsCursor(in: area)) }
+      }
+  }
+}
+
+// oxlint-disable-next-line visor/comments -- ScrollViewProxy.scrollTo has a List walk every row it holds
+/// Scrolls the list's own table to a row that's out of sight, which costs the same however many files there are.
+private struct TreeReveal: NSViewRepresentable {
+  let path: String?
+  let row: Int?
+
+  func makeNSView(context: Context) -> TreeRevealView { TreeRevealView() }
+
+  func updateNSView(_ view: TreeRevealView, context: Context) { view.reveal(path, at: row) }
+}
+
+private final class TreeRevealView: NSView {
+  private var path: String?
+  private weak var scroll: NSScrollView?
+
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  func reveal(_ path: String?, at row: Int?) {
+    guard path != self.path else { return }
+
+    self.path = path
+
+    if scroll?.window == nil { scroll = scrollViewBehind() }
+
+    guard let row, let scroll, let table = scroll.documentView as? NSTableView, row < table.numberOfRows else { return }
+
+    let rect = table.rect(ofRow: row)
+    let shown = scroll.documentVisibleRect
+
+    guard !shown.insetBy(dx: 0, dy: rect.height).contains(CGPoint(x: shown.midX, y: rect.midY)) else { return }
+
+    let lowest = max(0, table.frame.height - shown.height)
+
+    VimScroller.move(scroll, to: min(max(rect.midY - shown.height / 2, 0), lowest))
+  }
+}
+
+private struct TreeFolderRow: View {
+  let row: FileTree.Row
+  let cursor: TreeCursor
+  let area: VimArea
+  let toggle: () -> Void
+  @Environment(VimFocus.self) private var vimFocus
+
+  var body: some View {
+    let selected = cursor.chosen == row.path
     let focused = selected && vimFocus.showsRing(in: area)
 
     return Button {
-      chosen = row.path
-      DeskMotion.panel { browsing.toggle(row.path) }
+      cursor.chosen = row.path
+      DeskMotion.panel { toggle() }
     } label: {
       HStack(spacing: Space.xs) {
         Image(systemName: "chevron.right")
@@ -363,7 +457,7 @@ struct ChangedFileTreePane: View {
             .accessibilityLabel("Changed")
         }
       }
-      .padding(.leading, CGFloat(row.depth) * Self.step + Space.xs)
+      .padding(.leading, CGFloat(row.depth) * TreeRowLook.step + Space.xs)
       .padding(.trailing, Space.xs)
       .frame(minHeight: 28)
       .contentShape(.rect)
@@ -372,10 +466,19 @@ struct ChangedFileTreePane: View {
     .rowHighlight(chosen: selected, focused: focused, radius: 8)
     .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
   }
+}
 
-  private func fileRow(_ row: FileTree.Row, file: DiffSidebarFile) -> some View {
-    let active = file.path == content.current
-    let keyed = chosen == row.path
+private struct TreeFileRow: View {
+  let row: FileTree.Row
+  let file: DiffSidebarFile
+  let content: DiffSidebarContent
+  let cursor: TreeCursor
+  let area: VimArea
+  @Environment(VimFocus.self) private var vimFocus
+
+  var body: some View {
+    let active = file.path == content.mark.current
+    let keyed = cursor.chosen == row.path
     let focused = keyed && vimFocus.showsRing(in: area)
     let seen = content.viewed?.contains(file.path) ?? false
 
@@ -396,19 +499,19 @@ struct ChangedFileTreePane: View {
       }
 
       Button {
-        chosen = file.path
+        cursor.chosen = file.path
         content.onSelect(file.path)
       } label: {
         ViewThatFits(in: .horizontal) {
-          fileRowLabel(row, file: file, active: active, seen: seen, counted: true)
-          fileRowLabel(row, file: file, active: active, seen: seen, counted: false)
+          label(active: active, seen: seen, counted: true)
+          label(active: active, seen: seen, counted: false)
         }
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("diff-tree-file:\(file.path)")
-      .paneLiftable(file.path, name: row.name, pages: editorPages(file))
+      .paneLiftable(file.path, name: row.name, pages: editorPages)
     }
-    .padding(.leading, CGFloat(row.depth) * Self.step + Space.xs + (content.setViewed == nil ? 16 : 0))
+    .padding(.leading, CGFloat(row.depth) * TreeRowLook.step + Space.xs + (content.setViewed == nil ? 16 : 0))
     .padding(.trailing, Space.xs)
     .background(active ? Palette.text.opacity(0.1) : .clear, in: .rect(cornerRadius: 8))
     .overlay(alignment: .leading) {
@@ -435,7 +538,7 @@ struct ChangedFileTreePane: View {
     }
   }
 
-  private func editorPages(_ file: DiffSidebarFile) -> (() -> [Route]?)? {
+  private var editorPages: (() -> [Route]?)? {
     guard let folder = content.folder, file.change != "deleted" else { return nil }
 
     let directory = CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent)
@@ -443,11 +546,7 @@ struct ChangedFileTreePane: View {
     return { Place.code.path + [.editor(directory, file.path)] }
   }
 
-  private func fileRowLabel(
-    _ row: FileTree.Row, file: DiffSidebarFile, active: Bool, seen: Bool, counted: Bool
-  )
-    -> some View
-  {
+  private func label(active: Bool, seen: Bool, counted: Bool) -> some View {
     let comments = content.commentCounts[file.path] ?? 0
 
     return HStack(spacing: Space.xs) {
@@ -487,22 +586,6 @@ struct ChangedFileTreePane: View {
     }
     .frame(minHeight: 28)
     .contentShape(.rect)
-  }
-
-  private func activate(_ path: String) {
-    if byPath[path] != nil {
-      content.onSelect(path)
-    } else {
-      DeskMotion.panel { browsing.toggle(path) }
-    }
-  }
-
-  private func syncTree() {
-    let next = FileTree(changed: files)
-
-    browsing.open.formUnion(next.allDirectories.subtracting(tree.allDirectories))
-    tree = next
-    byPath = Dictionary(files.map { ($0.path, $0) }, uniquingKeysWith: { first, _ in first })
   }
 }
 

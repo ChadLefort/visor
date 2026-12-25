@@ -103,8 +103,8 @@ struct DiffHunkHeader: View {
 
   var body: some View {
     Text(header).font(.mono(12.5)).foregroundStyle(Palette.muted).lineLimit(1)
-      .padding(.leading, DiffLineCell.gutter)
+      .padding(.leading, DiffMetrics.gutter)
       .padding(.trailing, Space.lg)
-      .frame(maxWidth: .infinity, minHeight: DiffLineCell.height, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: DiffMetrics.height, alignment: .leading)
   }
 }

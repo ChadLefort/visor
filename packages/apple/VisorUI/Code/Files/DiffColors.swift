@@ -1,35 +1,59 @@
+import Observation
 import VisorKit
 
-/// A diff's colors by file, each kept for as long as its file has the text they were made for.
-struct DiffColors {
+final class DiffColors {
+  // oxlint-disable-next-line visor/comments -- Observation redraws every view that read the property a change touches
+  /// One file's colors, on their own so that only the views showing that file draw again when they arrive.
+  @Observable
+  final class File {
+    fileprivate(set) var highlight: CodeHighlight?
+  }
+
   struct Look: Equatable {
     let theme: String?
     let hunks: [PatchFile.Hunk]
   }
 
-  private var highlights: [String: CodeHighlight] = [:]
+  private static let rest = Duration.milliseconds(80)
 
-  subscript(_ path: String) -> CodeHighlight? { highlights[path] }
+  private var files: [String: File] = [:]
+
+  subscript(_ path: String) -> File {
+    if let known = files[path] { return known }
+
+    let file = File()
+
+    files[path] = file
+
+    return file
+  }
 
   /// What a file's colors are made from, so a view colors it again when any of it changes.
   static func look(of file: PatchFile) -> Look { Look(theme: ThemeStore.shared.theme.syntax, hunks: file.hunks) }
 
-  mutating func keep(for files: [PatchFile], after old: [PatchFile]) {
+  func keep(for files: [PatchFile], after old: [PatchFile]) {
     let before = Dictionary(old.map { ($0.path, $0.hunks) }, uniquingKeysWith: { first, _ in first })
     let same = Set(files.lazy.filter { before[$0.path] == $0.hunks }.map(\.path))
 
-    highlights = highlights.filter { same.contains($0.key) }
+    for (path, file) in self.files where !same.contains(path) { file.highlight = nil }
   }
 
-  mutating func set(_ highlight: CodeHighlight, for path: String) { highlights[path] = highlight }
+  func set(_ highlight: CodeHighlight, for path: String) { self[path].highlight = highlight }
 
   func highlight(_ file: PatchFile, client: VisorClient?) async -> CodeHighlight? {
-    let shown = highlights[file.path]?.theme
+    let shown = self[file.path].highlight?.theme
 
     guard shown == nil || shown != ThemeStore.shared.theme.syntax, !file.hunks.isEmpty else { return nil }
 
-    let text = file.hunks.flatMap { $0.lines.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
+    // oxlint-disable-next-line visor/comments -- SwiftUI cancels a view's task once a lazy stack drops the view
+    // A file scrolled past is dropped within this wait, so its colors never queue ahead of the ones being read.
+    guard (try? await Task.sleep(for: Self.rest)) != nil else { return nil }
 
-    return await Highlighter.highlight(.init(text: text, path: file.path), client: client)
+    return await Highlighter.highlight(.init(text: Self.text(of: file.hunks), path: file.path), client: client)
+  }
+
+  @concurrent
+  nonisolated private static func text(of hunks: [PatchFile.Hunk]) async -> String {
+    hunks.flatMap { $0.lines.lazy.filter { $0.kind != .note }.map(\.text) }.joined(separator: "\n")
   }
 }

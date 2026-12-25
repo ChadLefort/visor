@@ -79,7 +79,7 @@ private final class SidebarScrollView: NSView {
   }
 
   private func attach() {
-    guard scroll == nil, let found = findScroll() else { return }
+    guard scroll == nil, let found = scrollViewBehind() else { return }
 
     let center = NotificationCenter.default
 
@@ -145,8 +145,10 @@ private final class SidebarScrollView: NSView {
     observers = []
     scroll = nil
   }
+}
 
-  private func findScroll() -> NSScrollView? {
+extension NSView {
+  func scrollViewBehind() -> NSScrollView? {
     guard let root = window?.contentView else { return nil }
 
     let mine = convert(bounds, to: nil)
@@ -155,12 +157,12 @@ private final class SidebarScrollView: NSView {
 
     var best: (view: NSScrollView, area: CGFloat)?
 
-    Self.collect(in: root, inside: mine, best: &best)
+    collect(in: root, inside: mine, best: &best)
 
     return best?.view
   }
 
-  private static func collect(in view: NSView, inside mine: CGRect, best: inout (view: NSScrollView, area: CGFloat)?) {
+  private func collect(in view: NSView, inside mine: CGRect, best: inout (view: NSScrollView, area: CGFloat)?) {
     if let scroll = view as? NSScrollView, !scroll.isHiddenOrHasHiddenAncestor {
       let box = scroll.convert(scroll.bounds, to: nil)
       let area = box.width * box.height

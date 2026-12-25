@@ -103,7 +103,7 @@ struct PullFilesView: View {
                 case .line(let line, let index):
                   CodeLine(
                     number: line.new, text: line.text, kind: line.kind,
-                    highlighted: model.colors[file.path]?.attributed(line: index, text: line.text)
+                    highlighted: model.colors[file.path].highlight?.attributed(line: index, text: line.text)
                   )
                   .contentShape(.rect)
                   .onTapGesture { model.comment(on: line, in: file) }

@@ -83,33 +83,34 @@ private struct DetailColumns: PlainLayout {
 }
 
 extension LayoutSubview {
-  nonisolated fileprivate func place(_ frame: CGRect, in bounds: CGRect, height: CGFloat? = nil) {
+  nonisolated func place(_ frame: CGRect, in bounds: CGRect, height: CGFloat? = nil) {
     place(
       at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
       proposal: ProposedViewSize(width: frame.width, height: height))
   }
 
-  nonisolated fileprivate func height(at width: CGFloat) -> CGFloat {
+  nonisolated func height(at width: CGFloat) -> CGFloat {
     sizeThatFits(ProposedViewSize(width: width, height: nil)).height
   }
 }
 
 extension View {
-  func detailColumn(bottom: CGFloat = DesktopPage.bottom) -> some View {
-    modifier(DetailColumn(bottom: bottom))
+  func detailColumn(bottom: CGFloat = DesktopPage.bottom, full: Bool = false) -> some View {
+    modifier(DetailColumn(bottom: bottom, full: full))
   }
 }
 
 private struct DetailColumn: ViewModifier {
   let bottom: CGFloat
+  let full: Bool
   @Environment(\.desktopLayout) private var desktopLayout
 
   func body(content: Content) -> some View {
     content
-      .frame(maxWidth: desktopLayout.pageWide, alignment: .topLeading)
-      .padding(.horizontal, Space.lg)
-      .padding(.top, DesktopPage.top)
-      .padding(.bottom, bottom)
+      .frame(maxWidth: full ? .infinity : desktopLayout.pageWide, alignment: .topLeading)
+      .padding(.horizontal, full ? 0 : Space.lg)
+      .padding(.top, full ? 0 : DesktopPage.top)
+      .padding(.bottom, full ? 0 : bottom)
       .frame(maxWidth: .infinity)
   }
 }
@@ -248,13 +249,14 @@ struct FeedAuthor: View {
 struct FeedCardGhost: View {
   let action: String
   let wave: Int
+  var label: String?
 
   var body: some View {
     FeedCard {
       HStack(spacing: Space.xs) {
         FeedAuthor(name: "Someone", photo: nil, source: .github, action: action, at: .now)
       }
-      .ghost(wave)
+      .ghost(wave, label: label)
     } content: {
       VStack(alignment: .leading, spacing: Space.xs) {
         Text(GhostSamples.line(wave) + " " + GhostSamples.line(wave + 2))

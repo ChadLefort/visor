@@ -6,19 +6,17 @@ import VisorKit
 final class PatchReview {
   let place = DiffPlace()
   private(set) var files: [PatchFile] = []
-  private(set) var colors = DiffColors()
+  let colors = DiffColors()
   private(set) var folded: Set<String> = []
   private var viewed: Set<String> = []
-  @ObservationIgnored private var rowsCache: [String: [ReviewRow]] = [:]
-  @ObservationIgnored private var splitCache: [String: [SplitRow<ReviewRow>]] = [:]
-  @ObservationIgnored private var wordCache: [String: [String: Range<Int>]] = [:]
+  @ObservationIgnored private var fingerprints: [String: String] = [:]
+  @ObservationIgnored private let texts = DiffTexts()
 
   func show(_ files: [PatchFile]) {
     colors.keep(for: files, after: self.files)
     self.files = files
-    rowsCache = [:]
-    splitCache = [:]
-    wordCache = [:]
+    fingerprints = Dictionary(
+      files.map { ($0.path, ViewedFiles.fingerprint($0)) }, uniquingKeysWith: { first, _ in first })
     viewed = Set(ViewedFiles.read())
 
     let first = files.first?.path
@@ -32,12 +30,14 @@ final class PatchReview {
   }
 
   func isViewed(_ file: PatchFile) -> Bool {
-    viewed.contains(ViewedFiles.fingerprint(file))
+    fingerprints[file.path].map(viewed.contains) ?? false
   }
 
   func mark(_ file: PatchFile, viewed on: Bool) {
+    guard let fingerprint = fingerprints[file.path] else { return }
+
     DeskMotion.panel {
-      viewed = Set(ViewedFiles.mark(ViewedFiles.fingerprint(file), viewed: on))
+      viewed = Set(ViewedFiles.mark(fingerprint, viewed: on))
 
       if on { folded.insert(file.path) } else { folded.remove(file.path) }
     }
@@ -70,45 +70,7 @@ final class PatchReview {
     if let file = place.file { folded.remove(file) }
   }
 
-  func rows(_ file: PatchFile) -> [ReviewRow] {
-    if let cached = rowsCache[file.path] { return cached }
-
-    var index = 0
-    let built = file.hunks.enumerated().flatMap { number, hunk in
-      let prefix = "\(file.path):\(number)"
-
-      return [ReviewRow(id: prefix, part: .hunk(hunk.header))]
-        + hunk.lines.filter { $0.kind != .note }.map { line in
-          defer { index += 1 }
-
-          return ReviewRow(id: "\(prefix):\(index)", part: .line(line, index: index))
-        }
-    }
-
-    rowsCache[file.path] = built
-
-    return built
-  }
-
-  func splitRows(_ file: PatchFile) -> [SplitRow<ReviewRow>] {
-    if let cached = splitCache[file.path] { return cached }
-
-    let built = SplitRow.rows(rows(file))
-
-    splitCache[file.path] = built
-
-    return built
-  }
-
-  func wordDiffs(_ file: PatchFile) -> [String: Range<Int>] {
-    if let cached = wordCache[file.path] { return cached }
-
-    let built = WordDiff.ranges(splitRows(file))
-
-    wordCache[file.path] = built
-
-    return built
-  }
+  func text(of file: PatchFile, layout: DiffLayout) -> DiffText { texts.text(of: file, layout: layout) }
 
   func color(_ file: PatchFile, client: VisorClient?) async {
     guard let highlight = await colors.highlight(file, client: client),
@@ -117,9 +79,4 @@ final class PatchReview {
 
     colors.set(highlight, for: file.path)
   }
-}
-
-struct ReviewRow: DiffRow {
-  let id: String
-  let part: DiffPart
 }

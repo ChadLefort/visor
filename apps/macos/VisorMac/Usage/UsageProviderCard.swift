@@ -2,8 +2,13 @@ import SwiftUI
 import VisorKit
 
 struct UsageProviderCard: View {
+  enum Foot {
+    case none, bones, chart
+  }
+
   let card: UsageCard
   let days: Int
+  let foot: Foot
   let open: () -> Void
 
   var body: some View {
@@ -19,7 +24,11 @@ struct UsageProviderCard: View {
         .padding(.bottom, Space.md)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-        if let spend = card.spend { foot(spend) }
+        switch foot {
+        case .none: EmptyView()
+        case .bones: UsageFootBones().ghost()
+        case .chart: if let spend = card.spend { chart(spend) }
+        }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .boardCard()
@@ -52,7 +61,7 @@ struct UsageProviderCard: View {
     }
   }
 
-  private func foot(_ spend: UsageHistory.Provider) -> some View {
+  private func chart(_ spend: UsageHistory.Provider) -> some View {
     HStack(spacing: Space.lg) {
       VStack(alignment: .leading, spacing: Space.xxs) {
         Text(UsageLabels.cost(spend.spend.cost)).font(.mono(18, weight: .bold)).foregroundStyle(Palette.text)
