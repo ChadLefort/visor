@@ -17,8 +17,8 @@ enum AboutVisor {
       .paragraphStyle: centered,
     ]
 
-    let line = [release.title, release.update].compactMap { $0.map { "\($0). " } }.joined()
-    let credits = NSMutableAttributedString(string: line, attributes: look)
+    let lines = [release.title, release.update].compactMap(\.self).map { "\($0)\n" }.joined()
+    let credits = NSMutableAttributedString(string: lines, attributes: look)
 
     credits.append(
       NSAttributedString(
