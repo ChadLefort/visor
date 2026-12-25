@@ -8,7 +8,8 @@ struct StageBanner: View {
 
   var body: some View {
     if let failure = ticket.failure {
-      alert("Visor's last response failed", message: failure.message, detail: "Send a message to try again.")
+      alert(
+        "Visor's last response failed", message: failure.message, detail: failure.advice, signIn: failure.needsSignIn)
     }
 
     if shown {
@@ -50,7 +51,7 @@ struct StageBanner: View {
     .accessibilityElement(children: .contain)
   }
 
-  private func alert(_ title: String, message: String?, detail: String) -> some View {
+  private func alert(_ title: String, message: String?, detail: String, signIn: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
       Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.red).accessibilityHidden(true)
 
@@ -61,9 +62,11 @@ struct StageBanner: View {
 
         Text(detail).foregroundStyle(Palette.muted)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      if signIn { ModelSignInButton() }
     }
     .font(.system(size: 16))
-    .frame(maxWidth: .infinity, alignment: .leading)
     .composerBar(alert: true)
     .accessibilityElement(children: .contain)
   }

@@ -19,6 +19,13 @@ final class ModelCatalog {
   private(set) var favorites: Set<ModelReference> = []
   private(set) var runnable: Set<String>?
   private(set) var problem: String?
+  var signedOut: Bool { runnable?.isEmpty == true }
+  var whyEmpty: String {
+    let words = Sentences.shared
+
+    return problem
+      ?? (signedOut ? "\(words.noModelAccount) \(words.providerSignIn)" : "Visor didn't list any models.")
+  }
   private(set) var loading = false
   private(set) var usage = Resource<[ProviderUsage]>()
   private(set) var refreshingUsage = false

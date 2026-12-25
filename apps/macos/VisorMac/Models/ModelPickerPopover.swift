@@ -280,7 +280,7 @@ struct ModelPopover: View {
 
   private var emptyCatalog: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(app.catalog.problem ?? "Visor didn't list any models.")
+      Text(app.catalog.whyEmpty)
         .font(.system(size: 13))
         .foregroundStyle(Palette.muted)
 

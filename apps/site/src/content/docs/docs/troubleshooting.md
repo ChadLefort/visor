@@ -65,6 +65,8 @@ If a phone can't load `https://visor-m3.local:3141`, verify certificate trust or
 
 **A model says Unavailable.** Its provider is signed out, dropped the model or blocked it on your plan. Sign in again in Settings, Providers, pick another model, or retry a refused one with **Try it again** in the model picker, or by picking it again in the terminal ([unavailable models](/docs/connect/models/#unavailable-models)).
 
+**A chat says "No model account is signed in."** Sign in under Settings, Providers, or type `/login` in the terminal chat. If a provider turns down a sign-in later, the failed message says to sign in again in the same place.
+
 **Send says "Pick another model to send", or a message fails with "Pick another model."** The web app says the first, the Mac app the second. Chats never switch models automatically; choose an available model from the picker.
 
 **A cron says "Didn't run: no default model is set."** Set a **Default model** in Settings, Models. If both the cron's model and the default are unavailable, the error reports "Didn't run:" with both reasons.

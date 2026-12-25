@@ -1,11 +1,10 @@
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
-import { closePopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import { CLAUDE_PLAN } from '@visor/shared/setup/provider-copy';
 
-type ClaudePlanProps = { onCheck: () => Promise<unknown> };
+type ClaudePlanProps = { onCheck: () => Promise<unknown>; onLeave: () => void };
 
-export const ClaudePlan = ({ onCheck }: ClaudePlanProps) => {
+export const ClaudePlan = ({ onCheck, onLeave }: ClaudePlanProps) => {
   const copy = useCopy();
 
   return (
@@ -32,13 +31,13 @@ export const ClaudePlan = ({ onCheck }: ClaudePlanProps) => {
           label: 'Check again',
           key: 'r',
           run: () => {
-            closePopup();
+            onLeave();
             void onCheck();
           },
         },
       ]}
       empty=""
-      onLeave={closePopup}
+      onLeave={onLeave}
     />
   );
 };

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 
-import { refusalOf } from './refusal';
+import { refusalOf, signInRefused } from './refusal';
 
 const failed = (errorMessage: string) =>
   fauxAssistantMessage('', { stopReason: 'error', errorMessage });
@@ -35,9 +35,14 @@ test('a rejected sign-in is the whole provider’s, so it never marks a model', 
     'OpenAI (401): Incorrect API key provided',
     '400 {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}',
     'Invalid API key for this model.',
+    'No API key for provider: anthropic',
+    'Meta session expired (status 400). Run `/login meta` to sign in again.',
   ]) {
     expect(refusalOf(failed(message))).toBeUndefined();
+    expect(signInRefused(message)).toBe(true);
   }
+
+  expect(signInRefused('The provider is overloaded.')).toBe(false);
 });
 
 test('what Pi retries, limits, timeouts and server errors never mark a model', () => {

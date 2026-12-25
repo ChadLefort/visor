@@ -561,6 +561,11 @@ public struct Sentences: Decodable, Sendable {
     public let run: String
   }
 
+  struct FailureAdvice: Decodable, Sendable {
+    let again: String
+    let signIn: String
+  }
+
   struct HandOffFailed: Decodable, Sendable {
     let start: String
     let carryOn: String
@@ -578,13 +583,17 @@ public struct Sentences: Decodable, Sendable {
   }
 
   public let agentAsk: AgentAsk
+  let failureAdvice: FailureAdvice
   let handOffFailed: HandOffFailed
   public let jiraIntake: String
   let modelMissing: String
   public let noLaterStage: String
+  public let noLinesToShow: String
+  public let noModelAccount: String
   public let noTickets: NoTickets
   public let passwordChange: String
   public let piFork: PiFork
+  public let providerSignIn: String
   let settingsFile: String
   public let sharing: Sharing
   public let splitNote: String

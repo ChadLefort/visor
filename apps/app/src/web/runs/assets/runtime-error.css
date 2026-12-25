@@ -19,6 +19,23 @@
   color: var(--red);
 }
 
+.runtime-error[role='note'] {
+  align-items: center;
+  margin: 0;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: none;
+
+  .runtime-error-icon {
+    margin: 0;
+    color: var(--yellow);
+  }
+
+  .runtime-error-content {
+    margin: 0;
+  }
+}
+
 .runtime-error-content {
   flex: 1;
   min-width: 0;

@@ -4,6 +4,9 @@ export const REVIEW_STORAGE_KEY = 'visor:review:state';
 
 export const MAX_VIEWED_FILES = 2000;
 
+export const NO_LINES_TO_SHOW =
+  'No lines to show. The file is binary, too large, or only its name changed.';
+
 export const TEST_FILE_PATTERN =
   /(^|\/)(__tests__|__mocks__|tests?|specs?|e2e)\/|\.(test|spec|e2e)\.[^/]+$|_test\.\w+$/;
 

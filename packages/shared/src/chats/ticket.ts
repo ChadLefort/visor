@@ -238,7 +238,9 @@ export const TicketSchema = z.object({
   heard: z.optional(z.array(z.string())),
   asks: z.optional(z.array(z.string())),
   /** Why the latest response failed, such as a provider error; gone once a response succeeds. */
-  failure: z.optional(z.object({ message: z.string(), at: z.string() })),
+  failure: z.optional(
+    z.object({ message: z.string(), at: z.string(), signIn: z.optional(z.literal(true)) }),
+  ),
   /** Presentation only: the owner has not viewed this finished response yet. */
   unseenCompletion: z.optional(z.literal(true)),
   /** What the agent ended its turn asking the owner, until they answer; viewing doesn't clear it. */

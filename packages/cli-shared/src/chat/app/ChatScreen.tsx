@@ -17,6 +17,7 @@ import { useChatKeys } from '../keys/useChatKeys';
 import { ArchivedChats } from '../palette/ArchivedChats';
 import { LeaderMenu } from '../palette/LeaderMenu';
 import { NeedsPicker, Palette } from '../palette/Palette';
+import { LoginPicker } from '../pickers/LoginPicker';
 import type { ChatLayout } from '../screen/layout';
 import { useChat, useChatStore } from '../screen/store';
 import { useInFront } from '../screen/useInFront';
@@ -71,6 +72,7 @@ type OverlaysProps = { groups: readonly ChatGroup[]; commands: readonly Command[
 
 const Overlays = ({ groups, commands }: OverlaysProps) => {
   const overlay = useChat((state) => state.overlay);
+  const open = useChat((state) => state.open);
   const page = useChat((state) => state.page);
 
   return (
@@ -82,6 +84,7 @@ const Overlays = ({ groups, commands }: OverlaysProps) => {
       {overlay === 'need-actions' && <NeedActions groups={groups} />}
       {overlay === 'archived' && <ArchivedChats />}
       {overlay === 'theme' && <ThemeList />}
+      {overlay === 'login' && <LoginPicker onLeave={() => open()} />}
       <ChatActions groups={groups} />
       <BulkActions />
       {overlay === 'work' && <WorkPicker />}

@@ -33,6 +33,7 @@ export const useBoxCommands = (draftKey: string, leave: () => void): SlashComman
       description: 'Attach a file, or the image on the clipboard',
       run: attach,
     },
+    { name: 'login', description: 'Sign in to a model provider', run: () => open('login') },
     { ...VIM_COMMAND, run: toggleVim },
     { name: 'theme', description: 'Change the theme', run: () => open('theme') },
     { ...KEYS_COMMAND, run: () => setLeader(true) },

@@ -1,5 +1,6 @@
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import type { AgentChoice } from '@visor/shared/chats/conversation';
+import { signedOut } from '@visor/shared/models/model-availability';
 import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import * as z from 'zod/mini';
@@ -32,6 +33,7 @@ export const useStartAgent = (wanted: boolean) => {
   return {
     agent,
     settings,
+    signedOut: signedOut(catalog),
     chosen,
     choose: (next: AgentSettings) => changeSetup((setup) => ({ ...setup, agent: next })),
   };

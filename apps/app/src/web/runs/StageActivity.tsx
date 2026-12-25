@@ -6,6 +6,7 @@ import { CircleDot, CirclePause, MessageCircleQuestion, Play, TriangleAlert } fr
 import type * as React from 'react';
 import { Button } from 'react-aria-components';
 
+import { ProvidersLink } from './model/ProvidersLink';
 import { useTicketAction } from './ticket-actions';
 import './assets/stage-activity.css';
 
@@ -57,7 +58,15 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
         <span>{failed.title}</span>
       </div>
       <p className="stage-activity-error">{failed.message}</p>
-      <p className="stage-activity-detail">{failed.advice}</p>
+      <p className="stage-activity-detail">
+        {failed.signIn ? (
+          <>
+            <ProvidersLink>Sign in again under Providers</ProvidersLink>, then send a message.
+          </>
+        ) : (
+          failed.advice
+        )}
+      </p>
     </section>
   );
 

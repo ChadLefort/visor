@@ -8,6 +8,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { parseCommand } from '@visor/shared/composer/slash-commands';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
+import { NO_MODEL_ACCOUNT } from '@visor/shared/models/model-availability';
 import { runsInLabel } from '@visor/shared/vms/runs-in';
 
 import { Composer } from '../composer/Composer';
@@ -127,7 +128,7 @@ const useStartCommands = (chat: NewChat, leave: () => void) => {
   });
 };
 
-const PlaceTrouble = ({ trouble }: { trouble: string }) => {
+const TroubleLine = ({ trouble }: { trouble: string }) => {
   const hex = useHex();
 
   return (
@@ -148,7 +149,7 @@ type StartComposerProps = {
 export const StartComposer = ({ place, chat, width, tall, leave }: StartComposerProps) => {
   const hex = useHex();
   const store = useChatStore();
-  const { agent, start, where, runsIn, links, trouble } = chat;
+  const { agent, start, where, runsIn, links, trouble, signedOut } = chat;
   const project = whereProject(where, place);
   const name = whereName(where, place);
   const { focus, open } = store.getState();
@@ -172,7 +173,8 @@ export const StartComposer = ({ place, chat, width, tall, leave }: StartComposer
 
   return (
     <box flexDirection="column" flexShrink={0} width={width}>
-      {trouble && <PlaceTrouble trouble={trouble} />}
+      {trouble && <TroubleLine trouble={trouble} />}
+      {signedOut && <TroubleLine trouble={`${NO_MODEL_ACCOUNT} Type /login to sign in.`} />}
       <Composer
         draftKey={NEW_CHAT_DRAFT}
         placeholder={name ? `What should change in ${name}?` : 'What are you working on today?'}

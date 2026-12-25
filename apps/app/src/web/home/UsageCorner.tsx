@@ -12,6 +12,7 @@ import { ChevronRight } from 'lucide-react';
 import type { FC } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 
+import { NoModelAccount } from '~/web/runs/model/NoModelAccount';
 import { formatPercent, limitReset } from '~/web/runs/statusline/account-limit-format';
 import { AccountLimit } from '~/web/runs/statusline/AccountLimits';
 import { usageColor } from '~/web/runs/statusline/color';
@@ -80,16 +81,7 @@ const Limits: FC<{ tightest: Tightest }> = ({ tightest }) => {
   if (!rows.length) {
     return (
       <p className="home-usage-empty">
-        {tightest.signedIn ? (
-          'No account reports its limits yet.'
-        ) : (
-          <>
-            No model account is signed in.{' '}
-            <Link to="/settings/$section" params={{ section: 'providers' }}>
-              Sign in under Providers
-            </Link>
-          </>
-        )}
+        {tightest.signedIn ? 'No account reports its limits yet.' : <NoModelAccount />}
       </p>
     );
   }

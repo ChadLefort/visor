@@ -37,11 +37,21 @@ type LiveOptions<T> = {
 
 const CONNECTED: Connection = { status: 'connected' };
 
-const dropped = (error?: unknown): Connection => ({
-  status: 'reconnecting',
-  error: error === undefined ? undefined : errorMessage(error),
-  vmStopped: error instanceof RequestError && error.code === 'vm-stopped',
-});
+// oxlint-disable-next-line visor/comments -- a laptop that wakes or changes networks drops every open connection once
+// The first drop of a working connection mostly mends at once, so it says nothing until a retry fails too.
+const onDrop =
+  (connection: LiveOptions<unknown>['connection']) =>
+  (error?: unknown, first = false) => {
+    const answered = error instanceof RequestError;
+
+    if (first && !answered) return;
+
+    connection({
+      status: 'reconnecting',
+      error: error === undefined ? undefined : errorMessage(error),
+      vmStopped: answered && error.code === 'vm-stopped',
+    });
+  };
 
 const followConversation = (
   backend: ChatBackend,
@@ -66,7 +76,7 @@ const followConversation = (
 
       return true;
     },
-    onDrop: (error) => connection(dropped(error)),
+    onDrop: onDrop(connection),
   });
 };
 
@@ -91,7 +101,7 @@ const followView = <T>(
 
       return true;
     },
-    onDrop: (error) => connection(dropped(error)),
+    onDrop: onDrop(connection),
   });
 
 export const refreshConversation = async (chats: ChatBackend, client: QueryClient, key: string) => {

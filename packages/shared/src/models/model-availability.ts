@@ -52,6 +52,13 @@ export const ModelRetrySchema = z.strictObject({
   modelId: AgentSettingsSchema.shape.modelId,
 });
 
+export const NO_MODEL_ACCOUNT = 'No model account is signed in.';
+
+export const PROVIDER_SIGN_IN = 'Sign in under Settings, Providers.';
+
+export const signedOut = (catalog: { runnable?: readonly string[] } | undefined) =>
+  catalog?.runnable?.length === 0;
+
 export const MODEL_MISSING = "{provider} isn't signed in here, or no longer offers it";
 
 export const missingReason = (provider: string) =>

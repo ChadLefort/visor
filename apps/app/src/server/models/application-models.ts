@@ -1,5 +1,6 @@
 import { createModels } from '@earendil-works/pi-ai/models';
 import { getLogger } from '@logtape/logtape';
+import { NO_MODEL_ACCOUNT, PROVIDER_SIGN_IN } from '@visor/shared/models/model-availability';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
@@ -70,10 +71,7 @@ const resolveInitialAgentSettings = async (
   const { provider, modelId } = await startingModel(loaded, saved, availableModels);
 
   if (!provider || !modelId) {
-    throw new RequestError(
-      'unavailable',
-      'Configure an available live Pi model before starting a task.',
-    );
+    throw new RequestError('unavailable', `${NO_MODEL_ACCOUNT} ${PROVIDER_SIGN_IN}`);
   }
 
   const registered = models.getModel(provider, modelId);
@@ -85,7 +83,7 @@ const resolveInitialAgentSettings = async (
   if (!(await availableModels(provider)).some((model) => model.id === modelId)) {
     throw new RequestError(
       'unavailable',
-      'The configured model is unavailable. Configure its credentials in Pi.',
+      `This model's account isn't signed in. ${PROVIDER_SIGN_IN}`,
     );
   }
 

@@ -35,7 +35,9 @@ struct FailureBar: View {
         .font(ChatFont.subheadline.weight(.semibold))
         .foregroundStyle(Palette.red)
       Text(failure.message).font(ChatFont.caption).lineLimit(4).textSelection(.enabled)
-      Text("Send a message to try again.").font(ChatFont.caption).foregroundStyle(Palette.muted)
+      Text(failure.advice).font(ChatFont.caption).foregroundStyle(Palette.muted)
+
+      if failure.needsSignIn { ModelSignInButton().padding(.top, 6) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .composerBar()

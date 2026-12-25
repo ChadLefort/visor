@@ -5416,6 +5416,10 @@
       "title": "Visor is working here",
       "confirm": "Run anyway"
     },
+    "failureAdvice": {
+      "again": "Send a message to try again.",
+      "signIn": "Sign in again under Settings, Providers, then send a message."
+    },
     "handOffFailed": {
       "start": "Couldn't start on",
       "carryOn": "Couldn't carry on \"{chat}\" on"
@@ -5423,6 +5427,8 @@
     "jiraIntake": "Start assigned Jira tickets automatically",
     "modelMissing": "{provider} isn't signed in here, or no longer offers it",
     "noLaterStage": "It stopped after its workflow's last stage.",
+    "noLinesToShow": "No lines to show. The file is binary, too large, or only its name changed.",
+    "noModelAccount": "No model account is signed in.",
     "noTickets": {
       "none": "Nothing on the board is assigned to you.",
       "active": "No other active tickets."
@@ -5432,6 +5438,7 @@
       "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
     },
+    "providerSignIn": "Sign in under Settings, Providers.",
     "settingsFile": "Visor kept your last settings that read, and won't save until you fix",
     "sharing": {
       "ownCertificate": "Named by your own certificate in the profile's credentials/tls directory.",

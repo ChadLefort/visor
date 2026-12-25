@@ -1,0 +1,7 @@
+.providers-link {
+  color: var(--accent);
+}
+
+.providers-link:hover {
+  text-decoration: underline;
+}

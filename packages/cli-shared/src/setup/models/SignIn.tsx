@@ -1,7 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useCopy } from '@visor/cli-shared/hooks/useCopy';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
-import { closePopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
 import type { NoteLine } from '@visor/cli-shared/popup/PickerNote';
@@ -79,9 +78,9 @@ const useLinkItems = (login: ModelLoginState | undefined, name: string): PickerI
   ];
 };
 
-type SignInProps = { provider: ModelProvider; onDone: () => void };
+type SignInProps = { provider: ModelProvider; onLeave: (done: boolean) => void };
 
-export const SignIn = ({ provider, onDone }: SignInProps) => {
+export const SignIn = ({ provider, onLeave }: SignInProps) => {
   const { chats } = useApp();
   const run = useRun();
   const start = useStartLogin();
@@ -94,13 +93,11 @@ export const SignIn = ({ provider, onDone }: SignInProps) => {
   const field = fieldOf(prompt, setAnswer);
 
   const leave = () => {
-    closePopup();
-
-    if (login?.status === 'done') onDone();
+    onLeave(login?.status === 'done');
 
     run(async () => {
       await chats.post(API_PATHS.cancelModelLogin, {}, z.unknown());
-      await readAgain(API_PATHS.setupModels, API_PATHS.availableModels);
+      await readAgain(API_PATHS.setupModels, API_PATHS.availableModels, API_PATHS.chatAgent);
     });
   };
 

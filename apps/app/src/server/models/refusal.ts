@@ -37,7 +37,9 @@ const REFUSALS: [RegExp, string][] = [
 // Pi's own login or a new key. It never marks a model; if the sign-in is really gone, the model
 // leaves the catalog and reads as missing until it's back.
 const SIGN_IN =
-  /(?:^|\D)401(?:\D|$)|\bauthentication_error\b|\binvalid[ _-]?api[ _-]?key\b|\bunauthorized\b/i;
+  /(?:^|\D)401(?:\D|$)|\bauthentication_error\b|\binvalid[ _-]?api[ _-]?key\b|\bunauthorized\b|\bno api key\b|\binvalid_grant\b|\bsign in again\b/i;
+
+export const signInRefused = (message: string) => SIGN_IN.test(message);
 
 // A status the provider put first, as `403 {...}`, `403: ...` or `Provider (403): ...`.
 const STATUS = /^(?:[\w .-]{0,40}\()?(4\d\d)\b/;
@@ -60,7 +62,7 @@ export const refusalOf = (message: AssistantMessage) => {
 
   if (isRetryableAssistantError(message)) return undefined;
 
-  if (SIGN_IN.test(text) || PASSING.some((pattern) => pattern.test(text))) return undefined;
+  if (signInRefused(text) || PASSING.some((pattern) => pattern.test(text))) return undefined;
 
   return REFUSALS.find(([pattern]) => pattern.test(text))?.[1] ?? byStatus(text);
 };

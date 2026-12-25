@@ -55,7 +55,7 @@ export const Welcome = ({ project, connection, width, tall }: WelcomeProps) => {
       </box>
       {connection.status === 'reconnecting' && (
         <text fg={hex.warn} alignSelf="center" flexShrink={0} wrapMode="word">
-          {`${icons.warning}  ${connection.error ?? 'Lost Visor, trying again.'}`}
+          {`${icons.warning}  Lost Visor, trying again. ${connection.error ?? ''}`}
         </text>
       )}
       <box flexGrow={1} />

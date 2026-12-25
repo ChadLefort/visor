@@ -201,6 +201,7 @@ import { HAND_OFF_FAILED } from '@visor/shared/chats/hand-offs';
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
+import { FAILURE_ADVICE } from '@visor/shared/chats/stage-activity';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
 import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
@@ -297,6 +298,7 @@ import {
 } from '@visor/shared/git/git';
 import {
   MAX_VIEWED_FILES,
+  NO_LINES_TO_SHOW,
   REVIEW_STORAGE_KEY,
   TEST_FILE_PATTERN,
 } from '@visor/shared/git/viewed-files';
@@ -399,7 +401,11 @@ import { PAIRING_STATES } from '@visor/shared/link/link';
 import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { OWN_MACHINE } from '@visor/shared/link/vm-address';
-import { MODEL_MISSING } from '@visor/shared/models/model-availability';
+import {
+  MODEL_MISSING,
+  NO_MODEL_ACCOUNT,
+  PROVIDER_SIGN_IN,
+} from '@visor/shared/models/model-availability';
 import { THINKING_LEVELS } from '@visor/shared/models/model-options';
 import { MAX_MODEL_ID_LENGTH, MAX_PROVIDER_LENGTH } from '@visor/shared/models/model-preferences';
 import {
@@ -1573,13 +1579,17 @@ const connectors = () => ({
 
 const sentences = () => ({
   agentAsk: AGENT_ASK,
+  failureAdvice: FAILURE_ADVICE,
   handOffFailed: HAND_OFF_FAILED,
   jiraIntake: JIRA_SETUP_COPY.intake,
   modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
+  noLinesToShow: NO_LINES_TO_SHOW,
+  noModelAccount: NO_MODEL_ACCOUNT,
   noTickets: NO_TICKETS,
   passwordChange: PASSWORD_CHANGE_NOTE,
   piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
+  providerSignIn: PROVIDER_SIGN_IN,
   settingsFile: SETTINGS_FILE_KEPT,
   sharing: SHARING_WORDS,
   splitNote: CHAT_SPLIT_NOTE,

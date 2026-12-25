@@ -1,14 +1,17 @@
 /* oxlint-disable react-doctor/only-export-components -- The agent hook sits beside the statusline that edits it. */
 import { useQuery } from '@tanstack/react-query';
+import { signedOut } from '@visor/shared/models/model-availability';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { settingsForModel } from '@visor/shared/models/model-settings';
 import { errorText } from '@visor/ui/api';
+import { KeyRound } from 'lucide-react';
 import type { FC } from 'react';
 
 import { useInComposerChips } from '~/web/conversation/composer/composer-chips';
 import { useUnavailable } from '~/web/runs/model/availability';
 import { FastToggle } from '~/web/runs/model/FastToggle';
 import { ModelPicker } from '~/web/runs/model/ModelPicker';
+import { NoModelAccount } from '~/web/runs/model/NoModelAccount';
 import { chatAgentOptions, useAvailableModelCatalog } from '~/web/runs/model/queries';
 import { ThinkingPicker } from '~/web/runs/model/ThinkingPicker';
 import { offeredModels, refusedInVm } from '~/web/runs/model/vm-models';
@@ -62,6 +65,19 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, inVm, onC
 
   // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
   if (catalog.isPending || (!settings && !defaults.isFetched)) return <StatuslineSkeleton />;
+
+  if (signedOut(catalog.data)) {
+    return (
+      <div className="runtime-statusline-container">
+        <div className="runtime-error" role="note">
+          <KeyRound className="runtime-error-icon" size={18} aria-hidden="true" />
+          <p className="runtime-error-content">
+            <NoModelAccount />
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!models.length) return null;
 

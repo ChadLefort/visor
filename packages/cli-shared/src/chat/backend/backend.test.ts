@@ -138,6 +138,38 @@ test('opens a stream again after something it cannot use', async () => {
   expect(seen).toHaveLength(1);
 });
 
+test('says a dropped stream was working, and that a retry which fails is not', async () => {
+  const started = backend();
+  const path = '/api/tickets/chat-1/events';
+  const drops: boolean[] = [];
+  const again = Promise.withResolvers<void>();
+
+  started.show(path, 'first');
+
+  const open = Promise.withResolvers<void>();
+
+  cleanups.push(
+    started.chats.follow(path, {
+      onOpen: () => {},
+      onEvent: () => {
+        open.resolve();
+
+        return true;
+      },
+      onDrop: (_error, first = false) => {
+        drops.push(first);
+
+        if (drops.length === 2) again.resolve();
+      },
+    }),
+  );
+  await open.promise;
+  started.refuse(path, 'Restarting.');
+  started.drop(path);
+  await again.promise;
+  expect(drops).toEqual([true, false]);
+});
+
 test('opens a stream again once it ends', async () => {
   const started = backend();
   const path = '/api/tickets/chat-1/events';

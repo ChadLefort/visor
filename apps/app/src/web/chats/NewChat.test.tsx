@@ -178,6 +178,25 @@ it("opens the model picker rather than start on a model that can't run, without 
   expect(page.created).toEqual([]);
 });
 
+it('says where to sign in when no model account is', async () => {
+  await open({
+    answerModels: (path) =>
+      path === '/api/models/available'
+        ? Response.json({
+            models: [],
+            runnable: [],
+            availability: 'available',
+            workspace: { path: null, branch: null },
+          })
+        : unavailableModel(path),
+  });
+
+  expect(await screen.findByText(/No model account is signed in/)).toBeTruthy();
+  expect(
+    screen.getByRole('link', { name: 'Sign in under Providers' }).getAttribute('href'),
+  ).toContain('/settings/providers');
+});
+
 it('starts a chat from a pull request linked to it, in a project or not', async () => {
   const pull = 'https://github.com/acme/bookshop/pull/1329';
 

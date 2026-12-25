@@ -243,6 +243,15 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public struct Failure: Decodable, Sendable, Hashable {
     public let message: String
     public let at: String
+    let signIn: Bool?
+
+    public var needsSignIn: Bool { signIn == true }
+
+    public var advice: String {
+      let advice = Sentences.shared.failureAdvice
+
+      return needsSignIn ? advice.signIn : advice.again
+    }
   }
 
   public var id: String { key }

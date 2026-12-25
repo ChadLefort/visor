@@ -71,7 +71,7 @@ struct HomeUsagePopover: View {
       PopoverNote("No account reports its limits yet.")
     } else {
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text("No model account is signed in.").foregroundStyle(Palette.muted)
+        Text(Sentences.shared.noModelAccount).foregroundStyle(Palette.muted)
         Button("Sign in under Providers") {
           settings.page = "Providers"
           app.showSettings()

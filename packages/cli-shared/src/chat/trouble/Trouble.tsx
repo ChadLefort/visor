@@ -25,7 +25,7 @@ const useModelTrouble = ({ provider, id, name }: ConversationSnapshot['agent']['
   return `${name} is unavailable: ${mark.reason}. ${ways}`;
 };
 
-const Wrong = ({ trouble: { title, message, advice } }: { trouble: ChatTrouble }) => {
+const Wrong = ({ trouble: { title, message, advice, signIn } }: { trouble: ChatTrouble }) => {
   const hex = useHex();
 
   return (
@@ -35,7 +35,7 @@ const Wrong = ({ trouble: { title, message, advice } }: { trouble: ChatTrouble }
       </text>
       {advice && (
         <text fg={hex.muted} paddingLeft={3} wrapMode="word">
-          {advice}
+          {signIn ? 'Type /login to sign in again, then send a message.' : advice}
         </text>
       )}
     </box>

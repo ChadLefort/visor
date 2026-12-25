@@ -15,6 +15,7 @@ import { councilTasks, orphanedRuns } from '~/server/council/coordinator';
 import { CouncilDoc } from '~/server/council/documents';
 import { readableProviderError } from '~/server/models/provider-error';
 import { providerTraits } from '~/server/models/provider-traits';
+import { signInRefused } from '~/server/models/refusal';
 import { SplitDoc } from '~/server/orchestration/documents';
 import type { ConversationReuse } from '~/server/runtime/commits';
 import {
@@ -185,11 +186,16 @@ const withCompletion = async (
   // owner's next one.
   if (outcome.status === 'failed') {
     const left = ticket.status === 'running' && idle.quiet && !split.runsWork;
+    const { message } = outcome.error;
 
     return {
       ...ticket,
       ...(left ? { status: 'waiting' as const } : {}),
-      failure: { message: readableProviderError(outcome.error.message), at },
+      failure: {
+        message: readableProviderError(message),
+        at,
+        ...(signInRefused(message) ? { signIn: true as const } : {}),
+      },
     };
   }
 

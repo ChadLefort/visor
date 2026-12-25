@@ -55,6 +55,7 @@ export type Overlay =
   | ChatPage
   | (typeof WINDOW_OVERLAYS)[number]
   | 'chat-actions'
+  | 'login'
   | 'model'
   | 'thinking'
   | 'where'

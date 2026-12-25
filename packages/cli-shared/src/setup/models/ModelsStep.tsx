@@ -4,7 +4,7 @@ import { groupRows } from '@visor/cli-shared/page/groups';
 import { RowName } from '@visor/cli-shared/page/RowName';
 import type { PageRow } from '@visor/cli-shared/page/rows';
 import { usePageStore } from '@visor/cli-shared/page/store';
-import { showPopup } from '@visor/cli-shared/popup/page-popups';
+import { closePopup, showPopup } from '@visor/cli-shared/popup/page-popups';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
@@ -45,7 +45,16 @@ const useProviderRows = (providers: readonly ModelProvider[], onCheck: () => Pro
   const signIn = (provider: ModelProvider) =>
     run(async () => {
       await start(provider);
-      showPopup(<SignIn provider={provider} onDone={() => pick('models', 'continue')} />);
+      showPopup(
+        <SignIn
+          provider={provider}
+          onLeave={(done) => {
+            closePopup();
+
+            if (done) pick('models', 'continue');
+          }}
+        />,
+      );
     });
 
   const row = (provider: ModelProvider): PageRow => {
@@ -81,7 +90,7 @@ const useProviderRows = (providers: readonly ModelProvider[], onCheck: () => Pro
         rest="with Claude Code"
       />
     ),
-    run: () => showPopup(<ClaudePlan onCheck={onCheck} />),
+    run: () => showPopup(<ClaudePlan onCheck={onCheck} onLeave={closePopup} />),
   };
 
   return {

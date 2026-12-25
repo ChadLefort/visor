@@ -126,6 +126,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Links.** Search for a Jira ticket, pull request, todo or calendar event, or paste a ticket key or pull request URL, and press `Enter` to link it. Press `Enter` on a linked one to remove the link. The same search links work to a new chat, and tickets, events, chats and web pages to a todo.
 - **Fork.** In a chat with a repository, `/fork` copies the conversation into a Pi session and gives you the command that opens it.
 - **Archive.** `Space a` archives the chat. `Space A` lists your archived chats, and `Space a` in one of them brings it back.
+- **Signing in.** `/login` signs in to a [model provider](/docs/connect/models/) without leaving the chat. When no model account is signed in, or a provider turns down your sign-in, the chat says so.
 - **Unavailable models.** When a provider refuses a model, the chat says why. Pick another one, or pick it again to retry it.
 
 | Key                         | What it does                                           |

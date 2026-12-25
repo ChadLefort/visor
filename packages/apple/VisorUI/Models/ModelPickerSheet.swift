@@ -279,7 +279,7 @@ struct ModelPickerSheet: View {
 
     private var unavailable: some View {
       RowGroup(inset: 16) {
-        Text(app.catalog.problem ?? "Visor didn't list any models.")
+        Text(app.catalog.whyEmpty)
           .foregroundStyle(Palette.muted)
           .listRowSurface()
 

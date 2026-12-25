@@ -3,6 +3,7 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { placeRequest } from '@visor/shared/chats/chat-place';
+import { NO_MODEL_ACCOUNT } from '@visor/shared/models/model-availability';
 
 import { startChat } from '../backend/actions';
 import { useProjects } from '../backend/live';
@@ -91,7 +92,7 @@ export const useNewChat = (launch: ChatPlace) => {
   const store = useChatStore();
   const startPlace = useStartPlace(launch);
   const { where, runsIn, links, trouble } = startPlace;
-  const { agent, settings, chosen, choose } = useStartAgent(true);
+  const { agent, settings, signedOut, chosen, choose } = useStartAgent(true);
   const start = useStart();
 
   const taken = (take: Outgoing['take']) => {
@@ -108,6 +109,7 @@ export const useNewChat = (launch: ChatPlace) => {
     ...startPlace,
     agent,
     settings,
+    signedOut,
     choose,
     starting: start.isPending ? start.variables : undefined,
     start: (text: string) => {
@@ -116,6 +118,13 @@ export const useNewChat = (launch: ChatPlace) => {
       if (trouble) {
         toast(trouble, 'info');
         open('where');
+
+        return false;
+      }
+
+      if (signedOut) {
+        toast(NO_MODEL_ACCOUNT, 'info');
+        open('login');
 
         return false;
       }

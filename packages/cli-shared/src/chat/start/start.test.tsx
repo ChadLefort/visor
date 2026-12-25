@@ -113,6 +113,51 @@ test('a new chat runs in this folder unless told otherwise', async () => {
   expect(await send(opened)).toMatchObject({ folder: launch.folder, mode: 'folder' });
 });
 
+test('with no model signed in, it says so and signs in before the chat starts', async () => {
+  let configured = false;
+  let login: object | undefined;
+
+  const opened = await newChat([site], {
+    [API_PATHS.availableModels]: () => ({
+      models: [],
+      runnable: configured ? ['github-copilot/gpt-6-luna'] : [],
+      workspace: { path: null, branch: null },
+    }),
+    [API_PATHS.setupModels]: () => ({
+      providers: [
+        {
+          id: 'github-copilot',
+          name: 'GitHub Copilot',
+          signIn: 'GitHub',
+          apiKey: false,
+          configured,
+        },
+      ],
+      models: [],
+      login,
+    }),
+    [`POST ${API_PATHS.startModelLogin}`]: () => {
+      configured = true;
+      login = { provider: 'github-copilot', method: 'oauth', status: 'done' };
+
+      return login;
+    },
+  });
+
+  const { type, enter, click, sees, gone, wasPosted } = opened;
+
+  await sees('No model account is signed in. Type /login to sign in.');
+  await type('Look into it');
+  await enter();
+  await sees('Sign in to a model');
+  expect(wasPosted('/api/chats')).toBe(false);
+  await click('GitHub Copilot');
+  await sees('Done');
+  await enter();
+  await gone('Type /login to sign in.');
+  await sees('Look into it');
+});
+
 test('clicking the place runs the chat in a new worktree of another project', async () => {
   const opened = await newChat();
   const { click, sees } = opened;

@@ -7,7 +7,7 @@ export type StreamHandlers = {
   headers?: Record<string, string>;
   onOpen: () => void;
   onEvent: (event: string, value: unknown) => boolean;
-  onDrop: (error?: unknown) => void;
+  onDrop: (error?: unknown, first?: boolean) => void;
 };
 
 type Connection = { signal: AbortSignal; heard: () => void; delivered: () => void };
@@ -46,6 +46,14 @@ export const followStream = (
 
   const run = async () => {
     let failures = 0;
+    let working = false;
+
+    const drop = (error?: unknown) => {
+      if (closing.signal.aborted) return;
+
+      handlers.onDrop(error, working);
+      working = false;
+    };
 
     while (!closing.signal.aborted) {
       const silent = new AbortController();
@@ -61,12 +69,15 @@ export const followStream = (
         await readConnection(response, handlers, {
           signal,
           heard: () => stale?.refresh(),
-          delivered: () => (failures = 0),
+          delivered: () => {
+            failures = 0;
+            working = true;
+          },
         });
 
-        if (!closing.signal.aborted) handlers.onDrop();
+        drop();
       } catch (error) {
-        if (!closing.signal.aborted) handlers.onDrop(error);
+        drop(error);
       } finally {
         clearTimeout(stale);
       }

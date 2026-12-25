@@ -133,6 +133,8 @@ struct NewChatComposer: View {
 
   private var card: some View {
     VStack(spacing: 8) {
+      if app.catalog.signedOut { NoModelNote() }
+
       if ComposerLook.menusInStack { menus }
 
       ComposerCard(
