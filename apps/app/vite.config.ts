@@ -194,6 +194,9 @@ const buildOptions = (): UserConfig['build'] => ({
     },
     output: {
       codeSplitting: { groups: CHUNK_GROUPS },
+      // oxlint-disable-next-line visor/comments -- the Linux packages' tar format holds file names up to 100 characters
+      // Rolldown adds every page that shares a chunk to its name, after a ~.
+      chunkFileNames: ({ name }) => `assets/${name.split('~', 1)[0]}-[hash].js`,
     },
   },
 });
