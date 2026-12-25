@@ -226,7 +226,7 @@ private struct ConversationFollowed: ViewModifier {
       }
       .background { ChatVmFollower(model: model) }
       .task { await model.start(app, typeSize: typeSize) }
-      .onChange(of: app.wakes) { model.reconnect() }
+      .onChange(of: app.wakes) { model.wake() }
       .task(id: model.client == nil) {
         await app.presence.follow { sideChat == nil ? (screen: onScreen, key: model.key, client: model.client) : nil }
       }

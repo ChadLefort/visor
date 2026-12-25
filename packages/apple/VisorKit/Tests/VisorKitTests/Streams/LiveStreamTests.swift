@@ -43,6 +43,10 @@ private let dropped = URLError(.networkConnectionLost)
 private let ping = ServerSentEvent(event: "ping", data: "")
 private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
+@Sendable private func waitsForeverAfterTheSecondFailure(_ duration: Duration) async {
+  if duration > .seconds(1) { try? await Task.sleep(for: .seconds(3600)) }
+}
+
 @Test func stopsAndSaysSoWhenVisorRefusesTheStream() async {
   let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
   let waits = Mutex<[Duration]>([])
@@ -120,7 +124,7 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
 @Test func saysWhyItCantConnectAndWhenItTriesAgain() async {
   let script = Script([
-    .fails(VisorError.offline), .fails(dropped), .sends([dashboard]),
+    .fails(VisorError.offline), .fails(VisorError.offline), .fails(dropped), .sends([dashboard]),
     .fails(VisorError(status: 401, message: "Sign in.")),
   ])
   let seen = Mutex<[String]>([])
@@ -145,7 +149,8 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 
   #expect(
     seen.withLock { $0 } == [
-      "connecting", "This phone is offline. waiting ", "This phone is offline. trying ", "\(unreachable) waiting ",
+      "connecting", "connecting", "connecting", "This phone is offline. waiting ", "This phone is offline. trying ",
+      "\(unreachable) waiting ",
       "\(unreachable) trying ", "connected", "connecting", "connecting",
     ])
 }
@@ -193,8 +198,10 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
 }
 
 @Test func aWakeRetriesWithoutWaitingOutTheBackoff() async {
-  let script = Script([.fails(dropped), .fails(VisorError(status: 401, message: "Sign in."))])
-  let stream = LiveStream(events: script.open, wait: { _ in try? await Task.sleep(for: .seconds(3600)) })
+  let script = Script([
+    .fails(dropped), .fails(dropped), .fails(VisorError(status: 401, message: "Sign in.")),
+  ])
+  let stream = LiveStream(events: script.open, wait: waitsForeverAfterTheSecondFailure)
 
   await withCheckedContinuation { done in
     stream.start(
@@ -202,7 +209,42 @@ private let dashboard = ServerSentEvent(event: "dashboard", data: "{}")
       refused: { _ in done.resume() }, handle: { _ in })
   }
 
-  #expect(script.opened.withLock { $0 } == 2)
+  #expect(script.opened.withLock { $0 } == 3)
+}
+
+@Test func aWakeForgetsWhatFailedWhileTheAppWasAway() async {
+  let script = Script([
+    .fails(dropped), .fails(dropped), .fails(dropped), .fails(VisorError(status: 401, message: "Sign in.")),
+  ])
+  let stream = LiveStream(events: script.open, wait: waitsForeverAfterTheSecondFailure)
+  let seen = Mutex<[Bool]>([])
+
+  await withCheckedContinuation { done in
+    stream.start(
+      status: { status in
+        seen.withLock { $0.append(status.trouble != nil) }
+
+        if status.trouble != nil { stream.wake() }
+      },
+      refused: { _ in done.resume() }, handle: { _ in })
+  }
+
+  #expect(script.opened.withLock { $0 } == 4)
+  #expect(seen.withLock { $0 } == [false, false, false, true, false, false, false])
+}
+
+@Test func aTryThatMeetsOnlySilenceIsTroubleAtOnce() async {
+  let script = Script([.sends([], thenQuiet: true), .fails(VisorError(status: 401, message: "Sign in."))])
+  let stream = LiveStream(events: script.open, staleAfter: .milliseconds(20), wait: { _ in })
+  let seen = Mutex<[Bool]>([])
+
+  await withCheckedContinuation { done in
+    stream.start(
+      status: { status in seen.withLock { $0.append(status.trouble != nil) } },
+      refused: { _ in done.resume() }, handle: { _ in })
+  }
+
+  #expect(seen.withLock { $0 } == [false, true, true])
 }
 
 @Test func aChangedFileIsHeardAndSoIsWhateverADroppedStreamMissed() async {

@@ -101,11 +101,15 @@ final class TerminalChatModel {
     replacing = nil
   }
 
-  func reconnect() {
+  func reconnect() { again { $0.reconnect() } }
+
+  func wake() { again { $0.wake() } }
+
+  private func again(_ retry: (LiveStream) -> Void) {
     error = nil
 
     if let stream {
-      stream.reconnect()
+      retry(stream)
     } else {
       connect()
     }

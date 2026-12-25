@@ -79,6 +79,11 @@ final class LiveDashboard {
     needsStream?.reconnect()
   }
 
+  func wake() {
+    stream?.wake()
+    needsStream?.wake()
+  }
+
   func restart() {
     stream?.restart()
     needsStream?.restart()

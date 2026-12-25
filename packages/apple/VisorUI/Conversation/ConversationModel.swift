@@ -200,6 +200,8 @@ final class ConversationModel {
 
   func reconnect() { stream?.reconnect() }
 
+  func wake() { stream?.wake() }
+
   private func controlChanged() { app?.queries.invalidate(BrowserExtensionService.tabs(of: key).key) }
 
   func perform(_ what: String, _ action: @escaping (VisorClient) async throws -> Void) {

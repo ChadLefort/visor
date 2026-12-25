@@ -3,8 +3,9 @@ import Synchronization
 
 public enum StreamStatus: Sendable, Equatable {
   case connecting, connected
-  /// The last try got nowhere, which is worth showing. A stream that drops and opens again at once
-  /// only says it's connecting.
+  // oxlint-disable-next-line visor/comments -- a phone's network takes a moment to come back
+  /// Two tries in a row failed, or one met only silence. One failed try is common while a phone's
+  /// Wi-Fi or VPN comes back, so it only says it's connecting.
   case failing(StreamTrouble)
 
   public var trouble: StreamTrouble? {
@@ -47,6 +48,7 @@ public final class LiveStream: Sendable {
   private let nap = Shared<Task<Void, Never>?>(nil)
   private let attempt = Shared<Task<Ending, Never>?>(nil)
   private let hurry = Shared(false)
+  private let woken = Shared(false)
   private let open = Shared(false)
   private let handlers = Shared<Handlers?>(nil)
   private let wasRefused = Shared(false)
@@ -86,6 +88,13 @@ public final class LiveStream: Sendable {
     guard let handlers = handlers.value else { return }
 
     start(handlers)
+  }
+
+  // oxlint-disable-next-line visor/comments -- iOS freezes an app in the background
+  /// iOS freezes an app in the background and its connections die, so what failed then is forgotten.
+  public func wake() {
+    woken.value = true
+    reconnect()
   }
 
   /// Retries now, without waiting out the backoff, as on coming to the front or a network change,
@@ -135,19 +144,23 @@ public final class LiveStream: Sendable {
     let nap = nap
     let attempt = attempt
     let hurry = hurry
+    let woken = woken
     let wasRefused = wasRefused
 
     task.withLock {
       $0 = Task {
-        var backoff = Backoff()
-        var trouble: StreamTrouble?
-        var heard: Date?
+        var tries = Tries()
 
         while !Task.isCancelled {
           hurry.value = false
+
+          if woken.value {
+            woken.value = false
+            tries.startOver()
+          }
+
           Log.stream.debug("connecting \(path, privacy: .public)")
-          await handlers.status(
-            trouble.map { .failing(StreamTrouble(problem: $0.problem, retry: nil, heard: heard)) } ?? .connecting)
+          await handlers.status(tries.status())
 
           let reading = Task { await Self.read(events(), path: path, staleAfter: staleAfter, handlers: handlers) }
 
@@ -169,26 +182,23 @@ public final class LiveStream: Sendable {
 
             return await handlers.refused(error)
           case .heard(let reason):
-            heard = .now
-            trouble = nil
-            backoff.reset()
+            tries.connected()
             Diagnostics.breadcrumb(.stream, "disconnected", data: ["path": path, "reason": reason])
-          case .failed(let problem):
+          case .failed(let problem, let silent):
             if hurry.value {
               Log.stream.info("reconnecting \(path, privacy: .public) reason=hurry")
               continue
             }
 
             Self.reportFailure(problem, path: path)
-            trouble = StreamTrouble(problem: problem ?? .unreachable(host), retry: nil, heard: heard)
+            tries.failed(problem ?? .unreachable(host), silent: silent)
           }
 
-          let delay = backoff.next()
+          let delay = tries.pause()
 
           Log.stream.debug(
             "reconnect \(path, privacy: .public) in \(Int(delay.timeInterval * 1000))ms")
-          trouble = trouble.map { StreamTrouble(problem: $0.problem, retry: .now + delay.timeInterval, heard: heard) }
-          await handlers.status(trouble.map { .failing($0) } ?? .connecting)
+          await handlers.status(tries.status(retryIn: delay))
 
           let pause = Task { await wait(delay) }
 
@@ -222,7 +232,7 @@ public final class LiveStream: Sendable {
     case heard(String)
     /// Nothing came, with what went wrong if anything was thrown. Silence on a network that drops
     /// what's sent, like a VPN that's down, throws nothing.
-    case failed(VisorError?)
+    case failed(VisorError?, silent: Bool = false)
     case refused(VisorError)
   }
 
@@ -260,7 +270,7 @@ public final class LiveStream: Sendable {
       group.addTask {
         _ = await pulse.fallsSilent(for: staleAfter)
 
-        return heard.value ? .heard("stale") : .failed(nil)
+        return heard.value ? .heard("stale") : .failed(nil, silent: true)
       }
 
       let ending = await group.next() ?? .failed(nil)
@@ -269,6 +279,33 @@ public final class LiveStream: Sendable {
 
       return ending
     }
+  }
+}
+
+private struct Tries {
+  private var backoff = Backoff()
+  private var failedBefore = false
+  private var problem: VisorError?
+  private var heard: Date?
+
+  init(heard: Date? = nil) { self.heard = heard }
+
+  mutating func startOver() { self = Tries(heard: heard) }
+
+  mutating func connected() { self = Tries(heard: .now) }
+
+  mutating func failed(_ problem: VisorError, silent: Bool) {
+    if failedBefore || silent { self.problem = problem }
+
+    failedBefore = true
+  }
+
+  mutating func pause() -> Duration { backoff.next() }
+
+  func status(retryIn delay: Duration? = nil) -> StreamStatus {
+    guard let problem else { return .connecting }
+
+    return .failing(StreamTrouble(problem: problem, retry: delay.map { .now + $0.timeInterval }, heard: heard))
   }
 }
 

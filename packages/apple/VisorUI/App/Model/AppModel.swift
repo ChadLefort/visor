@@ -417,7 +417,7 @@ final class AppModel {
   func wake(onNewNetwork: Bool = false) {
     wakes += 1
 
-    if onNewNetwork { live.restart() } else { live.reconnect() }
+    if onNewNetwork { live.restart() } else { live.wake() }
 
     Task { await reload() }
   }

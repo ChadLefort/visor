@@ -43,7 +43,7 @@ struct TerminalChatView: View {
       composerFocused = false
       dictation.cancel()
     }
-    .onChange(of: app.wakes) { model.reconnect() }
+    .onChange(of: app.wakes) { model.wake() }
     .sheet(isPresented: $pickingSession) {
       if let snapshot = model.snapshot {
         TerminalSessionPickerSheet(

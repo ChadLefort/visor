@@ -71,7 +71,7 @@ struct TerminalPaneChat: View {
       focusRequest += 1
     }
     .onChange(of: typing) { if typing { onFocus?() } }
-    .onChange(of: app.wakes) { model.reconnect() }
+    .onChange(of: app.wakes) { model.wake() }
     .onAppear { hold.release = { refocus in if refocus { focusRequest += 1 } } }
     .onDisappear { dictation.cancel() }
     .accessibilityElement(children: .contain)
