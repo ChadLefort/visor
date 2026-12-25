@@ -50,7 +50,7 @@
   enum BenchSuites {
     static let all = [
       "frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout", "glass", "menus",
-      "settings", "servers", "writing", "mentions",
+      "settings", "servers", "diffs", "writing", "mentions",
     ]
 
     static func steps(
@@ -73,6 +73,7 @@
       case "menus": menus(script, heavy: heavy)
       case "settings": settings(script)
       case "servers": servers(script)
+      case "diffs": diffs(script)
       case "writing": writing(script, heavy: heavy)
       case "mentions": mentions(script, heavy: heavy)
       default: nil
@@ -172,13 +173,9 @@
           }
 
           return await script.scroll(page, for: 3, speed: BenchScript.fast)
-        },
-        BenchStep("open large diff", .settling()) { try await script.openDiff(largeDiff) },
-        BenchStep("scroll large diff", prepare: showing(script, [largeDiff])) { try await script.scrollList() },
+        }
       ]
     }
-
-    private static let largeDiff = Route.pullFiles("aperture/test-chambers", 1300)
 
     // oxlint-disable-next-line visor/comments -- -VisorBenchTicket names another ticket for a survey against a real backend
     /// The large demo ticket, or the one `-VisorBenchTicket` names.

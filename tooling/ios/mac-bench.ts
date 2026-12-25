@@ -42,12 +42,13 @@ const SUITES = [
   'menus',
   'settings',
   'servers',
+  'diffs',
   'writing',
   'mentions',
   'editor',
 ] as const;
 
-const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'servers', 'editor']);
+const OWN_DEMOS = new Set<string>(['lists', 'sidebars', 'servers', 'diffs', 'editor']);
 
 // oxlint-disable-next-line visor/comments -- the scenario checks what pages are told and measures nothing
 /** Checks rather than measures, so it runs only when named. */

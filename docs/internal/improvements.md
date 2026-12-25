@@ -23,7 +23,7 @@ From a read-only review of the Mac app on 2026-12-24. The times come from small 
 - **A VM's desktop keeps sending pictures nobody sees.** Ask for the next one only while its pane shows.
 - **Picks from the Chrome extension are polled every two seconds.** Have the server announce a waiting pick on the dashboard's stream instead, and do nothing until a browser is paired.
 - **Server charts redraw fully under the pointer.** Keep the lines in a view that doesn't read the selection.
-- **Resizing with a very large diff open** still takes 70 to 220 ms a frame. Keep the lines whose wrapping doesn't change.
+- **Resizing with a very large diff open** still takes about 90 ms a frame, and 110 to 160 ms side by side with one stall of over half a second (measured in the app by the `diffs` bench). Keep the lines whose wrapping doesn't change.
 
 The bench can't catch most of this yet. `apps/app/perf/baseline-mac.json` is from 2026-12-20 and knows about a third of the steps, so take a new one from quiet runs on mac-m1, and have the comparison name every step that has neither a baseline nor a budget.
 

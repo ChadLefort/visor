@@ -26,7 +26,7 @@ struct PullView: View {
   @State private var mergeNote: String?
   @State private var guiding = false
   @State private var expanded = false
-  @AppStorage("pullDiffLayout") private var layout = DiffLayout.unified
+  @AppStorage(DiffLayout.pullKey) private var layout = DiffLayout.unified
 
   init(repository: String, number: Int) {
     self.init(repository: repository, number: number, tab: .conversation)
