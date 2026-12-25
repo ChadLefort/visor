@@ -20,6 +20,10 @@ On the owner's iPhone, six fast flicks back through the demo's 300-turn chat tak
 
 - The diff travels as one JSON string, so nothing shows until all of it has arrived.
 
+## Reliability
+
+- **Two worktrees made in the same instant can fail.** Git reads the other's half-written `commondir` and stops with "failed to read .git/worktrees/…/commondir". Seen once in CI, and not once in 1,000 tries on a Mac with four at a time. Visor's `git worktree add` calls don't take turns per repository.
+
 ## iPhone parity
 
 The phone is for keeping work moving while away from the desk: unblocking, checking status and quick switches. Setup and long configuration stay on the web. Web paths are under `apps/app/src/web` and iPhone paths under `apps/ios/Visor` and `packages/apple/VisorUI`. `tooling/ios/settings-parity.test.ts` classifies each web settings section as an iPhone screen or `'web'` (left on the web on purpose), and fails when a new section isn't classified.

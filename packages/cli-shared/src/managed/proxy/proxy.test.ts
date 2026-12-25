@@ -134,15 +134,11 @@ it('names worktrees apart even when they name themselves at once, and treats a g
     'initial',
   ]);
 
-  const paths = await Promise.all(
-    ['a', 'b', 'c', 'd'].map(async (suffix) => {
-      const path = join(root, '.worktrees', suffix);
+  const paths = ['a', 'b', 'c', 'd'].map((suffix) => join(root, '.worktrees', suffix));
 
-      await execa('git', ['-C', root, 'worktree', 'add', '-b', `PROJ-1-${suffix}`, path]);
-
-      return path;
-    }),
-  );
+  for (const path of paths) {
+    await execa('git', ['-C', root, 'worktree', 'add', '-b', `PROJ-1-${basename(path)}`, path]);
+  }
 
   const named = await Promise.all(paths.map((path) => saveRouting(path)));
 
