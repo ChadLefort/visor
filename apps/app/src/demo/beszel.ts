@@ -671,7 +671,6 @@ const listPage = (records: unknown[], url: URL) => {
 export type DemoBeszelOptions = {
   now?: () => number;
   systems?: DemoSystem[];
-  /** Gives atlas the containers and sensors of a server that runs a lot. */
   busy?: boolean;
 };
 

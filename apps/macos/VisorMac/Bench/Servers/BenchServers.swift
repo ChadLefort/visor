@@ -84,7 +84,6 @@
       if let event { NSApp.sendEvent(event) }
     }
 
-    /// Two answers take turns on the page, twice a second, as a fresh one does each minute.
     func scrollServerWhileValuesArrive() async throws -> BenchSample {
       let shown = ServersService.server(Self.busyServer, range: "1h")
       var answers: [ServerDetail] = []
