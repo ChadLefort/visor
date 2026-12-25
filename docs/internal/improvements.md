@@ -11,6 +11,28 @@ On the owner's iPhone, six fast flicks back through the demo's 300-turn chat tak
 - Measure with `bun run bench --only ios --device <udid>` (see [the bench](bench.md#iphone)), and compare runs on the phone, not the simulator.
 - Simulator profiles of the scroll window put most of the time in SwiftUI's AttributeGraph building layouts (`make_layout`, `swift_conformsToProtocol`), with XCUITest's accessibility snapshots another 11 to 16%. Profile on the phone with Time Profiler before changing the transcript.
 
+### Native Mac app
+
+From a read-only review of the Mac app on 2026-12-24. The times come from small copies of the code timed offscreen, not from the app, so measure in the app before and after a fix. In order of what a person would feel:
+
+- **Long check logs freeze the window.** `StepLogLines` in `GitHub/Run/RunJobs.swift` lays out every line of a step at once and parses them inside the view body, and a failed step opens by itself. 1,000 lines cost about half a second and 3,000 over two. Use a `LazyVStack`, and parse once, off the main thread.
+- **A terminal redraws its whole screen for one changed character.** A spinner in a visible pane may cost 5 to 10% of a core. libghostty reports the changed rows (`ghostty_render_state_row_iterator_next_dirty`), so mark only those in `TerminalCanvas`. `frame()` clears those flags and is also called for double-clicks and text input, so collect them first.
+- **Chromium's timer never stops.** Once a browser pane has been open, `tooling/ios/cef/visor-cef-bridge.m` wakes the app 20 times a second until it quits. That also keeps `MainThreadQuiet` from ever firing, which warms up Code and takes the pictures for swiping back. Stop the timer when no browser tab is left.
+- **A reopened browser pane loads all its tabs at once.** Load the selected one and the others when they're first picked. A tab that should play sound or notify would then sleep until it's picked.
+- **The Git changes list slows down above about 100 files.** Its rows are an `if`/`else`, so SwiftUI walks all of them on each move. Wrap the row in an `HStack`, as `ChangedFileTreePane` does.
+- **A VM's desktop keeps sending pictures nobody sees.** Ask for the next one only while its pane shows.
+- **Picks from the Chrome extension are polled every two seconds.** Have the server announce a waiting pick on the dashboard's stream instead, and do nothing until a browser is paired.
+- **Server charts redraw fully under the pointer.** Keep the lines in a view that doesn't read the selection.
+- **Resizing with a very large diff open** still takes 70 to 220 ms a frame. Keep the lines whose wrapping doesn't change.
+
+The bench can't catch most of this yet. `apps/app/perf/baseline-mac.json` is from 2026-12-20 and knows about a third of the steps, so take a new one from quiet runs on mac-m1, and have the comparison name every step that has neither a baseline nor a budget.
+
+### Very large pull requests
+
+- GitHub refuses diffs over 20,000 lines. The fallback in `apps/app/src/server/github/panel-reads.ts` then reads the files one by one and shows any file GitHub sent without a patch as binary. Say that it's too large instead.
+- Only the first 100 review threads are read.
+- The diff travels as one JSON string, so nothing shows until all of it has arrived.
+
 ## iPhone parity
 
 The phone is for keeping work moving while away from the desk: unblocking, checking status and quick switches. Setup and long configuration stay on the web. Web paths are under `apps/app/src/web` and iPhone paths under `apps/ios/Visor` and `packages/apple/VisorUI`. `tooling/ios/settings-parity.test.ts` classifies each web settings section as an iPhone screen or `'web'` (left on the web on purpose), and fails when a new section isn't classified.
