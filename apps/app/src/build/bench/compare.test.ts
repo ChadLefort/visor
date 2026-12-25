@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { combineRuns } from './baseline';
-import { compareResults, formatComparison } from './compare';
+import { compareResults, comparisonWarnings, formatComparison } from './compare';
 import { CONTRACT_VERSION, measured, ResultSchema } from './metrics';
 import type { Kind, Metric, Result } from './metrics';
 
@@ -216,3 +216,18 @@ for (const [field, value] of Object.entries({
     expect(() => combineRuns([before, after])).toThrow(`Incompatible bench environments: ${field}`);
   });
 }
+
+it('names the metrics nothing holds', () => {
+  const before = result([measured('mac step', 'mac: known', 100)]);
+
+  const after = result([
+    measured('mac step', 'mac: known', 100),
+    measured('mac step', 'mac: budgeted', 100, 300),
+    measured('mac step', 'mac: alone', 100),
+  ]);
+
+  expect(comparisonWarnings(before, after)).toEqual([
+    expect.stringMatching(/slower: mac: alone\.$/),
+  ]);
+  expect(comparisonWarnings(before, before)).toEqual([]);
+});

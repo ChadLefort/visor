@@ -152,5 +152,17 @@ export const comparisonWarnings = (before: Result, after: Result) => {
     );
   }
 
+  const known = new Set(before.metrics.map(({ name }) => name));
+
+  const alone = after.metrics
+    .filter(({ name, budget }) => budget === undefined && !known.has(name))
+    .map(({ name }) => name);
+
+  if (alone.length) {
+    warnings.push(
+      `Neither a baseline nor a budget, so nothing says if they got slower: ${alone.join(', ')}.`,
+    );
+  }
+
   return warnings;
 };
