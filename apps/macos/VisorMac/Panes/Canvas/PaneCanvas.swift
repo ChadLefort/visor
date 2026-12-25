@@ -85,7 +85,6 @@ final class PaneCanvasView: NSView {
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
   isolated deinit {
-    PaneDividerOverlay.shared.onMarkChange = nil
     dragLink?.invalidate()
     link?.invalidate()
 
