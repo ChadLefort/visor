@@ -80,7 +80,7 @@ struct SidebarRowItem: View {
       label.accessibilityValue(open ? "Expanded" : "Collapsed")
     case .fold:
       Text(row.title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
-        .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
         .contentShape(.rect)
         .accessibilityAddTraits(.isButton)
     }
@@ -119,7 +119,7 @@ private struct PinnedProjectRow: View {
         Text(project.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
       }
     }
-    .frame(minHeight: SidebarRowLabel.height - 2 * Space.xxs)
+    .frame(minHeight: SidebarRowLabel.height)
 
     if let places {
       bar.reorderable(row.id, name: row.title, dragging: Bindable(places.moves).dragging, lifts: false) { held, _ in
@@ -150,7 +150,7 @@ private struct SidebarRowPreview: View {
 }
 
 struct SidebarRowLabel: View {
-  static let height: CGFloat = 37
+  static let height: CGFloat = 30
   @Environment(AppModel.self) private var app
   let row: SidebarRow
   let selected: Bool
@@ -173,7 +173,7 @@ struct SidebarRowLabel: View {
       extras
     }
     .padding(.leading, row.nested ? Space.md : 0)
-    .frame(minHeight: Self.height - 2 * Space.xxs)
+    .frame(minHeight: Self.height)
   }
 
   private var comfortable: some View {

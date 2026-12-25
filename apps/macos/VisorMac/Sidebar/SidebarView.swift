@@ -496,7 +496,7 @@ private struct SidebarHeader: View {
           }
         }
       }
-      .frame(minHeight: project == nil ? 28 : 44)
+      .frame(minHeight: project == nil ? 28 : 36)
       .padding(.leading, Space.xs)
       .padding(.trailing, project == nil ? Space.xs : Space.xxs)
       .background {

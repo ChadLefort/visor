@@ -67,7 +67,7 @@ struct BrowserSidebar: View {
       }
       .font(.system(size: 14))
       .foregroundStyle(Palette.muted)
-      .frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height - 2 * Space.xxs, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
@@ -139,7 +139,7 @@ private struct BrowserTabRow: View {
         .opacity(chosen || hovering ? 1 : 0)
         .hint("Close tab")
     }
-    .frame(minHeight: SidebarRowLabel.height - 2 * Space.xxs)
+    .frame(minHeight: SidebarRowLabel.height)
     .contentShape(.rect)
     .sidebarRow(chosen: chosen, focused: focused)
     .onHover { hovering = $0 }
