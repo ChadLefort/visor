@@ -132,14 +132,15 @@ public enum ExtensionReceiverPolicy {
 }
 
 extension VisorClient {
-  public func receiveCaptures(
-    receiver: UUID, open key: String?
-  ) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
-    let id = receiver.uuidString.lowercased()
+  public func registerReceiver(_ receiver: UUID, open key: String?) async throws {
+    try await send(
+      "/api/browser-extension/receiver/register",
+      ReceiverRegistration(id: receiver.uuidString.lowercased(), key: key))
+  }
 
-    try await send("/api/browser-extension/receiver/register", ReceiverRegistration(id: id, key: key))
-
-    let inbox: Inbox = try await post("/api/browser-extension/receiver/poll", ReceiverID(receiverId: id))
+  public func receiveCaptures(receiver: UUID) async throws -> [Result<ExtensionCapture, CaptureRefusal>] {
+    let inbox: Inbox = try await post(
+      "/api/browser-extension/receiver/poll", ReceiverID(receiverId: receiver.uuidString.lowercased()))
     let encoder = JSONEncoder()
 
     encoder.outputFormatting = .sortedKeys

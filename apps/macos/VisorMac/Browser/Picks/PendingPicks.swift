@@ -93,12 +93,13 @@ private struct ExtensionReceiver: ViewModifier {
 
   func body(content: Content) -> some View {
     let origin = app.client?.server.origin.absoluteString ?? ""
+    let paired = app.queries[BrowserExtensionService.pairings].value?.contains { $0.revokedAt == nil } == true
 
     content
-      .task(id: "\(origin) \(open ?? "")") {
-        guard let client = app.client else { return }
+      .task(id: "\(origin) \(open ?? "") \(paired)") {
+        guard paired, let client = app.client else { return }
 
-        await receive(client, app.queries[BrowserExtensionService.pairings])
+        await receive(client)
       }
       .task(id: origin) {
         guard let client = app.client else { return }
@@ -109,12 +110,16 @@ private struct ExtensionReceiver: ViewModifier {
       }
   }
 
-  private func receive(_ client: VisorClient, _ pairings: Cached<[ExtensionPairing]>) async {
-    while !Task.isCancelled {
-      let paired = pairings.value?.contains { $0.revokedAt == nil } == true
+  private func receive(_ client: VisorClient) async {
+    var registered = false
 
-      if paired, let captures = try? await client.receiveCaptures(receiver: receiver, open: open) {
-        for capture in captures {
+    while !Task.isCancelled {
+      do {
+        if !registered { try await client.registerReceiver(receiver, open: open) }
+
+        registered = true
+
+        for capture in try await client.receiveCaptures(receiver: receiver) {
           switch capture {
           case .success(let capture):
             let refusal = PendingPicks.shared.accept(capture)
@@ -126,6 +131,8 @@ private struct ExtensionReceiver: ViewModifier {
             }
           }
         }
+      } catch {
+        registered = false
       }
 
       do { try await Task.sleep(for: ExtensionReceiverPolicy.poll) } catch { return }
