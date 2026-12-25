@@ -8,6 +8,12 @@ struct DiffFileLines<Note: View>: View {
   @ViewBuilder let note: (DiffNote) -> Note
 
   var body: some View {
+    if text.pieces.isEmpty {
+      Text(Sentences.shared.noLinesToShow).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+        .padding(Space.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     // oxlint-disable-next-line visor/comments -- a lazy stack counts every row again when a row isn't always a single view
     // The stack makes each piece one view whatever it is.
     ForEach(text.pieces) { piece in

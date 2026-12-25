@@ -236,6 +236,11 @@ diffs-container.themed-diff {
   color: var(--text);
 }
 
+.diff-file-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .diff-file-viewed {
   display: inline-flex;
   align-items: center;

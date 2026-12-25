@@ -93,6 +93,13 @@ struct PullFilesView: View {
         ForEach(files ?? [], id: \.path) { file in
           Section {
             if !model.folded.contains(file.path) {
+              if file.hunks.isEmpty {
+                Text(Sentences.shared.noLinesToShow).font(.footnote).foregroundStyle(Palette.muted)
+                  .padding(12)
+                  .containerRelativeFrame(.horizontal, alignment: .leading)
+                  .offset(x: across)
+              }
+
               ForEach(model.rows(file, pending: app.reviewDrafts.comments(model.draftKey)), id: \.id) { row in
                 switch row.content {
                 case .hunk(let header):

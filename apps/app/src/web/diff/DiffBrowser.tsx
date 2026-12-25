@@ -11,7 +11,7 @@ import { commentEndLine } from '@visor/shared/code/comments';
 import type { CodeComment } from '@visor/shared/code/comments';
 import { commentLocation, commentRange, REVIEW_RANGE_ERROR } from '@visor/shared/code/review';
 import type { DiffScope } from '@visor/shared/git/diff-scopes';
-import { fileFingerprint, isTestFile } from '@visor/shared/git/viewed-files';
+import { fileFingerprint, isTestFile, NO_LINES_TO_SHOW } from '@visor/shared/git/viewed-files';
 import { fnv1a } from '@visor/shared/hashing/fnv1a';
 import { useCommands } from '@visor/ui/commands/registry';
 import { SegmentToggle } from '@visor/ui/controls/controls';
@@ -883,7 +883,14 @@ const renderFold = (file: FileDiffMetadata | undefined, folding: FileFolding) =>
 
 const renderViewed = (file: FileDiffMetadata | undefined, folding: FileFolding) =>
   file ? (
-    <FileViewed file={file} viewed={folding.isViewed(file)} onViewed={folding.markViewed} />
+    <>
+      {!file.hunks.length && (
+        <span className="diff-file-empty" title={NO_LINES_TO_SHOW}>
+          No lines
+        </span>
+      )}
+      <FileViewed file={file} viewed={folding.isViewed(file)} onViewed={folding.markViewed} />
+    </>
   ) : null;
 
 type FileFoldProps = {
