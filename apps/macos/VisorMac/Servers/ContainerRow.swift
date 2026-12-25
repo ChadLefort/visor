@@ -18,7 +18,7 @@ struct ContainersHeader: View {
     }
     .foregroundStyle(Color(nsColor: .headerTextColor))
     .padding(.horizontal, ContainerColumns.inset)
-    .frame(maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
+    .frame(minWidth: 0, maxWidth: .infinity, minHeight: Self.height, maxHeight: Self.height, alignment: .leading)
     .overlay(alignment: .bottom) { ContainerLine() }
     .accessibilityHidden(true)
   }
@@ -59,7 +59,7 @@ struct ContainerRow: View, Equatable {
       }
     }
     .padding(.horizontal, ContainerColumns.inset)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .contentShape(.rect)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(item.name)

@@ -102,7 +102,7 @@ final class PageRowsView: NSView, KeyedRows {
   }
 
   override func keyDown(with event: NSEvent) {
-    let far = !event.modifierFlags.isDisjoint(with: [.command, .option])
+    let far = event.modifierFlags.contains(.option)
 
     switch event.specialKey {
     case .downArrow: move(to: far ? numberOfRows - 1 : selectedRow + 1)
