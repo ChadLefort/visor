@@ -13,24 +13,11 @@ On the owner's iPhone, six fast flicks back through the demo's 300-turn chat tak
 
 ### Native Mac app
 
-From a read-only review of the Mac app on 2026-12-24. The times come from small copies of the code timed offscreen, not from the app, so measure in the app before and after a fix. In order of what a person would feel:
-
-- **Long check logs freeze the window.** `StepLogLines` in `GitHub/Run/RunJobs.swift` lays out every line of a step at once and parses them inside the view body, and a failed step opens by itself. 1,000 lines cost about half a second and 3,000 over two. Use a `LazyVStack`, and parse once, off the main thread.
-- **A terminal redraws its whole screen for one changed character.** A spinner in a visible pane may cost 5 to 10% of a core. libghostty reports the changed rows (`ghostty_render_state_row_iterator_next_dirty`), so mark only those in `TerminalCanvas`. `frame()` clears those flags and is also called for double-clicks and text input, so collect them first.
-- **Chromium's timer never stops.** Once a browser pane has been open, `tooling/ios/cef/visor-cef-bridge.m` wakes the app 20 times a second until it quits. That also keeps `MainThreadQuiet` from ever firing, which warms up Code and takes the pictures for swiping back. Stop the timer when no browser tab is left.
-- **A reopened browser pane loads all its tabs at once.** Load the selected one and the others when they're first picked. A tab that should play sound or notify would then sleep until it's picked.
-- **The Git changes list slows down above about 100 files.** Its rows are an `if`/`else`, so SwiftUI walks all of them on each move. Wrap the row in an `HStack`, as `ChangedFileTreePane` does.
-- **A VM's desktop keeps sending pictures nobody sees.** Ask for the next one only while its pane shows.
-- **Picks from the Chrome extension are polled every two seconds.** Have the server announce a waiting pick on the dashboard's stream instead, and do nothing until a browser is paired.
-- **Server charts redraw fully under the pointer.** Keep the lines in a view that doesn't read the selection.
-- **Resizing with a very large diff open** still takes about 90 ms a frame, and 110 to 160 ms side by side with one stall of over half a second (measured in the app by the `diffs` bench). Keep the lines whose wrapping doesn't change.
-
-The bench can't catch most of this yet. `apps/app/perf/baseline-mac.json` is from 2026-12-20 and knows about a third of the steps, so take a new one from quiet runs on mac-m1, and have the comparison name every step that has neither a baseline nor a budget.
+- **Picks from the Chrome extension are polled every two seconds** once a browser is paired. Have the server announce a waiting pick on the dashboard's stream instead.
+- **The Mac baseline is old.** `apps/app/perf/baseline-mac.json` is from 2026-12-20 and knows about a third of the steps, so take a new one from quiet runs on mac-m1. The comparison names the steps it has nothing to compare with.
 
 ### Very large pull requests
 
-- GitHub refuses diffs over 20,000 lines. The fallback in `apps/app/src/server/github/panel-reads.ts` then reads the files one by one and shows any file GitHub sent without a patch as binary. Say that it's too large instead.
-- Only the first 100 review threads are read.
 - The diff travels as one JSON string, so nothing shows until all of it has arrived.
 
 ## iPhone parity
