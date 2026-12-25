@@ -19,6 +19,8 @@ public final class RfbClient: @unchecked Sendable {
   private var framebufferWidth = 0
   private var framebufferHeight = 0
   private var closed = false
+  private var watched = false
+  private var heldRequest: Data?
 
   public let events: AsyncStream<RfbEvent>
 
@@ -43,6 +45,21 @@ public final class RfbClient: @unchecked Sendable {
   public func disconnect() {
     queue.async { [weak self] in
       self?.finish(reason: nil)
+    }
+  }
+
+  // oxlint-disable-next-line visor/comments -- a VNC server sends a picture only when asked
+  /// The server sends each picture only once asked, so while nobody watches the next one isn't asked for.
+  public func watch(_ on: Bool) {
+    queue.async { [weak self] in
+      guard let self else { return }
+
+      watched = on
+
+      if on, let request = heldRequest {
+        heldRequest = nil
+        sendOnQueue(request)
+      }
     }
   }
 
@@ -322,7 +339,8 @@ public final class RfbClient: @unchecked Sendable {
       if framebufferWidth > 0, framebufferHeight > 0 {
         let next = RfbProtocol.encodeFramebufferUpdateRequest(
           incremental: !resized, x: 0, y: 0, width: framebufferWidth, height: framebufferHeight)
-        sendOnQueue(next)
+
+        if watched { sendOnQueue(next) } else { heldRequest = next }
       }
     case .serverCutText(let text):
       continuation?.yield(.serverCutText(text))

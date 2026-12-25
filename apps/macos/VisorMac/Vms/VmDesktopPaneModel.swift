@@ -118,6 +118,8 @@ final class VmDesktopPaneModel {
     onDamaged = nil
   }
 
+  func watch(_ on: Bool) { client?.watch(on) }
+
   func sendPointer(buttons: UInt8, x: Int, y: Int) {
     client?.sendPointer(buttons: buttons, x: x, y: y)
   }

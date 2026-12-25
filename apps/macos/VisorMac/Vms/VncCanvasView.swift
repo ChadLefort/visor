@@ -46,7 +46,26 @@ final class VncCanvasNSView: NSView, TakesEveryKey {
       let full = RfbRect(x: 0, y: 0, width: next.framebuffer.width, height: next.framebuffer.height)
       applyUpdate(damaged: [full], framebuffer: next.framebuffer)
     }
+
+    watch()
   }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+
+    let center = NotificationCenter.default
+
+    center.removeObserver(self, name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+
+    if let window {
+      center.addObserver(
+        self, selector: #selector(watch), name: NSWindow.didChangeOcclusionStateNotification, object: window)
+    }
+
+    watch()
+  }
+
+  @objc private func watch() { model?.watch(window?.occlusionState.contains(.visible) == true) }
 
   func detach() {
     model?.onDamaged = nil
