@@ -29,10 +29,15 @@ const OTHER_APP = /^apps\/(?!app\/|cli\/)[^/]+\/(?!package\.json$)/;
 const TEST = /\.(?:test|browser|stories|bench)\.tsx?$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
 
+// oxlint-disable-next-line visor/comments -- Bun warns on the terminal, over the UI, when a file it built has lost its map
+const NEEDS_MAP = '@opentui/';
+
 export const ships = (path: string) => {
   const packages = [...path.matchAll(PACKAGE)].map(([, name = '']) => name);
 
-  if (path.endsWith('.map') || !packages.every(shipsPackage)) return false;
+  if (!packages.every(shipsPackage)) return false;
+
+  if (path.endsWith('.map')) return packages.some((name) => name.startsWith(NEEDS_MAP));
 
   if (!packages.length) return !OTHER_APP.test(path) && !TEST.test(path);
 

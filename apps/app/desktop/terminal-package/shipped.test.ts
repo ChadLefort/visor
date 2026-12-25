@@ -14,6 +14,7 @@ test('ships what Visor runs in a VM', () => {
     'node_modules/zod/README.md',
     'node_modules/@visor/shared',
     'node_modules/@typescript/typescript-linux-arm64/lib/lib.dom.d.ts',
+    'node_modules/@opentui/core/chunk-bun-rsdysmkp.js.map',
   ];
 
   expect(kept.filter((path) => !ships(path))).toEqual([]);
