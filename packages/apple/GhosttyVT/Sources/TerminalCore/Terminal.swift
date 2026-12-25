@@ -102,6 +102,7 @@ public final class Terminal {
   private let renderState: GhosttyRenderState
   private var rowIterator: GhosttyRenderStateRowIterator?
   private var rowCells: GhosttyRenderStateRowCells?
+  private var lastCursor: TerminalCursor?
   private let encoder: GhosttyKeyEncoder
   private let keyEvent: GhosttyKeyEvent
 
@@ -467,43 +468,6 @@ public final class Terminal {
     return ghostty_terminal_grid_ref(handle, point, &ref) == GHOSTTY_SUCCESS ? ref : nil
   }
 
-  public func selectedText() -> String? {
-    var selection = GhosttySelection()
-
-    guard ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_SELECTION, &selection) == GHOSTTY_SUCCESS else {
-      return nil
-    }
-
-    return format { formatter in ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, &selection) }
-  }
-
-  func text() -> String { format { _ in } ?? "" }
-
-  private func format(_ configure: (GhosttyFormatter?) -> Void) -> String? {
-    var formatter: GhosttyFormatter?
-
-    guard ghostty_formatter_terminal_new(nil, &formatter, handle) == GHOSTTY_SUCCESS else { return nil }
-
-    defer { ghostty_formatter_free(formatter) }
-
-    var emit = GHOSTTY_FORMATTER_FORMAT_PLAIN
-    var trim = true
-    var pointer: UnsafeMutablePointer<UInt8>?
-    var length = 0
-
-    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EMIT, &emit)
-    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_TRIM, &trim)
-    configure(formatter)
-
-    guard ghostty_formatter_format_alloc(formatter, nil, &pointer, &length) == GHOSTTY_SUCCESS, let pointer else {
-      return nil
-    }
-
-    defer { ghostty_free(nil, pointer, length) }
-
-    return String(decoding: UnsafeBufferPointer(start: pointer, count: length), as: UTF8.self)
-  }
-
   public var gridSize: (columns: Int, rows: Int) {
     (
       columns: Int(value(GHOSTTY_TERMINAL_DATA_COLS, as: UInt16.self) ?? 0),
@@ -511,16 +475,35 @@ public final class Terminal {
     )
   }
 
+  public func changedRows() -> IndexSet {
+    ghostty_render_state_update(renderState, handle)
+    ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_ROW_ITERATOR, &rowIterator)
+
+    var rows = IndexSet()
+    var row: UInt16 = 0
+
+    while ghostty_render_state_row_iterator_next_dirty(rowIterator, &row) { rows.insert(Int(row)) }
+
+    ghostty_render_state_clean(renderState)
+
+    let cursor = cursor()
+
+    if cursor != lastCursor {
+      for moved in [lastCursor, cursor] { if let moved { rows.insert(moved.row) } }
+
+      lastCursor = cursor
+    }
+
+    return rows
+  }
+
   public func frame(rows visibleRows: Range<Int>? = nil) -> TerminalFrame {
     ghostty_render_state_update(renderState, handle)
 
     var colors = GhosttyRenderStateColors()
-    var cursorState = GhosttyRenderStateCursor()
 
     colors.size = MemoryLayout<GhosttyRenderStateColors>.size
-    cursorState.size = MemoryLayout<GhosttyRenderStateCursor>.size
     ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_COLORS, &colors)
-    ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR, &cursorState)
 
     let size = gridSize
     let slice = visibleRows.map { max($0.lowerBound, 0)..<max($0.upperBound, max($0.lowerBound, 0)) }
@@ -554,15 +537,6 @@ public final class Terminal {
       }
     }
 
-    ghostty_render_state_clean(renderState)
-
-    let cursor: TerminalCursor? =
-      cursorState.visible && cursorState.viewport_has_value
-      ? TerminalCursor(
-        column: Int(cursorState.viewport_x), row: Int(cursorState.viewport_y),
-        shape: Self.shape(cursorState.visual_style))
-      : nil
-
     return TerminalFrame(
       columns: rows.first?.count ?? size.columns,
       rows: rows,
@@ -571,8 +545,20 @@ public final class Terminal {
       foreground: TerminalColor(colors.foreground),
       background: TerminalColor(colors.background),
       cursorColor: colors.cursor_has_value ? TerminalColor(colors.cursor) : nil,
-      cursor: cursor
+      cursor: cursor()
     )
+  }
+
+  private func cursor() -> TerminalCursor? {
+    var state = GhosttyRenderStateCursor()
+
+    state.size = MemoryLayout<GhosttyRenderStateCursor>.size
+    ghostty_render_state_get(renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR, &state)
+
+    guard state.visible, state.viewport_has_value else { return nil }
+
+    return TerminalCursor(
+      column: Int(state.viewport_x), row: Int(state.viewport_y), shape: Self.shape(state.visual_style))
   }
 
   private static func shape(_ style: GhosttyCursorStyle) -> TerminalCursor.Shape {
@@ -646,5 +632,44 @@ public final class Terminal {
     cell.selected = selected
 
     return cell
+  }
+}
+
+extension Terminal {
+  public func selectedText() -> String? {
+    var selection = GhosttySelection()
+
+    guard ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_SELECTION, &selection) == GHOSTTY_SUCCESS else {
+      return nil
+    }
+
+    return format { formatter in ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_SELECTION, &selection) }
+  }
+
+  func text() -> String { format { _ in } ?? "" }
+
+  private func format(_ configure: (GhosttyFormatter?) -> Void) -> String? {
+    var formatter: GhosttyFormatter?
+
+    guard ghostty_formatter_terminal_new(nil, &formatter, handle) == GHOSTTY_SUCCESS else { return nil }
+
+    defer { ghostty_formatter_free(formatter) }
+
+    var emit = GHOSTTY_FORMATTER_FORMAT_PLAIN
+    var trim = true
+    var pointer: UnsafeMutablePointer<UInt8>?
+    var length = 0
+
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EMIT, &emit)
+    ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_TRIM, &trim)
+    configure(formatter)
+
+    guard ghostty_formatter_format_alloc(formatter, nil, &pointer, &length) == GHOSTTY_SUCCESS, let pointer else {
+      return nil
+    }
+
+    defer { ghostty_free(nil, pointer, length) }
+
+    return String(decoding: UnsafeBufferPointer(start: pointer, count: length), as: UTF8.self)
   }
 }

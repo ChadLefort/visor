@@ -29,7 +29,13 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   var covered = false {
     didSet {
-      if covered, !oldValue, window?.firstResponder === self { window?.makeFirstResponder(nil) }
+      guard covered != oldValue else { return }
+
+      if !covered {
+        needsDisplay = true
+      } else if window?.firstResponder === self {
+        window?.makeFirstResponder(nil)
+      }
     }
   }
 
@@ -68,7 +74,18 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }
 
-  func markDirty() { needsDisplay = true }
+  func markDirty() {
+    guard !covered, let terminal else { return }
+
+    // oxlint-disable-next-line visor/comments -- icons and emoji from other fonts can be taller than the terminal's own
+    // A little more than the row, so what a taller glyph draws outside its row is drawn again too.
+    for rows in terminal.changedRows().rangeView {
+      setNeedsDisplay(
+        CGRect(
+          x: 0, y: CGFloat(rows.lowerBound) * cell.height - offsetY - 2, width: bounds.width,
+          height: CGFloat(rows.count) * cell.height + 4))
+    }
+  }
 
   // MARK: Layout
 
@@ -88,7 +105,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
 
     guard force || fits.cols != grid.columns || fits.rows != grid.rows else {
-      if fixedGrid { markDirty() }
+      if fixedGrid { needsDisplay = true }
 
       return
     }
@@ -101,7 +118,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     }
 
     onResize(fits.cols, fits.rows)
-    markDirty()
+    needsDisplay = true
   }
 
   // MARK: Drawing

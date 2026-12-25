@@ -1,3 +1,4 @@
+import Foundation
 import GhosttyVt
 import Testing
 
@@ -201,6 +202,33 @@ private let escape: UInt8 = 0x1B
   terminal.write("\u{1B}[8;1H")
 
   #expect(terminal.frame().lastUsedRow == 7)
+}
+
+@MainActor @Test func namesTheRowsThatLookDifferent() throws {
+  let terminal = try Terminal(columns: 12, rows: 6)
+
+  for line in 0..<6 { terminal.write("row \(line)\(line < 5 ? "\r\n" : "")") }
+
+  #expect(terminal.changedRows() == IndexSet(0..<6))
+  #expect(terminal.changedRows().isEmpty)
+
+  terminal.write("\u{1B}[2;1H*\u{1B}[6;6H")
+
+  #expect(terminal.changedRows().contains(1))
+  #expect(terminal.changedRows().isEmpty)
+
+  terminal.write("\u{1B}[3;1H")
+
+  #expect(terminal.changedRows() == [2, 5])
+
+  terminal.write("!")
+  _ = terminal.frame()
+
+  #expect(terminal.changedRows() == [2])
+
+  terminal.write("\u{1B}[6;1H\r\nnext")
+
+  #expect(terminal.changedRows() == IndexSet(0..<6))
 }
 
 @MainActor @Test func slicesOnlyTheRequestedRowsAndPreservesOffsets() throws {
