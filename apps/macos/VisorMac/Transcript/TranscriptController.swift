@@ -667,9 +667,9 @@ extension TranscriptController {
       list.contentView.animator().setBoundsOrigin(CGPoint(x: 0, y: spot(of: id) ?? far))
     } completionHandler: { [weak self] in
       MainActor.assumeIsolated {
-        guard let self, landing == id else { return }
+        guard let self, self.landing == id else { return }
 
-        land(on: id)
+        self.land(on: id)
       }
     }
   }
