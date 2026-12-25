@@ -17,19 +17,7 @@ struct NeedsYouView: View {
     let dismissed = app.live.needs.dismissed ?? []
 
     List(selection: $cursor) {
-      if !app.live.needsLoaded, app.live.needsProblem == nil {
-        Section {
-          SectionHeading(title: NeedGroups.all[0].title, count: GhostSamples.needs.count, counting: "items")
-            .ghost()
-            .headingRow()
-
-          ForEach(Array(GhostSamples.needs.enumerated()), id: \.offset) { index, row in
-            NeedPageRow(row: row).ghostRow(index, label: "Loading what needs you")
-              .pageCardRow(first: index == 0, last: index == GhostSamples.needs.count - 1)
-              .selectionDisabled()
-          }
-        }
-      }
+      if !app.live.needsLoaded, app.live.needsProblem == nil { NeedRowsGhost() }
 
       ForEach(NeedGroups.all, id: \.title) { group in
         let shown = rows.filter { group.kinds.contains($0.need) }
@@ -129,6 +117,55 @@ struct NeedsYouView: View {
   }
 
   private static func count(_ count: Int) -> String { count == 0 ? "All clear" : "\(count) open" }
+}
+
+struct NeedsYouGhost: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    let running = app.dashboard?.running ?? []
+
+    List {
+      NeedRowsGhost()
+
+      if !running.isEmpty {
+        Section {
+          SectionHeading(title: "Running", count: running.count, counting: "chats").ghost().headingRow()
+
+          ForEach(Array(running.enumerated()), id: \.offset) { index, item in
+            RunningRow(item: item).ghost(index + 1)
+              .pageCardRow(first: index == 0, last: index == running.count - 1)
+          }
+        }
+      }
+    }
+    .listPage()
+  }
+}
+
+private struct NeedRowsGhost: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    let rows = app.live.needsLoaded ? app.live.needs.rows : GhostSamples.needs
+    let groups = NeedGroups.all
+      .map { group in (title: group.title, rows: rows.filter { group.kinds.contains($0.need) }) }
+      .filter { !$0.rows.isEmpty }
+
+    ForEach(Array(groups.enumerated()), id: \.offset) { place, group in
+      Section {
+        SectionHeading(title: group.title, count: group.rows.count, counting: "items")
+          .ghost(place * 3, label: place == 0 ? "Loading what needs you" : nil)
+          .headingRow()
+
+        ForEach(Array(group.rows.enumerated()), id: \.offset) { index, row in
+          NeedPageRow(row: row).ghost(place * 3 + index + 1)
+            .pageCardRow(first: index == 0, last: index == group.rows.count - 1)
+            .selectionDisabled()
+        }
+      }
+    }
+  }
 }
 
 extension View {

@@ -24,6 +24,8 @@ struct CronsView: View {
       VStack(alignment: .leading, spacing: Space.md) {
         header
 
+        if dashboard == nil { CronCardsGhost() }
+
         ForEach(shown) { cron in
           CronCard(cron: cron, enabled: switches.binding(cron, app: app)) {
             editing = cron
@@ -73,12 +75,7 @@ struct CronsView: View {
   }
 
   @ViewBuilder private var header: some View {
-    HStack(alignment: .center) {
-      Text("Crons").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
-        .accessibilityAddTraits(.isHeader)
-      Spacer(minLength: Space.md)
-      Button("New cron", systemImage: "plus") { creating = true }.buttonStyle(BoardButtonStyle(prominent: true))
-    }
+    CronsHeading { creating = true }
 
     if !crons.isEmpty {
       HStack(spacing: Space.sm) {
@@ -104,6 +101,81 @@ struct CronsView: View {
         .fixedSize()
       }
       .padding(.bottom, Space.xxs)
+    }
+  }
+}
+
+private struct CronsHeading: View {
+  let create: () -> Void
+
+  var body: some View {
+    HStack(alignment: .center) {
+      Text("Crons").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: Space.md)
+      Button("New cron", systemImage: "plus", action: create).buttonStyle(BoardButtonStyle(prominent: true))
+    }
+  }
+}
+
+struct CronsGhost: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Space.md) {
+        CronsHeading {}
+
+        if app.dashboard?.crons?.isEmpty == false {
+          Color.clear.frame(height: ControlHeight.regular).padding(.bottom, Space.xxs)
+        }
+
+        CronCardsGhost()
+      }
+      .pageColumn(top: Space.lg, bottom: Space.pageBottom)
+    }
+    .scrollEdgeFades()
+  }
+}
+
+private struct CronCardsGhost: View {
+  private static let most = 6
+
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    let crons = app.dashboard?.crons ?? []
+
+    if crons.isEmpty {
+      if app.dashboard != nil { SuggestedCronsNote() }
+
+      ForEach(Array(CronTemplate.all.prefix(app.dashboard == nil ? 2 : Self.most).enumerated()), id: \.offset) {
+        index, template in
+        CronCardShell(name: template.name, prompt: template.prompt, enabled: .constant(false), wave: index) {
+          Text(template.summary)
+        } footer: {
+          Text("Switch it on to run it on this schedule.").font(.system(size: 13)).frame(minHeight: 32)
+        }
+      }
+    } else {
+      ForEach(Array(crons.prefix(Self.most).enumerated()), id: \.offset) { index, cron in
+        CronCardShell(name: cron.title, prompt: cron.prompt, enabled: .constant(cron.isEnabled), wave: index) {
+          Text("\(cron.scheduleText()) · \(CronRow.next(cron, enabled: cron.isEnabled))")
+          ForEach(cron.notes, id: \.self) { CronNoteLabel(note: $0) }
+        } footer: {
+          VStack(alignment: .leading, spacing: Space.xs) {
+            Text(cron.runs?.first.map { "\($0.label)  \(BotTime.text($0.at))" } ?? "No runs yet.").frame(minHeight: 32)
+
+            if let runs = cron.runs, runs.count > 1 { Text("Earlier runs (\(runs.count - 1))") }
+          }
+          .font(.system(size: 13))
+          .frame(maxWidth: .infinity, alignment: .leading)
+
+          HStack(spacing: Space.xs) { ForEach(["Run now", "Edit", "Delete"], id: \.self) { Button($0) {} } }
+            .buttonStyle(BoardButtonStyle())
+            .fixedSize()
+        }
+      }
     }
   }
 }

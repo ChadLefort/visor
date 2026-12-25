@@ -40,7 +40,14 @@ struct WorkView: View {
       ) { first, _ in first }
     ) {
       if let board, let places {
-        if board.needs.isEmpty, !app.live.needsLoaded, app.live.needsProblem == nil { NeedsGhost() }
+        if board.needs.isEmpty, !app.live.needsLoaded, app.live.needsProblem == nil {
+          GhostGroups(
+            label: "Loading what needs you",
+            groups: [
+              GhostGroup(
+                title: "Needs you", symbol: Place.needs.symbol, items: Array(GhostSamples.tickets.prefix(2)))
+            ])
+        }
 
         NeedsYouSection(items: board.needs, showAll: $showAll, folds: folds) { item in
           ConversationCardRow(item: item) { NeedsYouRowLabel(item: item) }
@@ -81,7 +88,7 @@ struct WorkView: View {
           }
         }
       } else {
-        WorkGhosts()
+        WorkGroupsGhost()
       }
     } aside: {
       if showsAssigned {
@@ -175,34 +182,50 @@ struct WorkView: View {
   }
 }
 
-private struct NeedsGhost: View {
-  var body: some View {
-    GhostGroupHeader(title: "Needs you", symbol: Place.needs.symbol, wave: 0)
-
-    ForEach(0..<2, id: \.self) { index in
-      ConversationRowLabel(item: GhostSamples.tickets[index + 1])
-        .ghostRow(index + 1, label: "Loading what needs you")
-        .frame(minHeight: ConversationRowLabel.height)
-        .selectionDisabled()
-        .cardRow(last: index == 1)
-    }
-  }
+struct WorkGhost: View {
+  var body: some View { ConversationListGhost { WorkGroupsGhost() } }
 }
 
-private struct WorkGhosts: View {
-  var body: some View {
-    ForEach(0..<2, id: \.self) { part in
-      let indices = GhostSamples.tickets.indices.filter { $0 / 3 == part }
+private struct WorkGroupsGhost: View {
+  @Environment(AppModel.self) private var app
+  private var folds = Folds()
 
-      GhostGroupHeader(title: part == 0 ? "Unsorted" : "Project", symbol: "tray", wave: part * 3)
+  var body: some View { GhostGroups(label: "Loading work", groups: groups) }
 
-      ForEach(indices, id: \.self) { index in
-        ConversationRowLabel(item: GhostSamples.tickets[index])
-          .ghostRow(index, label: "Loading work")
-          .frame(minHeight: ConversationRowLabel.height)
-          .selectionDisabled()
-          .cardRow(last: index == indices.last)
+  private var groups: [GhostGroup] {
+    guard let dashboard = app.dashboard else {
+      return ["Unsorted", "Project"].enumerated().map { part, title in
+        GhostGroup(title: title, symbol: "tray", items: Array(GhostSamples.tickets.dropFirst(part * 3).prefix(3)))
       }
     }
+
+    let board = WorkListing(
+      dashboard, query: "", chosen: [], waiting: app.live.needs.rows.compactMap(\.conversation),
+      order: (dashboard.projects ?? []).map(\.path)
+    ).board
+    let known = [
+      GhostGroup(needs: board.needs, folds: folds),
+      GhostGroup(title: "Pinned", symbol: "pin", items: board.pinned, open: !folds.contains(Folds.pinned)),
+      GhostGroup(
+        title: "Unsorted", symbol: "tray", items: board.unsorted, open: !folds.contains(WorkListing.unsortedKey)),
+    ].filter { !$0.items.isEmpty }
+    let projects = board.projects.map { section in
+      GhostGroup(
+        title: section.project.name, symbol: "folder", items: section.rows,
+        open: !folds.contains(section.project.path), wash: section.project.wash(0.12))
+    }
+
+    return known + projects + assigned(dashboard)
+  }
+
+  private func assigned(_ dashboard: Dashboard) -> [GhostGroup] {
+    guard dashboard.jira?.panel == true else { return [] }
+
+    let tickets = GhostSamples.tickets.prefix(dashboard.jira?.candidates?.count ?? 0)
+
+    return [
+      GhostGroup(
+        title: "Assigned", symbol: "ticket", items: Array(tickets), open: !folds.contains(AssignedTickets.key))
+    ]
   }
 }

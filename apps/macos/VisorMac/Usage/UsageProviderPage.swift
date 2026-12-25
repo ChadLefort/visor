@@ -15,7 +15,7 @@ struct UsageProviderPage: View {
 
     ScrollView {
       VStack(alignment: .leading, spacing: Space.lg) {
-        crumbs(label(usage))
+        UsageCrumbs(label: label(usage), back: back)
 
         UsageHeader(
           title: label(usage), detail: usage?.detail, range: $range,
@@ -34,9 +34,7 @@ struct UsageProviderPage: View {
         } else if let problem = history.problem, !history.loading {
           UsageProblem(text: problem) { Task { await load() } }
         } else {
-          UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Per day"])
-          UsageDailyChart.ghost(title: "Spend by model")
-          UsageDailyChart.ghost(title: "Tokens over time", height: 180)
+          UsageHistoryGhost()
         }
       }
       .usagePage(top: Space.lg)
@@ -56,8 +54,50 @@ struct UsageProviderPage: View {
   private func label(_ usage: ProviderUsage?) -> String {
     history.value?.label ?? usage?.account?.label ?? ProviderName.of(provider)
   }
+}
 
-  private func crumbs(_ label: String) -> some View {
+struct UsageProviderGhost: View {
+  @Environment(AppModel.self) private var app
+  let provider: String
+  let range: UsageRange
+
+  var body: some View {
+    let usage = app.catalog.usage.value?.first { $0.providerId == provider && $0.shownOnUsage }
+    let label = usage?.account?.label ?? ProviderName.of(provider)
+
+    ScrollView {
+      VStack(alignment: .leading, spacing: Space.lg) {
+        UsageCrumbs(label: label) {}
+
+        UsageHeader(
+          title: label, detail: usage?.detail, range: .constant(range), refresh: UsageHeader.Refresh(busy: false) {}
+        ) {
+          UsageProviderTile(provider: provider, size: 44)
+        }
+
+        if let usage { UsageLimitsCard(usage: usage).ghost() }
+
+        UsageHistoryGhost()
+      }
+      .usagePage(top: Space.lg)
+    }
+    .scrollEdgeFades()
+  }
+}
+
+private struct UsageHistoryGhost: View {
+  var body: some View {
+    UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Per day"])
+    UsageDailyChart.ghost(title: "Spend by model")
+    UsageDailyChart.ghost(title: "Tokens over time", height: 180)
+  }
+}
+
+private struct UsageCrumbs: View {
+  let label: String
+  let back: () -> Void
+
+  var body: some View {
     HStack(spacing: 6) {
       Button("Usage", action: back).buttonStyle(.plain).foregroundStyle(Palette.muted).pointerStyle(.link)
         .help("Back to Usage (Esc)")

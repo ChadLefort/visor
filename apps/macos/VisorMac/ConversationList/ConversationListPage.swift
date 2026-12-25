@@ -38,10 +38,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       }
       .listSectionSeparator(.hidden)
     }
-    .cardList()
-    .pageListColumn()
-    .contentMargins(.top, Space.pageTop, for: .scrollContent)
-    .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
+    .conversationColumn()
     .contextMenu(forSelectionType: String.self) { _ in
     } primaryAction: { keys in
       open(keys)
@@ -146,6 +143,26 @@ struct ConversationListPage<Content: View, Aside: View>: View {
       removal = await plan.removal(asking: app, on: client)
       preparing = false
     }
+  }
+}
+
+struct ConversationListGhost<Groups: View>: View {
+  @ViewBuilder let groups: Groups
+
+  var body: some View {
+    List {
+      Group { groups }.listSectionSeparator(.hidden)
+    }
+    .conversationColumn()
+  }
+}
+
+extension View {
+  fileprivate func conversationColumn() -> some View {
+    cardList()
+      .pageListColumn()
+      .contentMargins(.top, Space.pageTop, for: .scrollContent)
+      .contentMargins(.bottom, Space.pageBottom, for: .scrollContent)
   }
 }
 

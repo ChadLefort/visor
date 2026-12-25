@@ -12,24 +12,23 @@ struct ServerDetailView: View {
   var body: some View { ServersBoard(opening: id) }
 }
 
-private struct ServersBoard: View {
-  private enum Mode: String, CaseIterable {
-    case systems, containers, vms
+enum ServersMode: String, CaseIterable {
+  case systems, containers, vms
 
-    var title: String {
-      switch self {
-      case .systems: "Systems"
-      case .containers: "Containers"
-      case .vms: "VMs"
-      }
+  var title: String {
+    switch self {
+    case .systems: "Systems"
+    case .containers: "Containers"
+    case .vms: "VMs"
     }
   }
+}
 
+private struct ServersBoard: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   @Environment(\.windowVisibility) private var window
   @State private var feed = ServersFeed()
-  @AppStorage("serversMode") private var mode = Mode.systems
+  @AppStorage("serversMode") private var mode = ServersMode.systems
   @State private var chosen: String?
   @State private var cursor: String?
   @State private var inspected: ContainerItem?
@@ -43,10 +42,8 @@ private struct ServersBoard: View {
   var body: some View {
     VStack(spacing: 0) {
       if mode != .systems || !covered {
-        header
-          .frame(maxWidth: ServersLook.widest)
-          .padding(.horizontal, ServersLook.side)
-          .padding(.top, Space.pageTop)
+        ServersHeader(
+          mode: $mode, range: $feed.range, subtitle: subtitle, beszel: feed.beszel(app).flatMap(URL.init(string:)))
       }
 
       Group {
@@ -64,88 +61,6 @@ private struct ServersBoard: View {
     .task(id: feed.range) { await feed.followSystems(app, in: window) }
     .onChange(of: feed.range) { detailRange = feed.range }
     .task(id: mode) { if mode == .containers { await feed.followFleet(app, in: window) } }
-  }
-
-  private var header: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Space.md) {
-        heading
-        Spacer(minLength: Space.md)
-        controls(compact: false)
-      }
-
-      VStack(alignment: .leading, spacing: Space.sm) {
-        heading
-        controls(compact: false)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      VStack(alignment: .leading, spacing: Space.sm) {
-        heading
-        controls(compact: true)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-
-      VStack(alignment: .leading, spacing: Space.sm) {
-        heading
-        controls(compact: true, listsViews: true)
-      }
-      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-    }
-  }
-
-  private var heading: some View {
-    VStack(alignment: .leading, spacing: Space.xxs) {
-      Text("Servers").font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
-        .accessibilityAddTraits(.isHeader)
-
-      Text(subtitle ?? " ").font(.system(size: 14)).foregroundStyle(Palette.muted)
-    }
-    .lineLimit(1)
-  }
-
-  private func controls(compact: Bool, listsViews: Bool = false) -> some View {
-    let views = Mode.allCases.map { ($0, $0.title) }
-
-    return HStack(spacing: Space.sm) {
-      if listsViews {
-        BoardPicker(title: "View", inBar: true, selection: $mode, choices: views)
-      } else {
-        DeskSegments(label: "View", selection: $mode, choices: views)
-      }
-
-      if mode == .systems {
-        let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
-
-        Group {
-          if compact {
-            BoardPicker(title: "Chart range", inBar: true, selection: $feed.range, choices: choices)
-          } else {
-            DeskSegments(label: "Chart range", selection: $feed.range, choices: choices)
-          }
-        }
-        .help("The span the cards' charts cover")
-      }
-
-      if mode != .vms, let url = feed.beszel(app).flatMap(URL.init(string:)) {
-        Button {
-          openURL(url)
-        } label: {
-          Label {
-            HStack(spacing: Space.xxs) {
-              Text("Open Beszel")
-              Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
-            }
-          } icon: {
-            Image("Brand-Beszel").resizable().scaledToFit().frame(width: 15, height: 15)
-          }
-        }
-        .buttonStyle(ToolbarButtonStyle(iconOnly: compact))
-        .help("Open Beszel in the browser")
-      }
-    }
-    .environment(\.toolbarItemSpaced, true)
-    .fixedSize()
   }
 
   private var subtitle: String? {
@@ -197,20 +112,7 @@ private struct ServersBoard: View {
     } else if feed.systems(app).problem != nil {
       ResourceStatus(resource: feed.systems(app), failure: "Can't read the servers")
     } else {
-      ScrollView {
-        LazyVGrid(columns: SystemsGrid.columns, alignment: .leading, spacing: SystemsGrid.gap) {
-          ForEach(Array(GhostSamples.systems.enumerated()), id: \.offset) { index, system in
-            ServerCardRow(system: system, range: feed.range).ghostRow(index, label: "Loading servers")
-              .padding(.vertical, 18)
-              .padding(.horizontal, Space.lg)
-              .boardCard()
-          }
-        }
-        .frame(maxWidth: ServersLook.widest)
-        .padding(ServersLook.side)
-        .frame(maxWidth: .infinity)
-      }
-      .scrollEdgeFades()
+      SystemsGhost(systems: GhostSamples.systems, range: feed.range)
     }
   }
 
@@ -241,11 +143,161 @@ private struct ServersBoard: View {
         )
       }
     } else if feed.fleet(app).loading {
-      ContainersGhost(label: "Loading the containers") {
-        ContainerControls(narrowing: .constant(ContainerNarrowing()), items: []).disabled(true)
-      }
+      FleetGhost()
     } else {
       ResourceStatus(resource: feed.fleet(app), failure: "Can't read the containers", ghosted: true)
+    }
+  }
+}
+
+private struct ServersHeader: View {
+  @Environment(\.openURL) private var openURL
+  @Binding var mode: ServersMode
+  @Binding var range: String
+  let subtitle: String?
+  let beszel: URL?
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Space.md) {
+        heading
+        Spacer(minLength: Space.md)
+        controls(compact: false)
+      }
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: false)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: true)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+
+      VStack(alignment: .leading, spacing: Space.sm) {
+        heading
+        controls(compact: true, listsViews: true)
+      }
+      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(maxWidth: ServersLook.widest)
+    .padding(.horizontal, ServersLook.side)
+    .padding(.top, Space.pageTop)
+  }
+
+  private var heading: some View {
+    VStack(alignment: .leading, spacing: Space.xxs) {
+      Text("Servers").font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+
+      Text(subtitle ?? " ").font(.system(size: 14)).foregroundStyle(Palette.muted)
+    }
+    .lineLimit(1)
+  }
+
+  private func controls(compact: Bool, listsViews: Bool = false) -> some View {
+    let views = ServersMode.allCases.map { ($0, $0.title) }
+
+    return HStack(spacing: Space.sm) {
+      if listsViews {
+        BoardPicker(title: "View", inBar: true, selection: $mode, choices: views)
+      } else {
+        DeskSegments(label: "View", selection: $mode, choices: views)
+      }
+
+      if mode == .systems {
+        let choices = ServerRanges.overview.map { ($0, ServerRanges.label($0)) }
+
+        Group {
+          if compact {
+            BoardPicker(title: "Chart range", inBar: true, selection: $range, choices: choices)
+          } else {
+            DeskSegments(label: "Chart range", selection: $range, choices: choices)
+          }
+        }
+        .help("The span the cards' charts cover")
+      }
+
+      if mode != .vms, let url = beszel {
+        Button {
+          openURL(url)
+        } label: {
+          Label {
+            HStack(spacing: Space.xxs) {
+              Text("Open Beszel")
+              Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .semibold))
+            }
+          } icon: {
+            Image("Brand-Beszel").resizable().scaledToFit().frame(width: 15, height: 15)
+          }
+        }
+        .buttonStyle(ToolbarButtonStyle(iconOnly: compact))
+        .help("Open Beszel in the browser")
+      }
+    }
+    .environment(\.toolbarItemSpaced, true)
+    .fixedSize()
+  }
+}
+
+struct ServersGhost: View {
+  @Environment(AppModel.self) private var app
+  @AppStorage("serversMode") private var mode = ServersMode.systems
+  @State private var feed = ServersFeed()
+  var shown: ServersMode?
+
+  var body: some View {
+    let mode = shown ?? mode
+
+    VStack(spacing: 0) {
+      ServersHeader(
+        mode: .constant(mode), range: .constant(feed.range), subtitle: nil,
+        beszel: feed.beszel(app).flatMap(URL.init(string:)))
+
+      Group {
+        switch mode {
+        case .systems:
+          let systems = feed.overview(app)?.systems ?? []
+
+          SystemsGhost(systems: systems.isEmpty ? GhostSamples.systems : systems, range: feed.range)
+        case .containers: FleetGhost()
+        case .vms: VmsGhost()
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+}
+
+private struct SystemsGhost: View {
+  let systems: [ServersOverview.System]
+  let range: String
+
+  var body: some View {
+    ScrollView {
+      LazyVGrid(columns: SystemsGrid.columns, alignment: .leading, spacing: SystemsGrid.gap) {
+        ForEach(Array(systems.enumerated()), id: \.offset) { index, system in
+          ServerCardRow(system: system, range: range).ghostRow(index, label: "Loading servers")
+            .padding(.vertical, 18)
+            .padding(.horizontal, Space.lg)
+            .boardCard()
+        }
+      }
+      .frame(maxWidth: ServersLook.widest)
+      .padding(ServersLook.side)
+      .frame(maxWidth: .infinity)
+    }
+    .scrollEdgeFades()
+  }
+}
+
+private struct FleetGhost: View {
+  var body: some View {
+    ContainersGhost(label: "Loading the containers") {
+      ContainerControls(narrowing: .constant(ContainerNarrowing()), items: []).disabled(true)
     }
   }
 }

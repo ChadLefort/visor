@@ -16,27 +16,11 @@ struct DeployPage: View {
       }
       .task(id: desk.selection(options)) { await desk.replan(app) }
     } else if desk.options(app.queries).loading {
-      ghost
+      DeployGhost()
     } else {
       ResourceStatus(resource: desk.options(app.queries), failure: "Can't read what Visor deploys")
         .frame(maxWidth: .infinity, minHeight: 240)
     }
-  }
-
-  private var ghost: some View {
-    VStack(alignment: .leading, spacing: Space.md) {
-      VStack(alignment: .leading, spacing: Space.md) {
-        FormHeading("Environments")
-        BoardCardGhostRows(label: "Loading what Visor deploys", count: 1)
-        FormHeading("Releases")
-        BoardCardGhostRows(count: 1, wave: 1)
-      }
-      .padding(Space.lg)
-      .boardCard()
-
-      BoardCard(symbol: "paperplane", title: "Plan") { BoardCardGhostRows(count: 2, wave: 2) }
-    }
-    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func form(_ options: DeployOptions) -> some View {
@@ -85,6 +69,24 @@ struct DeployPage: View {
     .boardCard()
     .fixedSize(horizontal: false, vertical: true)
     .disabled(desk.locked)
+  }
+}
+
+struct DeployGhost: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: Space.md) {
+      VStack(alignment: .leading, spacing: Space.md) {
+        FormHeading("Environments")
+        BoardCardGhostRows(label: "Loading what Visor deploys", count: 1)
+        FormHeading("Releases")
+        BoardCardGhostRows(count: 1, wave: 1)
+      }
+      .padding(Space.lg)
+      .boardCard()
+
+      BoardCard(symbol: "paperplane", title: "Plan") { BoardCardGhostRows(count: 2, wave: 2) }
+    }
+    .fixedSize(horizontal: false, vertical: true)
   }
 }
 

@@ -6,11 +6,17 @@ struct SuggestedCrons: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      Text("No crons yet. Switch one of these on, or make your own with New cron.")
-        .font(.system(size: 14)).foregroundStyle(Palette.muted)
+      SuggestedCronsNote()
 
       ForEach(CronTemplate.all) { template in SuggestedCron(template: template) { customize(template) } }
     }
+  }
+}
+
+struct SuggestedCronsNote: View {
+  var body: some View {
+    Text("No crons yet. Switch one of these on, or make your own with New cron.")
+      .font(.system(size: 14)).foregroundStyle(Palette.muted)
   }
 }
 

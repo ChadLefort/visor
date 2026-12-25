@@ -7,7 +7,6 @@ struct RunView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
   @Environment(\.openURL) private var openURL
-  @Environment(\.dismiss) private var dismiss
   let repository: String
   let id: Int
   @State private var rerun: Rerun?
@@ -15,7 +14,7 @@ struct RunView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
-        crumbs
+        RunCrumbs(repository: repository, id: id)
 
         if let detail {
           DetailHeading(title: detail.run.heading) {
@@ -25,11 +24,7 @@ struct RunView: View {
           }
           RunJobs(repository: repository, jobs: detail.jobs) { rerun = .job($0) }
         } else if run.loading {
-          DetailHeading(title: "Move the checkout copy") {
-            Text("In progress  Preview  ghost-branch  push  an hour ago").lineLimit(1)
-          }
-          .ghost()
-          RunJobsGhost()
+          RunDetailGhost()
         }
       }
       .detailColumn()
@@ -70,12 +65,6 @@ struct RunView: View {
       .buttonStyle(ToolbarButtonStyle())
       .help("Open the run on GitHub")
     }
-  }
-
-  private var crumbs: some View {
-    PageCrumbs(
-      root: "Actions", open: { dismiss() }, middle: Text(repository).font(.mono(14)), current: Text("Run \(String(id))")
-    )
   }
 
   private func facts(_ run: GithubRun) -> some View {

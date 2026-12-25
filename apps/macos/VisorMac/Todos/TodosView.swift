@@ -56,6 +56,7 @@ struct TodosView: View {
     let smallCutoff = PageColumn.narrow
     let smallSide = Space.md
     let wideSide = Space.pageMargin
+    let narrowRoom = Self.narrowRoom
 
     return List(
       selection: Binding {
@@ -82,23 +83,13 @@ struct TodosView: View {
       TodoCapture(withLinks: true).frame(height: TodoCapture.height).todoPageRow()
 
       if dashboard == nil {
-        SectionHeading(title: "Today", count: GhostSamples.todos.count).ghost().todoHeadingRow()
-
-        ForEach(Array(GhostSamples.todos.enumerated()), id: \.offset) { index, todo in
-          TodoListRow(todo: todo, rows: TodoRowsContext(order: [], work: [:], opened: nil, narrow: narrow) { _ in })
-            .ghostRow(index, label: "Loading todos")
-            .todoRow(first: index == 0, last: index == GhostSamples.todos.count - 1)
-            .selectionDisabled()
-        }
+        TodoRowsGhost(narrow: narrow)
       } else if todos.isEmpty {
-        Text("Nothing to do yet. Add a todo above.").font(.system(size: 16)).foregroundStyle(Palette.dim)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, Space.xl)
-          .todoPageRow(top: Self.headingTop)
+        NoTodos()
       } else {
         if shown > 0 || !filtered {
           if byProject {
-            ForEach(projects(groups, jira: jira, lookup: rows.lookup), id: \.path) { group in
+            ForEach(Self.projects(groups, jira: jira, lookup: rows.lookup), id: \.path) { group in
               SectionHeading(title: group.name, count: group.todos.count) {
                 projectMark(group.path, lookup: rows.lookup)
               }
@@ -127,7 +118,7 @@ struct TodosView: View {
       let side = width > 0 && width < smallCutoff ? smallSide : wideSide
       let margin = max(side, (width - pageWidth) / 2)
 
-      return width > 0 && width - 2 * margin < 620
+      return width > 0 && width - 2 * margin < narrowRoom
     } action: { _, next in
       narrow = next
     }
@@ -150,7 +141,8 @@ struct TodosView: View {
   }
 
   private static let searchPrompt = "Search todos"
-  private static let toolbarRoom: CGFloat = 900
+  fileprivate static let toolbarRoom: CGFloat = 900
+  fileprivate static let narrowRoom: CGFloat = 620
 
   fileprivate static let headingTop = Space.lg
 
@@ -160,11 +152,7 @@ struct TodosView: View {
       SectionHeading(title: "Today", count: groups.today.count).todoHeadingRow()
 
       if groups.today.isEmpty {
-        Text("Nothing due today.").font(.system(size: 16)).foregroundStyle(Palette.dim)
-          .padding(.vertical, Space.xs)
-          .padding(.horizontal, Space.sm)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .todoPageRow(top: Space.xxs)
+        NothingToday()
       } else {
         rowsOf(groups.today, rows: rows)
       }
@@ -175,20 +163,7 @@ struct TodosView: View {
         .todoHeadingRow()
 
       ForEach(groups.upcoming, id: \.day) { day in
-        let first = day.day == groups.upcoming.first?.day
-
-        Text(Self.dayLabel(day.day)).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.dim)
-          .padding(.leading, TodoListRow.lead)
-          .padding(.trailing, Space.sm)
-          .padding(.top, Space.sm)
-          .padding(.bottom, Space.xxs)
-          .accessibilityAddTraits(.isHeader)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .pageListRowInset()
-          .listRowInsets(CardSlice.flush)
-          .listRowSeparator(.hidden)
-          .listRowBackground(CardSlice(first: first, last: false))
-          .selectionDisabled()
+        TodoDayRow(day: day.day, first: day.day == groups.upcoming.first?.day)
 
         rowsOf(day.todos, rows: rows, opens: false, closes: day.day == groups.upcoming.last?.day)
       }
@@ -200,7 +175,7 @@ struct TodosView: View {
     }
   }
 
-  private static func dayLabel(_ day: Date) -> String {
+  fileprivate static func dayLabel(_ day: Date) -> String {
     let calendar = Calendar.current
 
     if calendar.isDateInTomorrow(day) { return "Tomorrow" }
@@ -287,7 +262,7 @@ struct TodosView: View {
     }
   }
 
-  private func projects(
+  fileprivate static func projects(
     _ groups: TodoGroups, jira: [String: [String]], lookup: TodoLookup
   ) -> [(
     path: String, name: String, todos: [OwnerTodo]
@@ -303,8 +278,140 @@ struct TodosView: View {
     }
   }
 
-  private func name(_ path: String, lookup: TodoLookup) -> String {
+  private static func name(_ path: String, lookup: TodoLookup) -> String {
     lookup.projectsByPath[path]?.name ?? ProjectGroups.repositoryName(path)
+  }
+}
+
+struct TodosGhost: View {
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    let narrow = width > 0 && width - 2 * PageColumn.margin(in: width) < TodosView.narrowRoom
+
+    List {
+      if width > 0, width < TodosView.toolbarRoom {
+        Color.clear.frame(height: ControlHeight.regular).todoPageRow(bottom: Space.sm)
+      }
+
+      TodoCaptureGhost().frame(height: TodoCapture.height).todoPageRow()
+      TodoRowsGhost(narrow: narrow)
+    }
+    .environment(\.defaultMinListRowHeight, 0)
+    .listPage()
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
+    }
+  }
+}
+
+private struct TodoRowsGhost: View {
+  private struct Part {
+    let title: String
+    let days: [(day: Date?, todos: [OwnerTodo])]
+
+    var count: Int { days.reduce(0) { $0 + $1.todos.count } }
+  }
+
+  @Environment(AppModel.self) private var app
+  @AppStorage("todosByProject") private var byProject = false
+  let narrow: Bool
+
+  var body: some View {
+    let todos = app.dashboard.map { $0.todos ?? [] } ?? GhostSamples.todos
+
+    if todos.isEmpty {
+      NoTodos()
+    } else {
+      let groups = TodoGroups(todos)
+      let lookup = TodoLookup(app.dashboard)
+      let context = TodoRowsContext(order: [], work: [:], opened: nil, lookup: lookup, narrow: narrow) { _ in }
+
+      ForEach(Array(parts(groups, lookup: lookup).enumerated()), id: \.offset) { place, part in
+        SectionHeading(title: part.title, count: part.count)
+          .ghost(place * 3, label: place == 0 ? "Loading todos" : nil)
+          .todoHeadingRow()
+
+        if part.count == 0 { NothingToday() }
+
+        ForEach(Array(part.days.enumerated()), id: \.offset) { day, entry in
+          if let date = entry.day { TodoDayRow(day: date, first: day == 0) }
+
+          ForEach(Array(entry.todos.enumerated()), id: \.offset) { index, todo in
+            TodoListRow(todo: todo, rows: context, sortable: false)
+              .ghost(place * 3 + index + 1)
+              .todoRow(
+                first: entry.day == nil && index == 0,
+                last: day == part.days.count - 1 && index == entry.todos.count - 1, hairline: index > 0
+              )
+              .selectionDisabled()
+          }
+        }
+      }
+
+      if !groups.completed.isEmpty {
+        SectionHeading(title: "Completed", count: groups.completed.count) { FoldChevron(open: false) }.ghost()
+          .todoHeadingRow()
+      }
+    }
+  }
+
+  private func parts(_ groups: TodoGroups, lookup: TodoLookup) -> [Part] {
+    if byProject {
+      let settings = app.queries[SettingsService.snapshot].value?.settings ?? [:]
+
+      return TodosView.projects(groups, jira: TodoFilter.jiraProjects(settings), lookup: lookup).map {
+        Part(title: $0.name, days: [(nil, $0.todos)])
+      }
+    }
+
+    let later = [
+      Part(title: "Upcoming", days: groups.upcoming.map { ($0.day, $0.todos) }),
+      Part(title: "Someday", days: [(nil, groups.someday)]),
+    ]
+
+    return [Part(title: "Today", days: [(nil, groups.today)])] + later.filter { $0.count > 0 }
+  }
+}
+
+private struct TodoDayRow: View {
+  let day: Date
+  let first: Bool
+
+  var body: some View {
+    Text(TodosView.dayLabel(day)).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.dim)
+      .padding(.leading, TodoListRow.lead)
+      .padding(.trailing, Space.sm)
+      .padding(.top, Space.sm)
+      .padding(.bottom, Space.xxs)
+      .accessibilityAddTraits(.isHeader)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .pageListRowInset()
+      .listRowInsets(CardSlice.flush)
+      .listRowSeparator(.hidden)
+      .listRowBackground(CardSlice(first: first, last: false))
+      .selectionDisabled()
+  }
+}
+
+private struct NoTodos: View {
+  var body: some View {
+    Text("Nothing to do yet. Add a todo above.").font(.system(size: 16)).foregroundStyle(Palette.dim)
+      .frame(maxWidth: .infinity)
+      .padding(.vertical, Space.xl)
+      .todoPageRow(top: TodosView.headingTop)
+  }
+}
+
+private struct NothingToday: View {
+  var body: some View {
+    Text("Nothing due today.").font(.system(size: 16)).foregroundStyle(Palette.dim)
+      .padding(.vertical, Space.xs)
+      .padding(.horizontal, Space.sm)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .todoPageRow(top: Space.xxs)
   }
 }
 

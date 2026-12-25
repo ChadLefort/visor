@@ -144,6 +144,28 @@ struct TodoCapture: View {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- AppKit gives a new text field the focus, and takes it back when the field goes
+/// The capture field without its text field, which would take the keys for the one frame the skeleton shows.
+struct TodoCaptureGhost: View {
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: 12)
+
+    HStack(spacing: Space.sm) {
+      Image(systemName: "plus").frame(width: 36, height: 36)
+      Text("What needs doing?")
+      Spacer(minLength: 0)
+    }
+    .font(.system(size: 16))
+    .foregroundStyle(Palette.dim)
+    .padding(.horizontal, Space.xs)
+    .frame(maxHeight: .infinity)
+    .background {
+      Color.clear.windowSurface(WindowLayer.sidebar, in: shape).overlay { shape.strokeBorder(Palette.border) }
+    }
+    .accessibilityHidden(true)
+  }
+}
+
 private struct TodoPreview: View {
   let todo: OwnerTodo
 

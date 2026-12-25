@@ -245,6 +245,30 @@ struct FeedAuthor: View {
   }
 }
 
+struct FeedCardGhost: View {
+  let action: String
+  let wave: Int
+
+  var body: some View {
+    FeedCard {
+      HStack(spacing: Space.xs) {
+        FeedAuthor(name: "Someone", photo: nil, source: .github, action: action, at: .now)
+      }
+      .ghost(wave)
+    } content: {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        Text(GhostSamples.line(wave) + " " + GhostSamples.line(wave + 2))
+        Text(GhostSamples.line(wave + 3))
+      }
+      .font(.system(size: 15))
+      .lineLimit(1)
+      .ghost(wave + 1)
+      .padding(.horizontal, PageCard.side)
+      .padding(.vertical, Space.md)
+    }
+  }
+}
+
 struct FeedCard<Heading: View, Content: View>: View {
   private static var header: CGFloat { 49 }
 

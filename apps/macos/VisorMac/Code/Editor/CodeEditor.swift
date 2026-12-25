@@ -39,18 +39,12 @@ private struct CodeEditor: View {
 
   var body: some View {
     let editor = session.editor
-    let radius = pane == nil ? Self.radius : 0
     let usesWindowSidebar = paneStore.ownsSidebar(pane)
     let showsInlineSidebar = !usesWindowSidebar && !pushed && paneTreeOpen
 
     HStack(spacing: 0) {
       if showsInlineSidebar {
-        CodeSidebar(session: session, area: pane.map { .pane($0.id) } ?? .sidebar)
-          .padding(.top, Space.sm)
-          .frame(width: PaneLook.sidebarWidth(in: paneWidth))
-          .windowSurface(Palette.named("sidebar"), in: .rect)
-
-        Rectangle().fill(Palette.borderSubtle).frame(width: 1)
+        CodeSidebar(session: session, area: pane.map { .pane($0.id) } ?? .sidebar).inlineSidebar(in: paneWidth)
       }
 
       VStack(spacing: 0) {
@@ -60,13 +54,7 @@ private struct CodeEditor: View {
       }
     }
     .animation(DeskMotion.enter, value: editor.ready)
-    .windowSurface(Palette.panel, in: .rect(cornerRadius: radius))
-    .clipShape(.rect(cornerRadius: radius))
-    .overlay {
-      if pane == nil { RoundedRectangle(cornerRadius: radius).strokeBorder(Palette.borderSubtle) }
-    }
-    .padding([.horizontal, .bottom], pane == nil ? Space.sm : 0)
-    .padding(.top, pane == nil ? Space.sm - ToolbarButtonStyle.itemGap : 0)
+    .editorFrame(docked: pane == nil)
     .codeGit(session, client: app.client, sidebar: showsInlineSidebar ? PaneLook.sidebarWidth(in: paneWidth) : 0)
     .overlay {
       if let problem = editor.problem {
@@ -114,8 +102,6 @@ private struct CodeEditor: View {
     }
   }
 
-  private static let radius: CGFloat = 18
-
   private func fileHistory(_ editor: EditorBridge) -> PageHistory {
     PageHistory(
       canGoBack: editor.history?.back == true, canGoForward: editor.history?.forward == true,
@@ -141,6 +127,8 @@ private struct CodeEditor: View {
       } else {
         "directoryStatus"
       }
+    let answered = editor.ready || editor.tabsReported || editor.problem != nil
+    let waits = bodyBranch == "loadingDirectories" || bodyBranch == "editorPage" && !answered
 
     return Group {
       if pushed {
@@ -154,13 +142,12 @@ private struct CodeEditor: View {
       } else if session.directories.value?.isEmpty == true {
         ContentUnavailableView(
           "No directories", systemImage: "folder", description: Text("Add a project in Visor to see its files here."))
-      } else if session.directories.loading {
-        EditorGhost()
       } else {
         ResourceStatus(resource: session.directories, failure: "Can't read the directories", ghosted: true)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .overlay { if waits { EditorGhost() } }
     .onChange(of: bodyBranch, initial: true) { _, next in
       CodeLog.info(
         "bodyBranch=\(next) pushed=\(pushed) \(session.sessionLabel) pane=\(pane.map { String(describing: $0.id) } ?? "nil") docked=\(paneStore.docked.id) dir=\(session.directory?.name ?? "none")"
@@ -175,7 +162,7 @@ private struct CodeEditor: View {
   {
     let alive = editor.ready || editor.tabsReported
     let covered = alive && !editor.dialog
-    let unpicked = covered && editor.tabsReported && editor.active == nil && session.pending == nil
+    let unpicked = session.unpicked
     let unreadable =
       covered
       ? editor.unavailable.flatMap { $0.path == editor.active && session.lists($0.path) != false ? $0 : nil } : nil
@@ -210,8 +197,6 @@ private struct CodeEditor: View {
               URL(filePath: directory.path).appending(path: unreadable.path)
             ])
           }
-        } else if !alive && editor.problem == nil {
-          EditorGhost()
         }
       }
   }
@@ -332,6 +317,47 @@ private struct CodeEditor: View {
   }
 }
 
+struct CodeGhost: View {
+  @Environment(PaneStore.self) private var paneStore
+  @Environment(\.paneModel) private var pane
+  @Environment(\.paneWidth) private var paneWidth
+
+  var body: some View {
+    HStack(spacing: 0) {
+      if !paneStore.ownsSidebar(pane) { CodeSidebarGhost().inlineSidebar(in: paneWidth) }
+
+      if CodeSession.of(pane?.id ?? paneStore.docked.id).unpicked { Color.clear } else { EditorGhost() }
+    }
+    .editorFrame(docked: pane == nil)
+  }
+}
+
+extension View {
+  func editorTabStrip() -> some View {
+    frame(height: 37)
+      .windowSurface(Palette.named("sidebar"), in: .rect)
+      .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+  }
+
+  fileprivate func editorFrame(docked: Bool) -> some View {
+    let shape = RoundedRectangle(cornerRadius: docked ? 18 : 0)
+
+    return windowSurface(Palette.panel, in: shape)
+      .clipShape(shape)
+      .overlay { if docked { shape.strokeBorder(Palette.borderSubtle) } }
+      .padding([.horizontal, .bottom], docked ? Space.sm : 0)
+      .padding(.top, docked ? Space.sm - ToolbarButtonStyle.itemGap : 0)
+  }
+
+  @ViewBuilder fileprivate func inlineSidebar(in paneWidth: Double?) -> some View {
+    padding(.top, Space.sm)
+      .frame(width: PaneLook.sidebarWidth(in: paneWidth))
+      .windowSurface(Palette.named("sidebar"), in: .rect)
+
+    Rectangle().fill(Palette.borderSubtle).frame(width: 1)
+  }
+}
+
 private struct EditorHeader: View {
   let session: CodeSession
 
@@ -358,9 +384,7 @@ private struct EditorHeader: View {
         Task { strip.scrollTo(active) }
       }
     }
-    .frame(height: 37)
-    .windowSurface(Palette.named("sidebar"), in: .rect)
-    .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
+    .editorTabStrip()
   }
 }
 

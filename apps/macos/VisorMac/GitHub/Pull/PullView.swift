@@ -6,6 +6,14 @@ struct PullView: View {
     case conversation = "Conversation"
     case files = "Files"
     case checks = "Checks"
+
+    var symbol: String {
+      switch self {
+      case .conversation: "bubble.left"
+      case .files: "doc.text"
+      case .checks: "checklist"
+      }
+    }
   }
 
   @Environment(AppModel.self) private var app
@@ -68,14 +76,7 @@ struct PullView: View {
           .onExitCommand { expanded = false }
         }
       } else if model.pull.loading {
-        DetailPage {
-          ghostTop
-        } main: {
-          ghost
-        } aside: {
-          BoardCard(symbol: nil, title: "Reviewers") { BoardCardGhostRows(count: 2, wave: 4) }
-          BoardCard(symbol: nil, title: "Checks") { BoardCardGhostRows(count: 3, wave: 6) }
-        }
+        PullGhost(repository: repository, number: number, tab: tab)
       }
     }
     .pageTitle(repository, subtitle: "Pull request \(number.issueReference)")
@@ -90,7 +91,7 @@ struct PullView: View {
 
   private func top(_ detail: GithubPullDetail) -> some View {
     VStack(alignment: .leading, spacing: DesktopPage.gap) {
-      crumbs
+      PullCrumbs(repository: repository, number: number)
 
       DetailHeading(
         reference: number.issueReference, title: detail.pull.title, stacksUnder: 740
@@ -159,26 +160,6 @@ struct PullView: View {
     }
   }
 
-  @ViewBuilder private var ghostTop: some View {
-    crumbs
-
-    DetailHeading(reference: number.issueReference, title: GhostSamples.line(0)) {
-      Text("Open  someone wants to merge ghost-branch into main  +10 −2").lineLimit(1)
-    }
-    .ghost(0, label: "Loading the pull request")
-  }
-
-  private var crumbs: some View {
-    PageCrumbs(
-      root: "GitHub", open: { app.show(Place.github.path) }, middle: Text(repository).font(.mono(14)),
-      current: Text(number.issueReference))
-  }
-
-  @ViewBuilder private var ghost: some View {
-    BoardCard(symbol: "text.alignleft", title: "Description") { BoardCardGhostRows(count: 2, wave: 1) }
-    BoardCard(symbol: "bubble.left.and.bubble.right", title: "Conversation") { BoardCardGhostRows(count: 2, wave: 3) }
-  }
-
   @ViewBuilder
   private func actions(_ detail: GithubPullDetail) -> some View {
     RefreshButton { await refresh() }
@@ -227,12 +208,14 @@ struct PullView: View {
   }
 
   private func choice(_ tab: Tab) -> UnderlineTabs<Tab>.Choice {
-    switch tab {
-    case .conversation:
-      .init(value: tab, title: tab.rawValue, symbol: "bubble.left", count: model.pull.value?.comments.count)
-    case .files: .init(value: tab, title: tab.rawValue, symbol: "doc.text", count: model.files?.count)
-    case .checks: .init(value: tab, title: tab.rawValue, symbol: "checklist", count: model.pull.value?.checks.count)
-    }
+    let count =
+      switch tab {
+      case .conversation: model.pull.value?.comments.count
+      case .files: model.files?.count
+      case .checks: model.pull.value?.checks.count
+      }
+
+    return .init(value: tab, title: tab.rawValue, symbol: tab.symbol, count: count)
   }
 
   private func facts(_ detail: GithubPullDetail) -> some View {

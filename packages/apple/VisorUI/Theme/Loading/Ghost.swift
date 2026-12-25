@@ -17,7 +17,7 @@ extension View {
 
 extension View {
   /// For a view that opens with a ghost where another ghost already was, so its own starts out shown.
-  func followsGhost() -> some View { environment(\.followsGhost, true) }
+  func followsGhost(_ follows: Bool = true) -> some View { environment(\.followsGhost, follows) }
 }
 
 extension EnvironmentValues {

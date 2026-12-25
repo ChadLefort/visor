@@ -71,8 +71,7 @@ struct UsagePage: View {
         } else if let problem = history.problem, !history.loading {
           UsageProblem(text: problem) { Task { await load() } }
         } else {
-          UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Top model"])
-          UsageDailyChart.ghost(title: "Spend over time")
+          UsageSpendGhost()
         }
 
         UsageProviderCards(cards: cards, reading: reading, days: spot.range.days, open: spot.open)
@@ -95,6 +94,43 @@ struct UsagePage: View {
     UsageDailyChart(
       title: "Spend over time", days: value.days, series: UsageSeries.providers(value), look: .bars,
       format: UsageScale.cost)
+  }
+}
+
+struct UsageGhost: View {
+  @Environment(AppModel.self) private var app
+  private let spot = UsageSpot.shared
+
+  var body: some View {
+    if let provider = spot.provider {
+      UsageProviderGhost(provider: provider, range: spot.range)
+    } else {
+      overview
+    }
+  }
+
+  private var overview: some View {
+    let limits = (app.catalog.usage.value ?? []).filter(\.shownOnUsage)
+    let cards = UsageCard.all(limits: limits, history: app.queries[UsageService.history(spot.range)].value)
+
+    return ScrollView {
+      VStack(alignment: .leading, spacing: Space.lg) {
+        UsageHeader(
+          title: "Usage", detail: UsageCard.detail(cards, UsageAccounts(app)) ?? " ", range: .constant(spot.range),
+          refresh: UsageHeader.Refresh(busy: false) {})
+        UsageSpendGhost()
+        UsageProviderCards(cards: cards, reading: true, days: spot.range.days, open: { _ in })
+      }
+      .usagePage()
+    }
+    .scrollEdgeFades()
+  }
+}
+
+private struct UsageSpendGhost: View {
+  var body: some View {
+    UsageTotals.ghost(["Spend", "Tokens", "Cache hits", "Top model"])
+    UsageDailyChart.ghost(title: "Spend over time")
   }
 }
 

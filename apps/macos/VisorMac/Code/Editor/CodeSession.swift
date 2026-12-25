@@ -48,6 +48,8 @@ final class CodeSession {
 
   var shownWebView: WKWebView? { webHost?.web }
 
+  var unpicked: Bool { editor.tabsReported && !editor.dialog && editor.active == nil && pending == nil }
+
   func run(_ command: EditorCommand) {
     editor.run(command)
 

@@ -18,7 +18,7 @@ struct VmsSection: View {
 
         VStack(alignment: .leading, spacing: Space.md) {
           ServerPanel(title: nil) {
-            controls
+            VmControls(query: $query) { await vms.refresh() }
             VmsTable(
               items: shown, busy: busy,
               openTerminal: { paneStore.openVmTerminal(folder: $0.folder, name: $0.name, from: paneModel?.id) },
@@ -35,7 +35,7 @@ struct VmsSection: View {
         .padding(.bottom, Space.pageBottom)
         .frame(maxWidth: .infinity)
       } else if vms.loading {
-        ContainersGhost(label: "Loading the VMs") { controls }
+        VmsGhost()
       } else {
         ResourceStatus(resource: vms, failure: "Can't read the VMs", ghosted: true)
       }
@@ -51,23 +51,6 @@ struct VmsSection: View {
     let total = "\(items.count) \(items.count == 1 ? "VM" : "VMs")"
 
     return "\(total) · \(running) running"
-  }
-
-  private var controls: some View {
-    HStack(spacing: Space.xs) {
-      DeskSearchField(prompt: "Filter VMs, images, folders…", text: $query, width: nil)
-        .verbatimInput()
-        .environment(\.toolbarItemSpaced, true)
-        .frame(maxWidth: 340)
-
-      Spacer(minLength: Space.md)
-
-      Button("Refresh", systemImage: "arrow.clockwise") {
-        Task { await vms.refresh() }
-      }
-      .buttonStyle(BoardButtonStyle())
-      .help("Reload VMs")
-    }
   }
 
   private func filtered(_ items: [Vm]) -> [Vm] {
@@ -109,6 +92,32 @@ struct VmsSection: View {
       case .remove: _ = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
       case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.label)", VmsService.fetch(vm.folder))
       }
+    }
+  }
+}
+
+struct VmsGhost: View {
+  var body: some View {
+    ContainersGhost(label: "Loading the VMs") { VmControls(query: .constant("")) {}.disabled(true) }
+  }
+}
+
+private struct VmControls: View {
+  @Binding var query: String
+  let refresh: () async -> Void
+
+  var body: some View {
+    HStack(spacing: Space.xs) {
+      DeskSearchField(prompt: "Filter VMs, images, folders…", text: $query, width: nil)
+        .verbatimInput()
+        .environment(\.toolbarItemSpaced, true)
+        .frame(maxWidth: 340)
+
+      Spacer(minLength: Space.md)
+
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh() } }
+        .buttonStyle(BoardButtonStyle())
+        .help("Reload VMs")
     }
   }
 }

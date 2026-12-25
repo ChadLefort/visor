@@ -26,6 +26,14 @@ struct NeedsYouSection<Row: View>: View {
   }
 }
 
+extension GhostGroup {
+  init(needs items: [Ticket], folds: Folds) {
+    self.init(
+      title: "Needs you", symbol: Place.needs.symbol, items: Array(items.prefix(Folds.needsShown)),
+      open: !folds.contains(Folds.needs))
+  }
+}
+
 struct NeedsYouRowLabel: View {
   @Environment(AppModel.self) private var app
   let item: Ticket

@@ -6,34 +6,46 @@ struct BotPage: View {
     case crons, heartbeat, persona, voice, connectors
   }
 
-  @ShownDashboard private var dashboard
   @State private var tab = Tab.crons
+
+  var body: some View {
+    BotFrame(tab: $tab) {
+      switch tab {
+      case .crons: CronsView()
+      case .heartbeat: HeartbeatSettingsView { HeartbeatSections(store: $0) }
+      case .persona: PersonaView()
+      case .voice: VoiceView()
+      case .connectors: ConnectorsView()
+      }
+    }
+    .pageTitle("Bot")
+  }
+}
+
+struct BotGhost: View {
+  var body: some View { BotFrame(tab: .constant(.crons)) { CronsGhost() } }
+}
+
+private struct BotFrame<Content: View>: View {
+  @ShownDashboard private var dashboard
+  @Binding var tab: BotPage.Tab
+  @ViewBuilder let content: Content
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       VStack(alignment: .leading, spacing: Space.lg) {
         BotStatus()
-        BotTabs(selection: $tab, choices: Tab.allCases.map(choice))
+        BotTabs(selection: $tab, choices: BotPage.Tab.allCases.map(choice))
       }
       .padding(.top, DesktopPage.top)
       .padding(.bottom, Space.xxs)
       .pageColumnWidth()
 
-      Group {
-        switch tab {
-        case .crons: CronsView()
-        case .heartbeat: HeartbeatSettingsView { HeartbeatSections(store: $0) }
-        case .persona: PersonaView()
-        case .voice: VoiceView()
-        case .connectors: ConnectorsView()
-        }
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      Group { content }.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .pageTitle("Bot")
   }
 
-  private func choice(_ tab: Tab) -> BotTabs.Choice {
+  private func choice(_ tab: BotPage.Tab) -> BotTabs.Choice {
     switch tab {
     case .crons:
       BotTabs.Choice(

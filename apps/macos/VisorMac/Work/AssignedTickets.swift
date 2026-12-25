@@ -48,5 +48,5 @@ struct AssignedTickets: View {
     return nil
   }
 
-  private static let key = "assigned"
+  static let key = "assigned"
 }

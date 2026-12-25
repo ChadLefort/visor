@@ -50,15 +50,7 @@ struct ChatsView: View {
           }
         }
       } else {
-        GhostGroupHeader(title: "Chats", symbol: Place.chats.symbol, wave: 0)
-
-        ForEach(Array(GhostSamples.tickets.enumerated()), id: \.offset) { index, item in
-          ConversationRowLabel(item: item)
-            .ghostRow(index, label: "Loading chats")
-            .frame(minHeight: ConversationRowLabel.height)
-            .selectionDisabled()
-            .cardRow(last: index == GhostSamples.tickets.count - 1)
-        }
+        ChatGroupsGhost()
       }
     } aside: {
       if let dashboard, let sections {
@@ -151,6 +143,38 @@ struct ChatsView: View {
     ConversationCardRow(item: item) {
       ConversationRowLabel(item: item, status: status, icon: icon)
     }
+  }
+}
+
+struct ChatsGhost: View {
+  var body: some View { ConversationListGhost { ChatGroupsGhost() } }
+}
+
+private struct ChatGroupsGhost: View {
+  @Environment(AppModel.self) private var app
+  private var folds = Folds()
+
+  var body: some View { GhostGroups(label: "Loading chats", groups: groups) }
+
+  private var groups: [GhostGroup] {
+    guard let dashboard = app.dashboard else {
+      return [GhostGroup(title: "Chats", symbol: Place.chats.symbol, items: GhostSamples.tickets)]
+    }
+
+    let sections = ChatListing(
+      dashboard, query: "", chosen: [], waiting: app.live.needs.rows.compactMap(\.conversation)
+    ).sections
+
+    return [
+      GhostGroup(needs: sections.needs, folds: folds),
+      GhostGroup(
+        title: "Pinned", symbol: "pin", items: sections.pinned, open: !folds.contains(Folds.pinned)),
+      GhostGroup(
+        title: "Chats", symbol: Place.chats.symbol, items: sections.chats, open: !folds.contains(ChatListing.chatsKey)),
+      GhostGroup(
+        title: "Snoozed", symbol: "alarm", items: sections.snoozed, open: !folds.contains(Folds.snoozed)),
+    ].filter { !$0.items.isEmpty }
+      + (dashboard.archivedCount > 0 ? [GhostGroup(title: "Archived", symbol: "archivebox", items: [])] : [])
   }
 }
 
@@ -256,6 +280,8 @@ struct ArchivedView: View {
     let items = archived.items
 
     ConversationListPage(list: .archived, shown: items, picked: $picked) {
+      if archived.loading { ArchivedRowsGhost() }
+
       CardRows(items: items, headed: false) { item in
         ConversationCardRow(item: item) { ArchivedItemLabel(item: item) }
           .onAppear {
@@ -293,6 +319,26 @@ struct ArchivedView: View {
     }
     .pageTools {
       PageTool { DeskSearchField(prompt: "Search archived", text: $query) }
+    }
+  }
+}
+
+struct ArchivedGhost: View {
+  var body: some View { ConversationListGhost { ArchivedRowsGhost() } }
+}
+
+private struct ArchivedRowsGhost: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    let items = GhostSamples.tickets.prefix(app.dashboard?.archivedCount ?? GhostSamples.tickets.count)
+
+    ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+      ArchivedItemLabel(item: item)
+        .ghostRow(index, label: "Loading archived conversations")
+        .frame(minHeight: ConversationRowLabel.height)
+        .selectionDisabled()
+        .cardRow(first: index == 0, last: index == items.count - 1)
     }
   }
 }

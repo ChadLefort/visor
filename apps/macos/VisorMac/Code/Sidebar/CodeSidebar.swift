@@ -189,6 +189,26 @@ extension GhostSamples {
     .map { FileTree($0).rows(FileTree.Browsing()) } ?? []
 }
 
+struct CodeSidebarGhost: View {
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      RoundedRectangle(cornerRadius: 14).fill(Palette.text.opacity(0.065)).frame(height: 44)
+        .padding(.bottom, Space.sm)
+
+      Text("Files").sectionLabel()
+        .padding(.horizontal, SidebarSectionInsets.header)
+        .padding(.vertical, Space.xs)
+
+      ForEach(Array(GhostSamples.fileRows.enumerated()), id: \.offset) { index, row in
+        CodeTreeRow(row: row, shown: false, selected: false, area: .sidebar).ghost(index)
+      }
+
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, SidebarSectionInsets.pane)
+  }
+}
+
 private struct DirectorySwitcher: View {
   @Environment(AppModel.self) private var app
   let session: CodeSession

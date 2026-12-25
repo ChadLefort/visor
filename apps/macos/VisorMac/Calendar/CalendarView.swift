@@ -65,9 +65,7 @@ struct CalendarView: View {
         width = $0
       }
     }
-    .padding(.horizontal, Space.sm)
-    .padding(.top, Space.xs)
-    .padding(.bottom, Space.sm)
+    .calendarPage()
     .task(id: feed.window) { await feed.follow(app.queries, in: window) }
     .task(id: feed.window) { await feed.followPlanned(app.queries) }
     .onChange(of: PlannedFrom(dashboard)) { app.queries.invalidate(CalendarService.root.appending("planned")) }
@@ -88,16 +86,9 @@ struct CalendarView: View {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- NSToolbar folds the items it has no room for into its overflow menu
-  /// The toolbar has no room for the calendar's own controls beside the window's in a narrow window or pane, so they
-  /// take a row over the board there, as the web's second header row does.
-  private var inline: Bool { width > 0 && width < Self.toolbarRoom }
-
-  private var dayPanelFits: Bool {
-    mode != .agenda && width - CalendarDayList.width(in: width) >= Self.boardLeast
-  }
-
-  private var showsDayPanel: Bool { dayPanel && dayPanelFits }
+  private var room: CalendarRoom { CalendarRoom(width: width, mode: mode) }
+  private var inline: Bool { room.inline }
+  private var showsDayPanel: Bool { dayPanel && room.fitsDayPanel }
 
   private var controls: some View {
     ViewThatFits(in: .horizontal) {
@@ -184,7 +175,7 @@ struct CalendarView: View {
       .button
     }
 
-    if dayPanelFits {
+    if room.fitsDayPanel {
       PageTool {
         Button(dayPanel ? "Hide day panel" : "Show day panel", systemImage: "sidebar.right") { dayPanel.toggle() }
           .buttonStyle(ToolbarButtonStyle(iconOnly: true))
@@ -214,9 +205,7 @@ struct CalendarView: View {
     }
   }
 
-  private static let toolbarRoom: CGFloat = 1000
   private static let legendRoom: CGFloat = 1300
-  private static let boardLeast: CGFloat = 760
 
   private func open(_ event: Occurrence) { opened.open(event, in: app) }
 
@@ -239,6 +228,71 @@ struct CalendarView: View {
     let window = feed.window
 
     if window.start > period.start || period.end > window.end { feed.window = CalendarScope.month.window(around: day) }
+  }
+}
+
+private struct CalendarRoom {
+  let width: CGFloat
+  let mode: CalendarMode
+
+  // oxlint-disable-next-line visor/comments -- NSToolbar folds the items it has no room for into its overflow menu
+  /// The toolbar has no room for the calendar's own controls beside the window's in a narrow window or pane, so they
+  /// take a row over the board there, as the web's second header row does.
+  var inline: Bool { width > 0 && width < 1000 }
+
+  var fitsDayPanel: Bool { mode != .agenda && width - CalendarDayList.width(in: width) >= 760 }
+}
+
+struct CalendarGhost: View {
+  @AppStorage("calendarMode") private var mode = CalendarMode.month
+  @AppStorage("calendarDayPanel") private var dayPanel = true
+  @State private var width: CGFloat = 0
+  private let today = Calendar.current.startOfDay(for: .now)
+
+  var body: some View {
+    let room = CalendarRoom(width: width, mode: mode)
+    let showsDayPanel = dayPanel && room.fitsDayPanel
+
+    VStack(alignment: .leading, spacing: Space.sm) {
+      if room.inline { Color.clear.frame(height: ControlHeight.regular) }
+
+      HStack(alignment: .top, spacing: Space.sm) {
+        board(listsDay: showsDayPanel).frame(maxWidth: .infinity, maxHeight: .infinity)
+
+        if showsDayPanel {
+          CalendarDayList(day: today, events: [], calendars: [], loading: true, open: { _ in }, create: { _ in })
+            .frame(width: CalendarDayList.width(in: width))
+        }
+      }
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
+    }
+    .calendarPage()
+  }
+
+  @ViewBuilder private func board(listsDay: Bool) -> some View {
+    let period = mode.period(today)
+
+    switch mode {
+    case .month:
+      MonthBoard(
+        month: period, events: CalendarDays(), calendars: [], loading: true, listsDay: listsDay, day: .constant(today),
+        open: { _ in }, create: { _ in })
+    case .week:
+      WeekBoard(week: period, events: CalendarDays(), loading: true, day: .constant(today), open: { _ in })
+    case .agenda:
+      AgendaList(
+        period: period, events: CalendarDays(), calendars: [], loading: true, open: { _ in }, create: { _ in })
+    }
+  }
+}
+
+extension View {
+  fileprivate func calendarPage() -> some View {
+    padding(.horizontal, Space.sm).padding(.top, Space.xs).padding(.bottom, Space.sm)
   }
 }
 

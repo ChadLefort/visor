@@ -1,6 +1,23 @@
 import SwiftUI
 import VisorKit
 
+struct JiraGhost: View {
+  @State private var drag = BoardDrag()
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: DesktopPage.gap) {
+      PlaceHeader(mark: BrandMark.jira.image, tint: Palette.blue, title: "Jira") {
+      } actions: {
+      }
+      .padding(.horizontal, Space.lg)
+      .padding(.top, DesktopPage.top)
+
+      JiraBoardGhost(board: nil, drag: drag).padding(.top, ControlHeight.regular + DesktopPage.gap)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
 /// The board while its issues load: its own lanes and cards with sample issues redacted into bones, as wide as the
 /// loaded board's lanes.
 struct JiraBoardGhost: View {

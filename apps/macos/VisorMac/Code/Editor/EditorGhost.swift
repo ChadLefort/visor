@@ -11,9 +11,9 @@ struct EditorGhost: View {
       .frame(height: 28)
       .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: Space.xs))
       .ghost(0, label: "Loading the editor")
-      .padding(Space.sm)
-
-      Rectangle().fill(Palette.borderSubtle).frame(height: 1)
+      .padding(.horizontal, Space.sm)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .editorTabStrip()
 
       VStack(alignment: .leading, spacing: 9) {
         ForEach(0..<18, id: \.self) { line in

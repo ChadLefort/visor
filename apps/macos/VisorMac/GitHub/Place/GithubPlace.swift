@@ -36,16 +36,7 @@ struct GithubView: View {
   }
 
   private var choices: [(value: Shown, title: String)] {
-    GithubList.Tab.allCases.map { (Shown.list($0), title($0)) } + (deploys ? [(.deploy, "Deploy")] : [])
-  }
-
-  private func title(_ tab: GithubList.Tab) -> String {
-    switch tab {
-    case .mine: "Your PRs"
-    case .review: "Review requests"
-    case .all: "All PRs"
-    case .actions: "Actions"
-    }
+    GithubList.Tab.allCases.map { (Shown.list($0), $0.title) } + (deploys ? [(.deploy, "Deploy")] : [])
   }
 
   private func count(_ shown: Shown) -> Int? {
@@ -60,14 +51,19 @@ struct GithubView: View {
   var body: some View {
     rows
       .pageTitle("GitHub", subtitle: subtitle)
-      .task { list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab }
-      .task(id: list.historyKey) { await list.watch(app.queries, in: window) }
-      .task {
-        deploys = (try? await app.queries.fetch(DeployService.available)) ?? false
-        deploying = deploys && remembered == "deploy"
+      .onAppear {
+        list.tab = GithubList.Tab(rawValue: remembered) ?? list.tab
+        offersDeploys(app.queries[DeployService.available].value == true)
       }
+      .task(id: list.historyKey) { await list.watch(app.queries, in: window) }
+      .task { offersDeploys((try? await app.queries.fetch(DeployService.available)) ?? false) }
       .task(id: deploying) { if deploying { await desk.watch(app.queries, in: window) } }
       .onChange(of: list.tab) { list.tabChanged() }
+  }
+
+  private func offersDeploys(_ offered: Bool) {
+    deploys = offered
+    deploying = offered && remembered == "deploy"
   }
 
   private var header: some View {
@@ -160,14 +156,7 @@ struct GithubView: View {
         status
       }
     }
-    .cardList()
-    .onGeometryChange(for: Bool.self) {
-      $0.size.width < 740
-    } action: {
-      narrow = $0
-    }
-    .pageListColumn(width: desktopLayout.page, side: Space.lg)
-    .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
+    .githubColumn(width: desktopLayout.page, narrow: $narrow)
     .ringRefreshable { if !deploying { await refresh() } }
     .focusSection()
     .onKeyPress(.return) {
@@ -192,7 +181,7 @@ struct GithubView: View {
   @ViewBuilder
   private var groups: some View {
     if list.loading(app.queries) {
-      ghostGroup
+      GithubRowsGhost(tab: list.tab, narrow: narrow)
     } else if list.tab == .actions {
       ForEach(list.runsByRepository(app.queries), id: \.repository) { group in
         Section {
@@ -243,26 +232,6 @@ struct GithubView: View {
           RepositoryHeading(name: "Recently merged", note: "\(merged.count) latest", mono: false)
 
           ForEach(merged) { pull in pullLine(pull, last: pull.id == merged.last?.id) }
-        }
-      }
-    }
-  }
-
-  private var ghostGroup: some View {
-    Section {
-      RepositoryHeading(name: "visor/app", note: "5 open", ghost: true)
-
-      if list.tab == .actions {
-        ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
-          RunLine(run: run).ghostRow(index + 1, label: "Loading runs")
-            .githubRowInsets(last: index == GhostSamples.runs.count - 1)
-        }
-      } else {
-        ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
-          PullLine(pull: pull, narrow: narrow, open: {}, changed: {}).ghostRow(
-            index + 1, label: "Loading pull requests"
-          )
-          .githubRowInsets(last: index == GhostSamples.pulls.count - 1)
         }
       }
     }
@@ -372,6 +341,78 @@ struct GithubView: View {
   }
 }
 
+struct GithubGhost: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
+  @AppStorage("githubPage") private var remembered = ""
+  @State private var narrow = false
+
+  var body: some View {
+    let tab = GithubList.Tab(rawValue: remembered) ?? .mine
+    let deploys = app.queries[DeployService.available].value == true
+    let deploying = deploys && remembered == "deploy"
+
+    List {
+      Section {
+        VStack(spacing: DesktopPage.gap) {
+          PlaceHeader(mark: Image("Brand-Github"), title: "GitHub") {
+          } actions: {
+          }
+
+          DeskSegments(
+            label: "List", selection: .constant(deploying ? remembered : tab.rawValue),
+            choices: GithubList.Tab.allCases.map { ($0.rawValue, $0.title) } + (deploys ? [("deploy", "Deploy")] : [])
+          )
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .clipped()
+        }
+        .placeHeaderRow()
+      }
+
+      if deploying {
+        Section { DeployGhost().cardPageRow() }
+      } else {
+        GithubRowsGhost(tab: tab, narrow: narrow)
+      }
+    }
+    .githubColumn(width: desktopLayout.page, narrow: $narrow)
+  }
+}
+
+private struct GithubRowsGhost: View {
+  let tab: GithubList.Tab
+  let narrow: Bool
+
+  var body: some View {
+    Section {
+      RepositoryHeading(name: "visor/app", note: "5 open", ghost: true)
+
+      if tab == .actions {
+        ForEach(Array(GhostSamples.runs.enumerated()), id: \.offset) { index, run in
+          RunLine(run: run).ghostRow(index, label: "Loading runs")
+            .githubRowInsets(last: index == GhostSamples.runs.count - 1)
+        }
+      } else {
+        ForEach(Array(GhostSamples.pulls.enumerated()), id: \.offset) { index, pull in
+          PullLine(pull: pull, narrow: narrow, open: {}, changed: {}).ghostRow(index, label: "Loading pull requests")
+            .githubRowInsets(last: index == GhostSamples.pulls.count - 1)
+        }
+      }
+    }
+  }
+}
+
+extension GithubList.Tab {
+  fileprivate var title: String {
+    switch self {
+    case .mine: "Your PRs"
+    case .review: "Review requests"
+    case .all: "All PRs"
+    case .actions: "Actions"
+    }
+  }
+}
+
 private enum GithubItem: Hashable {
   case pull(String, Int)
   case run(String, Int)
@@ -410,6 +451,17 @@ private struct RepositoryHeading: View {
 }
 
 extension View {
+  fileprivate func githubColumn(width: CGFloat, narrow: Binding<Bool>) -> some View {
+    cardList()
+      .onGeometryChange(for: Bool.self) {
+        $0.size.width < 740
+      } action: {
+        narrow.wrappedValue = $0
+      }
+      .pageListColumn(width: width, side: Space.lg)
+      .contentMargins(.bottom, DesktopPage.bottom, for: .scrollContent)
+  }
+
   fileprivate func githubRow(
     _ item: GithubItem, picked: Binding<GithubItem?>, hairline: Bool = true, last: Bool = false,
     open: @escaping () -> Void

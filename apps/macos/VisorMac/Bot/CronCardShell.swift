@@ -5,10 +5,20 @@ struct CronCardShell<Notes: View, Footer: View>: View {
   let name: String
   let prompt: String?
   @Binding var enabled: Bool
+  var wave: Int?
   @ViewBuilder let notes: Notes
   @ViewBuilder let footer: Footer
 
   var body: some View {
+    Group {
+      if let wave { card.ghost(wave, label: wave == 0 ? "Loading crons" : nil) } else { card }
+    }
+    .padding(Space.xl)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .boardCard()
+  }
+
+  private var card: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .top, spacing: Space.md) {
         VStack(alignment: .leading, spacing: Space.xxs) {
@@ -35,9 +45,6 @@ struct CronCardShell<Notes: View, Footer: View>: View {
 
       HStack(alignment: .top, spacing: Space.md) { footer }
     }
-    .padding(Space.xl)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .boardCard()
   }
 
   private func plain(_ prompt: String) -> String {

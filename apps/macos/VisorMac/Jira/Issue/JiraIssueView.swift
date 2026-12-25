@@ -26,7 +26,7 @@ struct JiraIssueView: View {
     Group {
       if let detail {
         DetailPage {
-          crumbs
+          JiraIssueCrumbs(key: key)
           heading(detail)
         } main: {
           LazyVStack(alignment: .leading, spacing: 0) {
@@ -45,44 +45,13 @@ struct JiraIssueView: View {
         }
         .ringRefreshable { await page.refresh(app) }
       } else if page.issue(app).loading {
-        DetailPage {
-          crumbs
-          ghostHeading
-        } main: {
-          ghost
-        } aside: {
-          BoardCard(symbol: nil, title: "Details") { BoardCardGhostRows(count: 4, wave: 6) }
-        }
+        JiraIssueGhost(key: key)
       }
     }
     .pageTitle(key, subtitle: subtitle)
     .overlay { ResourceStatus(resource: page.issue(app), failure: "Can't read \(key)", ghosted: true) }
     .task(id: key) { await page.watch(app) }
     .task(id: key) { await pulls.watch(seen: window.seen) }
-  }
-
-  private var crumbs: some View {
-    PageCrumbs(root: "Jira", open: { app.show(Place.jira.path) }, current: Text(key).font(.mono(14)))
-  }
-
-  private var ghostHeading: some View {
-    DetailHeading(title: GhostSamples.line(0)) { Text("To Do  Story  \(key)  updated an hour ago").lineLimit(1) }
-      .ghost(0, label: "Loading \(key)")
-  }
-
-  @ViewBuilder private var ghost: some View {
-    BoardCard(symbol: "text.alignleft", title: "Description") {
-      VStack(alignment: .leading, spacing: Space.xs) {
-        Text(GhostSamples.line(1) + " " + GhostSamples.line(3))
-        Text(GhostSamples.line(4))
-      }
-      .font(.system(size: 15))
-      .lineLimit(1)
-      .ghost(1)
-      .cardBlock()
-    }
-
-    BoardCard(symbol: "bubble.left.and.bubble.right", title: "Comments") { BoardCardGhostRows(count: 2, wave: 2) }
   }
 
   private var subtitle: String? {
@@ -245,12 +214,7 @@ struct JiraIssueView: View {
 
   @ViewBuilder
   private func comments(_ detail: JiraIssueDetail) -> some View {
-    HStack(spacing: Space.xs) {
-      Text("Comments").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.text)
-        .accessibilityAddTraits(.isHeader)
-      CountBubble(note: "\(detail.comments.count)")
-    }
-    .padding(.top, Space.md + Space.xs)
+    JiraCommentsHeading(count: detail.comments.count).padding(.top, Space.md + Space.xs)
 
     ForEach(detail.comments) { item in
       gap
@@ -291,7 +255,7 @@ struct JiraIssueView: View {
   private func asideCards(_ detail: JiraIssueDetail) -> some View {
     BoardCard(symbol: nil, title: "Details") {
       VStack(alignment: .leading, spacing: Space.xs) {
-        fact("Assignee", height: Self.personRow) {
+        JiraFact("Assignee", person: true) {
           Button {
             assigning = true
           } label: {
@@ -310,16 +274,16 @@ struct JiraIssueView: View {
           }
         }
 
-        fact("Reporter", height: Self.personRow) { JiraPersonLabel(person: detail.reporter, size: 24) }
+        JiraFact("Reporter", person: true) { JiraPersonLabel(person: detail.reporter, size: 24) }
 
         if !detail.issue.priority.isEmpty {
-          fact("Priority") {
+          JiraFact("Priority") {
             Text(detail.issue.priority)
           }
         }
 
         if !detail.labels.isEmpty {
-          fact("Labels") {
+          JiraFact("Labels") {
             HStack(spacing: 6) {
               ForEach(detail.labels, id: \.self) { label in
                 Text(label).font(.mono(12.5)).foregroundStyle(Palette.muted).padding(.horizontal, 11)
@@ -331,7 +295,7 @@ struct JiraIssueView: View {
         }
 
         if let parent = detail.issue.parent {
-          fact("Parent") {
+          JiraFact("Parent") {
             Button {
               app.path.append(.jiraIssue(parent.key))
             } label: {
@@ -342,7 +306,7 @@ struct JiraIssueView: View {
           }
         }
 
-        if let created = detail.created.flatMap(ISO8601.date) { fact("Created") { Text(created.ago) } }
+        if let created = detail.created.flatMap(ISO8601.date) { JiraFact("Created") { Text(created.ago) } }
       }
     }
 
@@ -408,18 +372,6 @@ struct JiraIssueView: View {
     }
   }
 
-  private static let personRow: CGFloat = 34
-
-  private func fact(_ name: String, height: CGFloat = 26, @ViewBuilder value: () -> some View) -> some View {
-    HStack(spacing: Space.sm) {
-      Text(name).foregroundStyle(Palette.muted).frame(width: 88, alignment: .leading)
-      value().foregroundStyle(Palette.text).lineLimit(1)
-      Spacer(minLength: 0)
-    }
-    .font(.system(size: 14))
-    .frame(minHeight: height)
-  }
-
   private func describe(over base: String) async -> Bool {
     let saved: Void? = await app.attempt(
       "Couldn't save the description of \(key)", JiraService.describe(key, as: draft, over: base))
@@ -436,6 +388,41 @@ struct JiraIssueView: View {
     guard await page.send(app) else { return }
 
     typing = false
+  }
+}
+
+struct JiraFact<Value: View>: View {
+  let name: String
+  let person: Bool
+  let value: Value
+
+  init(_ name: String, person: Bool = false, @ViewBuilder value: () -> Value) {
+    self.name = name
+    self.person = person
+    self.value = value()
+  }
+
+  var body: some View {
+    HStack(spacing: Space.sm) {
+      Text(name).foregroundStyle(Palette.muted).frame(width: 88, alignment: .leading)
+      value.foregroundStyle(Palette.text).lineLimit(1)
+      Spacer(minLength: 0)
+    }
+    .font(.system(size: 14))
+    .frame(minHeight: person ? 34 : 26)
+  }
+}
+
+struct JiraCommentsHeading: View {
+  var count: Int?
+
+  var body: some View {
+    HStack(spacing: Space.xs) {
+      Text("Comments").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.text)
+        .accessibilityAddTraits(.isHeader)
+
+      if let count { CountBubble(note: "\(count)") }
+    }
   }
 }
 
