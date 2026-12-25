@@ -21,8 +21,8 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 ### Tickets and tasks
 
 - A Jira ticket or a local task started from Todos stays in one conversation from research to a green pull request. Manual pauses after each stage for your approval, and Auto continues until it's blocked.
-- Each item works in its own worktree, on your computer or in a [VM](https://visor.chadlefort.com/docs/using/vms/#run-a-tickets-worktree-in-a-vm), with its dependencies installed and its dev servers started.
-- Workflow agents never merge a pull request, push the default branch or deploy, and they only move a Jira ticket at the handoff. You can merge from the app yourself.
+- Each item works in its own worktree, on your computer or in a [VM](https://visor.chadlefort.com/docs/using/vms/#run-a-tickets-worktree-in-a-vm), with its dependencies installed.
+- Visor blocks workflow agents from merging a pull request, pushing the default branch or deploying, and they only move a Jira ticket at the handoff. You can merge from the app yourself. Antigravity models run their own shell, which [these limits don't cover](https://visor.chadlefort.com/docs/connect/models/#antigravity).
 - Needs you gathers every approval, question and blocker, and finished work archives itself.
 
 ### Conversations
@@ -52,4 +52,4 @@ Start with the [introduction](https://visor.chadlefort.com/docs/getting-started/
 
 - The `visor` CLI and its TUI in your terminal: chats, what needs you, worktrees, GitHub, AI usage and dev servers.
 - Reach Visor from your phone over the local network, install it there as a web app with notifications, and link instances on several machines.
-- Themes for the whole app and its code, every shortcut remappable, and Vim navigation throughout.
+- Themes for the whole app and its code, shortcuts you can change, and Vim navigation throughout.

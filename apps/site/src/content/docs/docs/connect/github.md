@@ -14,7 +14,7 @@ brew install gh
 gh auth login --web
 ```
 
-On Linux, install `gh` from [cli.github.com/packages](https://cli.github.com/packages), then run `gh auth login --web`.
+On Linux, install `gh` with [GitHub's steps for your distribution](https://github.com/cli/cli/blob/trunk/docs/install_linux.md), then run `gh auth login --web`.
 
 Pick GitHub.com and HTTPS, then finish in the browser. The default scopes (`repo`, `read:org` and `gist`) cover reading PRs, checks and Actions logs, reviewing, commenting and merging. For GitHub Enterprise, sign in with `gh auth login --hostname`.
 

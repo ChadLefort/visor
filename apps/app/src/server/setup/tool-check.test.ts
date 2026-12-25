@@ -90,7 +90,7 @@ test('on Linux, a missing tool points at the system’s packages rather than Xco
 
   expect(fixes.slice(0, 3)).toEqual([
     "Install git with your system's package manager.",
-    'Install gh from cli.github.com/packages.',
+    'Install gh from cli.github.com.',
     'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.',
   ]);
 });

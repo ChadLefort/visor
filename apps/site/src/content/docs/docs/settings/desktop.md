@@ -76,9 +76,7 @@ Release downloads use Visor's Developer ID, so permissions persist across update
 
 ## Open projects in an external editor
 
-Settings, Editor detects installed editors on the desktop app's machine without launching them, including System default (macOS), VS Code, Zed and Neovim. Choices and SSH mappings save with Settings and stay local to this machine. Web browsers and the installed web app can't launch local editors.
-
-Neovim shows up when [Multiplexer Links](https://github.com/ChadLefort/multiplexer-links) is installed. It opens the file, or the whole project directory, in Neovim in a new tab of your multiplexer (Rex, tmux or Herdr, chosen in its own settings). It opens a remote instance's files on that instance's own host, which Multiplexer Links must list in its remote hosts.
+Settings, Editor detects installed editors on the desktop app's machine without launching them, including System default (macOS), VS Code and Zed. Choices and SSH mappings save with Settings and stay local to this machine. Web browsers and the installed web app can't launch local editors.
 
 Editor buttons appear on conversations, code files and diff files to open a project or jump to a specific line. Visor only launches an editor when you click.
 
@@ -90,7 +88,6 @@ VS Code and Zed open a remote instance's project through an explicit SSH mapping
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | VS Code | Opens a remote project and the selected file.                                                                                                                                     |
 | Zed     | Opens a selected file over SSH at its line without forcing a new window (its CLI can't combine project root and remote file). Project-only actions open the root in a new window. |
-| Neovim  | Opens the selected file at its line, or the project directory, through Multiplexer Links on the instance's own host.                                                              |
 
 On macOS, System default opens projects in Finder and files in the default text editor. Visor won't open VS Code workspace files as selected files because doing so replaces the requested project; open the project first.
 

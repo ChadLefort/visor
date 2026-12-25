@@ -75,7 +75,7 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
 // Linux has no Xcode and rarely Homebrew, so these come from the system's packages instead.
 const LINUX_INSTALL: Partial<Record<SetupTool, string>> = {
   git: "Install git with your system's package manager.",
-  gh: 'Install gh from cli.github.com/packages.',
+  gh: 'Install gh from cli.github.com.',
   jira: 'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.',
 };
 
