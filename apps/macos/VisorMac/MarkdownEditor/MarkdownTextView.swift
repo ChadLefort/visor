@@ -10,6 +10,7 @@ final class LiveMarkdownNSTextView: NSTextView {
   var onShellTrigger: ((String, Bool) -> Bool)?
   var onPasteboardAttach: ((NSPasteboard) -> Bool)?
   var onFocusChange: ((Bool) -> Void)?
+  var onMarkedText: ((Bool) -> Void)?
 
   override func draw(_ dirtyRect: NSRect) {
     drawMentions(in: dirtyRect) { super.draw(dirtyRect) }
@@ -31,7 +32,25 @@ final class LiveMarkdownNSTextView: NSTextView {
     return resigned
   }
 
+  // oxlint-disable-next-line visor/comments -- NSTextView posts no text change for an input method's marked text
+  override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+    super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+    onMarkedText?(hasMarkedText())
+  }
+
+  override func unmarkText() {
+    let composed = hasMarkedText()
+
+    super.unmarkText()
+
+    if composed { didChangeText() }
+
+    onMarkedText?(false)
+  }
+
   override func insertText(_ string: Any, replacementRange: NSRange) {
+    defer { onMarkedText?(hasMarkedText()) }
+
     let inserted = (string as? NSAttributedString)?.string ?? (string as? String) ?? ""
 
     if !hasMarkedText(), replacementRange.location == NSNotFound {
@@ -222,6 +241,7 @@ struct MarkdownTextView: View {
   @Environment(\.composerIntake) private var intake
   @State private var contentHeight: CGFloat = 0
   @State private var triggerFocusRequest = 0
+  @State private var composing = false
 
   var body: some View {
     let theme = ThemeStore.shared.theme
@@ -244,7 +264,8 @@ struct MarkdownTextView: View {
           Task { @MainActor in contentHeight = next }
         }
       },
-      formatTrigger: formatTrigger, mentionTyping: mentionTyping
+      formatTrigger: formatTrigger, mentionTyping: mentionTyping,
+      onMarkedText: { if composing != $0 { composing = $0 } }
     )
     .padding(.horizontal, min(0, inset.leading - ProseLook.codePad))
     .background {
@@ -264,7 +285,7 @@ struct MarkdownTextView: View {
     .frame(height: resolvedHeight)
     .frame(maxWidth: .infinity, maxHeight: expandsToFill ? .infinity : nil, alignment: .topLeading)
     .overlay(alignment: .topLeading) {
-      if text.isEmpty {
+      if text.isEmpty, !composing {
         Text(placeholder)
           .font(mode == .shell ? .mono(baseSize - 1) : .system(size: baseSize))
           .foregroundStyle(Palette.dim)
@@ -310,6 +331,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
   let onHeightChange: (CGFloat) -> Void
   var formatTrigger: Binding<MarkdownFormatAction?>?
   let mentionTyping: MentionTyping?
+  let onMarkedText: (Bool) -> Void
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -382,6 +404,8 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
     context.coordinator.parent = self
     context.coordinator.configure(textView, from: self)
+
+    guard !textView.hasMarkedText() else { return context.coordinator.measureHeight(textView) }
 
     let selectionChanged = selectionRevision != context.coordinator.lastSelectionRevision
 
@@ -481,6 +505,7 @@ private struct MarkdownTextViewRepresentable: NSViewRepresentable {
 
       TextSelectionLook.apply(to: textView)
       textView.onShellTrigger = view.onShellTrigger
+      textView.onMarkedText = view.onMarkedText
       textView.onPasteboardAttach = { [weak self] board in
         guard let intake = self?.parent.intake, ComposerPasteBridge.attaches(board, intake) else { return false }
 
