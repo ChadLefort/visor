@@ -75,10 +75,10 @@
   }
 
   private final class ListSelectionProbeView: NSView {
-    private weak var observedTable: NSTableView?
-    private var observer: NSObjectProtocol?
+    private weak var found: NSTableView?
+    private var observers: [NSObjectProtocol] = []
 
-    isolated deinit { observer.map(NotificationCenter.default.removeObserver) }
+    isolated deinit { stopObserving() }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -90,6 +90,7 @@
         return
       }
 
+      watch()
       apply()
       DispatchQueue.main.async { [weak self] in self?.apply() }
     }
@@ -102,12 +103,12 @@
     func apply() {
       guard let table = enclosingTable() else { return }
 
+      found = table
       strip(table)
-      watch(table)
     }
 
     private func enclosingTable() -> NSTableView? {
-      if let observedTable, observedTable.window === window { return observedTable }
+      if let found, found.window === window { return found }
 
       var ancestor = superview
 
@@ -119,38 +120,33 @@
 
       guard let root = window?.contentView else { return nil }
 
-      let mine = convert(bounds, to: nil)
-
-      guard !mine.isEmpty else { return nil }
-
-      return Self.table(in: root, matching: mine)
-    }
-
-    private static func table(in view: NSView, matching mine: CGRect) -> NSTableView? {
       var best: (table: NSTableView, gap: CGFloat)?
 
-      collectTables(in: view, matching: mine, best: &best)
+      collectTables(in: root, best: &best)
 
       return best?.table
     }
 
-    private static func collectTables(
-      in view: NSView, matching mine: CGRect, best: inout (table: NSTableView, gap: CGFloat)?
-    ) {
-      if let table = view as? NSTableView, !table.isHiddenOrHasHiddenAncestor {
-        let host = table.enclosingScrollView ?? table
-        let box = host.convert(host.bounds, to: nil)
-
-        if !box.isEmpty, mine.insetBy(dx: -4, dy: -4).contains(CGPoint(x: box.midX, y: box.midY)) {
-          let gap = abs(box.width - mine.width) + abs(box.height - mine.height)
-
-          if best.map({ gap < $0.gap }) ?? true { best = (table, gap) }
-        }
+    private func collectTables(in view: NSView, best: inout (table: NSTableView, gap: CGFloat)?) {
+      if let table = view as? NSTableView, let gap = gap(to: table), best.map({ gap < $0.gap }) ?? true {
+        best = (table, gap)
       }
 
-      for child in view.subviews where !child.isHidden {
-        collectTables(in: child, matching: mine, best: &best)
-      }
+      for child in view.subviews where !child.isHidden { collectTables(in: child, best: &best) }
+    }
+
+    private func gap(to table: NSTableView) -> CGFloat? {
+      guard !table.isHiddenOrHasHiddenAncestor else { return nil }
+
+      let mine = convert(bounds, to: nil)
+      let host = table.enclosingScrollView ?? table
+      let box = host.convert(host.bounds, to: nil)
+
+      guard !mine.isEmpty, !box.isEmpty,
+        mine.insetBy(dx: -4, dy: -4).contains(CGPoint(x: box.midX, y: box.midY))
+      else { return nil }
+
+      return abs(box.width - mine.width) + abs(box.height - mine.height)
     }
 
     private func strip(_ table: NSTableView) {
@@ -161,26 +157,30 @@
       }
     }
 
-    private func watch(_ table: NSTableView) {
-      guard observedTable !== table else { return }
-
+    // oxlint-disable-next-line visor/comments -- a List replaces its NSTableView, and AppKit highlights a row at mouse down
+    /// Follows every table in the window rather than the one found first, since a list that takes a loading one's
+    /// place brings a table of its own. AppKit highlights a row while the button is still down.
+    private func watch() {
       stopObserving()
-      observedTable = table
-      observer = NotificationCenter.default.addObserver(
-        forName: NSTableView.selectionDidChangeNotification, object: table, queue: .main
-      ) { [weak self] _ in
-        MainActor.assumeIsolated {
-          guard let self, let table = self.observedTable else { return }
+      observers = [NSTableView.selectionIsChangingNotification, NSTableView.selectionDidChangeNotification].map {
+        NotificationCenter.default.addObserver(forName: $0, object: nil, queue: .main) { [weak self] note in
+          let table = note.object as? NSTableView
 
-          self.strip(table)
+          MainActor.assumeIsolated {
+            guard let self, let table, table.window === self.window, self.gap(to: table) != nil else { return }
+
+            if table !== self.found { self.found = nil }
+
+            self.apply()
+          }
         }
       }
     }
 
     private func stopObserving() {
-      observer.map(NotificationCenter.default.removeObserver)
-      observer = nil
-      observedTable = nil
+      observers.forEach(NotificationCenter.default.removeObserver)
+      observers = []
+      found = nil
     }
   }
 

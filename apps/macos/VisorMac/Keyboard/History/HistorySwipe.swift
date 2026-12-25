@@ -30,8 +30,7 @@ final class HistorySwipe {
 
   // oxlint-disable-next-line visor/comments -- Chromium asks its page about a scroll before anything else gets it
   /// A swipe over a web page. The page has it until Chromium or the page itself says it left the swipe alone, and
-  /// from then on it is the app's until the fingers lift. Without a picture, the page shows the step itself, under
-  /// an arrow.
+  /// from then on it is the app's until the fingers lift. Without a picture, the page shows the step itself.
   private struct Offer {
     let id = UUID()
     let step: Step?
@@ -52,6 +51,7 @@ final class HistorySwipe {
     let stage: HistorySwipeStageView
     let direction: HistoryDirection
     let step: Step?
+    let slides: Bool
     let overPage: Bool
     var travel: Travel
     var arm = HistorySwipeArm()
@@ -403,7 +403,8 @@ final class HistorySwipe {
     _ step: Step?, on stage: HistorySwipeStageView, direction: HistoryDirection, travel: Travel,
     from current: HistorySnapshot?, overPage: Bool
   ) {
-    var active = ActiveGesture(stage: stage, direction: direction, step: step, overPage: overPage, travel: travel)
+    var active = ActiveGesture(
+      stage: stage, direction: direction, step: step, slides: current != nil, overPage: overPage, travel: travel)
     let fired = active.arm.update(
       travel: travel.x * direction.sign, width: stage.stageWidth, canNavigate: step != nil)
 
@@ -411,16 +412,13 @@ final class HistorySwipe {
 
     gesture = active
 
-    if let current {
-      stage.beginInteractive(
-        direction: direction, current: current,
-        destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
-        hasDestination: step != nil, reduceMotion: reduceMotion)
-    } else {
-      stage.beginArrow(direction: direction, reduceMotion: reduceMotion)
-    }
+    guard let current else { return }
 
-    stage.updateInteractive(rawTranslation: travel.x, armed: active.arm.armed, hapticFired: fired)
+    stage.beginInteractive(
+      direction: direction, current: current,
+      destination: step.flatMap { pictures(for: $0, leaving: current, on: stage) },
+      hasDestination: step != nil, reduceMotion: reduceMotion)
+    stage.updateInteractive(rawTranslation: travel.x)
   }
 
   private func handleActiveScroll(_ event: NSEvent) -> Bool {
@@ -437,8 +435,7 @@ final class HistorySwipe {
 
       if fired { Haptics.levelChange() }
 
-      active.stage.updateInteractive(
-        rawTranslation: active.travel.x, armed: active.arm.armed, hapticFired: fired)
+      if active.slides { active.stage.updateInteractive(rawTranslation: active.travel.x) }
 
       gesture = active
 
@@ -466,6 +463,12 @@ final class HistorySwipe {
       && HistorySwipePhysics.shouldCommit(
         rawTranslation: active.travel.x, velocity: velocity, direction: active.direction,
         width: active.stage.stageWidth, canNavigate: active.step != nil)
+
+    guard active.slides else {
+      if commit, let step = active.step { runCommit(step) }
+
+      return
+    }
 
     active.stage.finishInteractive(commit: commit, velocity: velocity) { [weak self] in
       if let step = active.step { self?.runCommit(step) }

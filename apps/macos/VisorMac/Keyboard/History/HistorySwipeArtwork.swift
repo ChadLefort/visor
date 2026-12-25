@@ -180,10 +180,6 @@ extension HistorySwipeStageView {
     underClipLayer.addSublayer(underDimLayer)
     stageLayer.addSublayer(underClipLayer)
 
-    chevronLayer.isHidden = true
-    chevronLayer.contentsGravity = .resizeAspect
-    stageLayer.addSublayer(chevronLayer)
-
     shadowLayer.startPoint = CGPoint(x: 0, y: 0.5)
     shadowLayer.endPoint = CGPoint(x: 1, y: 0.5)
     shadowLayer.locations = [0, 0.35, 0.65, 0.85, 1]
@@ -233,7 +229,6 @@ extension HistorySwipeStageView {
     underClipLayer.isHidden = underSnapshot == nil
     shadowLayer.isHidden = reduceMotion || topSnapshot == nil
     topEdgeLineLayer.isHidden = reduceMotion || topSnapshot == nil
-    chevronLayer.isHidden = true
     layoutStageLayers()
     CATransaction.commit()
   }
@@ -265,47 +260,24 @@ extension HistorySwipeStageView {
     CATransaction.commit()
   }
 
-  func applySheets(topX: CGFloat, direction: HistoryDirection, hasDestination: Bool, armed: Bool) {
+  func applySheets(topX: CGFloat, hasDestination: Bool) {
     let size = bounds.size
     let metrics = HistorySwipePhysics.metrics(topX: topX, width: size.width, hasDestination: hasDestination)
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
 
-    if hasDestination && !hasDestinationSnapshot && direction == .forward {
-      let progress = max(0, min(1, 1 - metrics.open))
-      let shift = -HistorySwipePhysics.rubberBand(progress * size.width * 0.25, limit: size.width, maxTravel: 32)
-
-      topSheetLayer.isHidden = true
-      shadowLayer.isHidden = true
-      underClipLayer.isHidden = false
-      underClipLayer.frame = CGRect(origin: .zero, size: size)
-      underImageLayer.transform = CATransform3DMakeTranslation(shift, 0, 0)
-      underDimLayer.opacity = Float(progress) * 0.14
-      updateFallbackChevron(direction: .forward, gap: size.width - topX, armed: armed)
-      CATransaction.commit()
-
-      return
-    }
-
     topSheetLayer.isHidden = false
     topSheetLayer.opacity = 1
     topSheetLayer.transform = CATransform3DMakeTranslation(metrics.topX, 0, 0)
 
-    if hasDestination && hasDestinationSnapshot {
+    if hasDestination, underSnapshot != nil {
       underClipLayer.isHidden = false
       underClipLayer.frame = CGRect(x: 0, y: 0, width: metrics.underClipWidth, height: size.height)
       underImageLayer.transform = CATransform3DMakeTranslation(metrics.underX, 0, 0)
       underDimLayer.opacity = metrics.dimOpacity
-      chevronLayer.isHidden = true
     } else {
       underClipLayer.isHidden = true
-
-      if hasDestination && direction == .back {
-        updateFallbackChevron(direction: .back, gap: metrics.topX, armed: armed)
-      } else {
-        chevronLayer.isHidden = true
-      }
     }
 
     shadowLayer.isHidden = metrics.shadowOpacity <= 0.001
@@ -330,7 +302,6 @@ extension HistorySwipeStageView {
     underDimLayer.opacity = 0
     shadowLayer.isHidden = true
     topEdgeLineLayer.isHidden = true
-    chevronLayer.isHidden = true
     CATransaction.commit()
   }
 
@@ -367,7 +338,6 @@ extension HistorySwipeStageView {
     topSheetLayer.transform = CATransform3DIdentity
     underImageLayer.transform = CATransform3DIdentity
     shadowLayer.transform = CATransform3DIdentity
-    chevronLayer.isHidden = true
     CATransaction.commit()
   }
 
@@ -385,8 +355,7 @@ extension HistorySwipeStageView {
 
       let eval = state.spring.evaluate(at: max(0, displayLink.timestamp - start))
 
-      applySheets(
-        topX: eval.position, direction: state.direction, hasDestination: state.hasDestination, armed: state.committing)
+      applySheets(topX: eval.position, hasDestination: state.hasDestination)
 
       if eval.settled { finishFlight(committing: state.committing, onCommit: state.onCommit) }
     case .fade(var state):
@@ -403,8 +372,6 @@ extension HistorySwipeStageView {
       applyCrossfade(topOpacity: state.fromOpacity + (state.toOpacity - state.fromOpacity) * eased)
 
       if part >= 1 { finishFlight(committing: state.committing, onCommit: state.onCommit) }
-    case .arrow(let state):
-      leaveArrow(state, at: displayLink.timestamp)
     case .settling(let state):
       settle(state, at: displayLink.timestamp, refresh: displayLink.targetTimestamp - displayLink.timestamp)
     }
@@ -441,29 +408,6 @@ extension HistorySwipeStageView {
   private static func place(_ layer: CALayer, at rect: CGRect) {
     layer.bounds = CGRect(origin: .zero, size: rect.size)
     layer.position = rect.origin
-  }
-
-  func updateFallbackChevron(direction: HistoryDirection, gap: CGFloat, armed: Bool, still: Bool = false) {
-    let size: CGFloat = 36
-    let visible = gap > 8
-
-    chevronLayer.isHidden = !visible
-
-    guard visible else { return }
-
-    let key = "\(direction)-\(armed)-\(isDarkAppearance)"
-
-    if lastChevronKey != key {
-      lastChevronKey = key
-      chevronLayer.contents = HistorySwipeArtwork.chevron(
-        direction: direction, armed: armed, size: size, scale: window?.backingScaleFactor ?? 2)
-    }
-
-    let inset = still ? 40 : min(max(gap * 0.5 - size * 0.5, 12), 40)
-    let x = direction == .back ? inset : bounds.width - size - inset
-
-    chevronLayer.frame = CGRect(x: x.rounded(), y: ((bounds.height - size) * 0.5).rounded(), width: size, height: size)
-    chevronLayer.opacity = Float(min(gap / 40, 1))
   }
 
   private func captureTarget() -> NSView? {
@@ -506,47 +450,5 @@ enum HistorySwipeArtwork {
     let alphas: [CGFloat] = dark ? [0, 0.04, 0.12, 0.24, 0.38] : [0, 0.02, 0.07, 0.14, 0.22]
 
     return alphas.map { NSColor.black.withAlphaComponent($0).cgColor }
-  }
-
-  static func chevron(direction: HistoryDirection, armed: Bool, size: CGFloat, scale: CGFloat) -> CGImage? {
-    guard Int((size * scale).rounded()) > 0 else { return nil }
-
-    let image = NSImage(size: CGSize(width: size, height: size), flipped: false) { rect in
-      let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1))
-
-      (armed ? NSColor(Palette.accent) : NSColor(Palette.panel).withAlphaComponent(0.92)).setFill()
-      circle.fill()
-
-      if !armed {
-        NSColor(Palette.border).setStroke()
-        circle.lineWidth = 1
-        circle.stroke()
-      }
-
-      let symbolName = direction == .back ? "chevron.left" : "chevron.right"
-      let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
-
-      if let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
-        .withSymbolConfiguration(config)
-      {
-        let tint = armed ? NSColor(Palette.bg) : NSColor(Palette.text)
-        let tinted = NSImage(size: symbol.size, flipped: false) { symRect in
-          symbol.draw(in: symRect)
-          tint.set()
-          symRect.fill(using: .sourceAtop)
-
-          return true
-        }
-        let x = (rect.width - symbol.size.width) * 0.5
-        let y = (rect.height - symbol.size.height) * 0.5
-
-        tinted.draw(in: CGRect(x: x, y: y, width: symbol.size.width, height: symbol.size.height))
-      }
-
-      return true
-    }
-    var proposed = CGRect(origin: .zero, size: CGSize(width: size, height: size))
-
-    return image.cgImage(forProposedRect: &proposed, context: nil, hints: [.ctm: AffineTransform(scale: scale)])
   }
 }

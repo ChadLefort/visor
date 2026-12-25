@@ -22,20 +22,6 @@ final class HistorySwipeStageView: NSView {
     case spring(SpringState)
     case fade(FadeState)
     case settling(SettleState)
-    case arrow(ArrowState)
-  }
-
-  struct ArrowState {
-    let direction: HistoryDirection
-    let reduceMotion: Bool
-    var gap: CGFloat = 0
-    var armed = false
-    var leaving: Leaving?
-
-    struct Leaving {
-      var started: CFTimeInterval?
-      let stays: Bool
-    }
   }
 
   struct InteractiveState {
@@ -44,11 +30,9 @@ final class HistorySwipeStageView: NSView {
     let reduceMotion: Bool
     let currentTopX: CGFloat
     let progress: CGFloat
-    let armed: Bool
   }
 
   struct SpringState {
-    let direction: HistoryDirection
     let hasDestination: Bool
     let spring: HistorySwipeSpring
     var started: CFTimeInterval?
@@ -88,7 +72,6 @@ final class HistorySwipeStageView: NSView {
   let underClipLayer = CALayer()
   let underImageLayer = CALayer()
   let underDimLayer = CALayer()
-  let chevronLayer = CALayer()
   let shadowLayer = CAGradientLayer()
   let topSheetLayer = CALayer()
   let topImageLayer = CALayer()
@@ -99,7 +82,6 @@ final class HistorySwipeStageView: NSView {
   var hasDestinationSnapshot = false
   var topSnapshot: HistorySnapshot?
   var underSnapshot: HistorySnapshot?
-  var lastChevronKey: String?
 
   init(pane: PaneID) {
     self.pane = pane
@@ -180,19 +162,17 @@ final class HistorySwipeStageView: NSView {
     mode = .interactive(
       InteractiveState(
         direction: direction, hasDestination: hasDestination, reduceMotion: reduceMotion,
-        currentTopX: startTopX, progress: 0, armed: false))
+        currentTopX: startTopX, progress: 0))
     showStage()
 
     if reduceMotion {
       applyCrossfade(topOpacity: 1)
     } else {
-      applySheets(topX: startTopX, direction: direction, hasDestination: hasDestination, armed: false)
+      applySheets(topX: startTopX, hasDestination: hasDestination)
     }
   }
 
-  func updateInteractive(rawTranslation: CGFloat, armed: Bool, hapticFired: Bool = false) {
-    if case .arrow(let state) = mode { return follow(state, rawTranslation: rawTranslation, armed: armed) }
-
+  func updateInteractive(rawTranslation: CGFloat) {
     guard case .interactive(let state) = mode else { return }
 
     let width = max(bounds.width, 1)
@@ -204,7 +184,7 @@ final class HistorySwipeStageView: NSView {
       mode = .interactive(
         InteractiveState(
           direction: state.direction, hasDestination: state.hasDestination, reduceMotion: true,
-          currentTopX: 0, progress: progress, armed: armed))
+          currentTopX: 0, progress: progress))
       applyCrossfade(topOpacity: Float(1 - progress * 0.85))
     } else {
       let topX = HistorySwipePhysics.topPosition(
@@ -213,20 +193,12 @@ final class HistorySwipeStageView: NSView {
       mode = .interactive(
         InteractiveState(
           direction: state.direction, hasDestination: state.hasDestination, reduceMotion: false,
-          currentTopX: topX, progress: 0, armed: armed))
-      applySheets(topX: topX, direction: state.direction, hasDestination: state.hasDestination, armed: armed)
+          currentTopX: topX, progress: 0))
+      applySheets(topX: topX, hasDestination: state.hasDestination)
     }
   }
 
   func finishInteractive(commit: Bool, velocity: CGFloat, onCommit: (() -> Void)?) {
-    if case .arrow(let state) = mode {
-      finish(state, commit: commit)
-
-      if commit { onCommit?() }
-
-      return
-    }
-
     guard case .interactive(let state) = mode else { return }
 
     let width = max(bounds.width, 1)
@@ -262,8 +234,8 @@ final class HistorySwipeStageView: NSView {
 
     mode = .spring(
       SpringState(
-        direction: state.direction, hasDestination: state.hasDestination, spring: spring, started: nil,
-        committing: committing, onCommit: onCommit))
+        hasDestination: state.hasDestination, spring: spring, started: nil, committing: committing,
+        onCommit: onCommit))
     startLink()
   }
 
@@ -295,7 +267,7 @@ final class HistorySwipeStageView: NSView {
     let startX: CGFloat = direction == .back ? 0 : width
     let targetX: CGFloat = direction == .back ? width : 0
 
-    applySheets(topX: startX, direction: direction, hasDestination: true, armed: true)
+    applySheets(topX: startX, hasDestination: true)
 
     let spring = HistorySwipeSpring(
       from: startX, to: targetX, velocity: 0, response: HistorySwipePhysics.triggeredResponse,
@@ -303,8 +275,7 @@ final class HistorySwipeStageView: NSView {
 
     mode = .spring(
       SpringState(
-        direction: direction, hasDestination: true, spring: spring, started: nil, committing: true,
-        onCommit: onCommit))
+        hasDestination: true, spring: spring, started: nil, committing: true, onCommit: onCommit))
     startLink()
   }
 
