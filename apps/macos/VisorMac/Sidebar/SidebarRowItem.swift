@@ -150,7 +150,7 @@ private struct SidebarRowPreview: View {
 }
 
 struct SidebarRowLabel: View {
-  static let height: CGFloat = 30
+  static let height: CGFloat = 36
   @Environment(AppModel.self) private var app
   let row: SidebarRow
   let selected: Bool
