@@ -89,8 +89,10 @@
       return CGPoint(x: from.x + (to.x - from.x) * rest, y: from.y + (to.y - from.y) * rest)
     }
 
-    func wheel(_ list: NSScrollView, for seconds: Double, speed: Double, back: Bool = true) async throws -> BenchSample
-    {
+    func wheel(
+      _ list: NSScrollView, for seconds: Double, speed: Double, back: Bool = true,
+      each: @escaping (Double) -> Void = { _ in }
+    ) async throws -> BenchSample {
       let shown = list.convert(list.visibleRect, to: nil)
 
       let middle = CGPoint(x: shown.midX, y: shown.midY)
@@ -114,6 +116,8 @@
         owed -= whole
 
         if whole != 0 { BenchPointer.turn(whole, over: list) }
+
+        each(elapsed)
 
         travelled += abs(clip.bounds.minY - last)
         last = clip.bounds.minY

@@ -17,6 +17,9 @@ struct ServerPane: View {
   @State private var width: CGFloat = 0
 
   var body: some View {
+    #if DEBUG
+      let _ = HitchMeter.body("ServerPane")
+    #endif
     let across = width >= Self.chartLeast * 2 + Space.lg ? 2 : 1
     let rangeChoices = ServerRanges.all.map { ($0, ServerRanges.label($0)) }
 
@@ -138,7 +141,7 @@ private struct ServerContainers: View {
 
     ServerPanel(title: "Containers", note: "\(items.count) running") {
       ContainerControls(narrowing: $narrowing, items: items)
-      ContainersTable(items: shown, showsHost: false, inspect: inspect, openHost: { _ in })
+      ContainersTable(items: shown, showsHost: false, scrolls: false, inspect: inspect, openHost: { _ in })
         .frame(height: ContainersTable.height(rows: shown.count))
     }
   }

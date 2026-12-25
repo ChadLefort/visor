@@ -10,6 +10,9 @@
       return milliseconds(usage.ru_utime) + milliseconds(usage.ru_stime)
     }
 
+    /// The CPU time of the thread that asks, the main one.
+    static var main: Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1_000_000 }
+
     // oxlint-disable-next-line visor/comments -- proc_pid_rusage package idle wakeups are 0 on Apple silicon
     /// The kernel's other count, of package idle wakeups, stays 0 on Apple silicon.
     static var wakeups: Double { Double(counted.ri_interrupt_wkups) }

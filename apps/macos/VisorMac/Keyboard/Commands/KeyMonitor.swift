@@ -406,9 +406,9 @@ final class KeyMonitor {
       centerSelection(in: window)
       return .take
     case .down, .up, .first, .last:
-      if !(window?.firstResponder is NSTableView) { _ = PaneFocus.focusVisibleTable(in: window) }
+      if !(window?.firstResponder is any KeyedRows) { _ = PaneFocus.focusVisibleTable(in: window) }
 
-      if hit.motion == .first || hit.motion == .last, let table = window?.firstResponder as? NSTableView {
+      if hit.motion == .first || hit.motion == .last, let table = window?.firstResponder as? any KeyedRows {
         VimRows.jump(last: hit.motion == .last, in: table)
         return .take
       }
@@ -523,11 +523,11 @@ final class KeyMonitor {
 
 extension KeyMonitor {
   fileprivate func centerSelection(in window: NSWindow?) {
-    guard let table = window?.firstResponder as? NSTableView, table.selectedRow >= 0,
+    guard let table = window?.firstResponder as? any KeyedRows, table.selectedRow >= 0,
       let scroll = table.enclosingScrollView
     else { return }
 
-    let rect = table.rect(ofRow: table.selectedRow)
+    let rect = table.pageRect(ofRow: table.selectedRow, in: scroll)
     let clip = scroll.contentView
     let targetY = max(0, rect.midY - clip.bounds.height / 2)
 

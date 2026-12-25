@@ -255,6 +255,10 @@ struct ServerLineChart: View {
   }
 
   var body: some View {
+    #if DEBUG && os(macOS)
+      let _ = HitchMeter.body("ServerLineChart")
+    #endif
+
     VStack(alignment: .leading, spacing: Self.headerGap) {
       header
 

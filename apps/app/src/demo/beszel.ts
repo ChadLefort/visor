@@ -306,6 +306,27 @@ const DEMO_SYSTEMS: readonly DemoSystem[] = [
   },
 ];
 
+const BUSY_CONTAINERS = 60;
+const BUSY_SENSORS = 24;
+
+const busyServer = (system: DemoSystem): DemoSystem => ({
+  ...system,
+  sensors: {
+    ...system.sensors,
+    ...Object.fromEntries(
+      Array.from({ length: BUSY_SENSORS }, (_, core) => [`Core ${core}`, 40 + (core % 9)]),
+    ),
+  },
+  containers: Array.from({ length: BUSY_CONTAINERS }, (_, index) => {
+    const from = system.containers[index % system.containers.length];
+    const round = Math.floor(index / system.containers.length);
+
+    return round
+      ? { ...from, id: `${from.id.slice(0, -2)}${index + 10}`, name: `${from.name}-${round + 1}` }
+      : from;
+  }),
+});
+
 const wave = (at: number, seed: number) => {
   const step = at / MINUTE;
 
@@ -650,11 +671,16 @@ const listPage = (records: unknown[], url: URL) => {
 export type DemoBeszelOptions = {
   now?: () => number;
   systems?: DemoSystem[];
+  /** Gives atlas the containers and sensors of a server that runs a lot. */
+  busy?: boolean;
 };
 
 export const createDemoBeszel = ({
   now = Date.now,
-  systems = structuredClone([...DEMO_SYSTEMS]),
+  busy = false,
+  systems = structuredClone([...DEMO_SYSTEMS]).map((system) =>
+    busy && system.name === 'atlas' ? busyServer(system) : system,
+  ),
 }: DemoBeszelOptions = {}) => {
   const clock: Clock = { now, started: now() };
   const collections = demoCollections(systems, clock);
