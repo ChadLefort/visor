@@ -1580,6 +1580,7 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
       [
         { filename: 'src/app.ts', status: 'modified', patch: '@@ -1 +1 @@\n-old\n+new' },
         { filename: 'logo.png', status: 'added' },
+        { filename: 'bun.lock', status: 'modified', changes: 30_000 },
         { filename: 'src/new.ts', status: 'added', patch: '@@ -0,0 +1 @@\n+new' },
         { filename: 'src/old.ts', status: 'removed', patch: '@@ -1 +0,0 @@\n-old' },
       ],
@@ -1609,9 +1610,13 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
   ).toEqual([
     ['src/app.ts', undefined, 'change'],
     ['logo.png', undefined, 'new'],
+    ['bun.lock', undefined, 'change'],
     ['src/new.ts', undefined, 'new'],
     ['src/old.ts', undefined, 'deleted'],
     ['src/next.ts', 'src/last.ts', 'rename-changed'],
+  ]);
+  expect(patch.match(/^Binary files .*/gm)).toEqual([
+    'Binary files a/logo.png and b/logo.png differ',
   ]);
 });
 
@@ -1820,6 +1825,35 @@ test('Viewed marks come from GitHub page by page and are set on the pull request
 
   await panel.setViewedFile('example/site', 4, 'a.ts', false);
   expect(query(calls.at(-1) ?? [])).toContain('unmarkFileAsViewed');
+});
+
+test('a pull request shows the review threads past the first hundred', async () => {
+  const thread = (line: number) => ({
+    id: `T${line}`,
+    path: 'a.ts',
+    line,
+    comments: { nodes: [] },
+  });
+
+  const { panel } = fake((args) => ({
+    data: {
+      repository: {
+        pullRequest: args.includes('after=next')
+          ? { reviewThreads: { nodes: [thread(2)], pageInfo: { hasNextPage: false } } }
+          : {
+              ...node(4),
+              reviewThreads: {
+                nodes: [thread(1)],
+                pageInfo: { hasNextPage: true, endCursor: 'next' },
+              },
+            },
+      },
+    },
+  }));
+
+  const { threads } = await panel.readPull('example/site', 4);
+
+  expect(threads.map(({ line }) => line)).toEqual([1, 2]);
 });
 
 test('labels go on and come off through the API, a name with spaces escaped in the path', async () => {

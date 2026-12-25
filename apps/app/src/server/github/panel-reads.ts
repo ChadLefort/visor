@@ -21,7 +21,7 @@ import type {
   GithubRunDetail,
 } from '@visor/shared/github/github';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
-import { lenient, looseList, LooseTextSchema } from '@visor/shared/wire';
+import { lenient, LooseCountSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { readActionRun, readActionRuns } from './actions';
@@ -39,10 +39,9 @@ import {
   AuthoredSchema,
   avatarOf,
   CandidatesSchema,
-  Filled,
-  Flag,
   LabelSchema,
   MERGE_STATES,
+  pagesOf,
   parseComment,
   parseLabel,
   parsePull,
@@ -53,6 +52,7 @@ import {
   ReviewRequestsSchema,
   rollupOf,
   SearchSchema,
+  ThreadSchema,
 } from './panel-schema';
 import type { Person, PullNode, Repository } from './panel-schema';
 import { readJobLog } from './rest';
@@ -377,6 +377,37 @@ const pullImageSources = (node: PullNode) => {
 
 const DIFF_LIMIT = { files: 300, lines: 20_000 };
 
+const MOST_PAGES = 30;
+
+type Page<Node> = {
+  nodes: Node[];
+  pageInfo: { hasNextPage?: boolean; endCursor?: string };
+};
+
+const everyNode = async <Node>(first: Page<Node>, read: (after: string) => Promise<Page<Node>>) => {
+  const nodes = [...first.nodes];
+  let { pageInfo } = first;
+
+  for (let page = 1; page < MOST_PAGES && pageInfo.hasNextPage && pageInfo.endCursor; page += 1) {
+    const next = await read(pageInfo.endCursor);
+
+    nodes.push(...next.nodes);
+    pageInfo = next.pageInfo;
+  }
+
+  return nodes;
+};
+
+const THREAD_PAGE = `nodes {
+            id path line startLine originalLine originalStartLine diffSide isResolved isOutdated
+            viewerCanResolve viewerCanUnresolve viewerCanReply
+            comments(first: 30) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
+          } pageInfo { hasNextPage endCursor }`;
+
+const ThreadPageSchema = lenient({
+  repository: lenient({ pullRequest: lenient({ reviewThreads: pagesOf(ThreadSchema) }) }),
+});
+
 const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
         viewer { login }
         repository(owner: $owner, name: $name) {
@@ -389,11 +420,7 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
           stack { number baseRefName entries(first: 50) { nodes {
             position pullRequest { number title state isDraft headRefName mergeStateStatus }
           } } }
-          reviewThreads(first: 100) { nodes {
-            id path line startLine originalLine originalStartLine diffSide isResolved isOutdated
-            viewerCanResolve viewerCanUnresolve viewerCanReply
-            comments(first: 30) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
-          } }
+          reviewThreads(first: 100) { ${THREAD_PAGE} }
           comments(last: 50) { nodes { author { login avatarUrl } authorAssociation body bodyHTML createdAt } }
           reviews(last: 30) { nodes { author { login avatarUrl } authorAssociation body bodyHTML state submittedAt } }
           reviewRequests(first: 20) { nodes { requestedReviewer {
@@ -427,6 +454,22 @@ export const readPull = async (
   const repositoryNode = data.repository;
   const node = PullNodeSchema.parse(repositoryNode.pullRequest);
   const pull = parsePull(node);
+
+  node.reviewThreads.nodes = await everyNode(node.reviewThreads, async (after) => {
+    const more = await graphql(
+      command,
+      ThreadPageSchema,
+      `query($owner: String!, $name: String!, $number: Int!, $after: String!) {
+        repository(owner: $owner, name: $name) { pullRequest(number: $number) {
+          reviewThreads(first: 100, after: $after) { ${THREAD_PAGE} }
+        } }
+      }`,
+      { owner, name, number, after },
+      signal,
+    );
+
+    return more.repository.pullRequest.reviewThreads;
+  });
 
   // GitHub answers a pull request or repository that isn't there, or the account can't see, with null.
   if (!repositoryNode.pullRequest) throw githubError(new GithubFailure('not-found'));
@@ -514,15 +557,10 @@ export const readRun = async (
 const ViewedFilesSchema = lenient({
   repository: lenient({
     pullRequest: lenient({
-      files: lenient({
-        nodes: looseList(lenient({ path: LooseTextSchema, viewerViewedState: LooseTextSchema })),
-        pageInfo: lenient({ hasNextPage: Flag, endCursor: Filled }),
-      }),
+      files: pagesOf(lenient({ path: LooseTextSchema, viewerViewedState: LooseTextSchema })),
     }),
   }),
 });
-
-const VIEWED_PAGES = 30;
 
 // oxlint-disable-next-line visor/comments -- GitHub's Viewed marks
 // What the owner marked Viewed on GitHub; GitHub clears a mark itself once the file changes again.
@@ -533,10 +571,8 @@ export const readViewedFiles = async (
   signal?: AbortSignal,
 ) => {
   const { owner, name } = splitRepository(repository);
-  const paths: string[] = [];
-  let after: string | undefined;
 
-  for (let page = 0; page < VIEWED_PAGES; page += 1) {
+  const read = async (after?: string) => {
     const data = await graphql(
       command,
       ViewedFilesSchema,
@@ -554,21 +590,12 @@ export const readViewedFiles = async (
       signal,
     );
 
-    const { pullRequest } = data.repository;
+    return data.repository.pullRequest.files;
+  };
 
-    paths.push(
-      ...pullRequest.files.nodes
-        .filter((file) => file.viewerViewedState === 'VIEWED')
-        .map((file) => file.path),
-    );
-    after = pullRequest.files.pageInfo.hasNextPage
-      ? pullRequest.files.pageInfo.endCursor
-      : undefined;
+  const files = await everyNode(await read(), read);
 
-    if (!after) break;
-  }
-
-  return paths;
+  return files.filter((file) => file.viewerViewedState === 'VIEWED').map((file) => file.path);
 };
 
 const PullIdSchema = lenient({
@@ -605,6 +632,7 @@ const PullFileSchema = lenient({
   filename: LooseTextSchema,
   previous_filename: LooseTextSchema,
   status: LooseTextSchema,
+  changes: LooseCountSchema,
   patch: LooseTextSchema,
 });
 
@@ -619,7 +647,7 @@ const renameLines = (from: string, to: string, patch: string) => [
   `rename to ${to}`,
 ];
 
-const filePatch = ({ filename, previous_filename: renamed, status, patch }: PullFile) => {
+const filePatch = ({ filename, previous_filename: renamed, status, changes, patch }: PullFile) => {
   const from = renamed || filename;
   const moved = from !== filename;
   const header = [`diff --git a/${from} b/${filename}`];
@@ -631,7 +659,7 @@ const filePatch = ({ filename, previous_filename: renamed, status, patch }: Pull
   if (moved) header.push(...renameLines(from, filename, patch));
 
   if (!patch) {
-    if (!moved) header.push(`Binary files a/${from} and b/${filename} differ`);
+    if (!moved && !changes) header.push(`Binary files a/${from} and b/${filename} differ`);
 
     return header.join('\n');
   }

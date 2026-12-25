@@ -19,13 +19,19 @@ import * as z from 'zod/mini';
 
 import { AVATAR_HOST } from '~/server/git/avatar-keys';
 
-export const Filled = z.catch(z.optional(z.string().check(z.minLength(1))), undefined);
+const Filled = z.catch(z.optional(z.string().check(z.minLength(1))), undefined);
 
 const MaybeNumber = z.catch(z.optional(z.number()), undefined);
 
-export const Flag = z.catch(z.optional(z.boolean()), undefined);
+const Flag = z.catch(z.optional(z.boolean()), undefined);
 
 const nodesOf = <Item extends z.core.$ZodType>(item: Item) => lenient({ nodes: looseList(item) });
+
+export const pagesOf = <Item extends z.core.$ZodType>(item: Item) =>
+  lenient({
+    nodes: looseList(item),
+    pageInfo: lenient({ hasNextPage: Flag, endCursor: Filled }),
+  });
 
 const LoginSchema = lenient({ login: LooseTextSchema });
 
@@ -67,7 +73,7 @@ const CommitsSchema = nodesOf(
   }),
 );
 
-const ThreadSchema = lenient({
+export const ThreadSchema = lenient({
   id: LooseTextSchema,
   path: LooseTextSchema,
   line: MaybeNumber,
@@ -130,7 +136,7 @@ export const PullNodeSchema = lenient({
   reviews: nodesOf(CommentSchema),
   comments: nodesOf(CommentSchema),
   reviewRequests: nodesOf(lenient({ requestedReviewer: PersonSchema })),
-  reviewThreads: nodesOf(ThreadSchema),
+  reviewThreads: pagesOf(ThreadSchema),
   stack: StackSchema,
   body: LooseTextSchema,
   bodyHTML: LooseTextSchema,
