@@ -7,7 +7,7 @@ extension KeyCommands {
 
     self.init(
       app: app, keyboard: .shared, conversationKeys: values.conversationKeys, gitKeys: values.gitKeys,
-      pageHistory: values.pageHistory, diffKeys: values.diffKeys)
+      diffKeys: values.diffKeys)
   }
 }
 

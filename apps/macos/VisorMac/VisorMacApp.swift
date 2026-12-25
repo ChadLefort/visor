@@ -3,6 +3,7 @@ import VisorKit
 
 @main
 enum VisorMacMain {
+  // swiftlint:disable:next unused_declaration - @main starts the app here, which the analyzer misses
   static func main() {
     // oxlint-disable-next-line visor/comments -- macOS gives only a bundle's main executable the app's identity
     // Started with --backend, this process keeps the backend and never becomes an app.

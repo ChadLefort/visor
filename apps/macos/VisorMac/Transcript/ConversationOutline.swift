@@ -63,7 +63,6 @@ private struct OutlineRailLayout: PlainLayout {
 private struct OutlineTicksHost: NSViewRepresentable {
   let marks: [OutlineMark]
   let scroll: TranscriptScroll
-  // swiftlint:disable:next unused_declaration - SwiftUI redraws the ticks for a new theme because this value changes
   let theme: VisorTheme
 
   func makeNSView(context: Context) -> OutlineTicksView {

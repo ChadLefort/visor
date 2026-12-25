@@ -61,6 +61,7 @@ private struct SidebarTree: View {
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var reads = SidebarReads()
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var opened = SidebarOpened()
 
   var body: some View {

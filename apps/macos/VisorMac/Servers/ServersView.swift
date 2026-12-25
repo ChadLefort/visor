@@ -30,6 +30,7 @@ private struct ServersBoard: View {
   @State private var feed = ServersFeed()
   @AppStorage("serversMode") private var mode = ServersMode.systems
   @State private var chosen: String?
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var cursor: String?
   @State private var inspected: ContainerItem?
   @State private var detailRange = ServerRanges.all.first ?? "1h"

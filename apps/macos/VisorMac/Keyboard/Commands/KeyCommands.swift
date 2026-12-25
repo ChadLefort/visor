@@ -25,7 +25,6 @@ struct KeyCommands {
   let keyboard: Keyboard
   var conversationKeys: ConversationKeys?
   var gitKeys: GitKeys?
-  var pageHistory: PageHistory?
   var diffKeys: DiffKeys?
 
   func command(_ id: String) -> KeyCommand? {

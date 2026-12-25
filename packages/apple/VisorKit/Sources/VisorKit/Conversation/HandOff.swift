@@ -1,7 +1,7 @@
 public struct HandOff: Decodable, Sendable, Hashable, Identifiable {
   struct Instance: Decodable, Sendable, Hashable { let name: String }
   struct Chat: Decodable, Sendable, Hashable { let summary: String }
-  struct Model: Decodable, Sendable, Hashable { let modelId: String }
+  struct Model: Decodable, Sendable, Hashable {}
 
   enum Status: String, Decodable, Sendable {
     case started, failed

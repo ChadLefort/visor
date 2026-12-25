@@ -5,6 +5,7 @@ struct WorkflowView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var askingJira = false
 
   var body: some View {
