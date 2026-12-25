@@ -44,9 +44,9 @@ final class BrowserPaneModel {
       restoredURLs = []
       restoredActive = 0
 
-      for url in urls { session.add(reach, url: url) }
+      for url in urls { session.add(reach, url: url, asleep: true) }
 
-      if session.tabs.indices.contains(activeIndex) { session.select(session.tabs[activeIndex].id) }
+      session.select(session.tabs[session.tabs.indices.contains(activeIndex) ? activeIndex : 0].id)
     } else {
       session.start(reach)
     }
@@ -78,7 +78,12 @@ final class BrowserSession {
   private(set) var isGeneral: Bool
   private(set) var picker: BrowserPicker?
   private(set) var tabs: [BrowserTab] = []
-  private(set) var active: BrowserTab.ID?
+  private(set) var active: BrowserTab.ID? {
+    didSet {
+      shown?.wake()
+      context = shown?.context ?? context
+    }
+  }
   var choosingTab = false
   @ObservationIgnored private var context: BrowserContext?
   @ObservationIgnored private var closedServerTabs: Set<String> = []
@@ -108,9 +113,11 @@ final class BrowserSession {
     if let shown, shown.address == nil { shown.start.focusField() } else { choosingTab = true }
   }
 
-  @discardableResult func add(_ reach: BrowserReach, url: URL?, serverTabID: String? = nil) -> BrowserTab {
+  @discardableResult func add(
+    _ reach: BrowserReach, url: URL?, serverTabID: String? = nil, asleep: Bool = false
+  ) -> BrowserTab {
     let tab = BrowserTab(
-      url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID
+      url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID, asleep: asleep
     ) { [weak self] popupURL in
       self?.add(reach, url: popupURL)
     } inspects: { [weak self] element in
@@ -119,9 +126,9 @@ final class BrowserSession {
       self?.close(id)
     }
 
-    context = tab.context ?? context
     tabs.append(tab)
-    select(tab.id)
+
+    if !asleep { select(tab.id) }
 
     return tab
   }

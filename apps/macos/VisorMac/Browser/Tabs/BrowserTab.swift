@@ -36,13 +36,16 @@ final class BrowserTab: Identifiable {
   @ObservationIgnored private var closed = false
   private(set) var iconURL: String?
   @ObservationIgnored private let ownsAddress: Bool
+  @ObservationIgnored private let conversation: String?
+  @ObservationIgnored private let isGeneral: Bool
+  @ObservationIgnored private var asleep: Bool
   @ObservationIgnored private var landed = false
   @ObservationIgnored private var replacement: (@MainActor () -> Void)?
 
   var isPrivate: Bool { context != nil }
 
   init(
-    url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil,
+    url: URL?, conversation: String?, isGeneral: Bool, serverTabID: String? = nil, asleep: Bool = false,
     opensPopup: @escaping (URL) -> BrowserTab?, inspects: @escaping (CGPoint) -> Void, closes: @escaping (UUID) -> Void
   ) {
     let keys = BrowserPageKeys()
@@ -50,6 +53,9 @@ final class BrowserTab: Identifiable {
     self.keys = keys
     hosts = BrowserPageHosts(keys: keys)
     self.serverTabID = serverTabID
+    self.conversation = conversation
+    self.isGeneral = isGeneral
+    self.asleep = asleep
     address = url
     onPopup = opensPopup
     onInspect = inspects
@@ -57,7 +63,28 @@ final class BrowserTab: Identifiable {
     ownsAddress = url == nil && serverTabID == nil
     hosts.draws = { [weak self] in try? await self?.drawn() }
 
-    startCEF(initialURL: url, conversation: conversation, isGeneral: isGeneral)
+    if asleep { recall() } else { startCEF() }
+  }
+
+  func wake() {
+    guard asleep else { return }
+
+    asleep = false
+    startCEF()
+  }
+
+  private func recall() {
+    guard let visit = BrowserHistory.visits().first(where: { $0.url == address?.absoluteString }) else { return }
+
+    title = visit.title.isEmpty ? nil : visit.title
+
+    guard let icon = visit.icon else { return }
+
+    Task {
+      let image = await PageIcons.load(icon, nil)
+
+      if favicon == nil { favicon = image }
+    }
   }
 
   var drawing: Bool { address != nil && problem == nil && !painted }
@@ -226,15 +253,15 @@ final class BrowserTab: Identifiable {
 
   private static func isExtensionPage(_ address: URL) -> Bool { address.scheme == "chrome-extension" }
 
-  private func startCEF(initialURL: URL?, conversation: String?, isGeneral: Bool) {
+  private func startCEF() {
     guard CEFRuntime.shared.ensureStarted() else {
-      if initialURL != nil { problem = .unopened("Chromium Embedded Framework isn't bundled in this build.") }
+      if address != nil { problem = .unopened("Chromium Embedded Framework isn't bundled in this build.") }
       return
     }
 
     let initial: String
-    if let initialURL, !Self.isExtensionPage(initialURL) {
-      initial = initialURL.absoluteString
+    if let address, !Self.isExtensionPage(address) {
+      initial = address.absoluteString
     } else if let marker = markerTitle {
       initial = "data:text/html,<title>\(marker)</title>"
     } else {

@@ -113,7 +113,9 @@ static cef_string_list_value_fn p_cef_string_list_value;
 
 static BOOL gInitialized = NO;
 static BOOL gPumpScheduled = NO;
+static uint64_t gPumpAsked = 0;
 static NSTimer* gFallbackPumpTimer = nil;
+static int gBrowsers = 0;
 static BOOL gExtensionPipe = NO;
 static BOOL gFakeMedia = NO;
 
@@ -145,6 +147,13 @@ static void on_main(dispatch_block_t block) {
   }
 }
 
+static void pump(void) {
+  if (!gInitialized || !p_cef_do_message_loop_work) return;
+  gInsideCef++;
+  p_cef_do_message_loop_work();
+  gInsideCef--;
+}
+
 static void schedule_pump(int64_t delay_ms) {
   dispatch_async(dispatch_get_main_queue(), ^{
     if (!gInitialized) return;
@@ -153,17 +162,34 @@ static void schedule_pump(int64_t delay_ms) {
       gPumpScheduled = YES;
       dispatch_async(dispatch_get_main_queue(), ^{
         gPumpScheduled = NO;
-        if (gInitialized && p_cef_do_message_loop_work) { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
+        pump();
       });
-    } else {
-      int64_t clamped = delay_ms > 50 ? 50 : delay_ms;
-      dispatch_after(
-          dispatch_time(DISPATCH_TIME_NOW, clamped * NSEC_PER_MSEC),
-          dispatch_get_main_queue(), ^{
-            if (gInitialized && p_cef_do_message_loop_work) { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
-          });
+      return;
     }
+    // CEF means each request to replace the one before it.
+    uint64_t asked = ++gPumpAsked;
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, delay_ms * NSEC_PER_MSEC),
+        dispatch_get_main_queue(), ^{
+          if (asked == gPumpAsked) pump();
+        });
   });
+}
+
+// A page can need the pump without asking for it, so it runs 20 times a second while one is open.
+static void set_fallback_pump(BOOL on) {
+  if (on == (gFallbackPumpTimer != nil)) return;
+  if (on) {
+    gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
+                                                         repeats:YES
+                                                           block:^(NSTimer* t) {
+                                                             (void)t;
+                                                             pump();
+                                                           }];
+  } else {
+    [gFallbackPumpTimer invalidate];
+    gFallbackPumpTimer = nil;
+  }
 }
 
 // Static immortal ref-count callbacks for app-lifetime singletons.
@@ -797,6 +823,7 @@ static void CEF_CALLBACK lsh_on_before_close(
       tab->callbacks.on_before_close(tab->user_data);
     }
     tab_release(tab);
+    if (--gBrowsers == 0) set_fallback_pump(NO);
   });
 }
 
@@ -1177,15 +1204,7 @@ int visor_cef_init(
   gInitialized = YES;
   answer_page_questions();
   allow_unpacked_extensions();
-  // Light fallback pump keeps CEF responsive if a timer coalesces while hidden.
-  gFallbackPumpTimer = [NSTimer scheduledTimerWithTimeInterval:0.05
-                                                       repeats:YES
-                                                         block:^(NSTimer* t) {
-                                                           (void)t;
-                                                           if (gInitialized && p_cef_do_message_loop_work) {
-                                                             { gInsideCef++; p_cef_do_message_loop_work(); gInsideCef--; }
-                                                           }
-                                                         }];
+  set_fallback_pump(YES);
   return 1;
 }
 
@@ -1216,8 +1235,7 @@ int visor_cef_watch_swipes(visor_cef_swipe_spent_fn on_spent) {
 void visor_cef_shutdown(void) {
   if (!gInitialized) return;
   gInitialized = NO;
-  [gFallbackPumpTimer invalidate];
-  gFallbackPumpTimer = nil;
+  set_fallback_pump(NO);
   if (p_cef_shutdown) p_cef_shutdown();
 }
 
@@ -1496,6 +1514,8 @@ void* visor_cef_create_browser(
     return NULL;
   }
 
+  gBrowsers++;
+  set_fallback_pump(YES);
   return tab;
 }
 
