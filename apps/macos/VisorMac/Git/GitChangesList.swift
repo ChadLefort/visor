@@ -118,26 +118,26 @@ struct GitChangesList: View {
 
     let tree = side.wrappedValue.tree
 
+    // oxlint-disable-next-line visor/comments -- a List walks every row again when a row isn't always a single view
+    // The stack makes each row one view whatever is inside, so a row that changes doesn't have them all counted.
     ForEach(listed ? tree.files : tree.rows(side.wrappedValue.browsing)) { row in
-      if row.kind == .directory {
-        let tag = ChangeRow(path: row.path, staged: isStaged, directory: true)
+      let tag = ChangeRow(path: row.path, staged: isStaged, directory: row.kind == .directory)
 
-        FileTreeDirectoryRow(row: row, browsing: side.browsing).buttonStyle(GitRowStyle(chosen: chosen == tag))
-          .changeRow()
-          .tag(tag)
-      } else if let file = side.wrappedValue.files[row.path] {
-        let tag = ChangeRow(path: row.path, staged: isStaged, directory: false)
-
-        GitFileRow(
-          row: row, file: file, listed: listed, isStaged: isStaged,
-          chosen: chosen == tag || git.opening == .file(row.path, staged: isStaged), git: git, client: client
-        ) {
-          open(file, isStaged)
+      HStack(spacing: 0) {
+        if tag.directory {
+          FileTreeDirectoryRow(row: row, browsing: side.browsing).buttonStyle(GitRowStyle(chosen: chosen == tag))
+        } else if let file = side.wrappedValue.files[row.path] {
+          GitFileRow(
+            row: row, file: file, listed: listed, isStaged: isStaged,
+            chosen: chosen == tag || git.opening == .file(row.path, staged: isStaged), git: git, client: client
+          ) {
+            open(file, isStaged)
+          }
+          .paneLiftable(row.path, name: row.name, pages: editorPages(file))
         }
-        .paneLiftable(row.path, name: row.name, pages: editorPages(file))
-        .changeRow()
-        .tag(tag)
       }
+      .changeRow()
+      .tag(tag)
     }
   }
 

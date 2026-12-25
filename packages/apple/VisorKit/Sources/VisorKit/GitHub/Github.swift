@@ -326,9 +326,21 @@ public struct GithubJobLog: Decodable, Sendable, Hashable {
     public let error: Bool
   }
 
+  public struct Steps: Sendable {
+    public let truncated: Bool
+    public let lines: [String: [Line]]
+  }
+
+  @concurrent
+  public func steps() async -> Steps {
+    Steps(
+      truncated: truncated,
+      lines: Dictionary(sections.map { ($0.step, Self.lines($0.lines)) }, uniquingKeysWith: { first, _ in first }))
+  }
+
   // oxlint-disable-next-line visor/comments -- GitHub Actions endgroup lines carry no text
   /// The runner's group ends carry nothing.
-  public static func lines(_ lines: [String]) -> [Line] {
+  static func lines(_ lines: [String]) -> [Line] {
     lines.compactMap { line in
       let stamp = line.firstMatch(of: #/^\x{FEFF}?\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d)[\d:.]*Z ?/#)
       let rest = stamp.map { line[$0.range.upperBound...] } ?? line[...]

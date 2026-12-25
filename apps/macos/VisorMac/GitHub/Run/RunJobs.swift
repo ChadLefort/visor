@@ -131,7 +131,7 @@ struct JobSteps: View {
   @Environment(AppModel.self) private var app
   let repository: String
   let job: GithubJob
-  @State private var log = Resource<GithubJobLog>()
+  @State private var log = Resource<GithubJobLog.Steps>()
   @State private var opened: Set<Int>?
   @State private var asked = false
 
@@ -170,7 +170,7 @@ struct JobSteps: View {
   @ViewBuilder
   private func step(_ step: GithubJob.Step, at index: Int) -> some View {
     let shown = isOpen(index)
-    let lines = log.value?.sections.first { $0.step == step.name }?.lines
+    let lines = log.value?.lines[step.name]
 
     Button {
       DeskMotion.panel {
@@ -209,10 +209,10 @@ struct JobSteps: View {
   }
 
   @ViewBuilder
-  private func log(of lines: [String]?) -> some View {
+  private func log(of lines: [GithubJobLog.Line]?) -> some View {
     Group {
       if let lines {
-        StepLogLines(lines: GithubJobLog.lines(lines))
+        StepLogLines(lines: lines)
       } else if !finished {
         Text("The log is ready when the job finishes.").padding(.leading, Self.side + 26).padding(.vertical, Space.sm)
       } else if log.loading {
@@ -236,7 +236,9 @@ struct JobSteps: View {
 
   private func load() async {
     asked = true
-    await log.load(app.client) { _ in try await app.queries.fetch(GitHubService.jobLog(repository, job.id)) }
+    await log.load(app.client) { _ in
+      try await app.queries.fetch(GitHubService.jobLog(repository, job.id)).steps()
+    }
   }
 }
 
@@ -246,7 +248,7 @@ private struct StepLogLines: View {
   var body: some View {
     let digits = CGFloat(String(lines.count).count)
 
-    VStack(alignment: .leading, spacing: 0) {
+    LazyVStack(alignment: .leading, spacing: 0) {
       ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
         HStack(alignment: .firstTextBaseline, spacing: 0) {
           Text("\(index + 1)").foregroundStyle(Palette.dim)
