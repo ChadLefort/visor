@@ -5,25 +5,21 @@ import SwiftUI
 @Observable
 final class PageRowsFocus {
   fileprivate(set) var held = false
-  @ObservationIgnored fileprivate weak var view: PageRowsView?
-
-  func take() { view?.window?.makeFirstResponder(view) }
 }
 
 // oxlint-disable-next-line visor/comments -- an NSTableView inside a SwiftUI ScrollView has the whole page laid out again as its rows scroll in
-/// Gives rows a page draws itself the keys of a table: it goes behind them, as large as they are together.
+/// Gives rows a page draws itself the keys and clicks of a table: it goes over them, as large as they are together.
 struct PageRows: NSViewRepresentable {
   let count: Int
   let height: CGFloat
   let selected: Int?
   let focus: PageRowsFocus
-  let select: (Int) -> Void
+  let select: (Int?) -> Void
   let open: (Int) -> Void
 
   func makeNSView(context: Context) -> PageRowsView { PageRowsView() }
 
   func updateNSView(_ view: PageRowsView, context: Context) {
-    focus.view = view
     view.show(self)
   }
 }
@@ -58,10 +54,14 @@ final class PageRowsView: NSView, KeyedRows {
   }
 
   func selectRowIndexes(_ indexes: IndexSet, byExtendingSelection extend: Bool) {
-    guard let rows, let row = indexes.first, row < rows.count, row != selectedRow else { return }
+    if let row = indexes.first, row < numberOfRows { pick(row) }
+  }
 
-    selectedRow = row
-    rows.select(row)
+  private func pick(_ row: Int?) {
+    guard row ?? -1 != selectedRow else { return }
+
+    selectedRow = row ?? -1
+    rows?.select(row)
     announceSelection()
   }
 
@@ -77,6 +77,28 @@ final class PageRowsView: NSView, KeyedRows {
     rows?.focus.held = false
 
     return super.resignFirstResponder()
+  }
+
+  // oxlint-disable-next-line visor/comments -- AppKit sends every kind of mouse event to the view its hit test finds
+  /// Only plain clicks land here, so the rows below still show their menus and hints.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    guard let event = NSApp.currentEvent, event.type == .leftMouseDown, !event.modifierFlags.contains(.control) else {
+      return nil
+    }
+
+    return super.hitTest(point)
+  }
+
+  override func mouseDown(with event: NSEvent) {
+    let row = Int(convert(event.locationInWindow, from: nil).y / (rows?.height ?? 1))
+
+    guard row >= 0, row < numberOfRows else { return }
+
+    if event.clickCount == 2 {
+      rows?.open(row)
+    } else {
+      pick(event.modifierFlags.contains(.command) && row == selectedRow ? nil : row)
+    }
   }
 
   override func keyDown(with event: NSEvent) {

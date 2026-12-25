@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 import VisorKit
 
@@ -70,18 +69,11 @@ struct ContainersTable: View {
       }
     }
     .frame(height: CGFloat(items.count) * Self.row, alignment: .top)
-    .background {
+    .overlay {
       PageRows(
         count: items.count, height: Self.row, selected: chosen, focus: focus,
-        select: { pick(items[$0]) }, open: { inspect(items[$0]) })
+        select: { pick($0.map { items[$0] }) }, open: { inspect(items[$0]) })
     }
-    .contentShape(.rect)
-    .onTapGesture(count: 2) { point in if let item = item(at: point) { inspect(item) } }
-    .simultaneousGesture(
-      DragGesture(minimumDistance: 0).onChanged { press in
-        if press.translation == .zero { click(item(at: press.location)) }
-      }
-    )
     .padding(.top, Self.top)
   }
 
@@ -103,23 +95,9 @@ struct ContainersTable: View {
     if let image = item.image { Button("Copy image", systemImage: "doc.on.doc") { Clipboard.copy(image) } }
   }
 
-  private func item(at point: CGPoint) -> ContainerItem? {
-    let index = Int(point.y / Self.row)
+  private func pick(_ item: ContainerItem?) {
+    selected = item?.id
 
-    return items.indices.contains(index) ? items[index] : nil
-  }
-
-  private func click(_ item: ContainerItem?) {
-    let held = NSEvent.modifierFlags
-
-    guard let item, !held.contains(.control) else { return }
-
-    focus.take()
-    selected = held.contains(.command) && selected == item.id ? nil : item.id
-  }
-
-  private func pick(_ item: ContainerItem) {
-    selected = item.id
-    AccessibilityNotification.Announcement(item.name).post()
+    if let item { AccessibilityNotification.Announcement(item.name).post() }
   }
 }
