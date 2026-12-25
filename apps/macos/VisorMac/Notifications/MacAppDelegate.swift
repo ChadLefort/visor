@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     NSApp.servicesProvider = SendToVisorService.shared
+    MenuBarItem.shared.show(app)
     NotificationCenter.default.addObserver(
       self, selector: #selector(menuClosed), name: NSMenu.didEndTrackingNotification, object: nil)
   }

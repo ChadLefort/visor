@@ -40,7 +40,7 @@ struct ConversationPane: View {
         AgentPillOverlay(helpers: model.helpers, scroll: scroll, showsChecklist: showsChecklist, openAgent: openAgent)
       }
       .overlay {
-        ConversationOutlineOverlay(model: model, scroll: scroll)
+        ConversationOutlineRail(model: model, scroll: scroll)
       }
       .pinnedBar(.top, inset: false) { ConnectionBanner(trouble: model.trouble) { model.reconnect() } }
       .animation(DeskMotion.enter, value: model.trouble == nil)
@@ -88,30 +88,6 @@ struct ConversationPane: View {
       model.ticket?.kind.hasStages == true, model.split?.proposal?.lines.isEmpty == false,
       model.council?.proposal != nil,
     ]
-  }
-}
-
-private struct ConversationOutlineOverlay: View {
-  let model: ConversationModel
-  let scroll: TranscriptScroll
-  @Environment(Keyboard.self) private var keyboard
-  @Environment(\.desktopLayout) private var desktopLayout
-  @State private var inset = Space.xxs
-
-  var body: some View {
-    let widening = ReadingColumn.widening(focusing: keyboard.focusing)
-    let pageWidth = desktopLayout.pageWidth
-
-    Color.clear
-      .allowsHitTesting(false)
-      .onGeometryChange(for: CGFloat.self) {
-        ConversationOutlineRail.inset(in: $0.size.width, widening: widening, pageWidth: pageWidth)
-      } action: {
-        inset = $0
-      }
-      .overlay(alignment: .trailing) {
-        ConversationOutlineRail(model: model, scroll: scroll).padding(.trailing, inset)
-      }
   }
 }
 

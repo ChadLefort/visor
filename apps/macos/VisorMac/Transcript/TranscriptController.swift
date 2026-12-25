@@ -22,8 +22,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var ids: [String] = []
   private var indexByID: [String: Int] = [:]
   private var rowKinds: [String: String] = [:]
-  private var outlineMarkIDs = Set<String>()
-  private var outlineMarkIndices: [Int] = []
+  private var outlineMarks = TranscriptOutlineMarks()
   private var typingIndex: Int?
   private var stale = Set<String>()
   private var placed = false
@@ -34,7 +33,10 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   private var held: [(id: String, y: CGFloat)]?
   private var owed: CGFloat = 0
   private(set) var following = true
-  private var jumping = false
+  private var jumping = false {
+    didSet { if !jumping { landing = nil } }
+  }
+  private var landing: String?
   private var arranging = false
   private var resting = false
   private var deferredFillScheduled = false
@@ -128,12 +130,10 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   func show(_ next: [String], changed: Set<String>, kinds: [String: String], outlineMarks: Set<String>) {
     rowKinds = kinds
 
-    let marksChanged = outlineMarks != outlineMarkIDs
-
-    if marksChanged { outlineMarkIDs = outlineMarks }
+    let marksChanged = self.outlineMarks.take(outlineMarks)
 
     guard next != ids || !changed.isEmpty else {
-      if marksChanged { rebuildOutlineIndices() }
+      if marksChanged { self.outlineMarks.place(in: ids) }
 
       return
     }
@@ -197,17 +197,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
       if id == TranscriptScroll.typingRow { typingIndex = index }
     }
 
-    rebuildOutlineIndices()
-  }
-
-  private func rebuildOutlineIndices() {
-    outlineMarkIndices.removeAll(keepingCapacity: true)
-
-    guard !outlineMarkIDs.isEmpty else { return }
-
-    for (index, id) in ids.enumerated() where outlineMarkIDs.contains(id) {
-      outlineMarkIndices.append(index)
-    }
+    outlineMarks.place(in: ids)
   }
 
   private var outgrown: Bool {
@@ -264,7 +254,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   }
 
   private func keepsInPlace(_ index: Int) -> Bool {
-    guard !following, let frame = frame(index) else { return false }
+    guard !following, landing == nil, let frame = frame(index) else { return false }
 
     return frame.minY < list.contentView.bounds.minY + insets.top - 0.5
   }
@@ -621,6 +611,7 @@ extension TranscriptController {
 
   func toLatest() {
     following = true
+    landing = nil
     updateScrollState(checkPrefetch: false)
 
     let viewport = list.contentView.bounds
@@ -649,28 +640,50 @@ extension TranscriptController {
   }
 
   func show(_ id: String) {
-    guard let index = indexByID[id], let frame = frame(index) else { return }
+    guard let far = spot(of: id) else { return }
 
-    jumping = false
+    jumping = true
+    landing = id
     following = false
     held = nil
 
-    let target = min(max(frame.minY - insets.top - Space.md, 0), bottomEdge)
-
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-      go(to: target)
-      arrange()
+      land(on: id)
 
       return
+    }
+
+    let screen = list.contentView.bounds.height
+    let away = far - list.contentView.bounds.minY
+
+    if abs(away) > screen {
+      go(to: away > 0 ? far - screen : far + screen)
+      arrange()
     }
 
     NSAnimationContext.runAnimationGroup { motion in
       motion.duration = 0.3
       motion.allowsImplicitAnimation = true
-      list.contentView.animator().setBoundsOrigin(CGPoint(x: 0, y: target))
+      list.contentView.animator().setBoundsOrigin(CGPoint(x: 0, y: spot(of: id) ?? far))
     } completionHandler: { [weak self] in
-      MainActor.assumeIsolated { self?.arrange() }
+      MainActor.assumeIsolated {
+        guard let self, landing == id else { return }
+
+        land(on: id)
+      }
     }
+  }
+
+  private func spot(of id: String) -> CGFloat? {
+    indexByID[id].flatMap(frame).map { min(max($0.minY - insets.top - Space.md, 0), bottomEdge) }
+  }
+
+  private func land(on id: String) {
+    jumping = false
+
+    if let spot = spot(of: id) { go(to: spot) }
+
+    arrange()
   }
 
   func scroll(by motion: VimMotion) { _ = read(motion, count: 1) }
@@ -690,7 +703,7 @@ extension TranscriptController {
 
   func jump(forward: Bool, sections: Bool) {
     let top = list.contentView.bounds.minY + insets.top
-    let marks = sections ? outlineMarkIndices : Array(ids.indices)
+    let marks = sections ? outlineMarks.indices : Array(ids.indices)
     let tops = marks.compactMap { frame($0)?.minY }
     let landing = forward ? tops.first { $0 > top + 4 } : tops.last { $0 < top - 4 }
 
@@ -704,7 +717,7 @@ extension TranscriptController {
   func focusTranscript() { view.window?.makeFirstResponder(document) }
 
   private func landed() {
-    guard jumping else { return }
+    guard jumping, landing == nil else { return }
 
     jumping = false
     arrange()
@@ -753,7 +766,7 @@ extension TranscriptController {
 
     let line = viewport.minY + (viewport.height - insets.top - insets.bottom) / 3
     let readingIndex = rows.indexes(from: line, to: line).first
-    let mark = readingIndex.flatMap(activeOutlineMark)
+    let mark = readingIndex.flatMap(outlineMarks.current).map { ids[$0] }
 
     if scroll.readingMark != mark { scroll.readingMark = mark }
 
@@ -761,23 +774,6 @@ extension TranscriptController {
       checkEarlierPrefetch(viewport: viewport)
       triggerPrewarm(around: readingIndex)
     }
-  }
-
-  private func activeOutlineMark(at readingIndex: Int) -> String? {
-    guard !outlineMarkIndices.isEmpty else { return nil }
-
-    var low = 0
-    var high = outlineMarkIndices.count
-
-    while low < high {
-      let mid = (low + high) / 2
-
-      if outlineMarkIndices[mid] <= readingIndex { low = mid + 1 } else { high = mid }
-    }
-
-    let chosen = low > 0 ? outlineMarkIndices[low - 1] : outlineMarkIndices[0]
-
-    return ids.indices.contains(chosen) ? ids[chosen] : nil
   }
 
   private func checkEarlierPrefetch(viewport: CGRect) {

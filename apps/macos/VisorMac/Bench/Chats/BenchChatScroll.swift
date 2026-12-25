@@ -12,6 +12,7 @@
           try await script.scrollWhileStreaming(heavy)
         },
         BenchStep("tab switch between chats", .settling()) { try await script.switchChatTabs(long, heavy) },
+        BenchStep("jump to a far message", prepare: opening(script, long)) { try await script.jumpFar() },
       ]
     }
   }
@@ -32,6 +33,32 @@
       let sample = try await wheel(list, for: 4, speed: -Self.fast, back: false)
 
       guard RequestTally.made > before else { throw BenchFailure("The chat asked for no older messages.") }
+
+      return sample
+    }
+
+    func jumpFar() async throws -> BenchSample {
+      guard let document = BenchWindow.transcript(in: window)?.documentView as? TranscriptDocument else {
+        throw BenchFailure("No transcript to jump in.")
+      }
+
+      _ = document.read(.last, count: 1)
+      try await rest(1)
+
+      let ticks = { [window] in
+        BenchWindow.outline(in: window)?.accessibilityChildren()?.compactMap { $0 as? NSAccessibilityElement } ?? []
+      }
+
+      guard let far = ticks().first, let asked = far.accessibilityLabel(), !far.isAccessibilitySelected() else {
+        throw BenchFailure("The outline has no far message to jump to.")
+      }
+
+      let sample = await frames.sample(act: { _ = far.accessibilityPerformPress() }, while: { $0 < 1.5 })
+      let landed = ticks().first { $0.isAccessibilitySelected() }?.accessibilityLabel()
+
+      guard landed == asked else {
+        throw BenchFailure("Asked for \(asked), the outline is on \(landed ?? "nothing").")
+      }
 
       return sample
     }

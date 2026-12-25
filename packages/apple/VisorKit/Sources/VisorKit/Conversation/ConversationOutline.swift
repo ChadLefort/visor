@@ -94,3 +94,59 @@ public enum ConversationOutline {
     return line.count > 100 ? "\(line.prefix(100))…" : line
   }
 }
+
+public enum OutlineRailLayoutMath {
+  public static let tickSide: Double = 24
+  public static let maxRailHeight: Double = 120
+
+  public static func railHeight(count: Int) -> Double {
+    min(Double(max(count, 0)) * tickSide, maxRailHeight)
+  }
+
+  public static func maxScroll(count: Int, viewport: Double) -> Double {
+    max(0, Double(max(count, 0)) * tickSide - max(viewport, 0))
+  }
+
+  public static func clampedScroll(_ offset: Double, count: Int, viewport: Double) -> Double {
+    min(max(offset, 0), maxScroll(count: count, viewport: viewport))
+  }
+
+  public static func scrollCentering(index: Int, count: Int, viewport: Double) -> Double {
+    guard count > 0, index >= 0, index < count else { return 0 }
+
+    let center = (Double(index) + 0.5) * tickSide
+
+    return clampedScroll(center - viewport / 2, count: count, viewport: viewport)
+  }
+
+  public static func visibleRange(scrollY: Double, viewport: Double, count: Int) -> Range<Int> {
+    guard count > 0, viewport > 0 else { return 0..<0 }
+
+    let first = max(0, Int(floor(scrollY / tickSide)))
+    let last = min(count, Int(ceil((scrollY + viewport) / tickSide)))
+
+    return first < last ? first..<last : 0..<0
+  }
+
+  public static func tickIndex(atY y: Double, scrollY: Double, count: Int) -> Int? {
+    guard count > 0 else { return nil }
+
+    let contentY = y + scrollY
+
+    guard contentY >= 0 else { return nil }
+
+    let index = Int(floor(contentY / tickSide))
+
+    return index >= 0 && index < count ? index : nil
+  }
+
+  public static func trailingInset(pane: Double, column: Double, minInset: Double, maxInset: Double) -> Double {
+    let gutter = (pane - column) / 2
+
+    return min(max((gutter - tickSide) / 2, minInset), maxInset)
+  }
+
+  public static func activeMarkID(in marks: [OutlineMark], atLatest: Bool, readingMark: String?) -> String? {
+    atLatest ? marks.last?.id : (readingMark ?? marks.first?.id)
+  }
+}
