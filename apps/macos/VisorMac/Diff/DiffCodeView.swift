@@ -13,8 +13,15 @@ final class DiffCodeView: NSView, VimReadingTarget {
   private struct Drawn {
     let number: CTLine?
     let mark: CTLine?
+    let breaks: [CFRange]?
     let lines: [CTLine]
     let washes: [Wash]
+
+    func wraps(at other: [CFRange]?) -> Bool {
+      guard let breaks, let other else { return breaks == nil && other == nil }
+
+      return breaks.elementsEqual(other) { $0.location == $1.location && $0.length == $1.length }
+    }
   }
 
   private static let ink = NSAttributedString.Key(kCTForegroundColorAttributeName as String)
@@ -78,7 +85,6 @@ final class DiffCodeView: NSView, VimReadingTarget {
 
     guard resized else { return }
 
-    drawn = [:]
     needsDisplay = true
     window?.invalidateCursorRects(for: self)
   }
@@ -190,13 +196,15 @@ final class DiffCodeView: NSView, VimReadingTarget {
   }
 
   private func drawn(_ cell: DiffCell, _ side: DiffSide, of code: DiffCode) -> Drawn {
-    if let known = drawn[cell] { return known }
+    let breaks = code.fit.breaks[cell]
+
+    if let known = drawn[cell], known.wraps(at: breaks) { return known }
 
     let kind = side.line.kind
     let word = changedWord(side)
     let (text, marked) = attributed(side, word: word)
     let lines =
-      code.fit.breaks[cell].map { ranges in
+      breaks.map { ranges in
         let typesetter = CTTypesetterCreateWithAttributedString(text)
 
         return ranges.map { CTTypesetterCreateLine(typesetter, $0) }
@@ -204,6 +212,7 @@ final class DiffCodeView: NSView, VimReadingTarget {
     let made = Drawn(
       number: code.number(cell).map { plain(String($0), ink.dim) },
       mark: kind == .added ? plain("+", ink.tint(kind)) : kind == .removed ? plain("−", ink.tint(kind)) : nil,
+      breaks: breaks,
       lines: lines,
       washes: (marked + (word.map { [($0, ink.wordWash(kind))] } ?? [])).flatMap { range, color in
         washes(range, color, over: lines)
