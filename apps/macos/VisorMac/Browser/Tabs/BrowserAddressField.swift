@@ -25,6 +25,7 @@ struct BrowserAddressTextField: NSViewRepresentable {
     field.focusRingType = .none
     field.font = .systemFont(ofSize: size)
     field.placeholderString = placeholder
+    field.contentType = .URL
     field.lineBreakMode = .byTruncatingTail
     field.usesSingleLineMode = true
     field.cell?.isScrollable = true

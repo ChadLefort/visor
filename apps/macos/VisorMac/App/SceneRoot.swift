@@ -41,6 +41,8 @@ extension View {
       .environment(MarkdownFocus.shared)
       .environment(PaneStore.shared)
       .environment(TalkPanel.shared)
+      // oxlint-disable-next-line visor/comments -- macOS offers codes from Messages in any field without a content type
+      .textContentType(NSTextContentType(rawValue: "visor.plain"))
   }
 }
 
