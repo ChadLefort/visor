@@ -170,6 +170,7 @@ test('pauses every scene with one button, and stays paused on the next visit', a
 }) => {
   await page.clock.install();
   await openSite();
+  await hydrated(page, '.pause-motion');
   await page.locator('.nav').getByRole('button', { name: 'Pause animations' }).click();
   await centre(page, 'workflows');
 
