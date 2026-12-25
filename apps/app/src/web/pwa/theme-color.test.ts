@@ -19,19 +19,13 @@ beforeEach(() => {
   restoreAfterTest(() => document.head.replaceChildren());
 });
 
-it('follows the colour the page draws its sidebar in', () => {
-  followThemeColor();
-
-  expect(themeColor()).toBe('#21252b');
-});
-
 it('takes the colour from a caller that knows it', () => {
   followThemeColor('#f8f8f2');
 
   expect(themeColor()).toBe('#f8f8f2');
 });
 
-it('runs on its own in the head', () => {
+it('follows the colour the page draws its sidebar in, on its own in the head', () => {
   new Function(themeColorScript)();
 
   expect(themeColor()).toBe('#21252b');

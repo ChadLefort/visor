@@ -13,15 +13,13 @@ export const edgeBackground = `var(--sidebar-solid, ${ONE_DARK.sidebar})`;
 
 export const themeColorMeta = { name: 'theme-color', content: ONE_DARK.sidebar };
 
-/**
- * Sets theme-color to `color`, or to the theme the page draws in now. Reading that forces a style
- * recalculation, so a caller that knows the colour passes it. Must stay self-contained because
- * `themeColorScript` serializes it into an inline head script.
- */
-export const followThemeColor = (
-  color = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-solid').trim(),
-) => {
-  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+export const followThemeColor = (color: string) => {
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
 };
 
-export const themeColorScript = `(${followThemeColor.toString()})();`;
+// oxlint-disable-next-line visor/comments -- the Mac app's precompiled backend keeps no function's source, so toString() gives [native code]
+// Text, for the head: the colour the page draws in now, before any module loads.
+export const themeColorScript = `{
+  const color = getComputedStyle(document.documentElement).getPropertyValue('--sidebar-solid').trim();
+  if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+}`;
