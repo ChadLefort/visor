@@ -1,4 +1,5 @@
 import {
+  inBar,
   isVimPane,
   KEY_OVERLAY,
   lightNode,
@@ -437,7 +438,11 @@ export const focusPane = (target: Element, direction: PaneDirection) => {
 
   const dialog = light instanceof Element ? light.closest<HTMLElement>(MODAL) : null;
 
-  const panes = panesOnScreen(dialog);
+  const sideways = direction === 'left' || direction === 'right';
+
+  // oxlint-disable-next-line visor/comments -- Ctrl+K and Ctrl+J are the shell's own keys, to cut a line and to press Enter
+  const bars = sideways || !target.closest(VIM_SELECTOR.terminal);
+  const panes = panesOnScreen(dialog).filter(({ key }) => bars || !inBar(key));
 
   const frames = new Set(panes.filter((pane) => panes.some((other) => holds(pane, other))));
 

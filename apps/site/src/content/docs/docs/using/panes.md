@@ -44,7 +44,7 @@ You can change them in **Settings, Keyboard**. The Mac app also lists them in it
 | Go to that tab, or the last one          | ⌃⌥1 to ⌃⌥8, ⌃⌥9  | ⌘1 to ⌘8, ⌘9            |
 | Previous / next tab                      | none by default  | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
 
-In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar. In the web app a terminal keeps those keys for its shell, so leave one with ⌃⌥ and an arrow.
+In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar, and out of a terminal. The shell gets the key when there's no pane that way, so Ctrl+L still clears the screen in the rightmost pane.
 
 ## Move and resize
 
@@ -57,7 +57,7 @@ In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, a
 
 Each tab has its own panes, and they stay open while you're in another tab. Press ⌘T in the Mac app or ⌥⌘T in the web app (Ctrl+Alt+T off a Mac), or run **New tab** from the command palette. In the web app the tabs take the place of the page's name at the top, once there are two.
 
-Double-click a tab to rename it, and drag tabs to reorder them. Right-click one for **Duplicate**, **Close tab** and **Close other tabs**. Closing a tab's last pane closes the tab.
+Double-click a tab to rename it, and drag tabs to reorder them. Right-click one for **Duplicate**, **Close tab** and **Close other tabs**. In the web app you can also point at a tab and click the ✕ that replaces its number, or middle-click it. **Close tab** is in the command palette too, and closing a tab's last pane closes the tab.
 
 To move a pane to another tab, drag its header onto the tab, or right-click the header and choose **Move to tab**. In the web app, that menu also has **Move to new tab**.
 

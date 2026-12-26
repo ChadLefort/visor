@@ -71,6 +71,12 @@ export const askTabName = (renaming = state()?.tab) => paneWindow.setState({ ren
 
 export const endTabName = () => paneWindow.setState({ renaming: undefined });
 
+export const closeTab = () => {
+  const split = state();
+
+  if (split) closeTabs([split.tab]);
+};
+
 export const closeOtherTabs = (id: string) =>
   closeTabs((state()?.tabs ?? []).flatMap((tab) => (tab.id === id ? [] : [tab.id])));
 

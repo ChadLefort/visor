@@ -109,7 +109,8 @@ export const shortcutFor = (event: KeyboardEvent, shell = false) => {
   );
 };
 
-export const hasShortcut = (event: KeyboardEvent) => Boolean(shortcutFor(event));
+export const hasShortcut = (event: KeyboardEvent, shell = false) =>
+  Boolean(shortcutFor(event, shell));
 
 export const runShortcut = (event: KeyboardEvent, shell = false) => {
   if (event.repeat) return false;

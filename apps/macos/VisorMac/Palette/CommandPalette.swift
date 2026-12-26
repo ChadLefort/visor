@@ -355,7 +355,9 @@ private final class PaletteModel {
     (id: "panes.split-right", symbol: "rectangle.split.2x1"),
     (id: "panes.split-down", symbol: "rectangle.split.1x2"),
     (id: "panes.change-content", symbol: "rectangle.on.rectangle"),
+    (id: "panes.close", symbol: "xmark"),
     (id: "panes.rename-tab", symbol: "pencil"),
+    (id: "panes.close-tab", symbol: "xmark.rectangle"),
   ]
 
   @ObservationIgnored var commands: KeyCommands

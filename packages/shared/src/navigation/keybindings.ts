@@ -207,6 +207,7 @@ const PANE_ACTIONS = {
   'panes.map': macPane('Pane map', '`'),
   'panes.new-tab': pane('New tab', 'Mod+Alt+t', 'Mod+t'),
   'panes.rename-tab': pane('Rename tab'),
+  'panes.close-tab': pane('Close tab'),
   'panes.previous-tab': pane('Previous tab', undefined, 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
   'panes.next-tab': pane('Next tab', undefined, 'Mod+Shift+]', 'Ctrl+Tab'),
 };

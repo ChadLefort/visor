@@ -7583,6 +7583,14 @@
         "hosted": "app"
       },
       {
+        "id": "panes.close-tab",
+        "group": "panes",
+        "label": "Close tab",
+        "keys": [],
+        "macLabels": [],
+        "hosted": "app"
+      },
+      {
         "id": "panes.previous-tab",
         "group": "panes",
         "label": "Previous tab",

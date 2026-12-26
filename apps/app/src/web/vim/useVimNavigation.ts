@@ -106,6 +106,18 @@ const paneKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   return true;
 };
 
+// oxlint-disable-next-line visor/comments -- a shell clears its screen with Ctrl+L and cuts a word with Ctrl+W
+const shellKey = (event: KeyboardEvent, target: Element) => {
+  const pane = PANE_ACTIONS.find((action) => matchesAction(event, action));
+
+  if (!pane || hasShortcut(event, true) || !focusPane(target, PANES[pane])) return false;
+
+  paneKeyed = event;
+  claimer(event)();
+
+  return true;
+};
+
 const goesBack = (target: Element) => {
   const light = lightNode(target);
 
@@ -218,6 +230,8 @@ const scopeKey = (event: KeyboardEvent, target: Element, readers: Readers) =>
 
 const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
   if (inVimScope(event)) return scopeKey(event, target, readers);
+
+  if (target.closest(VIM_SELECTOR.terminal)) return shellKey(event, target);
 
   // A Vim box in normal mode, like the composer, moves between panes as a Neovim window does. Only
   // a picker's prompt, above its own tabs, picks one; elsewhere H and L are Vim's.

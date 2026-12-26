@@ -42,10 +42,12 @@ export const carryTab = (down: ReactPointerEvent<HTMLElement>) => {
 
     if (!carrying) return;
 
+    strip.dataset.carrying = '';
+
     const tabs = tabsIn(strip);
     const at = tabs.findIndex((tab) => tab.dataset.paneTab === id);
     // oxlint-disable-next-line visor/comments -- offsets leave out the slide a tab is still in, which rects have
-    const x = event.clientX - strip.getBoundingClientRect().left;
+    const x = event.clientX - strip.getBoundingClientRect().left + strip.scrollLeft;
     const middle = (tab: HTMLElement) => tab.offsetLeft + tab.offsetWidth / 2;
     const [before, after] = [tabs[at - 1], tabs[at + 1]];
 
@@ -54,7 +56,10 @@ export const carryTab = (down: ReactPointerEvent<HTMLElement>) => {
   };
 
   const end = (event: PointerEvent) => {
-    if (event.pointerId === pointerId) listening.abort();
+    if (event.pointerId !== pointerId) return;
+
+    listening.abort();
+    delete strip.dataset.carrying;
   };
 
   window.addEventListener('pointermove', move, { signal });

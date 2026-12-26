@@ -20,7 +20,7 @@ import type { RefObject } from 'react';
 import { stepRouterHistory } from '~/web/code/hooks';
 
 import { PaneDividers } from '../dividers/PaneDividers';
-import { askTabName, showTabAt, stepTab } from '../tabs/tab-actions';
+import { askTabName, closeTab, showTabAt, stepTab } from '../tabs/tab-actions';
 import { TAB_KEYS } from '../tabs/tab-name';
 import { paneCommand } from '../window/pane-command';
 import { tiled, usePaneWindow } from '../window/pane-window';
@@ -89,6 +89,7 @@ const useTabCommands = () => {
     several
       ? [
           paneCommand('panes.rename-tab', Pencil, () => askTabName()),
+          paneCommand('panes.close-tab', X, closeTab),
           paneCommand('panes.previous-tab', ChevronLeft, () => stepTab(-1)),
           paneCommand('panes.next-tab', ChevronRight, () => stepTab(1)),
           ...numbered,

@@ -4,6 +4,7 @@ import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { useKeyLabel } from '@visor/ui/keys/keymap';
 import { ArrowLeft, ArrowRight, Copy, Pencil, Plus, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { useStore } from 'zustand';
@@ -33,25 +34,43 @@ const Tab = ({ tab, number }: TabProps) => {
   const { name } = useTabName(tab);
   const key = useKeyLabel(TAB_KEYS[number - 1] ?? 'panes.last-tab');
   const held = useStore(paneDrag, (state) => state.tab === tab.id);
+  const shown = usePaneWindow(({ split }) => split?.tab === tab.id);
+  const element = useRef<HTMLSpanElement>(null);
   const more = panesOf(tab).length - 1;
   const label = [number, name, more > 0 && `+${more}`].filter(Boolean).join(' ');
 
+  useEffect(() => {
+    if (shown) element.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [shown]);
+
   return (
-    <TooltipTrigger>
-      <ToggleButton
-        id={tab.id}
-        className="pane-tab"
-        style={{ order: number }}
-        aria-label={label}
-        data-pane-tab={tab.id}
-        data-held={held || undefined}
-      >
-        <span className="pane-tab-number">{number}</span>
-        <span className="pane-tab-name">{name}</span>
-        {more > 0 && <span className="pane-tab-more">+{more}</span>}
-      </ToggleButton>
-      <Tooltip placement="bottom">{[name, key].filter(Boolean).join(' ')}</Tooltip>
-    </TooltipTrigger>
+    <span
+      ref={element}
+      className="pane-tab"
+      style={{ order: number }}
+      data-pane-tab={tab.id}
+      data-held={held || undefined}
+    >
+      <TooltipTrigger>
+        <ToggleButton id={tab.id} className="pane-tab-face" aria-label={label}>
+          <span className="pane-tab-number">{number}</span>
+          <span className="pane-tab-name">{name}</span>
+          {more > 0 && <span className="pane-tab-more">+{more}</span>}
+        </ToggleButton>
+        <Tooltip placement="bottom">{[name, key].filter(Boolean).join(' ')}</Tooltip>
+      </TooltipTrigger>
+      <span className="pane-tab-corner">
+        <IconButton
+          className="pane-tab-close"
+          label="Close tab"
+          excludeFromTabOrder
+          preventFocusOnPress
+          onPress={() => closeTabs([tab.id])}
+        >
+          <X size={12} />
+        </IconButton>
+      </span>
+    </span>
   );
 };
 
@@ -78,7 +97,7 @@ const TabField = ({ tab, number }: TabProps) => {
   };
 
   return (
-    <span className="pane-tab pane-tab-field" style={{ order: number }}>
+    <span className="pane-tab pane-tab-face pane-tab-field" style={{ order: number }}>
       <span className="pane-tab-number">{number}</span>
       <input
         ref={(field) => field?.select()}
@@ -132,6 +151,7 @@ export const PaneTabs = () => {
   const openMenu = useContextMenu();
   const newKey = useKeyLabel('panes.new-tab');
   const full = tabs.length >= PANE_LIMITS.workspaces;
+  const clicked = useRef<string>(undefined);
 
   const numbered = tabs.map((tab, at) => ({ tab, number: at + 1 }));
 
@@ -139,10 +159,19 @@ export const PaneTabs = () => {
     <div
       className="pane-tabs"
       onPointerDownCapture={carryTab}
+      onClickCapture={({ detail, target }) => {
+        if (detail === 1) clicked.current = tabUnder(target);
+      }}
       onDoubleClick={({ target }) => {
         const id = tabUnder(target);
 
-        if (id) askTabName(id);
+        // oxlint-disable-next-line visor/comments -- closing a tab slides the next one under a second click
+        if (id && id === clicked.current) askTabName(id);
+      }}
+      onAuxClick={({ button, target }) => {
+        const id = tabUnder(target);
+
+        if (button === 1 && id) closeTabs([id]);
       }}
       onContextMenu={(event) => {
         const id = tabUnder(event.target);

@@ -210,6 +210,67 @@ test('a double-click names a tab, and a drag puts it elsewhere', async ({ page, 
   await expect(tab(page, '2 Plans +1')).toBeVisible();
 });
 
+test('a tab closes from its ✕ or with the middle button, and comes back', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+  await openTab(page, 'Calendar');
+
+  await tab(page, '1 Todos +1').hover();
+  await page.getByRole('button', { name: 'Close tab' }).click();
+  await expect(page.getByRole('radiogroup', { name: 'Tabs' })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/calendar$/);
+
+  await page.keyboard.press('ControlOrMeta+Shift+U');
+  await expect(tab(page, '1 Todos +1')).toBeChecked();
+  await tab(page, '1 Todos +1').click({ button: 'middle' });
+  await expect(page.getByRole('radiogroup', { name: 'Tabs' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Calendar' })).toBeVisible();
+
+  await openTab(page, 'Jira');
+  await openTab(page, 'Todos');
+  await tab(page, '1 Calendar').hover();
+  await page.getByRole('button', { name: 'Close tab' }).dblclick();
+  await expect(tab(page, '1 Calendar')).toHaveCount(0);
+  await expect(page.getByRole('textbox', { name: 'Tab name' })).toHaveCount(0);
+});
+
+test('Vim’s pane keys leave a terminal, which gets them when nothing is that way', async ({
+  page,
+  openFixture,
+}) => {
+  const shell = { id: 'pane-0123456789abcdef', folder: '/repo' };
+
+  await fakeBackend(page, (request) =>
+    request.method === 'POST' && new URL(request.url).pathname === '/api/terminals/panes'
+      ? Response.json(shell)
+      : Response.json({ error: 'Not in this fixture.' }, { status: 404 }),
+  );
+  await openFixture(FIXTURE, { path: '/todos' });
+  await page.evaluate('window.vimMode(true)');
+  await page.keyboard.press('ControlOrMeta+Backslash');
+  await page.getByRole('option', { name: /^Terminal/ }).click();
+  await inside(page, 'Terminal, pane 2 of 2');
+
+  const terminal = page.locator('[data-terminal-host]');
+
+  await terminal.evaluate((element: HTMLElement) => {
+    element.addEventListener('keydown', ({ key }) => {
+      if (key !== 'Control') element.dataset.heard = `${element.dataset.heard ?? ''}${key}`;
+    });
+  });
+
+  for (const key of ['l', 'k', 'j']) await page.keyboard.press(`Control+${key}`);
+
+  await expect(terminal).toBeFocused();
+  await page.keyboard.press('Control+h');
+  await inside(page, 'Todos, pane 1 of 2');
+  await page.keyboard.press('Control+l');
+  await expect(terminal).toBeFocused();
+  await expect(terminal).toHaveAttribute('data-heard', 'lkj');
+});
+
 test('a pane dropped on a tab lands there, and a held one opens the tab first', async ({
   page,
   openFixture,

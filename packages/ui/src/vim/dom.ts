@@ -24,6 +24,7 @@ export const VIM_ATTRIBUTE = {
   fileEditor: 'data-file-editor',
   composer: 'data-composer',
   markdownEditor: 'data-markdown-editor',
+  terminal: 'data-terminal-host',
 } as const;
 
 const SCOPE_OFF = `[${VIM_ATTRIBUTE.scope}="off"]`;
@@ -54,6 +55,7 @@ export const VIM_SELECTOR = {
   fileEditor: `[${VIM_ATTRIBUTE.fileEditor}]`,
   composer: `[${VIM_ATTRIBUTE.composer}]`,
   markdownEditor: `[${VIM_ATTRIBUTE.markdownEditor}]`,
+  terminal: `[${VIM_ATTRIBUTE.terminal}]`,
 } satisfies Record<keyof typeof VIM_ATTRIBUTE, string>;
 
 export const COLLECTION = ['listbox', 'menu', 'tree', 'grid', 'treegrid', 'tablist', 'radiogroup']
@@ -123,6 +125,9 @@ const CONTROL_AREA = 'header, nav, footer, [role="toolbar"]';
 
 export const isControlsPane = (element: Element) =>
   element.matches(VIM_SELECTOR.controls) || (element.matches(CONTROL_AREA) && isVimPane(element));
+
+export const inBar = (element: Element) =>
+  Boolean(element.closest(`${VIM_SELECTOR.controls}, ${CONTROL_AREA}`));
 
 export const closestVimPane = (element: Element): HTMLElement | undefined => {
   const pane = element.closest<HTMLElement>(PANE_SELECTOR);

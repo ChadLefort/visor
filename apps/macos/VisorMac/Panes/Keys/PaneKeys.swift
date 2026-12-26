@@ -343,6 +343,7 @@ enum PaneKeys {
     return switch id {
     case "panes.new-tab": run(store.outline.tabs.count < PaneLimits.shared.workspaces) { _ = store.newTab() }
     case "panes.rename-tab": run(store.chrome) { store.renamingTab = store.shownID }
+    case "panes.close-tab": run(many) { store.closeTab(store.shownID) }
     case "panes.last-tab": run(many) { store.showTab(store.outline.tabs.count) }
     case "panes.previous-tab": run(many) { store.stepTab(-1) }
     case "panes.next-tab": run(many) { store.stepTab(1) }
