@@ -7,7 +7,7 @@
 <p align="center">
   Visor takes tasks from research to green pull requests, on the model accounts you already have.
   <br>
-  Mac, Linux, iPhone and the terminal, all on the same chats.
+  Mac, Windows, Linux, iPhone and the terminal, all on the same chats.
 </p>
 
 <p align="center">
@@ -33,11 +33,11 @@ Read [how Visor works](https://visor.chadlefort.com/docs/getting-started/how-vis
 
 ## Install
 
-Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on Apple silicon, `.deb`, `.rpm` and Arch packages for Linux x86-64, or Visor for the terminal). Verify any download against its `.sha256` file with `sha256sum -c`.
+Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on Apple silicon, a zip for Windows 11 on x64, `.deb`, `.rpm` and Arch packages for Linux x86-64, or Visor for the terminal). Verify any download against its `.sha256` file with `sha256sum -c`.
 
 - [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-<version>.dmg` and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
-- [Windows](https://visor.chadlefort.com/docs/install/windows/): new, and not in releases up to 0.1.2. The app is a window onto Visor in a WSL 2 distro, and can set up WSL for you. The files aren't signed, so check the download first.
+- [Windows](https://visor.chadlefort.com/docs/install/windows/): Visor runs in WSL 2, and the Windows app installs WSL if you don't have it. Extract the zip and open `Visor-Setup.exe`. The files aren't signed, so check the download first. 0.2.0 is the first version with it.
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen. Run `brew install --cask chadlefort/visor/visor-cli`, or unpack the download.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
 import type { EditorPreferences } from '@visor/shared/code/editor';
-import Electrobun, { BrowserWindow, Utils } from 'electrobun/main';
+import Electrobun, { BrowserWindow, Screen, Utils } from 'electrobun/main';
 
 import { createEditorHost } from '~/desktop/editor-host';
 import { readEditorPreferences, writeEditorPreferences } from '~/desktop/editor-preferences';
@@ -17,6 +17,7 @@ import type { Connection } from '../setup/flow';
 import type { VisorInWsl } from '../wsl/connect';
 import { createWslEditor } from './editor';
 import { appPage } from './page';
+import { placedOn } from './placement';
 import { revealer } from './reveal';
 import type { AppRequests } from './session';
 
@@ -38,6 +39,9 @@ type View = {
 
 const SHOWN_ANYWAY_MS = 15_000;
 
+// oxlint-disable-next-line visor/comments -- WebView2 drops a load asked for while a cancelled one is still ending, and Electrobun lets the next one through only within 500 ms
+const LOAD_AGAIN_MS = 200;
+
 const nothing = () => {};
 
 const originOf = (url: unknown) => (typeof url === 'string' ? URL.parse(url)?.origin : undefined);
@@ -51,7 +55,7 @@ const openWindow = ({ title, url, home, instances, preload }: Page) =>
     preload,
     sandbox: false,
     hidden: true,
-    frame: { width: 1440, height: 960 },
+    frame: placedOn(Screen.getPrimaryDisplay(), { width: 1440, height: 960 }),
     allowedProtocols: { views: false, appData: false },
     navigationRules: nativeNavigationRules(
       home,
@@ -226,7 +230,8 @@ export const openAppWindow = async (options: AppWindowOptions) => {
   const newWindows = `new-window-open-${window.webview.id}`;
 
   // oxlint-disable-next-line visor/comments -- Electrobun on Windows cancels any page load that starts while Ctrl is held, and reports it as this
-  const openAgain = (event: unknown) => openLink(page, view, newWindowUrl(event));
+  const openAgain = (event: unknown) =>
+    setTimeout(() => openLink(page, view, newWindowUrl(event)), LOAD_AGAIN_MS);
 
   Electrobun.events.on(messages, receive);
   Electrobun.events.on(newWindows, openAgain);

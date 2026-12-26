@@ -35,7 +35,7 @@ export const softwareLd = (description: string) => ({
   url: SITE_ORIGIN,
   image: SHARE_IMAGE.url,
   applicationCategory: 'DeveloperApplication',
-  operatingSystem: 'macOS, Linux',
+  operatingSystem: 'macOS, Windows, Linux',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   license: `${GITHUB}/blob/main/LICENSE`,
   downloadUrl: LATEST_RELEASE,

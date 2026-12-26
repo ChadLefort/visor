@@ -5,7 +5,7 @@ description: Visor without the desktop app, for a terminal on macOS or Linux, or
 
 This download is Visor without the desktop app: one folder with the `visor` CLI, the backend and their own Bun. It also serves the web app, so it suits a server without a screen.
 
-You need `git`, and an Apple silicon Mac or a Linux machine with glibc, such as Ubuntu, Debian, Fedora or Arch.
+You need `git`, and an Apple silicon Mac or a Linux machine with glibc, such as Ubuntu, Debian, Fedora or Arch. On Windows, install it inside a WSL 2 distro and follow the Linux steps there. The [Windows app](/docs/install/windows/) puts its own copy in the distro, so with that you don't need this download.
 
 ## Install with Homebrew
 

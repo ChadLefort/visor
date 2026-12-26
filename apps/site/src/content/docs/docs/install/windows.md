@@ -1,16 +1,19 @@
 ---
 title: Install on Windows
-description: Install Visor on Windows with WSL 2, check the unsigned download, choose a distro, reach Visor from your phone, update and uninstall.
+description: Visor on Windows runs in WSL 2, and its app can set WSL up for you. Install it, check the unsigned download, choose a distro, reach Visor from your phone, update and uninstall.
 ---
 
-On Windows, Visor's window is a Windows app. Visor itself, your agents, terminals and projects are in a Linux distro under WSL 2, much like Visual Studio Code's WSL support. You install one app on Windows, and it puts the matching Visor for Linux into the distro.
+Visor on Windows needs WSL 2, Microsoft's way to run Linux inside Windows. If you don't have it, Visor's app installs it for you.
 
-Windows support is new, and releases up to 0.1.2 don't have it. If the [latest release](https://github.com/ChadLefort/visor/releases/latest) has no file that ends in `windows-x64.zip`, there is no Windows version to download yet.
+The window is a Windows app. Visor itself, your agents, terminals and projects are in a Linux distro in WSL, much like Visual Studio Code's WSL support. You install one app on Windows, and it puts the matching Visor for Linux into the distro. Without WSL, the app can only open [a Visor on another computer](#use-a-visor-on-another-computer).
+
+Visor 0.2.0 is the first version with a Windows app. If the [latest release](https://github.com/ChadLefort/visor/releases/latest) has no file that ends in `windows-x64.zip`, it isn't out yet.
 
 ## What you need
 
 - A PC with an x64 processor and Windows 11, or Windows 10 version 2004 or newer. We haven't tried it on Windows 10. It needs Microsoft's [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which comes with Windows 11.
-- WSL 2 with a distro that uses glibc, such as Ubuntu, Debian or Fedora, with `git`, `tar` and `gzip`. If WSL or a distro is missing, Visor offers to install it, with Ubuntu as the distro.
+- WSL 2 with a distro that uses glibc, such as Ubuntu, Debian or Fedora, with `git`, `tar` and `gzip`. If WSL or a distro is missing, Visor offers to install it, with Ubuntu as the distro. Installing WSL needs an administrator's permission and one restart.
+- WSL 2.5.1 or newer for the current Ubuntu. Visor offers to update an older one, or run `wsl --update` yourself.
 
 ## Install
 
@@ -43,12 +46,14 @@ Visor looks at your WSL and shows only the screens you need. With one distro on 
 | Screen                              | What it does                                                                                                                                                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Visor needs WSL                     | Runs Microsoft's `wsl --install`. Windows asks for an administrator's permission.                                                                                                                                |
-| Restart to finish                   | Windows has to restart before a distro can start. Visor opens again when you sign back in.                                                                                                                       |
+| Restart to finish                   | Windows has to restart before a distro can start. Visor opens again when you sign back in, and then installs Ubuntu.                                                                                             |
 | Install Ubuntu                      | WSL is on but has no distro. If your WSL is too old for the current Ubuntu, Visor updates it first, and asks before it does if that would stop a program like Docker Desktop.                                    |
 | Pick a Linux user name and password | A new Ubuntu has no user yet. Linux asks for this password when you install something, and it doesn't have to match your Windows one. The distro's own terminals open as this user too, the next time it starts. |
 | Where should Visor run?             | Pick one of your distros. One that is still on WSL 1 has an **Upgrade** button, because Visor needs WSL 2.                                                                                                       |
 | Turn on virtualization              | WSL needs a setting in the menu your PC shows before Windows starts. **Open guide** opens Microsoft's page about it.                                                                                             |
 | Setting up Visor                    | Downloads Visor for Linux from the same release, checks its SHA-256 against the one the app came with, unpacks it in the distro and starts it.                                                                   |
+
+Microsoft's own "Welcome to WSL" window can open behind Visor after it installs Ubuntu. You can close it.
 
 Then the usual [setup page](/docs/install/first-launch/) opens. The app signs in by itself. Browsers, also on the same PC, need the password from step 1 of setup ([signing in](/docs/install/signing-in/)).
 

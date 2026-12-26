@@ -9,7 +9,7 @@ On a Mac, this page is about the app you download. [Visor Web](/docs/install/fro
 
 ## Update the app
 
-Because the backend runs from inside the app bundle, stop it and quit Visor before replacing the app. On macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains active work first.
+Because the backend runs from inside the app bundle, stop it and quit Visor before replacing the app. On macOS, choose **Stop Backend** from the Visor menu, or run `bun run backend:stop` from a checkout. Stopping drains active work first. On Windows, [stop Visor from the tray](/docs/install/windows/#update-and-uninstall) before you run the new Setup.
 
 **About Visor** shows the version. In the web-based app it also has the build commit (such as **Version 0.1.0 (abc123def)**), where `-dirty` marks uncommitted source changes and `no-commit` marks a build without git. In every app, the backend logs the version and commit on startup.
 
@@ -20,6 +20,8 @@ On macOS, closing the window (⌘W) hides it while Visor keeps running and deliv
 To start a chat with text from another app, select it there and choose **Services**, **Send to Visor** from that app's menu.
 
 On Linux, closing the window quits the desktop app because there is no Dock to restore hidden windows. The backend keeps running; relaunch Visor from your app menu.
+
+On Windows, closing the window hides it and Visor stays in the tray. [Close, switch and stop](/docs/install/windows/#close-switch-and-stop) says what its menu does.
 
 On Linux, Settings, Background controls **Start Visor when you log in** and lets you stop the backend. On macOS, turn on **Launch Visor at login** in Settings, General, and use **Restart Backend** and **Stop Backend** in the Visor menu. Restarting drains running work and starts a fresh backend. Stopping asks first if chats are running. Once the backend has stopped, the menu has **Start Backend**.
 

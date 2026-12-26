@@ -3,7 +3,9 @@ title: First launch and setup
 description: What each setup step asks and saves, and how to run setup again.
 ---
 
-A new profile opens on the setup flow. The Mac app has nine steps. The web version, which the Linux app also shows, has eight, because it has no **Permissions** step. The screenshots here show the web version. **Continue** saves each step before advancing, and every choice remains editable in Settings afterward.
+A new profile opens on the setup flow. The Mac app has nine steps. The web version, which the Linux and Windows apps also show, has eight, because it has no **Permissions** step. The screenshots here show the web version. **Continue** saves each step before advancing, and every choice remains editable in Settings afterward.
+
+On Windows, the app first [gets WSL and a distro ready](/docs/install/windows/#the-first-time-you-open-it), then opens this setup.
 
 ![Visor's setup on step 1, Welcome to Visor, with the eight stages, Add a photo, the Name field and the optional Sign in from your phone section](../../../../assets/screenshots/setup-welcome.webp)
 

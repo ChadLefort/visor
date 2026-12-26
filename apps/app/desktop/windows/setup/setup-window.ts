@@ -1,11 +1,12 @@
 import { randomBytes } from 'node:crypto';
 
 import { APP_NAME } from '@visor/shared/build/desktop-runtime';
-import Electrobun, { BrowserWindow } from 'electrobun/main';
+import Electrobun, { BrowserWindow, Screen } from 'electrobun/main';
 
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { eventData } from '~/desktop/native-event';
 
+import { placedOn } from '../window/placement';
 import { revealer } from '../window/reveal';
 import { windowTitle } from '../window/title';
 import { readSetupMessage, setupDelivery, setupPreload } from './actions';
@@ -38,7 +39,7 @@ export const openSetupWindow = (
     url: null,
     preload: setupPreload(token),
     sandbox: false,
-    frame: { width: 1040, height: 680 },
+    frame: placedOn(Screen.getPrimaryDisplay(), { width: 1040, height: 680 }),
     allowedProtocols: { views: false, appData: false },
     navigationRules: OWN_PAGE_ONLY,
   });

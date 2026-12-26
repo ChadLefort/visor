@@ -27,6 +27,9 @@ await rm(join(project, OUTPUT.root), { recursive: true, force: true });
 await Bun.write(join(project, OUTPUT.stage, LINUX_BUILD_FILE), JSON.stringify(build));
 await Bun.write(join(project, OUTPUT.stage, ICON_FILE), appIco());
 
+// oxlint-disable-next-line visor/comments -- Electrobun zips with Windows PowerShell, which finds none of its own modules on PowerShell 7's path
+const { PSModulePath: _, ...environment } = process.env;
+
 const electrobun = Bun.spawn(
   [
     process.execPath,
@@ -37,7 +40,7 @@ const electrobun = Bun.spawn(
   ],
   {
     cwd: project,
-    env: { ...process.env, HUTCH_HOME: hutchHome },
+    env: { ...environment, HUTCH_HOME: hutchHome },
     stdout: 'inherit',
     stderr: 'inherit',
   },

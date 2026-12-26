@@ -125,7 +125,7 @@ const restart = ({ opensItself, error }: ViewOf<'restart'>) =>
   screen({
     heading: 'Restart to finish',
     lead: `Windows has to restart before Ubuntu can start. ${opensItself ? 'Visor opens by itself when you sign back in.' : 'Open Visor again when you sign back in.'}`,
-    body: `${row(CHECK, 'WSL and Ubuntu installed')}<p class="muted">Save your work in other apps first.</p>${errorLine(error)}`,
+    body: `${row(CHECK, 'WSL installed')}<p class="muted">Save your work in other apps first.</p>${errorLine(error)}`,
     right: `${button('restart-later', 'Later', { look: 'quiet' })}${primary('restart-now', 'Restart now')}`,
   });
 

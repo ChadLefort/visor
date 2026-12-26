@@ -11,7 +11,8 @@ Visor's backend keeps your conversations in a private profile directory, uses yo
 
 ## What you need
 
-- An Apple silicon Mac with macOS 27 or newer, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives). [Visor for the terminal](/docs/install/terminal/) also runs on arm64 Linux and older versions of macOS. Windows support is new, runs Visor [in WSL 2](/docs/install/windows/), and isn't in releases up to 0.1.2.
+- An Apple silicon Mac with macOS 27 or newer, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives). [Visor for the terminal](/docs/install/terminal/) also runs on arm64 Linux and older versions of macOS.
+- On Windows 11, WSL 2, because that's where Visor runs. The [Windows app](/docs/install/windows/) installs WSL if you don't have it. Visor 0.2.0 is the first version with that app.
 - At least one model provider account (Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others).
 - `git` (on macOS, run `xcode-select --install` if `git --version` prompts). The GitHub CLI (`gh`) and Jira CLI (`jira`) are optional; without them, Visor hides those pages.
 

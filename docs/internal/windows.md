@@ -73,18 +73,15 @@ The files aren't signed. Electrobun's Windows signing is experimental, and Visor
 
 ## Not yet seen on Windows
 
-The published Linux build was tried by hand in WSL 2.4.11 and 3.0.5 on Windows 11. Windows reached it at `127.0.0.1`, the one-time sign-in worked, and the backend outlived the `wsl.exe` that started it. The app itself hasn't run on Windows. Try these first, in this order, and take out what's settled:
+A clean Windows 11 VM without WSL went from Setup to a signed-in Visor, through the restart, Ubuntu and its Linux user. Web security is on in the app's page, a second Visor brings back the first one's window, Setup refuses while Visor runs, and links opened with Ctrl, Shift or the middle button stay in the same window, or in the default browser when they lead to another site. Try the rest, and take out what's settled:
 
-1. WebView2 starts with the patched library, and web security is on: in the app's page, `fetch('https://example.com')` must fail with a CORS error, and an artifact's script must not be able to read `parent.document`. Don't give the app to anyone before this passes.
-2. The setup window shows its first screen, and the app window signs in without a reload.
-3. `wsl.exe` passes a whole tarball on stdin to `tar`, and `cat` ends when the app is killed.
-4. The distro stays awake for 10 minutes with the window closed, chats keep streaming, and notifications arrive.
-5. No console windows flash at start, during setup or on stop.
-6. The tray has the right icon, works with both mouse buttons, and comes back after Explorer restarts.
-7. A second Visor brings back the first one's window.
-8. A link opened with Ctrl or Shift held, or with the middle button, opens in the same window or the browser, never in a bare extra window.
-9. On a clean VM: setup from no WSL to a running Visor, whether Visor opens after the restart, and what `wsl.exe` prints with virtualization off.
-10. Setup updates a stopped Visor, and refuses while one runs.
-11. A project and a file at its line open in VS Code.
-12. A shared Visor's own certificate gives a page that can be passed.
-13. The phone steps on the install page, with mirrored networking.
+1. The distro stays awake for 10 minutes with the window closed, chats keep streaming, and notifications arrive.
+2. No console windows flash at start, during setup or on stop.
+3. The tray works with both mouse buttons and comes back after Explorer restarts.
+4. Cancelling setup, or killing the app, during the download and the copy leaves nothing running in the distro.
+5. What `wsl.exe` prints with virtualization off, and with a distro still on WSL 1.
+6. Setup updates a stopped Visor.
+7. Switching between two distros.
+8. A project and a file at its line open in VS Code.
+9. A shared Visor's own certificate gives a page that can be passed.
+10. The phone steps on the install page, with mirrored networking.

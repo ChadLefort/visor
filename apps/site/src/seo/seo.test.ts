@@ -9,7 +9,7 @@ test("a page's canonical address is on the site, whatever host served it", () =>
   expect(canonical('/docs/install/macos/')).toBe(`${SITE_ORIGIN}/docs/install/macos/`);
 });
 
-test('describes Visor as free software for macOS and Linux, by its author', () => {
+test('describes Visor as free software for macOS, Windows and Linux, by its author', () => {
   const software = softwareLd('Runs on your machine.');
 
   expect(software).toMatchObject({
@@ -18,7 +18,7 @@ test('describes Visor as free software for macOS and Linux, by its author', () =
     description: 'Runs on your machine.',
     url: SITE_ORIGIN,
     image: SHARE_IMAGE.url,
-    operatingSystem: 'macOS, Linux',
+    operatingSystem: 'macOS, Windows, Linux',
     offers: { price: '0' },
   });
   expect(software.author).toEqual(websiteLd().author);
