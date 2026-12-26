@@ -20,6 +20,7 @@
   left: 5px;
   width: 2px;
   border-radius: 1px;
+  transition: background var(--motion-fast);
 }
 
 .pane-divider[aria-orientation='horizontal']::after {

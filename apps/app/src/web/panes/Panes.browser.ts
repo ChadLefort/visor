@@ -74,6 +74,48 @@ test('a pane’s header changes what it shows, and Esc leaves it as it was', asy
   await expect(pane(page, 'Todos, pane 1 of 2')).toBeVisible();
 });
 
+test('a new pane’s arrow keys move by row, and Enter opens the lit choice', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+  await pane(page, 'Jira, pane 2 of 2').getByRole('button', { name: 'Change what’s here' }).click();
+
+  const lit = page.locator('.pane-picker [role=option][data-focused]');
+
+  await expect(lit).toHaveText(/^New chat/);
+
+  const start = await lit.boundingBox();
+
+  await page.keyboard.press('ArrowDown');
+  await expect(lit).not.toHaveText(/^New chat/);
+
+  const below = await lit.boundingBox();
+
+  expect(below?.x).toBe(start?.x);
+  expect(below?.y).toBeGreaterThan(start?.y ?? 0);
+
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowRight');
+  await expect(lit).toHaveText(/^Terminal/);
+
+  await page.keyboard.type('calen');
+  await expect(lit).toHaveText('Calendar');
+  await page.keyboard.press('Enter');
+  await expect(pane(page, 'Calendar, pane 2 of 2')).toBeVisible();
+});
+
+test('Cancel leaves a pane as it was', async ({ page, openFixture }) => {
+  await openSplit(page, openFixture);
+
+  const jira = pane(page, 'Jira, pane 2 of 2');
+
+  await jira.getByRole('button', { name: 'Change what’s here' }).click();
+  await jira.getByRole('button', { name: /^Cancel/ }).click();
+  await expect(jira.getByRole('listbox', { name: 'Pane contents' })).toHaveCount(0);
+  await expect(jira.getByRole('textbox', { name: 'Jira draft' })).toBeVisible();
+});
+
 test('a reload brings the panes back, and another address opens as one page', async ({
   page,
   openFixture,

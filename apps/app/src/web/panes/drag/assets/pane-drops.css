@@ -7,6 +7,9 @@
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--accent) 13%, transparent);
   pointer-events: none;
+  animation: fade-in var(--motion-fast) var(--ease-out);
+  transition: var(--motion) var(--ease-out);
+  transition-property: left, top, width, height;
 }
 
 .pane-drop-zone > span,
@@ -29,6 +32,7 @@
   margin: 12px 0 0 12px;
   white-space: nowrap;
   pointer-events: none;
+  animation: chip-in var(--motion) var(--ease-settle);
 }
 
 .pane-drag-chip > svg {

@@ -84,7 +84,7 @@ const usePaneName = (content: PaneContent | undefined) => {
 const placeOf = (split: SplitState, id: string): CSSProperties => {
   const { maximized } = split.layout;
 
-  if (maximized === id) return { inset: 0 };
+  if (maximized === id) return { inset: 0, zIndex: 1 };
 
   const frame = split.frames[id];
 
@@ -93,7 +93,6 @@ const placeOf = (split: SplitState, id: string): CSSProperties => {
     top: frame?.y,
     width: frame?.width,
     height: frame?.height,
-    visibility: maximized ? 'hidden' : undefined,
   };
 };
 

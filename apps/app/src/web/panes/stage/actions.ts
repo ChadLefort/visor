@@ -46,6 +46,7 @@ import {
   stopBridge,
   wakeRouter,
 } from './address';
+import { glide } from './pane-motion';
 import { makeRouter, passOn } from './pane-router';
 import type { Step } from './pane-router';
 import { holdPlaces } from './places';
@@ -278,19 +279,21 @@ const begin = async (id: string, place: Place, content: Content): Promise<boolea
 
   restRouter(appRouter);
   carryOutsideCode(appRouter.history, router.history);
-  holdPlaces(home, () =>
-    paneWindow.setState({
-      split: settled({
-        layout,
-        contents: { [home]: { kind: 'page', router, ready: true }, [id]: content(alone) },
-        order: [home, id],
-        room,
-        frames: {},
-        page: home,
-        router,
-        dock: dockOf(search),
+  glide(() =>
+    holdPlaces(home, () =>
+      paneWindow.setState({
+        split: settled({
+          layout,
+          contents: { [home]: { kind: 'page', router, ready: true }, [id]: content(alone) },
+          order: [home, id],
+          room,
+          frames: {},
+          page: home,
+          router,
+          dock: dockOf(search),
+        }),
       }),
-    }),
+    ),
   );
   startBridge(appRouter, bridge, home);
 
@@ -310,12 +313,14 @@ const addNow = async (id: string, place: Place, content: Content) => {
     return false;
   }
 
-  commit({
-    layout,
-    contents: { ...split.contents, [id]: content(split.layout) },
-    order: [...split.order, id],
-    picking: undefined,
-  });
+  glide(() =>
+    commit({
+      layout,
+      contents: { ...split.contents, [id]: content(split.layout) },
+      order: [...split.order, id],
+      picking: undefined,
+    }),
+  );
 
   return true;
 };
@@ -439,13 +444,15 @@ const remove = (id: string, layout: PaneLayout) => {
   const { [id]: _, ...contents } = shown.contents;
 
   lastFocus.delete(id);
-  holdPlaces(layout.focused, () =>
-    commit({
-      layout,
-      contents,
-      order: shown.order.filter((other) => other !== id),
-      picking: shown.picking === id ? undefined : shown.picking,
-    }),
+  glide(() =>
+    holdPlaces(layout.focused, () =>
+      commit({
+        layout,
+        contents,
+        order: shown.order.filter((other) => other !== id),
+        picking: shown.picking === id ? undefined : shown.picking,
+      }),
+    ),
   );
   announce('Pane closed', 'polite');
   reveal(layout.focused);
@@ -626,7 +633,7 @@ export const focusSide = (side: PaneSide) => {
 const moved = (id: string, layout: PaneLayout | undefined) => {
   if (!layout) return;
 
-  commit({ layout });
+  glide(() => commit({ layout }));
   announce('Pane moved', 'polite');
   reveal(id);
 };
@@ -694,7 +701,7 @@ export const maximize = (id = state().split?.layout.focused) => {
 
   const layout = toggleMaximized(shown.layout, id);
 
-  commit({ layout });
+  glide(() => commit({ layout }));
   announce(layout.maximized ? 'Pane maximized' : 'Panes restored', 'polite');
   reveal(id);
 };
@@ -702,7 +709,7 @@ export const maximize = (id = state().split?.layout.focused) => {
 export const even = () => {
   const { split: shown } = state();
 
-  if (shown) commit({ layout: evenPanes(shown.layout) });
+  if (shown) glide(() => commit({ layout: evenPanes(shown.layout) }));
 };
 
 export const change = (id = state().split?.layout.focused) => {

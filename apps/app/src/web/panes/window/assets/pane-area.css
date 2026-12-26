@@ -67,15 +67,34 @@
   outline: none;
 }
 
+.panes[data-tiled] > .pane[inert] {
+  opacity: 0;
+  scale: 0.98;
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .panes[data-tiled] > .pane {
-    transition: opacity 120ms ease-out;
+    transition:
+      opacity var(--motion) var(--ease-out),
+      scale var(--motion) var(--ease-out),
+      visibility var(--motion),
+      border-color var(--motion-fast);
+  }
+
+  .panes[data-tiled] > .pane > :is(.main-content, .pane-terminal, .pane-picker) {
+    transition: opacity var(--motion) var(--ease-out);
   }
 }
 
-/* oxlint-disable-next-line visor/comments -- only a pane just added starts here, so the page that was open never blinks */
+/* oxlint-disable-next-line visor/comments -- only what was just added starts here, so the page that was open never blinks */
 @starting-style {
   .panes[data-tiled] > .pane {
+    opacity: 0;
+    scale: 0.98;
+  }
+
+  .panes[data-tiled] > .pane > :is(.main-content, .pane-terminal, .pane-picker) {
     opacity: 0;
   }
 }

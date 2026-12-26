@@ -1,7 +1,10 @@
+import { newTabWalk } from '@visor/shared/browser/new-tab-walk';
+import type { WalkStep } from '@visor/shared/browser/new-tab-walk';
 import { railGroups, VIEWS } from '@visor/shared/navigation/views';
 import { Input } from '@visor/ui/controls/controls';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { SquarePen, SquareTerminal } from 'lucide-react';
+import { pressMotion } from '@visor/ui/vim/keys';
+import { Search, SquarePen, SquareTerminal } from 'lucide-react';
 import { useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import {
@@ -24,11 +27,19 @@ import { VIEW_ICONS } from '~/web/views/view-icons';
 
 import { cancel, fill, openTerminal, picked } from '../stage/actions';
 import { usePaneWindow } from '../window/pane-window';
-
-import '~/web/commands/assets/command-palette.css';
+import { PickerBar } from './PickerBar';
 import './assets/pane-picker.css';
 
 const TILE_KEYS = '1234567890';
+
+const RECENT_CHATS = 6;
+
+const STEPS: Partial<Record<string, WalkStep>> = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+};
 
 const useTiles = (pane: string): Entry[] => {
   const { order, shown } = useViews();
@@ -65,11 +76,12 @@ const useListed = (pane: string, query: string) => {
   const { contains } = useFilter({ sensitivity: 'base' });
   const typed = query.trim();
 
-  const found = usePaletteSections('all', query)
-    .sections.filter(({ id, category }) => (typed ? category !== 'actions' : id === 'chats'))
+  const found = usePaletteSections(typed ? 'all' : 'chats', query)
+    .sections.filter(({ category }) => category !== 'actions')
     .map((section) => ({
       ...section,
-      entries: section.entries.map((entry) => ({
+      title: typed ? section.title : 'Recent chats',
+      entries: (typed ? section.entries : section.entries.slice(0, RECENT_CHATS)).map((entry) => ({
         ...entry,
         run: () => {
           entry.run();
@@ -107,13 +119,15 @@ type PickerListProps = {
   sections: ReturnType<typeof useListed>['sections'];
   // oxlint-disable-next-line visor/comments -- the number keys pick these, and only while nothing is typed
   numbered: readonly Entry[];
+  focused: boolean;
 };
 
-const PickerList = ({ sections, numbered }: PickerListProps) => (
+const PickerList = ({ sections, numbered, focused }: PickerListProps) => (
   <ListBox
-    className="command-palette-list"
+    className="pane-picker-list"
     aria-label="Pane contents"
     items={sections}
+    autoFocus={focused && 'first'}
     onAction={(key) => {
       sections
         .flatMap((section) => section.entries)
@@ -122,29 +136,43 @@ const PickerList = ({ sections, numbered }: PickerListProps) => (
     }}
     renderEmptyState={() => <p className="pane-picker-reason">No matches.</p>}
   >
-    {(section) => (
-      <ListBoxSection
-        id={section.id}
-        className={
-          section.id === 'tiles'
-            ? 'command-palette-section pane-picker-tiles'
-            : 'command-palette-section'
-        }
-        aria-label={section.title}
-      >
-        {section.id !== 'tiles' && <Header>{section.title}</Header>}
-        <Collection items={section.entries} dependencies={[numbered.length]}>
-          {(entry) => (
-            <PickerRow
-              entry={entry}
-              number={TILE_KEYS[numbered.findIndex((tile) => tile.id === entry.id)]}
-            />
-          )}
-        </Collection>
-      </ListBoxSection>
-    )}
+    {(section) => {
+      const tiled = section.id === 'tiles' && numbered.length > 0;
+
+      return (
+        <ListBoxSection
+          id={section.id}
+          className={tiled ? 'pane-picker-tiles' : undefined}
+          aria-label={section.title}
+        >
+          {!tiled && <Header>{section.title}</Header>}
+          <Collection items={section.entries} dependencies={[numbered.length]}>
+            {(entry) => (
+              <PickerRow
+                entry={entry}
+                number={TILE_KEYS[numbered.findIndex((tile) => tile.id === entry.id)]}
+              />
+            )}
+          </Collection>
+        </ListBoxSection>
+      );
+    }}
   </ListBox>
 );
+
+const walk = ({ currentTarget, target }: KeyboardEvent, step: WalkStep) => {
+  const frames = [...currentTarget.querySelectorAll('[role="option"]')].map((option) => {
+    const { x, y, width, height } = option.getBoundingClientRect();
+
+    return { x, y, width, height, lit: option.matches('[data-focused]') };
+  });
+
+  const here = frames.find(({ lit }) => lit) ?? frames[0];
+  const next = here && newTabWalk(here, step, frames);
+  const by = next ? frames.indexOf(next) - frames.indexOf(here) : 0;
+
+  if (by) pressMotion(() => target, { motion: by > 0 ? 'down' : 'up', count: Math.abs(by) });
+};
 
 export const PanePicker = ({ id }: { id: string }) => {
   const [query, setQuery] = useState('');
@@ -160,18 +188,19 @@ export const PanePicker = ({ id }: { id: string }) => {
   const { tiles, sections } = useListed(id, query);
   const numbered = query === '' ? tiles.slice(0, TILE_KEYS.length) : [];
 
-  const keys = (event: KeyboardEvent) => {
-    const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
+  const act = (event: KeyboardEvent) => {
+    const plain = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
+    const step = STEPS[event.key];
     const tile = plain ? numbered[TILE_KEYS.split('').indexOf(event.key)] : undefined;
 
-    if (event.key !== 'Escape' && !tile) return;
+    if (tile) return () => tile.run();
 
-    event.preventDefault();
-    event.stopPropagation();
+    if (event.key === 'Escape') return () => (query ? setQuery('') : cancel(id));
 
-    if (tile) tile.run();
-    else if (query) setQuery('');
-    else cancel(id);
+    // oxlint-disable-next-line visor/comments -- React Aria moves through a list by its order, one step a press
+    if (step && plain && query === '' && event.isTrusted) return () => walk(event, step);
+
+    return undefined;
   };
 
   return (
@@ -179,19 +208,23 @@ export const PanePicker = ({ id }: { id: string }) => {
       className="pane-picker"
       data-over={over || undefined}
       {...{ [VIM.pane]: true }}
-      onKeyDownCapture={keys}
+      onKeyDownCapture={(event) => {
+        const run = act(event);
+
+        if (!run) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        run();
+      }}
     >
-      {reason && (
-        <p className="pane-picker-reason" role="status">
-          {reason}
-        </p>
-      )}
       <Autocomplete inputValue={query} onInputChange={setQuery}>
         <TextField
           className="pane-picker-search field-ring"
           aria-label="What goes in this pane?"
           autoFocus={focused}
         >
+          <Search size={16} aria-hidden="true" />
           <Input
             {...{ [VIM.paneFocus]: true }}
             data-autofocus
@@ -199,8 +232,14 @@ export const PanePicker = ({ id }: { id: string }) => {
             placeholder="What goes in this pane?"
           />
         </TextField>
-        <PickerList sections={sections} numbered={numbered} />
+        {reason && (
+          <p className="pane-picker-reason" role="status">
+            {reason}
+          </p>
+        )}
+        <PickerList key={query} sections={sections} numbered={numbered} focused={focused} />
       </Autocomplete>
+      <PickerBar id={id} />
     </div>
   );
 };
