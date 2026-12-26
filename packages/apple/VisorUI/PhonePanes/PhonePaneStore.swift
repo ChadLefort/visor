@@ -36,6 +36,20 @@
   }
 
   @Observable
+  final class PhonePaneMover {
+    let pane: PaneID
+    let isNew: Bool
+    fileprivate(set) var point: CGPoint
+    fileprivate(set) var next: PhonePaneLayout?
+
+    fileprivate init(_ pane: PaneID?, at point: CGPoint) {
+      self.pane = pane ?? PaneID()
+      isNew = pane == nil
+      self.point = point
+    }
+  }
+
+  @Observable
   final class PhonePaneStore {
     struct Kept {
       let layout: PhonePaneLayout
@@ -50,6 +64,7 @@
     var window = PhoneWindow()
     var keyboard: Double?
     var dragging = false
+    private(set) var mover: PhonePaneMover?
     @ObservationIgnored private(set) var origin: URL?
     @ObservationIgnored private var kept: [URL: Kept] = [:]
 
@@ -102,9 +117,56 @@
 
       if routes.isEmpty { pane.asking = .empty } else { pane.navigation.show(routes, among: tabs) }
 
+      open(pane) { $0.add(pane.id) }
+    }
+
+    private func open(_ pane: PhonePane, _ place: (inout PhonePaneLayout) -> Void) {
       panes.append(pane)
-      change { $0.add(pane.id) }
+      change(place)
       announce("New pane")
+    }
+
+    func pickUp(at point: CGPoint) -> Bool {
+      if layout.filled != nil { change { $0.showAll() } }
+
+      let under = frames.panes.first { $0.value.visible && $0.value.frame.contains(point) }?.key
+
+      guard several ? under != nil : canAdd else { return false }
+
+      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+      mover = PhonePaneMover(several ? under : nil, at: point)
+      carry(to: point)
+
+      return true
+    }
+
+    func carry(to point: CGPoint) {
+      guard let mover else { return }
+
+      let next = layout.dropping(mover.pane, at: point, in: window)
+
+      mover.point = point
+      if mover.next != next { mover.next = next }
+    }
+
+    func putDown() { mover = nil }
+
+    func drop() {
+      guard let mover else { return }
+
+      self.mover = nil
+
+      guard let next = mover.next else { return }
+
+      if mover.isNew {
+        let pane = PhonePane(id: mover.pane)
+
+        pane.asking = .empty
+        open(pane) { $0 = next }
+      } else {
+        change { $0 = next }
+        announce("Panes swapped")
+      }
     }
 
     func focus(_ id: PaneID) { change { $0.focus(id) } }

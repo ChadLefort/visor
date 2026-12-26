@@ -3,27 +3,23 @@ import UIKit
 import VisorKit
 
 // oxlint-disable-next-line visor/comments -- SwiftUI never sees touches on UIKit's navigation bars
-// The navigation bars are UIKit's, so SwiftUI never sees their touches. This finds each tab's bar and adds a
-// pull-down of its own, which runs beside the bar's taps.
+/// Pulling a page's title down opens the palette, and holding it picks its pane up. Both recognizers sit on the window,
+/// since SwiftUI builds new navigation bars as it goes.
 struct TitleBarPull: UIViewRepresentable {
+  let panes: PhonePaneStore
   let pulling: (CGFloat) -> Void
   let pulled: (Bool) -> Void
-  // swiftlint:disable:next unused_declaration - a new pane or tab makes SwiftUI call updateUIView, which attaches to its bar
-  let shown: [PaneID: Place]
 
-  func makeUIView(context: Context) -> Finder {
-    Finder(pull: context.coordinator)
-  }
+  func makeUIView(context: Context) -> Holder { Holder(pull: context.coordinator) }
 
-  func updateUIView(_ view: Finder, context: Context) {
+  func updateUIView(_ view: Holder, context: Context) {
     context.coordinator.pulling = pulling
     context.coordinator.pulled = pulled
-    view.attach()
   }
 
-  func makeCoordinator() -> Pull { Pull(pulling: pulling, pulled: pulled) }
+  func makeCoordinator() -> Pull { Pull(panes: panes, pulling: pulling, pulled: pulled) }
 
-  final class Finder: UIView {
+  final class Holder: UIView {
     private let pull: Pull
 
     init(pull: Pull) {
@@ -34,59 +30,35 @@ struct TitleBarPull: UIViewRepresentable {
 
     required init?(coder: NSCoder) { nil }
 
-    override func didMoveToWindow() {
-      super.didMoveToWindow()
-      attach()
-    }
+    override func willMove(toWindow window: UIWindow?) {
+      super.willMove(toWindow: window)
 
-    // oxlint-disable-next-line visor/comments -- a tab builds its navigation controller the first time it shows
-    // A tab builds its navigation controller the first time it shows, so this looks again a moment later.
-    func attach() {
-      Task { @MainActor [weak self] in
-        guard let self else { return }
-
-        for tabs in Self.tabBarControllers(under: window?.rootViewController) {
-          for controller in Self.navigationControllers(under: tabs) { pull.attach(to: controller.navigationBar) }
-        }
+      for gesture in pull.gestures {
+        self.window?.removeGestureRecognizer(gesture)
+        window?.addGestureRecognizer(gesture)
       }
-    }
-
-    private static func tabBarControllers(under controller: UIViewController?) -> [UITabBarController] {
-      if let tabs = controller as? UITabBarController { return [tabs] }
-
-      return controller?.children.flatMap { tabBarControllers(under: $0) } ?? []
-    }
-
-    private static func navigationControllers(under controller: UIViewController) -> [UINavigationController] {
-      let own = (controller as? UINavigationController).map { [$0] } ?? []
-      let children = (controller as? UITabBarController)?.viewControllers ?? controller.children
-
-      return own + children.flatMap { navigationControllers(under: $0) }
     }
   }
 
   final class Pull: NSObject, UIGestureRecognizerDelegate {
-    private static let name = "visor.title-pull"
     static let distance: CGFloat = 110
 
+    private let panes: PhonePaneStore
     var pulling: (CGFloat) -> Void
     var pulled: (Bool) -> Void
     private var armed = false
     private var touchedAt: CGFloat = 0
+    private weak var title: UIView?
+    private(set) var gestures: [UIGestureRecognizer] = []
 
-    init(pulling: @escaping (CGFloat) -> Void, pulled: @escaping (Bool) -> Void) {
+    init(panes: PhonePaneStore, pulling: @escaping (CGFloat) -> Void, pulled: @escaping (Bool) -> Void) {
+      self.panes = panes
       self.pulling = pulling
       self.pulled = pulled
-    }
+      super.init()
 
-    func attach(to bar: UINavigationBar) {
-      guard bar.gestureRecognizers?.contains(where: { $0.name == Self.name }) != true else { return }
-
-      let pan = UIPanGestureRecognizer(target: self, action: #selector(moved))
-
-      pan.name = Self.name
-      pan.delegate = self
-      bar.addGestureRecognizer(pan)
+      gestures = [UIPanGestureRecognizer(target: self, action: #selector(moved)), TitleHold(panes: panes)]
+      for gesture in gestures { gesture.delegate = self }
     }
 
     @objc private func moved(_ pan: UIPanGestureRecognizer) {
@@ -110,7 +82,9 @@ struct TitleBarPull: UIViewRepresentable {
     }
 
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
-      guard let pan = gesture as? UIPanGestureRecognizer else { return false }
+      guard let pan = gesture as? UIPanGestureRecognizer else { return true }
+
+      guard panes.mover == nil else { return false }
 
       let velocity = pan.velocity(in: pan.view)
 
@@ -118,6 +92,21 @@ struct TitleBarPull: UIViewRepresentable {
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+      let views = Array(sequence(first: touch.view, next: { $0?.superview }))
+
+      guard PaneTouches.isPage(touch.view), let bar = views.lazy.compactMap({ $0 as? UINavigationBar }).first else {
+        return false
+      }
+
+      if gesture is TitleHold {
+        // oxlint-disable-next-line visor/comments -- UIKit puts a title inside a control of its own, like a bar button
+        title = bar.topItem?.titleView
+        if let title, touch.view?.isDescendant(of: title) == true { return true }
+
+        // oxlint-disable-next-line visor/comments -- iOS opens a bar button's own menu when it is held
+        return !views.contains { $0 is UIControl }
+      }
+
       touchedAt = touch.location(in: nil).y
 
       return true
@@ -125,6 +114,15 @@ struct TitleBarPull: UIViewRepresentable {
 
     func gestureRecognizer(
       _ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-    ) -> Bool { true }
+    ) -> Bool { gesture is UIPanGestureRecognizer }
+
+    // oxlint-disable-next-line visor/comments -- a title's button or menu takes a touch as it lands, which would end the hold
+    func gestureRecognizer(
+      _ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer
+    ) -> Bool {
+      guard gesture is TitleHold, let title else { return false }
+
+      return other.view?.isDescendant(of: title) == true
+    }
   }
 }

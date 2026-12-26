@@ -54,6 +54,26 @@ struct PhonePaneLayoutTests {
     #expect(frames.gaps.map(\.divider.frame) == [CGRect(x: 0, y: 431, width: 402, height: 12)])
   }
 
+  @Test func aNewPaneOpensOnTheHalfItIsLetGoOver() throws {
+    let top = try #require(layout(a).dropping(b, at: CGPoint(x: 200, y: 80), in: iphone))
+    let bottom = try #require(layout(a).dropping(b, at: CGPoint(x: 200, y: 700), in: iphone))
+    let right = try #require(layout(a).dropping(b, at: CGPoint(x: 700, y: 80), in: open))
+
+    #expect(top.panes == [b, a] && bottom.panes == [a, b] && right.panes == [a, b])
+    #expect(bottom.focused == b)
+    #expect(layout(a).dropping(b, at: CGPoint(x: 201, y: 437), in: iphone) == nil)
+  }
+
+  @Test func aPaneLetGoOverAnotherTakesItsPlace() throws {
+    let two = layout(a, b)
+    let moved = try #require(two.dropping(b, at: CGPoint(x: 200, y: 700), in: iphone))
+
+    #expect(moved.panes == [a, b])
+    #expect(moved.focused == b)
+    #expect(two.dropping(b, at: CGPoint(x: 200, y: 80), in: iphone) == nil)
+    #expect(two.dropping(b, at: CGPoint(x: 200, y: 437), in: iphone) == nil)
+  }
+
   @Test func panesStopShortOfTheSideColumn() {
     #expect(open.column == CGRect(x: 870, y: 0, width: 81, height: 669))
     #expect(open.area == CGRect(x: 0, y: 0, width: 858, height: 669))

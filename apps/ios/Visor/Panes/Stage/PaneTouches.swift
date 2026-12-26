@@ -12,6 +12,12 @@ struct PaneTouches: UIViewRepresentable {
 
   func updateUIView(_ view: Finder, context: Context) {}
 
+  // oxlint-disable-next-line visor/comments -- composers, sheets and the palette are drawn outside every tab view
+  /// Only a pane's own page is inside a tab view, so a touch on what covers the panes changes nothing.
+  static func isPage(_ view: UIView?) -> Bool {
+    sequence(first: view as UIResponder?, next: { $0?.next }).contains { $0 is UITabBarController }
+  }
+
   final class Finder: UIView {
     private let panes: PhonePaneStore
     private let touches: Touches
@@ -45,17 +51,11 @@ struct PaneTouches: UIViewRepresentable {
     }
 
     private func focus(from view: UIView?, at point: CGPoint) {
-      guard panes.several, Self.isPage(view),
+      guard panes.several, PaneTouches.isPage(view),
         let pane = panes.frames.panes.first(where: { $0.value.visible && $0.value.frame.contains(point) })?.key
       else { return }
 
       panes.focus(pane)
-    }
-
-    // oxlint-disable-next-line visor/comments -- composers, sheets and the palette are drawn outside every tab view
-    /// Only a pane's own page is inside a tab view, so a touch on what covers the panes changes nothing.
-    private static func isPage(_ view: UIView?) -> Bool {
-      sequence(first: view as UIResponder?, next: { $0?.next }).contains { $0 is UITabBarController }
     }
 
     private static func view(holding element: NSObject) -> UIView? {

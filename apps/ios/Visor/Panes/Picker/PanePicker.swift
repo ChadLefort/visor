@@ -45,6 +45,7 @@ struct PanePicker: View {
     .gesture(PaneTouch { app.panes.focus(pane.id) })
     .onAppear { app.dropFieldFocus() }
     .task(id: query) { await search.run(query, app: app) }
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("pane-picker")
   }
 

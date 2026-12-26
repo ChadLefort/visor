@@ -3,18 +3,7 @@ import XCTest
 
 final class LinkedInstanceTests: DemoTestCase {
   func testLinkedSwitch() throws {
-    app.launchArguments += ["-VisorLinkedServer", try XCTUnwrap(Demo.linkedServer, "bun run ios:ui starts GLaDOS")]
-    app.launch()
-    XCTAssertTrue(app.buttons["Sidebar"].firstMatch.waitForExistence(timeout: 15))
-    app.buttons["Sidebar"].firstMatch.tap()
-    XCTAssertTrue(app.buttons["visor-switcher"].waitForExistence(timeout: 10))
-    app.buttons["visor-switcher"].tap()
-
-    let linked = app.buttons.matching(identifier: "linked-instance").firstMatch
-
-    XCTAssertTrue(linked.waitForExistence(timeout: 10))
-    linked.tap()
-    XCTAssertTrue(app.buttons["Showing GLaDOS"].waitForExistence(timeout: 10), "Home didn't switch to GLaDOS")
+    try launchShowingGLaDOS()
 
     // oxlint-disable-next-line visor/comments -- the demo's meetings fill Home's three rows
     // Home shows only the three most urgent needs, which GLaDOS's demo fills with meetings timed from its start.

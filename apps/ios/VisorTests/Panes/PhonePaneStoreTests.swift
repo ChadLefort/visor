@@ -38,6 +38,46 @@ struct PhonePaneStoreTests {
     #expect(store.panes.count == 2)
   }
 
+  @Test func holdingATitleOpensANewPaneWhereItIsLetGo() {
+    let store = store()
+    let first = store.focused
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    store.carry(to: CGPoint(x: 200, y: 700))
+    store.drop()
+
+    #expect(store.mover == nil)
+    #expect(store.layout.panes == [first.id, store.focused.id])
+    #expect(store.focused !== first && store.focused.asking == .empty)
+  }
+
+  @Test func holdingATitleWithTwoPanesCarriesThatPane() {
+    let store = store()
+    let first = store.focused
+
+    store.add([.conversation("two")], among: tabs)
+
+    let second = store.focused
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 520)))
+    #expect(store.mover?.pane == first.id && store.mover?.next == nil)
+    store.carry(to: CGPoint(x: 200, y: 80))
+    store.drop()
+
+    #expect(store.layout.panes == [first.id, second.id])
+    #expect(store.panes.count == 2 && store.focused === first)
+  }
+
+  @Test func aNewPaneLetGoInTheMiddleIsNotOpened() {
+    let store = store()
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    store.carry(to: CGPoint(x: 201, y: 437))
+    store.drop()
+
+    #expect(store.panes.count == 1 && store.mover == nil)
+  }
+
   @Test func anEmptyPaneAsksUntilItGoesSomewhere() {
     let store = store()
 

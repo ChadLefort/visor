@@ -53,6 +53,11 @@ struct PaneStage: View {
       }
 
       PanesButton()
+
+      ZStack {
+        if let mover = panes.mover { PaneMoveView(mover: mover).transition(.opacity) }
+      }
+      .animation(.easeOut(duration: 0.18), value: panes.mover == nil)
     }
     // oxlint-disable-next-line visor/comments -- iOS moves the page itself as a Duo turns or folds
     // On what moves the panes rather than their frames, which also change as a Duo turns or folds and iOS moves them.
@@ -62,14 +67,14 @@ struct PaneStage: View {
     .background { PaneTouches() }
     .background {
       TitleBarPull(
+        panes: panes,
         pulling: { app.palettePull = $0 },
         pulled: { open in
           withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
             app.paletteOpen = open
             app.palettePull = 0
           }
-        },
-        shown: panes.panes.filter(\.built).reduce(into: [:]) { $0[$1.id] = $1.place })
+        })
     }
     .followsPaneKeyboard()
     .savesPanes()
@@ -127,13 +132,17 @@ private struct PanePage: View {
   private var label: Text {
     guard let position else { return Text(verbatim: "") }
 
-    return Text("\(position.capitalized(with: nil)) pane, \(title)")
+    return Text("\(position.capitalized(with: nil)) pane, \(app.title(of: pane))")
   }
+}
 
-  private var title: String {
-    if case .conversation(let key)? = pane.route, let chat = app.conversation(key) { return chat.summary }
+extension AppModel {
+  func title(of pane: PhonePane) -> String {
+    if case .conversation(let key)? = pane.route, let chat = conversation(key) { return chat.summary }
 
-    return pane.noun
+    let noun = pane.noun
+
+    return noun.prefix(1).uppercased() + noun.dropFirst()
   }
 }
 

@@ -3,6 +3,7 @@ import CoreGraphics
 public struct PhonePaneLayout: Equatable, Sendable {
   public static let gap = 12.0
   private static let leastShare = 0.1
+  private static let cancelReach = 44.0
 
   public private(set) var workspace: PaneWorkspace
 
@@ -40,7 +41,7 @@ public struct PhonePaneLayout: Equatable, Sendable {
 
   public func canAdd(most: Int) -> Bool { panes.count < most }
 
-  public mutating func add(_ new: PaneID) {
+  public mutating func add(_ new: PaneID, first: Bool = true) {
     let next: PaneWorkspace?
 
     if case .split(_, let halves, _) = workspace.root {
@@ -48,7 +49,7 @@ public struct PhonePaneLayout: Equatable, Sendable {
 
       next = target.flatMap { workspace.adding(new, beside: $0, .left) }
     } else {
-      next = workspace.adding(new, beside: focused, .up)
+      next = workspace.adding(new, beside: focused, first ? .up : .down)
     }
 
     if let next { workspace = next }
@@ -99,6 +100,26 @@ public struct PhonePaneLayout: Equatable, Sendable {
     } else {
       workspace.swapSides(of: gap.divider)
     }
+  }
+
+  public func dropping(_ pane: PaneID, at point: CGPoint, in window: PhoneWindow) -> PhonePaneLayout? {
+    var next = self
+
+    if panes.contains(pane) {
+      let over = frames(in: window).panes.first { $0.value.visible && $0.value.frame.contains(point) }?.key
+
+      guard let over, let swapped = workspace.swapping(pane, with: over) else { return nil }
+
+      next.workspace = swapped
+    } else {
+      let middle = CGPoint(x: window.area.midX, y: window.area.midY)
+
+      guard hypot(point.x - middle.x, point.y - middle.y) > Self.cancelReach else { return nil }
+
+      next.add(pane, first: window.isWide ? point.x < middle.x : point.y < middle.y)
+    }
+
+    return next
   }
 
   public mutating func resize(_ gap: PhoneGap, to share: Double) {
