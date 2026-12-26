@@ -395,6 +395,7 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.fontSize = fontSize
     canvas.selectionColor = session.selection
     canvas.send = { [weak session] in session?.send($0) }
+    canvas.sendTurns = { [weak session] in session?.scroll($0) }
     canvas.onResize = { [weak session] in session?.resized(columns: $0, rows: $1) }
     canvas.takeModifiers = { [weak keyboard] in keyboard?.takeModifiers() ?? [] }
     canvas.onFontSize = { size in fontSize = Double(size) }
@@ -418,6 +419,14 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.focusesOnAppear = !host.keyboard.panelOpen && !choosing && !suppressed
     canvas.isHidden = suppressed || choosing
     canvas.acceptsInput = !ended
-    canvas.onTap = composing && !suppressed && !ended ? { focus.wrappedValue = true } : nil
+    canvas.openKeyboard =
+      composing && !suppressed && !ended
+      ? {
+        guard !focus.wrappedValue else { return false }
+
+        focus.wrappedValue = true
+
+        return true
+      } : nil
   }
 }

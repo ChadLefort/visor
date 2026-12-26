@@ -288,7 +288,9 @@ public final class Terminal {
     let turn: [UInt8]
 
     if tracksMouse {
-      turn = wheelTurn(back: rows < 0, column: column, row: row)
+      turn = mouse(
+        GHOSTTY_MOUSE_ACTION_PRESS, rows < 0 ? GHOSTTY_MOUSE_BUTTON_FOUR : GHOSTTY_MOUSE_BUTTON_FIVE, column: column,
+        row: row)
     } else if value(GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, as: GhosttyTerminalScreen.self)
       == GHOSTTY_TERMINAL_SCREEN_ALTERNATE, mode(1007)
     {
@@ -300,13 +302,21 @@ public final class Terminal {
     return Array(repeatElement(turn, count: abs(rows)).joined())
   }
 
+  public func click(column: Int, row: Int) -> [UInt8] {
+    guard tracksMouse else { return [] }
+
+    return [GHOSTTY_MOUSE_ACTION_PRESS, GHOSTTY_MOUSE_ACTION_RELEASE].flatMap {
+      mouse($0, GHOSTTY_MOUSE_BUTTON_LEFT, column: column, row: row)
+    }
+  }
+
   private func mode(_ number: UInt16) -> Bool {
     var mode = GhosttyTerminalModeConfig(mode: ghostty_mode_new(number, false), value: false)
 
     return ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_MODE, &mode) == GHOSTTY_SUCCESS && mode.value
   }
 
-  private func wheelTurn(back: Bool, column: Int, row: Int) -> [UInt8] {
+  private func mouse(_ action: GhosttyMouseAction, _ button: GhosttyMouseButton, column: Int, row: Int) -> [UInt8] {
     var mouse: GhosttyMouseEncoder?
     var event: GhosttyMouseEvent?
 
@@ -330,8 +340,8 @@ public final class Terminal {
     size.cell_height = 1
     ghostty_mouse_encoder_set(mouse, GHOSTTY_MOUSE_ENCODER_OPT_SIZE, &size)
 
-    ghostty_mouse_event_set_action(event, GHOSTTY_MOUSE_ACTION_PRESS)
-    ghostty_mouse_event_set_button(event, back ? GHOSTTY_MOUSE_BUTTON_FOUR : GHOSTTY_MOUSE_BUTTON_FIVE)
+    ghostty_mouse_event_set_action(event, action)
+    ghostty_mouse_event_set_button(event, button)
     ghostty_mouse_event_set_position(event, GhosttyMousePosition(x: Float(column) + 0.5, y: Float(row) + 0.5))
 
     var buffer = [UInt8](repeating: 0, count: 64)

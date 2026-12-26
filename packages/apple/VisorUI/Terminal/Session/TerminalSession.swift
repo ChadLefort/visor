@@ -190,11 +190,21 @@ final class TerminalSession {
   }
 
   func send(_ bytes: [UInt8]) {
+    guard !bytes.isEmpty else { return }
+
     let text = String(decoding: bytes, as: UTF8.self)
 
     problem = nil
 
     Task { await input.type(text) }
+  }
+
+  func scroll(_ turns: [UInt8]) {
+    let text = String(decoding: turns, as: UTF8.self)
+
+    problem = nil
+
+    Task { await input.scroll(text) }
   }
 
   @discardableResult

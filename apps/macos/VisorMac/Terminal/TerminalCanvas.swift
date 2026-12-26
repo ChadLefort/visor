@@ -11,6 +11,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     }
   }
   var send: ([UInt8]) -> Void = { _ in }
+  var sendTurns: ([UInt8]) -> Void = { _ in }
   var paste: (String) -> Void = { _ in }
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
   var onFontSize: (CGFloat) -> Void = { _ in }
@@ -47,6 +48,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   private var scrollRemainder: CGFloat = 0
   private var pinchSize: CGFloat?
   private var anchor: GridPoint?
+  private var clicking = false
   private var selection: (start: GridPoint, end: GridPoint)?
   private var marked = ""
   private var hostWatch: NSKeyValueObservation?
@@ -467,6 +469,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   }
 
   override func mouseDown(with event: NSEvent) {
+    clicking = focused
     window?.makeFirstResponder(self)
     onFocus?()
 
@@ -491,10 +494,20 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   override func mouseDragged(with event: NSEvent) {
     guard let anchor else { return }
 
-    select(anchor, gridPoint(event))
+    let at = gridPoint(event)
+
+    guard selection != nil || at != anchor else { return }
+
+    select(anchor, at)
   }
 
-  override func mouseUp(with event: NSEvent) { anchor = nil }
+  override func mouseUp(with event: NSEvent) {
+    defer { anchor = nil }
+
+    guard let anchor, clicking, selection == nil, acceptsInput, let terminal else { return }
+
+    send(terminal.click(column: anchor.column, row: anchor.row))
+  }
 
   private func select(_ start: GridPoint, _ end: GridPoint) {
     let ordered = start.row < end.row || (start.row == end.row && start.column <= end.column)
@@ -520,11 +533,10 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   override func scrollWheel(with event: NSEvent) {
     guard let terminal else { return }
 
-    let lines: CGFloat = event.hasPreciseScrollingDeltas ? 1 : cell.height
-
     if event.phase == .began { scrollRemainder = 0 }
 
     if fixedGrid {
+      let lines: CGFloat = event.hasPreciseScrollingDeltas ? 1 : cell.height
       let across = painter.across(
         offsetX - event.scrollingDeltaX * lines, columns: terminal.gridSize.columns, width: bounds.width)
 
@@ -534,7 +546,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
       }
     }
 
-    scrollRemainder += event.scrollingDeltaY * lines
+    scrollRemainder += distance(of: event)
 
     let rows = Int(scrollRemainder / cell.height)
 
@@ -547,8 +559,20 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     if turns.isEmpty {
       needsDisplay = true
     } else {
-      send(turns)
+      clearSelection()
+      sendTurns(turns)
     }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Ghostty's Mac app scrolls at these speeds
+  /// Twice as far as the fingers move, or three rows for each tick of a mouse wheel.
+  private func distance(of event: NSEvent) -> CGFloat {
+    let delta = event.scrollingDeltaY
+
+    guard !event.hasPreciseScrollingDeltas else { return delta * 2 }
+    guard delta != 0 else { return 0 }
+
+    return copysign(max(abs(delta), 1), delta) * 3 * cell.height
   }
 
   override func magnify(with event: NSEvent) {

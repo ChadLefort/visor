@@ -112,6 +112,33 @@ private struct PaneShellFixtures: Decodable {
   #expect(sent.withLock { $0 } == ["l", "s\r"])
 }
 
+@Test func scrollsPastASlowRequestAndTypesOnlyAfterIt() async {
+  let sent = Mutex<[String]>([])
+  let (arrived, arrive) = AsyncStream<String>.makeStream()
+  let (held, hold) = AsyncStream<Void>.makeStream()
+  let queue = InputQueue { text in
+    sent.withLock { $0.append(text) }
+    arrive.yield(text)
+
+    if text == "slow" { for await _ in held {} }
+  }
+
+  await queue.scroll("slow")
+  await queue.scroll("next")
+
+  for await text in arrived where text == "next" { break }
+
+  await queue.type("q")
+  await queue.scroll("last")
+
+  #expect(sent.withLock { Set($0) } == ["slow", "next"])
+
+  hold.finish()
+  await queue.flushed()
+
+  #expect(sent.withLock { Array($0.suffix(2)) } == ["q", "last"])
+}
+
 @Test func keepsGoingAfterAFailedSend() async {
   let sent = Mutex<[String]>([])
   let failures = Mutex(0)
