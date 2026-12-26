@@ -1,6 +1,4 @@
 .pane-picker {
-  --side: max(var(--space-4), (100cqi - 760px) / 2);
-
   container: pane-picker / size;
   display: flex;
   flex: 1;
@@ -22,7 +20,7 @@
   align-items: center;
   gap: var(--space-3);
   min-height: 42px;
-  margin: var(--space-4) var(--side) var(--space-2);
+  margin: var(--space-4) var(--space-4) var(--space-2);
   padding-inline: var(--space-4);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-pill);
@@ -41,7 +39,7 @@
 }
 
 .pane-picker-reason {
-  margin: var(--space-1) var(--side);
+  margin: var(--space-1) var(--space-4);
   color: var(--dim);
   font-size: var(--text-sm);
 }
@@ -51,7 +49,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--space-2) var(--side) var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-4);
   outline: none;
 }
 
@@ -199,9 +197,9 @@
   }
 }
 
-@container pane-picker (width >= 640px) {
+@container pane-picker (width >= 480px) {
   .pane-picker-tiles {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
