@@ -2,6 +2,7 @@ import { useDebouncer } from '@tanstack/react-pacer/debouncer';
 import {
   bindingProblem,
   clashes,
+  defaultKeys,
   definition,
   formatSequence,
   KEY_GROUPS,
@@ -17,7 +18,7 @@ import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/navi
 import { offActions, sidebarLayout } from '@visor/shared/navigation/views';
 import { objectKeys } from '@visor/shared/object-keys';
 import { IconButton, Input } from '@visor/ui/controls/controls';
-import { isMac, pressedChord, SEQUENCE_MS } from '@visor/ui/keys/keymap';
+import { isMac, pressedChord, SEQUENCE_MS, useKeybindings } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { KeyGroupIcon } from '@visor/ui/vim/KeyGroupIcon';
 import { X } from 'lucide-react';
@@ -198,12 +199,13 @@ type KeysChange = (keys: string[]) => string[] | undefined;
 type KeyRowProps = {
   action: KeyAction;
   bindings: Keybindings;
+  desktop: boolean;
   clashLabels: ReadonlyMap<KeyAction, readonly string[]>;
   onChange: (action: KeyAction, change: KeysChange) => void;
 };
 
-const useKeyRow = ({ action, bindings, clashLabels, onChange }: KeyRowProps) => {
-  const keys = keysOf(bindings, action);
+const useKeyRow = ({ action, bindings, desktop, clashLabels, onChange }: KeyRowProps) => {
+  const keys = keysOf(bindings, action, desktop);
   const mac = isMac();
   const add = useRef<HTMLButtonElement>(null);
   // Removing a key or resetting takes away the button pressed, so focus moves to Add key.
@@ -289,11 +291,13 @@ const KeyRow: FC<KeyRowProps> = (props) => {
   );
 };
 
-const matches = (action: KeyAction, bindings: Keybindings, query: string, mac: boolean) =>
+type MatchOptions = { bindings: Keybindings; desktop: boolean; query: string; mac: boolean };
+
+const matches = (action: KeyAction, { bindings, desktop, query, mac }: MatchOptions) =>
   [
     labelOf(action),
     KEY_GROUPS[definition(action).group].label,
-    ...keysOf(bindings, action).map((key) => keyLabelOf(key, mac) ?? key),
+    ...keysOf(bindings, action, desktop).map((key) => keyLabelOf(key, mac) ?? key),
   ]
     .join(' ')
     .toLowerCase()
@@ -319,41 +323,41 @@ const KeyGroupList: FC<KeyGroupListProps> = ({ group, actions, ...row }) => {
   );
 };
 
-const updateBinding = (current: Keybindings, action: KeyAction, change: KeysChange) => {
-  const keys = change([...keysOf(current, action)]);
+const updateBinding = (
+  current: Keybindings,
+  action: KeyAction,
+  change: KeysChange,
+  desktop: boolean,
+) => {
+  const keys = change([...keysOf(current, action, desktop)]);
   const next = { ...current };
 
-  if (keys && !sameKeys(keys, definition(action).keys)) next[action] = keys;
+  if (keys && !sameKeys(keys, defaultKeys(action, desktop))) next[action] = keys;
   else delete next[action];
 
   return next;
 };
 
 // Saves as it goes, apart from the Settings draft, and every device on this instance follows.
-type KeyGroupsOptions = {
-  bindings: Keybindings;
-  query: string;
-  mac: boolean;
-  hidden: ReadonlySet<string>;
-};
+type KeyGroupsOptions = MatchOptions & { hidden: ReadonlySet<string> };
 
-const keyGroups = ({ bindings, query, mac, hidden }: KeyGroupsOptions) =>
+const keyGroups = ({ hidden, ...options }: KeyGroupsOptions) =>
   GROUPS.map((group) => ({
     group,
     actions: keyActions().filter(
       (action) =>
         definition(action).group === group &&
         !hidden.has(action) &&
-        (!query || matches(action, bindings, query, mac)),
+        (!options.query || matches(action, options)),
     ),
   })).filter(({ actions }) => actions.length);
 
-const buildClashLabels = (bindings: Keybindings) => {
+const buildClashLabels = (bindings: Keybindings, desktop: boolean) => {
   const byKey = new Map<string, KeyAction[]>();
   const allActions = keyActions();
 
   for (const action of allActions) {
-    for (const key of keysOf(bindings, action)) {
+    for (const key of keysOf(bindings, action, desktop)) {
       const list = byKey.get(key);
 
       if (list) list.push(action);
@@ -367,7 +371,7 @@ const buildClashLabels = (bindings: Keybindings) => {
     if (users.length < 2) continue;
 
     for (const action of users) {
-      const others = clashes(bindings, action, key);
+      const others = clashes(bindings, action, key, desktop);
 
       if (!others.length) continue;
 
@@ -391,16 +395,17 @@ export const KeyboardSettings: FC = () => {
   const [filter, setFilter] = useState('');
   const query = filter.trim().toLowerCase();
   const mac = isMac();
+  const { desktop } = useKeybindings();
   const vim = useStore(preferences, (state) => state.vim);
   // The owner's own Vim mappings live here too, but in Settings, Editor, with their own controls.
   const { vimMappings, ...actionKeys } = bindings;
   const changed = Object.keys(actionKeys).length;
 
   const onChange = (action: KeyAction, change: KeysChange) =>
-    save.mutate((current) => updateBinding(current, action, change));
+    save.mutate((current) => updateBinding(current, action, change, desktop));
 
-  const groups = keyGroups({ bindings, query, mac, hidden });
-  const clashLabels = buildClashLabels(bindings);
+  const groups = keyGroups({ bindings, desktop, query, mac, hidden });
+  const clashLabels = buildClashLabels(bindings, desktop);
   const list = useRef<HTMLDivElement>(null);
 
   usePinnedKeys(list);
@@ -443,6 +448,7 @@ export const KeyboardSettings: FC = () => {
               group={group}
               actions={actions}
               bindings={bindings}
+              desktop={desktop}
               clashLabels={clashLabels}
               onChange={onChange}
             />

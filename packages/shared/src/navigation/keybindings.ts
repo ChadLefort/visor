@@ -44,6 +44,8 @@ type KeyActionDefinition = {
   label: string;
   keys: readonly string[];
   macKeys?: readonly string[];
+  // oxlint-disable-next-line visor/comments -- the web app's in a desktop window, as a browser has ⌘1 to ⌘9 for its own tabs
+  desktopKeys?: readonly string[];
   macLabel?: string;
   macOnly?: true;
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
@@ -117,10 +119,7 @@ const GoActionSchema = z.record(
 
 const GO_ACTIONS = GoActionSchema.parse(
   Object.fromEntries(
-    VIEWS.map((view) => [
-      view.action,
-      { group: 'mac', label: `Go to ${view.title}`, keys: view.keys },
-    ]),
+    VIEWS.map((view) => [view.action, { group: 'mac', label: `Go to ${view.title}`, keys: [] }]),
   ),
 );
 
@@ -159,6 +158,11 @@ const macPane = (label: string, ...keys: string[]): KeyActionDefinition => ({
   macOnly: true,
 });
 
+const tab = (label: string, number: number): KeyActionDefinition => ({
+  ...pane(label, `Ctrl+Alt+${number}`, `Mod+${number}`),
+  desktopKeys: [`Mod+${number}`, `Ctrl+Alt+${number}`],
+});
+
 const PANE_ACTIONS = {
   'panes.new-pane': pane('New pane'),
   'panes.split-right': pane('Split right', 'Mod+\\', 'Mod+n'),
@@ -185,15 +189,15 @@ const PANE_ACTIONS = {
   'panes.grow-right': pane('Move pane edge right', undefined, 'Mod+Ctrl+ArrowRight'),
   'panes.grow-up': pane('Move pane edge up', undefined, 'Mod+Ctrl+ArrowUp'),
   'panes.grow-down': pane('Move pane edge down', undefined, 'Mod+Ctrl+ArrowDown'),
-  'panes.tab-1': pane('Go to tab 1', 'Ctrl+Alt+1', 'Mod+1'),
-  'panes.tab-2': pane('Go to tab 2', 'Ctrl+Alt+2', 'Mod+2'),
-  'panes.tab-3': pane('Go to tab 3', 'Ctrl+Alt+3', 'Mod+3'),
-  'panes.tab-4': pane('Go to tab 4', 'Ctrl+Alt+4', 'Mod+4'),
-  'panes.tab-5': pane('Go to tab 5', 'Ctrl+Alt+5', 'Mod+5'),
-  'panes.tab-6': pane('Go to tab 6', 'Ctrl+Alt+6', 'Mod+6'),
-  'panes.tab-7': pane('Go to tab 7', 'Ctrl+Alt+7', 'Mod+7'),
-  'panes.tab-8': pane('Go to tab 8', 'Ctrl+Alt+8', 'Mod+8'),
-  'panes.last-tab': pane('Go to last tab', 'Ctrl+Alt+9', 'Mod+9'),
+  'panes.tab-1': tab('Go to tab 1', 1),
+  'panes.tab-2': tab('Go to tab 2', 2),
+  'panes.tab-3': tab('Go to tab 3', 3),
+  'panes.tab-4': tab('Go to tab 4', 4),
+  'panes.tab-5': tab('Go to tab 5', 5),
+  'panes.tab-6': tab('Go to tab 6', 6),
+  'panes.tab-7': tab('Go to tab 7', 7),
+  'panes.tab-8': tab('Go to tab 8', 8),
+  'panes.last-tab': tab('Go to last tab', 9),
   'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter', 'Mod+Shift+Enter'),
   'panes.float': macPane('Move pane to its own window', 'Mod+Alt+Enter'),
   'panes.even': {
@@ -1167,13 +1171,27 @@ export const VimInputSchema = z.object({ enabled: z.boolean() });
 
 export type VimInput = z.infer<typeof VimInputSchema>;
 
-export const keysOf = (bindings: Keybindings, action: KeyAction): readonly string[] =>
-  bindings[action] ?? definition(action).keys;
+export const defaultKeys = (action: KeyAction, desktop = false): readonly string[] => {
+  const { keys, desktopKeys = keys } = definition(action);
+
+  return desktop ? desktopKeys : keys;
+};
+
+export const keysOf = (
+  bindings: Keybindings,
+  action: KeyAction,
+  desktop = false,
+): readonly string[] => bindings[action] ?? defaultKeys(action, desktop);
 
 const startsWith = (longer: readonly string[], shorter: readonly string[]) =>
   shorter.every((chord, index) => longer[index] === chord);
 
-export const clashes = (bindings: Keybindings, action: KeyAction, text: string) => {
+export const clashes = (
+  bindings: Keybindings,
+  action: KeyAction,
+  text: string,
+  desktop = false,
+) => {
   const own = definition(action);
   const chords = text.split(' ');
 
@@ -1184,7 +1202,7 @@ export const clashes = (bindings: Keybindings, action: KeyAction, text: string) 
 
     if (own.page && theirs.page && own.page !== theirs.page) return false;
 
-    return keysOf(bindings, other).some((key) => {
+    return keysOf(bindings, other, desktop).some((key) => {
       const split = key.split(' ');
 
       return startsWith(split, chords) || startsWith(chords, split);

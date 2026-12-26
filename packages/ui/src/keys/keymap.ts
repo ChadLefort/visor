@@ -24,7 +24,7 @@ export const useKeybindings = () => useStore(keymap);
 
 const bindings = () => keymap.getState().bindings;
 
-export const keysFor = (action: KeyAction) => keysOf(bindings(), action);
+export const keysFor = (action: KeyAction) => keysOf(bindings(), action, keymap.getState().desktop);
 
 export const vimMappings = () => bindings().vimMappings ?? [];
 

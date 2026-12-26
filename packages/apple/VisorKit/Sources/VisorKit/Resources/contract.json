@@ -7032,12 +7032,8 @@
         "id": "mac.go-chat",
         "group": "mac",
         "label": "Go to Chat",
-        "keys": [
-          "Mod+1"
-        ],
-        "macLabels": [
-          "⌘1"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "chat",
         "hosted": "app"
       },
@@ -7045,12 +7041,8 @@
         "id": "mac.go-work",
         "group": "mac",
         "label": "Go to Work",
-        "keys": [
-          "Mod+3"
-        ],
-        "macLabels": [
-          "⌘3"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "work",
         "hosted": "app"
       },
@@ -7076,12 +7068,8 @@
         "id": "mac.go-code",
         "group": "mac",
         "label": "Go to Code",
-        "keys": [
-          "Mod+5"
-        ],
-        "macLabels": [
-          "⌘5"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "code",
         "hosted": "app"
       },
@@ -7089,12 +7077,8 @@
         "id": "mac.go-github",
         "group": "mac",
         "label": "Go to GitHub",
-        "keys": [
-          "Mod+6"
-        ],
-        "macLabels": [
-          "⌘6"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "github",
         "hosted": "app"
       },
@@ -7102,12 +7086,8 @@
         "id": "mac.go-jira",
         "group": "mac",
         "label": "Go to Jira",
-        "keys": [
-          "Mod+7"
-        ],
-        "macLabels": [
-          "⌘7"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "jira",
         "hosted": "app"
       },
@@ -7115,12 +7095,8 @@
         "id": "mac.go-bot",
         "group": "mac",
         "label": "Go to Bot",
-        "keys": [
-          "Mod+8"
-        ],
-        "macLabels": [
-          "⌘8"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "bot",
         "hosted": "app"
       },
@@ -7137,12 +7113,8 @@
         "id": "mac.go-usage",
         "group": "mac",
         "label": "Go to Usage",
-        "keys": [
-          "Mod+9"
-        ],
-        "macLabels": [
-          "⌘9"
-        ],
+        "keys": [],
+        "macLabels": [],
         "view": "usage",
         "hosted": "app"
       },
