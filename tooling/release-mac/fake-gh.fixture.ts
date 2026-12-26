@@ -1,4 +1,4 @@
-import { appendFile, chmod, copyFile, mkdir, readdir, rm } from 'node:fs/promises';
+import { appendFile, chmod, copyFile, mkdir, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 type Run = {
@@ -43,8 +43,6 @@ export const fakeGh = async (root: string, state: FakeGithub) => {
     assets,
     built,
     state: async (): Promise<FakeGithub> => Bun.file(statePath).json(),
-    change: (changed: Partial<FakeGithub>) =>
-      Bun.write(statePath, JSON.stringify({ ...state, ...changed })),
     calls: async () => (await Bun.file(calls).text()).split('\n').filter(Boolean),
   };
 };
@@ -56,6 +54,11 @@ const fail = (message: string): never => {
 
 const valuesOf = (args: readonly string[], flag: string) =>
   args.flatMap((arg, index) => (args[index - 1] === flag ? [arg] : []));
+
+// oxlint-disable-next-line visor/comments -- gh won't replace a file unless --clobber says so
+const refuseReplacing = async (path: string, args: readonly string[]) => {
+  if (!args.includes('--clobber') && (await Bun.file(path).exists())) fail(`${path} exists`);
+};
 
 const digest = async (path: string) =>
   `sha256:${new Bun.CryptoHasher('sha256').update(await Bun.file(path).bytes()).digest('hex')}`;
@@ -116,12 +119,14 @@ const answer = async (root: string, args: string[]) => {
     const [into = ''] = valuesOf(args, '--dir');
 
     for (const name of valuesOf(args, '--pattern')) {
-      await rm(join(into, name), { force: true });
+      await refuseReplacing(join(into, name), args);
       await copyFile(join(assets, name), join(into, name));
     }
   } else if (command === 'release upload') {
     for (const path of args.slice(3, args.indexOf('--repo'))) {
       const name = basename(path);
+
+      await refuseReplacing(join(assets, name), args);
 
       if (name === state.garbles) await Bun.write(join(assets, name), 'garbled');
       else await copyFile(path, join(assets, name));

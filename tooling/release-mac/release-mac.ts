@@ -9,9 +9,7 @@
 import { parseArgs } from 'node:util';
 
 import { xcodeEnv } from '../ios/xcode';
-import { createGithub } from './github-release';
 import { releaseFromMac } from './release-steps';
-import { developerIdSigning } from './requirements';
 
 const { values } = parseArgs({ options: { draft: { type: 'boolean', default: false } } });
 
@@ -21,12 +19,7 @@ Object.assign(process.env, xcodeEnv());
 Bun.spawn(['/usr/bin/caffeinate', '-di', '-w', String(process.pid)]).unref();
 
 try {
-  const { published, url } = await releaseFromMac({
-    github: createGithub(),
-    sign: developerIdSigning,
-    notarized: true,
-    draftOnly: values.draft,
-  });
+  const { published, url } = await releaseFromMac(values.draft);
 
   console.log(
     published

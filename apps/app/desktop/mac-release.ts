@@ -42,28 +42,33 @@ export type NotarizeOptions = {
   retryMs?: number;
 };
 
-const SUBMISSIONS = 3;
+const TRIES = 3;
 
-// oxlint-disable-next-line visor/comments -- notarytool has no option to keep waiting through a dropped connection
-// notarytool quits when the connection drops while it waits, and Apple takes the same file again.
-const submit = async (
-  file: string,
-  credentials: string[],
+// oxlint-disable-next-line visor/comments -- how Apple's tools take a dropped connection
+// notarytool, stapler and codesign each quit when they lose Apple, and all can run again.
+const askApple = async (
+  command: string[],
   { run = runCommand, retryMs = 30_000 }: NotarizeOptions,
 ) => {
-  for (let submission = 1; ; submission += 1) {
+  for (let attempt = 1; ; attempt += 1) {
     try {
-      await run(['/usr/bin/xcrun', 'notarytool', 'submit', file, ...credentials, '--wait']);
+      await run(command);
 
       return;
     } catch (error) {
-      if (submission === SUBMISSIONS) throw error;
+      if (attempt === TRIES) throw error;
     }
 
-    console.log(`Submitting ${basename(file)} again in ${retryMs / 1000} seconds...`);
+    console.log(`Asking Apple again in ${retryMs / 1000} seconds...`);
     await Bun.sleep(retryMs);
   }
 };
+
+const submit = (file: string, credentials: string[], options: NotarizeOptions) =>
+  askApple(['/usr/bin/xcrun', 'notarytool', 'submit', file, ...credentials, '--wait'], options);
+
+const staple = (path: string, options: NotarizeOptions) =>
+  askApple(['/usr/bin/xcrun', 'stapler', 'staple', path], options);
 
 const submitZipped = async (path: string, credentials: string[], options: NotarizeOptions) => {
   const { run = runCommand } = options;
@@ -84,34 +89,27 @@ export const notarizeFolder = async (
   program: string,
   options: NotarizeOptions = {},
 ) => {
-  const { profile, run = runCommand } = options;
-
-  await submitZipped(folder, notaryCredentials(profile), options);
-  await run([
-    '/usr/bin/codesign',
-    '--verify',
-    '--strict',
-    '-R=notarized',
-    '--check-notarization',
-    program,
-  ]);
+  await submitZipped(folder, notaryCredentials(options.profile), options);
+  await askApple(
+    ['/usr/bin/codesign', '--verify', '--strict', '-R=notarized', '--check-notarization', program],
+    options,
+  );
 };
 
 export const notarizeAndStaple = async (path: string, options: NotarizeOptions = {}) => {
-  const { profile, run = runCommand } = options;
-  const credentials = notaryCredentials(profile);
+  const credentials = notaryCredentials(options.profile);
 
   if (path.endsWith('.app')) {
     // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
     // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
     await submitZipped(path, credentials, options);
-    await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
+    await staple(path, options);
 
     return;
   }
 
   await submit(path, credentials, options);
-  await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
+  await staple(path, options);
 };
 
 export type SpctlAssessment = {

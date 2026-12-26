@@ -9,7 +9,6 @@ import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 
 import { git, ROOT } from '../repo';
 import { checkedDigest } from './file-checksums';
-import type { Signing } from './requirements';
 
 type Run = (command: string[], cwd: string, env: NodeJS.ProcessEnv) => Promise<void>;
 
@@ -62,7 +61,7 @@ type Build = {
   version: string;
   commit: string;
   directory: string;
-  signing: Signing;
+  signing: NodeJS.ProcessEnv;
   repository?: string;
   run?: Run;
 };
@@ -72,10 +71,10 @@ export const buildMacFiles = async (build: Build) => {
   const checkout = join(directory, 'checkout');
   const derivedData = join(directory, 'derived-data');
   const bun = process.execPath;
-  const env = { ...process.env, ...signing.env };
+  const env = { ...process.env, ...signing };
 
   const commands: Record<string, string[]> = {
-    [macDmgName(version)]: ['mac:release', ...signing.options, '--derived-data', derivedData],
+    [macDmgName(version)]: ['mac:release', '--notarize', '--derived-data', derivedData],
     [terminalPackageName(version, 'macos-arm64')]: [
       '--cwd',
       'apps/app',

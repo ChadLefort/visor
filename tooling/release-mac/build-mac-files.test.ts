@@ -53,7 +53,7 @@ const setUp = async () => {
       commit: tagged,
       directory,
       repository,
-      signing: { options: ['--notarize'], env: { APPLE_ID: 'ada', APPLE_APP_PASSWORD: 'secret' } },
+      signing: { APPLE_ID: 'ada', APPLE_APP_PASSWORD: 'secret' },
       run: async (command, cwd, env) => {
         const name = command.includes('mac:release')
           ? dmg
