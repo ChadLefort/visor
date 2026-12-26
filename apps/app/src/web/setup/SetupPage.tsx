@@ -1,8 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
-import { implicitModel } from '@visor/shared/setup/implicit-model';
+import { canRunModels, implicitModel } from '@visor/shared/setup/implicit-model';
 import { READY_COPY } from '@visor/shared/setup/ready-copy';
-import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import { skillsToInstall } from '@visor/shared/setup/skill-choice';
 import { ONWARD_COPY, SETUP_STEPS, skillsOnward } from '@visor/shared/setup/steps';
 import type { SetupStepId } from '@visor/shared/setup/steps';
@@ -143,9 +142,8 @@ const useStepFocus = (current: number) => {
 
 const ModelsOnward: FC = () => {
   const { data } = useModelLogins();
-  const usable = data?.providers.some(({ id, defaultModel }) => defaultModel && id !== IMAGE_LOGIN);
 
-  return usable === false ? ONWARD_COPY.withoutModel : ONWARD_COPY.next;
+  return data && !canRunModels(data.providers) ? ONWARD_COPY.withoutModel : ONWARD_COPY.next;
 };
 
 const SkillsOnward: FC<{ declined: string[] | undefined }> = ({ declined }) =>

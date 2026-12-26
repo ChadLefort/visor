@@ -103,7 +103,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 
 - `bun run site:dev` runs on port 3180, and `bun run check` runs `bun run site:typecheck`. Root `build` and `typecheck` skip the site because deploy machines don't serve it and Astro requires AVX.
 - `tooling/lint/package-boundaries.ts` restricts site imports to `@visor/design-system`, `@visor/ui`, `@visor/brand`, `@visor/shared`, `@visor/frame-shared`, and its own packages, plus `@visor/testing` in tests.
-- Commit encoded web media under `apps/site/src/media`; keep masters out of Git. Deploy manually to Cloudflare (`apps/site/wrangler.jsonc`) with `bun run site:deploy` or the manual Site workflow.
+- Commit encoded web media under `apps/site/src/media`, or `apps/site/public/clips` for the clips in the docs; keep masters out of Git. Deploy manually to Cloudflare (`apps/site/wrangler.jsonc`) with `bun run site:deploy` or the manual Site workflow.
 
 ## Chrome extension
 

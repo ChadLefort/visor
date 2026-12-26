@@ -35,7 +35,7 @@ const runTool: ToolRunner = (command, args) => runIn(process.env, command, args)
 
 type ToolSpec = {
   version: string[];
-  signIn?: string[];
+  signIn?: string[][];
   install?: string;
   login?: string;
   command?: (setup: ToolSetup) => string | Error;
@@ -55,13 +55,18 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
   git: { version: ['--version'], install: 'xcode-select --install' },
   gh: {
     version: ['--version'],
-    signIn: ['auth', 'status', '--active'],
+    // oxlint-disable-next-line visor/comments -- gh added --active in 2.57, and Ubuntu 24.04 and Debian 13 have older ones
+    // Another account's expired sign-in fails the plain one, so it's only for a gh without --active.
+    signIn: [
+      ['auth', 'status', '--active'],
+      ['auth', 'status'],
+    ],
     install: 'brew install gh',
     login: 'gh auth login --web',
   },
   jira: {
     version: ['version'],
-    signIn: ['me'],
+    signIn: [['me']],
     install: 'brew install ankitpokhrel/jira-cli/jira-cli',
     login: 'jira init',
   },
@@ -150,7 +155,9 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
     return { tool, installed: true, version: firstLine(version.output), ...bundled };
   }
 
-  const signedIn = (await run(command, spec.signIn)).ok;
+  let signedIn = false;
+
+  for (const args of spec.signIn) signedIn ||= (await run(command, args)).ok;
 
   return {
     tool,

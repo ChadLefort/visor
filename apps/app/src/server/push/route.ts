@@ -20,7 +20,7 @@ import type { Context } from 'hono';
 
 import { jsonBody, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import { ownedEventStream } from '~/lib/http/response.server';
+import { NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import { cameOverNetwork } from '~/server/auth/request-policy';
 import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
@@ -39,17 +39,21 @@ export const createPushRoutes = (
   new Hono<ApiEnv>()
     .get(PUSH_ROUTES.settings, (c) => c.json(push.settings()))
     .get(PUSH_ROUTES.notices, (c) =>
-      ownedEventStream(c.req.raw, hooks(c), { backlog: NOTICE_BACKLOG }, (events) =>
-        push.listen({
-          desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
-          terminal: PushPageSchema.safeParse(c.req.query('terminal')).data,
-          show: (notice) => {
-            events.send(NOTICE_EVENTS.notice, JSON.stringify(notice));
+      ownedEventStream(
+        c.req.raw,
+        hooks(c),
+        { backlog: NOTICE_BACKLOG, namedPing: NAMED_PING },
+        (events) =>
+          push.listen({
+            desktop: c.req.query('desktop') === '1' && !cameOverNetwork(c.req.raw.headers),
+            terminal: PushPageSchema.safeParse(c.req.query('terminal')).data,
+            show: (notice) => {
+              events.send(NOTICE_EVENTS.notice, JSON.stringify(notice));
 
-            return !events.closed();
-          },
-          withdraw: (ids) => events.send(NOTICE_EVENTS.withdraw, JSON.stringify({ ids })),
-        }),
+              return !events.closed();
+            },
+            withdraw: (ids) => events.send(NOTICE_EVENTS.withdraw, JSON.stringify({ ids })),
+          }),
       ),
     )
     .post(PUSH_ROUTES.subscribe, parsedBody(parseSubscription), async (c) =>

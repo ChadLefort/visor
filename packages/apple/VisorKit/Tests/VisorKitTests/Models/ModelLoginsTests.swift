@@ -49,6 +49,7 @@ private struct ImplicitCase: Decodable {
   let name: String
   let current: Chosen
   let implied: Implied
+  let usable: Bool
 }
 
 @Test func impliesTheModelTheWebsSetupSaves() throws {
@@ -61,6 +62,7 @@ private struct ImplicitCase: Decodable {
     #expect(implied?.provider == item.implied.provider, "\(item.name)")
     #expect(implied?.model == item.implied.model, "\(item.name)")
     #expect(implied?.thinkingLevel == item.implied.thinkingLevel, "\(item.name)")
+    #expect(status.usable == item.usable, "\(item.name)")
   }
 }
 

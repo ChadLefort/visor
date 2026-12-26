@@ -130,7 +130,7 @@ struct SetupStepBody: View {
     VStack(spacing: Space.xl) {
       ModelProvidersView(logins: logins)
 
-      if logins.status.value?.connected.isEmpty == false {
+      if logins.status.value?.usable == true {
         SettingsList {
           Section("New tasks start on") {
             DefaultModelRows(store: draft.settings, implicit: draft.implicitModel(logins)?.reference)

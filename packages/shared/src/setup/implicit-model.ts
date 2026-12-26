@@ -1,6 +1,9 @@
 import type { SettingsValues } from '../settings/settings';
 import type { ModelLoginStatus } from './setup';
 
+export const canRunModels = (providers: ModelLoginStatus['providers']) =>
+  providers.some(({ defaultModel }) => defaultModel !== undefined);
+
 /**
  * With no default model yet, or one from a provider setup offers that isn't signed in, Pi's own
  * default becomes it when that provider is signed in, and otherwise the first provider signed in
