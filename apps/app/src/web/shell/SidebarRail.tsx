@@ -13,7 +13,7 @@ import { Button } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
 import { useDashboardPart } from '~/web/data/dashboard';
-import { PAGE_DRAG, useCanSplit } from '~/web/panes/window/pane-window';
+import { PAGE_DRAG, useCanSplit, useTiled } from '~/web/panes/window/pane-window';
 import { viewPath } from '~/web/router/search';
 import { useDashboardView } from '~/web/router/workspace-state';
 import { dueTodayCount } from '~/web/todos/due-count';
@@ -132,6 +132,7 @@ const SidebarRailContent = ({
   onNavigate,
 }: SidebarRailContentProps) => {
   const [view] = useDashboardView();
+  const tiled = useTiled();
   const jump = usePaneJump({ leader: 'leader.go-rail', icon: PanelLeft });
 
   return (
@@ -144,7 +145,7 @@ const SidebarRailContent = ({
         </Link>
         {sidebarId ? (
           <SidebarToggle contentId={layout.collapsed ? undefined : sidebarId} layout={layout} />
-        ) : view === 'code' ? (
+        ) : view === 'code' && !tiled ? (
           <FilesToggle />
         ) : (
           <SidebarToggle contentId={contentId} layout={layout} />

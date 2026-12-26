@@ -24,11 +24,11 @@ import { sectionOf } from '@visor/shared/sections/sections';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { growOver, shrinkBack } from '@visor/ui/controls/disclosure-motion';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { useEffect } from 'react';
+import { use, useEffect } from 'react';
 
 import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
-import { paneWindow, usePaneWindow } from '~/web/panes/window/pane-window';
+import { PaneContext, paneWindow, usePaneWindow } from '~/web/panes/window/pane-window';
 import { sectionHolding } from '~/web/sections/sections';
 import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 
@@ -154,16 +154,37 @@ export const useSelectedTicket = () => {
   const navigate = useNavigate();
   const client = useQueryClient();
   const key = carriesItem(open) ? params.key : undefined;
+  const fromPage = use(PaneContext) !== undefined;
 
   const select = (ticket: string) => {
     void navigate({
       to: ITEM_PATHS[conversationView(client, ticket, view)],
       params: { key: ticket },
       search: layoutOnly,
+      state: { fromPage },
     });
   };
 
   return [key, select] as const;
+};
+
+export const leaveConversation = (key: string) => {
+  const { split, appRouter } = paneWindow.getState();
+
+  const pages = split
+    ? Object.values(split.contents).flatMap((content) =>
+        content.kind === 'page' ? [content.router] : [],
+      )
+    : [appRouter];
+
+  for (const router of pages) {
+    const path = router?.history.location.pathname ?? '';
+    const view = viewFromPath(path);
+
+    if (!carriesItem(view) || decodeURIComponent(path.split('/').at(-1) ?? '') !== key) continue;
+
+    void router?.navigate({ to: viewPath(view), search: layoutOnly, state: { fromPage: true } });
+  }
 };
 
 export const useFollowItem = (key: string | undefined, moved: ItemView | undefined) => {

@@ -3,6 +3,7 @@ import { Mic } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 import { useSpeechReady } from '~/web/speech/hooks';
 import { useDictation } from '~/web/speech/useDictation';
 import { useVoiceMode } from '~/web/speech/useVoiceMode';
@@ -44,6 +45,7 @@ export const useComposerDictation = ({ field, onVoice, voiceMode }: Options) => 
   const available = state !== undefined && state !== 'unavailable';
 
   const refocus = useRef(false);
+  const covered = usePaneCovered();
 
   const dictation = useDictation((heard) => {
     field.current?.dictate(heard);
@@ -63,7 +65,7 @@ export const useComposerDictation = ({ field, onVoice, voiceMode }: Options) => 
   const voice = useVoiceMode(talking, (heard) => onVoice?.(heard));
   const listening = dictation.phase === 'recording';
 
-  useCancelOnEscape(listening, dictation.cancel);
+  useCancelOnEscape(listening && !covered, dictation.cancel);
 
   useCommands(
     available

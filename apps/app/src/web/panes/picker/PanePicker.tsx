@@ -2,6 +2,7 @@ import { newTabWalk } from '@visor/shared/browser/new-tab-walk';
 import type { WalkStep } from '@visor/shared/browser/new-tab-walk';
 import { railGroups, VIEWS } from '@visor/shared/navigation/views';
 import { Input } from '@visor/ui/controls/controls';
+import { matchesAction } from '@visor/ui/keys/keymap';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { pressMotion } from '@visor/ui/vim/keys';
 import { Search, SquarePen, SquareTerminal } from 'lucide-react';
@@ -160,6 +161,9 @@ const PickerList = ({ sections, numbered, focused }: PickerListProps) => (
   </ListBox>
 );
 
+const press = ({ target }: Pick<KeyboardEvent, 'target'>, by: number) =>
+  pressMotion(() => target, { motion: by > 0 ? 'down' : 'up', count: Math.abs(by) });
+
 const walk = ({ currentTarget, target }: KeyboardEvent, step: WalkStep) => {
   const frames = [...currentTarget.querySelectorAll('[role="option"]')].map((option) => {
     const { x, y, width, height } = option.getBoundingClientRect();
@@ -171,7 +175,7 @@ const walk = ({ currentTarget, target }: KeyboardEvent, step: WalkStep) => {
   const next = here && newTabWalk(here, step, frames);
   const by = next ? frames.indexOf(next) - frames.indexOf(here) : 0;
 
-  if (by) pressMotion(() => target, { motion: by > 0 ? 'down' : 'up', count: Math.abs(by) });
+  if (by) press({ target }, by);
 };
 
 export const PanePicker = ({ id }: { id: string }) => {
@@ -196,6 +200,12 @@ export const PanePicker = ({ id }: { id: string }) => {
     if (tile) return () => tile.run();
 
     if (event.key === 'Escape') return () => (query ? setQuery('') : cancel(id));
+
+    if (matchesAction(event, 'picker.close')) return () => cancel(id);
+
+    if (matchesAction(event, 'picker.next')) return () => press(event, 1);
+
+    if (matchesAction(event, 'picker.previous')) return () => press(event, -1);
 
     // oxlint-disable-next-line visor/comments -- React Aria moves through a list by its order, one step a press
     if (step && plain && query === '' && event.isTrusted) return () => walk(event, step);

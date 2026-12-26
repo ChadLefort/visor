@@ -195,9 +195,18 @@ test('a double-click names a tab, and a drag puts it elsewhere', async ({ page, 
   await expect(tab(page, '1 Plans +1')).toBeChecked();
   await inside(page, 'Jira, pane 2 of 2');
 
+  await tab(page, '2 Calendar').dblclick();
+  await page.getByRole('textbox', { name: 'Tab name' }).fill('Meetings');
+  await page.keyboard.press('Escape');
+  await expect(tab(page, '2 Calendar')).toBeChecked();
+  await tab(page, '2 Calendar').dblclick();
+  await page.getByRole('textbox', { name: 'Tab name' }).fill('Meetings');
+  await page.getByRole('textbox', { name: 'Calendar draft' }).click();
+  await expect(tab(page, '2 Meetings')).toBeVisible();
+
   const [from, to] = await Promise.all([
     tab(page, '1 Plans +1').boundingBox(),
-    tab(page, '2 Calendar').boundingBox(),
+    tab(page, '2 Meetings').boundingBox(),
   ]);
 
   if (!from || !to) throw new Error('No tabs.');
@@ -206,7 +215,7 @@ test('a double-click names a tab, and a drag puts it elsewhere', async ({ page, 
   await page.mouse.down();
   await page.mouse.move(to.x + to.width - 5, to.y + 10, { steps: 8 });
   await page.mouse.up();
-  await expect(tab(page, '1 Calendar')).toBeVisible();
+  await expect(tab(page, '1 Meetings')).toBeVisible();
   await expect(tab(page, '2 Plans +1')).toBeVisible();
 });
 
@@ -269,6 +278,60 @@ test('Vim’s pane keys leave a terminal, which gets them when nothing is that w
   await page.keyboard.press('Control+l');
   await expect(terminal).toBeFocused();
   await expect(terminal).toHaveAttribute('data-heard', 'lkj');
+});
+
+test('a chat counts as in view, and as read, only while its tab is in front', async ({
+  page,
+  openFixture,
+}) => {
+  const read: unknown[] = [];
+  const viewed = new Map<string, string | undefined>();
+
+  await fakeBackend(page, async (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/push/presence') {
+      const { page: id, conversation } = await request.json();
+
+      viewed.set(id, conversation);
+
+      return Response.json({ ok: true });
+    }
+
+    if (pathname === '/api/conversations/seen') {
+      const view = await request.json();
+
+      read.push(view);
+
+      return Response.json({ ...view, viewed: true });
+    }
+
+    return Response.json({ error: 'Not in this fixture.' }, { status: 404 });
+  });
+
+  const inView = () => [...viewed.values()].filter(Boolean);
+
+  await openFixture(FIXTURE, { path: '/usage' });
+  await expect.poll(() => read.length).toBe(1);
+  await page.keyboard.press('ControlOrMeta+Backslash');
+  await link(page, 'First chat').click();
+  await expect.poll(inView).toEqual(['chat-a']);
+
+  await openTab(page, 'Calendar');
+  await expect.poll(inView).toEqual([]);
+
+  await page.reload();
+  await expect(pane(page, 'Calendar, pane 1 of 1')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(inView()).toEqual([]);
+  expect(read).toHaveLength(1);
+
+  await page.keyboard.press('Control+Alt+1');
+  await expect.poll(inView).toEqual(['chat-a']);
+  await expect.poll(() => read.length).toBe(2);
+
+  await page.keyboard.press('ControlOrMeta+Shift+D');
+  await expect.poll(inView).toEqual([]);
 });
 
 test('a pane dropped on a tab lands there, and a held one opens the tab first', async ({

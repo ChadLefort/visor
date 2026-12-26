@@ -17,13 +17,13 @@ In the web app the tiles are **New chat**, **Terminal** and the pages in your ra
 
 You can also drag things in. Take a chat from the sidebar or a page from the rail, and drop it on the edge of a pane to split it. Drop it in the middle to replace what's there. The Mac app takes files and Jira cards too.
 
-In the web app, you can also right-click a chat, ticket or scheduled job in the sidebar and choose **Open in new pane**. A click in the sidebar or the command palette opens in the pane you're in. If you're in a terminal, it opens in the last page pane you used. A chat, a ticket's conversation or Code shows in one pane at a time, so opening it again takes you to that pane.
+In the web app, you can also right-click a chat, ticket or scheduled job in the sidebar and choose **Open in new pane**. A click in the sidebar or the command palette opens in the pane you're in. If you're in a terminal, it opens in the last page pane you used, or beside the terminal when the tab has no page. A chat, a ticket's conversation or Code shows in one pane at a time, so opening it again takes you to that pane.
 
 To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). You can also click **Change what's here** in its header, which the Mac app calls **Change content**. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
 
 ## Shortcuts
 
-You can change them in **Settings, Keyboard**. The Mac app also lists them in its **Panes** and **Window** menus. Off a Mac, the web app's ⌘ is Ctrl, ⌥ is Alt, ⌃ is Ctrl and ⇧ is Shift.
+You can change them in **Settings, Keyboard**. The Mac app also lists them in its **Panes** and **Window** menus. Off a Mac, the web app's ⌘ is Ctrl, ⌥ is Alt, ⌃ is Ctrl and ⇧ is Shift, and in a terminal Ctrl+\ goes to the shell. If a key does nothing, your system or a window manager may have taken it, so pick another one there.
 
 | Action                                   | Web app          | Mac app                 |
 | ---------------------------------------- | ---------------- | ----------------------- |
@@ -57,7 +57,7 @@ In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, a
 
 Each tab has its own panes, and they stay open while you're in another tab. Press ⌘T in the Mac app or ⌥⌘T in the web app (Ctrl+Alt+T off a Mac), or run **New tab** from the command palette. In the web app the tabs take the place of the page's name at the top, once there are two.
 
-Double-click a tab to rename it, and drag tabs to reorder them. Right-click one for **Duplicate**, **Close tab** and **Close other tabs**. In the web app you can also point at a tab and click the ✕ that replaces its number, or middle-click it. **Close tab** is in the command palette too, and closing a tab's last pane closes the tab.
+Double-click a tab to rename it, and drag tabs to reorder them. Right-click one, or touch and hold it, for **Duplicate**, **Close tab** and **Close other tabs**. In the web app you can also point at a tab and click the ✕ that replaces its number, or middle-click it. **Close tab** is in the command palette too, and closing a tab's last pane closes the tab.
 
 To move a pane to another tab, drag its header onto the tab, or right-click the header and choose **Move to tab**. In the web app, that menu also has **Move to new tab**.
 

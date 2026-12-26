@@ -29,6 +29,7 @@ export const NewPaneButton = () => {
   return (
     <IconButton
       label="New pane"
+      data-context-menu
       onPress={() => runCommand('panes.new-pane')}
       onContextMenu={(event) => openMenu?.(event, menu)}
     >

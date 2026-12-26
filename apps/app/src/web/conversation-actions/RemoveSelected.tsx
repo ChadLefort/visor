@@ -13,13 +13,12 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { deleteLocalTask } from '~/web/local-tasks/hooks';
-import { useDashboardView } from '~/web/router/workspace-state';
+import { leaveConversation } from '~/web/router/workspace-state';
 import { removableRunsOptions, removeWithRuns } from '~/web/runs/remove-runs';
 import { removeConversation } from '~/web/runs/ticket-actions';
 
 type RemoveSelectedProps = {
   items: readonly Picked[];
-  current: string;
   onClose: () => void;
 };
 
@@ -62,9 +61,8 @@ const useRunsChoices = (items: readonly Picked[]) => {
 };
 
 // All at once; those that fail stay selected and in the dialog, so a retry takes up only them.
-const useRemoveSelected = (current: string, choices: ReadonlyMap<string, RunsChoice>) => {
+const useRemoveSelected = (choices: ReadonlyMap<string, RunsChoice>) => {
   const client = useQueryClient();
-  const [view, setView] = useDashboardView();
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
 
   const mutation = useMutation({
@@ -80,8 +78,7 @@ const useRemoveSelected = (current: string, choices: ReadonlyMap<string, RunsCho
       for (const { ticket } of done) {
         client.removeQueries({ queryKey: snapshotKey(ticket.key) });
         deselect(ticket.key);
-
-        if (ticket.key === current) setView(view);
+        leaveConversation(ticket.key);
       }
 
       setRemoved((gone) => new Set([...gone, ...done.map(({ ticket }) => ticket.key)]));
@@ -96,9 +93,9 @@ const useRemoveSelected = (current: string, choices: ReadonlyMap<string, RunsCho
   return { mutation, removed };
 };
 
-export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, current, onClose }) => {
+export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, onClose }) => {
   const runs = useRunsChoices(items);
-  const { mutation, removed } = useRemoveSelected(current, runs.choices);
+  const { mutation, removed } = useRemoveSelected(runs.choices);
   const remaining = items.filter((item) => !removed.has(item.ticket.key));
   const shown = remaining.length ? remaining : items;
   const picked = shown.flatMap(({ ticket }) => runs.choices.get(ticket.key) ?? []);

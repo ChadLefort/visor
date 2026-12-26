@@ -100,4 +100,9 @@ declare module '@tanstack/react-router' {
     router: ReturnType<typeof getRouter>;
     server: { requestContext: { clientAddress: string | undefined } };
   }
+
+  interface HistoryState {
+    // oxlint-disable-next-line visor/comments -- the sidebar and a page navigate with the same router, and a chat that starts slowly opens after its pane lost focus
+    fromPage?: boolean;
+  }
 }

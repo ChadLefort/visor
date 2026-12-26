@@ -9,5 +9,6 @@ export const paneCommand = (action: KeyAction, icon: LucideIcon, run: () => void
   icon,
   keys: action,
   underDialogs: false,
+  early: true,
   run,
 });

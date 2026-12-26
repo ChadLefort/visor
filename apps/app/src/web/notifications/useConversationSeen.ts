@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'react';
 
 import type { NoticesApp } from '~/server/notices/route';
 import { updateDashboard } from '~/web/data/update-dashboard';
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 
 const api = hc<NoticesApp>('/api');
 
@@ -73,11 +74,12 @@ export const useConversationSeen = (snapshot: Pick<ConversationSnapshot, 'ticket
   const client = useQueryClient();
   const root = useRef<HTMLElement>(null);
   const acknowledged = useRef(new Set<string>());
+  const covered = usePaneCovered();
   const key = snapshot?.ticket.key;
   const completion = snapshot?.ticket.completion?.id;
 
   useEffect(() => {
-    if (!key || !completion || acknowledged.current.has(completion)) return;
+    if (covered || !key || !completion || acknowledged.current.has(completion)) return;
 
     let pending = false;
     let disposed = false;
@@ -120,7 +122,7 @@ export const useConversationSeen = (snapshot: Pick<ConversationSnapshot, 'ticket
       disposed = true;
       stop();
     };
-  }, [client, key, completion]);
+  }, [client, covered, key, completion]);
 
   return root;
 };

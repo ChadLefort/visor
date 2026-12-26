@@ -23,7 +23,7 @@
   font-weight: 500;
   white-space: nowrap;
   user-select: none;
-  touch-action: none;
+  touch-action: pan-x;
   animation: fade-in var(--motion) var(--ease-out);
 }
 

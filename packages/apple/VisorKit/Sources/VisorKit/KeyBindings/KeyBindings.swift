@@ -53,7 +53,7 @@ public struct KeyBindings: Equatable, Sendable {
   public func setting(_ action: KeyAction, to keys: [String]?) -> KeyBindings {
     var saved = saved
 
-    saved[action.id] = keys.map { .array($0.map(JSONValue.string)) }
+    saved[action.id] = keys.flatMap { $0 == action.keys ? nil : .array($0.map(JSONValue.string)) }
 
     return KeyBindings(saved: saved)
   }

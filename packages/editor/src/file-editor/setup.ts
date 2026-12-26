@@ -34,7 +34,6 @@ import { highlightLanguage } from '../code-view/highlight-language';
 import { commentPlaces } from '../comments/comments';
 import { threadGutter } from '../comments/thread-markers';
 import { gitChanges } from '../git/markers';
-import { paneKeys } from '../keys/pane-keys';
 import { reviewField } from '../review/field';
 import { EXPAND_SELECTION, SHRINK_SELECTION } from '../tab-commands';
 import { fileEditorVim } from '../vim/file-editor-vim';
@@ -441,7 +440,6 @@ export const fileEditorState = ({
   EditorState.create({
     doc: doc ?? text,
     extensions: [
-      paneKeys,
       // First, so its normal mode sees keys before anything that would type them.
       vimCompartment.of(editingKeys(vim)),
       historyCompartment.of(editingHistory(vim)),

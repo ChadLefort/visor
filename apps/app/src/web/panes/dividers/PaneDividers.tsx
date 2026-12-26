@@ -65,7 +65,7 @@ const drag = (
 
   const handle = down.currentTarget;
   const { pointerId } = down;
-  const { layout, room } = split;
+  const { tab, layout, room } = split;
   const { dividers } = paneFrames(layout.root, room);
 
   const along = (event: { clientX: number; clientY: number }) =>
@@ -78,10 +78,22 @@ const drag = (
   let next: PaneLayout | undefined;
   let frame = 0;
 
+  const replaced = () => {
+    const now = paneWindow.getState().split;
+
+    return now?.tab !== tab || now.layout !== layout;
+  };
+
   const draw = () => {
     frame = 0;
 
     if (!pointer) return;
+
+    if (replaced()) {
+      restore();
+
+      return;
+    }
 
     const wanted = dividerMiddle(divider) + along(pointer) - start;
 
@@ -128,7 +140,7 @@ const drag = (
 
     stop();
 
-    if (next) resize(next);
+    if (next && !replaced()) resize(next);
   };
 
   const escape = (event: globalThis.KeyboardEvent) => {

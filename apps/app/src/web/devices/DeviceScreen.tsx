@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { FC, KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { Button } from 'react-aria-components';
 
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
+
 import { DeviceMessage, DeviceShell, ScreenBones } from './DeviceShell';
 import { rememberShape, useScreenShape } from './state';
 import { startStream } from './stream';
@@ -38,11 +40,12 @@ type StreamState = {
 const useStream = (device: Device, canvas: RefObject<HTMLCanvasElement | null>) => {
   const [state, setState] = useState<StreamState>({ status: 'connecting' });
   const [attempt, setAttempt] = useState(0);
+  const covered = usePaneCovered();
 
   useEffect(() => {
     const element = canvas.current;
 
-    if (!element) return;
+    if (!element || covered) return;
 
     return startStream(device.id, device.platform, element, {
       onStatus: (status, detail) =>
@@ -55,7 +58,7 @@ const useStream = (device: Device, canvas: RefObject<HTMLCanvasElement | null>) 
       onSize: (width, height) => rememberShape(device.id, width / height),
       onMjpeg: (mjpeg) => setState({ status: 'connecting', mjpeg }),
     });
-  }, [device.id, device.platform, canvas, attempt]);
+  }, [device.id, device.platform, canvas, attempt, covered]);
 
   return { ...state, retry: () => setAttempt(attempt + 1) };
 };

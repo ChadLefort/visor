@@ -106,12 +106,11 @@ const applyAddress = (app: PageRouter, first?: string) => {
   try {
     const entry = entries.get(keyOf(app));
     const { split } = state();
-
-    const pane = [entry?.pane, first].find((id = '') => split?.contents[id]?.kind === 'page');
+    const pane = entry ? entry.pane : first;
 
     paneWindow.setState({ split: split && { ...split, dock: dockOf(search) } });
 
-    if (pane) bridge?.focus(pane);
+    if (pane && split?.contents[pane]?.kind === 'page') bridge?.focus(pane);
 
     const now = state().split;
 
@@ -131,7 +130,9 @@ const resume = () => {
   if (!split || !app || leaving(app) || !restRouter(app)) return;
 
   paneWindow.setState({ away: false });
-  applyAddress(app);
+
+  if (app.history.location.href === addressOf(split)) showPage(app);
+  else applyAddress(app);
 };
 
 // oxlint-disable-next-line visor/comments -- first: the pane whose page the window's entries from before the split were

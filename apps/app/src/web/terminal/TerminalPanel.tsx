@@ -12,6 +12,7 @@ import type { FC, PointerEvent } from 'react';
 
 import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
 import type { BrowserTarget } from '~/web/browser/open-url';
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { shellRoutes } from './api';
@@ -315,6 +316,12 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
   onClose,
 }) => {
   const [height, setHeight] = useTerminalHeight();
+  const split = usePaneWindow((state) => Boolean(state.split));
+  const [opened, setOpened] = useState({ id, takeFocus: true });
+
+  // oxlint-disable-next-line visor/comments -- it follows the focused pane's chat, and a new shell takes focus once it answers
+  if (opened.id !== id) setOpened({ id, takeFocus: !split });
+
   // A shell opened before its worktree existed stays where it started until the owner ends it.
   const [shell, setShell] = useState<{ id: string; folder: string }>();
   const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
@@ -348,6 +355,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
         />
         <TerminalBody
           id={id}
+          takeFocus={opened.takeFocus}
           harness={harness}
           chatOpen={chatOpen}
           onDirectory={(opened) => setShell({ id, folder: opened })}

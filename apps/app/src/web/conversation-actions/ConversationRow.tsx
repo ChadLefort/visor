@@ -42,7 +42,7 @@ export const ConversationRow: FC<ConversationRowProps> = ({
   notice,
   children,
 }) => {
-  const actions = useConversationRowActions(ticket, selected);
+  const actions = useConversationRowActions(ticket);
   const openMenu = useContextMenu();
   const press = useRowPress(ticket.key, onSelect);
   const fold = useRunFold(ticket);

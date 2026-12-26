@@ -32,6 +32,7 @@ import {
   fill,
   focus,
   openBeside,
+  openTerminal,
   reopen,
   split,
 } from './actions';
@@ -335,7 +336,7 @@ it('keeps a page that a terminal takes the place of', async () => {
   expect(shown()).toBe('/chat/A-1 | terminal | [/jira]');
 });
 
-it('is one page again once a lone terminal gives way to a page', async () => {
+it('opens a page beside a lone terminal rather than in its place', async () => {
   const app = await beside(['/chat/A-1']);
 
   await split('right');
@@ -344,6 +345,12 @@ it('is one page again once a lone terminal gives way to a page', async () => {
   expect(shown()).toBe('terminal');
 
   await go('/jira');
+
+  expect(shown()).toBe('terminal | [/jira]');
+  expect(app.history.location.href).toBe('/jira');
+
+  close(ids()[0]);
+  await settled();
 
   expect(ids()).toEqual([]);
   expect(app.state.location.href).toBe('/jira');
@@ -575,6 +582,112 @@ it('ends a terminal in a tab behind without leaving the one shown', async () => 
   ended(ids()[1] ?? '');
 
   expect(tabs()).toBe('/todos | [/jira]');
+});
+
+it('comes back from Settings to a tab without a page as it was left', async () => {
+  const app = await beside(['/todos']);
+
+  await newTab();
+  await go('/settings');
+  app.history.back();
+  await settled();
+  expect(tabs()).toBe('/todos | [empty]');
+
+  await fill(ids()[1] ?? '', SHELL);
+  await go('/settings');
+
+  const waiting = state().split;
+
+  await app.navigate({ href: waiting && addressOf(waiting) });
+  await settled();
+  expect(tabs()).toBe('/todos | [terminal]');
+
+  await go('/settings');
+  await app.navigate({ href: '/jira' });
+  await settled();
+  expect(tabs()).toBe('/todos | [terminal + /jira]');
+});
+
+it('opens a chat that starts late in the pane it was written in', async () => {
+  await beside(['/todos'], '/chat');
+
+  const router = routerOf(ids()[1]);
+
+  await newTab();
+  void router?.navigate({ href: '/chat/N-1', state: { fromPage: true } });
+  await settled();
+
+  expect(tabs()).toBe('/todos + /chat/N-1 | [empty]');
+});
+
+it('goes back past a closed tab without touching the other ones', async () => {
+  const app = await beside(['/todos']);
+
+  for (const href of ['/calendar', '/usage']) {
+    await newTab();
+    await go(href);
+    await go('/chat');
+  }
+
+  closeTabs([tabAt(1)]);
+  app.history.go(-2);
+  await settled();
+
+  expect(tabs()).toBe('/todos | [/calendar]');
+});
+
+it('reopens closed tabs in the order they had, also when pressed twice at once', async () => {
+  await beside(['/usage']);
+
+  for (const href of ['/todos', '/calendar', '/jira']) {
+    await newTab();
+    await go(href);
+  }
+
+  closeOtherTabs(tabAt(0));
+  await settled();
+  expect(ids()).toEqual([]);
+
+  await Promise.all([reopen(), reopen(), reopen()]);
+  await settled();
+
+  expect(
+    state().split?.tabs.map(({ layout }) => routerOf(layout.focused)?.history.location.href),
+  ).toEqual(['/usage', '/todos', '/calendar', '/jira']);
+});
+
+it('stays in the tab just opened while the window goes back to one pane', async () => {
+  await beside(['/usage'], '/todos');
+
+  close(ids()[1]);
+  await newTab();
+  await settled();
+
+  expect(tabs()).toBe('/usage | [empty]');
+});
+
+it('starts one shell for a terminal asked for twice', async () => {
+  await beside(['/todos'], '/jira');
+  await split('down');
+
+  const id = state().split?.layout.focused ?? '';
+
+  const started = spyOn(globalThis, 'fetch').mockImplementation(
+    Object.assign(async () => Response.json({ id: SHELL.shell, folder: SHELL.folder }), fetch),
+  );
+
+  started.mockClear();
+  await Promise.all([openTerminal(id), openTerminal(id)]);
+
+  expect(started).toHaveBeenCalledTimes(1);
+  expect(shown()).toBe('/todos | [/jira] | terminal');
+});
+
+it('keeps Code where it is when asked for Code alone', async () => {
+  await beside(['/code?file=a.ts&git=changes'], '/todos');
+  await go('/code');
+
+  expect(shown()).toBe('[/code?file=a.ts&git=changes] | /todos');
 });
 
 it('writes the docked terminal into the window address only', () => {

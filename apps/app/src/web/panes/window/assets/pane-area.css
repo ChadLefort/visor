@@ -3,8 +3,8 @@
   display: contents;
 }
 
-.panes > .pane[hidden] {
-  display: none;
+.panes {
+  --pane-header: 36px;
 }
 
 .app-shell[data-tiled] {
@@ -25,15 +25,13 @@
 }
 
 .panes[data-tiled] {
-  --pane-header: 36px;
-
   display: block;
   position: relative;
   flex: 1;
   min-height: 0;
 }
 
-.panes[data-tiled] > .pane.app-shell {
+.panes > .pane.app-shell {
   --visual-viewport-height: 100%;
 
   display: flex;
@@ -47,12 +45,13 @@
   background: var(--bg);
 }
 
-.panes[data-tiled] > .pane[hidden] {
-  display: none;
+/* oxlint-disable-next-line visor/comments -- at phone width one pane is the page, and the rest keep their size, as a browser forgets how far down what it stops drawing was scrolled */
+.panes:not([data-tiled]) > .pane.app-shell {
+  position: fixed;
 }
 
 /* oxlint-disable-next-line visor/comments -- the class twice outweighs the phone and terminal rules */
-.panes[data-tiled] > .pane > .main-content.main-content {
+.panes > .pane.app-shell > .main-content.main-content {
   flex: 1;
   width: 100%;
   height: auto;
@@ -62,23 +61,23 @@
 }
 
 /* oxlint-disable-next-line visor/comments -- the header and border already mark the focused pane */
-.panes[data-tiled] > .pane:focus-visible,
-.panes[data-tiled] > .pane > .main-content:focus-visible {
+.panes > .pane.app-shell:focus-visible,
+.panes > .pane.app-shell > .main-content:focus-visible {
   outline: none;
 }
 
-.panes[data-tiled] > .pane[inert] {
+.panes > .pane.app-shell[inert] {
   opacity: 0;
   scale: 0.98;
   visibility: hidden;
 }
 
-.panes[data-tiled] > .pane[data-behind] {
+.panes > .pane.app-shell[data-behind] {
   scale: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .panes[data-tiled] > .pane {
+  .panes > .pane.app-shell {
     transition:
       opacity var(--motion) var(--ease-out),
       scale var(--motion) var(--ease-out),
@@ -86,30 +85,30 @@
   }
 
   /* oxlint-disable-next-line visor/comments -- only on the way out: a pane coming back takes the keyboard at once, and browsers refuse focus on what is still hidden */
-  .panes[data-tiled] > .pane[inert]:not([data-behind]) {
+  .panes > .pane.app-shell[inert]:not([data-behind]) {
     transition:
       opacity var(--motion) var(--ease-out),
       scale var(--motion) var(--ease-out),
       visibility var(--motion);
   }
 
-  .panes[data-tiled] > .pane[data-behind] {
+  .panes > .pane.app-shell[data-behind] {
     transition: none;
   }
 
-  .panes[data-tiled] > .pane > :is(.main-content, .pane-terminal, .pane-picker) {
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
     transition: opacity var(--motion) var(--ease-out);
   }
 }
 
 /* oxlint-disable-next-line visor/comments -- only what was just added starts here, so the page that was open never blinks */
 @starting-style {
-  .panes[data-tiled] > .pane {
+  .panes > .pane.app-shell {
     opacity: 0;
     scale: 0.98;
   }
 
-  .panes[data-tiled] > .pane > :is(.main-content, .pane-terminal, .pane-picker) {
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
     opacity: 0;
   }
 }

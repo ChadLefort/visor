@@ -1,6 +1,7 @@
 import { use, useLayoutEffect } from 'react';
 
 import { PaneContext } from '~/web/panes/window/pane-window';
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 
 export type WindowLayout = 'jira-board' | 'new-chat';
 
@@ -8,9 +9,10 @@ export type WindowLayout = 'jira-board' | 'new-chat';
 export const useWindowLayout = (layout?: WindowLayout) => {
   const pane = use(PaneContext);
   const tile = pane?.tiled ? pane.id : undefined;
+  const hidden = usePaneCovered() && !tile;
 
   useLayoutEffect(() => {
-    if (!layout) return;
+    if (!layout || hidden) return;
 
     const marked = tile
       ? document.querySelector<HTMLElement>(`[data-pane="${tile}"]`)
@@ -23,5 +25,5 @@ export const useWindowLayout = (layout?: WindowLayout) => {
     return () => {
       if (marked.dataset.layout === layout) delete marked.dataset.layout;
     };
-  }, [layout, tile]);
+  }, [hidden, layout, tile]);
 };

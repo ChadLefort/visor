@@ -5,7 +5,7 @@ import { createContext, use, useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
 import { chordMatches, isMac, keysFor } from '../keys/keymap';
-import { KEY_OVERLAY } from '../vim/dom';
+import { KEY_OVERLAY, MODAL } from '../vim/dom';
 
 export type Command = {
   id: string;
@@ -17,6 +17,8 @@ export type Command = {
   palette?: false;
   // oxlint-disable-next-line visor/comments -- its keys do nothing in a dialog, which would go with what they change
   underDialogs?: false;
+  // oxlint-disable-next-line visor/comments -- its keys come before what the page does with them, as rows and editors take arrows and Enter whatever else is held
+  early?: true;
   run: () => void;
 };
 
@@ -97,14 +99,17 @@ export const shortcutFor = (event: KeyboardEvent, shell = false) => {
   const mac = isMac();
 
   return available().find(
-    ({ keys }) =>
+    ({ keys, early }) =>
       keys &&
       keysFor(keys).some((text) => {
         const [chord, ...rest] = parseSequence(text) ?? [];
 
-        return (
-          chord && !rest.length && chordMatches(chord, event, mac) && !(shell && !mac && chord.mod)
-        );
+        if (!chord || rest.length || !chordMatches(chord, event, mac)) return false;
+
+        // oxlint-disable-next-line visor/comments -- shells have no use for Ctrl with Shift or Alt
+        const free = early && (chord.shift || chord.alt);
+
+        return !shell || mac || !chord.mod || free;
       }),
   );
 };
@@ -118,7 +123,9 @@ export const runShortcut = (event: KeyboardEvent, shell = false) => {
   if (event.target instanceof Element && event.target.closest('[role="alertdialog"]')) return false;
 
   const command = shortcutFor(event, shell);
-  const covered = event.target instanceof Element && event.target.closest(KEY_OVERLAY);
+
+  const covered =
+    event.target instanceof Element && event.target.closest(`${MODAL}, ${KEY_OVERLAY}`);
 
   if (command?.underDialogs !== false || !covered) command?.run();
 

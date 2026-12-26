@@ -16,7 +16,13 @@ export type PaneContent =
   // oxlint-disable-next-line visor/comments -- what Esc puts back: the layout before, or for a new tab's pane the tab it came from
   | { kind: 'empty'; reason?: string; before?: PaneLayout; from?: string };
 
-export type PaneTab = { id: string; name?: string; layout: PaneLayout };
+export type PaneTab = {
+  id: string;
+  name?: string;
+  layout: PaneLayout;
+  // oxlint-disable-next-line visor/comments -- the room it was last shown in, which it keeps behind, as laying out every tab's pages at each step of a resize is slow
+  room?: PaneFrame;
+};
 
 export type SplitState = {
   tabs: readonly PaneTab[];
@@ -86,6 +92,9 @@ export const addressOf = ({ router, dock }: SplitState) => {
 
   return [joined, ...hash].join('#');
 };
+
+// oxlint-disable-next-line visor/comments -- a window at phone width has room for one pane
+export const onlyShown = ({ page, layout }: SplitState) => page ?? layout.focused;
 
 export const useTiled = () => {
   const shown = usePaneWindow(({ split }) => tiled(split));

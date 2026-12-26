@@ -10,7 +10,6 @@ import {
   placeholder as placeholderText,
 } from '@codemirror/view';
 import type { KeyBinding } from '@codemirror/view';
-import { paneKeys } from '@visor/editor/keys/pane-keys';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -86,7 +85,6 @@ const editingFor = ({ vim, keyBindings }: TextEditorOptions) => [
 ];
 
 const extensionsFor = (settings: Settings, latest: Latest, reportedRef: RefObject<string[]>) => [
-  paneKeys,
   settings.vim.of(editingFor(latest.current)),
   drawSelection(),
   EditorView.lineWrapping,

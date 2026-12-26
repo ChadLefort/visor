@@ -5,6 +5,7 @@ import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
 import type { TerminalsApp } from '~/server/terminals/route';
+import { shellRoutes } from '~/web/terminal/api';
 
 const shells = hc<TerminalsApp>('/api').terminals.panes;
 
@@ -29,6 +30,8 @@ const hostId = () => {
 
 export const startShell = (place: PaneShellPlace) =>
   call(shells.$post({ json: { place, host: hostId() } }));
+
+export const endShell = (id: string) => call(shellRoutes(id).close());
 
 export const openShells = async () => {
   const listed = await call(shells.$get({ query: { host: hostId() } })).catch(() => undefined);

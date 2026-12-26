@@ -24,7 +24,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                                         |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
-Panes, and the Mac app's tabs, have [their own shortcuts](/docs/using/panes/#shortcuts).
+Panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).
 
 ### Command palette
 

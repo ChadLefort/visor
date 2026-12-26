@@ -7,12 +7,13 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
-import { dashboard, withSections } from '@visor/shared/home/dashboard.fixture';
+import { dashboard, generalTicket, withSections } from '@visor/shared/home/dashboard.fixture';
 import { runShortcut } from '@visor/ui/commands/registry';
 import { Button, Dialog, DialogTrigger, Modal } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
+import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
@@ -66,6 +67,23 @@ const Reader = () => (
   </section>
 );
 
+const Finished = () => {
+  const seen = useConversationSeen({
+    ticket: {
+      ...generalTicket,
+      key: 'chat-done',
+      completion: { id: 'done', at: '2026-01-01T00:00:00Z' },
+    },
+  });
+
+  return (
+    <section ref={seen} aria-label="Usage">
+      <h1>Usage</h1>
+      <div data-conversation-panel>Done.</div>
+    </section>
+  );
+};
+
 const Shell = () => {
   const tiled = useTiled();
   const tabbed = useTabbed();
@@ -78,7 +96,11 @@ const Shell = () => {
       <aside aria-label="Sidebar" style={{ width: 160, padding: 16 }}>
         <nav aria-label="Workspace views">
           <Link to="/todos">Todos</Link> <Link to="/jira">Jira</Link>{' '}
-          <Link to="/calendar">Calendar</Link> <Link to="/settings">Settings</Link>
+          <Link to="/calendar">Calendar</Link> <Link to="/usage">Usage</Link>{' '}
+          <Link to="/chat/$key" params={{ key: 'chat-a' }}>
+            First chat
+          </Link>{' '}
+          <Link to="/settings">Settings</Link>
         </nav>
       </aside>
       <div className="workspace-main" ref={holdWorkspaceMain}>
@@ -133,6 +155,8 @@ if (element) {
         }),
         createRoute({ getParentRoute: () => workspace, path: '/jira', component: page('Jira') }),
         createRoute({ getParentRoute: () => workspace, path: '/calendar', component: Reader }),
+        createRoute({ getParentRoute: () => workspace, path: '/usage', component: Finished }),
+        createRoute({ getParentRoute: () => workspace, path: '/chat/$key' }),
       ]),
       createRoute({
         getParentRoute: () => root,

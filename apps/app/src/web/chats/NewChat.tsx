@@ -69,8 +69,8 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const opener = useModelPickerOpener();
   const about = [link, prompt].filter(Boolean).join('\n');
 
-  const keep = (message: FirstMessage) =>
-    keepUnsent(project?.path, { ...message, agent, setup: links.setup, about });
+  const keep = (message: FirstMessage, left = false) =>
+    keepUnsent(project?.path, { ...message, agent, setup: links.setup, about, left });
 
   const start = (message: FirstMessage) => {
     const { images, fileMentions } = message;
@@ -186,7 +186,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
 
     if (client.getQueryData<Session>(SESSION_KEY)?.authenticated === false) return;
 
-    chat.keep({ content, images, files, fileMentions: fileMentions.value });
+    chat.keep({ content, images, files, fileMentions: fileMentions.value }, true);
   });
 
   const path = project?.path;

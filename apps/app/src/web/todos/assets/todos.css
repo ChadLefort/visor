@@ -391,6 +391,7 @@
 
 .todo-chip .ticket-status-icon {
   display: inline-flex;
+  flex: none;
 }
 
 .todo-chip[data-tone='warning'] {

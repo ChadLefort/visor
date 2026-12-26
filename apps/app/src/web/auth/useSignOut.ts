@@ -14,6 +14,7 @@ import { SAVED_PANES_KEY } from '~/web/panes/saved/saved-key';
 import { panes } from '~/web/panes/window/load-stage';
 import { paneWindow } from '~/web/panes/window/pane-window';
 import { preferences } from '~/web/preferences/store';
+import { dropUnsentText } from '~/web/shared/unsent-text/unsent-text';
 
 import { signOut } from './auth-client';
 import { replaceSession } from './session-cache';
@@ -64,6 +65,7 @@ export const useSignOut = () => {
       // oxlint-disable-next-line visor/comments -- last, since an open page keeps its text until the session is gone
       dropLiveDrafts();
       dropUnsent();
+      dropUnsentText();
     },
   });
 };

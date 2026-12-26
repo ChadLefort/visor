@@ -981,6 +981,12 @@
 }
 
 @container pane (max-width: 480px) {
+  .servers-view .page-header > [role='radiogroup'] {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
   .server-charts,
   .server-container-charts {
     grid-template-columns: 1fr;

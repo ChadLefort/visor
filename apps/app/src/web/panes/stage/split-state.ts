@@ -36,7 +36,11 @@ export const settled = (split: SplitState): SplitState => {
 
   return {
     ...split,
-    tabs: split.tabs.map((tab) => (tab.id === split.tab ? { ...tab, layout: split.layout } : tab)),
+    tabs: split.tabs.map((tab) => {
+      if (tab.id === split.tab) return { ...tab, layout: split.layout, room: split.room };
+
+      return tab.room ? tab : { ...tab, room: split.room };
+    }),
     page,
     router: content?.kind === 'page' ? content.router : split.router,
     frames: paneFrames(split.layout.root, split.room).panes,
@@ -92,15 +96,17 @@ export const movedLayout = (
     : splitPane(layout, target.pane, target.side, pane, room);
 };
 
+export const areaTop = (area: HTMLElement) =>
+  (area.querySelector('main')?.getBoundingClientRect().top ?? 0) + window.scrollY;
+
 export const measureRoom = (area: HTMLElement): PaneFrame => {
-  const top = (area.querySelector('main')?.getBoundingClientRect().top ?? 0) + window.scrollY;
   const dock = area.parentElement?.querySelector(':scope > .terminal-panel:not([data-full])');
 
   return {
     x: 0,
     y: 0,
     width: (area.parentElement?.clientWidth ?? 0) - 2 * PANE_GAP,
-    height: window.innerHeight - top - (dock?.clientHeight ?? 0) - 2 * PANE_GAP,
+    height: window.innerHeight - areaTop(area) - (dock?.clientHeight ?? 0) - 2 * PANE_GAP,
   };
 };
 

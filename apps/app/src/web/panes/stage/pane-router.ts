@@ -1,5 +1,5 @@
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
-import type { RouterHistory } from '@tanstack/react-router';
+import type { HistoryState, RouterHistory } from '@tanstack/react-router';
 import { startTransition } from 'react';
 
 import type { PageRouter } from '../window/pane-window';
@@ -7,7 +7,7 @@ import type { PageRouter } from '../window/pane-window';
 export type Step = 'push' | 'replace' | 'go';
 
 type PaneRouterHooks = {
-  take: (router: PageRouter, path: string, how: Step) => boolean;
+  take: (router: PageRouter, path: string, how: Step, fromPage?: boolean) => boolean;
   moved: (router: PageRouter, action: string) => void;
 };
 
@@ -49,10 +49,10 @@ export const makeRouter = (app: PageRouter, href: string, { take, moved }: PaneR
   self.__TSR_ROUTER__ = known;
   entries.set(router, list);
 
-  history.push = (path, state, options) => {
+  history.push = (path, state: HistoryState | undefined, options) => {
     const to = pageHref(path);
 
-    if (!take(router, to, 'push')) push(to, state, options);
+    if (!take(router, to, 'push', state?.fromPage)) push(to, state, options);
   };
 
   history.replace = (path, state, options) => {

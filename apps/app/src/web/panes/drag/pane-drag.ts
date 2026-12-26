@@ -8,7 +8,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { createStore } from 'zustand';
 
 import { place } from '../stage/actions';
-import { measureRoom, movedLayout } from '../stage/split-state';
+import { areaTop, measureRoom, movedLayout } from '../stage/split-state';
 import { movePane, showTab } from '../tabs/tab-actions';
 import { paneWindow, tiled } from '../window/pane-window';
 
@@ -37,7 +37,7 @@ const surfaceOf = (area: HTMLElement) => {
   const room = measureRoom(area);
   const left = (area.parentElement?.getBoundingClientRect().left ?? 0) + PANE_GAP;
 
-  return { layout: paneLayout(home), room, left, top: window.innerHeight - room.height - PANE_GAP };
+  return { layout: paneLayout(home), room, left, top: areaTop(area) + PANE_GAP };
 };
 
 export const aimAt = (

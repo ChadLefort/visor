@@ -2,10 +2,16 @@
 import { afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
-import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+} from '@tanstack/react-router';
 import { act, render, waitFor } from '@testing-library/react';
 
 import { dissolve, restore } from '../stage/actions';
+import { newTab } from '../tabs/tab-actions';
 import { paneWindow } from '../window/pane-window';
 import type { PageRouter } from '../window/pane-window';
 import { useSavedPanes } from './saved-panes';
@@ -51,13 +57,18 @@ const kept: SavedPanes = {
   },
 };
 
-// oxlint-disable-next-line visor/comments -- the app's route tree types don't fit a bare one
-const appRouter = () =>
-  createRouter({
-    routeTree: createRootRoute(),
+const appRouter = () => {
+  const root = createRootRoute();
+  const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
+  const page = createRoute({ getParentRoute: () => workspace, path: '$page' });
+
+  // oxlint-disable-next-line visor/comments -- the app's route tree types don't fit a bare one
+  return createRouter({
+    routeTree: root.addChildren([workspace.addChildren([page])]),
     history: createMemoryHistory({ initialEntries: ['/todos'] }),
     context: { queryClient: new QueryClient() },
   }) as unknown as PageRouter;
+};
 
 const mount = async () => {
   const router = appRouter();
@@ -86,8 +97,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   await dissolve();
+  paneWindow.getState().area?.remove();
   paneWindow.setState({ appRouter: undefined, area: undefined, home: PAGE });
-  document.body.replaceChildren();
   window.history.replaceState(null, '', '/');
 });
 
@@ -95,17 +106,17 @@ it('brings back the page at the opened address, live shells and empty panes', as
   await mount();
   await restore(kept);
 
-  const split = paneWindow.getState().split;
-  const page = split?.contents[PAGE];
+  const now = paneWindow.getState().split;
+  const page = now?.contents[PAGE];
 
-  expect(split?.order).toEqual([PAGE, ALIVE, ENDED, EMPTY]);
-  expect(split?.page).toBe(PAGE);
-  expect(split?.layout.focused).toBe(ALIVE);
+  expect(now?.order).toEqual([PAGE, ALIVE, ENDED, EMPTY]);
+  expect(now?.page).toBe(PAGE);
+  expect(now?.layout.focused).toBe(ALIVE);
   // oxlint-disable-next-line visor/comments -- the address wins over the copy saved beside it
   expect(page?.kind === 'page' && page.router.history.location.href).toBe('/todos');
-  expect(split?.contents[ALIVE]).toMatchObject({ kind: 'terminal', folder: '/fixture' });
-  expect(split?.contents[ENDED]).toEqual({ kind: 'empty', reason: 'That terminal has closed.' });
-  expect(split?.contents[EMPTY]).toEqual({ kind: 'empty' });
+  expect(now?.contents[ALIVE]).toMatchObject({ kind: 'terminal', folder: '/fixture' });
+  expect(now?.contents[ENDED]).toEqual({ kind: 'empty', reason: 'That terminal has closed.' });
+  expect(now?.contents[EMPTY]).toEqual({ kind: 'empty' });
 });
 
 it('leaves the window whole when the saved layout is not sound', async () => {
@@ -133,19 +144,34 @@ it('brings the other tabs back behind the one that was shown', async () => {
     contents: { ...kept.contents, [BEHIND]: { href: '/jira' } },
   });
 
-  const split = () => paneWindow.getState().split;
+  const shown = () => paneWindow.getState().split;
 
-  expect(split()?.tabs.map(({ id, name }) => [id, name])).toEqual([
+  expect(shown()?.tabs.map(({ id, name }) => [id, name])).toEqual([
     [TABS[1], 'Later'],
     [TABS[0], undefined],
   ]);
-  expect(split()?.tab).toBe(TABS[0]);
-  expect(split()?.page).toBe(PAGE);
+  expect(shown()?.tab).toBe(TABS[0]);
+  expect(shown()?.page).toBe(PAGE);
 
-  await waitFor(() => expect(split()?.contents[BEHIND]).toMatchObject({ ready: true }));
+  await waitFor(() => expect(shown()?.contents[BEHIND]).toMatchObject({ ready: true }));
 
-  const page = split()?.contents[BEHIND];
+  const page = shown()?.contents[BEHIND];
 
+  expect(page?.kind === 'page' && page.router.history.location.href).toBe('/jira');
+});
+
+it('keeps the saved panes when a page or a tab is opened before they are back', async () => {
+  const router = await mount();
+  const restoring = restore(kept);
+
+  void router.navigate({ href: '/jira' });
+  await Promise.all([restoring, newTab()]);
+
+  const now = paneWindow.getState().split;
+  const page = now?.contents[PAGE];
+
+  expect(now?.tabs).toHaveLength(2);
+  expect(now?.order.slice(0, 4)).toEqual([PAGE, ALIVE, ENDED, EMPTY]);
   expect(page?.kind === 'page' && page.router.history.location.href).toBe('/jira');
 });
 

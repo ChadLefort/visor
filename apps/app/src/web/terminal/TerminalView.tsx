@@ -44,7 +44,7 @@ type TerminalEvents = {
   takeFocus: () => boolean;
 };
 
-const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
+const createTerminal = (ghostty: Ghostty, element: HTMLElement, takeFocus: boolean) => {
   const terminal = new Terminal({
     ghostty,
     fontSize: 14,
@@ -57,7 +57,12 @@ const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
   const fit = new FitAddon();
 
   terminal.loadAddon(fit);
+
+  // oxlint-disable-next-line visor/comments -- ghostty-web focuses a terminal as it opens
+  if (!takeFocus) terminal.focus = () => {};
+
   terminal.open(element);
+  Reflect.deleteProperty(terminal, 'focus');
   openWebLinksOnly(terminal);
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
   fit.fit();
@@ -158,7 +163,7 @@ const startTerminal = (
 
     if (disposed) return;
 
-    const { terminal, fit } = createTerminal(ghostty, element);
+    const { terminal, fit } = createTerminal(ghostty, element, takeFocus());
     const { replay, release } = wireInput(terminal, fit, shell, failed);
 
     cleanup = release;

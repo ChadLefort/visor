@@ -43,7 +43,7 @@ import {
   withoutTabs,
   withTab,
 } from '../tabs/tab-state';
-import { openShells, startShell } from '../terminal/pane-shells';
+import { endShell, openShells, startShell } from '../terminal/pane-shells';
 import { addressOf, inWorkspace, paneWindow, tiled } from '../window/pane-window';
 import type {
   ClosedPane,
@@ -136,9 +136,9 @@ export const enter = (target: Element) => {
   if (!id) return;
 
   // oxlint-disable-next-line visor/comments -- a press lands on text too, which can't take focus back
-  if (target instanceof HTMLElement && target !== pane && target === document.activeElement) {
-    lastFocus.set(id, target);
-  }
+  const holds = target instanceof HTMLElement && target === document.activeElement;
+
+  if (holds && target !== pane && !target.closest('.pane-picker')) lastFocus.set(id, target);
 
   focus(id);
 };
@@ -149,6 +149,13 @@ const paneOfRouter = (router: PageRouter) =>
 
     return content?.kind === 'page' && content.router === router;
   });
+
+const land = (id: string, href: string) => {
+  const kept = state().split;
+
+  if (kept?.contents[id]?.kind === 'terminal' && kept.picking !== id) void openBeside(href);
+  else void fill(id, { href });
+};
 
 // oxlint-disable-next-line visor/comments -- the sidebar and palette navigate the page pane's router
 const fillWaiting = (router: PageRouter, path: string) => {
@@ -164,13 +171,18 @@ const fillWaiting = (router: PageRouter, path: string) => {
   const waiting =
     !page || (focused !== page && (changing || split.contents[focused]?.kind !== 'terminal'));
 
-  if (picking !== undefined && (changing || picking === page)) commit({ picking: undefined });
+  if (waiting) {
+    land(focused, path);
 
-  if (!waiting) return false;
+    return true;
+  }
 
-  void fill(focused, { href: path });
+  if (picking !== undefined && (changing || picking === page)) {
+    commit({ picking: undefined });
+    reveal(focused);
+  }
 
-  return true;
+  return false;
 };
 
 // oxlint-disable-next-line visor/comments -- a conversation and Code are open in one pane at a time
@@ -184,12 +196,14 @@ const showHolder = (app: PageRouter, path: string, besides?: string) => {
 
   const content = state().split?.contents[holder];
 
-  if (sole === '/code' && content?.kind === 'page') content.router.history.replace(path);
+  if (sole === '/code' && path !== sole && content?.kind === 'page') {
+    content.router.history.replace(path);
+  }
 
   return true;
 };
 
-const take = (router: PageRouter, path: string, how: Step) => {
+const take = (router: PageRouter, path: string, how: Step, fromPage = false) => {
   const { split, away, appRouter } = state();
 
   if (!split || away || !appRouter) return false;
@@ -203,7 +217,7 @@ const take = (router: PageRouter, path: string, how: Step) => {
   if (how === 'replace') return false;
 
   return (
-    (how === 'push' && fillWaiting(router, path)) ||
+    (how === 'push' && !fromPage && fillWaiting(router, path)) ||
     showHolder(appRouter, path, paneOfRouter(router))
   );
 };
@@ -220,7 +234,7 @@ export const pageRouter = (app: PageRouter, href: string) =>
 
 const bridge = {
   focus: (id: string) => focus(id),
-  open: (id: string, href: string) => void fill(id, { href }),
+  open: land,
 };
 
 export const refuse = (layout: PaneLayout) =>
@@ -338,19 +352,22 @@ const applyNow = async (change: Change) => {
 
 let applying: Promise<unknown> = Promise.resolve();
 
-const apply = (change: Change, said: string) => {
-  const next = applying.then(async () => {
+const inTurn = <T>(run: () => Promise<T>) => {
+  const next = applying.then(run);
+
+  applying = next.catch(() => {});
+
+  return next;
+};
+
+const apply = (change: Change, said: string) =>
+  inTurn(async () => {
     const changed = await applyNow(change);
 
     if (changed) announce(said, 'polite');
 
     return changed;
   });
-
-  applying = next.catch(() => {});
-
-  return next;
-};
 
 const add = (id: string, place: Place, content: Content) =>
   apply((split) => {
@@ -454,7 +471,7 @@ export const fill = async (id: string, what: Filling) => {
   commit({ picking: undefined });
 
   if (content.kind === 'page') {
-    focus(id);
+    focus(id, { dom: true });
     content.router.history.push(what.href);
 
     return;
@@ -526,7 +543,8 @@ export const closeTabs = (ids: readonly string[], next?: string) => {
 
   if (!rest || rest.tabs.length === shown.tabs.length) return;
 
-  for (const [at, tab] of shown.tabs.entries()) {
+  // oxlint-disable-next-line visor/comments -- the last one kept is the first one reopened
+  for (const [at, tab] of [...shown.tabs.entries()].reverse()) {
     if (!ids.includes(tab.id)) continue;
 
     for (const pane of panesOf(tab)) lastFocus.delete(pane);
@@ -602,22 +620,24 @@ export const reopen = async () => {
 
   if (!last || !appRouter) return;
 
-  const forget = () =>
-    paneWindow.setState({ closed: state().closed.filter((other) => other !== last) });
+  // oxlint-disable-next-line visor/comments -- a second press can come before the first one's page has loaded
+  paneWindow.setState({ closed: closed.slice(0, -1) });
 
   const contents = 'tab' in last ? last.contents : { [last.id]: last.content };
   const holders = Object.values(contents).map((content) => holderOfPage(appRouter, content));
 
   if (holders[0] && holders.every(Boolean)) {
-    forget();
     focus(holders[0], { dom: true });
 
     return;
   }
 
-  if (!(await ('tab' in last ? reopenTab(appRouter, last) : reopenPane(last)))) return;
+  if (!(await ('tab' in last ? reopenTab(appRouter, last) : reopenPane(last)))) {
+    paneWindow.setState({ closed: [...state().closed, last] });
 
-  forget();
+    return;
+  }
+
   reveal('tab' in last ? last.tab.layout.focused : last.id);
 
   await Promise.all(Object.entries(contents).map(([id, content]) => revive(id, content)));
@@ -689,10 +709,14 @@ const shellPlace = (app: PageRouter, page: PageRouter): PaneShellPlace => {
   return folder ? { kind: 'folder', path: folder } : { kind: 'home' };
 };
 
+const starting = new Set<string>();
+
 export const openTerminal = async (id: string) => {
   const { split: shown, appRouter } = state();
 
-  if (!shown || !appRouter) return;
+  if (!shown || !appRouter || starting.has(id)) return;
+
+  starting.add(id);
 
   try {
     const shell = await startShell(shellPlace(appRouter, shown.router));
@@ -700,9 +724,13 @@ export const openTerminal = async (id: string) => {
 
     if (now && (now.picking === id || now.contents[id]?.kind === 'empty')) {
       await fill(id, { shell: shell.id, folder: shell.folder });
+    } else {
+      await endShell(shell.id);
     }
   } catch (error) {
     toast.error("Couldn't open a terminal", { error });
+  } finally {
+    starting.delete(id);
   }
 };
 
@@ -823,7 +851,7 @@ export const even = () => {
 };
 
 export const change = (id = state().split?.layout.focused) => {
-  if (id === undefined) return;
+  if (id === undefined || state().split?.contents[id]?.kind === 'empty') return;
 
   focus(id);
   commit({ picking: id });
@@ -832,8 +860,12 @@ export const change = (id = state().split?.layout.focused) => {
 export const place = async (item: { pane: string } | { href: string }, { target }: PaneDrop) => {
   if ('pane' in item) {
     const shown = state().split;
-    const tab = shown?.tabs.find(({ id }) => id === shown.tab);
-    const layout = shown && movedLayout(shown.layout, item.pane, target, shown.room);
+
+    // oxlint-disable-next-line visor/comments -- a pane can close while it is carried, as a terminal does when its shell ends
+    if (!shown || !tabOf(shown, item.pane)) return;
+
+    const tab = shown.tabs.find(({ id }) => id === shown.tab);
+    const layout = movedLayout(shown.layout, item.pane, target, shown.room);
 
     if (tab && layout) moveInto(item.pane, { ...tab, layout });
 
@@ -901,7 +933,7 @@ const openBehind = async (panes: readonly string[]) => {
   }
 };
 
-export const restore = async ({ tab, tabs, contents }: SavedPanes) => {
+const restoreNow = async ({ tab, tabs, contents }: SavedPanes) => {
   const { appRouter, area } = state();
   const front = tabs.find(({ id }) => id === tab);
 
@@ -952,8 +984,9 @@ export const restore = async ({ tab, tabs, contents }: SavedPanes) => {
 
   if (!shown) await router.load();
 
-  // oxlint-disable-next-line visor/comments -- the owner split or moved on while it loaded
-  if (state().split || appRouter.history.location.href !== href) return;
+  const { href: now } = appRouter.history.location;
+
+  if (state().split || (now !== href && !inWorkspace(appRouter, now))) return;
 
   restRouter(appRouter);
   carryOutsideCode(appRouter.history, router.history);
@@ -973,8 +1006,14 @@ export const restore = async ({ tab, tabs, contents }: SavedPanes) => {
     }),
   });
   startBridge(appRouter, bridge, page);
+
+  // oxlint-disable-next-line visor/comments -- the sidebar works while the panes load, which takes a while from a remote Visor
+  if (now !== href) router.history.push(now);
+
   void openBehind(order.filter((id) => !inFront.includes(id)));
 };
+
+export const restore = (saved: SavedPanes) => inTurn(() => restoreNow(saved));
 
 export const dissolve = async () => {
   const { split: shown, appRouter } = state();

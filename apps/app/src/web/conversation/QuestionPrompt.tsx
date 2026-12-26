@@ -56,6 +56,7 @@ export const QuestionPrompt = ({
 
   return (
     <QuestionForm
+      id={question.id}
       items={[question]}
       disabled={disabled}
       error={error?.message}

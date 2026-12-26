@@ -281,18 +281,3 @@ test('a read-only file stays as it is, whatever the keys', async ({ page, openEd
   expect(await lines(page).allTextContents()).toEqual(before);
   await expect(suggestions(page)).toHaveCount(0);
 });
-
-for (const vim of [true, false]) {
-  test(`${vim ? 'with' : 'without'} Vim, a split window's pane takes its Back key from the editor`, async ({
-    page,
-    openEditor,
-  }) => {
-    const text = 'function first() {\n  return 1;\n}\n';
-    const search = opening({ text, ...(vim ? {} : { vim: 'off' }) });
-
-    await openEditor({ search: `${search}&split` });
-    await page.keyboard.press('ControlOrMeta+Alt+BracketLeft');
-    await expect.poll(() => page.evaluate('window.backs.length')).toBe(1);
-    await expect(line(page, 1)).toHaveText('  return 1;');
-  });
-}

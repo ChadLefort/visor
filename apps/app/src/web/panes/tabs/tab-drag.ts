@@ -27,7 +27,8 @@ const slide = (strip: HTMLElement, change: () => void) => {
 export const carryTab = (down: ReactPointerEvent<HTMLElement>) => {
   const id = tabUnder(down.target);
 
-  if (down.button !== 0 || !id) return;
+  // oxlint-disable-next-line visor/comments -- a finger scrolls the strip, and the browser takes the pointer away for it
+  if (down.button !== 0 || down.pointerType === 'touch' || !id) return;
 
   const strip = down.currentTarget;
   const { pointerId, clientX } = down;

@@ -79,6 +79,6 @@
   }
 }
 
-.panes[data-tiled] > .pane.app-shell:has(> .pane-header[data-focused]) {
+.panes > .pane.app-shell:has(> .pane-header[data-focused]) {
   border-color: var(--border);
 }

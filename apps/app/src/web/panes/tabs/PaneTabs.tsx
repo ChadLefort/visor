@@ -40,7 +40,17 @@ const Tab = ({ tab, number }: TabProps) => {
   const label = [number, name, more > 0 && `+${more}`].filter(Boolean).join(' ');
 
   useEffect(() => {
-    if (shown) element.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const strip = element.current?.closest('.pane-tabs');
+
+    if (!shown || !strip) return undefined;
+
+    const watcher = new ResizeObserver(() =>
+      element.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+    );
+
+    watcher.observe(strip);
+
+    return () => watcher.disconnect();
   }, [shown]);
 
   return (
@@ -50,6 +60,7 @@ const Tab = ({ tab, number }: TabProps) => {
       style={{ order: number }}
       data-pane-tab={tab.id}
       data-held={held || undefined}
+      data-context-menu
     >
       <TooltipTrigger>
         <ToggleButton id={tab.id} className="pane-tab-face" aria-label={label}>
@@ -77,6 +88,19 @@ const Tab = ({ tab, number }: TabProps) => {
 const TabField = ({ tab, number }: TabProps) => {
   const { name, automatic } = useTabName(tab);
   const shown = name.slice(0, PANE_LIMITS.workspaceName);
+  const field = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const input = field.current;
+
+    input?.focus({ preventScroll: true });
+    input?.select();
+
+    // oxlint-disable-next-line visor/comments -- React sends no blur for a field it takes away, and in development it runs this once while the field is still there
+    return () => {
+      if (!input?.isConnected) endTabName();
+    };
+  }, []);
 
   const save = (next: string) => {
     if (next !== shown) {
@@ -91,6 +115,7 @@ const TabField = ({ tab, number }: TabProps) => {
     event.stopPropagation();
 
     if (event.key === 'Enter') save(event.currentTarget.value.trim());
+    else event.currentTarget.value = shown;
 
     endTabName();
     showTab(tab.id);
@@ -100,12 +125,15 @@ const TabField = ({ tab, number }: TabProps) => {
     <span className="pane-tab pane-tab-face pane-tab-field" style={{ order: number }}>
       <span className="pane-tab-number">{number}</span>
       <input
-        ref={(field) => field?.select()}
+        ref={field}
         aria-label="Tab name"
         defaultValue={shown}
         maxLength={PANE_LIMITS.workspaceName}
         onKeyDown={onKeyDown}
-        onBlur={endTabName}
+        onBlur={({ currentTarget }) => {
+          save(currentTarget.value.trim());
+          endTabName();
+        }}
       />
     </span>
   );

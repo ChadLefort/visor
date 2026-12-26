@@ -117,6 +117,7 @@ export const PaneHeader = ({ id }: { id: string }) => {
   return (
     <div
       className="pane-header"
+      data-context-menu
       data-focused={focused || undefined}
       onPointerDown={carry}
       onDoubleClick={(event) => {

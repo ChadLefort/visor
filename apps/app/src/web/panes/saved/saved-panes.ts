@@ -74,8 +74,9 @@ const savePanes = ({ tab, tabs, contents, order }: SplitState) =>
   saved.setState({
     at: address(),
     tab,
-    tabs: tabs.map(({ layout, ...kept }) => ({
-      ...kept,
+    tabs: tabs.map(({ id, name, layout }) => ({
+      id,
+      name,
       layout: { ...layout, focusOrder: [...layout.focusOrder] },
     })),
     contents: Object.fromEntries(order.map((id) => [id, keptPane(contents[id])])),
@@ -86,6 +87,8 @@ if (typeof window !== 'undefined' && savedFor(address())) void panes().catch(() 
 
 // oxlint-disable-next-line visor/comments -- the workspace mounts again after Settings, which is not a load
 let looked = false;
+
+export const waitingAddress = () => (looked ? undefined : saved.getState().at);
 
 const useRestore = () => {
   const web = useWebWindow();
@@ -103,7 +106,10 @@ const useRestore = () => {
     void panes()
       .then((actions) => actions.restore(kept))
       .catch(() => {})
-      .finally(() => paneWindow.setState({ restoring: false }));
+      .finally(() => {
+        looked = Boolean(paneWindow.getState().split);
+        paneWindow.setState({ restoring: false });
+      });
   }, [web]);
 };
 

@@ -9,13 +9,12 @@ import { usePrefetchSnapshot } from '~/web/data/snapshots';
 import { snoozeMenuItem, useSnoozeConversation } from '~/web/notifications/snooze';
 import { moveMenuItems } from '~/web/order/order-drag';
 import { pinMenuItem, useSetPin } from '~/web/pins/hooks';
-import { useDashboardView } from '~/web/router/workspace-state';
+import { leaveConversation } from '~/web/router/workspace-state';
 import { RowOrderContext } from '~/web/sections/row-order';
 
-export const useConversationRowActions = (ticket: Ticket, selected: boolean) => {
+export const useConversationRowActions = (ticket: Ticket) => {
   const [removing, setRemoving] = useState(false);
   const [snoozing, setSnoozing] = useState(false);
-  const [view, setView] = useDashboardView();
   const prefetch = usePrefetchSnapshot(ticket.key);
   const setPin = useSetPin();
   const snooze = useSnoozeConversation();
@@ -41,8 +40,6 @@ export const useConversationRowActions = (ticket: Ticket, selected: boolean) => 
     snoozeItem: snoozeMenuItem(ticket, snooze.mutate, () => setSnoozing(true), snooze.isPending),
     archiveItem: archiveMenuItem(ticket, archive.mutate, archive.isPending),
     move: moveMenuItems(order?.step(ticket.key)),
-    onRemoved: () => {
-      if (selected) setView(view);
-    },
+    onRemoved: () => leaveConversation(ticket.key),
   };
 };

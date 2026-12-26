@@ -15,6 +15,8 @@ import {
   TextField,
 } from 'react-aria-components';
 
+import { useUnsentText } from '~/web/shared/unsent-text/unsent-text';
+
 import './assets/question.css';
 import '@visor/ui/controls/assets/checkbox.css';
 
@@ -29,6 +31,7 @@ type QuestionFormItem = {
 type QuestionFormAnswer = { selectedIndices: number[]; customText?: string };
 
 type QuestionFormProps = {
+  id: string;
   items: readonly QuestionFormItem[];
   disabled: boolean;
   error?: string;
@@ -72,6 +75,7 @@ const useQuestionSteps = (
 };
 
 export const QuestionForm: FC<QuestionFormProps> = ({
+  id,
   items,
   disabled,
   error,
@@ -132,6 +136,7 @@ export const QuestionForm: FC<QuestionFormProps> = ({
       />
       <CustomAnswer
         key={step}
+        id={`${id}:${step}`}
         number={item.options.length + 1}
         disabled={disabled}
         label={last ? 'Send answer' : 'Next question'}
@@ -289,14 +294,15 @@ const OptionBody: FC<OptionBodyProps> = ({ number, option }) => (
 );
 
 type CustomAnswerProps = {
+  id: string;
   number: number;
   disabled: boolean;
   label: string;
   onSend: (content: string) => void;
 };
 
-const CustomAnswer: FC<CustomAnswerProps> = ({ number, disabled, label, onSend }) => {
-  const [custom, setCustom] = useState('');
+const CustomAnswer: FC<CustomAnswerProps> = ({ id, number, disabled, label, onSend }) => {
+  const [custom, setCustom] = useUnsentText(`answer:${id}`);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {

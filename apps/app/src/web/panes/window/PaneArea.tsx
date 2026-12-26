@@ -18,6 +18,7 @@ import { PaneHeader, PanePicker, panes, PaneStage, tabs } from './load-stage';
 import { paneCommand } from './pane-command';
 import {
   inWorkspace,
+  onlyShown,
   PAGE_DRAG,
   PaneContext,
   paneWindow,
@@ -83,11 +84,15 @@ const usePaneName = (content: PaneContent | undefined) => {
   return { title: viewById(view).title, view };
 };
 
-const placeOf = (split: SplitState, { id: tab, layout }: PaneTab, id: string): CSSProperties => {
-  if (layout.maximized === id) return { inset: 0, zIndex: 1 };
+const placeOf = (split: SplitState, tab: PaneTab, id: string): CSSProperties => {
+  const { layout, room = split.room } = tab;
+  const shown = tab.id === split.tab;
+  const whole = layout.maximized === id;
 
-  const frames = tab === split.tab ? split.frames : paneFrames(layout.root, split.room).panes;
-  const frame = frames[id];
+  if (shown && whole) return { inset: 0, zIndex: 1 };
+
+  const frames = shown ? split.frames : paneFrames(layout.root, room).panes;
+  const frame = whole ? room : frames[id];
 
   return {
     left: frame?.x,
@@ -104,11 +109,11 @@ const tileOf = (
   tab: PaneTab,
   id: string,
   { title, view }: Name,
-  current: boolean,
+  { current, away }: { current: boolean; away: boolean },
 ) => {
   const { maximized } = tab.layout;
   const inTab = panesOf(tab);
-  const behind = tab.id !== split.tab;
+  const behind = away || tab.id !== split.tab;
 
   return {
     className: `app-shell pane${view === 'code' ? ' code-mode' : ''}`,
@@ -128,16 +133,15 @@ const Pane = ({ id, tickets }: PaneProps) => {
   const split = usePaneWindow((state) => state.split);
   const narrow = useIsMobile();
   const content = split?.contents[id];
-  const tab = !narrow && split && tiled(split) ? tabOf(split, id) : undefined;
+  const away = narrow && split !== undefined && onlyShown(split) !== id;
+  const tab = split && tiled(split) && (away || !narrow) ? tabOf(split, id) : undefined;
   const current = !split || split.page === id;
   const name = usePaneName(content);
-  const only = narrow ? (split?.page ?? split?.layout.focused) : undefined;
 
   return (
     <div
-      {...(split && tab ? tileOf(split, tab, id, name, current) : { className: 'pane' })}
+      {...(split && tab ? tileOf(split, tab, id, name, { current, away }) : { className: 'pane' })}
       data-pane={id}
-      hidden={only !== undefined && only !== id}
     >
       {tab && <PaneHeader id={id} />}
       <PaneBody
@@ -147,7 +151,7 @@ const Pane = ({ id, tickets }: PaneProps) => {
         shown={Boolean(tab)}
         tickets={tickets}
       />
-      {split?.picking === id && <PanePicker id={id} />}
+      {tab && split?.picking === id && <PanePicker id={id} />}
     </div>
   );
 };
@@ -246,7 +250,7 @@ export const PaneArea = ({ tickets }: { tickets: TicketsSheet }) => {
       {(order ?? [home]).map((id) => (
         <Pane key={id} id={id} tickets={tickets} />
       ))}
-      {working && <PaneStage area={area} />}
+      {working && !narrow && <PaneStage area={area} />}
       {(working || dragging) && (
         <Suspense>
           <PaneDrops area={area} />

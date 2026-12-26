@@ -46,7 +46,7 @@ export const WorkspacePage = ({ tickets }: { tickets: TicketsSheet }) => {
   useFollowItem(page.requestedKey, page.moved);
   useLeaveZen(page.leftZen);
   useCodeEverywhere();
-  usePresence(!mac, pane?.id ?? '');
+  usePresence(!mac);
 
   const sheet = { open: current && tickets.open, setOpen: tickets.setOpen };
 

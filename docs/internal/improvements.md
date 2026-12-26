@@ -90,7 +90,7 @@ Bring the Mac's Talk to Visor drawer to the web desktop. The mascot button in th
 
 ### Panes on the web
 
-The web app splits its window into panes. It still has no pane map or pane mode keys, no tabs, no saved workspaces, and no way to give a pane its own window.
+The web app splits its window into panes. It still has no pane map or pane mode keys, no saved workspaces, and no way to give a pane its own window.
 
 ### Update all instances
 

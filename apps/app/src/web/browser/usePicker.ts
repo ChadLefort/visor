@@ -3,6 +3,7 @@ import { call, errorText } from '@visor/ui/api';
 import { useEffect, useRef, useState } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 
 import { addPick, PICKS_FULL, picksFull } from './picks';
 
@@ -25,6 +26,7 @@ const requestPick = async (
 
 export const usePicker = (ticketKey: string, tab?: string) => {
   const controller = useRef<AbortController>(undefined);
+  const covered = usePaneCovered();
   const [mode, setMode] = useState<Mode>();
   const [error, setError] = useState<string>();
 
@@ -73,7 +75,7 @@ export const usePicker = (ticketKey: string, tab?: string) => {
 
   // Escape in the app cancels too; in the page, Chrome's picker handles it.
   useEffect(() => {
-    if (mode !== 'element') return;
+    if (mode !== 'element' || covered) return;
 
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') cancel();
@@ -82,7 +84,7 @@ export const usePicker = (ticketKey: string, tab?: string) => {
     window.addEventListener('keydown', escape);
 
     return () => window.removeEventListener('keydown', escape);
-  }, [mode]);
+  }, [covered, mode]);
 
   useEffect(() => cancel, [ticketKey, tab]);
 

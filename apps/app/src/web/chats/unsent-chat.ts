@@ -18,6 +18,8 @@ export type UnsentChat = FirstMessage & {
   setup: NewChatSetup;
   // oxlint-disable-next-line visor/comments -- the link and prompt its page opened with, or empty
   about: string;
+  // oxlint-disable-next-line visor/comments -- typed in a page that closed, for the next one to open and not one open beside it
+  left?: boolean;
 };
 
 const unsent = createStore<Record<string, UnsentChat[]>>()(() => ({}));
@@ -39,9 +41,12 @@ export const takeUnsent = (
 ) => {
   const key = project ?? NO_PROJECT;
 
-  const take = () => {
+  const take = (opening = false) => {
     const waiting = unsent.getState()[key] ?? [];
-    const chats = waiting.filter((chat) => !about || chat.about === about);
+
+    const chats = waiting.filter(
+      (chat) => (!about || chat.about === about) && (opening || !chat.left),
+    );
 
     if (!chats.length) return;
 
@@ -50,9 +55,9 @@ export const takeUnsent = (
     for (const chat of chats) putBack(chat);
   };
 
-  take();
+  take(true);
 
-  return unsent.subscribe(take);
+  return unsent.subscribe(() => take());
 };
 
 export const dropUnsent = () => unsent.setState({}, true);

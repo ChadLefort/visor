@@ -4,6 +4,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import * as z from 'zod/mini';
 import { createStore, useStore } from 'zustand';
 
+import { paneWindow } from '~/web/panes/window/pane-window';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
 import { cutSlices, sliceLayer, SLICES } from './holes';
@@ -75,7 +76,7 @@ const PARKED = { left: '-20000px', top: '0px', width: '1280px', height: '800px' 
 const park = (element: WebviewElement) => Object.assign(element.style, PARKED);
 
 const OVERLAYS =
-  '[data-placement],[role="tooltip"],[role="dialog"],[role="alertdialog"],[role="menu"]';
+  '[data-placement],[role="tooltip"],[role="dialog"],[role="alertdialog"],[role="menu"],.pane-picker[data-over]';
 
 // The native view can't be dimmed, so a modal's backdrop is cut out too, found by its viewport size.
 const BACKDROP = '[data-rac][style*="--visual-viewport-height"]';
@@ -781,9 +782,12 @@ export const switchTabEngine = (
 
 // Electrobun drops a frame with no area and leaves the view in place, so a hidden slot must park it.
 const shownRect = (slot?: HTMLElement) => {
-  const rect = slot?.getBoundingClientRect();
+  // oxlint-disable-next-line visor/comments -- a pane keeps its size behind another tab, and fades before it is hidden
+  if (!slot || slot.closest('.pane[inert]')) return undefined;
 
-  return rect && rect.width > 0 && rect.height > 0 ? rect : undefined;
+  const rect = slot.getBoundingClientRect();
+
+  return rect.width > 0 && rect.height > 0 ? rect : undefined;
 };
 
 // The pane says which tab it shows, so a stale refresh can't swap the view under it.
@@ -825,8 +829,19 @@ export const followDesktopSlot = (
   window.addEventListener('resize', place);
   place();
 
+  const offPanes = paneWindow.subscribe(() =>
+    requestAnimationFrame(() => {
+      place();
+
+      const moving = slot.closest('.pane')?.getAnimations() ?? [];
+
+      void Promise.allSettled(moving.map(({ finished }) => finished)).then(place);
+    }),
+  );
+
   return () => {
     observer.disconnect();
+    offPanes();
     window.removeEventListener('resize', place);
     placeDesktopBrowser(key);
   };
