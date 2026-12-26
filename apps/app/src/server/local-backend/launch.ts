@@ -54,6 +54,8 @@ type DaemonStart = {
   keeper?: string;
 };
 
+// oxlint-disable-next-line visor/comments -- WSL and Ubuntu each set the clock when Windows' own is wrong
+// The wall clock can jump a minute at any moment, so what waits this long uses performance.now().
 const BACKEND_WAIT_MS = 15_000;
 
 const LOCALE = /^[A-Za-z0-9_.@-]{1,64}$/;
@@ -308,7 +310,7 @@ const waitForBackend = async (
   launchedAt: number,
   timedOut = UNAVAILABLE,
 ) => {
-  const deadline = Date.now() + BACKEND_WAIT_MS;
+  const deadline = performance.now() + BACKEND_WAIT_MS;
 
   do {
     const client = await connect(identity);
@@ -325,7 +327,7 @@ const waitForBackend = async (
     }
 
     await Bun.sleep(POLL_MS);
-  } while (Date.now() < deadline);
+  } while (performance.now() < deadline);
 
   throw new Error(timedOut);
 };
@@ -376,10 +378,10 @@ const retire = async (backend: BackendClient) => {
     throw new Error('The previous backend could not stop. Quit Visor and open it again.');
   }
 
-  const deadline = Date.now() + BACKEND_WAIT_MS;
+  const deadline = performance.now() + BACKEND_WAIT_MS;
 
   while (alive(backend.pid)) {
-    if (Date.now() > deadline) {
+    if (performance.now() > deadline) {
       throw new Error('The previous backend did not stop. Check the private backend log.');
     }
 
