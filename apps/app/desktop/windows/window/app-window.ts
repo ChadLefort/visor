@@ -15,6 +15,7 @@ import { createDesktopSessionDelivery } from '~/desktop/session-handoff';
 
 import type { Connection } from '../setup/flow';
 import type { VisorInWsl } from '../wsl/connect';
+import type { PaintCaption } from './caption';
 import { createWslEditor } from './editor';
 import { appPage } from './page';
 import { placedOn } from './placement';
@@ -25,6 +26,8 @@ type AppWindowOptions = {
   connection: Connection;
   requests: AppRequests;
   userData: string;
+  launchColors: LaunchColors;
+  paintCaption: PaintCaption;
   saveLaunchColors: (colors: LaunchColors) => void;
 };
 
@@ -35,6 +38,7 @@ type View = {
   execute: (script: string) => void;
   isOwned: () => boolean;
   reveal: () => void;
+  paint: (colors: LaunchColors) => void;
 };
 
 const SHOWN_ANYWAY_MS = 15_000;
@@ -99,7 +103,10 @@ const pageInteractions = (
       restartBackend: requests.restart,
       stopBackend: requests.stop,
       setWorking: requests.working,
-      setLaunchColors: saveLaunchColors,
+      setLaunchColors: (colors) => {
+        view.paint(colors);
+        saveLaunchColors(colors);
+      },
       windowLook: () => DEFAULT_WINDOW_LOOK,
       setWindowLook: nothing,
       placeButtons: nothing,
@@ -141,7 +148,7 @@ const wslEditorHost = (
   });
 };
 
-const viewOf = (window: AppBrowserWindow): View => {
+const viewOf = (window: AppBrowserWindow, paintCaption: PaintCaption): View => {
   const { webview } = window;
   const isOwned = () => !webview.isRemoved;
 
@@ -154,6 +161,8 @@ const viewOf = (window: AppBrowserWindow): View => {
       if (isOwned()) webview.executeJavascript(script);
     },
     reveal: revealer(window),
+    paint: ({ sidebar, background, dim }) =>
+      paintCaption(window, { bar: sidebar ?? background, text: dim }),
   };
 };
 
@@ -195,14 +204,17 @@ const guardClose = (window: AppBrowserWindow, hides: boolean) => {
 };
 
 export const openAppWindow = async (options: AppWindowOptions) => {
-  const { connection, userData, requests } = options;
+  const { connection, userData, requests, launchColors, paintCaption } = options;
   const visor = connection.kind === 'wsl' ? connection.visor : undefined;
   const token = () => randomBytes(32).toString('hex');
   const tokens = { home: token(), switching: token() };
   const page = await appPage(connection, tokens);
   const preferences = await readEditorPreferences(userData, 'vscode');
   const window = openWindow(page);
-  const view = viewOf(window);
+  const view = viewOf(window, paintCaption);
+
+  view.paint(launchColors);
+
   const interactions = pageInteractions(page, tokens, view, options);
   const editor = visor && wslEditorHost({ page, visor, tokens, userData, preferences }, view);
 

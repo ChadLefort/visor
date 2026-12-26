@@ -67,8 +67,11 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
       stopping = true;
 
       try {
-        if (!confirmed && working !== 0 && !(await confirmStop(reason, distro, working))) {
-          return false;
+        if (!confirmed && working !== 0) {
+          // oxlint-disable-next-line visor/comments -- Electrobun centers a message box on the app's active window, and the tray has none
+          current?.app.reveal();
+
+          if (!(await confirmStop(reason, distro, working))) return false;
         }
 
         if (visor() !== running) return false;

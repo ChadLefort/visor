@@ -111,7 +111,7 @@ test('stopping asks when agents work or nobody knows, and a failure keeps Visor 
   state.agrees = false;
   session.choose('stop');
   await settled();
-  expect(did.splice(0)).toEqual(['ask stop']);
+  expect(did.splice(0)).toEqual(['reveal', 'ask stop']);
 
   latest().window.working(0);
   expect(state.tray).toContain('"working":0');
@@ -138,7 +138,7 @@ test('a second Stop while the first one still asks is ignored', async () => {
   session.choose('stop');
   session.choose('stop');
   await settled();
-  expect(did.splice(0)).toEqual(['ask stop']);
+  expect(did.splice(0)).toEqual(['reveal', 'ask stop']);
 
   ubuntu.die();
   await settled();

@@ -6,6 +6,7 @@ import Electrobun, { BrowserWindow, Screen } from 'electrobun/main';
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { eventData } from '~/desktop/native-event';
 
+import type { PaintCaption } from '../window/caption';
 import { placedOn } from '../window/placement';
 import { revealer } from '../window/reveal';
 import { windowTitle } from '../window/title';
@@ -24,6 +25,7 @@ const titleFor = (view: SetupView) =>
 
 export const openSetupWindow = (
   colors: LaunchColors,
+  paintCaption: PaintCaption,
 ): SetupWindow & { reveal: () => void; close: () => void } => {
   const token = randomBytes(32).toString('hex');
   const closed = new AbortController();
@@ -43,6 +45,8 @@ export const openSetupWindow = (
     allowedProtocols: { views: false, appData: false },
     navigationRules: OWN_PAGE_ONLY,
   });
+
+  paintCaption(window, { bar: colors.background, text: colors.dim });
 
   const view = window.webview;
 

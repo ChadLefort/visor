@@ -1,3 +1,5 @@
+import { homedir } from 'node:os';
+
 import { system32 } from '../system/system32';
 
 export type WslResult = {
@@ -38,7 +40,13 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
     return [...command, ...args];
   };
 
-  const env = { ...process.env, WSL_UTF8: '1' };
+  const options = {
+    // oxlint-disable-next-line visor/comments -- Windows can't replace a folder that a program works in, and the wslhost.exe that wsl.exe starts outlives a Visor that crashed
+    // Outside the app's own folder, so an update can always replace it.
+    cwd: homedir(),
+    env: { ...process.env, WSL_UTF8: '1' },
+    windowsHide: true,
+  };
 
   return {
     run: async ({ args, input, timeoutMs, signal }) => {
@@ -47,11 +55,10 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
       const limit = AbortSignal.timeout(timeoutMs);
 
       const child = Bun.spawn(commandLine(args), {
-        env,
+        ...options,
         stdin: (typeof input === 'string' ? new Blob([input]) : input) ?? 'ignore',
         stdout: 'pipe',
         stderr: 'pipe',
-        windowsHide: true,
         signal: signal ? AbortSignal.any([signal, limit]) : limit,
       });
 
@@ -79,11 +86,10 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
     },
     hold: (args) => {
       const child = Bun.spawn(commandLine(args), {
-        env,
+        ...options,
         stdin: 'pipe',
         stdout: 'ignore',
         stderr: 'ignore',
-        windowsHide: true,
       });
 
       return {

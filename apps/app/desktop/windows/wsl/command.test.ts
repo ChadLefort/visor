@@ -42,6 +42,15 @@ test('reads the UTF-16 an older wsl.exe prints all the same', async () => {
   });
 });
 
+test("starts outside the app's folder, which an update has to replace", async () => {
+  const { exitCode } = await program(`[ . -ef '${process.cwd()}' ]`).run({
+    args: [],
+    timeoutMs: 10_000,
+  });
+
+  expect(exitCode).toBe(1);
+});
+
 test('hands over a script or a file on stdin', async () => {
   await scratch(async (directory) => {
     const file = Bun.file(join(directory, 'file'));

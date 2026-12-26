@@ -12,6 +12,7 @@ import { runSetup } from './setup/flow';
 import { openSetupWindow } from './setup/setup-window';
 import { windowsSystem } from './system/system';
 import { openAppWindow } from './window/app-window';
+import { captionPainter } from './window/caption';
 import { savedChoice } from './window/saved';
 import { createSession } from './window/session';
 import { isOnlyVisor } from './window/single';
@@ -42,7 +43,7 @@ const createTray = (choose: (event: unknown) => void) => {
   let tray: Tray | undefined;
   let shown = '';
 
-  return (state: TrayState | undefined) => {
+  const show = (state: TrayState | undefined) => {
     if (!state) {
       tray?.setVisible(false);
 
@@ -66,7 +67,25 @@ const createTray = (choose: (event: unknown) => void) => {
     shown = signature;
     tray.setMenu(menu);
   };
+
+  return {
+    show,
+    // oxlint-disable-next-line visor/comments -- the taskbar loses every icon when Explorer restarts, and Electrobun doesn't add its own again
+    /** Adds the icon again if it should be there. */
+    putBack: () => {
+      if (!tray?.visible) return;
+
+      tray.setVisible(false);
+      tray.setVisible(true);
+    },
+  };
 };
+
+const trayIcon = createTray((event) => {
+  const action = trayAction(eventData(event)?.action);
+
+  if (action) session?.choose(action);
+});
 
 const linuxBuild = async () => {
   try {
@@ -78,6 +97,7 @@ const linuxBuild = async () => {
 
 const openVisor = async () => {
   const build = await linuxBuild();
+  const paintCaption = captionPainter(join(resources, ICON_FILE));
   let launchColors = await readLaunchColors(userData, 'dark');
 
   const setupOptions = {
@@ -92,7 +112,7 @@ const openVisor = async () => {
 
   return createSession({
     openSetup: (entry) => {
-      const window = openSetupWindow(launchColors);
+      const window = openSetupWindow(launchColors, paintCaption);
 
       return { ...window, result: runSetup(entry, window, setupOptions) };
     },
@@ -101,6 +121,8 @@ const openVisor = async () => {
         connection,
         requests,
         userData,
+        launchColors,
+        paintCaption,
         saveLaunchColors: (colors) => {
           launchColors = colors;
           writeLaunchColors(userData, colors).catch((error: unknown) => {
@@ -127,11 +149,7 @@ const openVisor = async () => {
         'Visor didn’t stop.',
         `It is still running, and so are its agents. ${error instanceof WslProblem ? (error.detail ?? '') : reason(error)}`,
       ),
-    showTray: createTray((event) => {
-      const action = trayAction(eventData(event)?.action);
-
-      if (action) session?.choose(action);
-    }),
+    showTray: trayIcon.show,
     quit: () => Utils.quit(),
   });
 };
@@ -143,7 +161,12 @@ const address = `\\\\.\\pipe\\${BUNDLE_ID}-${Bun.hash(userData).toString(16)}`;
 const run = async () => {
   await mkdir(userData, { recursive: true });
 
-  if (await isOnlyVisor(address, () => session?.reveal())) {
+  const openedAgain = () => {
+    session?.reveal();
+    trayIcon.putBack();
+  };
+
+  if (await isOnlyVisor(address, openedAgain)) {
     session = await openVisor();
     await session.start();
   } else Utils.quit();
