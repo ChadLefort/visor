@@ -47,9 +47,9 @@ Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded di
 
 Any non-agent row can be [dismissed](#dismiss-a-row).
 
-This clip opens a ticket from the list and starts its Publish stage, then answers another chat's question on the iPhone.
+This clip clears a list of three. It starts a ticket's Publish stage, asks Visor about a pull request whose checks fail and gets a fix pushed, then answers a chat's question on the iPhone.
 
-<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/needs.webp" aria-label="Working through the Needs you list on the Mac, then answering a question on the iPhone">
+<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/needs.webp" aria-label="Clearing three things from the Needs you list, two on the Mac and the last on the iPhone">
   <source src="/clips/needs.mp4" type="video/mp4" />
 </video>
 
