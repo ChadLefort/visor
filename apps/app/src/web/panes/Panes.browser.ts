@@ -56,6 +56,24 @@ test('a split keeps the page, and focus crosses panes by key and by Vim', async 
   await expect(page.getByRole('textbox', { name: 'Jira draft' })).toHaveValue('the other half');
 });
 
+test('a pane’s header changes what it shows, and Esc leaves it as it was', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+
+  const jira = pane(page, 'Jira, pane 2 of 2');
+
+  await jira.getByRole('button', { name: 'Change what’s here' }).click();
+  await page.keyboard.press('Escape');
+  await expect(jira).toBeVisible();
+
+  await jira.getByRole('button', { name: 'Change what’s here' }).click();
+  await link(page, 'Calendar').click();
+  await expect(pane(page, 'Calendar, pane 2 of 2')).toBeVisible();
+  await expect(pane(page, 'Todos, pane 1 of 2')).toBeVisible();
+});
+
 test('a reload brings the panes back, and another address opens as one page', async ({
   page,
   openFixture,

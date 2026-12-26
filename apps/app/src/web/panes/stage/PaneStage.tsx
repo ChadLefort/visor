@@ -3,13 +3,13 @@ import { useCommands } from '@visor/ui/commands/registry';
 import {
   ArrowDown,
   ArrowLeft,
+  ArrowLeftRight,
   ArrowRight,
   ArrowUp,
   ChevronLeft,
   ChevronRight,
   Equal,
   Maximize2,
-  Replace,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -69,7 +69,7 @@ const usePaneCommands = () => {
     paneCommand('panes.next', ChevronRight, () => step(1)),
     paneCommand('panes.maximize', Maximize2, () => maximize()),
     paneCommand('panes.even', Equal, even),
-    paneCommand('panes.change-content', Replace, () => change()),
+    paneCommand('panes.change-content', ArrowLeftRight, () => change()),
     ...arrows,
   ]);
 };

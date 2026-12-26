@@ -19,7 +19,7 @@ You can also drag things in. Take a chat from the sidebar or a page from the rai
 
 In the web app, you can also right-click a chat, ticket or scheduled job in the sidebar and choose **Open in new pane**. A click in the sidebar or the command palette opens in the pane you're in. If you're in a terminal, it opens in the last page pane you used. A chat, a ticket's conversation or Code shows in one pane at a time, so opening it again takes you to that pane.
 
-To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). In the web app you can also right-click its header and choose **Change what's here**, and in the Mac app click **Change content** in the header. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
+To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). You can also click **Change what's here** in its header, which the Mac app calls **Change content**. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
 
 ## Shortcuts
 

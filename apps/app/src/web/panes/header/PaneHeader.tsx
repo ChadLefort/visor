@@ -5,12 +5,12 @@ import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
 import { keyLabel } from '@visor/ui/keys/keymap';
 import {
+  ArrowLeftRight,
   ChevronLeft,
   Columns2,
   Equal,
   Maximize2,
   Minimize2,
-  Replace,
   Rows2,
   X,
 } from 'lucide-react';
@@ -39,10 +39,15 @@ const onButton = (target: EventTarget) =>
 const useHeaderActions = (id: string) => {
   const maximized = usePaneWindow(({ split }) => split?.layout.maximized === id);
   const alone = usePaneWindow(({ split }) => (split?.order.length ?? 1) < 2);
+  const asking = usePaneWindow(({ split }) => split?.contents[id]?.kind === 'empty');
 
   const toRight = item('panes.split-right', Columns2, () => void split('right', id));
   const toDown = item('panes.split-down', Rows2, () => void split('down', id));
-  const toChange = item('panes.change-content', Replace, () => change(id));
+
+  const toChange = asking
+    ? undefined
+    : item('panes.change-content', ArrowLeftRight, () => change(id));
+
   const toClose = item('panes.close', X, () => close(id));
   const toEven = alone ? undefined : item('panes.even', Equal, even);
 
@@ -55,7 +60,9 @@ const useHeaderActions = (id: string) => {
 
   return {
     alone,
-    buttons: [toRight, toDown, toMaximize, toClose].filter((button) => button !== undefined),
+    buttons: [toChange, toRight, toDown, toMaximize, toClose].filter(
+      (button) => button !== undefined,
+    ),
     menu: [[toRight, toDown, toMaximize], [toChange, toEven], [toClose]],
   };
 };
