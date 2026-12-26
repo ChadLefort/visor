@@ -1,7 +1,7 @@
 import { join, normalize } from 'node:path';
 
 import type { Page } from '@playwright/test';
-import { SITE_ORIGIN } from '@visor/shared/site';
+import { LATEST_RELEASE_API, SITE_ORIGIN } from '@visor/shared/site';
 import { appBuild } from '@visor/testing/browser/browser-builds.fixture';
 import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
@@ -10,7 +10,10 @@ import { expect, test as base } from '@visor/testing/browser/browser.fixture';
  * The real Astro build, served as a static host would, so the islands hydrate as they ship. The
  * site's setup project builds it before these tests run.
  */
-const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }>({
+const test = base.extend<
+  { openSite: (released?: readonly string[]) => Promise<string[]> },
+  { site: string }
+>({
   site: [
     async ({}, use) => {
       const dist = appBuild('site');
@@ -35,8 +38,15 @@ const test = base.extend<{ openSite: () => Promise<string[]> }, { site: string }
     { scope: 'worker' },
   ],
   openSite: async ({ page, site }, use) => {
-    await use(async () => {
+    await use(async (released = []) => {
       const errors: string[] = [];
+
+      const assets = released.map((name) => ({
+        name,
+        browser_download_url: `https://example.test/${name}`,
+      }));
+
+      await page.route(LATEST_RELEASE_API, (route) => route.fulfill({ json: { assets } }));
 
       page.on('pageerror', (error) => errors.push(error.message));
       // React reports a hydration mismatch as a console error rather than a thrown one.
@@ -83,6 +93,17 @@ test('loads without script errors and hydrates the hero at once', async ({ page,
   await hydrated(page, '.opening');
   await expect(page.locator('.wordmark')).toHaveText('VISOR');
   expect(errors).toEqual([]);
+});
+
+test('offers a release that came out after the last deploy', async ({ page, openSite }) => {
+  await openSite(['visor-desktop_9.9.9_amd64.deb']);
+  await hydrated(page, '.opening');
+  await page.getByRole('tab', { name: 'linux' }).click();
+
+  await expect(page.getByRole('link', { name: 'ubuntu or debian' })).toHaveAttribute(
+    'href',
+    'https://example.test/visor-desktop_9.9.9_amd64.deb',
+  );
 });
 
 test('loads its scripts only once the text is on screen', async ({ page, openSite }) => {

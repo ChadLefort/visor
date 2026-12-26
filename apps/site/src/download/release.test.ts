@@ -1,6 +1,7 @@
-import { expect, test } from 'bun:test';
+import { expect, spyOn, test } from 'bun:test';
 
 import { LATEST_RELEASE } from '../links';
+import { newestDownloads } from './release';
 import { downloadsFor } from './release.fixture';
 
 const asset = (name: string) => ({ name, browser_download_url: `https://example.test/${name}` });
@@ -31,4 +32,19 @@ test('picks the file for each package, never a checksum', async () => {
 
 test('a package the release lacks falls back to the release page', async () => {
   expect((await downloadsFor([asset('Visor-1.0.0.dmg')])).deb).toBe(LATEST_RELEASE);
+});
+
+test('the deployed links stay when GitHub has no answer for the visitor', async () => {
+  const deployed = await downloadsFor([asset('Visor-1.0.0.dmg')]);
+  const fetch = spyOn(globalThis, 'fetch');
+
+  try {
+    fetch.mockResolvedValueOnce(Response.json({ message: 'rate limited' }, { status: 403 }));
+    expect(await newestDownloads(deployed)).toEqual(deployed);
+
+    fetch.mockRejectedValueOnce(new TypeError('offline'));
+    expect(await newestDownloads(deployed)).toEqual(deployed);
+  } finally {
+    fetch.mockRestore();
+  }
 });

@@ -26,7 +26,7 @@ const description =
 >
   <main>
     <!-- The hero wakes once it is painted; the other scenes wake as they scroll in. -->
-    <Hero client:painted downloads={downloads} />
+    <Hero client:painted deployed={downloads} />
     <Panes client:visible />
     <Workflows client:visible />
     <Linked client:visible />
