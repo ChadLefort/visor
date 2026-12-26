@@ -125,12 +125,17 @@ export const environmentFrom = (pairs: [string, string][]) => {
   return environment;
 };
 
+// oxlint-disable-next-line visor/comments -- how bash passes a function it exports
+// bash exports a function as BASH_FUNC_name%%, which only another bash can use.
+const EXPORTED_FUNCTION = 'BASH_FUNC_';
+
 const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
   const env = environmentFrom(
     bytes
       .toString('utf8')
       .slice(0, -1)
       .split('\0')
+      .filter((entry) => !entry.startsWith(EXPORTED_FUNCTION))
       .map((entry): [string, string] => {
         const index = entry.indexOf('=');
 
@@ -146,6 +151,11 @@ const parseOwnerEnvironment = (bytes: Buffer, home: string) => {
 
   return { ...env, PATH: path };
 };
+
+// oxlint-disable-next-line visor/comments -- what bash and dash do with a descriptor they inherit
+// macOS's own bash closes 3 to 19 as it starts as a login shell. On Linux, sh can be dash, which
+// can't write to a descriptor of two digits.
+const ENVIRONMENT_FD = process.platform === 'darwin' ? 20 : 3;
 
 const killShell = (child: ChildProcess) => {
   if (child.pid) {
@@ -176,7 +186,7 @@ const watchEnvironmentShell = (
   };
 
   const timer = setTimeout(() => stop('timed out'), options.timeoutMs ?? SHELL_READ_TIMEOUT_MS);
-  const output = child.stdio[3];
+  const output = child.stdio.at(ENVIRONMENT_FD);
 
   if (!output || !('on' in output)) {
     clearTimeout(timer);
@@ -191,7 +201,8 @@ const watchEnvironmentShell = (
     if (size > (options.maxBytes ?? SHELL_READ_MAX_BYTES)) stop('too large');
     else chunks.push(chunk);
   });
-  // Bun can say the shell closed before the last of descriptor 3 arrives, so this waits for both.
+  // oxlint-disable-next-line visor/comments -- the order Bun reports a child's exit and its output in
+  // Bun can say the shell closed before the last of the environment arrives, so this waits for both.
   Promise.all([once(child, 'exit'), finished(output)]).then(
     ([[code]]) => {
       clearTimeout(timer);
@@ -230,12 +241,16 @@ export const loadOwnerEnvironment = async (
 
   return new Promise((resolve, reject) => {
     // A dedicated descriptor keeps startup chatter (and secrets) out of logs and the transfer.
-    const child = spawn(options.shell ?? loginShell(environment), ['-lic', '/usr/bin/env -0 >&3'], {
-      cwd: home,
-      env: environment,
-      detached: true,
-      stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
-    });
+    const child = spawn(
+      options.shell ?? loginShell(environment),
+      ['-lic', `/usr/bin/env -0 >&${ENVIRONMENT_FD}`],
+      {
+        cwd: home,
+        env: environment,
+        detached: true,
+        stdio: [...Array.from({ length: ENVIRONMENT_FD }, () => 'ignore' as const), 'pipe'],
+      },
+    );
 
     watchEnvironmentShell(child, home, options, resolve, reject);
   });

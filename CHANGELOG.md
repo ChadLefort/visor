@@ -6,6 +6,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 This release fixes what got in the way when setting up 0.1.0 from scratch, on a clean Mac and on Linux. If you already use Visor in the terminal, the upgrade fix below is the one to get.
 
+- **Visor starts with bash.** On a Mac whose login shell is bash, 0.1.0 couldn't start at all.
 - **Every provider is there.** The downloads left out xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Setup and Settings now list them all.
 - **Claude Code has a Sign in button.** It shows the commands to install it and sign in, and checks again when you're done.
 - **Upgrades reach the running Visor.** After a Homebrew upgrade, the terminal version kept running the old one, and could stop starting at login.

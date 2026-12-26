@@ -674,7 +674,7 @@ test("the launcher reads the owner's environment as the backend's first process 
     shell,
     `#!${process.execPath} --no-env-file
 const given = { home: process.env.HOME, user: process.env.USER, shell: process.env.SHELL, args: process.argv.slice(2) };
-require('node:fs').writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/owner/bin\\0GIVEN=' + JSON.stringify(given) + '\\0'));`,
+require('node:fs').writeFileSync(Number(process.argv[3].split('>&')[1]), Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/owner/bin\\0GIVEN=' + JSON.stringify(given) + '\\0'));`,
     { mode: 0o700 },
   );
 
@@ -689,7 +689,7 @@ require('node:fs').writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\
     home: options.root,
     user: 'owner',
     shell,
-    args: ['-lic', '/usr/bin/env -0 >&3'],
+    args: ['-lic', expect.stringMatching(/^\/usr\/bin\/env -0 >&\d+$/)],
   });
 });
 

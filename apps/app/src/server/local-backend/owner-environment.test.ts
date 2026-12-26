@@ -3,6 +3,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { macTest } from '@visor/app/desktop/mac-app.fixture';
+
 import { loadOwnerEnvironment, shellProblem } from './owner-environment';
 
 const roots: string[] = [];
@@ -18,7 +20,7 @@ const fixture = async (body: string) => {
   roots.push(home);
   await writeFile(
     shell,
-    `#!${process.execPath} --no-env-file\nconst fs = require('node:fs');\n${body}`,
+    `#!${process.execPath} --no-env-file\nconst fs = require('node:fs');\nconst OUT = Number(process.argv[3].split('>&')[1]);\n${body}`,
     { mode: 0o700 },
   );
 
@@ -32,10 +34,10 @@ const fixture = async (body: string) => {
 
 test('captures exported login-interactive environment without startup noise or ambient isolated HOME', async () => {
   const f = await fixture(`
-    if (JSON.stringify(process.argv.slice(2)) !== JSON.stringify(['-lic', '/usr/bin/env -0 >&3'])) process.exit(9);
+    if (JSON.stringify(process.argv.slice(2)) !== JSON.stringify(['-lic', '/usr/bin/env -0 >&' + OUT])) process.exit(9);
     if (process.env.ZDOTDIR || process.env.HOME === '/isolated') process.exit(9);
     console.log('startup noise with private-secret'); console.error('private-secret');
-    fs.writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/fixture/tools:/usr/bin:/bin\\0EXPORTED_SECRET=private-secret\\0MULTILINE=a\\nb=c\\0'));
+    fs.writeFileSync(OUT, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/fixture/tools:/usr/bin:/bin\\0EXPORTED_SECRET=private-secret\\0MULTILINE=a\\nb=c\\0'));
   `);
 
   const env = await loadOwnerEnvironment(f);
@@ -48,9 +50,26 @@ test('captures exported login-interactive environment without startup noise or a
   });
 });
 
+macTest.each(['/bin/bash', '/bin/sh', '/bin/zsh'])(
+  "reads what %s's login profile exports, but not its functions",
+  async (shell) => {
+    const f = await fixture('');
+    const exported = 'export FROM_PROFILE=yes\n';
+
+    await writeFile(join(f.home, '.zprofile'), exported);
+    await writeFile(join(f.home, '.profile'), exported);
+    await writeFile(join(f.home, '.bash_profile'), `${exported}greet() { :; }\nexport -f greet\n`);
+
+    const env = await loadOwnerEnvironment({ ...f, shell });
+
+    expect(env).toMatchObject({ HOME: f.home, FROM_PROFILE: 'yes' });
+    expect(Object.keys(env).filter((name) => name.includes('greet'))).toEqual([]);
+  },
+);
+
 test("expands ~ in PATH, as .NET's installer writes it, and drops other relative entries", async () => {
   const f = await fixture(`
-    fs.writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin:~/.dotnet/tools:bin:/bin\\0'));
+    fs.writeFileSync(OUT, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin:~/.dotnet/tools:bin:/bin\\0'));
   `);
 
   const env = await loadOwnerEnvironment(f);
@@ -60,7 +79,7 @@ test("expands ~ in PATH, as .NET's installer writes it, and drops other relative
 
 test("starts the account's login shell from SHELL when no shell is given", async () => {
   const f = await fixture(
-    `fs.writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin\\0FROM=login-shell\\0'));`,
+    `fs.writeFileSync(OUT, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin\\0FROM=login-shell\\0'));`,
   );
 
   const env = await loadOwnerEnvironment({
@@ -76,10 +95,10 @@ test('fails clearly without returning shell output for exit, malformed transfer,
   // that just to start the others, which would then read as timed out.
   for (const [body, problem, timeoutMs] of [
     ["console.error('private-secret'); process.exit(7);", 'failed'],
-    ["fs.writeFileSync(3, 'HOME=private-secret');", 'failed'],
-    [String.raw`fs.writeFileSync(3, 'HOME=x\0PATH=relative\0');`, 'unusable'],
+    ["fs.writeFileSync(OUT, 'HOME=private-secret');", 'failed'],
+    [String.raw`fs.writeFileSync(OUT, 'HOME=x\0PATH=relative\0');`, 'unusable'],
     ['setInterval(() => {}, 1000);', 'timed out', 200],
-    ["fs.writeFileSync(3, 'private-secret'.repeat(1000));", 'too large'],
+    ["fs.writeFileSync(OUT, 'private-secret'.repeat(1000));", 'too large'],
   ] as const) {
     const f = await fixture(body);
     const read = loadOwnerEnvironment({ ...f, timeoutMs, maxBytes: 1024 });
@@ -96,7 +115,7 @@ test('fails clearly without returning shell output for exit, malformed transfer,
 
 test('starts with the owner environment before imports capture it, preserving the process and dependency store', async () => {
   const f = await fixture(
-    String.raw`fs.writeFileSync(3, 'HOME=' + process.env.HOME + '\0PATH=/usr/bin:/bin\0OWNER_SNAPSHOT=from-shell\0');`,
+    String.raw`fs.writeFileSync(OUT, 'HOME=' + process.env.HOME + '\0PATH=/usr/bin:/bin\0OWNER_SNAPSHOT=from-shell\0');`,
   );
 
   const store = join(f.home, 'Library/pnpm/store');
@@ -133,7 +152,7 @@ test('starts with the owner environment before imports capture it, preserving th
 
 test('carries VISOR_CLI_PATH from the login shell to the backend as written, without expanding ~', async () => {
   const f = await fixture(`
-    fs.writeFileSync(3, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin\\0VISOR_CLI_PATH=~/bin/visor\\0'));
+    fs.writeFileSync(OUT, Buffer.from('HOME=' + process.env.HOME + '\\0PATH=/usr/bin\\0VISOR_CLI_PATH=~/bin/visor\\0'));
   `);
 
   expect((await loadOwnerEnvironment(f)).VISOR_CLI_PATH).toBe('~/bin/visor');

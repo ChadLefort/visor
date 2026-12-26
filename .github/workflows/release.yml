@@ -269,21 +269,20 @@ jobs:
           visor="$RUNNER_TEMP/terminal/visor"
           test -s "$visor/licenses/THIRD-PARTY-NOTICES.md"
           codesign --verify --strict -R=notarized --check-notarization "$visor/bun"
-          account="$HOME"
           export HOME="$RUNNER_TEMP/home"
           mkdir "$HOME"
           "$visor/visor" --version
 
-          # `start` waits 15 seconds, and macOS checks each file of a new download the first time it runs,
-          # which takes GitHub's Macs longer. Starting again waits for the same backend.
-          for attempt in 1 2 3 4 5 6; do
+          # `start` waits 15 seconds, and a first start on GitHub's slow Macs can take longer. Starting
+          # again waits for the same backend.
+          for attempt in 1 2 3; do
             if "$visor/visor" durable start; then
               "$visor/visor" durable stop
               exit 0
             fi
           done
 
-          cat "$account/.config/visor/backend.log"
+          cat "$HOME/.config/visor/backend.log"
           exit 1
 
   # The packages build in desktop/linux.Dockerfile's image, which has the desktop libraries and the
