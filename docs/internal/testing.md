@@ -86,7 +86,7 @@ Tests must never touch owner config, credentials, CLIs, or network (Git config, 
 - To release a version:
   1. Push the `v<version>` tag. It must match `apps/app/package.json`'s version, and `CHANGELOG.md` needs a section for it. The [Release workflow](../../.github/workflows/release.yml) builds every file in [`release-files.json`](../../tooling/release/release-files.json), signs and notarizes the Mac ones, and publishes the release once all of them are there. Its secrets are in the `release` environment, so the run waits until the owner approves it on GitHub. To try again after a failure, re-run it.
   2. Update Homebrew: with the tap (`ChadLefort/homebrew-visor`) cloned beside this repository, run `bun run release:cask`, then commit and push the tap.
-  3. Run `bun run site:deploy`, so the download buttons point at the new files.
+  3. Run the [Site workflow](../../.github/workflows/site.yml) and approve it on GitHub, or run `bun run site:deploy`, so the download buttons point at the new files.
 - `bun run release:secrets` sets the workflow's secrets, on a Mac, from the Developer ID `.p12`, an app-specific password for the Apple ID, and the frame's keystore. Keep the keystore matching the installed app.
 
 ## What to test

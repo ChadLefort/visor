@@ -9,9 +9,9 @@
     // An address with no page gets dist/404.html and a 404, not an empty reply.
     "not_found_handling": "404-page",
   },
-  // A Custom Domain: Cloudflare creates its DNS record and certificate. The deploy that first adds it
-  // needs Zone > Workers Routes > Write on chadlefort.com; later deploys need only Workers Editor.
-  "routes": [{ "pattern": "visor.chadlefort.com", "custom_domain": true }],
+  // visor.chadlefort.com is a Custom Domain set on this Worker in Cloudflare. Don't list it here:
+  // Wrangler saves a listed domain again on every deploy, which needs rights over all of
+  // chadlefort.com, and the Site workflow's token doesn't have them. Unlisted, it stays as it is.
   // The site lives at its own domain only: no workers.dev address or preview URLs.
   "workers_dev": false,
   "preview_urls": false,
