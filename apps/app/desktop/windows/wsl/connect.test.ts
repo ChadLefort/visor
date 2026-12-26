@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { existsSync } from 'node:fs';
 import { mkdir, readdir, readlink, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -22,6 +23,8 @@ const file = (name: string) => Bun.file(join(distro.root, name));
 const reply = (value: unknown) => file('reply').write(JSON.stringify(value));
 
 const signIn = () => ({ origin: server.url.origin, claim: 'once', expiresAt: 1 });
+
+const startedHere = () => reply({ ...signIn(), started: true });
 
 beforeEach(async () => {
   asked = 0;
@@ -51,6 +54,8 @@ beforeEach(async () => {
     echo "$2 $(ls home/.local/share/visor-windows | tr '\\n' ' ')$(ls hold.pid)" >>calls
     [ "$2" != stop ] || { [ ! -e refuse-stop ]; exit; }
     echo 'a warning'
+    [ "$2" != session ] || { echo '{"origin":"http://127.0.0.1:3141","claim":"twice"}'; exit; }
+    [ ! -e slow ] || { touch launching; while [ -e slow ]; do sleep 0.05; done; }
     cat reply
     ! grep -q error reply`,
   );
@@ -73,11 +78,11 @@ afterEach(async () => {
   await distro.remove();
 });
 
-const connect = async () => {
+const connect = async (signal = new AbortController().signal, wsl = distro.wsl) => {
   const steps: string[] = [];
 
   const visor = await connectVisor({
-    wsl: distro.wsl,
+    wsl,
     target: {
       kind: 'ready',
       distro: 'Ubuntu',
@@ -89,7 +94,7 @@ const connect = async () => {
     build: packed.build,
     downloads: join(distro.root, 'downloads'),
     onStep: ({ kind }) => steps.push(kind),
-    signal: new AbortController().signal,
+    signal,
   });
 
   return { visor, steps };
@@ -100,7 +105,8 @@ const calls = async () => (await file('calls').text()).trim().split('\n');
 test('installs, clears the older copy before launching, and waits for Visor through a clock jump', async () => {
   const { visor, steps } = await connect();
 
-  expect(visor).toMatchObject({ distro: 'Ubuntu', origin: server.url.origin, claim: 'once' });
+  expect(visor).toMatchObject({ distro: 'Ubuntu', origin: server.url.origin });
+  expect(await visor.claimSession()).toEqual({ claim: 'once' });
   expect(visor.profile).toStartWith(String.raw`\\wsl.localhost\Ubuntu\ `.trim());
   expect(visor.profile).toEndWith(String.raw`\home\.config\visor`);
   expect(steps).toEqual(['installing', 'starting']);
@@ -141,6 +147,59 @@ test('lets the distro sleep only after Visor stopped', async () => {
   await visor.stop();
   await eventually(async () => !(await distro.holding()));
   expect(await Promise.race([visor.ended.then(() => 'ended'), Bun.sleep(0)])).toBeUndefined();
+});
+
+test('a window that takes long to load asks for a new sign-in', async () => {
+  const { visor } = await connect();
+  const now = performance.now();
+  const clock = spyOn(performance, 'now').mockReturnValue(now + 20_000);
+
+  try {
+    expect(await visor.claimSession()).toMatchObject({ claim: 'twice' });
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test('a cancelled launch stops the Visor it started, and leaves one that already ran', async () => {
+  const cancelled = async () => {
+    const cancel = new AbortController();
+
+    await file('slow').write('');
+
+    const connecting = connect(cancel.signal);
+
+    await eventually(() => file('launching').exists());
+    cancel.abort();
+    await file('launching').delete();
+    await file('slow').delete();
+    await expect(connecting).rejects.toBe(cancel.signal.reason);
+    await eventually(async () => !(await distro.holding()));
+
+    return (await calls()).map((call) => call.split(' ')[0]);
+  };
+
+  await startedHere();
+  expect(await cancelled()).toEqual(['launch', 'stop']);
+
+  await reply({ ...signIn(), started: false });
+  expect(await cancelled()).toEqual(['launch', 'stop', 'launch']);
+});
+
+test('a distro that stops while Visor is downloaded is not taken for one that stopped later', async () => {
+  const installed: boolean[] = [];
+
+  await connect(undefined, {
+    ...distro.wsl,
+    hold: (args) => {
+      installed.push(
+        existsSync(join(distro.home, '.local/share/visor-windows', packed.folder, 'visor')),
+      );
+
+      return distro.wsl.hold(args);
+    },
+  });
+  expect(installed).toEqual([true]);
 });
 
 test('says so when the distro stops under a running Visor', async () => {

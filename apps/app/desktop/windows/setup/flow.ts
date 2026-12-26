@@ -16,7 +16,7 @@ import { answersAsVisor } from '../wsl/reachable';
 import { updateWsl } from '../wsl/version';
 import type { SetupAction } from './actions';
 import type { ProblemCode } from './problems';
-import type { SetupView, UserError } from './screens';
+import type { SetupView, UserError, ViewOf } from './screens';
 
 export type Connection = { kind: 'wsl'; visor: VisorInWsl } | { kind: 'visor'; url: string };
 
@@ -270,7 +270,9 @@ const userError = ({
     };
   }
 
-  if (!password) return { field: 'password', message: 'Type a password.' };
+  if (!LinuxUserSchema.shape.password.safeParse(password).success) {
+    return { field: 'password', message: 'Type a password.' };
+  }
 
   return password === again
     ? undefined
@@ -320,23 +322,28 @@ const open = (distro: string, back?: Step): Step => ({
     await saved.write({ connect: { kind: 'distro', name: distro } });
 
     const update = target.builds.length > 0;
-    let installs = false;
+    let installing: ViewOf<'setting-up'> | undefined;
 
-    const visor = await cancellable(setup, (signal) =>
-      connectVisor({
+    const visor = await cancellable(setup, (signal) => {
+      signal.addEventListener('abort', () => {
+        if (installing) window.show({ ...installing, cancelling: true });
+      });
+
+      return connectVisor({
         wsl,
         target,
         build,
         downloads,
         signal,
         onStep: (step) => {
-          installs ||= step.kind === 'installing';
-          window.show(
-            installs ? { kind: 'setting-up', distro, step, update } : { kind: 'opening' },
-          );
+          if (installing || step.kind === 'installing') {
+            installing = { kind: 'setting-up', distro, step, update };
+          }
+
+          window.show(installing ?? { kind: 'opening' });
         },
-      }),
-    );
+      });
+    });
 
     return { kind: 'wsl', visor };
   },
@@ -356,9 +363,9 @@ const start: Step = {
       return first && !second ? open(first) : chooseDistro();
     }
 
-    if (await restartIsDue(setup)) return restartToFinish();
-
-    if (state.kind === 'no-wsl') return needsWsl();
+    if (state.kind === 'no-wsl') {
+      return (await restartIsDue(setup)) ? restartToFinish() : needsWsl();
+    }
 
     return wslInstalledAt === undefined ? askForUbuntu : addUbuntu;
   },
@@ -422,9 +429,15 @@ const problem = ({ code, detail }: Failure, failed: Step): Step => ({
         return problem({ code, detail }, failed);
       case 'update-wsl':
         window.show({ ...view, busy: true });
-        await updateWsl(wsl, window.closed);
 
-        return failed;
+        return updateWsl(wsl, window.closed).then(
+          () => failed,
+          (error: unknown) => {
+            window.closed.throwIfAborted();
+
+            return afterFailure(error, failed);
+          },
+        );
       default:
         window.show({ ...view, busy: true });
 
@@ -468,6 +481,8 @@ const follow = async (setup: Setup, first: Step): Promise<Connection | 'closed'>
   let next: Next = first;
 
   while (next !== 'closed' && 'run' in next) {
+    setup.window.closed.throwIfAborted();
+
     const step: Step = next;
 
     next = await step.run(setup).catch((error: unknown) => {

@@ -521,7 +521,16 @@ test('launch starts or joins the backend and prints one line of JSON with a one-
     origin: client.origin,
     claim: 'unused',
     expiresAt: expect.any(Number),
+    started: false,
   });
+
+  ensure.mockImplementationOnce(async (_options, { onSpawned }) => {
+    onSpawned?.();
+
+    return client;
+  });
+  await runBackendCli(['launch', '--root', root, '--resources', resources], dependencies);
+  expect(launched(log)).toMatchObject({ started: true });
 });
 
 test('launch shares a backend another app started, older or newer, but an older app says so', async () => {

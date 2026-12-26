@@ -14,7 +14,6 @@ import Electrobun, {
   Session,
   Utils,
 } from 'electrobun/main';
-import * as z from 'zod/mini';
 
 import { createEditorHost } from '../src/desktop/editor-host';
 import { installedEditors, launchEditor } from '../src/desktop/editor-launch';
@@ -27,7 +26,7 @@ import { FRAME_BUTTONS } from '../src/desktop/interactions';
 import type { DesktopFrameButtons } from '../src/desktop/interactions';
 import { desktopMenu, HOST_ACTIONS, menuAction, menuInstance } from '../src/desktop/menu';
 import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
-import { eventData } from '../src/desktop/native-event';
+import { eventData, newWindowUrl } from '../src/desktop/native-event';
 import {
   launchNavigationRules,
   linkTarget,
@@ -469,11 +468,6 @@ const windowLook = (window: HostWindow, { look, saveLook }: WindowOptions) => {
   };
 };
 
-const NewWindowSchema = z.object({ url: z.string() });
-
-const newWindowUrl = (event: unknown) =>
-  NewWindowSchema.safeParse(eventData(event)?.detail).data?.url;
-
 const watchPaneChecks = (
   window: HostWindow,
   view: HostView,
@@ -529,6 +523,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     popups: true,
     pane: true,
     working: false,
+    background: true,
   };
 
   const linkedTokens = { switching: tokens.switching };

@@ -88,7 +88,7 @@ test('downloads the release for the distro and unpacks it under its own name', a
   expect(await readdir(downloads)).toEqual([]);
 });
 
-test('a file that is already there and right is not downloaded again', async () => {
+test('a file that is already there and right is not downloaded again, and stays for the next distro', async () => {
   await mkdir(downloads);
   await Bun.write(join(downloads, PACKAGE), Bun.file(packed.path));
 
@@ -97,6 +97,7 @@ test('a file that is already there and right is not downloaded again', async () 
   expect(error).toBeUndefined();
   expect(asked).toEqual([]);
   expect(await installedBuilds()).toEqual([packed.folder]);
+  expect(await readdir(downloads)).toEqual([PACKAGE]);
 });
 
 test('a download that is wrong, missing or cut short leaves nothing behind', async () => {

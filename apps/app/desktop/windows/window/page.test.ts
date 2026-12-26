@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 
 import { appPage } from './page';
 
@@ -23,7 +24,7 @@ test('the distro’s own page controls the app under the distro’s name, beside
         visor: {
           distro: 'Ubuntu-24.04',
           origin: 'http://127.0.0.1:3141',
-          claim: 'once',
+          claimSession: async () => ({ claim: 'once' }),
           profile,
           ended: Promise.resolve(),
           stop: async () => {},
@@ -38,6 +39,25 @@ test('the distro’s own page controls the app under the distro’s name, beside
       tower,
     ]);
     expect(page.preload).toContain(tokens.home);
+
+    const editorIn = (origin: string) => {
+      const window: Record<string, unknown> = { __electrobunSendToHost: () => {} };
+
+      window.top = window;
+      runInNewContext(page.preload, {
+        window,
+        crypto,
+        URL,
+        setTimeout: () => 0,
+        location: { origin, href: `${origin}/` },
+        self: { origin },
+      });
+
+      return window.visorEditor;
+    };
+
+    expect(editorIn(page.home)).toMatchObject({ origins: [page.home] });
+    expect(editorIn(tower.url)).toBeUndefined();
   } finally {
     await rm(profile, { recursive: true, force: true });
   }

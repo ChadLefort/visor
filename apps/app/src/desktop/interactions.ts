@@ -47,7 +47,8 @@ export type DesktopSwitchStatus =
 /**
  * What the app around a page can do. `chooseFolder`: its folder dialog gives paths the backend can
  * use. `popups`: it hears when a page opens a new window. `pane`: it can draw the inline browser.
- * `working`: it shows how many agents work.
+ * `working`: it shows how many agents work. `background`: the backend keeps running after the app
+ * quits, and can start at login.
  */
 export type HostCapabilities = Readonly<{
   notifications: boolean;
@@ -57,6 +58,7 @@ export type HostCapabilities = Readonly<{
   popups: boolean;
   pane: boolean;
   working: boolean;
+  background: boolean;
 }>;
 
 export type DesktopBrowserBridge = {
@@ -66,8 +68,8 @@ export type DesktopBrowserBridge = {
    */
   capabilities: Pick<HostCapabilities, 'notifications' | 'windowLook' | 'frame'> &
     // oxlint-disable-next-line visor/comments -- an installed desktop app older than the page sends none
-    /** Missing from an older desktop app, which has a pane. */
-    Partial<Pick<HostCapabilities, 'pane'>>;
+    /** Missing from an older desktop app, which has both. */
+    Partial<Pick<HostCapabilities, 'pane' | 'background'>>;
   instances: readonly DesktopInstance[];
   /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
@@ -94,13 +96,13 @@ export type DesktopBrowserBridge = {
   stopBackend?: () => void;
   clearBrowser: (partition: string) => void;
   chooseFolder?: () => Promise<string | undefined>;
-  setWorking?: (count: number) => void;
+  setWorking?: (count: number | null) => void;
   paneHost?: () => Promise<string | undefined>;
 };
 
 export const DirectoryRequestSchema = z.object({ id: z.int().check(z.positive()) });
 
-export const WorkingSchema = z.int().check(z.nonnegative());
+export const WorkingSchema = z.nullable(z.int().check(z.nonnegative()));
 
 export const PaneHostRequestSchema = z.object({
   id: z.int().check(z.positive()),

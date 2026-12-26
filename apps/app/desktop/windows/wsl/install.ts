@@ -66,14 +66,13 @@ const request = async (url: string, { download, signal }: DownloadOptions) => {
   return response;
 };
 
-const downloadBuild = async (options: DownloadOptions) => {
+// oxlint-disable-next-line visor/comments -- a virus scanner on Windows can hold a new file for a moment
+/** Leaves what it can't remove: that must not fail an install, or hide why one failed. */
+const removeLeftover = (path: string) => rm(path, { force: true }).catch(() => {});
+
+const downloadBuild = async (options: DownloadOptions, name: string) => {
   const { target, build, downloads, onProgress, signal } = options;
-  const name = terminalPackageName(build.version, `linux-${target.arch}`);
   const path = join(downloads, name);
-  const expected = build.sha256[target.arch];
-
-  if ((await hashOf(path)) === expected) return path;
-
   const part = `${path}.part`;
 
   await mkdir(downloads, { recursive: true });
@@ -94,14 +93,14 @@ const downloadBuild = async (options: DownloadOptions) => {
       },
     );
 
-    if (sha256 !== expected) throw new WslProblem('wrong-download', `${name} is ${sha256}`);
+    if (sha256 !== build.sha256[target.arch]) {
+      throw new WslProblem('wrong-download', `${name} is ${sha256}`);
+    }
 
     await rename(part, path);
   } finally {
-    await rm(part, { force: true });
+    await removeLeftover(part);
   }
-
-  return path;
 };
 
 const unpackBuild = async ({ wsl, target, build, signal }: InstallOptions, path: string) => {
@@ -141,12 +140,27 @@ const unpackBuild = async ({ wsl, target, build, signal }: InstallOptions, path:
 };
 
 // oxlint-disable-next-line visor/comments -- a new distro may have no curl, wget or certificates
-/** Downloads on the Windows side and unpacks in the distro. A file already in `downloads` is used. */
+/**
+ * Downloads on the Windows side and unpacks in the distro. A file already in `downloads` is used, and
+ * stays for the next distro.
+ */
 export const installBuild = async (options: InstallOptions) => {
-  const path = await downloadBuild({ download: fetch, ...options });
+  const { target, build, downloads } = options;
+  const name = terminalPackageName(build.version, `linux-${target.arch}`);
+  const path = join(downloads, name);
 
-  await unpackBuild(options, path);
-  await rm(path, { force: true });
+  if ((await hashOf(path)) === build.sha256[target.arch]) {
+    await unpackBuild(options, path);
+
+    return;
+  }
+
+  try {
+    await downloadBuild({ download: fetch, ...options }, name);
+    await unpackBuild(options, path);
+  } finally {
+    await removeLeftover(path);
+  }
 };
 
 const REMOVE = `

@@ -49,8 +49,9 @@ Usage: backend-cli start [--share] [--root PATH] [--resources PATH]
   start       Join the verified backend, or start a detached backend.
   --share     Enable LAN sharing after start; keep an already advertised URL.
   launch      Join the verified backend, or start it from this app's bundle, and
-              print one line of JSON: {origin, claim, expiresAt}, a one-time
+              print one line of JSON: {origin, claim, expiresAt, started}, a one-time
               sign-in to POST as {claim} to <origin>/api/auth/local-launch.
+              started is false when it joined a backend that already ran.
               On failure, {error: {code, message}}, with code newer-backend,
               refused, start-failed or no-claim, and exit status 1.
   status      Report the verified backend, without starting it.

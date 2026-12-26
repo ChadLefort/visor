@@ -13,4 +13,6 @@ export const useAgentCount = (dashboard: Dashboard | undefined) => {
   useEffect(() => {
     if (count !== undefined) setWorking?.(count);
   }, [count, setWorking]);
+
+  useEffect(() => () => setWorking?.(null), [setWorking]);
 };

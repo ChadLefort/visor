@@ -1,4 +1,4 @@
-import type { Instance, InstanceIcon } from '@visor/shared/link/instances';
+import type { InstanceIcon } from '@visor/shared/link/instances';
 
 import { desktopEditorPreload } from '~/desktop/editor-preload';
 import type { DesktopBridgeTokens } from '~/desktop/host-bridge';
@@ -19,6 +19,7 @@ const CAPABILITIES: HostCapabilities = {
   popups: false,
   pane: false,
   working: true,
+  background: false,
 };
 
 const DISTRO_ICONS = ['ubuntu', 'debian', 'fedora', 'arch', 'nixos'] as const;
@@ -33,8 +34,6 @@ type AppPage = {
   instances: readonly DesktopInstance[];
   preload: string;
 };
-
-const addresses = (instances: readonly Instance[]) => instances.map(({ url }) => url);
 
 const wslPage = async (visor: VisorInWsl, tokens: DesktopBridgeTokens): Promise<AppPage> => {
   const { distro, origin, profile } = visor;
@@ -55,7 +54,7 @@ const wslPage = async (visor: VisorInWsl, tokens: DesktopBridgeTokens): Promise<
     preload:
       desktopSessionPreload(origin) +
       desktopInteractionPreload(origin, tokens, CAPABILITIES, instances) +
-      desktopEditorPreload(origin, tokens, addresses(instances)),
+      desktopEditorPreload(origin, tokens, [origin]),
   };
 };
 

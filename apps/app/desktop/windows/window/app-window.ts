@@ -9,7 +9,7 @@ import { readEditorPreferences, writeEditorPreferences } from '~/desktop/editor-
 import type { DesktopBridgeTokens } from '~/desktop/host-bridge';
 import { createDesktopInteractions } from '~/desktop/interaction-host';
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
-import { eventData } from '~/desktop/native-event';
+import { eventData, newWindowUrl } from '~/desktop/native-event';
 import { linkTarget, nativeNavigationRules } from '~/desktop/navigation';
 import { createDesktopSessionDelivery } from '~/desktop/session-handoff';
 
@@ -61,6 +61,18 @@ const openWindow = ({ title, url, home, instances, preload }: Page) =>
 
 type AppBrowserWindow = ReturnType<typeof openWindow>;
 
+const openLink = (
+  { home, instances }: Pick<Page, 'home' | 'instances'>,
+  view: View,
+  url: unknown,
+) => {
+  const target = linkTarget(url, home, instances);
+
+  if (target?.opens === 'here') view.load(target.url);
+
+  if (target?.opens === 'elsewhere') Utils.openExternal(target.url);
+};
+
 const pageInteractions = (
   { home, instances }: Page,
   tokens: DesktopBridgeTokens,
@@ -76,15 +88,10 @@ const pageInteractions = (
     adapter: {
       notify: ({ title, body }) => Utils.showNotification({ title, body }),
       requestPermission: async () => 'granted',
+      notificationPermission: async () => 'granted',
       activate: view.reveal,
       open: view.load,
-      openExternal: (url) => {
-        const target = linkTarget(url, home, instances);
-
-        if (target?.opens === 'here') view.load(target.url);
-
-        if (target?.opens === 'elsewhere') Utils.openExternal(target.url);
-      },
+      openExternal: (url) => openLink({ home, instances }, view, url),
       restartBackend: requests.restart,
       stopBackend: requests.stop,
       setWorking: requests.working,
@@ -112,12 +119,12 @@ const wslEditorHost = (
   { page, visor, tokens, userData, preferences }: EditorOptions,
   view: View,
 ) => {
-  const { home, instances } = page;
+  const { home } = page;
   let current = preferences;
 
   return createEditorHost({
     home,
-    origins: () => instances.map((instance) => instance.url),
+    origins: () => [home],
     tokens,
     isOwnedView: view.isOwned,
     execute: view.execute,
@@ -199,7 +206,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
     visor &&
     createDesktopSessionDelivery({
       origin: visor.origin,
-      claimSession: async () => visor,
+      claimSession: visor.claimSession,
       execute: view.execute,
     });
 
@@ -216,8 +223,13 @@ export const openAppWindow = async (options: AppWindowOptions) => {
   };
 
   const messages = `host-message-${window.webview.id}`;
+  const newWindows = `new-window-open-${window.webview.id}`;
+
+  // oxlint-disable-next-line visor/comments -- Electrobun on Windows cancels any page load that starts while Ctrl is held, and reports it as this
+  const openAgain = (event: unknown) => openLink(page, view, newWindowUrl(event));
 
   Electrobun.events.on(messages, receive);
+  Electrobun.events.on(newWindows, openAgain);
 
   window.webview.on('dom-ready', (event) => {
     const url = eventData(event)?.detail;
@@ -233,6 +245,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
   window.on('close', () => {
     first.stop();
     Electrobun.events.off(messages, receive);
+    Electrobun.events.off(newWindows, openAgain);
     requests.closed();
   });
 

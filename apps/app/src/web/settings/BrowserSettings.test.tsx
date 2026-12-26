@@ -79,6 +79,13 @@ it("opens at the linked pane switch for the lend-pane toast's link", async () =>
 const PLACES: [string, DesktopBrowserBridge | undefined][] = [
   ['in a browser', undefined],
   ["on another instance's page in the window", fakeDesktopBridge()],
+  [
+    'in an app without a pane',
+    fakeDesktopBridge({
+      ...OWN_PAGE,
+      capabilities: { notifications: true, windowLook: false, frame: false, pane: false },
+    }),
+  ],
 ];
 
 for (const [place, desktop] of PLACES) {

@@ -31,7 +31,8 @@ Rules that aren't obvious from one file:
 - What the app's page can't do on Windows (choose a folder, open popups, show the browser pane) is in `capabilities` in `window/page.ts`. Shared code asks for the ability, not for the platform.
 - `wsl.exe` translates its messages. Read its codes and columns, never its sentences.
 - Time waits with `performance.now()`. The distro's clock can jump by a minute, back and forth, and never compare a Windows time with a distro's.
-- Nothing updates WSL without a press on a button, because that stops every running distro.
+- Nothing updates WSL without a press on a button, because that stops every running distro, Docker Desktop's too.
+- `visor durable launch` runs to its end even when setup is cancelled, because ending it early leaves the backend it started coming up. The app then stops that backend, unless `started` in the reply says it had joined one that already ran.
 
 ## Electrobun's version and the patch
 
@@ -66,7 +67,7 @@ bun run windows:try start --build linux-build.json --downloads <folder> --stop
 - **A release.** The `windows` job in [`release.yml`](../../.github/workflows/release.yml) builds it from the Linux builds of the same run. If it fails, the release gets no draft.
 - **A build to try.** [`windows.yml`](../../.github/workflows/windows.yml) builds any branch when someone starts it by hand, and keeps the app and its Linux builds as downloads for a week. GitHub offers it once `main` has the file.
 
-A build that isn't released can't download its Linux build, or finds a different one under that version. Put `Visor-Terminal-<version>-linux-x64.tar.gz` from the same run into `%LOCALAPPDATA%\dev.visor.desktop\stable\downloads` before opening the app.
+A build that isn't released can't download its Linux build, or finds a different one under that version. Put `Visor-Terminal-<version>-linux-x64.tar.gz` from the same run into `%LOCALAPPDATA%\dev.visor.desktop\stable\downloads` before opening the app. The app leaves a file it didn't download there, so it also does for a second distro.
 
 The files aren't signed. Electrobun's Windows signing is experimental, and Visor has no certificate.
 
@@ -81,8 +82,9 @@ The published Linux build was tried by hand in WSL 2.4.11 and 3.0.5 on Windows 1
 5. No console windows flash at start, during setup or on stop.
 6. The tray has the right icon, works with both mouse buttons, and comes back after Explorer restarts.
 7. A second Visor brings back the first one's window.
-8. On a clean VM: what `wsl.exe` prints with no WSL, with no distro and with virtualization off, whether Ubuntu is installed before or after the restart, and whether Visor opens after it.
-9. Setup updates a stopped Visor, and refuses while one runs.
-10. A project and a file at its line open in VS Code.
-11. A shared Visor's own certificate gives a page that can be passed.
-12. The phone steps on the install page, with mirrored networking.
+8. A link opened with Ctrl or Shift held, or with the middle button, opens in the same window or the browser, never in a bare extra window.
+9. On a clean VM: setup from no WSL to a running Visor, whether Visor opens after the restart, and what `wsl.exe` prints with virtualization off.
+10. Setup updates a stopped Visor, and refuses while one runs.
+11. A project and a file at its line open in VS Code.
+12. A shared Visor's own certificate gives a page that can be passed.
+13. The phone steps on the install page, with mirrored networking.

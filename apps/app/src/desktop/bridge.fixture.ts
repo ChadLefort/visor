@@ -10,6 +10,7 @@ export const hostCapabilities = (
   popups: true,
   pane: true,
   working: false,
+  background: true,
   ...capabilities,
 });
 

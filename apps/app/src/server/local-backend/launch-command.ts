@@ -25,11 +25,20 @@ const failure = (
 };
 
 const startBackend = async ({ root, resourcesPath, log }: LaunchOptions) => {
+  let started = false;
+
   try {
-    return await ensureBackend(
+    const backend = await ensureBackend(
       { root, resourcesPath, daemonPath: await backendDaemonPath(resourcesPath) },
-      { spawn: spawnDaemon(await bundledKeeper()) },
+      {
+        spawn: spawnDaemon(await bundledKeeper()),
+        onSpawned: () => {
+          started = true;
+        },
+      },
     );
+
+    return { backend, started };
   } catch (error) {
     const refused = error instanceof BackendStartupRefusalError;
     const message = error instanceof Error ? error.message : 'Visor backend could not start.';
@@ -51,7 +60,7 @@ const assertNotNewer = async (backend: BackendClient, { resourcesPath, log }: La
 };
 
 export const launchBackend = async (options: LaunchOptions) => {
-  const backend = await startBackend(options);
+  const { backend, started } = await startBackend(options);
 
   await assertNotNewer(backend, options);
 
@@ -64,5 +73,5 @@ export const launchBackend = async (options: LaunchOptions) => {
     );
   });
 
-  reply(options.log, { origin: backend.origin, claim, expiresAt });
+  reply(options.log, { origin: backend.origin, claim, expiresAt, started });
 };

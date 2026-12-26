@@ -69,18 +69,23 @@ export const desktopInteractionPreload = (
         return newWindow && ${!capabilities.popups} && send('new-window', url.href);
       } catch { return false; }
     };
-    if (typeof window.addEventListener === 'function') window.addEventListener('click', event => {
-      if (event.defaultPrevented || event.button !== 0) return;
+    const follow = (event, button, wantsWindow) => {
+      if (event.defaultPrevented || event.button !== button) return;
       const link = typeof event.target?.closest === 'function' ? event.target.closest('a[href]') : null;
-      if (link && handOver(link.href, link.target === '_blank' && !link.download)) event.preventDefault();
-    }, true);
+      if (link && handOver(link.href, !link.download && wantsWindow(link))) event.preventDefault();
+    };
+    if (typeof window.addEventListener === 'function') {
+      window.addEventListener('click', event => follow(event, 0,
+        link => link.target === '_blank' || event.ctrlKey || event.shiftKey), true);
+      if (${!capabilities.popups}) window.addEventListener('auxclick', event => follow(event, 1, () => true), true);
+    }
     const open = window.open;
     window.open = (value, ...rest) => {
       if (value !== undefined && handOver(value, true)) return null;
       return open?.call(window, value, ...rest) ?? null;
     };
     Object.defineProperty(window, 'visorDesktop', { value: Object.freeze({
-      capabilities: Object.freeze({ notifications, windowLook, frame, pane: ${JSON.stringify(capabilities.pane)} }),
+      capabilities: Object.freeze({ notifications, windowLook, frame, pane: ${JSON.stringify(capabilities.pane)}, background: ${JSON.stringify(capabilities.background)} }),
       get instances() { return instances; },
       onInstances: listener => { instanceListeners.add(listener); return () => instanceListeners.delete(listener); },
       switchInstance: (url, page) => {
@@ -95,6 +100,8 @@ export const desktopInteractionPreload = (
           {error: 'Could not reach the Mac app.'}, 10000,
           {error: 'macOS did not respond. Reopen Visor and try again.'},
         ).then(reply => { if (reply.error) throw new Error(reply.error); }),
+      } : {}),
+      ...(notifications ? {
         notificationPermission: () => {
           status ??= new Promise(resolve => {
             const timer = setTimeout(() => resolve('unavailable'), 10000);

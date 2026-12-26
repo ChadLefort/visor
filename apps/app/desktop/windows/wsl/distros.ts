@@ -1,13 +1,15 @@
 import { isMissing } from '@visor/shared/fs-errors';
 
 import type { Wsl, WslResult } from './command';
-import { wslProblem } from './problem';
+import { WslProblem, wslProblem } from './problem';
 import { isWslOutdated, updateWsl } from './version';
 
 export type Distro = { name: string; isDefault: boolean; wsl: 1 | 2 };
 
 export type WslState =
-  { kind: 'no-wsl' } | { kind: 'no-distro' } | { kind: 'distros'; distros: Distro[] };
+  | { kind: 'no-wsl' }
+  | { kind: 'no-distro'; others: boolean }
+  | { kind: 'distros'; distros: Distro[] };
 
 const ANSWER_MS = 20_000;
 const INSTALL_MS = 30 * 60_000;
@@ -20,9 +22,7 @@ const parseDistros = (list: string): Distro[] =>
   list.split('\n').flatMap((line) => {
     const [, mark, name, version] = ROW.exec(line.trim()) ?? [];
 
-    return name && !NOT_FOR_PEOPLE.test(name)
-      ? [{ name, isDefault: mark === '*', wsl: version === '1' ? 1 : 2 }]
-      : [];
+    return name ? [{ name, isDefault: mark === '*', wsl: version === '1' ? 1 : 2 }] : [];
   });
 
 // oxlint-disable-next-line visor/comments -- wsl.exe leaves the code out for having no distro, and translates the sentence
@@ -44,7 +44,7 @@ const readFailedList = async (wsl: Wsl, list: WslResult): Promise<WslState> => {
 
   if (list.timedOut) throw wslProblem(list, 'wsl-failed');
 
-  return { kind: 'no-distro' };
+  return { kind: 'no-distro', others: false };
 };
 
 export const readWslState = async (wsl: Wsl): Promise<WslState> => {
@@ -60,26 +60,34 @@ export const readWslState = async (wsl: Wsl): Promise<WslState> => {
 
   if (list.exitCode !== 0) return readFailedList(wsl, list);
 
-  const distros = parseDistros(list.stdout);
+  const listed = parseDistros(list.stdout);
+  const distros = listed.filter(({ name }) => !NOT_FOR_PEOPLE.test(name));
 
-  return distros.length ? { kind: 'distros', distros } : { kind: 'no-distro' };
+  return distros.length
+    ? { kind: 'distros', distros }
+    : { kind: 'no-distro', others: listed.length > 0 };
 };
-
-const hasDistro = async (wsl: Wsl) => (await readWslState(wsl)).kind === 'distros';
 
 // oxlint-disable-next-line visor/comments -- wsl --install skips the distro, says so in a translated sentence and exits 0 while Windows still has to restart
 /**
  * For a WSL without a distro: one that has come since, by hand or from an install that was
  * cancelled here and went on, will do. `restart` when Windows has to restart before it can install
- * one. Updates a WSL that can't run the Ubuntu it would install.
+ * one. Updates a WSL that can't run the Ubuntu it would install, unless that would stop the distro
+ * of a program like Docker, which takes the person's own press.
  */
 export const installUbuntu = async (
   wsl: Wsl,
   signal: AbortSignal,
 ): Promise<'installed' | 'restart'> => {
-  if (await hasDistro(wsl)) return 'installed';
+  const before = await readWslState(wsl);
 
-  if (await isWslOutdated(wsl)) await updateWsl(wsl, signal);
+  if (before.kind === 'distros') return 'installed';
+
+  if (await isWslOutdated(wsl)) {
+    if (before.kind === 'no-distro' && before.others) throw new WslProblem('wsl-outdated');
+
+    await updateWsl(wsl, signal);
+  }
 
   const result = await wsl.run({
     args: ['--install', '--distribution', 'Ubuntu', '--no-launch'],
@@ -89,7 +97,7 @@ export const installUbuntu = async (
 
   if (result.exitCode !== 0) throw wslProblem(result, 'ubuntu-failed');
 
-  return (await hasDistro(wsl)) ? 'installed' : 'restart';
+  return (await readWslState(wsl)).kind === 'distros' ? 'installed' : 'restart';
 };
 
 export const upgradeDistro = async (wsl: Wsl, name: string, signal: AbortSignal) => {

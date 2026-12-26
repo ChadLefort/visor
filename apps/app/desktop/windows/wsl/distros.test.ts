@@ -56,6 +56,7 @@ test('leaves out the distros other programs keep for themselves', async () => {
 
   expect(await readWslState(listing(docker, '  docker-desktop-data    Stopped    2'))).toEqual({
     kind: 'no-distro',
+    others: true,
   });
   expect(await readWslState(listing(docker, '  Ubuntu    Stopped    2'))).toEqual({
     kind: 'distros',
@@ -69,9 +70,11 @@ test('tells no distro from no WSL when the list fails', async () => {
 
   expect(await state('Aucune distribution installée.', RECORDED.version)).toEqual({
     kind: 'no-distro',
+    others: false,
   });
   expect(await state('Wsl/WSL_E_DEFAULT_DISTRO_NOT_FOUND', RECORDED.version)).toEqual({
     kind: 'no-distro',
+    others: false,
   });
   expect(await state('WSL n’est pas installé.')).toEqual({ kind: 'no-wsl' });
   expect(await state('Wsl/WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED', RECORDED.version)).toEqual({
@@ -169,4 +172,14 @@ test('a WSL too old for current Ubuntu is updated before Ubuntu is installed', a
 
   await expect(stuck.install()).rejects.toMatchObject({ code: 'wsl-update-failed' });
   expect(stuck.ran).not.toContain('--install');
+});
+
+test('an update that would stop Docker waits for the person', async () => {
+  const { ran, install } = withoutDistros({
+    '--list': { exitCode: 0, stdout: '* docker-desktop         Running    2' },
+    '--version': versions('2.4.11.0', '2.5.1.0'),
+  });
+
+  await expect(install()).rejects.toMatchObject({ code: 'wsl-outdated' });
+  expect(ran).toEqual(['--list', '--version']);
 });

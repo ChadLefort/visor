@@ -7,7 +7,7 @@ import { NewTabSettings } from '~/web/browser/new-tab/NewTabSettings';
 import { SearchEngineSection } from '~/web/browser/search/SearchEngineSection';
 import { lendPaneLabel } from '~/web/browser/this-computer';
 import { HelpTip } from '~/web/settings/HelpTip';
-import { useOwnWindow } from '~/web/shared/desktop-bridge';
+import { useLendsPane } from '~/web/shared/desktop-bridge';
 
 import { ABOUT, CHROME_ADDRESS_LABEL } from './browser-words';
 import { optionalText } from './draft';
@@ -47,7 +47,7 @@ const LinkedPaneSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 };
 
 const LinkedPane: FC<SwitchProps> = (props) =>
-  useOwnWindow() ? <LinkedPaneSwitch {...props} /> : null;
+  useLendsPane() ? <LinkedPaneSwitch {...props} /> : null;
 
 export const BrowserSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
   <>

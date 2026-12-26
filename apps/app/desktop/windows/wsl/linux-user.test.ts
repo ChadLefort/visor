@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
+import { join } from 'node:path';
 
-import { LinuxUserSchema, suggestedLinuxName } from './linux-user';
+import type { WslCall } from './command';
+import { createLinuxUser, LinuxUserSchema, suggestedLinuxName } from './linux-user';
 import { runScript } from './script';
 import { standInDistro } from './stand-in.fixture';
 import { withDefaultUser } from './wsl-conf';
@@ -44,6 +46,41 @@ test('a value reaches a script as it was typed', async () => {
     expect(stdout.split('|')).toEqual([...values, '']);
   } finally {
     await distro.remove();
+  }
+});
+
+test('the first user may administer the distro where it has a group for that', async () => {
+  for (const [group, groups] of [
+    ['wheel', '--groups wheel '],
+    ['staff', ''],
+  ] as const) {
+    const distro = await standInDistro({
+      getent: `[ "$2" = ${group} ]`,
+      useradd: 'echo "$*" >"$HOME/useradd"',
+      chpasswd: 'cat >"$HOME/chpasswd"',
+    });
+
+    const conf = join(distro.root, 'wsl.conf');
+
+    const wsl = {
+      ...distro.wsl,
+      run: ({ input, ...call }: WslCall) => {
+        if (typeof input !== 'string') throw new Error('Expected a script.');
+
+        return distro.wsl.run({ ...call, input: input.replaceAll('/etc/wsl.conf', conf) });
+      },
+    };
+
+    try {
+      await createLinuxUser(wsl, 'Debian', { name: 'sam', password: 'p w' });
+      expect(await Bun.file(join(distro.home, 'useradd')).text()).toBe(
+        `--uid 1000 --create-home --shell /bin/bash ${groups}sam\n`,
+      );
+      expect(await Bun.file(join(distro.home, 'chpasswd')).text()).toBe('sam:p w\n');
+      expect(await Bun.file(conf).text()).toBe('[user]\ndefault=sam\n');
+    } finally {
+      await distro.remove();
+    }
   }
 });
 

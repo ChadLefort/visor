@@ -1,6 +1,8 @@
+import { BackendSignInSchema, SIGN_IN_CLAIM_MS } from '@visor/shared/auth/backend-sign-in';
 import { LocalLaunchReplySchema } from '@visor/shared/build/local-launch';
 import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 import { tryParseJson } from '@visor/shared/try-parse';
+import * as z from 'zod/mini';
 
 import type { Wsl, WslResult } from './command';
 import type { DistroReady } from './inspect';
@@ -16,7 +18,7 @@ export type ConnectStep = { kind: 'installing'; progress?: number } | { kind: 's
 export type VisorInWsl = {
   distro: string;
   origin: string;
-  claim: string;
+  claimSession: () => Promise<{ claim: string }>;
   profile: string;
   ended: Promise<void>;
   stop: () => Promise<void>;
@@ -32,16 +34,20 @@ type ConnectOptions = {
 };
 
 const LAUNCH_MS = 180_000;
+const SESSION_MS = 20_000;
 const STOP_MS = 60_000;
 
 const windowsPath = (distro: string, path: string) =>
   `\\\\wsl.localhost\\${distro}${path.replaceAll('/', '\\')}`;
 
-const readReply = (result: WslResult) => {
-  const reply = result.stdout
+const lastJson = <Schema extends z.ZodMiniType>(schema: Schema, { stdout }: WslResult) =>
+  stdout
     .split('\n')
-    .map((line) => LocalLaunchReplySchema.safeParse(tryParseJson(line)).data)
+    .map((line) => z.safeParse(schema, tryParseJson(line)).data)
     .findLast((line) => line !== undefined);
+
+const readReply = (result: WslResult) => {
+  const reply = lastJson(LocalLaunchReplySchema, result);
 
   if (!reply) {
     throw wslProblem(result.exitCode === 0 ? { ...result, stdout: '' } : result, 'start-failed');
@@ -53,39 +59,46 @@ const readReply = (result: WslResult) => {
 };
 
 // oxlint-disable-next-line visor/comments -- WSL stops a distro about 15 seconds after the last program that wsl.exe started in it ends
-/** Held until `stop`, so the distro stays up while Visor installs, and this app hears if it goes. */
+/**
+ * Holds the distro from the launch until `stop`, so it stays up and this app hears if it goes. A
+ * launch that is cancelled or can't be reached stops the backend it started, and leaves one it joined.
+ */
 export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl> => {
   const { wsl, target, build, onStep, signal } = options;
   const own = buildFolder(build, target.arch);
 
-  const durable = (
-    command: 'launch' | 'stop',
-    limits: { timeoutMs: number; signal?: AbortSignal },
-  ) =>
+  const durable = (command: 'launch' | 'session' | 'stop', timeoutMs: number) =>
     runScript(wsl, target, {
       body: `exec "${BUILDS}/$1/visor" durable ${command}`,
       values: [own],
-      ...limits,
+      timeoutMs,
     });
 
+  if (!target.builds.includes(own)) {
+    onStep({ kind: 'installing' });
+    await installBuild({
+      ...options,
+      onProgress: (progress) => onStep({ kind: 'installing', progress }),
+    });
+  }
+
+  onStep({ kind: 'starting' });
+
+  // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone
+  // Clearing the older copies first is what makes an update take effect.
+  await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
+
   const hold = wsl.hold(inDistro(target, 'cat'));
+  let started = false;
 
   try {
-    if (!target.builds.includes(own)) {
-      onStep({ kind: 'installing' });
-      await installBuild({
-        ...options,
-        onProgress: (progress) => onStep({ kind: 'installing', progress }),
-      });
-    }
+    // oxlint-disable-next-line visor/comments -- ending `durable launch` early leaves the backend it started coming up
+    // So it runs to its end, also when cancelled, and what it started can then be stopped.
+    const reply = readReply(await durable('launch', LAUNCH_MS));
+    const { origin, claim } = reply;
+    const claimedAt = performance.now();
 
-    onStep({ kind: 'starting' });
-
-    // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone
-    // Clearing the older copies first is what makes an update take effect.
-    await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
-
-    const { origin, claim } = readReply(await durable('launch', { timeoutMs: LAUNCH_MS, signal }));
+    started = reply.started === true;
 
     if (!(await waitForVisor(origin, signal))) throw new WslProblem('unreachable', origin);
 
@@ -99,11 +112,20 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
     return {
       distro: target.distro,
       origin,
-      claim,
+      claimSession: async () => {
+        if (performance.now() - claimedAt < SIGN_IN_CLAIM_MS / 2) return { claim };
+
+        const fresh = await durable('session', SESSION_MS);
+        const signIn = lastJson(BackendSignInSchema, fresh);
+
+        if (!signIn) throw wslProblem(fresh, 'no-claim');
+
+        return signIn;
+      },
       profile: windowsPath(target.distro, `${target.home}/${VISOR_PROFILE}`),
       ended: ended.promise,
       stop: async () => {
-        const result = await durable('stop', { timeoutMs: STOP_MS });
+        const result = await durable('stop', STOP_MS);
 
         if (result.exitCode !== 0) throw wslProblem(result, 'stop-failed');
 
@@ -112,7 +134,10 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
       },
     };
   } catch (error) {
+    if (started) await durable('stop', STOP_MS);
+
     hold.release();
+    signal.throwIfAborted();
 
     throw error;
   }

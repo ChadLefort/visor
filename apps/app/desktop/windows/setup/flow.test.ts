@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { eventually } from '@visor/testing/eventually.fixture';
+
 import { pretendPc } from './pretend-pc.fixture';
 import type { PretendPc } from './pretend-pc.fixture';
 
@@ -19,7 +21,7 @@ const withDistros = async (distros?: Parameters<typeof pretendPc>[0]) => {
 
 const READY = { wsl: 2, user: 'sam' } as const;
 
-const inWsl = (distro: string) => ({ kind: 'wsl', visor: { distro, claim: 'once' } });
+const inWsl = (distro: string) => ({ kind: 'wsl', visor: { distro } });
 
 test('from no WSL to Visor in Ubuntu, with a restart in between', async () => {
   const pc = await withDistros();
@@ -78,6 +80,17 @@ test('pressing No, a PC that will not restart and a lost RunOnce each say what t
     kind: 'restart',
     error: 'Windows didn’t restart. Restart it from the Start menu.',
   });
+});
+
+test('WSL that works without a restart is not said to need one', async () => {
+  const pc = await withDistros({});
+
+  await pc.saved.write({ wslInstalledAt: Date.now() });
+
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'make-user' });
+  expect(setup.shown.map(({ kind }) => kind)).not.toContain('restart');
 });
 
 test('a restart that did not finish WSL is not asked for again', async () => {
@@ -190,8 +203,45 @@ test('an older copy is updated, and a cancelled one leaves by the way it came', 
   setup.press({ action: 'choose', distro: 'Ubuntu' });
   await setup.sees({ kind: 'setting-up', update: true, step: { kind: 'starting' } });
   setup.press({ action: 'cancel' });
+  await setup.sees({ kind: 'setting-up', cancelling: true });
   launching.resolve({ exitCode: 0, stdout: '', stderr: '' });
   await setup.sees({ kind: 'choose', selected: 'Ubuntu' });
+});
+
+test('WSL that a person updated by hand is not updated again', async () => {
+  const pc = await withDistros({
+    Ubuntu: { ...READY, broken: 'Error code: Wsl/Service/E_UNEXPECTED' },
+  });
+
+  pc.version = '2.4.11.0';
+  pc.updates = false;
+
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'problem', code: 'wsl-outdated' });
+  setup.press({ action: 'update-wsl' });
+  await setup.sees({ kind: 'problem', code: 'wsl-update-failed' });
+
+  pc.version = '3.0.5.0';
+  pc.distros = { Ubuntu: READY };
+  setup.press({ action: 'try-again' });
+  expect(await setup.result).toMatchObject(inWsl('Ubuntu'));
+  expect(pc.did).toEqual(['update WSL', 'launch Ubuntu']);
+});
+
+test('nothing more happens in a distro once the window is closed', async () => {
+  const pc = await withDistros({ Ubuntu: { wsl: 2 } });
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'make-user' });
+  setup.press({ action: 'make-user', name: 'sam', password: 'one', again: 'one' });
+  setup.close();
+  expect(await setup.result).toBe('closed');
+  await eventually(() => pc.did.includes('make a user'));
+  await new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+  expect(pc.looks).toBe(1);
 });
 
 test('virtualization that is off opens the guide, and is checked again', async () => {

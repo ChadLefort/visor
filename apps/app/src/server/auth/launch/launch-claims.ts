@@ -1,10 +1,10 @@
 import { randomBytes } from 'node:crypto';
 
+import { SIGN_IN_CLAIM_MS } from '@visor/shared/auth/backend-sign-in';
+
 import { hashKey } from '~/server/auth/key-hash';
 
 type PrivateLaunchClaim = { claim: string; origin: string; expiresAt: number };
-
-const CLAIM_LIFETIME_MS = 30_000;
 
 // oxlint-disable-next-line visor/comments -- WSL and Ubuntu each set the clock when Windows' own is wrong
 // The wall clock can jump a minute between issuing and signing in, so claims age by performance.now().
@@ -20,9 +20,9 @@ export const createLaunchClaims = (origin: string) => {
 
       const claim = randomBytes(48).toString('base64url');
 
-      claims.set(hashKey(claim), { deviceId, endsAt: performance.now() + CLAIM_LIFETIME_MS });
+      claims.set(hashKey(claim), { deviceId, endsAt: performance.now() + SIGN_IN_CLAIM_MS });
 
-      return { claim, origin, expiresAt: Date.now() + CLAIM_LIFETIME_MS };
+      return { claim, origin, expiresAt: Date.now() + SIGN_IN_CLAIM_MS };
     },
     contains: (claim: string) => {
       if (closed || !/^[A-Za-z0-9_-]{64}$/.test(claim)) return false;

@@ -6,7 +6,7 @@ import { useStore } from 'zustand';
 
 import { useModelLogins } from '~/web/settings/model-logins/api';
 import { useMacPermissions } from '~/web/settings/permissions/permissions';
-import { useOwnWindow } from '~/web/shared/desktop-bridge';
+import { useBackendOutlivesApp } from '~/web/shared/desktop-bridge';
 import { useCanChangeWindowLook } from '~/web/window-look/useWindowLook';
 
 import { useBackground } from './background';
@@ -26,7 +26,7 @@ const lastPlace = persistedStore<ReadPlace>({
 
 export const useVisibleSections = () => {
   const windowLook = useCanChangeWindowLook();
-  const thisComputer = useOwnWindow();
+  const keepsRunning = useBackendOutlivesApp();
   const backgroundRead = useBackground();
   const permissions = Boolean(useMacPermissions());
   const logins = useModelLogins();
@@ -45,10 +45,10 @@ export const useVisibleSections = () => {
   return {
     sections: visibleSections({
       windowLook,
-      background: thisComputer && (background ?? last.background),
+      background: keepsRunning && (background ?? last.background),
       permissions,
       imageGeneration: imageGeneration ?? last.imageGeneration,
     }),
-    pending: logins.isPending || (thisComputer && backgroundRead.isPending),
+    pending: logins.isPending || (keepsRunning && backgroundRead.isPending),
   };
 };

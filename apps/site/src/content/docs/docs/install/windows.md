@@ -34,19 +34,21 @@ It prints `True` when the download matches. If it prints `False`, delete the zip
 
 The Windows files aren't signed, because Visor has no Windows code signing certificate. Windows SmartScreen warns about apps it can't tie to a known publisher, so it can show **Windows protected your PC** when you open Setup. Once you've checked the download, choose **More info**, then **Run anyway**. Some managed PCs don't offer **Run anyway**, and there you have to ask whoever manages it.
 
+On a PC with **Smart App Control** turned on, Windows can block Visor with no **Run anyway** to press. It has no exception for a single app, so the only way to use Visor there is to turn Smart App Control off in Windows Security, under **App & browser control**. That turns it off for every app.
+
 ## The first time you open it
 
 Visor looks at your WSL and shows only the screens you need. With one distro on WSL 2, it goes straight to setting up there.
 
-| Screen                              | What it does                                                                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visor needs WSL                     | Runs Microsoft's `wsl --install`. Windows asks for an administrator's permission.                                                              |
-| Restart to finish                   | Windows has to restart before a distro can start. Visor opens again when you sign back in.                                                     |
-| Install Ubuntu                      | WSL is on but has no distro. If your WSL is too old for the current Ubuntu, Visor updates it first.                                            |
-| Pick a Linux user name and password | A new Ubuntu has no user yet. Linux asks for this password when you install something, and it doesn't have to match your Windows one.          |
-| Where should Visor run?             | Pick one of your distros. One that is still on WSL 1 has an **Upgrade** button, because Visor needs WSL 2.                                     |
-| Turn on virtualization              | WSL needs a setting in the menu your PC shows before Windows starts. **Open guide** opens Microsoft's page about it.                           |
-| Setting up Visor                    | Downloads Visor for Linux from the same release, checks its SHA-256 against the one the app came with, unpacks it in the distro and starts it. |
+| Screen                              | What it does                                                                                                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visor needs WSL                     | Runs Microsoft's `wsl --install`. Windows asks for an administrator's permission.                                                                                                                                |
+| Restart to finish                   | Windows has to restart before a distro can start. Visor opens again when you sign back in.                                                                                                                       |
+| Install Ubuntu                      | WSL is on but has no distro. If your WSL is too old for the current Ubuntu, Visor updates it first, and asks before it does if that would stop a program like Docker Desktop.                                    |
+| Pick a Linux user name and password | A new Ubuntu has no user yet. Linux asks for this password when you install something, and it doesn't have to match your Windows one. The distro's own terminals open as this user too, the next time it starts. |
+| Where should Visor run?             | Pick one of your distros. One that is still on WSL 1 has an **Upgrade** button, because Visor needs WSL 2.                                                                                                       |
+| Turn on virtualization              | WSL needs a setting in the menu your PC shows before Windows starts. **Open guide** opens Microsoft's page about it.                                                                                             |
+| Setting up Visor                    | Downloads Visor for Linux from the same release, checks its SHA-256 against the one the app came with, unpacks it in the distro and starts it.                                                                   |
 
 Then the usual [setup page](/docs/install/first-launch/) opens. The app signs in by itself. Browsers, also on the same PC, need the password from step 1 of setup ([signing in](/docs/install/signing-in/)).
 
@@ -105,10 +107,10 @@ A distro isn't on your home network by default, so [Share on this network](/docs
    ```
 
 2. Stop Visor from the tray and run `wsl --shutdown` in PowerShell. That stops every distro.
-3. In PowerShell opened as administrator, let your network reach Visor's two ports:
+3. In PowerShell opened as administrator, let your home network reach Visor's two ports. The rule covers networks that Windows calls private, so set yours to **Private network** in Settings, Network & internet, if it isn't:
 
    ```powershell
-   New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141
+   New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141 -Profiles Private
    ```
 
 4. In the distro, run `sudo apt install avahi-utils`, which Visor uses to announce its `.local` name.

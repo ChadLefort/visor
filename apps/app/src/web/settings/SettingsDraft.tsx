@@ -7,7 +7,7 @@ import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Dialog, Heading, ModalOverlay } from 'react-aria-components';
 
-import { useDesktopBridge } from '~/web/shared/desktop-bridge';
+import { useBackendOutlivesApp, useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 
 import { draftOver, editedSettings } from './draft';
@@ -118,6 +118,7 @@ const SettingsNotices: FC<SettingsNoticesProps> = ({
   onReload,
 }) => {
   const restart = useDesktopBridge()?.restartBackend;
+  const outlivesApp = useBackendOutlivesApp();
 
   return (
     <>
@@ -127,7 +128,7 @@ const SettingsNotices: FC<SettingsNoticesProps> = ({
           <span>
             Restart Visor's backend to apply some saved changes (network, browser or automatic Jira
             intake).
-            {restart && ' Quitting the app leaves it running.'}
+            {outlivesApp && ' Quitting the app leaves it running.'}
           </span>
           {restart && (
             <Button className="button button-quiet" onPress={() => restart()}>

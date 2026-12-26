@@ -29,7 +29,7 @@ export type SetupView =
       busy?: boolean;
       error?: UserError;
     }
-  | { kind: 'setting-up'; distro: string; step: SetupStep; update?: boolean }
+  | { kind: 'setting-up'; distro: string; step: SetupStep; update?: boolean; cancelling?: boolean }
   | { kind: 'another-visor'; address: string; busy?: boolean; error?: string }
   | {
       kind: 'problem';
@@ -40,7 +40,7 @@ export type SetupView =
       busy?: boolean;
     };
 
-type ViewOf<Kind extends SetupView['kind']> = Extract<SetupView, { kind: Kind }>;
+export type ViewOf<Kind extends SetupView['kind']> = Extract<SetupView, { kind: Kind }>;
 
 const escape = (text: string) => Bun.escapeHTML(text);
 
@@ -195,7 +195,7 @@ const makeUser = (view: ViewOf<'make-user'>) => {
 
   return formScreen('make-user', {
     heading: 'Pick a Linux user name and password',
-    lead: `${escape(distro)} needs its own. Linux asks for this password when you install something, and it doesn&#39;t have to match your Windows one.`,
+    lead: `${escape(distro)} needs its own. Linux asks for this password when you install something, and it doesn&#39;t have to match your Windows one. The next time ${escape(distro)} starts, its terminals open as this user.`,
     body: `<div class="fields">${field({ name: 'name', label: 'User name', value: name, error: error?.field })}${field({ name: 'password', label: 'Password', type: 'password', error: error?.field })}${field({ name: 'again', label: 'Password again', type: 'password', error: error?.field })}</div>${errorLine(error?.message)}`,
     left: elsewhere(view),
     right: busy ? busyButton('Making the user') : submit('Continue'),
@@ -228,7 +228,7 @@ const stepRow = ({ distro, step }: ViewOf<'setting-up'>, kind: SetupStep['kind']
 };
 
 const settingUp = (view: ViewOf<'setting-up'>) => {
-  const { distro } = view;
+  const { distro, cancelling } = view;
 
   return screen({
     ...(view.update
@@ -241,7 +241,10 @@ const settingUp = (view: ViewOf<'setting-up'>) => {
           lead: 'This happens once. After it comes the usual setup: your theme, models and projects.',
         }),
     body: `<div class="rows">${stepRow(view, 'distro')}${stepRow(view, 'installing')}${stepRow(view, 'starting')}</div>`,
-    right: button('cancel', 'Cancel', { look: 'quiet' }),
+    right: button('cancel', cancelling ? 'Cancelling' : 'Cancel', {
+      look: 'quiet',
+      disabled: cancelling,
+    }),
   });
 };
 

@@ -62,7 +62,7 @@ type NativeInteractionAdapter = {
   clearBrowser: (partition: string) => void;
   chooseFolder: () => Promise<string | undefined>;
   paneHost: () => Promise<string | undefined>;
-  setWorking?: (count: number) => void;
+  setWorking?: (count: number | undefined) => void;
 };
 
 type InteractionOptions = {
@@ -437,7 +437,9 @@ const handleInteraction = (
 
       return;
     case 'working':
-      if (z.validate(WorkingSchema, payload)) adapter.setWorking?.(payload);
+      if (z.validate(WorkingSchema, payload)) {
+        adapter.setWorking?.(payload ?? undefined);
+      }
   }
 };
 

@@ -7,6 +7,8 @@ import type { BackgroundStatus } from '@visor/shared/background/background';
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
+import { renderSettings } from '../settings-page.fixture';
+import { fakeSettings } from '../settings-server.fixture';
 import { BackgroundSettings } from './BackgroundSettings';
 
 const renderBackground = async (status: BackgroundStatus) => {
@@ -95,4 +97,28 @@ it("doesn't offer the switch where there's no copy to keep", async () => {
 
   expect(await screen.findByText('Start Visor when you log in')).toBeTruthy();
   expect(screen.queryByText('Start with the environment from the last launch')).toBeNull();
+});
+
+it('is offered only where the backend keeps running after the app quits', async () => {
+  const settings = fakeSettings();
+
+  for (const background of [true, false]) {
+    const page = await renderSettings(
+      '/settings',
+      (request) =>
+        new URL(request.url).pathname === '/api/background'
+          ? Response.json({ available: true, enabled: false })
+          : settings.handleRequest(request),
+      undefined,
+      {
+        restartBackend: () => {},
+        capabilities: { notifications: false, windowLook: false, frame: false, background },
+      },
+    );
+
+    await screen.findByRole('link', { name: 'Appearance' });
+
+    expect(screen.queryAllByRole('link', { name: 'Background' })).toHaveLength(background ? 1 : 0);
+    page.unmount();
+  }
 });

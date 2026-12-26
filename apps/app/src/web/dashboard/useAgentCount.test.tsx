@@ -21,14 +21,18 @@ const withChat = (status: 'waiting' | 'running') =>
     chats: [{ ...generalTicket, kind: 'chat', key: 'chat-1', status }],
   });
 
-test('the app hears how many agents work once the dashboard is there', async () => {
-  const counts: number[] = [];
+test('the app hears how many agents work while the dashboard is there, and when it goes', async () => {
+  const counts: (number | null)[] = [];
   const desktop = fakeDesktopBridge({ setWorking: (count) => counts.push(count) });
 
   await renderWebComponent(<Count data={undefined} />, { desktop });
   expect(counts).toEqual([]);
 
   await renderWebComponent(<Count data={withChat('running')} />, { desktop });
-  await renderWebComponent(<Count data={withChat('waiting')} />, { desktop });
+
+  const { unmount } = await renderWebComponent(<Count data={withChat('waiting')} />, { desktop });
+
   expect(counts).toEqual([1, 0]);
+  unmount();
+  expect(counts).toEqual([1, 0, null]);
 });

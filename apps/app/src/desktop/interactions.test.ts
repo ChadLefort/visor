@@ -858,12 +858,13 @@ const bridgeFor = (
   instances: { name: string; url: string }[] = [],
 ) => {
   const messages: unknown[] = [];
-  const listeners: ((event: unknown) => void)[] = [];
+  const listeners: Partial<Record<string, (event: unknown) => void>> = {};
 
   const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {
     __electrobunSendToHost: (message: unknown) => messages.push(message),
-    addEventListener: (_type: string, listener: (event: unknown) => void) =>
-      listeners.push(listener),
+    addEventListener: (type: string, listener: (event: unknown) => void) => {
+      listeners[type] = listener;
+    },
     open: () => 'window',
   };
 
@@ -873,14 +874,20 @@ const bridgeFor = (
     URL,
     location: { origin: page, href: `${page}/chats` },
     self: { origin: page },
+    setTimeout: () => 0,
+    clearTimeout: () => {},
   });
   messages.length = 0;
 
-  const click = (link: { href: string; target?: string; download?: string }) => {
+  const click = (
+    link: { href: string; target?: string; download?: string },
+    how: { button?: number; ctrlKey?: boolean; shiftKey?: boolean } = {},
+  ) => {
     let prevented = false;
 
-    listeners[0]?.({
+    listeners[how.button ? 'auxclick' : 'click']?.({
       button: 0,
+      ...how,
       defaultPrevented: false,
       target: { closest: () => link },
       preventDefault: () => {
@@ -916,6 +923,33 @@ test('an app that never hears of new windows opens them itself, from a click or 
   expect(opened).toEqual([`${origin}/api/artifact`, `${origin}/settings`]);
 });
 
+test('a click that asks for a new window goes to an app that never hears of those, and stays elsewhere', () => {
+  const page = { href: `${origin}/todos` };
+  const windows = bridgeFor(hostCapabilities({ popups: false }));
+  const mac = bridgeFor(hostCapabilities());
+
+  for (const how of [{ ctrlKey: true }, { shiftKey: true }, { button: 1 }]) {
+    expect(windows.click(page, how)).toBe(true);
+    expect(windows.messages.splice(0)).toEqual([{ token, kind: 'new-window', payload: page.href }]);
+    expect(mac.click(page, how)).toBe(false);
+  }
+
+  expect(windows.click({ ...page, download: '' }, { ctrlKey: true })).toBe(true);
+  expect(windows.click(page, { button: 2 })).toBe(false);
+  expect(mac.messages).toEqual([]);
+});
+
+test('an app with notifications and a title bar of its own says whether it may show them', () => {
+  const { bridge, messages } = bridgeFor(hostCapabilities({ frame: false }));
+
+  void bridge?.notificationPermission?.();
+  expect(messages).toEqual([{ token, kind: 'permission-status', payload: undefined }]);
+  expect(bridge?.macPermission).toBeUndefined();
+  expect(bridgeFor(hostCapabilities({ notifications: false })).bridge?.notificationPermission).toBe(
+    undefined,
+  );
+});
+
 test("the page offers a folder dialog and reports its agents only where the app can use them, and only from this computer's page", () => {
   const studio = { name: 'Studio', url: 'https://studio.example.com:3443' };
   const windows = hostCapabilities({ chooseFolder: false, pane: false, working: true });
@@ -932,15 +966,16 @@ test("the page offers a folder dialog and reports its agents only where the app 
   expect(bridge?.capabilities.pane).toBe(false);
   expect(bridge?.chooseFolder).toBeUndefined();
   bridge?.setWorking?.(2);
+  bridge?.setWorking?.(null);
 
-  const counts: number[] = [];
+  const counts: (number | undefined)[] = [];
   const host = interactions({ adapter: { setWorking: (count) => counts.push(count) } });
 
   for (const message of messages) host.receive(message);
 
   host.receive({ token, kind: 'working', payload: -1 });
   host.receive({ token: tokens.switching, kind: 'working', payload: 5 });
-  expect(counts).toEqual([2]);
+  expect(counts).toEqual([2, undefined]);
 });
 
 test('the host opens only http(s) links to other sites, for any listed instance but not a forged sender', () => {

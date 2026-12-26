@@ -121,6 +121,7 @@ test("the site's download buttons find each package in the release", async () =>
   const links = Object.values(await downloadsFor(assets));
 
   expect(links).not.toContain(LATEST_RELEASE);
+  expect(links).not.toContain(undefined);
   expect(new Set(links).size).toBe(links.length);
 });
 

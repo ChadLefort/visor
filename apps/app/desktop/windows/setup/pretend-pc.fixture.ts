@@ -58,9 +58,12 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
     root,
     origin: server.url.origin,
     did: [] as string[],
+    looks: 0,
     distros,
     needsRestart: false,
     installing: Promise.resolve(),
+    version: '2.5.1.0',
+    updates: true,
     allows: true,
     keepsRunOnce: true,
     restarts: true,
@@ -107,7 +110,11 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
 
     if (!distro) return answer('', -1);
 
-    if (script.includes('uname')) return look(distro);
+    if (script.includes('uname')) {
+      pc.looks += 1;
+
+      return look(distro);
+    }
 
     if (script.includes('durable launch')) {
       pc.did.push(`launch ${name}`);
@@ -117,7 +124,10 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
 
     if (script.includes('durable stop')) pc.did.push(`stop ${name}`);
 
-    if (script.includes('useradd')) distro.user = 'sam';
+    if (script.includes('useradd')) {
+      pc.did.push('make a user');
+      distro.user = 'sam';
+    }
 
     return answer();
   };
@@ -138,7 +148,13 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
                 )
               : answer('', -1);
           case '--version':
-            return pc.distros ? answer('WSL version: 2.5.1.0') : answer('', -1);
+            return pc.distros ? answer(`WSL version: ${pc.version}`) : answer('', -1);
+          case '--update':
+            pc.did.push('update WSL');
+
+            if (pc.updates) pc.version = '2.5.1.0';
+
+            return answer();
           case '--install':
             return installUbuntu();
           case '--set-version':

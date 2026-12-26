@@ -14,7 +14,7 @@ const visorIn = (distro: string) => {
       visor: {
         distro,
         origin: 'http://127.0.0.1:3141',
-        claim: 'once',
+        claimSession: async () => ({ claim: 'once' }),
         profile: '',
         ended: ended.promise,
         stop: async () => {
@@ -36,7 +36,7 @@ const running = () => {
   const setups: { entry: SetupEntry; finish: (result: Connection | 'closed') => void }[] = [];
   const windows: AppRequests[] = [];
   const did: string[] = [];
-  const state = { agrees: true, tray: '' };
+  const state = { agrees: true, answered: Promise.resolve(), tray: '' };
 
   const session = createSession({
     openSetup: (entry) => {
@@ -63,6 +63,7 @@ const running = () => {
     },
     confirmStop: async (reason) => {
       did.push(`ask ${reason}`);
+      await state.answered;
 
       return state.agrees;
     },
@@ -125,6 +126,27 @@ test('stopping asks when agents work or nobody knows, and a failure keeps Visor 
   expect(did).toEqual(['close', 'quit']);
   expect(ubuntu.stops).toBe(1);
   expect(state.tray).toBe('');
+});
+
+test('a second Stop while the first one still asks is ignored', async () => {
+  const { session, setups, did, state, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+  const answered = Promise.withResolvers<void>();
+
+  await opened(ubuntu.connection);
+  state.answered = answered.promise;
+  session.choose('stop');
+  session.choose('stop');
+  await settled();
+  expect(did.splice(0)).toEqual(['ask stop']);
+
+  ubuntu.die();
+  await settled();
+  answered.resolve();
+  await settled();
+  expect(ubuntu.stops).toBe(0);
+  expect(setups.at(-1)?.entry.kind).toBe('stopped');
+  expect(did).not.toContain('quit');
 });
 
 test('restarting stops Visor and starts it again', async () => {

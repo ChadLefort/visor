@@ -64,13 +64,15 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
       const { distro } = running;
       const working = current?.working;
 
-      if (!confirmed && working !== 0 && !(await confirmStop(reason, distro, working))) {
-        return false;
-      }
-
       stopping = true;
 
       try {
+        if (!confirmed && working !== 0 && !(await confirmStop(reason, distro, working))) {
+          return false;
+        }
+
+        if (visor() !== running) return false;
+
         await running.stop();
       } finally {
         stopping = false;

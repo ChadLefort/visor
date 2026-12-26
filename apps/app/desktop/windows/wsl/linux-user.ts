@@ -24,8 +24,11 @@ export const suggestedLinuxName = (windowsName: string) =>
     .slice(0, MAX_NAME);
 
 const MAKE_USER = `
-for group in sudo wheel; do getent group "$group" >/dev/null && break; done
-useradd --uid ${FIRST_USER_ID} --create-home --shell /bin/bash --groups "$group" "$1" || exit
+groups=
+for group in sudo wheel; do
+  if getent group "$group" >/dev/null; then groups=$group; break; fi
+done
+useradd --uid ${FIRST_USER_ID} --create-home --shell /bin/bash \${groups:+--groups "$groups"} "$1" || exit
 if ! printf '%s:%s\\n' "$1" "$2" | chpasswd; then
   userdel --remove "$1"
   exit 1
