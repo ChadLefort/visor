@@ -1,14 +1,5 @@
 {
   "title": "Visor",
-  "providers": [
-    "claude-code",
-    "anthropic",
-    "openai",
-    "openai-codex",
-    "codex-images",
-    "github-copilot",
-    "antigravity"
-  ],
   "skills": [
     "agent-desktop",
     "gh-stack",

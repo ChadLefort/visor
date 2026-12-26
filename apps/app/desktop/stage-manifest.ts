@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 
 import * as z from 'zod';
 
-import { AppManifestSchema } from '../../../packages/shared/src/build/app-manifest';
 // Hutch's config bundler cannot resolve workspace package aliases.
 import { DESKTOP_RUNTIME } from '../../../packages/shared/src/build/desktop-runtime';
 import { RESOURCE_PACKAGES } from '../src/build/server-externals';
@@ -49,7 +48,6 @@ export const OPTIONAL_RUNTIME_IMPORTS = new Set([
 export const stageRelease = () => ({
   title: release.title,
   skills: release.skills,
-  manifest: AppManifestSchema.parse(release),
 });
 
 export const PACKAGE_NAME = /^(@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i;

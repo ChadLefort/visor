@@ -62,7 +62,7 @@ const addReleaseResources = async (resources: string) => {
     skillSources(release.skills, REPOSITORY_SKILLS),
     join(resources, DESKTOP_RUNTIME.skills),
   );
-  await bundleAppManifest(resources, release.manifest);
+  await bundleAppManifest(resources);
 };
 
 export const extractBackendPayload = async (app: string, into: string) => {

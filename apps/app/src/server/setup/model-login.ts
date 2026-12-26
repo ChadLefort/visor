@@ -301,35 +301,27 @@ const freshRuntime = async () => {
 
 type ModelLoginOptions = {
   runtime?: () => Promise<LoginRuntime>;
-  allowed?: readonly ModelLoginProvider[];
   signedIn?: (provider: ModelLoginProvider) => void;
 };
 
-const offeredProviders = (
-  models: LoginRuntime,
-  allowed: ReadonlySet<string> | undefined,
-  stored: ReadonlySet<string> = new Set(),
-) =>
+const offeredProviders = (models: LoginRuntime, stored: ReadonlySet<string> = new Set()) =>
   models
     .getProviders()
     .filter((provider) => z.validate(ProviderIdSchema, provider.id))
-    .filter((provider) => !allowed || allowed.has(provider.id))
     .filter((provider) => methods(provider).oauth || methods(provider).apiKey)
     .filter((provider) => SUPPORTED.has(provider.id) || stored.has(provider.id));
 
 export const createModelLogin = ({
   runtime = freshRuntime,
-  allowed,
   signedIn = () => undefined,
 }: ModelLoginOptions = {}): ModelLogin => {
   const session: Session = {};
-  const offeredIds = allowed && new Set(allowed);
 
   return {
     status: async () => {
       const models = await runtime();
 
-      return loginStatus(models, (stored) => offeredProviders(models, offeredIds, stored), session);
+      return loginStatus(models, (stored) => offeredProviders(models, stored), session);
     },
     start: async (provider, method) => {
       stop(session);
@@ -339,7 +331,7 @@ export const createModelLogin = ({
       session.controller = controller;
 
       const models = await runtime();
-      const found = offeredProviders(models, offeredIds).find((item) => item.id === provider);
+      const found = offeredProviders(models).find((item) => item.id === provider);
 
       if (!found) throw new Error('This build of Visor signs in elsewhere.');
 

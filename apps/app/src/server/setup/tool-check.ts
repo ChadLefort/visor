@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { lstat, mkdir, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import type { AppManifest } from '@visor/shared/build/app-manifest';
 import { objectKeys } from '@visor/shared/object-keys';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup/setup';
 
@@ -16,10 +15,10 @@ export type ToolRunner = (
   args: string[],
 ) => Promise<{ ok: boolean; output: string }>;
 
-const runTool: ToolRunner = async (command, args) => {
+const runIn = async (env: NodeJS.ProcessEnv, command: string, args: string[]) => {
   try {
     const { ok, stdout, stderr } = await capture([command, ...args], {
-      env: process.env,
+      env,
       timeout: 10_000,
       maxBuffer: 65_536,
     });
@@ -32,10 +31,12 @@ const runTool: ToolRunner = async (command, args) => {
   }
 };
 
+const runTool: ToolRunner = (command, args) => runIn(process.env, command, args);
+
 type ToolSpec = {
   version: string[];
   signIn?: string[];
-  install: string;
+  install?: string;
   login?: string;
   command?: (setup: ToolSetup) => string | Error;
   carried?: boolean;
@@ -66,30 +67,43 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
   },
   visor: {
     version: ['--version'],
-    install: 'Comes with Visor. In a checkout, run bun run cli:build.',
     command: setupCli,
     carried: true,
   },
 };
 
-// Linux has no Xcode and rarely Homebrew, so these come from the system's packages instead.
-const LINUX_INSTALL: Partial<Record<SetupTool, string>> = {
+type Packages = Partial<Record<SetupTool, string>>;
+
+const LINUX_PACKAGES: { manager: string; install: string; packages: Packages }[] = [
+  {
+    manager: 'brew',
+    install: 'brew install',
+    packages: { gh: 'gh', jira: 'ankitpokhrel/jira-cli/jira-cli' },
+  },
+  { manager: 'apt', install: 'sudo apt install', packages: { git: 'git', gh: 'gh' } },
+  { manager: 'dnf', install: 'sudo dnf install', packages: { git: 'git', gh: 'gh' } },
+  { manager: 'pacman', install: 'sudo pacman -S', packages: { git: 'git', gh: 'github-cli' } },
+];
+
+const NOTES: Record<SetupTool, string> = {
   git: "Install git with your system's package manager.",
   gh: 'Install gh from cli.github.com.',
   jira: 'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.',
+  visor: 'Comes with Visor. In a checkout, run bun run cli:build.',
 };
 
 type ToolSetup = {
-  manifest?: AppManifest;
+  manifest?: string;
   run?: ToolRunner;
   bundled?: string;
   ownCli?: string;
   platform?: NodeJS.Platform;
+  hasCommand?: (name: string) => boolean;
 };
 
 const firstLine = (output: string) => output.trim().split('\n')[0]?.slice(0, 120);
 
-const carried = (manifest: AppManifest | undefined, tool: SetupTool) =>
+const carried = (manifest: string | undefined, tool: SetupTool) =>
   Boolean(TOOLS[tool].carried) && manifest !== undefined;
 
 const fromApp = (tool: SetupTool, setup: ToolSetup) =>
@@ -100,22 +114,35 @@ const fromApp = (tool: SetupTool, setup: ToolSetup) =>
     existsSync(join(setup.bundled, tool)),
   );
 
+const linuxInstall = (tool: SetupTool, hasCommand: (name: string) => boolean) => {
+  const found = LINUX_PACKAGES.find(
+    ({ manager, packages }) => packages[tool] && hasCommand(manager),
+  );
+
+  return found && `${found.install} ${found.packages[tool]}`;
+};
+
+const howToInstall = (tool: SetupTool, setup: ToolSetup) => {
+  const { platform = process.platform, hasCommand = (name) => Bun.which(name) !== null } = setup;
+  const fix = platform === 'linux' ? linuxInstall(tool, hasCommand) : TOOLS[tool].install;
+
+  return fix ? { fix } : { note: NOTES[tool] };
+};
+
 const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
   const spec = TOOLS[tool];
   const run = setup.run ?? runTool;
   const command = spec.command?.(setup) ?? tool;
 
-  if (command instanceof Error) return { tool, installed: false, fix: command.message };
+  if (command instanceof Error) return { tool, installed: false, note: command.message };
 
   const version = await run(command, spec.version);
 
-  if (!version.ok) {
-    const linux = (setup.platform ?? process.platform) === 'linux' && LINUX_INSTALL[tool];
+  if (!version.ok) return { tool, installed: false, ...howToInstall(tool, setup) };
 
-    return { tool, installed: false, fix: linux || spec.install };
-  }
-
-  const bundled = fromApp(tool, setup) ? { bundled: true, linkable: true } : {};
+  const bundled = fromApp(tool, setup)
+    ? { bundled: true, linkable: !(await inTerminal(tool)) }
+    : {};
 
   if (!spec.signIn) {
     return { tool, installed: true, version: firstLine(version.output), ...bundled };
@@ -132,19 +159,30 @@ const check = async (tool: SetupTool, setup: ToolSetup): Promise<ToolCheck> => {
   };
 };
 
-export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
-  Promise.all(objectKeys(TOOLS).map((tool) => check(tool, { ...setup, ownCli })));
+const BASE_PATH = '/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin';
 
 const MARK = '__VISOR_PATH__';
 
 const shellPath = async () => {
-  const { output } = await runTool(process.env.SHELL || '/bin/zsh', [
-    '-ilc',
-    `printf '${MARK}%s${MARK}' "$PATH"`,
-  ]);
+  const shell = process.env.SHELL || '/bin/zsh';
+  const { USER, LANG } = process.env;
 
-  return new RegExp(`${MARK}(.*?)${MARK}`).exec(output)?.[1];
+  const { output } = await runIn(
+    { HOME: homeDirectory(), USER, LANG, SHELL: shell, TERM: 'xterm-256color', PATH: BASE_PATH },
+    shell,
+    ['-ilc', `printf '${MARK}%s${MARK}' "$PATH"`],
+  );
+
+  return new RegExp(`${MARK}(.*?)${MARK}`).exec(output)?.[1]?.split(':') ?? [];
 };
+
+const inTerminal = async (tool: SetupTool) =>
+  [userBinDirectory(homeDirectory()), ...(await shellPath())].some((directory) =>
+    existsSync(join(directory, tool)),
+  );
+
+export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
+  Promise.all(objectKeys(TOOLS).map((tool) => check(tool, { ...setup, ownCli })));
 
 // Where to add ~/.local/bin when the shell doesn't have it.
 const profileFor = (shell = process.env.SHELL ?? '') => {
@@ -159,10 +197,7 @@ const profileFor = (shell = process.env.SHELL ?? '') => {
  * Links a bundled CLI into ~/.local/bin, so it works in the owner's terminal too. A command
  * already there is theirs and stays. When Terminal's PATH lacks ~/.local/bin, says what to add.
  */
-export const linkTool = async (
-  tool: SetupTool,
-  bundle: { tools?: string; manifest?: AppManifest },
-) => {
+export const linkTool = async (tool: SetupTool, bundle: { tools?: string; manifest?: string }) => {
   const source = bundle.tools && join(bundle.tools, tool);
 
   if (!source || !carried(bundle.manifest, tool) || !existsSync(source)) {
@@ -185,9 +220,7 @@ export const linkTool = async (
   await mkdir(directory, { recursive: true });
   await symlink(source, target);
 
-  const path = await shellPath();
-
-  if (path?.split(':').includes(directory)) return { path: target };
+  if ((await shellPath()).includes(directory)) return { path: target };
 
   return {
     path: target,

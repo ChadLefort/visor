@@ -51,7 +51,6 @@
     "./browser/new-tab-walk": "./src/browser/new-tab-walk.ts",
     "./browser/new-tab.fixtures.json": "./src/browser/new-tab.fixtures.json",
     "./browser/search-engine": "./src/browser/search-engine.ts",
-    "./build/app-manifest": "./src/build/app-manifest.ts",
     "./build/bench-timings": "./src/build/bench-timings.ts",
     "./build/build-version": "./src/build/build-version.ts",
     "./build/bun-executable.node": "./src/build/bun-executable.node.ts",

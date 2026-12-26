@@ -64,9 +64,6 @@ test('the payload has what the backend, its launcher and login item need, where 
     skills: join(resources, DESKTOP_RUNTIME.skills),
     manifest: join(resources, DESKTOP_RUNTIME.manifest),
   });
-  expect(await Bun.file(join(resources, DESKTOP_RUNTIME.manifest)).json()).toEqual(
-    stageRelease().manifest,
-  );
   expect((await readdir(join(resources, DESKTOP_RUNTIME.skills))).toSorted()).toEqual(
     stageRelease().skills.toSorted(),
   );

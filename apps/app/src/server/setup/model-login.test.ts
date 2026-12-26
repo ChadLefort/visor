@@ -302,27 +302,14 @@ test('a failed sign-in says why, and a cancelled one is forgotten', async () => 
   expect(() => login.answer('late')).toThrow();
 });
 
-test('a release signs in only to its own providers, and only the ways they support', async () => {
+test('a provider signs in only the ways it supports', async () => {
   const { runtime } = fakeRuntime();
+  const login = createModelLogin({ runtime: async () => runtime });
 
-  const login = createModelLogin({
-    runtime: async () => runtime,
-    allowed: ['anthropic', 'github-copilot'],
-  });
-
-  expect((await login.status()).providers.map((item) => item.id)).toEqual([
-    'anthropic',
-    'github-copilot',
-  ]);
-  await expect(login.start('openai', 'oauth')).rejects.toThrow();
-  await expect(login.start('fireworks', 'api_key')).rejects.toThrow();
-
-  const every = createModelLogin({ runtime: async () => runtime });
-
-  await expect(every.start('fireworks', 'oauth')).rejects.toThrow("doesn't sign in that way");
-  await expect(every.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
-  await expect(every.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
-  every.cancel();
+  await expect(login.start('fireworks', 'oauth')).rejects.toThrow("doesn't sign in that way");
+  await expect(login.start('groq', 'api_key')).rejects.toThrow('signs in elsewhere');
+  await expect(login.start('openai-codex', 'oauth')).resolves.toMatchObject({ status: 'waiting' });
+  login.cancel();
 });
 
 test("Pi's own default model is offered only while its provider is signed in and still has it", async () => {

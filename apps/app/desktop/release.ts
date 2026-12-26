@@ -75,7 +75,7 @@ const packaged = await (async () => {
     }
 
     await bundleSkills(skills, appFiles(app, DESKTOP_RUNTIME.skills));
-    await bundleAppManifest(appFiles(app), release.manifest);
+    await bundleAppManifest(appFiles(app));
 
     return await packageLinux(app);
   } finally {

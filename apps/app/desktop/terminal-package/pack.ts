@@ -72,14 +72,14 @@ const copySource = async (visor: string) => {
 };
 
 const addResources = async (resources: string) => {
-  const { skills, manifest } = stageRelease();
+  const { skills } = stageRelease();
   const tools = join(resources, DESKTOP_RUNTIME.tools);
 
   await bundleSkills(
     skillSources(skills, REPOSITORY_SKILLS),
     join(resources, DESKTOP_RUNTIME.skills),
   );
-  await bundleAppManifest(resources, manifest);
+  await bundleAppManifest(resources);
   await mkdir(tools);
   await symlink('../../../cli/dist/visor', join(tools, TERMINAL_PACKAGE.visor));
 };

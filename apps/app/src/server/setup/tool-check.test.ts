@@ -3,7 +3,6 @@ import { mkdtemp, readlink, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { AppManifest } from '@visor/shared/build/app-manifest';
 import { requireTestHome } from '@visor/testing/isolation/isolation';
 
 import { checkTools, linkTool } from './tool-check';
@@ -11,10 +10,12 @@ import type { ToolRunner } from './tool-check';
 
 const testHome = requireTestHome();
 const testShell = process.env.SHELL;
+const testPath = process.env.PATH;
 const cleanup: string[] = [];
 
 afterEach(async () => {
   process.env.HOME = testHome;
+  process.env.PATH = testPath;
 
   if (testShell === undefined) delete process.env.SHELL;
   else process.env.SHELL = testShell;
@@ -30,6 +31,10 @@ const directory = async () => {
   return path;
 };
 
+// oxlint-disable-next-line visor/comments -- the test home that @visor/testing makes
+// Test isolation puts stand-ins for visor and others first on every PATH.
+const WITHOUT_STAND_INS = '${PATH#*/.refusing-bin:}';
+
 // oxlint-disable-next-line visor/comments -- login shells print profile output before the command runs
 // The owner's home, and a login shell whose profile greets them before it reports Terminal's PATH.
 const terminal = async (path: (home: string) => string) => {
@@ -38,7 +43,7 @@ const terminal = async (path: (home: string) => string) => {
 
   await writeFile(
     shell,
-    `#!/bin/sh\necho 'Welcome back!'\nPATH='${path(home)}' /bin/sh -c "$2"\n`,
+    `#!/bin/sh\necho 'Welcome back!'\nPATH="${path(home)}" /bin/sh -c "$2"\n`,
     { mode: 0o755 },
   );
   process.env.HOME = home;
@@ -82,37 +87,54 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
   expect(calls).not.toContain('jira me');
 });
 
-test('on Linux, a missing tool points at the system’s packages rather than Xcode or Homebrew', async () => {
-  const run: ToolRunner = async (command) =>
-    command === 'visor' ? { ok: true, output: 'visor 1.0.0' } : { ok: false, output: '' };
+test('on Linux, a missing tool comes with a command that runs there, or else says where it is', async () => {
+  const run: ToolRunner = async () => ({ ok: false, output: '' });
 
-  const fixes = (await checkTools({ run, platform: 'linux' })).map((check) => check.fix);
+  const missing = async (...commands: string[]) => {
+    const checks = await checkTools({
+      run,
+      platform: 'linux',
+      hasCommand: (name) => commands.includes(name),
+    });
 
-  expect(fixes.slice(0, 3)).toEqual([
+    return checks.slice(0, 3).map(({ fix, note }) => fix ?? note);
+  };
+
+  const jira = 'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.';
+
+  expect(await missing()).toEqual([
     "Install git with your system's package manager.",
     'Install gh from cli.github.com.',
-    'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.',
+    jira,
+  ]);
+
+  expect(await missing('apt')).toEqual(['sudo apt install git', 'sudo apt install gh', jira]);
+
+  expect(await missing('pacman', 'brew')).toEqual([
+    'sudo pacman -S git',
+    'brew install gh',
+    'brew install ankitpokhrel/jira-cli/jira-cli',
   ]);
 });
 
-const manifest: AppManifest = { providers: ['anthropic', 'github-copilot'] };
+const manifest = 'app.json';
 
 test('a release offers its visor for Terminal', async () => {
   const bundled = await directory();
 
   await writeFile(join(bundled, 'visor'), '');
 
+  const home = await terminal(() => WITHOUT_STAND_INS);
+
+  process.env.PATH = `${testPath}:${join(home, '.local/bin')}`;
+
   const run: ToolRunner = async (command) => ({ ok: true, output: `${command} 3.0.0` });
-  const checks = await checkTools({ run, bundled, manifest, ownCli: '' });
 
-  expect(checks.find((check) => check.tool === 'visor')).toMatchObject({
-    bundled: true,
-    linkable: true,
-  });
-  expect(checks.map((check) => check.tool)).toEqual(['git', 'gh', 'jira', 'visor']);
+  const visor = async () =>
+    (await checkTools({ run, bundled, manifest, ownCli: '' })).find(({ tool }) => tool === 'visor');
 
-  // Terminal's PATH lacks ~/.local/bin, so the link says what to add.
-  const home = await terminal(() => '/usr/bin:/bin');
+  expect(await visor()).toMatchObject({ bundled: true, linkable: true });
+
   const bundle = { tools: bundled, manifest };
   const linked = await linkTool('visor', bundle);
 
@@ -122,8 +144,23 @@ test('a release offers its visor for Terminal', async () => {
     line: 'export PATH="$HOME/.local/bin:$PATH"',
     profile: '~/.zshrc',
   });
+  expect(await visor()).toMatchObject({ bundled: true, linkable: false });
   await expect(linkTool('visor', bundle)).rejects.toThrow('already exists');
   await expect(linkTool('visor', { tools: bundled })).rejects.toThrow();
+});
+
+test('a visor the shell already finds, such as one from Homebrew, needs no link', async () => {
+  const bundled = await directory();
+  const homebrew = await directory();
+
+  await writeFile(join(bundled, 'visor'), '');
+  await writeFile(join(homebrew, 'visor'), '');
+  await terminal(() => `${homebrew}:/usr/bin:/bin`);
+
+  const run: ToolRunner = async (command) => ({ ok: true, output: command });
+  const checks = await checkTools({ run, bundled, manifest, ownCli: '' });
+
+  expect(checks.find(({ tool }) => tool === 'visor')).toMatchObject({ linkable: false });
 });
 
 test("runs the owner's VISOR_CLI_PATH visor, and reports one it can't use", async () => {
@@ -149,7 +186,7 @@ test("runs the owner's VISOR_CLI_PATH visor, and reports one it can't use", asyn
   expect(await visor('bin/visor')).toEqual({
     tool: 'visor',
     installed: false,
-    fix: "VISOR_CLI_PATH has to be an absolute path, and bin/visor isn't.",
+    note: "VISOR_CLI_PATH has to be an absolute path, and bin/visor isn't.",
   });
 });
 
@@ -164,10 +201,11 @@ test("with ~/.local/bin already on the login shell's PATH, the link needs nothin
   expect(linked.addToPath).toBeUndefined();
 });
 
-test('a release without providers offers its visor for Terminal, and a checkout lists it', async () => {
+test('a release lists its visor beside the tools it checks', async () => {
   const bundled = await directory();
 
   await writeFile(join(bundled, 'visor'), '');
+  await terminal(() => WITHOUT_STAND_INS);
 
   const run: ToolRunner = async (command) => ({ ok: true, output: command });
 
@@ -175,7 +213,7 @@ test('a release without providers offers its visor for Terminal, and a checkout 
     run,
     ownCli: '',
     bundled,
-    manifest: {},
+    manifest,
   });
 
   expect(checks.map((check) => check.tool)).toEqual(['git', 'gh', 'jira', 'visor']);

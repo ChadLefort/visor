@@ -5,7 +5,6 @@ import { memoPromise } from '~/server/cache/promises';
 import { refreshBackendEnvironment } from '~/server/local-backend/launch';
 import { runningBundle } from '~/server/runtime/app-bundle';
 
-import { readAppManifest } from './app-manifest';
 import { createModelLogin } from './model-login';
 import { checkPermissions } from './permissions';
 import { createSkillManager } from './skills';
@@ -36,18 +35,15 @@ export const createSetup = (
   options: SetupOptions = {},
 ) => {
   const { signedIn, signedOut, reloadModels, cliSkills } = hooks;
-  const manifest = readAppManifest();
   const bundle = runningBundle();
   const skills = createSkillManager(bundle.skills, cliSkills);
 
   const tools = memoPromise(
-    () => checkTools({ run: options.toolRunner, manifest, bundled: bundle.tools }),
+    () => checkTools({ run: options.toolRunner, manifest: bundle.manifest, bundled: bundle.tools }),
     { ttlMs: TOOLS_REUSE_MS },
   );
 
-  const models =
-    options.modelLogin ??
-    createModelLogin({ ...(manifest ? { allowed: manifest.providers } : {}), signedIn });
+  const models = options.modelLogin ?? createModelLogin({ signedIn });
 
   return {
     models: {
@@ -61,7 +57,7 @@ export const createSetup = (
     tools: () => tools(),
     linkTool: async (tool: SetupTool) => {
       try {
-        return await linkTool(tool, { tools: bundle.tools, manifest });
+        return await linkTool(tool, bundle);
       } finally {
         tools.clear();
       }
