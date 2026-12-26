@@ -16,6 +16,7 @@ extension HistorySwipeStageView {
     let wasHidden = isHidden
     let wasBlurHidden = behindBlur.isHidden
     var leftOut: [CALayer] = []
+    var clipped: [CALayer] = []
 
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -25,7 +26,7 @@ extension HistorySwipeStageView {
 
     Self.hideUnseen(under: target, hidden: &leftOut)
 
-    if let targetLayer = target.layer { Self.hideSDFLayers(in: targetLayer, hidden: &leftOut) }
+    if let targetLayer = target.layer { Self.prepare(targetLayer, hidden: &leftOut, clipped: &clipped) }
 
     CATransaction.commit()
     defer {
@@ -33,6 +34,8 @@ extension HistorySwipeStageView {
       CATransaction.setDisableActions(true)
 
       for layer in leftOut { layer.isHidden = false }
+
+      for layer in clipped { layer.masksToBounds = false }
 
       isHidden = wasHidden
       behindBlur.isHidden = wasBlurHidden
@@ -131,7 +134,7 @@ extension HistorySwipeStageView {
     }
   }
 
-  private static func hideSDFLayers(in layer: CALayer, hidden: inout [CALayer]) {
+  private static func prepare(_ layer: CALayer, hidden: inout [CALayer], clipped: inout [CALayer]) {
     guard !layer.isHidden else { return }
 
     // oxlint-disable-next-line visor/comments -- macOS 27 CASDFLayer aborts AppKit cacheDisplay for its cell subtree
@@ -142,9 +145,17 @@ extension HistorySwipeStageView {
       return
     }
 
-    guard let sublayers = layer.sublayers else { return }
+    guard let sublayers = layer.sublayers, !sublayers.isEmpty else {
+      // oxlint-disable-next-line visor/comments -- CALayer.render(in:) blends a translucent layer over the whole picture unless it clips, about 50 ms each in a large Retina window
+      if layer.opacity < 1, layer.shadowOpacity == 0, !layer.masksToBounds {
+        layer.masksToBounds = true
+        clipped.append(layer)
+      }
 
-    for sublayer in sublayers { hideSDFLayers(in: sublayer, hidden: &hidden) }
+      return
+    }
+
+    for sublayer in sublayers { prepare(sublayer, hidden: &hidden, clipped: &clipped) }
   }
 
   func setupLayers() {
