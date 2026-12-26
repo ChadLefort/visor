@@ -1,6 +1,6 @@
 import { TextAttributes } from '@opentui/core';
 import { glancing } from '@visor/cli-shared/mascot/gaze';
-import { Mascot } from '@visor/cli-shared/mascot/Mascot';
+import { MarkPicture, Mascot } from '@visor/cli-shared/mascot/Mascot';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { greeting } from '@visor/shared/home/greeting';
@@ -31,7 +31,7 @@ export const Welcome = ({ project, connection, width, tall }: WelcomeProps) => {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} width={width}>
       <box flexGrow={1} />
-      {tall && <Mascot rows={MASCOT_ROWS} gazeAt={glancing} />}
+      {tall && <Mascot rows={MASCOT_ROWS} gazeAt={glancing} Picture={MarkPicture} />}
       <box flexDirection="column" alignItems="center" flexShrink={0} paddingY={1}>
         <text fg={hex.text} attributes={TextAttributes.BOLD}>
           {hello}

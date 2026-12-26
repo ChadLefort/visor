@@ -27,7 +27,7 @@ Brand assets under `packages/brand/` cover the mascot, its colors and wordmark, 
 | `media/app-store/`, `media/app-store-header.png` | iPhone screenshots and the header for the App Store listing                                          |
 | `renders.json`                                   | Input and output hashes for each rendered raster                                                     |
 
-`MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws the big eye in `packages/cli-shared/src/mascot/`. It sends an image to terminals that show images through the Kitty protocol or Sixel, and draws the eye in braille dots in the rest and inside tmux. Both read their dots from this package.
+`MascotMark` lives in `@visor/ui` because it uses theme tokens, and loader CSS animates its pupil. Its accent glow is `MASCOT_GLOW` in `src/mascot.ts`, which the app, the desktop launch page and, through the iOS contract, the iPhone app draw. The CLI draws its eye in `packages/cli-shared/src/mascot/`. Terminals that show images through the Kitty protocol or Sixel get a picture, the mark on the start page and loaders and the big eye in setup. The rest, and tmux, get the big eye in braille dots. Both read their dots from this package.
 
 ## Changing the mark
 

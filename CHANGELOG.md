@@ -9,7 +9,7 @@ This release fixes what got in the way when setting up 0.1.0 from scratch, on a 
 - **Every provider is there.** The downloads left out xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Setup and Settings now list them all.
 - **Claude Code has a Sign in button.** It shows the commands to install it and sign in, and checks again when you're done.
 - **Upgrades reach the running Visor.** After a Homebrew upgrade, the terminal version kept running the old one, and could stop starting at login.
-- **The terminal looks right in Apple's Terminal.** Setup offers JetBrains Mono with the icons Visor uses. In terminals that show images, like Ghostty and Kitty, the eye is a picture.
+- **The terminal looks right in Apple's Terminal.** Setup offers JetBrains Mono with the icons Visor uses. In terminals that show images, like Ghostty and Kitty, setup's eye is now a picture too.
 - **The Mac app starts out solid.** To let the desktop show through, use Window opacity and Glass, which setup now has under the themes. If you never changed them in 0.1.0, the upgrade makes your window solid too.
 - **Visor comes back to the front** after you allow a permission in the Mac app's setup.
 - **The Mac app's menu bar panel is whole again.** It opened with its contents cut off, so you couldn't see what needs you or what's running.
