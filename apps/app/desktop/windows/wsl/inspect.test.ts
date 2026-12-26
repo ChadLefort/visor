@@ -1,0 +1,59 @@
+import { expect, test } from 'bun:test';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { inspectDistro } from './inspect';
+import { standInDistro } from './stand-in.fixture';
+
+const UBUNTU = {
+  id: `case "$1 $STAND_IN_USER" in "-u root") echo 0 ;; "-u "*) echo 1000 ;; *) echo "$STAND_IN_USER" ;; esac`,
+  uname: 'echo x86_64',
+  getconf: 'echo glibc 2.39',
+  getent: 'echo sam:x:1000:1000::/home/sam:/bin/bash',
+  git: 'true',
+};
+
+const inspecting = async (programs: Partial<typeof UBUNTU>, builds: string[] = []) => {
+  const distro = await standInDistro({ ...UBUNTU, ...programs });
+
+  try {
+    for (const build of builds) {
+      await mkdir(join(distro.home, '.local/share/visor-windows', build), { recursive: true });
+    }
+
+    return { home: distro.home, found: await inspectDistro(distro.wsl, 'Ubuntu') };
+  } finally {
+    await distro.remove();
+  }
+};
+
+test('a distro that opens as root is used as its first ordinary user', async () => {
+  const builds = ['0.1.0-aaaaaaaaaaaa', '0.2.0-bbbbbbbbbbbb'];
+  const { home, found } = await inspecting({}, builds);
+
+  expect(found).toEqual({
+    kind: 'ready',
+    distro: 'Ubuntu',
+    user: 'sam',
+    home,
+    arch: 'x64',
+    builds,
+  });
+});
+
+test('a new distro with only root needs a user', async () => {
+  const { found } = await inspecting({ getent: 'exit 2' });
+
+  expect(found).toEqual({ kind: 'needs-user' });
+});
+
+test('says why Visor cannot run in a distro', async () => {
+  await expect(inspecting({ uname: 'echo riscv64' })).rejects.toMatchObject({
+    code: 'unsupported-distro',
+    detail: 'riscv64',
+  });
+  await expect(inspecting({ getconf: 'exit 1' })).rejects.toMatchObject({
+    code: 'unsupported-distro',
+  });
+  await expect(inspecting({ id: 'exit 1' })).rejects.toMatchObject({ code: 'distro-failed' });
+});

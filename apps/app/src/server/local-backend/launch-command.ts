@@ -1,4 +1,5 @@
 import type { LocalLaunchErrorCode } from '@visor/shared/build/desktop-runtime';
+import type { LocalLaunchReply } from '@visor/shared/build/local-launch';
 
 import { builtFrom, isNewerBuild } from '~/server/runtime/build-version';
 
@@ -10,13 +11,15 @@ import { BackendStartupRefusalError } from './startup-error';
 
 type LaunchOptions = { root: string; resourcesPath: string; log: (message: string) => void };
 
+const reply = (log: LaunchOptions['log'], answer: LocalLaunchReply) => log(JSON.stringify(answer));
+
 const failure = (
   log: LaunchOptions['log'],
   code: LocalLaunchErrorCode,
   message: string,
   cause?: unknown,
 ) => {
-  log(JSON.stringify({ error: { code, message } }));
+  reply(log, { error: { code, message } });
 
   return new BackendCliError(message, { cause });
 };
@@ -61,5 +64,5 @@ export const launchBackend = async (options: LaunchOptions) => {
     );
   });
 
-  options.log(JSON.stringify({ origin: backend.origin, claim, expiresAt }));
+  reply(options.log, { origin: backend.origin, claim, expiresAt });
 };

@@ -7,6 +7,7 @@ import * as z from 'zod';
 import { resolveEditorBinary } from './editor-binary';
 import { runEditorCommand } from './editor-command';
 import type { EditorCommand, EditorRunner } from './editor-command';
+import { refuseWorkspaceFile, uriPath } from './editor-path';
 
 const EDITOR_BINARIES: Record<EditorId, string[]> = {
   system: [],
@@ -51,8 +52,6 @@ type EditorLaunchOptions = {
   localHost?: string;
 };
 
-const uriPath = (value: string) => value.split('/').map(encodeURIComponent).join('/');
-
 const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: EditorRunner) => {
   if (platform !== 'darwin') {
     throw new Error(
@@ -67,11 +66,7 @@ const openSystem = async (target: EditorTarget, platform: NodeJS.Platform, run: 
 };
 
 const vscodeCommand = ({ project, file, line }: EditorTarget, ssh?: string): EditorCommand => {
-  if (file && /\.code-workspace$/i.test(file)) {
-    throw new Error(
-      'VS Code treats this file as a workspace switch. Open the whole project instead, then open the file inside the editor.',
-    );
-  }
+  refuseWorkspaceFile(file);
 
   const args = ['--new-window'];
 

@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { knownCommit } from '@visor/shared/build/build-version';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
+import { saveHashed } from '@visor/shared/files/save-hashed.node';
 import { RequestError } from '@visor/shared/responses';
 import { GITHUB } from '@visor/shared/site';
 import * as z from 'zod/mini';
@@ -64,25 +65,6 @@ const releaseFile = async (download: typeof fetch, url: string) => {
   return response;
 };
 
-const save = async (response: Response, path: string) => {
-  const hasher = new Bun.CryptoHasher('sha256');
-  const sink = Bun.file(path).writer();
-
-  try {
-    for await (const chunk of response.body ?? []) {
-      hasher.update(chunk);
-      await sink.write(chunk);
-      await sink.flush();
-    }
-  } catch {
-    throw refused('the connection was lost. Try again.');
-  } finally {
-    await sink.end();
-  }
-
-  return hasher.digest('hex');
-};
-
 const findRelease = async (download: typeof fetch, build: string) => {
   const version = build.split(' ')[0] ?? '';
   const name = terminalPackageName(version, process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64');
@@ -104,7 +86,9 @@ const downloadRelease = async (download: typeof fetch, build: string, profile: s
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
 
   try {
-    const sha256 = await save(await releaseFile(download, url), part);
+    const sha256 = await saveHashed(await releaseFile(download, url), part).catch(() => {
+      throw refused('the connection was lost. Try again.');
+    });
 
     if (sha256 !== published) throw refused('it didn’t match its published checksum. Try again.');
 

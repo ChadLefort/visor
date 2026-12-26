@@ -1,0 +1,88 @@
+import { isMissing } from '@visor/shared/fs-errors';
+
+import type { Wsl, WslResult } from './command';
+import { wslProblem } from './problem';
+
+export type Distro = { name: string; isDefault: boolean; wsl: 1 | 2 };
+
+export type WslState =
+  { kind: 'no-wsl' } | { kind: 'no-distro' } | { kind: 'distros'; distros: Distro[] };
+
+const ANSWER_MS = 20_000;
+const INSTALL_MS = 30 * 60_000;
+
+const ROW = /^(\*)?\s*([\w.-]+)\s.*\s([12])$/;
+
+const NOT_FOR_PEOPLE = /^(docker-desktop(-data)?|rancher-desktop(-data)?|podman-.*)$/;
+
+const parseDistros = (list: string): Distro[] =>
+  list.split('\n').flatMap((line) => {
+    const [, mark, name, version] = ROW.exec(line.trim()) ?? [];
+
+    return name && !NOT_FOR_PEOPLE.test(name)
+      ? [{ name, isDefault: mark === '*', wsl: version === '1' ? 1 : 2 }]
+      : [];
+  });
+
+// oxlint-disable-next-line visor/comments -- wsl.exe leaves the code out for having no distro, and translates the sentence
+/** Current versions print no code when there is no distro. Older ones do, as `Wsl/WSL_E_…`. */
+const failureCode = ({ stdout }: WslResult) => /\bWsl\/[\w/]+/.exec(stdout)?.[0];
+
+const readFailedList = async (wsl: Wsl, list: WslResult): Promise<WslState> => {
+  const code = failureCode(list);
+
+  if (code?.endsWith('WSL_E_WSL_OPTIONAL_COMPONENT_REQUIRED')) return { kind: 'no-wsl' };
+
+  if (code && !code.endsWith('WSL_E_DEFAULT_DISTRO_NOT_FOUND')) {
+    throw wslProblem(list, 'wsl-failed');
+  }
+
+  const version = await wsl.run({ args: ['--version'], timeoutMs: ANSWER_MS });
+
+  return { kind: version.exitCode === 0 ? 'no-distro' : 'no-wsl' };
+};
+
+export const readWslState = async (wsl: Wsl): Promise<WslState> => {
+  const list = await wsl
+    .run({ args: ['--list', '--verbose'], timeoutMs: ANSWER_MS })
+    .catch((error: unknown) => {
+      if (isMissing(error)) return undefined;
+
+      throw error;
+    });
+
+  if (!list) return { kind: 'no-wsl' };
+
+  if (list.exitCode !== 0) return readFailedList(wsl, list);
+
+  const distros = parseDistros(list.stdout);
+
+  return distros.length ? { kind: 'distros', distros } : { kind: 'no-distro' };
+};
+
+// oxlint-disable-next-line visor/comments -- wsl --install skips the distro, says so in a translated sentence and exits 0 while Windows still has to restart
+/** `restart` when Windows has to restart before it can install a distro. */
+export const installUbuntu = async (
+  wsl: Wsl,
+  signal: AbortSignal,
+): Promise<'installed' | 'restart'> => {
+  const result = await wsl.run({
+    args: ['--install', '--distribution', 'Ubuntu', '--no-launch'],
+    timeoutMs: INSTALL_MS,
+    signal,
+  });
+
+  if (result.exitCode !== 0) throw wslProblem(result, 'ubuntu-failed');
+
+  return (await readWslState(wsl)).kind === 'distros' ? 'installed' : 'restart';
+};
+
+export const upgradeDistro = async (wsl: Wsl, name: string, signal: AbortSignal) => {
+  const result = await wsl.run({
+    args: ['--set-version', name, '2'],
+    timeoutMs: INSTALL_MS,
+    signal,
+  });
+
+  if (result.exitCode !== 0) throw wslProblem(result, 'upgrade-failed');
+};
