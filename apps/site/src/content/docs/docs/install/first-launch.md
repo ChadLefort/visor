@@ -17,7 +17,7 @@ Under **Sign in from your phone** (optional), you can set a 12 to 128 character 
 
 Pick a theme. **Auto**, the default on the web, follows your system: One Dark when it's dark, GitHub Light when it's light. The Mac app starts on **Match Visor**, which uses the theme Visor has on every device. Any other choice there is for this Mac only. Custom themes live in Settings, Appearance.
 
-In the Mac app, scroll down for **Window opacity**, how much of the desktop shows through the window, and **Glass**, how much shows through the sidebar, popups and controls. Both are for this Mac only and stay in Settings, Appearance.
+In the Mac app, scroll down for **Window opacity**, how much of the desktop shows through the window, and **Glass**, how much shows through the sidebar, popups and controls. The window starts out solid. Both settings are for this Mac only and stay in Settings, Appearance.
 
 ## 3. Models
 

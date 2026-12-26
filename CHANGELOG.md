@@ -10,7 +10,8 @@ This release fixes what got in the way when setting up 0.1.0 from scratch, on a 
 - **Claude Code has a Sign in button.** It shows the commands to install it and sign in, and checks again when you're done.
 - **Upgrades reach the running Visor.** After a Homebrew upgrade, the terminal version kept running the old one, and could stop starting at login.
 - **The terminal looks right in Apple's Terminal.** Setup offers JetBrains Mono with the icons Visor uses. In terminals that show images, like Ghostty and Kitty, the eye is a picture.
-- **The Mac app's setup has Window opacity and Glass,** under the themes. Visor also comes back to the front after you allow a permission.
+- **The Mac app starts out solid.** To let the desktop show through, use Window opacity and Glass, which setup now has under the themes. If you never changed them in 0.1.0, the upgrade makes your window solid too.
+- **Visor comes back to the front** after you allow a permission in the Mac app's setup.
 - **Swiping back and forward in the Mac app stutters less,** most of all on the calendar.
 - **On Linux,** setup shows install commands for your package manager, and the folder picker opens in your home folder.
 

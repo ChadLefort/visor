@@ -53,7 +53,7 @@ final class GlassLook {
 
   var level: GlassLevel { didSet { UserDefaults.standard.set(level.rawValue, forKey: Self.key) } }
 
-  private init() { level = UserDefaults.standard.string(forKey: Self.key).flatMap(GlassLevel.init) ?? .regular }
+  private init() { level = UserDefaults.standard.string(forKey: Self.key).flatMap(GlassLevel.init) ?? .solid }
 }
 
 extension EnvironmentValues {

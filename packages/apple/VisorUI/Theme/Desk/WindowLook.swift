@@ -9,7 +9,7 @@
 
     private static let opacityKey = "windowOpacity"
     private static let readingWidthKey = "readingWidth"
-    private static let defaultOpacity = 0.75
+    private static let defaultOpacity = 1.0
 
     var opacity: Double { didSet { UserDefaults.standard.set(opacity, forKey: Self.opacityKey) } }
     var readingWidth: Double { didSet { UserDefaults.standard.set(readingWidth, forKey: Self.readingWidthKey) } }

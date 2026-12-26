@@ -51,7 +51,7 @@ Code colors follow the theme too. Ones that would be hard to read on a built-in 
 
 **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app. It applies on every device and linked instance, and the iPhone app has the same switch in Settings, Appearance. When it's off, your messages sit in the same column as replies.
 
-**Glass**, in the Mac app and for that Mac only, sets how much shows through the sidebar, popups and controls. **Clear** lets the most through, **Regular** is the default, and **Solid** draws them opaque. **Window opacity** and **Conversation width** are beside it, under **Window**.
+**Glass**, in the Mac app and for that Mac only, sets how much shows through the sidebar, popups and controls. **Solid**, the default, draws them opaque. **Regular** lets some through, and **Clear** the most. **Window opacity**, which starts at 100%, and **Conversation width** are beside it, under **Window**.
 
 **Show thinking** shows the model's thinking in Visor's chats, in faint text above each reply and while it streams, on every device and linked instance. It's off until you turn it on, and `/thinking` in a chat flips it too. Providers that redact or encrypt their thinking show nothing for it. An open chat shows the change with its next update. Agent CLIs in the terminal's [chat view](/docs/using/conversations/#chat-view-for-agent-clis) show their thinking whenever they write it, whatever this switch says.
 
