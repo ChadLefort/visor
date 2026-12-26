@@ -12,7 +12,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 | Command                         | Runs                                                                                              |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `bun run test:affected [base]`  | Bun tests reachable from changes (against `main` by default); default workflow                    |
+| `bun run test:affected [base]`  | Bun tests reachable from changes (against `main` by default)                                      |
 | `bun run test:browser:affected` | Same for browser tests (base ref first, then Playwright flags)                                    |
 | `bun run test` / `test:ci`      | Full suite across all lanes (4 workers locally, 1 on CI)                                          |
 | `bun run test:browser [file]`   | Browser tests (`-g <name>`, `--headed`, `--debug`)                                                |
@@ -21,7 +21,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 
 - Always run from the repo root, `tooling/` or a workspace package dir so `bunfig.toml` preloads the test guard, [`test-preload.fixture.ts`](../../packages/testing/src/isolation/test-preload.fixture.ts). It gives each file a temp home. The root and `apps/app` load it through `apps/app/src/test-setup.ts`, which adds the app's logging. Elsewhere, tests hit your real home. A new workspace needs a `bunfig.toml` of its own, which `test-preload.test.ts` checks.
 - Plain multi-file `bun test` requires `--isolate`. React Aria checks DOM presence once at import, so a non-DOM file breaks later component tests, and only the first file receives the 30 s default timeout. Never set custom timeouts.
-- Run the full suite only before releases or when requested.
+- Only run tests for the direct fix, by file name. Run the affected or full suites only before releases or when requested; CI runs them after a push.
 - Local runs use 4 workers (6 flaked on shared fixtures/timers on a 12-core Mac; CI uses 1). If a test flakes under parallelism, fix its timing or shared state rather than lowering workers.
 
 ### Affected tests
