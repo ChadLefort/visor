@@ -1,8 +1,10 @@
-# Builds every download the docs promise and publishes them as one GitHub release, with that
-# version's CHANGELOG.md section as its notes. tooling/release/release-files.json lists them.
+# Builds the downloads that need no Mac and drafts the GitHub release with them, with that version's
+# CHANGELOG.md section as its notes. The two Mac files are built, signed and notarized on the owner's
+# Mac: `bun run release:mac` adds them to the draft, writes SHA256SUMS over everything and only then
+# makes the release public. tooling/release/release-files.json lists the files of both halves.
 #
-# Each has a .sha256 beside it, and SHA256SUMS lists them all. The desktop app, the APK and the
-# terminal downloads carry their third-party notices inside them; each build job checks they're there.
+# Each file has a .sha256 beside it. The desktop packages, the APK and the terminal downloads carry
+# their third-party notices inside them; each build job checks they're there.
 #
 # It runs when a tag v<version> is pushed, so a release is exactly the tagged commit, built by that
 # commit's own workflow. Only someone with write access can push a tag, a fork's code never starts a
@@ -11,36 +13,25 @@
 # the tag's run. The tag must match apps/app/package.json's version, and CHANGELOG.md needs a
 # section for it.
 #
-# Nothing may write by default. The build jobs only read, and the one job that writes, publish,
-# runs no code from the repository: it checks the files, uploads them to a draft release and only
-# then makes it public, so a half-built release never is. A failed run leaves at most a draft,
-# which the next run replaces.
+# Nothing may write by default. The build jobs only read, and the one job that writes, draft, runs no
+# code from the repository: it checks the files and uploads them to a draft, which it never makes
+# public. The next run replaces the draft, with the Mac files in it, so run release:mac again after it.
 #
-# Bun 1.5.0, like the checks workflow and package.json's engines. The app carries the Bun that
-# builds it, so this is the Bun a release ships.
+# Bun 1.5.0, like the checks workflow and package.json's engines. The downloads carry the Bun that
+# builds them, so this is the Bun a release ships, and release:mac refuses any other.
 #
 # The secrets belong to the `release` environment, which only a v* tag can use and only after the
-# owner approves the run. A secret of the repository would go to every branch someone pushes. The
-# mac and frame jobs use it, so one approval covers both.
+# owner approves the run. A secret of the repository would go to every branch someone pushes.
 #
 # Secrets from the keystore the frame's installed app is signed with. Required: the docs promise
 # every release has the APK, and Android installs an update only over an app signed with the same
-# key, so without them the frame job stops and nothing is published:
+# key, so without them the frame job stops and nothing is drafted:
 #   VISOR_FRAME_KEYSTORE_BASE64  the keystore file, as base64
 #   VISOR_FRAME_KEYSTORE_PASS    its password
 #   VISOR_FRAME_KEY_ALIAS        the key's alias; without it, frame
 #   VISOR_FRAME_KEY_PASS         the key's password; without it, the keystore's
 #
-# Secrets from the Apple Developer account. Required: the docs promise a Mac app signed with the
-# Developer ID, notarized and stapled, so without all six the mac job stops before it builds:
-#   MACOS_CERTIFICATE           the Developer ID Application certificate and key, as a base64 .p12
-#   MACOS_CERTIFICATE_PASSWORD  the .p12's password
-#   MACOS_SIGN_IDENTITY         "Developer ID Application: Name (TEAMID)"
-#   APPLE_ID                    the account's Apple ID
-#   APPLE_APP_PASSWORD          an app-specific password for notarytool
-#   APPLE_TEAM_ID               the ten-character team ID
-#
-# `bun run release:secrets` sets them from a Mac, from the .p12 and the frame's keystore.
+# `bun run release:secrets` sets them from the frame's keystore.
 #
 # tooling/release/release-workflow.test.ts fails when the files drift from the docs and the site, or
 # these secrets from the ones the jobs use or the ones release:secrets sets.
@@ -97,7 +88,7 @@ jobs:
           fi
 
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          jq -r --arg version "$version" '"files=" + (map(gsub("<version>"; $version)) | join(" "))' \
+          jq -r --arg version "$version" '"files=" + (.github | map(gsub("<version>"; $version)) | join(" "))' \
             tooling/release/release-files.json >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -106,184 +97,6 @@ jobs:
           path: ${{ runner.temp }}/notes/notes.md
           if-no-files-found: error
           retention-days: 7
-
-  mac:
-    needs: preflight
-    runs-on: xcode-27
-    environment: release
-    timeout-minutes: 150
-    permissions:
-      contents: read
-    env:
-      # The Xcode the app is built with day to day; the image's default is an older one.
-      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
-    steps:
-      # Whether each is set, without printing it, and whether Apple still takes the sign-in, before the
-      # long build needs it.
-      - name: Check the Apple secrets
-        env:
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          missing=()
-
-          for name in MACOS_CERTIFICATE MACOS_CERTIFICATE_PASSWORD MACOS_SIGN_IDENTITY APPLE_ID APPLE_APP_PASSWORD APPLE_TEAM_ID; do
-            [ -n "${!name}" ] || missing+=("$name")
-          done
-
-          if [ "${#missing[@]}" != 0 ]; then
-            echo "::error::The Mac app is signed with the Developer ID and notarized: set ${missing[*]}, with bun run release:secrets."
-            exit 1
-          fi
-
-          if ! xcrun notarytool history --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" > /dev/null; then
-            echo "::error::Apple's notary service doesn't take this Apple ID, app-specific password and team: set them again with bun run release:secrets."
-            exit 1
-          fi
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-          no-cache: true
-
-      # desktop/mac-release.ts makes the DMG with dmgbuild, through uvx. No cache, so nothing a release
-      # runs comes from an earlier run.
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          enable-cache: false
-
-      # Builds libghostty-vt, at the commit tooling/ios/ghostty-pin.ts names. The build fetches Chromium
-      # itself, checked against tooling/ios/cef-pin.ts.
-      - name: Install Zig
-        env:
-          ZIG: zig-aarch64-macos-0.17.1
-          SHA256: 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d
-        run: |
-          curl -fsSL --retry 3 "https://ziglang.org/download/0.17.1/$ZIG.tar.xz" -o "$RUNNER_TEMP/zig.tar.xz"
-          echo "$SHA256  $RUNNER_TEMP/zig.tar.xz" | shasum -a 256 --check -
-          tar -xJf "$RUNNER_TEMP/zig.tar.xz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/$ZIG" >> "$GITHUB_PATH"
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # The app carries apps/app/desktop/licenses; this fails when it no longer matches what ships.
-      - name: Check the third-party notices
-        run: bun run notices:check
-
-      # The certificate lives in a throwaway keychain that goes away with the runner. Signing a small
-      # program with it finds a wrong certificate or name before the build does.
-      - name: Import the Developer ID certificate
-        env:
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-        run: |
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password="$(openssl rand -hex 24)"
-          trap 'rm -f "$RUNNER_TEMP/certificate.p12"' EXIT
-          echo "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security create-keychain -p "$password" "$keychain"
-          # Longer than the job, so the keychain never locks before the last signature.
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
-          # The new keychain first, then the runner's own, which `security` prints quoted, one a line.
-          existing=()
-          while read -r line; do existing+=("${line//\"/}"); done < <(security list-keychains -d user)
-          security list-keychains -d user -s "$keychain" "${existing[@]}"
-          cp /usr/bin/true "$RUNNER_TEMP/signed"
-          codesign --force --timestamp --options runtime --sign "$MACOS_SIGN_IDENTITY" "$RUNNER_TEMP/signed"
-          codesign --verify --strict -R="anchor apple generic" "$RUNNER_TEMP/signed"
-
-      # Signs with the Developer ID, then notarizes and staples the app and the DMG.
-      - name: Build and sign the app
-        env:
-          VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bun run mac:release --notarize
-
-      - name: Build and sign Visor for the terminal
-        env:
-          VISOR_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: bun run --cwd apps/app terminal:package --release macos-arm64
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visor-mac
-          path: |
-            apps/app/desktop-release/*.dmg
-            apps/app/desktop-release/*.tar.gz
-            apps/app/desktop-release/*.sha256
-          if-no-files-found: error
-          retention-days: 7
-
-  # Its own job, so a check that fails runs again without building and signing for an hour first.
-  mac-check:
-    needs: mac
-    runs-on: xcode-27
-    timeout-minutes: 30
-    permissions: {}
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: visor-mac
-
-      # The DMG and its app are signed and notarized the way the docs say, with Apple's approval
-      # stapled to both, and the app carries its notices.
-      - name: Check the DMG
-        run: |
-          dmg="$(echo *.dmg)"
-          xcrun stapler validate "$dmg"
-          mount="$RUNNER_TEMP/dmg"
-          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
-          trap 'hdiutil detach "$mount"' EXIT
-          app="$(echo "$mount"/*.app)"
-          test -s "$app/Contents/Resources/app/licenses/THIRD-PARTY-NOTICES.md"
-          codesign --verify --deep --strict "$app"
-          signature="$(codesign -dv --verbose=2 "$app" 2>&1)"
-          grep -q '^Authority=Developer ID Application' <<< "$signature"
-          xcrun stapler validate "$app"
-          assessment="$(spctl --assess --type execute -vv "$app" 2>&1)"
-          grep -q '^source=Notarized Developer ID' <<< "$assessment"
-
-      # A folder can't carry Apple's ticket, so this asks Apple. Then it runs as someone who unpacked it.
-      - name: Check Visor for the terminal
-        run: |
-          mkdir "$RUNNER_TEMP/terminal"
-          tar -xzf Visor-Terminal-*.tar.gz -C "$RUNNER_TEMP/terminal"
-          visor="$RUNNER_TEMP/terminal/visor"
-          test -s "$visor/licenses/THIRD-PARTY-NOTICES.md"
-          codesign --verify --strict -R=notarized --check-notarization "$visor/bun"
-          export HOME="$RUNNER_TEMP/home"
-          mkdir "$HOME"
-          "$visor/visor" --version
-
-          # `start` waits 15 seconds, and a first start on GitHub's slow Macs can take longer. Starting
-          # again waits for the same backend.
-          for attempt in 1 2 3; do
-            if "$visor/visor" durable start; then
-              "$visor/visor" durable stop
-              exit 0
-            fi
-          done
-
-          cat "$HOME/.config/visor/backend.log"
-          exit 1
 
   # The packages build in desktop/linux.Dockerfile's image, which has the desktop libraries and the
   # pinned nFPM, so the runner needs none of them.
@@ -455,8 +268,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish:
-    needs: [preflight, mac, mac-check, linux, frame, terminal]
+  draft:
+    needs: [preflight, linux, frame, terminal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -473,7 +286,7 @@ jobs:
           name: release-notes
           path: notes
 
-      # Exactly the promised files, each matching its own .sha256, then SHA256SUMS over them all.
+      # Exactly the promised files, each matching its own .sha256.
       - name: Check the files
         working-directory: release
         env:
@@ -484,7 +297,7 @@ jobs:
           held="$(printf '%s\n' * | sort)"
 
           if [ "$held" != "$expected" ]; then
-            echo "::error::The release should hold exactly these files:"
+            echo "::error::GitHub's half of the release should hold exactly these files:"
             echo "$expected"
             echo "It holds:"
             echo "$held"
@@ -492,13 +305,19 @@ jobs:
           fi
 
           sha256sum --check --strict ./*.sha256
-          sha256sum $FILES > SHA256SUMS
 
-      - name: Publish the release
+      - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
+          tagged="$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)"
+
+          if [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::$GITHUB_REF_NAME moved to $tagged after this run built $GITHUB_SHA: approve the newer run."
+            exit 1
+          fi
+
           if draft="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null)"; then
             if [ "$draft" != true ]; then
               echo "::error::$GITHUB_REF_NAME is already published."
@@ -510,12 +329,3 @@ jobs:
 
           gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Visor $VERSION" --notes-file notes/notes.md
-
-          tagged="$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$GITHUB_REF_NAME" --jq .sha)"
-
-          if [ "$tagged" != "$GITHUB_SHA" ]; then
-            echo "::error::$GITHUB_REF_NAME moved to $tagged after this run built $GITHUB_SHA: approve the newer run."
-            exit 1
-          fi
-
-          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest

@@ -9,7 +9,7 @@ import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
 
 import { visorCask, visorCliCask } from './homebrew-cask';
-import { releaseFiles } from './release-files';
+import { releaseFiles, withChecksums } from './release-files';
 import { REQUIRED_SECRETS } from './required-secrets';
 
 const root = join(import.meta.dir, '../..');
@@ -41,7 +41,8 @@ const WorkflowSchema = z.object({
 const workflow = WorkflowSchema.parse(Bun.YAML.parse(text));
 const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
 
-const files = releaseFiles('<version>');
+const { github, mac } = releaseFiles('<version>');
+const files = [...github, ...mac];
 
 const temporary = temporaryDirectories('visor-release-workflow-');
 
@@ -162,7 +163,7 @@ test('only a job in the release environment, which the owner approves, reads a s
   }
 });
 
-test("the tag's version names the files a release holds", async () => {
+test("the tag's version names the files GitHub builds", async () => {
   const directory = await temporary();
   const output = join(directory, 'output');
 
@@ -178,13 +179,13 @@ test("the tag's version names the files a release holds", async () => {
 
   expect(checked).toEqual({ passed: true, output: '' });
   expect(await Bun.file(output).text()).toBe(
-    `version=${version}\nfiles=${releaseFiles(version).join(' ')}\n`,
+    `version=${version}\nfiles=${releaseFiles(version).github.join(' ')}\n`,
   );
 });
 
-test('a release goes out only when each file is there, alone and whole, with SHA256SUMS over them', async () => {
+test("the draft gets GitHub's files only when each is there, alone and whole", async () => {
   const directory = await temporary();
-  const names = releaseFiles('0.1.0');
+  const names = releaseFiles('0.1.0').github;
   const [first = ''] = names;
   const check = () => runStep('Check the files', directory, { FILES: names.join(' ') });
 
@@ -197,11 +198,6 @@ test('a release goes out only when each file is there, alone and whole, with SHA
 
   expect(check().passed).toBe(true);
 
-  const sums = await Bun.file(join(directory, 'SHA256SUMS')).text();
-
-  expect(sums.trim().split('\n')).toHaveLength(names.length);
-  await rm(join(directory, 'SHA256SUMS'));
-
   await Bun.write(join(directory, 'extra.txt'), '');
   expect(check().passed).toBe(false);
   await rm(join(directory, 'extra.txt'));
@@ -209,26 +205,25 @@ test('a release goes out only when each file is there, alone and whole, with SHA
   await Bun.write(join(directory, first), 'cut short');
   expect(check().passed).toBe(false);
 
-  await rm(join(directory, first));
-  await rm(join(directory, `${first}.sha256`));
+  for (const name of withChecksums([first])) await rm(join(directory, name));
 
   expect(check().passed).toBe(false);
 });
 
-test('a release goes out only while its tag still names the commit it was built from', async () => {
+test('a release is drafted only while its tag still names the commit it was built from', async () => {
   const directory = await temporary();
   const calls = join(directory, 'calls');
 
   await Bun.write(
     join(directory, 'gh'),
-    `#!/bin/sh\necho "$*" >> "${calls}"\n[ "$1 $2" = "release view" ] && exit 1\n[ "$1" = api ] && echo built\nexit 0\n`,
+    `#!/bin/sh\necho "$1 $2" >> "${calls}"\n[ "$1 $2" = "release view" ] && echo true\n[ "$1" = api ] && echo built\nexit 0\n`,
   );
   await chmod(join(directory, 'gh'), 0o755);
 
-  const publish = async (commit: string) => {
+  const draft = async (commit: string) => {
     await Bun.write(calls, '');
 
-    const { passed } = runStep('Publish the release', directory, {
+    const { passed } = runStep('Draft the release', directory, {
       PATH: `${directory}:${process.env.PATH}`,
       GITHUB_REF_NAME: 'v0.1.0',
       GITHUB_REPOSITORY: 'aperture/visor',
@@ -236,21 +231,36 @@ test('a release goes out only while its tag still names the commit it was built 
       VERSION: '0.1.0',
     });
 
-    return { passed, published: (await Bun.file(calls).text()).includes('--draft=false') };
+    const made = (await Bun.file(calls).text()).split('\n');
+
+    return { passed, changed: made.filter((call) => /^release (delete|create)$/.test(call)) };
   };
 
-  expect(await publish('built')).toEqual({ passed: true, published: true });
-  expect(await publish('older')).toEqual({ passed: false, published: false });
+  expect(await draft('built')).toEqual({
+    passed: true,
+    changed: ['release delete', 'release create'],
+  });
+  expect(await draft('older')).toEqual({ passed: false, changed: [] });
 });
 
-test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
+test('GitHub only drafts a release', () => {
+  expect(text).not.toContain('--draft=false');
+});
+
+test('no job waits for a GitHub Mac', () => {
+  const runners = Object.values(workflow.jobs).map((job) => job['runs-on']);
+
+  expect(runners.filter((runner) => !runner.startsWith('ubuntu-'))).toEqual([]);
+});
+
+test('only a tag starts it, and only the draft job, which runs no checkout, writes', () => {
   const writers = Object.entries(workflow.jobs).filter(([, job]) =>
     Object.values(job.permissions ?? {}).includes('write'),
   );
 
   expect(Object.keys(workflow.on)).toEqual(['push']);
   expect(workflow.permissions).toEqual({});
-  expect(writers.map(([name]) => name)).toEqual(['publish']);
+  expect(writers.map(([name]) => name)).toEqual(['draft']);
   expect(writers[0]?.[1].steps.some((step) => step.uses?.startsWith('actions/checkout'))).toBe(
     false,
   );

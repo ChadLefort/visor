@@ -1,29 +1,20 @@
-// oxlint-disable-next-line visor/comments -- how to run it, and what Apple and Android ask for
-// Sets the Release workflow's secrets on GitHub, from a Developer ID .p12 and the frame's keystore.
-// They go into the repository's `release` environment, which must exist. Either half can be skipped, and running it again replaces what it sets. On a Mac:
+// oxlint-disable-next-line visor/comments -- how to run it, and what Android asks for
+// Sets the Release workflow's secrets on GitHub, from the frame's keystore. They go into the
+// repository's `release` environment, which must exist. Running it again replaces what it sets:
 //
 //   bun run release:secrets
 //
-// The .p12 goes into a throwaway keychain, as the workflow imports it, and must hold exactly one
-// Developer ID Application identity; the identity and team ID come from it. Apple checks the Apple
-// ID and app-specific password as they're saved in the visor-notary keychain profile, which
-// `APPLE_NOTARY_PROFILE=visor-notary bun run mac:release --notarize` signs and notarizes with on
-// this Mac.
-// The frame's keystore must be the one the installed frame app is signed with: Android refuses an
-// update signed with another key.
-import { mkdtemp, rm } from 'node:fs/promises';
-import { homedir, tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+// The keystore must be the one the installed frame app is signed with: Android refuses an update
+// signed with another key.
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 
 import { passwordPrompt } from '@visor/app/src/server/auth/passwords/password-prompt';
-import { GITHUB } from '@visor/shared/site';
 
-import { developerIdentity } from './developer-identity';
+import { REPOSITORY } from './repository';
 import { REQUIRED_SECRETS } from './required-secrets';
 
-const REPOSITORY = new URL(GITHUB).pathname.slice(1);
-const NOTARY_PROFILE = 'visor-notary';
 const IN_RELEASE = ['--repo', REPOSITORY, '--env', 'release'];
 
 // A failure names only the command, never its arguments, which hold secrets.
@@ -71,70 +62,6 @@ const setSecret = (name: string, value: string) => {
   console.log(`Set ${name}.`);
 };
 
-const p12Identity = async (p12: string, password: string) => {
-  const directory = await mkdtemp(join(tmpdir(), 'visor-p12-'));
-  const keychain = join(directory, 'check.keychain-db');
-  const keychainPassword = crypto.randomUUID();
-
-  try {
-    run(['/usr/bin/security', 'create-keychain', '-p', keychainPassword, keychain]);
-    run(['/usr/bin/security', 'unlock-keychain', '-p', keychainPassword, keychain]);
-    run([
-      '/usr/bin/security',
-      'import',
-      p12,
-      '-k',
-      keychain,
-      '-P',
-      password,
-      '-T',
-      '/usr/bin/codesign',
-    ]);
-
-    return developerIdentity(
-      run(['/usr/bin/security', 'find-identity', '-p', 'codesigning', keychain]),
-    );
-  } finally {
-    Bun.spawnSync(['/usr/bin/security', 'delete-keychain', keychain]);
-    await rm(directory, { recursive: true, force: true });
-  }
-};
-
-const setDeveloperId = async () => {
-  const p12 = await askFile('Developer ID .p12 (Enter to skip): ');
-
-  if (!p12) return;
-
-  const p12Password = await passwordPrompt("The .p12's password: ");
-  const { identity, team } = await p12Identity(p12, p12Password);
-
-  console.log(`${identity}, team ${team}.`);
-
-  const appleId = await ask('Apple ID: ');
-  const appPassword = await passwordPrompt('App-specific password: ');
-
-  run([
-    '/usr/bin/xcrun',
-    'notarytool',
-    'store-credentials',
-    NOTARY_PROFILE,
-    '--apple-id',
-    appleId,
-    '--team-id',
-    team,
-    '--password',
-    appPassword,
-  ]);
-  console.log(`Saved the ${NOTARY_PROFILE} notary profile.`);
-
-  setSecret('MACOS_CERTIFICATE', await base64(p12));
-  setSecret('MACOS_CERTIFICATE_PASSWORD', p12Password);
-  setSecret('MACOS_SIGN_IDENTITY', identity);
-  setSecret('APPLE_ID', appleId);
-  setSecret('APPLE_APP_PASSWORD', appPassword);
-  setSecret('APPLE_TEAM_ID', team);
-};
-
 const setFrameKeystore = async () => {
   const keystore = await askFile("The frame's keystore (Enter to skip): ");
 
@@ -152,10 +79,7 @@ const setFrameKeystore = async () => {
   if (keyPassword) setSecret('VISOR_FRAME_KEY_PASS', keyPassword);
 };
 
-if (process.platform !== 'darwin') throw new Error('Setting the release secrets needs a Mac.');
-
 console.log(`Release secrets for ${REPOSITORY}.`);
-await setDeveloperId();
 await setFrameKeystore();
 
 const set = new Set(
