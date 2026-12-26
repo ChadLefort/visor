@@ -3,7 +3,7 @@ title: Where your data lives
 description: Visor's private profile directory, what each file holds, where model sign-ins and skills live, and the ports Visor uses.
 ---
 
-Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable only by your user account.
+Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable only by your user account. On Windows, that folder is [in the WSL distro](/docs/install/windows/#where-things-are) Visor runs in.
 
 ## The profile directory
 

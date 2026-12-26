@@ -3,6 +3,7 @@ import { chmod, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
+import { windowsZipName } from '@visor/shared/build/desktop-runtime';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
@@ -16,6 +17,7 @@ const root = join(import.meta.dir, '../..');
 const read = (path: string) => Bun.file(join(root, path)).text();
 
 const text = await read('.github/workflows/release.yml');
+const trial = await read('.github/workflows/windows.yml');
 
 const StepSchema = z.object({
   name: z.optional(z.string()),
@@ -61,6 +63,7 @@ const PAGES = [
   'README.md',
   'apps/site/src/content/docs/docs/install/macos.md',
   'apps/site/src/content/docs/docs/install/linux.md',
+  'apps/site/src/content/docs/docs/install/windows.md',
   'apps/site/src/content/docs/docs/install/terminal.md',
   'apps/site/src/content/docs/docs/frame/overview.md',
   'apps/site/src/content/docs/docs/using/vms.md',
@@ -99,10 +102,14 @@ test('the Homebrew casks install the files the release uploads', () => {
   }
 });
 
-test('the app downloads the copies for VMs that the release uploads', () => {
+test('the app downloads the copies for VMs and WSL that the release uploads', () => {
   for (const platform of ['linux-arm64', 'linux-x64'] as const) {
     expect(files).toContain(terminalPackageName('<version>', platform));
   }
+});
+
+test('the Windows build writes the file the release uploads', () => {
+  expect(files).toContain(windowsZipName('<version>'));
 });
 
 test("the site's download buttons find each package in the release", async () => {
@@ -250,7 +257,7 @@ test('GitHub only drafts a release', () => {
 test('no job waits for a GitHub Mac', () => {
   const runners = Object.values(workflow.jobs).map((job) => job['runs-on']);
 
-  expect(runners.filter((runner) => !runner.startsWith('ubuntu-'))).toEqual([]);
+  expect(runners.filter((runner) => !/^(?:ubuntu|windows)-/.test(runner))).toEqual([]);
 });
 
 test('only a tag starts it, and only the draft job, which runs no checkout, writes', () => {
@@ -266,13 +273,29 @@ test('only a tag starts it, and only the draft job, which runs no checkout, writ
   );
 });
 
-test('every action is pinned to a commit, with its version beside it', () => {
-  const uses = [...text.matchAll(/^\s*(?:- )?uses: (.+)$/gm)].map((match) => match[1]);
+test('the Windows trial build starts only by hand, and can change nothing', () => {
+  const { on, permissions, jobs } = WorkflowSchema.parse(Bun.YAML.parse(trial));
 
-  expect(uses.length).toBeGreaterThan(0);
+  expect(Object.keys(on)).toEqual(['workflow_dispatch']);
+  expect(permissions).toEqual({});
+  expect(trial).not.toContain('secrets.');
 
-  for (const action of uses) expect(action).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
+  for (const job of Object.values(jobs)) expect(job.permissions).toEqual({ contents: 'read' });
 });
+
+test.each([
+  ['release', text],
+  ['Windows trial', trial],
+])(
+  'every action of the %s workflow is pinned to a commit, with its version beside it',
+  (_, workflowText) => {
+    const uses = [...workflowText.matchAll(/^\s*(?:- )?uses: (.+)$/gm)].map((match) => match[1]);
+
+    expect(uses.length).toBeGreaterThan(0);
+
+    for (const action of uses) expect(action).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40} # v\d/);
+  },
+);
 
 test("CHANGELOG.md has the notes for the app's version, which the tag must match", async () => {
   const { version } = z

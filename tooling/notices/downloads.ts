@@ -15,6 +15,7 @@ import {
   logos,
   marks,
   skills,
+  windowsComponents,
 } from './components';
 import type { Entry } from './components';
 import { readLicense } from './licenses';
@@ -31,6 +32,7 @@ export type Download = {
 const MAC: Platform = { os: 'darwin', cpu: 'arm64' };
 const LINUX: Platform = { os: 'linux', cpu: 'x64', libc: 'glibc' };
 const TERMINAL: Platform[] = [MAC, LINUX, { ...LINUX, cpu: 'arm64' }];
+const WINDOWS: Platform = { os: 'win32', cpu: 'x64' };
 const BROWSER: Platform = { os: 'browser', cpu: 'none' };
 
 const CLI_ENTRIES = ['apps/cli/src/index.ts'];
@@ -48,6 +50,8 @@ const APP_ENTRIES = [
   'apps/app/src/server/local-backend/cli.ts',
   'apps/app/desktop/main.ts',
 ];
+
+const WINDOWS_ENTRIES = ['apps/app/desktop/windows/main.ts'];
 
 const FRAME_FONTS = ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt'];
 const NERD_FONTS = ['JetBrainsMono-OFL.txt', 'NerdFonts-LICENSE.txt'];
@@ -189,6 +193,15 @@ export const downloads = async (root: string): Promise<Download[]> => {
 
   return [
     await desktop(root, reader),
+    {
+      file: 'apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md',
+      title: 'the Visor desktop app for Windows',
+      where: 'the app’s `licenses` directory',
+      entries: [
+        ...windowsComponents(root),
+        ...reader.licensed(reader.bundled(WINDOWS_ENTRIES, [WINDOWS])),
+      ],
+    },
     await terminal(root, reader),
     {
       file: 'apps/cli/src/licenses/THIRD-PARTY-NOTICES.md',

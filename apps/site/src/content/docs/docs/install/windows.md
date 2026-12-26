@@ -1,0 +1,134 @@
+---
+title: Install on Windows
+description: Install Visor on Windows with WSL 2, check the unsigned download, choose a distro, reach Visor from your phone, update and uninstall.
+---
+
+On Windows, Visor's window is a Windows app. Visor itself, your agents, terminals and projects are in a Linux distro under WSL 2, much like Visual Studio Code's WSL support. You install one app on Windows, and it puts the matching Visor for Linux into the distro.
+
+Windows support is new, and releases up to 0.1.2 don't have it. If the [latest release](https://github.com/ChadLefort/visor/releases/latest) has no file that ends in `windows-x64.zip`, there is no Windows version to download yet.
+
+## What you need
+
+- A PC with an x64 processor and Windows 11, or Windows 10 version 2004 or newer. We haven't tried it on Windows 10. It needs Microsoft's [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which comes with Windows 11.
+- WSL 2 with a distro that uses glibc, such as Ubuntu, Debian or Fedora, with `git`, `tar` and `gzip`. If WSL or a distro is missing, Visor offers to install it, with Ubuntu as the distro.
+
+## Install
+
+1. Download `Visor-<version>-windows-x64.zip` and its `.sha256` file from the [latest release](https://github.com/ChadLefort/visor/releases/latest).
+2. [Check the download](#check-the-download).
+3. Right-click the zip and choose **Extract All**. Setup reads a hidden folder beside it, so it doesn't work from inside the zip or moved out on its own.
+4. Open `Visor-Setup.exe` in the extracted folder. It installs Visor for your Windows user, adds it to the Start menu and the desktop, and opens it.
+
+### Check the download
+
+In PowerShell, in the folder with both files:
+
+```powershell
+$zip = "Visor-<version>-windows-x64.zip"
+(Get-FileHash $zip).Hash -eq (Get-Content "$zip.sha256").Split(" ")[0]
+```
+
+It prints `True` when the download matches. If it prints `False`, delete the zip and download it again.
+
+### "Windows protected your PC"
+
+The Windows files aren't signed, because Visor has no Windows code signing certificate. Windows SmartScreen warns about apps it can't tie to a known publisher, so it can show **Windows protected your PC** when you open Setup. Once you've checked the download, choose **More info**, then **Run anyway**. Some managed PCs don't offer **Run anyway**, and there you have to ask whoever manages it.
+
+## The first time you open it
+
+Visor looks at your WSL and shows only the screens you need. With one distro on WSL 2, it goes straight to setting up there.
+
+| Screen                              | What it does                                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visor needs WSL                     | Runs Microsoft's `wsl --install`. Windows asks for an administrator's permission.                                                              |
+| Restart to finish                   | Windows has to restart before a distro can start. Visor opens again when you sign back in.                                                     |
+| Install Ubuntu                      | WSL is on but has no distro. If your WSL is too old for the current Ubuntu, Visor updates it first.                                            |
+| Pick a Linux user name and password | A new Ubuntu has no user yet. Linux asks for this password when you install something, and it doesn't have to match your Windows one.          |
+| Where should Visor run?             | Pick one of your distros. One that is still on WSL 1 has an **Upgrade** button, because Visor needs WSL 2.                                     |
+| Turn on virtualization              | WSL needs a setting in the menu your PC shows before Windows starts. **Open guide** opens Microsoft's page about it.                           |
+| Setting up Visor                    | Downloads Visor for Linux from the same release, checks its SHA-256 against the one the app came with, unpacks it in the distro and starts it. |
+
+Then the usual [setup page](/docs/install/first-launch/) opens. The app signs in by itself. Browsers, also on the same PC, need the password from step 1 of setup ([signing in](/docs/install/signing-in/)).
+
+Agents and tools are the distro's own. Install `gh`, Claude Code and the rest in the distro, and keep projects in its own folders, such as `~/projects`, because Linux reads files under `/mnt/c` more slowly. Visor doesn't count programs installed on Windows as installed in the distro.
+
+### Use a Visor on another computer
+
+**Use another Visor** on those screens connects the window to a Visor that [shares itself on your network](/docs/settings/instances/#share-on-this-network). You don't need WSL for that, and nothing else gets installed on the PC. You sign in with that Visor's password.
+
+## Close, switch and stop
+
+Closing the window hides it. Visor's icon stays in the Windows tray, and your agents keep working. Its menu says which distro Visor is running in and how many agents are working, and has:
+
+- **Open Visor**, which brings the window back. So does opening Visor from the Start menu.
+- **Switch distro**, which stops Visor in this distro and starts it in another. Each distro has its own chats and settings.
+- **Stop Visor and its agents**, which stops Visor in the distro and quits the app. It asks first unless no agents are working.
+
+Signing out of Windows or shutting it down stops the distro too. Agents that were working carry on when Visor starts again.
+
+## Update and uninstall
+
+When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
+
+To update, choose **Stop Visor and its agents** from the tray, then download, check and extract the new version and run its Setup. Setup refuses while Visor is still open. The next time you open Visor, it updates its copy in the distro. Your chats, settings and projects stay as they are.
+
+If you clicked **Use in Terminal too** during setup, the `visor` command in the distro's terminal stops working after an update, because it points at the old copy. Point it at the new one:
+
+```sh
+ln -sf ~/.local/share/visor-windows/*/visor ~/.local/bin/visor
+```
+
+To uninstall, choose **Stop Visor and its agents** from the tray, then remove Visor in Windows Settings, Apps, Installed apps. **App** keeps the Windows app's own data, and **App and Data** removes that too. Neither touches the distro. To remove Visor from there:
+
+```sh
+rm -rf ~/.local/share/visor-windows
+```
+
+If you clicked **Use in Terminal too**, also delete the `~/.local/bin/visor` link.
+
+Your chats, settings and connections are in `~/.config/visor` in the distro. Delete that folder only if you want them gone ([where your data lives](/docs/install/data/)).
+
+## Where things are
+
+| What                                          | Where                                         |
+| --------------------------------------------- | --------------------------------------------- |
+| Chats, settings, connections, the backend log | `~/.config/visor` in the distro               |
+| Visor for Linux                               | `~/.local/share/visor-windows` in the distro  |
+| The Windows app                               | `%LOCALAPPDATA%\dev.visor.desktop\stable\app` |
+| Which distro you chose and your editor        | `%LOCALAPPDATA%\dev.visor.desktop\stable`     |
+
+`wsl --unregister <distro>` deletes a distro with everything in it, including Visor's data. [Back it up](/docs/install/data/#backups) and copy the backup out of the distro first.
+
+## Reach it from your phone
+
+A distro isn't on your home network by default, so [Share on this network](/docs/settings/instances/#share-on-this-network) alone doesn't make Visor reachable from a phone. Windows 11 version 22H2 and newer can put WSL on the same network as the PC. These steps come from [Microsoft's documentation](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking). We haven't tried them with Visor yet.
+
+1. Add this to `%UserProfile%\.wslconfig`, a file you may have to make:
+
+   ```ini
+   [wsl2]
+   networkingMode=mirrored
+   ```
+
+2. Stop Visor from the tray and run `wsl --shutdown` in PowerShell. That stops every distro.
+3. In PowerShell opened as administrator, let your network reach Visor's two ports:
+
+   ```powershell
+   New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141
+   ```
+
+4. In the distro, run `sudo apt install avahi-utils`, which Visor uses to announce its `.local` name.
+5. Open Visor and [share it and add your phone](/docs/install/signing-in/#reach-visor-from-your-phone) as usual.
+
+To undo it, take the line out of `.wslconfig`, run `wsl --shutdown` again, and run `Remove-NetFirewallHyperVRule -Name "Visor"` as administrator.
+
+## What isn't there yet
+
+- The [browser pane](/docs/settings/desktop/#conversation-browser) of the Mac and Linux apps.
+- A folder picker. Type the project's path in the distro instead.
+- Editors other than Visual Studio Code, which opens projects through its WSL extension.
+- Opening a chat by clicking its Windows notification.
+- Starting Visor when you sign in to Windows.
+- An app for PCs with an ARM processor.
+
+[VMs](/docs/using/vms/) haven't been tried inside WSL.

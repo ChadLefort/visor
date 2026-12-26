@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { docsUrl, GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 import type { APIRoute } from 'astro';
 
-import { FROM_CHECKOUT, INSTALL_STEPS, TERMINAL_STEPS } from '../links';
+import { FROM_CHECKOUT, INSTALL_STEPS, TERMINAL_STEPS, WINDOWS_STEPS } from '../links';
 
 const SECTIONS = ['Install', 'Run from a checkout', 'How it works', 'Docs'];
 
@@ -49,6 +49,7 @@ export const llmsIndex = (readme: string) =>
     '## Install',
     `- [Latest release](${GITHUB}/releases/latest): The DMG for macOS 27 or newer on Apple silicon, .deb, .rpm and Arch packages for Linux on x86-64, and .tar.gz files with Visor for the terminal.`,
     `- [Install steps](${INSTALL_STEPS}): macOS, Linux and first launch, in the docs.`,
+    `- [Install on Windows](${WINDOWS_STEPS}): Visor in WSL 2, with a Windows app. New, and not in releases up to 0.1.2.`,
     `- [Install for the terminal](${TERMINAL_STEPS}): Visor without the desktop app, also for a server without a screen.`,
     `- [Run from a checkout](${FROM_CHECKOUT}): Bun 1.5.0 or later, then install, build the CLI and start the dev server.`,
     '',

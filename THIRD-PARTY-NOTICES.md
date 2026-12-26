@@ -7,6 +7,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
 | the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 649 |
+| the Visor desktop app for Windows | [apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 6 |
 | Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 754 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 108 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
@@ -17,10 +18,10 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 607 |
+| MIT | 608 |
 | Apache-2.0 | 89 |
 | ISC | 48 |
-| BSD-3-Clause | 27 |
+| BSD-3-Clause | 29 |
 | BlueOak-1.0.0 | 8 |
 | MPL-2.0 | 5 |
 | MIT AND LGPL-2.1-or-later | 3 |
@@ -28,17 +29,17 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | 0BSD | 2 |
 | BSD-2-Clause | 2 |
 | LGPL-3.0-or-later | 2 |
+| MIT AND LGPL-2.0-only AND LGPL-2.1-only | 2 |
 | OFL-1.1 | 2 |
 | CC-BY-4.0 | 1 |
 | CC0-1.0 | 1 |
 | MIT AND Apache-2.0 AND CC-BY-4.0 AND OFL-1.1 | 1 |
-| MIT AND LGPL-2.0-only AND LGPL-2.1-only | 1 |
 | Python-2.0 | 1 |
 | UNKNOWN | 1 |
 
 ## Needs attention
 
-### Copyleft and weak copyleft (14)
+### Copyleft and weak copyleft (15)
 
 - **@img/sharp-libvips-darwin-arm64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@img/sharp-libvips-linux-x64 1.3.5**: LGPL-3.0-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
@@ -47,6 +48,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@opentui/core-darwin-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@opentui/core-linux-arm64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
 - **@opentui/core-linux-x64 0.9.19**: MIT AND LGPL-2.1-or-later: the LGPL part must stay replaceable by the user, and its source (or a written offer of it) must come with the download.
+- **Bun 1.4.4**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **Bun 1.5.0**: Bun statically links JavaScriptCore (LGPL-2) and tinycc (LGPL-2.1). Bun publishes its WebKit fork and how to relink at https://github.com/oven-sh/webkit, which a binary download must point at.
 - **JetBrains Mono font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
 - **Roboto font**: OFL-1.1: the font stays under the OFL and may not be sold alone.
@@ -65,7 +67,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
 - **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (31)
+### Licence text missing (32)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -85,6 +87,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@sapphire/snowflake 3.5.5**: the package ships no licence text.
 - **@tanstack/markdown 1.2.3**: the package ships no licence text.
 - **Chromium Embedded Framework 156.0.7**: Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.
+- **Electrobun 2.0.6**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **Electrobun 2.0.8**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **agent-desktop 1.1.0**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
 - **client-only 0.0.1**: the package ships no licence text.

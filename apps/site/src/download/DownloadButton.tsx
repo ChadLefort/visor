@@ -9,6 +9,7 @@ import { usePlatform } from './usePlatform';
 
 const LABEL: Record<Platform, string> = {
   mac: 'Download for macOS',
+  windows: 'Download for Windows',
   deb: 'Download for Ubuntu or Debian',
   rpm: 'Download for Fedora',
   arch: 'Download for Arch Linux',
@@ -16,12 +17,13 @@ const LABEL: Record<Platform, string> = {
 };
 
 export const DownloadButton = ({ downloads }: { downloads: Downloads }) => {
-  const platform = usePlatform();
-  const href = platform === 'other' ? LATEST_RELEASE : downloads[platform];
+  const detected = usePlatform();
+  const file = detected === 'other' ? undefined : downloads[detected];
+  const platform = file ? detected : 'other';
 
   return (
-    <Link className="button button-primary" href={href}>
-      {platform === 'other' ? (
+    <Link className="button button-primary" href={file ?? LATEST_RELEASE}>
+      {platform === 'other' || platform === 'windows' ? (
         <Download size={16} aria-hidden="true" />
       ) : (
         <span className="os-glyph">

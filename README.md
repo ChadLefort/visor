@@ -37,6 +37,7 @@ Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on
 
 - [macOS](https://visor.chadlefort.com/docs/install/macos/): open `Visor-<version>.dmg` and drag Visor to Applications, or run `brew install --cask chadlefort/visor/visor`. Releases are Developer ID signed and notarized, so updates keep macOS permissions. See [how the Mac app is signed](https://visor.chadlefort.com/docs/install/macos/#how-the-mac-app-is-signed).
 - [Linux](https://visor.chadlefort.com/docs/install/linux/): install with your distro's package manager, then launch Visor from your app menu.
+- [Windows](https://visor.chadlefort.com/docs/install/windows/): new, and not in releases up to 0.1.2. The app is a window onto Visor in a WSL 2 distro, and can set up WSL for you. The files aren't signed, so check the download first.
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen. Run `brew install --cask chadlefort/visor/visor-cli`, or unpack the download.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 
@@ -79,7 +80,7 @@ bun run test
 User docs live at [visor.chadlefort.com/docs](https://visor.chadlefort.com/docs/), sourced from [`apps/site`](apps/site/README.md#the-docs).
 
 - [Getting started](https://visor.chadlefort.com/docs/getting-started/introduction/): what Visor is, how it works and your first chat.
-- [Install](https://visor.chadlefort.com/docs/install/macos/): macOS, Linux, running from source, first launch and signing in.
+- [Install](https://visor.chadlefort.com/docs/install/macos/): macOS, Linux, Windows, running from source, first launch and signing in.
 - [Integrations](https://visor.chadlefort.com/docs/connect/tokens/): tokens, model providers, GitHub, Jira and optional connectors.
 - [Using Visor](https://visor.chadlefort.com/docs/using/conversations/): conversations, code, review, planning and the bot.
 - [Settings and machines](https://visor.chadlefort.com/docs/settings/settings/): settings, the desktop app, instances and the `visor` CLI.

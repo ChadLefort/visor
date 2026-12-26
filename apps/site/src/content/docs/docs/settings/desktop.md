@@ -3,7 +3,7 @@ title: Desktop app
 description: How the desktop app runs, closing versus quitting, your shell environment, macOS permissions, opening projects in your editor, the conversation browser and the licenses it carries.
 ---
 
-The desktop app is a window onto Visor's backend, which keeps running after the window closes. See [macOS](/docs/install/macos/), [Linux](/docs/install/linux/) or [run from source](/docs/install/from-source/) to install it.
+The desktop app is a window onto Visor's backend, which keeps running after the window closes. See [macOS](/docs/install/macos/), [Linux](/docs/install/linux/) or [run from source](/docs/install/from-source/) to install it. The [Windows app](/docs/install/windows/) has its own page, because Visor runs in WSL there.
 
 On a Mac, this page is about the app you download. [Visor Web](/docs/install/from-source/#the-web-based-app), the web-based app you build from source, is a different one. Only the Linux app and the web-based app have Settings, Background, and only the web-based app has the saved shell environment and **Show Visor in Finder**.
 

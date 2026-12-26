@@ -6,6 +6,7 @@ Visor is a single Bun workspace with one lockfile and root-level checks. `apps/`
 
 - Apps import packages, never other apps (only tests and fixtures may load another built app). Packages never import apps.
 - `apps/app` is the dashboard, the server, and the Linux desktop app; root scripts delegate to it.
+- `apps/app/desktop/windows` is the Windows app, an Electrobun project of its own that runs the terminal build in WSL. See [Windows](windows.md).
 - `apps/cli` is the `visor` CLI (`apps/cli/tooling` + `packages/cli-shared`). See [CLI internals](cli.md).
 - `apps/browser-extension` is the Chrome MV3 extension, importing only shared schemas and small UI controls.
 - `apps/frame` holds the `/frame/` wall-frame page for Chrome 106 WebView (budgets in `build/bundle.test.ts`) and its Kotlin app in `android/` ([README](../../apps/frame/README.md)).

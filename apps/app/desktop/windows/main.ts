@@ -7,6 +7,7 @@ import { Tray, Utils } from 'electrobun/main';
 import { readLaunchColors, writeLaunchColors } from '~/desktop/launch-colors';
 import { eventData } from '~/desktop/native-event';
 
+import { ICON_FILE } from './package/layout';
 import { runSetup } from './setup/flow';
 import { openSetupWindow } from './setup/setup-window';
 import { windowsSystem } from './system/system';
@@ -49,7 +50,7 @@ const createTray = (choose: (event: unknown) => void) => {
     }
 
     if (!tray) {
-      tray = new Tray({ title: APP_NAME, image: join(resources, 'visor.ico') });
+      tray = new Tray({ title: APP_NAME, image: join(resources, ICON_FILE) });
       tray.on('tray-clicked', choose);
     }
 

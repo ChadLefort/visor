@@ -9,6 +9,7 @@ export type Downloads = {
   deb: string;
   rpm: string;
   arch: string;
+  windows?: string | undefined;
   terminalMac: string;
   terminalX64: string;
   terminalArm64: string;
@@ -25,20 +26,24 @@ const PACKAGES = {
   deb: /_amd64\.deb$/,
   rpm: /\.x86_64\.rpm$/,
   arch: /-x86_64\.pkg\.tar\.zst$/,
+  windows: /-windows-x64\.zip$/,
   terminalMac: /-macos-arm64\.tar\.gz$/,
   terminalX64: /-linux-x64\.tar\.gz$/,
   terminalArm64: /-linux-arm64\.tar\.gz$/,
 } as const;
 
 const pickDownloads = (assets: readonly Asset[]): Downloads => {
-  const find = (pattern: RegExp) =>
-    assets.find((asset) => pattern.test(asset.name))?.browser_download_url ?? LATEST_RELEASE;
+  const held = (pattern: RegExp) =>
+    assets.find((asset) => pattern.test(asset.name))?.browser_download_url;
+
+  const find = (pattern: RegExp) => held(pattern) ?? LATEST_RELEASE;
 
   return {
     mac: find(PACKAGES.mac),
     deb: find(PACKAGES.deb),
     rpm: find(PACKAGES.rpm),
     arch: find(PACKAGES.arch),
+    windows: held(PACKAGES.windows),
     terminalMac: find(PACKAGES.terminalMac),
     terminalX64: find(PACKAGES.terminalX64),
     terminalArm64: find(PACKAGES.terminalArm64),

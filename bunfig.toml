@@ -500,7 +500,12 @@ files = ["apps/cli/**/*.{ts,tsx}", "packages/cli-shared/**/*.{ts,tsx}"]
 
 # Hutch bundles the desktop config on its own and can't resolve workspace aliases.
 [[lint.overrides]]
-files = ["apps/app/electrobun.config.ts", "apps/app/desktop/stage-manifest.ts"]
+files = [
+  "apps/app/electrobun.config.ts",
+  "apps/app/desktop/stage-manifest.ts",
+  "apps/app/desktop/windows/electrobun.config.ts",
+  "apps/app/desktop/windows/hutch.config.ts",
+]
 
 [lint.overrides.rules]
 "no-restricted-imports" = "off"

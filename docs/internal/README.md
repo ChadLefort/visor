@@ -17,6 +17,7 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Visor's MCP server](mcp.md)                | MCP endpoint, protocol versions, access rules and tools                        |
 | [Editor](editor.md)                         | `@visor/editor` layout, host integration and rules                             |
 | [UI](ui.md)                                 | `@visor/ui` layout, forms, client state and keyboard navigation                |
+| [Windows](windows.md)                       | The Windows app, Visor in WSL, and trying and building both                    |
 | [Shared](shared.md)                         | `@visor/shared` layout and adding an agent tool                                |
 | [Brand](brand.md)                           | `@visor/brand` assets, mark edits, build and checks                            |
 | [Browser extension](browser-extension.md)   | Building, testing and validating the Chrome extension                          |

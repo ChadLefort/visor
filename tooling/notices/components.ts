@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { AGENT_DESKTOP } from '@visor/app/desktop/agent-desktop-pin';
 import release from '@visor/app/desktop/release.json';
+import hutch from '@visor/app/hutch.config';
 import { VOICES } from '@visor/app/src/server/speech/voices';
 import * as z from 'zod/mini';
 
@@ -29,6 +30,13 @@ const TEXTS = 'tooling/notices/texts';
 
 /** Electrobun's release and the CEF it bundles, which its npm bootstrap doesn't record. */
 const ELECTROBUN = { version: '2.0.8', cef: '156.0.7' };
+
+// oxlint-disable-next-line visor/comments -- read in native-devkit.json and WebView2Loader.dll of Electrobun's Windows release
+/**
+ * What Electrobun's Windows release carries. Its version is the one apps/app/hutch.config.ts pins.
+ * WebView2-LICENSE.txt is LICENSE.txt in the NuGet package Microsoft.Web.WebView2 at this version.
+ */
+const ELECTROBUN_WINDOWS = { version: '2.0.6', bun: '1.4.4', webView2: '1.0.4314.35' };
 
 const FONTS = 'packages/ui/src/assets/fonts';
 
@@ -63,21 +71,15 @@ const declare = (root: string, item: Declared): Entry => {
 const json = (root: string, path: string): unknown =>
   JSON.parse(readFileSync(join(root, path), 'utf8'));
 
-export const bunRuntime = (root: string) => {
-  const { engines } = z
-    .object({ engines: z.object({ bun: z.string() }) })
-    .parse(json(root, 'package.json'));
-
-  const version = /\d+\.\d+\.\d+/.exec(engines.bun)?.[0] ?? engines.bun;
-
-  return declare(root, {
+const bun = (root: string, version: string, which: string) =>
+  declare(root, {
     name: 'Bun',
     version,
     license: 'MIT AND LGPL-2.0-only AND LGPL-2.1-only',
     // Bun's licence names no copyright holder.
     copyright: ['oven-sh/bun contributors'],
     texts: [`${TEXTS}/Bun-LICENSE.md`],
-    note: `The Bun that builds the release, ${version} or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.`,
+    note: `${which} It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.`,
     flags: [
       flag(
         'copyleft',
@@ -85,6 +87,15 @@ export const bunRuntime = (root: string) => {
       ),
     ],
   });
+
+export const bunRuntime = (root: string) => {
+  const { engines } = z
+    .object({ engines: z.object({ bun: z.string() }) })
+    .parse(json(root, 'package.json'));
+
+  const version = /\d+\.\d+\.\d+/.exec(engines.bun)?.[0] ?? engines.bun;
+
+  return bun(root, version, `The Bun that builds the release, ${version} or later.`);
 };
 
 const chromium = (root: string) =>
@@ -102,6 +113,21 @@ const chromium = (root: string) =>
     ],
   });
 
+const electrobun = (root: string, version: string) =>
+  declare(root, {
+    name: 'Electrobun',
+    version,
+    license: 'MIT',
+    texts: ['node_modules/electrobun/LICENSE'],
+    note: 'The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.',
+    flags: [
+      flag(
+        'no-text',
+        "Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.",
+      ),
+    ],
+  });
+
 const desktopRuntime = (root: string) => {
   const installed = String(
     z.object({ version: z.unknown() }).parse(json(root, 'node_modules/electrobun/package.json'))
@@ -114,22 +140,7 @@ const desktopRuntime = (root: string) => {
     );
   }
 
-  return [
-    declare(root, {
-      name: 'Electrobun',
-      version: ELECTROBUN.version,
-      license: 'MIT',
-      texts: ['node_modules/electrobun/LICENSE'],
-      note: 'The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.',
-      flags: [
-        flag(
-          'no-text',
-          "Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.",
-        ),
-      ],
-    }),
-    chromium(root),
-  ];
+  return [electrobun(root, ELECTROBUN.version), chromium(root)];
 };
 
 const agentDesktop = (root: string) =>
@@ -450,3 +461,30 @@ export const desktopComponents = (root: string) => [
   ...skills(root),
   ...marks(root),
 ];
+
+export const windowsComponents = (root: string) => {
+  if (hutch.electrobun.version !== ELECTROBUN_WINDOWS.version) {
+    throw new Error(
+      `The app builds with Electrobun ${hutch.electrobun.version}: update ELECTROBUN_WINDOWS in tooling/notices/components.ts.`,
+    );
+  }
+
+  return [
+    bun(root, ELECTROBUN_WINDOWS.bun, "The Bun of Electrobun's Windows release."),
+    electrobun(root, ELECTROBUN_WINDOWS.version),
+    declare(root, {
+      name: 'Chromium Embedded Framework wrapper',
+      version: ELECTROBUN.cef,
+      license: 'BSD-3-Clause',
+      texts: [`${TEXTS}/CEF-LICENSE.txt`],
+      note: 'The C++ code that libNativeWrapper.dll is compiled with. Chromium itself isn’t in the app.',
+    }),
+    declare(root, {
+      name: 'Microsoft Edge WebView2 loader',
+      version: ELECTROBUN_WINDOWS.webView2,
+      license: 'BSD-3-Clause',
+      texts: [`${TEXTS}/WebView2-LICENSE.txt`],
+      note: 'WebView2Loader.dll, which finds the WebView2 that Windows has.',
+    }),
+  ];
+};

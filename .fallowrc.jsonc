@@ -465,8 +465,14 @@
         "apps/app/desktop/electrobun-host.ts",
         "apps/app/desktop/startup-entry.fixture.ts",
         "apps/app/desktop/windows/main.ts",
+        "apps/app/desktop/windows/package/post-build.ts",
       ],
-      "configPatterns": ["apps/app/electrobun.config.ts", "apps/app/hutch.config.ts"],
+      "configPatterns": [
+        "apps/app/electrobun.config.ts",
+        "apps/app/hutch.config.ts",
+        "apps/app/desktop/windows/electrobun.config.ts",
+        "apps/app/desktop/windows/hutch.config.ts",
+      ],
     },
     {
       "name": "visor-rust-react-compiler",

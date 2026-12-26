@@ -7,6 +7,7 @@ Every deliverable ships with its third-party licenses, summarized at [`THIRD-PAR
 | Download                           | Notices file                                                        | Bundled location                                                  |
 | ---------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Desktop app (macOS and Linux)      | `apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md`                  | App `licenses/` directory (copied by `desktop/stage.ts`)          |
+| Windows app                        | `apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md`  | App `licenses/` directory (copied by Electrobun)                  |
 | `visor` CLI                        | `apps/cli/src/licenses/THIRD-PARTY-NOTICES.md`                      | Embedded in binary (`visor licenses`)                             |
 | Browser extension                  | `apps/browser-extension/THIRD-PARTY-NOTICES.md`                     | Extension directory (copied by `packaging/extension.ts`)          |
 | Frame Android app                  | `apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md`         | APK assets                                                        |
@@ -32,7 +33,7 @@ Generation fails if `node_modules` drifts from `bun.lock`, if Electrobun or Andr
 ## When something changes
 
 - **Added or updated npm dependency.** Run `bun run notices` and commit the updated files. Bun picks only versions that have been out for 3 days (`minimumReleaseAge` in the root `bunfig.toml`).
-- **New Electrobun release.** Check its bundled CEF version and update `ELECTROBUN` in `components.ts`.
+- **New Electrobun release.** Check its bundled CEF version and update `ELECTROBUN` in `components.ts`. For the Windows app, also update the WebView2 loader and Bun versions in `ELECTROBUN_WINDOWS`.
 - **New CEF for the Mac app.** Update `tooling/ios/cef-pin.ts` with the version, build and SHA-256.
 - **New Android dependency.** Add it and its POM transitive deps to `ANDROID` in `components.ts`.
 - **New or updated Apple library.** Add a new one to `iosLibraries` in `components.ts`. The versions of CEF, Ghostty, whisper.cpp and Sentry come from their pins, so after an update only run `bun run notices`.

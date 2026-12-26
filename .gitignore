@@ -29,6 +29,7 @@ xcuserdata/
 /apps/app/desktop-build/
 /apps/app/desktop-artifacts/
 /apps/app/desktop-release/
+/apps/app/desktop/windows/build/
 /apps/app/artifacts/
 /apps/app/src/routeTree.gen.ts
 *.tsbuildinfo

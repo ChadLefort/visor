@@ -5,7 +5,7 @@ description: Common problems with installing, signing in, models, GitHub, Jira a
 
 Check the backend log first at `~/.config/visor/backend.log` (or the terminal when running from source). For more detail, export `VISOR_LOG_LEVEL=debug` in your shell profile and restart the backend. Visor never logs secrets or file contents.
 
-If your shell doesn't find `visor` for the commands below, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. From a checkout, use `bun run backend:status`, `backend:stop` and `backend:start` instead of `visor durable`. The Linux app shows the web app, so what this page says about the web app holds there too.
+If your shell doesn't find `visor` for the commands below, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. On Windows it's in the WSL distro, at `~/.local/share/visor-windows/<version>-<id>/visor`, and so is the log. From a checkout, use `bun run backend:status`, `backend:stop` and `backend:start` instead of `visor durable`. The Linux app shows the web app, so what this page says about the web app holds there too.
 
 ## Visor won't open
 

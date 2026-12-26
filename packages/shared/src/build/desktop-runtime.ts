@@ -6,6 +6,7 @@ export const WEB_MAC_APP = `${WEB_APP_NAME}.app`;
 export const BUNDLE_ID = 'dev.visor.desktop';
 
 export const macDmgName = (version: string) => `${APP_NAME}-${version}.dmg`;
+export const windowsZipName = (version: string) => `${APP_NAME}-${version}-windows-x64.zip`;
 
 // oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier
 /** `MAC_APP`, the Mac app a release ships. `BUNDLE_ID` is `WEB_MAC_APP`'s, which `desktop:install` builds. */

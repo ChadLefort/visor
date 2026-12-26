@@ -5,6 +5,8 @@ import { LATEST_RELEASE_API, SITE_ORIGIN } from '@visor/shared/site';
 import { appBuild } from '@visor/testing/browser/browser-builds.fixture';
 import { expect, test as base } from '@visor/testing/browser/browser.fixture';
 
+import { LATEST_RELEASE } from './links';
+
 // oxlint-disable-next-line visor/comments -- the site setup project in playwright.config.ts builds it
 /**
  * The real Astro build, served as a static host would, so the islands hydrate as they ship. The
@@ -104,6 +106,45 @@ test('offers a release that came out after the last deploy', async ({ page, open
     'href',
     'https://example.test/visor-desktop_9.9.9_amd64.deb',
   );
+});
+
+test.describe('on Windows', () => {
+  test.use({
+    userAgent:
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
+  });
+
+  test('offers the Windows app once a release has it', async ({ page, openSite }) => {
+    const file = 'Visor-9.9.9-windows-x64.zip';
+
+    await openSite([file]);
+    await hydrated(page, '.opening');
+
+    for (const name of ['Download for Windows', /^windows/]) {
+      await expect(page.getByRole('link', { name }).first()).toHaveAttribute(
+        'href',
+        `https://example.test/${file}`,
+      );
+    }
+
+    await page.setViewportSize({ width: 320, height: 700 });
+
+    const lastTab = page.getByRole('tab', { name: 'agent' });
+
+    await lastTab.scrollIntoViewIfNeeded();
+    await expect(lastTab).toBeInViewport({ ratio: 1 });
+  });
+
+  test('offers no Windows app while the release has none', async ({ page, openSite }) => {
+    await openSite(['Visor-9.9.9.dmg']);
+    await hydrated(page, '.opening');
+
+    await expect(page.getByRole('link', { name: 'Download', exact: true }).first()).toHaveAttribute(
+      'href',
+      LATEST_RELEASE,
+    );
+    await expect(page.getByRole('tab', { name: 'windows' })).toHaveCount(0);
+  });
 });
 
 test('loads its scripts only once the text is on screen', async ({ page, openSite }) => {

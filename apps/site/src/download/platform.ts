@@ -1,4 +1,4 @@
-export type Platform = 'mac' | 'deb' | 'rpm' | 'arch' | 'other';
+export type Platform = 'mac' | 'windows' | 'deb' | 'rpm' | 'arch' | 'other';
 
 /**
  * Which download fits this browser's system. Browsers say "Linux" but rarely which distribution, so
@@ -10,6 +10,8 @@ export const detectPlatform = (userAgent: string, platform = ''): Platform => {
   if (/iPhone|iPad|Android/i.test(system)) return 'other';
 
   if (/Mac/i.test(system)) return 'mac';
+
+  if (/Windows/i.test(system)) return 'windows';
 
   if (!/Linux|X11/i.test(system)) return 'other';
 
