@@ -82,6 +82,10 @@ const HARNESS_WRAPPER_TAGS = [
   /<command-message>[\s\S]*?<\/command-message>/gi,
   /<ide_opened_file>[\s\S]*?<\/ide_opened_file>/gi,
   /<ide_selection>[\s\S]*?<\/ide_selection>/gi,
+  /<environment_context>[\s\S]*?<\/environment_context>/gi,
+  // oxlint-disable-next-line visor/comments -- how Codex writes its session file
+  // Codex sends the project's AGENTS.md as a message of the user's.
+  /# AGENTS\.md instructions[^\n]*\s*<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>/gi,
 ];
 
 // Claude Code wraps pasted text as `<pasted_content id="…">…</pasted_content id="…">`, with the id

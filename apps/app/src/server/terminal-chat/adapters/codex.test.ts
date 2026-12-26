@@ -127,6 +127,29 @@ describe('codexAdapter.parse', () => {
     ]);
   });
 
+  test("leaves out the AGENTS.md and surroundings Codex sends in the user's name", () => {
+    const said = (...texts: string[]) => ({
+      type: 'response_item',
+      payload: {
+        type: 'message',
+        role: 'user',
+        content: texts.map((text) => ({ type: 'input_text', text })),
+      },
+    });
+
+    const raw = jsonl(
+      said(
+        '# AGENTS.md instructions for /work/visor\n\n<INSTRUCTIONS>\n# Visor\n\nUse Bun.\n</INSTRUCTIONS>',
+        '<environment_context>\n  <cwd>/work/visor</cwd>\n</environment_context>',
+      ),
+      said('What does AGENTS.md say about Bun?'),
+    );
+
+    expect(codexAdapter.parse(raw, 60).messages.map(({ text }) => text)).toEqual([
+      'What does AGENTS.md say about Bun?',
+    ]);
+  });
+
   test('surfaces error, stream_error, turn_aborted, warning, and model_reroute events', () => {
     const raw = jsonl(
       {
@@ -284,6 +307,36 @@ describe('codexAdapter.discover', () => {
 
       expect(found.map((c) => c.id)).toEqual(['cx-match']);
       expect(found[0]?.title).toBe('Build wave 1');
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
+  test('names a session after its first message, however long the instructions before it are', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-'));
+
+    try {
+      const dayDir = join(home, '.codex', 'sessions', '2026', '11', '26');
+
+      await mkdir(dayDir, { recursive: true });
+      await writeFile(
+        join(dayDir, 'rollout-2026-11-26-a.jsonl'),
+        jsonl(
+          {
+            type: 'session_meta',
+            payload: {
+              id: 'cx-long',
+              cwd: '/work/visor',
+              base_instructions: { text: 'Be brief. '.repeat(10_000) },
+            },
+          },
+          { type: 'event_msg', payload: { type: 'user_message', message: 'Build wave 1' } },
+        ),
+      );
+
+      const [found] = await codexAdapter.discover('/work/visor', home);
+
+      expect(found).toMatchObject({ id: 'cx-long', title: 'Build wave 1' });
     } finally {
       await rm(home, { recursive: true, force: true });
     }

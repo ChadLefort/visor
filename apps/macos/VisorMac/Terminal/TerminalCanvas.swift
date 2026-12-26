@@ -19,6 +19,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   var selectionColor: TerminalColor? { didSet { if selectionColor != oldValue { needsDisplay = true } } }
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   var fixedGrid = false
+  private var drawnSize = (columns: 0, rows: 0)
   var acceptsInput = true
   // oxlint-disable-next-line visor/comments -- AppKit gives keys to one view per window, and only once it is in one
   /// The terminal is the one the owner types into. It takes the keys when that becomes so, and when it first
@@ -77,6 +78,14 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   func markDirty() {
     guard !covered, let terminal else { return }
 
+    // oxlint-disable-next-line visor/comments -- the terminal numbers its changed rows in its new size
+    // A mirrored pane that took another size draws every row in a new place, so its changed rows aren't enough.
+    if fixedGrid, terminal.gridSize != drawnSize {
+      needsDisplay = true
+
+      return
+    }
+
     // oxlint-disable-next-line visor/comments -- icons and emoji from other fonts can be taller than the terminal's own
     // A little more than the row, so what a taller glyph draws outside its row is drawn again too.
     for rows in terminal.changedRows().rangeView {
@@ -129,6 +138,8 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     guard let terminal, let context = NSGraphicsContext.current?.cgContext else { return }
 
     let gridSize = terminal.gridSize
+
+    drawnSize = gridSize
 
     // oxlint-disable-next-line visor/comments -- a Rex pane's emulator on the Mac owns its size
     // A mirrored pane keeps the size its own terminal has, so it shows its bottom and scrolls sideways.
