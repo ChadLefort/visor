@@ -7,6 +7,7 @@ import {
   Outlet,
   Scripts,
 } from '@tanstack/react-router';
+import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
 import { TOUCH_ICON } from '@visor/shared/navigation/web-shell';
 import monoFont from '@visor/ui/assets/fonts/jetbrains-mono.woff2?url';
 import textFont from '@visor/ui/assets/fonts/roboto.woff2?url';
@@ -20,7 +21,6 @@ import { autoThemeCss } from '@visor/ui/themes/css';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 import { lazy, Suspense, useEffect, useState } from 'react';
 
-import { STARTUP_READS } from '~/web/auth/startup-reads';
 import { ExtensionReceiver } from '~/web/browser/extension/ExtensionReceiver';
 import { CommandPalette } from '~/web/commands/CommandPalette';
 import { useDesktopMenu } from '~/web/commands/useDesktopMenu';
@@ -46,6 +46,7 @@ import { themeColorMeta, themeColorScript } from '~/web/pwa/theme-color';
 import { DesktopHistory } from '~/web/router/DesktopHistory';
 import { EditorSettingsSync } from '~/web/settings/editor/EditorSettingsSync';
 import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
+import { settingsPath } from '~/web/settings/paths';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
@@ -185,7 +186,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       })),
       // The app checks the session and then the settings before it draws anything. Asking for both
       // while its scripts load saves waiting for one, then the other.
-      ...STARTUP_READS.map((href) => ({
+      ...[AUTH_ENDPOINTS.session, settingsPath].map((href) => ({
         rel: 'preload',
         href,
         as: 'fetch',

@@ -10,7 +10,6 @@ import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsPath } from '~/web/settings/paths';
 
 import { AuthGate } from './AuthGate';
-import { STARTUP_READS } from './startup-reads';
 
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
@@ -42,7 +41,7 @@ const preloaded = (href: string) =>
 const element = document.getElementById('root');
 
 if (element) {
-  await Promise.all(STARTUP_READS.map(preloaded));
+  await Promise.all([AUTH_ENDPOINTS.session, settingsPath].map(preloaded));
 
   if (new URLSearchParams(location.search).has('launch')) {
     const ready = fetch(AUTH_ENDPOINTS.localLaunch, { method: 'POST' }).then(() => {});

@@ -3,7 +3,6 @@ import { AUTH_ENDPOINTS, SessionSchema } from '@visor/shared/auth/auth';
 import { request } from '@visor/ui/api';
 
 import { waitForLocalLaunch } from '~/web/auth/local-launch';
-import { STARTUP_READS } from '~/web/auth/startup-reads';
 import { SESSION_KEY } from '~/web/data/query-keys';
 
 const readSession = (signal: AbortSignal) =>
@@ -11,8 +10,11 @@ const readSession = (signal: AbortSignal) =>
 
 // oxlint-disable-next-line visor/comments -- Chrome hands a preloaded answer to the next read of its path, however old it is
 /** Uses up what the page asked for before anyone signed in, so signing in gets new answers. */
-const dropStartupReads = (signal: AbortSignal) =>
-  Promise.allSettled(STARTUP_READS.map((path) => fetch(path, { signal })));
+const dropPreloads = (signal: AbortSignal) => {
+  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="fetch"]');
+
+  return Promise.allSettled(Array.from(links, ({ href }) => fetch(href, { signal })));
+};
 
 export const useSession = () =>
   useQuery({
@@ -24,7 +26,7 @@ export const useSession = () =>
 
       if (session.authenticated) return session;
 
-      await dropStartupReads(signal);
+      await dropPreloads(signal);
 
       return readSession(signal);
     },
