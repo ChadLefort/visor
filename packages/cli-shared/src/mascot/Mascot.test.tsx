@@ -7,10 +7,9 @@ import { Popup } from '@visor/cli-shared/popup/Popup';
 import { act } from 'react';
 
 import { glancing } from './gaze';
-import { MarkPicture, Mascot } from './Mascot';
+import { Mascot } from './Mascot';
 
 const SIZE = { width: 40, height: 24 };
-const GREETING = 'Hello';
 
 let done: (() => void) | undefined;
 
@@ -22,8 +21,7 @@ const openMascot = async ({ images, rows = 12 }: { images: boolean; rows?: numbe
   await act(async () => {
     setup = await testRender(
       <box>
-        <Mascot rows={rows} gazeAt={glancing} Picture={MarkPicture} />
-        <text>{GREETING}</text>
+        <Mascot rows={rows} gazeAt={glancing} />
         <PagePopups />
       </box>,
       SIZE,
@@ -41,11 +39,6 @@ const openMascot = async ({ images, rows = 12 }: { images: boolean; rows?: numbe
 
       return /[\u2801-\u28FF]/u.test(setup.captureCharFrame());
     },
-    greetingRow: () =>
-      setup
-        .captureCharFrame()
-        .split('\n')
-        .findIndex((line) => line.includes(GREETING)),
   };
 };
 
@@ -60,8 +53,6 @@ test('the eye is an image where the terminal shows one, and dots while a popup d
 
   expect(await page.dots()).toBe(false);
 
-  const row = page.greetingRow();
-
   act(() =>
     showPopup(
       <Popup title="Your name" width={20}>
@@ -71,7 +62,6 @@ test('the eye is an image where the terminal shows one, and dots while a popup d
   );
 
   expect(await page.dots()).toBe(true);
-  expect(page.greetingRow()).toBe(row);
 
   act(closePopup);
   expect(await page.dots()).toBe(false);

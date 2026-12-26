@@ -9,7 +9,6 @@ import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { channels, mixHex } from '@visor/shared/appearance/themes';
 
 import { eyeInks } from './eye-inks';
-import { imageFrames } from './image-frames';
 
 const MARGIN = 12;
 const CELLS = STILL_EYE_CELLS + MARGIN * 2;
@@ -55,12 +54,27 @@ const artist = (hex: CliColors) => {
   };
 };
 
-const frames = imageFrames(artist);
+type Drawn = { hex: CliColors; draw: ReturnType<typeof artist>; frames: Map<string, NativeImage> };
+
+let drawn: Drawn | undefined;
+
+const drawnIn = (hex: CliColors) => {
+  if (drawn?.hex === hex) return drawn;
+
+  for (const image of drawn?.frames.values() ?? []) image.dispose();
+
+  drawn = { hex, draw: artist(hex), frames: new Map() };
+
+  return drawn;
+};
 
 export const eyeImage = (hex: CliColors, gaze: Gaze, t: number) => {
+  const { draw, frames } = drawnIn(hex);
   const blinking = lidAt(t) > 0.5;
+  const key = `${gaze.x} ${gaze.y} ${blinking}`;
+  const image = frames.get(key) ?? draw(gaze, blinking ? BLINK / 2 : 0);
 
-  return frames(hex, `${gaze.x} ${gaze.y} ${blinking}`, (draw) =>
-    draw(gaze, blinking ? BLINK / 2 : 0),
-  );
+  frames.set(key, image);
+
+  return image;
 };

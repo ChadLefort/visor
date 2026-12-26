@@ -1,6 +1,5 @@
 import { TextAttributes } from '@opentui/core';
-import { glancing } from '@visor/cli-shared/mascot/gaze';
-import { MarkPicture, Mascot } from '@visor/cli-shared/mascot/Mascot';
+import { Logo } from '@visor/cli-shared/mascot/Logo';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { greeting } from '@visor/shared/home/greeting';
@@ -8,7 +7,7 @@ import { useState } from 'react';
 
 import type { Connection } from '../backend/live';
 
-const MASCOT_ROWS = 8;
+const LOGO_ROWS = 8;
 
 const useGreeting = () =>
   useState(() => {
@@ -31,7 +30,7 @@ export const Welcome = ({ project, connection, width, tall }: WelcomeProps) => {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} width={width}>
       <box flexGrow={1} />
-      {tall && <Mascot rows={MASCOT_ROWS} gazeAt={glancing} Picture={MarkPicture} />}
+      {tall && <Logo width={width} height={LOGO_ROWS} />}
       <box flexDirection="column" alignItems="center" flexShrink={0} paddingY={1}>
         <text fg={hex.text} attributes={TextAttributes.BOLD}>
           {hello}

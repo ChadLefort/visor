@@ -6,7 +6,6 @@ import { cliColors } from '@visor/cli-shared/theme/colors';
 import { BUILT_IN_THEMES, channels } from '@visor/shared/appearance/themes';
 
 import { eyeImage, showsImages } from './eye-image';
-import { colorsOf } from './image-colors.fixture';
 
 const AHEAD = { x: 0, y: 0 };
 const [dark] = BUILT_IN_THEMES;
@@ -19,6 +18,19 @@ const terminal = (capabilities: Partial<TerminalCapabilities>) =>
     terminal: { name: 'ghostty', version: '1.0', from_xtversion: true },
     ...capabilities,
   }) as TerminalCapabilities;
+
+const colorsOf = (image: ReturnType<typeof eyeImage>) => {
+  const { data } = image.raw('rgba8');
+  const colors = new Map<string, number>();
+
+  for (let at = 0; at < data.length; at += 4) {
+    const color = data.subarray(at, at + 4).join();
+
+    colors.set(color, (colors.get(color) ?? 0) + 1);
+  }
+
+  return colors;
+};
 
 test('only a terminal that can show an image gets one', () => {
   expect(showsImages(null, true)).toBe(false);

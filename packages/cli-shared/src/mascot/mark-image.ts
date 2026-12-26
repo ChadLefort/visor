@@ -1,73 +1,121 @@
 import { NativeImage } from '@opentui/core';
-import type { Gaze } from '@visor/brand/dither/eye';
-import { pixelOf } from '@visor/brand/dither/eye-pixels';
-import { MASCOT_REACH } from '@visor/brand/intro';
+import { SCAN, SCAN_MS } from '@visor/brand/intro';
 import { inkColors, MASCOT_GLOW, mascotGrid } from '@visor/brand/mascot';
 import { MASCOT_SIZE, MASCOT_SPHERE } from '@visor/brand/mascot-mark';
-import type { CliColors } from '@visor/cli-shared/theme/colors';
-import { channels, luminance, mixHex } from '@visor/shared/appearance/themes';
+import { channels } from '@visor/shared/appearance/themes';
 
-import { imageFrames } from './image-frames';
+type PixelResolution = { width: number; height: number } | null | undefined;
 
-const SCALE = 4;
-const SIDE = MASCOT_SIZE * SCALE;
+const SPHERE_RADIUS = MASCOT_SPHERE / 2;
 
-const SHADES = 255;
+const IMAGE_SCALE = 4;
+const IMAGE_SIDE = MASCOT_SIZE * IMAGE_SCALE;
+const IMAGE_MARK_COLS = 16;
 
-const shine = (beyond: number, { reach }: { reach: number }, percent: number) =>
-  Math.max(0, 1 - beyond / (MASCOT_SIZE * reach)) ** 2 * (percent / 100);
+export const cellAspectRatio = (
+  resolution: PixelResolution,
+  terminalWidth?: number,
+  terminalHeight?: number,
+) => {
+  if (
+    !resolution ||
+    !terminalWidth ||
+    !terminalHeight ||
+    resolution.width <= 0 ||
+    resolution.height <= 0
+  ) {
+    return 2;
+  }
 
-const glowAt = (at: number, tone: 'dark' | 'light') => {
-  const fromMiddle = (pixel: number) => (pixel + 0.5) / SCALE - MASCOT_SIZE / 2;
-  const across = fromMiddle(at % SIDE);
-  const down = fromMiddle(Math.floor(at / SIDE));
-  const beyond = Math.max(0, Math.hypot(across, down) - MASCOT_SPHERE / 2);
-  const { wide, tight } = MASCOT_GLOW;
-  const far = shine(beyond, wide, wide[tone]);
+  const cellWidth = resolution.width / terminalWidth;
+  const cellHeight = resolution.height / terminalHeight;
 
-  return far + shine(beyond, tight, tight[tone]) * (1 - far);
+  return cellWidth > 0 && cellHeight > 0 ? cellHeight / cellWidth : 2;
 };
 
-const artist = (hex: CliColors) => {
-  const tone = luminance(hex.text) > luminance(hex.panel) ? 'dark' : 'light';
+export const imageMarkSize = (width: number, height: number, cellAspect = 2) => {
+  const maxCols = Math.max(2, width - 4);
+  const maxRows = Math.max(1, height - 2);
+  const cols = Math.min(IMAGE_MARK_COLS, maxCols, Math.max(2, Math.round(maxRows * cellAspect)));
+  const rows = Math.max(1, Math.min(maxRows, Math.round(cols / cellAspect)));
 
-  const shades = Array.from({ length: SHADES + 1 }, (_, shade) =>
-    pixelOf(channels(mixHex(hex.panel, hex.primary, shade / SHADES))),
-  );
-
-  // oxlint-disable-next-line visor/comments -- a terminal shows its own background through an image's clear pixels
-  // A theme's page isn't the terminal's color, so the page is part of the image.
-  const page = Uint32Array.from(
-    { length: SIDE ** 2 },
-    (_, at) => shades[Math.round(glowAt(at, tone) * SHADES)] ?? 0,
-  );
-
-  return (x: number, y: number) => {
-    const cells = inkColors(mascotGrid(x, y), hex.primary).map((row) =>
-      row.map((color) => {
-        if (!color) return undefined;
-
-        const [red = 0, green = 0, blue = 0] = color;
-
-        return pixelOf([red, green, blue]);
-      }),
-    );
-
-    const pixels = page.map(
-      (under, at) =>
-        cells[Math.floor(at / SIDE / SCALE)]?.[Math.floor((at % SIDE) / SCALE)] ?? under,
-    );
-
-    return NativeImage.fromRgba(new Uint8Array(pixels.buffer), SIDE, SIDE);
-  };
+  return { width: cols, height: rows };
 };
 
-const frames = imageFrames(artist);
+export const isDarkColor = (hex: string) =>
+  channels(hex).reduce((total, value) => total + value, 0) < 384;
 
-const cellsOff = (gaze: number) => Math.round(gaze * MASCOT_REACH) + 0;
+const haloAlpha = (gx: number, gy: number, dark: boolean) => {
+  const beyond = Math.hypot(gx - MASCOT_SIZE / 2, gy - MASCOT_SIZE / 2) - SPHERE_RADIUS;
 
-export const markImage = (hex: CliColors, gaze: Gaze) => {
-  const [x, y] = [cellsOff(gaze.x), cellsOff(gaze.y)];
+  if (beyond < 0) return 0;
 
-  return frames(hex, `${x} ${y}`, (draw) => draw(x, y));
+  const wideReach = MASCOT_SIZE * MASCOT_GLOW.wide.reach;
+  const tightReach = MASCOT_SIZE * MASCOT_GLOW.tight.reach;
+  const wideStrength = (dark ? MASCOT_GLOW.wide.dark : MASCOT_GLOW.wide.light) / 100;
+  const tightStrength = (dark ? MASCOT_GLOW.tight.dark : MASCOT_GLOW.tight.light) / 100;
+  const wide = beyond < wideReach ? (1 - beyond / wideReach) ** 2 * wideStrength : 0;
+  const tight = beyond < tightReach ? (1 - beyond / tightReach) ** 2 * tightStrength : 0;
+
+  return Math.min(255, Math.round((wide + tight * (1 - wide)) * 255));
 };
+
+const mascotRgba = (accent: string, eyeX = 0, dark = true) => {
+  const dots = inkColors(mascotGrid(eyeX, 0), accent);
+  const [ar = 0, ag = 0, ab = 0] = channels(accent);
+  const data = new Uint8Array(IMAGE_SIDE * IMAGE_SIDE * 4);
+
+  for (let py = 0; py < IMAGE_SIDE; py++) {
+    const gy = Math.floor(py / IMAGE_SCALE);
+    const dotRow = dots[gy];
+
+    for (let px = 0; px < IMAGE_SIDE; px++) {
+      const gx = Math.floor(px / IMAGE_SCALE);
+      const dot = dotRow?.[gx];
+      const offset = (py * IMAGE_SIDE + px) * 4;
+
+      if (dot) {
+        data.set([...dot, 255], offset);
+      } else {
+        const alpha = haloAlpha((px + 0.5) / IMAGE_SCALE, (py + 0.5) / IMAGE_SCALE, dark);
+
+        if (alpha > 0) {
+          data[offset] = ar;
+          data[offset + 1] = ag;
+          data[offset + 2] = ab;
+          data[offset + 3] = alpha;
+        }
+      }
+    }
+  }
+
+  return { data, width: IMAGE_SIDE, height: IMAGE_SIDE };
+};
+
+let cachedImageTheme = '';
+const cachedImages = new Map<number, NativeImage>();
+
+export const mascotImage = (accent: string, eyeX = 0, dark = true): NativeImage => {
+  const themeKey = `${accent} ${dark ? 1 : 0}`;
+
+  if (cachedImageTheme !== themeKey) {
+    for (const image of cachedImages.values()) image.dispose();
+
+    cachedImages.clear();
+    cachedImageTheme = themeKey;
+  }
+
+  let image = cachedImages.get(eyeX);
+
+  if (!image) {
+    const { data, width, height } = mascotRgba(accent, eyeX, dark);
+
+    image = NativeImage.fromRgba(data, width, height);
+    cachedImages.set(eyeX, image);
+  }
+
+  return image;
+};
+
+export const scanMarkEye = (ms: number) =>
+  SCAN[Math.floor(((ms % SCAN_MS) / SCAN_MS) * SCAN.length)] ?? 0;
