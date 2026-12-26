@@ -2,6 +2,29 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.1.1
+
+This release fixes what got in the way when setting up 0.1.0 from scratch, on a clean Mac and on Linux. If you already use Visor in the terminal, the upgrade fix below is the one to get.
+
+- **Every provider is there.** The downloads left out xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go. Setup and Settings now list them all.
+- **Claude Code has a Sign in button.** It shows the commands to install it and sign in, and checks again when you're done.
+- **Upgrades reach the running Visor.** After a Homebrew upgrade, the terminal version kept running the old one, and could stop starting at login.
+- **The terminal looks right in Apple's Terminal.** Setup offers JetBrains Mono with the icons Visor uses. In terminals that show images, like Ghostty and Kitty, the eye is a picture.
+- **The Mac app's setup has Window opacity and Glass,** under the themes. Visor also comes back to the front after you allow a permission.
+- **Swiping back and forward in the Mac app stutters less,** most of all on the calendar.
+- **On Linux,** setup shows install commands for your package manager, and the folder picker opens in your home folder.
+
+Visor now runs on Pi 1.12.
+
+### Install or upgrade
+
+| For                             | New install                                      | Upgrade                                                |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`     | `brew upgrade --cask visor`                            |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli` | `brew upgrade --cask visor-cli && visor durable start` |
+
+Without Homebrew, use the files below: `Visor-0.1.1.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.1.1.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
 ## 0.1.0
 
 This is the first public release of Visor, the app I use every day to work with coding agents side by side.
