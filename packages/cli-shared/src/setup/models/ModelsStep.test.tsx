@@ -19,6 +19,8 @@ const COPILOT = {
   configured: false,
 };
 
+const CLAUDE_CODE = { ...COPILOT, id: 'claude-code', name: 'Claude Code' };
+
 const OPENROUTER = { id: 'openrouter', name: 'OpenRouter', apiKey: true, configured: false };
 
 const SOL = {
@@ -34,6 +36,7 @@ const LUNA = { ...SOL, id: 'gpt-6-luna', name: 'GPT-6 Luna' };
 const openModels = async (waiting: Partial<ModelLoginState>) => {
   let login: ModelLoginState | undefined;
   let configured = false;
+  let claudeCode = CLAUDE_CODE;
   let reads = 0;
   const waiters: { at: number; resolve: () => void }[] = [];
 
@@ -45,7 +48,7 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
     const signedIn = configured ? { configured, defaultModel: SOL.id } : {};
 
     return {
-      providers: [{ ...COPILOT, ...signedIn }, OPENROUTER],
+      providers: [{ ...COPILOT, ...signedIn }, OPENROUTER, claudeCode],
       models: configured ? [SOL, LUNA] : [],
       login,
     };
@@ -85,6 +88,9 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
     signedIn: () => {
       login = { provider: COPILOT.id, method: 'oauth', status: 'done' };
       configured = true;
+    },
+    claudeSignedIn: () => {
+      claudeCode = { ...CLAUDE_CODE, configured: true };
     },
   };
 };
@@ -134,6 +140,21 @@ test('tries a sign-in that failed again in the same place', async () => {
   await page.click('Try again');
   await page.sees('https://github.example/login');
   expect(page.sentTo(API_PATHS.startModelLogin)).toHaveLength(2);
+});
+
+test("says how to sign in to Claude Code, which Visor can't do, instead of starting a sign-in", async () => {
+  const page = await openModels({});
+
+  await page.click('Claude Code');
+  await page.sees('claude auth login');
+  await page.press('r');
+  await page.sees("Claude Code isn't signed in yet.");
+  await page.sees('claude auth login');
+  page.claudeSignedIn();
+  await page.press('r');
+  await page.gone('claude auth login');
+  await page.sees('Connected');
+  expect(page.sentTo(API_PATHS.startModelLogin)).toEqual([]);
 });
 
 const KEY = 'sk-fixture-companion-cube';

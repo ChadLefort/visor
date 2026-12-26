@@ -141,7 +141,7 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
 /// stopped taking dragged tiles; there Visor goes in with the list's + button.
 struct GuideWords {
   let instruction: String
-  let fallback: String?
+  let more: String?
   let drag: Bool
 
   static var macOS: OperatingSystemVersion { ProcessInfo.processInfo.operatingSystemVersion }
@@ -160,13 +160,13 @@ struct GuideWords {
 
     if drag {
       instruction = "Drag \(app) into the \(list) list above"
-      fallback = "Or press + under the list and choose \(app)."
+      more = "Or press + under the list and choose \(app)."
     } else if permission.addByHand {
       instruction = "Press + in \(list) and choose \(app)"
-      fallback = nil
+      more = "Then choose Override System Protections."
     } else {
       instruction = "Turn on \(app) in \(list)"
-      fallback = nil
+      more = nil
     }
   }
 
@@ -176,15 +176,19 @@ struct GuideWords {
 }
 
 private struct PermissionGuideView: View {
+  private static let icon: CGFloat = 16
+  private static let gap: CGFloat = 10
+
   let words: GuideWords
   let dismiss: () -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      HStack(spacing: 10) {
+      HStack(spacing: Self.gap) {
         Image(systemName: words.drag ? "arrow.up" : "hand.point.up.left")
           .font(.system(size: 13, weight: .semibold))
           .foregroundStyle(.tint)
+          .frame(width: Self.icon)
 
         Text(words.instruction).font(.system(size: 13, weight: .medium)).lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
@@ -200,10 +204,11 @@ private struct PermissionGuideView: View {
         .hint("Dismiss")
       }
 
-      if words.drag {
-        AppTile().frame(height: 44)
+      if words.drag { AppTile().frame(height: 44) }
 
-        Text(words.fallback ?? "").font(.system(size: 12)).foregroundStyle(.secondary)
+      if let more = words.more {
+        Text(more).font(.system(size: 12)).foregroundStyle(.secondary)
+          .padding(.leading, words.drag ? 0 : Self.icon + Self.gap)
       }
     }
     .padding(.horizontal, 18)

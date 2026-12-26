@@ -102,6 +102,14 @@ struct SignInView: View {
 
       fields
 
+      if needsPassword {
+        VStack(spacing: 6) {
+          Text(Sentences.shared.noPassword.title).font(.headline).foregroundStyle(Palette.text)
+          Text(Sentences.shared.noPassword.about).font(.footnote).foregroundStyle(Palette.muted)
+        }
+        .multilineTextAlignment(.center)
+      }
+
       if let error = error ?? app.signedOutReason ?? cleartextNote {
         Text(error).font(.footnote).foregroundStyle(Palette.red).multilineTextAlignment(.center)
       }
@@ -110,7 +118,11 @@ struct SignInView: View {
         Task { await submit() }
       } label: {
         Group {
-          if working { MascotDashes() } else { Text("Sign in").fontWeight(.semibold) }
+          if working {
+            MascotDashes()
+          } else {
+            Text(needsPassword ? "Check again" : "Sign in").fontWeight(.semibold)
+          }
         }
         .frame(maxWidth: .infinity, minHeight: 30)
       }
@@ -137,17 +149,22 @@ struct SignInView: View {
     .frame(maxWidth: inSheet ? .infinity : ThisDevice.formWidth)
   }
 
+  private var needsPassword: Bool { authMethods?.password == false }
+
   #if os(macOS)
     private var fields: some View {
       VStack(alignment: .leading, spacing: Space.md) {
         SheetField(label: "Server") {
           TextField("Server", text: $address, prompt: Text("visor-mac.local")).boardField()
         }
-        SheetField(label: "Username") {
-          TextField("Username", text: $username).textContentType(.username).boardField()
-        }
-        SheetField(label: "Password") {
-          SecureField("Password", text: $password).textContentType(.password).boardField()
+
+        if !needsPassword {
+          SheetField(label: "Username") {
+            TextField("Username", text: $username).textContentType(.username).boardField()
+          }
+          SheetField(label: "Password") {
+            SecureField("Password", text: $password).textContentType(.password).boardField()
+          }
         }
       }
       .onSubmit { Task { await submit() } }
@@ -158,13 +175,16 @@ struct SignInView: View {
         field("Server", text: $address, prompt: "Server address, like visor-mac.local")
           .textContentType(.URL)
           .keyboardKeys(.url)
-        Divider().overlay(Palette.borderSubtle)
-        field("Username", text: $username, prompt: "Your username")
-          .textContentType(.username)
-        Divider().overlay(Palette.borderSubtle)
-        SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(Palette.dim))
-          .textContentType(.password)
-          .padding(16)
+
+        if !needsPassword {
+          Divider().overlay(Palette.borderSubtle)
+          field("Username", text: $username, prompt: "Your username")
+            .textContentType(.username)
+          Divider().overlay(Palette.borderSubtle)
+          SecureField("Password", text: $password, prompt: Text("Password").foregroundStyle(Palette.dim))
+            .textContentType(.password)
+            .padding(16)
+        }
       }
       .textFieldStyle(.plain)
       .panel()
@@ -342,13 +362,21 @@ struct SignInView: View {
     error = nil
     browserNote = nil
 
+    defer { working = false }
+
+    if needsPassword {
+      await probeAuthMethods(for: server)
+
+      if needsPassword { error = Sentences.shared.noPassword.missing }
+
+      return
+    }
+
     do {
       try await app.signIn(server: server, username: username, password: password)
     } catch {
       self.error = error.localizedDescription
     }
-
-    working = false
   }
 
   private func startBrowserSignIn(_ method: MobileSignInMethod, server: Server) {

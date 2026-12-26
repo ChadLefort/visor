@@ -47,15 +47,14 @@ private struct LivePermissions: PermissionSource {
 
   func endGuide() { PermissionGuide.shared.close() }
 
-  // oxlint-disable-next-line visor/comments -- macOS 14 activation is cooperative; Settings may hold the front behind a sheet
+  // oxlint-disable-next-line visor/comments -- macOS refuses NSApp.activate() while Settings is in front, but not a reopen
   /// Comes back only from System Settings, waiting up to 3 seconds for an approval sheet to close, so a grant never
-  /// pulls Visor over another app someone switched to.
+  /// pulls Visor over another app someone switched to. macOS ignores `NSApp.activate()` here; reopening the app works.
   func bringVisorBack() {
     Task {
       for _ in 0..<30 where !NSApp.isActive {
         if SystemSettings.frontmost {
-          NSApp.activate()
-          NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+          _ = try? await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: .init())
 
           return
         }

@@ -29,11 +29,11 @@ test('Enter alone walks a new owner through every step and into Visor', async ()
     if (step === 2) await page.press('G');
 
     if (step === 3) {
-      await page.sees('without a model for now');
+      await page.sees('Continue without a model');
       await page.press('G');
     }
 
-    if (step === 4) await page.sees('1 of 1 needed ready');
+    if (step === 4) await page.sees('1 of 1 required tools ready');
 
     await page.enter();
   }

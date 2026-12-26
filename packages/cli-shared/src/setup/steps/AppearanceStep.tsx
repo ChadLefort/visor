@@ -5,6 +5,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { Swatches } from '@visor/cli-shared/theme/ThemeList';
 import { useThemeChoices } from '@visor/cli-shared/theme/useThemeChoices';
 import type { Theme } from '@visor/shared/appearance/themes';
+import { ONWARD_COPY } from '@visor/shared/setup/steps';
 import { useEffect, useEffectEvent } from 'react';
 
 import type { StepProps } from '../flow/useSetupFlow';
@@ -49,7 +50,7 @@ export const AppearanceStep = ({ flow }: StepProps) => {
       }))}
       onward={[
         {
-          label: 'Continue',
+          label: ONWARD_COPY.next,
           rest: `with ${choices.find(({ current }) => current)?.label ?? ''}`,
           run: flow.next,
         },

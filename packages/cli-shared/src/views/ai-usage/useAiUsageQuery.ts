@@ -73,8 +73,11 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
     return map;
   }, new Map());
 
+  const switchedOff = Object.values(config).every((on) => !on);
+
   if (visor.data) {
     return {
+      switchedOff,
       providers: visor.data.map((result) => ({
         id: result.id,
         family: result.family,
@@ -95,6 +98,7 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
   });
 
   return {
+    switchedOff,
     providers,
     loading:
       visor.isPending ||
@@ -108,10 +112,10 @@ export const useAiUsageQuery = (config: AiUsageConfig) => {
 
 export type AiUsageRead = ReturnType<typeof useAiUsageQuery>;
 
-export const noUsageText = ({ loading, providers }: AiUsageRead) => {
+export const noUsageText = ({ loading, providers, switchedOff }: AiUsageRead) => {
   if (loading) return 'Reading usage...';
 
-  return providers.length
-    ? 'No provider is signed in.'
-    : 'Every provider is switched off in config.json.';
+  return switchedOff && !providers.length
+    ? 'Every provider is switched off in config.json.'
+    : 'No provider is signed in.';
 };

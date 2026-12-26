@@ -4,7 +4,11 @@ import {
   macDmgName,
   NATIVE_BUNDLE_ID,
 } from '@visor/shared/build/desktop-runtime';
-import { TERMINAL_PACKAGE, terminalPackageName } from '@visor/shared/build/terminal-package.node';
+import {
+  HOMEBREW_TERMINAL,
+  TERMINAL_PACKAGE,
+  terminalPackageName,
+} from '@visor/shared/build/terminal-package.node';
 import type { TerminalPlatform } from '@visor/shared/build/terminal-package.node';
 import { GITHUB, SITE_ORIGIN } from '@visor/shared/site';
 
@@ -61,7 +65,9 @@ type TerminalSums = Record<TerminalPlatform, string>;
 export const visorCliCask = ({ version, sha256 }: { version: string; sha256: TerminalSums }) => {
   requireRelease(version, Object.values(sha256));
 
-  return `cask "visor-cli" do
+  const installed = `#{HOMEBREW_PREFIX}/${HOMEBREW_TERMINAL.directory}`;
+
+  return `cask "${HOMEBREW_TERMINAL.cask}" do
   arch arm: "arm64", intel: "x64"
   os macos: "macos", linux: "linux"
 
@@ -81,9 +87,15 @@ export const visorCliCask = ({ version, sha256 }: { version: string; sha256: Ter
 
   ${LIVECHECK}
 
-  binary "${TERMINAL_PACKAGE.directory}/${TERMINAL_PACKAGE.visor}"
+  artifact "${TERMINAL_PACKAGE.directory}", target: "${installed}"
+  binary "${installed}/${TERMINAL_PACKAGE.visor}"
 
   zap trash: "~/.config/visor"
+
+  caveats <<~EOS
+    After an upgrade, move a running Visor to the new version with:
+      visor durable start
+  EOS
 end
 `;
 };

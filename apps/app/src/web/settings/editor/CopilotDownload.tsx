@@ -73,7 +73,7 @@ export const CopilotDownload: FC<{ offerDownload?: boolean }> = ({ offerDownload
 
   return (
     <div className="copilot-download">
-      <Button className="button button-quiet" onPress={() => download.mutate()}>
+      <Button className="button" onPress={() => download.mutate()}>
         <Download size={16} aria-hidden="true" />
         {server.data?.error ? 'Try the download again' : 'Download Copilot'}
       </Button>

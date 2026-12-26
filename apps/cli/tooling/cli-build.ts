@@ -130,7 +130,7 @@ const standIns: Bun.BunPlugin = {
 const besideBundle = (outdir: string): Bun.BunPlugin => ({
   name: 'beside-bundle',
   setup(build) {
-    build.onLoad({ filter: /\.(?:dylib|so|dll|wasm|scm)$/ }, async ({ path }) => {
+    build.onLoad({ filter: /\.(?:dylib|so|dll|wasm|scm|ttf)$/ }, async ({ path }) => {
       const bytes = await Bun.file(path).bytes();
       const extension = extname(path);
       const name = `${basename(path, extension)}-${Bun.hash(bytes).toString(36)}${extension}`;

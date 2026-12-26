@@ -1,4 +1,4 @@
-import { mkdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
@@ -220,8 +220,13 @@ const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: Da
 
   // The app's Visor program, the name macOS shows for the item, has the app's launcher keep its bun,
   // so the backend has the app's permissions.
-  const named = join(dirname(launch.executable), DESKTOP_RUNTIME.helpers.background);
-  const runner = (await exists(named)) ? named : launch.executable;
+  const directory = dirname(launch.executable);
+  const { background } = DESKTOP_RUNTIME.helpers;
+
+  // oxlint-disable-next-line visor/comments -- file names on a Mac ignore case
+  // Looked up in the listing, since asking for Visor also finds the terminal download's visor command.
+  const named = (await readdir(directory).catch((): string[] => [])).includes(background);
+  const runner = named ? join(directory, background) : launch.executable;
 
   const environment = backendEnvironment(
     account,

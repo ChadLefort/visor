@@ -149,11 +149,20 @@ test('only a build with a version of its own asks, and never one inside a VM', (
   ).toEqual([undefined, undefined, undefined, undefined, undefined]);
 });
 
-test('a terminal download from Homebrew names its own cask, on a Mac and on Linux', () => {
-  for (const prefix of ['/opt/homebrew', '/home/linuxbrew/.linuxbrew']) {
-    const program = `${prefix}/Caskroom/visor-cli/0.1.0/visor/bun`;
+test('a terminal download from Homebrew names its own cask, and moves what runs to the new one', async () => {
+  const prefix = await mkdtemp(join(tmpdir(), 'visor-homebrew-'));
+  const program = join(prefix, 'lib/visor/bun');
 
-    expect(homebrewUpgrade('0.1.0', { program })).toBe('brew upgrade --cask visor-cli');
+  try {
+    expect(homebrewUpgrade('0.1.0', { program })).toBeUndefined();
+
+    await mkdir(join(prefix, 'Caskroom/visor-cli/0.1.0'), { recursive: true });
+
+    expect(homebrewUpgrade('0.1.0', { program })).toBe(
+      'brew upgrade --cask visor-cli && visor durable start',
+    );
+  } finally {
+    await rm(prefix, { recursive: true, force: true });
   }
 });
 

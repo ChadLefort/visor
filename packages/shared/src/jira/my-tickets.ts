@@ -24,6 +24,5 @@ export const NO_TICKETS = {
 
 export const JIRA_DISCONNECTED = {
   title: 'Jira is not connected',
-  about:
-    'Sign in with the jira CLI and set JIRA_API_TOKEN, then check again. Or continue without Jira.',
+  about: 'Install the jira CLI, sign in with jira init and set JIRA_API_TOKEN, then check again.',
 } as const;

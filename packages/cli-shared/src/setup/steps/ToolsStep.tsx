@@ -8,6 +8,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { ToolCheckSchema } from '@visor/shared/setup/setup';
 import type { ToolCheck } from '@visor/shared/setup/setup';
+import { ONWARD_COPY } from '@visor/shared/setup/steps';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { neededText, neededTools, toolState } from '@visor/shared/setup/tool-state';
 import type { ToolTone } from '@visor/shared/setup/tool-state';
@@ -46,6 +47,7 @@ const ToolRow = ({ check }: { check: ToolCheck }) => {
             {check.fix}
           </text>
         )}
+        {check.note && <text wrapMode="word">{check.note}</text>}
       </box>
     </box>
   );
@@ -76,7 +78,7 @@ export const ToolsStep = ({ flow }: StepProps) => {
       acts={[{ ...CHECK_AGAIN, run: () => void refetch() }]}
       onward={[
         {
-          label: 'Continue',
+          label: ONWARD_COPY.next,
           rest: isFetching
             ? 'Checking...'
             : data.length

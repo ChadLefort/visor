@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { changeSettings } from '@visor/cli-shared/chat/backend/change-settings';
 import { answerKey } from '@visor/cli-shared/chat/backend/query-keys';
-import { useRead } from '@visor/cli-shared/chat/backend/useRead';
+import { useReadQuery } from '@visor/cli-shared/chat/backend/useRead';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { SettingsValuesSchema } from '@visor/shared/settings/settings';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -27,7 +27,7 @@ const SetupSettingsSchema = z.object({
 export type SetupSettings = z.infer<typeof SetupSettingsSchema>['settings'];
 
 export const useSetupSettings = (wanted = true) =>
-  useRead({ path: API_PATHS.settings, schema: SetupSettingsSchema, wanted })?.settings;
+  useReadQuery({ path: API_PATHS.settings, schema: SetupSettingsSchema, wanted });
 
 export const useSaveSettings = () => {
   const { chats } = useApp();

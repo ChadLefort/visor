@@ -15,6 +15,13 @@ export const TERMINAL_PACKAGE = {
   backendCli: 'apps/app/src/server/local-backend/cli.ts',
 } as const;
 
+// oxlint-disable-next-line visor/comments -- why it isn't the Caskroom, where Homebrew unpacks it
+/**
+ * Where Homebrew puts the download, under its prefix. The Caskroom's folder is named for the version
+ * and goes with it, which would strand a backend that starts at login.
+ */
+export const HOMEBREW_TERMINAL = { cask: 'visor-cli', directory: 'lib/visor' } as const;
+
 // oxlint-disable-next-line visor/comments -- how it differs from a checkout on disk
 /**
  * The unpacked download that the code at `from` runs in. It's laid out like a checkout, but it

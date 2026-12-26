@@ -7,6 +7,8 @@ struct SetupReady: View {
   let logins: ModelLogins
   let edit: (SetupStep) -> Void
 
+  private let words = SetupWords.shared.ready
+
   var body: some View {
     let tools = draft.tools.value?.needed ?? []
     let skills = draft.skills.value?.skills ?? []
@@ -16,7 +18,7 @@ struct SetupReady: View {
       VStack(spacing: 0) {
         line(.you, app.owner?.name ?? draft.name)
         line(.appearance, ThemeStore.shared.choice.name)
-        line(.models, model ?? "Not signed in yet", ready: model != nil)
+        line(.models, model ?? words.noModel, ready: model != nil)
 
         if !tools.isEmpty {
           let ready = tools.filter(\.ready).count
@@ -25,7 +27,7 @@ struct SetupReady: View {
         }
 
         line(
-          .projects, projects.isEmpty ? "None yet; add one any time" : projects.map(\.name).joined(separator: ", "),
+          .projects, projects.isEmpty ? words.noProjects : projects.map(\.name).joined(separator: ", "),
           ready: !projects.isEmpty)
         line(.jira, jira)
 
@@ -38,10 +40,8 @@ struct SetupReady: View {
       .padding(.vertical, Space.xs)
       .boardCard()
 
-      Text(
-        "New tasks start in Manual and pause after each stage. Each task has its own Auto switch, and Settings has the default. Once you're in, start a Jira ticket, a todo or a chat."
-      )
-      .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+      Text("\(words.modes) \(words.first(jiraBoard: jiraBoard != nil))")
+        .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
     }
     .task { if draft.tools.value == nil { await draft.tools.load(app.client) { try await $0.setupTools() } } }
     .task { if draft.skills.value == nil { await draft.skills.load(app.client) { try await $0.setupSkills() } } }
@@ -58,10 +58,14 @@ struct SetupReady: View {
     return app.catalog.option(for: chosen)?.name ?? chosen.modelId
   }
 
-  private var jira: String {
+  private var jiraBoard: String? {
     let board = draft.settings.value(.jiraBoard)
 
-    guard board?["id"]?.number != nil, let name = board?["name"]?.string else { return "Skipped" }
+    return board?["id"]?.number == nil ? nil : board?["name"]?.string
+  }
+
+  private var jira: String {
+    guard let name = jiraBoard else { return "Skipped" }
 
     return draft.settings.value(.jiraEnabled)?.bool == true ? "\(name), starts tickets automatically" : name
   }

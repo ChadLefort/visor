@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { mkdir, open, realpath } from 'node:fs/promises';
+import { mkdir, open, realpath, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 
@@ -11,7 +11,7 @@ import {
   DESKTOP_RUNTIME,
   PROFILE_DATABASE,
 } from '@visor/shared/build/desktop-runtime';
-import { errorCode } from '@visor/shared/fs-errors';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 
 import { capture } from '~/lib/processes/capture';
 import { profileHeld } from '~/server/database/profile-lock';
@@ -20,6 +20,7 @@ import { privateStat } from '~/server/files/private-files';
 import { installDirectories } from '~/server/processes/search-path';
 import { appBundle, bundleEnvironment, runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';
+import { builtFrom, isNewerBuild } from '~/server/runtime/build-version';
 
 import { readyFlagSpawnedAt } from '../runtime/ready-flag';
 import { connectBackend, daemonFile } from './control';
@@ -339,18 +340,32 @@ const alive = (pid: number) => {
   }
 };
 
-// A reinstall replaces the app under a backend left running in the background, which then serves a
-// page whose assets are gone. A backend from this same install path but an older file gives way; one
-// run from anywhere else, like a checkout's `backend:start`, stays.
-const outdated = async (backend: BackendClient, options: BackendLaunchOptions) => {
-  const current = await daemonFile(options.daemonPath);
+const removed = async (path: string) => {
+  try {
+    await stat(path);
 
-  return Boolean(
-    current &&
-    backend.daemon &&
-    backend.daemon.path === current.path &&
-    backend.daemon.file !== current.file,
-  );
+    return false;
+  } catch (error) {
+    return isMissing(error);
+  }
+};
+
+// oxlint-disable-next-line visor/comments -- a DMG or Homebrew replaces the files of a backend that is still running
+// A reinstall replaces the app under a backend left running in the background, which then serves a
+// page whose assets are gone. A backend from this same install path but an older file gives way, and
+// so does one whose files are gone, as an upgrade that installs beside the old version leaves it. A
+// newer one stays, and so does one run from anywhere else, like a checkout's `backend:start`.
+const outdated = async (
+  { daemon, build }: BackendClient,
+  { daemonPath, resourcesPath }: BackendLaunchOptions,
+) => {
+  const current = await daemonFile(daemonPath);
+
+  if (!daemon || !current) return false;
+
+  if (daemon.path === current.path) return daemon.file !== current.file;
+
+  return (await removed(daemon.path)) && !isNewerBuild(build, await builtFrom(resourcesPath));
 };
 
 const retire = async (backend: BackendClient) => {

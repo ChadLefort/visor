@@ -1,7 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { answerKey } from '@visor/cli-shared/chat/backend/query-keys';
-import { useToast } from '@visor/cli-shared/components/Toast';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { showPopup } from '@visor/cli-shared/popup/page-popups';
 import { Picker } from '@visor/cli-shared/popup/Picker';
@@ -14,7 +13,6 @@ import * as z from 'zod/mini';
 const ConfirmPassword = ({ password }: { password: string }) => {
   const { chats } = useApp();
   const client = useQueryClient();
-  const { toast } = useToast();
   const run = useRun();
   const [again, setAgain] = useState('');
   const matches = again === password;
@@ -22,7 +20,6 @@ const ConfirmPassword = ({ password }: { password: string }) => {
   const save = async () => {
     await chats.post(AUTH_ENDPOINTS.password, { password }, z.unknown());
     await client.invalidateQueries({ queryKey: answerKey(AUTH_ENDPOINTS.metadata) });
-    toast('Password set');
   };
 
   return (

@@ -12,15 +12,15 @@ import { favoriteKey } from '@visor/shared/models/model-picker';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
 import {
-  CLAUDE_CODE,
-  CLAUDE_PLAN,
   featuredProviders,
   PROVIDER_COPY,
   providerRow,
   providerTile,
+  signsItselfIn,
 } from '@visor/shared/setup/provider-copy';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginStatus, ModelProvider } from '@visor/shared/setup/setup';
+import { ONWARD_COPY } from '@visor/shared/setup/steps';
 
 import { useReadAgain, useSaveSettings } from '../flow/settings';
 import type { StepProps } from '../flow/useSetupFlow';
@@ -36,25 +36,22 @@ const NONE: Pick<ModelLoginStatus, 'providers' | 'models' | 'piDefault'> = {
   models: [],
 };
 
-const useProviderRows = (providers: readonly ModelProvider[], onCheck: () => Promise<unknown>) => {
+const useProviderRows = (providers: readonly ModelProvider[]) => {
   const hex = useHex();
   const { pick } = usePageStore().getState();
   const run = useRun();
   const start = useStartLogin();
 
+  const leave = (done?: boolean) => {
+    closePopup();
+
+    if (done) pick('models', 'continue');
+  };
+
   const signIn = (provider: ModelProvider) =>
     run(async () => {
       await start(provider);
-      showPopup(
-        <SignIn
-          provider={provider}
-          onLeave={(done) => {
-            closePopup();
-
-            if (done) pick('models', 'continue');
-          }}
-        />,
-      );
+      showPopup(<SignIn provider={provider} onLeave={leave} />);
     });
 
   const row = (provider: ModelProvider): PageRow => {
@@ -72,7 +69,8 @@ const useProviderRows = (providers: readonly ModelProvider[], onCheck: () => Pro
           rest={PROVIDER_COPY[id]?.note ?? kind}
         />
       ),
-      run: () => signIn(provider),
+      run: () =>
+        signsItselfIn(provider) ? showPopup(<ClaudePlan onLeave={leave} />) : signIn(provider),
     };
   };
 
@@ -80,26 +78,7 @@ const useProviderRows = (providers: readonly ModelProvider[], onCheck: () => Pro
   const others = providers.filter(({ configured }) => !configured);
   const { first, rest } = featuredProviders(others);
 
-  const plan: PageRow = {
-    id: 'claude-plan',
-    start: (
-      <RowName
-        icon={icons.claude}
-        color={hex.muted}
-        label={CLAUDE_PLAN.title}
-        rest="with Claude Code"
-      />
-    ),
-    run: () => showPopup(<ClaudePlan onCheck={onCheck} onLeave={closePopup} />),
-  };
-
-  return {
-    // oxlint-disable-next-line visor/comments -- how Claude Code signs in
-    // Claude Code signs in by itself, so without that sign-in Visor may not list it at all.
-    add: [...(providers.some(({ id }) => id === CLAUDE_CODE) ? [] : [plan]), ...first.map(row)],
-    connected: connected.map(row),
-    more: rest.map(row),
-  };
+  return { add: first.map(row), connected: connected.map(row), more: rest.map(row) };
 };
 
 const useDefaultRows = ({ settings }: StepProps['flow'], logins: typeof NONE): PageRow[] => {
@@ -182,7 +161,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
   const { data = NONE, isPending, error } = useLogins();
   const providers = data.providers.filter(({ id }) => id !== IMAGE_LOGIN);
   const check = () => readAgain(API_PATHS.setupModels, API_PATHS.availableModels);
-  const { connected, add, more } = useProviderRows(providers, check);
+  const { connected, add, more } = useProviderRows(providers);
   const defaults = useDefaultRows(flow, data);
 
   const group = (id: string, label: string, icon: string, rows: readonly PageRow[]) =>
@@ -220,8 +199,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
       acts={[{ ...CHECK_AGAIN, run: () => void check() }]}
       onward={[
         {
-          label: 'Continue',
-          rest: isPending || connected.length ? undefined : 'without a model for now',
+          label: isPending || connected.length ? ONWARD_COPY.next : ONWARD_COPY.withoutModel,
           run: async () => {
             const implied = implicitModel(flow.settings, data);
 

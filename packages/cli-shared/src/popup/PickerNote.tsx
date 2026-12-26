@@ -7,11 +7,22 @@ export type NoteLine = { text: string; tone: 'text' | 'secondary' | 'muted' | 'w
 
 export type Note = string | readonly NoteLine[];
 
+const LEAD = /^\s*(?:\d+\. )?/;
+
+const wrapped = (line: string, width: number) => {
+  const lead = LEAD.exec(line)?.[0] ?? '';
+
+  return Bun.wrapAnsi(line.slice(lead.length), width - lead.length, { hard: true })
+    .split('\n')
+    .map((part, index) => (index ? ' '.repeat(lead.length) : lead) + part);
+};
+
 export const wrappedNote = (note: Note, width: number): NoteLine[] =>
   (typeof note === 'string' ? [{ text: note, tone: 'secondary' as const }] : note).flatMap(
     ({ text, tone }) =>
-      Bun.wrapAnsi(text, width, { hard: true, trim: false })
+      text
         .split('\n')
+        .flatMap((line) => wrapped(line, width))
         .map((line) => ({ text: line, tone })),
   );
 

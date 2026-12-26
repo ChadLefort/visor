@@ -15,6 +15,7 @@ import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { JIRA_SETUP_COPY, jiraReady, keyProjectsNote } from '@visor/shared/jira/jira-setup';
 import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import { ONWARD_COPY } from '@visor/shared/setup/steps';
 import { SHARING_STATES } from '@visor/shared/sharing/sharing';
 import * as z from 'zod/mini';
 
@@ -183,7 +184,9 @@ export const JiraStep = ({ flow }: StepProps) => {
       start={data?.connected && !picked ? 'board' : undefined}
       rows={isPending ? [checkingRow('Checking Jira')] : connected}
       acts={[{ ...CHECK_AGAIN, run: () => run(check) }]}
-      onward={[{ label: picked ? 'Continue' : (flow.step.skip ?? 'Continue'), run: flow.next }]}
+      onward={[
+        { label: picked ? ONWARD_COPY.next : (flow.step.skip ?? ONWARD_COPY.next), run: flow.next },
+      ]}
     />
   );
 };

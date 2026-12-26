@@ -18,6 +18,27 @@ public struct AuthenticationDetails: Decodable, Sendable, Hashable {
   public var canRevokeLocalTrust: Bool { localTrustOn && authSource != nil }
 }
 
+struct PasswordLength: Decodable, Sendable {
+  let min: Int
+  let max: Int
+}
+
+public enum NewPassword {
+  public static func accepts(_ password: String) -> Bool {
+    let length = Contract.shared.passwordLength
+
+    return (length.min...length.max).contains(password.utf16.count)
+  }
+
+  public static func problem(_ password: String, again: String) -> String? {
+    guard !again.isEmpty else { return nil }
+
+    if !accepts(password) { return Sentences.shared.passwordLengthProblem }
+
+    return password.hasPrefix(again) ? nil : Sentences.shared.passwordMismatch
+  }
+}
+
 public struct SingleSignOnStatus: Decodable, Sendable, Hashable {
   public let configured: Bool
   public let enabled: Bool
@@ -76,5 +97,21 @@ extension VisorClient {
 
   private func passkeyPath(_ id: String) -> String {
     "\(auth.passkey)/\(id.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? id)"
+  }
+}
+
+extension Sentences {
+  public struct NoPassword: Decodable, Sendable {
+    public let title: String
+    public let about: String
+    public let missing: String
+  }
+
+  public struct OwnerPassword: Decodable, Sendable {
+    public let title: String
+    public let about: String
+    let username: String
+
+    public func note(for username: String) -> String { self.username.replacing("{username}", with: username) }
   }
 }

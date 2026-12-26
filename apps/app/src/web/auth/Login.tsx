@@ -8,6 +8,8 @@ import {
   USERNAME_MIN_LENGTH,
 } from '@visor/shared/auth/auth';
 import type { AuthMethods, Session, TwoFactorChallenge } from '@visor/shared/auth/auth';
+import { NO_PASSWORD_COPY } from '@visor/shared/auth/owner-password';
+import { docsUrl } from '@visor/shared/site';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -15,7 +17,7 @@ import { draftForm, onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { LiveMascot } from '@visor/ui/marks/LiveMascot';
 import { eyeOf, readAlong } from '@visor/ui/marks/mascot-eye';
-import { ArrowRight, Check, Fingerprint, KeyRound } from 'lucide-react';
+import { ArrowRight, Check, Fingerprint, KeyRound, RefreshCw } from 'lucide-react';
 import { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 import type { FC } from 'react';
 import {
@@ -47,6 +49,7 @@ import './assets/login.css';
 type Credentials = { username: string; password: string };
 
 const AUTH_METHODS_KEY = ['auth', 'methods'] as const;
+const PASSWORD_DOCS_URL = docsUrl('install/signing-in/#password-sign-in');
 
 const DEFAULT_AUTH_METHODS: AuthMethods = { password: true, passkey: false, oidc: null };
 
@@ -70,7 +73,10 @@ const useAuthMethods = () => {
     staleTime: 60_000,
   });
 
-  return query.data ?? DEFAULT_AUTH_METHODS;
+  return {
+    methods: query.data ?? DEFAULT_AUTH_METHODS,
+    check: () => query.refetch({ throwOnError: true }),
+  };
 };
 
 const noopSubscribe = () => () => {};
@@ -351,8 +357,36 @@ const PasswordLoginCard: FC<PasswordLoginCardProps> = ({ methods, flow }) => {
   );
 };
 
+// oxlint-disable-next-line visor/comments -- the server refuses to add either without a password
+// Passkeys and single sign-on need a password first, so without one there's no way in to offer.
+const NoPasswordCard: FC<{ onCheck: () => Promise<unknown> }> = ({ onCheck }) => {
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- onCheck refetches the sign-in methods, which is all it changes.
+  const check = useMutation({ mutationFn: onCheck });
+
+  return (
+    <section className="login-card">
+      <header className="login-header">
+        <KeyRound size={24} aria-hidden="true" />
+        <h1>{NO_PASSWORD_COPY.title}</h1>
+      </header>
+      <p className="login-note">
+        {NO_PASSWORD_COPY.about}{' '}
+        <a href={PASSWORD_DOCS_URL} target="_blank" rel="noopener noreferrer">
+          How signing in works
+        </a>
+      </p>
+      {check.isSuccess && <ErrorNotice>{NO_PASSWORD_COPY.missing}</ErrorNotice>}
+      {check.error && <ErrorNotice>{errorText(check.error)}</ErrorNotice>}
+      <Button className="button" isDisabled={check.isPending} onPress={() => check.mutate()}>
+        <RefreshCw size={16} aria-hidden="true" />
+        {check.isPending ? 'Checking...' : 'Check again'}
+      </Button>
+    </section>
+  );
+};
+
 export const Login: FC = () => {
-  const methods = useAuthMethods();
+  const { methods, check } = useAuthMethods();
   const flow = useLoginFlow();
 
   return (
@@ -370,8 +404,10 @@ export const Login: FC = () => {
             flow.login.reset();
           }}
         />
-      ) : (
+      ) : methods.password ? (
         <PasswordLoginCard methods={methods} flow={flow} />
+      ) : (
+        <NoPasswordCard onCheck={check} />
       )}
     </main>
   );

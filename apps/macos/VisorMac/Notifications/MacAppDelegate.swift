@@ -120,7 +120,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
       #endif
 
       await ErrorReporting.ask(app.homeClient)
-      await Notifications.requestPermission()
+
+      if await setupFinished() { await Notifications.requestPermission() }
     }
+  }
+
+  private func setupFinished() async -> Bool {
+    guard let client = app.homeClient, let settings = try? await SettingsService.snapshot.run(on: client) else {
+      return false
+    }
+
+    return !SetupProgress.unfinished(settings)
   }
 }

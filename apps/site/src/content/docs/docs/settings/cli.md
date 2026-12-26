@@ -9,7 +9,7 @@ The desktop app and [the terminal download](/docs/install/terminal/) come with t
 
 ## Put it on your PATH
 
-In the desktop app, click **Use in Terminal too** beside `visor` in setup's Tools step (or revisit it via Settings, Account, **Run setup again**). This symlinks `~/.local/bin/visor` to the bundled binary so it stays current with app updates, without replacing an existing file. If `~/.local/bin` isn't on your PATH, add it to your shell profile:
+In the desktop app, click **Use in Terminal too** beside `visor` in setup's Tools step (or revisit it via Settings, Account, **Run setup again**). This symlinks `~/.local/bin/visor` to the bundled binary so it stays current with app updates, without replacing an existing file. Setup leaves the button out when your shell already finds a `visor`. If `~/.local/bin` isn't on your PATH, add it to your shell profile:
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -47,7 +47,7 @@ Running `visor` with no arguments opens Home beside a section rail: Home, Chat, 
 - **Mouse.** Click the rail, any row, or a key in the bottom line.
 - **Compact layout.** Terminals narrower than 80 columns or shorter than 20 rows collapse the rail into a menu. Direct subcommands like `visor usage` open standalone without the rail.
 
-The terminal UI inherits your Visor theme (including custom themes). On Auto, and when Visor isn't running, it follows your terminal's background, or draws in One Dark if the terminal doesn't say. Theme on the Tools page changes the theme in both the CLI and app. Icons require a Nerd Font (Nerd Fonts 3.5.1+ for provider marks).
+The terminal UI inherits your Visor theme (including custom themes). On Auto, and when Visor isn't running, it follows your terminal's background, or draws in One Dark if the terminal doesn't say. Theme on the Tools page changes the theme in both the CLI and app. Its icons need a [Nerd Font](/docs/install/terminal/#icons).
 
 ## GitHub
 

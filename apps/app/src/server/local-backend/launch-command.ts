@@ -1,7 +1,6 @@
-import { isNewerVersion, releaseOf } from '@visor/shared/build/build-version';
 import type { LocalLaunchErrorCode } from '@visor/shared/build/desktop-runtime';
 
-import { builtFrom } from '~/server/runtime/build-version';
+import { builtFrom, isNewerBuild } from '~/server/runtime/build-version';
 
 import { backendDaemonPath } from './arguments';
 import { BackendCliError } from './cli-error';
@@ -10,12 +9,6 @@ import { bundledKeeper, ensureBackend, spawnDaemon } from './launch';
 import { BackendStartupRefusalError } from './startup-error';
 
 type LaunchOptions = { root: string; resourcesPath: string; log: (message: string) => void };
-
-const isNewerBuild = (backend: string | undefined, app: string) => {
-  const [theirs, ours] = [releaseOf(backend), releaseOf(app)];
-
-  return theirs !== undefined && ours !== undefined && isNewerVersion(theirs, ours);
-};
 
 const failure = (
   log: LaunchOptions['log'],

@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import type { WindowLook } from '@visor/shared/appearance/window-look';
@@ -251,7 +252,7 @@ const interactionAdapter = (
   activate: () => revealWindow(window),
   chooseFolder: async () => {
     const [directory] = await Utils.openFileDialog({
-      startingFolder: '~/',
+      startingFolder: homedir(),
       canChooseFiles: false,
       canChooseDirectory: true,
       allowsMultipleSelection: false,

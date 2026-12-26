@@ -41,7 +41,7 @@ type LinkProps = {
 // Visor runs the app's copy on its own; a link puts it in the owner's terminal too.
 const LinkTool: FC<LinkProps> = ({ tool, busy, onLink }) => (
   <div className="setup-command">
-    <Button className="button button-quiet" isDisabled={busy} onPress={() => onLink(tool)}>
+    <Button className="button" isDisabled={busy} onPress={() => onLink(tool)}>
       <TerminalSquare size={16} aria-hidden="true" />
       Use in Terminal too
     </Button>
@@ -91,6 +91,7 @@ const ToolRow: FC<ToolRowProps> = ({ check, linking, onLink }) => {
         </span>
         <span className="setup-muted">{label.purpose}</span>
         {label.optional && <span className="setup-muted">{label.optional}</span>}
+        {check.note && <span className="setup-row-note">{check.note}</span>}
         {check.linkable && <LinkTool tool={check.tool} busy={linking} onLink={onLink} />}
         {check.fix && (
           <div className="setup-command">

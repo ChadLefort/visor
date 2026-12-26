@@ -22,6 +22,7 @@ Browsers and phones sign in with a username and a 12 to 128 character password, 
 | Message                                                       | What it means                                                               |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Invalid username or password.                                 | Check both. The username is the one setup or `bun run owner:setup` created. |
+| Set a password first                                          | Visor has no password yet. Set one on the computer it runs on.              |
 | Too many attempts. Try again in a minute.                     | Sign-in is rate-limited. Wait a minute.                                     |
 | Authentication is temporarily unavailable. Try again shortly. | The backend couldn't check the password. Try again, then check logs.        |
 | Connection failed                                             | The browser can't reach the backend. Check that it's running.               |

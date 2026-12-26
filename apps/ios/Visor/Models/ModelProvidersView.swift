@@ -119,7 +119,10 @@ private struct ProviderRow: View {
 
     VStack(alignment: .leading, spacing: 2) {
       Text(provider.name).foregroundStyle(Palette.text)
-      Text(provider.signIn ?? "API key").font(.footnote).foregroundStyle(Palette.muted)
+      Text(provider.configured ? provider.rowCaption : provider.tileCaption).font(.footnote)
+        .foregroundStyle(Palette.muted)
+
+      if let note = provider.copy?.note { Text(note).font(.footnote).foregroundStyle(Palette.yellow) }
     }
 
     Spacer()

@@ -8,7 +8,7 @@ This file lists the third-party software in Visor for the terminal, which also r
 | --- | --- |
 | MIT | 572 |
 | Apache-2.0 | 80 |
-| ISC | 49 |
+| ISC | 48 |
 | BSD-3-Clause | 26 |
 | BlueOak-1.0.0 | 8 |
 | MIT AND LGPL-2.1-or-later | 3 |
@@ -102,18 +102,18 @@ This file lists the third-party software in Visor for the terminal, which also r
 | @discordjs/rest (copied whole) | 2.6.3 | Apache-2.0 | Copyright 2021 Noel Buechler; Copyright 2021 Vlad Frangu; Copyright 2021 Aura Román |
 | @discordjs/util (copied whole) | 1.2.0 | Apache-2.0 | Copyright 2022 Noel Buechler |
 | @discordjs/ws (copied whole) | 1.2.3 | Apache-2.0 | Copyright 2022 Noel Buechler; Copyright 2022 Denis Cristea |
-| @earendil-works/chord (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-agent-core (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-ai (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/chord (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-agent-core (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-ai (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @earendil-works/pi-claude-code (copied whole) | 0.1.0 | MIT | Copyright (c) 2026 Armin Ronacher |
-| @earendil-works/pi-codemode (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-coding-agent (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-durable (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-codemode (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-coding-agent (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-durable (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @earendil-works/pi-images (copied whole) | 0.1.1 | MIT | Copyright (c) 2026 Earendil Inc. |
-| @earendil-works/pi-mcp (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-schema (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-telemetry (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
-| @earendil-works/pi-tui (copied whole) | 1.11.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-mcp (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-schema (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-telemetry (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
+| @earendil-works/pi-tui (copied whole) | 1.12.0 | MIT | Copyright (c) 2025 Mario Zechner |
 | @fastify/busboy (copied whole) | 3.2.5 | MIT | Copyright Brian White. All rights reserved.; Copyright (c) 2021-present The Fastify team <https://github.com/fastify/fastify#team> |
 | @ff-labs/fff-bin-darwin-arm64 (darwin-arm64 only) (copied whole) | 0.12.1 | MIT | Not stated |
 | @ff-labs/fff-bin-linux-arm64-gnu (linux-arm64 only) (copied whole) | 0.12.1 | MIT | Not stated |
@@ -689,7 +689,6 @@ This file lists the third-party software in Visor for the terminal, which also r
 | scheduler (copied whole) | 0.27.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | scheduler (copied whole) | 0.28.0 | MIT | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | semver (copied whole) | 6.3.2 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors |
-| semver (copied whole) | 7.8.5 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors |
 | semver (copied whole) | 7.8.6 | ISC | Copyright (c) Isaac Z. Schlueter and Contributors |
 | send (copied whole) | 1.2.1 | MIT | Copyright (c) 2012 TJ Holowaychuk; Copyright (c) 2014-2022 Douglas Christopher Wilson |
 | seroval (copied whole) | 1.6.12 | MIT | Copyright (c) Alexis Munsayac |
@@ -3434,7 +3433,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @earendil-works/chord 1.11.0, @earendil-works/pi-agent-core 1.11.0, @earendil-works/pi-ai 1.11.0, @earendil-works/pi-codemode 1.11.0, @earendil-works/pi-coding-agent 1.11.0, @earendil-works/pi-durable 1.11.0, @earendil-works/pi-mcp 1.11.0, @earendil-works/pi-schema 1.11.0, @earendil-works/pi-telemetry 1.11.0, @earendil-works/pi-tui 1.11.0
+### @earendil-works/chord 1.12.0, @earendil-works/pi-agent-core 1.12.0, @earendil-works/pi-ai 1.12.0, @earendil-works/pi-codemode 1.12.0, @earendil-works/pi-coding-agent 1.12.0, @earendil-works/pi-durable 1.12.0, @earendil-works/pi-mcp 1.12.0, @earendil-works/pi-schema 1.12.0, @earendil-works/pi-telemetry 1.12.0, @earendil-works/pi-tui 1.12.0
 
 Pi-MIT.txt:
 
@@ -14224,7 +14223,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <http://unlicense.org/>
 ~~~~
 
-### isexe 2.0.0, lru-cache 5.1.1, once 1.4.0, semver 6.3.2, semver 7.8.5, semver 7.8.6, which 2.0.2, wrappy 1.0.2, yallist 3.1.1
+### isexe 2.0.0, lru-cache 5.1.1, once 1.4.0, semver 6.3.2, semver 7.8.6, which 2.0.2, wrappy 1.0.2, yallist 3.1.1
 
 LICENSE:
 

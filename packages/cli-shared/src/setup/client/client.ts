@@ -8,6 +8,8 @@ import { runCapture } from '@visor/cli-shared/process/shell';
 import { DEFAULT_APPLICATIONS, MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { BACKEND_LOG, VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
 
+import { terminalFont } from '../font/terminal-font';
+
 const gitName = async () => {
   const { exitCode, stdout } = await runCapture('git', ['config', 'user.name']);
 
@@ -28,6 +30,7 @@ export const setupClient = {
   overSsh,
   hasApp: !overSsh && existsSync(join(DEFAULT_APPLICATIONS, MAC_APP)),
   needsPassword: process.platform === 'linux' || overSsh,
+  font: process.env.TERM_PROGRAM === 'Apple_Terminal' && !overSsh ? terminalFont : undefined,
 };
 
 export type SetupClient = typeof setupClient;

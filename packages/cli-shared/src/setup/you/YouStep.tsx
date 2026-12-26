@@ -13,12 +13,18 @@ import {
   OwnerNameSchema,
   SessionSchema,
 } from '@visor/shared/auth/auth';
-import { canSetOwnerPassword, OWNER_PASSWORD_COPY } from '@visor/shared/auth/owner-password';
+import {
+  canSetOwnerPassword,
+  OWNER_PASSWORD_COPY,
+  usernameNote,
+} from '@visor/shared/auth/owner-password';
+import { ONWARD_COPY } from '@visor/shared/setup/steps';
 import * as z from 'zod/mini';
 
 import { GIT_NAME_KEY } from '../client/query-keys';
 import { useReadAgain } from '../flow/settings';
 import type { StepProps } from '../flow/useSetupFlow';
+import { FONT_ROW_LINES, useFontRow } from '../font/useFontRow';
 import { StepPage } from '../frame/StepPage';
 import { AskName } from './AskName';
 import { AskPassword } from './AskPassword';
@@ -48,15 +54,17 @@ const useName = () => {
 
   return {
     name,
+    username: owner?.username,
     fromGit: isGuess,
     save,
     ask: () => showPopup(<AskName name={name ?? ''} onName={(next) => run(() => save(next))} />),
   };
 };
 
-const usePasswordRow = (): PageRow[] => {
+const usePasswordRow = (username?: string): PageRow[] => {
   const hex = useHex();
   const { needsPassword } = useApp().setup;
+  const signInAs = username ? usernameNote(username) : '';
 
   const metadata = useRead({
     path: AUTH_ENDPOINTS.metadata,
@@ -67,7 +75,14 @@ const usePasswordRow = (): PageRow[] => {
     return [
       {
         id: 'password',
-        start: <RowName icon={icons.checkmark} color={hex.success} label="Password set" />,
+        start: (
+          <RowName
+            icon={icons.checkmark}
+            color={hex.success}
+            label="Password set"
+            rest={signInAs}
+          />
+        ),
       },
     ];
   }
@@ -88,7 +103,7 @@ const usePasswordRow = (): PageRow[] => {
           />
           <text fg={hex.muted} wrapMode="word" paddingLeft={3}>
             {needsPassword
-              ? 'Your browser and phone sign in to this computer with it.'
+              ? `Your browser and phone sign in with it. ${signInAs}`
               : OWNER_PASSWORD_COPY.about}
           </text>
         </box>
@@ -100,13 +115,17 @@ const usePasswordRow = (): PageRow[] => {
 
 export const YouStep = ({ flow }: StepProps) => {
   const hex = useHex();
-  const { name, fromGit, save, ask } = useName();
-  const password = usePasswordRow();
+  const { needsPassword } = useApp().setup;
+  const { name, username, fromGit, save, ask } = useName();
+  const font = useFontRow();
+  const password = usePasswordRow(username);
+  const needed = needsPassword ? password.find(({ run }) => run) : undefined;
 
   return (
     <StepPage
       flow={flow}
-      above={<Eye />}
+      start={(font[0] ?? needed)?.id}
+      above={<Eye rowsBelow={font.length && FONT_ROW_LINES} />}
       rows={[
         {
           id: 'name',
@@ -122,10 +141,11 @@ export const YouStep = ({ flow }: StepProps) => {
           run: ask,
         },
         ...password,
+        ...font,
       ]}
       onward={[
         {
-          label: 'Continue',
+          label: ONWARD_COPY.next,
           run: async () => {
             await save();
             flow.next();

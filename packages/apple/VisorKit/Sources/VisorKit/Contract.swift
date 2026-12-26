@@ -56,6 +56,7 @@ struct Contract: Decodable, Sendable {
   let appUrlScheme: String
   let mobileSsoCallback: MobileSsoCallback
   let mobileLoopbackCallback: MobileLoopbackCallback
+  let passwordLength: PasswordLength
   let totpCodeLength: Int
   let backupCodeMinLength: Int
   let trustDeviceDays: Int
@@ -195,6 +196,7 @@ struct Contract: Decodable, Sendable {
   let frame: FrameRules
   let settingsSections: SettingsSections
   let setupSteps: [SetupStepWords]
+  let setupWords: SetupWords
   let setupTools: [String: SetupToolCopy]
   let macPermissions: [MacPermissionInfo]
   let ownerMessage: OwnerMessageWidth
@@ -571,27 +573,22 @@ public struct Sentences: Decodable, Sendable {
     let carryOn: String
   }
 
-  public struct Sharing: Decodable, Sendable {
-    public struct Authority: Decodable, Sendable {
-      let changed: String
-      let check: String
-      public let take: String
-    }
-
-    public let ownCertificate: String
-    public let authority: Authority
-  }
-
   public let agentAsk: AgentAsk
   let failureAdvice: FailureAdvice
   let handOffFailed: HandOffFailed
+  public let jiraDisconnected: JiraDisconnected
   public let jiraIntake: String
   let modelMissing: String
   public let noLaterStage: String
   public let noLinesToShow: String
   public let noModelAccount: String
+  public let noPassword: NoPassword
   public let noTickets: NoTickets
+  public let ownerPassword: OwnerPassword
   public let passwordChange: String
+  public let passwordLength: String
+  let passwordLengthProblem: String
+  let passwordMismatch: String
   public let piFork: PiFork
   public let providerSignIn: String
   let settingsFile: String

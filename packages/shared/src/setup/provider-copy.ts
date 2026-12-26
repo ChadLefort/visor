@@ -35,7 +35,9 @@ export const providerRow = (provider: ModelProvider, account?: string) => {
   return account ? `${kind} · ${account}` : kind;
 };
 
-const FEATURED = ['claude-code', 'openai-codex', 'github-copilot', 'antigravity'];
+export const CLAUDE_CODE = 'claude-code';
+
+export const FEATURED = [CLAUDE_CODE, 'openai-codex', 'github-copilot', 'antigravity'];
 
 const rank = ({ id }: ModelProvider) => FEATURED.indexOf(id);
 
@@ -44,15 +46,20 @@ export const featuredProviders = (providers: readonly ModelProvider[]) => ({
   rest: providers.filter((each) => rank(each) < 0),
 });
 
-export const CLAUDE_CODE = 'claude-code';
+// oxlint-disable-next-line visor/comments -- what its provider's own login does
+// Claude Code signs in by itself, and its provider's login only says so, so Visor shows how instead
+// of starting one.
+export const signsItselfIn = ({ id }: Pick<ModelProvider, 'id'>) => id === CLAUDE_CODE;
 
 export const CLAUDE_PLAN = {
-  title: 'Use your Claude subscription',
-  about: "Visor uses Claude Code's own sign-in, so there's nothing else to install.",
+  title: 'Sign in to Claude Code',
+  about: "Visor uses Claude Code's own sign-in.",
   install: "Install Claude Code, if you haven't.",
+  installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
   signIn: 'Sign in with your Claude plan.',
   command: 'claude auth login',
-  after: 'Come back here. Claude Code shows as signed in, with its models.',
+  after: 'Come back here and check again. Claude Code shows as connected, with its models.',
+  missing: "Claude Code isn't signed in yet.",
 } as const;
 
 const hostOf = (url: string, fallback: string) =>

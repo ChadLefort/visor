@@ -142,7 +142,7 @@ test('guides permission setup and verifies changes on return, including revocati
   await expect(body(page)).toContainText('Settings, Instances');
   await button(page, 'Open Accessibility Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'accessibility');
-  await expect(body(page)).toContainText('Let the bot see and use other apps.');
+  await expect(body(page)).toContainText('Let agents see and use other apps.');
   await button(page, 'Open Full Disk Access Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'full-disk');
   await expect(body(page)).not.toContainText('Approved');

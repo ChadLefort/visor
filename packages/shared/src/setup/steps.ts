@@ -69,3 +69,12 @@ export const SETUP_STEPS: readonly SetupStep[] = [
     lead: 'Here is what Visor starts with. All of it lives in Settings if you want to change it later.',
   },
 ];
+
+export const ONWARD_COPY = {
+  next: 'Continue',
+  withoutModel: 'Continue without a model',
+  installSkills: 'Install {count} and continue',
+} as const;
+
+export const skillsOnward = (count: number) =>
+  count ? ONWARD_COPY.installSkills.replace('{count}', String(count)) : ONWARD_COPY.next;

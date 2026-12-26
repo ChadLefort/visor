@@ -51,7 +51,13 @@ const setupBackend = (profileStatus: number) => {
       });
     }
 
-    if (pathname === '/api/auth/metadata') return Response.json({ passwordConfigured: true });
+    if (pathname === '/api/auth/metadata') {
+      return Response.json({
+        passwordConfigured: true,
+        localTrust: 'enabled',
+        authSource: 'password',
+      });
+    }
 
     if (pathname === '/api/setup/models') {
       return Response.json({
@@ -145,6 +151,15 @@ const open = async (profileStatus = 200, rerun = false, saved: Partial<SettingsV
 
   return { ...view, ...backend, next, title };
 };
+
+test('a password that is already set shows as set, with the username it goes with', async () => {
+  await open();
+
+  await screen.findByText('Password set');
+  screen.getByText('Your username is fixture.');
+
+  expect(screen.queryByText('Optional', { selector: '.badge' })).toBeNull();
+});
 
 for (const status of [200, 500]) {
   test(`leaving You waits for the profile save and ${status === 200 ? 'continues' : 'stays on failure'}`, async () => {

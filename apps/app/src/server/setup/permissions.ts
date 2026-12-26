@@ -96,18 +96,25 @@ const reachesLocalNetwork = async () => {
   });
 };
 
+// oxlint-disable-next-line visor/comments -- how macOS answers a process without a run loop
 // Ask in the backend that launches agent-desktop, without prompting or reading another app.
+// AXIsProcessTrusted puts Visor among the apps System Settings offers under its + button, but keeps
+// its first answer for as long as a process without a run loop lives, so it misses a grant made while
+// Visor runs. CGPreflightPostEventAccess answers the same switch live.
 const hasAccessibility = () => {
   try {
     const library = dlopen(
       '/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices',
       {
         AXIsProcessTrusted: { args: [], returns: FFIType.bool },
+        CGPreflightPostEventAccess: { args: [], returns: FFIType.bool },
       },
     );
 
     try {
-      return library.symbols.AXIsProcessTrusted();
+      library.symbols.AXIsProcessTrusted();
+
+      return library.symbols.CGPreflightPostEventAccess();
     } finally {
       library.close();
     }

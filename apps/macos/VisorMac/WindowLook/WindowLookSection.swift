@@ -1,9 +1,9 @@
 import SwiftUI
 import VisorKit
 
-struct WindowLookSection: View {
+struct WindowLookSection<More: View>: View {
   @Environment(\.accessibilityReduceTransparency) private var plain
-  @Environment(DrawerWidths.self) private var drawers
+  @ViewBuilder let more: More
 
   var body: some View {
     @Bindable var look = WindowLook.shared
@@ -30,29 +30,7 @@ struct WindowLookSection: View {
         Text("How much shows through the sidebar, popups and controls")
       }
 
-      LabeledContent {
-        HStack(spacing: Space.sm) {
-          BoardSlider(value: $look.readingWidth, range: 0...1).accessibilityLabel("Conversation width")
-          Text(readingWidthLabel(look.readingWidth)).font(.mono(12.5)).frame(width: 64, alignment: .trailing)
-        }
-      } label: {
-        Text("Conversation width")
-        Text("How wide the transcript and composer run, from compact to the whole pane")
-      }
-
-      LabeledContent {
-        Text("\(Int(drawers.navigation.opening)) pt").font(.mono(12.5))
-      } label: {
-        Text("Sidebar width")
-        Text("Drag the sidebar's edge to change it")
-      }
-
-      LabeledContent {
-        Text("\(Int(drawers.details.opening)) pt").font(.mono(12.5))
-      } label: {
-        Text("Details width")
-        Text("Drag the details drawer's edge to change it")
-      }
+      more
     } header: {
       Text("Window")
     } footer: {
@@ -60,6 +38,38 @@ struct WindowLookSection: View {
     }
     .disabled(plain)
     .listRowBackground(Palette.panel)
+  }
+}
+
+struct WindowWidthRows: View {
+  @Environment(DrawerWidths.self) private var drawers
+
+  var body: some View {
+    @Bindable var look = WindowLook.shared
+
+    LabeledContent {
+      HStack(spacing: Space.sm) {
+        BoardSlider(value: $look.readingWidth, range: 0...1).accessibilityLabel("Conversation width")
+        Text(readingWidthLabel(look.readingWidth)).font(.mono(12.5)).frame(width: 64, alignment: .trailing)
+      }
+    } label: {
+      Text("Conversation width")
+      Text("How wide the transcript and composer run, from compact to the whole pane")
+    }
+
+    LabeledContent {
+      Text("\(Int(drawers.navigation.opening)) pt").font(.mono(12.5))
+    } label: {
+      Text("Sidebar width")
+      Text("Drag the sidebar's edge to change it")
+    }
+
+    LabeledContent {
+      Text("\(Int(drawers.details.opening)) pt").font(.mono(12.5))
+    } label: {
+      Text("Details width")
+      Text("Drag the details drawer's edge to change it")
+    }
   }
 
   private func readingWidthLabel(_ widening: Double) -> String {

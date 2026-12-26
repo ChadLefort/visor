@@ -27,6 +27,7 @@
   "packages/shared/src/agents/council-progress.fixtures.json",
   "packages/shared/src/appearance/ink.fixtures.json",
   "packages/shared/src/auth/mobile-callback.fixtures.json",
+  "packages/shared/src/auth/owner-password.fixtures.json",
   "packages/shared/src/avatars/initials.fixtures.json",
   "packages/shared/src/browser/browser-pick.fixtures.json",
   "packages/shared/src/browser/new-tab.fixtures.json",

@@ -34,6 +34,7 @@ type SetupOptions = {
   setup?: Partial<SetupClient>;
   answers?: Record<string, unknown>;
   width?: number;
+  height?: number;
 };
 
 export const openSetup = async (given: SetupOptions = {}) => {
@@ -121,6 +122,7 @@ export const openSetup = async (given: SetupOptions = {}) => {
     setup: setupFixture(given.setup),
     appearance: themes,
     width: given.width,
+    height: given.height,
   });
 
   return {

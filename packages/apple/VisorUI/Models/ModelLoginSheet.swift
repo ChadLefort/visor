@@ -20,13 +20,18 @@ struct ModelLoginSheet: View {
       .failureAlert()
   }
 
+  @ViewBuilder
   private func steps(_ login: ModelLoginState?) -> some View {
-    LoginSteps(
-      provider: provider, login: login, elsewhere: login == nil && logins.login?.status == .waiting,
-      starting: logins.starting,
-      answer: { await logins.answer($0, app) },
-      start: { await logins.start(provider, $0, app) },
-      open: browse)
+    if provider.signsItselfIn {
+      ClaudePlanSteps(logins: logins)
+    } else {
+      LoginSteps(
+        provider: provider, login: login, elsewhere: login == nil && logins.login?.status == .waiting,
+        starting: logins.starting,
+        answer: { await logins.answer($0, app) },
+        start: { await logins.start(provider, $0, app) },
+        open: browse)
+    }
   }
 
   #if os(macOS)

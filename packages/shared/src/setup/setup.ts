@@ -108,6 +108,7 @@ export const ToolCheckSchema = z.object({
   signedIn: z.optional(z.boolean()),
   version: z.optional(z.string()),
   fix: z.optional(z.string()),
+  note: z.optional(z.string()),
   /** The desktop app carries its own copy, which Visor falls back to after the owner's. */
   bundled: z.optional(z.boolean()),
   /** The release offers the app's copy for the owner's terminal, which doesn't have it yet. */
@@ -177,7 +178,7 @@ export const MAC_PERMISSION_INFO: Record<MacPermission, MacPermissionInfo> = {
   },
   accessibility: {
     name: 'Accessibility',
-    purpose: 'Let the bot see and use other apps.',
+    purpose: 'Let agents see and use other apps.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
     addByHand: true,
   },

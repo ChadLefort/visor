@@ -8,5 +8,6 @@ export const setupFixture = (given: Partial<SetupClient> = {}): SetupClient => (
   overSsh: false,
   hasApp: true,
   needsPassword: false,
+  font: undefined,
   ...given,
 });

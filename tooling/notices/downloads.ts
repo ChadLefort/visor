@@ -50,7 +50,7 @@ const APP_ENTRIES = [
 ];
 
 const FRAME_FONTS = ['Roboto-OFL.txt', 'JetBrainsMono-OFL.txt'];
-const IOS_FONTS = ['JetBrainsMono-OFL.txt', 'NerdFonts-LICENSE.txt'];
+const NERD_FONTS = ['JetBrainsMono-OFL.txt', 'NerdFonts-LICENSE.txt'];
 
 // Electrobun's npm package is only the bootstrap that fetches its release, which is listed apart.
 const LISTED_APART = new Set(['electrobun']);
@@ -194,7 +194,11 @@ export const downloads = async (root: string): Promise<Download[]> => {
       file: 'apps/cli/src/licenses/THIRD-PARTY-NOTICES.md',
       title: 'the `visor` CLI',
       where: 'the binary, which prints it with `visor licenses`',
-      entries: [bunRuntime(root), ...reader.licensed(reader.bundled(CLI_ENTRIES, [MAC, LINUX]))],
+      entries: [
+        bunRuntime(root),
+        ...fonts(root, NERD_FONTS),
+        ...reader.licensed(reader.bundled(CLI_ENTRIES, [MAC, LINUX])),
+      ],
     },
     {
       file: 'apps/browser-extension/THIRD-PARTY-NOTICES.md',
@@ -226,7 +230,7 @@ export const downloads = async (root: string): Promise<Download[]> => {
         // tooling/ios/ios-icon-sets.ts draws the apps' icons from these.
         ...logos(root),
         ...reader.licensed(reader.named(['lucide-react', '@pierre/trees'])),
-        ...fonts(root, IOS_FONTS),
+        ...fonts(root, NERD_FONTS),
       ],
     },
   ];

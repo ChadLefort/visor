@@ -1,6 +1,12 @@
 import { join } from 'node:path';
 
-import { BuildVersionSchema, describeBuild, knownCommit } from '@visor/shared/build/build-version';
+import {
+  BuildVersionSchema,
+  describeBuild,
+  isNewerVersion,
+  knownCommit,
+  releaseOf,
+} from '@visor/shared/build/build-version';
 import * as z from 'zod/mini';
 
 import { captureGit } from '~/server/processes/git';
@@ -28,4 +34,10 @@ export const builtFrom = async (resourcesPath: string) => {
   const record = RecordSchema.safeParse(await file.json().catch(() => undefined));
 
   return record.success ? describeBuild(record.data.visorBuild) : 'unrecorded';
+};
+
+export const isNewerBuild = (backend: string | undefined, app: string) => {
+  const [theirs, ours] = [releaseOf(backend), releaseOf(app)];
+
+  return theirs !== undefined && ours !== undefined && isNewerVersion(theirs, ours);
 };

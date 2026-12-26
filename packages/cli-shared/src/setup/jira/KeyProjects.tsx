@@ -10,7 +10,7 @@ export const KeyProjects = ({ projectKey }: { projectKey: string }) => {
   const run = useRun();
   const save = useSaveSettings();
   const projects = useProjects();
-  const links = useSetupSettings()?.jiraProjects ?? {};
+  const links = useSetupSettings().data?.settings.jiraProjects ?? {};
   const linked = links[projectKey] ?? [];
 
   const turn = (path: string) => {

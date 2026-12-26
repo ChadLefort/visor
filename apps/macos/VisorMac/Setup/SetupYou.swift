@@ -29,9 +29,7 @@ struct SetupYou: View {
           Image(systemName: "iphone").font(.system(size: 18, weight: .light)).foregroundStyle(Palette.muted)
             .frame(width: 24)
 
-          SettingsLabel(
-            title: "Sign in from your phone",
-            detail: "This Mac signs in on its own. A password lets your phone or another computer in too.")
+          SettingsLabel(title: copy.title, detail: detail(details))
 
           if details.passwordConfigured {
             Label("Password set", systemImage: "checkmark.circle").font(.system(size: 13))
@@ -47,6 +45,14 @@ struct SetupYou: View {
     }
     .sheet(isPresented: $settingPassword) { PasswordSheet(kind: .set) { await load() } }
     .task { await load() }
+  }
+
+  private var copy: Sentences.OwnerPassword { Sentences.shared.ownerPassword }
+
+  private func detail(_ details: AuthenticationDetails) -> String {
+    guard details.passwordConfigured, let owner = app.owner else { return copy.about }
+
+    return copy.note(for: owner.username)
   }
 
   private func load() async { await details.load(app.homeClient) { try await $0.authenticationDetails() } }

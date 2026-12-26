@@ -136,7 +136,7 @@ test('a ticket with work going opens it, and tab shows the ticket', async () => 
 test('says when Jira is not connected, and still lists the todos', async () => {
   const { sees } = await openWork();
 
-  await sees('Jira is not connected. Sign in with the jira CLI');
+  await sees('Jira is not connected. Install the jira CLI');
   await sees(notes.title);
 });
 

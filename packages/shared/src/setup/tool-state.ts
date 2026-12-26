@@ -25,5 +25,7 @@ export const neededTools = (checks: readonly ToolCheck[]) => {
   };
 };
 
+export const NEEDED_TOOLS = '{ready} of {total} required tools ready';
+
 export const neededText = ({ ready, total }: ReturnType<typeof neededTools>) =>
-  `${ready} of ${total} needed ready`;
+  NEEDED_TOOLS.replace('{ready}', String(ready)).replace('{total}', String(total));

@@ -18,3 +18,10 @@ public struct JiraConnection: Decodable, Sendable, Hashable {
   public var host: String? { site.flatMap { URL(string: $0)?.host() } }
   public var text: String { connected ? "Connected" : "Not connected" }
 }
+
+extension Sentences {
+  public struct JiraDisconnected: Decodable, Sendable {
+    public let title: String
+    public let about: String
+  }
+}

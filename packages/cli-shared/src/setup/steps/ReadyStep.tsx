@@ -9,10 +9,14 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { DEFAULT_APPEARANCE, themeChoiceName } from '@visor/shared/appearance/themes';
-import { AUTH_ENDPOINTS, SessionSchema } from '@visor/shared/auth/auth';
+import {
+  AUTH_ENDPOINTS,
+  AuthenticationMetadataSchema,
+  SessionSchema,
+} from '@visor/shared/auth/auth';
 import { BackgroundStatusSchema } from '@visor/shared/background/background';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
-import { jiraSummary, READY_COPY } from '@visor/shared/setup/ready-copy';
+import { jiraSummary, READY_COPY, readyFirst } from '@visor/shared/setup/ready-copy';
 import { installedSkills } from '@visor/shared/setup/skill-choice';
 import { SETUP_STEPS } from '@visor/shared/setup/steps';
 import type { SetupStepId } from '@visor/shared/setup/steps';
@@ -45,8 +49,22 @@ const SummaryLine = ({ step, ready, text }: Summary) => {
   );
 };
 
+const useYou = (): Summary => {
+  const { needsPassword } = useApp().setup;
+
+  const name = useRead({ path: AUTH_ENDPOINTS.session, schema: SessionSchema })?.owner?.name ?? '';
+
+  const missing =
+    useRead({ path: AUTH_ENDPOINTS.metadata, schema: AuthenticationMetadataSchema })
+      ?.passwordConfigured === false;
+
+  return needsPassword && missing
+    ? { step: 'you', ready: false, text: `${name}, without a password for your browser` }
+    : { step: 'you', ready: Boolean(name), text: name };
+};
+
 const useSummaries = ({ settings }: StepProps['flow']): Summary[] => {
-  const name = useRead({ path: AUTH_ENDPOINTS.session, schema: SessionSchema })?.owner?.name;
+  const you = useYou();
   const appearance = useThemeStore((state) => state.appearance);
   const logins = useLogins().data;
   const tools = useToolChecks().data;
@@ -57,7 +75,7 @@ const useSummaries = ({ settings }: StepProps['flow']): Summary[] => {
   const needed = tools && neededTools(tools);
 
   return [
-    { step: 'you', ready: Boolean(name), text: name ?? '' },
+    you,
     { step: 'appearance', ready: true, text: themeChoiceName(appearance ?? DEFAULT_APPEARANCE) },
     { step: 'models', ready: Boolean(model), text: chosen?.name ?? model ?? READY_COPY.noModel },
     ...(needed
@@ -127,7 +145,7 @@ export const ReadyStep = ({ flow }: StepProps) => {
           run: () => flow.open(summary.step),
         })),
         ...login,
-        saysRow('first', READY_COPY.first, 1),
+        saysRow('first', readyFirst(flow.settings), 1),
       ]}
       onward={[
         {

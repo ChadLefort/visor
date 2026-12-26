@@ -47,6 +47,20 @@ visor
 
 `visor durable start` starts the backend, which keeps running after you close the terminal. `visor` opens the [terminal UI](/docs/settings/cli/#terminal-ui), and `visor chat` a chat about the folder you're in. To start the backend whenever you log in, run `visor durable at-login on`. On a Linux server, also run `loginctl enable-linger` once, so it starts without a login and keeps running after you log out.
 
+## Icons
+
+Visor's icons come from a [Nerd Font](https://www.nerdfonts.com), version 3.5.1 or later. With any other font, some or all of them show as boxes or question marks.
+
+In Apple's Terminal, setup sees this and offers **Use JetBrains Mono**. It copies JetBrains Mono Nerd Font, which comes with Visor, into `~/Library/Fonts` and switches the Terminal profile you're using to it. Your text size stays the same.
+
+In iTerm2, a Linux terminal or an editor's terminal, install a Nerd Font and pick it in that terminal's settings. On a Mac, Homebrew has one:
+
+```sh
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+Over SSH, the font that counts is the one in the terminal in front of you. Ghostty and WezTerm have a Nerd Font built in.
+
 ## Sign in to a model
 
 Chats need a [model provider](/docs/connect/models/). On a new profile, `visor` opens setup, where you set a password and sign in to a model ([setup in the terminal](/docs/install/first-launch/#in-the-terminal)). That works over SSH too.
@@ -72,7 +86,14 @@ visor durable start
 
 Your chats and settings are in the profile, so they stay.
 
-With Homebrew, run `visor durable stop`, `brew upgrade --cask visor-cli` and `visor durable start`.
+With Homebrew:
+
+```sh
+brew upgrade --cask visor-cli
+visor durable start
+```
+
+The old version keeps running until `visor durable start` replaces it.
 
 ## Uninstall
 

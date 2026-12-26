@@ -245,6 +245,16 @@ private func seenJSON() throws -> [String: JSONValue] {
     StubProtocol.answer = (404, [:], #"{"error":"Endpoint not found."}"#)
 
     #expect(try await client.authMethods() == .passwordOnly)
+
+    StubProtocol.answer = (200, [:], #"{"password":false,"passkey":false,"oidc":null}"#)
+
+    #expect(try await client.authMethods().password == false)
+  }
+
+  @Test func saysWhatIsWrongWithANewPasswordOnceItIsTypedAgain() {
+    #expect(NewPassword.problem("short", again: "") == nil)
+    #expect(NewPassword.problem("the cake is a lie", again: "the cake") == nil)
+    #expect(NewPassword.problem("the cake is a lie", again: "the pie") == "The passwords don't match.")
   }
 
   @Test func keepsTheSecureSessionCookieAndSendsTheOrigin() async throws {
@@ -488,4 +498,21 @@ private func seenJSON() throws -> [String: JSONValue] {
     #expect(try seenJSON() == ["claim": .string("secret-local-claim-token")])
     #expect(cookie == SessionCookie(name: "visor.session_token", value: "local.sess"))
   }
+}
+
+private struct PasswordCase: Decodable, Sendable, CustomTestStringConvertible {
+  let name: String
+  let length: Int
+  let accepted: Bool
+
+  var testDescription: String { name }
+}
+
+@Test(
+  arguments: try sharedFixture("packages/shared/src/auth/owner-password.fixtures.json", as: [PasswordCase].self))
+private func takesANewPasswordByItsLength(_ item: PasswordCase) {
+  let password = String(repeating: "a", count: item.length)
+
+  #expect(NewPassword.accepts(password) == item.accepted)
+  #expect(NewPassword.problem(password, again: password) == (item.accepted ? nil : "Enter 12 to 128 characters."))
 }

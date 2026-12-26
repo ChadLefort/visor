@@ -23,8 +23,5 @@ export const installedSkills = (skills: readonly SkillCheck[]) =>
 
 export const SKILLS_FOLDER = {
   none: ['Visor uses the skills in ', '. This copy has none to add.'],
-  install: [
-    'Continue installs the checked skills into ',
-    '. A skill you already have stays as it is.',
-  ],
+  install: ['Checked skills go into ', '. A skill you already have stays as it is.'],
 } as const;

@@ -22,6 +22,27 @@ it('names Visor once, in its typed name, and heads the form with Sign in', () =>
   expect(screen.getAllByText('Visor')).toHaveLength(1);
 });
 
+it('says to set a password when there is none, and takes one set meanwhile', async () => {
+  let password = false;
+
+  const { user } = renderComponent(<Login />, {
+    handleRequest: (request) =>
+      new URL(request.url).pathname === '/api/auth/methods'
+        ? Response.json({ password, passkey: false, oidc: null })
+        : undefined,
+  });
+
+  await screen.findByRole('heading', { name: 'Set a password first' });
+  expect(screen.queryByLabelText('Password')).toBeNull();
+
+  await user.click(screen.getByRole('button', { name: 'Check again' }));
+  expect((await screen.findByRole('alert')).textContent).toContain("There's still no password.");
+
+  password = true;
+  await user.click(screen.getByRole('button', { name: 'Check again' }));
+  await screen.findByLabelText('Password');
+});
+
 it('labels the credential fields for password managers, defaults Remember me on, and passes rememberMe', async () => {
   let signInBody: unknown;
 

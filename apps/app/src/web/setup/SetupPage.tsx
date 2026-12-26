@@ -2,7 +2,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
 import { READY_COPY } from '@visor/shared/setup/ready-copy';
-import { SETUP_STEPS } from '@visor/shared/setup/steps';
+import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
+import { skillsToInstall } from '@visor/shared/setup/skill-choice';
+import { ONWARD_COPY, SETUP_STEPS, skillsOnward } from '@visor/shared/setup/steps';
 import type { SetupStepId } from '@visor/shared/setup/steps';
 import { StartupLoading } from '@visor/ui/feedback/ui';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
@@ -17,7 +19,7 @@ import { useModelLogins } from '~/web/settings/model-logins/api';
 import { useSaveSettings, useSettings } from '~/web/settings/useSettings';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
-import { chosenSkills, useInstallSkills, useRefreshBackend } from './api';
+import { chosenSkills, useInstallSkills, useRefreshBackend, useSkillChecks } from './api';
 import { AppearanceStep } from './AppearanceStep';
 import { useJiraSetup } from './jira-setup';
 import type { JiraSetup } from './jira-setup';
@@ -139,7 +141,28 @@ const useStepFocus = (current: number) => {
   return heading;
 };
 
+const ModelsOnward: FC = () => {
+  const { data } = useModelLogins();
+  const connected = data?.providers.some(({ id, configured }) => configured && id !== IMAGE_LOGIN);
+
+  return connected === false ? ONWARD_COPY.withoutModel : ONWARD_COPY.next;
+};
+
+const SkillsOnward: FC<{ declined: string[] | undefined }> = ({ declined }) =>
+  skillsOnward(skillsToInstall(useSkillChecks().data?.skills ?? [], declined).length);
+
+type OnwardLabelProps = { id: SetupStepId; declined: string[] | undefined };
+
+const OnwardLabel: FC<OnwardLabelProps> = ({ id, declined }) => {
+  if (id === 'done') return READY_COPY.start;
+
+  if (id === 'models') return <ModelsOnward />;
+
+  return id === 'skills' ? <SkillsOnward declined={declined} /> : ONWARD_COPY.next;
+};
+
 type StepActionsProps = {
+  children: ReactNode;
   current: number;
   busy: boolean;
   onBack: () => void;
@@ -150,6 +173,7 @@ type StepActionsProps = {
 };
 
 const StepActions: FC<StepActionsProps> = ({
+  children,
   current,
   busy,
   onBack,
@@ -177,7 +201,7 @@ const StepActions: FC<StepActionsProps> = ({
         </Button>
       )}
       <Button className="button button-primary" isDisabled={busy || waiting} onPress={onNext}>
-        {last ? READY_COPY.start : 'Continue'}
+        {children}
         {last ? (
           <Rocket size={16} aria-hidden="true" />
         ) : (
@@ -272,6 +296,8 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
   const { current, reached, step, heading, draft, jira, busy, go, next, back } =
     useSetupFlow(snapshot);
 
+  const nothingToConnect = step.id === 'jira' && jira.connection.data?.connected === false;
+
   return (
     <SetupShell>
       <section className="setup-card" aria-labelledby="setup-title">
@@ -303,10 +329,16 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
             busy={busy}
             onBack={back}
             onNext={next}
-            skip={step.skip}
+            skip={nothingToConnect ? undefined : step.skip}
             onSkip={() => void go(current + 1)}
             waiting={step.id === 'jira' && jira.waiting}
-          />
+          >
+            {nothingToConnect ? (
+              step.skip
+            ) : (
+              <OnwardLabel id={step.id} declined={draft.value.declinedSkills} />
+            )}
+          </StepActions>
         </div>
       </section>
     </SetupShell>

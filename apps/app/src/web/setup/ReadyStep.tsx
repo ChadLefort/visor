@@ -1,7 +1,7 @@
 import { DEFAULT_APPEARANCE, themeChoiceName } from '@visor/shared/appearance/themes';
 import { initialsOf } from '@visor/shared/avatars/initials';
 import { implicitModel } from '@visor/shared/setup/implicit-model';
-import { jiraSummary, READY_COPY } from '@visor/shared/setup/ready-copy';
+import { jiraSummary, READY_COPY, readyFirst } from '@visor/shared/setup/ready-copy';
 import { installedSkills } from '@visor/shared/setup/skill-choice';
 import type { SetupStepId } from '@visor/shared/setup/steps';
 import { neededTools } from '@visor/shared/setup/tool-state';
@@ -121,7 +121,7 @@ export const ReadyStep: FC<StepProps> = ({ value, onEdit }) => {
       </ul>
       <p className="setup-footnote">{READY_COPY.settings}</p>
       <p className="setup-footnote">{READY_COPY.modes}</p>
-      <p className="setup-footnote">{READY_COPY.first}</p>
+      <p className="setup-footnote">{readyFirst(value)}</p>
     </>
   );
 };

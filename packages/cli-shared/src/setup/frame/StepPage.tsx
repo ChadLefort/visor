@@ -9,7 +9,7 @@ import type { PageRow } from '@visor/cli-shared/page/rows';
 import { TextColumn } from '@visor/cli-shared/page/TextColumn';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
-import { SETUP_STEPS } from '@visor/shared/setup/steps';
+import { ONWARD_COPY, SETUP_STEPS } from '@visor/shared/setup/steps';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -81,7 +81,7 @@ type StepPageProps = StepProps & {
 
 export const StepPage = ({ flow, above, rows, start, acts, onward }: StepPageProps) => {
   const { height } = useTerminalDimensions();
-  const pinned = useOnwardRows(onward ?? [{ label: 'Continue', run: flow.next }]);
+  const pinned = useOnwardRows(onward ?? [{ label: ONWARD_COPY.next, run: flow.next }]);
 
   return (
     <Page onBack={flow.back}>

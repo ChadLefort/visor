@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { CopilotUsageSources } from '@visor/shared/models/provider-usage';
+import { signsItselfIn } from '@visor/shared/setup/provider-copy';
 import { MODEL_LOGIN_POLL_MS } from '@visor/shared/setup/setup';
 import type { LoginMethod, ModelLoginProvider, ModelLoginStatus } from '@visor/shared/setup/setup';
 import { call } from '@visor/ui/api';
@@ -29,6 +30,21 @@ export const useModelLogins = () =>
     refetchInterval: (query) =>
       query.state.data?.login?.status === 'waiting' ? MODEL_LOGIN_POLL_MS : false,
   });
+
+export const useCheckClaudeCode = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const status = await call(setup.models.$get());
+
+      client.setQueryData<ModelLoginStatus>(MODEL_LOGINS_KEY, status);
+
+      return status.providers.some((provider) => provider.configured && signsItselfIn(provider));
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: MODEL_CATALOGS_KEY }),
+  });
+};
 
 const useModelAction = <Input>(send: (input: Input) => Promise<unknown>) => {
   const client = useQueryClient();

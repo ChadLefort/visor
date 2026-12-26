@@ -14,6 +14,7 @@ import {
   skillsToInstall,
   skillSummary,
 } from '@visor/shared/setup/skill-choice';
+import { skillsOnward } from '@visor/shared/setup/steps';
 import * as z from 'zod/mini';
 
 import { useReadAgain, useSaveSettings } from '../flow/settings';
@@ -82,7 +83,7 @@ export const SkillsStep = ({ flow }: StepProps) => {
       ]}
       onward={[
         {
-          label: chosen.length ? `Install ${chosen.length} and continue` : 'Continue',
+          label: skillsOnward(chosen.length),
           rest: skills.length ? installedSkills(skills) : undefined,
           busy: chosen.length ? 'Installing...' : undefined,
           run: async () => {

@@ -30,7 +30,8 @@ struct PasswordSheet: View {
       }
 
       SheetField(label: "New password") {
-        SecureField("New password", text: $new, prompt: Text(verbatim: "")).textContentType(.newPassword).boardField()
+        SecureField("New password", text: $new, prompt: Text(Sentences.shared.passwordLength))
+          .textContentType(.newPassword).boardField()
       }
 
       SheetField(label: "Confirm new password") {
@@ -38,9 +39,7 @@ struct PasswordSheet: View {
           .boardField()
       }
 
-      SheetNote(
-        kind == .change ? Sentences.shared.passwordChange : "You'll sign in with it from other devices and browsers.",
-        problem: problem)
+      SheetNote(note, problem: problem ?? NewPassword.problem(new, again: again))
     } actions: {
       Button("Cancel") { dismiss() }
       Button(action) { Task { await save() } }
@@ -51,7 +50,16 @@ struct PasswordSheet: View {
     .disabled(busy)
   }
 
-  private var ready: Bool { !new.isEmpty && new == again && (kind == .set || !current.isEmpty) }
+  private var ready: Bool { NewPassword.accepts(new) && new == again && (kind == .set || !current.isEmpty) }
+
+  private var note: String {
+    guard kind == .set else { return Sentences.shared.passwordChange }
+
+    return ["You'll sign in with it from other devices and browsers.", app.owner.map(usernameNote)]
+      .compactMap(\.self).joined(separator: " ")
+  }
+
+  private func usernameNote(_ owner: Owner) -> String { Sentences.shared.ownerPassword.note(for: owner.username) }
 
   private func save() async {
     guard let client = app.homeClient else { return }

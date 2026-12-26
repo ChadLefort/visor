@@ -5424,16 +5424,33 @@
       "start": "Couldn't start on",
       "carryOn": "Couldn't carry on \"{chat}\" on"
     },
+    "jiraDisconnected": {
+      "title": "Jira is not connected",
+      "about": "Install the jira CLI, sign in with jira init and set JIRA_API_TOKEN, then check again."
+    },
     "jiraIntake": "Start assigned Jira tickets automatically",
     "modelMissing": "{provider} isn't signed in here, or no longer offers it",
     "noLaterStage": "It stopped after its workflow's last stage.",
     "noLinesToShow": "No lines to show. The file is binary, too large, or only its name changed.",
     "noModelAccount": "No model account is signed in.",
+    "noPassword": {
+      "title": "Set a password first",
+      "about": "This Visor has no password yet, so nothing can sign in to it from here. On the computer it runs on, set one in the Visor app's Settings, or run visor in a terminal. Its setup asks for one, and Tools, Run setup again opens it later.",
+      "missing": "There's still no password."
+    },
     "noTickets": {
       "none": "Nothing on the board is assigned to you.",
       "active": "No other active tickets."
     },
+    "ownerPassword": {
+      "title": "Sign in from your phone",
+      "about": "A password lets your phone, a browser or another computer in. The Visor app on this computer doesn't need it.",
+      "username": "Your username is {username}."
+    },
     "passwordChange": "Signs out your other sessions. Passkeys and single sign-on stay.",
+    "passwordLength": "12 to 128 characters",
+    "passwordLengthProblem": "Enter 12 to 128 characters.",
+    "passwordMismatch": "The passwords don't match.",
     "piFork": {
       "changed": "The conversation changed. Refresh to copy its latest state.",
       "run": "Run this on the computer hosting the app, with the Pi CLI installed."
@@ -5746,6 +5763,10 @@
     "maxPort": 65535,
     "timeoutMs": 300000
   },
+  "passwordLength": {
+    "min": 12,
+    "max": 128
+  },
   "totpCodeLength": 6,
   "backupCodeMinLength": 6,
   "trustDeviceDays": 30,
@@ -5852,6 +5873,23 @@
         "tile": "OpenRouter account",
         "row": "OpenRouter account"
       }
+    },
+    "featured": [
+      "claude-code",
+      "openai-codex",
+      "github-copilot",
+      "antigravity"
+    ],
+    "claudeCode": {
+      "id": "claude-code",
+      "title": "Sign in to Claude Code",
+      "about": "Visor uses Claude Code's own sign-in.",
+      "install": "Install Claude Code, if you haven't.",
+      "installCommand": "curl -fsSL https://claude.ai/install.sh | bash",
+      "signIn": "Sign in with your Claude plan.",
+      "command": "claude auth login",
+      "after": "Come back here and check again. Claude Code shows as connected, with its models.",
+      "missing": "Claude Code isn't signed in yet."
     }
   },
   "themes": [
@@ -17530,6 +17568,27 @@
       "lead": "Here is what Visor starts with. All of it lives in Settings if you want to change it later."
     }
   ],
+  "setupWords": {
+    "onward": {
+      "next": "Continue",
+      "withoutModel": "Continue without a model",
+      "installSkills": "Install {count} and continue"
+    },
+    "ready": {
+      "noModel": "Not signed in yet",
+      "noProjects": "None yet; add one any time",
+      "start": "Start using Visor",
+      "settings": "Settings also has workflow stages, models, calendars, linked instances, notifications and shortcuts.",
+      "modes": "New tasks start in Manual and pause after each stage. Each task has its own Auto switch, and Settings has the default and whether Visor starts when you log in.",
+      "first": "Once you're in, start a todo or a chat.",
+      "firstWithJira": "Once you're in, start a Jira ticket, a todo or a chat."
+    },
+    "neededTools": "{ready} of {total} required tools ready",
+    "skillsFolder": [
+      "Checked skills go into ",
+      ". A skill you already have stays as it is."
+    ]
+  },
   "setupTools": {
     "git": {
       "name": "Git",
@@ -17538,7 +17597,7 @@
     "gh": {
       "name": "GitHub CLI",
       "purpose": "Pull requests, checks and reviews.",
-      "optional": "Optional. Without it Visor leaves out its GitHub page: pull requests, checks and reviews."
+      "optional": "Optional. Without it Visor leaves out its GitHub page."
     },
     "jira": {
       "name": "Jira CLI",
@@ -17582,7 +17641,7 @@
     {
       "id": "accessibility",
       "name": "Accessibility",
-      "purpose": "Let the bot see and use other apps.",
+      "purpose": "Let agents see and use other apps.",
       "pane": "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility",
       "addByHand": true
     }

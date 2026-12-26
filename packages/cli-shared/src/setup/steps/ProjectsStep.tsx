@@ -44,7 +44,7 @@ const FoundRepositories = ({ folder, found, onAdd }: FoundRepositoriesProps) => 
       ...found.map(({ path, name }) => ({
         id: path,
         label: name,
-        detail: path,
+        detail: abbreviateHome(path, homedir()),
         run: () => onAdd([path]),
       })),
     ]}
@@ -61,7 +61,6 @@ const useAdding = (known: ReadonlySet<string>) => {
   const add = (paths: string[]) =>
     run(async () => {
       await chats.post(API_PATHS.projects, { paths }, z.unknown());
-      toast(`Added ${paths.map(repositoryName).join(', ')}`);
       pick('projects', 'continue');
     });
 
@@ -146,7 +145,7 @@ export const ProjectsStep = ({ flow }: StepProps) => {
             <RowName
               icon={icons.folder}
               color={hex.blue}
-              label="Add another directory"
+              label={projects.length ? 'Add another directory' : 'Add a directory'}
               rest="A repository, or one that holds several"
             />
           ),

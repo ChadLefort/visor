@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { openShell } from '@visor/cli-shared/app/shell-driver.fixture';
 import { sharedViews } from '@visor/cli-shared/app/views';
+import type { CliConfig } from '@visor/cli-shared/cli/config';
 import { usageFixture } from '@visor/cli-shared/features/ai-usage/client.fixture';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
 
@@ -42,9 +43,10 @@ const codex: ProviderResult = {
   ],
 };
 
-const openUsage = async (read: () => ProviderResult[]) => {
+const openUsage = async (read: () => ProviderResult[], config?: Partial<CliConfig>) => {
   const page = await openShell({
     definition,
+    config,
     initialView: { name: 'ai-usage' },
     usage: usageFixture(read),
   });
@@ -112,8 +114,18 @@ test('says when a provider needs a new sign-in or cannot be read', async () => {
   await page.sees('Usage unavailable for now: The network is down.');
 });
 
-test('says when no provider is signed in', async () => {
+test('says when no provider is signed in, as on a new install that lists none', async () => {
   const page = await openUsage(() => [{ ...claude, status: 'not-configured', limits: [] }]);
 
   await page.sees('No provider is signed in.');
+
+  const fresh = await openUsage(() => []);
+
+  await fresh.sees('No provider is signed in.');
+});
+
+test('says when config.json switches every provider off', async () => {
+  const page = await openUsage(() => [], { ai_usage: { anthropic: false, 'claude-code': false } });
+
+  await page.sees('Every provider is switched off in config.json.');
 });

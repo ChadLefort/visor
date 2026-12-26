@@ -3,6 +3,7 @@ import VisorKit
 
 struct SetupFlow: View {
   private static let column: CGFloat = 920
+  private static let height: CGFloat = 860
 
   @Environment(AppModel.self) private var app
   let snapshot: SettingsSnapshot
@@ -13,47 +14,46 @@ struct SetupFlow: View {
   @State private var draft = SetupDraft()
   @State private var logins = ModelLogins()
   @State private var room = CGSize(width: 1440, height: 900)
+  @State private var scroll = ScrollPosition(edge: .top)
 
   var body: some View {
     let step = SetupStep.allCases[current]
 
     VStack(spacing: 0) {
-      Spacer(minLength: Space.xl)
+      progress.padding(.horizontal, Space.pageMargin).padding(.bottom, Space.xxl)
 
-      progress.padding(.horizontal, Space.pageMargin).padding(.bottom, Space.xxxl)
+      ScrollView {
+        VStack(spacing: 0) {
+          header(step)
 
-      HuggingScroll {
-        ScrollView {
-          VStack(spacing: 0) {
-            header(step)
-
-            SetupStepBody(step: step, draft: draft, logins: logins) {
-              go(to: place(of: $0))
-            }
-            .frame(maxWidth: Self.column)
-            .id(step)
-            .transition(.opacity)
+          SetupStepBody(step: step, draft: draft, logins: logins) {
+            go(to: place(of: $0))
           }
-          .padding(.horizontal, Space.pageMargin)
-          .frame(maxWidth: .infinity)
+          .frame(maxWidth: Self.column)
+          .id(step)
+          .transition(.opacity)
         }
-        .scrollEdgeFades()
+        .padding(.horizontal, Space.pageMargin)
+        .frame(maxWidth: .infinity)
       }
-      .layoutPriority(1)
+      .scrollPosition($scroll)
+      .scrollIndicators(.never)
+      .scrollBounceBehavior(.basedOnSize)
+      .scrollEdgeFades()
 
       footer(step)
         .frame(maxWidth: Self.column)
         .padding(.horizontal, Space.pageMargin)
         .padding(.top, Space.xl)
-
-      Spacer(minLength: Space.xl)
     }
+    .frame(maxHeight: Self.height)
+    .padding(.vertical, Space.xl)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
       room = $0
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .toolbar(removing: .title)
     .disabled(busy)
     .animation(.smooth(duration: 0.25), value: current)
@@ -100,7 +100,7 @@ struct SetupFlow: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(StepNameStyle())
       .disabled(index > reached)
       .help(step.title)
       .accessibilityLabel("\(step.title), step \(index + 1) of \(steps.count)")
@@ -136,23 +136,39 @@ struct SetupFlow: View {
         .keyboardShortcut(.leftArrow, modifiers: .command)
       }
 
-      if let skip = step.skip {
-        Button(skip) {
-          draft.settings.discard()
-          go(to: current + 1)
-        }
-        .buttonStyle(BoardButtonStyle())
+      if let skip = step.skip, !nothingToConnect(step) {
+        Button(skip) { self.skip() }.buttonStyle(BoardButtonStyle())
       }
 
       Button {
-        Task { await next(step) }
+        if nothingToConnect(step) { skip() } else { Task { await next(step) } }
       } label: {
-        Label(step == .done ? "Start using Visor" : "Continue", systemImage: step == .done ? "sparkles" : "arrow.right")
-          .labelStyle(TrailingIconLabel())
+        Label(onward(step), systemImage: step == .done ? "sparkles" : "arrow.right").labelStyle(TrailingIconLabel())
       }
       .buttonStyle(BoardButtonStyle(prominent: true))
       .keyboardShortcut(.defaultAction)
     }
+  }
+
+  private func nothingToConnect(_ step: SetupStep) -> Bool {
+    step == .jira && app.queries[JiraService.connection].value?.connected == false
+  }
+
+  private func onward(_ step: SetupStep) -> String {
+    let words = SetupWords.shared
+
+    return switch step {
+    case .done: words.ready.start
+    case .models where logins.status.value?.connected.isEmpty == true: words.onward.withoutModel
+    case .skills: words.onward.skills(draft.skillsToInstall.count)
+    case .jira where nothingToConnect(step): step.skip ?? words.onward.next
+    default: words.onward.next
+    }
+  }
+
+  private func skip() {
+    draft.settings.discard()
+    go(to: current + 1)
   }
 
   private func go(to index: Int) {
@@ -160,6 +176,7 @@ struct SetupFlow: View {
 
     current = index
     reached = max(reached, index)
+    scroll.scrollTo(edge: .top)
   }
 
   private func next(_ step: SetupStep) async {
@@ -176,15 +193,11 @@ struct SetupFlow: View {
   }
 }
 
-private struct HuggingScroll: Layout {
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let whole = subviews.first?.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil)) ?? .zero
-
-    return CGSize(width: whole.width, height: min(whole.height, proposal.height ?? .infinity))
-  }
-
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+// oxlint-disable-next-line visor/comments -- SwiftUI's plain button style fades a disabled label, and WCAG asks for 4.5:1
+/// Keeps the names of steps still ahead as readable as the rest, though they can't be clicked yet.
+private struct StepNameStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
   }
 }
 

@@ -69,6 +69,33 @@ test('on a phone, Ready has Edit buttons a finger can hit and a one-line step co
   expect((await box(page, '.setup-count')).height).toBeLessThan(lineHeight * 1.5);
 });
 
+test('on a phone, the stage names on Welcome each fit their column', async ({
+  page,
+  openFixture,
+}) => {
+  await openStep(page, openFixture, 'Appearance');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.locator('.setup-stages .stage-label')).toHaveCount(8);
+
+  for (const stage of await page.locator('.setup-stages .stage').all()) {
+    expect(
+      await stage.evaluate(
+        (node) =>
+          (node.querySelector('.stage-label')?.getBoundingClientRect().width ?? Infinity) <=
+          node.getBoundingClientRect().width,
+      ),
+    ).toBe(true);
+  }
+});
+
+test('on a phone, every way on from Jira stays on screen', async ({ page, openFixture }) => {
+  await openStep(page, openFixture, 'Jira');
+
+  for (const name of ['Back', 'Skip Jira']) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('on a phone, a project row shows its whole path rather than cutting the directory off', async ({
   page,
   openFixture,

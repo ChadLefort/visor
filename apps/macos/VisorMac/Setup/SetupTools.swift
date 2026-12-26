@@ -9,8 +9,8 @@ struct SetupTools: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(spacing: Space.md) {
-        if let needed = draft.tools.value?.needed {
-          Text("\(needed.filter(\.ready).count) of \(needed.count) needed ready")
+        if let tools = draft.tools.value {
+          Text(tools.neededText)
             .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
         }
 
@@ -91,7 +91,12 @@ private struct SetupToolRow: View {
             .fixedSize(horizontal: false, vertical: true)
         }
 
-        if let fix = check.fix, !check.ready { SetupCommand(command: fix).padding(.top, Space.xxs) }
+        if let fix = check.fix, !check.ready { CopyableCommand(command: fix).padding(.top, Space.xxs) }
+
+        if let note = check.note {
+          Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.text)
+            .fixedSize(horizontal: false, vertical: true)
+        }
 
         if check.linkable == true {
           Button("Use in Terminal too", systemImage: "terminal") { Task { await link() } }
@@ -132,24 +137,5 @@ private struct SetupToolRow: View {
     if !check.installed { return check.copy.optional == nil ? Palette.red : Palette.muted }
 
     return check.signedIn == false ? Palette.yellow : Palette.green
-  }
-}
-
-private struct SetupCommand: View {
-  let command: String
-
-  var body: some View {
-    HStack(spacing: Space.xs) {
-      Text(command).font(.mono(12.5)).foregroundStyle(Palette.text).textSelection(.enabled).lineLimit(1)
-        .truncationMode(.middle)
-        .padding(.horizontal, Space.sm)
-        .frame(height: 28)
-        .background(Palette.text.opacity(0.07), in: .rect(cornerRadius: 8))
-
-      Button("Copy command", systemImage: "square.on.square") { Clipboard.copy(command) }
-        .labelStyle(.iconOnly)
-        .buttonStyle(QuietButtonStyle())
-        .hint("Copy command")
-    }
   }
 }

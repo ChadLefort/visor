@@ -21,7 +21,7 @@ enum SetupStep: String, CaseIterable, Identifiable {
     guard self != .permissions else {
       return (
         "Permissions", "Let Visor work on this Mac",
-        "Turn on what you'll use. Each button opens the right place in System Settings, with a guide beside it."
+        "Turn on what you'll use. macOS asks for some of these right here. For the rest, Visor opens the right place in System Settings, with a guide beside it."
       )
     }
 
@@ -39,6 +39,12 @@ final class SetupDraft {
   let skills = Resource<SkillChecks>()
   let settings = SettingsStore()
   var linked: LinkedTool?
+
+  var skillsToInstall: [String] {
+    let declined = settings.names(.declinedSkills)
+
+    return (skills.value?.skills ?? []).filter { !$0.installed && !declined.contains($0.name) }.map(\.name)
+  }
 
   func implicitModel(_ logins: ModelLogins) -> ImplicitModel? {
     logins.status.value?.implicitModel(current: settings.value(.provider)?.string)
@@ -64,10 +70,15 @@ final class SetupDraft {
 
       guard !typed.isEmpty, typed != app.owner?.name else { return true }
 
-      return await app.attempt("Couldn't save your name") { _ = try await $0.rename(owner: typed) } != nil
+      guard await app.attempt("Couldn't save your name", { _ = try await $0.rename(owner: typed) }) != nil else {
+        return false
+      }
+
+      await app.reloadProfile()
+
+      return true
     case .skills:
-      let declined = settings.names(.declinedSkills)
-      let install = (skills.value?.skills ?? []).filter { !$0.installed && !declined.contains($0.name) }.map(\.name)
+      let install = skillsToInstall
 
       guard !install.isEmpty else { return true }
 
@@ -96,15 +107,23 @@ struct SetupStepBody: View {
   var body: some View {
     switch step {
     case .you: SetupYou(draft: draft)
-    case .appearance: SettingsList { ThemeGrid {} }.settingsInline()
+    case .appearance: appearance
     case .models: models
     case .tools: SetupTools(draft: draft)
     case .projects: SetupProjects()
-    case .jira: jira
+    case .jira: SetupJira(store: draft.settings)
     case .skills: SetupSkills(draft: draft)
     case .permissions: PermissionsList(layout: .tiles)
     case .done: SetupReady(draft: draft, logins: logins, edit: edit)
     }
+  }
+
+  private var appearance: some View {
+    SettingsList {
+      ThemeGrid {}
+      WindowLookSection {}
+    }
+    .settingsInline()
   }
 
   private var models: some View {
@@ -123,29 +142,6 @@ struct SetupStepBody: View {
     .settingsInline()
   }
 
-  private var jira: some View {
-    VStack(spacing: Space.xl) {
-      JiraSettingsView(store: draft.settings)
-
-      if (try? draft.settings.value(.jiraBoard)?.decode(JiraBoard.self))?.startsWork == true {
-        SettingsList {
-          Section {
-            Toggle(isOn: startsTickets) {
-              Text(Sentences.shared.jiraIntake)
-              Text("New tickets assigned to you start on their own. Agents start work on them without asking.")
-            }
-          }
-        }
-      }
-    }
-    .settingsInline()
-  }
-
-  private var startsTickets: Binding<Bool> {
-    Binding(
-      get: { draft.settings.value(.jiraEnabled)?.bool ?? false },
-      set: { on in Task { await draft.settings.save(app.queries, now: [.jiraEnabled: .bool(on)]) } })
-  }
 }
 
 private struct SetupProjects: View {
@@ -163,12 +159,8 @@ private struct SetupSkills: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       if let checks = draft.skills.value {
-        Text(
-          checks.skills.isEmpty
-            ? "This copy of Visor has none to add."
-            : "\(checks.skills.filter(\.installed).count) of \(checks.skills.count) installed"
-        )
-        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(checks.skills.isEmpty ? "This copy of Visor has none to add." : installed(checks.skills))
+          .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       SetupCard(draft.skills.value?.skills ?? []) { skill in
@@ -185,13 +177,18 @@ private struct SetupSkills: View {
       .overlay { SetupLoading(resource: draft.skills) }
 
       if let folder = draft.skills.value?.folder {
-        Text(
-          "Continue installs the checked skills into \(TildePath.short(folder)). A skill you already have stays as it is."
-        )
-        .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+        Text(SetupWords.shared.skills(goInto: TildePath.short(folder)))
+          .font(.system(size: 12.5)).foregroundStyle(Palette.dim)
       }
     }
     .task { await draft.skills.load(app.client) { try await $0.setupSkills() } }
+  }
+
+  private func installed(_ skills: [SkillCheck]) -> String {
+    let words = "\(skills.filter(\.installed).count) of \(skills.count) installed"
+    let waiting = draft.skillsToInstall.count
+
+    return waiting == 0 ? words : "\(words), \(waiting) to install"
   }
 
   private func chosen(_ skill: SkillCheck) -> Binding<Bool> {

@@ -67,11 +67,11 @@ struct PermissionsList: View {
 
               controls(permission, of: permissions, compact: true)
             }
-            .padding(.leading, 28)
+            .padding(.leading, 20 + Space.sm)
           }
           .padding(.vertical, Space.md)
           .padding(.horizontal, Space.lg)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
           .boardCard()
         }
       }
@@ -86,7 +86,7 @@ struct PermissionsList: View {
     if let problem = model.problem { return problem }
 
     return backendHere
-      ? "A missing check doesn't always mean access is off. If macOS asks to restart Visor, choose Restart Backend in the Visor menu, since quitting leaves it running."
+      ? "“Can't confirm” doesn't always mean access is off. If macOS asks to restart Visor, choose Restart Backend in the Visor menu, since quitting leaves it running."
       : "Visor's backend runs on another computer, so its permissions are set there. These are the ones this Mac's app uses."
   }
 
@@ -129,7 +129,9 @@ extension PermissionsList {
         Task { await model.turnOn(permission, of: permissions, client: app.homeClient) }
       }
       .buttonStyle(BoardButtonStyle(prominent: state == .notAsked))
-      .help("Opens \(permission.name) in System Settings")
+      .help(
+        state == .notAsked
+          ? "macOS asks you to allow \(permission.name)" : "Opens \(permission.name) in System Settings")
     }
   }
 }
@@ -155,8 +157,7 @@ private struct StateBadge: View {
   private var tone: Color {
     switch state {
     case .granted: Palette.green
-    case .off: Palette.red
-    case .notAsked: Palette.muted
+    case .off, .notAsked: Palette.muted
     case .unknown: Palette.yellow
     }
   }

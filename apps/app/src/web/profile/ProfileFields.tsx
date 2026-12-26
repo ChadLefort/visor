@@ -36,7 +36,7 @@ const PhotoField: FC = () => {
             }
           }}
         >
-          <Button className="button button-quiet" isDisabled={busy}>
+          <Button className="button" isDisabled={busy}>
             <Camera size={16} aria-hidden="true" />
             {photo ? 'Change photo' : 'Add a photo'}
           </Button>

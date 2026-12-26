@@ -8,7 +8,12 @@ public struct ModelLoginStatus: Decodable, Sendable, Equatable {
   public var shown: [ModelLoginProvider] { providers.filter { $0.id != ModelLoginRules.server.imageLogin } }
   public var images: ModelLoginProvider? { providers.first { $0.id == ModelLoginRules.server.imageLogin } }
   public var connected: [ModelLoginProvider] { shown.filter(\.configured) }
-  public var addable: [ModelLoginProvider] { shown.filter { !$0.configured } }
+  public var addable: [ModelLoginProvider] {
+    let featured = ModelLoginRules.server.featured
+    let left = shown.filter { !$0.configured }
+
+    return featured.compactMap { id in left.first { $0.id == id } } + left.filter { !featured.contains($0.id) }
+  }
 
   // oxlint-disable-next-line visor/comments -- ported from the web's setup rule, which reads the same fixture
   /// The model setup saves when the owner hasn't picked one that works, ported from `apps/app/src/web/setup/providers.ts`.
@@ -45,9 +50,11 @@ public struct ModelLoginProvider: Decodable, Sendable, Hashable, Identifiable {
 
   public var method: LoginMethod { signIn == nil ? .apiKey : .oauth }
 
-  // oxlint-disable-next-line visor/comments -- Pi gives a provider that signs in elsewhere, like Claude Code, no login
-  /// Claude Code keeps its own sign-in, so Visor can neither sign in to it nor take a key for it.
   public var canSignIn: Bool { signIn != nil || apiKey }
+
+  // oxlint-disable-next-line visor/comments -- its provider's login only throws
+  /// Claude Code signs in by itself, so Visor shows how instead of starting a sign-in that always fails.
+  public var signsItselfIn: Bool { id == ClaudePlan.shared.id }
 }
 
 public struct ProviderCopy: Decodable, Sendable, Hashable {
@@ -63,6 +70,19 @@ extension ModelLoginProvider {
   public var tileCaption: String { copy?.tile ?? (signIn == nil ? "API key" : "Your account") }
 
   public var rowCaption: String { copy?.row ?? (signIn == nil ? "API key" : "Account") }
+}
+
+public struct ClaudePlan: Decodable, Sendable {
+  let id: String
+  public let about: String
+  public let install: String
+  public let installCommand: String
+  public let signIn: String
+  public let command: String
+  public let after: String
+  public let missing: String
+
+  public static var shared: ClaudePlan { ModelLoginRules.server.claudeCode }
 }
 
 public enum LoginMethod: OpenEnum, Sendable, Hashable, CaseIterable {
@@ -211,6 +231,8 @@ public struct ModelLoginRules: Decodable, Sendable {
   let imageLogin: String
   let pollMs: Int
   let copy: [String: ProviderCopy]
+  let featured: [String]
+  let claudeCode: ClaudePlan
 
   static var server: ModelLoginRules { Contract.shared.modelLogin }
 

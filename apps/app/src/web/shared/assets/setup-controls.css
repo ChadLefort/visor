@@ -191,6 +191,28 @@ p.setup-muted {
   grid-row: 1;
 }
 
+.setup-command {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  margin-top: var(--space-2);
+}
+
+.setup-command > .setup-muted {
+  margin-left: var(--space-2);
+}
+
+.setup-command code {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 .setup-code-row {
   display: flex;
   flex-wrap: wrap;
@@ -417,13 +439,13 @@ p.setup-muted {
   font-weight: 600;
 }
 
-.provider-key {
+:is(.provider-key, .provider-plan) {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
 }
 
-.provider-key > p {
+:is(.provider-key, .provider-plan) > p {
   margin: 0;
   color: var(--muted);
   font-size: var(--text-sm);
@@ -433,6 +455,15 @@ p.setup-muted {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+.provider-plan > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .provider-use-key {

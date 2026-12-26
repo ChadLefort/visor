@@ -276,6 +276,32 @@ test('turning it on writes the agent, off removes it, and a refresh only keeps o
   expect(existsSync(path)).toBe(false);
 });
 
+test('the terminal download’s agent runs its Bun, not the visor command beside it', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+
+  homes.push(home);
+
+  const executable = join(home, 'visor/bun');
+
+  await Bun.write(join(home, 'visor/visor'), '');
+
+  const agent = createLoginAgent({
+    launch: { ...launch, executable },
+    account: async () => ({ username: 'owner', home }),
+    platform: 'darwin',
+    systemctl: noSystemd,
+  });
+
+  await agent.setEnabled(true);
+
+  const plist = await readFile(
+    join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist'),
+    'utf8',
+  );
+
+  expect(parse(plist)).toHaveProperty(['ProgramArguments', 0], executable);
+});
+
 test('the agent runs the app’s Visor program when it has one, so macOS names the item Visor', async () => {
   const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
 

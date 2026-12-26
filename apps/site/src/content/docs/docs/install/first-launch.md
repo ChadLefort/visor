@@ -11,19 +11,21 @@ A new profile opens on the setup flow. The Mac app has nine steps. The web versi
 
 Set your display name (required) and optional profile photo (PNG, JPEG or WebP, cropped square).
 
-Under **Sign in from your phone** (optional), you can set a 12 to 128 character password for remote browsers and phones. This computer signs in automatically with its device key, and you can set or change the password later in Settings, Account (Settings, Authentication in the Mac app).
+Under **Sign in from your phone** (optional), you can set a 12 to 128 character password. Browsers and phones sign in with it and the username shown there, including a browser on this computer. The app signs in on its own with this computer's device key. You can set or change the password later in Settings, Account (Settings, Authentication in the Mac app).
 
 ## 2. Appearance
 
-Pick a theme. **Auto**, the default on the web, follows your system: One Dark when it's dark, GitHub Light when it's light. The Mac app starts on **Match Visor**, which uses the theme Visor has on every device. Any other choice there is for this Mac only. Custom themes live in Settings, Appearance, and so do the Mac app's **Window opacity** and **Glass**.
+Pick a theme. **Auto**, the default on the web, follows your system: One Dark when it's dark, GitHub Light when it's light. The Mac app starts on **Match Visor**, which uses the theme Visor has on every device. Any other choice there is for this Mac only. Custom themes live in Settings, Appearance.
+
+In the Mac app, scroll down for **Window opacity**, how much of the desktop shows through the window, and **Glass**, how much shows through the sidebar, popups and controls. Both are for this Mac only and stay in Settings, Appearance.
 
 ## 3. Models
 
-Connect at least one model provider. The Mac app lists them all under **Add a provider**. On the web and in the terminal, Claude Code, Codex, GitHub Copilot and Antigravity appear first, with **More providers** for the rest. While Claude Code isn't signed in, the web shows it below the others instead, as **Use your Claude subscription**. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
+Connect at least one model provider. The Mac app lists them all under **Add a provider**. Claude Code, Codex, GitHub Copilot and Antigravity come first, and on the web and in the terminal the rest are behind **More providers**. Already signed-in providers (including existing Pi logins, without needing Pi installed) appear under **Connected**; others offer **Sign in** or **Add key**.
 
-Once connected, pick your **Default model** and **Thinking** level (otherwise Visor defaults to the first connected provider). If Claude Code is installed and signed in, it appears under **Connected** automatically. **Anthropic bills at API rates, not against your Claude subscription**, while Claude Code uses your plan. See [model providers](/docs/connect/models/).
+Once connected, pick your **Default model** and **Thinking** level (otherwise Visor defaults to the first connected provider). Claude Code signs in by itself, outside Visor. Its **Sign in** button shows the commands that install it and sign in, and a **Check again** button. Once Claude Code is signed in it appears under **Connected**. With no provider connected, the step's button reads **Continue without a model**. **Anthropic bills at API rates, not against your Claude subscription**, while Claude Code uses your plan. See [model providers](/docs/connect/models/).
 
-![Setup step 3, Connect a model, with Sign in buttons for Codex, GitHub Copilot and Antigravity, More providers, and the Use your Claude subscription option](../../../../assets/screenshots/setup-models.webp)
+![Setup step 3, Connect a model, with Sign in buttons for Claude Code, Codex, GitHub Copilot and Antigravity, and More providers](../../../../assets/screenshots/setup-models.webp)
 
 ## 4. Tools
 
@@ -37,9 +39,9 @@ Visor runs your local CLIs with their own logins and stores no GitHub or Jira cr
 | visor          | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
 | GitHub Copilot | Inline code suggestions in the Code view   | Optional. Downloaded on demand for the desktop app  |
 
-Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with copyable fix commands (such as `brew install gh` and `gh auth login --web`) and **Check again**. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
+Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 
-Choose **Use in Terminal too** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file). If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
+Choose **Use in Terminal too** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file). The button isn't there when your shell already finds a `visor`, such as one from Homebrew. If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 
@@ -53,7 +55,7 @@ Each task creates its own worktree in a sibling directory (such as `~/developmen
 
 ## 6. Jira
 
-Optional (**Skip Jira** advances past it, and all options live in Settings, Jira). The web splits this step into five parts. The Mac app has the first four on one page, with the automatic start switch below them, and the terminal lists them as rows:
+Optional (**Skip Jira** advances past it, and all options live in Settings, Jira). The web splits this step into five parts. The Mac app shows only **Connect** until Jira answers, then the first four on one page with the automatic start switch below them, and the terminal lists them as rows:
 
 1. **Connect.** Verifies `jira` CLI auth and `JIRA_API_TOKEN` in your environment ([Jira](/docs/connect/jira/)).
 2. **Board.** Picks the default Jira board (switchable anytime from the Jira page).
@@ -65,7 +67,7 @@ Optional (**Skip Jira** advances past it, and all options live in Settings, Jira
 
 ## 7. Skills
 
-Setup offers six bundled skills and copies checked ones into `~/.agents/skills` without overwriting existing skills or directories (unchecked choices are remembered):
+Setup offers six bundled skills. **Install 6 and continue** copies the checked ones into `~/.agents/skills` without overwriting existing skills or directories, and Visor remembers the ones you uncheck:
 
 - `pr-description`, `pr-babysit`, `merge-conflict` and `gh-stack` (used by Default workflow stages)
 - `visor-cli` (safe `visor` CLI usage)
@@ -95,6 +97,7 @@ Run `visor` on a new profile and it opens the same steps in your terminal, excep
 
 - **Moving.** `Enter` goes on and `Esc` goes back. The number of a step you've reached, or a click on it, opens it. You can click everything.
 - **Quitting.** Each step saves what you chose. If you quit halfway, setup opens at the first step again with your choices in place.
-- **Password.** On Linux or over SSH, set one in step 1. Your browser and phone sign in with it.
+- **Font.** Visor's icons need a [Nerd Font](/docs/install/terminal/#icons). In Apple's Terminal, step 1 offers **Use JetBrains Mono** if the font you have lacks them.
+- **Password.** On Linux or over SSH, set one in step 1. Your browser and phone sign in with it and the username shown there.
 - **Signing in to a model.** Setup shows the address, and the code if there is one, with a key to copy each. Open the address in a browser on any device. Some providers send the browser back to the computer Visor runs on. When that can't work, paste the address you end up at.
 - **Only in the app.** Your photo, the GitHub Copilot download, moving Jira statuses between stages, **Use in Terminal too**, and **Permissions** in the Mac app.

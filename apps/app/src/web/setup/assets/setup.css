@@ -241,28 +241,6 @@ button.setup-step[data-focus-visible] {
   font-size: var(--text-md);
 }
 
-.setup-command {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-}
-
-.setup-command {
-  max-width: 100%;
-}
-
-.setup-command code {
-  min-width: 0;
-  padding: 6px 10px;
-  overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
 .stages.setup-stages {
   min-width: 0;
   padding: 18px 8px 16px;
@@ -304,11 +282,6 @@ button.setup-step[data-focus-visible] {
   height: 88px;
   border-radius: var(--radius-lg);
   font-size: var(--text-2xl);
-}
-
-.setup-options {
-  display: grid;
-  gap: var(--space-2);
 }
 
 .setup-option {
@@ -401,7 +374,7 @@ button.setup-step[data-focus-visible] {
 .setup-option-body {
   display: grid;
   gap: var(--space-3);
-  padding: 2px 16px 16px 62px;
+  padding: 2px 14px 16px calc(14px + 48px + var(--space-3));
   font-size: var(--text-sm);
   animation: setup-step-in 220ms ease both;
 }
@@ -473,6 +446,7 @@ button.setup-step[data-focus-visible] {
 
 .setup-row-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
   min-width: 0;
 }
@@ -487,6 +461,11 @@ button.setup-step[data-focus-visible] {
 .setup-row-version {
   color: var(--dim);
   font: var(--text-xs) var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.setup-row-note {
+  font-size: var(--text-sm);
 }
 
 .setup-skills {
@@ -674,7 +653,29 @@ button.setup-step[data-focus-visible] {
   }
 
   .setup-actions {
+    flex-wrap: wrap;
     padding: 12px 20px;
+  }
+
+  .setup-count {
+    flex-basis: 100%;
+  }
+
+  .setup-actions .button-primary {
+    margin-left: auto;
+  }
+
+  .stages.setup-stages {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: var(--space-4);
+  }
+
+  .setup-stages .stage:nth-child(4n)::after {
+    display: none;
+  }
+
+  .setup-meter {
+    display: none;
   }
 
   .setup-option-body {
@@ -709,9 +710,13 @@ button.setup-step[data-focus-visible] {
     grid-template-columns: 20px minmax(0, 1fr);
   }
 
-  .setup-row > .badge {
+  .setup-row > :is(.badge, .button) {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .setup-row > .button-quiet {
+    margin-left: calc(-1 * var(--space-4));
   }
 }
 
@@ -730,7 +735,7 @@ button.setup-step[data-focus-visible] {
 }
 
 /* Work reuses Settings' sections, flattened so they don't nest a card in the card. */
-.setup-body .settings-section {
+.setup-body :is(.settings-section, .provider-group) {
   margin: 0;
   padding: 0;
   border: 0;

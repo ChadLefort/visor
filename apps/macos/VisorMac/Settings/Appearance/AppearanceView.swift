@@ -40,12 +40,11 @@ struct AppearanceView: View {
         }
       }
 
-      WindowLookSection()
+      WindowLookSection { WindowWidthRows() }
       BackgroundSection(store: store)
       SidebarDensitySection(store: store)
       ConversationLookSection(store: store)
     }
-    .onChange(of: override) { Appearance.update(app.dashboard) }
     .onChange(of: draft) { wear($1) }
     .onChange(of: ThemeStore.shared.theme) { if draft != nil { wear(draft) } }
     .onDisappear { if draft != nil { wear(nil) } }

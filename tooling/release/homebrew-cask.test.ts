@@ -24,6 +24,8 @@ test('the terminal cask gives each computer its own checksum', () => {
   expect(cask).toMatch(new RegExp(`arm: +"${SHA}"`));
   expect(cask).toMatch(/arm64_linux: +"1{64}"/);
   expect(cask).toMatch(/x86_64_linux: +"2{64}"/);
+  expect(cask).toContain('artifact "visor", target: "#{HOMEBREW_PREFIX}/lib/visor"');
+  expect(cask).toContain('binary "#{HOMEBREW_PREFIX}/lib/visor/visor"');
   expect(() =>
     visorCliCask({ version: '0.1.0', sha256: { ...sums, 'linux-x64': 'missing' } }),
   ).toThrow('Not a SHA-256');

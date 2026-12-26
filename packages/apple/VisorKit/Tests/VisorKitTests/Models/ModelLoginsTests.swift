@@ -24,6 +24,17 @@ private func state(_ json: String) throws -> ModelLoginState {
   #expect(!status.shown.contains { $0.id == image })
 }
 
+@Test func offersWhatMostPeopleHaveFirst() throws {
+  let provider = { (id: String) in
+    #"{"id":"\#(id)","name":"\#(id)","signIn":"\#(id)","apiKey":true,"configured":false}"#
+  }
+  let list = ["anthropic", "github-copilot", "claude-code"].map(provider).joined(separator: ",")
+  let status = try JSONDecoder().decode(ModelLoginStatus.self, from: Data(#"{"providers":[\#(list)]}"#.utf8))
+
+  #expect(status.addable.map(\.id) == ["claude-code", "github-copilot", "anthropic"])
+  #expect(status.addable.filter(\.signsItselfIn).map(\.id) == ["claude-code"])
+}
+
 private struct ImplicitCase: Decodable {
   struct Chosen: Decodable {
     let provider: String?

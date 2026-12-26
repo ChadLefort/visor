@@ -80,3 +80,16 @@ extension VisorClient {
 
   public func invitePhone() async throws -> PhoneInvite { try await post("/api/sharing/phone") }
 }
+
+extension Sentences {
+  public struct Sharing: Decodable, Sendable {
+    public struct Authority: Decodable, Sendable {
+      let changed: String
+      let check: String
+      public let take: String
+    }
+
+    public let ownCertificate: String
+    public let authority: Authority
+  }
+}

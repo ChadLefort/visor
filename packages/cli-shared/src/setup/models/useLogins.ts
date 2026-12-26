@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApp } from '@visor/cli-shared/app/context';
 import { answerQuery } from '@visor/cli-shared/chat/backend/useRead';
 import { API_PATHS } from '@visor/shared/api/api-paths';
+import { signsItselfIn } from '@visor/shared/setup/provider-copy';
 import { MODEL_LOGIN_POLL_MS, ModelLoginStatusSchema } from '@visor/shared/setup/setup';
 import type { LoginMethod, ModelProvider } from '@visor/shared/setup/setup';
 import * as z from 'zod/mini';
@@ -32,5 +33,18 @@ export const useStartLogin = () => {
       z.unknown(),
     );
     await readAgain(API_PATHS.setupModels);
+  };
+};
+
+export const useCheckClaudeCode = () => {
+  const { refetch } = useLogins();
+  const readAgain = useReadAgain();
+
+  return async () => {
+    const { data } = await refetch({ throwOnError: true });
+
+    await readAgain(API_PATHS.availableModels, API_PATHS.chatAgent);
+
+    return data?.providers.some((each) => each.configured && signsItselfIn(each)) ?? false;
   };
 };

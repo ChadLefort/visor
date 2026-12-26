@@ -62,7 +62,7 @@ macOS can refuse the local network to a backend that the web-based app's **Start
 
 ### What the checks can confirm
 
-Notifications, Microphone (only in the Mac app) and **Accessibility** (via `AXIsProcessTrusted()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **On** (**Confirmed** in the web-based app) only when a test passes:
+Notifications, Microphone (only in the Mac app) and **Accessibility** (via `CGPreflightPostEventAccess()`) report their status directly. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **On** (**Confirmed** in the web-based app) only when a test passes:
 
 | Permission       | Check                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

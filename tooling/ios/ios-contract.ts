@@ -136,6 +136,9 @@ import {
   BACKUP_CODE_MIN_LENGTH,
   MOBILE_SIGN_IN_ERROR_CODES,
   PASSWORD_CHANGE_NOTE,
+  PASSWORD_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
   SERVER_API_LEVEL,
   SESSION_COOKIE_SUFFIX,
   TOTP_CODE_LENGTH,
@@ -146,6 +149,12 @@ import {
 } from '@visor/shared/auth/auth';
 import { MOBILE_LOOPBACK_CALLBACK } from '@visor/shared/auth/mobile-callback';
 import { MOBILE_SSO_CALLBACK, OIDC_PRESET_IDS } from '@visor/shared/auth/oidc';
+import {
+  NO_PASSWORD_COPY,
+  OWNER_PASSWORD_COPY,
+  PASSWORD_LENGTH_PROBLEM,
+  PASSWORD_MISMATCH,
+} from '@visor/shared/auth/owner-password';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
 import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
 import {
@@ -382,7 +391,7 @@ import {
   JIRA_WORK_STAGES,
 } from '@visor/shared/jira/jira-panel';
 import { JIRA_SETUP_COPY } from '@visor/shared/jira/jira-setup';
-import { NO_TICKETS } from '@visor/shared/jira/my-tickets';
+import { JIRA_DISCONNECTED, NO_TICKETS } from '@visor/shared/jira/my-tickets';
 import {
   CONVERSATION_ROOM,
   DEVICE_PANE_WIDTH,
@@ -520,7 +529,13 @@ import {
 } from '@visor/shared/settings/settings';
 import type { SettingId } from '@visor/shared/settings/settings';
 import { SETTINGS_FILE_KEPT } from '@visor/shared/settings/settings-file';
-import { PROVIDER_COPY } from '@visor/shared/setup/provider-copy';
+import {
+  CLAUDE_CODE,
+  CLAUDE_PLAN,
+  FEATURED,
+  PROVIDER_COPY,
+} from '@visor/shared/setup/provider-copy';
+import { READY_COPY } from '@visor/shared/setup/ready-copy';
 import {
   IMAGE_LOGIN,
   LoginMethodSchema,
@@ -529,8 +544,10 @@ import {
   MODEL_LOGIN_POLL_MS,
   ModelLoginStateSchema,
 } from '@visor/shared/setup/setup';
-import { SETUP_STEPS } from '@visor/shared/setup/steps';
+import { SKILLS_FOLDER } from '@visor/shared/setup/skill-choice';
+import { ONWARD_COPY, SETUP_STEPS } from '@visor/shared/setup/steps';
 import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
+import { NEEDED_TOOLS } from '@visor/shared/setup/tool-state';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
 import { SITE_ORIGIN } from '@visor/shared/site';
@@ -985,6 +1002,7 @@ const authContract = () => ({
   appUrlScheme: APP_URL_SCHEME,
   mobileSsoCallback: MOBILE_SSO_CALLBACK,
   mobileLoopbackCallback: MOBILE_LOOPBACK_CALLBACK,
+  passwordLength: { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH },
   totpCodeLength: TOTP_CODE_LENGTH,
   backupCodeMinLength: BACKUP_CODE_MIN_LENGTH,
   trustDeviceDays: TRUST_DEVICE_DAYS,
@@ -1581,13 +1599,19 @@ const sentences = () => ({
   agentAsk: AGENT_ASK,
   failureAdvice: FAILURE_ADVICE,
   handOffFailed: HAND_OFF_FAILED,
+  jiraDisconnected: JIRA_DISCONNECTED,
   jiraIntake: JIRA_SETUP_COPY.intake,
   modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
   noLinesToShow: NO_LINES_TO_SHOW,
   noModelAccount: NO_MODEL_ACCOUNT,
+  noPassword: NO_PASSWORD_COPY,
   noTickets: NO_TICKETS,
+  ownerPassword: OWNER_PASSWORD_COPY,
   passwordChange: PASSWORD_CHANGE_NOTE,
+  passwordLength: PASSWORD_LENGTH,
+  passwordLengthProblem: PASSWORD_LENGTH_PROBLEM,
+  passwordMismatch: PASSWORD_MISMATCH,
   piFork: { changed: PI_FORK_WORDS.changed, run: PI_FORK_WORDS.run },
   providerSignIn: PROVIDER_SIGN_IN,
   settingsFile: SETTINGS_FILE_KEPT,
@@ -1632,7 +1656,13 @@ const siteContract = () => ({
   queryTiming: QUERY_TIMING,
   ...authContract(),
   loopbackHosts: LOOPBACK_HOSTS,
-  modelLogin: { imageLogin: IMAGE_LOGIN, pollMs: MODEL_LOGIN_POLL_MS, copy: PROVIDER_COPY },
+  modelLogin: {
+    imageLogin: IMAGE_LOGIN,
+    pollMs: MODEL_LOGIN_POLL_MS,
+    copy: PROVIDER_COPY,
+    featured: FEATURED,
+    claudeCode: { id: CLAUDE_CODE, ...CLAUDE_PLAN },
+  },
 });
 
 const runContract = () => ({
@@ -1748,6 +1778,12 @@ export const iosContract = () =>
       frame: frameContract(),
       settingsSections: settingsSectionsContract(),
       setupSteps: SETUP_STEPS,
+      setupWords: {
+        onward: ONWARD_COPY,
+        ready: READY_COPY,
+        neededTools: NEEDED_TOOLS,
+        skillsFolder: SKILLS_FOLDER.install,
+      },
       setupTools: SETUP_TOOL_COPY,
       macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),
       ownerMessage: ownerMessage(),

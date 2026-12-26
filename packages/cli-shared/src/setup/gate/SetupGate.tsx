@@ -117,9 +117,10 @@ export const SetupGate = ({ children }: SetupGateProps) => {
   });
 
   const waits = isFirst && !start.isSuccess;
-  const settings = useSetupSettings(!waits);
+  const { data, isPending } = useSetupSettings(!waits);
+  const settings = data?.settings;
 
-  if (waits) {
+  if (waits || (isFirst && isPending)) {
     return (
       <FirstStart
         error={start.isFetching ? null : start.error}

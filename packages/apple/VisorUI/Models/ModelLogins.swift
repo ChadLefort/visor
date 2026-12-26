@@ -36,6 +36,9 @@ final class ModelLogins {
     chosen = provider
     login = nil
     confirmation = nil
+
+    guard !provider.signsItselfIn else { return }
+
     starting = true
 
     defer { starting = false }
@@ -53,6 +56,19 @@ final class ModelLogins {
     login = state
 
     if chosen?.id != provider.id { await dismissed(app) }
+  }
+
+  func checkAgain(_ app: AppModel) async -> Bool {
+    await load(app)
+
+    guard let chosen, status.problem == nil, status.value?.connected.contains(where: { $0.id == chosen.id }) == true
+    else { return false }
+
+    confirmation = "Signed in to \(chosen.name)."
+    self.chosen = nil
+    await reloadModels(app)
+
+    return true
   }
 
   func answer(_ value: String, _ app: AppModel) async {

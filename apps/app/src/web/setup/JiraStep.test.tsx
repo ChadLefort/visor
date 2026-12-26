@@ -145,7 +145,7 @@ test('a guess from the Jira category alone is flagged not sure', async () => {
   expect(card('In Progress')?.textContent).not.toContain('not sure');
 });
 
-test('without a connection, Continue goes on past Jira, as Skip does', async () => {
+test('without a connection, the only way on is to skip Jira', async () => {
   const backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true });
 
   const handleRequest = async (request: Request) =>
@@ -156,14 +156,10 @@ test('without a connection, Continue goes on past Jira, as Skip does', async () 
   const setup = await open({ ...backend, handleRequest });
 
   await screen.findByText('Jira is not connected');
-  await setup.next();
-  await waitFor(() => expect(setup.title()).toBe('Install skills'));
-  expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
-
-  await setup.user.click(screen.getByRole('button', { name: /Jira/ }));
-  await waitFor(() => expect(setup.title()).toBe('Connect Jira'));
+  expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   await setup.user.click(screen.getByRole('button', { name: 'Skip Jira' }));
   await waitFor(() => expect(setup.title()).toBe('Install skills'));
+  expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
 });
 
 test('a Jira with no boards says so on the Board part', async () => {

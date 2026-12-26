@@ -103,13 +103,11 @@ struct ModelProvidersView: View {
         Text(provider.configured ? provider.rowCaption : provider.tileCaption).font(.system(size: 12.5))
           .foregroundStyle(Palette.dim)
 
-        if provider.configured, let copy = provider.copy {
-          if let note = copy.note { Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.yellow) }
+        if let note = provider.copy?.note { Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.yellow) }
 
-          if let docs = copy.docs {
-            Link("How \(provider.name) works in Visor", destination: docs)
-              .font(.system(size: 12.5)).foregroundStyle(Palette.accent)
-          }
+        if provider.configured, let docs = provider.copy?.docs {
+          Link("How \(provider.name) works in Visor", destination: docs)
+            .font(.system(size: 12.5)).foregroundStyle(Palette.accent)
         }
       }
 

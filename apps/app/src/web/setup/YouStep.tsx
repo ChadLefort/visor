@@ -6,6 +6,7 @@ import {
   newPasswordProblem,
   OWNER_PASSWORD_COPY,
   PASSWORD_MISMATCH,
+  usernameNote,
 } from '@visor/shared/auth/owner-password';
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { errorText } from '@visor/ui/api';
@@ -57,15 +58,19 @@ const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
   return { form, error: save.error, canSubmit, pending, mismatch };
 };
 
-const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly string[] }> = ({
-  onSaved,
-  disallow,
-}) => {
+type NewPasswordProps = {
+  username?: string;
+  onSaved: () => Promise<unknown>;
+  disallow?: readonly string[];
+};
+
+const NewPassword: FC<NewPasswordProps> = ({ username, onSaved, disallow }) => {
   const { form, error, canSubmit, pending, mismatch } = useNewPasswordForm(onSaved);
 
   return (
     <Form className="setup-password" validationBehavior="aria" onSubmit={onDraftSubmit(form)}>
       <OwnerUsername />
+      {username && <p className="setup-muted">{usernameNote(username)}</p>}
       <form.Field name="password">
         {(field) => (
           <PasswordField
@@ -93,7 +98,7 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly str
           />
         )}
       </form.Field>
-      <Button className="button button-quiet" type="submit" isDisabled={!canSubmit}>
+      <Button className="button" type="submit" isDisabled={!canSubmit}>
         {pending ? 'Setting...' : 'Set password'}
       </Button>
       {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
@@ -101,30 +106,43 @@ const NewPassword: FC<{ onSaved: () => Promise<unknown>; disallow?: readonly str
   );
 };
 
-// The Mac app signs in with its device key, so a password is only for phones and other devices.
-const PasswordFields: FC = () => {
+const PasswordOption: FC = () => {
   const client = useQueryClient();
   const owner = useSession().data?.owner;
   const metadata = useQuery({ queryKey: AUTHENTICATION_KEY, queryFn: getAuthenticationMetadata });
-  const disallow = owner ? [owner.username, owner.name] : undefined;
+
+  if (metadata.isPending) return null;
 
   if (metadata.data?.passwordConfigured) {
     return (
-      <p className="setup-success">
-        <CircleCheck size={16} aria-hidden="true" /> Password set.
-      </p>
+      <div className="setup-row" data-tone="ready">
+        <CircleCheck size={20} aria-hidden="true" />
+        <div className="setup-row-text">
+          <strong>{OWNER_PASSWORD_COPY.title}</strong>
+          {owner && <span className="setup-muted">{usernameNote(owner.username)}</span>}
+        </div>
+        <span className="badge badge-accent">Password set</span>
+      </div>
     );
   }
 
-  if (metadata.data && !canSetOwnerPassword(metadata.data)) {
-    return <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>;
-  }
-
   return (
-    <NewPassword
-      disallow={disallow}
-      onSaved={() => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY })}
-    />
+    <SetupOption
+      icon={Smartphone}
+      title={OWNER_PASSWORD_COPY.title}
+      description={OWNER_PASSWORD_COPY.about}
+      badge="Optional"
+    >
+      {metadata.data && !canSetOwnerPassword(metadata.data) ? (
+        <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>
+      ) : (
+        <NewPassword
+          username={owner?.username}
+          disallow={owner ? [owner.username, owner.name] : undefined}
+          onSaved={() => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY })}
+        />
+      )}
+    </SetupOption>
   );
 };
 
@@ -183,13 +201,6 @@ export const YouStep: FC = () => (
   <>
     <WelcomeStages />
     <ProfileFields saveButton={false} />
-    <SetupOption
-      icon={Smartphone}
-      title={OWNER_PASSWORD_COPY.title}
-      description={OWNER_PASSWORD_COPY.about}
-      badge="Optional"
-    >
-      <PasswordFields />
-    </SetupOption>
+    <PasswordOption />
   </>
 );

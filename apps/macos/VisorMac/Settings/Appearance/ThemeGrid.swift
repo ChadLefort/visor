@@ -25,6 +25,7 @@ struct ThemeGrid<Actions: View>: View {
       Text("Match Visor follows Visor's theme on every device; any other is for this Mac only.")
     }
     .settingsSpan()
+    .onChange(of: override) { Appearance.update(app.dashboard) }
   }
 
   private func card(_ choice: ThemeChoice, hint: String? = nil) -> some View {

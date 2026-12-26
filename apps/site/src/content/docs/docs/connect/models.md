@@ -9,7 +9,7 @@ Visor runs conversations on models from providers you sign in to through [Pi](ht
 
 Sign in during setup's **Models** step or in Settings, Providers. Visor lists the providers it can track usage for, plus any other provider you signed in to with Pi. It tracks usage for Claude Code, Anthropic, Codex, OpenAI, GitHub Copilot, Antigravity, xAI, OpenRouter, Fireworks, Vercel AI Gateway and OpenCode Go.
 
-**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Setup in the web app shows Claude Code, Codex, GitHub Copilot and Antigravity first and the rest behind **More providers**. The Mac app's setup lists all of them, as Settings, Providers does.
+**Connected** lists active providers with **Reconnect** and **Sign out** actions (Claude Code manages its own sign-in, so its buttons show the command to run). **Add a provider** offers **Sign in**, **Add key**, or **Use an API key instead** inside the sign-in sheet. Claude Code, Codex, GitHub Copilot and Antigravity come first. Setup in the web app has the rest behind **More providers**, and the Mac app lists all of them.
 
 ### On iPhone
 
@@ -69,16 +69,21 @@ Key differences with Antigravity:
 
 Visor runs Claude on your Claude plan through Claude Code's existing sign-in. Once Claude Code is installed and signed in, **Claude Code** appears under **Connected** with `claude-code` models.
 
-The Mac and iPhone apps have no button for this. To connect it:
+Its **Sign in** button shows these steps:
 
-1. Install Claude Code.
+1. Install Claude Code, if you haven't:
+
+   ```sh
+   curl -fsSL https://claude.ai/install.sh | bash
+   ```
+
 2. Sign in from a terminal:
 
    ```sh
    claude auth login
    ```
 
-3. Return to Visor to see **Claude Code** under **Connected**.
+3. Return to Visor and choose **Check again**. **Claude Code** moves to **Connected**.
 
 Claude Code owns its sign-in and sign-out. Visor ships its own copy of [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code), which takes precedence if you also installed it in Pi.
 

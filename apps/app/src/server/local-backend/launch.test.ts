@@ -284,10 +284,70 @@ test.each([
   },
 );
 
-test('a backend run from elsewhere keeps serving', async () => {
+test('a backend whose files an upgrade removed gives way to the new version', async () => {
   const options = await fixture();
 
+  await writeFile(options.daemonPath, 'new');
+
+  let stopped = 0;
+  let spawned = false;
+
+  const removed: BackendClient = {
+    ...client,
+    pid: await endedPid(),
+    daemon: { path: join(options.root, '0.1.0/daemon.ts'), file: '1:1:1' },
+    shutdown: async () => {
+      stopped += 1;
+    },
+  };
+
+  const fresh = { ...client, instanceId: 'fresh' };
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => (spawned ? fresh : removed),
+      spawn: () => {
+        spawned = true;
+      },
+    }),
+  ).toBe(fresh);
+  expect(stopped).toBe(1);
+});
+
+test('a newer backend whose files are gone keeps serving', async () => {
+  const options = await fixture();
+
+  await writeFile(options.daemonPath, 'older');
+  await writeFile(
+    join(options.root, 'build.json'),
+    JSON.stringify({ visorBuild: { version: '0.1.0', commit: 'a'.repeat(40) } }),
+  );
+
+  const newer: BackendClient = {
+    ...client,
+    build: '0.2.0 (abc123def)',
+    daemon: { path: join(options.root, '0.2.0/daemon.ts'), file: '1:1:1' },
+    shutdown: async () => {
+      throw new Error('should not stop');
+    },
+  };
+
+  expect(
+    await ensureBackend(options, {
+      connect: async () => newer,
+      spawn: () => {
+        throw new Error('should not spawn');
+      },
+    }),
+  ).toBe(newer);
+});
+
+test('a backend run from elsewhere keeps serving', async () => {
+  const options = await fixture();
+  const checkout = join(options.root, 'checkout.ts');
+
   await writeFile(options.daemonPath, 'app');
+  await writeFile(checkout, 'edited since it started');
 
   const stay = {
     shutdown: async () => {
@@ -298,7 +358,7 @@ test('a backend run from elsewhere keeps serving', async () => {
   const elsewhere: BackendClient = {
     ...client,
     ...stay,
-    daemon: { path: join(options.root, 'checkout.ts'), file: '1:1:1' },
+    daemon: { path: checkout, file: '1:1:1' },
   };
 
   expect(

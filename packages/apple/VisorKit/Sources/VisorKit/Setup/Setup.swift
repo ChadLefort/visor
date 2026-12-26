@@ -6,6 +6,7 @@ public struct ToolCheck: Decodable, Sendable, Hashable, Identifiable {
   public let signedIn: Bool?
   public let version: String?
   public let fix: String?
+  public let note: String?
   public let bundled: Bool?
   public let linkable: Bool?
 
@@ -24,6 +25,12 @@ public struct SetupToolCopy: Decodable, Sendable, Hashable {
 
 extension [ToolCheck] {
   public var needed: [ToolCheck] { filter { $0.copy.optional == nil } }
+
+  public var neededText: String {
+    SetupWords.shared.neededTools
+      .replacing("{ready}", with: "\(needed.filter(\.ready).count)")
+      .replacing("{total}", with: "\(needed.count)")
+  }
 }
 
 public struct LinkedTool: Decodable, Sendable, Hashable {
@@ -120,6 +127,38 @@ public struct SetupStepWords: Decodable, Sendable, Hashable, Identifiable {
   public let skip: String?
 
   public static var all: [SetupStepWords] { Contract.shared.setupSteps }
+}
+
+public struct SetupWords: Decodable, Sendable {
+  public struct Onward: Decodable, Sendable {
+    public let next: String
+    public let withoutModel: String
+    let installSkills: String
+
+    public func skills(_ count: Int) -> String {
+      count == 0 ? next : installSkills.replacing("{count}", with: "\(count)")
+    }
+  }
+
+  public struct Ready: Decodable, Sendable {
+    public let noModel: String
+    public let noProjects: String
+    public let start: String
+    public let modes: String
+    let first: String
+    let firstWithJira: String
+
+    public func first(jiraBoard: Bool) -> String { jiraBoard ? firstWithJira : first }
+  }
+
+  public let onward: Onward
+  public let ready: Ready
+  let neededTools: String
+  private let skillsFolder: [String]
+
+  public func skills(goInto folder: String) -> String { skillsFolder.joined(separator: folder) }
+
+  public static var shared: SetupWords { Contract.shared.setupWords }
 }
 
 public enum SetupService {

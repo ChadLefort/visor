@@ -94,6 +94,60 @@ test('Settings lists connected providers with their accounts, the rest as tiles,
   await waitFor(() => expect(signedOut).toEqual([{ provider: 'openai-codex' }]));
 });
 
+test("a provider's billing note shows before signing in to it", async () => {
+  await renderWebComponent(<ProviderSettings />, {
+    handleRequest: (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/setup/models') {
+        return Response.json({ providers: [provider('anthropic', 'Anthropic')], models: [] });
+      }
+
+      return pathname === '/api/usage' ? Response.json([]) : undefined;
+    },
+  });
+
+  const add = await screen.findByRole('region', { name: 'Add a provider' });
+
+  within(add).getByText('Billed at API prices, not against your Claude plan.');
+});
+
+test('Claude Code says how it signs in, and is connected once it has', async () => {
+  const started: string[] = [];
+  let configured = false;
+
+  const { user } = await renderWebComponent(<ProviderSettings />, {
+    handleRequest: (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/setup/models') {
+        return Response.json({
+          providers: [provider('claude-code', 'Claude Code', configured)],
+          models: [],
+        });
+      }
+
+      if (pathname === '/api/setup/models/login') started.push(pathname);
+
+      return pathname === '/api/usage' ? Response.json([]) : undefined;
+    },
+  });
+
+  await user.click(await screen.findByRole('button', { name: 'Sign in to Claude Code' }));
+
+  const sheet = await screen.findByRole('dialog');
+
+  within(sheet).getByText('claude auth login');
+  await user.click(within(sheet).getByRole('button', { name: 'Check again' }));
+  await within(sheet).findByText("Claude Code isn't signed in yet.");
+
+  configured = true;
+  await user.click(within(sheet).getByRole('button', { name: 'Check again' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await screen.findByRole('region', { name: 'Connected' });
+  expect(started).toEqual([]);
+});
+
 const copilotRequests = (sources: unknown, chosen: unknown[]) => async (request: Request) => {
   const { pathname } = new URL(request.url);
 

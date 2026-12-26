@@ -3,6 +3,7 @@ import {
   PROVIDER_COPY,
   providerRow,
   providerTile,
+  signsItselfIn,
 } from '@visor/shared/setup/provider-copy';
 import { IMAGE_LOGIN } from '@visor/shared/setup/setup';
 import type { ModelLoginState, ModelProvider } from '@visor/shared/setup/setup';
@@ -35,6 +36,7 @@ import {
   useSignOutModelLogin,
   useStartModelLogin,
 } from './api';
+import { ClaudePlan } from './ClaudePlan';
 import { CopilotUsageSection } from './CopilotUsageSource';
 import { LoginPanel } from './ProviderLogin';
 import { ProviderMark } from './ProviderMark';
@@ -86,6 +88,12 @@ const RowMenu: FC<{ provider: ModelProvider } & Actions> = ({
   </MenuTrigger>
 );
 
+const Note: FC<{ provider: ModelProvider }> = ({ provider }) => {
+  const note = PROVIDER_COPY[provider.id]?.note;
+
+  return note && <span className="provider-note">{note}</span>;
+};
+
 type ConnectedProps = {
   providers: ModelProvider[];
   accounts?: ReadonlyMap<string, string>;
@@ -104,9 +112,7 @@ const Connected: FC<ConnectedProps> = ({ providers, accounts, ...actions }) => (
           <div className="provider-text">
             <strong>{provider.name}</strong>
             <span>{providerRow(provider, accounts?.get(provider.id))}</span>
-            {PROVIDER_COPY[provider.id]?.note && (
-              <span className="provider-note">{PROVIDER_COPY[provider.id]?.note}</span>
-            )}
+            <Note provider={provider} />
             {PROVIDER_COPY[provider.id]?.docs && (
               <a
                 className="provider-docs"
@@ -137,6 +143,7 @@ const Tile: FC<TileProps> = ({ provider, busy, onSignIn }) => (
     <div className="provider-text">
       <strong>{provider.name}</strong>
       <span>{providerTile(provider)}</span>
+      <Note provider={provider} />
     </div>
     <Button
       className="button"
@@ -184,7 +191,7 @@ const Add: FC<AddProps> = ({ providers, featured, busy, onSignIn }) => {
           <DisclosurePanel>
             {open && <ProviderTiles providers={rest} busy={busy} onSignIn={onSignIn} />}
           </DisclosurePanel>
-          <Button slot="trigger" className="button button-quiet provider-more">
+          <Button slot="trigger" className="button provider-more">
             <ChevronDown size={16} aria-hidden="true" data-open={open || undefined} />
             {open ? 'Fewer providers' : `More providers (${rest.length})`}
           </Button>
@@ -271,7 +278,14 @@ const Sheet: FC<SheetProps> = ({ provider, login, onClose, onUseKey }) => {
               <X size={20} />
             </IconButton>
           </header>
-          {keyPrompt ? (
+          {signsItselfIn(provider) ? (
+            <ClaudePlan
+              onSignedIn={() => {
+                toast.success(`${provider.name} is connected`);
+                onClose();
+              }}
+            />
+          ) : keyPrompt ? (
             <KeyForm name={provider.name} onCancel={close} />
           ) : mine ? (
             <>
@@ -317,6 +331,9 @@ export const ProviderPicker: FC<ProviderPickerProps> = ({
 
   const begin = (provider: ModelProvider, method: 'oauth' | 'api_key') => {
     setSheet(provider.id);
+
+    if (signsItselfIn(provider)) return;
+
     start.mutate(
       { provider: provider.id, method },
       {

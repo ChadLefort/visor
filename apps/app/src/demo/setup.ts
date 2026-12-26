@@ -50,6 +50,7 @@ const ANTHROPIC_STEPS: Record<string, { prompt: ModelLoginState['prompt']; calls
 };
 
 const PROVIDERS: Omit<ModelProvider, 'configured'>[] = [
+  { id: 'claude-code', name: NAMES['claude-code'], signIn: 'Claude Code', apiKey: false },
   { id: 'anthropic', name: NAMES.anthropic, signIn: 'Anthropic (Claude Pro/Max)', apiKey: true },
   { id: 'openai', name: NAMES.openai, signIn: 'Sign in with ChatGPT', apiKey: true },
   {
