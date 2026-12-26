@@ -18,7 +18,7 @@ import { Input, Segment } from '@visor/ui/controls/controls';
 import { SegmentedTrack } from '@visor/ui/feedback/SegmentedBar';
 import { Empty } from '@visor/ui/feedback/ui';
 import { ArrowUpCircle, Search } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FC } from 'react';
 import { Button, RadioGroup } from 'react-aria-components';
 
@@ -437,6 +437,7 @@ export const ContainerTable: FC<ContainerTableProps> = ({
   const [sort, setSort] = useState<ContainerSort>('cpu');
   const [showAll, setShowAll] = useState(false);
 
+  const titleId = useId();
   const counts = countContainers(containers);
   const hasMetadata = containers.some((item) => Boolean(item.image || item.status || item.health));
   const hasPorts = containers.some((item) => Boolean(item.ports));
@@ -457,9 +458,9 @@ export const ContainerTable: FC<ContainerTableProps> = ({
   const busiest = Math.max(1, ...filtered.map((item) => item.cpu));
 
   return (
-    <section className="server-panel" aria-labelledby="server-containers">
+    <section className="server-panel" aria-labelledby={titleId}>
       <header className="server-panel-header">
-        <h2 id="server-containers">Containers</h2>
+        <h2 id={titleId}>Containers</h2>
         <span className="server-muted">{containerSummary(counts)}</span>
       </header>
       <ContainerControls

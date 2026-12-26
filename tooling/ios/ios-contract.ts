@@ -1233,7 +1233,9 @@ const railContract = () => ({
 });
 
 const keysContract = () => ({
-  groups: Object.entries(KEY_GROUPS).map(([id, { label }]) => ({ id, label })),
+  groups: Object.entries<{ label: string; macLabel?: string }>(KEY_GROUPS).map(
+    ([id, { label, macLabel }]) => ({ id, label: macLabel ?? label }),
+  ),
   actions: keyActions().map((id) => {
     const { group, label, macLabel, keys: shared, macKeys, page, chain, runs } = definition(id);
     const keys = macKeys ?? shared;

@@ -58,7 +58,7 @@ export const ConversationList: FC<ConversationListProps> = ({
       return;
     }
 
-    bulk?.open({ event, keys: picked, current: selected });
+    bulk?.open({ event, keys: picked });
   };
 
   return (

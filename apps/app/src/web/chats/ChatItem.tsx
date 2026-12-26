@@ -11,6 +11,7 @@ import { ConversationRowContent } from '~/web/conversation-list/ConversationRowC
 import { RowMarks } from '~/web/conversation-list/RowMarks';
 import { waitingOn } from '~/web/conversation-list/waiting-on';
 import { LinkedInstanceMark } from '~/web/instances/LinkedInstanceMark';
+import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 
 import { chatMenu } from './chat-menu';
 import { projectStyle } from './projects/project-style';
@@ -70,6 +71,7 @@ export const ChatItem: FC<ChatItemProps> = ({
 }) => {
   const [renaming, setRenaming] = useState(false);
   const summaryRef = useRef<HTMLSpanElement>(null);
+  const openInPane = useOpenInPane();
 
   return (
     <ConversationRow
@@ -83,7 +85,7 @@ export const ChatItem: FC<ChatItemProps> = ({
         .filter(Boolean)
         .join(' ')}
       style={project && projectStyle(project)}
-      menu={(actions) => chatMenu(actions, () => setRenaming(true))}
+      menu={(actions) => chatMenu(actions, openInPane(chat.key), () => setRenaming(true))}
       lead={lead}
       trailing={trailing}
       notice={notice}

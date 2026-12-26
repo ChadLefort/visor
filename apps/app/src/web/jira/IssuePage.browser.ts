@@ -51,7 +51,7 @@ for (const width of [1280, 390]) {
       const loading = await boxes(page);
 
       resolve();
-      await expect(page.locator('#issue-title')).toBeAttached();
+      await expect(page.locator('.pull-header h1')).toBeAttached();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
 
       const loaded = await boxes(page);

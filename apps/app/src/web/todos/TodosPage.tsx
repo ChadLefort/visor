@@ -11,7 +11,7 @@ import type { Todo } from '@visor/shared/todos/todo-list';
 import { todoConversationKeys } from '@visor/shared/todos/todo-start';
 import { toast } from '@visor/ui/toasts/toast';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { createStore, useStore } from 'zustand';
@@ -232,58 +232,66 @@ const GroupHeading: FC<GroupHeadingProps> = ({ id, name, count, icon }) => (
   </h2>
 );
 
-const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => (
-  <>
-    {(groups.today.length > 0 || !view.filtered) && (
-      <section className="todo-group" aria-labelledby="todos-today" data-group="today">
-        <GroupHeading id="todos-today" name="Today" count={groups.today.length} />
-        {groups.today.length > 0 ? (
-          <div className="card todo-card">
-            <TodoRows label="Today" todos={groups.today} sortable {...rows} />
-          </div>
-        ) : (
-          <p className="todo-group-empty">Nothing due today.</p>
-        )}
-      </section>
-    )}
-    {groups.upcoming.length > 0 && (
-      <section className="todo-group" aria-labelledby="todos-upcoming" data-group="upcoming">
-        <GroupHeading
-          id="todos-upcoming"
-          name="Upcoming"
-          count={groups.upcoming.reduce((sum, day) => sum + day.todos.length, 0)}
-        />
-        <div className="card todo-card">
-          {groups.upcoming.map(({ date, todos }) => (
-            <div key={date} className="todo-day">
-              <h3>{dayLabel(date)}</h3>
-              <TodoRows label={dayLabel(date)} todos={todos} sortable {...rows} />
-            </div>
-          ))}
-        </div>
-      </section>
-    )}
-    {groups.someday.length > 0 && (
-      <section className="todo-group" aria-labelledby="todos-someday" data-group="someday">
-        <GroupHeading id="todos-someday" name="Someday" count={groups.someday.length} />
-        <div className="card todo-card">
-          <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
-        </div>
-      </section>
-    )}
-  </>
-);
+const OpenGroups: FC<TodoGroupsProps> = ({ page: { groups, rows, view } }) => {
+  const today = useId();
+  const upcoming = useId();
+  const someday = useId();
 
-const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) =>
-  projectGroups.map(({ project, name, todos }, index) => (
+  return (
+    <>
+      {(groups.today.length > 0 || !view.filtered) && (
+        <section className="todo-group" aria-labelledby={today} data-group="today">
+          <GroupHeading id={today} name="Today" count={groups.today.length} />
+          {groups.today.length > 0 ? (
+            <div className="card todo-card">
+              <TodoRows label="Today" todos={groups.today} sortable {...rows} />
+            </div>
+          ) : (
+            <p className="todo-group-empty">Nothing due today.</p>
+          )}
+        </section>
+      )}
+      {groups.upcoming.length > 0 && (
+        <section className="todo-group" aria-labelledby={upcoming} data-group="upcoming">
+          <GroupHeading
+            id={upcoming}
+            name="Upcoming"
+            count={groups.upcoming.reduce((sum, day) => sum + day.todos.length, 0)}
+          />
+          <div className="card todo-card">
+            {groups.upcoming.map(({ date, todos }) => (
+              <div key={date} className="todo-day">
+                <h3>{dayLabel(date)}</h3>
+                <TodoRows label={dayLabel(date)} todos={todos} sortable {...rows} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {groups.someday.length > 0 && (
+        <section className="todo-group" aria-labelledby={someday} data-group="someday">
+          <GroupHeading id={someday} name="Someday" count={groups.someday.length} />
+          <div className="card todo-card">
+            <TodoRows label="Someday" todos={groups.someday} sortable {...rows} />
+          </div>
+        </section>
+      )}
+    </>
+  );
+};
+
+const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, rows } }) => {
+  const id = useId();
+
+  return projectGroups.map(({ project, name, todos }, index) => (
     <section
       key={project ?? ''}
       className="todo-group"
-      aria-labelledby={`todos-project-${index}`}
+      aria-labelledby={`${id}-${index}`}
       data-group="project"
     >
       <GroupHeading
-        id={`todos-project-${index}`}
+        id={`${id}-${index}`}
         name={name}
         count={todos.length}
         icon={<TodoProjectIcon project={projectOf(project)} size={16} />}
@@ -293,6 +301,7 @@ const ProjectGroups: FC<TodoGroupsProps> = ({ page: { projectGroups, projectOf, 
       </div>
     </section>
   ));
+};
 
 const plural = (count: number) => `${count} open ${count === 1 ? 'todo' : 'todos'}`;
 
@@ -351,6 +360,8 @@ const OpenList: FC<TodoGroupsProps> = ({ page }) => {
 // The search and the project or General pick narrow the completed rows read, and then the count,
 // which counts unread ones too, goes; the state filter leaves them, since only open ones have one.
 const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }) => {
+  const list = useId();
+
   if (completed.total === 0) return null;
 
   return (
@@ -359,10 +370,10 @@ const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }
         label="Completed"
         count={view.narrowsCompleted ? undefined : completed.total}
         collapsed={!completed.open}
-        controls="todos-completed"
+        controls={list}
         onToggle={completed.toggle}
       />
-      <div id="todos-completed" hidden={!completed.open}>
+      <div id={list} hidden={!completed.open}>
         {completed.open && view.completed.length > 0 && (
           <div className="card todo-card">
             <TodoRows label="Completed" todos={view.completed} {...rows} />

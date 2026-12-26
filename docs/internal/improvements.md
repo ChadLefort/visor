@@ -88,9 +88,9 @@ The Usage page's spend and tokens graphs only count Visor's own conversations (t
 
 Bring the Mac's Talk to Visor drawer to the web desktop. The mascot button in the top bar opens a slide-out panel with the voice conversation, hands-free switch and typed fallback. It shares the Mac's behavior rather than getting a second design.
 
-### Panes and tiling on the web
+### Panes on the web
 
-Bring the Mac's panes to the web desktop. That means splitting the window into tiled panes of any place (chat, terminal, code, todos and the rest), the pane map and pane mode keys, and Ctrl+H/J/K/L across panes. It also means saved workspaces, and popping a pane out into its own window where the browser allows. The Mac's layout rules are Swift, in `packages/apple/VisorKit/Sources/VisorKit/Panes`, and `packages/shared/src/panes` holds only the limits and the panes tool's wire format. Give those rules one owner both can use, so the Mac and the web keep one model.
+The web app splits its window into panes. It still has no pane map or pane mode keys, no saved workspaces, and no way to give a pane its own window.
 
 ### Update all instances
 

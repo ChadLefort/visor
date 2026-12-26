@@ -15,6 +15,7 @@ import { relativeTime } from '@visor/ui/display-time';
 import { JiraIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Link2, Play, Reply } from 'lucide-react';
+import { useId } from 'react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -114,10 +115,11 @@ export const IssuePage: FC = () => {
   const query = useQuery(issueOptions(key));
 
   const issue = query.data;
-  const reply = useReplyBox();
+  const reply = useReplyBox(key);
+  const title = useId();
 
   return (
-    <section className="page page-wide" aria-labelledby="issue-title">
+    <section className="page page-wide" aria-labelledby={title}>
       <nav className="page-crumbs" aria-label="Breadcrumbs">
         <Link to="/jira">Jira</Link>
         <span aria-hidden="true">/</span>
@@ -128,6 +130,7 @@ export const IssuePage: FC = () => {
       {issue && (
         <>
           <IssueHeader
+            title={title}
             issue={issue}
             refreshing={query.isFetching}
             onRefresh={() => {
@@ -147,7 +150,11 @@ export const IssuePage: FC = () => {
 
 type IssueProps = { issue: JiraIssueDetail };
 
-type IssueHeaderProps = IssueProps & { refreshing: boolean; onRefresh: () => void };
+type IssueHeaderProps = IssueProps & {
+  title: string;
+  refreshing: boolean;
+  onRefresh: () => void;
+};
 
 const IssueKey: FC<Pick<IssueProps, 'issue'>> = ({ issue }) => (
   <span className="issue-key">
@@ -163,10 +170,10 @@ const IssueKey: FC<Pick<IssueProps, 'issue'>> = ({ issue }) => (
   </span>
 );
 
-const IssueHeader: FC<IssueHeaderProps> = ({ issue, refreshing, onRefresh }) => (
+const IssueHeader: FC<IssueHeaderProps> = ({ title, issue, refreshing, onRefresh }) => (
   <header className="pull-header">
     <div className="pull-header-text">
-      <h1 id="issue-title">{issue.summary}</h1>
+      <h1 id={title}>{issue.summary}</h1>
       <div className="pull-header-meta">
         <StatusMenu issue={issue} />
         {issue.type && <span>{issue.type}</span>}
@@ -230,9 +237,9 @@ const IssueFeed: FC<IssueFeedProps> = ({ issue, reply }) => (
 );
 
 const IssueSubtasks: FC<IssueProps> = ({ issue }) => (
-  <section className="page-card" aria-labelledby="issue-subtasks">
+  <section className="page-card" aria-label="Subtasks">
     <header className="page-card-heading">
-      <h2 id="issue-subtasks">Subtasks</h2>
+      <h2>Subtasks</h2>
       <span className="subtle-count">{issue.subtasks.length}</span>
     </header>
     <ul className="page-rows">

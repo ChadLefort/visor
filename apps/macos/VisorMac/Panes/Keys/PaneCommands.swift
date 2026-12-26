@@ -74,6 +74,7 @@ struct PaneCommands: Commands {
   private func tabs(_ store: PaneStore) -> some View {
     item("New Tab", "panes.new-tab")
     item("Rename Tab…", "panes.rename-tab")
+    item("Close Tab", "panes.close-tab")
     item("Previous Tab", "panes.previous-tab")
     item("Next Tab", "panes.next-tab")
 

@@ -10,7 +10,7 @@ import { RunSkeleton } from '~/web/conversation/ConversationSkeleton';
 import { isChatKey } from '~/web/router/workspace-state';
 import { ActiveRun, NewChat } from '~/web/views/preload';
 
-import type { WorkspaceState } from './useWorkspace';
+import type { Page } from './usePage';
 
 const EditProject = lazy(() =>
   import('~/web/chats/projects/EditProject').then((module) => ({ default: module.EditProject })),
@@ -20,10 +20,8 @@ const ProjectsHome = lazy(() =>
   import('~/web/chats/projects/ProjectsHome').then((module) => ({ default: module.ProjectsHome })),
 );
 
-type WorkspaceContentProps = { workspace: WorkspaceState };
-
-const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
-  const { dashboard, view, select } = workspace;
+const WorkspaceHome = ({ page }: { page: Page }) => {
+  const { dashboard, view, select } = page;
   const projectPath = useChatProject();
   const editing = Boolean(useMatch({ from: '/_workspace/work/edit', shouldThrow: false }));
   const registered = dashboard.data?.projects?.find((item) => item.path === projectPath);
@@ -69,7 +67,7 @@ const WorkspaceHome = ({ workspace }: WorkspaceContentProps) => {
   return dashboard.data && <ProjectsHome dashboard={dashboard.data} onSelect={select} />;
 };
 
-const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceContentProps) => {
+const WorkspaceLoading = ({ page: { view, selected, zen } }: { page: Page }) => {
   if (selected) {
     return (
       <RunSkeleton label={`Opening ${selected}`} chat={isChatKey(undefined, selected)} zen={zen} />
@@ -83,8 +81,12 @@ const WorkspaceLoading = ({ workspace: { view, selected, zen } }: WorkspaceConte
   return null;
 };
 
-export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
-  const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
+export type TicketsSheet = { open: boolean; setOpen: (open: boolean) => void };
+
+type WorkspaceContentProps = { page: Page; tickets: TicketsSheet };
+
+export const WorkspaceContent = ({ page, tickets }: WorkspaceContentProps) => {
+  const { dashboard, view, selected, select, zen, setZen } = page;
   const projectPath = useChatProject();
 
   if (view === 'chat' && !selected && !projectPath) {
@@ -92,12 +94,12 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
   }
 
   if (dashboard.isPending && (selected || view !== 'work' || !projectPath)) {
-    return <WorkspaceLoading workspace={workspace} />;
+    return <WorkspaceLoading page={page} />;
   }
 
   if (dashboard.error && !dashboard.data) return null;
 
-  if (!selected) return <WorkspaceHome workspace={workspace} />;
+  if (!selected) return <WorkspaceHome page={page} />;
 
   return (
     <ActiveRun
@@ -107,10 +109,10 @@ export const WorkspaceContent = ({ workspace }: WorkspaceContentProps) => {
       onSelect={select}
       zen={zen}
       onZenChange={setZen}
-      ticketsOpen={ticketsOpen}
-      onTicketsOpenChange={setTicketsOpen}
-      onLocalTaskDeleted={workspace.onLocalTaskDeleted}
-      paused={workspace.paused}
+      ticketsOpen={tickets.open}
+      onTicketsOpenChange={tickets.setOpen}
+      onLocalTaskDeleted={page.onLocalTaskDeleted}
+      paused={page.paused}
     />
   );
 };

@@ -234,7 +234,7 @@ test('many thermal sensors collapse into hardware zones inside Temperature with 
 
   await expect(page.getByRole('heading', { level: 1, name: 'atlas' })).toBeVisible();
   await expect(
-    page.locator('#server-now').locator('..').locator('.server-thermal-zone'),
+    page.getByRole('region', { name: 'Now' }).locator('.server-thermal-zone'),
   ).toHaveCount(0);
 
   const zones = page.getByRole('group', { name: 'Thermal zones' });
@@ -320,7 +320,7 @@ test("Vim reaches a server page's back link, range and containers", async ({
     /^Top containers/,
   );
   await page.keyboard.press('Control+j');
-  await expect(page.locator('section[aria-labelledby="server-containers"] :focus')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Containers' }).locator(':focus')).toHaveCount(1);
   await page.keyboard.press('Control+k');
   await expect(page.locator('.server-container-charts :focus')).toHaveAccessibleName(
     /^Top containers/,

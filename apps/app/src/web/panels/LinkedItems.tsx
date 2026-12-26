@@ -213,9 +213,9 @@ export const LinkedItems: FC<{ target: LinkTarget }> = ({ target }) => {
   const { select, startNew, linked, link, chats, projects } = useLinkedWork(target);
 
   return (
-    <section className="panel-linked" aria-labelledby="panel-linked-title">
+    <section className="panel-linked" aria-label="Linked work">
       <div className="aside-heading">
-        <h3 id="panel-linked-title">Linked work</h3>
+        <h3>Linked work</h3>
         <StartChat
           target={target}
           projects={projects}

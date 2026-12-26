@@ -31,6 +31,7 @@ import { useFrameInsets } from '~/web/instances/useFrameInsets';
 import { useResume } from '~/web/instances/useResume';
 import { KeymapSync } from '~/web/keys/KeymapSync';
 import { NotificationListener } from '~/web/notifications/useNotificationNavigation';
+import { WindowRouter } from '~/web/panes/window/WindowRouter';
 import {
   PhoneHostContext,
   PhoneHostSearchSchema,
@@ -82,17 +83,22 @@ const markHydrated = () => {
   document.documentElement.dataset.hydrated = '';
 };
 
+const PageEffects = () => {
+  useResume();
+  useDesktopMenu();
+
+  return null;
+};
+
 const RootPage = () => {
   useScrollActivity();
   useTabFocus();
   useVisualViewport();
   useToastInset();
   useFrameInsets();
-  useResume();
   useEffect(registerPwa, []);
   useEffect(markHydrated, []);
   useEffect(animateDetails, []);
-  useDesktopMenu();
   useWindowLookSync();
 
   const tooltipInset = useDesktopFrame();
@@ -112,42 +118,45 @@ const RootPage = () => {
         <HeadContent />
       </head>
       <body>
-        {!phone && !mac && <PageDots />}
-        <LaunchIntro />
-        <TooltipInset value={tooltipInset}>
-          <QueryClientProvider client={queryClient}>
-            <ExtensionReceiver />
-            <ErrorReportsGate />
-            <ContextMenuProvider desktop={desktop}>
-              <MacHostContext value={mac}>
-                {/* At the root so Settings, outside the workspace, walks history the same way. */}
-                <DesktopHistory />
-                <InstanceLinks>
-                  <PhoneHostContext value={phone}>
-                    <ThemeChoice value={theme}>
-                      <Outlet />
-                    </ThemeChoice>
-                  </PhoneHostContext>
-                </InstanceLinks>
-                <KeymapSync />
-                <EditorSettingsSync />
-                <CommandPalette />
-                <AppKeys />
-                <InstanceFrame />
-                <NotificationListener />
-                <PairingPrompt />
-                <Toasts />
-              </MacHostContext>
-              {Devtools && (
-                <ClientOnly>
-                  <Suspense>
-                    <Devtools />
-                  </Suspense>
-                </ClientOnly>
-              )}
-            </ContextMenuProvider>
-          </QueryClientProvider>
-        </TooltipInset>
+        <WindowRouter>
+          <PageEffects />
+          {!phone && !mac && <PageDots />}
+          <LaunchIntro />
+          <TooltipInset value={tooltipInset}>
+            <QueryClientProvider client={queryClient}>
+              <ExtensionReceiver />
+              <ErrorReportsGate />
+              <ContextMenuProvider desktop={desktop}>
+                <MacHostContext value={mac}>
+                  {/* At the root so Settings, outside the workspace, walks history the same way. */}
+                  <DesktopHistory />
+                  <InstanceLinks>
+                    <PhoneHostContext value={phone}>
+                      <ThemeChoice value={theme}>
+                        <Outlet />
+                      </ThemeChoice>
+                    </PhoneHostContext>
+                  </InstanceLinks>
+                  <KeymapSync />
+                  <EditorSettingsSync />
+                  <CommandPalette />
+                  <AppKeys />
+                  <InstanceFrame />
+                  <NotificationListener />
+                  <PairingPrompt />
+                  <Toasts />
+                </MacHostContext>
+                {Devtools && (
+                  <ClientOnly>
+                    <Suspense>
+                      <Devtools />
+                    </Suspense>
+                  </ClientOnly>
+                )}
+              </ContextMenuProvider>
+            </QueryClientProvider>
+          </TooltipInset>
+        </WindowRouter>
         <Scripts />
       </body>
     </html>

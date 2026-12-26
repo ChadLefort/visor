@@ -25,7 +25,7 @@ const itemsIn = (entry: unknown): object[] => {
 const labelled = (menu: unknown, label: string) =>
   itemsIn(menu).find((item) => 'label' in item && item.label === label);
 
-test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () => {
+test('pages leave ⌘1 to ⌘9 to the tabs, and instances get ⌥⌘, after Back and Forward', () => {
   const go = submenu('Go');
   const items = go && 'submenu' in go ? (go.submenu ?? []) : [];
   const labelled = items.filter((item) => 'label' in item);
@@ -46,7 +46,7 @@ test('pages get ⌘1 to ⌘9 and instances ⌥⌘, after Back and Forward', () =
     'MacBook',
     'Tower',
   ]);
-  expect(labelled.at(2)).toMatchObject({ action: 'go:/chat', accelerator: 'Command+1' });
+  expect(labelled.at(2)).toEqual({ label: 'Chat', action: 'go:/chat' });
   expect(labelled.at(-1)).toMatchObject({ action: 'instance:1', accelerator: 'Option+Command+2' });
 });
 
@@ -102,16 +102,16 @@ test('the app menu restarts or stops the shared backend, which the host confirms
 });
 
 test("the owner's keys replace the menus' shortcuts, and an empty one turns a shortcut off", () => {
-  const keys = { 'mac.new-chat': 'Mod+Shift+n', 'mac.go-chat': '' };
+  const keys = { 'mac.new-chat': '', 'mac.go-chat': 'Mod+Shift+n' };
   const menu = desktopMenu(INSTANCES, keys);
 
   expect(z.validate(MenuKeysSchema, keys)).toBe(true);
-  expect(labelled(menu, 'New Chat')).toEqual({
-    label: 'New Chat',
+  expect(labelled(menu, 'New Chat')).toEqual({ label: 'New Chat', action: 'go:/chat' });
+  expect(labelled(menu, 'Chat')).toEqual({
+    label: 'Chat',
     action: 'go:/chat',
     accelerator: 'Shift+Command+n',
   });
-  expect(labelled(menu, 'Chat')).toEqual({ label: 'Chat', action: 'go:/chat' });
   expect(labelled(menu, 'Settings…')).toEqual({
     label: 'Settings…',
     action: 'go:/settings',
@@ -122,16 +122,18 @@ test("the owner's keys replace the menus' shortcuts, and an empty one turns a sh
 });
 
 test('the Go menu lists only the views the page offers, with their keys', () => {
-  const go = desktopMenu(INSTANCES, {}, ['chat', 'work', 'calendar']).find(
-    (item) => 'label' in item && item.label === 'Go',
-  );
+  const go = desktopMenu(INSTANCES, { 'mac.go-work': 'Mod+Alt+w' }, [
+    'chat',
+    'work',
+    'calendar',
+  ]).find((item) => 'label' in item && item.label === 'Go');
 
   const items = go && 'submenu' in go ? (go.submenu ?? []) : [];
   const pages = items.filter((item) => 'action' in item && item.action?.startsWith('go:'));
 
   expect(pages).toEqual([
-    { label: 'Chat', action: 'go:/chat', accelerator: 'Command+1' },
-    { label: 'Work', action: 'go:/work', accelerator: 'Command+3' },
+    { label: 'Chat', action: 'go:/chat' },
+    { label: 'Work', action: 'go:/work', accelerator: 'Option+Command+w' },
     { label: 'Calendar', action: 'go:/calendar' },
   ]);
   expect(z.validate(MenuViewsSchema, ['chat', 'calendar'])).toBe(true);

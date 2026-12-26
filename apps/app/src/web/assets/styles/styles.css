@@ -1,5 +1,6 @@
 @import '@visor/ui/assets/styles/styles.css';
 @import '@visor/ui/assets/styles/media.css';
+@import '../../panes/assets/pane-pages.css';
 
 /* Floating layers keep solid surfaces in the see-through window: React Aria's popovers and tooltips
    by their placement, and every other layer by the `data-popup` it carries. */

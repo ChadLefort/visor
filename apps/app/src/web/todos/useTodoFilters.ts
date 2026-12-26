@@ -1,11 +1,9 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { TodoFilters, WorkState } from '@visor/shared/todos/todo-filters';
 import { listOf, listValue } from '@visor/ui/search-params';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import type { TodosSearch } from './todos-search';
-
-export const TODO_SEARCH = 'todos-search';
 
 const CLEARED = { state: undefined, projects: undefined, show: undefined, q: undefined };
 
@@ -45,6 +43,7 @@ const useSearchText = (address: string, save: (next: string) => void) => {
 export const useTodoFilters = () => {
   const search = useSearch({ from: '/_workspace/todos' });
   const navigate = useNavigate({ from: '/todos' });
+  const searchId = useId();
 
   const change = (next: Partial<TodosSearch>) => {
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace: true });
@@ -61,6 +60,7 @@ export const useTodoFilters = () => {
   };
 
   return {
+    searchId,
     filters,
     byProject: search.group === 'project',
     setGroup: (group: 'when' | 'project') =>
@@ -75,8 +75,10 @@ export const useTodoFilters = () => {
       typed.change('');
       change(CLEARED);
       (
-        document.getElementById(TODO_SEARCH) ??
-        document.querySelector<HTMLElement>('.todo-filters .conversation-search-trigger')
+        document.getElementById(searchId) ??
+        document.querySelector<HTMLElement>(
+          `[data-filters="${searchId}"] .conversation-search-trigger`,
+        )
       )?.focus();
     },
   };

@@ -1,0 +1,114 @@
+.panes,
+.panes > .pane {
+  display: contents;
+}
+
+.panes {
+  --pane-header: 36px;
+}
+
+.app-shell[data-tiled] {
+  height: var(--visual-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-shell[data-tiled] .workspace-main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.app-shell[data-tiled] .workspace-main > .topbar {
+  flex-shrink: 0;
+}
+
+.panes[data-tiled] {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.panes > .pane.app-shell {
+  --visual-viewport-height: 100%;
+
+  display: flex;
+  position: absolute;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+}
+
+/* oxlint-disable-next-line visor/comments -- at phone width one pane is the page, and the rest keep their size, as a browser forgets how far down what it stops drawing was scrolled */
+.panes:not([data-tiled]) > .pane.app-shell {
+  position: fixed;
+}
+
+/* oxlint-disable-next-line visor/comments -- the class twice outweighs the phone and terminal rules */
+.panes > .pane.app-shell > .main-content.main-content {
+  flex: 1;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  overflow: auto;
+}
+
+/* oxlint-disable-next-line visor/comments -- the header and border already mark the focused pane */
+.panes > .pane.app-shell:focus-visible,
+.panes > .pane.app-shell > .main-content:focus-visible {
+  outline: none;
+}
+
+.panes > .pane.app-shell[inert] {
+  opacity: 0;
+  scale: 0.98;
+  visibility: hidden;
+}
+
+.panes > .pane.app-shell[data-behind] {
+  scale: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panes > .pane.app-shell {
+    transition:
+      opacity var(--motion) var(--ease-out),
+      scale var(--motion) var(--ease-out),
+      border-color var(--motion-fast);
+  }
+
+  /* oxlint-disable-next-line visor/comments -- only on the way out: a pane coming back takes the keyboard at once, and browsers refuse focus on what is still hidden */
+  .panes > .pane.app-shell[inert]:not([data-behind]) {
+    transition:
+      opacity var(--motion) var(--ease-out),
+      scale var(--motion) var(--ease-out),
+      visibility var(--motion);
+  }
+
+  .panes > .pane.app-shell[data-behind] {
+    transition: none;
+  }
+
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
+    transition: opacity var(--motion) var(--ease-out);
+  }
+}
+
+/* oxlint-disable-next-line visor/comments -- only what was just added starts here, so the page that was open never blinks */
+@starting-style {
+  .panes > .pane.app-shell {
+    opacity: 0;
+    scale: 0.98;
+  }
+
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
+    opacity: 0;
+  }
+}

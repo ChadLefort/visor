@@ -101,7 +101,7 @@ const fixture = async (
   await openFixture(new URL('./PullReady.fixture.tsx', import.meta.url));
 
   if (!held) {
-    await expect(page.locator('#pull-title')).toBeAttached();
+    await expect(page.locator('.pull-header h1')).toBeAttached();
     await expect(page.locator(`${COMPOSER}[contenteditable=true]`)).toBeAttached();
   }
 
@@ -254,7 +254,7 @@ for (const width of [1280, 390]) {
       const bones = await page.locator('.pull-header .page-actions > *').count();
 
       resolve();
-      await expect(page.locator('#pull-title')).toBeAttached();
+      await expect(page.locator('.pull-header h1')).toBeAttached();
       await expect(page.locator('[aria-busy], .bone')).toHaveCount(0);
       await expect(page.locator('.pull-header .page-actions > *')).toHaveCount(bones);
 

@@ -1,5 +1,5 @@
 import { closestVimPane, KEY_OVERLAY, lightNode, MODAL, VIM_SELECTOR } from '@visor/ui/vim/dom';
-import { usable, visible } from '@visor/ui/vim/regions';
+import { sameTile, usable, visible } from '@visor/ui/vim/regions';
 
 const TABS = `[role="tablist"], ${VIM_SELECTOR.tabs}`;
 
@@ -14,7 +14,9 @@ const tabsFor = (target: Element) => {
   const pane = light instanceof Element ? closestVimPane(light) : undefined;
 
   const rows = [...(dialog ?? document).querySelectorAll<HTMLElement>(TABS)].filter(
-    (row) => visible(row) && (dialog ? row.closest(MODAL) === dialog : !row.closest(KEY_OVERLAY)),
+    (row) =>
+      visible(row) &&
+      (dialog ? row.closest(MODAL) === dialog : !row.closest(KEY_OVERLAY) && sameTile(row, target)),
   );
 
   return (

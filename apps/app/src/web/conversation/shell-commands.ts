@@ -1,19 +1,18 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ShellCommandInput } from '@visor/shared/terminal/shell-command';
 import { call } from '@visor/ui/api';
-import { useState } from 'react';
-import type { Dispatch, SetStateAction } from 'react';
 
 import { conversation, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
-const useRunShell = (key: string) => {
+const useRunShell = (key: string, onRan: (command: string) => void) => {
   const client = useQueryClient();
 
   return useMutation({
     retry: false,
     mutationFn: (json: ShellCommandInput) =>
       call(conversation.shell.$post({ ...keyed(key), json })),
+    onSuccess: (_answer, { command }) => onRan(command),
     onSettled: () => void refreshDashboard(client, { conversation: key, streamed: true }),
   });
 };
@@ -32,10 +31,9 @@ export const useStopShell = (key: string) => {
 export const useShellDraft = (
   key: string,
   authenticated: boolean,
-  setContent: Dispatch<SetStateAction<string>>,
+  onRan: (command: string) => void,
 ) => {
-  const [shellMode, setShellMode] = useState<'shared' | 'private' | null>(null);
-  const shell = useRunShell(key);
+  const shell = useRunShell(key, onRan);
 
   const runShell = (command: string, shared: boolean) => {
     if (!authenticated || !command.trim() || shell.isPending) return;
@@ -47,16 +45,8 @@ export const useShellDraft = (
         ? previous.requestId
         : crypto.randomUUID();
 
-    shell.mutate(
-      { command, shared, requestId },
-      {
-        onSuccess: () => {
-          setContent((current) => (current === command ? '' : current));
-          setShellMode(null);
-        },
-      },
-    );
+    shell.mutate({ command, shared, requestId });
   };
 
-  return { shellMode, setShellMode, shell, runShell };
+  return { shell, runShell };
 };

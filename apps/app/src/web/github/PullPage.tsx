@@ -35,7 +35,7 @@ import {
   PencilLine,
   Reply,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
@@ -44,6 +44,7 @@ import { FeedComposer } from '~/web/panels/FeedComposer';
 import { LinkedItems } from '~/web/panels/LinkedItems';
 import { CountBone } from '~/web/panels/PageSkeletons';
 import { useReplyBox } from '~/web/panels/useReplyBox';
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 import { PINNED_BAR } from '~/web/shared/layout/pinned-bar';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { Initials } from '~/web/shared/PhotoAvatar';
@@ -238,9 +239,10 @@ type PullRoute = {
 
 const useFullScreen = () => {
   const [expanded, setExpanded] = useState(false);
+  const covered = usePaneCovered();
 
   useEffect(() => {
-    if (!expanded) return;
+    if (!expanded || covered) return;
 
     const leave = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) setExpanded(false);
@@ -249,7 +251,7 @@ const useFullScreen = () => {
     window.addEventListener('keydown', leave);
 
     return () => window.removeEventListener('keydown', leave);
-  }, [expanded]);
+  }, [covered, expanded]);
 
   return [expanded, setExpanded] as const;
 };
@@ -378,17 +380,19 @@ export const PullPage: FC = () => {
     openGithub,
   } = usePullPage();
 
+  const title = useId();
   const pending = review.draft.comments.length;
   const data = detail.data && status.show(detail.data);
 
   return (
-    <section className="page page-wide pull-page" aria-labelledby="pull-title">
+    <section className="page page-wide pull-page" aria-labelledby={title}>
       <PullCrumbs route={route} />
       {detail.isPending && <PullPageSkeleton route={route} tab={tab} />}
       {detail.error && <QueryErrorNotice query={detail} />}
       {data && (
         <>
           <PullHeader
+            title={title}
             route={route}
             data={data}
             status={status}
@@ -452,6 +456,7 @@ const MERGE_VERBS = {
 } as const satisfies Record<GithubPullDetail['pull']['state'], string>;
 
 type PullHeaderProps = {
+  title: string;
   route: PullRoute;
   data: GithubPullDetail;
   status: PullPageState['status'];
@@ -464,6 +469,7 @@ type PullHeaderProps = {
 };
 
 const PullHeader: FC<PullHeaderProps> = ({
+  title,
   route,
   data: { pull },
   status,
@@ -481,7 +487,7 @@ const PullHeader: FC<PullHeaderProps> = ({
   return (
     <header className="pull-header">
       <div className="pull-header-text">
-        <h1 id="pull-title">
+        <h1 id={title}>
           <span className="pull-number">#{pull.number}</span> {pull.title}
         </h1>
         <div ref={meta} className="pull-header-meta">
@@ -702,7 +708,7 @@ const ConversationFeed: FC<PullSectionProps & Pick<ThreadCardProps, 'onResolve'>
   data,
   onResolve,
 }) => {
-  const reply = useReplyBox();
+  const reply = useReplyBox(pullKey(route.owner, route.repo, route.number));
   const open = data.pull.state === 'open';
   const feed = useRef<HTMLDivElement>(null);
 

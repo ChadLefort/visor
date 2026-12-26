@@ -109,6 +109,18 @@ test('a browser shows a key without ⌘ first, and the desktop app its first key
   setDesktopKeys(false);
 });
 
+test('Ctrl with a number picks a tab in a desktop window, and is left to a browser', () => {
+  const first = press('1', { ctrlKey: true });
+
+  expect(matchesAction(first, 'panes.tab-1')).toBe(false);
+
+  setDesktopKeys(true);
+  expect(matchesAction(first, 'panes.tab-1')).toBe(true);
+  expect(matchesAction(press('9', { ctrlKey: true, altKey: true }), 'panes.last-tab')).toBe(true);
+  expect(keyLabel('panes.tab-1')).toBe('Ctrl+1');
+  setDesktopKeys(false);
+});
+
 test('Space starts a leader key, and f f finds files as LazyVim’s does', () => {
   const read = createKeyReader(['leader.find-files', 'leader.search-code'] as const);
 

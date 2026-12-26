@@ -165,6 +165,17 @@
   }
 }
 
+@container pane (max-height: 540px) {
+  .app-shell:not(.zen-mode) .panel-heading {
+    min-height: 0;
+    padding-block: 0;
+  }
+
+  .app-shell:not(.zen-mode) .conversation-bottom {
+    padding-bottom: var(--space-2);
+  }
+}
+
 .earlier-placeholder {
   pointer-events: none;
   mask-image: linear-gradient(to top, #000 30%, transparent);

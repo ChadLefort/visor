@@ -1,8 +1,10 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { expect, it, mock } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
+import { useCommands } from '@visor/ui/commands/registry';
 import { isMac } from '@visor/ui/keys/keymap';
+import { PanelRight } from 'lucide-react';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -172,6 +174,53 @@ it('opens from its app shortcut with the prompt focused and the first result rea
   await user.keyboard('{Enter}');
   await waitFor(() => expect(output()).toBe('/chat/chat-7'));
   await waitForElement('.command-palette-overlay', false);
+});
+
+it('a pane key works from a row that has its own use for the key', async () => {
+  const moved = mock(() => {});
+  const opened = mock(() => {});
+
+  const Rows = () => {
+    useCommands([
+      {
+        id: 'right',
+        label: 'Right',
+        icon: PanelRight,
+        keys: 'panes.focus-right',
+        early: true,
+        run: moved,
+      },
+    ]);
+
+    return (
+      <button
+        type="button"
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          opened();
+        }}
+      >
+        A row
+      </button>
+    );
+  };
+
+  const { user } = await renderWebComponent(
+    <>
+      <CommandPaletteFixture />
+      <Rows />
+    </>,
+    {
+      dashboard: commandPaletteDashboard,
+      queryClient: commandPaletteClient(),
+      route: '/chat',
+      routes: commandPaletteRoutes,
+    },
+  );
+
+  act(() => screen.getByRole('button', { name: 'A row' }).focus());
+  await user.keyboard('{Control>}{Alt>}{ArrowRight}{/Alt}{/Control}');
+  expect(moved).toHaveBeenCalledTimes(1);
 });
 
 it('lists other instances and switches to one from the palette', async () => {

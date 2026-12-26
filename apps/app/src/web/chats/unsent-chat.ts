@@ -13,7 +13,14 @@ export type FirstMessage = {
   fileMentions: FileMention[];
 };
 
-export type UnsentChat = FirstMessage & { agent?: AgentSettings; setup: NewChatSetup };
+export type UnsentChat = FirstMessage & {
+  agent?: AgentSettings;
+  setup: NewChatSetup;
+  // oxlint-disable-next-line visor/comments -- the link and prompt its page opened with, or empty
+  about: string;
+  // oxlint-disable-next-line visor/comments -- typed in a page that closed, for the next one to open and not one open beside it
+  left?: boolean;
+};
 
 const unsent = createStore<Record<string, UnsentChat[]>>()(() => ({}));
 
@@ -26,20 +33,31 @@ export const keepUnsent = (project: string | undefined, chat: UnsentChat) =>
     return { [key]: [...(waiting[key] ?? []), chat] };
   });
 
-export const takeUnsent = (project: string | undefined, putBack: (chat: UnsentChat) => void) => {
+// oxlint-disable-next-line visor/comments -- a page opened about something takes only what was typed about it
+export const takeUnsent = (
+  project: string | undefined,
+  about: string,
+  putBack: (chat: UnsentChat) => void,
+) => {
   const key = project ?? NO_PROJECT;
 
-  const take = () => {
-    const chats = unsent.getState()[key] ?? [];
+  const take = (opening = false) => {
+    const waiting = unsent.getState()[key] ?? [];
+
+    const chats = waiting.filter(
+      (chat) => (!about || chat.about === about) && (opening || !chat.left),
+    );
 
     if (!chats.length) return;
 
-    unsent.setState({ [key]: [] });
+    unsent.setState({ [key]: waiting.filter((chat) => !chats.includes(chat)) });
 
     for (const chat of chats) putBack(chat);
   };
 
-  take();
+  take(true);
 
-  return unsent.subscribe(take);
+  return unsent.subscribe(() => take());
 };
+
+export const dropUnsent = () => unsent.setState({}, true);

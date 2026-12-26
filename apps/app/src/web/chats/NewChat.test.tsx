@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
+import { EditorView } from '@codemirror/view';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
@@ -12,8 +13,9 @@ import { toastViews } from '@visor/ui/toasts/toast';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopBrowserBridge } from '~/desktop/interactions';
+import { useSignOut } from '~/web/auth/useSignOut';
 import { fixtureEvent } from '~/web/calendar/event.fixture';
-import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
@@ -317,6 +319,106 @@ it('gives back a message that could not start a chat after its page was left', a
 
   await renderWebComponent(<NewChat project={bookshop} onCreated={() => {}} />);
   await waitFor(() => expect(page.text()).toBe('Force push now'));
+});
+
+const SignOut = () => {
+  const logout = useSignOut();
+
+  return (
+    <button type="button" onClick={() => logout.mutate()}>
+      Sign out
+    </button>
+  );
+};
+
+const visit = async (route: string) => {
+  const view = await renderWebComponent(
+    <>
+      <NewChat onCreated={() => {}} />
+      <SignOut />
+    </>,
+    {
+      route,
+      validateSearch: DashboardSearchSchema,
+      handleRequest: (request) =>
+        new URL(request.url).pathname === '/api/auth/sign-out'
+          ? Response.json({ ok: true })
+          : Response.json({ error: 'Not in this test.' }, { status: 404 }),
+    },
+  );
+
+  const editor = await waitFor(() => {
+    const dom = document.querySelector<HTMLElement>('.composer .cm-content');
+    const found = dom && EditorView.findFromDOM(dom);
+
+    if (!found) throw new Error('The message box is not up yet');
+
+    return found;
+  });
+
+  return {
+    text: () => editor.state.doc.toString(),
+    write: (text: string) =>
+      act(() => {
+        editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: text } });
+      }),
+    signOut: async () => {
+      await view.user.click(screen.getByRole('button', { name: 'Sign out' }));
+      await waitFor(() =>
+        expect(view.queryClient.getQueryData(SESSION_KEY)).toMatchObject({ authenticated: false }),
+      );
+    },
+    leave: view.unmount,
+  };
+};
+
+it('keeps a half-typed first message for the next new chat, but not a prompt nobody touched', async () => {
+  const first = await visit('/?prompt=Plan+the+trip');
+
+  expect(first.text()).toBe('Plan the trip');
+  first.leave();
+
+  const second = await visit('/');
+
+  expect(second.text()).toBe('');
+  second.write('Half a thought');
+  second.leave();
+
+  const third = await visit('/');
+
+  await waitFor(() => expect(third.text()).toBe('Half a thought'));
+  third.write('');
+  third.leave();
+
+  expect((await visit('/')).text()).toBe('');
+});
+
+it('brings an edited prompt back once, and leaves it out of a chat about something else', async () => {
+  const first = await visit('/?prompt=Plan+the+trip');
+
+  first.write('Plan the trip to Oslo');
+  first.leave();
+
+  const other = await visit('/?prompt=Water+the+plants');
+
+  expect(other.text()).toBe('Water the plants');
+  other.leave();
+
+  const again = await visit('/?prompt=Plan+the+trip');
+
+  await waitFor(() => expect(again.text()).toBe('Plan the trip to Oslo'));
+  again.write('');
+  again.leave();
+});
+
+it('keeps nothing of a new chat once its owner signs out', async () => {
+  const first = await visit('/');
+
+  first.write('Something private');
+  await first.signOut();
+  first.leave();
+
+  expect((await visit('/')).text()).toBe('');
 });
 
 it('opens no chat that started after its page was left', async () => {

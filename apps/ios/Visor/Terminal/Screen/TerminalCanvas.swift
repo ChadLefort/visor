@@ -138,7 +138,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     if fixedGrid {
       let height = CGFloat(gridSize.rows) * cell.height
 
-      offsetX = min(offsetX, max(CGFloat(gridSize.columns) * cell.width - bounds.width, 0))
+      offsetX = painter.across(offsetX, columns: gridSize.columns, width: bounds.width)
       offsetY = max(height - bounds.height, 0)
     }
 
@@ -169,7 +169,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   }
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {
-    guard terminal != nil else { return }
+    guard let terminal else { return }
 
     if pan.state == .began {
       movingEnd = handle(near: pan.location(in: self) - pan.translation(in: self))
@@ -196,8 +196,13 @@ final class TerminalCanvas: UIView, UIKeyInput {
     }
 
     if fixedGrid {
-      offsetX = max(offsetX - pan.translation(in: self).x, 0)
-      setNeedsDisplay()
+      let across = painter.across(
+        offsetX - pan.translation(in: self).x, columns: terminal.gridSize.columns, width: bounds.width)
+
+      if across != offsetX {
+        offsetX = across
+        setNeedsDisplay()
+      }
     }
 
     scrollRemainder += pan.translation(in: self).y

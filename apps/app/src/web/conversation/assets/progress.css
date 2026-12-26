@@ -278,6 +278,24 @@ div.progress-row:focus-visible,
   }
 }
 
+@container pane (max-height: 540px) {
+  .conversation-progress {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--space-3);
+    border-top: 1px solid var(--border-strong);
+  }
+
+  .progress-group {
+    border-top: 0;
+    padding-block: 0;
+  }
+
+  .progress-group[data-expanded] {
+    flex-basis: 100%;
+  }
+}
+
 /* Phones fit the folded headings on one line, with just their counts, packed together with a short
    divider between each; an open one takes the full width. */
 @media (--phone) {

@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 
 import { act, screen, waitFor } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
@@ -7,6 +7,7 @@ import { toastQueue, toastViews } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
+import { PaneContext } from '~/web/panes/window/pane-window';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { useRunSpace, useSidePanes } from './layout';
@@ -40,6 +41,37 @@ test("the run lets go of its workspace when it's gone, and takes the new one whe
   await user.click(screen.getByRole('button', { name: 'Toggle' }));
 
   expect(screen.getByRole('status').textContent).toBe('held');
+});
+
+const Columns = () => {
+  const { observe, width } = useRunSpace();
+
+  return (
+    <>
+      <output>{width}</output>
+      <div ref={observe} />
+    </>
+  );
+};
+
+test('a split lays the run out at its new width without waiting for the observer', () => {
+  let room = 1104;
+
+  const width = spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room);
+
+  const pane = (tiled: boolean) => (
+    <PaneContext value={{ id: 'a0000000', current: true, tiled }}>
+      <Columns />
+    </PaneContext>
+  );
+
+  const { rerender } = renderComponent(pane(false));
+
+  room = 548;
+  rerender(pane(true));
+
+  expect(screen.getByRole('status').textContent).toBe('548');
+  width.mockRestore();
 });
 
 const Globe = () => {

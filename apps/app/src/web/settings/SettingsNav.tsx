@@ -8,6 +8,8 @@ import { useId, useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Button, Focusable, SearchField } from 'react-aria-components';
 
+import { waitingAddress } from '~/web/panes/saved/saved-panes';
+import { addressOf, usePaneWindow } from '~/web/panes/window/pane-window';
 import { SidebarToggle } from '~/web/shell/SidebarToggle';
 import { useSidebarCommand } from '~/web/shell/useSidebarCommand';
 
@@ -192,6 +194,7 @@ export const SettingsNav: FC<SettingsNavProps> = ({
   useSidebarCommand(layout);
 
   const contentId = useId();
+  const panes = usePaneWindow(({ split }) => (split ? addressOf(split) : waitingAddress()));
 
   return (
     <nav
@@ -205,6 +208,7 @@ export const SettingsNav: FC<SettingsNavProps> = ({
           <Focusable>
             <Link
               to="/"
+              href={panes}
               search={(previous) => previous}
               className="settings-back"
               aria-label="Back to Visor"

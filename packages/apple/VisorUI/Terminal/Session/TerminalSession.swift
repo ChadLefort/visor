@@ -39,6 +39,7 @@ final class TerminalSession {
   @ObservationIgnored private var replaying = false
   @ObservationIgnored private var resizing: Task<Void, Never>?
   @ObservationIgnored private var measured = false
+  @ObservationIgnored private var held: Task<Void, Never>?
   @ObservationIgnored private var hearing = TerminalHearing()
 
   var columns: Int? { measured ? size.columns : nil }
@@ -136,7 +137,31 @@ final class TerminalSession {
     case .ping: break
     }
 
-    canvas?.markDirty()
+    redraw()
+  }
+
+  // oxlint-disable-next-line visor/comments -- Rex sends a program's output in pieces of about 1 KB
+  // A full-screen repaint comes in ten pieces or more, so drawing each as it lands shows half of one. The screen is
+  // still drawn ten times a second when a program never lets it go, or starts each repaint as the last one ends.
+  private func redraw() {
+    guard terminal.holdsScreen else {
+      held?.cancel()
+      held = nil
+      canvas?.markDirty()
+
+      return
+    }
+
+    guard held == nil else { return }
+
+    held = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(100))
+
+      guard !Task.isCancelled, let self else { return }
+
+      held = nil
+      canvas?.markDirty()
+    }
   }
 
   private func restore(_ bytes: [UInt8]) {

@@ -99,9 +99,10 @@ const moveOut = ({ focusTree, focusCode }: SplitKeys, move: PaneMove) => {
 
 // A shell keeps its keys unless they go somewhere: Ctrl-L still clears it with no pane to the right.
 const terminalKeys = (keys: SplitKeys, event: KeyboardEvent<HTMLElement>, target: Element) => {
-  const move = objectKeys(MOVES).find((action) => matchesAction(event, action));
+  const action = objectKeys(MOVES).find((move) => matchesAction(event, move));
+  const move = action && MOVES[action];
 
-  if (move ? moveToward(keys, target, MOVES[move]) : false) claim(event);
+  if (move && (moveToward(keys, target, move) || keys.leave?.(target, move))) claim(event);
   else if (matchesAction(event, 'app.code-terminal') && runCommand(CODE_TERMINAL_PANE)) {
     claim(event);
   }

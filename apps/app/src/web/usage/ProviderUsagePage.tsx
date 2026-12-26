@@ -294,7 +294,7 @@ export const ProviderUsagePage: FC = () => {
   ].filter(Boolean);
 
   return (
-    <section className="page page-wide usage-view" aria-labelledby="usage-title">
+    <section className="page page-wide usage-view" aria-label={label}>
       <nav className="usage-crumbs" aria-label="Breadcrumb">
         <Link
           to="/usage"

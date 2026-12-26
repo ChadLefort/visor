@@ -1,0 +1,47 @@
+.pane-drop-zone {
+  display: grid;
+  position: fixed;
+  z-index: 50;
+  place-items: center;
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+  pointer-events: none;
+  animation: fade-in var(--motion-fast) var(--ease-out);
+  transition: var(--motion) var(--ease-out);
+  transition-property: left, top, width, height;
+}
+
+.pane-drop-zone > span,
+.pane-drag-chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel-solid);
+  box-shadow: var(--shadow-popover);
+  font-size: 13px;
+}
+
+.pane-drag-chip {
+  display: flex;
+  position: fixed;
+  z-index: 51;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 240px;
+  margin: 12px 0 0 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: chip-in var(--motion) var(--ease-settle);
+}
+
+.pane-drag-chip > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.pane-drag-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

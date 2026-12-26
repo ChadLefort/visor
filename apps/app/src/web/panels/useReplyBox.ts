@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 
 import { focusMarkdownEditor } from '~/web/shared/markdown-editor/focus-markdown-editor';
+import { useUnsentText } from '~/web/shared/unsent-text/unsent-text';
 
-export const useReplyBox = () => {
-  const [body, setBody] = useState('');
+export const useReplyBox = (about: string) => {
+  const [body, setBody] = useUnsentText(`reply:${about}`);
   const form = useRef<HTMLFormElement>(null);
 
   const quote = (text: string) => {

@@ -5,7 +5,7 @@
   min-height: 0;
 }
 
-.app-shell[data-terminal] .workspace-main > main.main-content {
+.app-shell[data-terminal] .workspace-main main.main-content {
   flex: 1;
   width: 100%;
   height: auto;
@@ -14,7 +14,7 @@
 }
 
 /* Out of layout, so a native browser pane parks instead of drawing over the terminal. */
-.app-shell[data-terminal='full'] .workspace-main > main.main-content {
+.app-shell[data-terminal='full'] .workspace-main main.main-content {
   display: none;
 }
 
@@ -93,6 +93,7 @@
 
 .terminal-surface {
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   flex: 1;
   min-width: 0;
   min-height: 0;

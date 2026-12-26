@@ -1,4 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Session } from '@visor/shared/auth/auth';
 import { placeLabel } from '@visor/shared/chats/chat-place';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
@@ -20,6 +21,7 @@ import type { ComposerField } from '~/web/conversation/composer/ComposerEditor';
 import { ComposerForm } from '~/web/conversation/composer/ComposerForm';
 import { useScopedFileMentions } from '~/web/conversation/file-mentions/useScopedFileMentions';
 import { useMentionSources } from '~/web/conversation/mentions/useMentionSources';
+import { SESSION_KEY } from '~/web/data/query-keys';
 import { useHomeUsageCorner } from '~/web/home/home-layout';
 import { HomeCorners } from '~/web/home/HomeCorners';
 import { useWorkspaceSearch } from '~/web/router/workspace-state';
@@ -53,7 +55,7 @@ const pickGreeting = (name?: string) => {
 const useStartChat = (project: Project | undefined, onCreated: (key: string) => void) => {
   const [agent, setAgent] = useState<AgentSettings>();
   const create = useCreateChat(onCreated);
-  const { link } = useWorkspaceSearch();
+  const { link, prompt } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const inVm = Boolean(links.runsIn.vm);
 
@@ -65,6 +67,10 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { settings, unavailable } = useNewChatAgent(agent, inVm);
   const thinking = settings?.thinkingLevel;
   const opener = useModelPickerOpener();
+  const about = [link, prompt].filter(Boolean).join('\n');
+
+  const keep = (message: FirstMessage, left = false) =>
+    keepUnsent(project?.path, { ...message, agent, setup: links.setup, about, left });
 
   const start = (message: FirstMessage) => {
     const { images, fileMentions } = message;
@@ -87,7 +93,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
           ...sentWith(intent),
           ...links.request(),
         },
-        giveBack: () => keepUnsent(project?.path, { ...message, agent, setup: links.setup }),
+        giveBack: () => keep(message),
       },
       { onSuccess: links.remember },
     );
@@ -102,6 +108,8 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     inVm,
     create,
     start,
+    about,
+    keep,
     mentionSources,
     opener,
     blocked: Boolean(unavailable),
@@ -139,12 +147,10 @@ const useNewChatCommands = ({ project, agent, inVm, setAgent, setMode, run }: Co
   );
 };
 
-const joined = (first: string, second: string) =>
-  first === second ? first : [first, second].filter(Boolean).join('\n\n');
-
 const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
-  const { prompt } = useWorkspaceSearch();
-  const [content, setContent] = useState(prompt ?? '');
+  const { prompt = '' } = useWorkspaceSearch();
+  const [given] = useState(prompt);
+  const [content, setContent] = useState(given);
   const [images, setImages] = useState<FirstMessage['images']>([]);
   const [files, setFiles] = useState<FirstMessage['files']>([]);
   const fileMentions = useScopedFileMentions(project?.path);
@@ -153,6 +159,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   const authenticated = useAuthenticated();
   const [hello] = useState(() => pickGreeting(session.data?.owner?.name));
   const field = useRef<ComposerField>(null);
+  const client = useQueryClient();
 
   // The box is read-only while the chat starts, which takes its focus; a failed start gives it back.
   const failed = chat.create.isError;
@@ -162,7 +169,9 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   }, [failed]);
 
   const putBack = useEffectEvent((unsent: UnsentChat) => {
-    setContent((current) => joined(unsent.content, current));
+    setContent((current) =>
+      current === given ? unsent.content : [unsent.content, current].filter(Boolean).join('\n\n'),
+    );
     setImages((current) => [...unsent.images, ...current]);
     setFiles((current) => [...unsent.files, ...current]);
     fileMentions.onChange((current) => [...unsent.fileMentions, ...current]);
@@ -170,9 +179,22 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
     chat.links.putBack(unsent.setup);
   });
 
-  const path = project?.path;
+  const leave = useEffectEvent(() => {
+    const typed = content !== given && Boolean(content.trim());
 
-  useEffect(() => takeUnsent(path, (unsent) => putBack(unsent)), [path]);
+    if (!typed && !images.length && !files.length) return;
+
+    if (client.getQueryData<Session>(SESSION_KEY)?.authenticated === false) return;
+
+    chat.keep({ content, images, files, fileMentions: fileMentions.value }, true);
+  });
+
+  const path = project?.path;
+  const { about } = chat;
+
+  useEffect(() => takeUnsent(path, about, (unsent) => putBack(unsent)), [path, about]);
+  // oxlint-disable-next-line visor/comments -- after the one above, which would take back what a closing page keeps
+  useEffect(() => () => leave(), []);
 
   const ready =
     Boolean(content.trim() || images.length || files.length) &&

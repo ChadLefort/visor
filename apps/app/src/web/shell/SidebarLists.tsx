@@ -19,6 +19,7 @@ import { GithubSidebarList } from '~/web/github/GithubSidebarList';
 import { InstanceSwitcher } from '~/web/instances/InstanceSwitcher';
 import { JiraSidebarList } from '~/web/jira/JiraSidebarList';
 import { linkedRows } from '~/web/orchestration/fold';
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { PinnedList } from '~/web/pins/PinnedList';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { usePullRefresh } from '~/web/pull-refresh/usePullRefresh';
@@ -76,6 +77,18 @@ const ConversationLists = (props: SidebarListsProps) => {
   );
 };
 
+const LISTED: ReadonlySet<ViewId> = new Set(['chat', 'work', 'bot', 'jira', 'github']);
+
+// oxlint-disable-next-line visor/comments -- focus moving to a pane with no lists would drop these and their scroll
+const useListView = (view: ViewId) => {
+  const split = usePaneWindow((state) => Boolean(state.split));
+  const [listed, setListed] = useState(view);
+
+  if (view !== listed && (!split || LISTED.has(view))) setListed(view);
+
+  return listed;
+};
+
 const ScopedLists = (props: SidebarListsProps) => {
   const { shown } = useViews();
 
@@ -108,6 +121,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
   const remote = useLinkedItems();
   const { attentionKeys, handoffs, dismissed, dismiss } = needs;
   const last = useNeedsShape();
+  const view = useListView(props.view);
   const settled = Boolean(props.dashboard) && !needs.loading;
 
   useRememberNeeds(
@@ -147,6 +161,7 @@ export const SidebarWorkList = ({ contentId, ...props }: SidebarWorkListProps) =
         <SidebarSearchSlot value={searchSlot}>
           <ScopedLists
             {...props}
+            view={view}
             dashboard={dashboard}
             remote={remote}
             attentionKeys={attentionKeys}

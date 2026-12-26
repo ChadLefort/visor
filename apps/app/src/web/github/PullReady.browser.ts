@@ -94,7 +94,7 @@ const fixture = async (page: Page, openFixture: OpenFixture, data = detail()) =>
     return undefined;
   });
   await openFixture(new URL('./PullReady.fixture.tsx', import.meta.url));
-  await expect(page.locator('#pull-title')).toBeAttached();
+  await expect(page.locator('.pull-header h1')).toBeAttached();
 
   return {
     writes,

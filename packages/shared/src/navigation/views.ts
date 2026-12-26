@@ -15,7 +15,6 @@ type PlaceDefinition = {
 type ViewDefinition = PlaceDefinition & {
   path: `/${string}`;
   action: `mac.go-${string}`;
-  keys: readonly string[];
   panel?: boolean;
   /** Left out of the palette's Go to, like Chat, which New chat already opens. */
   paletteless?: boolean;
@@ -32,7 +31,6 @@ const VIEW_LIST = [
     railLabel: 'Chats',
     note: 'Conversations without a project',
     action: 'mac.go-chat',
-    keys: ['Mod+1'],
     locked: true,
     paletteless: true,
   },
@@ -42,7 +40,6 @@ const VIEW_LIST = [
     title: 'Work',
     note: 'Tickets and chats in your projects',
     action: 'mac.go-work',
-    keys: ['Mod+3'],
     locked: true,
   },
   {
@@ -51,7 +48,6 @@ const VIEW_LIST = [
     title: 'Todos',
     note: 'Your list and its reminders',
     action: 'mac.go-todos',
-    keys: [],
     panel: true,
   },
   {
@@ -60,7 +56,6 @@ const VIEW_LIST = [
     title: 'Calendar',
     note: 'Events and their reminders',
     action: 'mac.go-calendar',
-    keys: [],
     panel: true,
   },
   {
@@ -69,7 +64,6 @@ const VIEW_LIST = [
     title: 'Code',
     note: 'Files, Git and the editor',
     action: 'mac.go-code',
-    keys: ['Mod+5'],
     panel: true,
   },
   { id: 'terminal', title: 'Terminal', note: 'Shells and Rex', phone: true },
@@ -80,7 +74,6 @@ const VIEW_LIST = [
     title: 'GitHub',
     note: 'Pull requests and checks',
     action: 'mac.go-github',
-    keys: ['Mod+6'],
     panel: true,
     needs: 'gh',
   },
@@ -90,7 +83,6 @@ const VIEW_LIST = [
     title: 'Jira',
     note: 'The team board',
     action: 'mac.go-jira',
-    keys: ['Mod+7'],
     panel: true,
     needs: 'jira',
   },
@@ -100,7 +92,6 @@ const VIEW_LIST = [
     title: 'Bot',
     note: 'Heartbeat, memory and connectors',
     action: 'mac.go-bot',
-    keys: ['Mod+8'],
     panel: true,
   },
   {
@@ -109,7 +100,6 @@ const VIEW_LIST = [
     title: 'Servers',
     note: "Beszel's systems and their charts",
     action: 'mac.go-servers',
-    keys: [],
     panel: true,
   },
   {
@@ -118,7 +108,6 @@ const VIEW_LIST = [
     title: 'Usage',
     note: 'AI plan limits',
     action: 'mac.go-usage',
-    keys: ['Mod+9'],
     panel: true,
   },
 ] as const satisfies readonly (ViewDefinition | PhonePlaceDefinition)[];

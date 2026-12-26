@@ -32,6 +32,7 @@ export const TerminalChatQuestionPrompt: FC<TerminalChatQuestionPromptProps> = (
   return (
     <div className="terminal-chat-composer-wrap">
       <QuestionForm
+        id={`${terminalId}:${question.id}`}
         className="terminal-chat-question"
         items={question.questions}
         // Held after sending until the next question remounts it, so a second tap can't answer twice.

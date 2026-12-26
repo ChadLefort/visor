@@ -9,7 +9,7 @@ import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FC } from 'react';
 
 import { ActionsRunLink } from './ActionsRunLink';
@@ -89,12 +89,17 @@ const JobCard: FC<JobCardProps> = ({ job, repository, runId }) => {
   );
 };
 
-type RunHeaderProps = { run: GithubRun; refreshing: boolean; onRefresh: () => void };
+type RunHeaderProps = {
+  title: string;
+  run: GithubRun;
+  refreshing: boolean;
+  onRefresh: () => void;
+};
 
-const RunHeader: FC<RunHeaderProps> = ({ run, refreshing, onRefresh }) => (
+const RunHeader: FC<RunHeaderProps> = ({ title, run, refreshing, onRefresh }) => (
   <header className="pull-header">
     <div className="pull-header-text">
-      <h1 id="run-title">{run.title || run.workflow}</h1>
+      <h1 id={title}>{run.title || run.workflow}</h1>
       <div className="pull-header-meta">
         <span className="run-state-pill" data-state={run.state}>
           <CiStatusIcon state={run.state} />
@@ -133,12 +138,13 @@ export const RunJobs: FC<RunJobsProps> = ({ repository, jobs, runId }) => (
 
 export const RunPage: FC = () => {
   const { owner, repo, id } = useParams({ from: ROUTE });
+  const title = useId();
   const repository = `${owner}/${repo}`;
   const query = useQuery(runOptions(repository, Number(id)));
   const data = query.data;
 
   return (
-    <section className="page page-wide" aria-labelledby="run-title">
+    <section className="page page-wide" aria-labelledby={title}>
       <nav className="page-crumbs" aria-label="Breadcrumbs">
         <Link to="/github" search={(previous) => ({ ...previous, tab: 'actions' })}>
           Actions
@@ -153,6 +159,7 @@ export const RunPage: FC = () => {
       {data && (
         <>
           <RunHeader
+            title={title}
             run={data.run}
             refreshing={query.isFetching}
             onRefresh={() => {

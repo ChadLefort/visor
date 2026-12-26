@@ -19,8 +19,7 @@ import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-import { useWorkspace } from './useWorkspace';
-import { WorkspaceContent } from './WorkspaceContent';
+import { WorkspacePage } from './WorkspacePage';
 import '~/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
@@ -67,9 +66,9 @@ const snapshotOf = (item: Ticket): ConversationSnapshot => ({
 });
 
 const FollowItem = () => (
-  <main id="main-content" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
-    <WorkspaceContent workspace={useWorkspace()} />
-  </main>
+  <div style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+    <WorkspacePage tickets={{ open: false, setOpen: () => {} }} />
+  </div>
 );
 
 if (container) {

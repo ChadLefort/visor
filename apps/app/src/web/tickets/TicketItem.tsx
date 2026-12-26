@@ -10,6 +10,7 @@ import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { rowKey } from '~/web/conversation-list/row-key';
 import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 
 import { ticketMenuSections } from './ticket-menu';
 
@@ -36,6 +37,7 @@ export const TicketItem = ({
 }: TicketItemProps) => {
   const client = useQueryClient();
   const key = rowKey(ticket.key);
+  const openInPane = useOpenInPane();
 
   return (
     <ConversationRow
@@ -55,6 +57,7 @@ export const TicketItem = ({
         ticketMenuSections({
           ticket,
           onOpen: () => onSelect(ticket.key),
+          openInPane: openInPane(ticket.key),
           readLinks: () => client.query(ticketLinksOptions(ticket)),
           pin: actions.pin,
           snooze: actions.snoozeItem,

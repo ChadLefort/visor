@@ -4,7 +4,6 @@ import type { MouseEvent } from 'react';
 export type BulkRequest = {
   event: MouseEvent<HTMLElement>;
   keys: readonly string[];
-  current: string;
 };
 
 /**

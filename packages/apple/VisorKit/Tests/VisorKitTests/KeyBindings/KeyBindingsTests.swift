@@ -50,6 +50,14 @@ private func cases() throws -> KeyCases {
   }
 }
 
+@Test func puttingAKeyBackSavesNothing() throws {
+  let close = try #require(KeyMap.action("panes.close"))
+  let changed = KeyBindings(saved: [:]).setting(close, to: ["Mod+Alt+w"])
+
+  #expect(changed != KeyBindings(saved: [:]))
+  #expect(changed.setting(close, to: close.keys) == KeyBindings(saved: [:]))
+}
+
 @Test func theMacNamesAndOffersTheKeysItAnswers() throws {
   let terminal = try #require(KeyMap.action("app.terminal"))
   let leader = try #require(KeyMap.action("leader.terminal"))

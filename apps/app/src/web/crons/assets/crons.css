@@ -332,6 +332,34 @@
   }
 }
 
+@container pane (max-width: 480px) {
+  .cron-card {
+    padding: var(--space-4);
+  }
+
+  .cron-card-footer > :first-child {
+    flex-basis: 100%;
+  }
+
+  .cron-card-actions {
+    gap: 0;
+    margin-left: auto;
+  }
+
+  .cron-card-actions > .button {
+    padding-inline: var(--space-2);
+  }
+
+  .cron-card-meta {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .cron-card-meta > * + *::before {
+    content: none;
+  }
+}
+
 .cron-script-hint {
   margin: 0;
   color: var(--muted);

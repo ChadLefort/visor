@@ -9,7 +9,7 @@ This guide assumes you finished [setup](/docs/install/first-launch/) and connect
 
 ## Ask something
 
-1. Open **Chats** in the left rail. In the Mac app, ⌘1 does the same and ⌘3 opens **Work**, as long as you have one tab and one pane. With more open, ⌘1 to ⌘9 go to tabs.
+1. Open **Chats** in the left rail.
 2. Type a message in the composer and press Enter (Shift+Enter adds a newline).
 3. Click the model name below the composer to change the model or thinking level for the next request.
 

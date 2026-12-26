@@ -2,6 +2,7 @@ import { useRouter } from '@tanstack/react-router';
 import { INSTANCE_QUERY } from '@visor/shared/navigation/web-shell';
 import { useEffect } from 'react';
 
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 import { framedNavigate, inInstanceFrame, installedApp, tellFramePage } from './frame';
@@ -30,29 +31,33 @@ const startAt = (router: ReturnType<typeof useRouter>) => {
  */
 export const useResume = () => {
   const router = useRouter();
+  // oxlint-disable-next-line visor/comments -- its history has the window's address, whichever pane that page is in
+  const app = usePaneWindow((state) => state.appRouter);
   const desktop = useDesktopBridge();
 
   useEffect(() => {
     const framed = inInstanceFrame();
     const installed = installedApp();
 
-    if (!framed && !installed && !desktop?.reportPage) return;
+    if (!app || (!framed && !installed && !desktop?.reportPage)) return;
 
-    if (!framed && installed) startAt(router);
+    if (!framed && installed) startAt(app);
 
     const here = `${location.pathname}${location.search}`;
 
     if (framed) tellFramePage(here);
     else desktop?.reportPage?.(here);
 
-    const stopRouter = router.subscribe('onResolved', ({ toLocation }) => {
-      if (framed) tellFramePage(toLocation.href);
-      else if (installed) rememberPage(toLocation.href);
+    return app.history.subscribe(({ location: { href } }) => {
+      if (framed) tellFramePage(href);
+      else if (installed) rememberPage(href);
 
-      desktop?.reportPage?.(toLocation.href);
+      desktop?.reportPage?.(href);
     });
+  }, [app, desktop]);
 
-    if (!framed) return stopRouter;
+  useEffect(() => {
+    if (!inInstanceFrame()) return;
 
     const onMessage = (event: MessageEvent) => {
       if (event.source !== window.parent) return;
@@ -64,9 +69,6 @@ export const useResume = () => {
 
     window.addEventListener('message', onMessage);
 
-    return () => {
-      stopRouter();
-      window.removeEventListener('message', onMessage);
-    };
-  }, [router, desktop]);
+    return () => window.removeEventListener('message', onMessage);
+  }, [router]);
 };

@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 import { overSideScroller } from '~/web/shared/layout/side-scroller';
 
@@ -96,7 +97,9 @@ const onKeyDown = (event: KeyboardEvent) => {
 // from going back on Backspace, which browsers stopped doing long ago.
 export const DesktopHistory = () => {
   const arrow = useRef<HTMLDivElement>(null);
-  const router = useRouter();
+  const active = useRouter();
+  // oxlint-disable-next-line visor/comments -- as in a browser, which walks the window's history and not a pane's
+  const router = usePaneWindow(({ appRouter }) => appRouter) ?? active;
 
   useEffect(() => {
     if (!desktopBridge()) return;

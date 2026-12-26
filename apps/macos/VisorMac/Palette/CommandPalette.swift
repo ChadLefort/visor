@@ -350,9 +350,14 @@ private final class PaletteModel {
     (id: "app.filter", symbol: "line.3.horizontal.decrease"),
     (id: "mac.back", symbol: "chevron.left"),
     (id: "mac.forward", symbol: "chevron.right"),
-    (id: "panes.change-content", symbol: "rectangle.on.rectangle"),
+    (id: "panes.new-pane", symbol: "plus"),
     (id: "panes.new-tab", symbol: "plus.rectangle.on.rectangle"),
+    (id: "panes.split-right", symbol: "rectangle.split.2x1"),
+    (id: "panes.split-down", symbol: "rectangle.split.1x2"),
+    (id: "panes.change-content", symbol: "rectangle.on.rectangle"),
+    (id: "panes.close", symbol: "xmark"),
     (id: "panes.rename-tab", symbol: "pencil"),
+    (id: "panes.close-tab", symbol: "xmark.rectangle"),
   ]
 
   @ObservationIgnored var commands: KeyCommands

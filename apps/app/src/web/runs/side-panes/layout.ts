@@ -1,13 +1,22 @@
 import { SIDEBAR_LIMITS } from '@visor/shared/appearance/sidebar-widths';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { CONVERSATION_ROOM, SIDE_PANE_MIN } from '@visor/shared/layout/desktop-layout';
-import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  createContext,
+  use,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type { CSSProperties } from 'react';
 
 import { useDesktopBrowser } from '~/web/browser/hooks';
 import { drawsHere } from '~/web/browser/views';
 import { LEND_PANE, useBrowserVisibility } from '~/web/browser/visibility';
 import { useDeviceVisibility } from '~/web/devices/state';
+import { PaneContext } from '~/web/panes/window/pane-window';
 
 import { fitPaneWidth, sidePaneRoom, useSidePaneWidth } from './state';
 import type { SidePaneKind } from './state';
@@ -29,8 +38,11 @@ const NARROW = CONVERSATION_ROOM + SIDEBAR_LIMITS.details.min;
 export const useRunSpace = () => {
   const [workspace, setWorkspace] = useState<HTMLDivElement | null>(null);
   const [width, setWidth] = useState(0);
+  const held = useRef<HTMLDivElement>(null);
+  const tiled = use(PaneContext)?.tiled;
 
   const observe = (node: HTMLDivElement | null) => {
+    held.current = node;
     setWorkspace(node);
 
     if (node) setWidth(node.clientWidth);
@@ -49,6 +61,11 @@ export const useRunSpace = () => {
 
     return () => observer.disconnect();
   }, [workspace]);
+
+  // oxlint-disable-next-line visor/comments -- the observer alone would draw the old columns at the new width first
+  useLayoutEffect(() => {
+    if (held.current) setWidth(held.current.clientWidth);
+  }, [tiled]);
 
   return { observe, workspace, width, narrow: width > 0 && width < NARROW };
 };

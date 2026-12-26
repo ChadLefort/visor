@@ -29,7 +29,7 @@ const RemoveSelected = lazy(() =>
   import('./RemoveSelected').then((module) => ({ default: module.RemoveSelected })),
 );
 
-type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[]; current: string };
+type BulkDialog = { kind: 'snooze' | 'remove'; items: readonly Picked[] };
 
 const copy = async (text: string, what: string) => {
   if (!(await copyText(text))) toast.error(`Couldn't copy the ${what}`);
@@ -75,7 +75,7 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
   const archive = useArchiveConversations();
   const done = useMarkDone();
 
-  const sections = (items: readonly Picked[], current: string) =>
+  const sections = (items: readonly Picked[]) =>
     bulkMenuSections(items, {
       setPinned: (pinned) =>
         mutateWithRetry(
@@ -88,7 +88,7 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
           },
           `Couldn't ${pinned ? 'pin' : 'unpin'} ${chatCount(items.length)}`,
         ),
-      snooze: () => onDialog({ kind: 'snooze', items, current }),
+      snooze: () => onDialog({ kind: 'snooze', items }),
       unsnooze: () =>
         mutateWithRetry(
           wake.mutate,
@@ -104,11 +104,11 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
         ),
       copyKeys: () => void copy(items.map((item) => item.ticket.key).join('\n'), 'ticket keys'),
       copyLinks: () => void copyTicketLinks(client, items),
-      remove: () => onDialog({ kind: 'remove', items, current }),
+      remove: () => onDialog({ kind: 'remove', items }),
       pending: wake.isPending || archive.isPending || done.isPending,
     });
 
-  return ({ event, keys, current }: BulkRequest) => {
+  return ({ event, keys }: BulkRequest) => {
     const items = pickedItems(
       client.getQueryData<Dashboard>(DASHBOARD_KEY),
       keys,
@@ -117,7 +117,7 @@ const useBulkMenuOpen = (onDialog: (dialog: BulkDialog) => void) => {
 
     if (items.length < 2) return;
 
-    openMenu?.(event, sections(items, current));
+    openMenu?.(event, sections(items));
   };
 };
 
@@ -140,7 +140,7 @@ export const BulkActions: FC<{ children: ReactNode }> = ({ children }) => {
       />
       {dialog?.kind === 'remove' && (
         <Suspense fallback={null}>
-          <RemoveSelected items={dialog.items} current={dialog.current} onClose={close} />
+          <RemoveSelected items={dialog.items} onClose={close} />
         </Suspense>
       )}
     </BulkMenu>

@@ -50,7 +50,7 @@ const olderDone = (count: number): Todo[] =>
     completedAt: new Date(Date.UTC(2026, 0, 31) - index * 60_000).toISOString(),
   }));
 
-const completedRows = () => document.querySelectorAll('#todos-completed .todo-row').length;
+const completedRows = () => document.querySelectorAll('.todo-completed .todo-row').length;
 
 const renameInEditor = async (page: TodosView, from: string, to: string) => {
   const field = await waitFor(() => titleField(page, from));
@@ -62,7 +62,7 @@ const renameInEditor = async (page: TodosView, from: string, to: string) => {
 };
 
 const completedTitles = () =>
-  [...document.querySelectorAll('#todos-completed .todo-row')].map((row) => row.textContent ?? '');
+  [...document.querySelectorAll('.todo-completed .todo-row')].map((row) => row.textContent ?? '');
 
 const dragTo = async (page: TodosView, title: string, spot: string) => {
   const focused = () => document.activeElement;
@@ -487,7 +487,7 @@ it('edits and deletes a todo that only a later completed page holds, listing it 
   await page.click('Show more');
   await waitFor(() => expect(completedRows()).toBe(60));
 
-  const row = [...document.querySelectorAll<HTMLElement>('#todos-completed .todo-row')].find(
+  const row = [...document.querySelectorAll<HTMLElement>('.todo-completed .todo-row')].find(
     (item) => item.textContent?.includes(later.title),
   );
 
@@ -503,7 +503,7 @@ it('edits and deletes a todo that only a later completed page holds, listing it 
   expect(completedRows()).toBe(60);
 
   await page.click(
-    [...document.querySelectorAll<HTMLElement>('#todos-completed .todo-row')].find((item) =>
+    [...document.querySelectorAll<HTMLElement>('.todo-completed .todo-row')].find((item) =>
       item.textContent?.includes('Renewed the passport'),
     ) ?? row,
   );

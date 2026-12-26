@@ -1,10 +1,11 @@
 import { parseSequence } from '@visor/shared/navigation/keybindings';
 import type { KeyAction, LeaderAction } from '@visor/shared/navigation/keybindings';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { createContext, use, useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
 import { chordMatches, isMac, keysFor } from '../keys/keymap';
+import { KEY_OVERLAY, MODAL } from '../vim/dom';
 
 export type Command = {
   id: string;
@@ -14,6 +15,10 @@ export type Command = {
   leader?: LeaderAction;
   replaces?: string | readonly string[];
   palette?: false;
+  // oxlint-disable-next-line visor/comments -- its keys do nothing in a dialog, which would go with what they change
+  underDialogs?: false;
+  // oxlint-disable-next-line visor/comments -- its keys come before what the page does with them, as rows and editors take arrows and Enter whatever else is held
+  early?: true;
   run: () => void;
 };
 
@@ -44,7 +49,12 @@ const publish = () => {
 const FIELD = '\u0000';
 const ENTRY = '\u0001';
 
-export const useCommands = (list: Command[]) => {
+// oxlint-disable-next-line visor/comments -- off, a subtree registers none, as in a pane that isn't current
+export const CommandScope = createContext(true);
+
+export const useCommands = (all: Command[]) => {
+  const list = use(CommandScope) ? all : [];
+
   // Keep latest run callbacks without re-publishing the Zustand store on every render.
   useEffect(() => {
     for (const command of list) commands.set(command.id, command);
@@ -89,19 +99,23 @@ export const shortcutFor = (event: KeyboardEvent, shell = false) => {
   const mac = isMac();
 
   return available().find(
-    ({ keys }) =>
+    ({ keys, early }) =>
       keys &&
       keysFor(keys).some((text) => {
         const [chord, ...rest] = parseSequence(text) ?? [];
 
-        return (
-          chord && !rest.length && chordMatches(chord, event, mac) && !(shell && !mac && chord.mod)
-        );
+        if (!chord || rest.length || !chordMatches(chord, event, mac)) return false;
+
+        // oxlint-disable-next-line visor/comments -- shells have no use for Ctrl with Shift or Alt
+        const free = early && (chord.shift || chord.alt);
+
+        return !shell || mac || !chord.mod || free;
       }),
   );
 };
 
-export const hasShortcut = (event: KeyboardEvent) => Boolean(shortcutFor(event));
+export const hasShortcut = (event: KeyboardEvent, shell = false) =>
+  Boolean(shortcutFor(event, shell));
 
 export const runShortcut = (event: KeyboardEvent, shell = false) => {
   if (event.repeat) return false;
@@ -110,7 +124,10 @@ export const runShortcut = (event: KeyboardEvent, shell = false) => {
 
   const command = shortcutFor(event, shell);
 
-  command?.run();
+  const covered =
+    event.target instanceof Element && event.target.closest(`${MODAL}, ${KEY_OVERLAY}`);
+
+  if (command?.underDialogs !== false || !covered) command?.run();
 
   return Boolean(command);
 };

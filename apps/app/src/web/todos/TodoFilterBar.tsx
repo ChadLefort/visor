@@ -11,7 +11,6 @@ import { FilterMenu } from '~/web/shared/filters/FilterMenu';
 import type { MenuOption } from '~/web/shared/filters/FilterMenu';
 import { SidebarSearch } from '~/web/shared/SidebarSearch';
 
-import { TODO_SEARCH } from './useTodoFilters';
 import type { TodoFilterControls } from './useTodoFilters';
 
 const STATES: readonly { id: WorkState; label: string }[] = [
@@ -145,6 +144,7 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
   return (
     <div
       className="todo-filters"
+      data-filters={controls.searchId}
       role="group"
       aria-label="Filter todos"
       {...{ [VIM.pane]: true, [VIM.controls]: true }}
@@ -153,7 +153,7 @@ export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {
         label="Search todos"
         placeholder="Search todos…"
         shortcut="Search todos"
-        inputId={TODO_SEARCH}
+        inputId={controls.searchId}
         value={controls.filters.q ?? ''}
         onChange={controls.search}
       >

@@ -59,10 +59,10 @@ In Jira, **My tickets** lists active board tickets not already in Needs you; sea
 
 The rail has two views for conversations. Tickets, and chats in a project or a chosen directory, belong to **Work**. Chats with no directory belong to **Chats**.
 
-- **Chats** (⌘1, `/chat`) lists chats started with **No directory**. Below Needs you it shows Working, Pinned, **Chats**, Snoozed and Archived.
-- **Work** (⌘3, `/work`) lists tickets and every chat in a repository or directory. Below Needs you it shows Working, Pinned and **Unsorted**, then the **Projects** heading with **Add a project**, one section per project, **Assigned** Jira tickets, Snoozed and Archived.
+- **Chats** (`/chat`) lists chats started with **No directory**. Below Needs you it shows Working, Pinned, **Chats**, Snoozed and Archived.
+- **Work** (`/work`) lists tickets and every chat in a repository or directory. Below Needs you it shows Working, Pinned and **Unsorted**, then the **Projects** heading with **Add a project**, one section per project, **Assigned** Jira tickets, Snoozed and Archived.
 
-The paths are the web app's. In the Mac app, once you have several panes or tabs open, ⌘1 to ⌘9 switch tabs instead.
+The paths are the web app's. No page in the rail has a key of its own until you give it one in **Settings, Keyboard**.
 
 Needs you, Working, Pinned, Snoozed and Archived look the same in both views. A row shows in one place only. While a chat or ticket sits in Needs you, Working, Pinned or Snoozed, it leaves its section, and it comes back to its old spot afterwards.
 

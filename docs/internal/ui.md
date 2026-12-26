@@ -82,6 +82,16 @@ Use only when semantic markup isn't enough:
 - Use semantic `header`, `nav`, `aside`, `footer`, and titled/labelled `section` elements, composing shared components like `FilterBar`, `FeedComposer`, and React Aria tab lists.
 - Add a browser test with Vim enabled verifying `Ctrl+J`/`Ctrl+K` reach every pane and `j`/`k` step rows.
 
+## Window panes
+
+A split web window (`apps/app/src/web/panes`) draws each pane as its own small app shell, `.pane[data-pane]`, with its own router. The same page can show in two panes at once.
+
+- No fixed ids in pages. Use `useId`.
+- `useWindowLayout` puts `data-layout` on the pane, so select `:is(:root, .pane)[data-layout='…']`.
+- Media queries measure the window. A tiled pane's `main` is the `pane` container, so lay out narrow panes with `@container pane (max-width: …)`.
+- Each pane carries `data-vim-tile`. A shared `data-vim-pane` name joins parts only within one pane, and `Space w` jumps stay in the current one.
+- Only the current page's pane registers commands.
+
 ## Phone layout
 
 - Bottom-pinned phone bars spread `PINNED_BAR` (`apps/app/src/web/shared/layout/pinned-bar.ts`). When the keyboard opens for an outside field, the bar hides without unmounting, so focus callers must invoke `showPinnedBar` first.

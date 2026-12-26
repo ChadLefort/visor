@@ -1,4 +1,5 @@
 import {
+  inBar,
   isVimPane,
   KEY_OVERLAY,
   lightNode,
@@ -63,6 +64,10 @@ export const paneName = (element: Element) => {
 
   return name && name !== 'true' ? name : undefined;
 };
+
+// oxlint-disable-next-line visor/comments -- window panes can show the same page, each with parts named alike
+export const sameTile = (a: Element, b: Element) =>
+  a.closest(VIM_SELECTOR.tile) === b.closest(VIM_SELECTOR.tile);
 
 export const usable = (element: HTMLElement) =>
   visible(element) && !element.matches(':disabled, [aria-disabled="true"]');
@@ -220,15 +225,20 @@ const panesOnScreen = (dialog: HTMLElement | null) => {
         : !pane.closest(KEY_OVERLAY)),
   );
 
-  const groups = new Map<string | HTMLElement, HTMLElement[]>();
+  const groups: HTMLElement[][] = [];
 
   for (const element of elements) {
-    const name = paneName(element) ?? element;
+    const name = paneName(element);
 
-    groups.set(name, [...(groups.get(name) ?? []), element]);
+    const group =
+      name &&
+      groups.find(([first]) => first && paneName(first) === name && sameTile(first, element));
+
+    if (group) group.push(element);
+    else groups.push([element]);
   }
 
-  return [...groups.values()].flatMap((group): Pane[] => {
+  return groups.flatMap((group): Pane[] => {
     const boxes = group.flatMap((element) => onScreen(element) ?? []);
     const [key] = group;
 
@@ -428,7 +438,11 @@ export const focusPane = (target: Element, direction: PaneDirection) => {
 
   const dialog = light instanceof Element ? light.closest<HTMLElement>(MODAL) : null;
 
-  const panes = panesOnScreen(dialog);
+  const sideways = direction === 'left' || direction === 'right';
+
+  // oxlint-disable-next-line visor/comments -- Ctrl+K and Ctrl+J are the shell's own keys, to cut a line and to press Enter
+  const bars = sideways || !target.closest(VIM_SELECTOR.terminal);
+  const panes = panesOnScreen(dialog).filter(({ key }) => bars || !inBar(key));
 
   const frames = new Set(panes.filter((pane) => panes.some((other) => holds(pane, other))));
 

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocation, useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 import type { RouterHistory } from '@tanstack/react-router';
-import { useLeaveGuard } from '@visor/editor/file-editor/drafts';
 import type { HistoryDirection } from '@visor/editor/file-editor/file-opener';
 import { codeDirectoriesOptions } from '@visor/editor/queries';
 import { workspace } from '@visor/editor/workspace/store';
@@ -14,14 +13,22 @@ import type { DashboardSearch } from '~/web/router/search';
 import { useDashboardView, useSelectedTicket, workLanding } from '~/web/router/workspace-state';
 
 // Where the owner was before Code, so closing it goes back there rather than to the last file.
-let outsideCode: string | undefined;
+const outsideCode = new WeakMap<RouterHistory, string>();
 
 const useTrackOutsideCode = () => {
+  const { history } = useRouter();
   const { pathname, href } = useLocation();
 
   useEffect(() => {
-    if (pathname !== '/code') outsideCode = href;
-  }, [pathname, href]);
+    if (pathname !== '/code') outsideCode.set(history, href);
+  }, [history, pathname, href]);
+};
+
+export const carryOutsideCode = (from: RouterHistory, to: RouterHistory) => {
+  const kept = outsideCode.get(from);
+
+  if (kept === undefined) outsideCode.delete(to);
+  else outsideCode.set(to, kept);
 };
 
 type SteppableHistory = Pick<
@@ -60,7 +67,6 @@ const useTrackRouterHistory = () => {
 export const useCodeEverywhere = () => {
   useTrackOutsideCode();
   useTrackRouterHistory();
-  useLeaveGuard();
 };
 
 export const stepRouterHistory = (routeHistory: SteppableHistory, direction: HistoryDirection) => {
@@ -84,7 +90,7 @@ export const stepRouterHistory = (routeHistory: SteppableHistory, direction: His
 export const useCloseCode = () => {
   const router = useRouter();
 
-  return () => router.history.push(outsideCode ?? '/');
+  return () => router.history.push(outsideCode.get(router.history) ?? '/');
 };
 
 export const useRememberDirectory = (directory: string | undefined) => {

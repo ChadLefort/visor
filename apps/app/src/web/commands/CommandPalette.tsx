@@ -1,5 +1,6 @@
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { runShortcut, shortcutFor, useCommands } from '@visor/ui/commands/registry';
+import { VIM_SELECTOR } from '@visor/ui/vim/dom';
 /* oxlint-disable react-doctor/only-export-components -- The open helper sits beside the palette. */
 import { Search } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState } from 'react';
@@ -46,10 +47,23 @@ const useShortcuts = (
       setOpen(true);
     };
 
+    const early = (event: KeyboardEvent) => {
+      const command = shortcutFor(event);
+      const shell = event.target instanceof Element && event.target.closest(VIM_SELECTOR.terminal);
+
+      if (shell || !command?.keys || !command.early || appKeys(command.keys)) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      runShortcut(event);
+    };
+
+    window.addEventListener('keydown', early, true);
     window.addEventListener('keydown', listener);
     window.addEventListener(TOUCH_OPEN, touch);
 
     return () => {
+      window.removeEventListener('keydown', early, true);
       window.removeEventListener('keydown', listener);
       window.removeEventListener(TOUCH_OPEN, touch);
     };

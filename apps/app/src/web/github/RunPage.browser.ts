@@ -74,7 +74,7 @@ for (const width of [1280, 390]) {
       const loading = await boxes(page);
 
       run.resolve();
-      await expect(page.locator('#run-title')).toBeAttached();
+      await expect(page.locator('.pull-header h1')).toBeAttached();
       await expect(page.getByRole('status', { name: 'Reading the log' })).toBeAttached();
       expect(settledOn(await boxes(page), loading)).toEqual(loading);
 
@@ -106,7 +106,7 @@ for (const width of [1280, 390]) {
       });
       await fakeBackend(page, runBackend());
       await openFixture(new URL('./RunPage.fixture.tsx', import.meta.url));
-      await expect(page.locator('#run-title')).toBeAttached();
+      await expect(page.locator('.pull-header h1')).toBeAttached();
       await expect(page.locator('.checks-log.log-editor[aria-busy="true"]')).toHaveCount(1);
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
 

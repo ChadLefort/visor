@@ -6,7 +6,7 @@ import {
   VIM_SELECTOR,
 } from '@visor/ui/vim/dom';
 import type { MotionKey } from '@visor/ui/vim/motions';
-import { clamp, paneName, usable } from '@visor/ui/vim/regions';
+import { clamp, paneName, sameTile, usable } from '@visor/ui/vim/regions';
 
 const STOP = [
   VIM_SELECTOR.item,
@@ -39,7 +39,9 @@ const paneOf = (element: Element) => {
   const name = paneName(pane);
 
   return name
-    ? [...document.querySelectorAll<HTMLElement>(`[${VIM_ATTRIBUTE.pane}="${CSS.escape(name)}"]`)]
+    ? [
+        ...document.querySelectorAll<HTMLElement>(`[${VIM_ATTRIBUTE.pane}="${CSS.escape(name)}"]`),
+      ].filter((part) => sameTile(part, pane))
     : [pane];
 };
 

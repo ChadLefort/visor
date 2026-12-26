@@ -21,6 +21,7 @@ import { useVimPreference } from '@visor/ui/vim/preference';
 import { liftPane } from '@visor/ui/vim/regions';
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { useAppKeys } from '~/web/phone-host/phone-host';
 
 import { listenForKeys } from './key-order';
@@ -145,7 +146,9 @@ export const useLeaderKeys = () => {
   const enabled = useVimPreference();
   const appKeys = useAppKeys();
   const router = useRouter({ warn: false }) as { history?: RouterHistory } | undefined;
-  const routeHistory = router?.history ?? history;
+  // oxlint-disable-next-line visor/comments -- a pane's own history starts at the page it was opened with
+  const app = usePaneWindow((state) => state.appRouter);
+  const routeHistory = app?.history ?? router?.history ?? history;
 
   const [read] = useState(() =>
     createKeyReader(() => LEADER.filter((action) => offered(action, available())), Infinity),

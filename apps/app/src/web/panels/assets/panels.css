@@ -768,6 +768,66 @@ a.page-row:hover .page-row-title {
   }
 }
 
+@container pane (max-width: 520px) {
+  .page-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-aside {
+    position: static;
+    order: -1;
+    padding: var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+}
+
+@container pane (max-width: 640px) {
+  .page-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+  }
+
+  .page-actions .page-search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .page-actions .search-field {
+    width: auto;
+  }
+
+  .page-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .page-tabs .segment {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+@container pane (max-width: 480px) {
+  .page-row {
+    flex-wrap: wrap;
+  }
+
+  .page-row-main {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .page-row-side {
+    flex-wrap: wrap;
+    padding-left: 34px;
+  }
+}
+
 @media (--phone) {
   .page {
     padding: var(--space-4) var(--space-4) max(var(--space-4), var(--safe-bottom));

@@ -6,9 +6,15 @@ import { toast } from '@visor/ui/toasts/toast';
 
 import { BROWSER_HISTORY_KEY } from '~/web/browser/history-key';
 import { RECENT_FOLDERS_KEY } from '~/web/chats/links/recent-folders-key';
+import { dropUnsent } from '~/web/chats/unsent-chat';
+import { dropLiveDrafts } from '~/web/conversation/composer/live-drafts';
 import { STASH_KEY } from '~/web/conversation/composer/stash-key';
 import { unsubscribePush } from '~/web/notifications/push-subscription';
+import { SAVED_PANES_KEY } from '~/web/panes/saved/saved-key';
+import { panes } from '~/web/panes/window/load-stage';
+import { paneWindow } from '~/web/panes/window/pane-window';
 import { preferences } from '~/web/preferences/store';
+import { dropUnsentText } from '~/web/shared/unsent-text/unsent-text';
 
 import { signOut } from './auth-client';
 import { replaceSession } from './session-cache';
@@ -22,7 +28,14 @@ const WRITTEN_HERE = [
   RECENT_FOLDERS_KEY,
   BROWSER_HISTORY_KEY,
   WORKSPACE_KEY,
+  SAVED_PANES_KEY,
 ];
+
+const dropPanes = async () => {
+  const { split, closed } = paneWindow.getState();
+
+  if (split || closed.length > 0) await (await panes()).dissolve();
+};
 
 // Before signing out, while the server still takes it from its owner: a device left subscribed
 // would go on showing chat summaries and reminders to whoever holds it.
@@ -45,10 +58,14 @@ export const useSignOut = () => {
       return signOut();
     },
     onError: (error) => toast.error("Couldn't sign out", { error }),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await dropPanes();
       clearPersistedStores(WRITTEN_HERE);
-
-      return replaceSession(client, { authenticated: false, requiresAuth: true, owner: null });
+      await replaceSession(client, { authenticated: false, requiresAuth: true, owner: null });
+      // oxlint-disable-next-line visor/comments -- last, since an open page keeps its text until the session is gone
+      dropLiveDrafts();
+      dropUnsent();
+      dropUnsentText();
     },
   });
 };

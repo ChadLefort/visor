@@ -9,7 +9,8 @@ enum PaneKeys {
     "leader.close-pane", "nav.pane-other", "leader.other-pane",
   ]
   private static let always: Set<String> = [
-    "panes.split-right", "panes.split-down", "panes.float", "panes.new-tab", "panes.map", "panes.back",
+    "panes.new-pane", "panes.split-right", "panes.split-down", "panes.float", "panes.new-tab", "panes.map",
+    "panes.back",
     "panes.forward", "panes.change-content",
   ]
 
@@ -296,6 +297,8 @@ enum PaneKeys {
     let many = store.outline.shown.panes.count > 1
 
     return switch id {
+    case "panes.new-pane":
+      run(store.canSplit(.right) || store.canSplit(.down)) { store.split(store.canSplit(.right) ? .right : .down) }
     case "panes.split-right", "nav.split-right", "leader.split-right":
       run(store.canSplit(.right) || store.active.origin != nil) { store.split(.right) }
     case "panes.split-down", "nav.split-below", "leader.split-below":
@@ -340,6 +343,7 @@ enum PaneKeys {
     return switch id {
     case "panes.new-tab": run(store.outline.tabs.count < PaneLimits.shared.workspaces) { _ = store.newTab() }
     case "panes.rename-tab": run(store.chrome) { store.renamingTab = store.shownID }
+    case "panes.close-tab": run(many) { store.closeTab(store.shownID) }
     case "panes.last-tab": run(many) { store.showTab(store.outline.tabs.count) }
     case "panes.previous-tab": run(many) { store.stepTab(-1) }
     case "panes.next-tab": run(many) { store.stepTab(1) }

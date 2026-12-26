@@ -12,6 +12,7 @@ import type { FC, PointerEvent } from 'react';
 
 import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
 import type { BrowserTarget } from '~/web/browser/open-url';
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 
 import { shellRoutes } from './api';
@@ -45,6 +46,22 @@ const useTerminalChatToggle = (id: string) => {
 
   return { harness, chatOpen, toggleChat, closeChat };
 };
+
+type ChatToggleProps = {
+  harness: ActiveTerminalChatHarness;
+  chatOpen: boolean;
+  onToggle: () => void;
+};
+
+const ChatToggle: FC<ChatToggleProps> = ({ harness, chatOpen, onToggle }) => (
+  <ToggleIconButton
+    label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
+    isSelected={chatOpen}
+    onPress={onToggle}
+  >
+    <ProviderIcon provider={harness.mark} size={15} />
+  </ToggleIconButton>
+);
 
 type ResizeHandleProps = { height: number; onResize: (height: number) => void };
 
@@ -125,15 +142,7 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({
     <span className="terminal-folder" title={directory}>
       {directory}
     </span>
-    {harness && (
-      <ToggleIconButton
-        label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
-        isSelected={chatOpen}
-        onPress={onChatToggle}
-      >
-        <ProviderIcon provider={harness.mark} size={15} />
-      </ToggleIconButton>
-    )}
+    {harness && <ChatToggle harness={harness} chatOpen={chatOpen} onToggle={onChatToggle} />}
     <IconButton
       label="End shell"
       onPress={() => {
@@ -210,6 +219,37 @@ const TerminalBody: FC<TerminalBodyProps> = ({
   </div>
 );
 
+// oxlint-disable-next-line visor/comments -- the view reconnects when this changes
+const keepFolder = () => {};
+
+type TerminalShellProps = { id: string; takeFocus: boolean; onExit: () => void };
+
+export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit }) => {
+  const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
+
+  return (
+    <div className="pane-terminal" {...{ [VIM.pane]: true }} data-terminal-pane>
+      {harness && (
+        <div className="pane-terminal-toggle">
+          <ChatToggle harness={harness} chatOpen={chatOpen} onToggle={toggleChat} />
+        </div>
+      )}
+      <TerminalBody
+        id={id}
+        takeFocus={takeFocus}
+        harness={harness}
+        chatOpen={chatOpen}
+        onDirectory={keepFolder}
+        onExit={() => {
+          closeChat();
+          onExit();
+        }}
+        onSwitchToTerminal={closeChat}
+      />
+    </div>
+  );
+};
+
 type TerminalPaneProps = {
   id: string;
   directory: string;
@@ -276,6 +316,12 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
   onClose,
 }) => {
   const [height, setHeight] = useTerminalHeight();
+  const split = usePaneWindow((state) => Boolean(state.split));
+  const [opened, setOpened] = useState({ id, takeFocus: true });
+
+  // oxlint-disable-next-line visor/comments -- it follows the focused pane's chat, and a new shell takes focus once it answers
+  if (opened.id !== id) setOpened({ id, takeFocus: !split });
+
   // A shell opened before its worktree existed stays where it started until the owner ends it.
   const [shell, setShell] = useState<{ id: string; folder: string }>();
   const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
@@ -309,6 +355,7 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
         />
         <TerminalBody
           id={id}
+          takeFocus={opened.takeFocus}
           harness={harness}
           chatOpen={chatOpen}
           onDirectory={(opened) => setShell({ id, folder: opened })}

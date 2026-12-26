@@ -1,0 +1,200 @@
+.topbar .breadcrumbs:has(> .pane-tabs) {
+  min-width: 0;
+}
+
+.topbar:has(.pane-tabs) .desktop-development-overview {
+  flex-shrink: 0;
+}
+
+.pane-tabs {
+  display: flex;
+  position: relative;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  overflow-x: auto;
+  scroll-padding-inline: 3px 34px;
+  scrollbar-width: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: pan-x;
+  animation: fade-in var(--motion) var(--ease-out);
+}
+
+.pane-tab-list {
+  display: contents;
+}
+
+.pane-tab {
+  display: flex;
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 34px;
+  max-width: 220px;
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+/* oxlint-disable-next-line visor/comments -- what no longer fits wraps to a line that is cut off, so a narrow tab shows its number alone */
+.pane-tab-face {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0 7px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 28px;
+  cursor: default;
+}
+
+.pane-tab:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+
+.pane-tab:has(> [data-selected]) {
+  flex-shrink: 0.5;
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.pane-tab[data-held] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--text);
+}
+
+.pane-tab-face[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.pane-tab-corner {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  pointer-events: none;
+}
+
+/* oxlint-disable-next-line visor/comments -- it takes the number's place, so a tab is as wide with the pointer on it as without */
+.pane-tab-corner > .pane-tab-close {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-active);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    background var(--motion-fast),
+    color var(--motion-fast),
+    opacity var(--motion-fast);
+}
+
+.pane-tab-corner > .pane-tab-close[data-hovered] {
+  background: color-mix(in srgb, var(--panel-solid), var(--text) 18%);
+}
+
+@media (hover: hover) {
+  .pane-tab:hover > .pane-tab-corner > .pane-tab-close {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
+/* oxlint-disable-next-line visor/comments -- a press let go over the button that began it counts, even at the end of a drag */
+.pane-tabs[data-carrying] .pane-tab-close {
+  display: none;
+}
+
+@container (width < 64px) {
+  .pane-tab-corner > .pane-tab-close {
+    display: none;
+  }
+}
+
+.pane-tab-number,
+.pane-tab-more {
+  flex: none;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pane-tab-face[data-selected] > .pane-tab-number,
+.pane-tab-field > .pane-tab-number {
+  color: var(--accent);
+}
+
+.pane-tab-name {
+  flex: 1 1 5ch;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-tab-field {
+  flex-shrink: 0;
+  background: var(--surface-active);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+.pane-tab-field > input {
+  width: 14ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+}
+
+.pane-tabs > .pane-tab-new {
+  position: sticky;
+  right: 0;
+  flex: none;
+  order: 10;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+  box-shadow: 3px 0 var(--panel-dark);
+  color: var(--dim);
+}
+
+.pane-tabs > .pane-tab-new[data-hovered] {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+/* oxlint-disable-next-line visor/comments -- tabs scroll under it, and would show through a faded button */
+.pane-tabs > .pane-tab-new[data-disabled] {
+  color: color-mix(in srgb, var(--dim) 50%, transparent);
+  opacity: 1;
+}
