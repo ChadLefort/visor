@@ -45,7 +45,7 @@ visor durable start
 visor
 ```
 
-`visor durable start` starts the backend, which keeps running after you close the terminal. `visor` opens the [terminal UI](/docs/settings/cli/#terminal-ui), and `visor chat` a chat about the folder you're in. To start the backend whenever you log in, run `visor durable at-login on`. On a Linux server, also run `loginctl enable-linger` once, so it starts without a login and keeps running after you log out.
+`visor durable start` starts the backend, which keeps running after you close the terminal. `visor` opens the [terminal UI](/docs/settings/cli/#terminal-ui), and `visor chat` a chat about the folder you're in. To start the backend whenever you log in, run `visor durable at-login on`. On a Mac, the first login after you install or upgrade with Homebrew asks if you want to open Visor. The backend starts once you click **Open**. On a Linux server, also run `loginctl enable-linger` once, so it starts without a login and keeps running after you log out.
 
 ## Icons
 

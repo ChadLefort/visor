@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import { DESKTOP_RUNTIME, WEB_MAC_APP } from '@visor/shared/build/desktop-runtime';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 import { DEMO_IDLE, demoBanner } from '@visor/testing/demo/demo-output';
 import {
   forgetOwnerEnvironment,
@@ -440,6 +441,8 @@ try {
 
   const playCommand = stories.play(() => app);
 
+  const madeVms: Vm[] = [];
+
   const sealing: Partial<ReturnType<typeof sealedOverrides>> = sealed
     ? sealedOverrides({
         root,
@@ -447,6 +450,7 @@ try {
         database,
         playedWorktree: playedTerminal ? () => board?.worktree() : undefined,
         playCommand,
+        madeVms,
       })
     : { chatShell: playedChatShell(playCommand) };
 
@@ -457,6 +461,7 @@ try {
         origin,
         models,
         vms: async () => (await sealing.vms?.list()) ?? [],
+        madeVms,
       })
     : undefined;
 
@@ -467,7 +472,7 @@ try {
     overrides: {
       modelOptions: models(),
       desk: async () => AWAY,
-      managedCli: () => demoManagedCli(board?.prepared),
+      managedCli: () => demoManagedCli(board?.prepared, madeVms),
       extensions: openTicket ? [demoScreen] : undefined,
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,

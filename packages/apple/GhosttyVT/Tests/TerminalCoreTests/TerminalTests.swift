@@ -247,3 +247,20 @@ private let escape: UInt8 = 0x1B
   #expect(slice.rows[2].prefix(5).map(\.text).joined() == "row 4")
   #expect(slice.lastUsedRow == 4)
 }
+
+@MainActor @Test func holdsTheScreenUntilTheProgramHasSentItsRepaint() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+
+  #expect(!terminal.holdsScreen)
+
+  terminal.write("\u{1B}[?2026h\u{1B}[Hhalf")
+  #expect(terminal.holdsScreen)
+
+  terminal.write(" and half\u{1B}[?2026l")
+  #expect(!terminal.holdsScreen)
+  #expect(terminal.changedRows().contains(0))
+
+  terminal.write("\u{1B}[?2026h")
+  terminal.reset()
+  #expect(!terminal.holdsScreen)
+}

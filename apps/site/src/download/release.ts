@@ -45,6 +45,16 @@ const pickDownloads = (assets: readonly Asset[]): Downloads => {
   };
 };
 
+const readDownloads = async (response: Response) => {
+  const release = ReleaseSchema.parse(await response.json());
+
+  const assets = keepValid(release.assets, AssetSchema, ({ index, problem }) => {
+    console.warn(`Release asset ${index} was skipped: ${problem}`);
+  });
+
+  return pickDownloads(assets);
+};
+
 // oxlint-disable-next-line visor/comments -- GitHub answers 404 before the first release
 /**
  * The latest release's files, looked up while the site builds. Only with a GitHub token, which the
@@ -62,11 +72,23 @@ export const latestDownloads = async (token = process.env.GITHUB_TOKEN): Promise
 
   if (!response.ok) throw new Error(`Couldn't look up the latest release: ${response.status}`);
 
-  const release = ReleaseSchema.parse(await response.json());
+  return readDownloads(response);
+};
 
-  const assets = keepValid(release.assets, AssetSchema, ({ index, problem }) => {
-    console.warn(`Release asset ${index} was skipped: ${problem}`);
-  });
+// oxlint-disable-next-line visor/comments -- GitHub's limit for lookups without a token
+/**
+ * The newest release's files, looked up by the visitor's browser, since a release can come out after
+ * the last deploy. GitHub answers one address 60 times an hour. Without an answer, the links the
+ * page was deployed with stay.
+ */
+export const newestDownloads = async (deployed: Downloads): Promise<Downloads> => {
+  try {
+    const response = await fetch(LATEST_RELEASE_API, {
+      headers: { accept: 'application/vnd.github+json' },
+    });
 
-  return pickDownloads(assets);
+    return response.ok ? await readDownloads(response) : deployed;
+  } catch {
+    return deployed;
+  }
 };

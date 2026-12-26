@@ -7,7 +7,7 @@ import { FILE_BUDGET } from './desktop/first-load-budget.ts';
 import { cssOptions } from './src/build/css.ts';
 import { devRequestGate } from './src/build/dev-request-gate.ts';
 import { diffHighlightsHighlighter } from './src/build/diff-highlighter.ts';
-import { ghosttyWebFixes } from './src/build/ghostty-web.ts';
+import { ghosttyWebWithoutInlineWasm } from './src/build/ghostty-web.ts';
 import { reactAriaEnglishOnly } from './src/build/react-aria-locales.ts';
 import { reactCompilerOptions } from './src/build/react-compiler.ts';
 import { externalizeServerPackages, RESOURCE_PACKAGES } from './src/build/server-externals.ts';
@@ -224,7 +224,7 @@ export default defineConfig(async ({ command }): Promise<UserConfig> => {
       tanstackStart(),
       react({ compiler: reactCompilerOptions }),
       diffHighlightsHighlighter(),
-      ghosttyWebFixes(),
+      ghosttyWebWithoutInlineWasm(),
       reactAriaEnglishOnly(),
       sqlText(),
       textImports(),

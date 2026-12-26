@@ -60,10 +60,10 @@ test('notarizeAndStaple submits and staples a DMG directly', async () => {
   ]);
 });
 
-test('notarizeAndStaple submits again after a dropped connection, and gives up after the third', async () => {
+test('notarizeAndStaple asks Apple again after a dropped connection, and gives up after the third', async () => {
   const commands: string[] = [];
 
-  const notarize = (failures: number) => {
+  const notarize = (step: string, failures: number) => {
     let left = failures;
 
     commands.length = 0;
@@ -74,7 +74,7 @@ test('notarizeAndStaple submits again after a dropped connection, and gives up a
       run: async (command) => {
         commands.push(command[2] ?? '');
 
-        if (command[2] === 'submit' && left > 0) {
+        if (command[2] === step && left > 0) {
           left -= 1;
           throw new Error('/usr/bin/xcrun failed.');
         }
@@ -82,10 +82,13 @@ test('notarizeAndStaple submits again after a dropped connection, and gives up a
     });
   };
 
-  await notarize(2);
+  await notarize('submit', 2);
   expect(commands).toEqual(['submit', 'submit', 'submit', 'staple']);
 
-  await expect(notarize(3)).rejects.toThrow('/usr/bin/xcrun failed.');
+  await notarize('staple', 1);
+  expect(commands).toEqual(['submit', 'staple', 'staple']);
+
+  await expect(notarize('submit', 3)).rejects.toThrow('/usr/bin/xcrun failed.');
   expect(commands).toEqual(['submit', 'submit', 'submit']);
 });
 

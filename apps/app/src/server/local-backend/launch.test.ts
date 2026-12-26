@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import {
   chmod,
   mkdir,
@@ -133,48 +133,77 @@ test('waits for a backend that holds the profile instead of starting a second on
   expect(spawns).toBe(0);
 });
 
-test('names the silent backend holding the profile when it never answers', async () => {
+const passTime = () => {
+  const start = performance.now();
+  let passed = 0;
+
+  const now = spyOn(performance, 'now').mockImplementation(() => start + passed);
+
+  return {
+    aMinute: () => {
+      passed += 60_000;
+    },
+    [Symbol.dispose]: () => now.mockRestore(),
+  };
+};
+
+test('keeps waiting for a starting backend when the clock jumps a minute', async () => {
   const options = await fixture();
-  let spawns = 0;
+  let attempts = 0;
 
   try {
-    await expect(
-      ensureBackend(options, {
+    expect(
+      await ensureBackend(options, {
         connect: async () => {
+          attempts += 1;
           setSystemTime(new Date(Date.now() + 60_000));
 
-          return undefined;
+          return attempts >= 4 ? client : undefined;
         },
-        held: async () => true,
-        spawn: () => {
-          spawns += 1;
-        },
+        spawn: () => {},
       }),
-    ).rejects.toThrow('holds this profile but does not answer');
+    ).toBe(client);
   } finally {
     setSystemTime();
   }
+});
+
+test('names the silent backend holding the profile when it never answers', async () => {
+  const options = await fixture();
+  using time = passTime();
+  let spawns = 0;
+
+  await expect(
+    ensureBackend(options, {
+      connect: async () => {
+        time.aMinute();
+
+        return undefined;
+      },
+      held: async () => true,
+      spawn: () => {
+        spawns += 1;
+      },
+    }),
+  ).rejects.toThrow('holds this profile but does not answer');
 
   expect(spawns).toBe(0);
 });
 
 test('startup timeout is bounded and never adopts an arbitrary HTTP listener', async () => {
   const options = await fixture();
+  using time = passTime();
 
-  try {
-    await expect(
-      ensureBackend(options, {
-        connect: async () => {
-          setSystemTime(new Date(Date.now() + 60_000));
+  await expect(
+    ensureBackend(options, {
+      connect: async () => {
+        time.aMinute();
 
-          return undefined;
-        },
-        spawn: () => {},
-      }),
-    ).rejects.toThrow('did not become available');
-  } finally {
-    setSystemTime();
-  }
+        return undefined;
+      },
+      spawn: () => {},
+    }),
+  ).rejects.toThrow('did not become available');
 });
 
 test('failed async spawn rejects before discovery polling', async () => {

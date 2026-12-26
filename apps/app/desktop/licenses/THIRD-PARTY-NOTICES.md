@@ -406,7 +406,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | get-proto (copied whole) | 1.0.1 | MIT | Copyright (c) 2025 Jordan Harband |
 | get-stream | 9.0.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
 | gh-stack skill | skill | MIT | Copyright GitHub, Inc. |
-| ghostty-web | 0.4.0 | MIT | Copyright (c) 2025 Coder |
+| ghostty-web | 0.4.0-next.66.gf027daf | MIT | Copyright (c) 2025 Coder; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors |
 | goober | 2.1.19 | MIT | Copyright (c) 2019 Cristian Bote |
 | google-auth-library (copied whole) | 10.9.1 | Apache-2.0 | Copyright (c) Google Inc. |
 | google-logging-utils (copied whole) | 1.1.3 | Apache-2.0 | Copyright (c) Google API Authors |
@@ -12047,7 +12047,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### ghostty-web 0.4.0
+### ghostty-web 0.4.0-next.66.gf027daf
 
 LICENSE:
 
@@ -12055,6 +12055,32 @@ LICENSE:
 MIT License
 
 Copyright (c) 2025 Coder
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+LICENSE-Ghostty:
+
+~~~~text
+MIT License
+
+Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

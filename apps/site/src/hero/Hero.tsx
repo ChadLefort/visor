@@ -10,12 +10,14 @@ import { DitherEye } from '../dither/DitherEye';
 import { Glow } from '../dither/Glow';
 import { DownloadButton } from '../download/DownloadButton';
 import type { Downloads } from '../download/release';
+import { useNewestDownloads } from '../download/useNewestDownloads';
 import { TOUR } from '../links';
 import { useStill } from '../motion/useStill';
 import { Install } from './Install';
 
-export const Hero = ({ downloads }: { downloads: Downloads }) => {
+export const Hero = ({ deployed }: { deployed: Downloads }) => {
   const eye = useRef<HTMLDivElement>(null);
+  const downloads = useNewestDownloads(deployed);
   const still = useStill();
 
   return (

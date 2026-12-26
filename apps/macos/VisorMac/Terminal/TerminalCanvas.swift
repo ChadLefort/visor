@@ -144,7 +144,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     // oxlint-disable-next-line visor/comments -- a Rex pane's emulator on the Mac owns its size
     // A mirrored pane keeps the size its own terminal has, so it shows its bottom and scrolls sideways.
     if fixedGrid {
-      offsetX = min(offsetX, max(CGFloat(gridSize.columns) * cell.width - bounds.width, 0))
+      offsetX = painter.across(offsetX, columns: gridSize.columns, width: bounds.width)
       offsetY = max(CGFloat(gridSize.rows) * cell.height - bounds.height, 0)
     } else {
       (offsetX, offsetY) = (0, 0)
@@ -176,6 +176,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override func becomeFirstResponder() -> Bool {
     needsDisplay = true
+    takeSize()
 
     return super.becomeFirstResponder()
   }
@@ -220,7 +221,19 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     focus()
   }
 
-  @objc private func keyChanged() { needsDisplay = true }
+  @objc private func keyChanged() {
+    needsDisplay = true
+
+    if focused { takeSize() }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Rex gives a pane the size of whichever app asked for it last
+  /// Rex's own app may have taken the pane's size since, so a mirrored pane asks for it again when it's focused.
+  private func takeSize() {
+    guard fixedGrid, window?.isKeyWindow == true, grid.columns > 0, grid.rows > 0 else { return }
+
+    onResize(grid.columns, grid.rows)
+  }
 
   private func focus() {
     guard let window, window.firstResponder !== self else { return }
@@ -512,8 +525,13 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     if event.phase == .began { scrollRemainder = 0 }
 
     if fixedGrid {
-      offsetX = max(offsetX - event.scrollingDeltaX * lines, 0)
-      needsDisplay = true
+      let across = painter.across(
+        offsetX - event.scrollingDeltaX * lines, columns: terminal.gridSize.columns, width: bounds.width)
+
+      if across != offsetX {
+        offsetX = across
+        needsDisplay = true
+      }
     }
 
     scrollRemainder += event.scrollingDeltaY * lines

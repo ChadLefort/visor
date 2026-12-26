@@ -1,4 +1,4 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 import { chmod, copyFile, link, mkdir, mkdtemp, rename, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +22,7 @@ const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 
-  setSystemTime();
+  mock.restore();
 });
 
 const cookieHeaders = (response: Response, requestOrigin: string) =>
@@ -150,7 +150,9 @@ it('sets Secure for HTTPS, expires unspent capabilities, and gives only one conc
   const f = await fixture({ origin: 'https://localhost:4310' });
   const old = await f.auth.issuePrivateClaim();
 
-  setSystemTime(Date.now() + 30_000);
+  const issued = performance.now();
+
+  spyOn(performance, 'now').mockImplementation(() => issued + 30_000);
   expect((await f.auth.redeemPrivateClaim(old.claim)).status).toBe(401);
 
   const claim = await f.auth.issuePrivateClaim();

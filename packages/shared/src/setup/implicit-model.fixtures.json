@@ -20,7 +20,8 @@
     "implied": {
       "provider": "github-copilot",
       "model": "gpt-6.1-sol"
-    }
+    },
+    "usable": true
   },
   {
     "name": "a model whose provider is signed out gives way",
@@ -46,7 +47,8 @@
     "implied": {
       "provider": "github-copilot",
       "model": "gpt-6.1-sol"
-    }
+    },
+    "usable": true
   },
   {
     "name": "a model that works stays",
@@ -69,7 +71,8 @@
         "defaultModel": "gpt-6.1-sol"
       }
     ],
-    "implied": {}
+    "implied": {},
+    "usable": true
   },
   {
     "name": "an extension's model, like Claude Code's, isn't setup's to replace",
@@ -86,7 +89,8 @@
         "defaultModel": "gpt-6.1-sol"
       }
     ],
-    "implied": {}
+    "implied": {},
+    "usable": true
   },
   {
     "name": "a key from the environment runs its models without a sign-in",
@@ -109,7 +113,8 @@
     "implied": {
       "provider": "openai",
       "model": "gpt-6.1-sol"
-    }
+    },
+    "usable": true
   },
   {
     "name": "a model on a key from the environment stays",
@@ -133,7 +138,8 @@
         "defaultModel": "gpt-6.1-sol"
       }
     ],
-    "implied": {}
+    "implied": {},
+    "usable": true
   },
   {
     "name": "nobody signed in implies nothing",
@@ -146,7 +152,8 @@
         "configured": false
       }
     ],
-    "implied": {}
+    "implied": {},
+    "usable": false
   },
   {
     "name": "the Pi terminal app's default comes before the first sign-in",
@@ -176,7 +183,8 @@
       "provider": "openai",
       "model": "gpt-6-astra",
       "thinkingLevel": "low"
-    }
+    },
+    "usable": true
   },
   {
     "name": "the Pi terminal app's default leaves a model that works",
@@ -205,6 +213,21 @@
       "model": "gpt-6-astra",
       "thinkingLevel": "low"
     },
-    "implied": {}
+    "implied": {},
+    "usable": true
+  },
+  {
+    "name": "a sign-in for images alone runs no models",
+    "current": {},
+    "providers": [
+      {
+        "id": "codex-images",
+        "name": "codex-images",
+        "apiKey": false,
+        "configured": true
+      }
+    ],
+    "implied": {},
+    "usable": false
   }
 ]

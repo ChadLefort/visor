@@ -50,22 +50,24 @@ test('captures exported login-interactive environment without startup noise or a
   });
 });
 
-macTest.each(['/bin/bash', '/bin/sh', '/bin/zsh'])(
-  "reads what %s's login profile exports, but not its functions",
-  async (shell) => {
-    const f = await fixture('');
-    const exported = 'export FROM_PROFILE=yes\n';
+const readsProfile = async (shell: string) => {
+  const f = await fixture('');
+  const exported = 'export FROM_PROFILE=yes\n';
 
-    await writeFile(join(f.home, '.zprofile'), exported);
-    await writeFile(join(f.home, '.profile'), exported);
-    await writeFile(join(f.home, '.bash_profile'), `${exported}greet() { :; }\nexport -f greet\n`);
+  await writeFile(join(f.home, '.zprofile'), exported);
+  await writeFile(join(f.home, '.profile'), exported);
+  await writeFile(join(f.home, '.bash_profile'), `${exported}greet() { :; }\nexport -f greet\n`);
 
-    const env = await loadOwnerEnvironment({ ...f, shell });
+  const env = await loadOwnerEnvironment({ ...f, shell });
 
-    expect(env).toMatchObject({ HOME: f.home, FROM_PROFILE: 'yes' });
-    expect(Object.keys(env).filter((name) => name.includes('greet'))).toEqual([]);
-  },
-);
+  expect(env).toMatchObject({ HOME: f.home, FROM_PROFILE: 'yes' });
+  expect(Object.keys(env).filter((name) => name.includes('greet'))).toEqual([]);
+};
+
+const READS_PROFILE = "reads what %s's login profile exports, but not its functions";
+
+test.each(['/bin/bash', '/bin/sh'])(READS_PROFILE, readsProfile);
+macTest.each(['/bin/zsh'])(READS_PROFILE, readsProfile);
 
 test("expands ~ in PATH, as .NET's installer writes it, and drops other relative entries", async () => {
   const f = await fixture(`

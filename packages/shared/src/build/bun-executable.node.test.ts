@@ -18,6 +18,15 @@ test('a compiled backend runs scripts with the Bun beside it, not with itself', 
   );
 });
 
+test('a terminal download started at login runs scripts with its Bun, off the folder Visor is in', () => {
+  expect(
+    bunExecutable(
+      '/opt/homebrew/lib/visor/apps/app/src/server/local-backend/daemon.ts',
+      '/opt/homebrew/lib/visor/bin/Visor',
+    ),
+  ).toBe('/opt/homebrew/lib/visor/bun');
+});
+
 test("a compiled backend's file is the app's program beside its Bun, or a checkout's own executable", () => {
   expect(compiledBackend('/Applications/Visor.app/Contents/MacOS/bun')).toBe(
     '/Applications/Visor.app/Contents/Resources/app/server/visor-backend.aot',

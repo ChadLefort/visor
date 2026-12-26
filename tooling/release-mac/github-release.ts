@@ -95,6 +95,14 @@ const runCalls = (gh: Gh) => {
       throw new Error(`GitHub has no Release run for ${tag} yet: try again in a minute.`);
     }
 
+    const { status, conclusion, url } = found;
+
+    if (status === 'completed' && conclusion !== 'success') {
+      throw new Error(
+        `GitHub's Release run is ${conclusion}: see ${url}, re-run it, then run this again.`,
+      );
+    }
+
     return found;
   };
 
@@ -106,12 +114,10 @@ const runCalls = (gh: Gh) => {
       await run([gh.program, 'run', 'watch', String(started.databaseId), ...IN_REPOSITORY]);
     }
 
-    const { status, conclusion, url } = await releaseRun(tag, commit);
+    const { status, url } = await releaseRun(tag, commit);
 
-    if (status !== 'completed' || conclusion !== 'success') {
-      throw new Error(
-        `GitHub's Release run is ${conclusion || status}: see ${url}, re-run it if it failed, then run this again.`,
-      );
+    if (status !== 'completed') {
+      throw new Error(`GitHub's Release run is still ${status}: see ${url}, then run this again.`);
     }
   };
 

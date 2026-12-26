@@ -10,7 +10,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import { API_PATHS } from '@visor/shared/api/api-paths';
 import { favoriteKey } from '@visor/shared/models/model-picker';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
-import { implicitModel } from '@visor/shared/setup/implicit-model';
+import { canRunModels, implicitModel } from '@visor/shared/setup/implicit-model';
 import {
   featuredProviders,
   PROVIDER_COPY,
@@ -163,7 +163,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
   const check = () => readAgain(API_PATHS.setupModels, API_PATHS.availableModels);
   const { connected, add, more } = useProviderRows(providers);
   const defaults = useDefaultRows(flow, data);
-  const usable = providers.some(({ defaultModel }) => defaultModel);
+  const usable = canRunModels(data.providers);
 
   const group = (id: string, label: string, icon: string, rows: readonly PageRow[]) =>
     rows.length ? [{ id, label, icon, iconColor: 'secondary' as const, rows }] : [];
@@ -193,7 +193,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
   return (
     <StepPage
       flow={flow}
-      start={isPending || connected.length ? undefined : add[0]?.id}
+      start={isPending || usable ? undefined : add[0]?.id}
       rows={
         isPending ? [checkingRow('Checking model sign-ins')] : error ? [failedRow(error)] : rows
       }

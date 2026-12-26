@@ -1,5 +1,5 @@
 import { lstatSync } from 'node:fs';
-import { chmod, cp, mkdir, mkdtemp, readFile, rename, rm, symlink } from 'node:fs/promises';
+import { chmod, cp, link, mkdir, mkdtemp, readFile, rename, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 
@@ -133,6 +133,13 @@ const sign = async (visor: string) => {
   if (identity) await notarizeFolder(visor, join(visor, TERMINAL_PACKAGE.bun));
 };
 
+const nameForLogin = async (visor: string) => {
+  const background = join(visor, TERMINAL_PACKAGE.background);
+
+  await mkdir(dirname(background));
+  await link(join(visor, TERMINAL_PACKAGE.bun), background);
+};
+
 const packFor = async (
   platform: TerminalPlatform,
   built: string,
@@ -153,7 +160,12 @@ const packFor = async (
   await cp(join(import.meta.dir, NOTICES), join(visor, NOTICES));
   await removeUnshipped(visor);
 
-  if (platform === 'macos-arm64') await sign(visor);
+  if (platform === 'macos-arm64') {
+    await sign(visor);
+    // oxlint-disable-next-line visor/comments -- codesign writes a new file
+    // After signing, which would leave the second name on the unsigned Bun.
+    await nameForLogin(visor);
+  }
 
   await $`tar --no-xattrs -cf - ${TERMINAL_PACKAGE.directory} | gzip ${level} > ${packed}`
     .cwd(work)

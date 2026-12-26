@@ -69,7 +69,7 @@ const SIGNALS = ['SIGINT', 'SIGTERM'] as const;
  * running from a bundle the next install deletes. While the smoke run lasts, a signal stops it,
  * removes the throwaway profile and then exits as the signal would have.
  */
-const stopOnSignals = (cleanUp: () => Promise<void>) => {
+export const stopOnSignals = (cleanUp: () => Promise<void>) => {
   let stopping = false;
 
   const handlers = SIGNALS.map((signal) => {

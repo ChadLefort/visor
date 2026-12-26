@@ -87,6 +87,15 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
   expect(calls).not.toContain('jira me');
 });
 
+test("a gh too old to check only its active account still shows it's signed in", async () => {
+  const run: ToolRunner = async (_, args) => ({ ok: !args.includes('--active'), output: '' });
+
+  expect((await checkTools({ run })).find(({ tool }) => tool === 'gh')).toMatchObject({
+    installed: true,
+    signedIn: true,
+  });
+});
+
 test('on Linux, a missing tool comes with a command that runs there, or else says where it is', async () => {
   const run: ToolRunner = async () => ({ ok: false, output: '' });
 

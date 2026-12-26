@@ -83,6 +83,21 @@ it('streams notices to a page, counting it as the desktop app only when it says 
   await reader?.cancel();
 });
 
+it('keeps a quiet notices stream open in the Mac app, which hears only a named ping', async () => {
+  const push = { listen: () => () => {} } as unknown as PushService;
+
+  const routes = mountRoutes(
+    '/api',
+    createPushRoutes(push, () => ({ ...hooks(), heartbeat: 1 })),
+  );
+
+  const quiet = await routes.request('/api/push/notices?desktop=1');
+  const reader = quiet.body?.getReader();
+
+  expect(new TextDecoder().decode((await reader?.read())?.value)).toBe('event: ping\ndata: {}\n\n');
+  await reader?.cancel();
+});
+
 it('toggles iPhone notifications, takes and forgets device and Live Activity tokens, and refuses ones it can’t use', async () => {
   const calls: [string, unknown][] = [];
 

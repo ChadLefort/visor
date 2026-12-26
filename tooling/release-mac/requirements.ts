@@ -76,11 +76,6 @@ export const requireSpace = async () => {
   }
 };
 
-export type Signing = {
-  options: readonly string[];
-  env: NodeJS.ProcessEnv;
-};
-
 const findIdentity = async () => {
   const { stdout } = await capture([
     '/usr/bin/security',
@@ -151,14 +146,11 @@ const requireNotary = async (env: NodeJS.ProcessEnv) => {
   }
 };
 
-export const developerIdSigning = async (): Promise<Signing> => {
+export const developerIdSigning = async (): Promise<NodeJS.ProcessEnv> => {
   const notary = notaryEnvironment(process.env);
   const identity = signingIdentity();
 
   await requireAll([identity, requireNotary({ ...process.env, ...notary })]);
 
-  return {
-    options: ['--notarize'],
-    env: { ...notary, VISOR_SIGN_IDENTITY: await identity },
-  };
+  return { ...notary, VISOR_SIGN_IDENTITY: await identity };
 };

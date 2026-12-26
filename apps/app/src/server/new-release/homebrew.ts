@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { HOMEBREW_TERMINAL, TERMINAL_PACKAGE } from '@visor/shared/build/terminal-package.node';
 
 const TERMINAL_PROGRAM = `/${HOMEBREW_TERMINAL.directory}/${TERMINAL_PACKAGE.bun}`;
@@ -11,7 +12,7 @@ const terminalCask = (program: string) =>
 
 export const homebrewUpgrade = (
   version: string,
-  { program = process.execPath, caskroom = '/opt/homebrew/Caskroom' } = {},
+  { program = bunExecutable(), caskroom = '/opt/homebrew/Caskroom' } = {},
 ) => {
   if (terminalCask(program)) {
     return `brew upgrade --cask ${HOMEBREW_TERMINAL.cask} && visor durable start`;

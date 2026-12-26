@@ -4,29 +4,32 @@ import { hashKey } from '~/server/auth/key-hash';
 
 type PrivateLaunchClaim = { claim: string; origin: string; expiresAt: number };
 
+const CLAIM_LIFETIME_MS = 30_000;
+
+// oxlint-disable-next-line visor/comments -- WSL and Ubuntu each set the clock when Windows' own is wrong
+// The wall clock can jump a minute between issuing and signing in, so claims age by performance.now().
 export const createLaunchClaims = (origin: string) => {
-  const claims = new Map<string, { deviceId: string; expiresAt: number }>();
+  const claims = new Map<string, { deviceId: string; endsAt: number }>();
   let closed = false;
 
   return {
     issue: (deviceId: string): PrivateLaunchClaim => {
-      for (const [id, item] of claims) if (item.expiresAt <= Date.now()) claims.delete(id);
+      for (const [id, item] of claims) if (item.endsAt <= performance.now()) claims.delete(id);
 
       if (closed || claims.size >= 16) throw new Error('A private local launch is not available.');
 
       const claim = randomBytes(48).toString('base64url');
-      const expiresAt = Date.now() + 30_000;
 
-      claims.set(hashKey(claim), { deviceId, expiresAt });
+      claims.set(hashKey(claim), { deviceId, endsAt: performance.now() + CLAIM_LIFETIME_MS });
 
-      return { claim, origin, expiresAt };
+      return { claim, origin, expiresAt: Date.now() + CLAIM_LIFETIME_MS };
     },
     contains: (claim: string) => {
       if (closed || !/^[A-Za-z0-9_-]{64}$/.test(claim)) return false;
 
       const item = claims.get(hashKey(claim));
 
-      return Boolean(item && item.expiresAt > Date.now());
+      return Boolean(item && item.endsAt > performance.now());
     },
     consume: (claim: string) => {
       if (closed || !/^[A-Za-z0-9_-]{64}$/.test(claim)) return null;
@@ -36,7 +39,7 @@ export const createLaunchClaims = (origin: string) => {
 
       claims.delete(id);
 
-      return item && item.expiresAt > Date.now() ? item.deviceId : null;
+      return item && item.endsAt > performance.now() ? item.deviceId : null;
     },
     clear: () => claims.clear(),
     close: () => {

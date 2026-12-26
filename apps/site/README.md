@@ -16,7 +16,7 @@ The footer is static HTML with no client JavaScript, and the nav is static HTML 
 
 The site imports One Dark tokens, fonts, buttons, and `MascotMark` from `@visor/ui`, the wordmark and dither drawing code from `@visor/brand`, and `@visor/shared` beneath them. `bun run brand:build` writes the video thumbnails to `src/media/thumbs/`, and the screenshot script also imports `@visor/frame-shared`. `tooling/lint/package-boundaries.ts` blocks imports from the app, editor, or CLIs.
 
-Most scenes run on a pure timeline (`*-timeline.ts`), ticked only while centered in the viewport and frozen on a final frame under reduced motion. All but `panes-timeline.ts` are unit-tested without a browser. Where a scene has a `*-dots.ts`, it turns the timeline's state into dithered dots. Download buttons resolve the latest release assets when `GITHUB_TOKEN` is set (linking the releases page offline) and auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
+Most scenes run on a pure timeline (`*-timeline.ts`), ticked only while centered in the viewport and frozen on a final frame under reduced motion. All but `panes-timeline.ts` are unit-tested without a browser. Where a scene has a `*-dots.ts`, it turns the timeline's state into dithered dots. Download buttons link the latest release's files, which the build looks up when `GITHUB_TOKEN` is set (linking the releases page offline) and the visitor's browser looks up again, so a new release needs no deploy. They auto-select the DMG, `.deb`, `.rpm` or Arch package in the browser. The hero's install tabs open on the visitor's system.
 
 ## For agents
 
