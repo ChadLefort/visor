@@ -222,11 +222,32 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: bun run --cwd apps/app terminal:package --release macos-arm64
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visor-mac
+          path: |
+            apps/app/desktop-release/*.dmg
+            apps/app/desktop-release/*.tar.gz
+            apps/app/desktop-release/*.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  # Its own job, so a check that fails runs again without building and signing for an hour first.
+  mac-check:
+    needs: mac
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visor-mac
+
       # The DMG and its app are signed and notarized the way the docs say, with Apple's approval
       # stapled to both, and the app carries its notices.
       - name: Check the DMG
         run: |
-          dmg="$(echo apps/app/desktop-release/*.dmg)"
+          dmg="$(echo *.dmg)"
           xcrun stapler validate "$dmg"
           mount="$RUNNER_TEMP/dmg"
           hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
@@ -244,25 +265,26 @@ jobs:
       - name: Check Visor for the terminal
         run: |
           mkdir "$RUNNER_TEMP/terminal"
-          tar -xzf apps/app/desktop-release/Visor-Terminal-*.tar.gz -C "$RUNNER_TEMP/terminal"
+          tar -xzf Visor-Terminal-*.tar.gz -C "$RUNNER_TEMP/terminal"
           visor="$RUNNER_TEMP/terminal/visor"
           test -s "$visor/licenses/THIRD-PARTY-NOTICES.md"
           codesign --verify --strict -R=notarized --check-notarization "$visor/bun"
+          account="$HOME"
           export HOME="$RUNNER_TEMP/home"
           mkdir "$HOME"
           "$visor/visor" --version
-          "$visor/visor" durable start
-          "$visor/visor" durable stop
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visor-mac
-          path: |
-            apps/app/desktop-release/*.dmg
-            apps/app/desktop-release/*.tar.gz
-            apps/app/desktop-release/*.sha256
-          if-no-files-found: error
-          retention-days: 7
+          # `start` waits 15 seconds, and macOS checks each file of a new download the first time it runs,
+          # which takes GitHub's Macs longer. Starting again waits for the same backend.
+          for attempt in 1 2 3 4 5 6; do
+            if "$visor/visor" durable start; then
+              "$visor/visor" durable stop
+              exit 0
+            fi
+          done
+
+          cat "$account/.config/visor/backend.log"
+          exit 1
 
   # The packages build in desktop/linux.Dockerfile's image, which has the desktop libraries and the
   # pinned nFPM, so the runner needs none of them.
@@ -435,7 +457,7 @@ jobs:
           retention-days: 7
 
   publish:
-    needs: [preflight, mac, linux, frame, terminal]
+    needs: [preflight, mac, mac-check, linux, frame, terminal]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
