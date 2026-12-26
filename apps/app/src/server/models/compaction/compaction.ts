@@ -1,20 +1,11 @@
 import type { Api, Model, Models } from '@earendil-works/pi-ai';
-import type { CompactionPolicy, CompactionSettings } from '@earendil-works/pi-durable';
+import type { CompactionSettings } from '@earendil-works/pi-durable';
 import { DEFAULT_COMPACTION_POLICY } from '@earendil-works/pi-durable';
 import { modelReference } from '@visor/shared/models/model-options';
 
 import type { PlanSignIns } from '~/server/models/model-runtime';
 
 import { earlySummaryStart } from './early-start';
-
-// oxlint-disable-next-line visor/comments -- Anthropic asks for 16k to 64k, and Pi caps a summary at 80% of the reserve
-// Opus 5.6 can end without a summary under Pi's default cap of 13k tokens. This one allows 64k.
-const LONG_SUMMARIES = { reserveTokens: 80_000 };
-
-const MODEL_OVERRIDES: Readonly<Record<string, Partial<CompactionPolicy>>> = {
-  'anthropic/claude-opus-5-6': LONG_SUMMARIES,
-  'claude-code/claude-opus-5-6': LONG_SUMMARIES,
-};
 
 type CompactedModels = Pick<Models, 'getModels' | 'getProvider'> & PlanSignIns;
 
@@ -33,14 +24,13 @@ const startEarly = (model: Model<Api>, billedPerToken: boolean) => {
 
   if (start === undefined) return [];
 
-  const key = modelReference(model.provider, model.id);
-  const usual = { ...DEFAULT_COMPACTION_POLICY, ...MODEL_OVERRIDES[key] };
+  const usual = DEFAULT_COMPACTION_POLICY;
   // oxlint-disable-next-line visor/comments -- Pi Durable's compaction policy
   // Pi Durable counts back from the limit where a chat has to wait, which stays where it is.
   const backgroundTokens = model.contextWindow - usual.reserveTokens - start;
 
   return backgroundTokens > usual.backgroundTokens
-    ? [[key, { ...MODEL_OVERRIDES[key], backgroundTokens }] as const]
+    ? [[modelReference(model.provider, model.id), { backgroundTokens }] as const]
     : [];
 };
 
@@ -54,7 +44,7 @@ export const compactionSettings = (
   early: boolean,
 ): CompactionSettings => ({
   enabled: true,
-  modelOverrides: early ? { ...MODEL_OVERRIDES, ...earlyOverrides(models) } : MODEL_OVERRIDES,
+  modelOverrides: early ? earlyOverrides(models) : {},
 });
 
 export const createEarlySummaries = (initial?: boolean) => {
