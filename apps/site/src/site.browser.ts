@@ -100,7 +100,7 @@ test('offers a release that came out after the last deploy', async ({ page, open
   await hydrated(page, '.opening');
   await page.getByRole('tab', { name: 'linux' }).click();
 
-  await expect(page.getByRole('link', { name: 'ubuntu or debian' })).toHaveAttribute(
+  await expect(page.getByRole('link', { name: /^ubuntu or debian/ })).toHaveAttribute(
     'href',
     'https://example.test/visor-desktop_9.9.9_amd64.deb',
   );
