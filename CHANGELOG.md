@@ -6,6 +6,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 This is a small release of fixes, most of them for setting Visor up and starting it.
 
+- **Your password works the first time in Chrome and Edge.** The right password could put you back on the sign-in form, and you had to type it again.
 - **The Mac app's notifications stay connected.** The app kept dropping its connection for them and opening it again.
 - **Codex chats get their titles.** Ones you started in a terminal could show up without one.
 - **Terminals come back whole in the Mac app.** After you looked at a chat, a terminal could redraw only some of its rows.
