@@ -1,11 +1,10 @@
 # Publishes the marketing site and its docs to Cloudflare, as the visor-site Worker serving its
 # static build (apps/site/wrangler.jsonc) at visor.chadlefort.com. It runs only by hand, to save
-# Actions minutes, and waits for the owner's approval, which the `site` environment asks for. Only
-# main can use that environment. `bun run site:deploy` does the same from the owner's Mac. Run it
+# Actions minutes, and waits for the owner's approval, which the `site` environment asks for. Run it
 # after the site changes or a release is published, since the build reads that release's files for
-# the download buttons.
+# the download buttons. `bun run site:deploy` does the same without GitHub.
 #
-# Secrets:
+# Secrets, in the `site` environment, which only main can use:
 #   CLOUDFLARE_API_TOKEN   Workers Editor on the visor-site Worker (Editor can't create Workers, and
 #                          this one already exists)
 #   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account

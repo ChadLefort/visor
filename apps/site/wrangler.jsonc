@@ -1,6 +1,6 @@
 // Visor's site on Cloudflare: a Worker that only serves the static build, with no code of its own,
-// at visor.chadlefort.com. public/_headers sets its caching. Deploy with `bun run site:deploy`, or
-// the Site workflow.
+// at visor.chadlefort.com. public/_headers sets its caching. Deploy with the Site workflow, or
+// `bun run site:deploy`.
 {
   "name": "visor-site",
   "compatibility_date": "2026-11-01",
