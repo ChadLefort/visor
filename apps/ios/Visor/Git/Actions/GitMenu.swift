@@ -7,6 +7,7 @@ struct GitMenu: View {
 
   var body: some View {
     Menu("Git options", systemImage: "ellipsis") {
+      NewPaneButton()
       GitMenuItems(git: git, client: client, naming: $git.namingBranch, deleting: $git.deletingBranch)
     }
   }

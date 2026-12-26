@@ -16,6 +16,9 @@ final class TerminalCanvas: UIView, UIKeyInput {
   var selectionColor: TerminalColor?
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
   var fixedGrid = false
+  // oxlint-disable-next-line visor/comments -- why a canvas would ignore its own size
+  /// Keeps its rows while its pane is dragged, or every step would resize the real shell.
+  var holdsGrid = false { didSet { if holdsGrid != oldValue { setNeedsLayout() } } }
   var preview: Preview?
   private var offsetX: CGFloat = 0
   private var offsetY: CGFloat = 0
@@ -107,7 +110,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     let fits = TerminalSize(columns: Int(bounds.width / cell.width), rows: Int(bounds.height / cell.height))
     let (columns, rows) = (fits.cols, fits.rows)
 
-    guard force || columns != grid.columns || rows != grid.rows else { return markDirty() }
+    guard force || (!holdsGrid && (columns != grid.columns || rows != grid.rows)) else { return markDirty() }
 
     grid = (columns, rows)
 
@@ -141,6 +144,10 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
       offsetX = painter.across(offsetX, columns: gridSize.columns, width: bounds.width)
       offsetY = max(height - bounds.height, 0)
+    } else {
+      let cursor = holdsGrid ? terminal.frame(rows: 0..<0).cursor : nil
+
+      offsetY = cursor.map { max(CGFloat($0.row + 1) * cell.height - bounds.height, 0) } ?? 0
     }
 
     let painter = painter
@@ -150,7 +157,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     context.setFillColor(frame.background.cgColor)
     context.fill(bounds)
 
-    if fixedGrid { context.translateBy(x: -offsetX, y: -offsetY) }
+    context.translateBy(x: -offsetX, y: -offsetY)
 
     painter.draw(frame, columns: span.columns, focused: isFirstResponder, in: context)
 

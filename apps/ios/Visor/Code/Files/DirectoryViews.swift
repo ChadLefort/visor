@@ -78,15 +78,16 @@ extension CodeFinderState.PickerKind: Identifiable {
 struct DirectoryView: View {
   @Environment(AppModel.self) private var app
   let directory: CodeDirectory
-  @State private var mode = GitMode.files
+  @State private var mode: GitMode
   @State private var git: GitModel
   @State private var fileQuery = ""
   @State private var historyQuery = ""
   @State private var finderKind: CodeFinderState.PickerKind?
   @State private var openedTarget: OpenedCodeFile?
 
-  init(directory: CodeDirectory) {
+  init(directory: CodeDirectory, changes: Bool) {
     self.directory = directory
+    _mode = State(initialValue: changes ? .changes : .files)
     _git = State(initialValue: GitModel(target: .directory(directory.path)))
   }
 

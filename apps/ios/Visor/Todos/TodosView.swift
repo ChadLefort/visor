@@ -207,12 +207,14 @@ struct TodosView: View {
   }
 
   private func start(_ todo: OwnerTodo) {
+    let navigation = app.navigation
+
     Task {
       guard let started = await app.attempt("Couldn't start the todo", { try await $0.start(todo) }) ?? nil else {
         return
       }
 
-      await app.openStarted(started)
+      await app.openStarted(started, in: navigation)
     }
   }
 }

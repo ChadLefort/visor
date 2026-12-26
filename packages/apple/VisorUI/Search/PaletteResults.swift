@@ -222,10 +222,11 @@ struct PaletteResults {
     [
       PaletteEntry(id: "new-chat", label: "New chat", mark: .symbol("square.and.pencil")) {
         app.compose = NewChatRequest()
-      },
+      }
+    ] + panes + [
       PaletteEntry(id: "ask-visor", label: "Ask Visor", detail: "Voice", mark: .symbol("waveform")) {
         app.openMascot()
-      },
+      }
     ]
       + (app.reachable(.sites)
         ? [
@@ -234,6 +235,16 @@ struct PaletteResults {
           }
         ] : [])
   }
+
+  #if os(iOS)
+    private var panes: [PaletteEntry] {
+      guard app.panes.canAdd else { return [] }
+
+      return [PaletteEntry(id: "new-pane", label: "New pane", mark: .symbol("rectangle.split.1x2")) { app.newPane() }]
+    }
+  #else
+    private var panes: [PaletteEntry] { [] }
+  #endif
 
   private var places: [PaletteEntry] {
     var entries = Place.allCases.filter(app.reachable).map { place in

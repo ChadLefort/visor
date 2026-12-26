@@ -60,8 +60,8 @@ enum Notifications {
   }
 
   static func presenting(_ notification: UNNotification, app: AppModel) -> UNNotificationPresentationOptions {
-    guard NSApp.isActive, let shown = app.presence.shown, let link = link(notification.request.content.userInfo),
-      shown == OnScreen(link, on: nil)
+    guard NSApp.isActive, let link = link(notification.request.content.userInfo),
+      app.presence.shows(where: { $0 == OnScreen(link, on: nil) })
     else { return [.banner, .list, .sound] }
 
     return []

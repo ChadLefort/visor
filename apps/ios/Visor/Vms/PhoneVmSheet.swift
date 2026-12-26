@@ -133,6 +133,8 @@ struct PhoneVmSheet: View {
 
     openingShell = true
 
+    let navigation = app.navigation
+
     Task {
       defer { openingShell = false }
 
@@ -143,7 +145,7 @@ struct PhoneVmSheet: View {
         })
       {
         dismiss()
-        app.path.append(.terminal(id))
+        navigation.push(.terminal(id), among: app.tabs)
       }
     }
   }

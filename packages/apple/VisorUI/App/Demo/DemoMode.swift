@@ -17,6 +17,16 @@
 
     static var link: URL? { defaults.string(forKey: "VisorOpen").flatMap(URL.init(string:)) }
 
+    // oxlint-disable-next-line visor/comments -- a launch argument for pictures and tests
+    /// `-VisorPanes "/chat/TEST-428|/terminal/home"` opens those panes at launch, in reading order.
+    static var panes: [String] {
+      defaults.string(forKey: "VisorPanes")?.split(separator: "|").map(String.init) ?? []
+    }
+
+    // oxlint-disable-next-line visor/comments -- a launch argument for tests
+    /// `-VisorKeepPanes YES` saves the demo's panes and brings them back, which demos otherwise don't.
+    static var keepsPanes: Bool { defaults.bool(forKey: "VisorKeepPanes") }
+
     // oxlint-disable-next-line visor/comments -- XCUITest relaunches keep app data
     /// `-VisorFresh <token>` clears the app's own defaults, once per token, so a UI test starts from settings no test
     /// before it changed and its own relaunches keep what they saved. The app group and the Keychain stay.

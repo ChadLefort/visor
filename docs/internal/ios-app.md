@@ -18,6 +18,7 @@ Debug launch arguments for simulator states and screenshots:
 
 - `-VisorServer http://127.0.0.1:3142` auto-signs in to `bun run dev:demo`; `-VisorOpen visor://chat/TEST-428` deep-links to a screen.
 - Only `-VisorServer` (`Server.parseDemo`) also takes `http://` to this network (`10/8`, `172.16/12`, `192.168/16`, link-local `169.254/16` or `.local`), so a phone reaches the bench's demo on the Mac. `-VisorHeader "Name: value"` sends that header with each demo request, as the bench's gate asks. Release builds have neither.
+- `-VisorPanes "/chat/TEST-428|/terminal/home"` opens those pages in panes, up to four. They fill row by row on an upright phone and column by column on a sideways Duo. A demo launch neither saves nor restores panes unless `-VisorKeepPanes YES` is set.
 - `-VisorOffline YES` simulates offline mode; `-VisorHold 600` delays non-session requests to show skeletons; `-VisorHoldLaunch YES` holds the session too.
 - `-VisorActivityDemo working|chat|many|crowd|needs` shows sample Live Activities; `-VisorStandByDemo YES` renders StandBy full screen.
 - `-VisorMascotDemo speaking|listening|thinking` holds the mascot in that phase with a sample question and reply, since the simulator has no microphone. `tour` goes through all three with a voice that rises and falls.
@@ -47,6 +48,16 @@ Every other test sets up what it needs itself through the demo's API (`DemoAPI`)
 - **Packages.** The main app target links local packages `VisorKit`, `GhosttyVT` (`ghostty-vt.xcframework`), and `WhisperCore` (`whisper.xcframework`), plus Sentry Cocoa as the external error-reporting package (`VisorSnapshotTests` also links `swift-snapshot-testing`). `WhisperCore` and Sentry are app-target only (never `VisorKit`, `VisorWidgets`, `VisorShare`, or `VisorNotifications`).
 - **Liquid Glass on controls only.** Use on bars, tab bar, composer, menus, and sheets. Keep content on flat design-system backgrounds; the web app still bans frosted glass. Draw it with `controlGlass` and `glassButton`, never `glassEffect` or `.glass` directly. On the iPhone both are plain system glass and there is no setting for it: iOS keeps its own menus, alerts and tab bar glass whatever an app asks, and Reduce Transparency is its switch for less. On the Mac they follow Settings, Appearance, Glass, which goes further, see [Transparency](#the-native-mac-app).
 - **Target iOS 27.0, not 27.1.** The 27.1 simulator runtime supports only iPhone Duo.
+
+## Panes on the iPhone
+
+An ordinary iPhone shows two panes and an open iPhone Duo four (`PANE_LIMITS.phonePanes` and `foldablePanes`). `PhonePaneLayout` in `VisorKit/PhonePanes` works out every frame and has no UIKit in it. `PhonePaneStore` (`app.panes`) holds the panes, and `Visor/Panes/Stage` draws them.
+
+- **A tab view per pane.** Pane one is the tab view the app has with one pane, only resized, so opening, filling, turning or folding rebuilds nothing. Keep that true: no `if`, `Group` or `AnyView` around a pane that depends on how many there are.
+- **`app.navigation` is the focused pane's.** `app.show` and `app.path` follow the focus, and a touch focuses its pane before the button under it acts. A binding that outlives a tap uses its own pane's `navigation`. Code that waits before it navigates reads `app.navigation` before the `await`.
+- **Titles.** `paneTitle()` goes on a title's line of text and draws the dot and color, and `paneHeading()` makes the whole title open the picker. Both do nothing with one pane. `pageTitle` has them already. A title that is a menu puts `PaneMenuItems` first instead.
+- **New pages.** A page with a ••• menu puts `NewPaneButton()` first in it. One that follows live state also checks `paneShown`, since a pane behind a filled one stays built. One whose background isn't the app's says so with `paneBackdrop`, or a half-folded Duo shows a strip beside the fold.
+- **The fold.** The layout reads the reserved region, never the hinge angle. The clock's side column on the Duo has the app's own background.
 
 ## The native Mac app
 

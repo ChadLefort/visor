@@ -28,6 +28,7 @@ struct RexTitle: View {
                   removal: .opacity))
           }
           .clipped()
+          .paneTitle()
 
           Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.muted)
         }
@@ -39,7 +40,6 @@ struct RexTitle: View {
             .lineLimit(1)
         }
       }
-      .foregroundStyle(Palette.text)
       .padding(.horizontal, 8)
       .padding(.vertical, 4)
       .offset(x: nudge)

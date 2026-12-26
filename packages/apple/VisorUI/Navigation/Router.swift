@@ -14,7 +14,7 @@ enum Route: Hashable {
   case calendar
   case code
   case work
-  case directory(CodeDirectory)
+  case directory(CodeDirectory, changes: Bool = false)
   case file(CodeDirectory, String)
   case jira
   case jiraIssue(String)
@@ -136,7 +136,7 @@ extension AppModel {
       await sites.load(queries)
 
       if let (site, address) = Site.listed(url, in: sites.listed) {
-        navigation.paths[navigation.shown(among: tabs), default: []].append(.site(site.at(address)))
+        navigation.push(.site(site.at(address)), among: tabs)
       } else {
         await SystemLinks.open(url)
       }
@@ -171,7 +171,9 @@ extension AppModel {
 
       if path.last == .conversation(key) { sidebarOpen = false } else { showConversation(key) }
     case .linked(let key, let instance):
-      Task { await openLinkedConversation(key, at: instance) }
+      let navigation = navigation
+
+      Task { await openLinkedConversation(key, at: instance, in: navigation) }
     default:
       if let routes = link.routes { show(routes) }
     }

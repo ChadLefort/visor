@@ -4,6 +4,21 @@ import SwiftUI
 import VisorKit
 
 extension AppModel {
+  #if os(macOS)
+    struct SavedNavigation {
+      let tab: Place
+      let paths: [Place: [Route]]
+    }
+  #endif
+
+  var wentSomewhere: Bool {
+    #if os(iOS)
+      if panes.justRestored { return false }
+    #endif
+
+    return paths.values.contains { !$0.isEmpty }
+  }
+
   func switchTo(_ instance: LinkMember) async {
     do {
       try await openInstance(instance)
@@ -74,20 +89,24 @@ extension AppModel {
   private func transitionNavigation(from outgoing: URL?, to incoming: URL) {
     pullComment = nil
 
-    if let outgoing {
-      var trimmed = paths
+    #if os(iOS)
+      panes.switchVisor(from: outgoing, to: incoming)
+    #else
+      if let outgoing {
+        var trimmed = paths
 
-      if trimmed[shownTab]?.last == .settings { trimmed[shownTab]?.removeLast() }
-      savedNavigation[outgoing] = SavedNavigation(tab: shownTab, paths: trimmed)
-    }
+        if trimmed[shownTab]?.last == .settings { trimmed[shownTab]?.removeLast() }
+        savedNavigation[outgoing] = SavedNavigation(tab: shownTab, paths: trimmed)
+      }
 
-    if let restored = savedNavigation[incoming] {
-      tab = restored.tab
-      paths = restored.paths
-    } else {
-      paths = [:]
-      tab = .home
-    }
+      if let restored = savedNavigation[incoming] {
+        tab = restored.tab
+        paths = restored.paths
+      } else {
+        paths = [:]
+        tab = .home
+      }
+    #endif
   }
 
   func linkedClient(_ instance: LinkMember) async throws -> VisorClient {
@@ -118,7 +137,7 @@ extension AppModel {
     if row.conversation == nil, let instance = row.instance, let key = row.linkedKey {
       seen.open(row, in: queries) { [self] in try await linkedClient(instance) }
 
-      return openConversation(key, on: instance)
+      return openConversation(key, on: instance, in: navigation)
     }
 
     if let key = row.conversation { seen.open(key, in: queries) }
@@ -126,7 +145,7 @@ extension AppModel {
     path += row.link?.routes ?? []
   }
 
-  private func openConversation(_ key: String, on instance: LinkMember) {
+  private func openConversation(_ key: String, on instance: LinkMember, in navigation: Navigation) {
     guard let page = page(ofConversation: key, on: instance) else {
       switchHome()
       show([.conversation(key)])
@@ -134,7 +153,7 @@ extension AppModel {
       return
     }
 
-    path.append(page)
+    navigation.push(page, among: tabs)
   }
 
   func page(ofConversation key: String, on instance: LinkMember) -> Route? {
@@ -143,10 +162,10 @@ extension AppModel {
     return .linked(key, group.link?.members.first { $0.url == instance.url } ?? instance)
   }
 
-  func openLinkedConversation(_ key: String, at address: String) async {
+  func openLinkedConversation(_ key: String, at address: String, in navigation: Navigation) async {
     guard let url = URL(string: address), let instance = await relayedMember(for: url) else { return }
 
-    openConversation(key, on: instance)
+    openConversation(key, on: instance, in: navigation)
   }
 
   func openLink(_ url: URL, from instance: LinkMember?) -> OpenURLAction.Result {
@@ -155,7 +174,7 @@ extension AppModel {
     }
 
     if case .chat(let key) = link {
-      openConversation(key, on: instance)
+      openConversation(key, on: instance, in: navigation)
     } else if let routes = link.routes {
       openThere(routes, on: instance)
     } else {

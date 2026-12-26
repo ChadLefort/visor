@@ -86,12 +86,19 @@ private struct SitePage: View {
   }
 }
 
+extension SiteBrowser {
+  fileprivate func editAddress() { typing = address?.absoluteString ?? "" }
+}
+
 private struct SiteMenu: View {
+  @Environment(\.paneCue) private var paneCue
   @AppStorage(SiteSettings.screen) private var screen = DesktopScreen.standard
   @Bindable var browser: SiteBrowser
 
   var body: some View {
     Menu("More", systemImage: "ellipsis") {
+      NewPaneButton()
+
       ControlGroup {
         Button("Back", systemImage: "chevron.backward") { browser.back() }.disabled(!browser.canGoBack)
         Button("Forward", systemImage: "chevron.forward") { browser.forward() }.disabled(!browser.canGoForward)
@@ -116,6 +123,10 @@ private struct SiteMenu: View {
           browser.typing = ""
         }
 
+        if paneCue != nil {
+          Button("Change address", systemImage: "character.cursor.ibeam") { browser.editAddress() }
+        }
+
         if browser.hasPage {
           // The page at the site's own address, which a ticket the mirror spends once would only spoil.
           Button("Copy address", systemImage: "doc.on.doc") {
@@ -135,15 +146,16 @@ private struct SiteMenu: View {
 }
 
 private struct SiteTitle: View {
+  @Environment(\.paneCue) private var paneCue
   let browser: SiteBrowser
 
   var body: some View {
     Button {
-      browser.typing = browser.address?.absoluteString ?? ""
+      if let paneCue { paneCue.change() } else { browser.editAddress() }
     } label: {
       VStack(spacing: 0) {
         Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site?.shownTitle ?? "New page")
-          .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          .font(.subheadline.weight(.semibold)).lineLimit(1).paneTitle()
         Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
       .padding(.horizontal, 12)
@@ -151,7 +163,7 @@ private struct SiteTitle: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Address \(shown)")
-    .accessibilityHint("Type another address")
+    .accessibilityHint(paneCue == nil ? "Type another address" : "Changes what this pane shows")
   }
 
   private var shown: String {

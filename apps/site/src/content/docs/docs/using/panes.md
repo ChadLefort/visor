@@ -5,7 +5,7 @@ description: Split the window in the web app or the Mac app, move panes around a
 
 ![The Mac app's window split in two, with a ticket's conversation on the left, the page it's changing in the browser on the right, and two tabs at the top](../../../../media/app/pick-one-dark.webp)
 
-The window splits into panes in the web app and the Mac app, and each pane holds a chat, a terminal or any other page. [Tabs](#tabs) keep more sets of panes open. The Mac app's panes can also hold the browser or the simulator, and only the Mac app has [separate windows](#give-a-pane-its-own-window) and the [pane map](#the-pane-map).
+The window splits into panes in the web app and the Mac app, and each pane holds a chat, a terminal or any other page. [Tabs](#tabs) keep more sets of panes open. The Mac app's panes can also hold the browser or the simulator, and only the Mac app has [separate windows](#give-a-pane-its-own-window) and the [pane map](#the-pane-map). The iPhone app has [panes of its own](/docs/using/iphone/#panes).
 
 ## Open a pane
 

@@ -84,6 +84,8 @@ struct EditorScreen: View {
         }
 
         Menu("More", systemImage: "ellipsis") {
+          NewPaneButton()
+
           Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
           Button("Search code", systemImage: "magnifyingglass") { finderKind = .grep }
 

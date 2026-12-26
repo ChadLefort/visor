@@ -93,6 +93,7 @@ private struct PaneFrameView: View {
     .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)
+    .environment(\.paneShown, floating || (store.shown.maximized ?? model.id) == model.id)
     .modifier(PaneSpoken(model: model, focused: focused))
     .modifier(PaneCover(pane: model.id, floating: floating))
   }

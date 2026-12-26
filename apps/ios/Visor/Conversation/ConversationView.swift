@@ -12,7 +12,16 @@ struct ConversationView: View {
 }
 
 private struct ConversationPage: View {
+  // oxlint-disable-next-line visor/comments -- the bar gives its buttons their room first and leaves the title the rest
+  /// A pane's bar with less room than this keeps Details in its menu, or the title would be cut to a word.
+  private static let leastBar: CGFloat = 400
+  private static let barButton: CGFloat = 52
+
   @Environment(AppModel.self) private var app
+  @Environment(\.paneCue) private var paneCue
+  @Environment(\.paneFills) private var paneFills
+  @State private var barWidth = CGFloat.infinity
+  @State private var widened = 0
   @State private var chat: OpenChat
   @State private var draft = ""
   @State private var showsProgress = false
@@ -102,8 +111,22 @@ private struct ConversationPage: View {
       }
   }
 
+  private var ownTicket: Ticket? { model.instance == nil ? model.ticket : nil }
+
+  private var tucksDetails: Bool {
+    ownTicket != nil && (paneFills || paneCue != nil)
+      && barWidth - (paneFills ? Self.barButton : 0) < Self.leastBar
+  }
+
+  private func openDetails() { openPanel(.details) }
+
   private var transcript: some View {
     Color.clear
+      .onSettledBarWidth { width in
+        if width > barWidth { widened += 1 }
+
+        barWidth = width
+      }
       .background {
         ConversationRows(model: model, scroll: scroll, tapped: { composing = false }) { restored in
           draft = restored.appended(to: draft)
@@ -126,33 +149,7 @@ private struct ConversationPage: View {
       .animation(.snappy, value: model.trouble == nil)
       .screenBackground()
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .principal) {
-          Button {
-            withAnimation(.snappy) { showsProgress.toggle() }
-          } label: {
-            ConversationTitlePill(
-              summary: model.summary(in: app) ?? "Conversation",
-              ticket: model.ticket,
-              instanceName: model.instance?.name,
-              working: model.working,
-              runningAgentCount: runningHelpers.count,
-              todos: model.todos)
-          }
-          .buttonStyle(.plain)
-        }
-        if hasCheckout {
-          ToolbarItem(placement: .topBarTrailing) {
-            Button("Git", systemImage: "arrow.triangle.branch") { openPanel(.changes) }
-          }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button("Details", systemImage: "sidebar.right") { openPanel(.details) }
-        }
-        if model.instance == nil, let ticket = model.ticket {
-          ToolbarItem(placement: .topBarTrailing) { ConversationActionsMenu(item: ticket, prompt: $prompt) }
-        }
-      }
+      .toolbar { bar }
       .overlay(alignment: .top) {
         if showsProgress, model.loaded {
           ProgressPanel(close: { withAnimation(.snappy) { showsProgress = false } }, addRun: addRun)
@@ -184,6 +181,45 @@ private struct ConversationPage: View {
       .onDisappear { RecentChats.shared.keep(chat) }
   }
 
+  @ToolbarContentBuilder private var bar: some ToolbarContent {
+    ToolbarItem(placement: .principal) {
+      Button {
+        if let paneCue { paneCue.change() } else { toggleProgress() }
+      } label: {
+        ConversationTitlePill(
+          summary: model.summary(in: app) ?? "Conversation",
+          ticket: model.ticket,
+          instanceName: model.instance?.name,
+          working: model.working,
+          runningAgentCount: runningHelpers.count,
+          todos: model.todos)
+      }
+      // oxlint-disable-next-line visor/comments -- the bar never measures a title it cut short again, even with more room
+      .id(widened)
+      .buttonStyle(.plain)
+      .accessibilityHint(paneCue == nil ? "" : "Changes what this pane shows")
+    }
+    if hasCheckout {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button("Git", systemImage: "arrow.triangle.branch") { openPanel(.changes) }
+      }
+    }
+    if !tucksDetails {
+      ToolbarItem(placement: .topBarTrailing) { ConversationDetailsButton(open: openDetails) }
+    }
+    if let ticket = ownTicket {
+      ToolbarItem(placement: .topBarTrailing) {
+        ConversationActionsMenu(
+          item: ticket, prompt: $prompt, tucksDetails: tucksDetails, toggleProgress: toggleProgress,
+          openDetails: openDetails)
+      }
+    } else if model.instance != nil, paneCue != nil {
+      ToolbarItem(placement: .topBarTrailing) { ConversationProgressButton(toggle: toggleProgress) }
+    }
+  }
+
+  private func toggleProgress() { withAnimation(.snappy) { showsProgress.toggle() } }
+
   private func addRun() {
     draft = Split.addingRun(to: draft)
     showsProgress = false
@@ -196,6 +232,8 @@ private struct ConversationPage: View {
 }
 
 private struct ConversationTitlePill: View {
+  @Environment(\.paneCue) private var paneCue
+  @Environment(\.paneFills) private var paneFills
   let summary: String
   let ticket: Ticket?
   let instanceName: String?
@@ -207,8 +245,8 @@ private struct ConversationTitlePill: View {
     VStack(spacing: 1) {
       Text(summary)
         .font(ChatFont.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.text)
         .lineLimit(1)
+        .paneTitle()
 
       if let ticket {
         HStack(spacing: 4) {
@@ -225,7 +263,7 @@ private struct ConversationTitlePill: View {
         }
       }
     }
-    .padding(.horizontal, 18)
+    .padding(.horizontal, paneCue == nil && !paneFills ? 18 : 12)
     .padding(.vertical, 6)
     .frame(maxWidth: 250)
     .controlGlass(in: .capsule)

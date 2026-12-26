@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import VisorKit
 
 // oxlint-disable-next-line visor/comments -- SwiftUI never sees touches on UIKit's navigation bars
 // The navigation bars are UIKit's, so SwiftUI never sees their touches. This finds each tab's bar and adds a
@@ -7,8 +8,8 @@ import UIKit
 struct TitleBarPull: UIViewRepresentable {
   let pulling: (CGFloat) -> Void
   let pulled: (Bool) -> Void
-  // swiftlint:disable:next unused_declaration - a new tab makes SwiftUI call updateUIView, which attaches to that tab's bar
-  let tab: Place
+  // swiftlint:disable:next unused_declaration - a new pane or tab makes SwiftUI call updateUIView, which attaches to its bar
+  let shown: [PaneID: Place]
 
   func makeUIView(context: Context) -> Finder {
     Finder(pull: context.coordinator)
@@ -42,18 +43,18 @@ struct TitleBarPull: UIViewRepresentable {
     // A tab builds its navigation controller the first time it shows, so this looks again a moment later.
     func attach() {
       Task { @MainActor [weak self] in
-        guard let self, let tabs = Self.tabBarController(in: window?.rootViewController) else { return }
+        guard let self else { return }
 
-        for controller in Self.navigationControllers(under: tabs) { pull.attach(to: controller.navigationBar) }
+        for tabs in Self.tabBarControllers(under: window?.rootViewController) {
+          for controller in Self.navigationControllers(under: tabs) { pull.attach(to: controller.navigationBar) }
+        }
       }
     }
 
-    private static func tabBarController(in controller: UIViewController?) -> UITabBarController? {
-      guard let controller else { return nil }
+    private static func tabBarControllers(under controller: UIViewController?) -> [UITabBarController] {
+      if let tabs = controller as? UITabBarController { return [tabs] }
 
-      if let tabs = controller as? UITabBarController { return tabs }
-
-      return controller.children.lazy.compactMap { tabBarController(in: $0) }.first
+      return controller?.children.flatMap { tabBarControllers(under: $0) } ?? []
     }
 
     private static func navigationControllers(under controller: UIViewController) -> [UINavigationController] {

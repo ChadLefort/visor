@@ -1,9 +1,35 @@
 ---
 title: iPhone app
-description: Share to Visor, add widgets and Siri, choose the tabs, and set up the terminal's keys.
+description: Put two pages on screen at once, share to Visor, add widgets and Siri, choose the tabs, and set up the terminal's keys.
 ---
 
 The iPhone app has the same chats, tickets and pages as your other devices. [Reach Visor from your phone](/docs/install/signing-in/#reach-visor-from-your-phone) covers signing in. The app isn't out yet (TestFlight soon). This page covers what only the phone has.
+
+## Panes
+
+Two pages fit on the screen at once, such as a chat with a terminal above it. Each has its own back button and menu.
+
+1. Open a page's **•••** menu and tap **New pane**. On a page without that menu, pull down its title and pick **New pane** there.
+2. Pick what goes in it. The tiles open a page, and your recent chats are below them. Type to search chats, tickets, projects, Jira and GitHub. **Changes** is there when the other pane has a chat with a checkout.
+
+To open a chat in a new pane straight from a list, touch and hold it and tap **New pane**. The new pane opens on top, and the page you were on moves down.
+
+The pane you used last has a dot beside its title. The palette, links and notifications open there.
+
+- **Change what a pane shows.** Tap its title. On Home with linked instances, and in the editor with files open, the title is a menu, so tap **Change pane** in it. A Rex terminal has **Change pane** in its **•••** menu.
+- **Resize.** Drag the handle between the panes. It stops at a third, a half and two thirds.
+- **Fill the screen.** Drag the handle to an edge, or tap it and pick **Fill with**. **Show all panes** in the page's bar brings the other pane back.
+- **Swap or close.** Tap the handle. Closing a pane doesn't stop its agent or its shell.
+
+The tab bar is hidden while two panes show. A chat's title opens the picker then, so its progress moves to **Progress** in the **•••** menu. When the bar is short of room, **Details** moves there too.
+
+Your panes are still there when you open the app again.
+
+### iPhone Duo
+
+An iPhone Duo holds four panes when it's open. The first two sit on either side of the fold, and each new one after that takes half of a pane.
+
+Closed, it shows the two panes you used last. The button with a number brings up the others. Open the phone and all of them are back where they were.
 
 ## Share to Visor
 

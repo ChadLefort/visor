@@ -84,7 +84,11 @@ private struct MiniMonth: View {
 }
 
 struct MonthGrid: View {
-  static func height(_ month: DateInterval) -> CGFloat { 26 + CGFloat(CalendarScope.rows(month)) * 48 }
+  static let tallest = height(rows: 6)
+
+  static func height(_ month: DateInterval) -> CGFloat { height(rows: CalendarScope.rows(month)) }
+
+  private static func height(rows: Int) -> CGFloat { 26 + CGFloat(rows) * 48 }
 
   let month: DateInterval
   let events: CalendarDays

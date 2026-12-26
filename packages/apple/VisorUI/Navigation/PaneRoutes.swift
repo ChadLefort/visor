@@ -5,7 +5,10 @@ enum PaneRoutes {
   private static let site = "/site"
   private static let editor = "/editor"
   private static let linked = "/linked"
-  private static let newChat = "/new-chat"
+  private static let directory = "/directory"
+  #if os(macOS)
+    private static let newChat = "/new-chat"
+  #endif
 
   static func path(_ route: Route) -> String? {
     let link: DeepLink? =
@@ -15,7 +18,10 @@ enum PaneRoutes {
       case .pull(let repository, let number): .pull(repository: repository, number: number)
       case .run(let repository, let id): .run(repository: repository, id: id)
       case .server(let id, _): .server(id)
-      default: nil
+      case .terminal(let id, on: nil): .terminal(id)
+      case .rexTerminal(let session, let block, on: nil): .rex(session: session, block: block)
+      case .settings: .settings
+      default: Place(root: route)?.link
       }
 
     return link.map { "/" + ($0.url.host() ?? "") + $0.url.path() } ?? named(route)
@@ -24,7 +30,11 @@ enum PaneRoutes {
   private static func named(_ route: Route) -> String? {
     switch route {
     case .editor(let directory, let file, _): VisorClient.path(editor, ["folder": directory.path, "file": file])
-    case .newChat(let project): VisorClient.path(newChat, ["folder": project])
+    case .directory(let directory, let changes):
+      VisorClient.path(Self.directory, ["folder": directory.path, "changes": "\(changes)"])
+    #if os(macOS)
+      case .newChat(let project): VisorClient.path(newChat, ["folder": project])
+    #endif
     case .linked(let key, let member):
       VisorClient.path(
         linked,
@@ -44,21 +54,25 @@ enum PaneRoutes {
     if let route = asked(normalized) {
       switch route {
       case .site: return [.sites, route]
-      case .editor: return [.code, route]
-      case .newChat: return [.work, route]
+      case .editor, .directory: return [.code, route]
+      #if os(macOS)
+        case .newChat: return [.work, route]
+      #endif
       default: return [route]
       }
     }
 
     let link = DeepLink.fromPath(normalized)
 
-    if case .chat(let key) = link { return app.routes(toConversation: key) }
+    #if os(macOS)
+      if case .chat(let key) = link { return app.routes(toConversation: key) }
+    #endif
 
     return link?.routes ?? []
   }
 
   // oxlint-disable-next-line visor/comments -- the app's deep links carry no web page and open a file in a window of its own
-  /// A web page, an open file, a project's new chat and a linked Visor's conversation have no deep link that shows
+  /// A web page, an open file or folder, a project's new chat and a linked Visor's conversation have no deep link that shows
   /// them in place, so a stored layout names them with paths of its own.
   private static func asked(_ path: String) -> Route? {
     guard let parts = URLComponents(string: path) else { return nil }
@@ -71,7 +85,14 @@ enum PaneRoutes {
       guard let folder = value("folder"), let file = value("file") else { return nil }
 
       return .editor(CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent), file)
-    case newChat: return value("folder").map { .newChat($0) }
+    case directory:
+      return value("folder").map {
+        .directory(
+          CodeDirectory(path: $0, name: ($0 as NSString).lastPathComponent), changes: value("changes") == "true")
+      }
+    #if os(macOS)
+      case newChat: return value("folder").map { .newChat($0) }
+    #endif
     case linked:
       guard let key = value("key"), let url = value("url"), let name = value("name") else { return nil }
 

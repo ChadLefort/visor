@@ -9,6 +9,7 @@
         .allowsHitTesting(top)
         .accessibilityHidden(!top)
         .environment(\.vimCovered, !top)
+        .transformEnvironment(\.paneShown) { $0 = $0 && top }
     }
   }
 #endif

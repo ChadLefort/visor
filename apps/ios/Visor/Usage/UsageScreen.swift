@@ -66,7 +66,10 @@ struct UsageScreen: View {
         }
         .disabled(refreshing)
 
-        Menu("More", systemImage: "ellipsis") { HomeUsageCornerPicker() }
+        Menu("More", systemImage: "ellipsis") {
+          NewPaneButton()
+          HomeUsageCornerPicker()
+        }
       }
     }
     .ringRefreshable {

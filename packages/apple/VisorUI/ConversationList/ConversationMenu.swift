@@ -88,6 +88,9 @@ private struct ConversationMenuBody: ViewModifier {
       ForEach(steps) { Button($0.label, action: $0.run) }
     }
     .pressMenu {
+      #if os(iOS)
+        NewPaneButton(routes: [.conversation(item.key)])
+      #endif
       ConversationActionItems(item: item, steps: steps, ask: ask)
     } preview: {
       ConversationGlance(item: item)

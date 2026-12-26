@@ -71,7 +71,11 @@ extension PaneCommandRunner {
       case .site(let site, _): return (.page, (site.address ?? URL(string: site.localUrl)).map(PanesAnswer.address))
       case .editor(let directory, let file, _), .file(let directory, let file):
         return (.file, (directory.path as NSString).appendingPathComponent(file))
-      case let page?: return PaneRoutes.path(page).map { (.link, $0) } ?? (.place, nil)
+      case let page?:
+        switch page {
+        case .jiraIssue, .pull, .run, .server, .newChat, .linked: return (.link, PaneRoutes.path(page))
+        default: return (.place, nil)
+        }
       case nil: return (.place, nil)
       }
     }
