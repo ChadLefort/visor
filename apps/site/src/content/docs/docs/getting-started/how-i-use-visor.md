@@ -11,6 +11,8 @@ After workflows, I wanted agents to link Jira tickets, pull requests and other c
 
 I run Visor on more than one machine and [link them](/docs/settings/instances/#link-instances). When my laptop is busy, I ask a conversation to [hand work to another instance](/docs/using/agent-tools/#chats-on-other-instances), like running the e2e tests there with the model and thinking level I pick. The results come back to the conversation I asked from.
 
+Since [devvm](https://devvm.dev) came along, I also stand up environments for work in [VMs](/docs/using/vms/). It's easier, and I enjoy it more.
+
 My phone gets as much use as the desktop version. I use Visor on my iPhone constantly, both the app and the web app [added to the Home Screen](/docs/settings/instances/#share-on-this-network), so the phone experience gets a lot of attention. [Voice](/docs/using/voice/) follows the same split. I talk to Visor all the time in the iPhone app, but on my desktop I dictate with Raycast instead. I also keep Visor on an Android [picture frame](/docs/frame/overview/) on my desk. I don't use it heavily, but it's a nice little second display.
 
 The most advanced feature I use regularly is [councils](/docs/using/councils/), mostly for reviews. Two models review the same change, and a reviewer combines what they found into one report. I rarely use more than two. While I work, I keep Visor's [browser](/docs/settings/desktop/#conversation-browser) open and pick elements on the page to show the agent exactly what I mean, and I ask agents for [artifacts](/docs/using/agent-tools/#artifacts) often. My [bot](/docs/using/bot/) runs through [Discord](/docs/connect/discord/) and [Home Assistant](/docs/connect/home-assistant/), and that's it. My [crons](/docs/using/bot/#schedule-a-cron) handle small chores, like cleaning up old worktrees.
@@ -20,7 +22,6 @@ The most advanced feature I use regularly is [councils](/docs/using/councils/), 
 These exist because they're useful to have, but I seldom reach for them, so they've seen the least real use:
 
 - **[Splitting work](/docs/using/orchestration/).** Fanning one task out to many runs isn't how I work.
-- **[Sandboxed agents](/docs/using/agent-tools/#sandbox).** A good option to have. My own work rarely needs it.
 - **[Google](/docs/connect/google/).** I don't use Google Workspace.
 - **[Voice](/docs/using/voice/) on the desktop.** Raycast dictation covers it for me.
 - **[The code editor](/docs/using/code-editing/), for writing code.** I rarely edit code by hand anymore. I do open files from links in a conversation to see what changed.
