@@ -26,6 +26,7 @@ export const shipsPackage = (name: string) =>
 
 const PACKAGE = /(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/g;
 const OTHER_APP = /^apps\/(?!app\/|cli\/)[^/]+\/(?!package\.json$)/;
+const WINDOWS_APP = 'apps/app/desktop/windows/';
 const TEST = /\.(?:test|browser|stories|bench)\.tsx?$/;
 const DECLARATION = /\.d\.[cm]?ts$/;
 
@@ -39,7 +40,9 @@ export const ships = (path: string) => {
 
   if (path.endsWith('.map')) return packages.some((name) => name.startsWith(NEEDS_MAP));
 
-  if (!packages.length) return !OTHER_APP.test(path) && !TEST.test(path);
+  if (!packages.length) {
+    return !OTHER_APP.test(path) && !path.startsWith(WINDOWS_APP) && !TEST.test(path);
+  }
 
   // oxlint-disable-next-line visor/comments -- TypeScript's language server reads the declarations it comes with
   return !DECLARATION.test(path) || packages.some((name) => name.startsWith('@typescript/'));

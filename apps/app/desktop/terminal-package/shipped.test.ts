@@ -23,6 +23,7 @@ test('ships what Visor runs in a VM', () => {
 test('leaves out what only builds or tests Visor, and what a VM can not run', () => {
   const left = [
     'apps/site/src/content.config.ts',
+    'apps/app/desktop/windows/main.ts',
     'apps/app/src/web/chats/NewChat.test.tsx',
     'node_modules/zod/index.js.map',
     'node_modules/zod/index.d.ts',
