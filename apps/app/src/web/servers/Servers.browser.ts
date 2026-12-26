@@ -24,19 +24,21 @@ const openServers = async (
     systems,
     token = credentials.token,
     held,
+    now = Date.now,
   }: {
     held?: Promise<void>;
     vim?: boolean;
     change?: (hub: ReturnType<typeof createDemoBeszel>) => void;
     systems?: DemoBeszelOptions['systems'];
     token?: string;
+    now?: () => number;
   } = {},
 ) => {
-  const hub = createDemoBeszel(systems ? { systems } : {});
+  const hub = createDemoBeszel({ now, ...(systems ? { systems } : {}) });
 
   change?.(hub);
 
-  const beszel = openBeszel({ row: createMemorySecretRows()('beszel'), fetch: hub.fetch });
+  const beszel = openBeszel({ row: createMemorySecretRows()('beszel'), fetch: hub.fetch, now });
 
   await beszel.save({ url: credentials.url, token });
 
@@ -389,6 +391,8 @@ const boxes = (page: Page, rows: string) =>
     };
   }, rows);
 
+const STEADY_READINGS_AT = Date.UTC(2026, 11, 26, 4);
+
 const holding = async (
   page: Page,
   openFixture: Open,
@@ -398,7 +402,11 @@ const holding = async (
   const { promise: held, resolve: release } = Promise.withResolvers<void>();
 
   await page.setViewportSize({ width, height: 900 });
-  await openServers(page, openFixture, route, { held, ...(systems ? { systems } : {}) });
+  await openServers(page, openFixture, route, {
+    held,
+    now: () => STEADY_READINGS_AT,
+    ...(systems ? { systems } : {}),
+  });
   await expect(page.locator('[role="status"][aria-busy="true"]')).toBeAttached();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
