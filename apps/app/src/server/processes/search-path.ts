@@ -1,5 +1,6 @@
 import { constants } from 'node:fs';
 import { access } from 'node:fs/promises';
+import { release } from 'node:os';
 import { delimiter, isAbsolute, join } from 'node:path';
 
 import { homeDirectory } from '~/server/runtime/home';
@@ -19,10 +20,20 @@ export const installDirectories = (home = homeDirectory(), platform = process.pl
   '/usr/local/bin',
 ];
 
+const WSL_KERNEL = /microsoft/i;
+
+// oxlint-disable-next-line visor/comments -- WSL adds the Windows PATH to a distro's, and npm's folders there hold sh scripts that run Windows programs
+const WINDOWS_DRIVE = /^\/mnt\/[a-z](?:\/|$)/;
+
 // oxlint-disable-next-line visor/comments
 // `Bun.which` follows a relative PATH entry, which would find a project's own file.
-export const absoluteDirectories = (path = process.env.PATH ?? '') =>
-  path.split(delimiter).filter((directory) => isAbsolute(directory));
+export const absoluteDirectories = (path = process.env.PATH ?? '', kernel = release()) =>
+  path
+    .split(delimiter)
+    .filter(
+      (directory) =>
+        isAbsolute(directory) && !(WSL_KERNEL.test(kernel) && WINDOWS_DRIVE.test(directory)),
+    );
 
 export const searchPath = (path?: string) =>
   [...new Set([...absoluteDirectories(path), ...installDirectories()])].join(delimiter);

@@ -2,6 +2,7 @@ import { isMissing } from '@visor/shared/fs-errors';
 
 import type { Wsl, WslResult } from './command';
 import { wslProblem } from './problem';
+import { isWslOutdated, updateWsl } from './version';
 
 export type Distro = { name: string; isDefault: boolean; wsl: 1 | 2 };
 
@@ -61,11 +62,16 @@ export const readWslState = async (wsl: Wsl): Promise<WslState> => {
 };
 
 // oxlint-disable-next-line visor/comments -- wsl --install skips the distro, says so in a translated sentence and exits 0 while Windows still has to restart
-/** `restart` when Windows has to restart before it can install a distro. */
+/**
+ * `restart` when Windows has to restart before it can install a distro. Updates a WSL that can't
+ * run the Ubuntu it would install.
+ */
 export const installUbuntu = async (
   wsl: Wsl,
   signal: AbortSignal,
 ): Promise<'installed' | 'restart'> => {
+  if (await isWslOutdated(wsl)) await updateWsl(wsl, signal);
+
   const result = await wsl.run({
     args: ['--install', '--distribution', 'Ubuntu', '--no-launch'],
     timeoutMs: INSTALL_MS,

@@ -24,10 +24,10 @@ const answersAsVisor = async (origin: string, signal: AbortSignal) => {
 // oxlint-disable-next-line visor/comments -- WSL forwards a distro's new port to Windows a moment after it opens
 /** Also keeps the one-time sign-in from going to another program that has the port on Windows. */
 export const waitForVisor = async (origin: string, signal: AbortSignal) => {
-  const deadline = Date.now() + WAIT_MS;
+  const started = performance.now();
 
   while (!(await answersAsVisor(origin, signal))) {
-    if (Date.now() > deadline) return false;
+    if (performance.now() - started > WAIT_MS) return false;
 
     await Bun.sleep(POLL_MS);
   }

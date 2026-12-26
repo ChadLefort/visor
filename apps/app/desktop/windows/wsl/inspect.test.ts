@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { Wsl } from './command';
 import { inspectDistro } from './inspect';
 import { standInDistro } from './stand-in.fixture';
 
@@ -56,4 +57,21 @@ test('says why Visor cannot run in a distro', async () => {
     code: 'unsupported-distro',
   });
   await expect(inspecting({ id: 'exit 1' })).rejects.toMatchObject({ code: 'distro-failed' });
+});
+
+test('a distro that an old WSL cannot start says WSL needs an update', async () => {
+  const failing = (version: string): Wsl => ({
+    run: async ({ args }) =>
+      args[0] === '--version'
+        ? { exitCode: 0, stdout: `WSL version: ${version}`, stderr: '' }
+        : { exitCode: -1, stdout: 'Error code: Wsl/Service/E_UNEXPECTED', stderr: '' },
+    hold: () => ({ ended: Promise.resolve(), release: () => {} }),
+  });
+
+  await expect(inspectDistro(failing('2.4.11.0'), 'Ubuntu')).rejects.toMatchObject({
+    code: 'wsl-outdated',
+  });
+  await expect(inspectDistro(failing('2.5.1.0'), 'Ubuntu')).rejects.toMatchObject({
+    code: 'distro-failed',
+  });
 });

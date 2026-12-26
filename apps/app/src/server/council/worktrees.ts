@@ -7,6 +7,7 @@ import { errorCode } from '@visor/shared/fs-errors';
 
 import { capture } from '~/lib/processes/capture';
 import { captureGit } from '~/server/processes/git';
+import { which } from '~/server/processes/search-path';
 import { removeWorktree } from '~/server/repositories/worktrees';
 import { installPushHook } from '~/server/workspaces/push-hook';
 
@@ -136,7 +137,11 @@ export const installDependencies = async (path: string, signal?: AbortSignal) =>
   for (const [lockfile, command, args] of INSTALLERS) {
     if (!(await exists(join(path, lockfile)))) continue;
 
-    const result = await capture([command, ...args], {
+    const installer = which(command);
+
+    if (!installer) return false;
+
+    const result = await capture([installer, ...args], {
       cwd: path,
       timeout: INSTALL_TIMEOUT,
       ...(signal ? { signal } : {}),

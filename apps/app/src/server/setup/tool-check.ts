@@ -1,13 +1,13 @@
 import { existsSync } from 'node:fs';
 import { lstat, mkdir, symlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 
 import { objectKeys } from '@visor/shared/object-keys';
 import type { SetupTool, ToolCheck } from '@visor/shared/setup/setup';
 
 import { capture } from '~/lib/processes/capture';
 import { cliExecutable, namedCli } from '~/server/cli/executable';
-import { userBinDirectory } from '~/server/processes/search-path';
+import { userBinDirectory, which } from '~/server/processes/search-path';
 import { homeDirectory } from '~/server/runtime/home';
 
 export type ToolRunner = (
@@ -31,7 +31,11 @@ const runIn = async (env: NodeJS.ProcessEnv, command: string, args: string[]) =>
   }
 };
 
-const runTool: ToolRunner = (command, args) => runIn(process.env, command, args);
+const runTool: ToolRunner = async (command, args) => {
+  const program = isAbsolute(command) ? command : which(command);
+
+  return program ? runIn(process.env, program, args) : { ok: false, output: '' };
+};
 
 type ToolSpec = {
   version: string[];
@@ -130,7 +134,7 @@ const linuxInstall = (tool: SetupTool, hasCommand: (name: string) => boolean) =>
 };
 
 const howToInstall = (tool: SetupTool, setup: ToolSetup) => {
-  const { platform = process.platform, hasCommand = (name) => Bun.which(name) !== null } = setup;
+  const { platform = process.platform, hasCommand = (name) => which(name) !== undefined } = setup;
   const fix = platform === 'linux' ? linuxInstall(tool, hasCommand) : TOOLS[tool].install;
 
   return fix ? { fix } : { note: NOTES[tool] };

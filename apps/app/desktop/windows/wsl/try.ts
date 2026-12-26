@@ -10,6 +10,7 @@ import { installUbuntu, readWslState, upgradeDistro } from './distros';
 import { inspectDistro } from './inspect';
 import { LinuxBuildSchema } from './linux-build';
 import { createLinuxUser, LinuxUserSchema, suggestedLinuxName } from './linux-user';
+import { updateWsl } from './version';
 
 const HELP = `Tries the Windows app's WSL side without a window.
 
@@ -26,7 +27,8 @@ Usage: bun run windows:try <what> [--distro NAME] [--wsl PROGRAM]
   editor PROJECT [FILE] [LINE]
                   Print the address that opens it in VS Code.
   install-wsl     Install WSL, which asks for permission.
-  install-ubuntu  Install Ubuntu.
+  update-wsl      Update WSL, which stops every distro that is running.
+  install-ubuntu  Install Ubuntu, updating WSL first if it is too old for it.
   upgrade         Move the distro to WSL 2.
 
   --distro        The default distro unless given.
@@ -134,6 +136,7 @@ const ACTIONS: Partial<Record<string, (rest: string[]) => Promise<unknown>>> = {
   'make-user': makeUser,
   editor: openEditor,
   'install-wsl': async () => console.log(await windowsSystem.installWsl()),
+  'update-wsl': () => updateWsl(wsl, signal),
   'install-ubuntu': async () => console.log(await installUbuntu(wsl, signal)),
   upgrade: async () => upgradeDistro(wsl, await findDistro(), signal),
 };

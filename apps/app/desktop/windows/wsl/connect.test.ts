@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
 import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -31,7 +31,11 @@ beforeEach(async () => {
     fetch: ({ url }) => {
       asked += 1;
 
-      if (asked === 1) return new Response('not up yet', { status: 502 });
+      if (asked === 1) {
+        setSystemTime(Date.now() + 64_000);
+
+        return new Response('not up yet', { status: 502 });
+      }
 
       if (asked === 2) return Response.json({ another: 'program' });
 
@@ -64,6 +68,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  setSystemTime();
   await server.stop(true);
   await distro.remove();
 });
@@ -92,7 +97,7 @@ const connect = async () => {
 
 const calls = async () => (await file('calls').text()).trim().split('\n');
 
-test('installs, clears the older copy before launching, and waits until Visor answers', async () => {
+test('installs, clears the older copy before launching, and waits for Visor through a clock jump', async () => {
   const { visor, steps } = await connect();
 
   expect(visor).toMatchObject({ distro: 'Ubuntu', origin: server.url.origin, claim: 'once' });

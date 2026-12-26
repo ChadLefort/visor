@@ -52,8 +52,8 @@ const readReply = (result: WslResult) => {
   return reply;
 };
 
-// oxlint-disable-next-line visor/comments -- WSL stops a distro soon after its last command ends, whatever it left running
-/** The distro stays awake until `stop`, or until this app ends. */
+// oxlint-disable-next-line visor/comments -- WSL stops a distro about 15 seconds after the last program that wsl.exe started in it ends
+/** Held until `stop`, so the distro stays up while Visor installs, and this app hears if it goes. */
 export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl> => {
   const { wsl, target, build, onStep, signal } = options;
   const own = buildFolder(build, target.arch);

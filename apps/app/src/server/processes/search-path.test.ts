@@ -14,6 +14,16 @@ test('only absolute PATH directories are searched', () => {
   expect(absoluteDirectories('')).toEqual([]);
 });
 
+test('in WSL, the folders of a Windows drive are not searched, and elsewhere /mnt is like any other', () => {
+  const path = '/usr/bin:/mnt/c/Program Files/nodejs:/mnt/c:/mnt/data/bin';
+
+  expect(absoluteDirectories(path, '5.15.167.4-microsoft-standard-WSL2')).toEqual([
+    '/usr/bin',
+    '/mnt/data/bin',
+  ]);
+  expect(absoluteDirectories(path, '6.8.0-60-generic')).toEqual(path.split(':'));
+});
+
 test('the search path is PATH first, then the install directories, once each', () => {
   expect(installDirectories('/home/owner', 'linux')).toEqual([
     '/home/owner/.local/bin',

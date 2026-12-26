@@ -5,6 +5,7 @@ import type { LinuxArch } from './linux-build';
 import { WslProblem, wslProblem } from './problem';
 import { runScript } from './script';
 import type { LinuxAccount } from './script';
+import { isWslOutdated } from './version';
 
 export type DistroReady = {
   kind: 'ready';
@@ -51,7 +52,11 @@ const look = async (wsl: Wsl, account: LinuxAccount) => {
   const [user] = values('user');
   const [home] = values('home');
 
-  if (result.exitCode !== 0 || !uid || !user || !home) throw wslProblem(result, 'distro-failed');
+  if (result.exitCode !== 0 || !uid || !user || !home) {
+    const outdated = result.stdout.includes('E_UNEXPECTED') && (await isWslOutdated(wsl));
+
+    throw wslProblem(result, outdated ? 'wsl-outdated' : 'distro-failed');
+  }
 
   const [machine = 'an unknown processor'] = values('machine');
   const arch = ARCH[machine];

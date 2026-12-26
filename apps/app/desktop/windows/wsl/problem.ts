@@ -4,6 +4,8 @@ import type { WslResult } from './command';
 
 type WslProblemCode =
   | 'wsl-failed'
+  | 'wsl-outdated'
+  | 'wsl-update-failed'
   | 'virtualization-off'
   | 'distro-failed'
   | 'unsupported-distro'
