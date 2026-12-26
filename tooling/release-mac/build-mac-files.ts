@@ -84,6 +84,8 @@ export const buildMacFiles = async (build: Build) => {
     ],
   };
 
+  const symbols = join(derivedData, 'Build/Products/Release');
+
   await mkdir(directory, { recursive: true });
   await prepareCheckout(checkout, commit, repository);
   await run([bun, 'install', '--frozen-lockfile'], checkout, withoutNotaryCredentials(env));
@@ -98,6 +100,12 @@ export const buildMacFiles = async (build: Build) => {
 
     for (const file of [name, `${name}.sha256`]) {
       await cp(join(checkout, 'apps/app', RELEASE, file), join(directory, file));
+    }
+
+    if (name === macDmgName(version)) {
+      const upload = [bun, 'run', 'ios:dsyms', symbols, '--mac'];
+
+      await run(upload, checkout, withoutNotaryCredentials(env));
     }
   }
 

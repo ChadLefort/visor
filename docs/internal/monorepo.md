@@ -75,7 +75,7 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 - **Source maps and dSYMs.** Release builds upload via a signed-in local `sentry` CLI (`sentry auth status`), logging and continuing if unavailable (no tokens in repo/env; dev/test skip):
   - **Web (`chad-lefort/visor-web`).** On clean commits, `desktop/stage.ts` emits hidden source maps, `desktop/sentry-upload.ts` injects debug IDs (after first-load budget checks) and uploads `--release visor@<version> (<commit>)`, and `removeSourceMaps` deletes all `.map` files before packaging. Inspect with `sentry sourcemap resolve <directory>`.
   - **iPhone (`chad-lefort/visor-ios`).** Release builds emit `dwarf-with-dsym`; upload after archiving with `bun run ios:dsyms <dSYMs directory or build products>`.
-  - **Native Mac app (`chad-lefort/visor-mac`).** The same command with `--mac`.
+  - **Native Mac app (`chad-lefort/visor-mac`).** The same command with `--mac`, which `bun run release:mac` runs after it builds the DMG.
   - **Backend (`visor-server`).** Not uploaded because Vite minifies before Bun rebundles without reading Vite's map.
 - **Adding capture points.** Server calls `logger.error` or `logger.fatal` with `{ error }` (sends template and `Error` only); web adds capture points in `web/error-reports/apply.ts`. See [iOS error reports](ios-app.md#error-reports).
 
