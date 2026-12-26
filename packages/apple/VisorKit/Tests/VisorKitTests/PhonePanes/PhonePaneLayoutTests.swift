@@ -162,6 +162,21 @@ struct PhonePaneLayoutTests {
     #expect(two.focused == a && two.filled == nil)
   }
 
+  @Test func closingTheCoveredPanesLeavesTheFilledOne() {
+    var two = layout(a, b)
+    var four = layout(a, b, c, d)
+
+    #expect(two.covered.isEmpty)
+
+    two.fill(a)
+    four.fill(b)
+    two.closeCovered()
+    four.closeCovered()
+
+    #expect(two.panes == [a] && two.filled == nil && two.focused == a)
+    #expect(four.panes == [b] && four.filled == nil && four.focused == b)
+  }
+
   @Test func closingAHalfTurnsTheOtherIntoTheWholeLayout() {
     var four = layout(a, b, c)
 

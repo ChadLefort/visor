@@ -18,7 +18,7 @@ The pane you used last has a dot beside its title. The palette, links and notifi
 
 - **Change what a pane shows.** Tap its title, or tap the handle and pick **Change**. On Home with linked instances, and in the editor with files open, the title is a menu, so tap **Change pane** in it. A Rex terminal has **Change pane** in its **•••** menu.
 - **Resize.** Drag the handle between the panes. It stops at a third, a half and two thirds.
-- **Fill the screen.** Drag the handle to an edge, or tap it and pick **Fill with**. **Show all panes** in the page's bar brings the other pane back.
+- **Fill the screen.** Drag the handle to an edge, or tap it and pick **Fill with**. A round button then floats over the page. Tap it to bring the other pane back, drag it wherever it's out of your way, or swipe it off the side of the screen to close that pane.
 - **Swap, change or close.** Tap the handle. Closing a pane doesn't stop its agent or its shell.
 
 The tab bar is hidden while two panes show. A chat's title opens the picker then, so its progress moves to **Progress** in the **•••** menu. When the bar is short of room, **Details** moves there too. If it's still too tight, so does **Git**.

@@ -20,7 +20,6 @@ private struct ConversationPage: View {
 
   @Environment(AppModel.self) private var app
   @Environment(\.paneCue) private var paneCue
-  @Environment(\.paneFills) private var paneFills
   @State private var barWidth = CGFloat.infinity
   @State private var widened = 0
   @State private var chat: OpenChat
@@ -117,9 +116,9 @@ private struct ConversationPage: View {
   private var panelButtons: [ConversationTab] { hasCheckout ? [.changes, .details] : [.details] }
 
   private var tucked: [ConversationTab] {
-    guard ownTicket != nil, paneFills || paneCue != nil else { return [] }
+    guard ownTicket != nil, paneCue != nil else { return [] }
 
-    let spare = barWidth - (paneFills ? Self.barButton : 0) - Self.leastBar
+    let spare = barWidth - Self.leastBar
 
     return Array(panelButtons.dropFirst(Int(min(max(spare / Self.barButton, 0), 2))))
   }
@@ -234,7 +233,6 @@ private struct ConversationPage: View {
 
 private struct ConversationTitlePill: View {
   @Environment(\.paneCue) private var paneCue
-  @Environment(\.paneFills) private var paneFills
   let summary: String
   let ticket: Ticket?
   let instanceName: String?
@@ -264,7 +262,7 @@ private struct ConversationTitlePill: View {
         }
       }
     }
-    .padding(.horizontal, paneCue == nil && !paneFills ? 18 : 12)
+    .padding(.horizontal, paneCue == nil ? 18 : 12)
     .padding(.vertical, 6)
     .frame(maxWidth: 250)
     .controlGlass(in: .capsule)

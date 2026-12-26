@@ -1,10 +1,6 @@
 import SwiftUI
 import VisorKit
 
-extension View {
-  func standsInPane() -> some View { showsPanesButton().ignoresOtherPanesKeyboard() }
-}
-
 struct PaneStage: View {
   static let corner: CGFloat = 26
   private static let handle = CGSize(width: 120, height: 36)
@@ -20,13 +16,13 @@ struct PaneStage: View {
     let motion: Animation? = panes.dragging ? nil : reduceMotion ? .easeOut(duration: 0.15) : .snappy
 
     ZStack(alignment: .topLeading) {
-      (several ? Self.gapColor : Palette.bg)
+      (several ? Palette.border : Palette.bg)
 
       ForEach(panes.panes) { pane in
         if let place = frames.panes[pane.id] {
           PanePage(
             pane: pane, position: several ? panes.position(pane.id) : nil, focused: pane.id == panes.focused.id,
-            shown: shown.contains(pane.id), fills: panes.layout.filled == pane.id,
+            shown: shown.contains(pane.id),
             margins: EdgeInsets(panes.window, over: place), clear: EdgeInsets(place.clear)
           )
           .frame(width: place.frame.width, height: place.frame.height)
@@ -39,13 +35,13 @@ struct PaneStage: View {
       }
 
       ForEach(frames.gaps) { gap in
-        let size =
-          gap.divider.axis == .column
-          ? Self.handle : CGSize(width: Self.handle.height, height: Self.handle.width)
+        let frame = gap.divider.frame
+        let across = gap.divider.axis == .column
+        let size = across ? Self.handle : CGSize(width: Self.handle.height, height: Self.handle.width)
 
         PaneHandle(gap: gap)
           .frame(width: size.width, height: size.height)
-          .offset(x: gap.divider.frame.midX - size.width / 2, y: gap.divider.frame.midY - size.height / 2)
+          .offset(x: frame.midX - size.width / 2, y: frame.midY - size.height / 2)
           .transition(.opacity)
       }
 
@@ -55,6 +51,8 @@ struct PaneStage: View {
           .offset(x: column.minX, y: column.minY)
           .transition(.opacity)
       }
+
+      PanesButton()
     }
     // oxlint-disable-next-line visor/comments -- iOS moves the page itself as a Duo turns or folds
     // On what moves the panes rather than their frames, which also change as a Duo turns or folds and iOS moves them.
@@ -77,10 +75,6 @@ struct PaneStage: View {
     .savesPanes()
     .task(id: panes.origin) { await panes.buildWaiting() }
   }
-
-  private static var gapColor: Color {
-    Palette.bg.mix(with: .black, by: ThemeStore.shared.theme.light ? 0.12 : 0.5, in: .device)
-  }
 }
 
 private struct PanePage: View {
@@ -93,7 +87,6 @@ private struct PanePage: View {
   let position: String?
   let focused: Bool
   let shown: Bool
-  let fills: Bool
   let margins: EdgeInsets
   let clear: EdgeInsets
   @State private var backdrop: Color?
@@ -121,7 +114,6 @@ private struct PanePage: View {
     .environment(\.paneBackdrop, $backdrop)
     .environment(\.phonePane, pane)
     .environment(\.paneShown, shown)
-    .environment(\.paneFills, fills)
     .environment(
       \.paneCue, position == nil ? nil : PaneCue(focused: focused) { [panes = app.panes] in panes.ask(pane.id) })
   }

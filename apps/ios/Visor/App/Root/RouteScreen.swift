@@ -4,7 +4,7 @@ import VisorKit
 extension View {
   func routes() -> some View {
     navigationDestination(for: Route.self) {
-      RouteScreen(route: $0).standsInPane().toolbarTitleDisplayMode(.inline)
+      RouteScreen(route: $0).ignoresOtherPanesKeyboard().toolbarTitleDisplayMode(.inline)
     }
   }
 }

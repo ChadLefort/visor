@@ -64,6 +64,12 @@ public struct PhonePaneLayout: Equatable, Sendable {
     return true
   }
 
+  public var covered: [PaneID] { filled.map { filled in panes.filter { $0 != filled } } ?? [] }
+
+  public mutating func closeCovered() {
+    for pane in covered { _ = close(pane) }
+  }
+
   public mutating func focus(_ pane: PaneID) { workspace.focus(pane) }
 
   public mutating func fill(_ pane: PaneID) {

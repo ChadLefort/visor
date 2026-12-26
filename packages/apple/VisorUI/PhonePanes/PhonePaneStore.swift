@@ -71,6 +71,7 @@
     var several: Bool { shown.count > 1 }
     var canAdd: Bool { layout.canAdd(most: window.most) }
     var waitingCount: Int { layout.waiting(most: window.most).count }
+    var covered: [PaneID] { layout.covered }
     var justRestored: Bool { panes.count > 1 && panes.allSatisfy { $0.navigation.moves == 0 } }
 
     func pane(_ id: PaneID) -> PhonePane? { panes.first { $0.id == id } }
@@ -118,6 +119,15 @@
 
       panes.removeAll { $0.id == id }
       announce("Closed \(name)")
+    }
+
+    func closeCovered() {
+      let covered = covered
+      let closed = covered.count == 1 ? name(covered[0]) : "the other panes"
+
+      change { $0.closeCovered() }
+      panes.removeAll { covered.contains($0.id) }
+      announce("Closed \(closed)")
     }
 
     func fill(_ id: PaneID) {

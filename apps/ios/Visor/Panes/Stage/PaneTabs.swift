@@ -35,7 +35,7 @@ struct PaneTabs: View {
               if place == .home { HomeView() } else { RouteScreen(route: place.path[0]) }
             }
             .routes()
-            .standsInPane()
+            .ignoresOtherPanesKeyboard()
             .toolbarTitleDisplayMode(.inline)
             // oxlint-disable-next-line visor/comments -- SwiftUI's toolbarVisibility on a stack overrides a pushed screen's
             // On the root, since on the stack it overrides a directory's diff hiding the bar.
