@@ -62,7 +62,7 @@ export const checkDmg = async (dmg: string, notarized: boolean) => {
 
 // oxlint-disable-next-line visor/comments -- `durable start` reads the OS account's home, whatever HOME says
 // It would also want the port the owner's own Visor holds, so the backend starts here with a free one,
-// as `durable start` would start it, and `visor` then finds and stops it.
+// as the login item would start it, and `visor` then finds and stops it.
 const startAndStop = async (visor: string, scratch: string) => {
   const home = join(scratch, 'home');
   const app = join(visor, TERMINAL_PACKAGE.app);
@@ -84,7 +84,7 @@ const startAndStop = async (visor: string, scratch: string) => {
 
   const backend = capture(
     [
-      join(visor, TERMINAL_PACKAGE.bun),
+      join(visor, TERMINAL_PACKAGE.background),
       '--no-env-file',
       join(app, 'src/server/local-backend/daemon.ts'),
       DESKTOP_RUNTIME.ownerEnvironmentReady,

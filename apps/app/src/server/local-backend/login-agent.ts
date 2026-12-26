@@ -2,9 +2,13 @@ import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
-import { compiledBackend, isCompiled } from '@visor/shared/build/bun-executable.node';
+import {
+  bunExecutable,
+  compiledBackend,
+  isCompiled,
+} from '@visor/shared/build/bun-executable.node';
 import { BUNDLE_ID, daemonArguments, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
-import { unpackedDownload } from '@visor/shared/build/terminal-package.node';
+import { TERMINAL_PACKAGE, unpackedDownload } from '@visor/shared/build/terminal-package.node';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 
 import { capture } from '~/lib/processes/capture';
@@ -71,7 +75,7 @@ export const daemonLaunch = (
   if (options.help || options.port !== undefined) return undefined;
 
   return {
-    executable,
+    executable: bunExecutable(argv[1], executable),
     daemon,
     root: options.root ?? sharedProfilePaths().root,
     resources: options.resourcesPath ?? defaultBackendResources(),
@@ -215,18 +219,26 @@ const exists = (path: string) =>
     () => false,
   );
 
-const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: DaemonLaunch) => {
-  const path = format.path(account);
-
-  // The app's Visor program, the name macOS shows for the item, has the app's launcher keep its bun,
-  // so the backend has the app's permissions.
-  const directory = dirname(launch.executable);
+// oxlint-disable-next-line visor/comments -- macOS names a login item after its program's file
+// The program named Visor, so macOS doesn't call the item bun. The app's has the app's launcher keep
+// its bun, so the backend has the app's permissions, and the terminal download's is its Bun.
+const namedRunner = async (executable: string) => {
+  const directory = dirname(executable);
   const { background } = DESKTOP_RUNTIME.helpers;
+  const downloaded = join(directory, TERMINAL_PACKAGE.background);
+
+  if (await exists(downloaded)) return downloaded;
 
   // oxlint-disable-next-line visor/comments -- file names on a Mac ignore case
   // Looked up in the listing, since asking for Visor also finds the terminal download's visor command.
-  const named = (await readdir(directory).catch((): string[] => [])).includes(background);
-  const runner = named ? join(directory, background) : launch.executable;
+  const names = await readdir(directory).catch((): string[] => []);
+
+  return names.includes(background) ? join(directory, background) : executable;
+};
+
+const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: DaemonLaunch) => {
+  const path = format.path(account);
+  const runner = await namedRunner(launch.executable);
 
   const environment = backendEnvironment(
     account,
