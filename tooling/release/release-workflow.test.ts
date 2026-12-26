@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { rm } from 'node:fs/promises';
+import { chmod, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
@@ -213,6 +213,34 @@ test('a release goes out only when each file is there, alone and whole, with SHA
   await rm(join(directory, `${first}.sha256`));
 
   expect(check().passed).toBe(false);
+});
+
+test('a release goes out only while its tag still names the commit it was built from', async () => {
+  const directory = await temporary();
+  const calls = join(directory, 'calls');
+
+  await Bun.write(
+    join(directory, 'gh'),
+    `#!/bin/sh\necho "$*" >> "${calls}"\n[ "$1 $2" = "release view" ] && exit 1\n[ "$1" = api ] && echo built\nexit 0\n`,
+  );
+  await chmod(join(directory, 'gh'), 0o755);
+
+  const publish = async (commit: string) => {
+    await Bun.write(calls, '');
+
+    const { passed } = runStep('Publish the release', directory, {
+      PATH: `${directory}:${process.env.PATH}`,
+      GITHUB_REF_NAME: 'v0.1.0',
+      GITHUB_REPOSITORY: 'aperture/visor',
+      GITHUB_SHA: commit,
+      VERSION: '0.1.0',
+    });
+
+    return { passed, published: (await Bun.file(calls).text()).includes('--draft=false') };
+  };
+
+  expect(await publish('built')).toEqual({ passed: true, published: true });
+  expect(await publish('older')).toEqual({ passed: false, published: false });
 });
 
 test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {

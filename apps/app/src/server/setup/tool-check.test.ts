@@ -108,7 +108,13 @@ test('on Linux, a missing tool comes with a command that runs there, or else say
     jira,
   ]);
 
-  expect(await missing('apt')).toEqual(['sudo apt install git', 'sudo apt install gh', jira]);
+  expect(await missing('apt')).toEqual([
+    'sudo apt install git',
+    'Install gh from cli.github.com.',
+    jira,
+  ]);
+
+  expect((await missing('dnf'))[1]).toBe('sudo dnf install gh');
 
   expect(await missing('pacman', 'brew')).toEqual([
     'sudo pacman -S git',

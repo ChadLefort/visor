@@ -36,6 +36,7 @@ const LUNA = { ...SOL, id: 'gpt-6-luna', name: 'GPT-6 Luna' };
 const openModels = async (waiting: Partial<ModelLoginState>) => {
   let login: ModelLoginState | undefined;
   let configured = false;
+  let environmentKey = false;
   let claudeCode = CLAUDE_CODE;
   let reads = 0;
   const waiters: { at: number; resolve: () => void }[] = [];
@@ -45,11 +46,12 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
 
     for (const { at, resolve } of waiters) if (reads >= at) resolve();
 
-    const signedIn = configured ? { configured, defaultModel: SOL.id } : {};
+    const usable = configured || environmentKey;
+    const signedIn = usable ? { configured, defaultModel: SOL.id } : {};
 
     return {
       providers: [{ ...COPILOT, ...signedIn }, OPENROUTER, claudeCode],
-      models: configured ? [SOL, LUNA] : [],
+      models: usable ? [SOL, LUNA] : [],
       login,
     };
   };
@@ -89,6 +91,9 @@ const openModels = async (waiting: Partial<ModelLoginState>) => {
       login = { provider: COPILOT.id, method: 'oauth', status: 'done' };
       configured = true;
     },
+    keyInEnvironment: () => {
+      environmentKey = true;
+    },
     claudeSignedIn: () => {
       claudeCode = { ...CLAUDE_CODE, configured: true };
     },
@@ -127,6 +132,16 @@ test('new tasks start on the model picked from those signed in to', async () => 
   await page.until(() => page.settings().model === LUNA.id);
   await page.gone('New tasks start on it');
   await page.sees('Default model  GPT-6 Luna');
+});
+
+test('a key in the environment is a model to continue with', async () => {
+  const page = await openModels({});
+
+  await page.sees('Continue without a model');
+  page.keyInEnvironment();
+  await page.press('r');
+  await page.sees('Default model  GPT-6.2 Sol');
+  await page.gone('Continue without a model');
 });
 
 test('tries a sign-in that failed again in the same place', async () => {

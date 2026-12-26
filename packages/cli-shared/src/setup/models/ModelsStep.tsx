@@ -163,6 +163,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
   const check = () => readAgain(API_PATHS.setupModels, API_PATHS.availableModels);
   const { connected, add, more } = useProviderRows(providers);
   const defaults = useDefaultRows(flow, data);
+  const usable = providers.some(({ defaultModel }) => defaultModel);
 
   const group = (id: string, label: string, icon: string, rows: readonly PageRow[]) =>
     rows.length ? [{ id, label, icon, iconColor: 'secondary' as const, rows }] : [];
@@ -199,7 +200,7 @@ export const ModelsStep = ({ flow }: StepProps) => {
       acts={[{ ...CHECK_AGAIN, run: () => void check() }]}
       onward={[
         {
-          label: isPending || connected.length ? ONWARD_COPY.next : ONWARD_COPY.withoutModel,
+          label: isPending || usable ? ONWARD_COPY.next : ONWARD_COPY.withoutModel,
           run: async () => {
             const implied = implicitModel(flow.settings, data);
 

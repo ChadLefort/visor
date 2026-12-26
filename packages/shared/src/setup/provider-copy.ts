@@ -56,7 +56,8 @@ export const CLAUDE_PLAN = {
   about: "Visor uses Claude Code's own sign-in.",
   install: "Install Claude Code, if you haven't.",
   installCommand: 'curl -fsSL https://claude.ai/install.sh | bash',
-  signIn: 'Sign in with your Claude plan.',
+  signIn:
+    "Sign in with your Claude plan. If your terminal can't find claude, type ~/.local/bin/claude instead.",
   command: 'claude auth login',
   after: 'Come back here and check again. Claude Code shows as connected, with its models.',
   missing: "Claude Code isn't signed in yet.",

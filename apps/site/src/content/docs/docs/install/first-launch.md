@@ -39,7 +39,7 @@ Visor runs your local CLIs with their own logins and stores no GitHub or Jira cr
 | visor          | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
 | GitHub Copilot | Inline code suggestions in the Code view   | Optional. Downloaded on demand for the desktop app  |
 
-Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
+Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead, and so does `gh` with `apt`, whose version is too old for Visor. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 
 Choose **Use in Terminal too** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file). The button isn't there when your shell already finds a `visor`, such as one from Homebrew. If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 

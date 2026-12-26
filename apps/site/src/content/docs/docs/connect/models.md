@@ -83,6 +83,8 @@ Its **Sign in** button shows these steps:
    claude auth login
    ```
 
+   If your terminal can't find `claude`, type `~/.local/bin/claude` instead.
+
 3. Return to Visor and choose **Check again**. **Claude Code** moves to **Connected**.
 
 Claude Code owns its sign-in and sign-out. Visor ships its own copy of [`pi-claude-code`](https://github.com/earendil-works/pi-claude-code), which takes precedence if you also installed it in Pi.

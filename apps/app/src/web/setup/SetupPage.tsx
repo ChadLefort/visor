@@ -143,9 +143,9 @@ const useStepFocus = (current: number) => {
 
 const ModelsOnward: FC = () => {
   const { data } = useModelLogins();
-  const connected = data?.providers.some(({ id, configured }) => configured && id !== IMAGE_LOGIN);
+  const usable = data?.providers.some(({ id, defaultModel }) => defaultModel && id !== IMAGE_LOGIN);
 
-  return connected === false ? ONWARD_COPY.withoutModel : ONWARD_COPY.next;
+  return usable === false ? ONWARD_COPY.withoutModel : ONWARD_COPY.next;
 };
 
 const SkillsOnward: FC<{ declined: string[] | undefined }> = ({ declined }) =>

@@ -159,7 +159,7 @@ struct SetupFlow: View {
 
     return switch step {
     case .done: words.ready.start
-    case .models where logins.status.value?.connected.isEmpty == true: words.onward.withoutModel
+    case .models where logins.status.value?.usable == false: words.onward.withoutModel
     case .skills: words.onward.skills(draft.skillsToInstall.count)
     case .jira where nothingToConnect(step): step.skip ?? words.onward.next
     default: words.onward.next
@@ -189,7 +189,15 @@ struct SetupFlow: View {
 
     try? await app.client?.refreshSetup()
 
-    if let marked = await app.attempt("Couldn't finish setup", SetupService.mark(done: true)) { finished(marked) }
+    guard let marked = await app.attempt("Couldn't finish setup", SetupService.mark(done: true)) else { return }
+
+    finished(marked)
+
+    #if DEBUG
+      if DemoMode.server != nil { return }
+    #endif
+
+    await Notifications.requestPermission()
   }
 }
 

@@ -80,7 +80,9 @@ const LINUX_PACKAGES: { manager: string; install: string; packages: Packages }[]
     install: 'brew install',
     packages: { gh: 'gh', jira: 'ankitpokhrel/jira-cli/jira-cli' },
   },
-  { manager: 'apt', install: 'sudo apt install', packages: { git: 'git', gh: 'gh' } },
+  // oxlint-disable-next-line visor/comments -- which gh versions Ubuntu and Debian package
+  // No gh: Ubuntu 24.04 has 2.45 and Debian 13 has 2.46, and `auth status --active` came in 2.57.
+  { manager: 'apt', install: 'sudo apt install', packages: { git: 'git' } },
   { manager: 'dnf', install: 'sudo dnf install', packages: { git: 'git', gh: 'gh' } },
   { manager: 'pacman', install: 'sudo pacman -S', packages: { git: 'git', gh: 'github-cli' } },
 ];
