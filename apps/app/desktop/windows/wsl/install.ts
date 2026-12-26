@@ -149,15 +149,28 @@ export const installBuild = async (options: InstallOptions) => {
   await rm(path, { force: true });
 };
 
+const REMOVE = `
+own=$1
+shift
+(cd "${BUILDS}" && rm -rf -- "$@") || exit
+link=.local/bin/visor
+linked=$(readlink "$link")
+[ -e "$link" ] || case $linked in
+  "$HOME/${BUILDS}"/*) ln -sf "$HOME/${BUILDS}/$own/\${linked#"$HOME/${BUILDS}"/*/}" "$link" ;;
+esac
+`;
+
+// oxlint-disable-next-line visor/comments -- Setup's "Use in Terminal too" links ~/.local/bin/visor to the build that was running then
+/** Points that link at `own` when it was to one of the removed builds. */
 export const removeBuilds = async (
   { wsl, target, signal }: Pick<InstallOptions, 'wsl' | 'target' | 'signal'>,
-  folders: string[],
+  { own, outdated }: { own: string; outdated: string[] },
 ) => {
-  if (!folders.length) return;
+  if (!outdated.length) return;
 
   const result = await runScript(wsl, target, {
-    body: `cd "${BUILDS}" && rm -rf -- "$@"`,
-    values: folders,
+    body: REMOVE,
+    values: [own, ...outdated],
     timeoutMs: SCRIPT_MS,
     signal,
   });

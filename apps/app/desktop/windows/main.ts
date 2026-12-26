@@ -138,11 +138,16 @@ const openVisor = async () => {
 
 process.on('unhandledRejection', (error) => void fail(error));
 
-await mkdir(userData, { recursive: true });
-
 const address = `\\\\.\\pipe\\${BUNDLE_ID}-${Bun.hash(userData).toString(16)}`;
 
-if (await isOnlyVisor(address, () => session?.reveal())) {
-  session = await openVisor();
-  await session.start();
-} else Utils.quit();
+const run = async () => {
+  await mkdir(userData, { recursive: true });
+
+  if (await isOnlyVisor(address, () => session?.reveal())) {
+    session = await openVisor();
+    await session.start();
+  } else Utils.quit();
+};
+
+// oxlint-disable-next-line visor/comments -- an error at the top of a file ends Electrobun's worker and leaves an app without a window
+await run().catch(fail);

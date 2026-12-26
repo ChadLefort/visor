@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from 'bun:test';
-import { mkdir, readdir } from 'node:fs/promises';
+import { mkdir, readdir, readlink, rm, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
@@ -108,6 +108,26 @@ test('installs, clears the older copy before launching, and waits for Visor thro
   expect(asked).toBe(3);
 
   expect((await connect()).steps).toEqual(['starting']);
+});
+
+test("the terminal's visor follows an update, and one that is not Visor's own stays", async () => {
+  const builds = join(distro.home, '.local/share/visor-windows');
+  const link = join(distro.home, '.local/bin/visor');
+
+  await mkdir(join(link, '..'));
+
+  for (const [target, after] of [
+    [join(builds, OLDER, 'visor'), join(builds, packed.folder, 'visor')],
+    [join(builds, NEWER, 'visor'), join(builds, NEWER, 'visor')],
+    ['/opt/visor/visor', '/opt/visor/visor'],
+  ] as const) {
+    await mkdir(join(builds, OLDER), { recursive: true });
+    await Bun.write(join(builds, NEWER, 'visor'), '');
+    await symlink(target, link);
+    await connect();
+    expect(await readlink(link)).toBe(after);
+    await rm(link);
+  }
 });
 
 test('lets the distro sleep only after Visor stopped', async () => {

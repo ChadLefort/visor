@@ -40,7 +40,11 @@ const readFailedList = async (wsl: Wsl, list: WslResult): Promise<WslState> => {
 
   const version = await wsl.run({ args: ['--version'], timeoutMs: ANSWER_MS });
 
-  return { kind: version.exitCode === 0 ? 'no-distro' : 'no-wsl' };
+  if (version.exitCode !== 0) return { kind: 'no-wsl' };
+
+  if (list.timedOut) throw wslProblem(list, 'wsl-failed');
+
+  return { kind: 'no-distro' };
 };
 
 export const readWslState = async (wsl: Wsl): Promise<WslState> => {
@@ -61,15 +65,20 @@ export const readWslState = async (wsl: Wsl): Promise<WslState> => {
   return distros.length ? { kind: 'distros', distros } : { kind: 'no-distro' };
 };
 
+const hasDistro = async (wsl: Wsl) => (await readWslState(wsl)).kind === 'distros';
+
 // oxlint-disable-next-line visor/comments -- wsl --install skips the distro, says so in a translated sentence and exits 0 while Windows still has to restart
 /**
- * `restart` when Windows has to restart before it can install a distro. Updates a WSL that can't
- * run the Ubuntu it would install.
+ * For a WSL without a distro: one that has come since, by hand or from an install that was
+ * cancelled here and went on, will do. `restart` when Windows has to restart before it can install
+ * one. Updates a WSL that can't run the Ubuntu it would install.
  */
 export const installUbuntu = async (
   wsl: Wsl,
   signal: AbortSignal,
 ): Promise<'installed' | 'restart'> => {
+  if (await hasDistro(wsl)) return 'installed';
+
   if (await isWslOutdated(wsl)) await updateWsl(wsl, signal);
 
   const result = await wsl.run({
@@ -80,7 +89,7 @@ export const installUbuntu = async (
 
   if (result.exitCode !== 0) throw wslProblem(result, 'ubuntu-failed');
 
-  return (await readWslState(wsl)).kind === 'distros' ? 'installed' : 'restart';
+  return (await hasDistro(wsl)) ? 'installed' : 'restart';
 };
 
 export const upgradeDistro = async (wsl: Wsl, name: string, signal: AbortSignal) => {

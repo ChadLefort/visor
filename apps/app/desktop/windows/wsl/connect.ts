@@ -83,7 +83,7 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
 
     // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone
     // Clearing the older copies first is what makes an update take effect.
-    await removeBuilds(options, outdatedBuilds(target.builds, own));
+    await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
 
     const { origin, claim } = readReply(await durable('launch', { timeoutMs: LAUNCH_MS, signal }));
 

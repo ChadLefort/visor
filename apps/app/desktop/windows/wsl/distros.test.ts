@@ -5,7 +5,7 @@ import type { Wsl, WslResult } from './command';
 import { installUbuntu, readWslState } from './distros';
 import { RECORDED } from './real-wsl.fixture';
 
-type Answer = { exitCode: number; stdout: string | Buffer };
+type Answer = { exitCode: number; stdout: string | Buffer; timedOut?: boolean };
 
 const FAILED: Answer = { exitCode: -1, stdout: '' };
 const DONE: Answer = { exitCode: 0, stdout: '' };
@@ -15,9 +15,9 @@ type Answers = Record<string, Answer | (() => Answer)>;
 const answering = (answers: Answers): Wsl => ({
   run: async ({ args }): Promise<WslResult> => {
     const answer = answers[args[0] ?? ''] ?? FAILED;
-    const { exitCode, stdout } = typeof answer === 'function' ? answer() : answer;
+    const { stdout, ...rest } = typeof answer === 'function' ? answer() : answer;
 
-    return { exitCode, stdout: String(stdout), stderr: '' };
+    return { ...rest, stdout: String(stdout), stderr: '' };
   },
   hold: () => ({ ended: Promise.resolve(), release: () => {} }),
 });
@@ -83,6 +83,17 @@ test('tells no distro from no WSL when the list fails', async () => {
   });
 });
 
+test('a list that takes too long is not taken for having no distro', async () => {
+  const slow = { ...FAILED, timedOut: true };
+
+  await expect(
+    readWslState(answering({ '--list': slow, '--version': RECORDED.version })),
+  ).rejects.toMatchObject({ code: 'wsl-failed' });
+  expect(await readWslState(answering({ '--list': slow, '--version': slow }))).toEqual({
+    kind: 'no-wsl',
+  });
+});
+
 test('a PC without wsl.exe has no WSL', async () => {
   expect(await readWslState(createWsl(['/nowhere/wsl.exe']))).toEqual({ kind: 'no-wsl' });
 });
@@ -90,59 +101,72 @@ test('a PC without wsl.exe has no WSL', async () => {
 const versions = (...printed: string[]) => {
   const left = [...printed];
 
-  return () => ({ exitCode: 0, stdout: `WSL-Version: ${left.shift()}\r\nKernel: 5.15.167.4-1` });
+  return () => ({
+    exitCode: 0,
+    stdout: `WSL-Version: ${left.length > 1 ? left.shift() : left[0]}\r\nKernel: 5.15.167.4-1`,
+  });
+};
+
+const withoutDistros = (answers: Answers, installs = true) => {
+  const ran: string[] = [];
+  const before = answering({ '--install': DONE, ...answers });
+  const after = answering({ '--list': RECORDED.list });
+
+  const wsl: Wsl = {
+    ...before,
+    run: (call) => {
+      const [command = ''] = call.args;
+      const installed = installs && ran.includes('--install');
+
+      ran.push(command);
+
+      return (installed && command === '--list' ? after : before).run(call);
+    },
+  };
+
+  return { ran, install: () => installUbuntu(wsl, new AbortController().signal) };
 };
 
 test('installing Ubuntu says when Windows has to restart first', async () => {
-  const { signal } = new AbortController();
-  const install = (answers: Answers) => installUbuntu(answering(answers), signal);
+  const installing = (answers: Answers, installs?: boolean) =>
+    withoutDistros({ '--version': versions('3.0.5.0'), ...answers }, installs).install();
 
-  expect(
-    await install({ '--version': versions('3.0.5.0'), '--install': DONE, '--list': RECORDED.list }),
-  ).toBe('installed');
-  expect(await install({ '--version': versions('3.0.5.0', '3.0.5.0'), '--install': DONE })).toBe(
-    'restart',
-  );
+  expect(await installing({})).toBe('installed');
+  expect(await installing({}, false)).toBe('restart');
   await expect(
-    install({
-      '--version': versions('3.0.5.0'),
-      '--install': { ...FAILED, stdout: 'Error code: Wsl/Service/0x80370102' },
-    }),
+    installing({ '--install': { ...FAILED, stdout: 'Error code: Wsl/Service/0x80370102' } }),
   ).rejects.toMatchObject({ code: 'virtualization-off' });
-  await expect(
-    install({ '--version': versions('3.0.5.0'), '--install': RECORDED.noSuchDistro }),
-  ).rejects.toMatchObject({ code: 'ubuntu-failed' });
+  await expect(installing({ '--install': RECORDED.noSuchDistro })).rejects.toMatchObject({
+    code: 'ubuntu-failed',
+  });
+});
+
+test('a distro that came from somewhere else in the meantime is used, not installed over', async () => {
+  const { ran, install } = withoutDistros({ '--list': RECORDED.list });
+
+  expect(await install()).toBe('installed');
+  expect(ran).toEqual(['--list']);
 });
 
 test('a WSL too old for current Ubuntu is updated before Ubuntu is installed', async () => {
-  const { signal } = new AbortController();
-  const ran: string[] = [];
-
-  const updating = (after: string) => {
-    const wsl = answering({
-      '--version': versions('2.4.11.0', after),
+  const updating = (after: string) =>
+    withoutDistros({
+      '--version': versions('2.4.11.0', '2.4.11.0', after),
       '--update': DONE,
-      '--install': DONE,
-      '--list': RECORDED.list,
     });
 
-    return installUbuntu(
-      {
-        ...wsl,
-        run: (call) => {
-          ran.push(call.args[0] ?? '');
+  const updated = updating('2.5.1.0');
 
-          return wsl.run(call);
-        },
-      },
-      signal,
-    );
-  };
+  expect(await updated.install()).toBe('installed');
+  expect(updated.ran.filter((command) => command !== '--version')).toEqual([
+    '--list',
+    '--update',
+    '--install',
+    '--list',
+  ]);
 
-  expect(await updating('2.5.1.0')).toBe('installed');
-  expect(ran).toEqual(['--version', '--update', '--version', '--install', '--list']);
+  const stuck = updating('2.4.11.0');
 
-  ran.length = 0;
-  await expect(updating('2.4.11.0')).rejects.toMatchObject({ code: 'wsl-update-failed' });
-  expect(ran).not.toContain('--install');
+  await expect(stuck.install()).rejects.toMatchObject({ code: 'wsl-update-failed' });
+  expect(stuck.ran).not.toContain('--install');
 });

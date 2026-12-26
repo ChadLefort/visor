@@ -1,6 +1,11 @@
 import { system32 } from '../system/system32';
 
-export type WslResult = { exitCode: number; stdout: string; stderr: string };
+export type WslResult = {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+  timedOut?: boolean;
+};
 
 export type WslCall = {
   args: readonly string[];
@@ -60,7 +65,12 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
       signal?.throwIfAborted();
 
       if (limit.aborted) {
-        return { exitCode: -1, stdout: '', stderr: `No answer in ${timeoutMs / 1000} seconds.` };
+        return {
+          exitCode: -1,
+          stdout: '',
+          stderr: `No answer in ${timeoutMs / 1000} seconds.`,
+          timedOut: true,
+        };
       }
 
       const [stdout, stderr] = await output;

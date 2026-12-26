@@ -114,6 +114,7 @@ export const createSession = (options: SessionOptions) => {
     });
 
     current.set({ connection, app });
+    setup = undefined;
 
     if (connection.kind !== 'wsl') return;
 
@@ -123,6 +124,7 @@ export const createSession = (options: SessionOptions) => {
       if (!current.is(connection)) return;
 
       current.drop();
+      setupWindow.close();
 
       if (!setup) void open({ kind: 'stopped', distro });
     });
@@ -141,12 +143,13 @@ export const createSession = (options: SessionOptions) => {
 
     const result = await opened.result;
 
-    if (result !== 'closed') await connected(result, opened);
+    if (result !== 'closed') {
+      await connected(result, opened);
+
+      return;
+    }
 
     setup = undefined;
-
-    if (result !== 'closed') return;
-
     opened.close();
 
     const app = current.app();

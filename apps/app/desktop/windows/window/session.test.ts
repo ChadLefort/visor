@@ -185,7 +185,19 @@ test('a distro that stops under Visor says so', async () => {
   ubuntu.die();
   await settled();
   expect(setups.at(-1)?.entry).toEqual({ kind: 'stopped', distro: 'Ubuntu' });
-  expect(did).toEqual(['close']);
+  expect(did).toEqual(['close', 'close setup']);
+});
+
+test('a distro that stops before its window is there says so too', async () => {
+  const { session, setups, did } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  void session.start();
+  ubuntu.die();
+  setups[0]?.finish(ubuntu.connection);
+  await settled();
+  expect(setups.at(-1)?.entry).toEqual({ kind: 'stopped', distro: 'Ubuntu' });
+  expect(did).toEqual(['close', 'close setup']);
 });
 
 test('closing the window on another Visor quits', async () => {

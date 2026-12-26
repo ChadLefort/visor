@@ -92,7 +92,7 @@ export const PROBLEMS: Record<ProblemCode, (distro: string) => Problem> = {
   }),
   'start-failed': (distro) => ({
     heading: `Visor couldn’t start in ${distro}`,
-    advice: `Its log is ~/.config/visor/backend.log in ${distro}. ${SETTINGS_KEPT}`,
+    advice: `If Visor is also running in another distro, stop it there first, because both use the same port. Otherwise, look in ~/.config/visor/backend.log in ${distro}. ${SETTINGS_KEPT}`,
   }),
   'no-claim': (distro) => ({
     heading: 'Automatic sign-in is off',

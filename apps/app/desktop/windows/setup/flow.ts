@@ -146,7 +146,7 @@ const restartToFinish = (error?: string): Step => ({
     );
 
     if (!(await restartIsDue(setup))) {
-      await saved.write({ ...(await saved.read()), wslInstalledAt: Date.now() });
+      await saved.write({ wslInstalledAt: Date.now() });
     }
 
     const { action } = await ask(setup, { kind: 'restart', opensItself, error });
@@ -171,7 +171,7 @@ const needsWsl = (error?: string): Step => ({
 
     const installed = await system.installWsl();
 
-    if (installed) await saved.write({ ...(await saved.read()), wslInstalledAt: Date.now() });
+    if (installed) await saved.write({ wslInstalledAt: Date.now() });
 
     const state = await readWslState(wsl);
 
@@ -181,7 +181,9 @@ const needsWsl = (error?: string): Step => ({
 
     return installed
       ? restartToFinish()
-      : needsWsl('WSL wasn’t installed. Try again, and allow it when Windows asks.');
+      : needsWsl(
+          'WSL wasn’t installed. Allow it when Windows asks, and check your internet connection.',
+        );
   },
 });
 
@@ -201,7 +203,7 @@ const addUbuntu: Step = {
 
     const answer = await cancellable(setup, (signal) => installUbuntu(setup.wsl, signal));
 
-    if (answer === 'installed') return open(UBUNTU);
+    if (answer === 'installed') return start;
 
     const { wslInstalledAt } = await setup.saved.read();
     const restarted = wslInstalledAt !== undefined && !(await restartIsDue(setup));

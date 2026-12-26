@@ -61,7 +61,7 @@ Agents and tools are the distro's own. Install `gh`, Claude Code and the rest in
 Closing the window hides it. Visor's icon stays in the Windows tray, and your agents keep working. Its menu says which distro Visor is running in and how many agents are working, and has:
 
 - **Open Visor**, which brings the window back. So does opening Visor from the Start menu.
-- **Switch distro**, which stops Visor in this distro and starts it in another. Each distro has its own chats and settings.
+- **Switch distro**, which stops Visor in this distro and starts it in another. Each distro has its own chats and settings, and only one can run Visor at a time, because they share one network.
 - **Stop Visor and its agents**, which stops Visor in the distro and quits the app. It asks first unless no agents are working.
 
 Signing out of Windows or shutting it down stops the distro too. Agents that were working carry on when Visor starts again.
@@ -71,12 +71,6 @@ Signing out of Windows or shutting it down stops the distro too. Agents that wer
 When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
 
 To update, choose **Stop Visor and its agents** from the tray, then download, check and extract the new version and run its Setup. Setup refuses while Visor is still open. The next time you open Visor, it updates its copy in the distro. Your chats, settings and projects stay as they are.
-
-If you clicked **Use in Terminal too** during setup, the `visor` command in the distro's terminal stops working after an update, because it points at the old copy. Point it at the new one:
-
-```sh
-ln -sf ~/.local/share/visor-windows/*/visor ~/.local/bin/visor
-```
 
 To uninstall, choose **Stop Visor and its agents** from the tray, then remove Visor in Windows Settings, Apps, Installed apps. **App** keeps the Windows app's own data, and **App and Data** removes that too. Neither touches the distro. To remove Visor from there:
 

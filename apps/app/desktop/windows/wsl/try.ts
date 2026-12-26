@@ -28,7 +28,8 @@ Usage: bun run windows:try <what> [--distro NAME] [--wsl PROGRAM]
                   Print the address that opens it in VS Code.
   install-wsl     Install WSL, which asks for permission.
   update-wsl      Update WSL, which stops every distro that is running.
-  install-ubuntu  Install Ubuntu, updating WSL first if it is too old for it.
+  install-ubuntu  Install Ubuntu if WSL has no distro, updating WSL first if it is too
+                  old for it.
   upgrade         Move the distro to WSL 2.
 
   --distro        The default distro unless given.

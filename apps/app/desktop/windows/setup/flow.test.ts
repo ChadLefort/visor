@@ -68,7 +68,7 @@ test('pressing No, a PC that will not restart and a lost RunOnce each say what t
   setup.press({ action: 'install-wsl' });
   await setup.sees({
     kind: 'needs-wsl',
-    error: 'WSL wasn’t installed. Try again, and allow it when Windows asks.',
+    error: 'WSL wasn’t installed. Allow it when Windows asks, and check your internet connection.',
   });
   pc.allows = true;
   setup.press({ action: 'install-wsl' });
@@ -106,6 +106,39 @@ test('WSL without a distro offers Ubuntu, and Cancel goes back to the offer', as
   await setup.sees({ kind: 'make-user' });
   setup.close();
   expect(await setup.result).toBe('closed');
+});
+
+test('Ubuntu that came from the Microsoft Store after a failed install is used', async () => {
+  const pc = await withDistros({});
+
+  await pc.saved.write({ wslInstalledAt: 1 });
+  pc.bootedAt = 2;
+  pc.needsRestart = true;
+
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'problem', code: 'ubuntu-failed' });
+  pc.distros = { 'Ubuntu-24.04': READY };
+  setup.press({ action: 'try-again' });
+  expect(await setup.result).toMatchObject(inWsl('Ubuntu-24.04'));
+  expect(pc.did).toEqual(['install Ubuntu', 'launch Ubuntu-24.04']);
+});
+
+test('installing WSL instead of a Visor that is gone is finished after the restart', async () => {
+  const pc = await withDistros();
+
+  await pc.saved.write({ connect: { kind: 'visor', url: 'http://127.0.0.1:1' } });
+
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'another-visor' });
+  setup.press({ action: 'back' });
+  await setup.sees({ kind: 'needs-wsl' });
+  setup.press({ action: 'install-wsl' });
+  await setup.sees({ kind: 'restart' });
+
+  pc.startAgain();
+  await pc.open().sees({ kind: 'make-user', distro: 'Ubuntu' });
 });
 
 test('one distro on WSL 2 opens at once, whatever else is on WSL 1', async () => {
