@@ -111,11 +111,13 @@ final class MenuBarPanel: NSPanel {
         .sceneRoot(AppModel.shared))
     let glass = NSGlassEffectView()
 
+    // oxlint-disable-next-line visor/comments -- a hosting view without sizing options measures zero, and NSGlassEffectView doubles when it grows from zero mid-layout
+    // Measured while it still can be, so the panel has its size before the glass goes in.
+    fit(host.fittingSize)
     host.sizingOptions = []
     glass.cornerRadius = Self.radius
     glass.contentView = host
     contentView = glass
-    fit(host.fittingSize)
   }
 
   override var canBecomeKey: Bool { true }

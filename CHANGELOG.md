@@ -12,6 +12,7 @@ This release fixes what got in the way when setting up 0.1.0 from scratch, on a 
 - **The terminal looks right in Apple's Terminal.** Setup offers JetBrains Mono with the icons Visor uses. In terminals that show images, like Ghostty and Kitty, the eye is a picture.
 - **The Mac app starts out solid.** To let the desktop show through, use Window opacity and Glass, which setup now has under the themes. If you never changed them in 0.1.0, the upgrade makes your window solid too.
 - **Visor comes back to the front** after you allow a permission in the Mac app's setup.
+- **The Mac app's menu bar panel is whole again.** It opened with its contents cut off, so you couldn't see what needs you or what's running.
 - **Swiping back and forward in the Mac app stutters less,** most of all on the calendar.
 - **On Linux,** setup shows install commands for your package manager, and the folder picker opens in your home folder.
 

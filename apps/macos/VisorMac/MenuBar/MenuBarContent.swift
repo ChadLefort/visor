@@ -56,6 +56,7 @@ struct MenuBarContent: View {
     }
     .padding(Space.sm)
     .frame(width: 380)
+    .popoverSurface()
     .task(id: app.client?.server) { await settings.load(app.queries) }
   }
 
