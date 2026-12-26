@@ -2,20 +2,20 @@ import SwiftUI
 import VisorKit
 
 struct PanesButton: View {
-  private static let leadingKey = "panes.button.leading"
+  private static let acrossKey = "panes.button.across"
   private static let heightKey = "panes.button.height"
   private static let least: CGFloat = 6
 
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @AppStorage(Self.leadingKey) private var leading = false
+  @AppStorage(Self.acrossKey) private var across = 1.0
   @AppStorage(Self.heightKey) private var height = 0.3
   @State private var held: CGPoint?
 
   var body: some View {
     let panes = app.panes
     let spot = PanesButtonSpot(window: panes.window, keyboard: panes.keyboard)
-    let rest = spot.rest(leading: leading, height: height)
+    let rest = spot.rest(across: across, height: height)
     let middle = held ?? rest
     let leaving = held.map(spot.isOff) ?? false
     let away = spot.isLeading(middle) ? -PanesButtonSpot.side : PanesButtonSpot.side
@@ -62,7 +62,7 @@ struct PanesButton: View {
         if spot.leaves(from: rest, at: middle, heading: heading) {
           app.panes.closeCovered()
         } else {
-          leading = spot.isLeading(heading)
+          across = spot.across(middle)
           height = spot.height(middle)
         }
 
