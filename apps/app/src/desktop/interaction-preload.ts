@@ -4,7 +4,7 @@ import { QUIET_START } from '~/web/pwa/launch-protocol';
 
 import { bridgeCalls, bridgePrologue } from './host-bridge';
 import type { DesktopBridgePreloadTokens } from './host-bridge';
-import type { DesktopBrowserBridge, DesktopInstance } from './interactions';
+import type { DesktopInstance, HostCapabilities } from './interactions';
 import type { DesktopMenuAction } from './menu';
 import { ownedOrigin } from './navigation';
 
@@ -14,7 +14,7 @@ import { ownedOrigin } from './navigation';
 export const desktopInteractionPreload = (
   origin: string,
   tokens: DesktopBridgePreloadTokens,
-  capabilities: DesktopBrowserBridge['capabilities'],
+  capabilities: HostCapabilities,
   instances: readonly DesktopInstance[] = [],
 ) => `(() => {
     // Electrobun swaps history.pushState and replaceState for versions that drop any address
@@ -59,28 +59,28 @@ export const desktopInteractionPreload = (
       catch { return false; }
     };
     // Links to other sites open in the default browser instead of this window, whether the page
-    // follows them or calls window.open. Visor's own pages and the instances still load here.
-    const elsewhere = value => {
+    // follows them or calls window.open. Visor's own pages and the instances still load here, and
+    // the app opens the ones meant for a new window where it doesn't hear of those itself.
+    const handOver = (value, newWindow) => {
       try {
         const url = new URL(String(value), location.href);
-        const listed = [here, ...instances.map(item => item.url)];
-        return ['http:', 'https:'].includes(url.protocol) && !listed.includes(url.origin) ? url.href : undefined;
-      } catch { return undefined; }
+        if (!['http:', 'https:'].includes(url.protocol)) return false;
+        if (![here, ...instances.map(item => item.url)].includes(url.origin)) return send('external', url.href);
+        return newWindow && ${!capabilities.popups} && send('new-window', url.href);
+      } catch { return false; }
     };
     if (typeof window.addEventListener === 'function') window.addEventListener('click', event => {
       if (event.defaultPrevented || event.button !== 0) return;
       const link = typeof event.target?.closest === 'function' ? event.target.closest('a[href]') : null;
-      const url = link && elsewhere(link.href);
-      if (url && send('external', url)) event.preventDefault();
+      if (link && handOver(link.href, link.target === '_blank' && !link.download)) event.preventDefault();
     }, true);
     const open = window.open;
     window.open = (value, ...rest) => {
-      const url = value === undefined ? undefined : elsewhere(value);
-      if (url && send('external', url)) return null;
+      if (value !== undefined && handOver(value, true)) return null;
       return open?.call(window, value, ...rest) ?? null;
     };
     Object.defineProperty(window, 'visorDesktop', { value: Object.freeze({
-      capabilities: Object.freeze({ notifications, windowLook, frame }),
+      capabilities: Object.freeze({ notifications, windowLook, frame, pane: ${JSON.stringify(capabilities.pane)} }),
       get instances() { return instances; },
       onInstances: listener => { instanceListeners.add(listener); return () => instanceListeners.delete(listener); },
       switchInstance: (url, page) => {
@@ -126,8 +126,13 @@ export const desktopInteractionPreload = (
         restartBackend: options => { send('restart', options?.confirm === false ? 'now' : 'ask'); },
         setLaunchColors: colors => { send('launch-colors', colors); },
         stopBackend: () => { send('stop'); },
+      } : {}),
+      ...(isHome && ${JSON.stringify(capabilities.chooseFolder)} ? {
         chooseFolder: () => ask('choose-folder', {}, {})
           .then(reply => (typeof reply.path === 'string' && reply.path) || undefined),
+      } : {}),
+      ...(isHome && ${JSON.stringify(capabilities.working)} ? {
+        setWorking: count => { send('working', count); },
       } : {}),
       // Asks with the page's own origin, which the host answers only while the window still shows it.
       ...(isHome ? {} : {

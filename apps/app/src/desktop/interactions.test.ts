@@ -3,6 +3,7 @@ import { createContext, runInContext, runInNewContext } from 'node:vm';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { hostCapabilities } from './bridge.fixture';
 import { createDesktopInteractions } from './interaction-host';
 import { desktopInteractionPreload } from './interaction-preload';
 import type { DesktopBrowserBridge } from './interactions';
@@ -117,11 +118,11 @@ test('the Mac permission bridge returns action results and read-only notificatio
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: true,
-      windowLook: true,
-      frame: true,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
+    ),
     { window, location: { origin }, self: { origin }, setTimeout, clearTimeout },
   );
   askedForInstances(messages);
@@ -253,11 +254,11 @@ test('the bridge installs only in the exact top-level origin and signs its messa
 
     window.top = topFrame ? window : {};
     runInNewContext(
-      desktopInteractionPreload(origin, tokens, {
-        notifications: true,
-        windowLook: true,
-        frame: true,
-      }),
+      desktopInteractionPreload(
+        origin,
+        tokens,
+        hostCapabilities({ notifications: true, windowLook: true, frame: true }),
+      ),
       {
         window,
         location: { origin: pageOrigin },
@@ -308,7 +309,7 @@ test('another instance gets the bridge to switch back, but no notifications', as
     desktopInteractionPreload(
       origin,
       tokens,
-      { notifications: true, windowLook: true, frame: true },
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
       instances,
     ),
     {
@@ -580,11 +581,11 @@ test("the bridge removes Electrobun's history overrides, which drop changes made
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: true,
-      windowLook: true,
-      frame: true,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
+    ),
     {
       window,
       history,
@@ -694,11 +695,11 @@ test("a window that can't be see-through, like Linux's, offers no window look", 
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: true,
-      windowLook: false,
-      frame: false,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: true, windowLook: false, frame: false }),
+    ),
     { window, location: { origin }, self: { origin } },
   );
 
@@ -720,7 +721,7 @@ test("an opaque, sandboxed document at this Mac's address, like an artifact, get
     desktopInteractionPreload(
       origin,
       tokens,
-      { notifications: true, windowLook: true, frame: true },
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
       [{ name: 'Tower', url: 'https://tower.example.com:3443' }],
     ),
     {
@@ -746,11 +747,11 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: false,
-      windowLook: true,
-      frame: true,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: false, windowLook: true, frame: true }),
+    ),
     {
       window,
       location: { origin },
@@ -810,11 +811,11 @@ test('links to other sites go to the host, from a click or window.open, and Viso
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: true,
-      windowLook: true,
-      frame: true,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
+    ),
     {
       window,
       URL,
@@ -849,6 +850,97 @@ test('links to other sites go to the host, from a click or window.open, and Viso
     { token, kind: 'external', payload: 'https://paperless.test/documents/21' },
     { token, kind: 'external', payload: 'https://github.com/x' },
   ]);
+});
+
+const bridgeFor = (
+  capabilities: ReturnType<typeof hostCapabilities>,
+  page = origin,
+  instances: { name: string; url: string }[] = [],
+) => {
+  const messages: unknown[] = [];
+  const listeners: ((event: unknown) => void)[] = [];
+
+  const window: Record<string, unknown> & { visorDesktop?: DesktopBrowserBridge } = {
+    __electrobunSendToHost: (message: unknown) => messages.push(message),
+    addEventListener: (_type: string, listener: (event: unknown) => void) =>
+      listeners.push(listener),
+    open: () => 'window',
+  };
+
+  window.top = window;
+  runInNewContext(desktopInteractionPreload(origin, tokens, capabilities, instances), {
+    window,
+    URL,
+    location: { origin: page, href: `${page}/chats` },
+    self: { origin: page },
+  });
+  messages.length = 0;
+
+  const click = (link: { href: string; target?: string; download?: string }) => {
+    let prevented = false;
+
+    listeners[0]?.({
+      button: 0,
+      defaultPrevented: false,
+      target: { closest: () => link },
+      preventDefault: () => {
+        prevented = true;
+      },
+    });
+
+    return prevented;
+  };
+
+  return { messages, window, bridge: window.visorDesktop, click };
+};
+
+test('an app that never hears of new windows opens them itself, from a click or window.open', () => {
+  const { messages, window, click } = bridgeFor(hostCapabilities({ popups: false }));
+
+  expect(click({ href: `${origin}/api/artifact`, target: '_blank' })).toBe(true);
+  expect(click({ href: `${origin}/api/file`, target: '_blank', download: 'a.txt' })).toBe(false);
+  expect(click({ href: `${origin}/todos` })).toBe(false);
+  expect((window.open as (url: string) => unknown)('/settings')).toBeNull();
+  expect(messages).toEqual([
+    { token, kind: 'new-window', payload: `${origin}/api/artifact` },
+    { token, kind: 'new-window', payload: `${origin}/settings` },
+  ]);
+
+  const opened: string[] = [];
+  const host = interactions({ adapter: { openExternal: (url) => opened.push(url) } });
+
+  for (const message of messages) host.receive(message);
+
+  host.receive({ token, kind: 'new-window', payload: 'file:///etc/passwd' });
+  host.receive({ token: 'forged', kind: 'new-window', payload: `${origin}/settings` });
+  expect(opened).toEqual([`${origin}/api/artifact`, `${origin}/settings`]);
+});
+
+test("the page offers a folder dialog and reports its agents only where the app can use them, and only from this computer's page", () => {
+  const studio = { name: 'Studio', url: 'https://studio.example.com:3443' };
+  const windows = hostCapabilities({ chooseFolder: false, pane: false, working: true });
+
+  const elsewhere = bridgeFor(hostCapabilities()).bridge;
+
+  expect(elsewhere?.capabilities.pane).toBe(true);
+  expect(elsewhere?.chooseFolder).toBeDefined();
+  expect(elsewhere?.setWorking).toBeUndefined();
+  expect(bridgeFor(windows, studio.url, [studio]).bridge?.setWorking).toBeUndefined();
+
+  const { bridge, messages } = bridgeFor(windows);
+
+  expect(bridge?.capabilities.pane).toBe(false);
+  expect(bridge?.chooseFolder).toBeUndefined();
+  bridge?.setWorking?.(2);
+
+  const counts: number[] = [];
+  const host = interactions({ adapter: { setWorking: (count) => counts.push(count) } });
+
+  for (const message of messages) host.receive(message);
+
+  host.receive({ token, kind: 'working', payload: -1 });
+  host.receive({ token: tokens.switching, kind: 'working', payload: 5 });
+  expect(counts).toEqual([2]);
 });
 
 test('the host opens only http(s) links to other sites, for any listed instance but not a forged sender', () => {
@@ -943,7 +1035,7 @@ test("this Mac's place in the link reaches only the instance page that asked for
     desktopInteractionPreload(
       origin,
       tokens,
-      { notifications: false, windowLook: false, frame: true },
+      hostCapabilities({ notifications: false, windowLook: false, frame: true }),
       [{ name: 'Tower', url: tower }],
     ),
     page,
@@ -987,11 +1079,11 @@ test("this Mac's own page has no pane host to ask for", () => {
 
   window.top = window;
   runInNewContext(
-    desktopInteractionPreload(origin, tokens, {
-      notifications: true,
-      windowLook: true,
-      frame: true,
-    }),
+    desktopInteractionPreload(
+      origin,
+      tokens,
+      hostCapabilities({ notifications: true, windowLook: true, frame: true }),
+    ),
     { window, location: { origin }, self: { origin } },
   );
   expect(window.visorDesktop?.paneHost).toBeUndefined();
@@ -1058,7 +1150,7 @@ test("the page follows the instances the host lists now, and the host's own list
     desktopInteractionPreload(
       origin,
       tokens,
-      { notifications: false, windowLook: false, frame: true },
+      hostCapabilities({ notifications: false, windowLook: false, frame: true }),
       [{ name: 'This Mac', url: origin }],
     ),
     page,

@@ -1,3 +1,4 @@
+import { isApiPath } from '@visor/shared/navigation/web-shell';
 import { webUrl } from '@visor/shared/wire';
 
 export const ownedOrigin = (value: string) => {
@@ -34,6 +35,25 @@ export const classifyNavigation = (
   if (!url) return 'reject';
 
   return url.origin === origin ? 'owned' : 'external';
+};
+
+// There are no other windows, so another site opens in the browser and an instance's page loads
+// here. Electrobun turns a ⌘-click on a link into a new-window event, and the page sends the rest.
+// What the API serves, like an artifact or an upload, opens in the browser too: shown here, it would
+// be the window's page, where the preloads run.
+export const linkTarget = (
+  url: unknown,
+  origin: string,
+  instances: readonly { url: string }[],
+): { opens: 'here' | 'elsewhere'; url: string } | undefined => {
+  if (typeof url !== 'string' || classifyNavigation(url, origin) === 'reject') return undefined;
+
+  const target = new URL(url);
+
+  const listed =
+    target.origin === origin || instances.some((instance) => instance.url === target.origin);
+
+  return { opens: listed && !isApiPath(target.pathname) ? 'here' : 'elsewhere', url };
 };
 
 // Native rules are evaluated before navigation; will-navigate is only a notification.

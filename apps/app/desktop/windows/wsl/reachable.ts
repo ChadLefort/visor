@@ -7,10 +7,20 @@ const POLL_MS = 250;
 
 const MethodsSchema = z.object(AuthMethodsSchema.shape);
 
-const answersAsVisor = async (origin: string, signal: AbortSignal) => {
+// oxlint-disable-next-line visor/comments -- a Visor shared on a home network signs its own certificate
+/** Asks without a sign-in, so `anyCertificate` gives nothing away. */
+export const answersAsVisor = async (
+  origin: string,
+  {
+    signal,
+    timeoutMs,
+    anyCertificate = false,
+  }: { signal: AbortSignal; timeoutMs: number; anyCertificate?: boolean },
+) => {
   try {
     const response = await fetch(`${origin}${AUTH_ENDPOINTS.authMethods}`, {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_MS)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
+      tls: { rejectUnauthorized: !anyCertificate },
     });
 
     return response.ok && MethodsSchema.safeParse(await response.json()).success;
@@ -26,7 +36,7 @@ const answersAsVisor = async (origin: string, signal: AbortSignal) => {
 export const waitForVisor = async (origin: string, signal: AbortSignal) => {
   const started = performance.now();
 
-  while (!(await answersAsVisor(origin, signal))) {
+  while (!(await answersAsVisor(origin, { signal, timeoutMs: REQUEST_MS }))) {
     if (performance.now() - started > WAIT_MS) return false;
 
     await Bun.sleep(POLL_MS);

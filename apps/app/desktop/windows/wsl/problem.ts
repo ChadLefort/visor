@@ -2,7 +2,7 @@ import type { LocalLaunchErrorCode } from '@visor/shared/build/desktop-runtime';
 
 import type { WslResult } from './command';
 
-type WslProblemCode =
+export type WslProblemCode =
   | 'wsl-failed'
   | 'wsl-outdated'
   | 'wsl-update-failed'

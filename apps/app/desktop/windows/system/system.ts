@@ -61,3 +61,5 @@ export const windowsSystem = {
   bootedAt: () => Date.now() - uptime() * 1000,
   userName: () => userInfo().username,
 };
+
+export type WindowsSystem = typeof windowsSystem;

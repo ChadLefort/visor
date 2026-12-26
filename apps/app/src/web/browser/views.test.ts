@@ -560,6 +560,16 @@ it("offers the pane on this computer's own page without a host's address", () =>
   expect(desktopBrowserSupport(false, undefined)).toBe(true);
 });
 
+it('offers no pane in an app that says it has none, and one in an older app that says nothing', () => {
+  restoreAfterTest(() => Reflect.deleteProperty(window, 'visorDesktop'));
+
+  Object.assign(window, { visorDesktop: { capabilities: { pane: false } } });
+  expect(desktopBrowserSupport(false, undefined)).toBe(false);
+
+  Object.assign(window, { visorDesktop: { capabilities: {} } });
+  expect(desktopBrowserSupport(false, undefined)).toBe(true);
+});
+
 const LINKED = 'persist:visor-linked-0123456789abcdef-fedcba9876543210';
 
 it("draws another instance's pane in the partition its board names, and nothing without one, clearing none of this computer's profiles", () => {

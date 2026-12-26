@@ -43,12 +43,31 @@ export type DesktopSwitchStatus =
   | { kind: 'idle' }
   | { kind: 'failed'; name: string };
 
+// oxlint-disable-next-line visor/comments -- what Electrobun can do differs by operating system
+/**
+ * What the app around a page can do. `chooseFolder`: its folder dialog gives paths the backend can
+ * use. `popups`: it hears when a page opens a new window. `pane`: it can draw the inline browser.
+ * `working`: it shows how many agents work.
+ */
+export type HostCapabilities = Readonly<{
+  notifications: boolean;
+  windowLook: boolean;
+  frame: boolean;
+  chooseFolder: boolean;
+  popups: boolean;
+  pane: boolean;
+  working: boolean;
+}>;
+
 export type DesktopBrowserBridge = {
   /**
    * `frame`: the window has no title bar of its own, so the page draws its top edge under the
    * window's buttons, as on macOS; Linux keeps the system's title bar.
    */
-  capabilities: Readonly<{ notifications: boolean; windowLook: boolean; frame: boolean }>;
+  capabilities: Pick<HostCapabilities, 'notifications' | 'windowLook' | 'frame'> &
+    // oxlint-disable-next-line visor/comments -- an installed desktop app older than the page sends none
+    /** Missing from an older desktop app, which has a pane. */
+    Partial<Pick<HostCapabilities, 'pane'>>;
   instances: readonly DesktopInstance[];
   /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
@@ -75,10 +94,13 @@ export type DesktopBrowserBridge = {
   stopBackend?: () => void;
   clearBrowser: (partition: string) => void;
   chooseFolder?: () => Promise<string | undefined>;
+  setWorking?: (count: number) => void;
   paneHost?: () => Promise<string | undefined>;
 };
 
 export const DirectoryRequestSchema = z.object({ id: z.int().check(z.positive()) });
+
+export const WorkingSchema = z.int().check(z.nonnegative());
 
 export const PaneHostRequestSchema = z.object({
   id: z.int().check(z.positive()),

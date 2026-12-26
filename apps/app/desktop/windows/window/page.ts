@@ -1,0 +1,81 @@
+import type { Instance, InstanceIcon } from '@visor/shared/link/instances';
+
+import { desktopEditorPreload } from '~/desktop/editor-preload';
+import type { DesktopBridgeTokens } from '~/desktop/host-bridge';
+import { desktopInstances, readDesktopInstances } from '~/desktop/instances';
+import { desktopInteractionPreload } from '~/desktop/interaction-preload';
+import type { DesktopInstance, HostCapabilities } from '~/desktop/interactions';
+import { desktopSessionPreload } from '~/desktop/session-handoff';
+
+import type { Connection } from '../setup/flow';
+import type { VisorInWsl } from '../wsl/connect';
+import { windowTitle, wslLabel } from './title';
+
+const CAPABILITIES: HostCapabilities = {
+  notifications: true,
+  windowLook: false,
+  frame: false,
+  chooseFolder: false,
+  popups: false,
+  pane: false,
+  working: true,
+};
+
+const DISTRO_ICONS = ['ubuntu', 'debian', 'fedora', 'arch', 'nixos'] as const;
+
+const distroIcon = (distro: string): InstanceIcon =>
+  DISTRO_ICONS.find((icon) => distro.toLowerCase().startsWith(icon)) ?? 'linux';
+
+type AppPage = {
+  title: string;
+  url: string;
+  home: string;
+  instances: readonly DesktopInstance[];
+  preload: string;
+};
+
+const addresses = (instances: readonly Instance[]) => instances.map(({ url }) => url);
+
+const wslPage = async (visor: VisorInWsl, tokens: DesktopBridgeTokens): Promise<AppPage> => {
+  const { distro, origin, profile } = visor;
+
+  const {
+    color,
+    icon = distroIcon(distro),
+    instances: linked,
+  } = await readDesktopInstances(profile);
+
+  const instances = desktopInstances(origin, linked, { name: wslLabel(distro), color, icon });
+
+  return {
+    title: windowTitle(distro),
+    url: `${origin}/`,
+    home: origin,
+    instances,
+    preload:
+      desktopSessionPreload(origin) +
+      desktopInteractionPreload(origin, tokens, CAPABILITIES, instances) +
+      desktopEditorPreload(origin, tokens, addresses(instances)),
+  };
+};
+
+// oxlint-disable-next-line visor/comments -- browsers refuse to load anything from port 1
+/** Stands in for the home a Visor on another computer isn't. No page can have this address. */
+const NO_HOME = 'http://127.0.0.1:1';
+
+const otherVisorPage = (url: string, { switching }: DesktopBridgeTokens): AppPage => {
+  const instances = [{ name: new URL(url).host, url }];
+
+  return {
+    title: windowTitle(undefined),
+    url: `${url}/`,
+    home: NO_HOME,
+    instances,
+    preload: desktopInteractionPreload(NO_HOME, { switching }, CAPABILITIES, instances),
+  };
+};
+
+export const appPage = async (connection: Connection, tokens: DesktopBridgeTokens) =>
+  connection.kind === 'wsl'
+    ? wslPage(connection.visor, tokens)
+    : otherVisorPage(connection.url, tokens);

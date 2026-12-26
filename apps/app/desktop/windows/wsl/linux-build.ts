@@ -11,6 +11,8 @@ export const LinuxBuildSchema = z.object({
 
 export type LinuxBuild = z.infer<typeof LinuxBuildSchema>;
 
+export const LINUX_BUILD_FILE = 'linux-build.json';
+
 export type LinuxArch = keyof LinuxBuild['sha256'];
 
 export const BUILDS = '.local/share/visor-windows';

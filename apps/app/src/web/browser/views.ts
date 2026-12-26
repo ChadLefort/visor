@@ -187,7 +187,9 @@ const desktopBrowserTag = () =>
   typeof customElements !== 'undefined' && Boolean(customElements.get('electrobun-webview'));
 
 export const desktopBrowserSupport = (elsewhere: boolean, paneHost: string | undefined) =>
-  desktopBrowserTag() && (!elsewhere || paneHost !== undefined);
+  desktopBrowserTag() &&
+  desktopBridge()?.capabilities.pane !== false &&
+  (!elsewhere || paneHost !== undefined);
 
 export const drawsHere = (browser: Ticket['browser'], elsewhere: boolean) =>
   (browser?.partition !== undefined && LINKED_PARTITION.test(browser.partition)) === elsewhere;

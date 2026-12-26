@@ -52,10 +52,7 @@ const scanKeyframes = `@keyframes launch-scan{${SCAN.map(
   (across, step) => `${((step / SCAN.length) * 100).toFixed(3)}%{translate:${across}px}`,
 ).join('')}}`;
 
-const style = (colors: LaunchColors) =>
-  `html,body{margin:0;height:100%;background:${colors.background};color-scheme:dark}
-body{display:grid;place-items:center;overflow:hidden}
-svg{display:block;fill:none}
+export const splashStyle = `.dots,.eye,.glow{display:block;fill:none}
 .dots{position:fixed;top:0;left:0}
 .splash{position:relative}
 .eye{position:relative}
@@ -65,5 +62,13 @@ svg{display:block;fill:none}
 ${introEyeKeyframes('launch-eye')}
 ${scanKeyframes}`;
 
+const style = (colors: LaunchColors) =>
+  `html,body{margin:0;height:100%;background:${colors.background};color-scheme:dark}
+body{display:grid;place-items:center;overflow:hidden}
+${splashStyle}`;
+
+export const splash = (colors: LaunchColors) =>
+  `${colors.dots ? dots({ name: 'dots', ...loose, colors }) : ''}<div class="splash">${colors.dots ? dots({ name: 'glow', ...still.halo, colors }) : ''}${eye(colors)}</div>`;
+
 export const launchPage = (colors: LaunchColors) =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Visor</title><style>${style(colors)}</style></head><body>${colors.dots ? dots({ name: 'dots', ...loose, colors }) : ''}<div class="splash">${colors.dots ? dots({ name: 'glow', ...still.halo, colors }) : ''}${eye(colors)}</div></body></html>`;
+  `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><title>Visor</title><style>${style(colors)}</style></head><body>${splash(colors)}</body></html>`;

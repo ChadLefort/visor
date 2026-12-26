@@ -34,6 +34,7 @@ import { useThemeSync } from '~/web/themes/apply';
 import { TODOS_KEY } from '~/web/todos/data';
 
 import { terminalToggle } from './layout-toggles';
+import { useAgentCount } from './useAgentCount';
 import { useDashboardStream } from './useDashboardStream';
 
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
@@ -91,6 +92,7 @@ const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => 
   const desktopBrowser = useDesktopBrowser();
 
   useDesktopBrowserSync(desktopBrowser, dashboard);
+  useAgentCount(dashboard);
 
   return useDashboardStream(paused, desktopBrowser);
 };

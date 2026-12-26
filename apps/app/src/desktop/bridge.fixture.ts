@@ -1,4 +1,17 @@
-import type { DesktopBrowserBridge } from './interactions';
+import type { DesktopBrowserBridge, HostCapabilities } from './interactions';
+
+export const hostCapabilities = (
+  capabilities: Partial<HostCapabilities> = {},
+): HostCapabilities => ({
+  notifications: true,
+  windowLook: false,
+  frame: false,
+  chooseFolder: true,
+  popups: true,
+  pane: true,
+  working: false,
+  ...capabilities,
+});
 
 export const fakeDesktopBridge = (
   bridge: Partial<DesktopBrowserBridge> = {},

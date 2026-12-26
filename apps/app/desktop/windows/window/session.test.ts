@@ -1,0 +1,197 @@
+import { expect, test } from 'bun:test';
+
+import type { Connection, SetupEntry } from '../setup/flow';
+import { createSession } from './session';
+import type { AppRequests } from './session';
+
+const visorIn = (distro: string) => {
+  const ended = Promise.withResolvers<void>();
+  const visor = { stops: 0, fails: false, die: ended.resolve };
+
+  return Object.assign(visor, {
+    connection: {
+      kind: 'wsl',
+      visor: {
+        distro,
+        origin: 'http://127.0.0.1:3141',
+        claim: 'once',
+        profile: '',
+        ended: ended.promise,
+        stop: async () => {
+          if (visor.fails) throw new Error('busy');
+
+          visor.stops += 1;
+        },
+      },
+    } satisfies Connection,
+  });
+};
+
+const settled = () =>
+  new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+
+const running = () => {
+  const setups: { entry: SetupEntry; finish: (result: Connection | 'closed') => void }[] = [];
+  const windows: AppRequests[] = [];
+  const did: string[] = [];
+  const state = { agrees: true, tray: '' };
+
+  const session = createSession({
+    openSetup: (entry) => {
+      const { promise, resolve } = Promise.withResolvers<Connection | 'closed'>();
+
+      setups.push({ entry, finish: resolve });
+
+      return {
+        result: promise,
+        reveal: () => did.push('reveal setup'),
+        close: () => did.push('close setup'),
+      };
+    },
+    openApp: async (_connection, requests) => {
+      windows.push(requests);
+
+      return {
+        reveal: () => did.push('reveal'),
+        close: () => {
+          did.push('close');
+          requests.closed();
+        },
+      };
+    },
+    confirmStop: async (reason) => {
+      did.push(`ask ${reason}`);
+
+      return state.agrees;
+    },
+    reportStopFailure: () => did.push('stop failed'),
+    showTray: (shown) => {
+      state.tray = shown ? JSON.stringify(shown) : '';
+    },
+    quit: () => did.push('quit'),
+  });
+
+  const latest = () => {
+    const setup = setups.at(-1);
+    const window = windows.at(-1);
+
+    if (!setup || !window) throw new Error('Nothing is open.');
+
+    return { setup, window };
+  };
+
+  const opened = async (connection: Connection) => {
+    void session.start();
+    setups[0]?.finish(connection);
+    await settled();
+    did.length = 0;
+  };
+
+  return { session, setups, did, state, latest, opened };
+};
+
+test('closing the first setup quits', async () => {
+  const { session, setups, did } = running();
+
+  void session.start();
+  session.reveal();
+  setups[0]?.finish('closed');
+  await settled();
+  expect(did).toEqual(['reveal setup', 'close setup', 'quit']);
+});
+
+test('stopping asks when agents work or nobody knows, and a failure keeps Visor open', async () => {
+  const { session, did, state, latest, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  state.agrees = false;
+  session.choose('stop');
+  await settled();
+  expect(did.splice(0)).toEqual(['ask stop']);
+
+  latest().window.working(0);
+  expect(state.tray).toContain('"working":0');
+  ubuntu.fails = true;
+  session.choose('stop');
+  await settled();
+  expect(did.splice(0)).toEqual(['stop failed']);
+
+  ubuntu.fails = false;
+  session.choose('stop');
+  await settled();
+  expect(did).toEqual(['close', 'quit']);
+  expect(ubuntu.stops).toBe(1);
+  expect(state.tray).toBe('');
+});
+
+test('restarting stops Visor and starts it again', async () => {
+  const { setups, did, latest, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  latest().window.restart(true);
+  await settled();
+  expect(did).toEqual(['close']);
+  expect(ubuntu.stops).toBe(1);
+  expect(setups.map(({ entry }) => entry.kind)).toEqual(['start', 'start']);
+});
+
+test('switching leaves the distro in use only once it has stopped', async () => {
+  const { session, did, state, latest, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  session.choose('switch');
+
+  const { entry, finish } = latest().setup;
+
+  if (entry.kind !== 'switch') throw new Error('Expected to switch.');
+
+  expect(entry.from.distro()).toBe('Ubuntu');
+  state.agrees = false;
+  expect(await entry.from.leave()).toBe(false);
+  state.agrees = true;
+  ubuntu.fails = true;
+  await expect(entry.from.leave()).rejects.toThrow('busy');
+  expect(entry.from.distro()).toBe('Ubuntu');
+  ubuntu.fails = false;
+  expect(await entry.from.leave()).toBe(true);
+  expect(entry.from.distro()).toBeUndefined();
+
+  finish(visorIn('Debian').connection);
+  await settled();
+  expect(state.tray).toContain('Debian');
+  expect(did).not.toContain('quit');
+});
+
+test('closing the switcher goes back to the Visor in use', async () => {
+  const { session, did, latest, opened } = running();
+
+  await opened(visorIn('Ubuntu').connection);
+  session.choose('switch');
+  latest().setup.finish('closed');
+  await settled();
+  expect(did).toEqual(['close setup', 'reveal']);
+});
+
+test('a distro that stops under Visor says so', async () => {
+  const { setups, did, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  ubuntu.die();
+  await settled();
+  expect(setups.at(-1)?.entry).toEqual({ kind: 'stopped', distro: 'Ubuntu' });
+  expect(did).toEqual(['close']);
+});
+
+test('closing the window on another Visor quits', async () => {
+  const { did, latest, opened } = running();
+
+  await opened({ kind: 'visor', url: 'https://studio:3142' });
+  latest().window.closed();
+  expect(did).toEqual(['quit']);
+});

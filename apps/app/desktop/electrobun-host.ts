@@ -7,7 +7,6 @@ import { dirname, join } from 'node:path';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { desktopAppName } from '@visor/shared/build/desktop-runtime';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { isApiPath } from '@visor/shared/navigation/web-shell';
 import Electrobun, {
   ApplicationMenu,
   BrowserView,
@@ -28,9 +27,10 @@ import { FRAME_BUTTONS } from '../src/desktop/interactions';
 import type { DesktopFrameButtons } from '../src/desktop/interactions';
 import { desktopMenu, HOST_ACTIONS, menuAction, menuInstance } from '../src/desktop/menu';
 import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
+import { eventData } from '../src/desktop/native-event';
 import {
-  classifyNavigation,
   launchNavigationRules,
+  linkTarget,
   nativeNavigationRules,
 } from '../src/desktop/navigation';
 import { createPaneViews } from '../src/desktop/pane-views';
@@ -65,10 +65,6 @@ export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
     Utils.quit();
   }
 };
-
-const HostEventSchema = z.object({ data: z.looseObject({}) });
-
-const eventData = (event: unknown) => HostEventSchema.safeParse(event).data?.data;
 
 type HostState = {
   platform: NodeJS.Platform;
@@ -442,25 +438,14 @@ const bridgeTokens = (): DesktopBridgeTokens => ({
   switching: randomBytes(32).toString('hex'),
 });
 
-// There are no other windows, so another site opens in the browser and an instance's page loads
-// here. Electrobun turns a ⌘-click on a link into a new-window event, and the page sends the rest.
-// What the API serves, like an artifact or an upload, opens in the browser too: shown here, it would
-// be the window's page, where the preloads run.
 const linkOpener =
   (origin: string, { instances }: Listed, load: (url: string) => void) =>
   (url: unknown) => {
-    if (typeof url !== 'string' || classifyNavigation(url, origin) === 'reject') return;
+    const target = linkTarget(url, origin, instances());
 
-    const target = new URL(url);
-    const instance = instances().find((listed) => listed.url === target.origin);
+    if (target?.opens === 'elsewhere') Utils.openExternal(target.url);
 
-    if ((target.origin !== origin && !instance) || isApiPath(target.pathname)) {
-      Utils.openExternal(url);
-
-      return;
-    }
-
-    load(url);
+    if (target?.opens === 'here') load(target.url);
   };
 
 const LOOK_SAVE_MS = 400;
@@ -540,6 +525,10 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     notifications: Boolean(notifications),
     windowLook: state.platform === 'darwin',
     frame: state.platform === 'darwin',
+    chooseFolder: true,
+    popups: true,
+    pane: true,
+    working: false,
   };
 
   const linkedTokens = { switching: tokens.switching };

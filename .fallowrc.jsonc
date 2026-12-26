@@ -464,6 +464,7 @@
         // main.ts imports the native host lazily and the startup test swaps in its fixture.
         "apps/app/desktop/electrobun-host.ts",
         "apps/app/desktop/startup-entry.fixture.ts",
+        "apps/app/desktop/windows/main.ts",
       ],
       "configPatterns": ["apps/app/electrobun.config.ts", "apps/app/hutch.config.ts"],
     },

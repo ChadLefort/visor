@@ -11,7 +11,7 @@ import { WslProblem, wslProblem } from './problem';
 import { waitForVisor } from './reachable';
 import { inDistro, runScript } from './script';
 
-type ConnectStep = { kind: 'installing'; progress?: number } | { kind: 'starting' };
+export type ConnectStep = { kind: 'installing'; progress?: number } | { kind: 'starting' };
 
 export type VisorInWsl = {
   distro: string;

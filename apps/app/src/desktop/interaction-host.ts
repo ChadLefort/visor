@@ -22,6 +22,7 @@ import {
   FrameButtonsSchema,
   PageReportSchema,
   PaneHostRequestSchema,
+  WorkingSchema,
 } from './interactions';
 import type {
   DesktopFrameButtons,
@@ -61,6 +62,7 @@ type NativeInteractionAdapter = {
   clearBrowser: (partition: string) => void;
   chooseFolder: () => Promise<string | undefined>;
   paneHost: () => Promise<string | undefined>;
+  setWorking?: (count: number) => void;
 };
 
 type InteractionOptions = {
@@ -426,6 +428,16 @@ const handleInteraction = (
       if (classifyNavigation(payload, view.home) === 'external') {
         adapter.openExternal(String(payload));
       }
+
+      return;
+    case 'new-window':
+      if (classifyNavigation(payload, view.home) !== 'reject') {
+        adapter.openExternal(String(payload));
+      }
+
+      return;
+    case 'working':
+      if (z.validate(WorkingSchema, payload)) adapter.setWorking?.(payload);
   }
 };
 
@@ -438,6 +450,7 @@ const SWITCHING_KINDS = new Set<unknown>([
   'menu-views',
   'look-request',
   'external',
+  'new-window',
   'clear-browser',
   'pane-host',
 ]);
