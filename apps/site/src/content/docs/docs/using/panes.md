@@ -5,11 +5,11 @@ description: Split the window in the web app or the Mac app, move panes around a
 
 ![The Mac app's window split in two, with a ticket's conversation on the left, the page it's changing in the browser on the right, and two tabs at the top](../../../../media/app/pick-one-dark.webp)
 
-The window splits into panes in the web app and the Mac app, and each pane holds a chat, a terminal or any other page. The Mac app's panes can also hold the browser or the simulator, and only the Mac app has [tabs](#tabs), [separate windows](#give-a-pane-its-own-window) and the [pane map](#the-pane-map).
+The window splits into panes in the web app and the Mac app, and each pane holds a chat, a terminal or any other page. [Tabs](#tabs) keep more sets of panes open. The Mac app's panes can also hold the browser or the simulator, and only the Mac app has [separate windows](#give-a-pane-its-own-window) and the [pane map](#the-pane-map).
 
 ## Open a pane
 
-1. Split the window. In the web app, press ⌘\ for a pane on the right or ⌥⌘\ for one below (Ctrl+\ and Ctrl+Alt+\ off a Mac). In the Mac app, click **New pane** (**+**) at the top right or press ⌘N, and ⌘⇧N splits down.
+1. Click **New pane** (**+**) at the top right, or run **New pane** from the command palette. To pick the side yourself, press ⌘\ in the web app for a pane on the right or ⌥⌘\ for one below (Ctrl+\ and Ctrl+Alt+\ off a Mac). In the Mac app those are ⌘N and ⇧⌘N. Right-click the **+** for the same choices.
 2. Pick what goes in it. Press the number on a tile, or type to search your chats, tickets, projects, Jira and GitHub.
 3. Press Return. Esc cancels the split.
 
@@ -40,9 +40,9 @@ You can change them in **Settings, Keyboard**. The Mac app also lists them in it
 | Change what the pane shows               | ⌥⌘R              | ⌥⌘R                     |
 | Back / forward in the pane               | ⌥⌘[ / ⌥⌘]        | ⌥⌘[ / ⌥⌘]               |
 | Open the pane map                        | Mac only         | `` ` ``                 |
-| New tab                                  | Mac only         | ⌘T                      |
-| Go to that tab, or the last one          | Mac only         | ⌘1 to ⌘8, ⌘9            |
-| Previous / next tab                      | Mac only         | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
+| New tab                                  | ⌥⌘T              | ⌘T                      |
+| Go to that tab, or the last one          | ⌃⌥1 to ⌃⌥8, ⌃⌥9  | ⌘1 to ⌘8, ⌘9            |
+| Previous / next tab                      | none by default  | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
 
 In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar. In the web app a terminal keeps those keys for its shell, so leave one with ⌃⌥ and an arrow.
 
@@ -55,9 +55,13 @@ In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, a
 
 ## Tabs
 
-Each tab has its own panes. Double-click a tab to rename it, and drag tabs to reorder them. Right-click one for **Duplicate**, **Close tab** and **Close other tabs**.
+Each tab has its own panes, and they stay open while you're in another tab. Press ⌘T in the Mac app or ⌥⌘T in the web app (Ctrl+Alt+T off a Mac), or run **New tab** from the command palette. In the web app the tabs take the place of the page's name at the top, once there are two.
 
-To move a pane to another tab, drag its header onto the tab, or right-click the header and choose **Move to tab**.
+Double-click a tab to rename it, and drag tabs to reorder them. Right-click one for **Duplicate**, **Close tab** and **Close other tabs**. Closing a tab's last pane closes the tab.
+
+To move a pane to another tab, drag its header onto the tab, or right-click the header and choose **Move to tab**. In the web app, that menu also has **Move to new tab**.
+
+In the web app a chat is open in one pane across all your tabs, so a duplicated tab asks you to pick something else for that pane.
 
 ## Give a pane its own window
 
@@ -81,14 +85,14 @@ In the map, press a pane's number to go to it. The arrow keys, or `h`, `j`, `k` 
 
 ## Closed panes and restarts
 
-Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good.
+Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. In the web app a tab comes back with all its panes. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good.
 
-When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page or opening the same address in that browser brings the panes back. Opening Visor's home address shows one page, and so does a copied link in another browser.
+When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page or opening the same address in that browser brings the tabs and panes back. Opening Visor's home address shows one page, and so does a copied link in another browser.
 
 Terminals reconnect to their shells. Visor ends a shell that has been idle without a window for an hour. In the Mac app its pane then starts a new one in the same directory. In the web app the pane says "That terminal has closed." and lets you pick something else.
 
 ## Limits
 
-- 9 panes in a window or tab. The Mac app has up to 9 tabs and 6 panes in their own windows.
+- 9 tabs, with 9 panes in each. The Mac app also has up to 6 panes in their own windows.
 - A pane is at least 320 by 200 points, so a small window fits fewer. A phone-width browser window shows one pane, and the others come back when you widen it.
 - 16 terminals open at once, not counting Rex.

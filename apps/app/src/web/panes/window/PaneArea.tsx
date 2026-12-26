@@ -1,9 +1,10 @@
 import { RouterContextProvider, useRouter, useRouterState } from '@tanstack/react-router';
 import { viewById } from '@visor/shared/navigation/views';
+import { paneFrames } from '@visor/shared/panes/pane-frames';
 import { PANE_GAP } from '@visor/shared/panes/pane-gap';
 import { CommandScope, useCommands } from '@visor/ui/commands/registry';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
-import { Columns2, RotateCcw, Rows2 } from 'lucide-react';
+import { AppWindow, Columns2, Plus, RotateCcw, Rows2 } from 'lucide-react';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 
@@ -12,7 +13,8 @@ import { WorkspacePage } from '~/web/dashboard/WorkspacePage';
 import { viewFromPath } from '~/web/router/search';
 
 import { useSavedPanes } from '../saved/saved-panes';
-import { PaneHeader, PanePicker, panes, PaneStage } from './load-stage';
+import { panesOf, tabOf } from '../tabs/tab-state';
+import { PaneHeader, PanePicker, panes, PaneStage, tabs } from './load-stage';
 import { paneCommand } from './pane-command';
 import {
   inWorkspace,
@@ -23,7 +25,7 @@ import {
   useCanSplit,
   usePaneWindow,
 } from './pane-window';
-import type { PaneContent, SplitState } from './pane-window';
+import type { PaneContent, PaneTab, SplitState } from './pane-window';
 import './assets/pane-area.css';
 
 const PaneDrops = lazy(() =>
@@ -81,12 +83,11 @@ const usePaneName = (content: PaneContent | undefined) => {
   return { title: viewById(view).title, view };
 };
 
-const placeOf = (split: SplitState, id: string): CSSProperties => {
-  const { maximized } = split.layout;
+const placeOf = (split: SplitState, { id: tab, layout }: PaneTab, id: string): CSSProperties => {
+  if (layout.maximized === id) return { inset: 0, zIndex: 1 };
 
-  if (maximized === id) return { inset: 0, zIndex: 1 };
-
-  const frame = split.frames[id];
+  const frames = tab === split.tab ? split.frames : paneFrames(layout.root, split.room).panes;
+  const frame = frames[id];
 
   return {
     left: frame?.x,
@@ -98,18 +99,26 @@ const placeOf = (split: SplitState, id: string): CSSProperties => {
 
 type Name = ReturnType<typeof usePaneName>;
 
-const tileOf = (split: SplitState, id: string, { title, view }: Name, current: boolean) => {
-  const { maximized } = split.layout;
-  const number = Object.keys(split.frames).indexOf(id) + 1;
+const tileOf = (
+  split: SplitState,
+  tab: PaneTab,
+  id: string,
+  { title, view }: Name,
+  current: boolean,
+) => {
+  const { maximized } = tab.layout;
+  const inTab = panesOf(tab);
+  const behind = tab.id !== split.tab;
 
   return {
     className: `app-shell pane${view === 'code' ? ' code-mode' : ''}`,
     role: 'group',
-    'aria-label': `${title}, pane ${number} of ${split.order.length}`,
+    'aria-label': `${title}, pane ${inTab.indexOf(id) + 1} of ${inTab.length}`,
     'data-vim-tile': current ? 'current' : 'other',
     tabIndex: -1,
-    inert: maximized !== undefined && maximized !== id,
-    style: placeOf(split, id),
+    'data-behind': behind || undefined,
+    inert: behind || (maximized !== undefined && maximized !== id),
+    style: placeOf(split, tab, id),
   };
 };
 
@@ -119,23 +128,23 @@ const Pane = ({ id, tickets }: PaneProps) => {
   const split = usePaneWindow((state) => state.split);
   const narrow = useIsMobile();
   const content = split?.contents[id];
-  const tile = !narrow && split && tiled(split) ? split : undefined;
+  const tab = !narrow && split && tiled(split) ? tabOf(split, id) : undefined;
   const current = !split || split.page === id;
   const name = usePaneName(content);
   const only = narrow ? (split?.page ?? split?.layout.focused) : undefined;
 
   return (
     <div
-      {...(tile ? tileOf(tile, id, name, current) : { className: 'pane' })}
+      {...(split && tab ? tileOf(split, tab, id, name, current) : { className: 'pane' })}
       data-pane={id}
       hidden={only !== undefined && only !== id}
     >
-      {tile && <PaneHeader id={id} />}
+      {tab && <PaneHeader id={id} />}
       <PaneBody
         id={id}
         content={content}
         current={current}
-        shown={Boolean(tile)}
+        shown={Boolean(tab)}
         tickets={tickets}
       />
       {split?.picking === id && <PanePicker id={id} />}
@@ -153,6 +162,12 @@ const useSplitCommands = () => {
   useCommands(
     allowed
       ? [
+          paneCommand('panes.new-pane', Plus, () => {
+            void panes().then((actions) => actions.openPane());
+          }),
+          paneCommand('panes.new-tab', AppWindow, () => {
+            void tabs().then((actions) => actions.newTab());
+          }),
           paneCommand('panes.split-right', Columns2, split('right')),
           paneCommand('panes.split-down', Rows2, split('down')),
           ...(closed

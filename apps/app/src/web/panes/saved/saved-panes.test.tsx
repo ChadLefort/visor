@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, it, spyOn } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory, createRootRoute, createRouter } from '@tanstack/react-router';
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 
 import { dissolve, restore } from '../stage/actions';
 import { paneWindow } from '../window/pane-window';
@@ -15,6 +15,8 @@ const PAGE = 'a0000000';
 const ALIVE = 'b0000000';
 const ENDED = 'c0000000';
 const EMPTY = 'd0000000';
+const BEHIND = 'e0000000';
+const TABS = ['f0000000', 'f1111111'] as const;
 
 const column = (...children: string[]) => ({
   axis: 'column' as const,
@@ -22,13 +24,25 @@ const column = (...children: string[]) => ({
   shares: children.map(() => 1 / children.length),
 });
 
-const kept: SavedPanes = {
-  at: '/todos',
+const front = {
+  id: TABS[0],
   layout: {
     root: column(PAGE, ALIVE, ENDED, EMPTY),
     focused: ALIVE,
     focusOrder: [ALIVE, PAGE],
   },
+};
+
+const behind = {
+  id: TABS[1],
+  name: 'Later',
+  layout: { root: BEHIND, focused: BEHIND, focusOrder: [BEHIND] },
+};
+
+const kept: SavedPanes = {
+  at: '/todos',
+  tab: front.id,
+  tabs: [front],
   contents: {
     [PAGE]: { href: '/calendar' },
     [ALIVE]: { shell: 'pane-1111111111111111', folder: '/fixture' },
@@ -96,9 +110,43 @@ it('brings back the page at the opened address, live shells and empty panes', as
 
 it('leaves the window whole when the saved layout is not sound', async () => {
   await mount();
-  await restore({ ...kept, layout: { root: column(PAGE, PAGE), focused: PAGE, focusOrder: [] } });
+  await restore({
+    ...kept,
+    tabs: [{ ...front, layout: { root: column(PAGE, PAGE), focused: PAGE, focusOrder: [] } }],
+  });
 
   expect(paneWindow.getState().split).toBeUndefined();
+});
+
+it('leaves the window whole when two tabs name the same pane', async () => {
+  await mount();
+  await restore({ ...kept, tabs: [front, { ...front, id: TABS[1] }] });
+
+  expect(paneWindow.getState().split).toBeUndefined();
+});
+
+it('brings the other tabs back behind the one that was shown', async () => {
+  await mount();
+  await restore({
+    ...kept,
+    tabs: [behind, front],
+    contents: { ...kept.contents, [BEHIND]: { href: '/jira' } },
+  });
+
+  const split = () => paneWindow.getState().split;
+
+  expect(split()?.tabs.map(({ id, name }) => [id, name])).toEqual([
+    [TABS[1], 'Later'],
+    [TABS[0], undefined],
+  ]);
+  expect(split()?.tab).toBe(TABS[0]);
+  expect(split()?.page).toBe(PAGE);
+
+  await waitFor(() => expect(split()?.contents[BEHIND]).toMatchObject({ ready: true }));
+
+  const page = split()?.contents[BEHIND];
+
+  expect(page?.kind === 'page' && page.router.history.location.href).toBe('/jira');
 });
 
 it('saves a split window under its address, and drops it at one pane', async () => {
@@ -113,6 +161,7 @@ it('saves a split window under its address, and drops it at one pane', async () 
   const written = () => JSON.parse(stored() ?? '{}').state;
 
   expect(written().at).toBe('/todos?terminal=open');
+  expect(written().tabs).toEqual(kept.tabs);
   expect(written().contents).toEqual({
     [PAGE]: { href: '/todos' },
     [ALIVE]: { shell: 'pane-1111111111111111', folder: '/fixture' },

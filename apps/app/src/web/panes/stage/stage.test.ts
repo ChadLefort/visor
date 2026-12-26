@@ -9,13 +9,25 @@ import {
   createRouter,
 } from '@tanstack/react-router';
 
+import {
+  closeOtherTabs,
+  duplicateTab,
+  movePane,
+  nameTab,
+  newTab,
+  showTab,
+  stepTab,
+} from '../tabs/tab-actions';
+import { panesOf } from '../tabs/tab-state';
 import { addressOf, inWorkspace, paneWindow } from '../window/pane-window';
 import type { PageRouter } from '../window/pane-window';
 import {
   cancel,
   change,
   close,
+  closeTabs,
   dissolve,
+  ended,
   enter,
   fill,
   focus,
@@ -259,7 +271,7 @@ it('puts a closed pane back in its place, with its own history', async () => {
   await settled();
   expect(ids()).toEqual([]);
 
-  reopen();
+  await reopen();
   await settled();
 
   expect(shown()).toBe('/chat/A-1 | [/calendar]');
@@ -275,7 +287,7 @@ it('forgets a closed pane whose conversation the single page already has', async
   await settled();
   await go('/chat/X-1');
 
-  reopen();
+  await reopen();
   await settled();
 
   expect(shown()).toBe('/chat/X-1');
@@ -289,7 +301,7 @@ it('draws a pane that was closed before its page had loaded', async () => {
   close(ids()[1]);
   await settled();
 
-  reopen();
+  await reopen();
   await settled();
 
   expect(shown()).toBe('/todos | [/usage]');
@@ -317,7 +329,7 @@ it('keeps a page that a terminal takes the place of', async () => {
   await fill(ids()[1] ?? '', SHELL);
   expect(shown()).toBe('[/chat/A-1] | terminal');
 
-  reopen();
+  await reopen();
   await settled();
 
   expect(shown()).toBe('/chat/A-1 | terminal | [/jira]');
@@ -436,6 +448,133 @@ it('focuses the pane around a part with a data-pane of its own', async () => {
   if (line) enter(line);
 
   expect(state().split?.layout.focused).toBe(second);
+});
+
+// oxlint-disable-next-line visor/comments -- every tab's panes, the tab shown marked
+const tabs = () => {
+  const now = state().split;
+
+  return now?.tabs
+    .map((tab) => {
+      const text = panesOf(tab)
+        .map((id) => routerOf(id)?.history.location.href ?? now.contents[id]?.kind)
+        .join(' + ');
+
+      return tab.id === now.tab ? `[${text}]` : text;
+    })
+    .join(' | ');
+};
+
+const tabAt = (at: number) => state().split?.tabs[at]?.id ?? '';
+
+it('undoes the last page change in whichever tab it was, and shows a chat’s own tab', async () => {
+  const app = await open('/chat/A-1');
+
+  await newTab();
+  expect(tabs()).toBe('/chat/A-1 | [empty]');
+
+  await go('/todos');
+  expect(tabs()).toBe('/chat/A-1 | [/todos]');
+  expect(app.history.location.href).toBe('/todos');
+
+  await go('/jira');
+  showTab(tabAt(0));
+  expect(app.history.location.href).toBe('/chat/A-1');
+
+  app.history.back();
+  await settled();
+  expect(tabs()).toBe('/chat/A-1 | [/todos]');
+
+  await newTab();
+  await go('/chat/A-1');
+  expect(tabs()).toBe('[/chat/A-1] | /todos');
+});
+
+it('goes back from a cancelled new tab to the one it was opened from', async () => {
+  await beside(['/chat/A-1']);
+
+  for (const href of ['/todos', '/jira']) {
+    await newTab();
+    await go(href);
+  }
+
+  showTab(tabAt(0));
+  await newTab();
+  cancel(state().split?.layout.focused ?? '');
+
+  expect(tabs()).toBe('[/chat/A-1] | /todos | /jira');
+});
+
+it('is one page again once the last other tab closes, and reopens that tab whole', async () => {
+  const app = await beside(['/todos']);
+
+  await newTab();
+  await go('/chat/A-1');
+  await openBeside('/calendar');
+  nameTab(tabAt(1), 'Plans');
+  closeTabs([tabAt(1)]);
+  await settled();
+
+  expect(ids()).toEqual([]);
+  expect(app.state.location.href).toBe('/todos');
+
+  await reopen();
+  await settled();
+
+  expect(tabs()).toBe('/todos | [/chat/A-1 + /calendar]');
+  expect(state().split?.tabs[1]?.name).toBe('Plans');
+});
+
+it('closes a tab with its last pane, and steps around the rest', async () => {
+  await beside(['/todos']);
+  await newTab();
+  await go('/jira');
+  await newTab();
+  await go('/calendar');
+
+  stepTab(1);
+  expect(tabs()).toBe('[/todos] | /jira | /calendar');
+  stepTab(-1);
+  expect(tabs()).toBe('/todos | /jira | [/calendar]');
+
+  close();
+  expect(tabs()).toBe('/todos | [/jira]');
+});
+
+it('moves a pane to a tab of its own and back beside another', async () => {
+  await beside(['/chat/A-1'], '/todos');
+
+  const [first = '', second = ''] = ids();
+
+  movePane(second);
+  expect(tabs()).toBe('/chat/A-1 | [/todos]');
+
+  movePane(first, tabAt(1));
+  expect(tabs()).toBe('[/todos + /chat/A-1]');
+  expect(ids()).toEqual([first, second]);
+});
+
+it('copies a tab, leaving a pane to pick for the chat that is open already', async () => {
+  await beside(['/chat/A-1'], '/todos');
+  await duplicateTab(tabAt(0));
+  await settled();
+
+  expect(tabs()).toBe('/chat/A-1 + /todos | [empty + /todos]');
+
+  closeOtherTabs(tabAt(1));
+  expect(tabs()).toBe('[empty + /todos]');
+});
+
+it('ends a terminal in a tab behind without leaving the one shown', async () => {
+  await beside(['/todos']);
+  await newTab();
+  await fill(ids()[1] ?? '', SHELL);
+  await newTab();
+  await go('/jira');
+
+  ended(ids()[1] ?? '');
+
+  expect(tabs()).toBe('/todos | [/jira]');
 });
 
 it('writes the docked terminal into the window address only', () => {

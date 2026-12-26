@@ -73,13 +73,28 @@
   visibility: hidden;
 }
 
+.panes[data-tiled] > .pane[data-behind] {
+  scale: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .panes[data-tiled] > .pane {
     transition:
       opacity var(--motion) var(--ease-out),
       scale var(--motion) var(--ease-out),
-      visibility var(--motion),
       border-color var(--motion-fast);
+  }
+
+  /* oxlint-disable-next-line visor/comments -- only on the way out: a pane coming back takes the keyboard at once, and browsers refuse focus on what is still hidden */
+  .panes[data-tiled] > .pane[inert]:not([data-behind]) {
+    transition:
+      opacity var(--motion) var(--ease-out),
+      scale var(--motion) var(--ease-out),
+      visibility var(--motion);
+  }
+
+  .panes[data-tiled] > .pane[data-behind] {
+    transition: none;
   }
 
   .panes[data-tiled] > .pane > :is(.main-content, .pane-terminal, .pane-picker) {

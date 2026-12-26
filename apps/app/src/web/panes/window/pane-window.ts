@@ -13,10 +13,15 @@ export type PaneContent =
   // oxlint-disable-next-line visor/comments -- ready: the router's first load has matches to draw
   | { kind: 'page'; router: PageRouter; ready: boolean }
   | { kind: 'terminal'; shell: string; folder: string }
-  // oxlint-disable-next-line visor/comments -- before: the layout Esc puts back
-  | { kind: 'empty'; reason?: string; before?: PaneLayout };
+  // oxlint-disable-next-line visor/comments -- what Esc puts back: the layout before, or for a new tab's pane the tab it came from
+  | { kind: 'empty'; reason?: string; before?: PaneLayout; from?: string };
+
+export type PaneTab = { id: string; name?: string; layout: PaneLayout };
 
 export type SplitState = {
+  tabs: readonly PaneTab[];
+  // oxlint-disable-next-line visor/comments -- the tab shown, whose layout and frames these are; the rest is every tab's
+  tab: string;
   layout: PaneLayout;
   contents: Readonly<Record<string, PaneContent>>;
   // oxlint-disable-next-line visor/comments -- moving a node in the DOM reloads its frames and loses its scroll
@@ -36,6 +41,8 @@ export type ClosedPane = {
   place?: { before: PaneLayout; after: PaneLayout };
 };
 
+export type ClosedTab = { tab: PaneTab; at: number; contents: SplitState['contents'] };
+
 type PaneWindow = {
   // oxlint-disable-next-line visor/comments -- panes make their routers from it outside React
   appRouter?: PageRouter;
@@ -45,7 +52,8 @@ type PaneWindow = {
   away: boolean;
   restoring: boolean;
   dragging: boolean;
-  closed: readonly ClosedPane[];
+  renaming?: string;
+  closed: readonly (ClosedPane | ClosedTab)[];
 };
 
 export const paneWindow = createStore<PaneWindow>()(() => ({
@@ -98,6 +106,12 @@ export const useCanSplit = () => {
   const narrow = useIsMobile();
 
   return web && !narrow;
+};
+
+export const useTabbed = () => {
+  const several = usePaneWindow(({ split }) => (split?.tabs.length ?? 1) > 1);
+
+  return useCanSplit() && several;
 };
 
 export const PaneContext = createContext<

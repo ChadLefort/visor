@@ -7,6 +7,8 @@ import { ChevronDown, PanelTop } from 'lucide-react';
 import { useChatProject, useStartNewChat } from '~/web/chats/hooks';
 import { projectStyle } from '~/web/chats/projects/project-style';
 import { ProjectSwitcher } from '~/web/chats/projects/ProjectSwitcher';
+import { PaneTabs } from '~/web/panes/window/load-stage';
+import { useTabbed } from '~/web/panes/window/pane-window';
 import { useProjectMenuShape, useRememberProjectMenu } from '~/web/shell/sidebar-shape';
 import { usePaneJump } from '~/web/vim/usePaneJump';
 
@@ -60,6 +62,7 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
   const { dashboard, view, selected, select, zen, setZen, ticketsOpen, setTicketsOpen } = workspace;
   const { connection, logout } = workspace;
   const projectPath = useChatProject();
+  const tabbed = useTabbed();
 
   const jump = usePaneJump({ leader: 'leader.go-top-bar', icon: PanelTop });
 
@@ -91,12 +94,16 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
             onOpenChange={setTicketsOpen}
           />
         )}
-        <TopbarTitle
-          view={view}
-          project={project}
-          projects={dashboard.data?.projects ?? []}
-          pendingPath={view === 'work' && dashboard.isPending ? projectPath : undefined}
-        />
+        {tabbed ? (
+          <PaneTabs />
+        ) : (
+          <TopbarTitle
+            view={view}
+            project={project}
+            projects={dashboard.data?.projects ?? []}
+            pendingPath={view === 'work' && dashboard.isPending ? projectPath : undefined}
+          />
+        )}
       </div>
       <div className="desktop-development-overview">
         <DevelopmentOverview dashboard={dashboard.data} />

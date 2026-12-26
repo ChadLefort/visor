@@ -30,12 +30,17 @@ const PaneSchema = z.object({
 const SavedSchema = z.object({
   // oxlint-disable-next-line visor/comments -- at: the address the window showed, the only one restored
   at: z.optional(z.string()),
-  layout: z.optional(
+  tab: z.optional(z.string()),
+  tabs: z.array(
     z.object({
-      root: NodeSchema,
-      focused: z.string(),
-      maximized: z.optional(z.string()),
-      focusOrder: z.array(z.string()),
+      id: z.string(),
+      name: z.optional(z.string()),
+      layout: z.object({
+        root: NodeSchema,
+        focused: z.string(),
+        maximized: z.optional(z.string()),
+        focusOrder: z.array(z.string()),
+      }),
     }),
   ),
   contents: z.record(z.string(), PaneSchema),
@@ -45,7 +50,7 @@ export type SavedPanes = z.infer<typeof SavedSchema>;
 
 const saved = persistedStore<SavedPanes>({
   key: SAVED_PANES_KEY,
-  defaults: { contents: {} },
+  defaults: { tabs: [], contents: {} },
   schema: z.partial(SavedSchema),
 });
 
@@ -65,10 +70,14 @@ const keptPane = (content: PaneContent | undefined) => {
   return {};
 };
 
-const savePanes = ({ layout, contents, order }: SplitState) =>
+const savePanes = ({ tab, tabs, contents, order }: SplitState) =>
   saved.setState({
     at: address(),
-    layout: { ...layout, focusOrder: [...layout.focusOrder] },
+    tab,
+    tabs: tabs.map(({ layout, ...kept }) => ({
+      ...kept,
+      layout: { ...layout, focusOrder: [...layout.focusOrder] },
+    })),
     contents: Object.fromEntries(order.map((id) => [id, keptPane(contents[id])])),
   });
 

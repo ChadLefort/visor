@@ -7147,6 +7147,14 @@
         "hosted": "app"
       },
       {
+        "id": "panes.new-pane",
+        "group": "panes",
+        "label": "New pane",
+        "keys": [],
+        "macLabels": [],
+        "hosted": "app"
+      },
+      {
         "id": "panes.split-right",
         "group": "panes",
         "label": "Split right",

@@ -4,8 +4,16 @@ import type { PaneDropTarget } from '@visor/shared/panes/pane-drop';
 import { paneFrames } from '@visor/shared/panes/pane-frames';
 import type { PaneFrame } from '@visor/shared/panes/pane-frames';
 import { PANE_GAP } from '@visor/shared/panes/pane-gap';
-import { movePane, moveToEdge, swapPanes } from '@visor/shared/panes/pane-layout';
+import {
+  fitPane,
+  movePane,
+  moveToEdge,
+  splitEdge,
+  splitPane,
+  swapPanes,
+} from '@visor/shared/panes/pane-layout';
 import type { PaneLayout } from '@visor/shared/panes/pane-layout';
+import { leaves } from '@visor/shared/panes/pane-tree';
 import type { PaneNode } from '@visor/shared/panes/pane-tree';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 
@@ -15,8 +23,8 @@ import { workLanding } from '~/web/router/workspace-state';
 import { paneWindow } from '../window/pane-window';
 import type { PageRouter, SplitState } from '../window/pane-window';
 
-const pageIn = ({ layout, contents, order }: SplitState) =>
-  [layout.focused, ...layout.focusOrder, ...order].find((id) => {
+const pageIn = ({ layout, contents }: SplitState) =>
+  [layout.focused, ...layout.focusOrder, ...leaves(layout.root)].find((id) => {
     const content = contents[id];
 
     return content?.kind === 'page' && content.ready;
@@ -28,6 +36,7 @@ export const settled = (split: SplitState): SplitState => {
 
   return {
     ...split,
+    tabs: split.tabs.map((tab) => (tab.id === split.tab ? { ...tab, layout: split.layout } : tab)),
     page,
     router: content?.kind === 'page' ? content.router : split.router,
     frames: paneFrames(split.layout.root, split.room).panes,
@@ -40,7 +49,12 @@ export const commit = (change: Partial<SplitState>) => {
   if (split) paneWindow.setState({ split: settled({ ...split, ...change }) });
 };
 
-export const newPane = () => {
+export const beside = (pane: string) => [
+  { pane, side: 'right' as const },
+  { pane, side: 'down' as const },
+];
+
+export const newId = () => {
   const [letter = 0, ...rest] = crypto.getRandomValues(new Uint8Array(8));
   const hex = rest.map((byte) => (byte % 16).toString(16)).join('');
 
@@ -58,11 +72,24 @@ export const movedLayout = (
   target: PaneDropTarget,
   room: PaneFrame,
 ) => {
-  if (target.kind === 'onto') return swapPanes(layout, pane, target.pane);
+  const here = leaves(layout.root).includes(pane);
 
-  return target.kind === 'beside'
+  // oxlint-disable-next-line visor/comments -- the Mac app puts a pane from another tab beside the one it is dropped on too
+  if (target.kind === 'onto') {
+    return here
+      ? swapPanes(layout, pane, target.pane)
+      : fitPane(layout, pane, beside(target.pane), room);
+  }
+
+  if (target.kind === 'along') {
+    return here
+      ? moveToEdge(layout, pane, target.side, room)
+      : splitEdge(layout, target.side, pane, room);
+  }
+
+  return here
     ? movePane(layout, pane, target.pane, target.side, room)
-    : moveToEdge(layout, pane, target.side, room);
+    : splitPane(layout, target.pane, target.side, pane, room);
 };
 
 export const measureRoom = (area: HTMLElement): PaneFrame => {

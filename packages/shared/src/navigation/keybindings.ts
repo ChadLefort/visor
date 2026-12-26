@@ -145,11 +145,11 @@ const AREA_ACTIONS = {
 };
 
 // oxlint-disable-next-line visor/comments -- browsers take ⌘N, ⌘T, ⌘W and ⌘[ for themselves
-const pane = (label: string, key: string | undefined, macKey: string): KeyActionDefinition => ({
+const pane = (label: string, key?: string, ...macKeys: string[]): KeyActionDefinition => ({
   group: 'panes',
   label,
   keys: key ? [key] : [],
-  macKeys: [macKey],
+  macKeys,
 });
 
 const macPane = (label: string, ...keys: string[]): KeyActionDefinition => ({
@@ -160,6 +160,7 @@ const macPane = (label: string, ...keys: string[]): KeyActionDefinition => ({
 });
 
 const PANE_ACTIONS = {
+  'panes.new-pane': pane('New pane'),
   'panes.split-right': pane('Split right', 'Mod+\\', 'Mod+n'),
   'panes.split-down': pane('Split down', 'Mod+Alt+\\', 'Mod+Shift+n'),
   'panes.close': pane('Close pane', 'Mod+Shift+d', 'Mod+d'),
@@ -184,15 +185,15 @@ const PANE_ACTIONS = {
   'panes.grow-right': pane('Move pane edge right', undefined, 'Mod+Ctrl+ArrowRight'),
   'panes.grow-up': pane('Move pane edge up', undefined, 'Mod+Ctrl+ArrowUp'),
   'panes.grow-down': pane('Move pane edge down', undefined, 'Mod+Ctrl+ArrowDown'),
-  'panes.tab-1': macPane('Go to tab 1', 'Mod+1'),
-  'panes.tab-2': macPane('Go to tab 2', 'Mod+2'),
-  'panes.tab-3': macPane('Go to tab 3', 'Mod+3'),
-  'panes.tab-4': macPane('Go to tab 4', 'Mod+4'),
-  'panes.tab-5': macPane('Go to tab 5', 'Mod+5'),
-  'panes.tab-6': macPane('Go to tab 6', 'Mod+6'),
-  'panes.tab-7': macPane('Go to tab 7', 'Mod+7'),
-  'panes.tab-8': macPane('Go to tab 8', 'Mod+8'),
-  'panes.last-tab': macPane('Go to last tab', 'Mod+9'),
+  'panes.tab-1': pane('Go to tab 1', 'Ctrl+Alt+1', 'Mod+1'),
+  'panes.tab-2': pane('Go to tab 2', 'Ctrl+Alt+2', 'Mod+2'),
+  'panes.tab-3': pane('Go to tab 3', 'Ctrl+Alt+3', 'Mod+3'),
+  'panes.tab-4': pane('Go to tab 4', 'Ctrl+Alt+4', 'Mod+4'),
+  'panes.tab-5': pane('Go to tab 5', 'Ctrl+Alt+5', 'Mod+5'),
+  'panes.tab-6': pane('Go to tab 6', 'Ctrl+Alt+6', 'Mod+6'),
+  'panes.tab-7': pane('Go to tab 7', 'Ctrl+Alt+7', 'Mod+7'),
+  'panes.tab-8': pane('Go to tab 8', 'Ctrl+Alt+8', 'Mod+8'),
+  'panes.last-tab': pane('Go to last tab', 'Ctrl+Alt+9', 'Mod+9'),
   'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter', 'Mod+Shift+Enter'),
   'panes.float': macPane('Move pane to its own window', 'Mod+Alt+Enter'),
   'panes.even': {
@@ -204,10 +205,10 @@ const PANE_ACTIONS = {
     macLabel: 'Change pane content',
   },
   'panes.map': macPane('Pane map', '`'),
-  'panes.new-tab': macPane('New tab', 'Mod+t'),
-  'panes.rename-tab': macPane('Rename tab'),
-  'panes.previous-tab': macPane('Previous tab', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
-  'panes.next-tab': macPane('Next tab', 'Mod+Shift+]', 'Ctrl+Tab'),
+  'panes.new-tab': pane('New tab', 'Mod+Alt+t', 'Mod+t'),
+  'panes.rename-tab': pane('Rename tab'),
+  'panes.previous-tab': pane('Previous tab', undefined, 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
+  'panes.next-tab': pane('Next tab', undefined, 'Mod+Shift+]', 'Ctrl+Tab'),
 };
 
 const KEY_ACTIONS = {

@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Equal,
   Maximize2,
+  Pencil,
   X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -19,6 +20,8 @@ import type { RefObject } from 'react';
 import { stepRouterHistory } from '~/web/code/hooks';
 
 import { PaneDividers } from '../dividers/PaneDividers';
+import { askTabName, showTabAt, stepTab } from '../tabs/tab-actions';
+import { TAB_KEYS } from '../tabs/tab-name';
 import { paneCommand } from '../window/pane-command';
 import { tiled, usePaneWindow } from '../window/pane-window';
 import {
@@ -74,6 +77,26 @@ const usePaneCommands = () => {
   ]);
 };
 
+const useTabCommands = () => {
+  const several = usePaneWindow(({ split }) => (split?.tabs.length ?? 1) > 1);
+
+  const numbered = TAB_KEYS.map((action, at) => ({
+    ...paneCommand(action, ChevronRight, () => showTabAt(action === 'panes.last-tab' ? -1 : at)),
+    palette: false as const,
+  }));
+
+  useCommands(
+    several
+      ? [
+          paneCommand('panes.rename-tab', Pencil, () => askTabName()),
+          paneCommand('panes.previous-tab', ChevronLeft, () => stepTab(-1)),
+          paneCommand('panes.next-tab', ChevronRight, () => stepTab(1)),
+          ...numbered,
+        ]
+      : [],
+  );
+};
+
 const useFocusedPane = (area: RefObject<HTMLElement | null>) => {
   useEffect(() => {
     const element = area.current;
@@ -116,6 +139,7 @@ export const PaneStage = ({ area }: { area: RefObject<HTMLElement | null> }) => 
   const shown = usePaneWindow(({ split }) => tiled(split));
 
   usePaneCommands();
+  useTabCommands();
   useFocusedPane(area);
   useRoom(area, shown);
 

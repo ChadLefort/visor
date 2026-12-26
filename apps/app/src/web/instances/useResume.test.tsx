@@ -42,6 +42,8 @@ it("reports the window's address while a pane has the page, with its docked term
   act(() =>
     paneWindow.setState({
       split: {
+        tabs: [{ id: 'f0000000', layout: paneLayout(PANE) }],
+        tab: 'f0000000',
         layout: paneLayout(PANE),
         contents: { [PANE]: { kind: 'page', router, ready: true } },
         order: [PANE],

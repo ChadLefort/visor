@@ -34,9 +34,25 @@ import { announce } from 'react-aria/private/live-announcer/LiveAnnouncer';
 import { carryOutsideCode } from '~/web/code/hooks';
 
 import type { SavedPanes } from '../saved/saved-panes';
+import {
+  contentsOf,
+  movedInto,
+  panesOf,
+  relaid,
+  tabOf,
+  withoutTabs,
+  withTab,
+} from '../tabs/tab-state';
 import { openShells, startShell } from '../terminal/pane-shells';
 import { addressOf, inWorkspace, paneWindow, tiled } from '../window/pane-window';
-import type { ClosedPane, PageRouter, PaneContent } from '../window/pane-window';
+import type {
+  ClosedPane,
+  ClosedTab,
+  PageRouter,
+  PaneContent,
+  PaneTab,
+  SplitState,
+} from '../window/pane-window';
 import {
   dockOf,
   isApplying,
@@ -51,11 +67,12 @@ import { makeRouter, passOn } from './pane-router';
 import type { Step } from './pane-router';
 import { holdPlaces } from './places';
 import {
+  beside,
   commit,
   holderOf,
   measureRoom,
   movedLayout,
-  newPane,
+  newId,
   paneElement,
   sameTree,
   settled,
@@ -66,17 +83,24 @@ type Place = (layout: PaneLayout, room: PaneFrame) => PaneLayout | undefined;
 
 type Content = (before: PaneLayout) => PaneContent;
 
+// oxlint-disable-next-line visor/comments -- undefined when there is no room, which it has said by then
+type Change = (split: SplitState) => Partial<SplitState> | undefined;
+
 type Filling = { href: string } | { shell: string; folder: string };
 
 const GONE = 'That terminal has closed.';
+export const ELSEWHERE = 'That page is open in another pane.';
 
 const state = () => paneWindow.getState();
 
 const lastFocus = new Map<string, HTMLElement>();
 
 // oxlint-disable-next-line visor/comments -- browsers refuse focus on what isn't drawn yet, or was drawn and is gone
-const reveal = (id: string) =>
+export const reveal = (id: string) =>
   requestAnimationFrame(() => {
+    // oxlint-disable-next-line visor/comments -- a double-click shows a tab first, then names it, within one frame
+    if (state().renaming) return;
+
     const pane = paneElement(id);
     const main = pane?.querySelector<HTMLElement>('[data-autofocus], [data-terminal-host], main');
 
@@ -89,12 +113,14 @@ const reveal = (id: string) =>
 
 export const focus = (id: string, { dom = false }: { dom?: boolean } = {}) => {
   const { split } = state();
+  const tab = split && tabOf(split, id);
 
-  if (!split?.contents[id]) return;
+  if (!tab) return;
 
-  if (split.layout.focused !== id) {
+  if (split.tab !== tab.id || tab.layout.focused !== id) {
     commit({
-      layout: focusPane(split.layout, id),
+      tab: tab.id,
+      layout: focusPane(tab.layout, id),
       picking: split.picking === id ? id : undefined,
     });
   }
@@ -182,7 +208,7 @@ const take = (router: PageRouter, path: string, how: Step) => {
   );
 };
 
-const pageRouter = (app: PageRouter, href: string) =>
+export const pageRouter = (app: PageRouter, href: string) =>
   makeRouter(app, href, {
     take,
     moved: (router, action) => {
@@ -197,7 +223,7 @@ const bridge = {
   open: (id: string, href: string) => void fill(id, { href }),
 };
 
-const refuse = (layout: PaneLayout) =>
+export const refuse = (layout: PaneLayout) =>
   toast.show(
     leaves(layout.root).length >= PANE_LIMITS.panes
       ? `${PANE_LIMITS.panes} panes is the most.`
@@ -244,7 +270,7 @@ const idle = (router: PageRouter) =>
     });
   });
 
-const begin = async (id: string, place: Place, content: Content): Promise<boolean> => {
+const begin = async (change: Change): Promise<boolean> => {
   const { appRouter, area, home } = state();
 
   if (!appRouter || !area) return false;
@@ -255,21 +281,30 @@ const begin = async (id: string, place: Place, content: Content): Promise<boolea
 
   if (!inWorkspace(appRouter, href)) return false;
 
-  const room = measureRoom(area);
-  const alone = paneLayout(home);
-  const layout = place(alone, room);
-
-  if (!layout) {
-    refuse(alone);
-
-    return false;
-  }
-
   const router = pageRouter(appRouter, href);
+  const layout = paneLayout(home);
+  const tab = { id: newId(), layout };
+
+  const whole: SplitState = {
+    tabs: [tab],
+    tab: tab.id,
+    layout,
+    contents: { [home]: { kind: 'page', router, ready: true } },
+    order: [home],
+    room: measureRoom(area),
+    frames: {},
+    page: home,
+    router,
+    dock: dockOf(search),
+  };
+
+  const next = change(whole);
+
+  if (!next) return false;
 
   await router.load();
 
-  if (appRouter.history.location.href !== href) return begin(id, place, content);
+  if (appRouter.history.location.href !== href) return begin(change);
 
   const { activeElement } = document;
 
@@ -280,78 +315,91 @@ const begin = async (id: string, place: Place, content: Content): Promise<boolea
   restRouter(appRouter);
   carryOutsideCode(appRouter.history, router.history);
   glide(() =>
-    holdPlaces(home, () =>
-      paneWindow.setState({
-        split: settled({
-          layout,
-          contents: { [home]: { kind: 'page', router, ready: true }, [id]: content(alone) },
-          order: [home, id],
-          room,
-          frames: {},
-          page: home,
-          router,
-          dock: dockOf(search),
-        }),
-      }),
-    ),
+    holdPlaces(home, () => paneWindow.setState({ split: settled({ ...whole, ...next }) })),
   );
   startBridge(appRouter, bridge, home);
 
   return true;
 };
 
-const addNow = async (id: string, place: Place, content: Content) => {
+const applyNow = async (change: Change) => {
   const { split } = state();
 
-  if (!split) return begin(id, place, content);
+  if (!split) return begin(change);
 
-  const layout = place(split.layout, split.room);
+  const next = change(split);
 
-  if (!layout) {
-    refuse(split.layout);
+  if (!next) return false;
 
-    return false;
-  }
-
-  glide(() =>
-    commit({
-      layout,
-      contents: { ...split.contents, [id]: content(split.layout) },
-      order: [...split.order, id],
-      picking: undefined,
-    }),
-  );
+  glide(() => commit({ ...next, picking: undefined }));
 
   return true;
 };
 
-let adding: Promise<unknown> = Promise.resolve();
+let applying: Promise<unknown> = Promise.resolve();
 
-const add = (id: string, place: Place, content: Content) => {
-  const next = adding.then(async () => {
-    const added = await addNow(id, place, content);
+const apply = (change: Change, said: string) => {
+  const next = applying.then(async () => {
+    const changed = await applyNow(change);
 
-    if (added) announce('Pane opened', 'polite');
+    if (changed) announce(said, 'polite');
 
-    return added;
+    return changed;
   });
 
-  adding = next.catch(() => {});
+  applying = next.catch(() => {});
 
   return next;
 };
 
-const beside = (pane: string) => [
-  { pane, side: 'right' as const },
-  { pane, side: 'down' as const },
-];
+const add = (id: string, place: Place, content: Content) =>
+  apply((split) => {
+    const layout = place(split.layout, split.room);
+
+    if (!layout) {
+      refuse(split.layout);
+
+      return undefined;
+    }
+
+    return {
+      layout,
+      contents: { ...split.contents, [id]: content(split.layout) },
+      order: [...split.order, id],
+    };
+  }, 'Pane opened');
+
+export const addTab = (
+  make: (split: SplitState) => { tab: PaneTab; contents: SplitState['contents']; at?: number },
+) =>
+  apply((split) => {
+    if (split.tabs.length >= PANE_LIMITS.workspaces) {
+      toast.show(`${PANE_LIMITS.workspaces} tabs is the most.`);
+
+      return undefined;
+    }
+
+    const { tab, contents, at } = make(split);
+
+    return withTab(split, tab, contents, at);
+  }, 'Tab opened');
 
 export const split = async (side: 'right' | 'down', from?: string) => {
-  const id = newPane();
+  const id = newId();
 
   await add(
     id,
     (layout, room) => splitPane(layout, from ?? layout.focused, side, id, room),
+    (before) => ({ kind: 'empty', before }),
+  );
+};
+
+export const openPane = async () => {
+  const id = newId();
+
+  await add(
+    id,
+    (layout, room) => fitPane(layout, id, beside(layout.focused), room),
     (before) => ({ kind: 'empty', before }),
   );
 };
@@ -371,9 +419,11 @@ const arrive = async (id: string, router: PageRouter) => {
   void handBack();
 };
 
-const keep = (pane: ClosedPane) => {
-  if (pane.content.kind !== 'empty') {
-    paneWindow.setState({ closed: [...state().closed, pane].slice(-10) });
+const keep = (closed: ClosedPane | ClosedTab) => {
+  const contents = 'tab' in closed ? Object.values(closed.contents) : [closed.content];
+
+  if (contents.some(({ kind }) => kind !== 'empty')) {
+    paneWindow.setState({ closed: [...state().closed, closed].slice(-10) });
   }
 };
 
@@ -384,7 +434,7 @@ export const fill = async (id: string, what: Filling) => {
   if (!shown || !content || !appRouter) return;
 
   if (!('href' in what)) {
-    keep({ id: newPane(), content });
+    keep({ id: newId(), content });
     commit({
       contents: { ...shown.contents, [id]: { kind: 'terminal', ...what } },
       picking: undefined,
@@ -412,7 +462,7 @@ export const fill = async (id: string, what: Filling) => {
 
   const router = pageRouter(appRouter, what.href);
 
-  keep({ id: newPane(), content });
+  keep({ id: newId(), content });
   commit({ contents: { ...shown.contents, [id]: { kind: 'page', router, ready: false } } });
   await arrive(id, router);
 };
@@ -422,7 +472,7 @@ const addPage = async (href: string, place: (id: string) => Place) => {
 
   if (!appRouter || showHolder(appRouter, href)) return;
 
-  const id = newPane();
+  const id = newId();
 
   if (await add(id, place(id), () => ({ kind: 'empty' }))) await fill(id, { href });
 };
@@ -436,7 +486,22 @@ export const openBeside = (href: string, side?: PaneSide) =>
         : fitPane(layout, id, beside(layout.focused), room),
   );
 
-const remove = (id: string, layout: PaneLayout) => {
+const leave = (change: Partial<SplitState>, said: string) => {
+  const before = state().split;
+
+  if (!before) return;
+
+  const { focused } = change.layout ?? before.layout;
+
+  glide(() => holdPlaces(focused, () => commit(change)));
+  announce(said, 'polite');
+
+  if (change.layout) reveal(focused);
+
+  void handBack();
+};
+
+const remove = (id: string, tab: string, layout: PaneLayout) => {
   const { split: shown } = state();
 
   if (!shown) return;
@@ -444,38 +509,94 @@ const remove = (id: string, layout: PaneLayout) => {
   const { [id]: _, ...contents } = shown.contents;
 
   lastFocus.delete(id);
-  glide(() =>
-    holdPlaces(layout.focused, () =>
-      commit({
-        layout,
-        contents,
-        order: shown.order.filter((other) => other !== id),
-        picking: shown.picking === id ? undefined : shown.picking,
-      }),
-    ),
+  leave(
+    {
+      ...relaid(shown, tab, layout),
+      contents,
+      order: shown.order.filter((other) => other !== id),
+      picking: shown.picking === id ? undefined : shown.picking,
+    },
+    'Pane closed',
   );
-  announce('Pane closed', 'polite');
-  reveal(layout.focused);
-  void handBack();
+};
+
+export const closeTabs = (ids: readonly string[], next?: string) => {
+  const { split: shown } = state();
+  const rest = shown && withoutTabs(shown, ids, next);
+
+  if (!rest || rest.tabs.length === shown.tabs.length) return;
+
+  for (const [at, tab] of shown.tabs.entries()) {
+    if (!ids.includes(tab.id)) continue;
+
+    for (const pane of panesOf(tab)) lastFocus.delete(pane);
+
+    keep({ tab, at, contents: contentsOf(shown, tab) });
+  }
+
+  leave(rest, 'Tab closed');
 };
 
 export const close = (id = state().split?.layout.focused) => {
   const { split: shown } = state();
-  const content = id === undefined ? undefined : shown?.contents[id];
 
-  if (!shown || id === undefined || !content) return;
+  if (!shown || id === undefined) return;
 
-  const layout = closePane(shown.layout, id);
+  const content = shown.contents[id];
+  const tab = tabOf(shown, id);
+
+  if (!content || !tab) return;
+
+  const layout = closePane(tab.layout, id);
 
   if (layout) {
-    keep({ id, content, place: { before: shown.layout, after: layout } });
-    remove(id, layout);
+    keep({ id, content, place: { before: tab.layout, after: layout } });
+    remove(id, tab.id, layout);
+  } else if (shown.tabs.length > 1) {
+    closeTabs([tab.id]);
   } else if (content.kind !== 'page') {
     void fill(id, { href: shown.router.history.location.href });
   }
 };
 
-export const reopen = () => {
+const holderOfPage = (app: PageRouter, content: PaneContent) =>
+  content.kind === 'page' ? holderOf(soleOf(app, content.router.history.location.href)) : undefined;
+
+export const revive = async (id: string, content: PaneContent) => {
+  if (content.kind === 'page' && !content.ready) await arrive(id, content.router);
+
+  if (content.kind !== 'terminal' || (await openShells())?.has(content.shell) !== false) return;
+
+  const now = state().split;
+
+  if (now?.contents[id] === content) {
+    commit({ contents: { ...now.contents, [id]: { kind: 'empty', reason: GONE } } });
+  }
+};
+
+const reopenPane = ({ id, content, place: spot }: ClosedPane) =>
+  add(
+    id,
+    (layout, room) =>
+      spot && sameTree(layout.root, spot.after.root)
+        ? focusPane(spot.before, id)
+        : fitPane(layout, id, beside(layout.focused), room),
+    () => content,
+  );
+
+const reopenTab = (app: PageRouter, { tab, at, contents }: ClosedTab) =>
+  addTab(() => ({
+    tab,
+    at,
+    contents: Object.fromEntries(
+      Object.entries(contents).map(([id, content]) => [
+        id,
+        holderOfPage(app, content) ? { kind: 'empty', reason: ELSEWHERE } : content,
+      ]),
+    ),
+  }));
+
+export const reopen = async () => {
   const { closed, appRouter } = state();
   const last = closed.at(-1);
 
@@ -484,43 +605,22 @@ export const reopen = () => {
   const forget = () =>
     paneWindow.setState({ closed: state().closed.filter((other) => other !== last) });
 
-  const { content, place: spot } = last;
+  const contents = 'tab' in last ? last.contents : { [last.id]: last.content };
+  const holders = Object.values(contents).map((content) => holderOfPage(appRouter, content));
 
-  const holder =
-    content.kind === 'page'
-      ? holderOf(soleOf(appRouter, content.router.history.location.href))
-      : undefined;
-
-  if (holder) {
+  if (holders[0] && holders.every(Boolean)) {
     forget();
-    focus(holder, { dom: true });
+    focus(holders[0], { dom: true });
 
     return;
   }
 
-  void add(
-    last.id,
-    (layout, room) =>
-      spot && sameTree(layout.root, spot.after.root)
-        ? focusPane(spot.before, last.id)
-        : fitPane(layout, last.id, beside(layout.focused), room),
-    () => content,
-  ).then(async (added) => {
-    if (!added) return;
+  if (!(await ('tab' in last ? reopenTab(appRouter, last) : reopenPane(last)))) return;
 
-    forget();
-    reveal(last.id);
+  forget();
+  reveal('tab' in last ? last.tab.layout.focused : last.id);
 
-    if (content.kind === 'page' && !content.ready) await arrive(last.id, content.router);
-
-    if (content.kind !== 'terminal' || (await openShells())?.has(content.shell) !== false) return;
-
-    const now = state().split;
-
-    if (now?.contents[last.id] === content) {
-      commit({ contents: { ...now.contents, [last.id]: { kind: 'empty', reason: GONE } } });
-    }
-  });
+  await Promise.all(Object.entries(contents).map(([id, content]) => revive(id, content)));
 };
 
 export const cancel = (id: string) => {
@@ -536,13 +636,16 @@ export const cancel = (id: string) => {
   }
 
   const content = shown.contents[id];
+  const tab = tabOf(shown, id);
 
-  if (content?.kind !== 'empty') return;
+  if (content?.kind !== 'empty' || !tab) return;
 
-  const rest = closePane(shown.layout, id);
+  const rest = closePane(tab.layout, id);
 
   if (content.before && rest && sameTree(rest.root, content.before.root)) {
-    remove(id, content.before);
+    remove(id, tab.id, content.before);
+  } else if (!rest && shown.tabs.length > 1) {
+    closeTabs([tab.id], content.from);
   } else {
     close(id);
   }
@@ -630,12 +733,20 @@ export const focusSide = (side: PaneSide) => {
   if (next) focus(next, { dom: true });
 };
 
-const moved = (id: string, layout: PaneLayout | undefined) => {
-  if (!layout) return;
-
-  glide(() => commit({ layout }));
+const moved = (id: string, change: Partial<SplitState>) => {
+  glide(() => commit(change));
   announce('Pane moved', 'polite');
   reveal(id);
+};
+
+export const moveInto = (pane: string, to: PaneTab) => {
+  const { split: shown } = state();
+
+  if (!shown) return;
+
+  const stays = tabOf(shown, pane)?.id === to.id;
+
+  moved(pane, stays ? { layout: to.layout } : movedInto(shown, pane, to));
 };
 
 export const moveSide = (side: PaneSide) => {
@@ -645,12 +756,11 @@ export const moveSide = (side: PaneSide) => {
 
   const { shown, focused, next } = at;
 
-  moved(
-    focused,
-    next
-      ? swapPanes(shown.layout, focused, next)
-      : moveToEdge(shown.layout, focused, side, shown.room),
-  );
+  const layout = next
+    ? swapPanes(shown.layout, focused, next)
+    : moveToEdge(shown.layout, focused, side, shown.room);
+
+  if (layout) moved(focused, { layout });
 };
 
 const edgeOf = (dividers: PaneDivider[], frame: PaneFrame, side: PaneSide) => {
@@ -722,8 +832,10 @@ export const change = (id = state().split?.layout.focused) => {
 export const place = async (item: { pane: string } | { href: string }, { target }: PaneDrop) => {
   if ('pane' in item) {
     const shown = state().split;
+    const tab = shown?.tabs.find(({ id }) => id === shown.tab);
+    const layout = shown && movedLayout(shown.layout, item.pane, target, shown.room);
 
-    if (shown) moved(item.pane, movedLayout(shown.layout, item.pane, target, shown.room));
+    if (tab && layout) moveInto(item.pane, { ...tab, layout });
 
     return;
   }
@@ -756,14 +868,12 @@ export const measure = (room: PaneFrame) => {
 
 type SavedPane = SavedPanes['contents'][string];
 
-const restoredContent = async (
+const restoredContent = (
   kept: SavedPane | undefined,
-  load: (href: string) => Promise<PageRouter>,
+  page: (href: string) => PageRouter,
   open: ReadonlySet<string> | undefined,
-): Promise<PaneContent> => {
-  if (kept?.href !== undefined) {
-    return { kind: 'page', router: await load(kept.href), ready: true };
-  }
+): PaneContent => {
+  if (kept?.href !== undefined) return { kind: 'page', router: page(kept.href), ready: false };
 
   if (kept?.shell === undefined) return { kind: 'empty' };
 
@@ -772,49 +882,75 @@ const restoredContent = async (
     : { kind: 'terminal', shell: kept.shell, folder: kept.folder ?? '' };
 };
 
-export const restore = async ({ layout, contents }: SavedPanes) => {
-  const { appRouter, area } = state();
+const soundTabs = (tabs: readonly PaneTab[]) => {
+  const ids = tabs.flatMap(panesOf);
 
-  if (!appRouter || !area || !layout || !soundLayout(layout)) return;
+  return (
+    tabs.length <= PANE_LIMITS.workspaces &&
+    new Set(ids).size === ids.length &&
+    tabs.every(({ layout }) => soundLayout(layout))
+  );
+};
+
+// oxlint-disable-next-line visor/comments -- one at a time, so the tab shown keeps the network
+const openBehind = async (panes: readonly string[]) => {
+  for (const id of panes) {
+    const content = state().split?.contents[id];
+
+    if (content?.kind === 'page' && !content.ready) await arrive(id, content.router);
+  }
+};
+
+export const restore = async ({ tab, tabs, contents }: SavedPanes) => {
+  const { appRouter, area } = state();
+  const front = tabs.find(({ id }) => id === tab);
+
+  if (!appRouter || !area || !front || !soundTabs(tabs)) return;
 
   await idle(appRouter);
 
   const { href, search } = appRouter.history.location;
-  const ids = leaves(layout.root);
+  const { layout } = front;
+  const inFront = panesOf(front);
+  const ids = tabs.flatMap(panesOf);
   // oxlint-disable-next-line visor/comments -- the saved order is the DOM order
   const order = [...new Set([...Object.keys(contents), ...ids])].filter((id) => ids.includes(id));
 
   const page = [layout.focused, ...layout.focusOrder].find(
-    (id) => ids.includes(id) && contents[id]?.href !== undefined,
+    (id) => inFront.includes(id) && contents[id]?.href !== undefined,
   );
 
   if (ids.length === 1 && page) return;
-
-  const load = async (to: string) => {
-    const router = pageRouter(appRouter, to);
-
-    await router.load();
-
-    return router;
-  };
 
   const open = order.some((id) => contents[id]?.shell !== undefined)
     ? await openShells()
     : undefined;
 
+  const pageAt = (to: string) => pageRouter(appRouter, to);
+
+  const loaded = async (content: PaneContent): Promise<PaneContent> => {
+    if (content.kind !== 'page') return content;
+
+    await content.router.load();
+
+    return { ...content, ready: true };
+  };
+
   const restored = Object.fromEntries(
     await Promise.all(
       order.map(async (id) => {
         // oxlint-disable-next-line visor/comments -- the page pane opens at the address itself, not the saved copy
-        const kept = id === page ? { href } : contents[id];
+        const content = restoredContent(id === page ? { href } : contents[id], pageAt, open);
 
-        return [id, await restoredContent(kept, load, open)] as const;
+        return [id, inFront.includes(id) ? await loaded(content) : content] as const;
       }),
     ),
   );
 
   const shown = page === undefined ? undefined : restored[page];
-  const router = shown?.kind === 'page' ? shown.router : await load(href);
+  const router = shown?.kind === 'page' ? shown.router : pageAt(href);
+
+  if (!shown) await router.load();
 
   // oxlint-disable-next-line visor/comments -- the owner split or moved on while it loaded
   if (state().split || appRouter.history.location.href !== href) return;
@@ -824,6 +960,8 @@ export const restore = async ({ layout, contents }: SavedPanes) => {
   paneWindow.setState({
     home: page ?? layout.focused,
     split: settled({
+      tabs,
+      tab: front.id,
       layout,
       contents: restored,
       order,
@@ -835,6 +973,7 @@ export const restore = async ({ layout, contents }: SavedPanes) => {
     }),
   });
   startBridge(appRouter, bridge, page);
+  void openBehind(order.filter((id) => !inFront.includes(id)));
 };
 
 export const dissolve = async () => {

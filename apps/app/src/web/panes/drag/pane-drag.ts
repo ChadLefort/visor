@@ -9,17 +9,21 @@ import { createStore } from 'zustand';
 
 import { place } from '../stage/actions';
 import { measureRoom, movedLayout } from '../stage/split-state';
+import { movePane, showTab } from '../tabs/tab-actions';
 import { paneWindow, tiled } from '../window/pane-window';
 
 export type Aim = { drop: PaneDrop; lit: PaneFrame };
 
 type Look = { title: string; icon: IconComponent };
 
-type PaneDrag = { aim?: Aim; carried?: Look & { x: number; y: number } };
+type PaneDrag = { aim?: Aim; tab?: string; carried?: Look & { x: number; y: number } };
 
 export const paneDrag = createStore<PaneDrag>()(() => ({}));
 
-const THRESHOLD = 6;
+export const DRAG_THRESHOLD = 6;
+
+// oxlint-disable-next-line visor/comments -- as long as the Mac app waits, so a pane passing over a tab doesn't open it
+const TAB_HOVER_MS = 600;
 
 const surfaceOf = (area: HTMLElement) => {
   const { split, home } = paneWindow.getState();
@@ -49,6 +53,9 @@ export const aimAt = (
   return { drop, lit: { ...drop.lit, x: drop.lit.x + left, y: drop.lit.y + top } };
 };
 
+const tabAt = ({ x, y }: { x: number; y: number }) =>
+  document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-pane-tab]')?.dataset.paneTab;
+
 export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, look: Look) => {
   if (down.button !== 0) return;
 
@@ -57,9 +64,20 @@ export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, lo
   const listening = new AbortController();
   const { signal } = listening;
   let carrying = false;
+  let opening: ReturnType<typeof setTimeout> | undefined;
+
+  const over = (tab: string | undefined) => {
+    if (tab === paneDrag.getState().tab) return;
+
+    clearTimeout(opening);
+    paneDrag.setState({ tab });
+
+    if (tab) opening = setTimeout(() => showTab(tab), TAB_HOVER_MS);
+  };
 
   const end = () => {
     listening.abort();
+    over(undefined);
     paneDrag.setState({ carried: undefined, aim: undefined });
   };
 
@@ -74,7 +92,7 @@ export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, lo
     if (event.pointerId !== pointerId || !area) return;
 
     if (!carrying) {
-      if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < THRESHOLD) return;
+      if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < DRAG_THRESHOLD) return;
 
       carrying = true;
       header.setPointerCapture(pointerId);
@@ -82,17 +100,19 @@ export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, lo
 
     const at = { x: event.clientX, y: event.clientY };
 
+    over(tabAt(at));
     paneDrag.setState({ carried: { ...look, ...at }, aim: aimAt(area, at, pane) });
   };
 
   const release = (event: PointerEvent) => {
     if (event.pointerId !== pointerId) return;
 
-    const { aim } = paneDrag.getState();
+    const { aim, tab } = paneDrag.getState();
 
     end();
 
-    if (aim) void place({ pane }, aim.drop);
+    if (tab) movePane(pane, tab);
+    else if (aim) void place({ pane }, aim.drop);
   };
 
   const escape = (event: KeyboardEvent) => {

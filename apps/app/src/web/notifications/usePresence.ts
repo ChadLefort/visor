@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 
 import type { PushApp } from '~/server/push/route';
 import { useFramedInstance } from '~/web/instances/frame';
+import { tabOf } from '~/web/panes/tabs/tab-state';
 import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { preferences } from '~/web/preferences/store';
 import { useSelectedTicket } from '~/web/router/workspace-state';
@@ -27,9 +28,13 @@ export const usePresence = (enabled: boolean, pane: string) => {
   const [key] = useSelectedTicket();
   const notifies = useStore(preferences, (state) => state.notifications);
 
-  const covered = usePaneWindow(({ split }) =>
-    Boolean(split?.layout.maximized && split.layout.maximized !== pane),
-  );
+  const covered = usePaneWindow(({ split }) => {
+    if (!split) return false;
+
+    const { maximized } = split.layout;
+
+    return maximized ? maximized !== pane : tabOf(split, pane)?.id !== split.tab;
+  });
 
   // Behind another instance's frame, the conversation here isn't what's being looked at.
   const framed = useFramedInstance() !== null;

@@ -25,6 +25,7 @@ import { PaneDrops } from './PaneDrops';
 
 const LEFT = 'a0000000';
 const RIGHT = 'b0000000';
+const TAB = 'f0000000';
 const ROOM = { x: 0, y: 0, width: 1000, height: 600 };
 
 // oxlint-disable-next-line visor/comments -- the app's route tree types don't fit a bare one
@@ -63,6 +64,8 @@ const open = () => {
 
   paneWindow.setState({
     split: {
+      tabs: [{ id: TAB, layout }],
+      tab: TAB,
       layout,
       contents: {
         [LEFT]: { kind: 'page', router, ready: true },

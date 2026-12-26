@@ -1,10 +1,12 @@
 import { definition } from '@visor/shared/navigation/keybindings';
 import type { KeyAction } from '@visor/shared/navigation/keybindings';
+import { PANE_LIMITS } from '@visor/shared/panes/window-panes';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import type { ContextMenuItem } from '@visor/ui/context-menu/ContextMenu';
 import { IconButton } from '@visor/ui/controls/controls';
 import { keyLabel } from '@visor/ui/keys/keymap';
 import {
+  AppWindow,
   ArrowLeftRight,
   ChevronLeft,
   Columns2,
@@ -21,6 +23,8 @@ import { stepRouterHistory } from '~/web/code/hooks';
 
 import { carryPane } from '../drag/pane-drag';
 import { change, close, even, maximize, split } from '../stage/actions';
+import { movePane } from '../tabs/tab-actions';
+import { tabOf } from '../tabs/tab-state';
 import { usePaneWindow } from '../window/pane-window';
 import { usePaneFace } from './pane-face';
 import './assets/pane-header.css';
@@ -36,9 +40,38 @@ const item = (action: KeyAction, icon: LucideIcon, onAction: () => void): Contex
 const onButton = (target: EventTarget) =>
   target instanceof Element && Boolean(target.closest('button'));
 
+const tabName = (name: string | undefined, at: number) => [`Tab ${at + 1}`, name].join(' ').trim();
+
+const useTabMoves = (id: string, alone: boolean): ContextMenuItem[] => {
+  const tabs = usePaneWindow(({ split }) => split?.tabs) ?? [];
+  const here = usePaneWindow(({ split }) => split && tabOf(split, id)?.id);
+
+  const others = tabs.flatMap((tab, at) =>
+    tab.id === here
+      ? []
+      : [{ id: tab.id, label: tabName(tab.name, at), onAction: () => movePane(id, tab.id) }],
+  );
+
+  return [
+    ...(alone
+      ? []
+      : [
+          {
+            id: 'to-new-tab',
+            label: 'Move to new tab',
+            icon: AppWindow,
+            isDisabled: tabs.length >= PANE_LIMITS.workspaces,
+            onAction: () => movePane(id),
+          },
+        ]),
+    ...(others.length > 0 ? [{ id: 'to-tab', label: 'Move to tab', items: others }] : []),
+  ];
+};
+
 const useHeaderActions = (id: string) => {
   const maximized = usePaneWindow(({ split }) => split?.layout.maximized === id);
-  const alone = usePaneWindow(({ split }) => (split?.order.length ?? 1) < 2);
+  const alone = usePaneWindow(({ split }) => split?.layout.root === id);
+  const toTabs = useTabMoves(id, alone);
   const asking = usePaneWindow(({ split }) => split?.contents[id]?.kind === 'empty');
 
   const toRight = item('panes.split-right', Columns2, () => void split('right', id));
@@ -63,7 +96,7 @@ const useHeaderActions = (id: string) => {
     buttons: [toChange, toRight, toDown, toMaximize, toClose].filter(
       (button) => button !== undefined,
     ),
-    menu: [[toRight, toDown, toMaximize], [toChange, toEven], [toClose]],
+    menu: [[toRight, toDown, toMaximize], [toChange, toEven], toTabs, [toClose]],
   };
 };
 
@@ -72,10 +105,13 @@ export const PaneHeader = ({ id }: { id: string }) => {
   const focused = usePaneWindow(({ split }) => split?.layout.focused === id);
   const { icon: Icon, title, detail, back } = usePaneFace(content);
   const { alone, buttons, menu } = useHeaderActions(id);
+  const tabbed = usePaneWindow(({ split }) => (split?.tabs.length ?? 1) > 1);
   const openMenu = useContextMenu();
 
   const carry = (event: PointerEvent<HTMLElement>) => {
-    if (!alone && !onButton(event.target)) carryPane(event, id, { title, icon: Icon });
+    if ((!alone || tabbed) && !onButton(event.target)) {
+      carryPane(event, id, { title, icon: Icon });
+    }
   };
 
   return (

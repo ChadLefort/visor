@@ -15,6 +15,7 @@ import type { ConnectionHealth } from '~/web/data/connection-health';
 import type { useEventStream } from '~/web/data/event-stream';
 import { Notifications } from '~/web/notifications/Notifications';
 import { useOpenNotification } from '~/web/notifications/useNotificationNavigation';
+import { NewPaneButton } from '~/web/panes/window/NewPaneButton';
 import { useWorking } from '~/web/tickets/attention';
 import { AttentionMenu } from '~/web/tickets/AttentionMenu';
 import { useNeeds } from '~/web/tickets/needs-you';
@@ -86,6 +87,7 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
       >
         <Search size={18} />
       </IconButton>
+      <NewPaneButton />
       <Notifications dashboard={dashboard} onOpen={openNotification} />
       {children}
       {canLogout && (

@@ -130,6 +130,120 @@ test('a reload brings the panes back, and another address opens as one page', as
   await expect(page.getByRole('group', { name: /, pane \d of/ })).toHaveCount(0);
 });
 
+const tab = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+
+const openTab = async (page: Page, name: string) => {
+  await page.keyboard.press('ControlOrMeta+Alt+t');
+  await expect(pane(page, 'New pane, pane 1 of 1')).toBeVisible();
+  await link(page, name).click();
+  await expect(pane(page, `${name}, pane 1 of 1`)).toBeVisible();
+};
+
+test('a tab keeps its panes and what you typed, also across a reload', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+  await openTab(page, 'Calendar');
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(pane(page, 'Todos, pane 1 of 2')).toBeHidden();
+
+  await page.keyboard.press('Control+Alt+1');
+  await expect(tab(page, '1 Todos +1')).toBeChecked();
+  await inside(page, 'Jira, pane 2 of 2');
+  await expect(page).toHaveURL(/\/jira$/);
+  await expect(page.getByRole('textbox', { name: 'Todos draft' })).toHaveValue('half a thought');
+
+  await page.reload();
+  await expect(tab(page, '1 Todos +1')).toBeChecked();
+  await expect(pane(page, 'Todos, pane 1 of 2')).toBeVisible();
+  await tab(page, '2 Calendar').click();
+  await expect(pane(page, 'Calendar, pane 1 of 1')).toBeVisible();
+
+  await page.keyboard.press('ControlOrMeta+Shift+D');
+  await expect(page.getByRole('radiogroup', { name: 'Tabs' })).toHaveCount(0);
+  await expect(pane(page, 'Jira, pane 2 of 2')).toBeVisible();
+});
+
+test('the + opens a pane, and Esc in a new tab goes back to the one before', async ({
+  page,
+  openFixture,
+}) => {
+  await fakeBackend(page, () => Response.json({ error: 'Not in this fixture.' }, { status: 404 }));
+  await openFixture(FIXTURE, { path: '/todos' });
+  await page.getByRole('button', { name: 'New pane' }).click();
+  await expect(pane(page, 'New pane, pane 2 of 2')).toBeVisible();
+  await link(page, 'Jira').click();
+
+  const draft = page.getByRole('textbox', { name: 'Jira draft' });
+
+  await draft.fill('kept');
+  await page.keyboard.press('ControlOrMeta+Alt+t');
+  await inside(page, 'New pane, pane 1 of 1');
+  await page.keyboard.press('Escape');
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('kept');
+});
+
+test('a double-click names a tab, and a drag puts it elsewhere', async ({ page, openFixture }) => {
+  await openSplit(page, openFixture);
+  await openTab(page, 'Calendar');
+
+  await tab(page, '1 Todos +1').dblclick();
+  await page.getByRole('textbox', { name: 'Tab name' }).fill('Plans');
+  await page.keyboard.press('Enter');
+  await expect(tab(page, '1 Plans +1')).toBeChecked();
+  await inside(page, 'Jira, pane 2 of 2');
+
+  const [from, to] = await Promise.all([
+    tab(page, '1 Plans +1').boundingBox(),
+    tab(page, '2 Calendar').boundingBox(),
+  ]);
+
+  if (!from || !to) throw new Error('No tabs.');
+
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(to.x + to.width - 5, to.y + 10, { steps: 8 });
+  await page.mouse.up();
+  await expect(tab(page, '1 Calendar')).toBeVisible();
+  await expect(tab(page, '2 Plans +1')).toBeVisible();
+});
+
+test('a pane dropped on a tab lands there, and a held one opens the tab first', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+  await openTab(page, 'Calendar');
+  await tab(page, '1 Todos +1').click();
+
+  const carry = async (name: string, to: Locator) => {
+    const [header, end] = await Promise.all([
+      pane(page, name).locator('.pane-header').boundingBox(),
+      to.boundingBox(),
+    ]);
+
+    if (!header || !end) throw new Error('Nothing to carry.');
+
+    await page.mouse.move(header.x + 40, header.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
+  };
+
+  await carry('Jira, pane 2 of 2', tab(page, '2 Calendar'));
+  await page.mouse.up();
+  await expect(tab(page, '2 Calendar +1')).toBeChecked();
+  await expect(pane(page, 'Jira, pane 2 of 2')).toBeVisible();
+
+  await carry('Jira, pane 2 of 2', tab(page, '1 Todos'));
+  await expect(pane(page, 'Todos, pane 1 of 1')).toBeVisible();
+  await page.mouse.move(400, 500, { steps: 4 });
+  await page.mouse.up();
+  await expect(tab(page, '1 Todos +1')).toBeChecked();
+  await expect(tab(page, '2 Calendar')).toBeVisible();
+});
+
 test('changing your mind about Settings keeps the panes working', async ({ page, openFixture }) => {
   await openSplit(page, openFixture);
 

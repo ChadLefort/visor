@@ -1,3 +1,4 @@
+import { leaves } from '@visor/shared/panes/pane-tree';
 import { PANEL_TIMING, prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
 
 import { paneWindow } from '../window/pane-window';
@@ -14,9 +15,12 @@ const boxOf = (id: string) => {
 
 const shownPanes = () => {
   const { split, home } = paneWindow.getState();
-  const maximized = split?.layout.maximized;
 
-  return maximized ? [maximized] : (split?.order ?? [home]);
+  if (!split) return [home];
+
+  const { root, maximized } = split.layout;
+
+  return maximized ? [maximized] : leaves(root);
 };
 
 const inset = (...edges: [number, number, number, number]) =>

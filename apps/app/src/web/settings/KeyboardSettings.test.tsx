@@ -36,10 +36,10 @@ const open = async () => {
 test('the Mac app’s own pane actions show the keys they have there', async () => {
   const { row } = await open();
 
-  expect(
-    row('Go to tab 1 (Mac app)').getByRole('button', { name: /^Change .*1 for/ }),
-  ).toBeTruthy();
-  expect(row('Go to tab 1 (Mac app)').queryByText('None')).toBeNull();
+  const float = row('Move pane to its own window (Mac app)');
+
+  expect(float.getByRole('button', { name: /^Change .+ for/ })).toBeTruthy();
+  expect(float.queryByText('None')).toBeNull();
 });
 
 test('taking back a key added on the web leaves the action as it was, the Mac app’s key too', async () => {

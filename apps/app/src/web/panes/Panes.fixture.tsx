@@ -25,7 +25,9 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-import { useTiled } from './window/pane-window';
+import { PaneTabs } from './window/load-stage';
+import { NewPaneButton } from './window/NewPaneButton';
+import { useTabbed, useTiled } from './window/pane-window';
 import { PaneArea } from './window/PaneArea';
 import { WindowRouter } from './window/WindowRouter';
 
@@ -66,6 +68,7 @@ const Reader = () => (
 
 const Shell = () => {
   const tiled = useTiled();
+  const tabbed = useTabbed();
 
   useScrollActivity();
 
@@ -79,6 +82,10 @@ const Shell = () => {
         </nav>
       </aside>
       <div className="workspace-main" ref={holdWorkspaceMain}>
+        <header className="topbar">
+          <div className="breadcrumbs">{tabbed && <PaneTabs />}</div>
+          <NewPaneButton />
+        </header>
         <PaneArea tickets={{ open: false, setOpen: () => {} }} />
       </div>
     </div>

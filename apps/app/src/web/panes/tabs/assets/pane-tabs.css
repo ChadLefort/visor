@@ -1,0 +1,126 @@
+.topbar .breadcrumbs:has(> .pane-tabs) {
+  min-width: 0;
+}
+
+.topbar:has(.pane-tabs) .desktop-development-overview {
+  flex-shrink: 0;
+}
+
+.pane-tabs {
+  display: flex;
+  position: relative;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--panel-dark);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  user-select: none;
+  touch-action: none;
+  animation: fade-in var(--motion) var(--ease-out);
+}
+
+.pane-tab-list {
+  display: contents;
+}
+
+/* oxlint-disable-next-line visor/comments -- what no longer fits wraps to a line that is cut off, so a narrow tab shows its number alone */
+.pane-tab {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 0 7px;
+  min-width: 34px;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 28px;
+  cursor: default;
+  transition:
+    background-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast);
+}
+
+.pane-tab[data-hovered] {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: var(--text);
+}
+
+.pane-tab[data-selected] {
+  flex-shrink: 0.5;
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.pane-tab[data-held] {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--text);
+}
+
+.pane-tab[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.pane-tab-number,
+.pane-tab-more {
+  flex: none;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.pane-tab[data-selected] > .pane-tab-number,
+.pane-tab-field > .pane-tab-number {
+  color: var(--accent);
+}
+
+.pane-tab-name {
+  flex: 1 1 5ch;
+  min-width: 0;
+  max-width: max-content;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pane-tab-field {
+  flex-shrink: 0;
+  background: var(--surface-active);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--text);
+}
+
+.pane-tab-field > input {
+  width: 14ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  field-sizing: content;
+}
+
+.pane-tabs > .pane-tab-new {
+  flex: none;
+  order: 10;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  color: var(--dim);
+}
