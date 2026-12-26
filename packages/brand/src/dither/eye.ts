@@ -15,7 +15,7 @@ const PUPIL = 0.1;
 const SMALLEST_WITH_SPOKES = 30;
 
 const BLINK_EVERY = 4.7;
-const BLINK = 0.26;
+export const BLINK = 0.26;
 const LOOK_FOR = 1.9;
 
 export const glanceAt = (t: number): Gaze => {

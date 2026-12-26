@@ -7,6 +7,7 @@ import { useHex } from '@visor/cli-shared/theme/colors';
 import type { ReactNode } from 'react';
 
 import { usePopupHost } from './host';
+import { useCoverPage } from './page-cover';
 
 const DARKER = 0.4;
 const DIMMED = 0.6;
@@ -67,6 +68,8 @@ export const Popup = ({ title, about, width, onLeave, children }: PopupProps) =>
   const window = useTerminalDimensions();
   const host = usePopupHost();
   const close = press(onLeave ?? host.close);
+
+  useCoverPage();
 
   return (
     <>

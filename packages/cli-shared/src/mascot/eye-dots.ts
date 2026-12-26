@@ -1,11 +1,11 @@
 import { eyeAt } from '@visor/brand/dither/eye';
 import type { Gaze } from '@visor/brand/dither/eye';
 import { litInk } from '@visor/brand/dither/grid';
-import { sentinelInks } from '@visor/brand/dither/inks';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
-import { isDarkColor, toHex } from '@visor/cli-shared/theme/logo';
 import { channels } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
+
+import { eyeInks } from './eye-inks';
 
 // oxlint-disable-next-line visor/comments -- how Unicode lays out braille
 // A braille character holds two dots across and four down, in one colour.
@@ -24,20 +24,18 @@ const BLANK = 0x28_00;
 
 type EyeCell = { char: string; fg?: string };
 
-const inksOf = ({ panel, text, muted, primary }: CliColors) =>
-  sentinelInks({
-    page: channels(panel),
-    text: channels(text),
-    dim: channels(muted),
-    accent: channels(primary),
-  });
-
-type Ink = keyof ReturnType<typeof inksOf>;
+type Ink = keyof ReturnType<typeof eyeInks>;
 
 const DRAWN: Record<Theme['scheme'], readonly Ink[]> = {
   dark: ['shell', 'accent'],
   light: ['shade', 'hollow', 'accent'],
 };
+
+const schemeOf = (page: string): Theme['scheme'] =>
+  channels(page).reduce((sum, value) => sum + value, 0) < 384 ? 'dark' : 'light';
+
+const toHex = (color: readonly number[]) =>
+  `#${color.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 
 const mostUsed = (inks: readonly Ink[]) => {
   const uses = (ink: Ink) => inks.filter((each) => each === ink).length;
@@ -46,8 +44,8 @@ const mostUsed = (inks: readonly Ink[]) => {
 };
 
 export const eyeDots = (hex: CliColors, rows: number, gaze: Gaze, t: number): EyeCell[][] => {
-  const inks = inksOf(hex);
-  const drawn = DRAWN[isDarkColor(hex.panel) ? 'dark' : 'light'];
+  const inks = eyeInks(hex);
+  const drawn = DRAWN[schemeOf(hex.panel)];
   const size = rows * 4;
   const radius = size * 0.49;
   const place = (dot: number) => (dot + 0.5 - size / 2) / radius;
@@ -63,7 +61,9 @@ export const eyeDots = (hex: CliColors, rows: number, gaze: Gaze, t: number): Ey
     const ink = mostUsed(dots.map((dot) => dot.ink));
     const bits = dots.reduce((sum, dot) => (dot.ink === ink ? sum + dot.bit : sum), 0);
 
-    return { char: String.fromCodePoint(BLANK + bits), fg: ink && toHex(inks[ink]) };
+    // oxlint-disable-next-line visor/comments -- some fonts draw empty braille as faint circles
+    // An empty cell is a space, since some fonts draw a braille character with no dots as eight hollow ones.
+    return ink ? { char: String.fromCodePoint(BLANK + bits), fg: toHex(inks[ink]) } : { char: ' ' };
   };
 
   return Array.from({ length: rows }, (_, row) =>

@@ -1,10 +1,12 @@
 import { usePane } from '@visor/cli-shared/app/pane';
+import { scanning } from '@visor/cli-shared/mascot/gaze';
+import { Mascot } from '@visor/cli-shared/mascot/Mascot';
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { FRAME_MS } from '@visor/cli-shared/theme/logo';
-import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-import { Logo } from './Logo';
+const MOST_ROWS = 12;
+
+const LABEL_ROWS = 2;
 
 type PaneLoaderProps = {
   label: string;
@@ -13,19 +15,11 @@ type PaneLoaderProps = {
 
 export const PaneLoader = ({ label, children }: PaneLoaderProps) => {
   const hex = useHex();
-  const pane = usePane();
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    const start = performance.now();
-    const timer = setInterval(() => setElapsed(performance.now() - start), FRAME_MS);
-
-    return () => clearInterval(timer);
-  }, []);
+  const { height } = usePane();
 
   return (
     <box flexGrow={1} flexDirection="column" alignItems="center" justifyContent="center" gap={1}>
-      <Logo width={pane.width} height={pane.height - 2} elapsed={elapsed} />
+      <Mascot rows={Math.min(MOST_ROWS, height - LABEL_ROWS)} gazeAt={scanning} />
       <text fg={hex.muted}>{label}</text>
       {children}
     </box>

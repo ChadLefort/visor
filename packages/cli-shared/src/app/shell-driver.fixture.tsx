@@ -65,12 +65,14 @@ type ShellOptions = Pick<AppShellProps, 'definition'> &
     >
   > & {
     width?: number;
+    height?: number;
     worktree?: CliConfig['worktree'];
     config?: Partial<CliConfig>;
   };
 
 export const openShell = async ({
   width = 100,
+  height = HEIGHT,
   worktree = NO_REPOSITORY,
   config,
   ...given
@@ -103,7 +105,7 @@ export const openShell = async ({
         onExit={async () => {}}
         {...given}
       />,
-      { width, height: HEIGHT, exitOnCtrlC: false },
+      { width, height, exitOnCtrlC: false },
     );
   });
 
