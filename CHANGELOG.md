@@ -2,6 +2,27 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.1.2
+
+This is a small release of fixes, most of them for setting Visor up and starting it.
+
+- **The Mac app's notifications stay connected.** The app kept dropping its connection for them and opening it again.
+- **Codex chats get their titles.** Ones you started in a terminal could show up without one.
+- **Terminals come back whole in the Mac app.** After you looked at a chat, a terminal could redraw only some of its rows.
+- **The login item is called Visor.** If the terminal version starts at login on your Mac, macOS listed it as "bun". It's renamed when Visor restarts after the upgrade, and the next login asks once if you want to open Visor. Click **Open**.
+- **Setup sees more GitHub sign-ins.** With an older `gh`, like the one in Ubuntu 24.04, it said you weren't signed in when you were.
+- **Setup knows when you can't chat yet.** If your only sign-in was for making pictures, the Mac app and the terminal treated it as a model you can chat with.
+- **Visor starts when your clock jumps.** In WSL on a PC with the wrong time, it could give up on starting or refuse the sign-in it had just made.
+
+### Install or upgrade
+
+| For                             | New install                                      | Upgrade                                                |
+| ------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`     | `brew upgrade --cask visor`                            |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli` | `brew upgrade --cask visor-cli && visor durable start` |
+
+Without Homebrew, use the files below: `Visor-0.1.2.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.1.2.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
 ## 0.1.1
 
 This release fixes what got in the way when setting up 0.1.0 from scratch, on a clean Mac and on Linux. If you already use Visor in the terminal, the upgrade fix below is the one to get.
