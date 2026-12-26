@@ -16,14 +16,14 @@ export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string):
 };
 
 export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
-  const claims = new Map<string, { expiresAt: number; payload: T }>();
+  const claims = new Map<string, { endsAt: number; payload: T }>();
   let closed = false;
 
   const prune = () => {
-    const cutoff = Date.now();
+    const cutoff = performance.now();
 
     for (const [id, entry] of claims) {
-      if (entry.expiresAt <= cutoff) claims.delete(id);
+      if (entry.endsAt <= cutoff) claims.delete(id);
     }
   };
 
@@ -37,7 +37,7 @@ export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
 
       const claim = randomBytes(32).toString('base64url');
 
-      claims.set(hashKey(claim), { expiresAt: Date.now() + ttlMs, payload });
+      claims.set(hashKey(claim), { endsAt: performance.now() + ttlMs, payload });
 
       return claim;
     },
@@ -52,7 +52,7 @@ export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
       // Any redemption attempt spends the claim, like an OAuth authorization code.
       claims.delete(id);
 
-      if (!entry || entry.expiresAt <= Date.now() || (verify && !verify(entry.payload))) {
+      if (!entry || entry.endsAt <= performance.now() || (verify && !verify(entry.payload))) {
         return null;
       }
 

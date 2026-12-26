@@ -1,14 +1,22 @@
-import { afterEach, expect, it, setSystemTime } from 'bun:test';
+import { expect, it, setSystemTime, spyOn } from 'bun:test';
 import { createHash, randomBytes } from 'node:crypto';
 
 import { createClaimStore, verifyPkceS256 } from './claim-store';
 
-afterEach(() => {
-  setSystemTime();
-});
+const clock = (at: number) => {
+  let time = at;
+  const now = spyOn(performance, 'now').mockImplementation(() => time);
+
+  return {
+    set: (to: number) => {
+      time = to;
+    },
+    [Symbol.dispose]: () => now.mockRestore(),
+  };
+};
 
 it('redeems issued claims once and rejects malformed, unknown, expired, and closed claims', () => {
-  setSystemTime(1000);
+  using time = clock(1000);
 
   const store = createClaimStore({ ttlMs: 30_000 });
 
@@ -22,7 +30,7 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
 
   const expiring = store.issue();
 
-  setSystemTime(31_000);
+  time.set(31_000);
   expect(store.take(expiring)).toBeNull();
 
   const beforeClose = store.issue();
@@ -32,8 +40,21 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
   expect(() => store.issue()).toThrow('capacity');
 });
 
+it('still redeems a claim after the wall clock jumps past its lifetime', () => {
+  const store = createClaimStore({ ttlMs: 30_000 });
+  const claim = store.issue();
+
+  try {
+    setSystemTime(new Date(Date.now() + 60_000));
+
+    expect(store.take(claim)).toEqual({ payload: undefined });
+  } finally {
+    setSystemTime();
+  }
+});
+
 it('enforces bounded capacity and frees slots once expired claims are pruned', () => {
-  setSystemTime(10_000);
+  using time = clock(10_000);
 
   const store = createClaimStore({ ttlMs: 5000 });
   const first = store.issue();
@@ -49,7 +70,7 @@ it('enforces bounded capacity and frees slots once expired claims are pruned', (
 
   expect(() => store.issue()).toThrow('capacity');
 
-  setSystemTime(15_000);
+  time.set(15_000);
 
   const fourth = store.issue();
 
