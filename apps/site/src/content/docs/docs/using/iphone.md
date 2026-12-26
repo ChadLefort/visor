@@ -12,16 +12,16 @@ Two pages fit on the screen at once, such as a chat with a terminal above it. Ea
 1. Open a page's **•••** menu and tap **New pane**. On a page without that menu, pull down its title and pick **New pane** there.
 2. Pick what goes in it. The tiles open a page, and your recent chats are below them. Type to search chats, tickets, projects, Jira and GitHub. **Changes** is there when the other pane has a chat with a checkout.
 
-To open a chat in a new pane straight from a list, touch and hold it and tap **New pane**. The new pane opens on top, and the page you were on moves down.
+To open a chat in a new pane straight from a list, touch and hold it and tap **New pane**. Rex sessions, windows and panes, browser pages and Jira cards have **New pane** in that menu too. The new pane opens on top, and the page you were on moves down.
 
 The pane you used last has a dot beside its title. The palette, links and notifications open there.
 
-- **Change what a pane shows.** Tap its title. On Home with linked instances, and in the editor with files open, the title is a menu, so tap **Change pane** in it. A Rex terminal has **Change pane** in its **•••** menu.
+- **Change what a pane shows.** Tap its title, or tap the handle and pick **Change**. On Home with linked instances, and in the editor with files open, the title is a menu, so tap **Change pane** in it. A Rex terminal has **Change pane** in its **•••** menu.
 - **Resize.** Drag the handle between the panes. It stops at a third, a half and two thirds.
 - **Fill the screen.** Drag the handle to an edge, or tap it and pick **Fill with**. **Show all panes** in the page's bar brings the other pane back.
-- **Swap or close.** Tap the handle. Closing a pane doesn't stop its agent or its shell.
+- **Swap, change or close.** Tap the handle. Closing a pane doesn't stop its agent or its shell.
 
-The tab bar is hidden while two panes show. A chat's title opens the picker then, so its progress moves to **Progress** in the **•••** menu. When the bar is short of room, **Details** moves there too.
+The tab bar is hidden while two panes show. A chat's title opens the picker then, so its progress moves to **Progress** in the **•••** menu. When the bar is short of room, **Details** moves there too. If it's still too tight, so does **Git**.
 
 Your panes are still there when you open the app again.
 

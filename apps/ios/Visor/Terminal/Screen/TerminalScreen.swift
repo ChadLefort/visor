@@ -23,7 +23,7 @@ struct TerminalScreen: View {
   var body: some View {
     Group {
       if let host {
-        TerminalContent(host: host)
+        TerminalContent(host: host).comesBack(on: host.route, openedWith: opened)
       } else if let failure {
         ContentUnavailableView("The terminal didn't start", systemImage: "apple.terminal", description: Text(failure))
       } else {
@@ -56,6 +56,12 @@ struct TerminalScreen: View {
     }
     .onDisappear { host?.stop() }
     .onChange(of: ThemeStore.shared.theme) { _, theme in host?.apply(theme) }
+  }
+
+  private var opened: Route? {
+    guard case .rex(let session, let block, let member) = source else { return nil }
+
+    return .rexTerminal(session: session, block: block, on: member)
   }
 }
 

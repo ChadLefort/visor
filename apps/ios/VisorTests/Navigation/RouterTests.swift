@@ -31,6 +31,19 @@ struct RouterTests {
     #expect(other.route == .conversation("one"))
   }
 
+  @Test func aPaneLeftOnGitHubStaysThereUntilTheVisorSaysItHasNone() throws {
+    let app = try twoPanes(top: "two", bottom: "one")
+    defer { stop(app) }
+
+    #expect(!app.reachable(.github))
+
+    app.navigation.tab = .github
+    #expect(app.reachable(.github) && !app.reachable(.jira))
+
+    app.panes.close(app.panes.others(than: app.panes.focused.id)[0].id)
+    #expect(!app.reachable(.github), "One pane has its bar, which only lists what is there")
+  }
+
   @Test func aNotificationsChatIsFoundInThePaneThatHasItUnderItsPicker() throws {
     let app = try twoPanes(top: "two", bottom: "one")
     defer { stop(app) }

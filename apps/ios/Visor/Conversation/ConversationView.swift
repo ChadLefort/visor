@@ -13,8 +13,9 @@ struct ConversationView: View {
 
 private struct ConversationPage: View {
   // oxlint-disable-next-line visor/comments -- the bar gives its buttons their room first and leaves the title the rest
-  /// A pane's bar with less room than this keeps Details in its menu, or the title would be cut to a word.
-  private static let leastBar: CGFloat = 400
+  /// What a pane's bar needs for a few words of the title beside its back button and menu. Git and Details stay out of
+  /// the menu only in the room past it.
+  private static let leastBar: CGFloat = 336
   private static let barButton: CGFloat = 52
 
   @Environment(AppModel.self) private var app
@@ -113,12 +114,15 @@ private struct ConversationPage: View {
 
   private var ownTicket: Ticket? { model.instance == nil ? model.ticket : nil }
 
-  private var tucksDetails: Bool {
-    ownTicket != nil && (paneFills || paneCue != nil)
-      && barWidth - (paneFills ? Self.barButton : 0) < Self.leastBar
-  }
+  private var panelButtons: [ConversationTab] { hasCheckout ? [.changes, .details] : [.details] }
 
-  private func openDetails() { openPanel(.details) }
+  private var tucked: [ConversationTab] {
+    guard ownTicket != nil, paneFills || paneCue != nil else { return [] }
+
+    let spare = barWidth - (paneFills ? Self.barButton : 0) - Self.leastBar
+
+    return Array(panelButtons.dropFirst(Int(min(max(spare / Self.barButton, 0), 2))))
+  }
 
   private var transcript: some View {
     Color.clear
@@ -199,19 +203,16 @@ private struct ConversationPage: View {
       .buttonStyle(.plain)
       .accessibilityHint(paneCue == nil ? "" : "Changes what this pane shows")
     }
-    if hasCheckout {
-      ToolbarItem(placement: .topBarTrailing) {
-        Button("Git", systemImage: "arrow.triangle.branch") { openPanel(.changes) }
-      }
+    if hasCheckout, !tucked.contains(.changes) {
+      ToolbarItem(placement: .topBarTrailing) { ConversationPanelButton(tab: .changes, open: openPanel) }
     }
-    if !tucksDetails {
-      ToolbarItem(placement: .topBarTrailing) { ConversationDetailsButton(open: openDetails) }
+    if !tucked.contains(.details) {
+      ToolbarItem(placement: .topBarTrailing) { ConversationPanelButton(tab: .details, open: openPanel) }
     }
     if let ticket = ownTicket {
       ToolbarItem(placement: .topBarTrailing) {
         ConversationActionsMenu(
-          item: ticket, prompt: $prompt, tucksDetails: tucksDetails, toggleProgress: toggleProgress,
-          openDetails: openDetails)
+          item: ticket, prompt: $prompt, tucked: tucked, toggleProgress: toggleProgress, openPanel: openPanel)
       }
     } else if model.instance != nil, paneCue != nil {
       ToolbarItem(placement: .topBarTrailing) { ConversationProgressButton(toggle: toggleProgress) }

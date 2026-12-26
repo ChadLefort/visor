@@ -26,9 +26,11 @@ struct SiteLoadOverlay: View {
 struct SiteHistorySync: View {
   @Environment(AppModel.self) private var app
   let browser: SiteBrowser
+  let opened: Route
 
   var body: some View {
     Color.clear
+      .comesBack(on: page, openedWith: opened)
       .onChange(of: browser.layout) { _, layout in SiteLayout.remembered = layout }
       .onChange(of: browser.site, initial: true) { _, site in
         if let site { app.sites.remember(site) }
@@ -38,6 +40,12 @@ struct SiteHistorySync: View {
 
         app.sites.remember(site.titled(title))
       }
+  }
+
+  private var page: Route? {
+    guard let site = browser.site, let address = browser.address else { return nil }
+
+    return Site.typed(site.shareable(address).absoluteString).map { .site($0, browser.layout) }
   }
 
   private var onItsSite: Bool {

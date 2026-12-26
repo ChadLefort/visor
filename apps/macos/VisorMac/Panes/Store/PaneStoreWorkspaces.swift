@@ -256,8 +256,11 @@ extension PaneStore {
 
   private func missing(_ model: PaneModel) -> String? {
     let place = model.navigation.tab
+    let rail = RailShape(app.dashboard)
 
-    if place != .home, !place.reachable(RailShape(app.dashboard), gh: true) { return "\(place.title) is turned off." }
+    if place != .home, !place.reachable(off: rail.off, gh: true, jira: rail.jira == true) {
+      return "\(place.title) is turned off."
+    }
 
     if case .conversation(let key) = model.navigation.paths[place]?.last, app.conversation(key) == nil {
       return "That chat was deleted."

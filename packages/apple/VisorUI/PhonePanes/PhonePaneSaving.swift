@@ -54,7 +54,7 @@
       guard workspace.panes.count > 1 else { return nil }
 
       let pages = panes.filter { !empty.contains($0.id) }.map { pane in
-        let paths = (pane.navigation.paths[pane.place] ?? []).map(PaneRoutes.path).prefix { $0 != nil }
+        let paths = (pane.paths[pane.place] ?? []).map(PaneRoutes.path).prefix { $0 != nil }
 
         return (pane.id.raw, PaneContent.page(place: pane.place.rawValue, paths: paths.compactMap(\.self)))
       }

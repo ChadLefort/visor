@@ -4,10 +4,12 @@ import VisorKit
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site?
+  private let opened: Route
   @State private var browser: SiteBrowser
 
   init(site: Site?, layout: SiteLayout?) {
     self.site = site
+    opened = site.map { .site($0, layout) } ?? .newPage
     _browser = State(initialValue: SiteBrowser(site: site, start: site?.address, layout: layout ?? .remembered))
   }
 
@@ -17,7 +19,7 @@ struct SiteScreen: View {
         ContentUnavailableView(
           "\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
       } else {
-        SitePage(browser: browser, client: client)
+        SitePage(browser: browser, client: client, opened: opened)
       }
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")
@@ -31,6 +33,7 @@ private struct SitePage: View {
   @State private var desktop = DesktopZoom()
   let browser: SiteBrowser
   let client: VisorClient
+  let opened: Route
 
   var body: some View {
     // The page runs under the glass bar, which blurs it at the scroll edge, while what's laid over it
@@ -77,7 +80,7 @@ private struct SitePage: View {
         if let typing = browser.typing { AddressField(browser: browser, typed: typing) }
       }
       .overlay(alignment: .top) { SiteLoadOverlay(browser: browser) }
-      .background { SiteHistorySync(browser: browser) }
+      .background { SiteHistorySync(browser: browser, opened: opened) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }

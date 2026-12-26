@@ -147,6 +147,36 @@ struct PhonePaneStoreTests {
     #expect(last.panes.count == 1 && last.focused.route == nil)
   }
 
+  @Test func aPageThatWentElsewhereComesBackThere() throws {
+    let store = store()
+    let mac = try #require(mac)
+    let studio = try #require(studio)
+    let tab = Route.rexTerminal(session: "main", block: "b1")
+    let picked = Route.rexTerminal(session: "main", block: "b2")
+    let site = try Route.site(#require(Site.typed("https://aperture.example/")))
+    let page = try Route.site(#require(Site.typed("https://aperture.example/chambers?floor=2")))
+
+    store.restore(for: mac)
+    store.focused.navigation.show([.terminals, tab], among: tabs)
+    store.focused.turned[tab] = picked
+    store.add([.sites, site], among: tabs)
+    store.focused.turned[site] = page
+    #expect(store.focused.route == site, "The page on screen isn't built again")
+    store.save()
+
+    let next = PhonePaneStore()
+
+    next.window = store.window
+    next.restore(for: mac)
+
+    #expect(next.layout.panes.map { next.pane($0)?.route } == [page, picked])
+
+    store.switchVisor(from: mac, to: studio)
+    #expect(store.focused.turned.isEmpty)
+    store.switchVisor(from: studio, to: mac)
+    #expect(store.layout.panes.map { store.pane($0)?.route } == [page, picked])
+  }
+
   @Test func everySavedPagesPathOpensThatPage() {
     let folder = CodeDirectory(path: "/tmp/test-chambers", name: "test-chambers")
     let routes: [Route] = [

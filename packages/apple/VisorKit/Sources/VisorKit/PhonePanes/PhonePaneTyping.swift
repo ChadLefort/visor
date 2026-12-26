@@ -42,7 +42,7 @@ extension PhonePaneFrames {
       return place
     }
 
-    return next
+    return next.belowClock(in: window)
   }
 
   private func top(under divider: CGRect, bottom: Double, window: PhoneWindow) -> Double {

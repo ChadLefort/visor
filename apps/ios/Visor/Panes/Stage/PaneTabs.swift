@@ -15,6 +15,9 @@ struct PaneTabs: View {
   // oxlint-disable-next-line visor/comments -- the bar runs to the screen's edge on an iPhone and is centered on a wide Duo
   /// How far iOS keeps the mascot's tab from the window's side. Kept here, so its button comes back in place.
   @State private var mascotInset = MascotButton.inset
+  // oxlint-disable-next-line visor/comments -- iOS draws a new tab view once with its bar before it hides the bar
+  /// Whether the pane has started to fade in, which one that opens beside another does so that bar is never seen.
+  @State private var faded = false
 
   private enum Slot: Hashable {
     case place(Place)
@@ -72,6 +75,9 @@ struct PaneTabs: View {
     .sensoryFeedback(.impact(weight: .light), trigger: composed)
     .overlay { if !barHidden(tab) { TabMascotButton(inset: $mascotInset).transition(.opacity) } }
     .animation(.snappy, value: barHidden(tab))
+    .opacity(cue == nil || faded ? 1 : 0)
+    .animation(.easeOut(duration: 0.2), value: faded)
+    .task { faded = true }
   }
 
   private func barHidden(_ place: Place) -> Bool {

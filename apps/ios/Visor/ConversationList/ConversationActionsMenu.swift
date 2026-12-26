@@ -6,16 +6,16 @@ struct ConversationActionsMenu: View {
   @Environment(\.paneCue) private var paneCue
   let item: Ticket
   @Binding var prompt: ConversationPrompt?
-  let tucksDetails: Bool
+  let tucked: [ConversationTab]
   let toggleProgress: () -> Void
-  let openDetails: () -> Void
+  let openPanel: (ConversationTab) -> Void
 
   var body: some View {
     Menu("Actions", systemImage: "ellipsis") {
       NewPaneButton()
       Section {
         if paneCue != nil { ConversationProgressButton(toggle: toggleProgress) }
-        if tucksDetails { ConversationDetailsButton(open: openDetails) }
+        ForEach(tucked, id: \.self) { ConversationPanelButton(tab: $0, open: openPanel) }
       }
       ConversationActionItems(item: item) { prompt = $0 }
     }
@@ -31,8 +31,15 @@ struct ConversationProgressButton: View {
   }
 }
 
-struct ConversationDetailsButton: View {
-  let open: () -> Void
+struct ConversationPanelButton: View {
+  let tab: ConversationTab
+  let open: (ConversationTab) -> Void
 
-  var body: some View { Button("Details", systemImage: "sidebar.right", action: open) }
+  var body: some View {
+    if tab == .changes {
+      Button("Git", systemImage: "arrow.triangle.branch") { open(.changes) }
+    } else {
+      Button("Details", systemImage: "sidebar.right") { open(.details) }
+    }
+  }
 }

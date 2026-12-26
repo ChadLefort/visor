@@ -15,6 +15,9 @@
     let id: PaneID
     fileprivate(set) var navigation: Navigation
     var waiting = false
+    // oxlint-disable-next-line visor/comments -- NavigationStack builds a page again when its value in the path changes
+    /// Where a page has gone since it opened, by what it was opened with, which is what the path keeps.
+    var turned: [Route: Route] = [:]
     private var asked: Asked?
 
     init(id: PaneID = PaneID(), navigation: Navigation = Navigation()) {
@@ -29,6 +32,7 @@
 
     var place: Place { navigation.tab }
     var route: Route? { navigation.paths[place]?.last }
+    var paths: [Place: [Route]] { navigation.paths.mapValues { $0.map { turned[$0] ?? $0 } } }
   }
 
   @Observable
@@ -221,7 +225,7 @@
 
     private func keeping() -> Kept {
       let pages = panes.map { pane in
-        var paths = pane.navigation.paths
+        var paths = pane.paths
 
         if pane === focused, pane.route == .settings { paths[pane.place]?.removeLast() }
 
@@ -248,6 +252,7 @@
       }
 
       focused.navigation = kept?.pages[layout.focused] ?? Navigation()
+      focused.turned = [:]
       focused.asking = nil
       layout.rename(layout.focused, to: focused.id)
       self.layout = layout

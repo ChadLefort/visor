@@ -188,7 +188,10 @@ final class AppModel {
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   func reachable(_ place: Place) -> Bool {
-    (place != .terminal || Terminals.havePlace) && place.reachable(live.rail, gh: githubInstalled == true)
+    (place != .terminal || Terminals.havePlace)
+      && place.reachable(
+        off: live.rail.off, gh: githubInstalled ?? comingBack(to: .github),
+        jira: live.rail.jira ?? comingBack(to: .jira))
   }
 
   /// A link can come from anywhere, so it only offers its Visor; nothing is fetched or trusted until

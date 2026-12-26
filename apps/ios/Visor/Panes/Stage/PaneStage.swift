@@ -27,7 +27,7 @@ struct PaneStage: View {
           PanePage(
             pane: pane, position: several ? panes.position(pane.id) : nil, focused: pane.id == panes.focused.id,
             shown: shown.contains(pane.id), fills: panes.layout.filled == pane.id,
-            margins: EdgeInsets(panes.window, over: place.frame), clear: EdgeInsets(place.clear)
+            margins: EdgeInsets(panes.window, over: place), clear: EdgeInsets(place.clear)
           )
           .frame(width: place.frame.width, height: place.frame.height)
           .clipShape(.rect(cornerRadius: several ? Self.corner : 0))
@@ -84,6 +84,10 @@ struct PaneStage: View {
 }
 
 private struct PanePage: View {
+  // oxlint-disable-next-line visor/comments -- the soft scroll edge blurs a page up to its frame and stops there in a line
+  /// Ends the page softly where it starts inside its card, above the bar's buttons.
+  private static let fade: CGFloat = 10
+
   @Environment(AppModel.self) private var app
   let pane: PhonePane
   let position: String?
@@ -103,14 +107,26 @@ private struct PanePage: View {
     .animation(.snappy, value: pane.asking)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
+    .overlay(alignment: .top) {
+      if clear.top > 0 {
+        LinearGradient(colors: [ground, ground.opacity(0)], startPoint: .top, endPoint: .bottom)
+          .frame(height: Self.fade)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+    }
     .padding(clear)
-    .background(backdrop ?? Palette.bg)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(ground)
     .environment(\.paneBackdrop, $backdrop)
+    .environment(\.phonePane, pane)
     .environment(\.paneShown, shown)
     .environment(\.paneFills, fills)
     .environment(
       \.paneCue, position == nil ? nil : PaneCue(focused: focused) { [panes = app.panes] in panes.ask(pane.id) })
   }
+
+  private var ground: Color { backdrop ?? Palette.bg }
 
   private var label: Text {
     guard let position else { return Text(verbatim: "") }
@@ -136,9 +152,11 @@ extension EdgeInsets {
 
   // oxlint-disable-next-line visor/comments -- a UIKit tab view finds the window's safe area itself and a SwiftUI view here doesn't
   /// How far the window's safe area reaches into a pane.
-  fileprivate init(_ window: PhoneWindow, over frame: CGRect) {
+  fileprivate init(_ window: PhoneWindow, over place: PhonePaneFrame) {
+    let frame = place.frame
+
     self.init(
-      top: max(window.top - frame.minY, 0), leading: max(window.leading - frame.minX, 0),
+      top: max(window.top - frame.minY - place.clear.top, 0), leading: max(window.leading - frame.minX, 0),
       bottom: max(frame.maxY - window.size.height + window.bottom, 0),
       trailing: max(frame.maxX - window.size.width + window.trailing, 0))
   }

@@ -282,6 +282,18 @@ struct PhonePaneLayoutTests {
     }
   }
 
+  @Test func onlyThePaneBesideTheClockStartsUnderIt() throws {
+    let upright = layout(a, b, c, d).frames(in: portrait).panes.values
+    let corner = try #require(upright.first { $0.frame.minY == 0 && $0.frame.maxX == portrait.size.width })
+
+    #expect(corner.clear == PhonePaneFrame.Clear(top: 83))
+    #expect(upright.filter { $0.clear == PhonePaneFrame.Clear() }.count == 3)
+
+    for window in [iphone, portrait] {
+      #expect(layout(a, b).frames(in: window).panes.values.allSatisfy { $0.clear == PhonePaneFrame.Clear() })
+    }
+  }
+
   @Test func aStoredLayoutThatIsNotHalvesIsRefused() {
     let four = layout(a, b, c, d)
     let row = PaneNode.split(axis: .row, children: [.leaf(a), .leaf(b)], shares: [0.5, 0.5])

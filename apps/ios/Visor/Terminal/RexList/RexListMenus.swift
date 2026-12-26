@@ -109,6 +109,8 @@ private struct RexSessionMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: session.focused, workspace: workspace, target: target)
+
         Section {
           if let block = session.focused {
             Button("Open", systemImage: "arrow.up.forward.square") {
@@ -168,6 +170,8 @@ private struct RexWindowMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: window.shown, workspace: workspace, target: target)
+
         Section {
           if let block = window.shown {
             Button("Open", systemImage: "arrow.up.forward.square") {
@@ -211,6 +215,19 @@ private struct RexWindowMenu: ViewModifier {
   }
 }
 
+private struct RexNewPaneButton: View {
+  let session: String
+  let block: String?
+  let workspace: RexWorkspace?
+  let target: RexTarget?
+
+  var body: some View {
+    if workspace == nil, let block {
+      NewPaneButton(routes: [.terminals, .rexTerminal(session: session, block: block, on: target?.member)])
+    }
+  }
+}
+
 private struct RexSplitItems: View {
   @Environment(AppModel.self) private var app
   let session: String
@@ -243,6 +260,8 @@ private struct RexPaneMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: pane.id, workspace: workspace, target: target)
+
         Section {
           Button("Open", systemImage: "arrow.up.forward.square") {
             app.openRex(session: session.id, block: pane.id, workspace: workspace, on: target)

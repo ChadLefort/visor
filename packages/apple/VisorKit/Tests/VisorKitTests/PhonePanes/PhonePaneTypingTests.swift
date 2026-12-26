@@ -91,6 +91,15 @@ struct PhonePaneTypingTests {
     }
   }
 
+  @Test func typingBesideTheClockKeepsThePaneUnderIt() throws {
+    let four = layout(a, b, c, d).frames(in: portrait)
+    let corner = try #require(four.panes.first { $0.value.frame.minY == 0 && $0.value.frame.minX > 0 }?.key)
+    let typing = four.typing(in: corner, above: 601, window: portrait)
+
+    #expect(typing.panes[corner]?.clear == PhonePaneFrame.Clear(top: 83))
+    #expect(typing.panes[corner]?.frame.maxY == 593)
+  }
+
   @Test func aPaneAloneOnTheScreenIsLeftToTheSystem() {
     var two = layout(a, b)
 

@@ -50,6 +50,12 @@ final class TerminalHost {
     }
   }
 
+  var route: Route? {
+    guard case .rex(let workspace) = place else { return nil }
+
+    return .rexTerminal(session: workspace.session, block: workspace.block, on: member)
+  }
+
   var panelTabs: [TerminalPanelTab] {
     if case .rex = place { return TerminalPanelTab.allCases }
 

@@ -139,11 +139,12 @@ private final class Grip: UIView {
 
   private var items: [Item] {
     let sides = [gap.before, gap.after].compactMap(\.self)
-    let swap = Item(title: "Swap panes", symbol: row ? "arrow.left.arrow.right" : "arrow.up.arrow.down") {
-      [panes, gap] in panes.swap(gap)
-    }
+    let swap = Item(title: "Swap panes", symbol: "rectangle.2.swap") { [panes, gap] in panes.swap(gap) }
 
     return [swap]
+      + sides.filter { panes.pane($0)?.asking == nil }.map { pane in
+        Item(title: "Change \(panes.name(pane))", symbol: "arrow.left.arrow.right") { [panes] in panes.ask(pane) }
+      }
       + sides.map { pane in
         Item(title: "Fill with \(panes.name(pane))", symbol: "arrow.up.left.and.arrow.down.right") {
           [panes] in panes.fill(pane)

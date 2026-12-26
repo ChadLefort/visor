@@ -53,6 +53,26 @@ public struct PhonePaneFrame: Equatable, Sendable {
 public struct PhonePaneFrames: Equatable, Sendable {
   public var panes: [PaneID: PhonePaneFrame]
   public var gaps: [PhoneGap]
+
+  // oxlint-disable-next-line visor/comments -- iOS fits a bar beside an upright Duo's clock, and draws a page that starts in the safe area from its edge
+  /// Starts the pane in the clock's corner past the safe area, so its bar has room for a title.
+  func belowClock(in window: PhoneWindow) -> PhonePaneFrames {
+    guard window.top > 0 else { return self }
+
+    var next = self
+
+    next.panes = panes.mapValues { place in
+      guard place.visible, place.frame.minX > 0, place.frame.minY == 0 else { return place }
+
+      var place = place
+
+      place.clear.top = window.top + 1
+
+      return place
+    }
+
+    return next
+  }
 }
 
 extension PhonePaneLayout {
@@ -87,7 +107,7 @@ extension PhonePaneLayout {
       frames = frames.mapValues { Self.clearing(gap.divider, by: margin, $0) }
     }
 
-    return PhonePaneFrames(panes: frames, gaps: gaps)
+    return PhonePaneFrames(panes: frames, gaps: gaps).belowClock(in: window)
   }
 
   private func root(placing placed: [PaneID], in window: PhoneWindow) -> PaneNode {
