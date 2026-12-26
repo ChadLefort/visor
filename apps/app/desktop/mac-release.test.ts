@@ -60,6 +60,35 @@ test('notarizeAndStaple submits and staples a DMG directly', async () => {
   ]);
 });
 
+test('notarizeAndStaple submits again after a dropped connection, and gives up after the third', async () => {
+  const commands: string[] = [];
+
+  const notarize = (failures: number) => {
+    let left = failures;
+
+    commands.length = 0;
+
+    return notarizeAndStaple('/tmp/Visor-0.1.0.dmg', {
+      profile: 'visor-profile',
+      retryMs: 0,
+      run: async (command) => {
+        commands.push(command[2] ?? '');
+
+        if (command[2] === 'submit' && left > 0) {
+          left -= 1;
+          throw new Error('/usr/bin/xcrun failed.');
+        }
+      },
+    });
+  };
+
+  await notarize(2);
+  expect(commands).toEqual(['submit', 'submit', 'submit', 'staple']);
+
+  await expect(notarize(3)).rejects.toThrow('/usr/bin/xcrun failed.');
+  expect(commands).toEqual(['submit', 'submit', 'submit']);
+});
+
 test('verifyMacRelease requires stapler and spctl acceptance only when notarized', async () => {
   const commands: string[][] = [];
 

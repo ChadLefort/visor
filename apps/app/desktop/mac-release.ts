@@ -39,19 +39,40 @@ const dmgBackground = async (directory: string) => {
 export type NotarizeOptions = {
   profile?: string;
   run?: (command: string[]) => Promise<void>;
+  retryMs?: number;
 };
 
-const submitZipped = async (
-  path: string,
+const SUBMISSIONS = 3;
+
+// oxlint-disable-next-line visor/comments -- notarytool has no option to keep waiting through a dropped connection
+// notarytool quits when the connection drops while it waits, and Apple takes the same file again.
+const submit = async (
+  file: string,
   credentials: string[],
-  run: (command: string[]) => Promise<void>,
+  { run = runCommand, retryMs = 30_000 }: NotarizeOptions,
 ) => {
+  for (let submission = 1; ; submission += 1) {
+    try {
+      await run(['/usr/bin/xcrun', 'notarytool', 'submit', file, ...credentials, '--wait']);
+
+      return;
+    } catch (error) {
+      if (submission === SUBMISSIONS) throw error;
+    }
+
+    console.log(`Submitting ${basename(file)} again in ${retryMs / 1000} seconds...`);
+    await Bun.sleep(retryMs);
+  }
+};
+
+const submitZipped = async (path: string, credentials: string[], options: NotarizeOptions) => {
+  const { run = runCommand } = options;
   const scratch = await mkdtemp(join(tmpdir(), 'visor-notarize-'));
   const zip = join(scratch, `${basename(path, '.app')}.zip`);
 
   try {
     await run(['/usr/bin/ditto', '-c', '-k', '--keepParent', path, zip]);
-    await run(['/usr/bin/xcrun', 'notarytool', 'submit', zip, ...credentials, '--wait']);
+    await submit(zip, credentials, options);
   } finally {
     await rm(scratch, { recursive: true, force: true });
   }
@@ -61,9 +82,11 @@ const submitZipped = async (
 export const notarizeFolder = async (
   folder: string,
   program: string,
-  { profile, run = runCommand }: NotarizeOptions = {},
+  options: NotarizeOptions = {},
 ) => {
-  await submitZipped(folder, notaryCredentials(profile), run);
+  const { profile, run = runCommand } = options;
+
+  await submitZipped(folder, notaryCredentials(profile), options);
   await run([
     '/usr/bin/codesign',
     '--verify',
@@ -74,22 +97,20 @@ export const notarizeFolder = async (
   ]);
 };
 
-export const notarizeAndStaple = async (
-  path: string,
-  { profile, run = runCommand }: NotarizeOptions = {},
-) => {
+export const notarizeAndStaple = async (path: string, options: NotarizeOptions = {}) => {
+  const { profile, run = runCommand } = options;
   const credentials = notaryCredentials(profile);
 
   if (path.endsWith('.app')) {
     // oxlint-disable-next-line visor/comments -- stapler staples an app, not a zip
     // Notarizing a zip of the app lets its ticket be stapled before it goes in the DMG.
-    await submitZipped(path, credentials, run);
+    await submitZipped(path, credentials, options);
     await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
 
     return;
   }
 
-  await run(['/usr/bin/xcrun', 'notarytool', 'submit', path, ...credentials, '--wait']);
+  await submit(path, credentials, options);
   await run(['/usr/bin/xcrun', 'stapler', 'staple', path]);
 };
 
