@@ -275,6 +275,8 @@ public final class Terminal {
     ghostty_terminal_scroll_viewport(handle, behavior)
   }
 
+  public var holdsScreen: Bool { mode(2026) }
+
   public var tracksMouse: Bool { value(GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, as: Bool.self) == true }
 
   /// What scrolling `rows` sends a program that scrolls itself, as a desktop terminal does: a wheel

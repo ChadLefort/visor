@@ -24,6 +24,7 @@ struct TerminalFonts {
   let italic: PlatformFont
   let boldItalic: PlatformFont
   let cell: CGSize
+  let lines = TerminalLines()
 
   init(size: CGFloat) {
     let face = Self.monoFace(size: size)
@@ -90,6 +91,35 @@ struct TerminalFonts {
   #endif
 }
 
+// oxlint-disable-next-line visor/comments -- CoreText looks for a fallback font each time it lays out a symbol the font lacks
+/// Text already laid out in one size of font. Scrolling draws the same words again on other rows, and laying
+/// out a symbol the font lacks, like the ─ of a rule, means finding a font that has it.
+final class TerminalLines {
+  private struct Key: Hashable {
+    let text: String
+    let font: PlatformFont
+  }
+
+  private static let limit = 4096
+  private var lines: [Key: CTLine] = [:]
+
+  func line(_ text: String, font: PlatformFont) -> CTLine {
+    let key = Key(text: text, font: font)
+
+    if let line = lines[key] { return line }
+
+    if lines.count >= Self.limit { lines.removeAll(keepingCapacity: true) }
+
+    let fromContext = NSAttributedString.Key(kCTForegroundColorFromContextAttributeName as String)
+    let line = CTLineCreateWithAttributedString(
+      NSAttributedString(string: text, attributes: [.font: font, fromContext: true]))
+
+    lines[key] = line
+
+    return line
+  }
+}
+
 struct TerminalPainter {
   let fonts: TerminalFonts
   let selectionColor: TerminalColor?
@@ -103,6 +133,10 @@ struct TerminalPainter {
     let lastColumn = min(max(Int(ceil(rect.maxX / cell.width)), firstColumn), grid.columns)
 
     return (firstRow..<lastRow, firstColumn..<lastColumn)
+  }
+
+  func across(_ offset: CGFloat, columns: Int, width: CGFloat) -> CGFloat {
+    min(max(offset, 0), max(CGFloat(columns) * cell.width - width, 0))
   }
 
   func gridPoint(_ point: CGPoint) -> GridPoint {
@@ -174,11 +208,23 @@ struct TerminalPainter {
 
     guard lower < upper else { return }
 
-    for column in lower..<upper {
-      guard let background = colors(of: cells[column], in: frame).background else { continue }
+    var column = lower
 
-      context.setFillColor(background.cgColor)
-      context.fill(CGRect(x: CGFloat(column) * cell.width, y: y, width: cell.width + 0.5, height: cell.height))
+    while column < upper {
+      let background = colors(of: cells[column], in: frame).background
+      var end = column + 1
+
+      while end < upper, colors(of: cells[end], in: frame).background == background { end += 1 }
+
+      if let background {
+        context.setFillColor(background.cgColor)
+        context.fill(
+          CGRect(
+            x: CGFloat(column) * cell.width, y: y, width: CGFloat(end - column) * cell.width + 0.5,
+            height: cell.height))
+      }
+
+      column = end
     }
   }
 
@@ -194,7 +240,9 @@ struct TerminalPainter {
     while column < upper {
       let first = cells[column]
 
-      if first.text.isEmpty || first.invisible {
+      let decorated = first.underline || first.strikethrough
+
+      if first.text.isEmpty || first.invisible || (first.text == " " && !decorated) {
         column += 1
 
         continue
@@ -219,10 +267,27 @@ struct TerminalPainter {
         }
       }
 
-      NSAttributedString(string: Self.asText(text), attributes: attributes(for: first, frame: frame))
-        .draw(at: CGPoint(x: CGFloat(column) * cell.width, y: y))
+      let start = CGPoint(x: CGFloat(column) * cell.width, y: y)
+
+      if decorated {
+        NSAttributedString(string: Self.asText(text), attributes: attributes(for: first, frame: frame)).draw(at: start)
+      } else {
+        draw(Self.asText(text), like: first, at: start, frame: frame, in: context)
+      }
+
       column = end
     }
+  }
+
+  private func draw(
+    _ text: String, like item: TerminalCell, at start: CGPoint, frame: TerminalFrame, in context: CGContext
+  ) {
+    context.setFillColor(textColor(of: item, in: frame).cgColor)
+    // oxlint-disable-next-line visor/comments -- CoreText draws upward
+    // The view's y runs down and CoreText's runs up.
+    context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+    context.textPosition = CGPoint(x: start.x, y: start.y + fonts.regular.ascender.rounded())
+    CTLineDraw(fonts.lines.line(text, font: fonts.face(bold: item.bold, italic: item.italic)), context)
   }
 
   // oxlint-disable-next-line visor/comments -- Unicode emoji presentation, as desktop terminals draw it

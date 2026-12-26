@@ -17,8 +17,7 @@ import { useTheme } from '~/web/themes/apply';
 import { shellRoutes } from './api';
 import type { ShellRoutes } from './api';
 import { createTerminalInput } from './terminal-input';
-import { openWebLinksOnly } from './terminal-links';
-import { TERMINAL_RESET } from './terminal-reset';
+import { openWebLink } from './terminal-links';
 
 // An installed Nerd Font draws prompt icons and powerline glyphs; the bundled font covers the rest.
 const FONT_FAMILY =
@@ -52,20 +51,20 @@ const createTerminal = (ghostty: Ghostty, element: HTMLElement) => {
     theme: terminalTheme(),
     cursorBlink: true,
     scrollback: 10_000,
+    onLinkActivate: openWebLink,
   });
 
   const fit = new FitAddon();
 
   terminal.loadAddon(fit);
   terminal.open(element);
-  openWebLinksOnly(terminal);
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
   fit.fit();
   fit.observeResize();
 
   // App shortcuts still work with the shell focused, without taking its Ctrl keys.
   terminal.attachCustomKeyEventHandler(
-    (event) => event.type === 'keydown' && runShortcut(event, true),
+    (event) => event.type !== 'keydown' || !runShortcut(event, true),
   );
 
   return { terminal, fit };
@@ -108,7 +107,7 @@ const streamOutput = (
 
   source.addEventListener('open', () => {
     replayed = false;
-    terminal.write(TERMINAL_RESET);
+    terminal.reset();
   });
   source.addEventListener(SSE_EVENTS.data, (event) => {
     if (typeof event.data !== 'string') return;

@@ -4,14 +4,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import type * as GhosttyWeb from 'ghostty-web';
 
-import { ghosttyWebFixes } from './ghostty-web';
+import { ghosttyWebWithoutInlineWasm } from './ghostty-web';
 
 const DIST = new URL('../../../../node_modules/ghostty-web/dist/', import.meta.url);
 
 const dist = (file: string) => Bun.file(fileURLToPath(new URL(file, DIST)));
 
 const patched = async () => {
-  const { transform } = ghosttyWebFixes();
+  const { transform } = ghosttyWebWithoutInlineWasm();
 
   if (!transform || typeof transform === 'function') throw new Error('The plugin has no handler.');
 
@@ -138,4 +138,60 @@ test('output, a hidden cursor, a scroll and a selection each draw by themselves'
   await draws(() => write('\u001B[?25h'));
   await draws(() => terminal.evaluate(({ terminal: open }) => open.scrollLines(-5)));
   await draws(() => terminal.evaluate(({ terminal: open }) => open.select(0, 1, 6)));
+});
+
+test('a program’s question is answered before the write that asks it returns', async ({ page }) => {
+  const terminal = await openTerminal(page);
+
+  const answers = await terminal.evaluate(({ terminal: open }) => {
+    const heard: string[] = [];
+    const listening = open.onData((data) => heard.push(data));
+
+    open.write('\u001B[6n');
+    listening.dispose();
+
+    return heard;
+  });
+
+  expect(answers).toEqual(['\u001B[1;1R']);
+});
+
+test('a reset leaves only what is written after it, through a resize', async ({ page }) => {
+  const terminal = await openTerminal(page);
+
+  const shown = await terminal.evaluate(({ terminal: open }) => {
+    open.write(Array.from({ length: 40 }, (_, line) => `old line ${line}\r\n`).join(''));
+    open.write('\u001B[?1049h');
+    open.reset();
+    open.write('owner@host demo %');
+    open.resize(60, 20);
+
+    const { active } = open.buffer;
+
+    return {
+      type: active.type,
+      lines: Array.from({ length: active.length }, (_, row) =>
+        active.getLine(row)?.translateToString(true),
+      ).filter(Boolean),
+    };
+  });
+
+  expect(shown).toEqual({ type: 'normal', lines: ['owner@host demo %'] });
+});
+
+test('the wheel reaches a program that tracks the mouse', async ({ page }) => {
+  const terminal = await openTerminal(page);
+
+  const sent = await terminal.evaluateHandle(({ terminal: open }) => {
+    const heard: string[] = [];
+
+    open.onData((data) => heard.push(data));
+    open.write('\u001B[?1049h\u001B[?1000h\u001B[?1006h');
+
+    return heard;
+  });
+
+  await page.locator('canvas').hover({ position: { x: 5, y: 5 } });
+  await page.mouse.wheel(0, 200);
+  await expect.poll(() => sent.evaluate((heard) => heard.join(''))).toContain('\u001B[<65;1;1M');
 });
