@@ -61,9 +61,9 @@ Options:
                  third checks them, which leaves one finding to fix.
   --e2e-tests    With --linked, name the second machine mac-mini and have it answer a chat that asks
                  it to "run my e2e tests".
-  --vm-chat      Start a chat about the oven in a VM of its own. Tell it "Try whatever you like, it's
-                 your own VM." and it deletes src, puts it back, runs its tests and asks a
-                 question. Needs --sealed.
+  --vm-chat      Start a chat about the oven in a VM of its own. Tell it, or a new chat in a VM, to
+                 "Try the free-cake package." The package goes after your keys, finds none and
+                 gets taken out again. Needs --sealed.
   --sidebar-story
                  Fill the sidebar: a third project, an icon and a color for each, short chat titles,
                  one chat that keeps working and nothing snoozed. Needs --sealed.

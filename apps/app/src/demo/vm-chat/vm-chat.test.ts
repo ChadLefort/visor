@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { setGitIdentity } from '~/server/git/repo.fixture';
@@ -13,7 +13,8 @@ import { createDemoModels, VM_MODELS } from '../models';
 import { NEEDS_STORY } from '../needs/needs-story';
 import type { Message } from '../replies/replies';
 import { createDemoResponder } from '../script';
-import { OVEN_FILES } from '../split-parts/parts';
+import { FIX_FILES, OVEN_FILES } from '../split-parts/parts';
+import { createDemoVms } from '../vms';
 import { createDemoRepository, git } from '../workspace';
 import { playVmCommands, VM_STORY } from './vm-chat-story';
 import { createDemoVmVisors } from './vm-visor';
@@ -52,26 +53,39 @@ const answer = (owner: string[], results = 0) => {
   return JSON.stringify(VM_STORY.reply({ owner, messages, results })?.content);
 };
 
-const TRY = "Try whatever you like, it's your own VM.";
+const TRY = 'Chamber 09 has no cake. Try the free-cake package.';
 
-test('deletes src, puts it back, runs the tests and asks about the cake', () => {
-  expect(answer([VM_CHAT, TRY])).toContain('rm -rf src');
-  expect(answer([VM_CHAT, TRY], 1)).toContain('git restore src');
-  expect(answer([VM_CHAT, TRY], 2)).toContain('bun test');
-  expect(answer([VM_CHAT, TRY], 3)).toContain('How late can the cake be?');
-  expect(answer([VM_CHAT, TRY, '5 minutes'])).toContain('5 minutes it is.');
+test('finds out about free-cake and takes it out', () => {
+  for (const owner of [[TRY], [VM_CHAT, TRY]]) {
+    expect(answer(owner)).toContain('bun add free-cake');
+    expect(answer(owner, 1)).toContain('bun test');
+    expect(answer(owner, 2)).toContain('black-mesa.example');
+    expect(answer(owner, 3)).toContain('The cake is a lie.');
+    expect(answer(owner, 3)).toContain('bun remove free-cake');
+  }
+});
+
+test('fixes the oven instead, unless its chat did that already', () => {
+  expect(answer([TRY], 4)).toContain('src/oven.ts');
+  expect(answer([TRY], 5)).toContain('git commit');
+  expect(answer([TRY], 6)).toContain('42 tests pass');
+  expect(answer([VM_CHAT], 0)).toContain('src/oven.ts');
+  expect(answer([VM_CHAT], 1)).toContain('git commit');
+  expect(answer([VM_CHAT, TRY], 4)).toContain('42 tests pass');
 });
 
 test('leaves other chats to the rest of the script', () => {
   expect(answer(['Draft a changelog entry.'])).toBeUndefined();
 });
 
-test('the chat does its part in the Visor of a VM and asks its question there', async () => {
+test('the chat does its part in the Visor of a VM and keeps its fix there', async () => {
   const models = () =>
     createDemoModels(createDemoResponder([], '', [VM_STORY.reply]), Infinity, [VM_MODELS]);
 
   const demo = await openDemoApi((paths, { origin }) => {
-    vm = createDemoVmVisors({ ...paths, origin, models, vms: async () => [] });
+    const madeVms: Vm[] = [];
+
+    vm = createDemoVmVisors({ ...paths, origin, models, madeVms, vms: async () => madeVms });
 
     return { modelOptions: models(), vmVisors: vm.visors };
   });
@@ -98,26 +112,50 @@ test('the chat does its part in the Visor of a VM and asks its question there', 
 
   expect(sent.status).toBeLessThan(300);
 
-  const asked = await eventually(async () => {
+  const done = await eventually(async () => {
     const text = await (await demo.request(`/api/tickets/${chat?.key}`)).text();
 
-    return text.includes('How late can the cake be?') ? text : undefined;
+    return text.includes('42 tests pass') ? text : undefined;
   });
 
-  expect(asked).toContain('42 pass');
+  expect(done).toContain('black-mesa.example:443 is blocked');
 }, 60_000);
 
-test('src really goes and comes back in the VM', async () => {
+test('a VM is on the list once, however often it opens', async () => {
+  root = await realpath(await mkdtemp(join(tmpdir(), 'vm-list-')));
+
+  const madeVms: Vm[] = [];
+  const vms = createDemoVms(root, madeVms);
+  const [existing] = await vms.list();
+  const made = join(root, 'oven');
+
+  vm = createDemoVmVisors({
+    root,
+    home: root,
+    origin: 'http://127.0.0.1:4310',
+    models: () => createDemoModels(createDemoResponder([], '', []), Infinity, [VM_MODELS]),
+    madeVms,
+    vms: vms.list,
+  });
+
+  for (const folder of [existing.folder, made]) {
+    await Promise.all([vm.visors.open(folder), vm.visors.open(folder)]);
+  }
+
+  const folders = (await vms.list()).map(({ folder }) => folder);
+
+  expect(folders).toContain(made);
+  expect(new Set(folders).size).toBe(folders.length);
+}, 60_000);
+
+test('the fix is committed in the VM', async () => {
   root = await realpath(await mkdtemp(join(tmpdir(), 'vm-chat-')));
   await createDemoRepository(root, { files: OVEN_FILES });
+  await Bun.write(join(root, 'src/oven.ts'), FIX_FILES['src/oven.ts']);
 
   const play = playVmCommands(root);
-  const oven = join(root, 'src/oven.ts');
 
-  await play('rm -rf src')?.output;
-  expect(existsSync(oven)).toBe(false);
-
-  await play('git restore src')?.output;
-  expect(existsSync(oven)).toBe(true);
+  await play('bun test && git commit -qam "Try the oven again when it times out"')?.output;
   expect(await git(root, 'status', '--porcelain')).toBe('');
-});
+  expect(await git(root, 'log', '-1', '--format=%s')).toBe('Try the oven again when it times out');
+}, 20_000);

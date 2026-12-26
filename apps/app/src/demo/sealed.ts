@@ -9,6 +9,7 @@ import type {
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { createDesktopBrowsers, DESKTOP_ENDPOINT } from '~/server/browser/desktop';
 import type { BrowserSuggestions } from '~/server/browser/suggestions';
@@ -259,12 +260,14 @@ export const sealedOverrides = ({
   database,
   playedWorktree,
   playCommand,
+  madeVms,
 }: {
   root: string;
   home: string;
   database: string;
   playedWorktree?: PlayedWorktree;
   playCommand?: PlayCommand;
+  madeVms?: Vm[];
 }): Partial<ApplicationOptions> => ({
   terminals: createSealedTerminals(home, playedWorktree),
   chatShell: (cwd) => playedShell(new SealedShell({ cwd }), playCommand),
@@ -285,7 +288,7 @@ export const sealedOverrides = ({
   apnsRelayUrl: '',
   desktopBrowsers: createDesktopBrowsers(DESKTOP_ENDPOINT, { admit: async () => false }),
   browserSuggestions: sealedBrowserSuggestions,
-  vms: createDemoVms(home),
+  vms: createDemoVms(home, madeVms),
 });
 
 const HELD = [

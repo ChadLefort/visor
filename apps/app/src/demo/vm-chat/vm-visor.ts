@@ -17,6 +17,7 @@ import { demoCliCapabilities, demoCliInUse } from '../deploy';
 import { createDemoDevices } from '../devices';
 import { demoMdnsTools } from '../nearby';
 import { sealedOverrides } from '../sealed';
+import { ownVm } from '../vms';
 import { demoManagedCli, demoRepositoryProvider } from '../workspace';
 import { playVmCommands } from './vm-chat-story';
 
@@ -28,6 +29,7 @@ type Options = {
   origin: string;
   models: () => ApplicationModelsOptions;
   vms: () => Promise<Vm[]>;
+  madeVms: Vm[];
 };
 
 const prepareProfile = (inside: string, origin: string) =>
@@ -111,23 +113,20 @@ const openInside = async (folder: string, { root, home, origin, models }: Option
 export const createDemoVmVisors = (options: Options) => {
   const opened = new Map<string, ReturnType<typeof openInside>>();
 
-  const visors: VmVisors = {
-    vms: async () => [
-      ...(await options.vms()),
-      ...[...opened.keys()].map((folder) => ({
-        name: folder.split('/').at(-1) ?? folder,
-        folder,
-        running: true,
-        clone: true,
-        network: 'allowlist',
-        image: 'devvm-ubuntu:24.04',
-        desktop: false,
-      })),
-    ],
+  const listAndOpen = async (folder: string) => {
+    const vms = await options.vms();
+
+    if (!vms.some((vm) => vm.folder === folder)) options.madeVms.push(ownVm(folder, true));
+
+    return openInside(folder, options);
+  };
+
+  const visors = {
+    vms: options.vms,
     publish: async () => undefined,
     watch: () => ({ start: () => {}, close: () => {} }),
     open: async (folder) => {
-      const opening = opened.get(folder) ?? openInside(folder, options);
+      const opening = opened.get(folder) ?? listAndOpen(folder);
 
       opened.set(folder, opening);
 
@@ -136,7 +135,7 @@ export const createDemoVmVisors = (options: Options) => {
 
       return { request, exited, close: () => resolve(0) };
     },
-  };
+  } satisfies VmVisors;
 
   return {
     visors,

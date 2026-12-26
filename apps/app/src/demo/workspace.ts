@@ -3,6 +3,7 @@ import { copyFile, mkdir, utimes, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { worktreeRecord } from '@visor/shared/git/worktree-record.node';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import type { RepositoryProvider } from '~/server/repositories/repositories';
 import { listWorktrees } from '~/server/repositories/worktrees';
@@ -11,6 +12,7 @@ import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 import { LOOK_FILES, LOOK_HEAD } from './chamber-site/look';
 import type { Files } from './stories/story';
+import { ownVm } from './vms';
 
 export const CHAMBERS_MOCKUP = join(import.meta.dir, 'assets/chambers-mobile.png');
 
@@ -516,9 +518,9 @@ export const ageDemoWorktrees = async (repository: string, startedAt: number) =>
 
 type Prepared = (branch: string, workspace: string) => void;
 
-export const demoManagedCli = (prepared?: Prepared): ManagedCli => ({
+export const demoManagedCli = (prepared?: Prepared, madeVms?: Vm[]): ManagedCli => ({
   services: async () => [{ id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] }],
-  prepare: async ({ sourceRepo, root, name, branch }) => {
+  prepare: async ({ mode, vm, clone = false, sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
 
     if (!existsSync(workspace)) {
@@ -534,6 +536,8 @@ export const demoManagedCli = (prepared?: Prepared): ManagedCli => ({
         ...(made ? [workspace, branch] : ['-b', branch, workspace, 'main']),
       );
     }
+
+    if (mode === 'vm' && !vm) madeVms?.push(ownVm(workspace, clone));
 
     prepared?.(branch, workspace);
 
