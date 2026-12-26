@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import * as z from 'zod/mini';
 
 import { panes } from '../window/load-stage';
-import { paneWindow, useCanSplit, usePaneWindow } from '../window/pane-window';
+import { paneWindow, usePaneWindow, useWebWindow } from '../window/pane-window';
 import type { PaneContent, SplitState } from '../window/pane-window';
 import { SAVED_PANES_KEY } from './saved-key';
 
@@ -79,14 +79,14 @@ if (typeof window !== 'undefined' && savedFor(address())) void panes().catch(() 
 let looked = false;
 
 const useRestore = () => {
-  const allowed = useCanSplit();
+  const web = useWebWindow();
 
   useLayoutEffect(() => {
     if (looked) return;
 
     looked = true;
 
-    const kept = allowed ? savedFor(address()) : undefined;
+    const kept = web ? savedFor(address()) : undefined;
 
     if (!kept) return;
 
@@ -95,7 +95,7 @@ const useRestore = () => {
       .then((actions) => actions.restore(kept))
       .catch(() => {})
       .finally(() => paneWindow.setState({ restoring: false }));
-  }, [allowed]);
+  }, [web]);
 };
 
 const useKeepSaved = () => {

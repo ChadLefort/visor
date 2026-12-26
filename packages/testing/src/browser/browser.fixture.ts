@@ -379,20 +379,3 @@ export const typeSequence = async (page: Page, sequence: Sequence) => {
     await keys.detach();
   }
 };
-
-export const keyHandled = async (page: Page, keys: string) => {
-  const listening = await page.evaluateHandle(
-    (code) => ({
-      handled: new Promise<boolean>((resolve) => {
-        window.addEventListener('keydown', (event) => {
-          if (event.code === code) resolve(event.defaultPrevented);
-        });
-      }),
-    }),
-    keys.slice(keys.lastIndexOf('+') + 1),
-  );
-
-  await page.keyboard.press(keys);
-
-  return listening.evaluate(({ handled }) => handled);
-};

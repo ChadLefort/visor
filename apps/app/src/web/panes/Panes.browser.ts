@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
@@ -265,4 +266,50 @@ test('a phone-width window shows only the page pane, and widening brings the res
   await expect(pane(page, 'Todos, pane 1 of 2')).toBeVisible();
   await expect(pane(page, 'Jira, pane 2 of 2')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Todos draft' })).toHaveValue('half a thought');
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Jira' })).toBeVisible();
+  await expect(page.getByRole('group', { name: /, pane \d of/ })).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await expect(pane(page, 'Todos, pane 1 of 2')).toBeVisible();
+  await expect(pane(page, 'Jira, pane 2 of 2')).toBeVisible();
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true });
+
+  const middle = async (part: Locator) => {
+    const { x, y, width, height } = (await part.boundingBox()) ?? {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+    };
+
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+
+  test('the divider stays where it is dropped, and a carried pane lands', async ({
+    page,
+    openFixture,
+  }) => {
+    await openSplit(page, openFixture);
+
+    const divider = page.getByRole('separator', { name: 'Resize panes' });
+    const from = await middle(divider);
+
+    await moveTouches(page, [{ from, to: { x: from.x + 100, y: from.y } }]);
+    await expect.poll(async () => Math.round((await middle(divider)).x - from.x)).toBe(100);
+
+    const [jira, todos] = await Promise.all([
+      middle(pane(page, 'Jira, pane 2 of 2').locator('.pane-header')),
+      middle(pane(page, 'Todos, pane 1 of 2')),
+    ]);
+
+    await moveTouches(page, [{ from: jira, to: todos }]);
+    await expect(pane(page, 'Jira, pane 1 of 2')).toBeVisible();
+    await expect(pane(page, 'Todos, pane 2 of 2')).toBeVisible();
+  });
 });

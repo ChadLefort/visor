@@ -14,9 +14,10 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '../browser/assets/code.css';
 
-import { runCommand, useRegisteredCommands } from '@visor/ui/commands/registry';
+import { runCommand, useCommands, useRegisteredCommands } from '@visor/ui/commands/registry';
 import { ContextMenuProvider } from '@visor/ui/context-menu/ContextMenu';
 import { setKeybindings } from '@visor/ui/keys/keymap';
+import { ChevronLeft } from 'lucide-react';
 import { useState } from 'react';
 
 import { EditorHostContext } from '../host';
@@ -96,6 +97,24 @@ const Editor = () => {
   );
 };
 
+const backs: string[] = [];
+
+Object.assign(window, { backs });
+
+const SplitWindow = () => {
+  useCommands([
+    {
+      id: 'panes.back',
+      label: 'Back in pane',
+      icon: ChevronLeft,
+      keys: 'panes.back',
+      run: () => backs.push('back'),
+    },
+  ]);
+
+  return null;
+};
+
 const element = document.createElement('main');
 
 document.body.append(element);
@@ -106,6 +125,7 @@ createRoot(element).render(
       <EditorHostContext value={editorHost}>
         <ContextMenuProvider>
           <Editor />
+          {asked.has('split') && <SplitWindow />}
           <CommandsReady />
         </ContextMenuProvider>
       </EditorHostContext>

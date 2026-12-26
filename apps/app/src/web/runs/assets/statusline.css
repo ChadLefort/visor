@@ -501,6 +501,18 @@
   }
 }
 
+@container (max-width: 220px) {
+  .runtime-quota {
+    display: none;
+  }
+}
+
+@container (max-width: 160px) {
+  :is(.runtime-model, .runtime-thinking) .runtime-control > span {
+    display: none;
+  }
+}
+
 @container (max-width: 480px) {
   .runtime-quota .limits-meter-item:not([data-kept]) {
     display: none;

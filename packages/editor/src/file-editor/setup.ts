@@ -1,6 +1,8 @@
 import { closeBracketsKeymap } from '@codemirror/autocomplete';
 import {
+  defaultKeymap,
   history,
+  historyKeymap,
   indentLess,
   indentMore,
   indentWithTab,
@@ -32,7 +34,7 @@ import { highlightLanguage } from '../code-view/highlight-language';
 import { commentPlaces } from '../comments/comments';
 import { threadGutter } from '../comments/thread-markers';
 import { gitChanges } from '../git/markers';
-import { editingKeymap, undoKeymap } from '../keys/editing-keymaps';
+import { paneKeys } from '../keys/pane-keys';
 import { reviewField } from '../review/field';
 import { EXPAND_SELECTION, SHRINK_SELECTION } from '../tab-commands';
 import { fileEditorVim } from '../vim/file-editor-vim';
@@ -244,7 +246,7 @@ const reportUpdates = EditorView.updateListener.of((update) =>
 );
 
 const SHARED_KEYS = [
-  ...undoKeymap,
+  ...historyKeymap,
   ...searchKeymap.filter(({ run }) => run !== gotoLine),
   { key: 'Mod-Alt-g', run: openGotoLine },
   ...foldKeymap,
@@ -256,7 +258,7 @@ const VIM_KEYS = [
   ...closeBracketsKeymap,
   // oxlint-disable-next-line visor/comments -- CodeMirror's Mod is Ctrl off a Mac
   // Its Mod-/ comments a line, and off a Mac that's Ctrl-/, the terminal's key.
-  ...editingKeymap.filter(
+  ...defaultKeymap.filter(
     ({ key, mac }) => !mac?.startsWith('Ctrl-') && (isMac() || key !== 'Mod-/'),
   ),
   ...SHARED_KEYS,
@@ -284,7 +286,7 @@ const editingKeys = (vim: boolean): Extension =>
           ...closeBracketsKeymap,
           // The default keymap's Mod-/ is only ⌘/ on a Mac.
           { key: 'Ctrl-/', run: toggleComment },
-          ...editingKeymap,
+          ...defaultKeymap,
           ...SHARED_KEYS,
           indentWithTab,
         ]),
@@ -439,6 +441,7 @@ export const fileEditorState = ({
   EditorState.create({
     doc: doc ?? text,
     extensions: [
+      paneKeys,
       // First, so its normal mode sees keys before anything that would type them.
       vimCompartment.of(editingKeys(vim)),
       historyCompartment.of(editingHistory(vim)),

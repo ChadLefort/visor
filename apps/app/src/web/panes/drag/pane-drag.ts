@@ -63,6 +63,11 @@ export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, lo
     paneDrag.setState({ carried: undefined, aim: undefined });
   };
 
+  // oxlint-disable-next-line visor/comments -- the app's own cancel means a held header's menu, or once it is carried, the finger lifting
+  const cancel = ({ isTrusted }: PointerEvent) => {
+    if (isTrusted || !carrying) end();
+  };
+
   const move = (event: PointerEvent) => {
     const { area } = paneWindow.getState();
 
@@ -100,6 +105,6 @@ export const carryPane = (down: ReactPointerEvent<HTMLElement>, pane: string, lo
 
   window.addEventListener('pointermove', move, { signal });
   window.addEventListener('pointerup', release, { signal });
-  window.addEventListener('pointercancel', end, { signal });
+  window.addEventListener('pointercancel', cancel, { signal });
   window.addEventListener('keydown', escape, { capture: true, signal });
 };

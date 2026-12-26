@@ -17,6 +17,7 @@ import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
+import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { holdWorkspaceMain } from '~/web/shell/workspace-elements';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 import '~/web/assets/styles/styles.css';
@@ -65,6 +66,8 @@ const Reader = () => (
 
 const Shell = () => {
   const tiled = useTiled();
+
+  useScrollActivity();
 
   return (
     <div className="app-shell" data-tiled={tiled || undefined}>

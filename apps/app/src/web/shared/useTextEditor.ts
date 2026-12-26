@@ -1,4 +1,4 @@
-import { history } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 // oxlint-disable-next-line react-doctor/prefer-dynamic-import -- Both callers already load CodeMirror.
 import { Annotation, Compartment, EditorState, Prec } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
@@ -10,7 +10,7 @@ import {
   placeholder as placeholderText,
 } from '@codemirror/view';
 import type { KeyBinding } from '@codemirror/view';
-import { editingKeymap, undoKeymap } from '@visor/editor/keys/editing-keymaps';
+import { paneKeys } from '@visor/editor/keys/pane-keys';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 
@@ -78,14 +78,15 @@ type Latest = RefObject<TextEditorOptions>;
 const editingFor = ({ vim, keyBindings }: TextEditorOptions) => [
   vim ?? history(),
   keymap.of([
-    ...undoKeymap,
+    ...historyKeymap,
     ...keyBindings(
-      vim ? editingKeymap.filter(({ mac }) => !mac?.startsWith('Ctrl-')) : editingKeymap,
+      vim ? defaultKeymap.filter(({ mac }) => !mac?.startsWith('Ctrl-')) : defaultKeymap,
     ),
   ]),
 ];
 
 const extensionsFor = (settings: Settings, latest: Latest, reportedRef: RefObject<string[]>) => [
+  paneKeys,
   settings.vim.of(editingFor(latest.current)),
   drawSelection(),
   EditorView.lineWrapping,

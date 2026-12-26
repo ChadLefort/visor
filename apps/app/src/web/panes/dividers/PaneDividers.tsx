@@ -106,6 +106,11 @@ const drag = (
     if (now) paint(area, now.layout, now.room);
   };
 
+  // oxlint-disable-next-line visor/comments -- a finger that moved gets a cancel of the app's own as it lifts, to end React Aria's press
+  const cancel = ({ isTrusted }: PointerEvent) => {
+    if (isTrusted) restore();
+  };
+
   const move = (event: PointerEvent) => {
     if (event.pointerId !== pointerId) return;
 
@@ -139,7 +144,7 @@ const drag = (
   // oxlint-disable-next-line visor/comments -- a divider removed mid-drag hears nothing more
   window.addEventListener('pointermove', move, { signal });
   window.addEventListener('pointerup', release, { signal });
-  window.addEventListener('pointercancel', restore, { signal });
+  window.addEventListener('pointercancel', cancel, { signal });
   window.addEventListener('lostpointercapture', restore, { signal });
   window.addEventListener('keydown', escape, { capture: true, signal });
 };

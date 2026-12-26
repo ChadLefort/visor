@@ -39,7 +39,7 @@
     "./queries": "./src/queries.ts",
     "./settings/store": "./src/settings/store.ts",
     "./git/jump": "./src/git/jump.ts",
-    "./keys/editing-keymaps": "./src/keys/editing-keymaps.ts",
+    "./keys/pane-keys": "./src/keys/pane-keys.ts",
     "./tab-commands": "./src/tab-commands.ts",
     "./tree/FileTypeIcon": "./src/tree/FileTypeIcon.tsx",
     "./tree/tree-css": "./src/tree/tree-css.ts",

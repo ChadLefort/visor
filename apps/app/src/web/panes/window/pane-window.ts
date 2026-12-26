@@ -85,12 +85,19 @@ export const useTiled = () => {
   return !useIsMobile() && shown;
 };
 
-export const useCanSplit = () => {
+// oxlint-disable-next-line visor/comments -- the native apps show single pages of it in panes of their own
+export const useWebWindow = () => {
   const mac = useMacHost();
   const phone = use(PhoneHostContext);
+
+  return !mac && !phone;
+};
+
+export const useCanSplit = () => {
+  const web = useWebWindow();
   const narrow = useIsMobile();
 
-  return !mac && !phone && !narrow;
+  return web && !narrow;
 };
 
 export const PaneContext = createContext<
