@@ -273,9 +273,21 @@ In the Mac app, right-click the terminal for **Bigger text**, **Smaller text** a
 
 [Rex](https://www.superlogical.com/rex) is a separate terminal app that keeps your terminal sessions running, and you install it yourself. The Mac app shows its windows as [panes](/docs/using/panes/), and the iPhone app lists them under **Terminal**, from this computer and your [linked instances](/docs/settings/instances/#name-and-switch-instances).
 
+In this clip a server is stuck. Claude Code, in a Rex session on the Mac, asks how to fix it and gets its answer from the iPhone. The iPhone then splits off a new pane, drags panes to new places and restarts the server with a saved snippet.
+
+<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/rex.webp" aria-label="A stuck server, found in Rex on the Mac and restarted from the iPhone">
+  <source src="/clips/rex.mp4" type="video/mp4" />
+</video>
+
 ### Chat view for agent CLIs
 
 When the terminal runs Claude Code, Codex, Pi, OpenCode or Antigravity, its agent icon flips the terminal into a chat view of that agent's own session. You see your messages, its replies and tool calls, and its thinking in faint text above the reply. In the Mac app the icon sits in the pane's header, on each pane of a Rex window split into several, and the terminal keeps running under the chat.
+
+This clip flips Claude Code, Codex, Pi and OpenCode into chats, then gives Claude Code a message. Its terminal has the same message and answer.
+
+<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/agents.webp" aria-label="Four coding agents in one Rex window, each switching from its terminal to a chat">
+  <source src="/clips/agents.mp4" type="video/mp4" />
+</video>
 
 A message you send from the chat view waits above the composer until the agent takes it, which for a busy agent can be a while. With Claude Code the chat shows its own queue, so messages you queue in the terminal are there too. If Claude Code puts a queued message back in its input box, the chat says it goes with your next message. In a Rex pane running Claude Code, Visor types each part of a message only once Claude Code shows the part before it, so an attached image arrives as an image. On a busy machine that can take a few seconds. A message Claude Code never takes shows an error and goes back into the composer. While Claude Code has a question or a permission prompt open, Visor doesn't type messages into it and asks you to answer that first.
 

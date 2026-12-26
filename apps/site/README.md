@@ -35,6 +35,7 @@ The nav theme picker (`src/theme/`) offers all `BUILT_IN_THEMES` plus Auto, rend
 Starlight runs via `astro.config.ts` with pages under `src/content/docs/docs/` (published at `/docs/...`) and Pagefind search built into `dist/pagefind` for docs only.
 
 - **Screenshots.** `screenshots/capture.ts` generates the docs' `src/assets/screenshots/` against `bun run dev:demo` in Playwright. The landing page's pictures come from the Mac and iPhone apps. Check new captures for private data before committing.
+- **Clips.** `public/clips/` holds the docs' videos and their posters. They're filmed and cut outside this repo, in the demo's projects. They have no sound, so the text above each one says what happens in it.
 - **Shared theme.** `src/theme/SiteThemePicker.astro` replaces Starlight's theme switch, sharing `src/theme/site-theme.ts` with the marketing site. `src/docs/ThemeProvider.astro` syncs `data-theme` before paint, and `src/docs/docs.css` maps Starlight styles to Visor tokens, Roboto, and JetBrains Mono.
 - **Code highlighting.** `src/docs/code-themes.ts` binds each Visor theme to its Shiki theme from `src/docs/shiki-themes.ts` (Expressive Code adjusts low-contrast tokens for AA). Dev and build pass `--force` so Astro's content cache does not keep stale code stylesheet links.
 - **Chrome.** `src/docs/SiteTitle.astro` renders `MascotMark` and the `@visor/brand` wordmark; `SocialIcons.astro` links to the site and GitHub.

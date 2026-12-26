@@ -65,6 +65,14 @@ devvm keeps the login on your computer. The VM holds a placeholder, and devvm sw
 2. Click **This computer** by the message box and pick **New VM**, or a VM the project already has. A new VM needs the project to be a Git repository.
 3. Send your message.
 
+In this clip the agent installs a bad npm package. The package finds no SSH key or npm token in the VM, the Claude login it finds is a placeholder, and the VM's network blocks its upload. The agent's fix comes back with [**Bring commits back**](#get-the-work-back), and then the VM is deleted. The clip was filmed in Visor's demo, so `free-cake` and the site it calls are made up, and you don't see the wait for a real VM.
+
+<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/bad-package.webp" aria-label="An agent in a VM tries a bad npm package, removes it and commits its own fix">
+  <source src="/clips/bad-package.mp4" type="video/mp4" />
+</video>
+
+A VM can't stop everything. See [what a VM doesn't protect](#what-a-vm-doesnt-protect).
+
 The chat is in the sidebar right away, under its project and with a VM mark beside its name. While Visor makes the VM, the chat says what it's doing. You can leave the page or close Visor, because the chat starts by itself once the VM is ready. If something goes wrong, the chat keeps your message and says which step failed, why and what to check, with **Try again** and **Remove this chat**.
 
 The button beside **This computer** sets where Visor edits. With **In the directory**, the VM belongs to the project, and later chats in the project can share it. With **New worktree**, **New VM** makes one for that worktree alone. That way a project can have as many VMs as it has worktrees. If a VM that works on your own files already holds the project, Visor offers that one and no **New VM**. A project outside a Git repository has no **New VM** either, because there's nothing for the VM to copy.

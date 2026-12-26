@@ -47,6 +47,12 @@ Desktop shows a 60px icon rail beside a collapsible work list. Code, expanded di
 
 Any non-agent row can be [dismissed](#dismiss-a-row).
 
+This clip opens a ticket from the list and starts its Publish stage, then answers another chat's question on the iPhone.
+
+<video controls muted playsinline preload="none" width="1920" height="1200" poster="/clips/needs.webp" aria-label="Working through the Needs you list on the Mac, then answering a question on the iPhone">
+  <source src="/clips/needs.mp4" type="video/mp4" />
+</video>
+
 In Jira, **My tickets** lists active board tickets not already in Needs you; searching or filtering includes Needs you and completed tickets. In GitHub, PRs and review requests group by repository and similarly exclude Needs you items unless filtered or open.
 
 ### Chats and Work

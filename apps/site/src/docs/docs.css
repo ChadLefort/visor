@@ -254,7 +254,7 @@ h1#_top[data-part] {
   color: var(--text);
 }
 
-.sl-markdown-content img {
+.sl-markdown-content :is(img, video) {
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
 }
