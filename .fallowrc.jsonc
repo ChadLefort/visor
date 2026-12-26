@@ -48,7 +48,6 @@
     "apps/app/src/build/bench/cli.fixture.ts",
     "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",
-    "tooling/release-mac/fake-gh.fixture.ts",
     "packages/cli-shared/src/cli/visor.fixture.ts",
     "packages/testing/src/isolation/owner-environment.fixture.ts",
     // The CLI's build test compiles and bundles these by path.

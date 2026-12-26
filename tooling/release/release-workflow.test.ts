@@ -9,7 +9,7 @@ import { LATEST_RELEASE } from '@visor/site/src/links';
 import * as z from 'zod/mini';
 
 import { visorCask, visorCliCask } from './homebrew-cask';
-import { releaseFiles, withChecksums } from './release-files';
+import { releaseFiles } from './release-files';
 import { REQUIRED_SECRETS } from './required-secrets';
 
 const root = join(import.meta.dir, '../..');
@@ -41,8 +41,7 @@ const WorkflowSchema = z.object({
 const workflow = WorkflowSchema.parse(Bun.YAML.parse(text));
 const steps = Object.values(workflow.jobs).flatMap((job) => job.steps);
 
-const { github, mac } = releaseFiles('<version>');
-const files = [...github, ...mac];
+const files = releaseFiles('<version>');
 
 const temporary = temporaryDirectories('visor-release-workflow-');
 
@@ -163,7 +162,7 @@ test('only a job in the release environment, which the owner approves, reads a s
   }
 });
 
-test("the tag's version names the files GitHub builds", async () => {
+test("the tag's version names the files a release holds", async () => {
   const directory = await temporary();
   const output = join(directory, 'output');
 
@@ -179,13 +178,13 @@ test("the tag's version names the files GitHub builds", async () => {
 
   expect(checked).toEqual({ passed: true, output: '' });
   expect(await Bun.file(output).text()).toBe(
-    `version=${version}\nfiles=${releaseFiles(version).github.join(' ')}\n`,
+    `version=${version}\nfiles=${releaseFiles(version).join(' ')}\n`,
   );
 });
 
-test("the draft gets GitHub's files only when each is there, alone and whole", async () => {
+test('a release goes out only when each file is there, alone and whole, with SHA256SUMS over them', async () => {
   const directory = await temporary();
-  const names = releaseFiles('0.1.0').github;
+  const names = releaseFiles('0.1.0');
   const [first = ''] = names;
   const check = () => runStep('Check the files', directory, { FILES: names.join(' ') });
 
@@ -198,6 +197,11 @@ test("the draft gets GitHub's files only when each is there, alone and whole", a
 
   expect(check().passed).toBe(true);
 
+  const sums = await Bun.file(join(directory, 'SHA256SUMS')).text();
+
+  expect(sums.trim().split('\n')).toHaveLength(names.length);
+  await rm(join(directory, 'SHA256SUMS'));
+
   await Bun.write(join(directory, 'extra.txt'), '');
   expect(check().passed).toBe(false);
   await rm(join(directory, 'extra.txt'));
@@ -205,29 +209,20 @@ test("the draft gets GitHub's files only when each is there, alone and whole", a
   await Bun.write(join(directory, first), 'cut short');
   expect(check().passed).toBe(false);
 
-  for (const name of withChecksums([first])) await rm(join(directory, name));
+  await rm(join(directory, first));
+  await rm(join(directory, `${first}.sha256`));
 
   expect(check().passed).toBe(false);
 });
 
-test('GitHub only drafts a release', () => {
-  expect(text).not.toContain('--draft=false');
-});
-
-test('no job waits for a GitHub Mac', () => {
-  const runners = Object.values(workflow.jobs).map((job) => job['runs-on']);
-
-  expect(runners.filter((runner) => !runner.startsWith('ubuntu-'))).toEqual([]);
-});
-
-test('only a tag starts it, and only the draft job, which runs no checkout, writes', () => {
+test('only a tag starts it, and only the publish job, which runs no checkout, writes', () => {
   const writers = Object.entries(workflow.jobs).filter(([, job]) =>
     Object.values(job.permissions ?? {}).includes('write'),
   );
 
   expect(Object.keys(workflow.on)).toEqual(['push']);
   expect(workflow.permissions).toEqual({});
-  expect(writers.map(([name]) => name)).toEqual(['draft']);
+  expect(writers.map(([name]) => name)).toEqual(['publish']);
   expect(writers[0]?.[1].steps.some((step) => step.uses?.startsWith('actions/checkout'))).toBe(
     false,
   );

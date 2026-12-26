@@ -89,7 +89,6 @@
     "desktop:install": "bun run --cwd apps/app desktop:install",
     "desktop:open": "bun run --cwd apps/app desktop:open",
     "desktop:release": "bun run --cwd apps/app desktop:release",
-    "release:mac": "bun tooling/release-mac/release-mac.ts",
     "release:cask": "bun tooling/release/release-cask.ts",
     "release:secrets": "bun tooling/release/release-secrets.ts",
     "desktop:signing": "bun run --cwd apps/app desktop:signing",

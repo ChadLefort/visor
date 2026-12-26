@@ -27,7 +27,7 @@ const SOURCE = join(TOOLS, 'ghostty');
 const BUILT = join(TOOLS, 'ghostty-vt', GHOSTTY_COMMIT, 'ghostty-vt.xcframework');
 const FRAMEWORK = join(ROOT, GHOSTTY_PACKAGE, 'ghostty-vt.xcframework');
 
-export const zigVersion = () => {
+const zigVersion = () => {
   const found = Bun.which('zig');
 
   return found ? Bun.spawnSync([found, 'version']).stdout.toString().trim() : undefined;
