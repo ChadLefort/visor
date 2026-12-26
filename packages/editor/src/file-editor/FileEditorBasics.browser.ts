@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { typeSequence } from '@visor/testing/browser/browser.fixture';
+import { keyHandled, typeSequence } from '@visor/testing/browser/browser.fixture';
 
 import { expect, line, lines, opening, status, test } from './file-editor-page.fixture';
 
@@ -281,3 +281,15 @@ test('a read-only file stays as it is, whatever the keys', async ({ page, openEd
   expect(await lines(page).allTextContents()).toEqual(before);
   await expect(suggestions(page)).toHaveCount(0);
 });
+
+for (const vim of [true, false]) {
+  test(`${vim ? 'with' : 'without'} Vim, the keys that split and reopen a pane pass through`, async ({
+    page,
+    openEditor,
+  }) => {
+    await openEditor({ search: opening(vim ? {} : { vim: 'off' }) });
+
+    expect(await keyHandled(page, 'ControlOrMeta+Alt+Backslash')).toBe(false);
+    expect(await keyHandled(page, 'ControlOrMeta+Shift+KeyU')).toBe(false);
+  });
+}

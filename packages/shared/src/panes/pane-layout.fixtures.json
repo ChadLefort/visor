@@ -1,0 +1,1817 @@
+{
+  "board": {
+    "x": 0,
+    "y": 0,
+    "width": 1348,
+    "height": 816
+  },
+  "layouts": {
+    "main": {
+      "root": {
+        "axis": "row",
+        "children": [
+          "chat",
+          {
+            "axis": "column",
+            "children": ["todos", "pull"],
+            "shares": [0.445545, 0.554455]
+          }
+        ],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "chat",
+      "focusOrder": ["chat"]
+    },
+    "mainPullThenTodos": {
+      "root": {
+        "axis": "row",
+        "children": [
+          "chat",
+          {
+            "axis": "column",
+            "children": ["todos", "pull"],
+            "shares": [0.445545, 0.554455]
+          }
+        ],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "todos",
+      "focusOrder": ["todos", "pull", "chat"]
+    },
+    "zoomedTodos": {
+      "root": {
+        "axis": "row",
+        "children": [
+          "chat",
+          {
+            "axis": "column",
+            "children": ["todos", "pull"],
+            "shares": [0.445545, 0.554455]
+          }
+        ],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "todos",
+      "focusOrder": ["todos", "chat"],
+      "maximized": "todos"
+    },
+    "zoomedPull": {
+      "root": {
+        "axis": "row",
+        "children": [
+          "chat",
+          {
+            "axis": "column",
+            "children": ["todos", "pull"],
+            "shares": [0.445545, 0.554455]
+          }
+        ],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "pull",
+      "focusOrder": ["pull", "todos", "chat"],
+      "maximized": "pull"
+    },
+    "alone": {
+      "root": "chat",
+      "focused": "chat",
+      "focusOrder": ["chat"]
+    },
+    "drag": {
+      "root": {
+        "axis": "row",
+        "children": ["chat", "todos"],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "chat",
+      "focusOrder": ["chat"]
+    },
+    "zoomedDrag": {
+      "root": {
+        "axis": "row",
+        "children": ["chat", "todos"],
+        "shares": [0.567164, 0.432836]
+      },
+      "focused": "todos",
+      "focusOrder": ["todos", "chat"],
+      "maximized": "todos"
+    },
+    "grid": {
+      "root": {
+        "axis": "row",
+        "children": [
+          {
+            "axis": "column",
+            "children": ["chat", "todos"],
+            "shares": [0.4, 0.6]
+          },
+          {
+            "axis": "column",
+            "children": ["pull", "fourth"],
+            "shares": [0.5, 0.5]
+          }
+        ],
+        "shares": [0.5, 0.5]
+      },
+      "focused": "chat",
+      "focusOrder": ["chat"]
+    },
+    "stack": {
+      "root": {
+        "axis": "row",
+        "children": [
+          "from",
+          {
+            "axis": "column",
+            "children": ["top", "bottom"],
+            "shares": [0.5, 0.5]
+          }
+        ],
+        "shares": [0.5, 0.5]
+      },
+      "focused": "from",
+      "focusOrder": ["from"]
+    },
+    "full": {
+      "root": {
+        "axis": "row",
+        "children": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9"],
+        "shares": [
+          0.111111, 0.111111, 0.111111, 0.111111, 0.111111, 0.111111, 0.111111, 0.111111, 0.111111
+        ]
+      },
+      "focused": "p9",
+      "focusOrder": ["p9"]
+    }
+  },
+  "normalized": [
+    {
+      "name": "a split on its parent's axis flattens into it",
+      "node": {
+        "axis": "row",
+        "children": [
+          "chat",
+          {
+            "axis": "row",
+            "children": ["todos", "pull"],
+            "shares": [0.5, 0.5]
+          }
+        ],
+        "shares": [0.5, 0.5]
+      },
+      "result": {
+        "axis": "row",
+        "children": ["chat", "todos", "pull"],
+        "shares": [0.5, 0.25, 0.25]
+      }
+    },
+    {
+      "name": "shares that can't be used even out",
+      "node": {
+        "axis": "column",
+        "children": ["chat", "todos"],
+        "shares": [0, -1]
+      },
+      "result": {
+        "axis": "column",
+        "children": ["chat", "todos"],
+        "shares": [0.5, 0.5]
+      }
+    },
+    {
+      "name": "a split of one is its child",
+      "node": {
+        "axis": "row",
+        "children": ["chat"],
+        "shares": [1]
+      },
+      "result": "chat"
+    }
+  ],
+  "frames": [
+    {
+      "name": "the main board's shares give its frames",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "panes": {
+        "chat": {
+          "x": 0,
+          "y": 0,
+          "width": 760,
+          "height": 816
+        },
+        "todos": {
+          "x": 768,
+          "y": 0,
+          "width": 580,
+          "height": 360
+        },
+        "pull": {
+          "x": 768,
+          "y": 368,
+          "width": 580,
+          "height": 448
+        }
+      },
+      "dividers": [
+        {
+          "x": 760,
+          "y": 0,
+          "width": 8,
+          "height": 816
+        },
+        {
+          "x": 768,
+          "y": 360,
+          "width": 580,
+          "height": 8
+        }
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "name": "a split along its parent's axis takes half of its target's share",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": -300,
+        "width": 1348,
+        "height": 1416
+      },
+      "change": {
+        "kind": "split",
+        "pane": "todos",
+        "side": "down",
+        "added": "new"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "new", "pull"],
+              "shares": [0.222772, 0.222772, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    },
+    {
+      "name": "a split beside a pane in a row joins the row",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 1300
+      },
+      "change": {
+        "kind": "split",
+        "pane": "chat",
+        "side": "right",
+        "added": "new"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            "new",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.283582, 0.283582, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    },
+    {
+      "name": "a split across its parent's axis nests a pair",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "split",
+        "pane": "chat",
+        "side": "down",
+        "added": "new"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            {
+              "axis": "column",
+              "children": ["chat", "new"],
+              "shares": [0.5, 0.5]
+            },
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    },
+    {
+      "name": "a split too narrow for two panes is refused",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "split",
+        "pane": "todos",
+        "side": "right",
+        "added": "new"
+      },
+      "result": null
+    },
+    {
+      "name": "a split too short for two panes is refused",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 60,
+        "width": 1348,
+        "height": 696
+      },
+      "change": {
+        "kind": "split",
+        "pane": "todos",
+        "side": "down",
+        "added": "new"
+      },
+      "result": null
+    },
+    {
+      "name": "closing a pane gives its room back and focuses the last pane used",
+      "layout": "mainPullThenTodos",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "close",
+        "pane": "todos"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": ["chat", "pull"],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "chat"]
+      }
+    },
+    {
+      "name": "closing a pane that isn't focused leaves focus",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "close",
+        "pane": "pull"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": ["chat", "todos"],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      }
+    },
+    {
+      "name": "the last pane can't be closed",
+      "layout": "alone",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "close",
+        "pane": "chat"
+      },
+      "result": null
+    },
+    {
+      "name": "a pane moves beside another and takes focus",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "move",
+        "pane": "pull",
+        "target": "chat",
+        "side": "left"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": ["pull", "chat", "todos"],
+          "shares": [0.283582, 0.283582, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "chat"]
+      }
+    },
+    {
+      "name": "a pane can't move beside itself",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "move",
+        "pane": "pull",
+        "target": "pull",
+        "side": "left"
+      },
+      "result": null
+    },
+    {
+      "name": "a move into too little room is refused",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "move",
+        "pane": "pull",
+        "target": "todos",
+        "side": "right"
+      },
+      "result": null
+    },
+    {
+      "name": "a pane from elsewhere isn't moved beside one here",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 1600
+      },
+      "change": {
+        "kind": "move",
+        "pane": "foreign",
+        "target": "chat",
+        "side": "left"
+      },
+      "result": null
+    },
+    {
+      "name": "a pane from elsewhere isn't moved to an edge",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 1600
+      },
+      "change": {
+        "kind": "moveToEdge",
+        "pane": "foreign",
+        "side": "down"
+      },
+      "result": null
+    },
+    {
+      "name": "a pane moves to an edge of the whole layout",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "moveToEdge",
+        "pane": "todos",
+        "side": "down"
+      },
+      "result": {
+        "root": {
+          "axis": "column",
+          "children": [
+            {
+              "axis": "row",
+              "children": ["chat", "pull"],
+              "shares": [0.567164, 0.432836]
+            },
+            "todos"
+          ],
+          "shares": [0.666667, 0.333333]
+        },
+        "focused": "todos",
+        "focusOrder": ["todos", "chat"]
+      }
+    },
+    {
+      "name": "two panes swap places and keep each other's room",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "swap",
+        "pane": "pull",
+        "other": "chat"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "pull",
+            {
+              "axis": "column",
+              "children": ["todos", "chat"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "chat"]
+      }
+    },
+    {
+      "name": "a pane doesn't swap with itself",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "swap",
+        "pane": "chat",
+        "other": "chat"
+      },
+      "result": null
+    },
+    {
+      "name": "a new pane fits where it is asked",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": -300,
+        "width": 1348,
+        "height": 1416
+      },
+      "change": {
+        "kind": "fit",
+        "added": "new",
+        "places": [
+          {
+            "pane": "todos",
+            "side": "right"
+          },
+          {
+            "pane": "pull",
+            "side": "down"
+          }
+        ]
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull", "new"],
+              "shares": [0.445545, 0.277228, 0.277228]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    },
+    {
+      "name": "else it fits beside the largest pane",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "fit",
+        "added": "new",
+        "places": [
+          {
+            "pane": "todos",
+            "side": "right"
+          }
+        ]
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            "new",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.283582, 0.283582, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    },
+    {
+      "name": "and nowhere when no pane has room",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 400,
+        "height": 300
+      },
+      "change": {
+        "kind": "fit",
+        "added": "new",
+        "places": []
+      },
+      "result": null
+    },
+    {
+      "name": "focus puts a pane first in the order",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "focus",
+        "pane": "pull"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "chat"]
+      }
+    },
+    {
+      "name": "maximizing focuses the pane",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "maximize",
+        "pane": "todos"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "todos",
+        "focusOrder": ["todos", "chat"],
+        "maximized": "todos"
+      }
+    },
+    {
+      "name": "maximize follows focus",
+      "layout": "zoomedTodos",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "focus",
+        "pane": "pull"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "todos", "chat"],
+        "maximized": "pull"
+      }
+    },
+    {
+      "name": "maximizing it again restores",
+      "layout": "zoomedPull",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "maximize",
+        "pane": "pull"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "pull",
+        "focusOrder": ["pull", "todos", "chat"]
+      }
+    },
+    {
+      "name": "a split restores a maximized layout",
+      "layout": "zoomedPull",
+      "bounds": {
+        "x": 0,
+        "y": -400,
+        "width": 1348,
+        "height": 1616
+      },
+      "change": {
+        "kind": "split",
+        "pane": "pull",
+        "side": "down",
+        "added": "new"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull", "new"],
+              "shares": [0.445545, 0.277228, 0.277228]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "pull", "todos", "chat"]
+      }
+    },
+    {
+      "name": "a lone pane isn't maximized",
+      "layout": "alone",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "maximize",
+        "pane": "chat"
+      },
+      "result": {
+        "root": "chat",
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      }
+    },
+    {
+      "name": "evening gives every side the same share",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "even"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.5, 0.5]
+            }
+          ],
+          "shares": [0.5, 0.5]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      }
+    },
+    {
+      "name": "a divider moves only its two sides",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "change": {
+        "kind": "resize",
+        "divider": 0,
+        "share": 0.5
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.5, 0.5]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      }
+    },
+    {
+      "name": "a column joins a row at its end",
+      "layout": "drag",
+      "bounds": {
+        "x": -400,
+        "y": 0,
+        "width": 2148,
+        "height": 816
+      },
+      "change": {
+        "kind": "edge",
+        "side": "right",
+        "added": "new"
+      },
+      "result": {
+        "root": {
+          "axis": "row",
+          "children": ["chat", "todos", "new"],
+          "shares": [0.378109, 0.288557, 0.333333]
+        },
+        "focused": "new",
+        "focusOrder": ["new", "chat"]
+      }
+    }
+  ],
+  "dividers": [
+    {
+      "name": "a divider at the middle halves its two sides",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 674,
+      "share": 0.5
+    },
+    {
+      "name": "and stops at the leading pane's minimum",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 100,
+      "share": 0.23880597014925373
+    },
+    {
+      "name": "and at the trailing one's",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 1300,
+      "share": 0.7611940298507462
+    }
+  ],
+  "snaps": [
+    {
+      "name": "a dragged divider snaps to half",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 670,
+      "settled": 674,
+      "snapped": true
+    },
+    {
+      "name": "but not from further off",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 690,
+      "settled": 690,
+      "snapped": false
+    },
+    {
+      "name": "a divider far from another stays",
+      "layout": "grid",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 2,
+      "position": 488,
+      "settled": 488,
+      "snapped": false
+    },
+    {
+      "name": "a divider snaps in line with one beside it",
+      "layout": "grid",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 2,
+      "position": 331,
+      "settled": 327,
+      "snapped": true
+    },
+    {
+      "name": "a point a minimum blocks doesn't snap",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 700,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 177,
+      "settled": 177,
+      "snapped": false
+    },
+    {
+      "name": "it snaps to a quarter from 6 away",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1508,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 385,
+      "settled": 379,
+      "snapped": true
+    },
+    {
+      "name": "but not from 7",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1508,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 386,
+      "settled": 386,
+      "snapped": false
+    },
+    {
+      "name": "it snaps to a third",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1508,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 498,
+      "settled": 504,
+      "snapped": true
+    },
+    {
+      "name": "to two thirds",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1508,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 1010,
+      "settled": 1004,
+      "snapped": true
+    },
+    {
+      "name": "and to three quarters",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1508,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 1135,
+      "settled": 1129,
+      "snapped": true
+    },
+    {
+      "name": "it isn't held where it was",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "divider": 0,
+      "position": 768,
+      "settled": 768,
+      "snapped": false
+    }
+  ],
+  "neighbors": [
+    {
+      "name": "the pane sharing the longest edge",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "chat",
+      "side": "right",
+      "recent": [],
+      "neighbor": "pull"
+    },
+    {
+      "name": "the longest edge beats the most recent",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "chat",
+      "side": "right",
+      "recent": ["todos"],
+      "neighbor": "pull"
+    },
+    {
+      "name": "below",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "todos",
+      "side": "down",
+      "recent": [],
+      "neighbor": "pull"
+    },
+    {
+      "name": "to the left",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "pull",
+      "side": "left",
+      "recent": [],
+      "neighbor": "chat"
+    },
+    {
+      "name": "nothing past the edge",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "chat",
+      "side": "left",
+      "recent": [],
+      "neighbor": null
+    },
+    {
+      "name": "of equals never focused, the topmost",
+      "layout": "stack",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "from",
+      "side": "right",
+      "recent": [],
+      "neighbor": "top"
+    },
+    {
+      "name": "of equals, the one focused more recently",
+      "layout": "stack",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "pane": "from",
+      "side": "right",
+      "recent": ["bottom"],
+      "neighbor": "bottom"
+    }
+  ],
+  "drops": [
+    {
+      "name": "the lower band of a pane puts the drop below it",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 1058,
+        "y": 700
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "todos",
+          "side": "down"
+        },
+        "lit": {
+          "x": 768,
+          "y": 412,
+          "width": 580,
+          "height": 404
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "the middle of a pane takes the drop in its place",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 1058,
+        "y": 400
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "todos"
+        },
+        "lit": {
+          "x": 768,
+          "y": 0,
+          "width": 580,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "in a corner the nearer edge wins, to the left",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 40,
+        "y": 110
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "chat",
+          "side": "left"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 378,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "in a corner the nearer edge wins, above",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 880,
+        "y": 40
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "todos",
+          "side": "up"
+        },
+        "lit": {
+          "x": 768,
+          "y": 0,
+          "width": 580,
+          "height": 404
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "an outer edge takes the whole side",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 600,
+        "y": 806
+      },
+      "drop": {
+        "target": {
+          "kind": "along",
+          "side": "down"
+        },
+        "lit": {
+          "x": 0,
+          "y": 547,
+          "width": 1348,
+          "height": 269
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "an edge with no room for a pane leaves the pane itself",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 700,
+        "height": 816
+      },
+      "point": {
+        "x": 60,
+        "y": 400
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "chat"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 392,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "at the pane limit every edge is the pane itself",
+      "layout": "full",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 6000,
+        "height": 4000
+      },
+      "point": {
+        "x": 3000,
+        "y": 3900
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "p5"
+        },
+        "lit": {
+          "x": 2670,
+          "y": 0,
+          "width": 660,
+          "height": 4000
+        },
+        "full": true
+      }
+    },
+    {
+      "name": "a maximized pane takes the drop whole",
+      "layout": "zoomedDrag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 20,
+        "y": 400
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "todos"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 1348,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "outside the layout there is no landing",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": -4,
+        "y": 400
+      },
+      "drop": null
+    },
+    {
+      "name": "23 from the outer edge is the whole side",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 600,
+        "y": 793
+      },
+      "drop": {
+        "target": {
+          "kind": "along",
+          "side": "down"
+        },
+        "lit": {
+          "x": 0,
+          "y": 547,
+          "width": 1348,
+          "height": 269
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "24 from it is the pane there",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 600,
+        "y": 792
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "chat",
+          "side": "down"
+        },
+        "lit": {
+          "x": 0,
+          "y": 412,
+          "width": 760,
+          "height": 404
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "a pane's band is a quarter of it",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 380,
+        "y": 203
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "chat",
+          "side": "up"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 760,
+          "height": 404
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "and no more",
+      "layout": "drag",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 380,
+        "y": 204
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "chat"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 760,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "a wide pane's band stops at 220",
+      "layout": "alone",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 219,
+        "y": 400
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "chat",
+          "side": "left"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 670,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "where its middle starts",
+      "layout": "alone",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 1348,
+        "height": 816
+      },
+      "point": {
+        "x": 220,
+        "y": 400
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "chat"
+        },
+        "lit": {
+          "x": 0,
+          "y": 0,
+          "width": 1348,
+          "height": 816
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "a low pane's band is 56 deep, here with no room to split",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 457
+      },
+      "point": {
+        "x": 1465,
+        "y": 55
+      },
+      "drop": {
+        "target": {
+          "kind": "onto",
+          "pane": "todos"
+        },
+        "lit": {
+          "x": 1365,
+          "y": 0,
+          "width": 1035,
+          "height": 200
+        },
+        "full": false
+      }
+    },
+    {
+      "name": "below it the side is nearer",
+      "layout": "main",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 2400,
+        "height": 457
+      },
+      "point": {
+        "x": 1465,
+        "y": 56
+      },
+      "drop": {
+        "target": {
+          "kind": "beside",
+          "pane": "todos",
+          "side": "left"
+        },
+        "lit": {
+          "x": 1365,
+          "y": 0,
+          "width": 514,
+          "height": 200
+        },
+        "full": false
+      }
+    }
+  ],
+  "sound": [
+    {
+      "name": "the main board",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      },
+      "sound": true
+    },
+    {
+      "name": "a pane in two places",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": ["chat", "chat"],
+          "shares": [0.5, 0.5]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      },
+      "sound": false
+    },
+    {
+      "name": "a row nested in a row",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "row",
+              "children": ["todos", "pull"],
+              "shares": [0.5, 0.5]
+            }
+          ],
+          "shares": [0.5, 0.5]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"]
+      },
+      "sound": false
+    },
+    {
+      "name": "focus on a pane that is gone",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "gone",
+        "focusOrder": ["gone"]
+      },
+      "sound": false
+    },
+    {
+      "name": "a maximized pane that is gone",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": [
+            "chat",
+            {
+              "axis": "column",
+              "children": ["todos", "pull"],
+              "shares": [0.445545, 0.554455]
+            }
+          ],
+          "shares": [0.567164, 0.432836]
+        },
+        "focused": "chat",
+        "focusOrder": ["chat"],
+        "maximized": "gone"
+      },
+      "sound": false
+    },
+    {
+      "name": "more panes than the most",
+      "layout": {
+        "root": {
+          "axis": "row",
+          "children": ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"],
+          "shares": [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+        },
+        "focused": "p1",
+        "focusOrder": ["p1"]
+      },
+      "sound": false
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import { parseSequence } from '@visor/shared/navigation/keybindings';
 import type { KeyAction, LeaderAction } from '@visor/shared/navigation/keybindings';
 import type { LucideIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { createContext, use, useEffect } from 'react';
 import { createStore, useStore } from 'zustand';
 
 import { chordMatches, isMac, keysFor } from '../keys/keymap';
+import { KEY_OVERLAY } from '../vim/dom';
 
 export type Command = {
   id: string;
@@ -14,6 +15,8 @@ export type Command = {
   leader?: LeaderAction;
   replaces?: string | readonly string[];
   palette?: false;
+  // oxlint-disable-next-line visor/comments -- its keys do nothing in a dialog, which would go with what they change
+  underDialogs?: false;
   run: () => void;
 };
 
@@ -44,7 +47,12 @@ const publish = () => {
 const FIELD = '\u0000';
 const ENTRY = '\u0001';
 
-export const useCommands = (list: Command[]) => {
+// oxlint-disable-next-line visor/comments -- off, a subtree registers none, as in a pane that isn't current
+export const CommandScope = createContext(true);
+
+export const useCommands = (all: Command[]) => {
+  const list = use(CommandScope) ? all : [];
+
   // Keep latest run callbacks without re-publishing the Zustand store on every render.
   useEffect(() => {
     for (const command of list) commands.set(command.id, command);
@@ -109,8 +117,9 @@ export const runShortcut = (event: KeyboardEvent, shell = false) => {
   if (event.target instanceof Element && event.target.closest('[role="alertdialog"]')) return false;
 
   const command = shortcutFor(event, shell);
+  const covered = event.target instanceof Element && event.target.closest(KEY_OVERLAY);
 
-  command?.run();
+  if (command?.underDialogs !== false || !covered) command?.run();
 
   return Boolean(command);
 };

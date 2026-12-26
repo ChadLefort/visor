@@ -24,7 +24,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                                         |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
-The Mac app's panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).
+Panes, and the Mac app's tabs, have [their own shortcuts](/docs/using/panes/#shortcuts).
 
 ### Command palette
 
@@ -265,7 +265,7 @@ To carry on in the Pi CLI, choose **Fork to Pi** in the **More** menu of a proje
 
 ## Use the terminal
 
-The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. In the web app, hiding the panel keeps the shell alive until the backend stops. In the Mac app a terminal is a pane: press ⌘N and pick **Terminal**. Closing the pane keeps its shell, and **Reopen Closed Pane** (⌘⇧T) brings it back. If a program is running, Visor asks first, and closing ends it. See [closed panes](/docs/using/panes/#closed-panes-and-restarts). Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
+The built-in terminal runs Ghostty's emulator with your login shell, including your zsh profile, in the conversation's worktree, project directory, or home directory. In the web app, hiding the panel keeps the shell alive until the backend stops. A terminal can also have its own pane. Press ⌘\ in the web app (Ctrl+\ off a Mac) or ⌘N in the Mac app, then pick **Terminal**. Closing the pane keeps its shell, and **Reopen closed pane** brings it back (⇧⌘U in the web app, ⌘⇧T in the Mac app). In the Mac app, if a program is running, Visor asks first, and closing ends it. See [closed panes](/docs/using/panes/#closed-panes-and-restarts). Code view shares the same shell [beside a file and type test commands](/docs/using/code/#terminal-and-test-commands).
 
 In the Mac app, right-click the terminal for **Bigger text**, **Smaller text** and **Usual text size**. The iPhone app has [keys and snippets you can arrange](/docs/using/iphone/#terminal-keys).
 

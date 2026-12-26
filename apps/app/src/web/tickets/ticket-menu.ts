@@ -18,6 +18,7 @@ import {
 type TicketMenu = {
   ticket: Ticket;
   onOpen: () => void;
+  openInPane?: ContextMenuItem;
   readLinks: () => Promise<TicketExternalLinks>;
   pin?: ContextMenuItem;
   snooze?: ContextMenuItem;
@@ -51,6 +52,7 @@ const copyItem = (
 export const ticketMenuSections = ({
   ticket,
   onOpen,
+  openInPane,
   readLinks,
   pin,
   snooze,
@@ -64,6 +66,7 @@ export const ticketMenuSections = ({
   return [
     [
       { id: 'open', label: 'Open conversation', icon: MessageSquare, onAction: onOpen },
+      openInPane,
       pin,
       snooze,
       archive,

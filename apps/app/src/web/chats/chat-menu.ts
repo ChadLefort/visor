@@ -1,13 +1,15 @@
-import type { ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
+import type { ContextMenuItem, ContextMenuSections } from '@visor/ui/context-menu/ContextMenu';
 import { Pencil, Trash2 } from 'lucide-react';
 
 import type { useConversationRowActions } from '~/web/conversation-actions/useConversationRowActions';
 
 export const chatMenu = (
   actions: ReturnType<typeof useConversationRowActions>,
+  openInPane: ContextMenuItem | undefined,
   onRename?: () => void,
 ): ContextMenuSections => [
   [
+    openInPane,
     actions.pin,
     actions.snoozeItem,
     actions.archiveItem,

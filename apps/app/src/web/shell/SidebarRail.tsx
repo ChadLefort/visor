@@ -3,13 +3,18 @@ import { FILE_TREE_ID, toggleFileTree, useFileTreeOpen } from '@visor/editor/bro
 import { railGroups, VIEWS } from '@visor/shared/navigation/views';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
+import { coarsePointer } from '@visor/ui/responsive/media-query';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { PanelLeft, Settings } from 'lucide-react';
 import { Fragment } from 'react';
+import type { DragEvent } from 'react';
+import { mergeProps } from 'react-aria';
 import { Button } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
 import { useDashboardPart } from '~/web/data/dashboard';
+import { PAGE_DRAG, useCanSplit } from '~/web/panes/window/pane-window';
+import { viewPath } from '~/web/router/search';
 import { useDashboardView } from '~/web/router/workspace-state';
 import { dueTodayCount } from '~/web/todos/due-count';
 import { useViews } from '~/web/views/useViews';
@@ -33,6 +38,7 @@ type SidebarRailContentProps = SidebarRailProps & {
 const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) => {
   const [view, setView] = useDashboardView();
   const { order, shown } = useViews();
+  const draggable = useCanSplit() && !coarsePointer();
   // The number only, so the rail draws again when it changes rather than with every todo edit.
   const due = useDashboardPart(({ todos }) => dueTodayCount(todos)).data ?? 0;
 
@@ -51,6 +57,16 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
                   className="workspace-nav"
                   aria-label={count ? `${railLabel}, ${count} due today` : railLabel}
                   aria-current={view === id ? 'page' : undefined}
+                  render={(props) => (
+                    <button
+                      {...mergeProps(props, {
+                        draggable,
+                        onDragStart: ({ dataTransfer }: DragEvent<HTMLButtonElement>) =>
+                          dataTransfer.setData(PAGE_DRAG, viewPath(id)),
+                      })}
+                      type="button"
+                    />
+                  )}
                   onPress={() => {
                     setView(id);
                     onNavigate?.();

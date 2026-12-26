@@ -24,7 +24,7 @@ Shared types, Zod schemas, and domain rules for Visor's server and clients under
 | `link/`, `sharing/`                            | Linked instances and LAN sharing                                                       |
 | `browser/`                                     | Chrome extension protocol, browser partitions, and element picks                       |
 | `vms/`, `devices/`                             | VMs, and iOS and Android emulators                                                     |
-| `panes/`, `layout/`                            | Limits and wire format of the Mac app's panes tool, and desktop page sizes             |
+| `panes/`, `layout/`                            | Pane limits, the web's layout rules, the Mac panes tool's wire format, and page sizes  |
 | `palette/`, `link-picker/`, `filters/`, `vim/` | Command palette entries, the link picker, filter choices, and prompt Vim keys          |
 | `terminal/`, `rex/`                            | Terminals, terminal chat, shell commands, and Rex                                      |
 | `cli/`                                         | CLI capabilities, deploy, and managed workspace protocol                               |

@@ -83,9 +83,14 @@
   :root[data-desktop-frame]
     .app-shell:has(.sidebar[data-collapsed='true']):not(.zen-mode, .code-mode)
     .topbar,
-  :root[data-desktop-frame] .code-mode .code-toolbar {
+  :root[data-desktop-frame] .code-mode:not(.pane) .code-toolbar {
     padding-left: var(--frame-buttons);
   }
+}
+
+/* oxlint-disable-next-line visor/comments -- the top bar above a tiled pane is what drags the window */
+:root[data-desktop-frame] .pane[data-vim-tile] .code-toolbar {
+  --electrobun-app-region: no-drag;
 }
 
 /* Without the sidebar, whatever row is on top makes room instead: the conversation's heading in
@@ -95,7 +100,7 @@
   :is(
     .zen-mode .topbar,
     .zen-mode .conversation-panel > .panel-heading,
-    .code-mode .code-toolbar,
+    .code-mode:not(.pane) .code-toolbar,
     .side-sheet-left .side-sheet-heading
   ) {
   padding-left: var(--frame-buttons);

@@ -96,6 +96,12 @@
   }
 }
 
+@container pane (max-height: 540px) {
+  .active-run > :is(.run-header, .lifecycle) {
+    display: none;
+  }
+}
+
 .run-title {
   display: grid;
   min-width: 0;

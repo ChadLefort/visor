@@ -64,6 +64,10 @@ export const paneName = (element: Element) => {
   return name && name !== 'true' ? name : undefined;
 };
 
+// oxlint-disable-next-line visor/comments -- window panes can show the same page, each with parts named alike
+export const sameTile = (a: Element, b: Element) =>
+  a.closest(VIM_SELECTOR.tile) === b.closest(VIM_SELECTOR.tile);
+
 export const usable = (element: HTMLElement) =>
   visible(element) && !element.matches(':disabled, [aria-disabled="true"]');
 
@@ -220,15 +224,20 @@ const panesOnScreen = (dialog: HTMLElement | null) => {
         : !pane.closest(KEY_OVERLAY)),
   );
 
-  const groups = new Map<string | HTMLElement, HTMLElement[]>();
+  const groups: HTMLElement[][] = [];
 
   for (const element of elements) {
-    const name = paneName(element) ?? element;
+    const name = paneName(element);
 
-    groups.set(name, [...(groups.get(name) ?? []), element]);
+    const group =
+      name &&
+      groups.find(([first]) => first && paneName(first) === name && sameTile(first, element));
+
+    if (group) group.push(element);
+    else groups.push([element]);
   }
 
-  return [...groups.values()].flatMap((group): Pane[] => {
+  return groups.flatMap((group): Pane[] => {
     const boxes = group.flatMap((element) => onScreen(element) ?? []);
     const [key] = group;
 

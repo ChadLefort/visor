@@ -113,6 +113,10 @@ test('saved keys keep only changes and refuse anything an action can’t take', 
     'nav.down': ['n', 'j'],
   });
   expect(parseKeybindings({ 'app.terminal': [] })).toEqual({ 'app.terminal': [] });
+  expect(parseKeybindings({ 'panes.previous': [] })).toEqual({ 'panes.previous': [] });
+  expect(parseKeybindings({ 'panes.split-right': ['Mod+\\'] })).toEqual({
+    'panes.split-right': ['Mod+\\'],
+  });
   expect(parseKeybindings({ 'app.palette': ['p'] })).toBeUndefined();
   expect(parseKeybindings({ 'app.nothing': ['Mod+p'] })).toBeUndefined();
   expect(parseKeybindings({ 'nav.down': ['n', 'n'] })).toBeUndefined();

@@ -1,0 +1,72 @@
+.panes[data-tiled] > .pane > .main-content {
+  container: pane / size;
+}
+
+/* oxlint-disable-next-line visor/comments -- the class twice outweighs the pages' own rules */
+.panes[data-tiled] > .pane:is(.code-mode, [data-layout='jira-board']) > .main-content.main-content {
+  overflow: hidden;
+}
+
+.panes[data-tiled] > .pane.code-mode > .main-content.main-content {
+  padding: 0;
+}
+
+/* oxlint-disable-next-line visor/comments -- the pane header names the conversation, and a screen reader still needs the heading */
+.panes[data-tiled] .run-heading-row h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.panes[data-tiled] .run-header:not(:has(.run-heading-row > :not(h1))) {
+  padding: 0;
+}
+
+/* oxlint-disable-next-line visor/comments -- the pane frames it, so its own card would be a second frame */
+.panes[data-tiled] > .pane > .main-content.main-content:has(> .active-run) {
+  padding: 0;
+}
+
+.panes[data-tiled] .active-run {
+  border: 0;
+  border-radius: 0;
+}
+
+/* oxlint-disable-next-line visor/comments -- a short pane's scroller would cut the eye in half */
+.panes[data-tiled] .new-chat-splash {
+  container: splash / size;
+}
+
+@container splash (height < 240px) {
+  .new-chat-splash > .new-chat-mark {
+    display: none;
+  }
+}
+
+@container pane (max-width: 720px) {
+  .code-content:not(.diff-tree-hidden) {
+    grid-template-columns: min(var(--diff-tree-width, 250px), 45%) 6px minmax(0, 1fr);
+  }
+
+  .code-status-total,
+  .file-editor-read-only {
+    display: none;
+  }
+}
+
+@container pane (max-width: 480px) {
+  .code-toolbar .code-folder-select {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .code-toolbar .code-folder-trigger {
+    width: 100%;
+  }
+
+  .code-status-position {
+    display: none;
+  }
+}

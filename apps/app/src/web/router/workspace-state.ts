@@ -1,8 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import {
   useLocation,
   useNavigate,
   useParams,
+  useRouter,
   useRouterState,
   useSearch,
 } from '@tanstack/react-router';
@@ -11,7 +13,12 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { ViewId } from '@visor/shared/navigation/views';
-import { carriesItem, ITEM_PATHS, sectionView } from '@visor/shared/navigation/web-shell';
+import {
+  carriesItem,
+  conversationPage,
+  ITEM_PATHS,
+  sectionView,
+} from '@visor/shared/navigation/web-shell';
 import type { ItemView } from '@visor/shared/navigation/web-shell';
 import { sectionOf } from '@visor/shared/sections/sections';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
@@ -21,6 +28,7 @@ import { useEffect } from 'react';
 
 import { cachedConversation } from '~/web/archive/archive';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { paneWindow, usePaneWindow } from '~/web/panes/window/pane-window';
 import { sectionHolding } from '~/web/sections/sections';
 import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 
@@ -120,6 +128,25 @@ export const useOpenView = () =>
     }),
   );
 
+const conversationView = (client: QueryClient, key: string, from: ViewId) =>
+  itemView(
+    client.getQueryData<Dashboard>(DASHBOARD_KEY),
+    key,
+    from,
+    cachedConversation(client, key),
+  );
+
+export const useConversationPage = () => {
+  const client = useQueryClient();
+  const router = useRouter();
+
+  return (key: string) =>
+    conversationPage(
+      conversationView(client, key, viewFromPath(router.state.location.pathname)),
+      key,
+    );
+};
+
 export const useSelectedTicket = () => {
   const [view] = useDashboardView();
   const open = useOpenView();
@@ -129,10 +156,8 @@ export const useSelectedTicket = () => {
   const key = carriesItem(open) ? params.key : undefined;
 
   const select = (ticket: string) => {
-    const dashboard = client.getQueryData<Dashboard>(DASHBOARD_KEY);
-
     void navigate({
-      to: ITEM_PATHS[itemView(dashboard, ticket, view, cachedConversation(client, ticket))],
+      to: ITEM_PATHS[conversationView(client, ticket, view)],
       params: { key: ticket },
       search: layoutOnly,
     });
@@ -169,16 +194,6 @@ export const useZenMode = (key: string | undefined, pending: boolean) => {
   const open = useOpenView();
   const left = zen === true && !pending && !key && carriesItem(open);
 
-  useEffect(() => {
-    if (!left) return;
-
-    void navigate({
-      to: '.',
-      search: (previous) => ({ ...previous, zen: undefined }),
-      replace: true,
-    });
-  }, [left, navigate]);
-
   const setZen = (enabled: boolean) => {
     const go = () =>
       navigate({
@@ -195,14 +210,36 @@ export const useZenMode = (key: string | undefined, pending: boolean) => {
     else shrinkBack(workspaceMain, go);
   };
 
-  return [!left && (zen ?? isMobile), setZen] as const;
+  return [!left && (zen ?? isMobile), setZen, left] as const;
+};
+
+export const useLeaveZen = (left: boolean) => {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!left) return;
+
+    void navigate({
+      to: '.',
+      search: (previous) => ({ ...previous, zen: undefined }),
+      replace: true,
+    });
+  }, [left, navigate]);
 };
 
 export const useTerminalLayout = () => {
   const { terminal } = useWorkspaceSearch();
   const navigate = useNavigate();
+  const split = usePaneWindow((state) => Boolean(state.split) && !state.away);
+  const dock = usePaneWindow((state) => state.split?.dock);
 
   const setTerminal = (next: DashboardSearch['terminal']) => {
+    if (split) {
+      paneWindow.setState((state) => ({ split: state.split && { ...state.split, dock: next } }));
+
+      return;
+    }
+
     void navigate({
       to: '.',
       search: (previous: DashboardSearch) => ({ ...previous, terminal: next }),
@@ -210,5 +247,5 @@ export const useTerminalLayout = () => {
     });
   };
 
-  return [terminal, setTerminal] as const;
+  return [split ? dock : terminal, setTerminal] as const;
 };

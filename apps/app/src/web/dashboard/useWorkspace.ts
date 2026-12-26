@@ -1,30 +1,16 @@
+import { useLeaveGuard } from '@visor/editor/file-editor/drafts';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { viewById } from '@visor/shared/navigation/views';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
-import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { useCommands } from '@visor/ui/commands/registry';
 import { RotateCcw, RotateCw } from 'lucide-react';
 import { useState } from 'react';
 
-import { ARCHIVED_KEY, useArchivedLookup } from '~/web/archive/archive';
+import { ARCHIVED_KEY } from '~/web/archive/archive';
 import { useSignOut } from '~/web/auth/useSignOut';
 import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
-import { useCodeEverywhere, useCodeTerminal } from '~/web/code/hooks';
-import { useDashboard } from '~/web/data/dashboard';
+import { useCodeTerminal } from '~/web/code/hooks';
 import { useInvalidateOnChange } from '~/web/data/lookups';
-import { useHostPaused } from '~/web/instances/useHostPaused';
-import {
-  isChatKey,
-  movedItemView,
-  useDashboardView,
-  useFollowItem,
-  useOpenView,
-  useSelectedTicket,
-  useTerminalLayout,
-  useWorkspaceSearch,
-  useZenMode,
-  workLanding,
-} from '~/web/router/workspace-state';
+import { useTerminalLayout } from '~/web/router/workspace-state';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
@@ -35,6 +21,7 @@ import { TODOS_KEY } from '~/web/todos/data';
 
 import { terminalToggle } from './layout-toggles';
 import { useDashboardStream } from './useDashboardStream';
+import { usePage } from './usePage';
 
 type TerminalLayout = ReturnType<typeof useTerminalLayout>;
 
@@ -96,46 +83,17 @@ const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => 
 };
 
 export const useWorkspace = () => {
-  const dashboard = useDashboard();
+  const page = usePage();
+  const { dashboard, view, selected, panel, zen, paused } = page;
 
   useThemeSync();
-
-  const [requestedKey, select] = useSelectedTicket();
-  const [view, setView] = useDashboardView();
-
   useInvalidateOnChange(dashboard.data?.archivedCount, ARCHIVED_KEY);
   useInvalidateOnChange(dashboard.data?.doneTodos, TODOS_KEY);
 
-  const [archived] = useArchivedLookup(
-    dashboard.data,
-    requestedKey && !CHAT_ID.test(requestedKey) ? [requestedKey] : [],
-  );
-
-  // One that changed kind stays open while its address catches up, rather than the list showing.
-  // It's read against the view the key came from, not the one the router is on its way to.
-  const openView = useOpenView();
-  const moved = movedItemView(dashboard.data, requestedKey, openView);
-
-  useFollowItem(requestedKey, moved);
-
-  const chatKey =
-    requestedKey && (moved || isChatKey(dashboard.data, requestedKey, archived))
-      ? requestedKey
-      : '';
-
-  const landing = workLanding(dashboard.data, view, useWorkspaceSearch().project);
-  const selected = view === 'chat' ? chatKey : (requestedKey ?? landing.key ?? '');
-  const panel = Boolean(viewById(view).panel);
-
-  const [focus, setZen] = useZenMode(requestedKey ?? landing.key, landing.pending);
-
-  const zen = focus && !panel;
-
-  const paused = useHostPaused();
   const connection = useLiveDashboard(paused, dashboard.data);
   const logout = useSignOut();
 
-  useCodeEverywhere();
+  useLeaveGuard();
 
   const codeTerminal = useCodeTerminal(view === 'code');
   const [ticketsOpen, setTicketsOpen] = useState(false);
@@ -144,19 +102,8 @@ export const useWorkspace = () => {
 
   useWorkspaceCommands({ zen, ticketsOpen, setTicketsOpen, terminal, setTerminal });
 
-  const onLocalTaskDeleted = (id: string) => {
-    if (requestedKey === id) setView(view);
-  };
-
   return {
-    dashboard,
-    select,
-    view,
-    setZen,
-    selected,
-    panel,
-    zen,
-    paused,
+    ...page,
     connection,
     logout,
     codeTerminal,
@@ -165,7 +112,6 @@ export const useWorkspace = () => {
     terminal,
     setTerminal,
     running,
-    onLocalTaskDeleted,
   };
 };
 

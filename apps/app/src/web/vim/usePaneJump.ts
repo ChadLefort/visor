@@ -15,7 +15,7 @@ type PaneJump = Pick<Command, 'icon' | 'replaces'> & {
 export const jumpTo = (leader: LeaderAction) => {
   const parts = [
     ...document.querySelectorAll<HTMLElement>(`[${VIM_ATTRIBUTE.jump}="${leader}"]`),
-  ].filter(visible);
+  ].filter((part) => visible(part) && !part.closest(`[${VIM_ATTRIBUTE.tile}="other"]`));
 
   const inDialog = parts.filter((part) => part.closest(MODAL));
 

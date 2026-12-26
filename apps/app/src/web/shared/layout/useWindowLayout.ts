@@ -1,22 +1,27 @@
-import { useLayoutEffect } from 'react';
+import { use, useLayoutEffect } from 'react';
+
+import { PaneContext } from '~/web/panes/window/pane-window';
 
 export type WindowLayout = 'jira-board' | 'new-chat';
 
-/**
- * Marks the root with `data-layout` while a page that fills the window is shown, so the shell stops
- * scrolling and the page's own parts scroll instead. The Mac app's WebKit kept a `:has()` match on
- * the shell after the page left, which left the next page unable to scroll.
- */
+// oxlint-disable-next-line visor/comments -- the Mac app's WebKit kept a :has() match on the shell after the page left, which left the next page unable to scroll
 export const useWindowLayout = (layout?: WindowLayout) => {
+  const pane = use(PaneContext);
+  const tile = pane?.tiled ? pane.id : undefined;
+
   useLayoutEffect(() => {
     if (!layout) return;
 
-    const root = document.documentElement;
+    const marked = tile
+      ? document.querySelector<HTMLElement>(`[data-pane="${tile}"]`)
+      : document.documentElement;
 
-    root.dataset.layout = layout;
+    if (!marked) return;
+
+    marked.dataset.layout = layout;
 
     return () => {
-      if (root.dataset.layout === layout) delete root.dataset.layout;
+      if (marked.dataset.layout === layout) delete marked.dataset.layout;
     };
-  }, [layout]);
+  }, [layout, tile]);
 };

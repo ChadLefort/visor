@@ -3,23 +3,23 @@
  * fits what the iPhone keyboard leaves, or iOS pans the whole page up, header and all.
  */
 @import '@visor/ui/assets/styles/media.css';
-:root[data-layout='new-chat'] .app-shell {
+:is(:root, .pane)[data-layout='new-chat'] .app-shell {
   height: var(--visual-viewport-height, 100dvh);
   min-height: 0;
   overflow: hidden;
 }
 
-:root[data-layout='new-chat'] .workspace-main {
+:is(:root, .pane)[data-layout='new-chat'] .workspace-main {
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
 
-:root[data-layout='new-chat'] .workspace-main > .topbar {
+:is(:root, .pane)[data-layout='new-chat'] .workspace-main > .topbar {
   flex-shrink: 0;
 }
 
-:root[data-layout='new-chat'] .main-content {
+:is(:root, .pane)[data-layout='new-chat'] .main-content {
   position: relative;
   display: flex;
   flex: 1;
@@ -81,6 +81,12 @@
     calc((100vw - 3rem) / (var(--letters) * 0.65))
   );
   line-height: 1.2;
+}
+
+@container pane (max-width: 720px) {
+  .new-chat-splash h1 {
+    font-size: min(var(--text-2xl), calc((100cqi - 1rem) / (var(--letters) * 0.65)));
+  }
 }
 
 .new-chat-intro {
@@ -426,7 +432,7 @@
     padding-block: var(--space-2);
   }
 
-  :root[data-layout='new-chat'] .main-content {
+  :is(:root, .pane)[data-layout='new-chat'] .main-content {
     padding-bottom: 0;
     overflow: hidden;
   }

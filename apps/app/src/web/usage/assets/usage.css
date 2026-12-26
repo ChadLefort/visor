@@ -505,6 +505,31 @@ a.usage-card-link:hover {
   }
 }
 
+@container pane (max-width: 720px) {
+  .usage-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .usage-cards,
+  .usage-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container pane (max-width: 480px) {
+  .usage-total {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .usage-total-value {
+    font-size: 1.375rem;
+  }
+
+  .usage-total-value[data-words] {
+    font-size: 1.1875rem;
+  }
+}
+
 @media (--phone) {
   .usage-view {
     gap: var(--space-3);

@@ -17,7 +17,7 @@ import {
 import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
 import { Bone, skeleton } from '@visor/ui/feedback/Skeleton';
 import { ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { FC } from 'react';
 
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
@@ -75,10 +75,11 @@ const gpuDetail = (gpu: NonNullable<ServerSystem['gpus']>[number]) =>
 
 const NowMeters: FC<{ detail: ServerDetail }> = ({ detail: { system } }) => {
   const swap = swapMeter(system);
+  const titleId = useId();
 
   return (
-    <section className="server-panel" aria-labelledby="server-now">
-      <h2 id="server-now">Now</h2>
+    <section className="server-panel" aria-labelledby={titleId}>
+      <h2 id={titleId}>Now</h2>
       <div className="server-now">
         <ServerMeter label="CPU" percent={system.cpu} detail={cpuDetail(system)} />
         <ServerMeter
@@ -215,13 +216,15 @@ const Charts: FC<{ detail: ServerDetail }> = ({ detail }) => {
   );
 };
 
-const Header: FC<{ id: string; name?: string; range: ServerRange }> = ({ id, name, range }) => {
+type HeaderProps = { id: string; titleId: string; name?: string; range: ServerRange };
+
+const Header: FC<HeaderProps> = ({ id, titleId, name, range }) => {
   const navigate = useNavigate();
 
   return (
     <header className="page-header">
       <div className="page-title">
-        <h1 id="server-title">
+        <h1 id={titleId}>
           {name ?? (
             <span className="skeleton-stack">
               <Bone width={90} />
@@ -274,16 +277,17 @@ export const ServerPage: FC = () => {
   const [inspected, setInspected] = useState<InspectedContainer | null>(null);
   const detail = server.data;
   const badges = detail ? extraMetaBadges(detail.system) : [];
+  const titleId = useId();
 
   return (
-    <section className="page page-wide servers-view" aria-labelledby="server-title">
+    <section className="page page-wide servers-view" aria-labelledby={titleId}>
       <nav aria-label="Back">
         <Link className="text-button servers-back" to="/servers">
           <ChevronLeft size={16} aria-hidden="true" />
           Servers
         </Link>
       </nav>
-      <Header id={id} name={detail?.system.name} range={range} />
+      <Header id={id} titleId={titleId} name={detail?.system.name} range={range} />
       {server.isPending && <ServerSkeleton />}
       {server.error && <QueryErrorNotice query={server} />}
       {detail && (

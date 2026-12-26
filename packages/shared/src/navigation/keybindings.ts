@@ -11,7 +11,7 @@ type KeyGroupKind = 'typing' | 'plain' | 'menu';
 export const KEY_GROUPS = {
   app: { label: 'App', kind: 'typing' },
   mac: { label: 'Mac app menus', kind: 'menu' },
-  panes: { label: 'Mac app panes', kind: 'menu' },
+  panes: { label: 'Panes', macLabel: 'Mac app panes', kind: 'menu' },
   navigation: { label: 'Vim mode: lists, trees and code', kind: 'plain' },
   leader: { label: 'Vim mode: leader keys', kind: 'plain' },
   scrolling: { label: 'Conversation and diff scrolling', kind: 'plain' },
@@ -19,7 +19,7 @@ export const KEY_GROUPS = {
   editing: { label: 'Composer and editors', kind: 'typing' },
   resizing: { label: 'Sidebar resize handles', kind: 'plain' },
   insert: { label: 'Composer Vim mode', kind: 'plain' },
-} as const satisfies Record<string, { label: string; kind: KeyGroupKind }>;
+} as const satisfies Record<string, { label: string; macLabel?: string; kind: KeyGroupKind }>;
 
 export type KeyGroup = keyof typeof KEY_GROUPS;
 
@@ -45,6 +45,7 @@ type KeyActionDefinition = {
   keys: readonly string[];
   macKeys?: readonly string[];
   macLabel?: string;
+  macOnly?: true;
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
   chain?: LeaderChain;
@@ -143,51 +144,70 @@ const AREA_ACTIONS = {
   'leader.go-details': goToArea('the details', 'd'),
 };
 
-const pane = (label: string, ...keys: string[]): KeyActionDefinition => ({
+// oxlint-disable-next-line visor/comments -- browsers take ⌘N, ⌘T, ⌘W and ⌘[ for themselves
+const pane = (label: string, key: string | undefined, macKey: string): KeyActionDefinition => ({
+  group: 'panes',
+  label,
+  keys: key ? [key] : [],
+  macKeys: [macKey],
+});
+
+const macPane = (label: string, ...keys: string[]): KeyActionDefinition => ({
   group: 'panes',
   label,
   keys,
+  macOnly: true,
 });
 
 const PANE_ACTIONS = {
-  'panes.split-right': pane('Split right', 'Mod+n'),
-  'panes.split-down': pane('Split down', 'Mod+Shift+n'),
-  'panes.close': pane('Close pane', 'Mod+d'),
-  'panes.reopen': pane('Reopen closed pane', 'Mod+Shift+t'),
-  'panes.back': pane('Back in pane', 'Mod+Alt+['),
-  'panes.forward': pane('Forward in pane', 'Mod+Alt+]'),
-  'panes.previous': pane('Previous pane', 'Mod+['),
-  'panes.next': pane('Next pane', 'Mod+]'),
-  'panes.focus-left': pane('Pane to the left', 'Mod+Alt+ArrowLeft'),
-  'panes.focus-right': pane('Pane to the right', 'Mod+Alt+ArrowRight'),
-  'panes.focus-up': pane('Pane above', 'Mod+Alt+ArrowUp'),
-  'panes.focus-down': pane('Pane below', 'Mod+Alt+ArrowDown'),
-  'panes.move-left': pane('Move pane left', 'Mod+Alt+Shift+ArrowLeft'),
-  'panes.move-right': pane('Move pane right', 'Mod+Alt+Shift+ArrowRight'),
-  'panes.move-up': pane('Move pane up', 'Mod+Alt+Shift+ArrowUp'),
-  'panes.move-down': pane('Move pane down', 'Mod+Alt+Shift+ArrowDown'),
-  'panes.grow-left': pane('Move pane edge left', 'Mod+Ctrl+ArrowLeft'),
-  'panes.grow-right': pane('Move pane edge right', 'Mod+Ctrl+ArrowRight'),
-  'panes.grow-up': pane('Move pane edge up', 'Mod+Ctrl+ArrowUp'),
-  'panes.grow-down': pane('Move pane edge down', 'Mod+Ctrl+ArrowDown'),
-  'panes.tab-1': pane('Go to tab 1', 'Mod+1'),
-  'panes.tab-2': pane('Go to tab 2', 'Mod+2'),
-  'panes.tab-3': pane('Go to tab 3', 'Mod+3'),
-  'panes.tab-4': pane('Go to tab 4', 'Mod+4'),
-  'panes.tab-5': pane('Go to tab 5', 'Mod+5'),
-  'panes.tab-6': pane('Go to tab 6', 'Mod+6'),
-  'panes.tab-7': pane('Go to tab 7', 'Mod+7'),
-  'panes.tab-8': pane('Go to tab 8', 'Mod+8'),
-  'panes.last-tab': pane('Go to last tab', 'Mod+9'),
-  'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter'),
-  'panes.float': pane('Move pane to its own window', 'Mod+Alt+Enter'),
-  'panes.even': pane('Even out panes', 'Mod+Ctrl+='),
-  'panes.change-content': pane('Change pane content', 'Mod+Alt+r'),
-  'panes.map': pane('Pane map', '`'),
-  'panes.new-tab': pane('New tab', 'Mod+t'),
-  'panes.rename-tab': pane('Rename tab'),
-  'panes.previous-tab': pane('Previous tab', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
-  'panes.next-tab': pane('Next tab', 'Mod+Shift+]', 'Ctrl+Tab'),
+  'panes.split-right': pane('Split right', 'Mod+\\', 'Mod+n'),
+  'panes.split-down': pane('Split down', 'Mod+Alt+\\', 'Mod+Shift+n'),
+  'panes.close': pane('Close pane', 'Mod+Shift+d', 'Mod+d'),
+  'panes.reopen': pane('Reopen closed pane', 'Mod+Shift+u', 'Mod+Shift+t'),
+  'panes.back': pane('Back in pane', 'Mod+Alt+[', 'Mod+Alt+['),
+  'panes.forward': pane('Forward in pane', 'Mod+Alt+]', 'Mod+Alt+]'),
+  'panes.previous': pane('Previous pane', undefined, 'Mod+['),
+  'panes.next': pane('Next pane', undefined, 'Mod+]'),
+  'panes.focus-left': pane('Pane to the left', 'Ctrl+Alt+ArrowLeft', 'Mod+Alt+ArrowLeft'),
+  'panes.focus-right': pane('Pane to the right', 'Ctrl+Alt+ArrowRight', 'Mod+Alt+ArrowRight'),
+  'panes.focus-up': pane('Pane above', 'Ctrl+Alt+ArrowUp', 'Mod+Alt+ArrowUp'),
+  'panes.focus-down': pane('Pane below', 'Ctrl+Alt+ArrowDown', 'Mod+Alt+ArrowDown'),
+  'panes.move-left': pane('Move pane left', 'Ctrl+Alt+Shift+ArrowLeft', 'Mod+Alt+Shift+ArrowLeft'),
+  'panes.move-right': pane(
+    'Move pane right',
+    'Ctrl+Alt+Shift+ArrowRight',
+    'Mod+Alt+Shift+ArrowRight',
+  ),
+  'panes.move-up': pane('Move pane up', 'Ctrl+Alt+Shift+ArrowUp', 'Mod+Alt+Shift+ArrowUp'),
+  'panes.move-down': pane('Move pane down', 'Ctrl+Alt+Shift+ArrowDown', 'Mod+Alt+Shift+ArrowDown'),
+  'panes.grow-left': pane('Move pane edge left', undefined, 'Mod+Ctrl+ArrowLeft'),
+  'panes.grow-right': pane('Move pane edge right', undefined, 'Mod+Ctrl+ArrowRight'),
+  'panes.grow-up': pane('Move pane edge up', undefined, 'Mod+Ctrl+ArrowUp'),
+  'panes.grow-down': pane('Move pane edge down', undefined, 'Mod+Ctrl+ArrowDown'),
+  'panes.tab-1': macPane('Go to tab 1', 'Mod+1'),
+  'panes.tab-2': macPane('Go to tab 2', 'Mod+2'),
+  'panes.tab-3': macPane('Go to tab 3', 'Mod+3'),
+  'panes.tab-4': macPane('Go to tab 4', 'Mod+4'),
+  'panes.tab-5': macPane('Go to tab 5', 'Mod+5'),
+  'panes.tab-6': macPane('Go to tab 6', 'Mod+6'),
+  'panes.tab-7': macPane('Go to tab 7', 'Mod+7'),
+  'panes.tab-8': macPane('Go to tab 8', 'Mod+8'),
+  'panes.last-tab': macPane('Go to last tab', 'Mod+9'),
+  'panes.maximize': pane('Maximize pane', 'Mod+Shift+Enter', 'Mod+Shift+Enter'),
+  'panes.float': macPane('Move pane to its own window', 'Mod+Alt+Enter'),
+  'panes.even': {
+    ...pane('Even out', 'Ctrl+Alt+=', 'Mod+Ctrl+='),
+    macLabel: 'Even out panes',
+  },
+  'panes.change-content': {
+    ...pane('Change what’s here', 'Mod+Alt+r', 'Mod+Alt+r'),
+    macLabel: 'Change pane content',
+  },
+  'panes.map': macPane('Pane map', '`'),
+  'panes.new-tab': macPane('New tab', 'Mod+t'),
+  'panes.rename-tab': macPane('Rename tab'),
+  'panes.previous-tab': macPane('Previous tab', 'Mod+Shift+[', 'Ctrl+Shift+Tab'),
+  'panes.next-tab': macPane('Next tab', 'Mod+Shift+]', 'Ctrl+Tab'),
 };
 
 const KEY_ACTIONS = {
@@ -1075,7 +1095,7 @@ export const bindingProblem = (action: KeyAction, text: string) => {
   return first && !held(first) && /^\d$/.test(first.key) ? 'Numbers are taken here.' : undefined;
 };
 
-const sameKeys = (a: readonly string[], b: readonly string[]) =>
+export const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key, index) => key === b[index]);
 
 export const parseKeybindings = (value: unknown): Keybindings | undefined => {
@@ -1111,7 +1131,10 @@ export const parseKeybindings = (value: unknown): Keybindings | undefined => {
       normalized.add(text);
     }
 
-    if (!sameKeys([...normalized], definition(action).keys)) result[action] = [...normalized];
+    const { keys: defaults, macKeys } = definition(action);
+
+    // oxlint-disable-next-line visor/comments -- the web's default is a change on the Mac, which has its own
+    if (macKeys || !sameKeys([...normalized], defaults)) result[action] = [...normalized];
   }
 
   return result;

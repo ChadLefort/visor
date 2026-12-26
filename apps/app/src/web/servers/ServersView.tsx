@@ -22,7 +22,7 @@ import { Empty } from '@visor/ui/feedback/ui';
 import { BeszelIcon } from '@visor/ui/marks/BrandIcons';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FC } from 'react';
 import { RadioGroup } from 'react-aria-components';
 import * as z from 'zod/mini';
@@ -456,6 +456,7 @@ const SystemsOverviewBody: FC<{
 };
 
 export const ServersView: FC = () => {
+  const titleId = useId();
   const range = useSearch({ strict: false, select: (search) => search.range }) ?? '1h';
 
   const view: ServersTab = useSearch({
@@ -467,10 +468,10 @@ export const ServersView: FC = () => {
   const overview = useQuery(serversOptions(range));
 
   return (
-    <section className="page page-wide servers-view" aria-labelledby="servers-title">
+    <section className="page page-wide servers-view" aria-labelledby={titleId}>
       <header className="page-header">
         <div className="page-title">
-          <h1 id="servers-title">Servers</h1>
+          <h1 id={titleId}>Servers</h1>
         </div>
         <div className="page-actions">
           <ViewPicker

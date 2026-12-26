@@ -979,3 +979,25 @@
     padding-inline: var(--space-4);
   }
 }
+
+@container pane (max-width: 480px) {
+  .server-charts,
+  .server-container-charts {
+    grid-template-columns: 1fr;
+  }
+
+  .server-charts > .server-chart:last-child:nth-child(odd),
+  .server-container-charts > .server-chart:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .server-sort-group {
+    margin-left: 0;
+  }
+
+  .server-sort-segmented {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}

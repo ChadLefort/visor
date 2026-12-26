@@ -5,6 +5,7 @@ import { useStore } from 'zustand';
 
 import type { PushApp } from '~/server/push/route';
 import { useFramedInstance } from '~/web/instances/frame';
+import { usePaneWindow } from '~/web/panes/window/pane-window';
 import { preferences } from '~/web/preferences/store';
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
@@ -12,13 +13,27 @@ import { pushSupport } from './push-subscription';
 
 const api = hc<PushApp>('/api');
 
-const PAGE = crypto.randomUUID();
+const pages = new Map<string, string>();
 
-export const usePresence = (enabled = true) => {
+const pageId = (pane: string) => {
+  const id = pages.get(pane) ?? crypto.randomUUID();
+
+  pages.set(pane, id);
+
+  return id;
+};
+
+export const usePresence = (enabled: boolean, pane: string) => {
   const [key] = useSelectedTicket();
   const notifies = useStore(preferences, (state) => state.notifications);
+
+  const covered = usePaneWindow(({ split }) =>
+    Boolean(split?.layout.maximized && split.layout.maximized !== pane),
+  );
+
   // Behind another instance's frame, the conversation here isn't what's being looked at.
-  const conversation = useFramedInstance() === null ? key : undefined;
+  const framed = useFramedInstance() !== null;
+  const conversation = framed || covered ? undefined : key;
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -31,7 +46,7 @@ export const usePresence = (enabled = true) => {
         .$post(
           {
             json: {
-              page: PAGE,
+              page: pageId(pane),
               ...(shown && conversation ? { conversation } : {}),
               ...(alerts ? { alerts } : {}),
             },
@@ -55,5 +70,5 @@ export const usePresence = (enabled = true) => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', change);
     };
-  }, [conversation, enabled, notifies]);
+  }, [conversation, enabled, notifies, pane]);
 };

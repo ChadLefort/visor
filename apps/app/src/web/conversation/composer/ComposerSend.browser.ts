@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
+import {
+  backendCaughtUp,
+  expect,
+  fakeBackend,
+  keyHandled,
+  test,
+} from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 const FIXTURE = new URL('./ComposerSend.fixture.tsx', import.meta.url);
@@ -162,6 +168,19 @@ for (const vim of [true, false]) {
       await composer.answer(503);
       await expect(composer.status).toHaveText('error');
       expect(await composer.text()).toBe('Force push now\n\nplease');
+    });
+
+    test('the keys that split and reopen a pane pass through the box', async ({
+      page,
+      openFixture,
+    }) => {
+      const composer = await open(page, openFixture, vim);
+
+      await page.keyboard.type('Force push now');
+
+      expect(await keyHandled(page, 'ControlOrMeta+Alt+Backslash')).toBe(false);
+      expect(await keyHandled(page, 'ControlOrMeta+Shift+KeyU')).toBe(false);
+      expect(await composer.text()).toBe('Force push now');
     });
   });
 }

@@ -46,6 +46,22 @@ const useTerminalChatToggle = (id: string) => {
   return { harness, chatOpen, toggleChat, closeChat };
 };
 
+type ChatToggleProps = {
+  harness: ActiveTerminalChatHarness;
+  chatOpen: boolean;
+  onToggle: () => void;
+};
+
+const ChatToggle: FC<ChatToggleProps> = ({ harness, chatOpen, onToggle }) => (
+  <ToggleIconButton
+    label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
+    isSelected={chatOpen}
+    onPress={onToggle}
+  >
+    <ProviderIcon provider={harness.mark} size={15} />
+  </ToggleIconButton>
+);
+
 type ResizeHandleProps = { height: number; onResize: (height: number) => void };
 
 const ResizeHandle: FC<ResizeHandleProps> = ({ height, onResize }) => {
@@ -125,15 +141,7 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({
     <span className="terminal-folder" title={directory}>
       {directory}
     </span>
-    {harness && (
-      <ToggleIconButton
-        label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
-        isSelected={chatOpen}
-        onPress={onChatToggle}
-      >
-        <ProviderIcon provider={harness.mark} size={15} />
-      </ToggleIconButton>
-    )}
+    {harness && <ChatToggle harness={harness} chatOpen={chatOpen} onToggle={onChatToggle} />}
     <IconButton
       label="End shell"
       onPress={() => {
@@ -209,6 +217,37 @@ const TerminalBody: FC<TerminalBodyProps> = ({
     )}
   </div>
 );
+
+// oxlint-disable-next-line visor/comments -- the view reconnects when this changes
+const keepFolder = () => {};
+
+type TerminalShellProps = { id: string; takeFocus: boolean; onExit: () => void };
+
+export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit }) => {
+  const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
+
+  return (
+    <div className="pane-terminal" {...{ [VIM.pane]: true }} data-terminal-pane>
+      {harness && (
+        <div className="pane-terminal-toggle">
+          <ChatToggle harness={harness} chatOpen={chatOpen} onToggle={toggleChat} />
+        </div>
+      )}
+      <TerminalBody
+        id={id}
+        takeFocus={takeFocus}
+        harness={harness}
+        chatOpen={chatOpen}
+        onDirectory={keepFolder}
+        onExit={() => {
+          closeChat();
+          onExit();
+        }}
+        onSwitchToTerminal={closeChat}
+      />
+    </div>
+  );
+};
 
 type TerminalPaneProps = {
   id: string;

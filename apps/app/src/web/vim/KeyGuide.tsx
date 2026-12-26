@@ -54,7 +54,7 @@ const keyGroups = (mac: boolean) =>
   GROUPS.map((group) => ({
     group,
     rows: keyActions()
-      .filter((action) => definition(action).group === group)
+      .filter((action) => definition(action).group === group && !definition(action).macOnly)
       .map((action) => ({
         action,
         label: definition(action).label,

@@ -1,55 +1,57 @@
 ---
 title: Panes and tabs
-description: Split the Mac app's window, move panes and tabs around, give a pane its own window and get closed ones back.
+description: Split the window in the web app or the Mac app, move panes around and get closed ones back.
 ---
 
 ![The Mac app's window split in two, with a ticket's conversation on the left, the page it's changing in the browser on the right, and two tabs at the top](../../../../media/app/pick-one-dark.webp)
 
-The Mac app's window splits into panes, and each pane holds a chat, a terminal, the browser or any other page. You can open, move, resize and close panes with the keyboard or the mouse. Press ⌘N to open a pane on the right, or ⌘⇧N to open one below. ⌘T opens a new tab. This page is about the Mac app. The web app splits only its [Code view](/docs/using/code/#split-panes).
+The window splits into panes in the web app and the Mac app, and each pane holds a chat, a terminal or any other page. The Mac app's panes can also hold the browser or the simulator, and only the Mac app has [tabs](#tabs), [separate windows](#give-a-pane-its-own-window) and the [pane map](#the-pane-map).
 
 ## Open a pane
 
-1. Click **New pane** (**+**) at the top right, or press ⌘N.
+1. Split the window. In the web app, press ⌘\ for a pane on the right or ⌥⌘\ for one below (Ctrl+\ and Ctrl+Alt+\ off a Mac). In the Mac app, click **New pane** (**+**) at the top right or press ⌘N, and ⌘⇧N splits down.
 2. Pick what goes in it. Press the number on a tile, or type to search your chats, tickets, projects, Jira and GitHub.
 3. Press Return. Esc cancels the split.
 
-The tiles are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **Simulator**, **GitHub** and **Servers**. Below them are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
+In the web app the tiles are **New chat**, **Terminal** and the pages in your rail, with your three most recent chats below them. In the Mac app they are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **Simulator**, **GitHub** and **Servers**. Below those are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
 
-You can also drag things in. Take a chat from the sidebar, a page from the rail, a file or a Jira card, and drop it on the edge of a pane to split it. Drop it in the middle to replace what's there.
+You can also drag things in. Take a chat from the sidebar or a page from the rail, and drop it on the edge of a pane to split it. Drop it in the middle to replace what's there. The Mac app takes files and Jira cards too.
 
-To put something else in a pane, press ⌥⌘R or click **Change content** in its header. You can ask Visor to arrange the window too, such as "open the terminal below this chat".
+In the web app, you can also right-click a chat, ticket or scheduled job in the sidebar and choose **Open in new pane**. A click in the sidebar or the command palette opens in the pane you're in. If you're in a terminal, it opens in the last page pane you used. A chat, a ticket's conversation or Code shows in one pane at a time, so opening it again takes you to that pane.
+
+To put something else in a pane, press ⌥⌘R (Ctrl+Alt+R off a Mac). In the web app you can also right-click its header and choose **Change what's here**, and in the Mac app click **Change content** in the header. In the Mac app you can ask Visor to arrange the window, such as "open the terminal below this chat".
 
 ## Shortcuts
 
-All of them are in the **Panes** and **Window** menus, and you can change them in **Settings, Keyboard**.
+You can change them in **Settings, Keyboard**. The Mac app also lists them in its **Panes** and **Window** menus. Off a Mac, the web app's ⌘ is Ctrl, ⌥ is Alt, ⌃ is Ctrl and ⇧ is Shift.
 
-| Key                     | Action                                       |
-| ----------------------- | -------------------------------------------- |
-| ⌘N / ⌘⇧N                | Split right / split down                     |
-| ⌘D                      | Close the pane                               |
-| ⌘⇧T                     | Reopen the last closed pane                  |
-| ⌘[ / ⌘]                 | Previous / next pane                         |
-| ⌥⌘ and an arrow         | Go to the pane on that side                  |
-| ⌥⇧⌘ and an arrow        | Move the pane that way                       |
-| ⌃⌘ and an arrow         | Move the pane's edge. Add ⇧ for bigger steps |
-| ⌃⌘=                     | Even out the panes                           |
-| ⇧⌘Return                | Maximize the pane, or restore it             |
-| ⌥⌘Return                | Move the pane to its own window, or back     |
-| ⌥⌘R                     | Change what the pane shows                   |
-| ⌥⌘[ / ⌥⌘]               | Back / forward in the pane                   |
-| `` ` ``                 | Open the pane map                            |
-| ⌘T                      | New tab                                      |
-| ⌘1 to ⌘8, ⌘9            | Go to that tab, or the last one              |
-| ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab | Previous / next tab                          |
+| Action                                   | Web app          | Mac app                 |
+| ---------------------------------------- | ---------------- | ----------------------- |
+| Split right / split down                 | ⌘\ / ⌥⌘\         | ⌘N / ⌘⇧N                |
+| Close the pane                           | ⇧⌘D              | ⌘D                      |
+| Reopen the last closed pane              | ⇧⌘U              | ⌘⇧T                     |
+| Previous / next pane                     | none by default  | ⌘[ / ⌘]                 |
+| Go to the pane on that side              | ⌃⌥ and an arrow  | ⌥⌘ and an arrow         |
+| Move the pane that way                   | ⌃⌥⇧ and an arrow | ⌥⇧⌘ and an arrow        |
+| Move the pane's edge (⇧ for bigger)      | none by default  | ⌃⌘ and an arrow         |
+| Even out the panes                       | ⌃⌥=              | ⌃⌘=                     |
+| Maximize the pane, or restore it         | ⇧⌘Return         | ⇧⌘Return                |
+| Move the pane to its own window, or back | Mac only         | ⌥⌘Return                |
+| Change what the pane shows               | ⌥⌘R              | ⌥⌘R                     |
+| Back / forward in the pane               | ⌥⌘[ / ⌥⌘]        | ⌥⌘[ / ⌥⌘]               |
+| Open the pane map                        | Mac only         | `` ` ``                 |
+| New tab                                  | Mac only         | ⌘T                      |
+| Go to that tab, or the last one          | Mac only         | ⌘1 to ⌘8, ⌘9            |
+| Previous / next tab                      | Mac only         | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
 
-With one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar.
+In the Mac app with one pane and one tab, ⌘1 to ⌘9 open pages in the rail, and ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar. In the web app a terminal keeps those keys for its shell, so leave one with ⌃⌥ and an arrow.
 
 ## Move and resize
 
 - **Move.** Drag a pane by its header to another pane's edge. Drop it in the middle of another pane to swap the two.
-- **Resize.** Drag the divider between two panes. Double-click it to make them equal, or hold ⌥ and double-click to even out every pane.
+- **Resize.** Drag the divider between two panes. Double-click it to make them equal, or hold ⌥ (Alt) and double-click to even out every pane. In the web app you can also Tab to a divider and use the arrow keys, Home and End.
 - **Maximize.** Double-click a pane's header. Do it again to bring the others back.
-- **Go back.** Swipe with two fingers on the trackpad to go back or forward in a pane. In the browser, the swipe goes through the page's own history first, and in the editor through the files you had open.
+- **Go back.** In the Mac app, swipe with two fingers on the trackpad to go back or forward in a pane. In the browser, the swipe goes through the page's own history first, and in the editor through the files you had open. In the web app, a pane's header has a **Back** button, and the browser's Back undoes the last page change in whichever pane it happened.
 
 ## Tabs
 
@@ -79,12 +81,14 @@ In the map, press a pane's number to go to it. The arrow keys, or `h`, `j`, `k` 
 
 ## Closed panes and restarts
 
-⌘⇧T brings back the last 10 panes you closed, until you quit Visor. A terminal comes back with its shell and what was on the screen. If a program is running in it, Visor asks **Close and end** first, and closing ends it for good.
+Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good.
 
-When you open Visor again, your tabs, panes and separate windows are where you left them. Terminals reconnect to their shells. Visor ends a shell that has been idle without a window for an hour, and its pane then starts a new one in the same directory.
+When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page or opening the same address in that browser brings the panes back. Opening Visor's home address shows one page, and so does a copied link in another browser.
+
+Terminals reconnect to their shells. Visor ends a shell that has been idle without a window for an hour. In the Mac app its pane then starts a new one in the same directory. In the web app the pane says "That terminal has closed." and lets you pick something else.
 
 ## Limits
 
-- 9 panes in a tab, 9 tabs, and 6 panes in their own windows.
-- A pane is at least 320 by 200 points, so a small window fits fewer.
+- 9 panes in a window or tab. The Mac app has up to 9 tabs and 6 panes in their own windows.
+- A pane is at least 320 by 200 points, so a small window fits fewer. A phone-width browser window shows one pane, and the others come back when you widen it.
 - 16 terminals open at once, not counting Rex.

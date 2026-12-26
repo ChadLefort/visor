@@ -1,0 +1,101 @@
+import type { RegisteredRouter } from '@tanstack/react-router';
+import type { PaneFrame } from '@visor/shared/panes/pane-frames';
+import type { PaneLayout } from '@visor/shared/panes/pane-layout';
+import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
+import { createContext, use } from 'react';
+import { createStore, useStore } from 'zustand';
+
+import { PhoneHostContext, useMacHost } from '~/web/phone-host/phone-host';
+
+export type PageRouter = RegisteredRouter;
+
+export type PaneContent =
+  // oxlint-disable-next-line visor/comments -- ready: the router's first load has matches to draw
+  | { kind: 'page'; router: PageRouter; ready: boolean }
+  | { kind: 'terminal'; shell: string; folder: string }
+  // oxlint-disable-next-line visor/comments -- before: the layout Esc puts back
+  | { kind: 'empty'; reason?: string; before?: PaneLayout };
+
+export type SplitState = {
+  layout: PaneLayout;
+  contents: Readonly<Record<string, PaneContent>>;
+  // oxlint-disable-next-line visor/comments -- moving a node in the DOM reloads its frames and loses its scroll
+  order: readonly string[];
+  room: PaneFrame;
+  frames: Readonly<Record<string, PaneFrame>>;
+  page: string | undefined;
+  router: PageRouter;
+  dock?: 'open' | 'full';
+  picking?: string;
+};
+
+export type ClosedPane = {
+  id: string;
+  content: PaneContent;
+  // oxlint-disable-next-line visor/comments -- none for what gave its place to something else
+  place?: { before: PaneLayout; after: PaneLayout };
+};
+
+type PaneWindow = {
+  // oxlint-disable-next-line visor/comments -- panes make their routers from it outside React
+  appRouter?: PageRouter;
+  area?: HTMLElement;
+  home: string;
+  split?: SplitState;
+  away: boolean;
+  restoring: boolean;
+  dragging: boolean;
+  closed: readonly ClosedPane[];
+};
+
+export const paneWindow = createStore<PaneWindow>()(() => ({
+  // oxlint-disable-next-line visor/comments -- objects list array-index keys first, so no id may be all digits
+  home: 'a0000000',
+  away: false,
+  restoring: false,
+  dragging: false,
+  closed: [],
+}));
+
+export const inWorkspace = (app: PageRouter, href: string) =>
+  app.getMatchedRoutes(href.split(/[?#]/)[0] ?? '')[0].some(({ id }) => id === '/_workspace');
+
+export const usePaneWindow = <T>(select: (state: PaneWindow) => T) => useStore(paneWindow, select);
+
+export const tiled = (split: SplitState | undefined) =>
+  Boolean(
+    split && (split.order.length > 1 || split.contents[split.order[0] ?? '']?.kind !== 'page'),
+  );
+
+// oxlint-disable-next-line visor/comments -- the window's address while split: the page pane's, with the docked terminal
+export const addressOf = ({ router, dock }: SplitState) => {
+  const { href } = router.history.location;
+
+  if (!dock) return href;
+
+  const [address = '', ...hash] = href.split('#');
+  const joined = `${address}${address.includes('?') ? '&' : '?'}terminal=${dock}`;
+
+  return [joined, ...hash].join('#');
+};
+
+export const useTiled = () => {
+  const shown = usePaneWindow(({ split }) => tiled(split));
+
+  return !useIsMobile() && shown;
+};
+
+export const useCanSplit = () => {
+  const mac = useMacHost();
+  const phone = use(PhoneHostContext);
+  const narrow = useIsMobile();
+
+  return !mac && !phone && !narrow;
+};
+
+export const PaneContext = createContext<
+  // oxlint-disable-next-line visor/comments -- current: it is the page pane
+  { id: string; current: boolean; tiled: boolean } | undefined
+>(undefined);
+
+export const PAGE_DRAG = 'application/x-visor-page';

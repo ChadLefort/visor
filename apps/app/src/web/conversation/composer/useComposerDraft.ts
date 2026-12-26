@@ -18,7 +18,7 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { call } from '@visor/ui/api';
 import { latest, persistedStore } from '@visor/ui/state/persisted';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RefObject, SetStateAction } from 'react';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
@@ -33,6 +33,8 @@ import { markFeedbackSent, waitingFeedback } from '~/web/shared/review/waiting-f
 
 import { useMessageQuote } from '../QuoteContext';
 import { useShellDraft } from '../shell-commands';
+import { EMPTY, useLiveDraft } from './live-drafts';
+import type { Draft } from './live-drafts';
 import { STASH_KEY } from './stash-key';
 
 export type Message = {
@@ -47,7 +49,7 @@ export type Message = {
   agent?: AgentSettings;
   handOff?: HandOffInput;
   mentions?: MessageMentions;
-  draft?: Stash;
+  draft?: Draft;
 };
 
 const StashSchema = z.object({
@@ -57,11 +59,7 @@ const StashSchema = z.object({
   fileMentions: FileMentionsSchema,
 });
 
-type Stash = z.infer<typeof StashSchema>;
-
-const EMPTY: Stash = { content: '', images: [], files: [], fileMentions: [] };
-
-const joined = (first: Stash, second: Stash): Stash => ({
+const joined = (first: Draft, second: Draft): Draft => ({
   content: [first.content, second.content].filter(Boolean).join('\n\n'),
   images: [...first.images, ...second.images],
   files: [...first.files, ...second.files],
@@ -163,17 +161,22 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
   const directory = conversationDirectory(ticket);
   const summary = ticket.summary;
   const authenticated = useAuthenticated();
-  const [draft, setDraft] = useState(EMPTY);
+  const { draft, setDraft, shellMode, setShellMode } = useLiveDraft(ticketKey);
   const { content, images, files, fileMentions } = draft;
 
-  const setField = <K extends keyof Stash>(key: K, next: SetStateAction<Stash[K]>) =>
+  const setField = <K extends keyof Draft>(key: K, next: SetStateAction<Draft[K]>) =>
     setDraft((current) => ({
       ...current,
       [key]: typeof next === 'function' ? next(current[key]) : next,
     }));
 
   const setContent = (next: SetStateAction<string>) => setField('content', next);
-  const shell = useShellDraft(ticketKey, authenticated, setContent);
+
+  const shell = useShellDraft(ticketKey, authenticated, (command) => {
+    setContent((current) => (current === command ? '' : current));
+    setShellMode(null);
+  });
+
   const stashed = useStore(stashes, (state) => Object.hasOwn(state.drafts, ticketKey));
   const requestId = useRef<string | undefined>(undefined);
   const prepared = useRef<Awaited<ReturnType<typeof prepareSubmission>> | undefined>(undefined);
@@ -182,7 +185,7 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
   useComposerWrites(setContent, requestId);
 
-  const putBack = (stash: Stash) => setDraft((current) => joined(stash, current));
+  const putBack = (sent: Draft) => setDraft((current) => joined(sent, current));
 
   const send = useMutation({
     retry: false,
@@ -296,8 +299,8 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
   };
 
   const change =
-    <K extends keyof Stash>(key: K) =>
-    (next: SetStateAction<Stash[K]>) => {
+    <K extends keyof Draft>(key: K) =>
+    (next: SetStateAction<Draft[K]>) => {
       setField(key, next);
       requestId.current = undefined;
     };
@@ -330,6 +333,8 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
   return {
     ...shell,
+    shellMode,
+    setShellMode,
     authenticated,
     stashed,
     stash,

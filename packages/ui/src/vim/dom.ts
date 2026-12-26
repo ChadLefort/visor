@@ -1,5 +1,6 @@
 export const VIM_ATTRIBUTE = {
   pane: 'data-vim-pane',
+  tile: 'data-vim-tile',
   controls: 'data-vim-controls',
   paneFocus: 'data-vim-pane-focus',
   list: 'data-vim-list',
@@ -29,6 +30,7 @@ const SCOPE_OFF = `[${VIM_ATTRIBUTE.scope}="off"]`;
 
 export const VIM_SELECTOR = {
   pane: `[${VIM_ATTRIBUTE.pane}]`,
+  tile: `[${VIM_ATTRIBUTE.tile}]`,
   controls: `[${VIM_ATTRIBUTE.controls}]`,
   paneFocus: `[${VIM_ATTRIBUTE.paneFocus}]`,
   list: `[${VIM_ATTRIBUTE.list}]`,

@@ -1,0 +1,76 @@
+.pane-picker {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 0;
+  padding: var(--space-3);
+  background: var(--bg);
+}
+
+.pane-picker[data-over] {
+  position: absolute;
+  inset: var(--pane-header) 0 0;
+  z-index: 20;
+}
+
+.pane-picker-reason {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.pane-picker-search input {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel);
+  color: var(--text);
+  outline: none;
+}
+
+/* oxlint-disable-next-line visor/comments -- the palette's rows light up by selection, and these by focus */
+.pane-picker .command-palette-list [role='option']:is([data-hovered], [data-focused]) {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.pane-picker .command-palette-list [role='option'][data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.pane-picker kbd {
+  flex-shrink: 0;
+  color: var(--dim);
+  font: var(--text-xs) var(--mono);
+}
+
+.pane-picker-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: var(--space-2);
+}
+
+.pane-picker .pane-picker-tiles [role='option'] {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 68px;
+  border: 1px solid var(--border-subtle);
+}
+
+.pane-picker .pane-picker-tiles [slot='label'] {
+  flex: none;
+  max-width: 100%;
+}
+
+.pane-picker .pane-picker-tiles kbd {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+}

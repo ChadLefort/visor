@@ -89,6 +89,7 @@
   "packages/shared/src/notifications/push-envelope.fixtures.json",
   "packages/shared/src/notifications/snooze.fixtures.json",
   "packages/shared/src/order/order.fixtures.json",
+  "packages/shared/src/panes/pane-layout.fixtures.json",
   "packages/shared/src/panes/window-panes.fixtures.json",
   "packages/shared/src/projects/project-groups.fixtures.json",
   "packages/shared/src/projects/project-order.fixtures.json",

@@ -10,6 +10,7 @@ import { ConversationRow } from '~/web/conversation-actions/ConversationRow';
 import { ConversationList } from '~/web/conversation-list/ConversationList';
 import { ConversationRowContent } from '~/web/conversation-list/ConversationRowContent';
 import { RowMarks } from '~/web/conversation-list/RowMarks';
+import { useOpenInPane } from '~/web/panes/picker/useOpenInPane';
 import { useSidebarSearchState } from '~/web/router/sidebar-search-state';
 import { SectionToggle } from '~/web/shared/SectionToggle';
 import { SidebarFilters, SidebarSearch } from '~/web/shared/SidebarSearch';
@@ -28,6 +29,7 @@ const CronRow: FC<CronRowProps> = ({ item: { chat, name, run }, selected, onSele
     .join(' · ');
 
   const label = [name, time, status].join(' · ');
+  const openInPane = useOpenInPane();
 
   return (
     <ConversationRow
@@ -37,7 +39,7 @@ const CronRow: FC<CronRowProps> = ({ item: { chat, name, run }, selected, onSele
       textValue={label}
       className="chat-item"
       details
-      menu={(actions) => chatMenu(actions)}
+      menu={(actions) => chatMenu(actions, openInPane(chat.key))}
     >
       <ConversationRowContent
         header={

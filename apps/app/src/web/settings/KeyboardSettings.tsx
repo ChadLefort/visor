@@ -11,6 +11,7 @@ import {
   MAX_CHORDS,
   MAX_KEYS_PER_ACTION,
   parseKeybindings,
+  sameKeys,
 } from '@visor/shared/navigation/keybindings';
 import type { Chord, KeyAction, Keybindings, KeyGroup } from '@visor/shared/navigation/keybindings';
 import { offActions, sidebarLayout } from '@visor/shared/navigation/views';
@@ -35,6 +36,12 @@ import { SettingSwitch } from './SettingSwitch';
 import { usePinnedKeys } from './usePinnedKeys';
 
 const GROUPS = objectKeys(KEY_GROUPS);
+
+const labelOf = (action: KeyAction) => {
+  const { label, macOnly } = definition(action);
+
+  return macOnly ? `${label} (Mac app)` : label;
+};
 
 type RecorderProps = { action: KeyAction; onKey: (key: string) => void; onCancel: () => void };
 
@@ -100,7 +107,7 @@ const KeyRecorder: FC<RecorderProps> = (props) => {
       <p className="keybind-recorder-title">Type in your key bind</p>
       <TextField
         className="keybind-recorder"
-        aria-label={`New key for ${definition(action).label}`}
+        aria-label={`New key for ${labelOf(action)}`}
         aria-describedby={problemId}
         value={chords.length ? (keyLabelOf(formatSequence(chords), mac) ?? '') : ''}
         isReadOnly
@@ -225,7 +232,7 @@ const useKeyRow = ({ action, bindings, clashLabels, onChange }: KeyRowProps) => 
 
 const KeyRow: FC<KeyRowProps> = (props) => {
   const { action, bindings } = props;
-  const { label } = definition(action);
+  const label = labelOf(action);
   const { keys, mac, add, shared, change, replace } = useKeyRow(props);
 
   return (
@@ -284,7 +291,7 @@ const KeyRow: FC<KeyRowProps> = (props) => {
 
 const matches = (action: KeyAction, bindings: Keybindings, query: string, mac: boolean) =>
   [
-    definition(action).label,
+    labelOf(action),
     KEY_GROUPS[definition(action).group].label,
     ...keysOf(bindings, action).map((key) => keyLabelOf(key, mac) ?? key),
   ]
@@ -316,7 +323,7 @@ const updateBinding = (current: Keybindings, action: KeyAction, change: KeysChan
   const keys = change([...keysOf(current, action)]);
   const next = { ...current };
 
-  if (keys) next[action] = keys;
+  if (keys && !sameKeys(keys, definition(action).keys)) next[action] = keys;
   else delete next[action];
 
   return next;
@@ -367,7 +374,7 @@ const buildClashLabels = (bindings: Keybindings) => {
       const existing = labels.get(action);
       const next = new Set(existing);
 
-      for (const other of others) next.add(definition(other).label);
+      for (const other of others) next.add(labelOf(other));
 
       labels.set(action, [...next]);
     }
