@@ -16,7 +16,7 @@ struct PaneStage: View {
     let motion: Animation? = panes.dragging ? nil : reduceMotion ? .easeOut(duration: 0.15) : .snappy
 
     ZStack(alignment: .topLeading) {
-      (several ? Palette.border : Palette.bg)
+      (several ? Self.gapColor : Palette.bg)
 
       ForEach(panes.panes) { pane in
         if let place = frames.panes[pane.id] {
@@ -74,6 +74,10 @@ struct PaneStage: View {
     .followsPaneKeyboard()
     .savesPanes()
     .task(id: panes.origin) { await panes.buildWaiting() }
+  }
+
+  private static var gapColor: Color {
+    Palette.bg.mix(with: .black, by: ThemeStore.shared.theme.light ? 0.12 : 0.5, in: .device)
   }
 }
 

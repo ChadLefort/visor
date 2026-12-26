@@ -6,13 +6,22 @@ import Testing
 struct PanesButtonSpotTests {
   private let iphone = PhoneWindow(size: CGSize(width: 402, height: 874), top: 62, bottom: 34)
 
-  @Test func staysClearOfTheBarAndTheKeyboard() {
-    let resting = PanesButtonSpot(window: iphone, keyboard: nil)
+  @Test func restsByAnyEdgeUnderTheClock() {
+    let spot = PanesButtonSpot(window: iphone, keyboard: nil)
+    let half = PanesButtonSpot.side / 2
+    let top = spot.rest(leading: true, height: 0)
+    let bottom = spot.rest(leading: false, height: 1)
+
+    #expect((62...70).contains(top.y - half))
+    #expect((0...8).contains(top.x - half))
+    #expect((840...874).contains(bottom.y + half))
+    #expect((394...402).contains(bottom.x + half))
+  }
+
+  @Test func movesAboveTheMessageBoxWhileTyping() {
     let typing = PanesButtonSpot(window: iphone, keyboard: 538)
 
-    #expect(resting.rest(leading: false, height: 0).y > 118)
-    #expect(resting.rest(leading: false, height: 0.7).y > 538)
-    #expect(typing.rest(leading: false, height: 0.7).y < 538 - 100)
+    #expect(typing.rest(leading: false, height: 1).y < 538 - 100)
   }
 
   @Test func aFlickClosesOnlyOffTheSideItRestsAt() {
