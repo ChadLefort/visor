@@ -39,6 +39,7 @@ it('reads a number, a whole snapshot line, a kind and name, or a bare name', () 
   expect(found('e8')).toEqual(['e8']);
   expect(found('- button "Save" [e8] disabled')).toEqual(['e8']);
   expect(found('- row [e4]')).toEqual(['e4']);
+  expect(found('checkbox [e8] checked')).toEqual(['e8']);
   expect(found('button "Save"')).toEqual(['e8']);
   expect(found('save as')).toEqual(['e9']);
   expect(found('cell "alan')).toEqual([]);

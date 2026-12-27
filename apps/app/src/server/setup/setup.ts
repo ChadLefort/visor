@@ -1,10 +1,16 @@
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import type { ModelLogin, PermissionCheck, SetupTool } from '@visor/shared/setup/setup';
+import type {
+  ModelLogin,
+  PermissionCheck,
+  SetupTool,
+  SkillChecks,
+} from '@visor/shared/setup/setup';
 
 import { memoPromise, within } from '~/server/cache/promises';
 import { refreshBackendEnvironment } from '~/server/local-backend/launch';
 import { runningBundle } from '~/server/runtime/app-bundle';
 
+import { addCliSkill } from './cli-skill';
 import { createModelLogin } from './model-login';
 import { checkPermissions } from './permissions';
 import { createSkillManager } from './skills';
@@ -14,6 +20,13 @@ import type { ToolRunner } from './tool-check';
 
 const TOOLS_REUSE_MS = 3000;
 const CLAUDE_MODELS_WAIT_MS = 5000;
+
+const OFFERED_SKILLS = new Set(['pr-description', 'pr-babysit', 'merge-conflict']);
+
+const offered = ({ folder, skills }: SkillChecks): SkillChecks => ({
+  folder,
+  skills: skills.filter(({ name }) => OFFERED_SKILLS.has(name)),
+});
 
 export type SetupOptions = {
   modelLogin?: ModelLogin;
@@ -44,6 +57,9 @@ export const createSetup = (
     { ttlMs: TOOLS_REUSE_MS },
   );
 
+  const skillsRoot = async () => (await readSettings()).skillsRoot;
+  const bundledSkills = async () => skills.check(await skillsRoot());
+
   const models = options.modelLogin ?? createModelLogin({ signedIn });
 
   return {
@@ -63,17 +79,20 @@ export const createSetup = (
     tools: () => tools(),
     linkTool: async (tool: SetupTool) => {
       try {
-        return await linkTool(tool, bundle);
+        const linked = await linkTool(tool, bundle);
+
+        return { ...linked, skill: await addCliSkill(skills, skillsRoot) };
       } finally {
         tools.clear();
       }
     },
-    skills: async () => skills.check((await readSettings()).skillsRoot),
+    bundledSkills,
+    offeredSkills: async () => offered(await bundledSkills()),
     permissions: () => (options.permissions ?? checkPermissions)(),
     installSkills: async (names: string[], force?: boolean) =>
-      skills.install((await readSettings()).skillsRoot, names, force),
+      offered(await skills.install(await skillsRoot(), names, force)),
     removeSkills: async (names: string[], force?: boolean) =>
-      skills.remove((await readSettings()).skillsRoot, names, force),
+      offered(await skills.remove(await skillsRoot(), names, force)),
     refresh: async () => {
       await (options.refreshEnvironment ?? refreshBackendEnvironment)();
       tools.clear();

@@ -261,8 +261,8 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
 
   let bundledSkills: SkillCheck[] = [
     {
-      name: 'agent-desktop',
-      description: 'Operate desktop applications.',
+      name: 'merge-conflict',
+      description: 'Resolve rebase conflicts.',
       installed: true,
       status: 'outdated',
       origin: 'visor',
@@ -323,11 +323,11 @@ it('shows bundled skill actions for missing, outdated, and installed skills', as
     ]),
   );
 
-  await page.user.click(within(panel).getByRole('button', { name: 'Update agent-desktop' }));
+  await page.user.click(within(panel).getByRole('button', { name: 'Update merge-conflict' }));
   await waitFor(() =>
     expect(requests.at(-1)).toEqual({
       path: '/api/setup/skills/install',
-      body: { names: ['agent-desktop'] },
+      body: { names: ['merge-conflict'] },
     }),
   );
 
@@ -352,8 +352,8 @@ it('confirms before sending force bundled skill actions', async () => {
 
   let bundledSkills: SkillCheck[] = [
     {
-      name: 'agent-desktop',
-      description: 'Operate desktop applications.',
+      name: 'merge-conflict',
+      description: 'Resolve rebase conflicts.',
       installed: true,
       status: 'modified',
       origin: 'visor',
@@ -373,7 +373,7 @@ it('confirms before sending force bundled skill actions', async () => {
       origin: 'visor',
     },
     {
-      name: 'gh-stack',
+      name: 'visor-cli',
       description: 'Manage stacked pull requests.',
       installed: false,
       status: 'unreadable',
@@ -417,9 +417,9 @@ it('confirms before sending force bundled skill actions', async () => {
     return page.findByRole('region', { name });
   };
 
-  const agentDetail = await openDetail('agent-desktop');
+  const mergeDetail = await openDetail('merge-conflict');
 
-  await page.user.click(within(agentDetail).getByRole('button', { name: 'Reset to bundled' }));
+  await page.user.click(within(mergeDetail).getByRole('button', { name: 'Reset to bundled' }));
 
   const resetDialog = await page.findByRole('alertdialog');
 
@@ -428,13 +428,13 @@ it('confirms before sending force bundled skill actions', async () => {
   await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
   expect(requests).toEqual([]);
 
-  await page.user.click(within(agentDetail).getByRole('button', { name: 'Reset to bundled' }));
+  await page.user.click(within(mergeDetail).getByRole('button', { name: 'Reset to bundled' }));
   await page.user.click(
     within(await page.findByRole('alertdialog')).getByRole('button', { name: 'Reset' }),
   );
   await waitFor(() =>
     expect(requests).toEqual([
-      { path: '/api/setup/skills/install', body: { names: ['agent-desktop'], force: true } },
+      { path: '/api/setup/skills/install', body: { names: ['merge-conflict'], force: true } },
     ]),
   );
   await waitFor(() => expect(page.queryByRole('alertdialog')).toBeNull());
@@ -471,7 +471,7 @@ it('confirms before sending force bundled skill actions', async () => {
 
   const panel = await page.findByRole('region', { name: 'Bundled skills' });
 
-  await page.user.click(within(panel).getByRole('button', { name: 'Replace gh-stack' }));
+  await page.user.click(within(panel).getByRole('button', { name: 'Replace visor-cli' }));
 
   const replacePanelDialog = await page.findByRole('alertdialog');
 
@@ -480,7 +480,7 @@ it('confirms before sending force bundled skill actions', async () => {
   await waitFor(() =>
     expect(requests.at(-1)).toEqual({
       path: '/api/setup/skills/install',
-      body: { names: ['gh-stack'], force: true },
+      body: { names: ['visor-cli'], force: true },
     }),
   );
 });

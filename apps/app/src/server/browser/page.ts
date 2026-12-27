@@ -2,15 +2,12 @@ import type { Context } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { str } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
-import { LOOPBACK_HOSTS } from '@visor/shared/network';
 import { shownText } from '@visor/shared/shown-text';
 import { parseOrThrow } from '@visor/shared/wire';
 import escapeStringRegexp from 'escape-string-regexp';
 import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
-import { PanePageRefusalSchema } from '~/server/browser/relay/pane-refusal';
-import type { PanePageRefusal } from '~/server/browser/relay/pane-refusal';
 import { PANE_NODE_CHARS } from '~/server/browser/relay/pane-relay';
 import { parseScreen } from '~/server/devices/screens';
 import type { Confinement } from '~/server/files/confinement';
@@ -19,6 +16,7 @@ import type { Config } from '~/server/runtime/config';
 import { conversationEnvironment } from '~/server/sandbox/tools';
 import type { Vault } from '~/server/vault/bitwarden';
 
+import { isAwake, keepAwake } from './awake';
 import {
   captureScreenshot,
   CommandFailed,
@@ -37,18 +35,22 @@ import {
   targetList,
 } from './cdp';
 import type { Cdp, CdpTargetHandle, CdpTransport } from './cdp';
-import { matching, noneMatch, readWanted, severalMatch } from './elements';
+import { agreesToLeave, answerDialogs } from './dialogs';
+import { matching, noneMatch, notASelector, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
 import { isThisComputer, reachedHosts } from './local-address';
 import type { ResolveHost } from './local-address';
-import { BrowserRefusal } from './refusal';
-import { loadedBefore, NOTICE_CHANGES, settled, watchLoading } from './settle';
-import { AxNodeSchema, changedLines, formatTree, MAX_LINES } from './snapshot';
+import { changesIn, folded, linesWith, outline, wholeText } from './outline';
+import { BrowserRefusal, refused } from './refusal';
+import { KEEP_WATCHING, loadedBefore, readable, watchLoading } from './settle';
+import type { Acted, Loading } from './settle';
+import { AxNodeSchema, formatTree } from './snapshot';
 import type { AxNode, Numbering } from './snapshot';
 
 export type OwnedPages = {
   list: () => Promise<Set<string>>;
   open: (url: string, signal?: AbortSignal) => Promise<{ page: string; chrome?: BrowserConfig }>;
+  adopt?: () => Promise<void>;
 };
 
 export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
@@ -65,11 +67,17 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
 
 type Page = { id: string; url: string; target: CdpTargetHandle };
 
-type Frame = { id: string; loaderId: string; url: string };
+export type PageFrame = { id: string; loaderId: string; url: string };
 
-export type PageMemory = { numbering: LRUCache<string, Numbering> };
+export type PageMemory = {
+  numbering: LRUCache<string, Numbering>;
+  acted: LRUCache<string, Acted>;
+};
 
-export const newPageMemory = (): PageMemory => ({ numbering: new LRUCache({ max: 16 }) });
+export const newPageMemory = (): PageMemory => ({
+  numbering: new LRUCache({ max: 16 }),
+  acted: new LRUCache({ max: 16 }),
+});
 
 export type ScopeState = PageMemory & {
   shown: Map<string, ShownSize>;
@@ -82,7 +90,7 @@ export const PATIENCE_MS = 10_000;
 
 // Big documentation and app pages send several megabytes of accessibility tree.
 const SNAPSHOT_BYTES = 32_000_000;
-const WAITING_BYTES = SNAPSHOT_BYTES * 4;
+export const WAITING_BYTES = SNAPSHOT_BYTES * 4;
 
 export const snapshotBytes = (waitFor: string | undefined) =>
   waitFor ? WAITING_BYTES : SNAPSHOT_BYTES;
@@ -103,16 +111,6 @@ export const SCREENSHOT_TOO_LARGE =
 export const tooLarge = (instead: string) => (error: unknown) => {
   throw error instanceof ResponseTooLarge ? new Error(instead, { cause: error }) : error;
 };
-
-const MUTATION_RESULTS = {
-  click: 'clicked',
-  fill: 'filled',
-  credential: 'filled credential field',
-  'login-username': 'filled username',
-  'login-password': 'filled password',
-  'login-code': 'filled one-time code',
-  'new-password': 'filled new password',
-} as const;
 
 export const ADDRESS_REFUSED =
   "The pane on the other computer opens only web addresses, not that computer's files or its loopback addresses, so nothing happened.";
@@ -179,7 +177,7 @@ const address = (value: unknown) => {
 
 const ARRIVING_MS = 2000;
 
-const frame = async (cdp: Cdp): Promise<Frame> => {
+export const frame = async (cdp: Cdp): Promise<PageFrame> => {
   const deadline = Date.now() + ARRIVING_MS;
   let current = (await frameTree(cdp.send)).frame;
 
@@ -194,109 +192,16 @@ const frame = async (cdp: Cdp): Promise<Frame> => {
 };
 
 // oxlint-disable-next-line visor/comments -- an app's own router changes the address without loading another document
-const documentOf = ({ id, loaderId, url }: Frame) => `${id} ${loaderId} ${new URL(url).origin}`;
+const documentOf = ({ id, loaderId, url }: PageFrame) => `${id} ${loaderId} ${new URL(url).origin}`;
 
-const sameDocument = (one: Frame, two: Frame) => documentOf(one) === documentOf(two);
-
-// The isolated-world function checks the live document in the same task as the mutation, and
-// answers with one of REFUSALS' words, or `done`.
-// File credentials only ever go to local pages, and vault logins only to their own sites.
-const MUTATE = `function(action, value, expectedUrl, sites) {
-  const local = ${JSON.stringify(LOOPBACK_HOSTS)}.includes(location.hostname) ||
-    location.hostname.endsWith('.localhost');
-  if (!this.isConnected) return 'detached';
-  if (this.ownerDocument !== document || window !== window.top) return 'frame';
-  if (location.href !== expectedUrl) return 'moved';
-  if (!/^(https?|file):$/.test(location.protocol)) return 'scheme';
-  if (action === 'credential' && !local) return 'not-local';
-  const host = location.hostname.replace(/^www\\./, '');
-  const vault = action.startsWith('login-') || action === 'new-password';
-  if (vault && !((local || location.protocol === 'https:') &&
-      sites.some(site => host === site || host.endsWith('.' + site)))) return 'wrong-site';
-  if (this.disabled) return 'disabled';
-  if (this.readOnly) return 'read-only';
-  if (action === 'click') {
-    ${NOTICE_CHANGES}
-    this.click();
-    return 'done';
-  }
-  const input = this instanceof HTMLInputElement;
-  const area = this instanceof HTMLTextAreaElement;
-  if (!input && !area) return 'not-field';
-  const type = input ? this.type.toLowerCase() : 'textarea';
-  const autocomplete = (this.getAttribute('autocomplete') || '').toLowerCase().split(/\\s+/);
-  const secret = type === 'password' || autocomplete.some(t =>
-    ['current-password','new-password','webauthn'].includes(t));
-  if (action === 'fill' && secret) return 'secret';
-  if ((action === 'login-password' || action === 'new-password') && type !== 'password') return 'not-password';
-  if ((action === 'login-username' || action === 'login-code') && secret) return 'not-plain';
-  if (type === 'number' && action !== 'login-code') return 'number';
-  if (!['text','email','search','tel','url','password','textarea','number'].includes(type)) return 'input-type';
-  const prototype = input ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
-  const setter = Object.getOwnPropertyDescriptor(prototype, 'value').set;
-  setter.call(this, value);
-  this.dispatchEvent(new Event('input', {bubbles: true}));
-  this.dispatchEvent(new Event('change', {bubbles: true}));
-  return 'done';
-}`;
-
-export const REFUSALS = {
-  detached:
-    'That element is no longer on the page, so nothing happened. Take a fresh snapshot and use its number.',
-  frame:
-    'That element is inside a frame, where the screen tool doesn’t act. Open the frame’s own address, or pick another element.',
-  moved:
-    'The page moved to another address before the action ran, so nothing happened. Take a fresh snapshot.',
-  scheme:
-    'The page is no longer a web page or a local file, so nothing happened. Take a fresh snapshot.',
-  'not-local':
-    'fill_credential fills only on a local page, at a loopback or .localhost address, and this page isn’t one, so nothing was filled.',
-  'wrong-site':
-    'This page isn’t one of the login’s own sites served over HTTPS, so nothing was filled. Check the page’s address with the list action.',
-  disabled:
-    'That element is disabled, so nothing happened. Wait for the page to enable it, or take a fresh snapshot.',
-  'read-only':
-    'That field is read-only, so nothing was filled. Pick another from a fresh snapshot.',
-  'not-field':
-    'That element isn’t a text field, so nothing was filled. Click it, or pick a field from a fresh snapshot.',
-  secret:
-    'That is a password or credential field, which type never fills. Fill it with fill_credential and a key name from .env.agent.local, or with the vault tool’s fill_login in a chat with vault logins.',
-  'not-password':
-    'A password goes only into a password field, and that isn’t one, so nothing was filled. Pick the password field from a fresh snapshot.',
-  'not-plain':
-    'A username or one-time code doesn’t go into a password field, so nothing was filled. Pick the matching field from a fresh snapshot.',
-  number:
-    'That is a number field, which only a one-time code fills, so nothing was filled. Click the page’s own controls instead, or ask the owner to fill it.',
-  'input-type':
-    'That input takes a date, a choice, a file or another value that isn’t typed text, so nothing was filled. Click the page’s own controls instead.',
-} as const satisfies Record<PanePageRefusal, string>;
-
-export class Refused extends BrowserRefusal {
-  constructor(message: string, reason?: PanePageRefusal) {
-    super(message, reason ? { code: 'refused', reason } : { code: 'failed' });
-  }
-}
-
-const refusal = (answer: unknown) => {
-  const reason = PanePageRefusalSchema.safeParse(answer);
-
-  return reason.success
-    ? new Refused(REFUSALS[reason.data], reason.data)
-    : new Refused(
-        'Chrome refused the action, so nothing happened. Take a fresh snapshot and try again.',
-      );
-};
+export const sameDocument = (one: PageFrame, two: PageFrame) => documentOf(one) === documentOf(two);
 
 export type Scope = ScopeState & { config: BrowserConfig };
 
 type Scrub = (value: string) => string;
 
-type Action = keyof typeof MUTATION_RESULTS;
-
-const redactor = (privateValues: Set<string>, hiddenValues: string[] = []): Scrub => {
-  const values = [...new Set([...privateValues, ...hiddenValues])].sort(
-    (a, b) => b.length - a.length,
-  );
+const redactor = (privateValues: Set<string>): Scrub => {
+  const values = [...privateValues].sort((a, b) => b.length - a.length);
 
   if (values.length > 512 || values.join('').length > 65_536) {
     throw new Error('Too many private field values to produce a safe snapshot.');
@@ -308,6 +213,14 @@ const redactor = (privateValues: Set<string>, hiddenValues: string[] = []): Scru
 
   return (value: string) => (pattern ? value.replace(pattern, '[redacted]') : value);
 };
+
+// oxlint-disable-next-line visor/comments -- quoting and cutting both change how a secret is spelled
+/** Quotes the page's own words, with what Visor filled in taken out before anything changes them. */
+export const quoted = (
+  { privateValues }: Pick<Scope, 'privateValues'>,
+  words: string,
+  most: number,
+) => JSON.stringify(redactor(privateValues)(words).replaceAll(/\s+/g, ' ').trim().slice(0, most));
 
 const logger = getLogger(['visor', 'browser', 'tools']);
 
@@ -324,9 +237,12 @@ export const output = (
   output: [
     {
       type: 'text' as const,
-      text: JSON.stringify(value, (_key, item: unknown) =>
-        typeof item === 'string' ? scrub(item) : item,
-      ),
+      text:
+        typeof value === 'string'
+          ? scrub(value)
+          : JSON.stringify(value, (_key, item: unknown) =>
+              typeof item === 'string' ? scrub(item) : item,
+            ),
     },
   ],
 });
@@ -387,15 +303,11 @@ const transportPages = async (
   return result;
 };
 
-export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
-  const owned = await config.owned?.list();
-
-  if (owned?.size === 0) return [];
-
-  const deadline = signal ?? AbortSignal.timeout(10_000);
-
-  if (config.transport) return transportPages(config, config.transport, owned, deadline);
-
+const chromePages = async (
+  config: BrowserConfig,
+  owned: Set<string> | undefined,
+  deadline: AbortSignal,
+): Promise<Page[]> => {
   const endpoint = browserEndpoint(config);
   const list = await targetList(endpoint, deadline);
 
@@ -427,19 +339,42 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
     }
   }
 
+  return result;
+};
+
+export const hasBrowser = ({ transport, chromeEndpoint }: BrowserConfig) =>
+  transport !== undefined || Boolean(chromeEndpoint);
+
+export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
+  const owned = await config.owned?.list();
+
+  if (owned?.size === 0) return [];
+
+  const deadline = signal ?? AbortSignal.timeout(10_000);
+
+  const found = await (config.transport
+    ? transportPages(config, config.transport, owned, deadline)
+    : chromePages(config, owned, deadline));
+
   const order = [...(owned ?? [])];
 
-  return result.sort((one, two) => order.indexOf(one.id) - order.indexOf(two.id));
+  return found.sort((one, two) => order.indexOf(one.id) - order.indexOf(two.id));
 };
 
 const connected = async <T>(
   config: BrowserConfig,
   pageId: string,
   signal: AbortSignal | undefined,
-  work: (cdp: Cdp, current: Frame) => Promise<T>,
+  work: (
+    cdp: Cdp,
+    current: PageFrame,
+    target: CdpTargetHandle,
+    known: ReadonlySet<string>,
+  ) => Promise<T>,
   maxBytes?: number,
 ) => {
-  const page = (await pages(config, signal)).find((item) => item.id === pageId);
+  const listed = await pages(config, signal);
+  const page = listed.find((item) => item.id === pageId);
 
   if (!page) {
     throw new BrowserRefusal(
@@ -451,32 +386,43 @@ const connected = async <T>(
   const cdp = await openCdp(page.target, signal ?? AbortSignal.timeout(30_000), { maxBytes });
 
   try {
-    return await work(cdp, await frame(cdp));
+    return await work(cdp, await frame(cdp), page.target, new Set(listed.map(({ id }) => id)));
   } finally {
     cdp.close();
   }
 };
 
 // oxlint-disable-next-line visor/comments -- Chrome shows its own error page at this address
-const couldNotLoad = ({ url }: Frame) => url.startsWith('chrome-error:');
+const couldNotLoad = ({ url }: PageFrame) => url.startsWith('chrome-error:');
+
+const isHidden = async (cdp: Cdp, current: PageFrame) =>
+  (await evaluate(cdp.send, {
+    expression: 'document.hidden',
+    contextId: await browserWorld(cdp, current.id),
+    returnByValue: true,
+  }).catch((error: unknown) => {
+    if (!(error instanceof CommandFailed)) throw error;
+  })) === true;
 
 export const withPage = <T>(
   config: BrowserConfig,
   pageId: string,
   signal: AbortSignal | undefined,
-  work: (cdp: Cdp, current: Frame) => Promise<T>,
+  work: (cdp: Cdp, current: PageFrame, known: ReadonlySet<string>) => Promise<T>,
   maxBytes?: number,
 ) =>
   connected(
     config,
     pageId,
     signal,
-    async (cdp, current) => {
+    async (cdp, current, target, known) => {
       if (couldNotLoad(current)) throw new NavigationFailed(undefined);
 
       await webUrl(current.url, config);
 
-      return work(cdp, current);
+      if (isAwake(pageId) || (await isHidden(cdp, current))) await keepAwake(pageId, target);
+
+      return work(cdp, current, known);
     },
     maxBytes,
   );
@@ -525,6 +471,13 @@ export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: st
   }
 };
 
+const arrivedQuietly = (cdp: Cdp, frameId: string, loading: Loading) =>
+  readable(cdp, () => browserWorld(cdp, frameId), loading, {
+    at: performance.now(),
+    changed: true,
+    reacts: false,
+  });
+
 export const navigatePage = async (
   { config, numbering }: Pick<Scope, 'config' | 'numbering'>,
   pageId: string,
@@ -546,8 +499,9 @@ export const navigatePage = async (
 
       const loading = await watchLoading(cdp);
 
+      await answerDialogs(cdp, agreesToLeave);
       await timedStep('screen navigate', () => navigateTo(cdp, url), url);
-      await settled(cdp, () => browserWorld(cdp, current.id), loading);
+      await arrivedQuietly(cdp, current.id, loading);
 
       const after = await frame(cdp);
 
@@ -584,7 +538,7 @@ export const arrived = async (
           const loading = await watchLoading(cdp);
 
           await loadedBefore(cdp, current.loaderId);
-          await settled(cdp, () => browserWorld(cdp, current.id), loading);
+          await arrivedQuietly(cdp, current.id, loading);
 
           return `opened ${safeUrl((await frame(cdp)).url)}`;
         },
@@ -594,10 +548,10 @@ export const arrived = async (
   );
 };
 
-const browserWorld = (cdp: Cdp, frameId: string) =>
+export const browserWorld = (cdp: Cdp, frameId: string) =>
   isolatedWorld(cdp.send, frameId, 'visor-browser');
 
-const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) =>
+export const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) =>
   text(
     await resolveNode(cdp.send, {
       backendNodeId,
@@ -605,47 +559,27 @@ const isolatedObject = async (cdp: Cdp, frameId: string, backendNodeId: number) 
     }),
   );
 
-const labelOf = ({ role, name }: { role: string; name: string }) =>
-  name ? `${role} ${JSON.stringify(name)}` : role;
-
-const RemoteValueSchema = z.object({ value: z.optional(z.unknown()) });
-
-const CalledSchema = z.object({
-  exceptionDetails: z.optional(z.unknown()),
-  result: z.optional(z.unknown()),
-});
-
-const hiddenContent = (tree: AxNode[]) => {
-  const hiddenValues: string[] = [];
-  const hiddenNodes = new Set<string>();
+const heldInFields = (tree: AxNode[]) => {
+  const hidden = new Set<string>();
   const byId = new Map(tree.map((ax) => [ax.nodeId, ax]));
-  const descendants: string[] = [];
 
-  for (const ax of tree) {
-    const { value } = ax.value;
+  const inside = tree.flatMap((ax) =>
+    ax.properties.some((property) => property?.name === 'editable') ||
+    ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(ax.role.value))
+      ? ax.childIds
+      : [],
+  );
 
-    if (value) hiddenValues.push(value);
+  while (inside.length) {
+    const id = inside.pop();
 
-    const editable = ax.properties.some((property) => property?.name === 'editable');
+    if (id === undefined || hidden.has(id)) continue;
 
-    if (
-      editable ||
-      ['textbox', 'searchbox', 'combobox', 'spinbutton', 'slider'].includes(String(ax.role.value))
-    ) {
-      descendants.push(...ax.childIds);
-    }
+    hidden.add(id);
+    inside.push(...(byId.get(id)?.childIds ?? []));
   }
 
-  while (descendants.length) {
-    const id = descendants.pop();
-
-    if (id === undefined || hiddenNodes.has(id)) continue;
-
-    hiddenNodes.add(id);
-    descendants.push(...(byId.get(id)?.childIds ?? []));
-  }
-
-  return { hiddenValues, hiddenNodes };
+  return hidden;
 };
 
 const AxNodesSchema = z.array(AxNodeSchema);
@@ -657,7 +591,7 @@ const AxTreeSchema = z.object({
 const pageNumbering = (
   { numbering, counter }: Pick<ScopeState, 'numbering' | 'counter'>,
   pageId: string,
-  current: Frame,
+  current: PageFrame,
 ) => {
   const known = numbering.get(pageId);
 
@@ -678,11 +612,11 @@ const pageNumbering = (
 };
 
 const readTree = async (
-  { privateValues }: Scope,
+  { privateValues }: Pick<Scope, 'privateValues'>,
   cdp: Cdp,
-  current: Frame,
+  current: PageFrame,
   page: Numbering,
-  { interactive, within, whole }: { interactive?: boolean; within?: string; whole?: boolean },
+  within?: string,
 ) => {
   const { nodes: axNodes } = parseReply(
     AxTreeSchema,
@@ -694,76 +628,60 @@ const readTree = async (
   if (axNodes.length > MAX_AX_NODES) throw new Error(TOO_MANY_NODES);
 
   const tree = parseReply(AxNodesSchema, axNodes);
-  const { hiddenValues, hiddenNodes } = hiddenContent(tree);
-  const scrub = redactor(privateValues, hiddenValues);
+  const scrub = redactor(privateValues);
+  const title = tree.find((ax) => ax.role.value === 'RootWebArea')?.name.value ?? '';
 
-  return { ...formatTree(tree, hiddenNodes, scrub, page, { interactive, within, whole }), scrub };
-};
-
-type Act = { action: Action; value: string; sites: string[] };
-
-const inPage = async (
-  cdp: Cdp,
-  current: Frame,
-  { backend }: { backend: number },
-  { action, value, sites }: Act,
-) => {
-  let objectId: string;
-
-  try {
-    objectId = await isolatedObject(cdp, current.id, backend);
-  } catch (error) {
-    if (error instanceof CommandFailed) return refusal('detached');
-
-    throw error;
-  }
-
-  // oxlint-disable-next-line visor/comments -- Chrome can lose a page after it acted, so a failure here throws and is never tried again
-  const result = parseReply(
-    CalledSchema,
-    await cdp.send('Runtime.callFunctionOn', {
-      objectId,
-      functionDeclaration: MUTATE,
-      arguments: [{ value: action }, { value }, { value: current.url }, { value: sites }],
-      returnByValue: true,
-    }),
-  );
-
-  const answer = result.exceptionDetails
-    ? undefined
-    : parseReply(RemoteValueSchema, result.result).value;
-
-  return answer === 'done' ? undefined : refusal(answer);
+  return {
+    ...formatTree(tree, heldInFields(tree), scrub, page, { within }),
+    title: scrub(title).replaceAll(/\s+/g, ' ').trim().slice(0, 200),
+    scrub,
+  };
 };
 
 type Asked = { node: string; wanted: Wanted; wholeName?: boolean };
 
-const locate = async (
+type Tree = Awaited<ReturnType<typeof readTree>>;
+
+const candidates = (tree: Tree, wanted: Exclude<Wanted, { ref: string }>, wholeName = false) => {
+  const found = matching(tree, wanted, { wholeName });
+
+  return found.length || !wanted.or ? found : matching(tree, wanted.or, { wholeName });
+};
+
+type Located = { ref: string; backend: number; role: string; name: string };
+
+export const locate = async (
   scope: Scope,
   pageId: string,
   cdp: Cdp,
-  current: Frame,
+  current: PageFrame,
   { node, wanted, wholeName }: Asked,
-) => {
+): Promise<Located | BrowserRefusal> => {
   const page = pageNumbering(scope, pageId, current);
 
-  if ('ref' in wanted) {
-    return page.elements.has(wanted.ref)
-      ? wanted.ref
+  const numbered = (ref: string) => {
+    const element = page.elements.get(ref);
+
+    return element
+      ? { ref, ...element }
       : new BrowserRefusal(
-          `Stale browser node: ${wanted.ref} isn't on the page as it is now. Name the element instead, like button "Save", or take a fresh snapshot.`,
+          `Stale browser node: ${ref} isn't on the page as it is now. Name the element instead, like button "Save", or take a fresh snapshot.`,
           { code: 'refused', reason: 'stale' },
         );
-  }
+  };
 
-  const tree = await readTree(scope, cdp, current, page, { whole: true });
-  const [first, ...others] = matching(tree, wanted, { wholeName });
+  if ('ref' in wanted) return numbered(wanted.ref);
+
+  const tree = await readTree(scope, cdp, current, page);
+  const [first, ...others] = candidates(tree, wanted, wholeName);
 
   if (!first) {
-    return new BrowserRefusal(noneMatch(node, tree, wanted, scope.patienceMs / 1000), {
-      code: 'refused',
-      reason: 'missing',
-    });
+    return wanted.selector
+      ? new BrowserRefusal(notASelector(node), { code: 'refused', reason: 'selector' })
+      : new BrowserRefusal(noneMatch(node, tree, wanted.or ?? wanted, scope.patienceMs / 1000), {
+          code: 'refused',
+          reason: 'missing',
+        });
   }
 
   return others.length
@@ -771,17 +689,24 @@ const locate = async (
         code: 'refused',
         reason: 'several',
       })
-    : first.ref;
+    : numbered(first.ref);
 };
 
 const POLL_MS = 250;
 
-const PASSING = new Set<ReturnType<typeof reasonOf>>(['missing', 'detached', 'disabled']);
+const PASSING = new Set<ReturnType<typeof reasonOf>>([
+  'missing',
+  'detached',
+  'disabled',
+  'covered',
+  'unseen',
+  'moving',
+]);
 
-const reasonOf = ({ refusal }: BrowserRefusal) =>
+export const reasonOf = ({ refusal }: BrowserRefusal) =>
   refusal.code === 'refused' ? refusal.reason : undefined;
 
-const patiently = async <T>(
+export const patiently = async <T>(
   { patienceMs }: Pick<Scope, 'patienceMs'>,
   attempt: () => Promise<T | BrowserRefusal>,
 ): Promise<T> => {
@@ -799,64 +724,18 @@ const patiently = async <T>(
   }
 };
 
-export const mutate = async (
-  scope: Scope,
-  pageId: string,
-  node: string,
-  action: Action,
-  value: string,
-  signal: AbortSignal | undefined,
-  sites: string[] = [],
-) =>
-  withPage(
-    scope.config,
-    pageId,
-    signal,
-    async (cdp) => {
-      const loading = await watchLoading(cdp);
-      let wanted = readWanted(node);
-
-      return patiently(scope, async () => {
-        const current = await frame(cdp);
-
-        await webUrl(current.url, scope.config);
-
-        const ref = await locate(scope, pageId, cdp, current, {
-          node,
-          wanted,
-          wholeName: action === 'click',
-        });
-
-        if (ref instanceof BrowserRefusal) return ref;
-
-        const element = pageNumbering(scope, pageId, current).elements.get(ref);
-
-        if (!element) return refusal('detached');
-
-        const refused = await inPage(cdp, current, element, { action, value, sites });
-
-        if (refused) {
-          if (reasonOf(refused) === 'detached' && element.name) {
-            wanted = { role: element.role, name: element.name };
-          }
-
-          return refused;
-        }
-
-        const changed = await settled(cdp, () => browserWorld(cdp, current.id), loading);
-
-        return `${MUTATION_RESULTS[action]} ${labelOf(element)}${changed ? '' : '. Nothing on the page has changed yet: snapshot with waitFor what you expect'}`;
-      });
-    },
-    WAITING_BYTES,
-  );
-
-type SnapshotOptions = {
+export type SnapshotOptions = {
   interactive?: boolean;
   within?: string;
+  find?: string;
   changes?: boolean;
   waitFor?: string;
+  whole?: boolean;
 };
+
+const SHOWN_CHARS = 16_000;
+const WHOLE_CHARS = 400_000;
+const CHANGES_SHOWN = { added: 60, removed: 15 };
 
 const said = (lines: readonly string[], { role, name }: { role?: string; name: string }) => {
   const text = name.toLowerCase();
@@ -867,34 +746,6 @@ const said = (lines: readonly string[], { role, name }: { role?: string; name: s
   );
 };
 
-const snapshotText = (
-  header: string,
-  lines: string[],
-  truncated: boolean,
-  previous: string[] | undefined,
-) => {
-  if (previous) {
-    const { added, removed } = changedLines(previous, lines);
-
-    if (!added.length && !removed.length) return `${header}\nunchanged since your last snapshot`;
-
-    return [
-      header,
-      'changes since your last snapshot:',
-      ...(added.length ? ['added:', ...added] : []),
-      ...(removed.length ? ['removed:', ...removed] : []),
-    ].join('\n');
-  }
-
-  return [
-    header,
-    ...lines,
-    ...(truncated
-      ? [`(stopped at ${MAX_LINES} lines; snapshot within an element to see the rest)`]
-      : []),
-  ].join('\n');
-};
-
 const shows = (scope: Scope, pageId: string, cdp: Cdp, awaited: string) => {
   const wanted = readWanted(awaited);
 
@@ -903,24 +754,96 @@ const shows = (scope: Scope, pageId: string, cdp: Cdp, awaited: string) => {
 
     await webUrl(current.url, scope.config);
 
-    const page = pageNumbering(scope, pageId, current);
-    const tree = await readTree(scope, cdp, current, page, { whole: true });
+    const tree = await readTree(scope, cdp, current, pageNumbering(scope, pageId, current));
 
-    if ('ref' in wanted || matching(tree, wanted).length || said(tree.lines, wanted)) return true;
+    if ('ref' in wanted || candidates(tree, wanted).length || said(tree.lines, wanted)) return true;
 
     return new BrowserRefusal(
-      `${awaited} didn't appear within ${scope.patienceMs / 1000} seconds. The page shows:\n${tree.lines.slice(0, 40).join('\n')}`,
+      `${awaited} didn't appear within ${scope.patienceMs / 1000} seconds. The page shows:\n${folded(outline(tree.items), 3000).join('\n')}`,
       { code: 'refused', reason: 'missing' },
     );
   });
+};
+
+const headerOf = ({ url }: PageFrame, { title, scrub }: Tree) =>
+  [scrub(safeUrl(url)), ...(title ? [JSON.stringify(title)] : [])].join(' ');
+
+export type Reading = { current: PageFrame; header: string; lines: string[] };
+
+const untouched = async (cdp: Cdp, scope: Scope, current: PageFrame) => {
+  const latest = await frame(cdp);
+
+  await webUrl(latest.url, scope.config);
+
+  if (!sameDocument(current, latest)) {
+    throw new Error('The page moved to another address while it was being read. Try again.');
+  }
+
+  return latest;
+};
+
+export const readPage = async (
+  scope: Scope,
+  pageId: string,
+  cdp: Cdp,
+  settling?: { loading: Loading; acted: Acted },
+): Promise<Reading> => {
+  if (settling) {
+    const world = async () => browserWorld(cdp, (await frame(cdp)).id);
+
+    await readable(cdp, world, settling.loading, settling.acted);
+  }
+
+  const current = await frame(cdp);
+
+  if (couldNotLoad(current)) throw new NavigationFailed(undefined);
+
+  await webUrl(current.url, scope.config);
+
+  const page = pageNumbering(scope, pageId, current);
+  const tree = await readTree(scope, cdp, current, page);
+
+  return { current, header: headerOf(current, tree), lines: wholeText(outline(tree.items)) };
+};
+
+const viewOf = (interactive = false, within = '') => `${interactive}:${within}`;
+
+const afterLastStep = async ({ acted }: Scope, pageId: string, cdp: Cdp) => {
+  const last = acted.get(pageId);
+
+  if (!last) return;
+
+  const world = async () => browserWorld(cdp, (await frame(cdp)).id);
+  const loading = await watchLoading(cdp);
+
+  await evaluate(cdp.send, { expression: KEEP_WATCHING, contextId: await world() });
+  await readable(cdp, world, loading, last);
+  acted.delete(pageId);
+};
+
+const snapshotLines = (
+  lines: ReturnType<typeof outline>,
+  { find, whole }: Pick<SnapshotOptions, 'find' | 'whole'>,
+) => {
+  const limit = whole ? WHOLE_CHARS : SHOWN_CHARS;
+
+  if (find === undefined) return folded(lines, limit);
+
+  const found = linesWith(lines, find);
+
+  return found.length
+    ? folded(found, limit)
+    : [`Nothing on the page says ${JSON.stringify(find)}. It has ${lines.length} lines.`];
 };
 
 export const snapshotPage = async (
   scope: Scope,
   pageId: string,
   cdp: Cdp,
-  { interactive, within: node, changes, waitFor }: SnapshotOptions,
+  { interactive, within: node, changes, waitFor, ...shown }: SnapshotOptions,
 ) => {
+  await afterLastStep(scope, pageId, cdp);
+
   if (waitFor) await shows(scope, pageId, cdp, waitFor);
 
   const current = await frame(cdp);
@@ -929,33 +852,31 @@ export const snapshotPage = async (
 
   const page = pageNumbering(scope, pageId, current);
 
-  const within =
-    node &&
-    (await patiently(scope, () =>
-      locate(scope, pageId, cdp, current, { node, wanted: readWanted(node) }),
-    ));
+  const within = node
+    ? (
+        await patiently(scope, () =>
+          locate(scope, pageId, cdp, current, { node, wanted: readWanted(node) }),
+        )
+      ).ref
+    : undefined;
 
-  const view = `${Boolean(interactive)}:${within ?? ''}`;
-
-  const { lines, truncated, scrub } = await readTree(scope, cdp, current, page, {
-    interactive,
-    within,
-  });
-
-  const latest = await frame(cdp);
-
-  await webUrl(latest.url, scope.config);
-
-  if (!sameDocument(current, latest)) throw new Error('Page changed during snapshot. Retry.');
-
+  const tree = await readTree(scope, cdp, current, page, within);
+  const header = headerOf(await untouched(cdp, scope, current), tree);
+  const lines = outline(tree.items, { interactive });
+  const text = wholeText(lines);
+  const view = viewOf(interactive, within);
   const previous = changes && page.view === view ? page.lines : undefined;
 
-  page.lines = lines;
+  page.lines = text;
   page.view = view;
 
-  return scrub(
-    snapshotText(`page ${pageId} ${scrub(safeUrl(latest.url))}`, lines, truncated, previous),
-  );
+  if (!previous) return [header, ...snapshotLines(lines, shown)].join('\n');
+
+  const changed = changesIn(previous, text, CHANGES_SHOWN);
+
+  return changed.length
+    ? [header, 'changes since your last snapshot:', ...changed].join('\n')
+    : `${header}\nunchanged since your last snapshot`;
 };
 
 // True once the document has loaded and drawn a frame since. A hidden page draws none, so the
@@ -991,10 +912,148 @@ const painted = async (cdp: Cdp, frameId: string) => {
   }
 };
 
-export const capture = async (cdp: Cdp, current: Frame) => {
-  await painted(cdp, current.id);
+const FRAME_NODE = `async function() {
+  const drawn = () => new Promise((resolve) => { setTimeout(resolve, 100); requestAnimationFrame(resolve); });
+  const seen = this.getBoundingClientRect();
+  if (seen.x < 0 || seen.y < 0 || seen.right > innerWidth || seen.bottom > innerHeight) {
+    const block = seen.height > innerHeight ? 'start' : 'center';
+    this.scrollIntoView({ block, inline: 'nearest', behavior: 'instant' });
+  }
+  await drawn();
+  await drawn();
+  const { x, y, width, height } = this.getBoundingClientRect();
+  const left = Math.max(0, x - 8);
+  const top = Math.max(0, y - 8);
+  const shown = {
+    x: left + scrollX,
+    y: top + scrollY,
+    width: Math.min(innerWidth, x + width + 8) - left,
+    height: Math.min(innerHeight, y + height + 8) - top,
+    whole: height <= innerHeight && width <= innerWidth,
+  };
+  return width && height && shown.width > 0 && shown.height > 0 ? shown : null;
+}`;
 
-  return captureScreenshot(cdp.send, {});
+const FramedSchema = z.object({
+  result: z.object({
+    value: z.nullable(
+      z.object({
+        x: z.number(),
+        y: z.number(),
+        width: z.number(),
+        height: z.number(),
+        whole: z.boolean(),
+      }),
+    ),
+  }),
+});
+
+const MEASURE = `({
+  width: innerWidth,
+  height: innerHeight,
+  scale: devicePixelRatio,
+  top: Math.round(scrollY),
+  page: document.documentElement.scrollHeight,
+})`;
+
+const MeasuredSchema = z.object({
+  width: z.number(),
+  height: z.number(),
+  scale: z.number(),
+  top: z.number(),
+  page: z.number(),
+});
+
+export type ShotOptions = {
+  node?: string;
+  detail?: boolean;
+};
+
+export type Shot = {
+  data: string;
+  size?: ShownSize;
+  note?: string;
+};
+
+const frameNode = async (
+  scope: Scope,
+  pageId: string,
+  cdp: Cdp,
+  current: PageFrame,
+  node: string,
+) => {
+  const { backend } = await patiently(scope, () =>
+    locate(scope, pageId, cdp, current, { node, wanted: readWanted(node) }),
+  );
+
+  const framed = parseReply(
+    FramedSchema,
+    await cdp.send('Runtime.callFunctionOn', {
+      objectId: await isolatedObject(cdp, current.id, backend),
+      functionDeclaration: FRAME_NODE,
+      awaitPromise: true,
+      returnByValue: true,
+    }),
+  ).result.value;
+
+  if (!framed) throw refused('unseen');
+
+  return framed;
+};
+
+const cutOff = 'It is larger than the window, so the picture shows only part of it.';
+
+export const capture = async (
+  scope: Scope,
+  pageId: string,
+  cdp: Cdp,
+  { node, detail = false }: ShotOptions = {},
+): Promise<Shot> => {
+  await afterLastStep(scope, pageId, cdp);
+  await painted(cdp, (await frame(cdp)).id);
+
+  const current = await frame(cdp);
+
+  await webUrl(current.url, scope.config);
+
+  const framed = node ? await frameNode(scope, pageId, cdp, current, node) : undefined;
+
+  const view = parseReply(
+    MeasuredSchema,
+    await evaluate(cdp.send, {
+      expression: MEASURE,
+      contextId: await browserWorld(cdp, current.id),
+      returnByValue: true,
+    }),
+  );
+
+  if (framed) {
+    const { whole, ...clip } = framed;
+
+    const data = await captureScreenshot(cdp.send, {
+      clip: { ...clip, scale: detail ? 1 : 1 / view.scale },
+    });
+
+    await untouched(cdp, scope, current);
+
+    return { data, ...(whole ? {} : { note: cutOff }) };
+  }
+
+  // oxlint-disable-next-line visor/comments -- how Chrome captures a clip
+  // A clip would resize the view for a moment, which the owner sees when the page is on screen.
+  const data = await captureScreenshot(cdp.send, { optimizeForSpeed: true });
+
+  await untouched(cdp, scope, current);
+
+  const bottom = view.top + view.height;
+
+  return {
+    data,
+    ...(detail ? {} : { size: { width: view.width, height: view.height } }),
+    ...(view.page > view.height + 1
+      ? { note: `Shows ${view.top} to ${bottom} of the page's ${view.page} pixels.` }
+      : {}),
+  };
 };
 
 export const saveScreenshot = async (
@@ -1033,7 +1092,7 @@ export const nodeParameter = str({
 });
 
 export const newestPage = async (config: BrowserConfig, signal?: AbortSignal) => {
-  const newest = config.chromeEndpoint ? (await pages(config, signal)).at(-1) : undefined;
+  const newest = hasBrowser(config) ? (await pages(config, signal)).at(-1) : undefined;
 
   if (!newest) throw new Error('No page is open yet. Open one with the open action.');
 

@@ -5,7 +5,7 @@ import type { Vault } from '~/server/vault/bitwarden';
 import { readOwnedItem } from '~/server/workflow/documents';
 
 import { BrowserUnreachable } from './cdp';
-import { chromePages, openChromePage } from './context';
+import { adoptOpenedPages, chromePages, openChromePage } from './context';
 import { PaneMissing } from './desktop';
 import type { DesktopBrowsers } from './desktop';
 import type { BrowserConfig, OwnedPages } from './page';
@@ -61,6 +61,7 @@ const configuredChrome = (
     open: async (url: string) => ({
       page: await openChromePage(api, endpoint, url, toolContext, general),
     }),
+    adopt: async () => adoptOpenedPages(api, endpoint, toolContext, general),
   },
 });
 

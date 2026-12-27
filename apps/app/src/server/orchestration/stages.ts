@@ -1,5 +1,5 @@
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
-import { findStage, runsStage } from '@visor/shared/workflow/workflow-config';
+import { findStage, runsStage, STACK_WITH } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredItem } from '~/server/workflow/documents';
@@ -56,7 +56,7 @@ const runLine = (run: StoredRun, repository: string | undefined, combines: boole
 };
 
 export const combineGuidance = (key: string) =>
-  `Call \`prepare_workspace\` for a branch of your own named \`${key}-\` and a short slug, like \`${key}-combined\`, never a run's branch; a second pass reuses the worktree you already have. A run's branch is checked out in its own worktree and git refuses to check it out in a second one, so build your stack from the runs' commits instead: make each part's stack branch from its run's branch, like \`git branch ${key}-part <run branch>\`, or cherry-pick its commits onto your stack, then stack them with the \`gh-stack\` skill.`;
+  `Call \`prepare_workspace\` for a branch of your own named \`${key}-\` and a short slug, like \`${key}-combined\`, never a run's branch; a second pass reuses the worktree you already have. A run's branch is checked out in its own worktree and git refuses to check it out in a second one, so build your stack from the runs' commits instead: make each part's stack branch from its run's branch, like \`git branch ${key}-part <run branch>\`, or cherry-pick its commits onto your stack, then stack them with ${STACK_WITH}.`;
 
 const REMOTE_CHECKOUT_NOTE =
   "A run on another instance started from that instance's checkout, which may be ahead of or behind this one. Before you say a commit on its branch was never pushed, fetch from the remote and check.";

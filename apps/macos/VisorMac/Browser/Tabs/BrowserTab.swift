@@ -230,6 +230,10 @@ final class BrowserTab: Identifiable {
     }
   }
 
+  func holdDialogs(_ held: Bool) { CEFRuntime.shared.holdDialogs(cefHandle, held) }
+
+  func answerDialog(accepted: Bool) -> Bool { CEFRuntime.shared.answerDialog(cefHandle, accepted: accepted) }
+
   func removeDevToolsListener(_ token: UUID) {
     devTools?.removeListener(token)
   }

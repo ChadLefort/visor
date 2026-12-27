@@ -30,8 +30,8 @@ const setupBackend = ({ profileStatus = 200, hasPassword = true }: Opened) => {
   let name = 'Fixture';
 
   const skills = [
-    { name: 'gh-stack', description: 'Manage stacked pull requests.', installed: false },
-    { name: 'visor-cli', description: 'Run the visor CLI.', installed: false },
+    { name: 'merge-conflict', description: 'Resolve rebase conflicts.', installed: false },
+    { name: 'pr-babysit', description: 'Drive a pull request to green.', installed: false },
   ];
 
   const handleRequest = async (request: Request) => {
@@ -279,29 +279,38 @@ const openSkills = async (saved: Partial<SettingsValues> = {}) => {
 test('skills setup offers are checked, and continuing installs them', async () => {
   const { user, installs, next, title, choice } = await openSkills();
 
-  expect((await choice('visor-cli')).checked).toBe(true);
-  expect((await choice('gh-stack')).checked).toBe(true);
+  expect((await choice('pr-babysit')).checked).toBe(true);
+  expect((await choice('merge-conflict')).checked).toBe(true);
 
   await user.click(next());
   await waitFor(() => expect(title()).toBe("You're all set"));
-  expect(installs).toEqual([['gh-stack', 'visor-cli']]);
+  expect(installs).toEqual([['merge-conflict', 'pr-babysit']]);
 });
 
 test('an unchecked skill is saved as declined and not installed', async () => {
   const { user, writes, installs, next, title, choice } = await openSkills();
 
-  await user.click(await choice('visor-cli'));
-  expect((await choice('visor-cli')).checked).toBe(false);
+  await user.click(await choice('pr-babysit'));
+  expect((await choice('pr-babysit')).checked).toBe(false);
 
   await user.click(next());
   await waitFor(() => expect(title()).toBe("You're all set"));
-  expect(writes.at(-1)).toMatchObject({ settings: { declinedSkills: ['visor-cli'] } });
-  expect(installs).toEqual([['gh-stack']]);
+  expect(writes.at(-1)).toMatchObject({ settings: { declinedSkills: ['pr-babysit'] } });
+  expect(installs).toEqual([['merge-conflict']]);
+});
+
+test('skipping the skills step installs nothing', async () => {
+  const { user, installs, title, choice } = await openSkills();
+
+  expect((await choice('pr-babysit')).checked).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Skip skills' }));
+  await waitFor(() => expect(title()).toBe("You're all set"));
+  expect(installs).toEqual([]);
 });
 
 test('running setup again shows the skills the owner unchecked', async () => {
-  const { choice } = await openSkills({ declinedSkills: ['visor-cli'] });
+  const { choice } = await openSkills({ declinedSkills: ['pr-babysit'] });
 
-  expect((await choice('visor-cli')).checked).toBe(false);
-  expect((await choice('gh-stack')).checked).toBe(true);
+  expect((await choice('pr-babysit')).checked).toBe(false);
+  expect((await choice('merge-conflict')).checked).toBe(true);
 });

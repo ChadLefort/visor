@@ -57,13 +57,13 @@ cd ~/dotfiles && stow visor
 
 ## Outside the profile
 
-| Path                      | Contents                                                     |
-| ------------------------- | ------------------------------------------------------------ |
-| `~/.pi/agent/auth.json`   | Model sign-ins and API keys, shared with Pi in your terminal |
-| `~/.pi/agent/models.json` | Custom providers and models                                  |
-| `~/.pi/agent/agents/`     | Global subagent definitions                                  |
-| `~/.agents/skills/`       | Installed and custom skills                                  |
-| `~/.local/bin/visor`      | Symlink to `visor`, if **Use in Terminal too** was enabled   |
+| Path                      | Contents                                                                 |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `~/.pi/agent/auth.json`   | Model sign-ins and API keys, shared with Pi in your terminal             |
+| `~/.pi/agent/models.json` | Custom providers and models                                              |
+| `~/.pi/agent/agents/`     | Global subagent definitions                                              |
+| `~/.agents/skills/`       | Installed and custom skills                                              |
+| `~/.local/bin/visor`      | Symlink to `visor`, if **Use in Terminal and add its skill** was enabled |
 
 On macOS, the [web-based app](/docs/install/from-source/#the-web-based-app) you build from source also caches your shell environment in your login keychain under `dev.visor.desktop` ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 

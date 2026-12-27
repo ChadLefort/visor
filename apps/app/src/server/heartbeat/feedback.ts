@@ -6,6 +6,7 @@ import type {
   GithubPullDetail,
   GithubPulls,
 } from '@visor/shared/github/github';
+import { STACK_WITH } from '@visor/shared/workflow/workflow-config';
 
 import { fenced } from '~/server/scripts/scripts';
 
@@ -135,7 +136,7 @@ const linkedPulls = (pulls: GithubPull[], items: TicketState[]) =>
 
 const stackNote = (pull: GithubPull, earlier: boolean, branch?: string) =>
   earlier
-    ? `${pullName(pull)} is an earlier part of your stack${branch ? `, on branch ${branch}` : ''}. Fix it on that branch, not the one you are on: check it out with the \`gh-stack\` skill, commit the fix there and restack, then go back to your current branch.`
+    ? `${pullName(pull)} is an earlier part of your stack${branch ? `, on branch ${branch}` : ''}. Fix it on that branch, not the one you are on: check it out with ${STACK_WITH}. Commit the fix there and restack, then go back to your current branch.`
     : `${pullName(pull)} is the part you are on.`;
 
 const otherNote = (pull: GithubPull) =>

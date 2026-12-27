@@ -240,14 +240,14 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     setReached(Math.max(reached, index));
   };
 
-  const go = async (index: number) => {
+  const go = async (index: number, skipping = false) => {
     if (busy) return;
 
     if (step.id === 'you' && !((await profileSaved(client)) && (await password.settle()))) return;
 
     draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, () => {
       const after =
-        step.id === 'skills' && index > current
+        step.id === 'skills' && index > current && !skipping
           ? chosenSkills(client, draft.value.declinedSkills)
           : Promise.resolve([]);
 
@@ -287,6 +287,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     password,
     busy,
     go,
+    skip: () => void go(current + 1, true),
     next,
     back: () => {
       if (step.id !== 'jira' || !jira.back()) void go(current - 1);
@@ -295,7 +296,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
 };
 
 const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
-  const { current, reached, step, heading, draft, jira, password, busy, go, next, back } =
+  const { current, reached, step, heading, draft, jira, password, busy, go, skip, next, back } =
     useSetupFlow(snapshot);
 
   const nothingToConnect = step.id === 'jira' && jira.connection.data?.connected === false;
@@ -333,7 +334,7 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
             onBack={back}
             onNext={next}
             skip={nothingToConnect ? undefined : step.skip}
-            onSkip={() => void go(current + 1)}
+            onSkip={skip}
             waiting={step.id === 'jira' && jira.waiting}
           >
             {nothingToConnect ? (

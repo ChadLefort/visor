@@ -27,7 +27,10 @@ export const BROWSER_PAGE_EVENTS = [
   'Network.requestWillBeSent',
   'Overlay.inspectModeCanceled',
   'Overlay.inspectNodeRequested',
+  'Page.fileChooserOpened',
+  'Page.javascriptDialogOpening',
   'Page.lifecycleEvent',
+  'Page.windowOpen',
   'Target.attachedToTarget',
 ] as const;
 

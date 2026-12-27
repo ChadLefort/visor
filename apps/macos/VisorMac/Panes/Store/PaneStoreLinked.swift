@@ -242,10 +242,8 @@ private struct AgentToolPaneOpener: ViewModifier {
     let action = fields["action"]?.string
     let screen = fields["screen"]?.string
 
-    if screen?.hasPrefix("device:") == true || action == "boot" || action == "swipe" || action == "press" {
-      if let id = store.openLinkedPane(for: model.key, kind: .device, from: pane, focusing: false),
-        let screen, screen.hasPrefix("device:")
-      {
+    if let screen, screen.hasPrefix("device:") {
+      if let id = store.openLinkedPane(for: model.key, kind: .device, from: pane, focusing: false) {
         store.models[id]?.devicePane?.deviceId = String(screen.dropFirst("device:".count))
       }
 

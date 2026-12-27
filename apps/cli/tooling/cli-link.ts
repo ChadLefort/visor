@@ -3,7 +3,11 @@ import { access, lstat, mkdir, readlink, realpath, symlink, unlink } from 'node:
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, parse, resolve, sep } from 'node:path';
 
+import { readRepositorySkills } from '@visor/cli-shared/features/skills/bundled';
 import { isMissing } from '@visor/shared/fs-errors';
+import { CLI_SKILL } from '@visor/shared/skills/managed-skills';
+import type { SkillAction } from '@visor/shared/skills/managed-skills';
+import { removeSkills, setupSkills } from '@visor/shared/skills/managed-skills.node';
 
 // Bun normalizes realpath's input before resolving symlinks, so resolve each component first.
 const canonicalPath = async (path: string): Promise<string | undefined> => {
@@ -76,10 +80,34 @@ const linkOwnership = async (link: string, binary: string) => {
     : 'foreign';
 };
 
+const SKILL_RESULTS: Partial<Record<SkillAction, string>> = {
+  installed: 'Added',
+  updated: 'Updated',
+  removed: 'Removed',
+};
+
+const manageCliSkill = async (mutate: typeof setupSkills, directory: string) => {
+  const skill = `the ${CLI_SKILL} skill in ${directory}`;
+
+  try {
+    const { results } = await mutate(directory, readRepositorySkills(), { names: [CLI_SKILL] });
+    const [result] = results;
+
+    if (result?.action === 'error' || result?.before === 'unreadable') {
+      throw new Error(result.reason);
+    }
+
+    return `${(result && SKILL_RESULTS[result.action]) ?? 'Left alone'} ${skill}.`;
+  } catch (error) {
+    return `Couldn't change ${skill}: ${error instanceof Error ? error.message : String(error)}`;
+  }
+};
+
 export const manageCliLink = async (
   args: string[],
   repo = resolve(import.meta.dir, '../../..'),
   bin = process.env.BIN_DIR || join(homedir(), '.local/bin'),
+  skills = join(homedir(), '.agents/skills'),
 ) => {
   const [action] = args;
 
@@ -106,10 +134,10 @@ export const manageCliLink = async (
     if (action === 'uninstall') {
       await unlink(link);
 
-      return `Removed ${link}.`;
+      return `Removed ${link}.\n${await manageCliSkill(removeSkills, skills)}`;
     }
 
-    return `Already installed ${link}.`;
+    return `Already installed ${link}.\n${await manageCliSkill(setupSkills, skills)}`;
   }
 
   if (action === 'uninstall') return `Not installed: ${link}.`;
@@ -117,5 +145,5 @@ export const manageCliLink = async (
   await mkdir(dirname(link), { recursive: true });
   await symlink(binary, link);
 
-  return `Installed ${link}. Add ${dirname(link)} to your shell PATH.`;
+  return `Installed ${link}. Add ${dirname(link)} to your shell PATH.\n${await manageCliSkill(setupSkills, skills)}`;
 };

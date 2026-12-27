@@ -18,11 +18,13 @@ import { manageCliLink } from './cli-link';
 let root: string;
 let repo: string;
 let bin: string;
+let skills: string;
 
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'pi-cli-install-'));
   repo = join(root, 'checkout');
   bin = join(root, 'bin');
+  skills = join(root, 'skills');
   await mkdir(bin);
 });
 
@@ -31,7 +33,7 @@ afterEach(async () => {
 });
 
 const binary = () => join(repo, 'apps/cli/dist/visor');
-const run = (...args: string[]) => manageCliLink(args, repo, bin);
+const run = (...args: string[]) => manageCliLink(args, repo, bin, skills);
 
 const build = async () => {
   await mkdir(join(repo, 'apps/cli/dist'), { recursive: true });
@@ -45,6 +47,42 @@ it('installs visor, is idempotent and uninstalls its own link', async () => {
   expect(await run('install')).toContain('Already installed');
   expect(await run('uninstall')).toContain('Removed');
   expect(await run('uninstall')).toContain('Not installed');
+});
+
+it('adds the visor-cli skill with the link and removes it with the link', async () => {
+  const skill = join(skills, 'visor-cli/SKILL.md');
+
+  await build();
+  expect(await run('install')).toContain(`Added the visor-cli skill in ${skills}`);
+  expect(await readFile(skill, 'utf8')).toContain('name: visor-cli');
+  expect(await run('install')).toContain('Left alone the visor-cli skill');
+  expect(await run('uninstall')).toContain(`Removed the visor-cli skill in ${skills}`);
+  expect(await lstat(join(skills, 'visor-cli')).catch(() => null)).toBeNull();
+});
+
+it('keeps a visor-cli skill the owner changed or made, on install and uninstall', async () => {
+  const skill = join(skills, 'visor-cli/SKILL.md');
+
+  await build();
+  await run('install');
+  await writeFile(skill, 'changed');
+  await run('install');
+  expect(await run('uninstall')).toContain('Left alone');
+  expect(await readFile(skill, 'utf8')).toBe('changed');
+
+  await rm(skills, { recursive: true });
+  await mkdir(join(skills, 'visor-cli'), { recursive: true });
+  await writeFile(skill, 'my own');
+  expect(await run('install')).toContain('Left alone');
+  await run('uninstall');
+  expect(await readFile(skill, 'utf8')).toBe('my own');
+});
+
+it('still links visor when the skill cannot be written', async () => {
+  await build();
+  await writeFile(skills, 'a file, not a folder');
+  expect(await run('install')).toContain("Couldn't change the visor-cli skill");
+  expect(await readlink(join(bin, 'visor'))).toBe(binary());
 });
 
 it.each([[], ['install', 'visor'], ['install', 'other'], ['uninstall', 'cl'], ['remove']])(
@@ -187,14 +225,14 @@ it.each([false, true])(
 it('does not create a bin directory on uninstall', async () => {
   const absent = join(root, 'absent');
 
-  expect(await manageCliLink(['uninstall'], repo, absent)).toContain('Not installed');
+  expect(await manageCliLink(['uninstall'], repo, absent, skills)).toContain('Not installed');
   expect(await lstat(absent).catch(() => null)).toBeNull();
 });
 
 // Through Bun.spawn rather than Bun.$, whose children the isolation guard can't see.
 const script = async (...args: string[]) => {
   const child = Bun.spawn([process.execPath, 'run', ...args], {
-    env: { ...process.env, BIN_DIR: bin },
+    env: { ...process.env, BIN_DIR: bin, HOME: root },
     stdout: 'pipe',
     stderr: 'pipe',
   });

@@ -1,5 +1,5 @@
 import type { Context } from '@earendil-works/chord/context';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi, ToolExecutionResult } from '@earendil-works/pi-durable';
 
 import { PaneMissing } from '~/server/browser/desktop';
 import { listedDevices } from '~/server/browser/device-tools';
@@ -59,7 +59,7 @@ export const relayedNewest = async (relay: PaneRelay, signal?: AbortSignal) => {
   return newest.screen;
 };
 
-type TextOperation = 'navigate' | 'snapshot' | 'click' | 'type';
+type TextOperation = 'navigate' | 'snapshot' | 'click' | 'type' | 'hover' | 'choose' | 'press';
 
 export const relayedText = async <O extends TextOperation>(
   relay: PaneRelay,
@@ -71,6 +71,14 @@ export const relayedText = async <O extends TextOperation>(
 
   return textOutput(text);
 };
+
+export const noted = (
+  result: ToolExecutionResult,
+  note: string | undefined,
+): ToolExecutionResult =>
+  note && !result.isError
+    ? { ...result, output: [{ type: 'text', text: note }, ...(result.output ?? [])] }
+    : result;
 
 const shownImage = async (image: string, mimeType: string, source: string) => {
   if (mimeType !== 'image/jpeg') return (await sizedScreenshot(image, source)).result;
@@ -87,6 +95,8 @@ const shownImage = async (image: string, mimeType: string, source: string) => {
 type Shot = {
   confinement: Confinement;
   screen: string;
+  node?: string;
+  detail?: boolean;
   path?: string;
   api: ToolExecutionApi;
   context: Context;
@@ -94,13 +104,14 @@ type Shot = {
 
 export const relayedScreenshot = async (
   relay: PaneRelay,
-  { confinement, screen, path, api, context }: Shot,
+  { confinement, screen, node, detail, path, api, context }: Shot,
 ) => {
-  const { image, mimeType } = await relay
-    .run('screenshot', { screen }, context.abortSignal)
+  const { image, mimeType, note } = await relay
+    .run('screenshot', { screen, node, detail }, context.abortSignal)
     .catch(told(relay, 'screenshot'));
 
-  const result = await shownImage(image, mimeType, `The pane on ${relay.host.name}`);
+  const shown = await shownImage(image, mimeType, `The pane on ${relay.host.name}`);
+  const result = noted(shown, note);
 
   if (!path || result.isError) return result;
 

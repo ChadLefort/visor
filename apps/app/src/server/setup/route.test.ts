@@ -34,7 +34,7 @@ test('model sign-in takes a provider id and a way to sign in, and answers of up 
     createSetupRoutes({
       models,
       tools: async () => [],
-      linkTool: async () => ({ path: '/fixture' }),
+      linkTool: async () => ({ path: '/fixture', skill: 'Added.' }),
     } as unknown as Parameters<typeof createSetupRoutes>[0]),
   );
 
@@ -66,7 +66,7 @@ test('linking answers with the link itself, and installing takes a list of skill
   const routes = mountRoutes(
     '/api',
     createSetupRoutes({
-      linkTool: async () => ({ path: '/home/.local/bin/visor' }),
+      linkTool: async () => ({ path: '/home/.local/bin/visor', skill: 'Added.' }),
       installSkills: async (names: string[], force?: boolean) => {
         installed.push([names, force]);
 
@@ -84,7 +84,7 @@ test('linking answers with the link itself, and installing takes a list of skill
 
   const linked = await send('/api/setup/tools/link', { tool: 'visor' });
 
-  expect(await linked?.json()).toEqual({ path: '/home/.local/bin/visor' });
+  expect(await linked?.json()).toEqual({ path: '/home/.local/bin/visor', skill: 'Added.' });
   expect((await send('/api/setup/skills/install', { names: ['pr-description'] }))?.status).toBe(
     200,
   );

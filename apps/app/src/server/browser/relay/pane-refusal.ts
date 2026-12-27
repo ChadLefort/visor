@@ -13,11 +13,27 @@ const PANE_PAGE_REFUSALS = [
   'secret',
   'not-password',
   'not-plain',
-  'number',
   'input-type',
+  'value-format',
+  'file',
+  'dropdown',
+  'not-dropdown',
+  'no-option',
+  'moved-on',
+  'no-focus',
+  'covered',
+  'unseen',
+  'moving',
 ] as const;
 
-const PANE_RELAY_REFUSALS = ['address', 'stale', 'missing', 'several', 'too-large'] as const;
+const PANE_RELAY_REFUSALS = [
+  'address',
+  'stale',
+  'missing',
+  'several',
+  'selector',
+  'too-large',
+] as const;
 
 export const PanePageRefusalSchema = z.enum(PANE_PAGE_REFUSALS);
 

@@ -23,12 +23,20 @@ enum AgentBrowserSync {
     }
 
     let opens = open == nil && watch.hasNewTab(browser, in: ticket.key)
-    let pane = opens ? store.openLinkedPane(for: ticket.key, kind: .browser, focusing: false) : open
+    let pane = opens ? opened(for: ticket, in: store) : open
 
     if let session = pane.flatMap({ store.models[$0]?.browserPane })?.session {
       session.syncServerBrowser(browser, following: watch.moved(browser, in: ticket.key), reach: reach)
     }
 
     if pane != nil || !opens { watch.saw(browser, in: ticket.key) }
+  }
+
+  private static func opened(for ticket: Ticket, in store: PaneStore) -> PaneID? {
+    if let beside = store.openLinkedPane(for: ticket.key, kind: .browser, focusing: false) { return beside }
+
+    let browser = PaneContent.browser(conversation: ticket.key, isGeneral: ticket.isChat, urls: [], active: 0)
+
+    return store.newTab(PaneModel(id: PaneID(), content: browser), showing: false)
   }
 }

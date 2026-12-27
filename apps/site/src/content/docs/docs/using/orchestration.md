@@ -101,17 +101,17 @@ You can also ask in words, such as "take the API part through Review", so the ag
 
 When two or more chat runs in the same project have handed back with branches, **Combine into one stack** appears in the Runs panel. Its dialog lists the branches in the order they stack, all ticked. Untick any you want to leave out, keep at least two, pick a **Stops after** stage, then press **Combine**.
 
-Visor launches a new run that stacks those branches in order using the `gh-stack` skill on a fresh branch, then continues to the chosen stop stage. Only runs in the same project can combine.
+Visor launches a new run that stacks those branches in order with `gh stack` on a fresh branch, then continues to the chosen stop stage. Only runs in the same project can combine.
 
 ## The split lane
 
 A split ticket or local task follows its workflow's split lane. For write workflows like Default:
 
-| Stage   | The agent                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------ |
-| Split   | Plans the parts and calls `run` with `start`. Ends when you press Start. Read-only.                                |
-| Run     | Tracks runs, relays questions, and reports once every run settles. Read-only.                                      |
-| Combine | Creates a fresh branch, stacks run branches with the `gh-stack` skill, resolves conflicts, and summarizes changes. |
+| Stage   | The agent                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------- |
+| Split   | Plans the parts and calls `run` with `start`. Ends when you press Start. Read-only.                      |
+| Run     | Tracks runs, relays questions, and reports once every run settles. Read-only.                            |
+| Combine | Creates a fresh branch, stacks run branches with `gh stack`, resolves conflicts, and summarizes changes. |
 
 For read-only workflows like Research only, the lane is Split, Run, and Report, synthesizing findings without editing files. After the lane finishes, the orchestrator continues through the remaining workflow stages, such as Validate, Review, Publish, and Babysit in Default.
 

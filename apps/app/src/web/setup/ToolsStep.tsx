@@ -1,5 +1,5 @@
 import type { LinkedTool, ToolCheck } from '@visor/shared/setup/setup';
-import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
+import { LINK_CLI, SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { neededText, neededTools, toolState } from '@visor/shared/setup/tool-state';
 import type { ToolTone } from '@visor/shared/setup/tool-state';
 import { IconButton } from '@visor/ui/controls/controls';
@@ -42,9 +42,11 @@ const LinkTool: FC<LinkProps> = ({ tool, busy, onLink }) => (
   <div className="setup-command">
     <Button className="button" isDisabled={busy} onPress={() => onLink(tool)}>
       <TerminalSquare size={16} aria-hidden="true" />
-      Use in Terminal too
+      {LINK_CLI}
     </Button>
-    <span className="setup-muted">Links it into ~/.local/bin.</span>
+    <span className="setup-muted">
+      Links it into ~/.local/bin and tells your agents how to use it.
+    </span>
   </div>
 );
 
@@ -69,6 +71,7 @@ const Linked: FC<{ linked: LinkedTool }> = ({ linked }) => (
     ) : (
       <p className="setup-muted">Open a new Terminal window to use it.</p>
     )}
+    <p className="setup-muted">{linked.skill}</p>
   </div>
 );
 

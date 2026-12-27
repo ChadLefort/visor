@@ -9,6 +9,8 @@ final class BrowserRelayLink {
   private final class ActiveSession {
     let tab: BrowserTab
     let listenerToken: UUID
+    var answersDialogs = false
+    private(set) var switchedOn: Set<String> = []
     private var postChain: Task<Void, Never>?
 
     init(tab: BrowserTab, listenerToken: UUID) {
@@ -22,6 +24,12 @@ final class BrowserRelayLink {
         await previous?.value
         await work()
       }
+    }
+
+    func noteSwitch(_ method: String, params: [String: JSONValue]?) {
+      guard let enabled = params?["enabled"]?.bool else { return }
+
+      if enabled { switchedOn.insert(method) } else { switchedOn.remove(method) }
     }
 
     func stop() {
@@ -163,7 +171,9 @@ final class BrowserRelayLink {
         active.enqueue { try? await client.sendBrowserRelayEvent(body) }
       },
       onDetached: { [weak self] in
-        guard let self, let active = self.sessions.removeValue(forKey: sessionId) else { return }
+        guard let self, let active = self.sessions[sessionId] else { return }
+
+        self.closeSession(sessionId)
 
         guard let body = try? BrowserRelayWire.encodeDetachedEvent(host: host, sessionId: sessionId) else { return }
 
@@ -193,6 +203,25 @@ final class BrowserRelayLink {
         requestId: requestId, error: "Visor doesn't let agents change downloads or permissions.", client: client)
       return
     }
+
+    // oxlint-disable-next-line visor/comments -- which DevTools sessions hear about a page's dialogs
+    // DevTools tells a page's dialogs to whoever turned its page events on, and those sessions answer them.
+    if method == "Page.enable" {
+      active.answersDialogs = true
+      active.tab.holdDialogs(true)
+    }
+
+    if method == "Page.handleJavaScriptDialog", active.tab.answerDialog(accepted: params?["accept"]?.bool == true) {
+      if let body = try? BrowserRelayWire.encodeRawResultReply(
+        host: hostID, requestId: requestId, resultJSON: Data("{}".utf8))
+      {
+        active.enqueue { try? await client.sendBrowserRelayReply(body) }
+      }
+
+      return
+    }
+
+    active.noteSwitch(method, params: params)
 
     do {
       let resultJSON = try await devTools.sendRaw(method: method, params: params, cdpSessionId: cdpSessionId)
@@ -224,12 +253,28 @@ final class BrowserRelayLink {
   }
 
   private func closeSession(_ sessionId: String) {
-    sessions.removeValue(forKey: sessionId)?.stop()
+    guard let closed = sessions.removeValue(forKey: sessionId) else { return }
+
+    closed.stop()
+
+    let others = sessions.values.filter { $0.tab === closed.tab }
+
+    if !others.contains(where: \.answersDialogs) { closed.tab.holdDialogs(false) }
+
+    switchOff(closed.switchedOn.subtracting(others.flatMap(\.switchedOn)), on: closed.tab)
+  }
+
+  // oxlint-disable-next-line visor/comments -- what DevTools forgets when a session of its own ends
+  // DevTools undoes what a session turned on when it ends, but a tab's sessions here share one, which goes on.
+  private func switchOff(_ methods: Set<String>, on tab: BrowserTab) {
+    guard !methods.isEmpty, let devTools = try? tab.ensureDevTools() else { return }
+
+    for method in methods {
+      Task { _ = try? await devTools.sendRaw(method: method, params: ["enabled": .bool(false)], cdpSessionId: nil) }
+    }
   }
 
   private func closeAllSessions() {
-    let all = sessions
-    sessions.removeAll()
-    for active in all.values { active.stop() }
+    for id in sessions.keys { closeSession(id) }
   }
 }

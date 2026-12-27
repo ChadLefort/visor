@@ -17,6 +17,7 @@ import { serialize } from '~/server/runtime/serialize';
 
 import type { McpToolResult } from './agent-mcp';
 import { MCP_CALL_ENTRY } from './call-entry';
+import { mcpParent, newMcpKey } from './call-id';
 import type { McpIdentity } from './tokens';
 
 type Content = McpToolResult['content'];
@@ -88,7 +89,7 @@ export const mcpCallTask = defineTask<
     call: async (task, runtime, context) => {
       await runtime.commit(async (tx) => {
         const state = await tx.doc(NestedCallDoc, runtime.taskId, NESTED_KEY, null);
-        const parentCallId = `mcp-${String(runtime.taskId)}`;
+        const parentCallId = mcpParent(String(runtime.taskId));
 
         state.taskId = await tx.createTask(
           ToolTask,
@@ -160,7 +161,7 @@ const underTurn = async (
   { name, args }: { name: string; args: JsonObject },
   signal: AbortSignal,
 ) => {
-  const key = `mcp-${crypto.randomUUID()}`;
+  const key = newMcpKey();
 
   try {
     return await api.executeTool(name, args, withAbortSignal(signal, context), { key });

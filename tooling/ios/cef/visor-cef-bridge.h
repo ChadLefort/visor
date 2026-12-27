@@ -120,6 +120,12 @@ void visor_cef_release_download(void* tab_handle, uint32_t download);
 void visor_cef_cancel_download(void* tab_handle, uint32_t download);
 // Answers on_media_asked. Does nothing once the request is over.
 void visor_cef_answer_media(void* tab_handle, uint32_t request, bool allowed);
+// While held, what a page asks with alert, confirm or before it is left waits for visor_cef_answer_dialog. Chromium's
+// own alert would stay on screen after DevTools answered it, and crash the app when clicked. Letting go answers no to
+// one still waiting.
+void visor_cef_hold_dialogs(void* tab_handle, bool held);
+// Returns false when no held dialog is waiting.
+bool visor_cef_answer_dialog(void* tab_handle, bool accepted);
 // Both answer on_page_hung. Ending the page is followed by on_page_ended.
 void visor_cef_wait_for_page(void* tab_handle);
 void visor_cef_end_page(void* tab_handle);

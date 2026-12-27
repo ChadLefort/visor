@@ -21,7 +21,7 @@ const project = (path: string) => ({ path, name: path.split('/').at(-1) ?? path 
 
 type Projects = ReturnType<typeof project>[];
 
-const SKILLS = ['gh-stack', 'pr-babysit'].map((name) => ({
+const SKILLS = ['merge-conflict', 'pr-babysit'].map((name) => ({
   name,
   description: `About ${name}.`,
   installed: false,

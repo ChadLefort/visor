@@ -32,6 +32,7 @@ import { ResponseTooLarge } from './cdp';
 import { createDesktopBrowsers } from './desktop';
 import { createBrowserRelay } from './native-relay';
 import { createBrowserRelayRoutes } from './native-relay-route';
+import { evaluated } from './page-answers.fixture';
 import { createBrowserTools } from './tools';
 
 const HOST = '4a8f12c0-7d3e-4b2a-9c51-6e0f3d1a2b4c';
@@ -234,7 +235,7 @@ test('screen tools drive a browser tab end to end through the authenticated rela
           await host.reply(command.requestId, { result: { executionContextId: 3 } });
         } else if (command.method === 'Runtime.evaluate') {
           await host.reply(command.requestId, {
-            result: { result: { type: 'string', value: 'changed' } },
+            result: { result: { value: evaluated(command.params.expression) } },
           });
         } else if (command.method === 'Page.setLifecycleEventsEnabled') {
           await host.emit(command.sessionId, {
@@ -287,13 +288,13 @@ test('screen tools drive a browser tab end to end through the authenticated rela
   expect(opened.screen).toBe('page:tab-native-1');
 
   const snapshot = (
-    (await call({ action: 'snapshot', screen: opened.screen })).output?.[0] as {
+    (await call({ action: 'snapshot' })).output?.[0] as {
       type: 'text';
       text: string;
     }
   ).text;
 
-  expect(snapshot).toBe('page tab-native-1 http://127.0.0.1:41234/login\n- button "Log on"');
+  expect(snapshot).toBe('http://127.0.0.1:41234/login\n- button "Log on"');
 
   running = false;
   host.close();

@@ -10,7 +10,7 @@ Built and verified with a two-backend fixture test, not yet run on real machines
 
 - **Relay page operations, never CDP.** Raw CDP exposes every target, cookie, storage store, and download. Instead, Cake sends a small set of operations over the link's signed `post` (like the browser extension relay), and the Mac's backend runs them locally. Cake never sees a CDP socket, debugger address, or cookie.
 - **Three parties.** Cake's backend owns the chat and sends operations. Cake's web page inside the Mac's window creates `electrobun-webview` views. The Mac's backend finds those views over loopback CDP and executes the operations.
-- **Route table as allowlist.** Any path outside `PANE_OPERATIONS` returns 404. Credential filling, the `screen` tool's `boot`, `swipe` and `press`, picking, and popup frame messages are excluded.
+- **Route table as allowlist.** Any path outside `PANE_OPERATIONS` returns 404. Credential filling, the `screen` tool's device actions (`boot`, `swipe` and `press` with a `button`), picking, and popup frame messages are excluded.
 - **Placement.** A chat stays on its pane's host while that window remains connected; otherwise it uses the most recently connected window. Cake's own desktop window takes precedence unless the chat already has a relayed pane.
 - **Fallback.** When the host has no pane (`pane-missing`), Cake's tools fall back to Cake's configured Chrome.
 

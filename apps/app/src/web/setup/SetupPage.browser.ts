@@ -93,6 +93,14 @@ test('on a phone, every way on from Jira stays on screen', async ({ page, openFi
   }
 });
 
+test('on a phone, every way on from Skills stays on screen', async ({ page, openFixture }) => {
+  await openStep(page, openFixture, 'Skills');
+
+  for (const name of ['Back', 'Skip skills', /^(Install \d+ and continue|Continue)$/]) {
+    await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('on a phone, a project row shows its whole path rather than cutting the directory off', async ({
   page,
   openFixture,

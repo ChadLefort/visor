@@ -1,11 +1,4 @@
 {
   "title": "Visor",
-  "skills": [
-    "agent-desktop",
-    "gh-stack",
-    "merge-conflict",
-    "pr-babysit",
-    "pr-description",
-    "visor-cli"
-  ]
+  "skills": ["merge-conflict", "pr-babysit", "pr-description", "visor-cli"]
 }

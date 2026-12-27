@@ -19,6 +19,7 @@ import type { NewLogin, Vault } from '~/server/vault/bitwarden';
 
 import { CommandTimedOut } from './cdp';
 import type { BrowserConfig } from './page';
+import { evaluated } from './page-answers.fixture';
 import { createBrowserTools } from './tools';
 
 const PATIENCE_MS = 600;
@@ -70,15 +71,7 @@ const invoke = async (
   return result;
 };
 
-const parsed = (result: ToolExecutionResult): unknown => {
-  const item = result.output?.[0];
-
-  if (!item || item.type !== 'text') {
-    throw new Error('Missing text output.');
-  }
-
-  return JSON.parse(item.text);
-};
+const parsed = (result: ToolExecutionResult): unknown => JSON.parse(textOf(result));
 
 const snapshotText = async (tools: ToolRegistration[], args: Record<string, unknown> = {}) => {
   const item = (await invoke(tools, 'screen', { action: 'snapshot', screen: 'page1', ...args }))
@@ -138,6 +131,8 @@ const chromeState = () => ({
   extraAxNodes: 0,
   screenshot: PNG,
   loading: 0,
+  hidden: false,
+  focused: false,
   requests: 0,
   commands: [] as { method: string; params: Record<string, unknown> }[],
 });
@@ -167,29 +162,25 @@ const fakeDom = (state: ChromeState) => {
     set value(value: string) {
       state.value = value;
     }
-    getAttribute() {
-      return state.autocomplete;
+    getAttribute(name: string) {
+      return name === 'autocomplete' ? state.autocomplete : null;
     }
+    focus() {}
     dispatchEvent() {
       return true;
     }
-    click() {
-      state.clicks++;
-    }
   }
   class Textarea {}
+  class Select {}
 
   const plain = {
     isConnected: true,
     ownerDocument: document,
     disabled: undefined,
     readOnly: undefined,
-    click() {
-      state.clicks++;
-    },
   };
 
-  return { document, element: new Input(), plain, Input, Textarea };
+  return { document, element: new Input(), plain, Input, Textarea, Select };
 };
 
 type FakeDom = ReturnType<typeof fakeDom>;
@@ -254,11 +245,6 @@ const axNodes = (state: ChromeState) => [
     childIds: ['3'],
   },
   { nodeId: '3', role: { value: 'InlineTextBox' }, name: { value: state.axValue } },
-  {
-    nodeId: '4',
-    role: { value: 'StaticText' },
-    name: { value: `reflected ${state.axValue}` },
-  },
   ...Array.from({ length: state.extraAxNodes }, (_unused, index) => ({
     nodeId: `extra${index}`,
     backendDOMNodeId: 100 + index,
@@ -268,6 +254,10 @@ const axNodes = (state: ChromeState) => [
 ];
 
 const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, unknown>) => {
+  const findsWhereToPress = params.awaitPromise === true;
+
+  if (findsWhereToPress) return { result: { value: { x: 5, y: 5 } } };
+
   if (state.raceUrl) {
     state.url = state.raceUrl;
   }
@@ -292,10 +282,8 @@ const callFunction = (state: ChromeState, dom: FakeDom, params: Record<string, u
     window,
     HTMLInputElement: dom.Input,
     HTMLTextAreaElement: dom.Textarea,
+    HTMLSelectElement: dom.Select,
     Event: class {},
-    MutationObserver: class {
-      observe() {}
-    },
   });
 
   return { result: { value } };
@@ -321,6 +309,15 @@ const cdpResult = (
     case 'Network.enable':
     case 'Page.enable':
     case 'Page.setLifecycleEventsEnabled':
+    case 'Page.setInterceptFileChooserDialog':
+      return {};
+    case 'Emulation.setFocusEmulationEnabled':
+      state.focused = params.enabled === true;
+
+      return {};
+    case 'Input.dispatchMouseEvent':
+      if (params.type === 'mouseReleased') state.clicks++;
+
       return {};
     case 'Page.createIsolatedWorld':
       return { executionContextId: 11 };
@@ -338,7 +335,18 @@ const cdpResult = (
     case 'Runtime.callFunctionOn':
       return callFunction(state, dom, params);
     case 'Runtime.evaluate':
-      return { result: { value: state.loading-- <= 0 } };
+      if (String(params.expression).includes("'complete'")) {
+        return { result: { value: state.loading-- <= 0 } };
+      }
+
+      return {
+        result: {
+          value:
+            params.expression === 'document.hidden'
+              ? state.hidden && !state.focused
+              : evaluated(params.expression),
+        },
+      };
     case 'Page.captureScreenshot':
       return { data: state.screenshot };
     default:
@@ -735,7 +743,7 @@ const credentialFillTests = () => {
     const result = await invoke(tools, 'screen', { action: 'fill_credential', ...args });
 
     expect(state.value).toBe('fake-private-password#123');
-    expect(parsed(result)).toBe('filled credential field textbox "Email"');
+    expect(textOf(result)).toBe('filled credential field textbox "Email"');
     expect(JSON.stringify({ args, result })).not.toContain(state.value);
     state.axName = `echo ${state.value}`;
     expect(
@@ -891,7 +899,7 @@ const scopeAndRedactionTests = () => {
     expect(state.value).toBe('owner-two-private');
   });
 
-  it('omits editable descendants and reflected values, and redacts escaped credentials before truncation/serialization', async () => {
+  it('omits what a field holds, and redacts escaped credentials before truncation/serialization', async () => {
     const { state, config } = fakeChrome();
     const secret = String.raw`private-"quote\backslash-` + 'x'.repeat(350);
     const workspace = await credentials(`ADMIN_PASSWORD='${secret}'\n`);
@@ -942,10 +950,10 @@ const boundsTests = () => {
     const { state, tools } = fakeChrome();
 
     expect(
-      parsed(
+      textOf(
         await invoke(tools, 'screen', { action: 'type', node: 'textbox "Email"', text: 'pi' }),
       ),
-    ).toBe('filled textbox "Email"');
+    ).toBe('filled textbox "Email"\nNothing on the page changed.');
     expect(state.value).toBe('pi');
 
     state.extraAxNodes = 2;
@@ -1005,18 +1013,30 @@ const boundsTests = () => {
   it('bounds rendered snapshots and rejects oversized accessibility trees', async () => {
     const { state, tools } = fakeChrome();
 
-    state.extraAxNodes = 450;
+    state.extraAxNodes = 2000;
 
-    const lines = (await snapshotText(tools)).split('\n');
+    const shown = await snapshotText(tools);
 
-    expect(lines.filter((line) => line.startsWith('- '))).toHaveLength(400);
-    expect(lines.at(-1)).toContain('stopped at 400 lines');
-    expect(lines.join('\n')).toContain('[e399]');
-    expect(lines.join('\n')).not.toContain('[e400]');
+    expect(shown.length).toBeLessThan(17_000);
+    expect(shown).not.toContain('Action 1000"');
+    expect(shown).toContain('not shown');
+
+    const as = async (callId: string) => {
+      const caller = { caller: 'tools', callId } as ToolExecutionApi;
+
+      return invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' }, undefined, caller);
+    };
+
+    const byScript = await as('turn/3');
+    const byClient = await as('turn/mcp-3');
+
+    expect(byScript.structuredOutput).toContain('Action 1000"');
+    expect(textOf(byClient)).toContain('not shown');
+    expect(JSON.stringify(byClient.structuredOutput)).toBe(JSON.stringify(byClient.output));
     await expect(
       invoke(tools, 'screen', { action: 'click', screen: 'page1', node: 'e9000' }),
     ).rejects.toThrow('Stale');
-    await invoke(tools, 'screen', { action: 'click', node: 'button "Action 449"' });
+    await invoke(tools, 'screen', { action: 'click', node: 'button "Action 1999"' });
     expect(state.clicks).toBe(1);
     state.extraAxNodes = 60_001;
     await expect(snapshot(tools)).rejects.toThrow();
@@ -1138,7 +1158,7 @@ const cdpFailureTests = () => {
 
     state.requests = 300;
     expect(
-      parsed(
+      textOf(
         await invoke(tools, 'screen', {
           action: 'navigate',
           screen: 'page1',
@@ -1166,7 +1186,7 @@ const cdpFailureTests = () => {
 
     await busy;
     vi.advanceTimersByTime(state.slow.ms);
-    expect(parsed(await navigating)).toBe(`loaded ${origin}/busy`);
+    expect(textOf(await navigating)).toBe(`loaded ${origin}/busy`);
     vi.useRealTimers();
     await connectionsClosed(state);
   });
@@ -1231,16 +1251,16 @@ const clearFailureTests = () => {
   it('says why a field was not filled instead of pointing at credentials', async () => {
     const { state, tools } = fakeChrome();
 
-    state.type = 'date';
+    state.type = 'checkbox';
 
     const fill = invoke(tools, 'screen', {
       action: 'type',
       screen: 'page1',
       node: await snapshot(tools),
-      text: '2026-01-01',
+      text: 'yes',
     });
 
-    await expect(fill).rejects.toThrow('a date');
+    await expect(fill).rejects.toThrow('isn’t one that takes text');
     await expect(fill).rejects.not.toThrow('fill_credential');
   });
 
@@ -1255,7 +1275,7 @@ const clearFailureTests = () => {
       [{ readOnly: true }, 'type', 'read-only'],
       [{ inFrame: true }, 'click', 'inside a frame'],
       [{ plain: true }, 'type', 'isn’t a text field'],
-      [{ type: 'number' }, 'type', 'number field'],
+      [{ type: 'file' }, 'type', 'picks a file'],
       [{ type: 'password' }, 'type', 'fill_credential'],
       [{ url: 'https://news.example.org/login?q=query-private' }, 'fill_credential', 'local page'],
     ] as const;
@@ -1359,6 +1379,37 @@ const clearFailureTests = () => {
 const screenshot = (tools: ToolRegistration[], pageId = 'page1') =>
   invoke(tools, 'screen', { action: 'screenshot', screen: pageId });
 
+const hiddenPageTests = () => {
+  it('keeps a page nobody is looking at awake between steps, and lets it sleep after them', async () => {
+    const { state, tools } = fakeChrome();
+
+    const wakings = () =>
+      state.commands
+        .filter(({ method }) => method === 'Emulation.setFocusEmulationEnabled')
+        .map(({ params }) => params.enabled);
+
+    await snapshotText(tools);
+    expect(wakings()).toEqual([]);
+
+    state.hidden = true;
+    vi.useFakeTimers();
+    await snapshotText(tools);
+    vi.advanceTimersByTime(9000);
+    await snapshotText(tools);
+    vi.advanceTimersByTime(9000);
+    await snapshotText(tools);
+    expect(wakings()).toEqual([true]);
+
+    const asleep = commandArrives(state, 'Emulation.setFocusEmulationEnabled');
+
+    vi.advanceTimersByTime(10_000);
+    await asleep;
+    vi.useRealTimers();
+    await connectionsClosed(state);
+    expect(wakings()).toEqual([true, false]);
+  });
+};
+
 const screenshotTests = () => {
   it('shows an owned page as an image and refuses the pages a snapshot refuses', async () => {
     const { state, config, tools } = fakeChrome();
@@ -1375,7 +1426,11 @@ const screenshotTests = () => {
 
     await expect(screenshot(browserTools({ ...config, owned }))).rejects.toThrow('not found');
     state.screenshot = PNG.slice(0, 20);
-    expect((await screenshot(tools)).isError).toBe(true);
+
+    const failed = await screenshot(tools);
+
+    expect(failed.isError).toBe(true);
+    expect(failed.structuredOutput).toBeUndefined();
     await connectionsClosed(state);
   });
 
@@ -1385,13 +1440,21 @@ const screenshotTests = () => {
     state.loading = 2;
     await screenshot(tools);
 
-    const methods = state.commands.map((command) => command.method);
+    expect(state.loading).toBe(-1);
 
-    expect(methods.filter((method) => method === 'Runtime.evaluate')).toHaveLength(3);
-    expect(methods.at(-1)).toBe('Page.captureScreenshot');
-    expect(state.commands.find((command) => command.method === 'Runtime.evaluate')?.params).toEqual(
-      expect.objectContaining({ contextId: 11, awaitPromise: true }),
+    const methods = state.commands.map(({ method }) => method);
+
+    expect(methods.lastIndexOf('Runtime.evaluate')).toBeLessThan(
+      methods.indexOf('Page.captureScreenshot'),
     );
+  });
+
+  it('shows nothing of a page that moved to another address while it waited', async () => {
+    const { state, tools } = fakeChrome();
+
+    await screenshot(tools);
+    state.redirectAt = state.frameReads * 2;
+    await expect(screenshot(tools)).rejects.toThrow('moved to another address');
   });
 
   it('saves the full-size PNG where asked, and nowhere for a sandboxed chat', async () => {
@@ -1748,6 +1811,7 @@ describe(suite, () => {
   boundsTests();
   cdpFailureTests();
   clearFailureTests();
+  hiddenPageTests();
   screenshotTests();
   deviceTests();
 });

@@ -15,6 +15,7 @@ import {
   findStage,
   firstStage,
   splitStage,
+  STACK_WITH,
   stageNeedsApproval,
   stageOutline,
 } from '@visor/shared/workflow/workflow-config';
@@ -524,7 +525,7 @@ const nextPartPlan = (item: StoredItem, branch: string, workflow: WorkflowConfig
     .map((stage) => findStage(workflow, stage))
     .find((stage) => stage?.requiresPullRequest);
 
-  return `Start the next part on branch ${branch}, stacked on ${item.branch ?? 'the current branch'}${item.pullRequest ? ` (pull request #${item.pullRequest.number})` : ''}: read the \`gh-stack\` skill and create the branch with it in the worktree, then implement only this part. ${publisher ? `${publisher.name} opens` : 'Open'} its pull request as the next one in the stack.`;
+  return `Start the next part on branch ${branch}, stacked on ${item.branch ?? 'the current branch'}${item.pullRequest ? ` (pull request #${item.pullRequest.number})` : ''}: create the branch in the worktree with ${STACK_WITH}, then implement only this part. ${publisher ? `${publisher.name} opens` : 'Open'} its pull request as the next one in the stack.`;
 };
 
 const placeRefusal = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConfig) => {

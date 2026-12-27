@@ -31,7 +31,7 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
       attempt(c, () => setup.linkTool(c.req.valid('json').tool)),
     )
     .get('/permissions', async (c) => c.json(await setup.permissions()))
-    .get('/skills', async (c) => c.json(await setup.skills()))
+    .get('/skills', async (c) => c.json(await setup.offeredSkills()))
     .post(
       '/skills/install',
       jsonBody(SkillInstallSchema, { message: 'Choose the skills to install.' }),

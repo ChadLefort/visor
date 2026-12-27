@@ -157,8 +157,10 @@
         "navigate": "Navigate browser",
         "click": "Click on screen",
         "type": "Type on screen",
+        "choose": "Choose from a dropdown",
+        "press": "Press a key or button",
+        "hover": "Point at something",
         "swipe": "Swipe on device",
-        "press": "Press device button",
         "boot": "Boot device",
         "fill_credential": "Fill a credential"
       }
@@ -12634,7 +12636,10 @@
       "Network.requestWillBeSent",
       "Overlay.inspectModeCanceled",
       "Overlay.inspectNodeRequested",
+      "Page.fileChooserOpened",
+      "Page.javascriptDialogOpening",
       "Page.lifecycleEvent",
+      "Page.windowOpen",
       "Target.attachedToTarget"
     ]
   },
@@ -12732,7 +12737,7 @@
       {
         "id": "publish",
         "name": "Publish",
-        "instructions": "Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request with the `gh-stack` skill so it targets the part below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.",
+        "instructions": "Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with `gh stack` (`gh stack --help` says how), or, when that extension isn't installed, with plain git branches and `gh pr create --base` naming the branch below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.",
         "commands": [],
         "enabled": true,
         "readOnly": false,
@@ -17814,7 +17819,8 @@
       "title": "Skills",
       "hint": "Agent skills",
       "heading": "Install skills",
-      "lead": "Visor's stages follow these skills. They go in your skills directory, where you and other agents can use them."
+      "lead": "The default workflow uses these when it opens a pull request and gets it to pass. They go into your own skills folder, and you can leave out any you don't want.",
+      "skip": "Skip skills"
     },
     {
       "id": "done",
@@ -17839,6 +17845,7 @@
       "first": "Once you're in, start a todo or a chat.",
       "firstWithJira": "Once you're in, start a Jira ticket, a todo or a chat."
     },
+    "linkCli": "Use in Terminal and add its skill",
     "neededTools": "{ready} of {total} required tools ready",
     "skillsFolder": [
       "Checked skills go into ",

@@ -14,19 +14,19 @@ import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import type { LoginField } from '~/server/vault/bitwarden';
 
+import { mutate } from './act';
 import {
   assertBrowser,
   logFailure,
-  mutate,
   newestPage,
   nodeParameter,
   output,
   pageOf,
-  Refused,
   screenParameter,
   withPage,
 } from './page';
 import type { Scope } from './page';
+import { Refused } from './refusal';
 import type { PaneRelay } from './relay/client';
 import { credentialsRefused } from './relay/tools';
 
@@ -181,7 +181,7 @@ const fillLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
   try {
     return output(
       scope.privateValues,
-      await mutate(scope, page, node, `login-${field}`, value, signal, login.sites),
+      await mutate(scope, page, node, `login-${field}`, value, signal, { sites: login.sites }),
     );
   } catch (error) {
     if (error instanceof Refused) throw error;
@@ -217,9 +217,9 @@ const saveLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
   remember(scope.privateValues, saved.password);
 
   try {
-    await mutate(scope, page, node, 'new-password', saved.password, signal, [
-      url.hostname.replace(/^www\./, ''),
-    ]);
+    await mutate(scope, page, node, 'new-password', saved.password, signal, {
+      sites: [url.hostname.replace(/^www\./, '')],
+    });
   } catch (error) {
     logFailure(scope.privateValues, 'A new password field was not filled', error);
     // oxlint-disable-next-line preserve-caught-error -- The cause can hold a secret; it's logged scrubbed above.

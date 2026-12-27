@@ -28,6 +28,10 @@ struct SetupTools: View {
           } ?? "Linked \(linked.path). Open a new Terminal window to use it."
         )
         .font(.desk(.body)).foregroundStyle(Palette.green).textSelection(.enabled)
+
+        if let skill = linked.skill {
+          Text(skill).font(.desk(.body)).foregroundStyle(Palette.muted).textSelection(.enabled)
+        }
       }
 
       SetupCard(draft.tools.value ?? []) { check in
@@ -99,7 +103,7 @@ private struct SetupToolRow: View {
         }
 
         if check.linkable == true {
-          Button("Use in Terminal too", systemImage: "terminal") { Task { await link() } }
+          Button(SetupWords.shared.linkCli, systemImage: "terminal") { Task { await link() } }
             .buttonStyle(BoardButtonStyle())
             .padding(.top, Space.xxs)
         }

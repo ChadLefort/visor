@@ -118,6 +118,7 @@ export const ToolLinkInputSchema = z.object({ tool: z.enum(SETUP_TOOLS) });
 export const LinkedToolSchema = z.object({
   path: z.string(),
   addToPath: z.optional(z.object({ line: z.string(), profile: z.string() })),
+  skill: z.string(),
 });
 
 export type LinkedTool = z.infer<typeof LinkedToolSchema>;

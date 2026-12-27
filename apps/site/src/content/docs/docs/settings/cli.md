@@ -9,7 +9,7 @@ The desktop app and [the terminal download](/docs/install/terminal/) come with t
 
 ## Put it on your PATH
 
-In the desktop app, click **Use in Terminal too** beside `visor` in setup's Tools step (or revisit it via Settings, Account, **Run setup again**). This symlinks `~/.local/bin/visor` to the bundled binary so it stays current with app updates, without replacing an existing file. Setup leaves the button out when your shell already finds a `visor`. If `~/.local/bin` isn't on your PATH, add it to your shell profile:
+In the desktop app, click **Use in Terminal and add its skill** beside `visor` in setup's Tools step (or revisit it via Settings, Account, **Run setup again**). This symlinks `~/.local/bin/visor` to the bundled binary so it stays current with app updates, without replacing an existing file, and copies the `visor-cli` skill into your skills folder unless you have your own skill of that name. Setup leaves the button out when your shell already finds a `visor`. If `~/.local/bin` isn't on your PATH, add it to your shell profile:
 
 ```sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -19,11 +19,11 @@ From a checkout, build and link it:
 
 ```sh
 bun run cli:build
-bun run cli:install      # links apps/cli/dist/visor into ~/.local/bin
-bun run cli:uninstall    # removes only this checkout's link
+bun run cli:install      # links apps/cli/dist/visor into ~/.local/bin and adds the visor-cli skill
+bun run cli:uninstall    # removes only this checkout's link, and the skill if you haven't changed it
 ```
 
-Set `BIN_DIR` to link elsewhere. Open a new terminal and run `visor` for the terminal UI or `visor --help` for commands. Delete `~/.local/bin/visor` to remove the app's link.
+Set `BIN_DIR` to link elsewhere. Open a new terminal and run `visor` for the terminal UI or `visor --help` for commands. Delete `~/.local/bin/visor` to remove the app's link. To remove the skill, run `visor skill remove visor-cli` first.
 
 To let `visor wt create` `cd` your shell into the new worktree outside Rex, source the wrapper in your shell profile:
 

@@ -14,9 +14,12 @@ import type { LinkService } from '~/server/link/service';
 
 import { createPaneChecks } from './check';
 import {
+  chooseScreen,
   clickScreen,
+  hoverScreen,
   listPages,
   navigateScreen,
+  pressScreen,
   screenshotScreen,
   snapshotScreen,
   typeScreen,
@@ -218,6 +221,9 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
   screenshot: onPage(screenshotScreen),
   click: onPage(clickScreen),
   type: onPage(typeScreen),
+  hover: onPage(hoverScreen),
+  choose: onPage(chooseScreen),
+  press: onPage(pressScreen),
 };
 
 const sweep = (link: Options['link'], panes: Panes) => {

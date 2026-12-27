@@ -1,5 +1,6 @@
 import SwiftUI
 import VisorKit
+import os
 
 @Observable
 final class BrowserPaneModel {
@@ -85,6 +86,7 @@ final class BrowserSession {
   var choosingTab = false
   @ObservationIgnored private var context: BrowserContext?
   @ObservationIgnored private var closedServerTabs: Set<String> = []
+  @ObservationIgnored private var joiningServerTabs: Set<String> = []
 
   init(conversation: String?, isGeneral: Bool) {
     self.conversation = conversation
@@ -117,7 +119,7 @@ final class BrowserSession {
     let tab = BrowserTab(
       url: url, conversation: conversation, isGeneral: isGeneral, serverTabID: serverTabID, asleep: asleep
     ) { [weak self] popupURL in
-      self?.add(reach, url: popupURL)
+      self?.addPopup(popupURL, from: serverTabID, reach: reach)
     } inspects: { [weak self] element in
       if let self { PaneStore.shared.showTools(of: self, at: element) }
     } closes: { [weak self] id in
@@ -131,11 +133,35 @@ final class BrowserSession {
     return tab
   }
 
+  private func addPopup(_ url: URL, from opener: String?, reach: BrowserReach) -> BrowserTab {
+    guard let conversation, let opener,
+      tabs.contains(where: { $0.serverTabID == opener && BrowserRelayLink.shared.drives($0) })
+    else { return add(reach, url: url) }
+
+    let id = AgentBrowserTab.opened(from: opener)
+    let tab = add(reach, url: nil, serverTabID: id)
+
+    joiningServerTabs.insert(id)
+
+    Task {
+      do {
+        try await reach.client.addBrowserTab(id, to: conversation)
+      } catch {
+        Log.browser.info("A page the agent opened stays the owner's: \(error.localizedDescription)")
+      }
+
+      tab.open(url)
+    }
+
+    return tab
+  }
+
   func syncServerBrowser(_ browser: TicketBrowser, following: Bool, reach: BrowserReach) {
     if tabs.count == 1, let only = tabs.first, only.serverTabID == nil, only.address == nil {
       close(only.id)
     }
 
+    joiningServerTabs.subtract(browser.tabs.map(\.id))
     dropServerTabs(keeping: Set(browser.tabs.map(\.id)))
 
     let missing = browser.tabs.map(\.id).filter { id in
@@ -152,7 +178,9 @@ final class BrowserSession {
   func dropServerTabs(keeping kept: Set<String>) {
     closedServerTabs.formIntersection(kept)
 
-    for tab in tabs where tab.serverTabID.map({ !kept.contains($0) }) ?? false { remove(tab.id) }
+    let known = kept.union(joiningServerTabs)
+
+    for tab in tabs where tab.serverTabID.map({ !known.contains($0) }) ?? false { remove(tab.id) }
   }
 
   func select(_ id: BrowserTab.ID) {
@@ -194,6 +222,7 @@ final class BrowserSession {
     for tab in tabs { tab.close() }
     tabs = []
     closedServerTabs = []
+    joiningServerTabs = []
   }
 
   func open(_ url: URL, _ reach: BrowserReach, sameTab: (URL) -> Bool) {

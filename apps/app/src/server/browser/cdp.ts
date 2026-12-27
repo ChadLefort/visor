@@ -18,22 +18,27 @@ const NAVIGATE_MS = 20_000;
 // oxlint-disable-next-line visor/comments -- how Chrome answers its debugging commands
 /**
  * A screenshot waits for Chrome to draw the page, and a snapshot for it to walk the whole tree. The
- * page's own thread answers the others, so a script that keeps it busy while loading holds them up.
+ * page's own thread answers the others, so a script that keeps it busy holds them up, and a click or
+ * a key answers only once the page's own handler for it has finished.
  */
-const READ_PAGE_MS = 10_000;
+const PAGE_THREAD_MS = 10_000;
 
-const READS_PAGE = new Set<CdpMethod>([
+const ON_PAGE_THREAD = new Set<CdpMethod>([
   'Page.captureScreenshot',
   'Accessibility.getFullAXTree',
   'Page.getFrameTree',
   'Page.createIsolatedWorld',
   'Runtime.evaluate',
+  'Runtime.callFunctionOn',
+  'Input.dispatchMouseEvent',
+  'Input.dispatchKeyEvent',
+  'Input.insertText',
 ]);
 
 export const commandLimit = (method: CdpMethod) => {
   if (method === 'Page.navigate') return NAVIGATE_MS;
 
-  return READS_PAGE.has(method) ? READ_PAGE_MS : CDP_TIMEOUT_MS;
+  return ON_PAGE_THREAD.has(method) ? PAGE_THREAD_MS : CDP_TIMEOUT_MS;
 };
 
 const invalidResponse = () => new Error('Invalid Chrome response.');
@@ -146,6 +151,7 @@ export type CdpMethod =
   | 'Page.resetNavigationHistory'
   | 'Page.createIsolatedWorld'
   | 'Accessibility.getFullAXTree'
+  | 'DOM.describeNode'
   | 'DOM.resolveNode'
   | 'Runtime.callFunctionOn'
   | 'Runtime.evaluate'
@@ -156,6 +162,12 @@ export type CdpMethod =
   | 'Network.enable'
   | 'Page.enable'
   | 'Page.setLifecycleEventsEnabled'
+  | 'Page.handleJavaScriptDialog'
+  | 'Page.setInterceptFileChooserDialog'
+  | 'Input.dispatchMouseEvent'
+  | 'Input.dispatchKeyEvent'
+  | 'Input.insertText'
+  | 'Emulation.setFocusEmulationEnabled'
   | 'Target.createBrowserContext'
   | 'Target.getBrowserContexts'
   | 'Target.createTarget'

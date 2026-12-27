@@ -1,6 +1,6 @@
+import { mutate } from '~/server/browser/act';
 import {
   capture,
-  mutate,
   navigatePage,
   pages,
   safeUrl,
@@ -55,11 +55,22 @@ export const snapshotScreen = async (
 
 export const screenshotScreen = async (
   scope: Scope,
-  { screen }: PaneRequest<'screenshot'>,
+  { screen, node, detail }: PaneRequest<'screenshot'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'screenshot'>> => {
-  const data = await withPage(scope.config, screen, signal, capture, SCREENSHOT_BYTES);
-  const { result, size } = await sizedScreenshot(data, 'Chrome', PANE_IMAGE_CHARS);
+  const shot = await withPage(
+    scope.config,
+    screen,
+    signal,
+    (cdp) => capture(scope, screen, cdp, { node, detail }),
+    SCREENSHOT_BYTES,
+  );
+
+  const { result, size } = await sizedScreenshot(shot.data, 'Chrome', {
+    maxBytes: PANE_IMAGE_CHARS,
+    size: shot.size,
+  });
+
   const image = result.output?.[0];
 
   if (result.isError || image?.type !== 'image' || !size) {
@@ -72,21 +83,51 @@ export const screenshotScreen = async (
 
   if (image.data.length > PANE_IMAGE_CHARS) throw replyTooLarge();
 
-  return { image: image.data, mimeType, width: size.width, height: size.height };
+  return {
+    image: image.data,
+    mimeType,
+    width: size.width,
+    height: size.height,
+    ...(shot.note ? { note: shot.note } : {}),
+  };
 };
 
 export const clickScreen = async (
   scope: Scope,
-  { screen, node }: PaneRequest<'click'>,
+  { screen, node, accept, report }: PaneRequest<'click'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'click'>> => ({
-  text: await mutate(scope, screen, node, 'click', '', signal),
+  text: await mutate(scope, screen, node, 'click', '', signal, { accept, report }),
 });
 
 export const typeScreen = async (
   scope: Scope,
-  { screen, node, text }: PaneRequest<'type'>,
+  { screen, node, text, report }: PaneRequest<'type'>,
   signal: AbortSignal,
 ): Promise<PaneResponse<'type'>> => ({
-  text: await mutate(scope, screen, node, 'fill', text, signal),
+  text: await mutate(scope, screen, node, 'fill', text, signal, { report }),
+});
+
+export const hoverScreen = async (
+  scope: Scope,
+  { screen, node, report }: PaneRequest<'hover'>,
+  signal: AbortSignal,
+): Promise<PaneResponse<'hover'>> => ({
+  text: await mutate(scope, screen, node, 'hover', '', signal, { report }),
+});
+
+export const chooseScreen = async (
+  scope: Scope,
+  { screen, node, text, report }: PaneRequest<'choose'>,
+  signal: AbortSignal,
+): Promise<PaneResponse<'choose'>> => ({
+  text: await mutate(scope, screen, node, 'choose', text, signal, { report }),
+});
+
+export const pressScreen = async (
+  scope: Scope,
+  { screen, node, keys, accept, report }: PaneRequest<'press'>,
+  signal: AbortSignal,
+): Promise<PaneResponse<'press'>> => ({
+  text: await mutate(scope, screen, node, 'press', keys, signal, { accept, report }),
 });

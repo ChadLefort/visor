@@ -1882,7 +1882,7 @@ const ownerSetupActions = (
       await setup.refresh();
       commits.settle();
     },
-    capabilities: createCapabilitiesReader(core, () => setup.skills()),
+    capabilities: createCapabilitiesReader(core, setup.bundledSkills),
     setSkillSlashOnly: async (name: string, slashOnly: boolean) =>
       setSkillSlashOnly((await readSettings()).skillsRoot, name, slashOnly),
   };

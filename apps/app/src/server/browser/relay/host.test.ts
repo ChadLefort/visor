@@ -414,7 +414,7 @@ test('a page whose PNG fits a transcript but not the link comes back as a JPEG t
   const { host, pane, cake, signal, opened } = await setup();
   const { view } = await opened();
 
-  pane.behaviour.screenshot = noisyPng(700);
+  Object.assign(pane.behaviour, { screenshot: noisyPng(700), side: 700 });
 
   const shot = reply(
     await host.serve('screenshot', cake, { conversation: 'chat-a', screen: view.id }, signal()),

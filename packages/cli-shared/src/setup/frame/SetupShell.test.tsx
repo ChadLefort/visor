@@ -107,6 +107,17 @@ test('leaves out the skills the owner unchecks', async () => {
   await page.click('pr-babysit');
   await page.click('Install 1 and continue');
   await page.sees('Step 8 of 8');
-  expect(page.sentTo(API_PATHS.installSkills)).toEqual([{ names: ['gh-stack'] }]);
+  expect(page.sentTo(API_PATHS.installSkills)).toEqual([{ names: ['merge-conflict'] }]);
   expect(page.settings()).toMatchObject({ declinedSkills: ['pr-babysit'] });
+});
+
+test('skips the skills without installing any', async () => {
+  const page = await open({ settings: { setupRerun: true } });
+
+  await page.sees('Step 1 of 8');
+  await page.press('7');
+  await page.sees('Install 2 and continue');
+  await page.click('Skip skills');
+  await page.sees('Step 8 of 8');
+  expect(page.sentTo(API_PATHS.installSkills)).toEqual([]);
 });

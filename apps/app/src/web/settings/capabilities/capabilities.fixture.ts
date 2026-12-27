@@ -23,8 +23,8 @@ const skill = (name: string, tokens: number, more: Partial<Skill> = {}): Skill =
   ...more,
 });
 
-const AGENT_DESKTOP =
-  'Operate desktop applications on macOS, Windows and Linux through native accessibility trees, using the agent-desktop CLI. Use when an AI agent must see or act on a desktop GUI: click buttons, fill forms, read UI state, navigate menus, toggle checkboxes, scroll, drag, type text, press shortcuts, take screenshots, manage windows, use the clipboard, launch or close apps, read notifications.';
+const MERGE_CONFLICT =
+  "Rebase the current branch onto its target, or finish a rebase already in progress, resolving every conflict until the rebase completes. Use when asked to rebase a branch, finish a paused rebase, or when the pr-babysit skill's rebase stops on conflicts.";
 
 export const capabilitiesFixture: Capabilities = {
   tools: [
@@ -36,7 +36,7 @@ export const capabilitiesFixture: Capabilities = {
     tool('cron', 60, { deferred: true }),
   ],
   skills: [
-    skill('agent-desktop', 142, { description: AGENT_DESKTOP, bundled: true }),
+    skill('merge-conflict', 142, { description: MERGE_CONFLICT, bundled: true }),
     skill('pr-babysit', 30, { bundled: true }),
     skill('unslop', 25),
     skill('bug-hunter', 0, { manualOnly: true }),

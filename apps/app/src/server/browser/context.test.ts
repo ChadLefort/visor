@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 
-import { chromePages, disposeChromeContext, openChromePage } from './context';
+import { adoptOpenedPages, chromePages, disposeChromeContext, openChromePage } from './context';
 import { fakeApi, fakeChrome, owner, stopFakeChromes } from './context.fixture';
 
 afterEach(stopFakeChromes);
@@ -58,4 +58,33 @@ test('closing uses the Chrome the context was opened in, and keeps it when that 
 
   await expect(disposeChromeContext(api, owner, BACKGROUND_CONTEXT)).rejects.toThrow();
   expect(doc.context?.pageIds).toHaveLength(1);
+});
+
+test('a tab that a chat’s page opened is the chat’s to use and to close, and no other tab is', async () => {
+  const chrome = fakeChrome();
+  const { api } = fakeApi();
+
+  const page = await openChromePage(
+    api,
+    chrome.endpoint,
+    'http://a.test/',
+    BACKGROUND_CONTEXT,
+    true,
+  );
+
+  for (const [tab, opener] of [
+    ['docs', page],
+    ['owners', undefined],
+    ['from-owners', 'owners'],
+  ] as const) {
+    chrome.state.targets.set(tab, '');
+
+    if (opener) chrome.state.openers.set(tab, opener);
+  }
+
+  await adoptOpenedPages(api, chrome.endpoint, BACKGROUND_CONTEXT, true);
+  expect([...(await chromePages(api, BACKGROUND_CONTEXT, true))]).toEqual([page, 'docs']);
+
+  await disposeChromeContext(api, owner, BACKGROUND_CONTEXT);
+  expect([...chrome.state.targets.keys()]).toEqual(['owners', 'from-owners']);
 });

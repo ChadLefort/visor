@@ -18,6 +18,7 @@ export const fakeChrome = () => {
   const state = {
     contexts: new Set<string>(),
     targets: new Map<string, string>(),
+    openers: new Map<string, string>(),
     disposed: [] as string[],
   };
 
@@ -49,6 +50,18 @@ export const fakeChrome = () => {
 
         return { targetId };
       }
+      case 'Target.getTargets':
+        return {
+          targetInfos: [...state.targets.keys()].map((targetId) => ({
+            targetId,
+            type: 'page',
+            openerId: state.openers.get(targetId),
+          })),
+        };
+      case 'Target.closeTarget':
+        state.targets.delete(String(params.targetId));
+
+        return {};
       default:
         return {};
     }

@@ -171,7 +171,7 @@ linked=$(readlink "$link")
 esac
 `;
 
-// oxlint-disable-next-line visor/comments -- Setup's "Use in Terminal too" links ~/.local/bin/visor to the build that was running then
+// oxlint-disable-next-line visor/comments -- Setup links ~/.local/bin/visor to the build that was running then
 /** Points that link at `own` when it was to one of the removed builds. */
 export const removeBuilds = async (
   { wsl, target, signal }: Pick<InstallOptions, 'wsl' | 'target' | 'signal'>,

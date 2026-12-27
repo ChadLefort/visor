@@ -41,6 +41,7 @@ public struct LinkedTool: Decodable, Sendable, Hashable {
 
   public let path: String
   public let addToPath: PathLine?
+  public let skill: String?
 }
 
 public struct MacPermissionInfo: Decodable, Sendable, Hashable, Identifiable {
@@ -153,6 +154,7 @@ public struct SetupWords: Decodable, Sendable {
 
   public let onward: Onward
   public let ready: Ready
+  public let linkCli: String
   let neededTools: String
   private let skillsFolder: [String]
 

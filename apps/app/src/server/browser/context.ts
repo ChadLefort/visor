@@ -37,6 +37,16 @@ const CreatedContextSchema = z.object({ browserContextId: z.optional(z.unknown()
 
 const CreatedTargetSchema = z.object({ targetId: z.optional(z.unknown()) });
 
+const TargetsSchema = z.object({
+  targetInfos: z.array(
+    z.object({
+      targetId: z.string(),
+      type: z.string(),
+      openerId: z.catch(z.optional(z.string()), undefined),
+    }),
+  ),
+});
+
 const signal = (context: Context) => context.abortSignal ?? AbortSignal.timeout(10_000);
 
 const browser = async (endpoint: string | undefined, context: Context) => {
@@ -150,6 +160,69 @@ const settlePlace = (
     return { place: found, left: recorded };
   }, context);
 
+const MOST_PAGES = 32;
+
+const keep = (
+  api: ToolExecutionApi,
+  owner: ConversationId,
+  place: ChromeContext,
+  added: (kept: readonly string[]) => string[],
+  context: Context,
+) =>
+  api.commit(async (tx) => {
+    const doc = await tx.doc(ChromeContextDoc, owner);
+    const current = doc.context && samePlace(doc.context, place) ? doc.context : place;
+    const pageIds = [...current.pageIds, ...added(current.pageIds)];
+
+    doc.context = { ...current, pageIds: pageIds.slice(-MOST_PAGES) };
+
+    return pageIds.slice(0, -MOST_PAGES);
+  }, context);
+
+// oxlint-disable-next-line visor/comments -- a real click may open a tab, which Chrome gives to nobody
+/** Makes the tabs that a chat's own pages opened the chat's too, so it can use and close them. */
+export const adoptOpenedPages = async (
+  api: ToolExecutionApi,
+  endpoint: string,
+  context: Context,
+  shared: boolean,
+) => {
+  const owner = await readOwner(api, api.conversationId, context);
+  const place = (await api.snapshot(ChromeContextDoc, owner, context))?.context;
+
+  if (!place || !place.contextId !== shared) return;
+
+  const connection = await browser(endpoint, context);
+
+  try {
+    const { targetInfos } = parseReply(
+      TargetsSchema,
+      await connection.cdp.send('Target.getTargets'),
+    );
+
+    const dropped = await keep(
+      api,
+      owner,
+      place,
+      (kept) =>
+        targetInfos
+          .filter(
+            ({ type, targetId, openerId }) =>
+              type === 'page' &&
+              openerId !== undefined &&
+              kept.includes(openerId) &&
+              !kept.includes(targetId),
+          )
+          .map(({ targetId }) => id(targetId)),
+      context,
+    );
+
+    if (shared) await release(connection.cdp, place, dropped);
+  } finally {
+    connection.cdp.close();
+  }
+};
+
 export const openChromePage = async (
   api: ToolExecutionApi,
   endpoint: string | undefined,
@@ -178,15 +251,7 @@ export const openChromePage = async (
 
     const pageId = id(page.targetId);
 
-    const dropped = await api.commit(async (tx) => {
-      const doc = await tx.doc(ChromeContextDoc, owner);
-      const current = doc.context && samePlace(doc.context, place) ? doc.context : place;
-      const pageIds = [...current.pageIds, pageId];
-
-      doc.context = { ...current, pageIds: pageIds.slice(-32) };
-
-      return pageIds.slice(0, -32);
-    }, context);
+    const dropped = await keep(api, owner, place, () => [pageId], context);
 
     if (!place.contextId) await release(connection.cdp, place, dropped);
 

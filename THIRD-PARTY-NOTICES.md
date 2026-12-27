@@ -6,9 +6,9 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Download | Notices | In the download | Components |
 | --- | --- | --- | --- |
-| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 649 |
+| the Visor desktop app for macOS and Linux | [apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 647 |
 | the Visor desktop app for Windows | [apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 6 |
-| Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 754 |
+| Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 752 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 108 |
 | the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 9 |
@@ -18,8 +18,8 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 608 |
-| Apache-2.0 | 89 |
+| MIT | 607 |
+| Apache-2.0 | 88 |
 | ISC | 48 |
 | BSD-3-Clause | 29 |
 | BlueOak-1.0.0 | 8 |
@@ -89,7 +89,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **Chromium Embedded Framework 156.0.7**: Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.
 - **Electrobun 2.0.6**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **Electrobun 2.0.8**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
-- **agent-desktop 1.1.0**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
+- **agent-desktop 1.4.1**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
 - **client-only 0.0.1**: the package ships no licence text.
 - **data-uri-to-buffer 4.0.1**: the package ships no licence text.
 - **drizzle-orm 0.45.4**: the package ships no licence text.

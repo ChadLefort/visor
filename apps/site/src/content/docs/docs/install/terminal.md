@@ -36,6 +36,8 @@ ln -s ~/.local/share/visor/visor ~/.local/bin/visor
 
 If your shell doesn't find `visor`, add `export PATH="$HOME/.local/bin:$PATH"` to `~/.zshrc` (or `~/.bashrc`) and open a new terminal ([put it on your PATH](/docs/settings/cli/#put-it-on-your-path)).
 
+To teach your agents the command, run `visor skill setup visor-cli`, which copies that skill into `~/.agents/skills`.
+
 On Linux, `sha256sum -c` does the same check. The Mac download is signed with Visor's Apple Developer ID and notarized.
 
 ## Start it

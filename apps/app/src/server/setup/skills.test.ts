@@ -36,7 +36,7 @@ const directory = async (skills: [string, string][]) => {
 test('setup installs the missing skills into the owner directory and leaves theirs alone', async () => {
   const bundled = await directory([
     ['pr-description', 'The app copy.'],
-    ['gh-stack', 'Manage stacked pull requests.'],
+    ['merge-conflict', 'Resolve rebase conflicts.'],
     ['docs-cli', 'Run the docs commands.'],
   ]);
 
@@ -52,8 +52,8 @@ test('setup installs the missing skills into the owner directory and leaves thei
       origin: 'visor',
     },
     {
-      name: 'gh-stack',
-      description: 'Manage stacked pull requests.',
+      name: 'merge-conflict',
+      description: 'Resolve rebase conflicts.',
       installed: false,
       status: 'missing',
       origin: 'visor',
@@ -67,15 +67,15 @@ test('setup installs the missing skills into the owner directory and leaves thei
     },
   ]);
 
-  const after = await skills.install(owner, ['gh-stack', 'pr-description']);
+  const after = await skills.install(owner, ['merge-conflict', 'pr-description']);
 
   expect(after.skills.map((skill) => [skill.name, skill.installed, skill.status])).toEqual([
     ['docs-cli', false, 'missing'],
-    ['gh-stack', true, 'current'],
+    ['merge-conflict', true, 'current'],
     ['pr-description', true, 'foreign'],
   ]);
-  expect(await readFile(join(owner, 'gh-stack', 'references', 'notes.md'), 'utf8')).toBe(
-    'Manage stacked pull requests.\n',
+  expect(await readFile(join(owner, 'merge-conflict', 'references', 'notes.md'), 'utf8')).toBe(
+    'Resolve rebase conflicts.\n',
   );
   expect(await readFile(join(owner, 'pr-description', 'SKILL.md'), 'utf8')).toContain(
     'My own copy.',
@@ -85,28 +85,28 @@ test('setup installs the missing skills into the owner directory and leaves thei
     "wasn't installed by Visor",
   );
 
-  const removed = await skills.remove(owner, ['gh-stack']);
+  const removed = await skills.remove(owner, ['merge-conflict']);
 
-  expect(removed.skills.find((skill) => skill.name === 'gh-stack')).toMatchObject({
+  expect(removed.skills.find((skill) => skill.name === 'merge-conflict')).toMatchObject({
     installed: false,
     status: 'missing',
   });
-  expect(existsSync(join(owner, 'gh-stack'))).toBe(false);
+  expect(existsSync(join(owner, 'merge-conflict'))).toBe(false);
 });
 
 test('a leftover directory that is not a skill is named instead of silently skipped', async () => {
   const bundled = await directory([
-    ['gh-stack', 'Manage stacked pull requests.'],
+    ['merge-conflict', 'Resolve rebase conflicts.'],
     ['pr-babysit', 'Drive a pull request to green.'],
   ]);
 
   const owner = await directory([]);
   const skills = bundledSkillManager(bundled);
 
-  await mkdir(join(owner, 'gh-stack'));
+  await mkdir(join(owner, 'merge-conflict'));
 
-  await expect(skills.install(owner, ['gh-stack', 'pr-babysit'])).rejects.toThrow(
-    'already has gh-stack',
+  await expect(skills.install(owner, ['merge-conflict', 'pr-babysit'])).rejects.toThrow(
+    'already has merge-conflict',
   );
   expect(
     (await skills.check(owner)).skills.find((skill) => skill.name === 'pr-babysit'),
@@ -126,16 +126,16 @@ test('a checkout carries no skills, so there is nothing to install', async () =>
   expect(await skills.check(owner)).toEqual({ folder: owner, skills: [] });
   process.env.HOME = owner;
   expect((await skills.check(join(owner, 'skills'))).folder).toBe('~/skills');
-  await expect(skills.install(owner, ['gh-stack'])).rejects.toThrow("doesn't carry");
+  await expect(skills.install(owner, ['merge-conflict'])).rejects.toThrow("doesn't carry");
 });
 
 test('installing creates the skills directory when the owner has none yet', async () => {
-  const bundled = await directory([['gh-stack', 'Manage stacked pull requests.']]);
+  const bundled = await directory([['merge-conflict', 'Resolve rebase conflicts.']]);
   const owner = join(await directory([]), 'missing', 'skills');
 
   const skills = bundledSkillManager(bundled);
 
-  expect((await skills.install(owner, ['gh-stack'])).skills[0]).toMatchObject({
+  expect((await skills.install(owner, ['merge-conflict'])).skills[0]).toMatchObject({
     installed: true,
     status: 'current',
   });

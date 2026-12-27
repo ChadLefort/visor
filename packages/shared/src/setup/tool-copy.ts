@@ -1,5 +1,7 @@
 import type { SetupTool } from './setup';
 
+export const LINK_CLI = 'Use in Terminal and add its skill';
+
 export const SETUP_TOOL_COPY: Readonly<
   Record<SetupTool, { name: string; purpose: string; optional?: string }>
 > = {

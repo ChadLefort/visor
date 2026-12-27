@@ -45,7 +45,7 @@ const read = async (bundled: string | undefined) => {
 };
 
 it("marks the owner's skills the app carries by name as bundled", async () => {
-  expect(await read(await skillsDirectory(['pr-description', 'gh-stack']))).toEqual([
+  expect(await read(await skillsDirectory(['pr-description', 'merge-conflict']))).toEqual([
     ['pr-description', true],
     ['unslop', false],
   ]);

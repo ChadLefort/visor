@@ -16,6 +16,7 @@
 #include "include/capi/cef_display_handler_capi.h"
 #include "include/capi/cef_download_handler_capi.h"
 #include "include/capi/cef_image_capi.h"
+#include "include/capi/cef_jsdialog_handler_capi.h"
 #include "include/capi/cef_life_span_handler_capi.h"
 #include "include/capi/cef_load_handler_capi.h"
 #include "include/capi/cef_permission_handler_capi.h"
@@ -307,6 +308,8 @@ typedef struct VisorCefTab {
   VisorDownload* downloads;
   VisorMediaRequest* media;
   uint32_t last_media;
+  cef_jsdialog_callback_t* dialog;
+  BOOL holds_dialogs;
   BOOL closed;
 } VisorCefTab;
 
@@ -327,6 +330,22 @@ static void tab_forget_hang(VisorCefTab* tab) {
   if (!tab->hang) return;
   tab->hang->base.release(&tab->hang->base);
   tab->hang = NULL;
+}
+
+static void tab_forget_dialog(VisorCefTab* tab) {
+  if (!tab->dialog) return;
+  tab->dialog->base.release(&tab->dialog->base);
+  tab->dialog = NULL;
+}
+
+static BOOL tab_answer_dialog(VisorCefTab* tab, BOOL accepted) {
+  cef_jsdialog_callback_t* dialog = tab->dialog;
+  if (!dialog) return NO;
+  tab->dialog = NULL;
+  cef_string_t input = {0};
+  dialog->cont(dialog, accepted, &input);
+  dialog->base.release(&dialog->base);
+  return YES;
 }
 
 static VisorDownload* tab_find_download(VisorCefTab* tab, uint32_t id) {
@@ -436,6 +455,12 @@ typedef struct {
 } VisorPermissionHandler;
 
 typedef struct {
+  cef_jsdialog_handler_t handler;
+  _Atomic int ref_count;
+  VisorCefTab* tab;
+} VisorDialogHandler;
+
+typedef struct {
   cef_download_image_callback_t handler;
   _Atomic int ref_count;
   VisorCefTab* tab;
@@ -452,6 +477,7 @@ typedef struct {
   VisorRequestHandler* request;
   VisorDownloadHandler* download;
   VisorPermissionHandler* permission;
+  VisorDialogHandler* dialog;
 } VisorClient;
 
 #define DEFINE_REFCOUNT(Type, field)                                                    \
@@ -484,6 +510,7 @@ DEFINE_REFCOUNT(VisorMenuHandler, handler)
 DEFINE_REFCOUNT(VisorRequestHandler, handler)
 DEFINE_REFCOUNT(VisorDownloadHandler, handler)
 DEFINE_REFCOUNT(VisorPermissionHandler, handler)
+DEFINE_REFCOUNT(VisorDialogHandler, handler)
 DEFINE_REFCOUNT(VisorIconDownload, handler)
 
 static void CEF_CALLBACK VisorClient_add_ref(cef_base_ref_counted_t* base) {
@@ -500,6 +527,7 @@ static int CEF_CALLBACK VisorClient_release(cef_base_ref_counted_t* base) {
     self->request->handler.base.release(&self->request->handler.base);
     self->download->handler.base.release(&self->download->handler.base);
     self->permission->handler.base.release(&self->permission->handler.base);
+    self->dialog->handler.base.release(&self->dialog->handler.base);
     tab_release(self->tab);
     free(self);
     return 1;
@@ -1044,6 +1072,51 @@ static int CEF_CALLBACK ph_on_request_media_access_permission(
   return 1;
 }
 
+// Dialog handler callbacks
+static int tab_hold_dialog(VisorCefTab* tab, cef_browser_t* browser, cef_jsdialog_callback_t* callback) {
+  if (browser) browser->base.release(&browser->base);
+  if (!tab->holds_dialogs || tab->closed) {
+    callback->base.release(&callback->base);
+    return 0;
+  }
+  tab_forget_dialog(tab);
+  tab->dialog = callback;
+  return 1;
+}
+
+static int CEF_CALLBACK jdh_on_jsdialog(
+    cef_jsdialog_handler_t* base,
+    cef_browser_t* browser,
+    const cef_string_t* origin_url,
+    cef_jsdialog_type_t dialog_type,
+    const cef_string_t* message_text,
+    const cef_string_t* default_prompt_text,
+    cef_jsdialog_callback_t* callback,
+    int* suppress_message) {
+  (void)origin_url;
+  (void)dialog_type;
+  (void)message_text;
+  (void)default_prompt_text;
+  *suppress_message = 0;
+  return tab_hold_dialog(((VisorDialogHandler*)base)->tab, browser, callback);
+}
+
+static int CEF_CALLBACK jdh_on_before_unload_dialog(
+    cef_jsdialog_handler_t* base,
+    cef_browser_t* browser,
+    const cef_string_t* message_text,
+    int is_reload,
+    cef_jsdialog_callback_t* callback) {
+  (void)message_text;
+  (void)is_reload;
+  return tab_hold_dialog(((VisorDialogHandler*)base)->tab, browser, callback);
+}
+
+static void CEF_CALLBACK jdh_on_reset_dialog_state(cef_jsdialog_handler_t* base, cef_browser_t* browser) {
+  tab_forget_dialog(((VisorDialogHandler*)base)->tab);
+  if (browser) browser->base.release(&browser->base);
+}
+
 // Client getters
 static cef_display_handler_t* CEF_CALLBACK client_get_display(cef_client_t* base) {
   VisorClient* self = (VisorClient*)base;
@@ -1080,6 +1153,12 @@ static cef_permission_handler_t* CEF_CALLBACK client_get_permission(cef_client_t
   VisorClient* self = (VisorClient*)base;
   self->permission->handler.base.add_ref(&self->permission->handler.base);
   return &self->permission->handler;
+}
+
+static cef_jsdialog_handler_t* CEF_CALLBACK client_get_dialog(cef_client_t* base) {
+  VisorClient* self = (VisorClient*)base;
+  self->dialog->handler.base.add_ref(&self->dialog->handler.base);
+  return &self->dialog->handler;
 }
 
 // Answers questions pages would otherwise wait on forever, since nothing here shows Chromium's own. Private contexts
@@ -1456,6 +1535,19 @@ void* visor_cef_create_browser(
   ph->handler.base.has_at_least_one_ref = VisorPermissionHandler_has_at_least_one_ref;
   ph->handler.on_request_media_access_permission = ph_on_request_media_access_permission;
 
+  VisorDialogHandler* jdh = (VisorDialogHandler*)calloc(1, sizeof(VisorDialogHandler));
+  atomic_init(&jdh->ref_count, 1);
+  jdh->tab = tab;
+  tab_retain(tab);
+  jdh->handler.base.size = sizeof(cef_jsdialog_handler_t);
+  jdh->handler.base.add_ref = VisorDialogHandler_add_ref;
+  jdh->handler.base.release = VisorDialogHandler_release;
+  jdh->handler.base.has_one_ref = VisorDialogHandler_has_one_ref;
+  jdh->handler.base.has_at_least_one_ref = VisorDialogHandler_has_at_least_one_ref;
+  jdh->handler.on_jsdialog = jdh_on_jsdialog;
+  jdh->handler.on_before_unload_dialog = jdh_on_before_unload_dialog;
+  jdh->handler.on_reset_dialog_state = jdh_on_reset_dialog_state;
+
   VisorClient* client = (VisorClient*)calloc(1, sizeof(VisorClient));
   atomic_init(&client->ref_count, 1);
   client->tab = tab;
@@ -1467,6 +1559,7 @@ void* visor_cef_create_browser(
   client->request = rh;
   client->download = dlh;
   client->permission = ph;
+  client->dialog = jdh;
   client->client.base.size = sizeof(cef_client_t);
   client->client.base.add_ref = VisorClient_add_ref;
   client->client.base.release = VisorClient_release;
@@ -1479,6 +1572,7 @@ void* visor_cef_create_browser(
   client->client.get_request_handler = client_get_request;
   client->client.get_download_handler = client_get_download;
   client->client.get_permission_handler = client_get_permission;
+  client->client.get_jsdialog_handler = client_get_dialog;
 
   NSView* parent = (__bridge NSView*)parent_nsview;
   NSRect bounds = parent.bounds;
@@ -1614,6 +1708,18 @@ void visor_cef_answer_media(void* tab_handle, uint32_t id, bool allowed) {
   if (tab) tab_answer_media(tab, id, allowed);
 }
 
+void visor_cef_hold_dialogs(void* tab_handle, bool held) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  if (!tab) return;
+  tab->holds_dialogs = held;
+  if (!held) tab_answer_dialog(tab, NO);
+}
+
+bool visor_cef_answer_dialog(void* tab_handle, bool accepted) {
+  VisorCefTab* tab = (VisorCefTab*)tab_handle;
+  return tab && tab_answer_dialog(tab, accepted);
+}
+
 void visor_cef_wait_for_page(void* tab_handle) {
   VisorCefTab* tab = (VisorCefTab*)tab_handle;
   if (!tab || !tab->hang) return;
@@ -1648,6 +1754,7 @@ void visor_cef_close_browser(void* tab_handle) {
   tab->closed = YES;
   tab->user_data = NULL;
   tab_forget_hang(tab);
+  tab_forget_dialog(tab);
   tab_cancel_downloads(tab);
   tab_end_media(tab, NULL);
   if (tab->browser) {

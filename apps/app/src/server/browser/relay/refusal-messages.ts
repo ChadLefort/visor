@@ -1,9 +1,5 @@
-import {
-  ADDRESS_REFUSED,
-  REFUSALS,
-  SCREENSHOT_TOO_LARGE,
-  SNAPSHOT_TOO_LARGE,
-} from '~/server/browser/page';
+import { ADDRESS_REFUSED, SCREENSHOT_TOO_LARGE, SNAPSHOT_TOO_LARGE } from '~/server/browser/page';
+import { REFUSALS } from '~/server/browser/refusal';
 
 import type { PaneRefusal } from './pane-refusal';
 import type { PaneOperation } from './pane-relay';
@@ -20,6 +16,8 @@ const REASONS = {
     'That number is from a page this tab has since left, so nothing happened. Name the element instead, like button "Save", or take a fresh snapshot.',
   missing:
     'Nothing on the page matched that, so nothing happened. Take a snapshot to see what it has.',
+  selector:
+    'That is a CSS or XPath selector, which the screen tool doesn’t take, so nothing happened. Name the element as a snapshot does, like button "Save".',
   several:
     'Several elements match that, so nothing happened. Say what the one you mean is in, like button "Edit" in row "Ada", or pass its number from a snapshot.',
 } satisfies Record<Exclude<Reason, 'too-large'>, string>;

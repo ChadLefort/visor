@@ -9,6 +9,7 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
+import { createAgentDesktopExtension } from '~/server/agent-desktop/section';
 import type { Antigravity } from '~/server/antigravity/antigravity';
 import { createConnectedTabExtension } from '~/server/browser-extension/tools';
 import type { ConnectedTabControl } from '~/server/browser-extension/tools';
@@ -79,8 +80,10 @@ import type { PlanningContext } from '~/server/planning/context';
 import { createOwnerPlanningExtension } from '~/server/planning/owner-tools';
 import type { OwnerPlanning } from '~/server/planning/owner-tools';
 import { createPlanningExtension } from '~/server/planning/tools';
+import { runningBundle } from '~/server/runtime/app-bundle';
 import { codemodeGuidanceExtension, codemodeListing } from '~/server/runtime/codemode-guidance';
 import type { Config } from '~/server/runtime/config';
+import { failedScriptExtension } from '~/server/runtime/failed-script';
 import { homeDirectory, piAgentDir } from '~/server/runtime/home';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { steadyRunSections } from '~/server/runtime/run-sections';
@@ -315,6 +318,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
         dependencies.deviceScreens,
       ),
     }),
+    createAgentDesktopExtension(runningBundle().tools),
     createSkillsExtension(readSettings),
     createToolSearchExtension({
       generate_image: hasImageLogin,
@@ -327,6 +331,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
       }),
     ),
     codemodeGuidanceExtension,
+    failedScriptExtension,
     toolOrderExtension,
   ];
 

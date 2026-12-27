@@ -125,7 +125,7 @@ test("this machine's devices stay here, and pages go to the pane's computer", as
   expect(calls.at(-1)).toEqual({
     url: MAC,
     operation: 'click',
-    body: { conversation: '7', screen: 'T1', node: 'e4' },
+    body: { conversation: '7', screen: 'T1', node: 'e4', report: true },
   });
 });
 
@@ -184,7 +184,7 @@ test('each refusal the computer names reaches the agent in its own words', async
     [
       { code: 'refused', reason: 'secret' },
       'snapshot',
-      'That is a password or credential field, which type never fills.',
+      'That is a password or credential field, which type and press never fill.',
     ],
   ];
 
@@ -288,7 +288,9 @@ const ACTION_ARGS: Record<string, Record<string, object>> = {
     click: { ...PAGE, node: 'e1' },
     type: { ...PAGE, node: 'e1', text: 'hello' },
     swipe: { ...PAGE, fromX: 1, fromY: 1, toX: 2, toY: 2 },
-    press: { ...PAGE, button: 'home' },
+    choose: { ...PAGE, node: 'e1', text: 'Medium' },
+    press: { ...PAGE, keys: 'Enter' },
+    hover: { ...PAGE, node: 'e1' },
     boot: PAGE,
     fill_credential: { ...PAGE, node: 'e1', key: 'ADMIN_PASSWORD' },
   },
@@ -306,7 +308,6 @@ const NO_CREDENTIALS =
 
 const REFUSED_EVERYWHERE = {
   'screen swipe': DEVICES_ONLY,
-  'screen press': DEVICES_ONLY,
   'screen boot': DEVICES_ONLY,
   'screen fill_credential': NO_CREDENTIALS,
   'vault fill_login': NO_CREDENTIALS,

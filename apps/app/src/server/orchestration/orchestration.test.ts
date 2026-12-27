@@ -1016,7 +1016,7 @@ test("Combine stacks a chat's runs that handed back in one more run, in the orde
   const stored = await item(app, combined?.key ?? '');
 
   expect(stored).toMatchObject({ runOf: { key }, stagePlan: [...DEFAULT_THROUGH, 'validate'] });
-  expect(stored?.description).toContain('gh-stack');
+  expect(stored?.description).toContain('gh stack');
   expect(stored?.description.indexOf('`split-this-part-1`')).toBeLessThan(
     stored?.description.indexOf('`split-this-part-0`') ?? 0,
   );

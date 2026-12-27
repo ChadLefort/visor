@@ -97,7 +97,7 @@ To uninstall, choose **Stop Visor and its agents** from the tray, then remove Vi
 rm -rf ~/.local/share/visor-windows
 ```
 
-If you clicked **Use in Terminal too**, also delete the `~/.local/bin/visor` link.
+If you clicked **Use in Terminal and add its skill**, also delete the `~/.local/bin/visor` link and, if you don't want it, `~/.agents/skills/visor-cli`.
 
 Your chats, settings and connections are in `~/.config/visor` in the distro. Delete that folder only if you want them gone ([where your data lives](/docs/install/data/)).
 

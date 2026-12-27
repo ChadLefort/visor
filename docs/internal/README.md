@@ -23,6 +23,7 @@ Published user docs live in [`apps/site/src/content/docs/docs/`](../../apps/site
 | [Browser extension](browser-extension.md)   | Building, testing and validating the Chrome extension                          |
 | [Third-party notices](notices.md)           | Bundled licenses and notice generation                                         |
 | [Pane popups](pane-popups.md)               | How the browser pane handles popups and frames                                 |
+| [Screen tool](screen-tool.md)               | How agents read and use browser pages                                          |
 | [Browser pane relay](browser-pane-relay.md) | Linked instance chats using this Mac's browser pane                            |
 | [Sharing](sharing.md)                       | LAN sharing, certificates, Nearby and code linking                             |
 | [Backups and trials](profile.md)            | Backing up profiles before builds and testing fresh runs                       |

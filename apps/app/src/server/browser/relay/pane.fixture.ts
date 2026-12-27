@@ -1,5 +1,6 @@
 import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 
+import { evaluated } from '~/server/browser/page-answers.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
@@ -31,9 +32,10 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
     checkAnswer: { errorText: 'net::ERR_ABORTED' } as Record<string, unknown> | 'error',
     answer: 'done',
     screenshot: PNG,
+    side: 1,
   };
 
-  const results = (view: FakeView, method: string): Record<string, unknown> =>
+  const results = (view: FakeView, method: string, expression: unknown): Record<string, unknown> =>
     ({
       'Page.getFrameTree': {
         frameTree: { frame: { id: 'frame', loaderId: `loader${view.loader}`, url: view.url } },
@@ -46,7 +48,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
       },
       'DOM.resolveNode': { object: { objectId: 'object1' } },
       'Runtime.callFunctionOn': { result: { value: behaviour.answer } },
-      'Runtime.evaluate': { result: { value: true } },
+      'Runtime.evaluate': { result: { value: evaluated(expression, behaviour.side) } },
       'Page.captureScreenshot': { data: behaviour.screenshot },
     })[method] ?? {};
 
@@ -98,7 +100,7 @@ export const fakePane = (origin: string, seen: (report: PaneSeen) => void) => {
         const result =
           message.method === 'Page.navigate'
             ? navigate(view, String(message.params.url))
-            : results(view, message.method);
+            : results(view, message.method, message.params?.expression);
 
         socket.send(
           JSON.stringify(

@@ -8,7 +8,6 @@ const DESCRIPTIONS: Record<string, string> = {
   'create-branch': 'Create a ticket-named branch from a local base.',
   'dev-cli': 'Run development, test and environment commands.',
   'find-docs': 'Look up current library documentation before using an API.',
-  'gh-stack': 'Manage dependent branches and stacked pull requests.',
   'merge-conflict': 'Resolve every conflict in a rebase and continue it.',
   navigation: 'Sign in and move around the Test Chambers app in a browser.',
   'pr-babysit': 'Drive an open pull request to green checks without merging.',
@@ -18,17 +17,10 @@ const DESCRIPTIONS: Record<string, string> = {
   unslop: 'Rewrite a draft so it sounds natural.',
 };
 
-const SKILLS = Object.keys(DESCRIPTIONS).filter((name) => name !== 'gh-stack');
+const SKILLS = Object.keys(DESCRIPTIONS);
 const MANUAL = new Set(['bug-hunter']);
 
-const BUNDLED = [
-  'gh-stack',
-  'merge-conflict',
-  'pr-babysit',
-  'pr-description',
-  'dev-cli',
-  'navigation',
-];
+const BUNDLED = ['merge-conflict', 'pr-babysit', 'pr-description', 'dev-cli', 'navigation'];
 
 const FRESH = new Set(['pr-description', 'unslop']);
 

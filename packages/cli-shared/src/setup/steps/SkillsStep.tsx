@@ -95,6 +95,9 @@ export const SkillsStep = ({ flow }: StepProps) => {
             flow.next();
           },
         },
+        ...(chosen.length && flow.step?.skip
+          ? [{ id: 'skip', label: flow.step.skip, run: flow.next }]
+          : []),
       ]}
     />
   );

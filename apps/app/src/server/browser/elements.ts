@@ -2,32 +2,69 @@ import type { Snapshot, SnapshotElement } from './snapshot';
 
 type Named = { role?: string; name: string };
 
-export type Wanted = { ref: string } | (Named & { inside?: Named });
+type Sought = Named & { inside?: Named };
+
+export type Wanted = { ref: string } | (Sought & { or?: Named; selector?: true });
 
 type Tree = Pick<Snapshot, 'lines' | 'elements'>;
 
-const NUMBER = /^e\d+$/;
+const NUMBER = /^[@[]?(?:ref=)?(e\d+)\]?$/;
+const UNNAMED = /^(?:- )?[a-z]+\s+\[(?:ref=)?(e\d+)\]/i;
+const NUMBER_LAST = /[([](?:ref=)?(e\d+)[)\]]$/;
 const QUOTED = /"(?:[^"\\]|\\.)*"/;
+const ASKED = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/;
 
 const NAMED = new RegExp(
-  `^(?:- )?([a-z]+)\\s+(${QUOTED.source})(?:\\s+\\[(e\\d+)\\])?(?:.*?\\sin\\s+(?:the\\s+)?([a-z]+)\\s+(${QUOTED.source}))?`,
+  `^(?:- )?([a-z]+)\\s+(${ASKED.source})(?:\\s+\\[(e\\d+)\\])?(?:.*?\\sin\\s+(?:the\\s+)?([a-z]+)\\s+(${ASKED.source}))?`,
   'i',
 );
 
-const UNNAMED = /^(?:- )?[a-z]+ \[(e\d+)\]/i;
+// oxlint-disable-next-line visor/comments -- models write these out of habit
+// The ways Playwright's own languages name an element, which models know by heart.
+const BORROWED = [
+  new RegExp(`^(?<role>[a-z]+):(?:has-text|text)\\((?<name>${ASKED.source})\\)$`, 'i'),
+  new RegExp(`^role=(?<role>[a-z]+)\\[name=(?<name>${ASKED.source})i?\\]$`, 'i'),
+  new RegExp(
+    `^(?:page\\.)?getByRole\\(['"](?<role>[a-z]+)['"],\\s*\\{\\s*name:\\s*(?<name>${ASKED.source}).*\\)$`,
+    'i',
+  ),
+  new RegExp(`^(?:page\\.)?getBy(?:Text|Label)\\((?<name>${ASKED.source}).*\\)$`, 'i'),
+  /^text=(?<name>.+)$/i,
+];
+
+const SELECTOR =
+  /^(?:[#.][\w-]+|css=.+|xpath=.+|\/\/.+|(?:[a-z]+\d?)?\[[\w-]+[\^$*~|]?=.+\]|[a-z]+\d?[#.][\w-]+)(?:$|[\s>:.#[])/i;
+
+const ROLE_LAST =
+  /^(.+?)\s+(button|link|textbox|searchbox|combobox|checkbox|radio|switch|tab|menuitem|option|heading|row|dialog)$/i;
 
 const unquoted = (value: string) => {
   try {
     return String(JSON.parse(value));
   } catch {
-    return value.slice(1, -1);
+    return /^(["']).*\1$/s.test(value) ? value.slice(1, -1) : value;
   }
+};
+
+const borrowed = (value: string): Named | undefined => {
+  const groups = BORROWED.map((pattern) => pattern.exec(value)?.groups).find(Boolean);
+
+  return groups?.name === undefined
+    ? undefined
+    : { role: groups.role?.toLowerCase(), name: unquoted(groups.name) };
+};
+
+const roleLast = (value: string): Named | undefined => {
+  const [, name, role] = ROLE_LAST.exec(value) ?? [];
+
+  return name && role ? { role: role.toLowerCase(), name: unquoted(name) } : undefined;
 };
 
 export const readWanted = (node: string): Wanted => {
   const value = node.trim();
+  const number = NUMBER.exec(value)?.[1];
 
-  if (NUMBER.test(value)) return { ref: value };
+  if (number) return { ref: number };
 
   const [, role, name, ref, insideRole, insideName] = NAMED.exec(value) ?? [];
 
@@ -43,9 +80,21 @@ export const readWanted = (node: string): Wanted => {
     };
   }
 
-  const numbered = UNNAMED.exec(value)?.[1];
+  const last = (UNNAMED.exec(value) ?? NUMBER_LAST.exec(value))?.[1];
 
-  return numbered ? { ref: numbered } : { name: value.replace(/^(["'])(.*)\1$/s, '$2') };
+  if (last) return { ref: last };
+
+  const known = borrowed(value);
+
+  if (known) return known;
+
+  const or = roleLast(value);
+
+  return {
+    name: unquoted(value),
+    ...(or ? { or } : {}),
+    ...(SELECTOR.test(value) ? { selector: true as const } : {}),
+  };
 };
 
 const plain = (value: string) => value.replaceAll(/\s+/g, ' ').trim().toLowerCase();
@@ -85,20 +134,40 @@ const surroundings = (lines: readonly string[], at: number) => {
   return found;
 };
 
-const isInside = (lines: readonly string[], at: number, { role, name }: Named) =>
-  surroundings(lines, at).some((outer) => outer.role === role && holds(outer.lines, name));
+const says = (held: readonly string[], name: string) =>
+  held.some((line) => plain(nameIn(line) ?? '') === plain(name));
+
+type Holds = (held: readonly string[], name: string) => boolean;
+
+const isInside = (lines: readonly string[], at: number, { role, name }: Named, holding: Holds) =>
+  surroundings(lines, at).some((outer) => outer.role === role && holding(outer.lines, name));
+
+// oxlint-disable-next-line visor/comments -- why a looser match can't stand in once one row says exactly this
+/** A row that says exactly "Customer 1" is the one meant, so "Customer 10" never gets its click. */
+const heldInside = (
+  { lines, elements }: Tree,
+  inside: Named | undefined,
+): readonly SnapshotElement[] => {
+  if (!inside) return elements;
+
+  const within = (holding: Holds) =>
+    elements.filter((element) => isInside(lines, element.at, inside, holding));
+
+  const exact = within(says);
+
+  return exact.length ? exact : within(holds);
+};
 
 export const matching = (
-  { lines, elements }: Tree,
-  { role, name, inside }: Named & { inside?: Named },
+  tree: Tree,
+  { role, name, inside }: Sought,
   { wholeName = false } = {},
 ) => {
+  const { lines } = tree;
   const wanted = plain(name);
 
-  const fits = elements.filter(
-    (element) =>
-      (!role || element.role.toLowerCase() === role) &&
-      (!inside || isInside(lines, element.at, inside)),
+  const fits = heldInside(tree, inside).filter(
+    (element) => !role || element.role.toLowerCase() === role,
   );
 
   const best = [
@@ -160,7 +229,7 @@ export const severalMatch = (node: string, { lines }: Tree, found: readonly Snap
 export const noneMatch = (
   node: string,
   { lines, elements }: Tree,
-  wanted: Named & { inside?: Named },
+  wanted: Sought,
   seconds: number,
 ) => {
   const close = matching({ lines, elements }, wanted);
@@ -171,3 +240,6 @@ export const noneMatch = (
 
   return `Nothing on the page matched ${node} within ${seconds} seconds, so nothing happened. ${shown.length ? `The page has:\n${listed(lines, shown)}` : 'The page has nothing to click or type into yet.'}`;
 };
+
+export const notASelector = (node: string) =>
+  `${node} is a CSS or XPath selector, which the screen tool doesn't take, so nothing happened. Name the element as a snapshot does, like button "Save" or button "Edit" in row "Ada", or pass its number, like e4.`;

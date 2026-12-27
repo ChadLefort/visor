@@ -6,10 +6,16 @@ import { textOutput } from '~/server/tools/text-output';
 import { imageProcessor } from './processor';
 import { sniffImageType } from './sniff';
 
-export const chatSizedImage = (bytes: Uint8Array, mimeType: string, maxBytes = MAX_IMAGE_LENGTH) =>
+type Limits = { maxBytes?: number; size?: ShownSize };
+
+export const chatSizedImage = (
+  bytes: Uint8Array,
+  mimeType: string,
+  { maxBytes = MAX_IMAGE_LENGTH, size }: Limits = {},
+) =>
   imageProcessor.prepare(bytes, mimeType, {
-    maxWidth: CHAT_IMAGE_SIDE,
-    maxHeight: CHAT_IMAGE_SIDE,
+    maxWidth: Math.min(size?.width ?? CHAT_IMAGE_SIDE, CHAT_IMAGE_SIDE),
+    maxHeight: Math.min(size?.height ?? CHAT_IMAGE_SIDE, CHAT_IMAGE_SIDE),
     maxBytes,
   });
 
@@ -52,7 +58,7 @@ export const jpegSize = (bytes: Buffer): ShownSize | undefined => {
 export const sizedScreenshot = async (
   data: string,
   source: string,
-  maxBytes?: number,
+  limits: Limits = {},
 ): Promise<{ result: ToolExecutionResult; size?: ShownSize }> => {
   const bytes = Buffer.from(data, 'base64');
 
@@ -73,7 +79,7 @@ export const sizedScreenshot = async (
     return { result: failure(`${source} returned unsupported image dimensions.`) };
   }
 
-  const prepared = await chatSizedImage(bytes, 'image/png', maxBytes);
+  const prepared = await chatSizedImage(bytes, 'image/png', limits);
 
   if (!prepared) {
     return { result: failure(`${source} returned a PNG that is invalid or too large to show.`) };

@@ -49,12 +49,18 @@ export type SnapshotElement = {
   at: number;
 };
 
-export type Snapshot = { lines: string[]; elements: SnapshotElement[]; truncated: boolean };
+export type SnapshotItem = {
+  depth: number;
+  role: string;
+  name: string;
+  ref?: string;
+  flags: string[];
+  control: boolean;
+};
 
-export const MAX_LINES = 400;
+export type Snapshot = { items: SnapshotItem[]; lines: string[]; elements: SnapshotElement[] };
 
 const MAX_TEXT = 300;
-const MAX_CHARS = 60_000;
 
 // Chrome's own text layout and list bullets repeat what their parents say.
 const SKIPPED = new Set(['InlineTextBox', 'LineBreak', 'ListMarker']);
@@ -154,7 +160,7 @@ type Visit = { id: string; depth: number; parentName: string };
 
 const alreadySaid = (parentName: string, text: string) => parentName.includes(text);
 
-type Options = { interactive?: boolean; within?: string; whole?: boolean };
+type Options = { within?: string };
 
 const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scrub) => {
   const raw = ax.name.value;
@@ -176,33 +182,34 @@ const nameOf = (ax: AxNode, role: string, byId: Map<string, AxNode>, scrub: Scru
   return scrub(raw).replaceAll(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
 };
 
-const elementLine = (
-  ax: AxNode,
-  role: string,
-  name: string,
-  { scrub, numbering, interactive, whole }: Walk,
-) => {
+const elementOf = (ax: AxNode, role: string, name: string, { scrub, numbering }: Walk) => {
   const props = properties(ax);
   const backend = ax.backendDOMNodeId;
   const actionable = INTERACTIVE.has(role) || (props.get('focusable') === true && name !== '');
-  const shown = interactive ? actionable : actionable || name !== '' || STRUCTURE.has(role);
 
-  if (!shown) return undefined;
+  if (!actionable && name === '' && !STRUCTURE.has(role)) return undefined;
 
   const ref =
-    backend && (actionable || CLICKABLE.has(role) || (whole && STRUCTURE.has(role)))
+    backend && (actionable || CLICKABLE.has(role) || STRUCTURE.has(role))
       ? refFor(numbering, backend, role, name)
       : undefined;
 
-  const line = [
-    `- ${scrub(role).slice(0, 80)}`,
+  return {
+    role: scrub(role).slice(0, 80),
+    name,
+    ref,
+    flags: flags(role, props),
+    control: actionable,
+  };
+};
+
+const lineOf = ({ depth, role, name, ref, flags: shown }: SnapshotItem) =>
+  [
+    `${'  '.repeat(depth)}- ${role}`,
     ...(name ? [JSON.stringify(name)] : []),
     ...(ref ? [`[${ref}]`] : []),
-    ...flags(role, props),
+    ...shown,
   ].join(' ');
-
-  return { line, element: ref ? { ref, role, name, control: actionable } : undefined };
-};
 
 const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?: string) => {
   if (within) {
@@ -224,71 +231,33 @@ const startingPoints = (byId: Map<string, AxNode>, numbering: Numbering, within?
 };
 
 class Writer {
-  readonly lines: string[] = [];
-  readonly elements: SnapshotElement[] = [];
-  readonly #whole: boolean;
-  truncated = false;
-  #size = 0;
-  #text: { depth: number; value: string } | undefined;
+  readonly items: SnapshotItem[] = [];
+  #joinable = false;
 
-  constructor(whole: boolean) {
-    this.#whole = whole;
-  }
-
-  add(depth: number, line: string, element?: Omit<SnapshotElement, 'at'>) {
-    const indented = '  '.repeat(depth) + line;
-
-    if (
-      !this.#whole &&
-      (this.lines.length === MAX_LINES || this.#size + indented.length > MAX_CHARS)
-    ) {
-      this.truncated = true;
-
-      return false;
-    }
-
-    this.#text = undefined;
-
-    if (element) this.elements.push({ ...element, at: this.lines.length });
-
-    this.lines.push(indented);
-    this.#size += indented.length + 1;
-
-    return true;
+  add(item: SnapshotItem) {
+    this.items.push(item);
+    this.#joinable = false;
   }
 
   endText() {
-    this.#text = undefined;
+    this.#joinable = false;
   }
 
   text(depth: number, value: string) {
-    const last = this.#text;
-    const joined = last?.depth === depth && last.value.length + value.length < MAX_TEXT;
-    const previous = joined ? this.lines.pop() : undefined;
+    const last = this.#joinable ? this.items.at(-1) : undefined;
 
-    if (previous !== undefined) this.#size -= previous.length + 1;
+    if (last?.depth === depth && last.name.length + value.length < MAX_TEXT) {
+      last.name = `${last.name} ${value}`;
 
-    const merged = joined ? `${last.value} ${value}` : value;
-
-    if (this.add(depth, `- text ${JSON.stringify(merged)}`)) {
-      this.#text = { depth, value: merged };
-
-      return true;
+      return;
     }
 
-    if (previous !== undefined) this.lines.push(previous);
-
-    return false;
+    this.items.push({ depth, role: 'text', name: value, flags: [], control: false });
+    this.#joinable = true;
   }
 }
 
-type Walk = {
-  scrub: Scrub;
-  numbering: Numbering;
-  interactive: boolean;
-  whole: boolean;
-  out: Writer;
-};
+type Walk = { scrub: Scrub; numbering: Numbering; out: Writer };
 
 const writeNode = (
   walk: Walk,
@@ -297,17 +266,23 @@ const writeNode = (
   name: string,
   { depth, parentName }: Visit,
 ) => {
-  const { interactive, out } = walk;
+  const { out } = walk;
 
   if (role === 'StaticText') {
-    return !interactive && name !== '' && !alreadySaid(parentName, name) && out.text(depth, name);
+    if (name === '' || alreadySaid(parentName, name)) return false;
+
+    out.text(depth, name);
+
+    return true;
   }
 
   if (ax.ignored || role === 'RootWebArea') return false;
 
-  const element = elementLine(ax, role, name, walk);
+  const element = elementOf(ax, role, name, walk);
 
-  return element !== undefined && out.add(depth, element.line, element.element);
+  if (element) out.add({ depth, ...element });
+
+  return element !== undefined;
 };
 
 /**
@@ -320,20 +295,20 @@ export const formatTree = (
   hiddenNodes: Set<string>,
   scrub: Scrub,
   numbering: Numbering,
-  { interactive = false, within, whole = false }: Options = {},
+  { within }: Options = {},
 ): Snapshot => {
   const byId = new Map<string, AxNode>();
 
   for (const ax of tree) if (ax.nodeId !== undefined) byId.set(ax.nodeId, ax);
 
-  const walk: Walk = { scrub, numbering, interactive, whole, out: new Writer(whole) };
+  const walk: Walk = { scrub, numbering, out: new Writer() };
   const seen = new Set<string>();
 
   const stack: Visit[] = startingPoints(byId, numbering, within)
     .reverse()
     .map((id) => ({ id, depth: 0, parentName: '' }));
 
-  while (stack.length && !walk.out.truncated) {
+  while (stack.length) {
     const visit = stack.pop();
 
     if (!visit) break;
@@ -351,45 +326,19 @@ export const formatTree = (
 
     const name = nameOf(ax, role, byId, scrub);
     const written = writeNode(walk, ax, role, name, visit);
-    const depth = written && !interactive ? visit.depth + 1 : visit.depth;
+    const depth = written ? visit.depth + 1 : visit.depth;
     const parentName = written ? name : visit.parentName;
 
     for (const child of ax.childIds.toReversed()) stack.push({ id: child, depth, parentName });
   }
 
-  const { lines, elements, truncated } = walk.out;
+  const { items } = walk.out;
 
-  return { lines, elements, truncated };
-};
-
-/**
- * What changed between two snapshots of one document. Numbers stay with their elements, so
- * nearly every line is unique and counting lines in and out is enough; a line-ordering diff
- * library would only add the positions, which the agent doesn't act on.
- */
-export const changedLines = (previous: string[], current: string[]) => {
-  const counts = new Map<string, number>();
-
-  for (const line of previous) counts.set(line, (counts.get(line) ?? 0) + 1);
-
-  const added: string[] = [];
-
-  for (const line of current) {
-    const left = counts.get(line) ?? 0;
-
-    if (left) counts.set(line, left - 1);
-    else added.push(line);
-  }
-
-  const removed = previous.filter((line) => {
-    const left = counts.get(line) ?? 0;
-
-    if (!left) return false;
-
-    counts.set(line, left - 1);
-
-    return true;
-  });
-
-  return { added, removed };
+  return {
+    items,
+    lines: items.map(lineOf),
+    elements: items.flatMap(({ ref, role, name, control }, at) =>
+      ref ? [{ ref, role, name, control, at }] : [],
+    ),
+  };
 };

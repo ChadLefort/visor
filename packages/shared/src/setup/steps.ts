@@ -59,7 +59,8 @@ export const SETUP_STEPS: readonly SetupStep[] = [
     title: 'Skills',
     hint: 'Agent skills',
     heading: 'Install skills',
-    lead: "Visor's stages follow these skills. They go in your skills directory, where you and other agents can use them.",
+    lead: "The default workflow uses these when it opens a pull request and gets it to pass. They go into your own skills folder, and you can leave out any you don't want.",
+    skip: 'Skip skills',
   },
   {
     id: 'done',

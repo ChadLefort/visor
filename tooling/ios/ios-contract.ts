@@ -569,7 +569,7 @@ import {
 } from '@visor/shared/setup/setup';
 import { SKILLS_FOLDER } from '@visor/shared/setup/skill-choice';
 import { ONWARD_COPY, SETUP_STEPS } from '@visor/shared/setup/steps';
-import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
+import { LINK_CLI, SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { NEEDED_TOOLS } from '@visor/shared/setup/tool-state';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
@@ -1748,6 +1748,18 @@ const vmsContract = () => ({
   },
 });
 
+const setupContract = () => ({
+  setupSteps: SETUP_STEPS,
+  setupWords: {
+    onward: ONWARD_COPY,
+    ready: READY_COPY,
+    linkCli: LINK_CLI,
+    neededTools: NEEDED_TOOLS,
+    skillsFolder: SKILLS_FOLDER.install,
+  },
+  setupTools: SETUP_TOOL_COPY,
+});
+
 export const iosContract = () =>
   `${JSON.stringify(
     {
@@ -1812,14 +1824,7 @@ export const iosContract = () =>
       ...settingsPanesContract(),
       frame: frameContract(),
       settingsSections: settingsSectionsContract(),
-      setupSteps: SETUP_STEPS,
-      setupWords: {
-        onward: ONWARD_COPY,
-        ready: READY_COPY,
-        neededTools: NEEDED_TOOLS,
-        skillsFolder: SKILLS_FOLDER.install,
-      },
-      setupTools: SETUP_TOOL_COPY,
+      ...setupContract(),
       macPermissions: MAC_PERMISSIONS.map((id) => ({ id, ...MAC_PERMISSION_INFO[id] })),
       ownerMessage: ownerMessage(),
       vim: vimContract(),

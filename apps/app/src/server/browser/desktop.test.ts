@@ -11,6 +11,7 @@ import { createConfinement } from '~/server/files/confinement';
 import { captureLogs } from '~/server/logging/logging.fixture';
 
 import { createDesktopBrowsers } from './desktop';
+import { evaluated } from './page-answers.fixture';
 import { createBrowserTools } from './tools';
 
 const site = 'http://127.0.0.1:43210';
@@ -55,10 +56,15 @@ type FakePage = {
   expression?: string;
 };
 
-const evaluated = ({ url, opaque, expression }: FakePage) =>
-  expression === 'self.origin'
-    ? { type: 'string', value: opaque ? 'null' : URL.parse(url ?? '')?.origin }
-    : { type: 'string', value: '{"status":"done"}' };
+const answerFrom = ({ url, opaque, expression }: FakePage) => {
+  if (expression === 'self.origin') {
+    return { value: opaque ? 'null' : URL.parse(url ?? '')?.origin };
+  }
+
+  const answer = evaluated(expression);
+
+  return { value: answer === true ? '{"status":"done"}' : answer };
+};
 
 const cefResults = (page: FakePage): Record<string, unknown> => ({
   'Page.navigate': { frameId: 'frame' },
@@ -69,7 +75,7 @@ const cefResults = (page: FakePage): Record<string, unknown> => ({
     },
   },
   'Page.createIsolatedWorld': { executionContextId: 3 },
-  'Runtime.evaluate': { result: evaluated(page) },
+  'Runtime.evaluate': { result: answerFrom(page) },
   'Accessibility.getFullAXTree': {
     nodes: [{ nodeId: '1', role: { value: 'button' }, name: { value: 'Save' } }],
   },
@@ -180,6 +186,15 @@ const fakeCef = ({
           expression: message.params?.expression,
         });
 
+        if (message.method === 'Page.setLifecycleEventsEnabled') {
+          socket.send(
+            JSON.stringify({
+              method: 'Page.lifecycleEvent',
+              params: { name: 'networkIdle', loaderId: 'load' },
+            }),
+          );
+        }
+
         socket.send(JSON.stringify({ id: message.id, result: results[message.method] ?? {} }));
       },
     },
@@ -237,7 +252,7 @@ const invoke = async (tools: ToolRegistration[], name: string, args: Record<stri
 
   if (item?.type !== 'text') return undefined;
 
-  return args.action === 'snapshot' ? item.text : JSON.parse(item.text);
+  return ['open', 'list'].includes(String(args.action)) ? JSON.parse(item.text) : item.text;
 };
 
 const desktopTools = (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
@@ -276,7 +291,7 @@ test('open finds the desktop pane by its marker and the other tools drive that p
 
   const snapshot = await invoke(tools, 'screen', { action: 'snapshot', screen: target });
 
-  expect(snapshot).toBe(`page ${target} ${site}/login\n- button "Save"`);
+  expect(snapshot).toBe(`${site}/login\n- button "Save"`);
   expect(cef.commands.every((command) => command.target === target)).toBe(true);
 
   expect((await invoke(tools, 'screen', { action: 'open', url: `${site}/home` })).screen).toBe(
@@ -299,6 +314,17 @@ test('open waits for a browser that starts only once its first pane appears', as
   fakeCef({ port }).mount(id);
 
   expect((await opening).screen).toBe(`page:target-${browsers.get('item-a')?.id}`);
+});
+
+test('a pane that never appears leaves no browser behind, though a refresh came while it was awaited', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const opening = browsers.open('item-a', `${site}/login`, AbortSignal.timeout(500));
+
+  await published(browsers, 'item-a');
+  await browsers.refresh(AbortSignal.timeout(400));
+  await expect(opening).rejects.toThrow();
+  expect(browsers.get('item-a')).toBeUndefined();
 });
 
 test('open waits for a page whose server is slow to start responding', async () => {

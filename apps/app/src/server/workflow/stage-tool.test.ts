@@ -143,7 +143,7 @@ test('a finished part starts the next on a stacked branch, after the owner appro
   )?.text;
 
   expect(reply).toContain('approves going back to implement');
-  expect(reply).toContain('gh-stack');
+  expect(reply).toContain('gh stack');
 });
 
 test('a completed ticket, through babysit, starts its next part', async () => {

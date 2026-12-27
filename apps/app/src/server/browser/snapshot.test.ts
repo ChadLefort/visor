@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { AxNodeSchema, changedLines, formatTree } from './snapshot';
+import { AxNodeSchema, formatTree } from './snapshot';
 import type { Numbering } from './snapshot';
 
 const numbering = (counter = { next: 1 }): Numbering => ({
@@ -44,7 +44,7 @@ describe('formatTree', () => {
   it('writes one line per element, leaving out wrappers and repeated text', () => {
     const kept = numbering();
 
-    const { lines, truncated } = formatTree(page, new Set(), (value) => value, kept);
+    const { lines } = formatTree(page, new Set(), (value) => value, kept);
 
     expect(lines).toEqual([
       '- heading "Welcome" [e1] level=1',
@@ -54,7 +54,6 @@ describe('formatTree', () => {
       '  - link "Ada Lovelace" [e4]',
     ]);
     expect(kept.elements.get('e2')).toEqual({ backend: 6, role: 'button', name: 'Save' });
-    expect(truncated).toBe(false);
   });
 
   it('keeps an element’s number across snapshots of the same document', () => {
@@ -67,19 +66,13 @@ describe('formatTree', () => {
     expect(lines[0]).toBe('- button "Save" [e2] disabled');
   });
 
-  it('shows only controls when asked, and reads within one element', () => {
+  it('reads within one element', () => {
     const kept = numbering();
-    const interactive = formatTree(page, new Set(), (value) => value, kept, { interactive: true });
-
-    expect(interactive.lines).toEqual([
-      '- button "Save" [e1] disabled',
-      '- link "Ada Lovelace" [e2]',
-    ]);
 
     formatTree(page, new Set(), (value) => value, kept);
-    expect(formatTree(page, new Set(), (value) => value, kept, { within: 'e4' }).lines).toEqual([
-      '- row [e4]',
-      '  - link "Ada Lovelace" [e2]',
+    expect(formatTree(page, new Set(), (value) => value, kept, { within: 'e3' }).lines).toEqual([
+      '- row [e3]',
+      '  - link "Ada Lovelace" [e4]',
     ]);
     expect(() => formatTree(page, new Set(), (value) => value, kept, { within: 'e99' })).toThrow(
       'Unknown element',
@@ -128,35 +121,5 @@ describe('formatTree limits', () => {
     const refs = new Set(first.elements.map(({ ref }) => ref));
 
     expect(second.elements.some(({ ref }) => refs.has(ref))).toBe(false);
-  });
-
-  it('only numbers what it shows, and bounds text however the page splits it', () => {
-    const buttons = Array.from({ length: 450 }, (_unused, index) =>
-      node(`b${index}`, 'button', `Action ${index}`, { backendDOMNodeId: index + 1 }),
-    );
-
-    const shown = formatTree(buttons, new Set(), (value) => value, numbering());
-
-    expect(shown.truncated).toBe(true);
-    expect(shown.elements).toHaveLength(400);
-
-    const words = Array.from({ length: 5000 }, (_unused, index) =>
-      node(`t${index}`, 'StaticText', `word${index} `.repeat(20)),
-    );
-
-    const text = formatTree(words, new Set(), (value) => value, numbering());
-
-    expect(Math.max(...text.lines.map((line) => line.length))).toBeLessThan(700);
-    expect(text.lines.join('\n').length).toBeLessThanOrEqual(60_000);
-    expect(text.truncated).toBe(true);
-  });
-});
-
-describe('changedLines', () => {
-  it('lists the lines added and removed, counting repeats', () => {
-    expect(changedLines(['a', 'b', 'b', 'c'], ['a', 'b', 'd'])).toEqual({
-      added: ['d'],
-      removed: ['b', 'c'],
-    });
   });
 });

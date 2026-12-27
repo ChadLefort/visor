@@ -421,11 +421,14 @@ const laneStart = (handsBackAfter?: string): WorkflowStage[] => [
   }),
 ];
 
+export const STACK_WITH =
+  "`gh stack` (`gh stack --help` says how), or, when that extension isn't installed, with plain git branches and `gh pr create --base` naming the branch below";
+
 const changeLane = (handsBackAfter?: string): WorkflowStage[] => [
   ...laneStart(handsBackAfter),
   stage(
     'combine',
-    "Call `prepare_workspace` for a branch of your own, then bring the runs' branches together on it as one stack with the `gh-stack` skill, one part on top of the last, in an order that keeps each part reviewable. Settle any conflict between parts here, and say what you changed to do it.",
+    `Call \`prepare_workspace\` for a branch of your own, then bring the runs' branches together on it as one stack, one part on top of the last, in an order that keeps each part reviewable. Stack them with ${STACK_WITH}. Settle any conflict between parts here, and say what you changed to do it.`,
     { lane: 'split' },
   ),
 ];
@@ -445,8 +448,7 @@ const checkInstructions = (pullRequest: string) =>
     MANAGED_RESTART_GUIDANCE,
   ].join(' ');
 
-const PUBLISH_INSTRUCTIONS =
-  'Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request with the `gh-stack` skill so it targets the part below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.';
+const PUBLISH_INSTRUCTIONS = `Read the \`pr-description\` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with \`gh pr create\`, then call \`link\` with kind \`pull_request\`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with ${STACK_WITH}. If the ticket should move on in Jira now, do it with \`jira issue move\` alone, and never comment on the ticket. Never push the default branch.`;
 
 export const DEFAULT_WORKFLOW: WorkflowConfig = {
   stages: [

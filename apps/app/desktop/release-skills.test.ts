@@ -28,14 +28,14 @@ const directory = async (skills: [string, string][]) => {
 
 test('the release takes each skill whole from the repository', async () => {
   const repository = await directory([
-    ['gh-stack', 'Stacks.'],
+    ['merge-conflict', 'Stacks.'],
     ['pr-description', 'Descriptions.'],
   ]);
 
-  const sources = skillSources(['gh-stack', 'pr-description'], repository);
+  const sources = skillSources(['merge-conflict', 'pr-description'], repository);
 
   expect(sources).toEqual([
-    { name: 'gh-stack', source: join(repository, 'gh-stack') },
+    { name: 'merge-conflict', source: join(repository, 'merge-conflict') },
     { name: 'pr-description', source: join(repository, 'pr-description') },
   ]);
 
@@ -43,21 +43,21 @@ test('the release takes each skill whole from the repository', async () => {
 
   await bundleSkills(sources, app);
 
-  expect((await readdir(app)).sort()).toEqual(['gh-stack', 'pr-description']);
+  expect((await readdir(app)).sort()).toEqual(['merge-conflict', 'pr-description']);
   expect(await readFile(join(app, 'pr-description', 'references', 'notes.md'), 'utf8')).toBe(
     'Descriptions.\n',
   );
 });
 
 test('a listed skill the repository lacks fails the release before it builds', async () => {
-  const repository = await directory([['gh-stack', 'Stacks.']]);
+  const repository = await directory([['merge-conflict', 'Stacks.']]);
 
   await mkdir(join(repository, 'pr-babysit'));
 
-  expect(() => skillSources(['gh-stack', 'pr-babysit'], repository)).toThrow(
+  expect(() => skillSources(['merge-conflict', 'pr-babysit'], repository)).toThrow(
     `desktop/release.json lists pr-babysit, which isn't a skill in ${repository}.`,
   );
-  expect(() => skillSources(['../gh-stack'], repository)).toThrow('lists ../gh-stack');
+  expect(() => skillSources(['../merge-conflict'], repository)).toThrow('lists ../merge-conflict');
 });
 
 test('every skill the release lists is in the repository', () => {

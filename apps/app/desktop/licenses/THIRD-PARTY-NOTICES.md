@@ -6,8 +6,8 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 
 | Licence | Components |
 | --- | --- |
-| MIT | 492 |
-| Apache-2.0 | 77 |
+| MIT | 491 |
+| Apache-2.0 | 76 |
 | ISC | 33 |
 | BSD-3-Clause | 21 |
 | BlueOak-1.0.0 | 5 |
@@ -289,8 +289,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | accepts (copied whole) | 2.0.0 | MIT | Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>; Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com> |
 | agent-base (copied whole) | 7.1.4 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
 | agent-base (copied whole) | 9.0.0 | MIT | Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net> |
-| agent-desktop (darwin-arm64 only) | 1.1.0 | Apache-2.0 | vercel-labs/agent-desktop contributors |
-| agent-desktop skill | skill | Apache-2.0 | https://github.com/vercel-labs/agent-desktop/tree/v1.1.0/skills/agent-desktop contributors |
+| agent-desktop (darwin-arm64 only) | 1.4.1 | Apache-2.0 | vercel-labs/agent-desktop contributors |
 | ajv (copied whole) | 8.20.0 | MIT | Copyright (c) 2015-2021 Evgeny Poberezkin |
 | ajv-formats (copied whole) | 3.0.1 | MIT | Copyright (c) 2020 Evgeny Poberezkin |
 | asn1.js | 5.4.1 | MIT | Copyright (c) 2017 Fedor Indutny |
@@ -405,7 +404,6 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | get-intrinsic (copied whole) | 1.3.0 | MIT | Copyright (c) 2020 Jordan Harband |
 | get-proto (copied whole) | 1.0.1 | MIT | Copyright (c) 2025 Jordan Harband |
 | get-stream | 9.0.1 | MIT | Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com) |
-| gh-stack skill | skill | MIT | Copyright GitHub, Inc. |
 | ghostty-web | 0.4.0-next.66.gf027daf | MIT | Copyright (c) 2025 Coder; Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors |
 | goober | 2.1.19 | MIT | Copyright (c) 2019 Cristian Bote |
 | google-auth-library (copied whole) | 10.9.1 | Apache-2.0 | Copyright (c) Google Inc. |
@@ -684,12 +682,10 @@ These state a licence but ship no text of it, so none is reproduced here: @aws-s
 ## Notes
 
 - agent-desktop: The binary from https://github.com/vercel-labs/agent-desktop releases, in the app’s bin directory.
-- agent-desktop skill: From https://github.com/vercel-labs/agent-desktop/tree/v1.1.0/skills/agent-desktop, changed for Visor as its SKILL.md says.
 - Brand marks: packages/ui/src/marks/BrandIcons.tsx: Simple Icons paths (CC0-1.0), the Immich flower from immich-app/immich and the Beszel mark (MIT). The marks remain their owners’ trademarks.
 - Bun: The Bun that builds the release, 1.5.0 or later. It statically links JavaScriptCore and WebKit (LGPL-2) and tinycc (LGPL-2.1), and the libraries its licence lists.
 - Chromium Embedded Framework: The browser pane, from the release Electrobun bundles. Chromium and its own third-party code come with it; their notices are the CEF distribution’s CREDITS.html, which isn’t in the app.
 - Electrobun: The launcher, libNativeWrapper, libElectrobunCore, libasar, process helpers, bspatch, zig-zstd, main.js and the preload scripts.
-- gh-stack skill: From https://github.com/github/gh-stack, changed for Visor as its SKILL.md says.
 - Lobe Icons provider marks: packages/ui/src/marks/BrandIcons.tsx: the Fireworks, Vercel, opencode and xAI marks, from @lobehub/icons-static-svg. The marks remain their owners’ trademarks.
 - Working pets: packages/ui/src/pets/assets: animated Clawd (Anthropic), Codex (OpenAI) and Copilot (GitHub) characters. Clawd and Copilot are pixel art drawn for Visor. The Codex pet is OpenAI’s own Codex companion art, from the sprite sheet the Codex app downloads.
 
@@ -3472,7 +3468,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-### @google/genai 3.6.1, @opentelemetry/api 1.10.0, @opentelemetry/api 1.9.1, agent-desktop 1.1.0, agent-desktop skill skill, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
+### @google/genai 3.6.1, @opentelemetry/api 1.10.0, @opentelemetry/api 1.9.1, agent-desktop 1.4.1, gaxios 7.3.1, gcp-metadata 8.1.2, google-auth-library 10.9.1, google-logging-utils 1.1.3, long 5.3.2
 
 LICENSE:
 
@@ -11999,34 +11995,6 @@ LICENSE:
 MIT License
 
 Copyright (c) 2025 Jordan Harband
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
-### gh-stack skill skill
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright GitHub, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

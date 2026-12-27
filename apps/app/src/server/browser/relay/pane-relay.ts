@@ -40,6 +40,8 @@ export const SCREENSHOT_TYPES = ['image/png', 'image/jpeg'] as const;
 
 export const PANE_TYPE_CHARS = 4096;
 
+export const PANE_KEYS_CHARS = 200;
+
 const IMAGE_STARTS = { 'image/png': 'iVBORw0KGgo', 'image/jpeg': '/9j/' } as const;
 
 const operation = <
@@ -55,6 +57,19 @@ const operation = <
   responseLimit: number;
   deadlineMs: number;
 }) => entry;
+
+const STEP = {
+  conversation: ConversationSchema,
+  screen: ScreenSchema,
+  report: z.optional(z.boolean()),
+};
+
+const STEP_ANSWER = {
+  response: TextSchema,
+  limit: 8 * KIB,
+  responseLimit: 16 * KIB,
+  deadlineMs: 30_000,
+};
 
 export const PANE_OPERATIONS = {
   open: operation({
@@ -131,8 +146,10 @@ export const PANE_OPERATIONS = {
       screen: ScreenSchema,
       interactive: z.optional(z.boolean()),
       within: z.optional(NodeSchema),
+      find: z.optional(NodeSchema),
       changes: z.optional(z.boolean()),
       waitFor: z.optional(NodeSchema),
+      whole: z.optional(z.boolean()),
     }),
     response: z.object({ text: z.string().check(z.maxLength(PANE_SNAPSHOT_CHARS)) }),
     limit: 4 * KIB,
@@ -142,9 +159,15 @@ export const PANE_OPERATIONS = {
   screenshot: operation({
     kind: 'page',
     suffix: '/screenshot',
-    request: z.object({ conversation: ConversationSchema, screen: ScreenSchema }),
+    request: z.object({
+      conversation: ConversationSchema,
+      screen: ScreenSchema,
+      node: z.optional(NodeSchema),
+      detail: z.optional(z.boolean()),
+    }),
     response: z
       .object({
+        note: z.optional(z.string().check(z.maxLength(200))),
         image: z.string().check(
           z.minLength(32),
           z.maxLength(PANE_IMAGE_CHARS),
@@ -156,32 +179,48 @@ export const PANE_OPERATIONS = {
         height: z.int().check(z.gte(1)),
       })
       .check(z.refine(({ image, mimeType }) => image.startsWith(IMAGE_STARTS[mimeType]))),
-    limit: KIB,
+    limit: 4 * KIB,
     responseLimit: PANE_IMAGE_CHARS + 20_000,
     deadlineMs: 30_000,
   }),
   click: operation({
     kind: 'page',
     suffix: '/click',
-    request: z.object({ conversation: ConversationSchema, screen: ScreenSchema, node: NodeSchema }),
-    response: TextSchema,
-    limit: 4 * KIB,
-    responseLimit: 4 * KIB,
-    deadlineMs: 30_000,
+    request: z.object({ ...STEP, node: NodeSchema, accept: z.optional(z.boolean()) }),
+    ...STEP_ANSWER,
   }),
   type: operation({
     kind: 'page',
     suffix: '/type',
     request: z.object({
-      conversation: ConversationSchema,
-      screen: ScreenSchema,
+      ...STEP,
       node: NodeSchema,
       text: z.string().check(z.maxLength(PANE_TYPE_CHARS)),
     }),
-    response: TextSchema,
-    limit: 8 * KIB,
-    responseLimit: 4 * KIB,
-    deadlineMs: 30_000,
+    ...STEP_ANSWER,
+  }),
+  hover: operation({
+    kind: 'page',
+    suffix: '/hover',
+    request: z.object({ ...STEP, node: NodeSchema }),
+    ...STEP_ANSWER,
+  }),
+  choose: operation({
+    kind: 'page',
+    suffix: '/choose',
+    request: z.object({ ...STEP, node: NodeSchema, text: NodeSchema }),
+    ...STEP_ANSWER,
+  }),
+  press: operation({
+    kind: 'page',
+    suffix: '/press',
+    request: z.object({
+      ...STEP,
+      node: z.optional(NodeSchema),
+      keys: z.string().check(z.minLength(1), z.maxLength(PANE_KEYS_CHARS)),
+      accept: z.optional(z.boolean()),
+    }),
+    ...STEP_ANSWER,
   }),
 } as const;
 

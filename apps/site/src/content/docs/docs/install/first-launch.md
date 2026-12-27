@@ -43,7 +43,7 @@ Visor runs your local CLIs with their own logins and stores no GitHub or Jira cr
 
 Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead, and so does `gh` with `apt`, whose version is too old for Visor. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 
-Choose **Use in Terminal too** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file). The button isn't there when your shell already finds a `visor`, such as one from Homebrew. If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
+Choose **Use in Terminal and add its skill** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file) and copy the `visor-cli` skill into your skills folder, so agents know how to use it. If you have a skill of that name that you wrote or changed, Visor leaves it alone. The button isn't there when your shell already finds a `visor`, such as one from Homebrew. If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
 ![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
 
@@ -69,13 +69,13 @@ Optional (**Skip Jira** advances past it, and all options live in Settings, Jira
 
 ## 7. Skills
 
-Setup offers six bundled skills. **Install 6 and continue** copies the checked ones into `~/.agents/skills` without overwriting existing skills or directories, and Visor remembers the ones you uncheck. A skill you've symlinked there yourself counts as installed, even if its target isn't on this computer:
+Setup offers the three skills the default workflow uses when it opens a pull request and gets it to pass. **Install 3 and continue** copies the checked ones into `~/.agents/skills` without overwriting existing skills or directories, and Visor remembers the ones you uncheck. **Skip skills** installs none. A skill you've symlinked there yourself counts as installed, even if its target isn't on this computer:
 
-- `pr-description`, `pr-babysit`, `merge-conflict` and `gh-stack` (used by Default workflow stages)
-- `visor-cli` (safe `visor` CLI usage)
-- `agent-desktop` ([desktop automation](/docs/using/agent-tools/#desktop-automation))
+- `pr-description` writes the pull request's description.
+- `pr-babysit` fixes failing checks, conflicts and review comments.
+- `merge-conflict` resolves a rebase that stops on conflicts.
 
-`gh-stack` and `agent-desktop` come from GitHub's `gh stack` extension and Vercel's `agent-desktop` under their bundled licenses.
+The `visor-cli` skill comes with [the `visor` command](/docs/settings/cli/#put-it-on-your-path). You can install any bundled skill later from the Skills list in Settings.
 
 To layer team rules onto a bundled skill without editing it, add a companion skill (like `team-pr-description`) in the same directory. Then reference both in [Settings, Workflow stages](/docs/settings/settings/#workflow-stages), for example: "Read the `pr-description` skill, then `team-pr-description`, and follow both."
 
@@ -102,4 +102,4 @@ Run `visor` on a new profile and it opens the same steps in your terminal, excep
 - **Font.** Visor's icons need a [Nerd Font](/docs/install/terminal/#icons). In Apple's Terminal, step 1 offers **Use JetBrains Mono** if the font you have lacks them.
 - **Password.** On Linux or over SSH, set one in step 1. Your browser and phone sign in with it and the username shown there.
 - **Signing in to a model.** Setup shows the address, and the code if there is one, with a key to copy each. Open the address in a browser on any device. Some providers send the browser back to the computer Visor runs on. When that can't work, paste the address you end up at.
-- **Only in the app.** Your photo, the GitHub Copilot download, moving Jira statuses between stages, **Use in Terminal too**, and **Permissions** in the Mac app.
+- **Only in the app.** Your photo, the GitHub Copilot download, moving Jira statuses between stages, **Use in Terminal and add its skill**, and **Permissions** in the Mac app.

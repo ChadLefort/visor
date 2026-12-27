@@ -16,6 +16,7 @@ import {
   targetList,
 } from './cdp';
 import type { CdpConnect, CdpTargetHandle, CdpTransport } from './cdp';
+import { agreesToLeave, answerDialogs } from './dialogs';
 import { deliverInFrame } from './frame-delivery';
 import { pageOrigin, TooLate } from './frames';
 import { BrowserRefusal } from './refusal';
@@ -189,7 +190,7 @@ const shownTarget = async (
   try {
     return await ownTarget(registry, owner, entry.active, signal);
   } catch (error) {
-    if (registry.browsers.get(owner) === entry) registry.browsers.delete(owner);
+    if (registry.browsers.get(owner)?.id === entry.id) registry.browsers.delete(owner);
 
     throw error;
   }
@@ -226,6 +227,7 @@ const navigate = async (
   );
 
   try {
+    await answerDialogs(cdp, agreesToLeave);
     await logged('navigating the browser pane', pane, () => navigateTo(cdp, url));
   } finally {
     cdp.close();
