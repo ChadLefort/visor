@@ -115,7 +115,7 @@ struct VisorCommands: Commands {
     }
 
     CommandGroup(replacing: .help) {
-      ForEach(HelpLink.all) { Link($0.label, destination: $0.url) }
+      ForEach(HelpPage.all) { Link($0.label, destination: $0.url) }
     }
   }
 

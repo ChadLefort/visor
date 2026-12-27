@@ -44,7 +44,7 @@ struct Contract: Decodable, Sendable {
   let visorService: String
   let visorTitle: String
   let siteTicketParam: String
-  let helpLinks: [HelpLink]
+  let helpLinks: [HelpPage]
   let eventStream: EventStreamRules
   let queryRoots: QueryRoots
   let dashboardNotices: [StreamNotice]

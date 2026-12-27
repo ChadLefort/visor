@@ -143,7 +143,7 @@ struct SettingsPages {
           DiagnosticsView()
         }
       ]
-        + HelpLink.all.map { SettingsRow($0.label, $0.icon, opens: $0.url, terms: ["Help"]) }
+        + HelpPage.all.map { SettingsRow($0.label, $0.icon, opens: $0.url, terms: ["Help"]) }
         + [
           SettingsRow("Open-source notices", "doc.text", terms: ["Licences", "Licenses"]) {
             NoticesView()
@@ -166,7 +166,7 @@ struct SettingsPages {
   }
 }
 
-extension HelpLink {
+extension HelpPage {
   fileprivate var icon: String {
     switch id {
     case .docs: "book"

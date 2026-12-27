@@ -1,6 +1,6 @@
 import Foundation
 
-public struct HelpLink: Decodable, Sendable, Identifiable {
+public struct HelpPage: Decodable, Sendable, Identifiable {
   public enum ID: String, Decodable, Sendable {
     case docs, releases, problem, privacy
   }
@@ -9,5 +9,5 @@ public struct HelpLink: Decodable, Sendable, Identifiable {
   public let label: String
   public let url: URL
 
-  public static var all: [HelpLink] { Contract.shared.helpLinks }
+  public static var all: [HelpPage] { Contract.shared.helpLinks }
 }
