@@ -6,6 +6,7 @@ import type {
   UsagePlace,
   UsageProviderHistory,
   UsageRange,
+  UsageSeries,
   UsageSpend,
 } from '@visor/shared/models/usage-history';
 
@@ -18,6 +19,8 @@ export type ChatSpend = {
   title: string;
   project?: string;
   days: DayUsage[];
+  outside?: true;
+  instance?: string;
 };
 
 export type UsageNames = {
@@ -71,6 +74,10 @@ const spentIn = (chats: readonly ChatSpend[], days: ReadonlySet<string>) =>
 const sum = (items: readonly Spent[], read: (item: Spent) => number) =>
   items.reduce((total, item) => total + read(item), 0);
 
+const outsideOf = (items: readonly Spent[]) => items.filter((item) => item.chat.outside);
+
+const visorsOwn = (items: readonly Spent[]) => items.filter((item) => !item.chat.outside);
+
 const tokensOf = (items: readonly Spent[]) => ({
   input: sum(items, (item) => item.input),
   output: sum(items, (item) => item.output),
@@ -84,6 +91,7 @@ const spendOf = (items: readonly Spent[], before: readonly Spent[]): UsageSpend 
 
   return {
     cost: sum(items, (item) => item.cost),
+    outsideCost: sum(outsideOf(items), (item) => item.cost),
     previousCost: sum(before, (item) => item.cost),
     tokens,
     ...(hits === undefined ? {} : { cacheHitPercent: hits }),
@@ -153,12 +161,18 @@ const placesOf = (items: readonly Spent[]): UsagePlace[] => {
     cost: sum(spent, (item) => item.cost),
   }));
 
-  const conversations = groupBy(items, (item) => item.chat.key).map(([key, spent]): UsagePlace => ({
-    kind: 'conversation',
-    name: spent[0]?.chat.title ?? key,
-    key,
-    cost: sum(spent, (item) => item.cost),
-  }));
+  const conversations = groupBy(visorsOwn(items), (item) => item.chat.key).map(
+    ([key, spent]): UsagePlace => {
+      const instance = spent[0]?.chat.instance;
+
+      return {
+        kind: 'conversation',
+        name: spent[0]?.chat.title ?? key,
+        ...(instance ? { instance } : { key }),
+        cost: sum(spent, (item) => item.cost),
+      };
+    },
+  );
 
   return [...projects.slice(0, PLACES_SHOWN), ...conversations.slice(0, PLACES_SHOWN)].filter(
     (place) => place.cost > 0,
@@ -172,21 +186,42 @@ const windowOf = (chats: readonly ChatSpend[], { range, today }: Window, provide
   return {
     days,
     current: spentIn(chats, new Set(days)).filter(mine),
-    before: spentIn(chats, previous).filter(mine),
+    // oxlint-disable-next-line visor/comments -- Claude Code deletes logs after 30 days
+    // Agents delete their old logs, so only Visor's own spend can be compared with the days before.
+    before: visorsOwn(spentIn(chats, previous)).filter(mine),
   };
+};
+
+const seriesOf = (
+  provider: string,
+  label: string,
+  items: readonly Spent[],
+  days: readonly string[],
+): UsageSeries[] => {
+  const cost = (spent: readonly Spent[]) => daily(spent, days, (item) => item.cost);
+  const own = visorsOwn(items);
+  const outside = outsideOf(items);
+
+  return [
+    ...(own.length ? [{ provider, name: label, outside: false, dailyCost: cost(own) }] : []),
+    ...(outside.length
+      ? [{ provider, name: `${label} outside Visor`, outside: true, dailyCost: cost(outside) }]
+      : []),
+  ];
 };
 
 export const usageOverview = (chats: readonly ChatSpend[], window: Window): UsageHistory => {
   const { days, current, before } = windowOf(chats, window);
   const totals = spendOf(current, before);
   const [topModel] = modelsOf(current, days, window.names, totals.cost);
+  const providers = groupBy(current, (item) => item.provider);
 
   return {
     range: window.range,
     days,
     totals,
     ...(topModel ? { topModel } : {}),
-    providers: groupBy(current, (item) => item.provider).map(([provider, spent]) => ({
+    providers: providers.map(([provider, spent]) => ({
       provider,
       label: window.names.provider(provider),
       spend: spendOf(
@@ -195,6 +230,9 @@ export const usageOverview = (chats: readonly ChatSpend[], window: Window): Usag
       ),
       dailyCost: daily(spent, days, (item) => item.cost),
     })),
+    series: providers.flatMap(([provider, spent]) =>
+      seriesOf(provider, window.names.provider(provider), spent, days),
+    ),
   };
 };
 

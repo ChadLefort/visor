@@ -105,7 +105,13 @@ struct UsageTotal: Identifiable {
   }
 
   private static func spend(_ totals: UsageSpend, days: Int) -> UsageTotal {
-    UsageTotal(
+    if totals.outsideCost > 0 {
+      return UsageTotal(
+        label: "Spend", value: UsageLabels.cost(totals.cost),
+        detail: "\(UsageLabels.cost(totals.outsideCost)) outside Visor")
+    }
+
+    return UsageTotal(
       label: "Spend", value: UsageLabels.cost(totals.cost), detail: totals.change(over: days),
       tone: (totals.changePercent ?? 0) > 0 ? .up : .plain)
   }
@@ -143,8 +149,10 @@ extension UsageSeries {
   }
 
   static func providers(_ history: UsageHistory) -> [UsageSeries] {
-    history.providers.enumerated().map { index, provider in
-      UsageSeries(name: provider.label, tone: UsageTone.at(index), values: provider.dailyCost)
+    history.series.map { item in
+      let tone = UsageTone.at(history.providers.firstIndex { $0.provider == item.provider } ?? 0)
+
+      return UsageSeries(name: item.name, tone: item.outside ? tone.opacity(0.45) : tone, values: item.dailyCost)
     }
   }
 

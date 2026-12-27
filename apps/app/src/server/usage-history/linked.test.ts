@@ -1,0 +1,94 @@
+import { expect, it } from 'bun:test';
+
+import type { LinkView } from '@visor/shared/link/link';
+
+import type { ChatSpend } from './history';
+import { countedOnce, linkedUsageOf, readLinkedUsage } from './linked';
+
+const HERE = 'https://visor-m1.local';
+const M3 = 'https://visor-m3.local';
+const CAKE = 'https://visor-cake.local';
+
+const chat = (key: string, extra: Partial<ChatSpend> = {}): ChatSpend => ({
+  key,
+  title: `Title of ${key}`,
+  project: 'test-chambers',
+  days: [
+    new Map([
+      [
+        '2026-12-18',
+        new Map([
+          [
+            'anthropic/claude-opus-5-6',
+            { cost: 2, input: 1, output: 2, cacheRead: 3, cacheWrite: 4 },
+          ],
+        ]),
+      ],
+    ]),
+  ],
+  ...extra,
+});
+
+const member = (url: string, name: string) => ({ url, name, color: 'blue', icon: 'computer' });
+
+const linkOf = (answers: Record<string, unknown>, away: string[] = []) => {
+  const asked: string[] = [];
+
+  const view = {
+    linked: true,
+    self: HERE,
+    master: HERE,
+    members: [member(HERE, 'Mac M1'), member(M3, 'Mac M3'), member(CAKE, 'Cake')],
+    sync: {},
+  } as unknown as LinkView;
+
+  return {
+    asked,
+    view: () => view,
+    isAway: (url: string) => away.includes(url),
+    askUsage: async (url: string) => {
+      asked.push(url);
+
+      if (!(url in answers)) throw new Error('No answer.');
+
+      return answers[url];
+    },
+  };
+};
+
+it("adds what linked instances spent, keeping each chat's own identity and machine", async () => {
+  const link = linkOf({
+    [M3]: linkedUsageOf([chat('TEST-1'), chat('session', { outside: true })]),
+    [CAKE]: linkedUsageOf([]),
+  });
+
+  const { chats, note } = await readLinkedUsage(link, '30d');
+
+  expect(chats).toEqual([
+    chat(`${M3}#TEST-1`, { title: 'Title of TEST-1', instance: 'Mac M3' }),
+    chat('session', { outside: true, instance: 'Mac M3' }),
+  ]);
+  expect(note).toBe('From Mac M1, Mac M3, and Cake.');
+});
+
+it("names the instances it couldn't count, and doesn't wait on one that's away", async () => {
+  const link = linkOf({ [M3]: { something: 'else' } }, [CAKE]);
+  const { chats, note } = await readLinkedUsage(link, '30d');
+
+  expect(chats).toEqual([]);
+  expect(link.asked).toEqual([M3]);
+  expect(note).toBe("From Mac M1. Mac M3 and Cake couldn't be read, so their usage isn't counted.");
+});
+
+it('says nothing about instances when none are linked', async () => {
+  const link = { ...linkOf({}), view: (): LinkView => ({ linked: false }) };
+
+  expect(await readLinkedUsage(link, '30d')).toEqual({ chats: [] });
+});
+
+it('counts a session once when two instances read the same logs', () => {
+  const session = chat('session', { outside: true });
+  const elsewhere = chat('session', { outside: true, instance: 'Mac M3' });
+
+  expect(countedOnce([chat('TEST-1'), session, elsewhere])).toEqual([chat('TEST-1'), session]);
+});

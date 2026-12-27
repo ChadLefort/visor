@@ -40,6 +40,7 @@ const CLAUDE_MODELS: FauxModelDefinition[] = [
     reasoning: true,
     input: IMAGES,
     contextWindow: 200_000,
+    cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1.25 },
   },
 ];
 
@@ -49,7 +50,13 @@ const PROVIDERS: ProviderModels[] = [
     provider: 'openai-codex',
     models: [
       { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', reasoning: true, contextWindow: 272_000 },
-      { id: 'gpt-6-luna', name: 'GPT-6 Luna', reasoning: true, contextWindow: 272_000 },
+      {
+        id: 'gpt-6-luna',
+        name: 'GPT-6 Luna',
+        reasoning: true,
+        contextWindow: 272_000,
+        cost: { input: 0.5, output: 3, cacheRead: 0.05, cacheWrite: 0 },
+      },
     ],
   },
   {

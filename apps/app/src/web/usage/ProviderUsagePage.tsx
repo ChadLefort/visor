@@ -19,7 +19,7 @@ import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits'
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
-import { changeLabel, formatAxisCost, longDayLabel, totalTokens } from './format';
+import { formatAxisCost, longDayLabel, spendTotal, totalTokens } from './format';
 import { RangePicker } from './RangePicker';
 import { toneAt } from './tones';
 import { limitFullAt } from './usage-pace';
@@ -77,15 +77,10 @@ const Limits: FC<LimitsProps> = ({ usage }) => {
 
 const detailTotals = (history: UsageProviderHistory, days: number): Total[] => {
   const { totals, busiest } = history;
-  const change = changeLabel(totals, days);
   const { input, output, cacheRead, cacheWrite } = totals.tokens;
 
   return [
-    {
-      label: 'Spend',
-      value: costLabel(totals.cost),
-      ...(change ? { detail: change, tone: 'up' as const } : {}),
-    },
+    spendTotal(totals, days),
     {
       label: 'Tokens',
       value: formatTokens(totalTokens(totals)),
@@ -166,7 +161,10 @@ const Places: FC<{ history: UsageProviderHistory }> = ({ history }) => {
       <h2 id="usage-places-title">Where it went</h2>
       <ul className="usage-places" data-vim-list="controls">
         {history.places.map((place) => (
-          <li key={`${place.kind}:${place.key ?? place.name}`} className="usage-place">
+          <li
+            key={`${place.kind}:${place.instance ?? ''}:${place.key ?? place.name}`}
+            className="usage-place"
+          >
             {place.key ? (
               <Link to="/chat/$key" params={{ key: place.key }} className="usage-place-name">
                 {place.name}
@@ -178,6 +176,7 @@ const Places: FC<{ history: UsageProviderHistory }> = ({ history }) => {
             <ShareBar percent={most > 0 ? (place.cost / most) * 100 : 0} />
             <span className="usage-place-kind">
               {place.kind === 'project' ? 'Project' : 'Conversation'}
+              {place.instance && ` on ${place.instance}`}
             </span>
           </li>
         ))}
@@ -256,6 +255,7 @@ const History: FC<HistoryProps> = ({ history, range }) => {
         <Models history={data} />
         {data.places.length > 0 && <Places history={data} />}
       </div>
+      {data.note && <p className="usage-note">{data.note}</p>}
     </>
   );
 };

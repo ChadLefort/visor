@@ -22,6 +22,7 @@ import {
   LINK_RUN_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
+  LINK_USAGE_PATH,
   LINK_VM_BUNDLE_PATH,
   LINK_VM_PATH,
 } from '@visor/shared/link/link';
@@ -51,6 +52,7 @@ import {
 import type { Application } from '~/server/runtime/application.ts';
 import { parseCertificateRequest } from '~/server/sharing/group';
 import { parseLinkedTodo } from '~/server/todos/peer-start';
+import { parseLinkedUsageAsk } from '~/server/usage-history/linked';
 import { parseFromVm, parseFromVmBundle } from '~/server/vm-outside/door';
 import { parseVmBundleRequest, parseVmRequest } from '~/server/vm-runs/door';
 
@@ -80,8 +82,25 @@ const vmRoutes = ({
       return fromVmDoor.callForBundle(seenFrom(vmHere(from), c.var.caller), asked);
     });
 
-type LinkedApp = Pick<Application, 'linkedChats' | 'peerRuns' | 'todos' | 'pairing' | 'sharing'> &
+type LinkedApp = Pick<
+  Application,
+  'linkedChats' | 'peerRuns' | 'todos' | 'usageHistory' | 'pairing' | 'sharing'
+> &
   Pick<Application, 'link' | 'vmDoor' | 'fromVmDoor' | 'notices'>;
+
+const ownerRoutes = (app: Pick<LinkedApp, 'link' | 'todos' | 'notices' | 'usageHistory'>) =>
+  new Hono<LinkedEnv>()
+    .post(LINK_TODO_PATH, signedJson(app.link, parseLinkedTodo), async (c) =>
+      c.json(await app.todos.fromPeer(c.var.caller, c.req.valid('json'))),
+    )
+    .post(
+      LINK_DISMISSALS_PATH,
+      signedJson(app.link, parseDismissalTrade, RECORDS_BODY_BYTES),
+      async (c) => c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
+    )
+    .post(LINK_USAGE_PATH, signedJson(app.link, parseLinkedUsageAsk), async (c) =>
+      c.json(await app.usageHistory.own(c.req.valid('json').range)),
+    );
 
 export const createLinkedServerRoutes = (
   app: LinkedApp,
@@ -161,11 +180,4 @@ export const createLinkedServerRoutes = (
     .post(LINK_REPOSITORY_PATH, signedJson(app.link, parseLinkedRepository), async (c) =>
       c.json(await app.peerRuns.repositoryFor(c.req.valid('json'))),
     )
-    .post(LINK_TODO_PATH, signedJson(app.link, parseLinkedTodo), async (c) =>
-      c.json(await app.todos.fromPeer(c.var.caller, c.req.valid('json'))),
-    )
-    .post(
-      LINK_DISMISSALS_PATH,
-      signedJson(app.link, parseDismissalTrade, RECORDS_BODY_BYTES),
-      async (c) => c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
-    );
+    .route('/', ownerRoutes(app));

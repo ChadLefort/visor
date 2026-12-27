@@ -1,4 +1,7 @@
+import { costLabel } from '@visor/shared/models/session-usage';
 import type { UsageSpend } from '@visor/shared/models/usage-history';
+
+import type { Total } from './UsageTotals';
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
@@ -32,10 +35,22 @@ export const dayLabel = (day: string) => shortDay.format(dateOf(day));
 
 export const longDayLabel = (day: string) => longDay.format(dateOf(day));
 
-export const changeLabel = ({ cost, previousCost }: UsageSpend, days: number) => {
+const changeLabel = ({ cost, previousCost }: UsageSpend, days: number) => {
   if (previousCost <= 0) return undefined;
 
   const change = Math.round(((cost - previousCost) / previousCost) * 100);
 
   return `${change > 0 ? '+' : ''}${change}% on the ${days} days before`;
+};
+
+export const spendTotal = (spend: UsageSpend, days: number): Total => {
+  const total = { label: 'Spend', value: costLabel(spend.cost) };
+
+  if (spend.outsideCost > 0) {
+    return { ...total, detail: `${costLabel(spend.outsideCost)} outside Visor` };
+  }
+
+  const change = changeLabel(spend, days);
+
+  return { ...total, ...(change ? { detail: change, tone: 'up' } : {}) };
 };

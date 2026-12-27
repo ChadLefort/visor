@@ -81,7 +81,7 @@ struct UsageProviderScreen: View {
       UsageTotalsGrid(totals: UsageTotal.provider(value, days: range.days))
       UsageChartSection(
         title: "Spend by model", days: value.days, series: UsageSeries.models(value), look: .lines,
-        format: UsageScale.cost)
+        format: UsageScale.cost, note: value.note)
       UsageChartSection(
         title: "Tokens over time", days: value.days, series: UsageSeries.tokens(value), look: .bars,
         format: UsageLabels.tokens, height: 150)
@@ -171,7 +171,7 @@ private struct UsagePlacesSection: View {
 
         HStack(spacing: 10) {
           SegmentedBar(fraction: most > 0 ? place.cost / most : 0, tint: Palette.teal)
-          Text(place.isProject ? "Project" : "Conversation").font(.caption).foregroundStyle(Palette.muted)
+          Text(place.kindLabel).font(.caption).foregroundStyle(Palette.muted)
         }
       }
 

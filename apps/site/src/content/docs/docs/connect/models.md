@@ -160,13 +160,31 @@ Settings, Image generation lets agents generate images using your ChatGPT image 
 
 ## Usage
 
-The **Usage** page shows spend for the last 7, 30 or 90 days. It has totals for spend, tokens, cache hits and the top model, and a daily spend chart by provider. Each provider gets a card with its limits, reset times and spend over the range. Spend is priced at API rates, even on a subscription, and counts chats Visor ran, so Claude Code and Codex CLI sessions show their limits but no spend. Click a card for the provider's own page. It shows the limits, with a note when one is on pace to run out before it resets. It also has spend by model and tokens by kind over time, a table of the provider's models, and the projects and chats that spent the most. In the web app, the range stays in the page's address. Visor polls providers about every five minutes, even when the page is closed, and marks stale readings out of date. It refreshes Pi and Claude Code credentials itself, and asks you to sign in again when a sign-in has expired. For an account whose sign-in expired, a chat's usage ring offers **Sign in again** in the Mac app, and the usage sheet offers **Sign in** on iPhone.
+The **Usage** page shows spend for the last 7 or 30 days. It has totals for spend, tokens, cache hits and the top model, and a daily spend chart by provider. Each provider gets a card with its limits, reset times and spend over the range. Spend is priced at API rates, even on a subscription. It counts the chats Visor ran and, as [a series of its own](#usage-from-outside-visor), what Claude Code, Codex, Copilot's CLI and Pi spent outside Visor. Click a card for the provider's own page. It shows the limits, with a note when one is on pace to run out before it resets. It also has spend by model and tokens by kind over time, a table of the provider's models, and the projects and chats that spent the most. In the web app, the range stays in the page's address. Visor polls providers about every five minutes, even when the page is closed, and marks stale readings out of date. It refreshes Pi and Claude Code credentials itself, and asks you to sign in again when a sign-in has expired. For an account whose sign-in expired, a chat's usage ring offers **Sign in again** in the Mac app, and the usage sheet offers **Sign in** on iPhone.
 
 - **Anthropic and Claude Code** appear on separate cards with plan windows and **Extra usage** spend against monthly caps. When extra usage is active, a chat's usage ring tracks it. Claude plans with separate model limits (such as Fable's weekly window) show them beside the main weekly window.
 - **Antigravity** reports 5-hour and weekly limits per model group without consuming quota once signed in through Visor, read from Antigravity's CLI (`agy usage`). Without the CLI, or with one too old to report usage, they show as unavailable until you install or update it.
 - **Other providers** (Codex, OpenAI, GitHub Copilot, OpenRouter, Fireworks, Vercel AI Gateway, OpenCode Go, xAI) read through [pi-usage](https://github.com/narumiruna/pi-extensions/tree/main/packages/pi-usage), showing percentages, allowances or balances as reported. Use **Codex** for ChatGPT plan usage, because the newer OpenAI sign-in does not report usage. Codex accounts with banked resets show the count and next expiry.
 
 **Refresh usage** reads every signed-in account again now. Visor asks a provider at most once every 30 seconds however often you press it, so a second press soon after shows the same numbers. The usage ring on Home opens **Account limits**, with **Open Usage** for the full page. In the iPhone app, you can refresh there too.
+
+### Usage from outside Visor
+
+Claude Code, Codex, Copilot's CLI and Pi keep a log of each session on the machine they run on. Visor reads those logs for the last 30 days and shows what each provider spent as a series of its own, such as **Claude Code outside Visor**, in a lighter shade of the provider's color. A Pi session counts toward the provider it used. This includes sessions you run in Visor's own terminal panes, since those aren't chats.
+
+- **Totals** include it, and **Spend** says how much of it came from outside Visor.
+- **Where it went** counts it toward the project the session ran in.
+- **A model with no API price**, such as Codex's automatic review, counts its tokens but no spend.
+
+Visor never changes these logs. It follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `PI_CODING_AGENT_DIR` when they're set. Copilot in VS Code, on GitHub.com or reviewing pull requests, and Antigravity sessions outside Visor, aren't in the graph.
+
+### Usage from linked instances
+
+When [instances are linked](/docs/settings/instances/), the Usage page on any of them adds up what all of them spent, in chats and outside Visor. A line under the chart names the instances it counted, and any it couldn't read, such as one that's asleep or on an older Visor. **Where it went** says which instance a chat ran on. A session two instances can both read counts once.
+
+### What usage stays private
+
+Visor reads only the tokens, cost, model, time, session ID and folder from an agent's log, never your messages. They stay on your machines: linked instances share totals per chat and day with each other over their signed connection, with each chat's title and project. None of it goes into [error reports](/docs/settings/settings/#error-reports) or Visor's own log, even when reading it fails.
 
 ### Copilot through an organization
 

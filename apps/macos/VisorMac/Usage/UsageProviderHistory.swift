@@ -24,6 +24,8 @@ struct UsageProviderHistoryView: View {
       } aside: {
         UsagePlacesCard(places: history.places)
       }
+
+      UsageSource(note: history.note)
     }
   }
 }
@@ -126,7 +128,7 @@ private struct UsagePlacesCard: View {
 
             HStack(spacing: Space.md) {
               SegmentedBar(fraction: most > 0 ? place.cost / most : 0, tint: Palette.orange)
-              Text(place.isProject ? "Project" : "Conversation").font(.desk(.caption)).foregroundStyle(Palette.muted)
+              Text(place.kindLabel).font(.desk(.caption)).foregroundStyle(Palette.muted)
             }
           }
           .padding(.horizontal, Space.lg)

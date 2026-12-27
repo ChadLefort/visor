@@ -124,6 +124,7 @@ export const LINK_RUN_EXEC_PATH = '/api/link/peer/run-exec';
 export const LINK_REPOSITORY_PATH = '/api/link/peer/repository';
 export const LINK_TODO_PATH = '/api/link/peer/todo';
 export const LINK_DISMISSALS_PATH = '/api/link/peer/dismissals';
+export const LINK_USAGE_PATH = '/api/link/peer/usage';
 /**
  * Linking with a matching code, before the two are linked: the steps carry no keys or secrets
  * until the owner approves, so this one route takes no key and is rate limited instead.

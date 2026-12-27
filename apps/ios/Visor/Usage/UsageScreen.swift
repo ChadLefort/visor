@@ -23,7 +23,7 @@ struct UsageScreen: View {
         UsageTotalsGrid(totals: UsageTotal.overview(value, days: range.days))
         UsageChartSection(
           title: "Spend over time", days: value.days, series: UsageSeries.providers(value), look: .bars,
-          format: UsageScale.cost)
+          format: UsageScale.cost, note: value.note)
       } else if let problem = history.problem {
         UsageProblem(text: problem) { Task { await history.refresh() } }
       } else {

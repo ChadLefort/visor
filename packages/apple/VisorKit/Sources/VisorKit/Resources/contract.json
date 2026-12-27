@@ -5745,14 +5745,12 @@
   "usageHistory": {
     "ranges": [
       "7d",
-      "30d",
-      "90d"
+      "30d"
     ],
     "range": "30d",
     "days": {
       "7d": 7,
-      "30d": 30,
-      "90d": 90
+      "30d": 30
     }
   },
   "visorService": "_visor._tcp",

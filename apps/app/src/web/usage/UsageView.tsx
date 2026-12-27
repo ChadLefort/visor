@@ -22,10 +22,10 @@ import {
   useRememberHeights,
 } from '~/web/shared/remembered-heights';
 
-import { changeLabel, formatAxisCost, totalTokens } from './format';
+import { formatAxisCost, spendTotal, totalTokens } from './format';
 import { ProviderCard } from './ProviderCard';
 import { RangePicker } from './RangePicker';
-import { toneAt } from './tones';
+import { outsideToneAt, toneAt } from './tones';
 import { usageHistoryQuery, usageQuery, useRefreshUsage } from './usage-query';
 import { firstRead, shown, signedIn } from './usage-reading';
 import { DailyChart, DailyChartSkeleton } from './UsageCharts';
@@ -45,15 +45,16 @@ type CardShape = z.infer<typeof CardShapeSchema>;
 
 const CardsSchema = z.array(CardShapeSchema);
 
-const usageShape = persistedStore<{ cards: CardShape[] }>({
+const usageShape = persistedStore<{ cards: CardShape[]; note: boolean }>({
   key: 'visor:usage:shape',
   defaults: {
     cards: [
       { windows: 3, banked: false, spend: true },
       { windows: 2, banked: false, spend: true },
     ],
+    note: false,
   },
-  schema: z.object({ cards: z.optional(CardsSchema) }),
+  schema: z.object({ cards: z.optional(CardsSchema), note: z.optional(z.boolean()) }),
 });
 
 type Card = {
@@ -266,15 +267,10 @@ const cardsOf = (
 const overviewTotals = (history: UsageHistory, days: number): Total[] => {
   const { totals, topModel } = history;
   const tokens = totalTokens(totals);
-  const change = changeLabel(totals, days);
   const fromCache = tokens > 0 ? Math.round((totals.tokens.cacheRead / tokens) * 100) : 0;
 
   return [
-    {
-      label: 'Spend',
-      value: costLabel(totals.cost),
-      ...(change ? { detail: change, tone: 'up' as const } : {}),
-    },
+    spendTotal(totals, days),
     {
       label: 'Tokens',
       value: formatTokens(tokens),
@@ -300,12 +296,30 @@ const overviewTotals = (history: UsageHistory, days: number): Total[] => {
   ];
 };
 
-const OverviewSkeleton: FC = () => (
-  <>
-    <TotalsSkeleton totals={OVERVIEW_TOTAL_BONES} />
-    <DailyChartSkeleton title="Spend over time" />
-  </>
-);
+const seriesOf = ({ providers, series }: UsageHistory) =>
+  series.map(({ provider, name, outside, dailyCost }) => {
+    const index = providers.findIndex((item) => item.provider === provider);
+
+    return { name, tone: outside ? outsideToneAt(index) : toneAt(index), values: dailyCost };
+  });
+
+const NOTE_BONE = 'From one instance and another.';
+
+const OverviewSkeleton: FC = () => {
+  const note = useStore(usageShape, (state) => state.note);
+
+  return (
+    <>
+      <TotalsSkeleton totals={OVERVIEW_TOTAL_BONES} />
+      <DailyChartSkeleton title="Spend over time" />
+      {note && (
+        <p className="usage-note" aria-hidden="true">
+          <TextBone text={NOTE_BONE} />
+        </p>
+      )}
+    </>
+  );
+};
 
 type OverviewProps = { history: UseQueryResult<UsageHistory>; range: UsageRange };
 
@@ -327,14 +341,19 @@ const Overview: FC<OverviewProps> = ({ history, range }) => {
         days={data.days}
         look="bars"
         format={formatAxisCost}
-        series={data.providers.map((provider, index) => ({
-          name: provider.label,
-          tone: toneAt(index),
-          values: provider.dailyCost,
-        }))}
+        series={seriesOf(data)}
       />
+      {data.note && <p className="usage-note">{data.note}</p>}
     </>
   );
+};
+
+const useRememberNote = (history: UsageHistory | undefined) => {
+  const note = history && Boolean(history.note);
+
+  useEffect(() => {
+    if (note !== undefined && note !== usageShape.getState().note) usageShape.setState({ note });
+  }, [note]);
 };
 
 const useOverview = (range: UsageRange) => {
@@ -361,6 +380,7 @@ export const UsageView: FC = () => {
   const remembered = useStore(usageShape, (state) => state.cards.length);
 
   useRememberCards(cards, partial);
+  useRememberNote(history.data);
   useRememberHeights('usage:cards', partial ? null : list);
 
   const fetching =

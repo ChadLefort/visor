@@ -78,10 +78,10 @@ Removed from main on 2026-12-05 (commit 1ee926ff6) to cut SSH and socket handlin
 
 ### Usage from outside Visor
 
-The Usage page's spend and tokens graphs only count Visor's own conversations (the limit bars are account-wide already). Show work done outside Visor as its own "outside Visor" series:
+Claude Code, Codex, Copilot's CLI and Pi are read from their session logs (`apps/app/src/server/usage-history/outside`), and linked instances add theirs. Still to do:
 
-- Start with the agents the owner uses: Claude Code, Codex and Pi, read from their local session logs on each machine. One small reader per agent, behind a shared shape, so another agent is one more reader and no page change.
-- Skip sessions Visor started, so nothing counts twice, and have each instance report its own machine.
+- **Copilot's code reviews and other clients.** Only GitHub's organization billing API has them. Only an organization's admins can read it, it takes a request per day of history, and it counts Visor's and Pi's own Copilot use too.
+- **Antigravity**, as a graph of how much of each limit was used per day, saved from the `agy usage --json` readings Visor already takes. Its own files stay unread for this, because of [Google's terms](antigravity.md#googles-terms).
 - Every other agent waits until someone asks for it.
 
 ### Talk to Visor on the web

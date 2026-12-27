@@ -222,14 +222,11 @@ test("a card opens its provider's page for the same range, which the address kee
   await expect(page.getByRole('radio', { name: '7 days' })).toBeChecked();
   await expect(page.getByRole('row', { name: /Claude Opus 5\.5/ })).toBeVisible();
 
-  await page.getByText('90 days', { exact: true }).click();
-  await expect.poll(() => location(page)).toBe('/usage/openai-codex?span=90d');
-
   await page
     .getByRole('navigation', { name: 'Breadcrumb' })
     .getByRole('link', { name: 'Usage' })
     .click();
-  await expect.poll(() => location(page)).toBe('/usage?span=90d');
+  await expect.poll(() => location(page)).toBe('/usage?span=7d');
 });
 
 test("a provider's page shows its limits with their pace, totals, charts and where it went", async ({

@@ -27,6 +27,7 @@ public struct UsageTokens: Decodable, Sendable, Hashable {
 
 public struct UsageSpend: Decodable, Sendable, Hashable {
   public let cost: Double
+  public let outsideCost: Double
   public let previousCost: Double
   public let tokens: UsageTokens
   public let cacheHitPercent: Double?
@@ -67,11 +68,20 @@ public struct UsageHistory: Decodable, Sendable, Hashable {
     public var id: String { provider }
   }
 
+  public struct Series: Decodable, Sendable, Hashable {
+    public let provider: String
+    public let name: String
+    public let outside: Bool
+    public let dailyCost: [Double]
+  }
+
   public let range: String
   public let days: [String]
   public let totals: UsageSpend
   public let topModel: UsageModel?
   public let providers: [Provider]
+  public let series: [Series]
+  public let note: String?
 }
 
 public struct UsageProviderHistory: Decodable, Sendable, Hashable {
@@ -84,10 +94,15 @@ public struct UsageProviderHistory: Decodable, Sendable, Hashable {
     public let kind: String
     public let name: String
     public let key: String?
+    public let instance: String?
     public let cost: Double
 
-    public var id: String { "\(kind):\(key ?? name)" }
-    public var isProject: Bool { kind == "project" }
+    public var id: String { "\(kind):\(instance ?? ""):\(key ?? name)" }
+    public var kindLabel: String {
+      let label = kind == "project" ? "Project" : "Conversation"
+
+      return instance.map { "\(label) on \($0)" } ?? label
+    }
   }
 
   public let provider: String
@@ -99,6 +114,7 @@ public struct UsageProviderHistory: Decodable, Sendable, Hashable {
   public let models: [UsageModel]
   public let dailyTokens: [String: [Double]]
   public let places: [Place]
+  public let note: String?
 }
 
 extension UsageLabels {

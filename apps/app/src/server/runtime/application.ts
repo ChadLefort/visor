@@ -972,6 +972,11 @@ const openApplicationCore = async (
     kept: options.keptUsage ?? createMemoryKeptUsageRows(),
     projects: readNamedProjects(late),
     models: () => modelState.availableModels(),
+    knownModel: async () => {
+      await modelState.whenLoaded();
+
+      return (provider, modelId) => modelState.models.getModel(provider, modelId);
+    },
     ...(options.now ? { now: options.now } : {}),
   });
 

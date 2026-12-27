@@ -44,7 +44,7 @@ type Usage = {
   cost: { total: number };
 };
 
-const addResponse = (days: DayUsage, day: string, key: string, usage: Usage) => {
+export const addResponse = (days: DayUsage, day: string, key: string, usage: Usage) => {
   const models = days.get(day) ?? new Map<string, UsageCounts>();
   const counts = models.get(key) ?? emptyCounts();
 

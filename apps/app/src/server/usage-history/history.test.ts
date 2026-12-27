@@ -67,6 +67,7 @@ it('sums the range by provider with each day in order, the week before beside it
 
   expect(overview.totals).toEqual({
     cost: 10,
+    outsideCost: 0,
     previousCost: 2,
     tokens: { input: 600, output: 200, cacheRead: 2700, cacheWrite: 0 },
     cacheHitPercent: 82,
@@ -157,12 +158,58 @@ it("gives a provider's models, tokens by kind, busiest day and where its spend w
   ]);
 });
 
+it('keeps spend from outside Visor in a series of its own, and compares only what Visor spent', () => {
+  const outside: ChatSpend = {
+    key: 'openai-codex:session',
+    title: 'openai-codex:session',
+    project: 'test-chambers',
+    outside: true,
+    days: [
+      days({
+        '2026-12-18': { 'openai-codex/gpt-5.5-codex': counts(20) },
+        '2026-12-10': { 'openai-codex/gpt-5.5-codex': counts(30) },
+      }),
+    ],
+  };
+
+  const overview = usageOverview([...chats, outside], window);
+
+  expect(overview.totals).toMatchObject({ cost: 30, outsideCost: 20, previousCost: 2 });
+
+  expect(overview.series).toEqual([
+    {
+      provider: 'openai-codex',
+      name: 'Codex',
+      outside: false,
+      dailyCost: [0, 0, 0, 0, 0, 3, 0],
+    },
+    {
+      provider: 'openai-codex',
+      name: 'Codex outside Visor',
+      outside: true,
+      dailyCost: [0, 0, 0, 0, 0, 0, 20],
+    },
+    {
+      provider: 'anthropic',
+      name: 'Anthropic',
+      outside: false,
+      dailyCost: [1, 0, 0, 0, 0, 0, 6],
+    },
+  ]);
+
+  expect(providerHistory([...chats, outside], 'openai-codex', window).places).toEqual([
+    { kind: 'project', name: 'test-chambers', cost: 23 },
+    { kind: 'conversation', name: 'Fix the login loop', key: 'CHAT-1', cost: 3 },
+  ]);
+});
+
 it('says nothing was spent rather than inventing a busiest day or top model', () => {
   const quiet = usageOverview([], window);
 
   expect(quiet.topModel).toBeUndefined();
   expect(quiet.totals).toEqual({
     cost: 0,
+    outsideCost: 0,
     previousCost: 0,
     tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
     conversations: 0,

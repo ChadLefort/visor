@@ -9,6 +9,7 @@ import {
   LINK_CHATS_PATH,
   LINK_NOW_PATH,
   LINK_REPORT_PATH,
+  LINK_USAGE_PATH,
   LinkedChatRequestSchema,
   LinkedChatsRequestSchema,
 } from '@visor/shared/link/link';
@@ -19,6 +20,8 @@ import { savedConfig } from '~/server/link/config';
 import type { LinkConfig } from '~/server/link/config';
 import { sealGroup } from '~/server/link/group-document';
 import { newSigningKeys, signedHeaders } from '~/server/link/signing';
+
+import { linkedMachineUsage } from './usage-history';
 
 export type Machine = { url: string; name: string };
 
@@ -187,6 +190,8 @@ export const answerAsMachines = (
         }),
       });
     }
+
+    if (pathname === LINK_USAGE_PATH) return Response.json(linkedMachineUsage());
 
     if (pathname === LINK_NOW_PATH) {
       return Response.json({ items: [], standings: work?.standings(machine) ?? {} });

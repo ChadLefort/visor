@@ -71,6 +71,7 @@ struct UsagePage: View {
         if let value = history.value {
           UsageTotals(totals: UsageTotal.overview(value, days: spot.range.days))
           spendChart(value)
+          UsageSource(note: value.note)
         } else if let problem = history.problem, !history.loading {
           UsageProblem(text: problem) { Task { await load() } }
         } else {
@@ -196,6 +197,16 @@ struct UsageHeader<Lead: View>: View {
 extension UsageHeader where Lead == EmptyView {
   init(title: String, detail: String?, range: Binding<UsageRange>, refresh: Refresh) {
     self.init(title: title, detail: detail, range: range, refresh: refresh) { EmptyView() }
+  }
+}
+
+struct UsageSource: View {
+  let note: String?
+
+  var body: some View {
+    if let note {
+      Text(note).font(.desk(.row)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+    }
   }
 }
 

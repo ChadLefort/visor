@@ -52,6 +52,7 @@ struct UsageChartSection: View {
   let look: UsageChartLook
   let format: (Double) -> String
   var height: CGFloat = 180
+  var note: String?
 
   var body: some View {
     Section {
@@ -64,6 +65,8 @@ struct UsageChartSection: View {
       .padding(.vertical, 8)
     } header: {
       Text(title)
+    } footer: {
+      if let note { Text(note) }
     }
     .listRowBackground(Palette.panel)
   }

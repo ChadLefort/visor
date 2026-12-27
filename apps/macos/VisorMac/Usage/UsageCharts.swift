@@ -23,11 +23,17 @@ struct UsageDailyChart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
-      HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-        Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: Space.md)
-        if series.count > 1 { legend }
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.md) {
+          heading
+          Spacer(minLength: Space.md)
+          if series.count > 1 { legend.fixedSize() }
+        }
+
+        VStack(alignment: .leading, spacing: Space.xs) {
+          heading
+          legend
+        }
       }
 
       UsageChart(title: title, days: days, series: series, look: look, format: format)
@@ -38,8 +44,13 @@ struct UsageDailyChart: View {
     .boardCard()
   }
 
+  private var heading: some View {
+    Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+      .accessibilityAddTraits(.isHeader)
+  }
+
   private var legend: some View {
-    HStack(spacing: Space.md) {
+    WrappingRow(spacing: Space.md, lineSpacing: Space.xs) {
       ForEach(series) { UsageLegendItem(series: $0) }
     }
     .accessibilityElement(children: .combine)

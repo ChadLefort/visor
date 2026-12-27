@@ -6,10 +6,11 @@ import Testing
 @Test func readsTheUsageHistoryTheServerSends() throws {
   let json = """
     {"range":"30d","days":["2026-12-18","2026-12-19"],
-     "totals":{"cost":120,"previousCost":100,"tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},
+     "totals":{"cost":120,"outsideCost":20,"previousCost":100,"tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},
        "cacheHitPercent":89,"conversations":3},
-     "providers":[{"provider":"anthropic","label":"Anthropic","spend":{"cost":120,"previousCost":100,
-       "tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},"dailyCost":[50,70]}]}
+     "providers":[{"provider":"anthropic","label":"Anthropic","spend":{"cost":120,"outsideCost":20,"previousCost":100,
+       "tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},"dailyCost":[50,70]}],
+     "series":[{"provider":"anthropic","name":"Anthropic outside Visor","outside":true,"dailyCost":[0,20]}]}
     """
   let history = try JSONDecoder().decode(UsageHistory.self, from: Data(json.utf8))
 
@@ -18,6 +19,8 @@ import Testing
   #expect(history.totals.change(over: 30) == "+20% on the 30 days before")
   #expect(history.totals.cacheHits == "89%")
   #expect(history.providers.first?.dailyCost == [50, 70])
+  #expect(history.totals.outsideCost == 20)
+  #expect(history.series.first?.outside == true)
   #expect(UsageRange.standard.days == 30)
 }
 

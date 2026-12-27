@@ -146,6 +146,7 @@ const sum = (values: readonly number[]) => values.reduce((total, value) => total
 
 const spendOf = (cost: number, conversations: number): UsageSpend => ({
   cost,
+  outsideCost: 0,
   previousCost: cost * 0.8,
   tokens: {
     input: cost * 40_000,
@@ -175,7 +176,14 @@ const historyOf = (range: UsageRange, fable: boolean): UsageHistory => {
 
   const cost = sum(providers.map((item) => item.spend.cost));
 
-  return { range, days, totals: spendOf(cost, 6), providers };
+  const series = providers.map(({ provider, label, dailyCost }) => ({
+    provider,
+    name: label,
+    outside: false,
+    dailyCost,
+  }));
+
+  return { range, days, totals: spendOf(cost, 6), providers, series };
 };
 
 const providerHistoryOf = (provider: string, range: UsageRange): UsageProviderHistory => {

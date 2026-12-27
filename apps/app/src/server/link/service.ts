@@ -24,12 +24,14 @@ import {
   LINK_RUN_BUNDLE_PATH,
   LINK_SYNC_PATH,
   LINK_TODO_PATH,
+  LINK_USAGE_PATH,
   LINK_VERSION,
   LINK_VM_BUNDLE_PATH,
   LINK_VM_PATH,
   LinkClaimSchema,
   linkedSignInPage,
 } from '@visor/shared/link/link';
+import type { LinkedUsageRequest } from '@visor/shared/models/usage-history';
 import {
   PUSH_CLEARED_PATH,
   PUSH_DESK_PATH,
@@ -503,6 +505,8 @@ export type PeerPath = VmPath | typeof LINK_CHATS_PATH | typeof LINK_REPORT_PATH
 
 const VM_CALL_MS = 2 * 60_000;
 
+const USAGE_BODY_BYTES = 8 * 1024 * 1024;
+
 const isBrief = (path: PeerPath) => path === LINK_CHATS_PATH || path === LINK_REPOSITORY_PATH;
 
 const briefly = (path: PeerPath) => (isBrief(path) ? { timeoutMs: BRIEF_CALL_MS } : undefined);
@@ -640,6 +644,8 @@ const peerCalls = (state: LinkState) => ({
   },
   askTodo: (url: string, body: LinkedTodoRequest, timeoutMs?: number) =>
     call(state, member(state, url).url, LINK_TODO_PATH, body, timeoutMs ? { timeoutMs } : {}),
+  askUsage: (url: string, body: LinkedUsageRequest) =>
+    call(state, member(state, url).url, LINK_USAGE_PATH, body, { limit: USAGE_BODY_BYTES }),
   tradeDismissals: (url: string, body: object) =>
     call(state, member(state, url).url, LINK_DISMISSALS_PATH, body, {
       limit: RECORDS_BODY_BYTES,

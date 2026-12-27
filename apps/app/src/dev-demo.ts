@@ -199,7 +199,7 @@ try {
     { seedShapedChats },
     { seedTerminalColorsChat },
     { seedRealChat },
-    { seedUsageHistory },
+    { seedOutsideUsage, seedUsageHistory },
     { playedChatShell, sealedOverrides, sealedSettings },
     { CHROME },
   ] = await Promise.all([
@@ -720,6 +720,7 @@ try {
     if (realChat) await seedRealChat(app, repository, realChat);
 
     await seedUsageHistory(app);
+    await seedOutsideUsage(home);
 
     await app.memory.save({
       soul: 'You are Visor, a calm and precise assistant with a dry sense of humor. Keep answers short, say what you did, and ask before anything you cannot undo.',

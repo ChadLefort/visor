@@ -9,6 +9,7 @@ import { contains } from '@visor/shared/profile/paths.node';
 import type { Project } from '@visor/shared/projects/projects';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 
+import type { LinkService } from '~/server/link/service';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { localDay } from '~/server/time/local-day';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
@@ -21,13 +22,21 @@ import { keptChatsOf, keptRowsOf } from './kept-rows';
 import type { KeptUsageRows } from './kept-rows';
 import { createUsageLedger } from './ledger';
 import type { DayUsage } from './ledger';
+import { countedOnce, linkedUsageOf, readLinkedUsage } from './linked';
+import { createOutsideUsage, outsideModel } from './outside/outside';
+import type { FindModel } from './outside/outside';
+import { withoutDetails } from './private-failure';
+
+type KnownProject = Pick<Project, 'path' | 'name'>;
 
 type NamedModel = { provider: string; id: string; name: string };
 
 export type UsageHistoryDependencies = FeatureContext & {
   kept: KeptUsageRows;
-  projects: () => Promise<readonly Pick<Project, 'path' | 'name'>[]>;
+  link: () => Pick<LinkService, 'view' | 'isAway' | 'askUsage'>;
+  projects: () => Promise<readonly KnownProject[]>;
   models: () => Promise<readonly NamedModel[]>;
+  knownModel: () => Promise<FindModel>;
   now?: () => number;
 };
 
@@ -37,10 +46,8 @@ const LONGEST_RANGE = Math.max(...Object.values(USAGE_RANGE_DAYS));
 
 const SCAN_PAGE = 500;
 
-const projectOf = (projects: readonly Pick<Project, 'path' | 'name'>[], item: StoredItem) => {
-  const places = [item.sourceRepo, item.repository, item.workspace].filter(
-    (place): place is string => Boolean(place),
-  );
+const projectAt = (projects: readonly KnownProject[], ...at: (string | undefined)[]) => {
+  const places = at.filter((place): place is string => Boolean(place));
 
   const project = projects.find(({ path }) =>
     places.some((place) => place === path || contains(path, place)),
@@ -49,12 +56,15 @@ const projectOf = (projects: readonly Pick<Project, 'path' | 'name'>[], item: St
   return project?.name ?? (places[0] ? basename(places[0]) : undefined);
 };
 
-const namesOf = (models: readonly NamedModel[]): UsageNames => {
+const namesOf = (models: readonly NamedModel[], known: FindModel): UsageNames => {
   const named = new Map(models.map((model) => [`${model.provider}/${model.id}`, model.name]));
 
   return {
     provider: usageAccountLabel,
-    model: (provider, modelId) => named.get(`${provider}/${modelId}`) || modelId,
+    model: (provider, modelId) =>
+      named.get(`${provider}/${modelId}`) ||
+      outsideModel(known, provider, modelId)?.name ||
+      modelId,
   };
 };
 
@@ -88,12 +98,12 @@ const createChatReader = (feature: FeatureContext) => {
   const readChat = async (
     id: ConversationId,
     item: StoredItem,
-    known: readonly Pick<Project, 'path' | 'name'>[],
+    known: readonly KnownProject[],
     timeZone: string,
   ): Promise<ChatSpend> => {
     const agents = await feature.harness().snapshot(AgentsDoc, id, feature.context);
     const ids = [id, ...(agents ? agentConversations(agents) : [])];
-    const project = projectOf(known, item);
+    const project = projectAt(known, item.sourceRepo, item.repository, item.workspace);
 
     return {
       key: item.key,
@@ -108,12 +118,26 @@ const createChatReader = (feature: FeatureContext) => {
 
 export const createUsageHistory = ({
   kept,
+  link,
   projects,
   models,
+  knownModel,
   now = Date.now,
   ...feature
 }: UsageHistoryDependencies) => {
   const readChat = createChatReader(feature);
+  const readOutside = createOutsideUsage();
+
+  const outsideChats = async (timeZone: string, find: FindModel): Promise<ChatSpend[]> => {
+    const since = now() - (LONGEST_RANGE + 1) * DAY_MS;
+    const known = await projects();
+
+    return (await readOutside(since, timeZone, find)).map(({ key, cwd, days }) => {
+      const project = projectAt(known, cwd);
+
+      return { key, title: key, ...(project ? { project } : {}), days: [days], outside: true };
+    });
+  };
 
   const readChats = async (range: UsageRange, timeZone: string) => {
     const harness = feature.harness();
@@ -133,43 +157,60 @@ export const createUsageHistory = ({
     return chats;
   };
 
-  const windowFor = async (range: UsageRange) => {
+  const chatsHere = async (range: UsageRange, find: FindModel) => {
     const timeZone = localTimeZone();
 
+    return [...(await readChats(range, timeZone)), ...(await outsideChats(timeZone, find))];
+  };
+
+  const windowFor = async (range: UsageRange) => {
+    const find = await knownModel();
+
+    const [here, linked] = await Promise.all([
+      chatsHere(range, find),
+      readLinkedUsage(link(), range),
+    ]);
+
     return {
-      chats: await readChats(range, timeZone),
+      chats: countedOnce([...here, ...linked.chats]),
+      note: linked.note ? { note: linked.note } : {},
       window: {
         range,
-        today: localDay(now(), timeZone),
-        names: namesOf(await models()),
+        today: localDay(now(), localTimeZone()),
+        names: namesOf(await models(), find),
       },
     };
   };
 
   return {
-    keep: async (key: string) => {
-      const harness = feature.harness();
-      const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
-      const id = board?.tickets[key];
-      const item = id && (await harness.snapshot(ItemDoc, id, feature.context))?.item;
+    keep: (key: string) =>
+      withoutDetails(async () => {
+        const harness = feature.harness();
+        const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
+        const id = board?.tickets[key];
+        const item = id && (await harness.snapshot(ItemDoc, id, feature.context))?.item;
 
-      if (!id || !item) return;
+        if (!id || !item) return;
 
-      const timeZone = localTimeZone();
-      const chat = await readChat(id, item, await projects(), timeZone);
-      const oldest = localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone);
+        const timeZone = localTimeZone();
+        const chat = await readChat(id, item, await projects(), timeZone);
+        const oldest = localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone);
 
-      await kept.keep(keptRowsOf(chat), oldest);
-    },
-    overview: async (range: UsageRange) => {
-      const { chats, window } = await windowFor(range);
+        await kept.keep(keptRowsOf(chat), oldest);
+      }),
+    own: (range: UsageRange) =>
+      withoutDetails(async () => linkedUsageOf(await chatsHere(range, await knownModel()))),
+    overview: (range: UsageRange) =>
+      withoutDetails(async () => {
+        const { chats, note, window } = await windowFor(range);
 
-      return usageOverview(chats, window);
-    },
-    provider: async (provider: string, range: UsageRange) => {
-      const { chats, window } = await windowFor(range);
+        return { ...usageOverview(chats, window), ...note };
+      }),
+    provider: (provider: string, range: UsageRange) =>
+      withoutDetails(async () => {
+        const { chats, note, window } = await windowFor(range);
 
-      return providerHistory(chats, provider, window);
-    },
+        return { ...providerHistory(chats, provider, window), ...note };
+      }),
   };
 };

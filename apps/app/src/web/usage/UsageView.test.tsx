@@ -56,6 +56,7 @@ const snapshot = (
 
 const spend = (cost: number, previousCost = 0): UsageSpend => ({
   cost,
+  outsideCost: 0,
   previousCost,
   tokens: { input: 1000, output: 500, cacheRead: 8500, cacheWrite: 0 },
   cacheHitPercent: 89,
@@ -69,6 +70,10 @@ const history: UsageHistory = {
   providers: [
     { provider: 'openai-codex', label: 'Codex', spend: spend(9), dailyCost: [4, 5] },
     { provider: 'ollama', label: 'ollama', spend: spend(3), dailyCost: [1, 2] },
+  ],
+  series: [
+    { provider: 'openai-codex', name: 'Codex', outside: false, dailyCost: [4, 5] },
+    { provider: 'ollama', name: 'ollama', outside: false, dailyCost: [1, 2] },
   ],
 };
 
@@ -117,6 +122,21 @@ it('shows the spend first, then a card per provider, the busiest first and limit
   expect(cards(html).map((card) => card.split(' ')[0])).toEqual(['Codex', 'ollama', 'Anthropic']);
   expect(cards(html)[0]).toContain('$9.00 10K tokens · 30 days');
   expect(html).toContain('href="/usage/openai-codex"');
+});
+
+it('says how much was spent outside Visor in place of a change it cannot compare', async () => {
+  const html = await render([], {
+    ...history,
+    totals: { ...spend(32, 10), outsideCost: 20 },
+    series: [
+      ...history.series,
+      { provider: 'openai-codex', name: 'Codex outside Visor', outside: true, dailyCost: [0, 20] },
+    ],
+  });
+
+  expect(textOf(html)).toContain('Spend $32.00 $20.00 outside Visor');
+  expect(textOf(html)).not.toContain('days before');
+  expect(textOf(html)).toContain('Codex ollama Codex outside Visor');
 });
 
 it("gives a provider with limits but no spend its limits alone, never a $0.00 it didn't spend", async () => {
