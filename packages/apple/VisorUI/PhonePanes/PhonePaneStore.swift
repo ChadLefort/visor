@@ -176,7 +176,7 @@
       let next = layout.dropping(mover.pane, at: mover.point, heading: heading, in: window)
       let closes = next?.panes.contains(mover.pane) == false
 
-      return mover.isNew || mover.carried || closes ? next : nil
+      return mover.carried || closes ? next : nil
     }
 
     @discardableResult

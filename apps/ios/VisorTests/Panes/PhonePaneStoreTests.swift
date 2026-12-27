@@ -147,6 +147,17 @@ struct PhonePaneStoreTests {
     #expect(store.panes.count == 1 && store.mover == nil)
   }
 
+  @Test func holdingATitleWithoutMovingOpensNothing() {
+    let store = store()
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    store.carry(to: CGPoint(x: 206, y: 92))
+
+    #expect(store.mover?.next == nil)
+    #expect(!store.drop())
+    #expect(store.panes.count == 1 && store.mover == nil)
+  }
+
   @Test func anEmptyPaneAsksUntilItGoesSomewhere() {
     let store = store()
 

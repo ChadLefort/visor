@@ -9,7 +9,7 @@ The iPhone app has the same chats, tickets and pages as your other devices. [Rea
 
 Two pages fit on the screen at once, such as a chat with a terminal above it. Each has its own back button and menu.
 
-1. Touch and hold a page's title until the phone buzzes. Drag to the top or bottom half and let go, and the new pane opens there. Let go on the ✕ in the middle, or off the side of the screen, to cancel.
+1. Touch and hold a page's title until the phone buzzes. Drag to the top or bottom half and let go, and the new pane opens there. Let go without moving, on the ✕ in the middle or off the side of the screen to cancel.
 2. Pick what goes in it. The tiles open a page, and your recent chats are below them. Type to search chats, tickets, projects, Jira and GitHub. **Changes** is there when the other pane has a chat with a checkout.
 
 **New pane** is in a page's **•••** menu too, and in the palette you get by pulling down the title. From there it opens on top.
