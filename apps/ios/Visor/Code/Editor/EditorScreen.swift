@@ -64,6 +64,7 @@ struct EditorScreen: View {
     .animation(.snappy, value: editor.selected)
     .pageTitle(title, menu: editor.ready && !editor.tabs.isEmpty ? OpenFilesMenu(editor: editor) : nil)
     .navigationBarTitleDisplayMode(.inline)
+    .comesBack(on: editor.active.map { .editor(directory, $0) }, openedWith: .editor(directory, path, line: line))
     .commentSheets(editor)
     .sheet(item: $finderKind) { kind in
       PhoneCodeFinderSheet(initialKind: kind, directory: directory) { _, pickedPath, pickedLine in
@@ -84,6 +85,8 @@ struct EditorScreen: View {
         }
 
         Menu("More", systemImage: "ellipsis") {
+          NewPaneButton()
+
           Button("Find file", systemImage: "doc.text.magnifyingglass") { finderKind = .files }
           Button("Search code", systemImage: "magnifyingglass") { finderKind = .grep }
 

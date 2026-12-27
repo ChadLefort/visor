@@ -128,6 +128,8 @@ struct SiteActions: View {
   var body: some View {
     let other: SiteLayout = SiteLayout.remembered == .desktop ? .phone : .desktop
 
+    NewPaneButton(routes: [.sites, .site(site)])
+
     Button("Open as \(other.title)", systemImage: other.symbol) { app.path.append(.site(site, other)) }
 
     if let address = site.address {

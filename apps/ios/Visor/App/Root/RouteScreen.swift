@@ -4,7 +4,7 @@ import VisorKit
 extension View {
   func routes() -> some View {
     navigationDestination(for: Route.self) {
-      RouteScreen(route: $0).toolbarTitleDisplayMode(.inline)
+      RouteScreen(route: $0).ignoresOtherPanesKeyboard().toolbarTitleDisplayMode(.inline)
     }
   }
 }
@@ -27,7 +27,7 @@ struct RouteScreen: View {
     case .calendar: CalendarView()
     case .code: CodeView()
     case .work: WorkView()
-    case .directory(let directory): DirectoryView(directory: directory)
+    case .directory(let directory, let changes): DirectoryView(directory: directory, changes: changes)
     case .file(let directory, let path): FileView(directory: directory, path: path)
     case .jira: JiraView()
     case .jiraIssue(let key): JiraIssueView(key: key)

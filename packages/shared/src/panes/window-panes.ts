@@ -5,6 +5,8 @@ import { WebUrlSchema } from '../wire';
 
 export const PANE_LIMITS = {
   panes: 9,
+  phonePanes: 2,
+  foldablePanes: 4,
   workspaces: 9,
   minWidth: 320,
   minHeight: 200,

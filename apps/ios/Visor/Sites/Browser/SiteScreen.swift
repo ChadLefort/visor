@@ -4,10 +4,12 @@ import VisorKit
 struct SiteScreen: View {
   @Environment(AppModel.self) private var app
   let site: Site?
+  private let opened: Route
   @State private var browser: SiteBrowser
 
   init(site: Site?, layout: SiteLayout?) {
     self.site = site
+    opened = site.map { .site($0, layout) } ?? .newPage
     _browser = State(initialValue: SiteBrowser(site: site, start: site?.address, layout: layout ?? .remembered))
   }
 
@@ -17,7 +19,7 @@ struct SiteScreen: View {
         ContentUnavailableView(
           "\(site.title) stopped", systemImage: "globe", description: Text(site.localUrl))
       } else {
-        SitePage(browser: browser, client: client)
+        SitePage(browser: browser, client: client, opened: opened)
       }
     } else {
       ContentUnavailableView("Not connected", systemImage: "network.slash")
@@ -31,6 +33,7 @@ private struct SitePage: View {
   @State private var desktop = DesktopZoom()
   let browser: SiteBrowser
   let client: VisorClient
+  let opened: Route
 
   var body: some View {
     // The page runs under the glass bar, which blurs it at the scroll edge, while what's laid over it
@@ -77,7 +80,7 @@ private struct SitePage: View {
         if let typing = browser.typing { AddressField(browser: browser, typed: typing) }
       }
       .overlay(alignment: .top) { SiteLoadOverlay(browser: browser) }
-      .background { SiteHistorySync(browser: browser) }
+      .background { SiteHistorySync(browser: browser, opened: opened) }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .principal) { SiteTitle(browser: browser) }
@@ -86,12 +89,19 @@ private struct SitePage: View {
   }
 }
 
+extension SiteBrowser {
+  fileprivate func editAddress() { typing = address?.absoluteString ?? "" }
+}
+
 private struct SiteMenu: View {
+  @Environment(\.paneCue) private var paneCue
   @AppStorage(SiteSettings.screen) private var screen = DesktopScreen.standard
   @Bindable var browser: SiteBrowser
 
   var body: some View {
     Menu("More", systemImage: "ellipsis") {
+      NewPaneButton()
+
       ControlGroup {
         Button("Back", systemImage: "chevron.backward") { browser.back() }.disabled(!browser.canGoBack)
         Button("Forward", systemImage: "chevron.forward") { browser.forward() }.disabled(!browser.canGoForward)
@@ -116,6 +126,10 @@ private struct SiteMenu: View {
           browser.typing = ""
         }
 
+        if paneCue != nil {
+          Button("Change address", systemImage: "character.cursor.ibeam") { browser.editAddress() }
+        }
+
         if browser.hasPage {
           // The page at the site's own address, which a ticket the mirror spends once would only spoil.
           Button("Copy address", systemImage: "doc.on.doc") {
@@ -135,15 +149,16 @@ private struct SiteMenu: View {
 }
 
 private struct SiteTitle: View {
+  @Environment(\.paneCue) private var paneCue
   let browser: SiteBrowser
 
   var body: some View {
     Button {
-      browser.typing = browser.address?.absoluteString ?? ""
+      if let paneCue { paneCue.change() } else { browser.editAddress() }
     } label: {
       VStack(spacing: 0) {
         Text(browser.title.flatMap { $0.isEmpty ? nil : $0 } ?? browser.site?.shownTitle ?? "New page")
-          .font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          .font(.subheadline.weight(.semibold)).lineLimit(1).paneTitle()
         Text(shown).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
       .padding(.horizontal, 12)
@@ -151,7 +166,7 @@ private struct SiteTitle: View {
     }
     .buttonStyle(.plain)
     .accessibilityLabel("Address \(shown)")
-    .accessibilityHint("Type another address")
+    .accessibilityHint(paneCue == nil ? "Type another address" : "Changes what this pane shows")
   }
 
   private var shown: String {

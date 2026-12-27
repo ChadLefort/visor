@@ -71,6 +71,12 @@ public indirect enum PaneNode: Codable, Equatable, Sendable {
       axis: axis, children: flat.map(\.0), shares: flat.map { ($1 / total * 1_000_000).rounded() / 1_000_000 })
   }
 
+  public func turned() -> PaneNode {
+    guard case .split(let axis, let children, let shares) = self else { return self }
+
+    return .split(axis: axis == .row ? .column : .row, children: children.map { $0.turned() }, shares: shares)
+  }
+
   func inserting(_ new: PaneID, beside target: PaneID, _ side: PaneSide, share: Double = 0.5) -> PaneNode {
     switch self {
     case .leaf(target):
@@ -146,6 +152,21 @@ public indirect enum PaneNode: Codable, Equatable, Sendable {
     nodes[step] = children[step].changing(at: path.dropFirst(), change)
 
     return .split(axis: axis, children: nodes, shares: shares)
+  }
+
+  func swappingSides(of index: Int, at path: ArraySlice<Int>) -> PaneNode {
+    guard case .split(let axis, var children, var shares) = self else { return self }
+
+    if let step = path.first {
+      guard children.indices.contains(step) else { return self }
+
+      children[step] = children[step].swappingSides(of: index, at: path.dropFirst())
+    } else if children.indices.contains(index + 1) {
+      children.swapAt(index, index + 1)
+      shares.swapAt(index, index + 1)
+    }
+
+    return .split(axis: axis, children: children, shares: shares)
   }
 
   func evened() -> PaneNode {

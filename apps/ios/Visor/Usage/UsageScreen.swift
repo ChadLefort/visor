@@ -66,14 +66,19 @@ struct UsageScreen: View {
         }
         .disabled(refreshing)
 
-        Menu("More", systemImage: "ellipsis") { HomeUsageCornerPicker() }
+        Menu("More", systemImage: "ellipsis") {
+          NewPaneButton()
+          HomeUsageCornerPicker()
+        }
       }
     }
     .ringRefreshable {
       await accounts.refresh?()
       await history.refresh()
     }
-    .navigationDestination(item: $provider) { UsageProviderScreen(provider: $0, range: $range) }
+    .navigationDestination(item: $provider) {
+      UsageProviderScreen(provider: $0, range: $range).ignoresOtherPanesKeyboard()
+    }
     .task(id: range) { await history.watch() }
     #if DEBUG
       .task { if let asked = UsageCard.providerAtLaunch { provider = asked } }

@@ -34,15 +34,17 @@ extension AppModel {
   func startTerminal(
     _ what: String, on member: LinkMember?, _ call: @escaping (VisorClient) async throws -> Route?
   ) -> Task<Void, Never> {
-    perform(what) { _ in
+    let navigation = navigation
+
+    return perform(what) { _ in
       let client = try await self.paneClient(member)
 
       guard let route = try await call(client) else { return }
 
-      guard case .rexTerminal = route else { return self.path.append(route) }
+      guard case .rexTerminal = route else { return self.push(route, in: navigation) }
 
       await self.rexList(for: member).load(client)
-      self.showRex(route)
+      self.showRex(route, in: navigation)
     }
   }
 

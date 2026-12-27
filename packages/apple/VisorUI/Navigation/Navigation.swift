@@ -23,11 +23,17 @@ final class Navigation {
     }
   }
   private(set) var shows = 0
-  private var shownTab = Place.home
-  private var shownPaths: [Place: [Route]] = [:]
+  private(set) var moves = 0
+  private var shownTab: Place
+  private var shownPaths: [Place: [Route]]
   // oxlint-disable-next-line visor/comments -- Observation tells of a change before the value is stored, and SwiftUI drops the change if a view draws in between
   /// Runs once, before the next change of page is announced, so it may draw the page being left.
   @ObservationIgnored var leaving: (() -> Void)?
+
+  init(tab: Place = .home, paths: [Place: [Route]] = [:]) {
+    shownTab = tab
+    shownPaths = paths
+  }
 
   func shown(among tabs: [Place]) -> Place { tabs.contains(tab) ? tab : .home }
 
@@ -43,6 +49,7 @@ final class Navigation {
     let (place, path) = target(of: routes, among: tabs)
 
     shows += 1
+    moves += 1
     tab = place
     paths[place] = path
 
@@ -52,6 +59,8 @@ final class Navigation {
   }
 
   private func leave() {
+    moves += 1
+
     let leaving = leaving
 
     self.leaving = nil

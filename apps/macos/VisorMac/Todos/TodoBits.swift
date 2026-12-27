@@ -240,8 +240,10 @@ struct TodoMenuItems: View {
 
 extension AppModel {
   func startChat(_ todo: OwnerTodo) async {
+    let navigation = navigation
+
     guard let started = await attempt("Couldn't start the todo", { try await $0.start(todo) }) ?? nil else { return }
 
-    await openStarted(started)
+    await openStarted(started, in: navigation)
   }
 }

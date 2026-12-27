@@ -28,6 +28,7 @@ struct VisorApp: App {
             wasBackground = true
             Diagnostics.breadcrumb(.lifecycle, "background")
             app.presence.background()
+            app.panes.save()
             app.queries.paused = true
           }
 

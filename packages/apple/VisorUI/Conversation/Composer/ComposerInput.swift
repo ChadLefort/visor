@@ -3,6 +3,7 @@ import VisorKit
 
 struct ComposerInput: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.paneColumn) private var paneColumn
   let placeholder: String
   let write: () -> Void
   let dictate: () -> Void
@@ -11,14 +12,16 @@ struct ComposerInput: View {
     HStack(spacing: 10) {
       field
 
-      Button {
-        app.openMascot()
-      } label: {
-        MascotMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
+      if !paneColumn {
+        Button {
+          app.openMascot()
+        } label: {
+          MascotMark().frame(width: 26).frame(width: 48, height: 48).contentShape(.circle)
+        }
+        .foregroundStyle(Palette.accent)
+        .controlGlass(in: .circle)
+        .accessibilityLabel("Ask Visor")
       }
-      .foregroundStyle(Palette.accent)
-      .controlGlass(in: .circle)
-      .accessibilityLabel("Ask Visor")
     }
   }
 

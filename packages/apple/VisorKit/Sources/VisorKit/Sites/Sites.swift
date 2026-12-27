@@ -208,6 +208,14 @@ public struct SiteList: Decodable, Sendable {
 
 public enum SitesService {
   public static let list = Query<SiteList>.get(QueryKey("sites"), "/api/sites", saved: false)
+
+  public static func reachable(_ link: URL, from client: VisorClient) async -> URL {
+    guard let host = link.host()?.lowercased(), Site.isLocalHost(host), !client.server.isLoopback,
+      let found = try? await list.run(on: client)
+    else { return link }
+
+    return Site.listed(link, in: found.sites)?.address ?? link
+  }
 }
 
 public enum SiteKind: String, Codable, Sendable {

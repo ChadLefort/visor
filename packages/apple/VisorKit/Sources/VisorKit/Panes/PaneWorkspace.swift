@@ -78,20 +78,22 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
   public func splitting(
     _ target: PaneID, _ side: PaneSide, share: Double = 0.5, new: PaneID, in bounds: CGRect
   ) -> PaneWorkspace? {
+    guard let next = adding(new, beside: target, side, share: share) else { return nil }
+
+    let frames = next.frames(in: bounds).panes
+    let least = PaneLimits.shared.least
+
+    return [target, new]
+      .allSatisfy { (frames[$0]?.width ?? 0) >= least.width && (frames[$0]?.height ?? 0) >= least.height } ? next : nil
+  }
+
+  func adding(_ new: PaneID, beside target: PaneID, _ side: PaneSide, share: Double = 0.5) -> PaneWorkspace? {
     guard panes.contains(target), !panes.contains(new), panes.count < PaneLimits.shared.panes else { return nil }
 
     var next = self
 
     next.root = root.inserting(new, beside: target, side, share: share).normalized()
     next.maximized = nil
-
-    let frames = next.frames(in: bounds).panes
-    let least = PaneLimits.shared.least
-
-    guard
-      [target, new].allSatisfy({ (frames[$0]?.width ?? 0) >= least.width && (frames[$0]?.height ?? 0) >= least.height })
-    else { return nil }
-
     next.focus(new)
 
     return next
@@ -215,6 +217,12 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     }
     .normalized()
   }
+
+  mutating func swapSides(of divider: PaneDivider) {
+    root = root.swappingSides(of: divider.index, at: divider.path[...])
+  }
+
+  mutating func turn() { root = root.turned() }
 
   public mutating func evenAll() { root = root.evened() }
 

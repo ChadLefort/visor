@@ -61,6 +61,7 @@ final class SiteBrowser {
   // oxlint-disable-next-line visor/comments -- Observation tracks reads inside computed getters
   // Stored so the toolbar menu doesn't subscribe to address redirects during a load.
   private(set) var hasPage = false
+  private(set) var placed: Bool
   private(set) var canGoBack = false
   private(set) var canGoForward = false
   private(set) var loading = false
@@ -86,6 +87,7 @@ final class SiteBrowser {
 
   init(site: Site?, start: URL?, layout: SiteLayout) {
     self.site = site
+    placed = site.map { $0.id != $0.localUrl } ?? false
     self.start = start
     self.layout = layout
     address = start
@@ -162,8 +164,9 @@ final class SiteBrowser {
 
       guard let self, let web = self.web else { return }
 
-      if self.site == nil {
-        self.site = listed?.site ?? Site.typed(page.absoluteString)
+      if !placed {
+        self.site = listed?.site ?? self.site ?? Site.typed(page.absoluteString)
+        placed = true
         updateHasPage()
       }
 

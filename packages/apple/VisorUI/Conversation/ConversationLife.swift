@@ -164,6 +164,7 @@ private struct CommitsOpened: ViewModifier {
         if let client = model.client {
           GitCommitScreen(git: links.git, client: client, commit: commit)
             .gitPrompts(links.git, client: client)
+            .ignoresOtherPanesKeyboard()
             #if os(macOS)
               .hostsDrawers()
               .pageBack { opened = nil }
@@ -208,6 +209,7 @@ private struct ConversationFollowed: ViewModifier {
   let chat: OpenChat
   @Binding var sideChat: String?
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.paneShown) private var paneShown
   @State private var appeared = false
 
   private var model: ConversationModel { chat.model }
@@ -215,8 +217,7 @@ private struct ConversationFollowed: ViewModifier {
   func body(content: Content) -> some View {
     content
       .detailSheet(
-        item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text }),
-        onDismiss: { app.presence.show(onScreen, as: model.key, on: model.client) }
+        item: Binding(get: { sideChat.map(SideQuestion.init) }, set: { sideChat = $0?.text })
       ) { question in
         SideChatSheet(question: question.text, parent: model.ticket).environment(model)
       }
@@ -225,16 +226,23 @@ private struct ConversationFollowed: ViewModifier {
         appeared = true
       }
       .background { ChatVmFollower(model: model) }
+      .onChange(of: paneShown, initial: true) { _, shown in model.inView = shown }
       .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.wake() }
-      .task(id: model.client == nil) {
-        await app.presence.follow { sideChat == nil ? (screen: onScreen, key: model.key, client: model.client) : nil }
+      .task(id: Following(connected: model.client != nil, shown: paneShown && sideChat == nil)) {
+        guard paneShown, sideChat == nil else { return }
+
+        await app.presence.follow { (screen: onScreen, key: model.key, client: model.client) }
       }
       .onDisappear {
-        app.presence.leave(onScreen, on: model.client)
         model.disappear()
         chat.voice.stop()
       }
+  }
+
+  private struct Following: Equatable {
+    let connected: Bool
+    let shown: Bool
   }
 
   private var onScreen: OnScreen { OnScreen(.chat(model.key), on: model.instance?.url ?? app.viewing?.url) }

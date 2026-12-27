@@ -221,8 +221,8 @@ enum Notifications {
   }
 
   static func presenting(_ notification: UNNotification, app: AppModel) -> UNNotificationPresentationOptions {
-    guard let screen = app.presence.shown, let push = PushAlert(verified: notification.request.content.userInfo),
-      push.isAbout(screen)
+    guard let push = PushAlert(verified: notification.request.content.userInfo),
+      app.presence.shows(where: push.isAbout)
     else { return [.banner, .list, .sound] }
 
     return []

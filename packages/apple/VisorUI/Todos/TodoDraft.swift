@@ -64,10 +64,12 @@ final class TodoDraft {
   }
 
   func begin(_ app: AppModel, started done: () -> Void) async {
+    let navigation = app.navigation
+
     guard let started = await startWork(app) else { return }
 
     done()
-    await app.openStarted(started)
+    await app.openStarted(started, in: navigation)
   }
 
   var linksProblem: String? { events.problem.map { "Can't read its events: \($0)" } }
@@ -109,11 +111,11 @@ final class TodoDraft {
 }
 
 extension AppModel {
-  func openStarted(_ started: TodoStarted) async {
+  func openStarted(_ started: TodoStarted, in navigation: Navigation) async {
     if let on = started.on {
-      await openLinkedConversation(started.key, at: on)
+      await openLinkedConversation(started.key, at: on, in: navigation)
     } else {
-      path.append(.conversation(started.key))
+      push(.conversation(started.key), in: navigation)
     }
   }
 

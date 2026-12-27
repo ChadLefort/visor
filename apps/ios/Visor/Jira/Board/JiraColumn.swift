@@ -66,6 +66,8 @@ struct JiraColumn: View {
       }
     }
     .contextMenu {
+      NewPaneButton(routes: [.jira, .jiraIssue(issue.key)])
+
       Button("Move to…", systemImage: "arrow.right.circle") { onMove(issue) }
     }
     .accessibilityAction(named: "Move to…") { onMove(issue) }

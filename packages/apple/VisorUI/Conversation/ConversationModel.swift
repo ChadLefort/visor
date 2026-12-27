@@ -82,6 +82,10 @@ final class ConversationModel {
 
   var isShown: Bool { screens > 0 }
 
+  @ObservationIgnored var inView = true {
+    didSet { if let ticket { markSeen(ticket) } }
+  }
+
   /// The dashboard already has this chat's ticket, so the title and stages are there while its messages load.
   func learn(from app: AppModel) {
     guard instance == nil, let known = app.conversation(key) else { return }
@@ -167,7 +171,7 @@ final class ConversationModel {
 
     guard let client, stream == nil, !Task.isCancelled else { return }
 
-    app.seen.open(key, in: app.queries(for: client))
+    if inView { app.seen.open(key, in: app.queries(for: client)) }
 
     let stream = client.conversationStream(key)
     let style = MarkdownStyle.current(size: typeSize)
@@ -454,7 +458,7 @@ final class ConversationModel {
 
   // Matches web useConversationSeen: the server owns seen state (and older servers omit unseenCompletion on snapshots).
   private func markSeen(_ ticket: Ticket) {
-    guard let completion = ticket.completion?.id, let client, let app else { return }
+    guard inView, let completion = ticket.completion?.id, let client, let app else { return }
 
     app.seen.read(ticket.key, completion: completion, in: app.queries(for: client))
   }

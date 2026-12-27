@@ -42,6 +42,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
         ToolbarItem(placement: .topBarLeading) {
           if let menu {
             Menu {
+              PaneMenuItems()
               menu
             } label: {
               HStack(spacing: 4) {
@@ -50,9 +51,11 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
               }
             }
             .accessibilityLabel(title)
+            .background { TitleMark() }
           } else {
             PageTitleText(title: title, more: more, subtitle: subtitle)
               .accessibilityElement(children: .combine)
+              .paneHeading()
               .accessibilityAddTraits(.isHeader)
           }
         }
@@ -77,7 +80,7 @@ private struct PageTitleText: View {
           if let more, !more.isEmpty { Text(" \(more)") }
         }
         .font(.mono(17, weight: .semibold))
-        .foregroundStyle(Palette.text)
+        .paneTitle()
 
         if let subtitle, !subtitle.isEmpty {
           CappedWidth(most: Self.most) { Text(subtitle).font(.caption).foregroundStyle(Palette.dim) }

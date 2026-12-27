@@ -36,9 +36,7 @@ struct CalendarView: View {
 
       ZStack {
         VStack(spacing: 0) {
-          pager
-            .frame(height: scope == .month ? MonthGrid.height(shown) : nil)
-            .animation(.snappy, value: MonthGrid.height(shown))
+          if !monthScrolls { sizedPager }
 
           if scope == .month {
             agenda
@@ -91,6 +89,15 @@ struct CalendarView: View {
   }
 
   private static let fade: CGFloat = 16
+  private static let leastAgenda: CGFloat = 110
+
+  private var monthScrolls: Bool { scope == .month && size.height < MonthGrid.tallest + Self.leastAgenda }
+
+  private var sizedPager: some View {
+    pager
+      .frame(height: scope == .month ? MonthGrid.height(shown) : nil)
+      .animation(.snappy, value: MonthGrid.height(shown))
+  }
 
   private var pager: some View {
     ScrollView(.horizontal) {
@@ -116,6 +123,8 @@ struct CalendarView: View {
     let day = feed.days.on(selected)
 
     return CardList {
+      if monthScrolls { sizedPager.padding(.horizontal, -16) }
+
       if !feed.problems.isEmpty {
         SwipeCard(inset: 16) {
           ForEach(feed.problems, id: \.self) { problem in

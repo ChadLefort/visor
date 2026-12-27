@@ -41,6 +41,7 @@ const RexPaneSchema = z.object({
   paneKey: z.string(),
   label: z.string(),
   program: z.string(),
+  folder: z.optional(z.string()),
   chatHarness: z.optional(z.nullable(ChatHarnessSchema)),
   status: RexStatusSchema,
   rect: z.tuple([fraction, fraction, fraction, fraction]),

@@ -50,7 +50,7 @@ struct CronsView: View {
           primary: .init(label: "New cron", symbol: "plus") { creating = true })
       }
     }
-    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches) }
+    .navigationDestination(item: $opened) { CronDetail(id: $0, switches: switches).ignoresOtherPanesKeyboard() }
     .sheet(isPresented: $creating) { CronEditor(cron: nil).failureAlert() }
     .sheet(item: $editing) { CronEditor(cron: $0).failureAlert() }
     .onChange(of: app.dashboard?.crons) { switches.settle(crons) }

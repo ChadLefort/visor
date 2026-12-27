@@ -174,6 +174,70 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.click(column: 2, row: 1) == Array("\u{1B}[<0;3;2M\u{1B}[<0;3;2m".utf8))
 }
 
+extension Terminal {
+  fileprivate func link(column: Int, row: Int, files: Set<String> = []) -> TerminalTextLink? {
+    link(column: column, row: row) { files.contains($0) ? URL(filePath: "/found") : nil }
+  }
+}
+
+@MainActor @Test func findsAWebAddressInTheText() throws {
+  let terminal = try Terminal(columns: 70, rows: 4)
+
+  terminal.write("│(see https://example.com/a_(b)).│ 日本 `http://localhost:5173/x`\r\nftp://example.com")
+
+  #expect(terminal.link(column: 6, row: 0)?.url == URL(string: "https://example.com/a_(b)"))
+  #expect(terminal.link(column: 6, row: 0)?.spans == [.init(row: 0, columns: 6..<31)])
+  #expect(terminal.link(column: 45, row: 0)?.url == URL(string: "http://localhost:5173/x"))
+  #expect(terminal.link(column: 3, row: 0) == nil)
+  #expect(terminal.link(column: 8, row: 1) == nil)
+}
+
+@MainActor @Test func findsAnAddressThatWrapsAboveTheRowsShown() throws {
+  let terminal = try Terminal(columns: 10, rows: 2)
+  let wrapped = URL(string: "https://example.com/long")
+
+  terminal.write("https://example.com/long go")
+
+  #expect(terminal.link(column: 1, row: 1)?.url == wrapped)
+  #expect(terminal.link(column: 1, row: 1)?.spans.last == .init(row: 1, columns: 0..<4))
+  #expect(terminal.link(column: 5, row: 1) == nil)
+}
+
+@MainActor
+@Test(arguments: [
+  "src/app.ts", "/tmp/shot.png", "~/notes.md", "README.md", "../lib/a-b_c.swift", "src/app.ts:42", "src/app.ts:42:7",
+  #"My\ Files/a.txt"#, "app/[id]/(group)/page.tsx", "日本/メモ.txt",
+])
+func findsTheFileAPathNames(_ path: String) throws {
+  let terminal = try Terminal(columns: 60, rows: 1)
+
+  terminal.write("│ (\(path)). gone.txt")
+
+  let link = try #require(terminal.link(column: 4, row: 0, files: [path]))
+
+  #expect(link.text == "/found")
+  #expect(link.spans.first?.columns.lowerBound == 3)
+  #expect(terminal.link(column: 1, row: 0, files: [path]) == nil)
+  #expect(terminal.link(column: 4, row: 0) == nil)
+}
+
+@MainActor @Test func followsWhatIsBehindLinkedText() throws {
+  let terminal = try Terminal(columns: 20, rows: 4)
+  let linked = { (address: String, text: String) in "\u{1B}]8;;\(address)\u{1B}\\\(text)\u{1B}]8;;\u{1B}\\" }
+
+  terminal.write(linked("https://example.com/pull/7", "pull") + " or " + linked("file:///a%20b", "file") + "\r\n")
+  terminal.write("  " + linked("https://example.com/pull/7", "seven") + " " + linked("ssh://example.com", "host"))
+
+  let link = try #require(terminal.link(column: 1, row: 0))
+
+  #expect(link.url == URL(string: "https://example.com/pull/7"))
+  #expect(link.spans == [.init(row: 0, columns: 0..<4), .init(row: 1, columns: 2..<7)])
+  #expect(terminal.link(column: 4, row: 1) == link)
+  #expect(terminal.link(column: 9, row: 0, files: ["/a b"])?.text == "/found")
+  #expect(terminal.link(column: 9, row: 0) == nil)
+  #expect(terminal.link(column: 9, row: 1) == nil)
+}
+
 @MainActor @Test func drawsEachStyleAProgramAsksFor() throws {
   let terminal = try Terminal(columns: 10, rows: 1)
 

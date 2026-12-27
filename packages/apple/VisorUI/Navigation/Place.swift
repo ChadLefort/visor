@@ -125,10 +125,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   func isOff(_ off: [String]) -> Bool { view.map(off.contains) ?? false }
 
-  func reachable(_ rail: RailShape, gh: Bool) -> Bool {
+  func reachable(off: [String], gh: Bool, jira: Bool) -> Bool {
     guard let view else { return true }
 
-    return Rail.shown(view, off: rail.off, gh: gh, jira: rail.jira)
+    return Rail.shown(view, off: off, gh: gh, jira: jira)
   }
 }
 
@@ -137,10 +137,10 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 /// rail, menus and window chrome that only ask which places are on.
 struct RailShape: Equatable {
   let off: [String]
-  let jira: Bool
+  let jira: Bool?
 
   init(_ dashboard: Dashboard?) {
     off = dashboard?.sidebar?.off ?? []
-    jira = dashboard?.jira?.panel == true
+    jira = dashboard.map { $0.jira?.panel == true }
   }
 }

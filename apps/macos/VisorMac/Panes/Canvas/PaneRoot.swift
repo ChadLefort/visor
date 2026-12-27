@@ -32,9 +32,11 @@ struct PaneRoot: View {
 
   var body: some View {
     let floating = store.floats(model.id)
+    let tab = store.outline.shown
 
     PaneFrameView(
       model: model, floating: floating, focused: store.leads(model.id),
+      shown: floating || tab.maximized.map { $0 == model.id } ?? tab.panes.contains(model.id),
       dragging: !floating && PaneDrag.shared.item?.pane == model.id,
       ringed: !floating && vimFocus.showsPaneBodyRing(for: .pane(model.id)))
   }
@@ -44,6 +46,7 @@ private struct PaneFrameView: View {
   let model: PaneModel
   let floating: Bool
   let focused: Bool
+  let shown: Bool
   let dragging: Bool
   let ringed: Bool
   @Environment(PaneStore.self) private var store
@@ -93,6 +96,7 @@ private struct PaneFrameView: View {
     .environment(\.paneWidth, paneWidth)
     .environment(\.paneModel, model)
     .environment(\.paneFocused, focused)
+    .environment(\.paneShown, shown)
     .modifier(PaneSpoken(model: model, focused: focused))
     .modifier(PaneCover(pane: model.id, floating: floating))
   }

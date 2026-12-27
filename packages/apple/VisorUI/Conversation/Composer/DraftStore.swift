@@ -28,6 +28,11 @@ struct ComposerStash: Codable, Equatable {
   }
 }
 
+struct FileDraft {
+  let text: String
+  let revision: String?
+}
+
 struct DraftCache<Value> {
   private(set) var storage: [String: Value]
   private var order: [String]
@@ -89,6 +94,7 @@ final class DraftStore {
   private var chatFiles = DraftCache<[UploadedFile]>(limit: 16)
   private var chatFileMentions = DraftCache<[FileMention]>(limit: 32)
   private var quotes = DraftCache<String>(limit: 16)
+  private var fileDrafts = DraftCache<FileDraft>(limit: 16)
   private var newChats: [String: ComposerDraft] = [:]
   private var writing: Task<Void, Never>?
 
@@ -188,6 +194,16 @@ final class DraftStore {
     }
   }
 
+  static func fileKey(_ path: String, in directory: CodeDirectory, on server: URL?) -> String {
+    "file:\(server?.absoluteString ?? ""):\(directory.path):\(path)"
+  }
+
+  func fileDraft(for key: String) -> FileDraft? { fileDrafts[key] }
+
+  func setFileDraft(_ draft: FileDraft?, for key: String) {
+    if let draft { fileDrafts.set(draft, for: key) } else { fileDrafts.remove(key) }
+  }
+
   func hasStash(for key: String) -> Bool {
     stashes[key] != nil
   }
@@ -220,6 +236,7 @@ final class DraftStore {
     chatFiles = DraftCache(limit: 16)
     chatFileMentions = DraftCache(limit: 32)
     quotes = DraftCache(limit: 16)
+    fileDrafts = DraftCache(limit: 16)
     newChats = [:]
     writing?.cancel()
     writing = nil

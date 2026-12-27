@@ -3,6 +3,7 @@ import VisorKit
 
 struct HomeView: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.paneCue) private var paneCue
   @State private var showsLimits = false
 
   var body: some View {
@@ -64,6 +65,8 @@ struct HomeView: View {
 
         ToolbarItem(placement: .principal) {
           Menu {
+            PaneMenuItems()
+
             if app.group.members.count > 1 {
               VisorSwitchMenuItems(members: app.group.members, shown: shown)
             } else if app.viewing != nil {
@@ -74,7 +77,7 @@ struct HomeView: View {
           } label: {
             HStack(spacing: 8) {
               InstanceBadge(instance: displayed, size: 22)
-              Text(displayed.name).font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text).lineLimit(1)
+              Text(displayed.name).font(.subheadline.weight(.semibold)).lineLimit(1).paneTitle()
 
               if app.switchingTo != nil {
                 ProgressView().controlSize(.mini)
@@ -90,6 +93,16 @@ struct HomeView: View {
               ?? (app.viewing != nil ? "Showing \(shown.name)" : "Switch Visor, \(shown.name)")
           )
           .sensoryFeedback(.selection, trigger: app.shownInstance?.url)
+        }
+      } else if paneCue != nil {
+        ToolbarItem(placement: .principal) {
+          Text(Place.home.title)
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+            .paneTitle()
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .paneHeading()
         }
       }
 

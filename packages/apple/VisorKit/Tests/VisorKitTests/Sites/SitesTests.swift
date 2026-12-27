@@ -78,6 +78,29 @@ func aLinkToAnythingElseIsNotASite(_ link: String) throws {
   #expect(Site.listed(try #require(URL(string: link)), in: listed) == nil)
 }
 
+extension StubbedNetworkTests {
+  @Test(arguments: [
+    ("http://localhost:3141", "http://localhost:5173/cart", "http://localhost:5173/cart"),
+    ("https://visor-mac.local:3141", "http://localhost:5173/cart", "https://visor-mac.local:5173/cart?ticket=fresh"),
+    ("https://visor-mac.local:3141", "http://localhost:4000/", "http://localhost:4000/"),
+  ])
+  func localhostInATerminalIsTheComputerItRunsOn(_ visor: String, _ link: String, _ opened: String) async throws {
+    let address = "https://visor-mac.local:5173/?ticket=fresh"
+
+    StubProtocol.handler = nil
+    StubProtocol.answer = (
+      200, [:],
+      #"{"sites":[{"id":"localhost-5173","title":"Bookshop","address":"\#(address)","localUrl":"http://localhost:5173/","running":true}]}"#
+    )
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: visor))), cookie: nil, configuration: stubConfiguration())
+
+    #expect(
+      await SitesService.reachable(try #require(URL(string: link)), from: client).absoluteString == opened)
+  }
+}
+
 @Test func aFailedLoadSaysWhatFailedWhereAndWhetherLocalNetworkIsOff() throws {
   let mirror = URL(string: "https://visor-lab.local:63448/?visor-site-ticket=t")
   let offline = NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)

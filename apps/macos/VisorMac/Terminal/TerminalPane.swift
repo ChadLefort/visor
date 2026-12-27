@@ -25,7 +25,7 @@ struct TerminalPane: View {
         ZStack {
           TerminalSurface(
             session: session, fontSize: $model.fontSize, active: keyed && !chatting, covered: chatting,
-            onFocus: onFocus, onNavigate: onNavigate
+            onFocus: onFocus, onNavigate: onNavigate, openLink: model.openLink, findFile: model.file
           )
           .id(ObjectIdentifier(session))
           .padding(.horizontal, 10)
@@ -258,6 +258,8 @@ private struct TerminalSurface: NSViewRepresentable {
   let covered: Bool
   let onFocus: (() -> Void)?
   let onNavigate: ((PaneSide) -> Bool)?
+  let openLink: (URL) -> Void
+  let findFile: (String) -> URL?
 
   func makeNSView(context: Context) -> TerminalCanvas {
     let canvas = TerminalCanvas()
@@ -276,6 +278,8 @@ private struct TerminalSurface: NSViewRepresentable {
       session?.start()
     }
     canvas.onFontSize = { size in fontSize = Double(size) }
+    canvas.openLink = openLink
+    canvas.findFile = findFile
     canvas.onFocus = onFocus
     canvas.onNavigate = onNavigate
     canvas.covered = covered

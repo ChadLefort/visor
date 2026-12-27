@@ -49,8 +49,12 @@ struct UsageProviderScreen: View {
     }
     .task(id: range) { await history.watch() }
     .navigationDestination(item: $conversation) {
-      RouteScreen(route: .conversation($0)).toolbarTitleDisplayMode(.inline)
+      RouteScreen(route: .conversation($0)).ignoresOtherPanesKeyboard().toolbarTitleDisplayMode(.inline)
     }
+  }
+
+  private func open(_ chat: String) {
+    if !app.panes.goToPane(showing: .conversation(chat), besides: app.navigation) { conversation = chat }
   }
 
   private func limits(_ usage: ProviderUsage) -> some View {
@@ -83,7 +87,7 @@ struct UsageProviderScreen: View {
         format: UsageLabels.tokens, height: 150)
       UsageModelsSection(models: value.models)
 
-      if !value.places.isEmpty { UsagePlacesSection(places: value.places) { conversation = $0 } }
+      if !value.places.isEmpty { UsagePlacesSection(places: value.places, open: open) }
     }
   }
 }

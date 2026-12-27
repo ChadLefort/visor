@@ -155,6 +155,8 @@ struct GitCommitScreen: View {
 
     private var commitMenu: some View {
       Menu("Commit options", systemImage: "ellipsis") {
+        NewPaneButton()
+
         Button("Ask Visor about this commit", systemImage: "sparkles") {
           Task { await git.askVisor(.explain, commit: commit.id, client) }
         }

@@ -2,6 +2,8 @@ import CoreGraphics
 
 public struct PaneLimits: Decodable, Sendable {
   public let panes: Int
+  public let phonePanes: Int
+  public let foldablePanes: Int
   public let workspaces: Int
   public let minWidth: Double
   public let minHeight: Double

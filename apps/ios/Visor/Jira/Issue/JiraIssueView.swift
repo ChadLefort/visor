@@ -267,6 +267,8 @@ struct JiraIssueView: View {
       }
 
       Menu {
+        NewPaneButton()
+
         if let link {
           ShareLink(item: link)
           Button("Copy link", systemImage: "link") { UIPasteboard.general.url = link }

@@ -72,8 +72,10 @@ struct NoSystems: View {
       } description: {
         Text(error)
       } actions: {
-        NavigationLink("Open Beszel Settings") { BeszelView().toolbarTitleDisplayMode(.inline) }
-          .serversButton(prominent: true)
+        NavigationLink("Open Beszel Settings") {
+          BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+        }
+        .serversButton(prominent: true)
       }
     } else if !overview.connected {
       ContentUnavailableView {
@@ -81,7 +83,7 @@ struct NoSystems: View {
       } description: {
         Text("Add your Beszel hub and an API token in Beszel settings, and its systems show here.")
       } actions: {
-        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline) }
+        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
           .serversButton(prominent: true)
       }
     } else {
@@ -110,8 +112,10 @@ struct NoContainers: View {
       } description: {
         Text(error)
       } actions: {
-        NavigationLink("Open Beszel Settings") { BeszelView().toolbarTitleDisplayMode(.inline) }
-          .serversButton(prominent: true)
+        NavigationLink("Open Beszel Settings") {
+          BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+        }
+        .serversButton(prominent: true)
       }
     } else if !fleet.connected {
       ContentUnavailableView {
@@ -119,7 +123,7 @@ struct NoContainers: View {
       } description: {
         Text("Add your Beszel hub and an API token in Beszel settings, and its containers show here.")
       } actions: {
-        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline) }
+        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
           .serversButton(prominent: true)
       }
     } else {

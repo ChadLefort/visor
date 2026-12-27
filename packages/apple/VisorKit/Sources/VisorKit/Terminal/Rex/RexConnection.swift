@@ -67,6 +67,7 @@ public struct RexSessions: Decodable, Sendable, Equatable {
     public let id: String
     public let label: String
     public let program: String?
+    public var folder: String?
     public let chatHarness: String?
     public let status: RexStatus
     public let rect: [Double]

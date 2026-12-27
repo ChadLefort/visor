@@ -45,6 +45,7 @@ struct RootView: View {
       }
       .animation(.snappy, value: app.mascot == nil)
     }
+    .background { PaneWindowReader() }
     .preferredColorScheme(ThemeStore.shared.theme.light ? .light : .dark)
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
@@ -86,7 +87,7 @@ struct AppStack: View {
           .offset(x: shown)
           .ignoresSafeArea()
 
-        AppTabs()
+        PaneStage()
           .background(Palette.bg.ignoresSafeArea())
           .blur(radius: 10 * behind)
           .scaleEffect(1 - 0.05 * behind)
@@ -99,13 +100,10 @@ struct AppStack: View {
           }
           // The edge the slide-out is pulled from, a strip of its own so a tab's own sideways drags,
           // like Jira's columns, stay its own.
-          .overlay(alignment: .leading) {
-            Color.clear
-              .frame(width: 14)
-              .contentShape(.rect)
-              .gesture(pull(width: width))
+          .overlay(alignment: .topLeading) {
+            SlideOutEdges(pull: pull(width: width))
               .ignoresSafeArea()
-              .allowsHitTesting(app.path.isEmpty && shown == 0)
+              .allowsHitTesting(shown == 0)
           }
           .clipShape(.rect(cornerRadius: corner))
           .offset(x: shown)
@@ -172,137 +170,28 @@ struct AppStack: View {
   }
 }
 
-private struct AppTabs: View {
+private struct SlideOutEdges<Pull: Gesture>: View {
   @Environment(AppModel.self) private var app
-  // Set for a moment when the mascot's slot is picked without its button, as VoiceOver or a keyboard
-  // can, so the bar picks the tab shown again after.
-  @State private var mascotPicked = false
-  @State private var picks = 0
-  @State private var composed = 0
-
-  private enum Slot: Hashable {
-    case place(Place)
-    case mascot
-  }
+  let pull: Pull
 
   var body: some View {
-    TabView(selection: selection) {
-      ForEach(app.tabs) { place in
-        Tab(value: Slot.place(place)) {
-          NavigationStack(path: stack(place)) {
-            Group {
-              if place == .home { HomeView() } else { RouteScreen(route: place.path[0]) }
-            }
-            .routes()
-            .toolbarTitleDisplayMode(.inline)
-            // oxlint-disable-next-line visor/comments -- SwiftUI's toolbarVisibility on a stack overrides a pushed screen's
-            // On the root, since on the stack it overrides a directory's diff hiding the bar.
-            .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
-          }
-          .id(app.server?.origin)
-        } label: {
-          Label {
-            Text(place.title)
-          } icon: {
-            if let mark = place.mark {
-              mark.tabIcon
-            } else {
-              Image(systemName: place.symbol).environment(\.symbolVariants, .none)
-            }
-          }
+    let frames = app.panes.frames.panes
+
+    ZStack(alignment: .topLeading) {
+      ForEach(app.panes.panes) { pane in
+        if let place = frames[pane.id], place.visible, place.frame.minX == 0,
+          (pane.navigation.paths[pane.navigation.shown(among: app.tabs)] ?? []).isEmpty
+        {
+          Color.clear
+            .frame(width: 14, height: place.frame.height)
+            .contentShape(.rect)
+            .gesture(pull)
+            .gesture(PaneTouch { app.panes.focus(pane.id) })
+            .offset(y: place.frame.minY)
         }
-        .accessibilityIdentifier("tab-\(place.rawValue)")
-      }
-
-      Tab(value: Slot.mascot, role: .prominent) {
-        Color.clear
-      } label: {
-        Label {
-          Text("Visor")
-        } icon: {
-          Image(uiImage: UIImage.mascotTab)
-        }
-        .accessibilityHidden(true)
-      }
-    }
-    .tint(Palette.accent)
-    // oxlint-disable-next-line visor/comments -- left automatic, iOS draws a hard band at the top and nothing at the tab bar
-    // Left automatic, iOS draws a hard band and rule under the top bars and no fade above the tab bar.
-    .scrollEdgeEffectStyle(.soft, for: .vertical)
-    .sensoryFeedback(.selection, trigger: picks)
-    .sensoryFeedback(.impact(weight: .light), trigger: composed)
-    .background {
-      TitleBarPull(
-        pulling: { app.palettePull = $0 },
-        pulled: { open in
-          withAnimation(.spring(response: 0.38, dampingFraction: 0.78)) {
-            app.paletteOpen = open
-            app.palettePull = 0
-          }
-        },
-        tab: app.shownTab)
-    }
-    .overlay(alignment: .bottomTrailing) {
-      if !barHidden(app.shownTab) {
-        MascotButton()
-          .padding([.trailing, .bottom], MascotButton.inset)
-          .ignoresSafeArea()
-          .transition(.opacity)
-      }
-    }
-    .animation(.snappy, value: barHidden(app.shownTab))
-  }
-
-  private func barHidden(_ place: Place) -> Bool {
-    app.selecting != nil || app.paths[place]?.last?.hidesTabBar == true
-  }
-
-  private var selection: Binding<Slot> {
-    Binding {
-      mascotPicked ? .mascot : .place(app.shownTab)
-    } set: { slot in
-      switch slot {
-      case .place(let place):
-        if place != app.shownTab { picks += 1 }
-        app.tab = place
-      case .mascot:
-        mascotPicked = true
-        if app.compose == nil {
-          app.compose = NewChatRequest()
-          composed += 1
-        }
-        Task { mascotPicked = false }
       }
     }
   }
-
-  private func stack(_ place: Place) -> Binding<[Route]> {
-    Binding {
-      app.paths[place] ?? []
-    } set: {
-      app.paths[place] = $0
-    }
-  }
-}
-
-extension UIImage {
-  @MainActor static var mascotTab: UIImage {
-    let theme = ThemeStore.shared.theme.id
-
-    if let drawn = mascotTabs[theme] { return drawn }
-
-    let renderer = ImageRenderer(content: MascotMark(halo: 0).frame(width: 36, height: 36))
-
-    renderer.scale = 3
-
-    let drawn = (renderer.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
-
-    mascotTabs[theme] = drawn
-
-    return drawn
-  }
-
-  @MainActor private static var mascotTabs: [String: UIImage] = [:]
 }
 
 struct Sidebar: View {

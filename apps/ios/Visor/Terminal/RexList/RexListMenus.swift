@@ -38,6 +38,8 @@ extension AppModel {
       }
     }
 
+    let navigation = navigation
+
     if let workspace {
       return Task {
         await attempt(what, on: workspace.client) { client in
@@ -45,9 +47,9 @@ extension AppModel {
 
           if open, let pane {
             workspace.show(session: pane.session, block: pane.block)
-          } else if !workspace.reconcileAfterChange(), case .rexTerminal = self.path.last {
+          } else if !workspace.reconcileAfterChange(), case .rexTerminal = self.path(in: navigation).last {
             workspace.switching = false
-            self.path.removeLast()
+            navigation.paths[navigation.shown(among: self.tabs)]?.removeLast()
           }
         }
       }
@@ -58,7 +60,7 @@ extension AppModel {
         await self.terminals.rex.load(client)
       }
 
-      if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block)) }
+      if open, let pane { self.showRex(.rexTerminal(session: pane.session, block: pane.block), in: navigation) }
     }
   }
 
@@ -81,12 +83,18 @@ extension AppModel {
   func openRex(session: String, block: String, workspace: RexWorkspace? = nil, on target: RexTarget? = nil) {
     if let workspace { return workspace.show(session: session, block: block) }
 
-    showRex(.rexTerminal(session: session, block: block, on: target?.member))
+    showRex(.rexTerminal(session: session, block: block, on: target?.member), in: navigation)
   }
 
-  func showRex(_ route: Route) {
-    if case .rexTerminal = path.last { path[path.count - 1] = route } else { path.append(route) }
+  func showRex(_ route: Route, in navigation: Navigation) {
+    var path = path(in: navigation)
+
+    if case .rexTerminal = path.last { path.removeLast() }
+
+    navigation.paths[navigation.shown(among: tabs)] = path + [route]
   }
+
+  private func path(in navigation: Navigation) -> [Route] { navigation.paths[navigation.shown(among: tabs)] ?? [] }
 }
 
 private struct RexSessionMenu: ViewModifier {
@@ -101,6 +109,8 @@ private struct RexSessionMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: session.focused, workspace: workspace, target: target)
+
         Section {
           if let block = session.focused {
             Button("Open", systemImage: "arrow.up.forward.square") {
@@ -160,6 +170,8 @@ private struct RexWindowMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: window.shown, workspace: workspace, target: target)
+
         Section {
           if let block = window.shown {
             Button("Open", systemImage: "arrow.up.forward.square") {
@@ -203,6 +215,19 @@ private struct RexWindowMenu: ViewModifier {
   }
 }
 
+private struct RexNewPaneButton: View {
+  let session: String
+  let block: String?
+  let workspace: RexWorkspace?
+  let target: RexTarget?
+
+  var body: some View {
+    if workspace == nil, let block {
+      NewPaneButton(routes: [.terminals, .rexTerminal(session: session, block: block, on: target?.member)])
+    }
+  }
+}
+
 private struct RexSplitItems: View {
   @Environment(AppModel.self) private var app
   let session: String
@@ -235,6 +260,8 @@ private struct RexPaneMenu: ViewModifier {
   func body(content: Content) -> some View {
     content
       .contextMenu {
+        RexNewPaneButton(session: session.id, block: pane.id, workspace: workspace, target: target)
+
         Section {
           Button("Open", systemImage: "arrow.up.forward.square") {
             app.openRex(session: session.id, block: pane.id, workspace: workspace, on: target)

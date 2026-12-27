@@ -50,6 +50,7 @@ struct CodeView: View {
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
         .toolbarTitleDisplayMode(.inline)
+        .ignoresOtherPanesKeyboard()
     }
     .overlay {
       if directories.value?.isEmpty == true {
@@ -78,15 +79,16 @@ extension CodeFinderState.PickerKind: Identifiable {
 struct DirectoryView: View {
   @Environment(AppModel.self) private var app
   let directory: CodeDirectory
-  @State private var mode = GitMode.files
+  @State private var mode: GitMode
   @State private var git: GitModel
   @State private var fileQuery = ""
   @State private var historyQuery = ""
   @State private var finderKind: CodeFinderState.PickerKind?
   @State private var openedTarget: OpenedCodeFile?
 
-  init(directory: CodeDirectory) {
+  init(directory: CodeDirectory, changes: Bool) {
     self.directory = directory
+    _mode = State(initialValue: changes ? .changes : .files)
     _git = State(initialValue: GitModel(target: .directory(directory.path)))
   }
 
@@ -139,11 +141,12 @@ struct DirectoryView: View {
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
         .toolbarTitleDisplayMode(.inline)
+        .ignoresOtherPanesKeyboard()
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
     .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) {
-      ConversationView(key: $0).toolbarVisibility(.hidden, for: .tabBar)
+      ConversationView(key: $0).ignoresOtherPanesKeyboard().toolbarVisibility(.hidden, for: .tabBar)
     }
     .task { await git.refresh(app.client.map { app.queries(for: $0) }) }
   }

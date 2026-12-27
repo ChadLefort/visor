@@ -23,7 +23,7 @@ struct TerminalScreen: View {
   var body: some View {
     Group {
       if let host {
-        TerminalContent(host: host)
+        TerminalContent(host: host).comesBack(on: host.route, openedWith: opened)
       } else if let failure {
         ContentUnavailableView("The terminal didn't start", systemImage: "apple.terminal", description: Text(failure))
       } else {
@@ -57,12 +57,22 @@ struct TerminalScreen: View {
     .onDisappear { host?.stop() }
     .onChange(of: ThemeStore.shared.theme) { _, theme in host?.apply(theme) }
   }
+
+  private var opened: Route? {
+    guard case .rex(let session, let block, let member) = source else { return nil }
+
+    return .rexTerminal(session: session, block: block, on: member)
+  }
 }
 
 private struct TerminalContent: View {
+  private static let behindBar: CGFloat = 160
+
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.paneCue) private var paneCue
+  @Environment(\.paneShown) private var paneShown
   let host: TerminalHost
   @AppStorage(TerminalSettings.fontSize) private var fontSize = TerminalSettings.defaultFontSize
   @AppStorage(TerminalSettings.pad) private var showsPad = false
@@ -91,7 +101,7 @@ private struct TerminalContent: View {
     // the quick menu and its tasks intact when a closed pane retargets the terminal behind it.
     TerminalSurface(
       host: host, fontSize: $fontSize, composing: keyboard.composing, suppressed: chatOpen, ended: ended,
-      focus: $composerFocused
+      alone: paneCue == nil && paneShown, resizing: app.panes.dragging, focus: $composerFocused
     )
     .id(ObjectIdentifier(session))
     .padding(.horizontal, 6)
@@ -110,7 +120,11 @@ private struct TerminalContent: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
-    .background { Color(uiColor: session.palette.background.platformColor).ignoresSafeArea() }
+    // oxlint-disable-next-line visor/comments -- in a pane mostly under another's keyboard, ignoresSafeArea stops at the bar
+    .background {
+      Color(uiColor: session.palette.background.platformColor).padding(.top, -Self.behindBar).ignoresSafeArea()
+    }
+    .paneBackdrop(Color(uiColor: session.palette.background.platformColor))
     .overlay(alignment: .bottom) {
       if !chatOpen {
         VStack(spacing: 8) {
@@ -255,14 +269,13 @@ private struct TerminalContent: View {
       }
     }
     .wakes(session)
-    .task(id: workspace?.current?.pane.paneKey) {
-      guard let onScreen, let key = workspace?.current?.pane.paneKey else { return }
+    .task(id: paneShown ? workspace?.current?.pane.paneKey : nil) {
+      guard paneShown, let onScreen, let key = workspace?.current?.pane.paneKey else { return }
 
       await app.presence.follow { (screen: onScreen, key: key, client: host.client) }
     }
     .onDisappear {
       chat.stop()
-      if let onScreen { app.presence.leave(onScreen, on: host.client) }
       workspace?.list.stopFollowing()
     }
     .onChange(of: phase) { _, phase in
@@ -281,13 +294,17 @@ private struct TerminalContent: View {
   @ViewBuilder
   private var heading: some View {
     switch host.place {
-    case .shell(_, let name): ShellTitle(session: host.session, name: name)
+    case .shell(_, let name): ShellTitle(session: host.session, name: name).paneHeading()
     case .rex(let workspace): RexTitle(workspace: workspace)
     }
   }
 
   private var menu: some View {
     Menu("Terminal", systemImage: "ellipsis") {
+      NewPaneButton()
+
+      if workspace != nil { PaneMenuItems() }
+
       Button("Larger text", systemImage: "textformat.size.larger") {
         fontSize = min(fontSize + 1, TerminalSettings.fontSizes.upperBound)
       }
@@ -369,8 +386,8 @@ private struct ShellTitle: View {
     VStack(spacing: 1) {
       Text(session.title.isEmpty ? name : session.title)
         .font(.subheadline.weight(.semibold))
-        .foregroundStyle(Palette.text)
         .lineLimit(1)
+        .paneTitle()
 
       if let directory = session.directory {
         Text(directory).font(.caption2).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.head)
@@ -385,6 +402,8 @@ private struct TerminalSurface: UIViewRepresentable {
   let composing: Bool
   let suppressed: Bool
   let ended: Bool
+  let alone: Bool
+  let resizing: Bool
   var focus: FocusState<Bool>.Binding
 
   func makeUIView(context: Context) -> TerminalCanvas {
@@ -403,7 +422,7 @@ private struct TerminalSurface: UIViewRepresentable {
 
     canvas.fixedGrid = session.transport.mirrored
     canvas.acceptsInput = !ended
-    canvas.focusesOnAppear = !keyboard.panelOpen && !choosing && !suppressed
+    canvas.focusesOnAppear = alone && !keyboard.panelOpen && !choosing && !suppressed
     canvas.isHidden = suppressed || choosing
     canvas.onKeyboard = { [weak keyboard] in keyboard?.keyboardShown = $0 }
     session.canvas = canvas
@@ -416,7 +435,8 @@ private struct TerminalSurface: UIViewRepresentable {
     canvas.selectionColor = host.session.selection
     let choosing = if case .rex(let workspace) = host.place { workspace.switching } else { false }
 
-    canvas.focusesOnAppear = !host.keyboard.panelOpen && !choosing && !suppressed
+    canvas.focusesOnAppear = alone && !host.keyboard.panelOpen && !choosing && !suppressed
+    canvas.holdsGrid = resizing
     canvas.isHidden = suppressed || choosing
     canvas.acceptsInput = !ended
     canvas.openKeyboard =

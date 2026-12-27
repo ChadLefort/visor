@@ -25,6 +25,8 @@ struct PullView: View {
           let link = detail.flatMap { URL(string: $0.pull.url) }
 
           Menu {
+            NewPaneButton()
+
             if detail?.pull.state == .open {
               Button("Comment", systemImage: "text.bubble") {
                 app.pullComment = PullCommentRequest(repository: repository, number: number) { await load() }

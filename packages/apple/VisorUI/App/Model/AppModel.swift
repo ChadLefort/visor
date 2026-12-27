@@ -17,11 +17,6 @@ final class AppModel {
   static let log = Log.auth
   static let shownInstanceKey = AccountDefaults.key("shownInstance")
 
-  struct SavedNavigation {
-    let tab: Place
-    let paths: [Place: [Route]]
-  }
-
   let live = LiveDashboard()
   let group = LinkedGroup()
   let presence = Presence()
@@ -55,7 +50,12 @@ final class AppModel {
   /// This one stays signed in until that sign-in works.
   private(set) var changingServer = false
 
-  var navigation = Navigation()
+  #if os(iOS)
+    let panes = PhonePaneStore()
+    var navigation: Navigation { panes.focused.navigation }
+  #else
+    var navigation = Navigation()
+  #endif
   var sidebarOpen = false
   var paletteOpen = false
   var palettePull: CGFloat = 0
@@ -79,7 +79,9 @@ final class AppModel {
   @ObservationIgnored var ownVisor: VisorClient?
   @ObservationIgnored var ownURL: String?
   @ObservationIgnored var switchGeneration = 0
-  @ObservationIgnored var savedNavigation: [URL: SavedNavigation] = [:]
+  #if os(macOS)
+    @ObservationIgnored var savedNavigation: [URL: SavedNavigation] = [:]
+  #endif
   @ObservationIgnored private var githubCache: [URL: Bool] = [:]
   @ObservationIgnored private var queryStores: [URL: QueryStore] = [:]
   @ObservationIgnored private var lastDashboard: Dashboard?
@@ -99,6 +101,10 @@ final class AppModel {
         }
 
         connect(VisorClient(server: server, cookie: nil, configuration: DemoMode.configuration))
+
+        #if os(iOS)
+          panes.open(DemoMode.panes.map { PaneRoutes.pages($0, app: self) }, among: tabs)
+        #endif
 
         if let link = DemoMode.link { open(link) }
 
@@ -141,14 +147,7 @@ final class AppModel {
 
   var path: [Route] {
     get { paths[shownTab] ?? [] }
-    set { paths[shownTab] = newValue }
-  }
-
-  func show(_ routes: [Route]) {
-    if case .conversation(let key) = routes.last { seen.open(key, in: queries) }
-
-    sidebarOpen = false
-    navigation.show(routes, among: tabs)
+    set { turn(navigation, to: newValue) }
   }
 
   var dashboard: Dashboard? { live.dashboard }
@@ -159,6 +158,7 @@ final class AppModel {
   func conversation(_ key: String) -> Ticket? { dashboard?.conversation(key) }
 
   func openFound(_ link: DeepLink) {
+    returnedToInstance = true
     switchHome()
     open(link)
   }
@@ -174,7 +174,10 @@ final class AppModel {
   var ownDashboard: Dashboard? { viewing == nil ? dashboard : nil }
 
   func reachable(_ place: Place) -> Bool {
-    (place != .terminal || Terminals.havePlace) && place.reachable(live.rail, gh: githubInstalled == true)
+    (place != .terminal || Terminals.havePlace)
+      && place.reachable(
+        off: live.rail.off, gh: githubInstalled ?? comingBack(to: .github),
+        jira: live.rail.jira ?? comingBack(to: .jira))
   }
 
   /// A link can come from anywhere, so it only offers its Visor; nothing is fetched or trusted until
@@ -214,6 +217,9 @@ final class AppModel {
 
   func connect(_ client: VisorClient) {
     connecting = true
+    #if os(iOS)
+      panes.restore(for: client.server.origin)
+    #endif
     show(client)
     connectingLimit?.cancel()
     connectingLimit = Task {
@@ -448,7 +454,7 @@ final class AppModel {
 
     returnedToInstance = true
 
-    guard viewing == nil, paths.values.allSatisfy(\.isEmpty),
+    guard viewing == nil, !wentSomewhere,
       let url = UserDefaults.standard.string(forKey: Self.shownInstanceKey),
       let member = link.others.first(where: { $0.url == url })
     else { return }
@@ -606,8 +612,12 @@ extension AppModel {
     viewing = nil
     switchingTo = nil
     switchGeneration += 1
-    savedNavigation = [:]
     AccountDefaults.forget()
+    #if os(iOS)
+      panes.forget()
+    #else
+      savedNavigation = [:]
+    #endif
     ownVisor = nil
     ownURL = nil
     homeName = nil
