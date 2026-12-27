@@ -74,6 +74,18 @@ struct PhonePaneLayoutTests {
     #expect(two.dropping(b, at: CGPoint(x: 200, y: 437), in: iphone) == nil)
   }
 
+  @Test func aPaneTakenOrThrownOffASideCloses() {
+    let two = layout(a, b)
+    let middle = CGPoint(x: 200, y: 80)
+    let closed = two.dropping(b, at: CGPoint(x: 395, y: 80), in: iphone)
+    let thrown = two.dropping(b, at: middle, heading: CGPoint(x: -120, y: 100), in: iphone)
+
+    #expect(closed?.panes == [a] && thrown?.panes == [a])
+    #expect(two.dropping(b, at: middle, heading: CGPoint(x: 330, y: 80), in: iphone) == nil)
+    #expect(two.dropping(b, at: middle, heading: CGPoint(x: 480, y: 500), in: iphone) == nil)
+    #expect(layout(a).dropping(b, at: CGPoint(x: 395, y: 80), in: iphone) == nil)
+  }
+
   @Test func panesStopShortOfTheSideColumn() {
     #expect(open.column == CGRect(x: 870, y: 0, width: 81, height: 669))
     #expect(open.area == CGRect(x: 0, y: 0, width: 858, height: 669))

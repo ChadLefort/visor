@@ -38,8 +38,9 @@ struct PaneTabs: View {
             .ignoresOtherPanesKeyboard()
             .toolbarTitleDisplayMode(.inline)
             // oxlint-disable-next-line visor/comments -- SwiftUI's toolbarVisibility on a stack overrides a pushed screen's
-            // On the root, since on the stack it overrides a directory's diff hiding the bar.
-            .toolbarVisibility(barHidden(place) ? .hidden : .automatic, for: .tabBar)
+            // On the root, since on the stack it overrides a directory's diff hiding the bar. Every tab says what the
+            // selected one does, since iOS brings the bar up for a tab behind it too.
+            .toolbarVisibility(barHidden(tab) ? .hidden : .automatic, for: .tabBar)
           }
           .id(app.server?.origin)
         } label: {

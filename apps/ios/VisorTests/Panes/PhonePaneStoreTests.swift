@@ -68,6 +68,17 @@ struct PhonePaneStoreTests {
     #expect(store.panes.count == 2 && store.focused === first)
   }
 
+  @Test func aPaneThrownOffASideCloses() {
+    let store = store()
+    let first = store.focused
+
+    store.add([.conversation("two")], among: tabs)
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    #expect(store.drop(heading: CGPoint(x: 600, y: 80)))
+    #expect(store.panes.map(\.id) == [first.id] && store.focused === first && store.mover == nil)
+  }
+
   @Test func aNewPaneLetGoInTheMiddleIsNotOpened() {
     let store = store()
 

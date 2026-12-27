@@ -47,16 +47,22 @@ struct PaneMoveView: View {
   private func tile(_ id: PaneID, in frame: CGRect) -> some View {
     let held = id == mover.pane
 
-    return RoundedRectangle(cornerRadius: PaneStage.corner)
+    let line: CGFloat = held ? 2 : 1
+    let shape = ConcentricRectangle(corners: .concentric(minimum: .fixed(PaneStage.corner)))
+
+    return
+      shape
       .fill(held ? Palette.accent.opacity(0.28) : Palette.panel.opacity(0.7))
-      .strokeBorder(held ? Palette.accent : Palette.border, lineWidth: held ? 2 : 1)
+      .overlay { shape.stroke(held ? Palette.accent : Palette.border, lineWidth: line).padding(line / 2) }
       .overlay {
-        Text(name(id))
-          .font(.headline)
-          .foregroundStyle(held ? Palette.text : Palette.muted)
-          .lineLimit(2)
-          .multilineTextAlignment(.center)
-          .padding(24)
+        if !held {
+          Text(name(id))
+            .font(.headline)
+            .foregroundStyle(Palette.muted)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(24)
+        }
       }
       .frame(width: frame.width, height: frame.height)
       .offset(x: frame.minX, y: frame.minY)
@@ -65,8 +71,12 @@ struct PaneMoveView: View {
 
   private var card: some View {
     HStack(spacing: 6) {
-      Image(systemName: mover.isNew ? "plus" : "rectangle.split.1x2").foregroundStyle(Palette.accent)
-      Text(name(mover.pane)).foregroundStyle(Palette.text).lineLimit(1)
+      Image(systemName: mover.isClosing ? "xmark" : mover.isNew ? "plus" : "rectangle.split.1x2")
+        .foregroundStyle(Palette.accent)
+        .contentTransition(.symbolEffect(.replace))
+      Text(mover.isClosing ? "Close \(name(mover.pane))" : name(mover.pane))
+        .foregroundStyle(Palette.text)
+        .lineLimit(1)
     }
     .font(.subheadline.weight(.semibold))
     .padding(.horizontal, 14)
@@ -74,6 +84,7 @@ struct PaneMoveView: View {
     .background(Palette.panelLight, in: .capsule)
     .overlay { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) }
     .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+    .animation(.snappy(duration: 0.18), value: mover.isClosing)
     .frame(maxWidth: 240)
     .position(x: mover.point.x, y: max(mover.point.y - Self.lift, app.panes.window.top + 20))
   }

@@ -42,6 +42,8 @@
     fileprivate(set) var point: CGPoint
     fileprivate(set) var next: PhonePaneLayout?
 
+    var isClosing: Bool { next?.panes.contains(pane) == false }
+
     fileprivate init(_ pane: PaneID?, at point: CGPoint) {
       self.pane = pane ?? PaneID()
       isNew = pane == nil
@@ -151,14 +153,18 @@
 
     func putDown() { mover = nil }
 
-    func drop() {
-      guard let mover else { return }
+    @discardableResult
+    func drop(heading: CGPoint? = nil) -> Bool {
+      guard let mover else { return false }
 
+      mover.next = layout.dropping(mover.pane, at: mover.point, heading: heading, in: window)
       self.mover = nil
 
-      guard let next = mover.next else { return }
+      guard let next = mover.next else { return false }
 
-      if mover.isNew {
+      if mover.isClosing {
+        close(mover.pane)
+      } else if mover.isNew {
         let pane = PhonePane(id: mover.pane)
 
         pane.asking = .empty
@@ -167,6 +173,8 @@
         change { $0 = next }
         announce("Panes swapped")
       }
+
+      return true
     }
 
     func focus(_ id: PaneID) { change { $0.focus(id) } }

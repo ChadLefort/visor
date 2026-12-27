@@ -15,6 +15,8 @@ public struct PhoneFold: Equatable, Sendable {
 public struct PhoneWindow: Equatable, Sendable {
   private static let leastColumn = 60.0
   private static let columnMargin = 3.0
+  private static let side = 16.0
+  private static let thrown = 48.0
 
   public var size: CGSize
   public var top, leading, bottom, trailing: Double
@@ -56,4 +58,16 @@ public struct PhoneWindow: Equatable, Sendable {
 
     return CGRect(x: column.minX > 0 ? 0 : taken, y: 0, width: whole.width - taken, height: whole.height)
   }
+
+  func loses(_ point: CGPoint, heading: CGPoint) -> Bool {
+    if area.past(point) > -Self.side { return true }
+
+    let sideways = abs(heading.x - point.x) > 2 * abs(heading.y - point.y)
+
+    return sideways && area.past(heading) > Self.thrown
+  }
+}
+
+extension CGRect {
+  func past(_ point: CGPoint) -> Double { max(minX - point.x, point.x - maxX) }
 }

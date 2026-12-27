@@ -102,8 +102,12 @@ public struct PhonePaneLayout: Equatable, Sendable {
     }
   }
 
-  public func dropping(_ pane: PaneID, at point: CGPoint, in window: PhoneWindow) -> PhonePaneLayout? {
+  public func dropping(
+    _ pane: PaneID, at point: CGPoint, heading: CGPoint? = nil, in window: PhoneWindow
+  ) -> PhonePaneLayout? {
     var next = self
+
+    if window.loses(point, heading: heading ?? point) { return next.close(pane) ? next : nil }
 
     if panes.contains(pane) {
       let over = frames(in: window).panes.first { $0.value.visible && $0.value.frame.contains(point) }?.key

@@ -42,16 +42,14 @@ public struct PanesButtonSpot: Equatable, Sendable {
 
   public func height(_ middle: CGPoint) -> Double { area.height > 0 ? middle.y / area.height : 0 }
 
-  public func isOff(_ middle: CGPoint) -> Bool { past(middle) > -Self.edge }
+  public func isOff(_ middle: CGPoint) -> Bool { area.past(middle) > -Self.edge }
 
   public func leaves(from start: CGPoint, at middle: CGPoint, heading: CGPoint) -> Bool {
     if isOff(middle) { return true }
 
     let sideways = abs(middle.x - start.x) > 2 * abs(middle.y - start.y)
-    let pushed = past(middle) > Self.push - Self.inset
+    let pushed = area.past(middle) > Self.push - Self.inset
 
-    return sideways && pushed && past(heading) > Self.side && isLeading(heading) == isLeading(middle)
+    return sideways && pushed && area.past(heading) > Self.side && isLeading(heading) == isLeading(middle)
   }
-
-  private func past(_ middle: CGPoint) -> Double { max(area.minX - middle.x, middle.x - area.maxX) }
 }
