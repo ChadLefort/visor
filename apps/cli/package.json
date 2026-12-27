@@ -1,6 +1,6 @@
 {
   "name": "@visor/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Visor's development CLI",
   "bin": {
     "visor": "./dist/visor"

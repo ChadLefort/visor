@@ -2,6 +2,27 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.2.1
+
+This release fixes what got in the way when setting up 0.2.0 on a Windows PC. Most of it helps a new install on a Mac or Linux too.
+
+- **The newest Claude models are there from the start.** A new install only listed older ones, up to Opus 5.5. Visor now asks your Claude Code which models it has, so Opus 5.6, Fable 5.2, Sonnet 5.6 and Haiku 5.5 show up in setup.
+- **Continue saves your password.** If you typed one in setup and clicked **Continue** instead of **Set password**, Visor dropped it without saying so. Sharing on your network then failed, because it needs a password.
+- **Skills you linked yourself count as installed.** Setup said it couldn't read them and asked you to move them aside. Now it leaves a symlink alone, and tells you if it leads to a folder without a skill.
+- **The Visor CLI card is gone from setup.** In Settings, Projects, it only shows up if you pointed Visor at your own `visor`, or if something is wrong with the one it uses.
+- **The terminal says why it can't read your usage.** It said "Unknown error" even when you only had to sign in again or install the provider's CLI.
+- **Windows has a badge.** Pick it for a linked Visor in Settings, Instances.
+
+### Install or upgrade
+
+| For                             | New install                                                                                              | Upgrade                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                                                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.2.1-windows-x64.zip` | Choose **Stop Visor and its agents** from the tray, then run the new `Visor-Setup.exe` |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start`                                 |
+
+Without Homebrew, use the files below: `Visor-0.2.1.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.2.1.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
 ## 0.2.0
 
 Visor runs on Windows now, the web app splits into panes, and terminals scroll the way Ghostty does. It also has the fixes that were meant for 0.1.2, which never came out.
