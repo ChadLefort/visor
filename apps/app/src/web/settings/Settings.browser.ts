@@ -423,6 +423,36 @@ const headingSizes = (page: Page) =>
     };
   });
 
+test('the first password is asked for under its heading, inside its card', async ({
+  page,
+  openFixture,
+}) => {
+  const answer = settingsServer();
+
+  await openSettings(page, openFixture, '/settings/account', (request) =>
+    new URL(request.url).pathname === '/api/auth/metadata'
+      ? Response.json({ passwordConfigured: false, localTrust: 'enabled', authSource: 'local' })
+      : answer(request),
+  );
+
+  const card = page.getByRole('group', { name: 'Password' });
+
+  const look = () =>
+    card.evaluate((element) => {
+      const heading = element.querySelector('legend')?.getBoundingClientRect();
+      const field = element.querySelector('[name=username] + *');
+      const box = field?.getBoundingClientRect();
+
+      return {
+        under: heading && box && box.top >= heading.bottom,
+        indent: heading && box && box.left - heading.left,
+        line: field && getComputedStyle(field).borderTopWidth,
+      };
+    });
+
+  await expect.poll(look).toEqual({ under: true, indent: 0, line: '0px' });
+});
+
 test('wide section titles lead a consistent subsection hierarchy', async ({
   page,
   openFixture,
