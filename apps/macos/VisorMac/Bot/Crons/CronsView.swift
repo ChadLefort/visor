@@ -21,7 +21,7 @@ struct CronsView: View {
   @State private var deleting: Cron?
 
   var body: some View {
-    ScrollView {
+    PageScroll(refresh: { await app.refresh() }) {
       VStack(alignment: .leading, spacing: Space.md) {
         toolbar
 
@@ -37,8 +37,6 @@ struct CronsView: View {
       }
       .pageColumn(top: Space.lg, bottom: Space.pageBottom)
     }
-    .scrollEdgeFades()
-    .ringRefreshable { await app.refresh() }
     .sheet(isPresented: $creating) { MacCronEditor(cron: nil).failureAlert() }
     .sheet(item: $template) { MacCronEditor(cron: nil, template: $0).failureAlert() }
     .sheet(item: $editing) { MacCronEditor(cron: $0).failureAlert() }

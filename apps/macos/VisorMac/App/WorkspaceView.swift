@@ -472,6 +472,7 @@ private struct WindowKeys: ViewModifier {
       .onAppear {
         KeyMonitor.shared.start(app)
         HistorySwipe.shared.start(app)
+        ScrollRest.shared.start()
       }
   }
 }

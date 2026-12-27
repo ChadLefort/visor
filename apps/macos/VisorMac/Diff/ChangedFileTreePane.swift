@@ -462,7 +462,7 @@ private struct TreeFolderRow: View {
       .frame(minHeight: 28)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(RowButtonStyle())
     .rowHighlight(chosen: selected, focused: focused, radius: 8)
     .accessibilityValue(row.isOpen ? "Expanded" : "Collapsed")
   }
@@ -493,7 +493,7 @@ private struct TreeFileRow: View {
             .frame(width: 18, height: 28)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(RowButtonStyle())
         .help(seen ? "Mark as not viewed" : "Mark as viewed")
         .accessibilityLabel(seen ? "Viewed" : "Not viewed")
       }
@@ -507,7 +507,7 @@ private struct TreeFileRow: View {
           label(active: active, seen: seen, counted: false)
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(RowButtonStyle())
       .accessibilityIdentifier("diff-tree-file:\(file.path)")
       .paneLiftable(file.path, name: row.name, pages: editorPages)
     }

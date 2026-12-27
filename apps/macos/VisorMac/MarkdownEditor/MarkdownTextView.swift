@@ -239,6 +239,7 @@ struct MarkdownTextView: View {
   var formatTrigger: Binding<MarkdownFormatAction?>? = nil
   var mentionTyping: MentionTyping? = nil
   @Environment(\.composerIntake) private var intake
+  @Environment(\.vimCovered) private var covered
   @State private var contentHeight: CGFloat = 0
   @State private var triggerFocusRequest = 0
   @State private var composing = false
@@ -272,7 +273,8 @@ struct MarkdownTextView: View {
       if let focusTrigger {
         Color.clear
           .frame(width: 1, height: 1)
-          .focusable()
+          // oxlint-disable-next-line visor/comments -- SwiftUI looks for another focusable view once a page with the focus leaves, also on pages it doesn't show
+          .focusable(!covered)
           .focusEffectDisabled()
           .focused(focusTrigger)
           .allowsHitTesting(false)

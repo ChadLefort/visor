@@ -13,7 +13,10 @@ struct UsageProviderPage: View {
     let accounts = UsageAccounts(app)
     let usage = app.catalog.usage.value?.first { $0.providerId == provider && $0.shownOnUsage }
 
-    ScrollView {
+    PageScroll(refresh: {
+      await accounts.refresh?()
+      await load()
+    }) {
       VStack(alignment: .leading, spacing: Space.lg) {
         UsageCrumbs(label: label(usage), back: back)
 
@@ -38,11 +41,6 @@ struct UsageProviderPage: View {
         }
       }
       .usagePage(top: Space.lg)
-    }
-    .scrollEdgeFades()
-    .ringRefreshable {
-      await accounts.refresh?()
-      await load()
     }
     .task(id: range) { await follow() }
   }

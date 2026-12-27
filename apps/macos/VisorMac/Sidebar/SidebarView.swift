@@ -441,7 +441,7 @@ private struct ConversationGroups: View {
   private func rowButton(_ title: String, symbol: String, hint: String, action: @escaping () -> Void) -> some View {
     Button(title, systemImage: symbol, action: action)
       .labelStyle(.iconOnly)
-      .buttonStyle(.plain)
+      .buttonStyle(RowButtonStyle())
       .foregroundStyle(Palette.muted)
       .frame(width: 22, height: 22)
       .contentShape(.rect)

@@ -13,6 +13,6 @@ extension NSTableView: KeyedRows {}
 
 extension KeyedRows {
   func pageRect(ofRow row: Int, in scroll: NSScrollView) -> NSRect {
-    convert(rect(ofRow: row), to: scroll.documentView)
+    scroll.pageRect(rect(ofRow: row), from: self)
   }
 }

@@ -45,8 +45,10 @@ enum PaneFocus {
       window.makeFirstResponder(reader)
     } else if let steps = arrowSteps(in: room.view, inside: room.frame) {
       steps.takeKeys()
-    } else if let table = tableView(in: room.view, inside: room.frame) {
-      window.makeFirstResponder(table)
+    } else if let body = tableView(in: room.view, inside: room.frame)
+      ?? scrollingPage(in: room.view, inside: room.frame)
+    {
+      window.makeFirstResponder(body)
     }
   }
 
@@ -57,7 +59,7 @@ enum PaneFocus {
     guard let window, unclaimed(window.firstResponder, in: window),
       let area = VimFocus.shared.area(of: window.firstResponder, in: window),
       let room = room(of: area, in: window) ?? page(as: area, in: window),
-      let reader = readingView(in: room.view, inside: room.frame)
+      let reader = readingView(in: room.view, inside: room.frame) ?? scrollingPage(in: room.view, inside: room.frame)
     else { return false }
 
     if let page = reader as? DiffWebView { return page.read(motion, count: count) }
@@ -69,8 +71,10 @@ enum PaneFocus {
 
   private static func unclaimed(_ holder: NSResponder?, in window: NSWindow) -> Bool {
     if let reader = holder as? NSView, reader is any VimReadingTarget {
-      return !isShown(reader.enclosingScrollView ?? reader)
+      return !isShown(reader.scrollAround ?? reader)
     }
+
+    if let page = holder?.pageScroll { return !isShown(page) }
 
     return holder === window || holder is PanePageView
   }
@@ -208,7 +212,7 @@ enum PaneFocus {
         return
       }
 
-      if let target = keyView(in: room.view, inside: room.frame) {
+      if let target = scrollingPage(in: room.view, inside: room.frame) ?? keyView(in: room.view, inside: room.frame) {
         prepareIfText(target)
         VimFocus.shared.land(on: .content, in: window)
         window.makeFirstResponder(target)
@@ -238,7 +242,7 @@ enum PaneFocus {
   /// Whether a click reaches the view. The workspace keeps a place it left built behind the shown one, so a list or
   /// an editor counts only then.
   static func isShown(_ view: NSView) -> Bool {
-    let target = view is any KeyedRows ? view.enclosingScrollView ?? view : view
+    let target = view is any KeyedRows ? view.scrollAround ?? view : view
     let frame = target.convert(target.bounds, to: nil)
     let hit = view.window?.contentView?.superview?.hitTest(CGPoint(x: frame.midX, y: frame.midY))
 
@@ -255,6 +259,18 @@ enum PaneFocus {
     if let steps = view as? ArrowStepsView { return contains(steps, in: rect) ? steps : nil }
 
     return children(of: view).lazy.compactMap { arrowSteps(in: $0, inside: rect) }.first
+  }
+
+  private static func scrollingPage(in view: NSView, inside rect: CGRect) -> NSView? {
+    if let page = view as? any PageScrolling {
+      return contains(page, in: rect) && isShown(page) ? page.documentView : nil
+    }
+
+    for child in children(of: view) {
+      if let found = scrollingPage(in: child, inside: rect) { return found }
+    }
+
+    return nil
   }
 
   private static func room(of area: VimArea, in window: NSWindow) -> (view: NSView, frame: CGRect)? {
@@ -290,12 +306,12 @@ enum PaneFocus {
   private static func readingView(in view: NSView, inside rect: CGRect) -> NSView? {
     let readers = readingViews(in: view, inside: rect)
 
-    return readers.first { isShown($0.enclosingScrollView ?? $0) } ?? readers.first
+    return readers.first { isShown($0.scrollAround ?? $0) } ?? readers.first
   }
 
   private static func readingViews(in view: NSView, inside rect: CGRect) -> [NSView] {
     if view is any VimReadingTarget {
-      let shown = !view.isHiddenOrHasHiddenAncestor && contains(view.enclosingScrollView ?? view, in: rect)
+      let shown = !view.isHiddenOrHasHiddenAncestor && contains(view.scrollAround ?? view, in: rect)
 
       return shown ? [view] : []
     }

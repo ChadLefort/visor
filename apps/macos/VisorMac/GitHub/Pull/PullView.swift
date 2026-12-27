@@ -46,14 +46,13 @@ struct PullView: View {
       if let detail {
         switch tab {
         case .conversation:
-          DetailPage {
+          DetailPage(refresh: refresh) {
             top(detail)
           } main: {
             PullFeed(model: model)
           } aside: {
             PullAside(model: model, detail: detail, mergeNote: mergeNote) { tab = .checks }
           }
-          .ringRefreshable { await refresh() }
         case .files:
           VStack(alignment: .leading, spacing: DesktopPage.gap) {
             if !expanded { top(detail) }

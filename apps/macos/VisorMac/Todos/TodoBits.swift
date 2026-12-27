@@ -21,7 +21,7 @@ struct TodoCheck: View {
         .padding(8)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(RowButtonStyle())
     .hint(todo.done ? "Reopen \(todo.title)" : "Complete \(todo.title)")
   }
 }

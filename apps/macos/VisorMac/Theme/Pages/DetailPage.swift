@@ -2,12 +2,13 @@ import SwiftUI
 import VisorKit
 
 struct DetailPage<Heading: View, Main: View, Aside: View>: View {
+  var refresh: (@MainActor () async -> Void)?
   @ViewBuilder let heading: Heading
   @ViewBuilder let main: Main
   @ViewBuilder let aside: Aside
 
   var body: some View {
-    ScrollView {
+    PageScroll(refresh: refresh) {
       VStack(alignment: .leading, spacing: DesktopPage.gap) {
         heading
 
@@ -19,7 +20,6 @@ struct DetailPage<Heading: View, Main: View, Aside: View>: View {
       }
       .detailColumn()
     }
-    .scrollEdgeFades()
   }
 
   private var asideColumn: some View {

@@ -10,7 +10,7 @@ struct OverviewView: View {
   private var overview: Cached<BotOverview> { app.queries[BotService.overview] }
 
   var body: some View {
-    OverviewScroll {
+    OverviewScroll(refresh: { await overview.refresh() }) {
       OverviewWatch(
         words: overview.value?.watch, loading: overview.loading, canCheck: overview.value?.canCheck == true, open: open)
 
@@ -30,7 +30,6 @@ struct OverviewView: View {
         OverviewCardGhosts()
       }
     }
-    .ringRefreshable { await overview.refresh() }
     .task { await overview.watch(seen: window.seen) }
   }
 }
@@ -45,14 +44,14 @@ struct OverviewGhost: View {
 }
 
 private struct OverviewScroll<Content: View>: View {
+  var refresh: (@MainActor () async -> Void)?
   @ViewBuilder let content: Content
 
   var body: some View {
-    ScrollView {
+    PageScroll(refresh: refresh) {
       VStack(alignment: .leading, spacing: Space.lg) { content }
         .pageColumn(top: Space.lg, bottom: Space.pageBottom)
     }
-    .scrollEdgeFades()
   }
 }
 

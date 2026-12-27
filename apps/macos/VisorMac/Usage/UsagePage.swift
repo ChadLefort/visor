@@ -56,7 +56,10 @@ struct UsagePage: View {
     let reading = history.loading && history.value == nil || accounts.loading && usage.isEmpty
     let cards = UsageCard.all(limits: usage, history: history.value)
 
-    return ScrollView {
+    return PageScroll(refresh: {
+      await accounts.refresh?()
+      await load()
+    }) {
       VStack(alignment: .leading, spacing: Space.lg) {
         UsageHeader(
           title: "Usage", detail: UsageCard.detail(cards, accounts) ?? (reading ? " " : nil), range: $spot.range,
@@ -77,11 +80,6 @@ struct UsagePage: View {
         UsageProviderCards(cards: cards, reading: reading, days: spot.range.days, open: spot.open)
       }
       .usagePage()
-    }
-    .scrollEdgeFades()
-    .ringRefreshable {
-      await accounts.refresh?()
-      await load()
     }
     .task(id: spot.range) { await follow() }
   }

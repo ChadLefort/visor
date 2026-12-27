@@ -23,6 +23,8 @@ enum VimScroller {
       return true
     }
 
+    if let page = window?.firstResponder?.pageScroll { return page.read(motion, count: count) }
+
     guard let document = window?.firstResponder as? NSView, !(document is any KeyedRows), !(document is NSTextView),
       let surface = document.enclosingScrollView, surface.documentView === document
     else { return false }
@@ -52,6 +54,22 @@ enum VimScroller {
     return true
   }
 
+  static func motion(for event: NSEvent) -> VimMotion? {
+    guard event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]) else { return nil }
+
+    return switch event.specialKey {
+    case .downArrow: .down
+    case .upArrow: .up
+    case .leftArrow: .left
+    case .rightArrow: .right
+    case .pageDown: .pageDown
+    case .pageUp: .pageUp
+    case .home: .first
+    case .end: .last
+    default: nil
+    }
+  }
+
   static func motion(_ motion: KeyMotion) -> VimMotion? {
     switch motion {
     case .down: .down
@@ -61,6 +79,16 @@ enum VimScroller {
     case .pageDown: .pageDown
     case .pageUp: .pageUp
     case .left, .right: nil
+    }
+  }
+
+  static func reveal(_ rect: NSRect, in scroll: NSScrollView) {
+    let shown = scroll.documentVisibleRect
+
+    if rect.maxY > shown.maxY {
+      move(scroll, to: rect.maxY - shown.height)
+    } else if rect.minY < shown.minY {
+      move(scroll, to: rect.minY)
     }
   }
 
@@ -219,7 +247,9 @@ final class VimGlide: NSObject {
     guard let responder = window?.firstResponder as? NSView, !(responder is any KeyedRows), !(responder is NSTextView)
     else { return nil }
 
-    return responder as? NSScrollView ?? responder.enclosingScrollView
+    if let page = responder.pageScroll { return page.steps == nil ? page : nil }
+
+    return responder as? NSScrollView ?? responder.scrollAround
   }
 
   private func start() {
@@ -262,6 +292,7 @@ final class VimGlide: NSObject {
 
     clip.scroll(to: CGPoint(x: clip.bounds.minX, y: y))
     scroll.reflectScrolledClipView(clip)
+    scroll.window.map(ScrollRest.shared.scrolled(in:))
     #if DEBUG
       frames.append(now)
       travelled += abs(delta)

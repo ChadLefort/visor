@@ -27,7 +27,7 @@ import SwiftUI
     func body(content: Content) -> some View {
       content
         .accessibilityLabel(tip.label)
-        .onHover { hovering = $0 && shown }
+        .onRestingHover { hovering = $0 && shown }
         .background {
           if hovering { HintAnchor(tip: tip) }
         }

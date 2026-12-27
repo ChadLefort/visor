@@ -157,9 +157,10 @@ struct TodoListRow: View {
     .padding(.leading, Self.lead)
     .padding(.trailing, Space.sm)
     .padding(.vertical, 14)
-    .overlay(alignment: .leading) { grip(shown: near) }
+    .overlay(alignment: .leading) { if sortable, near { grip.transition(.opacity) } }
+    .animation(DeskMotion.hover, value: near)
     .contentShape(.rect)
-    .onHover { hovering = $0 }
+    .onRestingHover { hovering = $0 }
     .accessibilityAction(named: "Open details") { rows.open(todo) }
     .todoMenu(todo, deleting: $deleting) { rows.open(todo) }
   }
@@ -170,7 +171,7 @@ struct TodoListRow: View {
 
   // oxlint-disable-next-line visor/comments -- SwiftUI List onMove takes the drag from the whole row
   // The List takes the drag itself, from anywhere on the row; the grip only shows where to hold.
-  private func grip(shown: Bool) -> some View {
+  private var grip: some View {
     Grid(horizontalSpacing: 2.5, verticalSpacing: 2.5) {
       ForEach(0..<3, id: \.self) { _ in
         GridRow {
@@ -181,8 +182,6 @@ struct TodoListRow: View {
     }
     .foregroundStyle(Palette.dim)
     .frame(width: Self.lead)
-    .opacity(sortable && shown ? 1 : 0)
-    .animation(DeskMotion.hover, value: shown)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
@@ -233,7 +232,7 @@ struct TodoListRow: View {
           app.show([.conversation(key)])
         } label: {
           label
-        }.buttonStyle(.plain)
+        }.buttonStyle(RowButtonStyle())
       } else {
         label
       }
@@ -244,32 +243,44 @@ struct TodoListRow: View {
     }
   }
 
+  // oxlint-disable-next-line visor/comments -- SwiftUI builds a Menu's items and its AppKit button with the view, seen or not
+  /// Built only on the row being pointed at, since a list builds each row as it scrolls in.
   private func actions(_ run: TodoRun, shown: Bool) -> some View {
-    HStack(spacing: 2) {
-      if !todo.done, run == .idle {
-        Button("Start chat", systemImage: "play") { Task { await app.startChat(todo) } }
-          .buttonStyle(TodoStartStyle())
-          .hint("Start a chat")
-      }
+    let starts = !todo.done && run == .idle
 
-      Menu("More", systemImage: "ellipsis") {
-        TodoMenuItems(todo: todo, open: { rows.open(todo) }) { deleting = true }
+    return ZStack {
+      if shown {
+        HStack(spacing: TodoActionLabel.gap) {
+          if starts {
+            Button("Start chat", systemImage: "play") { Task { await app.startChat(todo) } }
+              .buttonStyle(TodoStartStyle())
+              .hint("Start a chat")
+          }
+
+          Menu("More", systemImage: "ellipsis") {
+            TodoMenuItems(todo: todo, open: { rows.open(todo) }) { deleting = true }
+          }
+          .menuStyle(.button)
+          .menuIndicator(.hidden)
+          .buttonStyle(QuietButtonStyle())
+          .hint("More")
+        }
+        .labelStyle(TodoActionLabel())
+        .font(.desk(.body))
+        .transition(.opacity)
       }
-      .menuStyle(.button)
-      .menuIndicator(.hidden)
-      .buttonStyle(QuietButtonStyle())
-      .hint("More")
     }
-    .labelStyle(TodoActionLabel())
-    .font(.desk(.body))
-    .opacity(shown ? 1 : 0)
-    .animation(DeskMotion.hover, value: shown)
+    .frame(
+      width: TodoActionLabel.size * (starts ? 2 : 1) + (starts ? TodoActionLabel.gap : 0), height: TodoActionLabel.size)
   }
 }
 
 private struct TodoActionLabel: LabelStyle {
+  static let size: CGFloat = 32
+  static let gap: CGFloat = 2
+
   func makeBody(configuration: Configuration) -> some View {
-    configuration.icon.frame(width: 32, height: 32)
+    configuration.icon.frame(width: Self.size, height: Self.size)
   }
 }
 
@@ -388,7 +399,7 @@ private struct TodoDetail: Identifiable {
 
   @ViewBuilder var view: some View {
     if let action {
-      Button(action: action) { label.contentShape(.rect) }.buttonStyle(.plain).pointerStyle(.link).help(text)
+      Button(action: action) { label }.buttonStyle(RowButtonStyle()).pointerStyle(.link).help(text)
     } else {
       label
     }

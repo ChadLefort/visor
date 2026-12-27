@@ -12,6 +12,7 @@ struct AssignedStart: View {
       RuntimeChoice(runtime: $runtime)
         .labelStyle(.iconOnly)
         .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .hint("Workspace runtime: \(runtime.title)")
@@ -26,9 +27,9 @@ struct AssignedStart: View {
         }
       }
       .labelStyle(.iconOnly)
+      .buttonStyle(RowButtonStyle())
       .hint("Start \(candidate.key)")
     }
-    .buttonStyle(.plain)
     .font(.system(size: 13))
     .foregroundStyle(Palette.muted)
     .disabled(starting)

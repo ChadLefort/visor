@@ -20,16 +20,7 @@ enum VimRows {
 
     table.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: false)
 
-    guard let scroll = table.enclosingScrollView else { return }
-
-    let rect = table.pageRect(ofRow: row, in: scroll)
-    let shown = scroll.documentVisibleRect
-
-    if rect.maxY > shown.maxY {
-      VimScroller.move(scroll, to: rect.maxY - shown.height)
-    } else if rect.minY < shown.minY {
-      VimScroller.move(scroll, to: rect.minY)
-    }
+    if let scroll = table.scrollAround { VimScroller.reveal(table.pageRect(ofRow: row, in: scroll), in: scroll) }
   }
 
   static func jump(last: Bool, in table: any KeyedRows) {

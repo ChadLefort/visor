@@ -115,17 +115,8 @@ struct RingRefresh: ViewModifier {
         .onScrollPhaseChange { _, phase in
           if state.phaseChanged(interacting: phase == .interacting) { runRefresh() }
         }
-        .background {
-          Button("Reload") { startRefresh() }
-            .keyboardShortcut("r", modifiers: .command)
-            .hidden()
-        }
-        .overlay(alignment: .top) {
-          peek
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-        }
+        .reloadKey { startRefresh() }
+        .overlay { PullRing(state: state).ignoresSafeArea(edges: .top) }
     #else
       content
         .onScrollGeometryChange(for: Edge.self) {
@@ -141,12 +132,7 @@ struct RingRefresh: ViewModifier {
           defer { state.endRefresh() }
           await action()
         }
-        .overlay(alignment: .top) {
-          peek
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea(edges: .top)
-            .allowsHitTesting(false)
-        }
+        .overlay { PullRing(state: state).ignoresSafeArea(edges: .top) }
     #endif
   }
 
@@ -164,20 +150,35 @@ struct RingRefresh: ViewModifier {
       }
     }
   #endif
+}
 
-  @ViewBuilder private var peek: some View {
-    if state.pull > 0 || state.refreshing {
-      let fit = state.ringFit(rules: rules)
+struct PullRing: View {
+  let state: PullRefreshState
+  @Environment(\.accessibilityReduceMotion) private var still
 
-      LoadingRing(size: .pull, progress: state.ringProgress(rules: rules))
-        .scaleEffect(fit)
-        .offset(y: state.ringOffset(still: still, rules: rules))
-        .opacity(fit)
+  var body: some View {
+    ZStack {
+      if state.pull > 0 || state.refreshing {
+        let fit = state.ringFit()
+
+        LoadingRing(size: .pull, progress: state.ringProgress())
+          .scaleEffect(fit)
+          .offset(y: state.ringOffset(still: still))
+          .opacity(fit)
+      }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .allowsHitTesting(false)
   }
 }
 
 #if os(macOS)
+  extension View {
+    func reloadKey(_ reload: @escaping () -> Void) -> some View {
+      background { Button("Reload", action: reload).keyboardShortcut("r", modifiers: .command).hidden() }
+    }
+  }
+
   // oxlint-disable-next-line visor/comments -- AppKit defaults verticalScrollElasticity to .automatic which blocks overscroll on short lists
   // Short macOS lists won't elastic-overscroll unless their backing NSScrollView allows it.
   private struct MacElasticScroll: NSViewRepresentable {

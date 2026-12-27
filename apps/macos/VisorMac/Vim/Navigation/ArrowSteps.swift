@@ -7,6 +7,18 @@ extension View {
   }
 }
 
+// oxlint-disable-next-line visor/comments -- SwiftUI's onMoveCommand never hears keys an NSHostingView inside it was given
+/// The steps around a `PageScroll`, which hands them the arrow keys its page was pressed with.
+struct TakeArrowStep {
+  fileprivate let take: (MoveCommandDirection) -> Void
+
+  func callAsFunction(_ direction: MoveCommandDirection) { take(direction) }
+}
+
+extension EnvironmentValues {
+  @Entry var arrowSteps: TakeArrowStep?
+}
+
 private struct ArrowSteps: ViewModifier {
   let move: (MoveCommandDirection) -> Void
   @Environment(\.vimCovered) private var covered
@@ -14,6 +26,13 @@ private struct ArrowSteps: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .environment(
+        \.arrowSteps,
+        TakeArrowStep { direction in
+          held = true
+          move(direction)
+        }
+      )
       .focusable()
       .focused($held)
       .focusEffectDisabled()

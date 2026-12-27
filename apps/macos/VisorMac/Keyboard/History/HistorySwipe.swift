@@ -578,29 +578,27 @@ extension HistorySwipe {
     event.phase == .ended || event.momentumPhase == .ended || (event.phase.isEmpty && event.momentumPhase.isEmpty)
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay draws on the main thread
   /// Draws a page for the swipe back to it once it rests. Drawn as the page leaves, the picture would hold every click.
   fileprivate func pictureAtRest(of pane: PaneID) {
     resting[pane]?.cancel()
     resting[pane] = Task { [weak self] in
       await MainThreadQuiet.wait()
 
-      if !Task.isCancelled { self?.takePicture(of: pane) }
+      if !Task.isCancelled { await self?.takePicture(of: pane) }
     }
   }
 
-  fileprivate func takePicture(of pane: PaneID) {
+  fileprivate func takePicture(of pane: PaneID) async {
     guard let stage = stages[pane]?.view, !stage.isAnimatingOrActive, let model = PaneStore.shared.models[pane],
       model.isPage, webPage(in: pane, on: stage) == nil
     else { return }
 
-    // oxlint-disable-next-line visor/comments -- Core Animation sends nested transactions to the screen only with the outermost one
-    // The picture hides layers while it's drawn, which must never reach the screen on a page being looked at.
-    CATransaction.begin()
+    let key = spotKey(of: model)
+    let picture = await stage.captureSnapshot {
+      !Task.isCancelled && !ScrollRest.shared.scrolling && !stage.isAnimatingOrActive
+    }
 
-    defer { CATransaction.commit() }
-
-    if let picture = stage.captureSnapshot() { HistorySnapshotCache.shared.store(picture, for: spotKey(of: model)) }
+    if let picture, !Task.isCancelled { HistorySnapshotCache.shared.store(picture, for: key) }
   }
 
   fileprivate func spotKey(of model: PaneModel) -> HistorySnapshotKey {

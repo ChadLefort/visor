@@ -40,7 +40,7 @@ struct RunsPill: View {
       .background(Palette.text.opacity(0.08), in: .capsule)
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(RowButtonStyle())
     .hint(runs.open ? "Hide \(label)" : "Show \(label)")
     .accessibilityLabel(label)
     .accessibilityValue(runs.open ? "Expanded" : "Collapsed")

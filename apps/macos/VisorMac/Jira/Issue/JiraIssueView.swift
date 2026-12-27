@@ -24,7 +24,7 @@ struct JiraIssueView: View {
   var body: some View {
     Group {
       if let detail {
-        DetailPage {
+        DetailPage(refresh: { await page.refresh(app) }) {
           JiraIssueCrumbs(key: key)
           JiraIssueHeading(issue: detail.issue, board: page.board) { actions(detail) }
         } main: {
@@ -42,7 +42,6 @@ struct JiraIssueView: View {
         } aside: {
           asideCards(detail)
         }
-        .ringRefreshable { await page.refresh(app) }
       } else if page.issue(app).loading {
         JiraIssueGhost(key: key)
       }

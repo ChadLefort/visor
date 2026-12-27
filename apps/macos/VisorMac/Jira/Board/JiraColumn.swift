@@ -195,7 +195,7 @@ private struct JiraBoardCard: View {
         }
       }
       .opacity(lifted ? 0.4 : 1)
-      .onHover { hovered = $0 }
+      .onRestingHover { hovered = $0 }
       .itemActions {
         JiraIssueActions(issue: issue, open: open, move: move)
       } preview: {

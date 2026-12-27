@@ -121,7 +121,7 @@ final class KeyMonitor {
       reset()
       VimFocus.shared.keyboardActed(in: event.window, lift: true)
 
-      return .pass
+      return scrolls(event) ? .take : .pass
     }
 
     if chord.key == "Escape", !pressed.isEmpty {
@@ -144,7 +144,23 @@ final class KeyMonitor {
 
     if vim, !web, pressed.isEmpty, let answer = handleMotion(chord, event: event, commands: commands) { return answer }
 
-    return handleActions(chord, event: event, commands: commands, vim: vim, web: web)
+    let answer = handleActions(chord, event: event, commands: commands, vim: vim, web: web)
+
+    if case .pass = answer, scrolls(event) { return .take }
+
+    return answer
+  }
+
+  private func scrolls(_ event: NSEvent) -> Bool {
+    guard let motion = VimScroller.motion(for: event), !inWebView(event.window?.firstResponder) else { return false }
+
+    if PaneFocus.readUnclaimed(motion, count: 1, in: event.window) { return true }
+
+    guard VimScroller.read(motion, in: event.window) else { return false }
+
+    VimGlide.shared.arm(motion, for: event, in: event.window)
+
+    return true
   }
 
   private func leavesFocus(_ event: NSEvent) -> Bool {
@@ -524,7 +540,7 @@ final class KeyMonitor {
 extension KeyMonitor {
   fileprivate func centerSelection(in window: NSWindow?) {
     guard let table = window?.firstResponder as? any KeyedRows, table.selectedRow >= 0,
-      let scroll = table.enclosingScrollView
+      let scroll = table.scrollAround
     else { return }
 
     let rect = table.pageRect(ofRow: table.selectedRow, in: scroll)
@@ -536,7 +552,7 @@ extension KeyMonitor {
   }
 
   fileprivate func enclosingScrollView(of view: NSView) -> NSScrollView? {
-    if let scroll = view.enclosingScrollView { return scroll }
+    if let scroll = view.scrollAround { return scroll }
 
     return findScrollView(in: view)
   }

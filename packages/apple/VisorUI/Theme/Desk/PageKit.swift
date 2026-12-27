@@ -151,9 +151,11 @@
     }
   }
 
-  struct ListRowStyle: ButtonStyle {
+  struct ListRowStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-      configuration.label.listRowSurface().rowHighlight(pressed: configuration.isPressed)
+      RowButton(configuration: configuration) { label, pressed in
+        label.listRowSurface().rowHighlight(pressed: pressed)
+      }
     }
   }
 

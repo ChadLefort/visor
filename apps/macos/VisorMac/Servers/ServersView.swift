@@ -336,67 +336,62 @@ private struct SystemsGrid: View {
   @State private var width: CGFloat = 0
 
   var body: some View {
-    ScrollViewReader { scroll in
-      ScrollView {
-        VStack(alignment: .leading, spacing: Space.md) {
-          if let error = overview.error {
-            StaleReadings(error: error) { await feed.loadSystems(app) }.padding(Space.md).panel()
-          }
-
-          ForEach(overview.notices ?? []) { notice in
-            Button {
-              chosen = notice.system
-            } label: {
-              HStack(spacing: Space.sm) {
-                Label(notice.text, systemImage: "exclamationmark.triangle")
-                  .labelStyle(TintedIconLabel(tint: Palette.yellow))
-                  .foregroundStyle(Palette.text)
-
-                Text("Open \(notice.name)").foregroundStyle(Palette.accent)
-              }
-              .font(.desk(.row))
-              .padding(.horizontal, Space.md)
-              .padding(.vertical, Space.sm)
-              .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)
-              .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .background(Palette.yellow.opacity(0.08), in: .rect(cornerRadius: Space.rowRadius))
-            .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.yellow.opacity(0.35)) }
-          }
-
-          LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Self.gap) {
-            ForEach(overview.systems) { system in card(system) }
-          }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-          } action: {
-            width = $0
-          }
+    PageScroll(refresh: { await feed.loadSystems(app) }) {
+      VStack(alignment: .leading, spacing: Space.md) {
+        if let error = overview.error {
+          StaleReadings(error: error) { await feed.loadSystems(app) }.padding(Space.md).panel()
         }
-        .frame(maxWidth: ServersLook.widest)
-        .padding(.horizontal, ServersLook.side)
-        .padding(.top, Space.pageTop)
-        .padding(.bottom, Space.pageBottom)
-        .frame(maxWidth: .infinity)
-      }
-      .scrollEdgeFades()
-      .ringRefreshable { await feed.loadSystems(app) }
-      .stepsWithArrows { direction in
-        guard let next = neighbour(direction) else { return }
 
-        cursor = next
-        if beside { chosen = next }
-        withAnimation(.snappy) { scroll.scrollTo(next) }
-      }
-      .onKeyPress(.return) {
-        guard let cursor, cursor != chosen else { return .ignored }
+        ForEach(overview.notices ?? []) { notice in
+          Button {
+            chosen = notice.system
+          } label: {
+            HStack(spacing: Space.sm) {
+              Label(notice.text, systemImage: "exclamationmark.triangle")
+                .labelStyle(TintedIconLabel(tint: Palette.yellow))
+                .foregroundStyle(Palette.text)
 
-        chosen = cursor
+              Text("Open \(notice.name)").foregroundStyle(Palette.accent)
+            }
+            .font(.desk(.row))
+            .padding(.horizontal, Space.md)
+            .padding(.vertical, Space.sm)
+            .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .background(Palette.yellow.opacity(0.08), in: .rect(cornerRadius: Space.rowRadius))
+          .overlay { RoundedRectangle(cornerRadius: Space.rowRadius).strokeBorder(Palette.yellow.opacity(0.35)) }
+        }
 
-        return .handled
+        LazyVGrid(columns: Self.columns, alignment: .leading, spacing: Self.gap) {
+          ForEach(overview.systems) { system in card(system) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.width
+        } action: {
+          width = $0
+        }
       }
+      .frame(maxWidth: ServersLook.widest)
+      .padding(.horizontal, ServersLook.side)
+      .padding(.top, Space.pageTop)
+      .padding(.bottom, Space.pageBottom)
+      .frame(maxWidth: .infinity)
+    }
+    .stepsWithArrows { direction in
+      guard let next = neighbour(direction) else { return }
+
+      cursor = next
+      if beside { chosen = next }
+    }
+    .onKeyPress(.return) {
+      guard let cursor, cursor != chosen else { return .ignored }
+
+      chosen = cursor
+
+      return .handled
     }
   }
 
@@ -435,7 +430,7 @@ private struct SystemsGrid: View {
       Divider()
       Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(system.name) }
     }
-    .id(system.id)
+    .revealed(system.id == cursor)
   }
 
   private var across: Int { max(1, Int((width + Self.gap) / (Self.least + Self.gap))) }

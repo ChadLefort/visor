@@ -54,6 +54,8 @@ With Vim mode on, Space is the leader outside text boxes and in normal mode in t
 
 In the Mac app, finding files and searching code work only while Code is open. Space `t` opens a terminal below, or goes to the one that's already open.
 
+On a long page in the Mac app, like a ticket, a pull request, Servers or Usage, the arrow keys, Page Up, Page Down, Home and End scroll with Vim on or off. You don't have to click the page first.
+
 Which-key pops up after a short pause on a leader sequence until you press the next key, Escape, or click. Ctrl+H/J/K/L move between adjacent panes, while Space `w` jumps straight to a region and restores its last focus, dimming other areas while you navigate.
 
 In the Mac app's browser, Ctrl+H goes to the tab list, Ctrl+K from the page to the controls above it, and Ctrl+J back to the page. On the controls, `h` and `l` step, Enter or Space presses, `i` or Enter edits the address, and Esc returns to the page. On the page, `j`, `k`, `gg`, `G`, Ctrl+D/U/F/B and Ctrl+E/Y scroll, with counts, and Shift+H/L switch tabs. Text fields get every key you type. `i` hands the page all plain keys until Esc.

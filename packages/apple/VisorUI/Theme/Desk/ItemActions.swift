@@ -28,7 +28,7 @@
         .animation(
           holding ? .easeIn(duration: 0.4) : .snappy(duration: 0.2), value: holding
         )
-        .onHover { hovered = $0 }
+        .onRestingHover { hovered = $0 }
         .background {
           if hovered || holding || shown {
             ItemActionsOverlay(

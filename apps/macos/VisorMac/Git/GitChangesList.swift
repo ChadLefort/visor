@@ -199,7 +199,7 @@ private struct GitFileRow: View {
       .padding(.leading, listed ? -Space.md : 0)
     }
     .buttonStyle(GitRowStyle(chosen: chosen))
-    .onHover { hovering = $0 }
+    .onRestingHover { hovering = $0 }
     .itemActions { actions }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(GitChangeCounts.spoken(row.name, file))
@@ -229,16 +229,17 @@ private struct GitFileRow: View {
   }
 }
 
-private struct GitRowStyle: ButtonStyle {
+private struct GitRowStyle: PrimitiveButtonStyle {
   var chosen = false
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, Space.xs)
-      .padding(.vertical, Space.xxs + 2)
-      .frame(minHeight: Space.xxl)
-      .contentShape(.rect)
-      .rowHighlight(chosen: chosen, pressed: configuration.isPressed, radius: Space.sm)
+    RowButton(configuration: configuration) { label, pressed in
+      label
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.xs)
+        .padding(.vertical, Space.xxs + 2)
+        .frame(minHeight: Space.xxl)
+        .rowHighlight(chosen: chosen, pressed: pressed, radius: Space.sm)
+    }
   }
 }

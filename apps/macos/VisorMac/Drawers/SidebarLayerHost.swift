@@ -68,6 +68,15 @@ struct SidebarLayerHost<Content: View>: NSViewRepresentable {
       rootView: needsRoot ? HostedRoot(content: content(), environment: environment) : nil,
       openWidth: openWidth, wingInteractive: wingInteractive, hidden: hidden)
   }
+
+  // oxlint-disable-next-line visor/comments -- AppKit adds up the constraints of every row to find a view's own size
+  /// The sidebar takes the space it is given. Without an answer AppKit goes through its whole list for one on every
+  /// frame it scrolls.
+  func sizeThatFits(
+    _ proposal: ProposedViewSize, nsView: SidebarLayerContainer<Content>, context: Context
+  ) -> CGSize? {
+    proposal.replacingUnspecifiedDimensions(by: .zero)
+  }
 }
 
 final class SidebarLayerContainer<Content: View>: NSView, WindowPart {

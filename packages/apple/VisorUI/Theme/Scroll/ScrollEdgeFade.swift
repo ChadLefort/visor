@@ -17,12 +17,14 @@ extension View {
     // oxlint-disable-next-line visor/comments -- SwiftUI Table on macOS does not report onScrollGeometryChange
     /// `scrollEdgeFades()` for a `Table`, whose scrolling only its `NSScrollView` tells.
     func tableEdgeFades() -> some View { modifier(TableEdgeFades()) }
+
+    func edgeFades(_ state: ScrollFadeState) -> some View { modifier(ScrollFadesMasked(axes: .vertical, state: state)) }
   #endif
 }
 
 #if os(macOS)
   @Observable @MainActor
-  private final class ScrollFadeState {
+  final class ScrollFadeState {
     var reach = ScrollFadeReach()
   }
 

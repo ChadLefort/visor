@@ -23,7 +23,7 @@ struct ServerPane: View {
     let across = width >= Self.chartLeast * 2 + Space.lg ? 2 : 1
     let rangeChoices = ServerRanges.all.map { ($0, ServerRanges.label($0)) }
 
-    ScrollView {
+    PageScroll(refresh: load) {
       VStack(alignment: .leading, spacing: Space.lg) {
         VStack(alignment: .leading, spacing: Space.sm) {
           if covers {
@@ -91,8 +91,6 @@ struct ServerPane: View {
       .padding(.bottom, Space.pageBottom)
       .padding(.trailing, ServersLook.side)
     }
-    .scrollEdgeFades()
-    .ringRefreshable { await load() }
     .task(id: range) { await reading.watch(seen: window.seen) }
   }
 

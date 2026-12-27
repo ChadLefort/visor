@@ -6,13 +6,70 @@ import VisorKit
 import os
 
 extension HistorySwipeStageView {
+  private static let strips = 12
+
   func captureSnapshot() -> HistorySnapshot? {
-    guard let window, !bounds.isEmpty, let target = captureTarget() else { return nil }
+    captureArea().flatMap { area in draw(area.rect, of: area.target).map { snapshot($0, of: area) } }
+  }
 
-    let captureRect = convert(bounds, to: target).intersection(target.bounds).integral
+  // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay draws on the main thread
+  /// The same picture drawn a strip at a time, with the app free to answer in between, or none once `wanted` says no.
+  func captureSnapshot(while wanted: () -> Bool) async -> HistorySnapshot? {
+    guard let area = captureArea() else { return nil }
 
-    guard captureRect.width >= 8, captureRect.height >= 8 else { return nil }
+    let height = (area.rect.height / CGFloat(Self.strips)).rounded(.up)
+    var context: CGContext?
 
+    for top in stride(from: 0, to: area.rect.height, by: height) {
+      await Task.yield()
+
+      guard wanted(), let now = captureArea(), now.target === area.target, now.rect == area.rect else { return nil }
+
+      let strip = CGRect(x: area.rect.minX, y: area.rect.minY + top, width: area.rect.width, height: height)
+        .intersection(area.rect)
+
+      guard let image = draw(strip, of: area.target) else { return nil }
+
+      let scale = CGFloat(image.width) / strip.width
+
+      context =
+        context
+        ?? CGContext(
+          data: nil, width: image.width, height: Int((area.rect.height * scale).rounded()), bitsPerComponent: 8,
+          bytesPerRow: 0, space: image.colorSpace ?? CGColorSpaceCreateDeviceRGB(),
+          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+
+      let below = area.target.isFlipped ? area.rect.maxY - strip.maxY : top
+
+      context?.draw(
+        image, in: CGRect(x: 0, y: below * scale, width: CGFloat(image.width), height: CGFloat(image.height)))
+    }
+
+    return context?.makeImage().map { snapshot($0, of: area) }
+  }
+
+  private struct CaptureArea {
+    let target: NSView
+    let rect: CGRect
+  }
+
+  private func captureArea() -> CaptureArea? {
+    guard window != nil, !bounds.isEmpty, let target = captureTarget() else { return nil }
+
+    let rect = convert(bounds, to: target).intersection(target.bounds).integral
+
+    return rect.width >= 8 && rect.height >= 8 ? CaptureArea(target: target, rect: rect) : nil
+  }
+
+  private func snapshot(_ image: CGImage, of area: CaptureArea) -> HistorySnapshot {
+    HistorySnapshot(
+      image: image, windowRect: area.target.convert(area.rect, to: nil),
+      scale: CGFloat(image.width) / area.rect.width, isDark: isDarkAppearance)
+  }
+
+  // oxlint-disable-next-line visor/comments -- Core Animation sends nested transactions to the screen only with the outermost one
+  /// The picture hides layers while it's drawn, which must never reach the screen on a page being looked at.
+  private func draw(_ rect: CGRect, of target: NSView) -> CGImage? {
     let wasHidden = isHidden
     let wasBlurHidden = behindBlur.isHidden
     var leftOut: [CALayer] = []
@@ -24,15 +81,11 @@ extension HistorySwipeStageView {
     behindBlur.isHidden = true
     layer?.isHidden = true
 
-    Self.hideUnseen(under: target, hidden: &leftOut)
+    if let targetLayer = target.layer {
+      Self.prepare(targetLayer, showing: target.convertToLayer(rect), hidden: &leftOut, clipped: &clipped)
+    }
 
-    if let targetLayer = target.layer { Self.prepare(targetLayer, hidden: &leftOut, clipped: &clipped) }
-
-    CATransaction.commit()
     defer {
-      CATransaction.begin()
-      CATransaction.setDisableActions(true)
-
       for layer in leftOut { layer.isHidden = false }
 
       for layer in clipped { layer.masksToBounds = false }
@@ -43,19 +96,11 @@ extension HistorySwipeStageView {
       CATransaction.commit()
     }
 
-    guard let rep = target.bitmapImageRepForCachingDisplay(in: captureRect) else { return nil }
+    guard let rep = target.bitmapImageRepForCachingDisplay(in: rect) else { return nil }
 
-    effectiveAppearance.performAsCurrentDrawingAppearance {
-      target.cacheDisplay(in: captureRect, to: rep)
-    }
+    effectiveAppearance.performAsCurrentDrawingAppearance { target.cacheDisplay(in: rect, to: rep) }
 
-    guard let image = rep.cgImage else { return nil }
-
-    let scale =
-      captureRect.width > 0 ? CGFloat(image.width) / captureRect.width : max(window.backingScaleFactor, 1)
-
-    return HistorySnapshot(
-      image: image, windowRect: target.convert(captureRect, to: nil), scale: scale, isDark: isDarkAppearance)
+    return rep.cgImage
   }
 
   // oxlint-disable-next-line visor/comments -- AppKit's cacheDisplay sees only an empty layer where Chromium draws
@@ -113,39 +158,26 @@ extension HistorySwipeStageView {
     }
   }
 
-  // oxlint-disable-next-line visor/comments -- AppKit draws every layer under the view into the bitmap, also what a scroll view cuts off
-  /// A scroll view's rows out of sight take no part in the picture, which a transcript keeps built for screens
-  /// around the shown ones. Only rows that clip what they draw, so none reaches into view from where it lies.
-  private static func hideUnseen(under view: NSView, hidden: inout [CALayer]) {
-    let clip = view.superview as? NSClipView
-    let visible = clip?.documentView === view ? clip?.documentVisibleRect : nil
-
-    for subview in view.subviews where !subview.isHidden {
-      guard let visible, subview.clipsToBounds, !subview.frame.intersects(visible), let layer = subview.layer else {
-        hideUnseen(under: subview, hidden: &hidden)
-
-        continue
-      }
-
-      if !layer.isHidden {
-        layer.isHidden = true
-        hidden.append(layer)
-      }
-    }
-  }
-
-  private static func prepare(_ layer: CALayer, hidden: inout [CALayer], clipped: inout [CALayer]) {
+  // oxlint-disable-next-line visor/comments -- AppKit goes through every layer under the view, also what a scroll view cuts off
+  /// Leaves out what can't show in the picture: a long page's rows out of sight, and the rest of the page while a strip
+  /// of it is drawn. Only layers that draw inside their own bounds, so none reaches into view from where it lies.
+  private static func prepare(
+    _ layer: CALayer, showing shown: CGRect, hidden: inout [CALayer], clipped: inout [CALayer]
+  ) {
     guard !layer.isHidden else { return }
 
+    let sublayers = layer.sublayers ?? []
+    let contained = layer.masksToBounds || (sublayers.isEmpty && layer.shadowOpacity == 0)
+
     // oxlint-disable-next-line visor/comments -- macOS 27 CASDFLayer aborts AppKit cacheDisplay for its cell subtree
-    if NSStringFromClass(type(of: layer)) == "CASDFLayer" {
+    if NSStringFromClass(type(of: layer)) == "CASDFLayer" || (contained && !layer.bounds.intersects(shown)) {
       layer.isHidden = true
       hidden.append(layer)
 
       return
     }
 
-    guard let sublayers = layer.sublayers, !sublayers.isEmpty else {
+    guard !sublayers.isEmpty else {
       // oxlint-disable-next-line visor/comments -- CALayer.render(in:) blends a translucent layer over the whole picture unless it clips, about 50 ms each in a large Retina window
       if layer.opacity < 1, layer.shadowOpacity == 0, !layer.masksToBounds {
         layer.masksToBounds = true
@@ -155,7 +187,11 @@ extension HistorySwipeStageView {
       return
     }
 
-    for sublayer in sublayers { prepare(sublayer, hidden: &hidden, clipped: &clipped) }
+    let within = layer.masksToBounds ? shown.intersection(layer.bounds) : shown
+
+    for sublayer in sublayers {
+      prepare(sublayer, showing: layer.convert(within, to: sublayer), hidden: &hidden, clipped: &clipped)
+    }
   }
 
   func setupLayers() {
