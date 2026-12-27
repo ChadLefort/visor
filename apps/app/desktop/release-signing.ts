@@ -24,7 +24,7 @@ const isMachO = async (path: string) => {
   }
 };
 
-const BUNDLE = /\.(?:app|framework|xpc|appex)$/;
+const BUNDLE = /\.(?:app|framework|xpc|appex|docktileplugin)$/;
 
 const signables = async (root: string) => {
   const found: { path: string; depth: number }[] = [];

@@ -50,6 +50,8 @@ Settings, Appearance holds the theme, background, sidebar size and message sides
 
 To make your own theme, pick the one closest to it and click **New theme from** with its name. Set **Name**, **Kind**, **Code colors** and each color, then click **Save theme**. Visor wears it while you edit. **Edit** and **Delete** show up while a theme of yours is picked. You can keep 20.
 
+The app's icon wears your theme's colors. On Windows that covers the window, the taskbar, the tray and Visor's shortcuts, also while Visor is closed. In the Mac and iPhone apps the icon changes when you pick a theme, and stays as it was made with **Auto**. An iPhone can't draw an icon for a theme you made. Turn off **App icon matches the theme** in either app to keep the standard icon. On Linux and in a browser the icon is always the same.
+
 Code colors follow the theme too. Ones that would be hard to read on a built-in theme's diffs are drawn a little lighter or darker, the same in every app.
 
 **Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.

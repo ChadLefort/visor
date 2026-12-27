@@ -27,7 +27,9 @@ enum Surfaces: AppSurfaces {
 
   static func approved() { NeedsSnippetIntent.reload() }
 
-  static func wear(icon: String?) {
+  static func wear(_ theme: VisorTheme?) {
+    let icon = VisorTheme.builtIn.first { $0.id == theme?.id }.map { "AppIcon-\($0.id)" }
+
     guard UIApplication.shared.alternateIconName != icon else { return }
 
     UIApplication.shared.setAlternateIconName(icon)

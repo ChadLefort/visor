@@ -2,8 +2,8 @@ import { deflateSync } from 'node:zlib';
 
 import { channels, ONE_DARK } from '@visor/shared/appearance/themes';
 
-import { ICON_DOTS, iconDots } from './icon/icon-dots';
-import type { IconColors } from './icon/icon-dots';
+import { ICON_DOTS, iconDots, iconInks, isAccent } from './icon/icon-dots';
+import type { IconColors, IconInk } from './icon/icon-dots';
 import { averageColor, inkColors, MASCOT_TILE, mascotGrid } from './mascot';
 import { MASCOT_SIZE } from './mascot-mark';
 import { LAUNCH_BACKGROUND } from './palette';
@@ -130,8 +130,55 @@ export const iconPng = (
   return rgbaPng(size, size, rows);
 };
 
-export const appIconPng = (size: number) =>
-  iconPng(size, { tile: { inset: (size * 100) / 1024, radius: (size * 185) / 1024 } });
+const appTile = (size: number): Tile => ({
+  inset: (size * 100) / 1024,
+  radius: (size * 185) / 1024,
+});
+
+export const appIconPng = (size: number) => iconPng(size, { tile: appTile(size) });
+
+const LAYER_DOT = 8;
+const LAYER_INSET = 70;
+const LAYER_SIZE = ICON_DOTS * LAYER_DOT + 2 * LAYER_INSET;
+
+type Pixel = readonly [red: number, green: number, blue: number, alpha: number];
+
+const CLEAR: Pixel = [0, 0, 0, 0];
+
+const layerPng = (pixel: (x: number, y: number) => Pixel) => {
+  const stride = LAYER_SIZE * 4 + 1;
+  const rows = Buffer.alloc(stride * LAYER_SIZE);
+
+  for (let y = 0; y < LAYER_SIZE; y++) {
+    for (let x = 0; x < LAYER_SIZE; x++) rows.set(pixel(x, y), y * stride + 1 + x * 4);
+  }
+
+  return rgbaPng(LAYER_SIZE, LAYER_SIZE, rows);
+};
+
+export const appIconLayers = () => {
+  const tile = { ...appTile(LAYER_SIZE), inset: LAYER_INSET };
+  const inks = iconInks();
+
+  const inkLayer = (shown: (dot: IconInk) => boolean) =>
+    layerPng((x, y) => {
+      const at = (pixel: number) => Math.floor((pixel - tile.inset) / LAYER_DOT);
+      const dot = inks[at(y)]?.[at(x)];
+
+      if (!dot || !shown(dot)) return CLEAR;
+
+      const [red, green, blue] = isAccent(dot) ? [0, 0, 0] : channels(dot.ink);
+      const alpha = dot.strength * tileCoverage(x, y, LAYER_SIZE, tile);
+
+      return [red, green, blue, Math.round(alpha * 255)];
+    });
+
+  return {
+    tile: layerPng((x, y) => [0, 0, 0, Math.round(tileCoverage(x, y, LAYER_SIZE, tile) * 255)]),
+    accent: inkLayer(isAccent),
+    ink: inkLayer((dot) => !isAccent(dot)),
+  };
+};
 
 export const mascotIconPng = (size: number) =>
   iconPng(size, { tile: { inset: 0, radius: (size * MASCOT_TILE.radius) / MASCOT_SIZE } });

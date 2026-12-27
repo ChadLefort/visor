@@ -11,17 +11,58 @@
 		5A1E000000000000000000DF /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000DE /* WhisperCore */; };
 		5A1E000000000000000000E3 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000E2 /* Sentry */; };
 		5A1E000000000000000000F0 /* TerminalCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5A1E000000000000000000F1 /* TerminalCore */; };
+		5A1E0000000000000000021C /* VisorDockTile.docktileplugin in Embed PlugIns */ = {isa = PBXBuildFile; fileRef = 5A1E00000000000000000210 /* VisorDockTile.docktileplugin */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5A1E0000000000000000021E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5A1E00000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5A1E00000000000000000214;
+			remoteInfo = VisorDockTile;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		5A1E0000000000000000021B /* Embed PlugIns */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				5A1E0000000000000000021C /* VisorDockTile.docktileplugin in Embed PlugIns */,
+			);
+			name = "Embed PlugIns";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		5A1E00000000000000000024 /* Visor.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Visor.xcconfig; path = ../../packages/apple/Visor.xcconfig; sourceTree = "<group>"; };
 		5A1E000000000000000000D0 /* VisorMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = VisorMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5A1E00000000000000000210 /* VisorDockTile.docktileplugin */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VisorDockTile.docktileplugin; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
 		5A1E000000000000000000D2 /* Exceptions for "VisorMac" folder in "VisorMac" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E000000000000000000D3 /* VisorMac */;
+		};
+		5A1E00000000000000000212 /* Exceptions for "VisorDockTile" folder in "VisorDockTile" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 5A1E00000000000000000214 /* VisorDockTile */;
+		};
+		5A1E00000000000000000213 /* Exceptions for "VisorDockTile" folder in "VisorMac" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				DockTilePlugIn.swift,
 				Info.plist,
 			);
 			target = 5A1E000000000000000000D3 /* VisorMac */;
@@ -49,6 +90,15 @@
 			path = ../../packages/apple/VisorLook;
 			sourceTree = "<group>";
 		};
+		5A1E00000000000000000211 /* VisorDockTile */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				5A1E00000000000000000212 /* Exceptions for "VisorDockTile" folder in "VisorDockTile" target */,
+				5A1E00000000000000000213 /* Exceptions for "VisorDockTile" folder in "VisorMac" target */,
+			);
+			path = VisorDockTile;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -63,6 +113,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E00000000000000000216 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -71,6 +128,7 @@
 			children = (
 				5A1E00000000000000000024 /* Visor.xcconfig */,
 				5A1E000000000000000000D1 /* VisorMac */,
+				5A1E00000000000000000211 /* VisorDockTile */,
 				5A1E00000000000000000101 /* VisorUI */,
 				5A1E00000000000000000102 /* VisorLook */,
 				5A1E00000000000000000005 /* Products */,
@@ -81,6 +139,7 @@
 			isa = PBXGroup;
 			children = (
 				5A1E000000000000000000D0 /* VisorMac.app */,
+				5A1E00000000000000000210 /* VisorDockTile.docktileplugin */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,13 +154,16 @@
 				5A1E000000000000000000D4 /* Sources */,
 				5A1E000000000000000000D5 /* Frameworks */,
 				5A1E000000000000000000D6 /* Resources */,
+				5A1E0000000000000000021B /* Embed PlugIns */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				5A1E0000000000000000021D /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5A1E000000000000000000D1 /* VisorMac */,
+				5A1E00000000000000000211 /* VisorDockTile */,
 				5A1E00000000000000000101 /* VisorUI */,
 				5A1E00000000000000000102 /* VisorLook */,
 			);
@@ -116,6 +178,26 @@
 			productReference = 5A1E000000000000000000D0 /* VisorMac.app */;
 			productType = "com.apple.product-type.application";
 		};
+		5A1E00000000000000000214 /* VisorDockTile */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5A1E00000000000000000218 /* Build configuration list for PBXNativeTarget "VisorDockTile" */;
+			buildPhases = (
+				5A1E00000000000000000215 /* Sources */,
+				5A1E00000000000000000216 /* Frameworks */,
+				5A1E00000000000000000217 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				5A1E00000000000000000211 /* VisorDockTile */,
+			);
+			name = VisorDockTile;
+			productName = VisorDockTile;
+			productReference = 5A1E00000000000000000210 /* VisorDockTile.docktileplugin */;
+			productType = "com.apple.product-type.bundle";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -127,6 +209,9 @@
 				LastUpgradeCheck = 2720;
 				TargetAttributes = {
 					5A1E000000000000000000D3 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					5A1E00000000000000000214 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -152,12 +237,20 @@
 			projectRoot = "";
 			targets = (
 				5A1E000000000000000000D3 /* VisorMac */,
+				5A1E00000000000000000214 /* VisorDockTile */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		5A1E000000000000000000D6 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5A1E00000000000000000217 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -174,7 +267,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5A1E00000000000000000215 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5A1E0000000000000000021D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5A1E00000000000000000214 /* VisorDockTile */;
+			targetProxy = 5A1E0000000000000000021E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		5A1E0000000000000000001B /* Debug */ = {
@@ -296,6 +404,47 @@
 			};
 			name = Release;
 		};
+		5A1E00000000000000000219 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VisorDockTile/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				WRAPPER_EXTENSION = docktileplugin;
+			};
+			name = Debug;
+		};
+		5A1E0000000000000000021A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEPLOYMENT_POSTPROCESSING = YES;
+				DEVELOPMENT_TEAM = "$(VISOR_DEVELOPMENT_TEAM)";
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = VisorDockTile/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(VISOR_BUNDLE_ID).mac";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				WRAPPER_EXTENSION = docktileplugin;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -313,6 +462,15 @@
 			buildConfigurations = (
 				5A1E000000000000000000D8 /* Debug */,
 				5A1E000000000000000000D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5A1E00000000000000000218 /* Build configuration list for PBXNativeTarget "VisorDockTile" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5A1E00000000000000000219 /* Debug */,
+				5A1E0000000000000000021A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

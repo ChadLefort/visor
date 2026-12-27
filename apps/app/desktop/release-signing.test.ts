@@ -123,9 +123,16 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
     const addon = join(app, 'Contents/Resources/app/node_modules/addon/addon.node');
     const executable = join(app, 'Contents/MacOS/VisorMac');
     const extension = join(app, 'Contents/PlugIns/Share.appex');
+    const dockTile = join(app, 'Contents/PlugIns/VisorDockTile.docktileplugin');
     const signed = new Map<string, string[]>();
 
-    for (const path of [launcher, addon, executable, join(extension, 'Contents/MacOS/Share')]) {
+    for (const path of [
+      launcher,
+      addon,
+      executable,
+      join(extension, 'Contents/MacOS/Share'),
+      join(dockTile, 'Contents/MacOS/VisorDockTile'),
+    ]) {
       await mkdir(dirname(path), { recursive: true });
       await Bun.write(path, unsigned);
     }
@@ -157,7 +164,7 @@ test.each([undefined, 'Developer ID Application: Fixture (TEST)'])(
       expect(metadata(path)).toEqual(backend);
     }
 
-    for (const path of [executable, extension]) {
+    for (const path of [executable, extension, dockTile]) {
       expect(metadata(path)).toEqual(['--preserve-metadata=identifier,entitlements,flags']);
     }
 

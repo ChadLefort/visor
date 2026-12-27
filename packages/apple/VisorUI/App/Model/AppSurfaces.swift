@@ -12,7 +12,7 @@ protocol AppSurfaces {
   // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func approved()
   // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
-  static func wear(icon: String?)
+  static func wear(_ theme: VisorTheme?)
   // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
   static func leave()
   // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses
@@ -29,7 +29,6 @@ extension AppSurfaces {
   static func update(needs: Needs, dashboard: Dashboard?, client: VisorClient?) {}
   static func index(_ dashboard: Dashboard) {}
   static func approved() {}
-  static func wear(icon: String?) {}
   static func unregister(from client: VisorClient?) async {}
   #if DEBUG
     static func showDemo() {}

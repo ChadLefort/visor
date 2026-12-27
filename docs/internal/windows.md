@@ -22,7 +22,9 @@ The code is in `apps/app/desktop/windows/`:
 | `system/`  | The other Windows commands: asking for permission, opening after a restart, the restart |
 | `setup/`   | The first-run screens and the state machine behind them (`flow.ts`)                     |
 | `window/`  | The app window, tray, one Visor at a time, VS Code links and the saved choice           |
-| `package/` | What goes into the build: icon, notices, the Linux builds' hashes, the WebView2 patch   |
+| `icon/`    | The `.ico` files, drawn again when the theme changes                                    |
+| `taskbar/` | The app's name and icon on its window, the taskbar, the Start menu and the desktop      |
+| `package/` | What goes into the build: notices, the Linux builds' hashes, the WebView2 patch         |
 
 Rules that aren't obvious from one file:
 
@@ -35,11 +37,23 @@ Rules that aren't obvious from one file:
 - Nothing updates WSL without a press on a button, because that stops every running distro, Docker Desktop's too.
 - `visor durable launch` runs to its end even when setup is cancelled, because ending it early leaves the backend it started coming up. The app then stops that backend, unless `started` in the reply says it had joined one that already ran.
 
-## Electrobun's version and the patch
+## The icon and the taskbar
+
+Seen on Windows 11 26100. Microsoft documents only the first two:
+
+- Without an identity on its window, the taskbar calls the app "Bun", and pinning it pins `bun.exe`, which doesn't open Visor. `taskbar/shell.ts` sets the window's `AppUserModel` properties, the id last, and gives the shortcuts the same id.
+- The taskbar shows 24 pixels at 100%, and shrinks the 32 pixel icon it asks for. `window/native.ts` hands it one at 1.5 times a title bar's size instead. The tray asks for twice the pixels it shows, so it has its own `tray.ico`.
+- A pinned button shows the shortcut's icon and remembers the picture by its path. It takes a new one only when the file keeps its name and `SHChangeNotify(SHCNE_ASSOCCHANGED)` with `SHCNF_FLUSH` comes before `SHUpdateImageW`. No other event did it.
+- Someone who pins Visor from the Start menu before opening it once keeps the standard colors until they sign in again.
+
+`packages/brand/src/icon/eye-icon.node.ts` draws the eye for these sizes, where every dot is a whole number of pixels. Smoothing it loses the dots.
+
+## Electrobun's version and the patches
 
 The Windows app uses the same Electrobun release as the Linux one, from [`hutch.config.ts`](../../apps/app/hutch.config.ts). What was read in its 2.0.6 source, and matters here:
 
 - It starts WebView2 with `--disable-web-security`, with no setting to turn that off. Any page could then read any other site, and an artifact could read the page around it. `package/post-build.ts` blanks the switch in `libNativeWrapper.dll`, and fails the build unless it finds it exactly once.
+- It passes texts to its native side by address and lets go of them, so Bun can free one before it's read. The app then can't open its window ("Failed to parse webview secret key byte"). `apps/app/desktop/electrobun/kept-text.ts` keeps them until the call is over, on macOS and Linux too. Electrobun fixed it for 2.0.9, and the build stops with a message once the step isn't needed.
 - Clicking a notification does nothing, and WebView2's requests for a new window aren't handled.
 - `hutch build` can't make a Windows app on another system.
 

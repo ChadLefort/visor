@@ -2,7 +2,6 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  ASSETS,
   colorSets,
   drawnSets,
   FILE_ICONS,
@@ -22,13 +21,16 @@ const writeSet = async (
   for (const [name, data] of Object.entries(files)) await writeFile(join(directory, name), data);
 };
 
-await writeSet(ASSETS, { info: INFO });
 await writeSet(WIDGET_ASSETS, { info: INFO });
 
-for (const { name, draw } of drawnSets()) {
-  const { contents, files } = await draw();
+for (const [catalog, sets] of Object.entries(drawnSets())) {
+  await writeSet(catalog, { info: INFO });
 
-  await writeSet(join(ASSETS, name), contents, files);
+  for (const { name, draw } of sets) {
+    const { contents, files } = await draw();
+
+    await writeSet(join(catalog, name), contents, files);
+  }
 }
 
 for (const [directory, contents] of Object.entries(colorSets())) {

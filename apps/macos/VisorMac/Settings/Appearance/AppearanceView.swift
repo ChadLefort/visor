@@ -5,6 +5,7 @@ struct AppearanceView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
   @AppStorage(ThemeSettings.override) private var override = ""
+  @AppStorage(ThemeSettings.iconFollowsTheme) private var iconFollows = ThemeSettings.defaultIconFollowsTheme
   @State private var draft: ThemeDraft?
   @State private var saving = false
   @State private var deleting: VisorTheme?
@@ -40,12 +41,19 @@ struct AppearanceView: View {
         }
       }
 
+      Section {
+        Toggle("App icon matches the theme", isOn: $iconFollows)
+      } footer: {
+        Text("With Auto, Visor keeps its own icon.")
+      }
+
       WindowLookSection { WindowWidthRows() }
       BackgroundSection(store: store)
       SidebarDensitySection(store: store)
       ConversationLookSection(store: store)
     }
     .onChange(of: draft) { wear($1) }
+    .onChange(of: iconFollows) { Appearance.updateIcon(ThemeStore.shared.choice) }
     .onChange(of: ThemeStore.shared.theme) { if draft != nil { wear(draft) } }
     .onDisappear { if draft != nil { wear(nil) } }
     .confirmationDialog(

@@ -9,6 +9,8 @@ enum Surfaces: AppSurfaces {
     Notifications.deliver(needs)
   }
 
+  static func wear(_ theme: VisorTheme?) { DockIcon.wear(theme) }
+
   static func leave() {
     DockBadge.clear()
     Notifications.clear()

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
 import { EYE_DOT } from '@visor/brand/dither/still-eye';
 import { stillEyePng } from '@visor/brand/dither/still-eye.node';
-import { iconPng, macIconset } from '@visor/brand/image.node';
+import { appIconLayers, iconPng, macIconset } from '@visor/brand/image.node';
 import {
   autoTheme,
   BUILT_IN_THEMES,
@@ -43,7 +43,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { ROOT } from '../repo';
 
-export const ASSETS = join(ROOT, 'packages/apple/VisorUI/Assets.xcassets');
+const ASSETS = join(ROOT, 'packages/apple/VisorUI/Assets.xcassets');
+const MAC_ASSETS = join(ROOT, 'apps/macos/VisorMac/Assets.xcassets');
 export const WIDGET_ASSETS = join(ROOT, 'apps/ios/VisorWidgets/Assets.xcassets');
 export const FILE_ICONS = join(ROOT, 'packages/apple/VisorUI/Code/Files/file-icons.json');
 export const INFO = { author: 'xcode', version: 1 };
@@ -315,7 +316,17 @@ const launchMark = (scheme: Scheme) => () =>
     }),
   );
 
-export const drawnSets = (): DrawnSet[] => [
+const macIconLayers = () => {
+  const { tile, accent, ink } = appIconLayers();
+
+  return [
+    imageSet('IconTile.imageset', 'tile.png', () => Promise.resolve(tile), true),
+    imageSet('IconAccent.imageset', 'accent.png', () => Promise.resolve(accent), true),
+    imageSet('IconInk.imageset', 'ink.png', () => Promise.resolve(ink), false),
+  ];
+};
+
+const sharedSets = (): DrawnSet[] => [
   ...appIcons(),
   imageSet('LaunchMark.imageset', 'mark.png', launchMark('light'), false, launchMark('dark')),
   ...providerMarks(),
@@ -324,3 +335,5 @@ export const drawnSets = (): DrawnSet[] => [
   ...instanceGlyphs(),
   ...fileTypes(),
 ];
+
+export const drawnSets = () => ({ [ASSETS]: sharedSets(), [MAC_ASSETS]: macIconLayers() });

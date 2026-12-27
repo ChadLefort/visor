@@ -19,6 +19,8 @@
 	<string>Visor saves files here that you download in its browser.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Visor reaches the Visor you connect to on this network.</string>
+	<key>NSDockTilePlugIn</key>
+	<string>VisorDockTile.docktileplugin</string>
 	<key>NSServices</key>
 	<array>
 		<dict>
