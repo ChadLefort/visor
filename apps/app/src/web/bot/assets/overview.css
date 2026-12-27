@@ -1,0 +1,258 @@
+@import '@visor/ui/assets/styles/media.css';
+
+.overview,
+.overview-loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.overview-watch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-6);
+}
+
+.overview-mascot {
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+}
+
+.overview-words {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.overview-words h2 {
+  margin: 0;
+  font: 300 28px / 1.35 var(--mono);
+}
+
+.overview-words p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+
+.overview-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.overview-watch p a,
+.overview-event a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.overview-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.overview-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.overview-did ul,
+.overview-next ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overview-did h3 {
+  margin: var(--space-4) 0 0;
+  color: var(--dim);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.overview-event {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.overview-did > header + div > ul > :first-child,
+.overview-next li:first-child {
+  padding-top: 0;
+}
+
+.overview-event:last-child,
+.overview-next li:last-child {
+  padding-bottom: 0;
+}
+
+.overview-event + .overview-event,
+.overview-next li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.overview-event > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.overview-event > div:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.overview-event strong,
+.overview-next strong {
+  font-weight: 500;
+}
+
+.overview-event p {
+  display: -webkit-box;
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.overview-event[data-failed] :is(svg, strong) {
+  color: var(--danger);
+}
+
+.overview-event-side {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: var(--text-sm);
+}
+
+.overview-event time,
+.overview-next time {
+  color: var(--dim);
+  font: 400 var(--text-sm) / 1.6 var(--mono);
+  white-space: nowrap;
+}
+
+.overview-next li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding-block: var(--space-3);
+}
+
+.overview-next p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.overview-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.overview-tile {
+  position: relative;
+}
+
+.overview-tile > svg {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--danger);
+}
+
+.overview-sections {
+  display: none;
+}
+
+@container bot (max-width: 760px) {
+  .overview-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (--phone) {
+  .overview-watch {
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .overview-mascot {
+    width: 56px;
+    height: 56px;
+  }
+
+  .overview-words {
+    flex-basis: 200px;
+  }
+
+  .overview-words h2 {
+    font-size: 20px;
+  }
+
+  .overview-words p {
+    font-size: var(--text-sm);
+  }
+
+  .overview-actions,
+  .overview-actions .button {
+    flex: 1 1 auto;
+  }
+
+  .overview-sections {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+
+  .overview-sections a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+    padding: 0 var(--space-4);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .overview-sections a + a {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .overview-sections a > svg {
+    flex-shrink: 0;
+    color: var(--dim);
+  }
+
+  .overview-sections strong {
+    flex: 1;
+    font-weight: 400;
+  }
+
+  .overview-sections span {
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+
+  .overview-sections span[data-alert] {
+    color: var(--danger);
+  }
+
+  .overview-connected {
+    display: none;
+  }
+}

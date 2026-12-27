@@ -165,7 +165,7 @@ test("a refused run marks its model, and the cron's next run falls back once, te
   ]);
 
   expect(watch(dashboard, new Set())).toMatchObject([
-    { title: 'Morning brief ran on Fixture', path: '/bot?q=Morning%20brief' },
+    { title: 'Morning brief ran on Fixture', path: '/bot/crons?q=Morning%20brief' },
   ]);
 
   await runNow(app, cron.id);

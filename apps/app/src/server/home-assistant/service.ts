@@ -18,7 +18,7 @@ import { connected, failing, NOT_SET_UP } from '~/server/connectors/connection';
 
 import type { HomeAssistantClient } from './client';
 import { applyHomeAssistantUpdate, createVoiceKey } from './config';
-import type { HomeAssistantConfigStore } from './config';
+import type { HomeAssistantConfig, HomeAssistantConfigStore } from './config';
 import type { Voice } from './voice';
 
 export type LanAddress = { url: string; fingerprint: string };
@@ -63,9 +63,17 @@ const connectionOf = (tokenSet: boolean, status: HomeAssistantStatus | undefined
   if (!tokenSet || !status) return NOT_SET_UP;
 
   return status.connected
-    ? connected(`Connected to ${status.location ?? 'Home Assistant'}`)
+    ? connected(`Connected to ${status.location ?? 'Home Assistant'}`, status.location)
     : failing("Can't reach it");
 };
+
+const factsOf = (config: HomeAssistantConfig, status: HomeAssistantStatus | undefined) =>
+  config.token
+    ? [
+        config.voiceKeyHash ? 'Voice is on' : 'Voice is off',
+        ...(status?.version ? [`Version ${status.version}`] : []),
+      ]
+    : [];
 
 const settingsView = async (
   options: ServiceOptions,
@@ -84,6 +92,7 @@ const settingsView = async (
     ...(status ? { status } : {}),
     ...(address ? { address } : {}),
     connection: connectionOf(Boolean(config.token), status),
+    facts: factsOf(config, status),
   };
 };
 

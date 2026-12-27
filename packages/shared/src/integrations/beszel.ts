@@ -36,6 +36,7 @@ export const BeszelSettingsViewSchema = z.object({
   expiresAt: z.optional(instant),
   status: z.optional(BeszelStatusSchema),
   connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type BeszelSettingsView = z.infer<typeof BeszelSettingsViewSchema>;

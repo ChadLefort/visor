@@ -9,11 +9,12 @@ import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { toast } from '@visor/ui/toasts/toast';
 import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
-import type { FC, ReactNode } from 'react';
-import { Button, SwitchButton, SwitchField } from 'react-aria-components';
+import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
+import { CronSwitch } from './CronSwitch';
 import { DeleteCron } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';
 import { nextLabel } from './next-run';
@@ -105,51 +106,6 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
   );
 };
 
-type CronSwitchProps = {
-  name: string;
-  isSelected: boolean;
-  isDisabled?: boolean;
-  onChange: (enabled: boolean) => void;
-};
-
-export const CronSwitch: FC<CronSwitchProps> = ({ name, ...props }) => (
-  <SwitchField aria-label={`Run ${name} on schedule`} {...props}>
-    <SwitchButton className="switch">
-      <span className="switch-track" aria-hidden="true" />
-    </SwitchButton>
-  </SwitchField>
-);
-
-type CronCardShellProps = {
-  name: string;
-  enabled: boolean;
-  meta: ReactNode;
-  toggle: ReactNode;
-  prompt: string;
-  footer: ReactNode;
-};
-
-export const CronCardShell: FC<CronCardShellProps> = ({
-  name,
-  enabled,
-  meta,
-  toggle,
-  prompt,
-  footer,
-}) => (
-  <li className="cron-card card" data-enabled={enabled || undefined}>
-    <header className="cron-card-header">
-      <div className="cron-card-title">
-        <h3>{name}</h3>
-        {meta}
-      </div>
-      {toggle}
-    </header>
-    <p className="cron-card-preview">{plainText(prompt)}</p>
-    <footer className="cron-card-footer">{footer}</footer>
-  </li>
-);
-
 type CronCardProps = { cron: Cron; onEdit: () => void; onDeleted?: () => void };
 
 export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted }) => {
@@ -157,43 +113,44 @@ export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted 
   const { cron, setEnabled } = useCronEnabled(reported);
 
   return (
-    <CronCardShell
-      name={cron.name}
-      enabled={cron.enabled}
-      meta={<CronMeta cron={cron} />}
-      prompt={cron.prompt}
-      toggle={<CronSwitch name={cron.name} isSelected={cron.enabled} onChange={setEnabled} />}
-      footer={
-        <>
-          <CronRuns runs={cron.runs} />
-          <div className="cron-card-actions">
-            <Button
-              className="button button-quiet"
-              aria-label={`Run ${cron.name} now`}
-              isDisabled={actions.pending}
-              onPress={() => {
-                actions.mutate(
-                  { action: 'run', id: cron.id },
-                  { onError: (error) => toast.error(`Couldn't run ${cron.name}`, { error }) },
-                );
-              }}
-            >
-              <Play size={16} />
-              Run now
-            </Button>
-            <Button
-              className="button button-quiet"
-              aria-label={`Edit ${cron.name}`}
-              onPress={onEdit}
-              isDisabled={actions.pending}
-            >
-              <Pencil size={16} />
-              Edit
-            </Button>
-            <DeleteCron cron={cron} isDisabled={actions.pending} onDeleted={onDeleted} />
-          </div>
-        </>
-      }
-    />
+    <li className="cron-card card" data-enabled={cron.enabled || undefined}>
+      <header className="cron-card-header">
+        <div className="cron-card-title">
+          <h3>{cron.name}</h3>
+          <CronMeta cron={cron} />
+        </div>
+        <CronSwitch name={cron.name} isSelected={cron.enabled} onChange={setEnabled} />
+      </header>
+      <p className="cron-card-preview">{plainText(cron.prompt)}</p>
+      <footer className="cron-card-footer">
+        <CronRuns runs={cron.runs} />
+        <div className="cron-card-actions">
+          <Button
+            className="button button-quiet"
+            aria-label={`Run ${cron.name} now`}
+            isDisabled={actions.pending}
+            onPress={() => {
+              actions.mutate(
+                { action: 'run', id: cron.id },
+                { onError: (error) => toast.error(`Couldn't run ${cron.name}`, { error }) },
+              );
+            }}
+          >
+            <Play size={16} />
+            Run now
+          </Button>
+          <Button
+            className="button button-quiet"
+            aria-label={`Edit ${cron.name}`}
+            onPress={onEdit}
+            isDisabled={actions.pending}
+          >
+            <Pencil size={16} />
+            Edit
+          </Button>
+          <DeleteCron cron={cron} isDisabled={actions.pending} onDeleted={onDeleted} />
+        </div>
+      </footer>
+    </li>
   );
 };

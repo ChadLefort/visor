@@ -68,7 +68,7 @@ Under Settings, Work, **Jira**:
 
 If the default board has an unmapped column, a banner offers **Map it** to jump directly to mapping.
 
-The iPhone app has the same settings under Settings, Work, **Jira**. The connection, with the reason when it's **Not connected**, also shows in the iPhone app's Settings, **Connectors** and the Mac app's Bot, **Connectors**, so you can tell an empty board from a missing `JIRA_API_TOKEN`.
+The iPhone app has the same settings under Settings, Work, **Jira**. The connection, with the reason when it's **Not connected**, also shows in the iPhone app's Settings, **Connectors**, so you can tell an empty board from a missing `JIRA_API_TOKEN`.
 
 ## Map the workflow
 

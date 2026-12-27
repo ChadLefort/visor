@@ -82,16 +82,11 @@ export const PersonaPanel: FC = () => {
   if (memory.data && opened === undefined) setOpened(memory.data.soul);
 
   return (
-    <section className="bot-panel" aria-labelledby="persona-title">
-      <header className="bot-panel-heading">
-        <div>
-          <h2 id="persona-title">Persona</h2>
-          <p>
-            Who Visor is in every chat without a project, on Discord and in crons. Project and
-            ticket work never sees it.
-          </p>
-        </div>
-      </header>
+    <section className="bot-panel" aria-label="Persona">
+      <p className="bot-about">
+        Who Visor is in every chat without a project, on Discord and in crons. Project and ticket
+        work never sees it.
+      </p>
       {memory.error && <ErrorNotice>{errorText(memory.error)}</ErrorNotice>}
       {memory.isPending && (
         <div className="bot-card" {...skeleton('Loading persona')}>

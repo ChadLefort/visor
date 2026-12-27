@@ -23,13 +23,27 @@ private func settings(_ saved: String) throws -> Connector.Settings {
   var draft = Connector.Draft(.immich, saved)
 
   #expect(draft.text == ["url": "http://photos.test", "key": ""])
-  #expect(Connector.immich.changes(draft, from: saved) == 0)
+  #expect(!Connector.immich.canSave(draft, over: saved))
   #expect(Connector.immich.update(draft) == ["url": .string("http://photos.test")])
 
   draft.text["key"] = " typed "
 
-  #expect(Connector.immich.changes(draft, from: saved) == 1)
+  #expect(Connector.immich.canSave(draft, over: saved))
   #expect(Connector.immich.update(draft)["key"] == .string("typed"))
+}
+
+@Test func aLoginSavesOnceEverythingItNeedsIsTyped() throws {
+  let unset = try settings(#"{"tokenSet":false}"#)
+  var draft = Connector.Draft(.discord, unset)
+
+  draft.text["homeChannel"] = "general"
+
+  #expect(Connector.discord.missing(draft, from: unset)?.key == "token")
+  #expect(!Connector.discord.canSave(draft, over: unset))
+
+  draft.text["token"] = "typed"
+
+  #expect(Connector.discord.canSave(draft, over: unset))
 }
 
 @Test func aVaultPasswordKeepsItsSpacesAndAClearedCollectionIsSent() throws {
@@ -45,20 +59,27 @@ private func settings(_ saved: String) throws -> Connector.Settings {
   #expect(update["clientSecret"] == nil)
 }
 
-@Test func disconnectingDropsOnlyWhatThatServiceKeeps() throws {
-  var discord = Connector.Draft(.discord, try settings(#"{"tokenSet":true,"homeChannel":"general"}"#))
-  var immich = Connector.Draft(.immich, try settings(#"{"url":"http://photos.test","keySet":true}"#))
+@Test func disconnectingHomeAssistantKeepsItsAddress() throws {
+  let saved = try settings(#"{"url":"http://home.test","tokenSet":true}"#)
 
-  discord.text["token"] = "typed"
-  discord.removing = true
-  immich.removing = true
+  #expect(
+    Connector.homeAssistant.removal(saved) == ["url": .string("http://home.test"), "removeToken": .bool(true)])
+}
 
-  #expect(Connector.discord.update(discord) == ["homeChannel": .string("general"), "removeToken": .bool(true)])
-  #expect(Connector.immich.update(immich) == ["remove": .bool(true)])
+@Test func aRowShowsItsAccountOnlyWhileItWorks() throws {
+  let row = { (state: String) in
+    let json = #"{"connection":{"state":"\#(state)","text":"Said","account":"rat@example.com"},"facts":["gmail"]}"#
+
+    return Connector.google.line(try JSONDecoder().decode(Connector.Settings.self, from: Data(json.utf8)))
+  }
+
+  #expect(try row("on") == "rat@example.com · gmail")
+  #expect(try row("error") == Connector.google.pitch)
 }
 
 @Test(arguments: Connector.allCases)
 func everyConnectorAndItsFieldsHaveWords(_ connector: Connector) {
+  #expect(!connector.name.isEmpty && !connector.pitch.isEmpty)
   #expect(!connector.about.isEmpty && !connector.about.contains("{"))
 
   for field in connector.fields { #expect(!connector.words(field).note.isEmpty, "\(field.key)") }

@@ -15,7 +15,7 @@ struct PanePlaceGrid: View {
       place(.terminal)
 
       if let checkout {
-        tile("Changes", icon: Image(systemName: Place.code.symbol)) {
+        tile("Changes", icon: icon(.code)) {
           app.show([.code, .directory(checkout, changes: true)])
         }
       }
@@ -27,9 +27,11 @@ struct PanePlaceGrid: View {
   @ViewBuilder
   private func place(_ place: Place) -> some View {
     if app.reachable(place) {
-      tile(place.title, icon: place.mark?.tabIcon ?? Image(systemName: place.symbol)) { app.show(place.path) }
+      tile(place.title, icon: icon(place)) { app.show(place.path) }
     }
   }
+
+  private func icon(_ place: Place) -> Image { place.mark?.tabIcon ?? Image(systemName: place.symbol) }
 
   private func tile(_ title: String, icon: Image, open: @escaping () -> Void) -> some View {
     Button {

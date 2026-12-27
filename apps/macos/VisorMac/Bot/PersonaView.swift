@@ -14,11 +14,8 @@ struct PersonaView: View {
 
   var body: some View {
     SettingsList {
-      BotHeading(
-        title: "Persona",
-        about:
-          "Who Visor is in every chat without a project, on Discord and in crons. Project and ticket work never sees it."
-      )
+      BotAbout(
+        "Who Visor is in every chat without a project, on Discord and in crons. Project and ticket work never sees it.")
 
       Section {
         if files.value != nil {

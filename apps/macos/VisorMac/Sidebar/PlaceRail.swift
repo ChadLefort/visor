@@ -85,7 +85,7 @@ private struct RailPlaces: View {
 
   @ViewBuilder
   private func actions(_ place: Place) -> some View {
-    Button("Open \(place.title)", systemImage: place.symbol) { SidebarGoing.shared.go(place.path) }
+    Button("Open \(place.title)", systemImage: "arrow.up.forward.square") { SidebarGoing.shared.go(place.path) }
 
     if let view = place.view, !Rail.locked(view), !Rail.phoneOnly(view) {
       Divider()

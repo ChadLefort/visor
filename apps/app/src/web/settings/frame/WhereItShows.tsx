@@ -207,7 +207,11 @@ const Voice: FC<{ name: string }> = ({ name }) => (
         When it listens, the frame shows Visor. Its ring follows your theme.
       </div>
     </div>
-    <RouterLink to="/bot/connectors" className="button button-quiet">
+    <RouterLink
+      to="/bot/connectors"
+      search={{ connector: 'home-assistant' }}
+      className="button button-quiet"
+    >
       Home Assistant
       <ChevronRight size={16} aria-hidden="true" />
     </RouterLink>

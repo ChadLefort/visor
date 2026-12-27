@@ -23,6 +23,7 @@ public struct HeartbeatLimits: Decodable, Sendable {
   public let instructions: Int
   public let sources: [Source]
   public let outcomes: [String: String]
+  let marks: [String: BotMark.State]
   public let defaults: Defaults
 
   public static var server: HeartbeatLimits { Contract.shared.heartbeat }

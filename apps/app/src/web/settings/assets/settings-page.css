@@ -575,21 +575,6 @@ body:has(.settings-page),
   margin: 0;
 }
 
-.settings-switch-label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--text-sm);
-}
-
-.settings-switch-label strong {
-  font-weight: 500;
-}
-
-.settings-switch-label span {
-  color: var(--muted);
-}
-
 .settings-notice {
   display: flex;
   flex-wrap: wrap;

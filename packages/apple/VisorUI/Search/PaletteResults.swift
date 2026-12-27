@@ -272,7 +272,8 @@ struct PaletteResults {
   private var places: [PaletteEntry] {
     var entries = Place.allCases.filter(app.reachable).map { place in
       PaletteEntry(
-        id: place.rawValue, label: place.title, detail: detail(place), mark: .symbol(place.symbol)
+        id: place.rawValue, label: place.title, detail: detail(place),
+        mark: place.mark.map(PaletteMark.brand) ?? .symbol(place.symbol)
       ) {
         app.show(place.path)
       }

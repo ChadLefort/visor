@@ -9,10 +9,21 @@ extension Connector {
     public let key: String
     public var kind = Kind.text
     public var savedKey: String?
+    public var optional = false
     public var sentEmpty = false
     public var verbatim = false
 
     public var id: String { key }
+
+    public func saved(_ settings: Settings) -> Bool { savedKey.flatMap { settings.values[$0]?.bool } ?? false }
+
+    public func shown(_ settings: Settings) -> String {
+      guard kind != .text else { return settings.values[key]?.string ?? "Not set" }
+      guard saved(settings) else { return "Not set" }
+
+      return settings.values["expiresAt"]?.string.flatMap(ISO8601.date)
+        .map { "Saved, good until \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "Saved"
+    }
   }
 
   public var fields: [Field] {
@@ -20,57 +31,58 @@ extension Connector {
 
     return switch self {
     case .beszel, .homeAssistant: [address, Field(key: "token", kind: .secret, savedKey: "tokenSet")]
-    case .discord: [Field(key: "token", kind: .secret, savedKey: "tokenSet"), Field(key: "homeChannel")]
+    case .discord:
+      [Field(key: "token", kind: .secret, savedKey: "tokenSet"), Field(key: "homeChannel", optional: true)]
     case .google: [Field(key: "credentials", kind: .block, savedKey: "credentialsSet")]
+    case .homepage: []
     case .immich: [address, Field(key: "key", kind: .secret, savedKey: "keySet")]
     case .vault:
       [
         address, Field(key: "clientId"), Field(key: "clientSecret", kind: .secret, savedKey: "secretSet"),
         Field(key: "password", kind: .secret, savedKey: "passwordSet", verbatim: true),
-        Field(key: "collection", sentEmpty: true),
+        Field(key: "collection", optional: true, sentEmpty: true),
       ]
     }
   }
 
-  private var choices: [String] { self == .homeAssistant ? ["model", "fast", "voicePe"] : [] }
-
-  private var removesToken: Bool { self == .discord || self == .homeAssistant }
-
   public struct Draft: Sendable, Hashable {
     public var text: [String: String]
-    public var choices: [String: JSONValue]
-    public var removing = false
 
     public init(_ connector: Connector, _ settings: Settings) {
       text = Dictionary(
         uniqueKeysWithValues: connector.fields.map {
           ($0.key, $0.kind == .text ? settings.values[$0.key]?.string ?? "" : "")
         })
-      choices = settings.values.filter { connector.choices.contains($0.key) }
+    }
+
+    fileprivate func typed(_ field: Field) -> String {
+      let text = text[field.key] ?? ""
+
+      return field.verbatim ? text : text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
   }
 
-  public func changes(_ draft: Draft, from settings: Settings) -> Int {
-    let saved = Draft(self, settings)
+  public func missing(_ draft: Draft, from settings: Settings) -> Field? {
+    fields.first { !$0.optional && draft.typed($0).isEmpty && !$0.saved(settings) }
+  }
 
-    return fields.count { draft.text[$0.key] != saved.text[$0.key] }
-      + choices.count { draft.choices[$0] != saved.choices[$0] } + (draft.removing ? 1 : 0)
+  public func canSave(_ draft: Draft, over settings: Settings) -> Bool {
+    missing(draft, from: settings) == nil && draft != Draft(self, settings)
   }
 
   public func update(_ draft: Draft) -> [String: JSONValue] {
-    if draft.removing, !removesToken { return ["remove": .bool(true)] }
+    fields.reduce(into: [:]) { update, field in
+      let typed = draft.typed(field)
 
-    var update = choices.reduce(into: [String: JSONValue]()) { $0[$1] = draft.choices[$1] ?? .null }
-
-    for field in fields where !(draft.removing && field.kind == .secret) {
-      let typed = draft.text[field.key] ?? ""
-      let sent = field.verbatim ? typed : typed.trimmingCharacters(in: .whitespacesAndNewlines)
-
-      if field.sentEmpty || !sent.isEmpty { update[field.key] = .string(sent) }
+      if field.sentEmpty || !typed.isEmpty { update[field.key] = .string(typed) }
     }
+  }
 
-    if draft.removing { update["removeToken"] = .bool(true) }
-
-    return update
+  public func removal(_ settings: Settings) -> [String: JSONValue] {
+    switch self {
+    case .discord: ["removeToken": .bool(true)]
+    case .homeAssistant: ["url": settings.values["url"] ?? .string(""), "removeToken": .bool(true)]
+    case .beszel, .google, .homepage, .immich, .vault: ["remove": .bool(true)]
+    }
   }
 }

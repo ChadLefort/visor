@@ -26,7 +26,7 @@ Like all connectors, Google belongs to this instance. The iPhone app shows its s
    gws auth export --unmasked
    ```
 
-3. Open **Bot**, **Connectors**, **Google**, paste the JSON output (`{"type": "authorized_user", ...}`) into **Login**, and choose **Save changes**.
+3. Open **Bot**, **Connectors**, **Google**, paste the JSON output (`{"type": "authorized_user", ...}`) into **Login**, and choose **Connect**.
 
 On a headless machine, open the sign-in link on another device, then `curl` the final `localhost` callback URL on the headless machine to finish.
 

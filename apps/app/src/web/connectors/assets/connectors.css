@@ -1,0 +1,315 @@
+@import '@visor/ui/assets/styles/media.css';
+
+.connector-card {
+  container: connectors / inline-size;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.connector-card h2 {
+  margin: 0;
+  padding: var(--space-5) var(--space-5) var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.connector-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connector-rows > li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.connector-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.connector-row[data-hovered] {
+  background: var(--panel-light);
+}
+
+.connector-row[data-focus-visible] {
+  outline: var(--focus-ring);
+  outline-offset: calc(var(--focus-ring-offset) * -2);
+}
+
+.connector-mark {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--panel-light);
+  color: var(--text);
+}
+
+.connector-mark[data-branded] {
+  background: color-mix(in srgb, var(--brand) 18%, transparent);
+}
+
+.connector-about {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.connector-about strong {
+  font-weight: 500;
+}
+
+.connector-about > span,
+.connector-used {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connector-used {
+  flex: 0 0 300px;
+  color: var(--dim);
+}
+
+.connector-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.connector-row .connector-status {
+  flex: 0 0 180px;
+}
+
+.connector-status[data-state='error'] {
+  color: var(--danger);
+}
+
+.connector-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dim);
+}
+
+.connector-status[data-state='on'] .connector-dot {
+  background: var(--accent);
+}
+
+.connector-status[data-state='error'] .connector-dot {
+  background: var(--danger);
+}
+
+.connector-chevron {
+  flex-shrink: 0;
+  color: var(--dim);
+}
+
+@container connectors (width < 860px) {
+  .connector-used {
+    display: none;
+  }
+
+  .connector-row .connector-status {
+    flex: none;
+  }
+}
+
+@container connectors (width < 520px) {
+  .connector-card h2 {
+    padding-inline: var(--space-4);
+  }
+
+  .connector-row {
+    gap: var(--space-3);
+    min-height: 64px;
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .connector-row .connector-status[data-state='on'] > :last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.connector-problem {
+  align-items: center;
+  margin: 0;
+}
+
+.connector-problem > svg {
+  margin: 0;
+}
+
+.connector-problem > div {
+  color: var(--text);
+}
+
+.connector-modal {
+  --form-modal-width: 640px;
+}
+
+.connector-modal .connector-dialog-header {
+  align-items: center;
+  min-height: 0;
+  padding-block: var(--space-4);
+}
+
+.connector-dialog-header > div {
+  min-width: 0;
+}
+
+.connector-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  padding: var(--space-5) var(--space-6);
+}
+
+.connector-body p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.connector-body dl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.connector-fact {
+  display: grid;
+  grid-template-columns: 148px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
+.connector-fact dt {
+  color: var(--muted);
+}
+
+.connector-fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.connector-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.connector-place {
+  gap: var(--space-1);
+  padding-right: var(--space-2);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.connector-place svg {
+  color: var(--dim);
+}
+
+.connector-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.connector-section > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.connector-section h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.connector-change {
+  min-height: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--accent);
+}
+
+.connector-remove {
+  margin-right: auto;
+  color: var(--danger);
+}
+
+.connector-voice-code {
+  align-self: flex-start;
+}
+
+.connector-ring {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+}
+
+.connector-setup-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.connector-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--muted);
+}
+
+.connector-steps code {
+  overflow-wrap: anywhere;
+}
+
+@media (--phone) {
+  .connector-body {
+    padding: var(--space-4);
+  }
+
+  .connector-fact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .connector-problem {
+    flex-wrap: wrap;
+  }
+}

@@ -18,7 +18,7 @@ struct QueryTiming: Decodable, Sendable {
 
 struct QueryTimings: Decodable, Sendable {
   let standard, streamed, extensionPairing, lookups, installedTools, deployOptions, deployRuns, ciRuns, weather, usage,
-    calendarEvents, servers,
+    calendarEvents, botOverview, servers,
     conversation,
     jiraAssigned, githubPulls, githubClosedPulls, githubTicketPulls: QueryTiming
 }

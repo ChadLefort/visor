@@ -26,8 +26,14 @@ private struct HeartbeatStatusSection: View {
         }
       }
 
-      Button("Check now", systemImage: "waveform.path.ecg") {
+      Button {
         Task { await app.attempt("Couldn't start a heartbeat check") { try await store.check($0) } }
+      } label: {
+        Label {
+          Text("Check now")
+        } icon: {
+          BrandMark.heartbeat.image.resizable().scaledToFit().frame(width: 20, height: 20)
+        }
       }
       .disabled(store.dirty || store.saved?.revision == 0)
     }

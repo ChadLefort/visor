@@ -2,15 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { HomeCard, HomeCardKind } from '@visor/shared/home/home-cards';
 
+import type { LinkedConnector } from '~/web/connectors/ConnectorSettingsLink';
 import { serversOptions } from '~/web/servers/queries';
 
 import { nextSystem } from './home-edit';
 import type { NewCard } from './home-edit';
 
-export type MissingSource = 'Home Assistant' | 'Beszel';
-
-const SOURCE: Partial<Record<HomeCardKind, 'homeAssistant' | 'beszel'>> = {
-  weather: 'homeAssistant',
+const SOURCE: Partial<Record<HomeCardKind, LinkedConnector>> = {
+  weather: 'home-assistant',
   server: 'beszel',
   containers: 'beszel',
 };
@@ -20,18 +19,16 @@ export const useCardSources = (dashboard: Dashboard | undefined, cards: readonly
   const systems = servers?.systems.map(({ id, name }) => ({ id, name })) ?? [];
 
   const connected = {
-    homeAssistant: !dashboard || dashboard.homeAssistant?.connected === true,
+    'home-assistant': !dashboard || dashboard.homeAssistant?.connected === true,
     beszel: !servers || servers.connected,
   };
 
   return {
     systems,
-    missing: (kind: HomeCardKind): MissingSource | undefined => {
+    missing: (kind: HomeCardKind) => {
       const source = SOURCE[kind];
 
-      if (!source || connected[source]) return undefined;
-
-      return source === 'beszel' ? 'Beszel' : 'Home Assistant';
+      return source && !connected[source] ? source : undefined;
     },
     newCard: (kind: HomeCardKind): NewCard => ({
       kind,

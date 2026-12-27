@@ -40,20 +40,20 @@ Home Assistant voice assistants can send spoken or typed Assist requests to Viso
 
 Anyone able to talk or type to that assistant gets an ordinary, unsandboxed Visor chat with a shell and your connected accounts. Pair only trusted assistants.
 
-1. Under Bot, Connectors, Home Assistant, choose **Set up voice** to generate a one-time **Setup code** containing Visor's address, a key and the certificate fingerprint.
+1. Under Bot, Connectors, Home Assistant, turn on **Voice** to generate a one-time **Setup code** containing Visor's address, a key and the certificate fingerprint.
 2. Copy `apps/home-assistant/custom_components/visor` into Home Assistant's `custom_components` directory and restart Home Assistant. From a checkout, run `bun run home-assistant:copy -- <config>` where `<config>` is the directory containing `configuration.yaml` (local path or `host:/path` over SSH). Re-run to update.
 3. In Home Assistant, open Settings, Devices & services, **Add integration**, choose **Visor** and paste the code.
 4. Under Settings, Voice assistants, set Visor as the assistant's conversation agent.
 
 Each day's requests share one chat preloaded with Home Assistant, todos, calendar and the request timestamp. When Visor asks a follow-up question, the assistant keeps listening without needing the wake word again. Voice chats never start a Live Activity. A reply that comes too late to be spoken, or never reaches the assistant, notifies you for typed Assist requests but stays quiet for requests spoken to a voice satellite or the iPhone. For faster replies, set the voice model's thinking to Off under Bot, Connectors, Home Assistant.
 
-Use **New setup code** to rotate the key or **Turn off voice** to remove it.
+Use **New setup code** to rotate the key, or turn **Voice** off to remove it. On iPhone the buttons are in Settings, Connectors, Home Assistant.
 
 The setup code pins Visor's current certificate. When Visor renews it (about once a year), its `.local` name changes, or it joins or leaves an [instance group](/docs/settings/instances/#link-instances), the assistant says Visor's certificate changed. Make a new setup code and paste it under the Visor integration's **Reconfigure** in Home Assistant.
 
 ## Theme a Voice PE's light ring
 
-Enable **Match the theme** under Bot, Connectors, Home Assistant, **Voice PE light ring** to match Home Assistant Voice Preview Edition rings to your Visor theme. Visor updates each Voice PE's LED Ring light when it connects and when the theme changes. **While idle** sets whether the ring is off or glows in the accent. **Brightness** covers that glow and the voice animations. Official firmware uses the same brightness for both, 20% at the least.
+Turn on **Voice PE light ring** under Bot, Connectors, Home Assistant to match Home Assistant Voice Preview Edition rings to your Visor theme. Visor updates each Voice PE's LED Ring light when it connects and when the theme changes. **While idle** sets whether the ring is off or glows in the accent. **Brightness** covers that glow and the voice animations. Official firmware uses the same brightness for both, 20% at the least.
 
 This works with factory firmware, ESPHome Device Builder builds and Visor's firmware below. Official animations use the LED Ring color while keeping their own motion and red error/mute indicators. Visor sends updates only when values differ so Home Assistant restarts do not flash the ring.
 

@@ -10,16 +10,30 @@ enum BrandMark: String {
   case github = "Provider-Github"
   case jira = "Brand-Jira"
   case google = "Provider-Google"
+  case bot = "Icon-Bot"
+  case code = "Icon-FolderCode"
+  case heartbeat = "Icon-HeartPulse"
+  case work = "Icon-FolderGit2"
 
   var name: String {
     switch self {
     case .github: "GitHub"
     case .jira: "Jira"
     case .google: "Google"
+    case .bot: "Bot"
+    case .code: "Code"
+    case .heartbeat: "Heartbeat"
+    case .work: "Work"
     }
   }
 
   var image: Image { Image(rawValue, label: Text(name)) }
+
+  var outlined: Bool { Self.outlined(rawValue) }
+
+  // oxlint-disable-next-line visor/comments -- how tooling/ios/ios-icon-sets.ts names what it draws
+  /// The web's line icons, which look small at the size a solid logo is drawn beside SF Symbols.
+  static func outlined(_ asset: String) -> Bool { asset.hasPrefix("Icon-") }
 }
 
 extension Label where Title == Text, Icon == Image {
@@ -41,7 +55,9 @@ struct RowIcon: View {
   var body: some View {
     Group {
       if let mark {
-        mark.image.resizable().scaledToFit().frame(width: size * 0.6, height: size * 0.6)
+        let side = size * (mark.outlined ? 0.75 : 0.6)
+
+        mark.image.resizable().scaledToFit().frame(width: side, height: side)
       } else {
         Image(systemName: symbol).font(.system(size: size * 0.6))
       }

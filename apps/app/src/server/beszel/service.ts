@@ -393,6 +393,11 @@ const connectionOf = (tokenSet: boolean, status: BeszelStatus | undefined) => {
   return status.connected ? connected('Connected') : failing("Can't reach it");
 };
 
+const facts = (status: BeszelStatus | undefined) =>
+  status?.systems === undefined
+    ? []
+    : [`${status.systems} ${status.systems === 1 ? 'system' : 'systems'}`];
+
 const settingsView = async (
   config: ReturnType<typeof createBeszelConfigStore>,
   client: Client,
@@ -408,6 +413,7 @@ const settingsView = async (
     ...(expiresAt ? { expiresAt } : {}),
     ...(status ? { status } : {}),
     connection: connectionOf(Boolean(token), status),
+    facts: facts(status),
   };
 };
 

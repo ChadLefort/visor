@@ -16,6 +16,7 @@ export const DiscordSettingsViewSchema = z.object({
   homeChannel: z.optional(z.string()),
   status: z.optional(DiscordStatusSchema),
   connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type DiscordSettingsView = z.infer<typeof DiscordSettingsViewSchema>;

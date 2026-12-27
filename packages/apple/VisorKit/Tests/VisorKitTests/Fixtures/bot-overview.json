@@ -1,0 +1,121 @@
+{
+  "watch": "Not on watch.",
+  "day": {
+    "start": "2026-12-27T17:00:00.000Z",
+    "end": "2026-12-28T06:00:00.000Z",
+    "rows": [
+      {
+        "id": "cron-fc688282-d9ce-4db5-8796-b170c64d927b",
+        "name": "Morning briefing",
+        "marks": [
+          {
+            "at": "2026-12-27T17:30:00.000Z",
+            "state": "done",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "id": "cron-05918fcd-e798-4a83-bc9b-a4c2344ec366",
+        "name": "Triage new error reports",
+        "marks": [
+          {
+            "at": "2026-12-27T18:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-27T19:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-27T20:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-27T21:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-27T22:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-27T23:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T00:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T01:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T02:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T03:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T04:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          },
+          {
+            "at": "2026-12-28T05:30:00.000Z",
+            "state": "planned",
+            "count": 1
+          }
+        ]
+      }
+    ]
+  },
+  "did": [
+    {
+      "id": "cron-fc688282-d9ce-4db5-8796-b170c64d927b:2026-12-27T17:33:56.607Z",
+      "kind": "cron",
+      "title": "Morning briefing",
+      "at": "2026-12-27T17:33:56.607Z",
+      "failed": false
+    }
+  ],
+  "next": [
+    {
+      "id": "cron-05918fcd-e798-4a83-bc9b-a4c2344ec366",
+      "kind": "cron",
+      "title": "Triage new error reports",
+      "at": "2026-12-27T18:33:56.615Z"
+    },
+    {
+      "id": "cron-fc688282-d9ce-4db5-8796-b170c64d927b",
+      "kind": "cron",
+      "title": "Morning briefing",
+      "at": "2026-12-28T13:00:00.000Z"
+    },
+    {
+      "id": "cron-5c38f163-081a-44e5-908e-f1d92fc49327",
+      "kind": "cron",
+      "title": "Dependency review",
+      "at": "2026-12-28T15:00:00.000Z"
+    },
+    {
+      "id": "cron-d9ea2c1a-062c-473b-8c0b-f200d0a5327c",
+      "kind": "cron",
+      "title": "Cake delivery check",
+      "at": "2026-12-28T21:00:00.000Z"
+    }
+  ]
+}

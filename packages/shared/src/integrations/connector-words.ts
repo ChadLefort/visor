@@ -1,9 +1,22 @@
 const KEPT = 'Visor keeps it in its database and never shows it again.';
 
+export const CONNECTOR_PLACES = {
+  chats: 'Chats',
+  crons: 'Crons',
+  heartbeat: 'Heartbeat',
+  calendar: 'Calendar',
+  home: 'Home',
+  servers: 'Servers',
+  frame: 'Frame',
+} as const;
+
 export const CONNECTOR_WORDS = {
   beszel: {
+    name: 'Beszel',
+    pitch: "Your servers' systems, stats and containers",
+    uses: ['servers', 'home', 'frame'],
     about:
-      "Visor reads your servers' systems, stats and containers from Beszel every minute for {servers}, the wall frame and Needs you. The token stays on Visor's server.",
+      "Visor reads your servers' systems, stats and containers from Beszel every minute, and Needs you says when one is down or full. The token stays on Visor's server.",
     fields: {
       url: {
         title: 'Address',
@@ -17,6 +30,9 @@ export const CONNECTOR_WORDS = {
     },
   },
   discord: {
+    name: 'Discord',
+    pitch: 'DM Visor, and let crons and the heartbeat reach you',
+    uses: ['chats', 'crons', 'heartbeat'],
     about:
       "DM Visor, or mention it in a server channel to start a thread. It answers only you, the bot's owner on Discord. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one.",
     fields: {
@@ -31,6 +47,9 @@ export const CONNECTOR_WORDS = {
     },
   },
   google: {
+    name: 'Google',
+    pitch: 'Email, a calendar and Drive of its own',
+    uses: ['chats', 'crons'],
     about:
       "The agent's own Google account: Visor reads and sends its email, keeps its calendar and works in its Drive, in chats without a project.",
     fields: {
@@ -42,6 +61,9 @@ export const CONNECTOR_WORDS = {
     },
   },
   'home-assistant': {
+    name: 'Home Assistant',
+    pitch: 'See and control your home, and talk to Visor out loud',
+    uses: ['chats', 'crons', 'calendar', 'home', 'frame'],
     about:
       'Visor can see and control your home in chats without a project, on Discord and in crons.',
     fields: {
@@ -56,9 +78,19 @@ export const CONNECTOR_WORDS = {
       },
     },
   },
-  immich: {
+  homepage: {
+    name: 'Homepage',
+    pitch: "Puts Visor's work on your own dashboard",
+    uses: [],
     about:
-      'A wall frame paired with Visor shows photos from an Immich album. Choose the album in Settings, Frame.',
+      "Shows what Visor is working on, what needs you and today's chats on your Homepage dashboard, through a `customapi` widget that reads `/api/homepage/status`.",
+    fields: {},
+  },
+  immich: {
+    name: 'Immich',
+    pitch: 'Your photos on the wall frame while nobody uses it',
+    uses: ['frame'],
+    about: 'The wall frame shows an Immich album or your recent photos while nobody uses it.',
     fields: {
       url: {
         title: 'Address',
@@ -72,6 +104,9 @@ export const CONNECTOR_WORDS = {
     },
   },
   vault: {
+    name: 'Vaultwarden',
+    pitch: 'Logins of its own, to sign in to sites',
+    uses: ['chats', 'crons'],
     about:
       "Visor signs in to sites with the agent's own Vaultwarden account in chats without a project. It fills passwords into the page without ever seeing them, and saves new logins it makes.",
     fields: {
@@ -101,3 +136,12 @@ export const CONNECTOR_WORDS = {
     },
   },
 } as const;
+
+export type ConnectorId = keyof typeof CONNECTOR_WORDS;
+
+export const BOT_CONNECTORS = [
+  { title: 'Talk to Visor', connectors: ['discord', 'home-assistant'] },
+  { title: "Visor's own accounts", connectors: ['google', 'vault'] },
+] as const satisfies readonly { title: string; connectors: readonly ConnectorId[] }[];
+
+export const HOME_LAB_CONNECTORS = ['beszel', 'homepage'] as const satisfies readonly ConnectorId[];

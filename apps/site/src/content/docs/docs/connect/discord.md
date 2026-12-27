@@ -20,7 +20,7 @@ Turn on **Developer Mode** under Discord's User Settings, Advanced so you can ri
 1. Open **Bot**, **Connectors**, **Discord** in Visor.
 2. Paste the token into **Bot token**.
 3. Optionally add a channel or DM ID in **Home channel (optional)** for cron replies.
-4. Choose **Save changes** to connect immediately.
+4. Choose **Connect**.
 
 The iPhone app shows Discord's status under **Settings**, **Connectors** but can't set it up.
 
@@ -35,7 +35,7 @@ The iPhone app shows Discord's status under **Settings**, **Connectors** but can
 
 ## Disconnect
 
-In the Mac app, choose **Disconnect** on the Discord card, then **Save changes**. In the web app, choose **Remove** beside the bot token, then **Save changes**.
+Open **Discord** under Bot, Connectors, choose **Disconnect** and confirm. To use another token or home channel, choose **Change** there instead, then **Save and reconnect**.
 
 ## When it fails
 

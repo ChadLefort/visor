@@ -1,6 +1,8 @@
 import type { FC, ReactNode } from 'react';
 import { SwitchButton, SwitchField } from 'react-aria-components';
 
+import './assets/setting-switch.css';
+
 type SettingSwitchProps = {
   label: string;
   description?: ReactNode;

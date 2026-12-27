@@ -95,11 +95,8 @@ const CONVERSATION = {
 };
 
 const BOT = {
-  facts: '.bot-facts',
-  'fact 3': '.bot-facts > :nth-child(3)',
-  tabs: '.bot-tabs',
-  'tab last': '.bot-tabs > :last-child',
-  'panel heading': '.bot-panel-heading',
+  tabs: '.bot-view .page-tabs',
+  'tab last': '.bot-view .page-tabs > :last-child',
   ...blocks('.bot-panel', 4),
 };
 
@@ -293,10 +290,11 @@ const PAGES: PageDefinition[] = [
     },
     { rows: same('.usage-card') },
   ),
-  bot('crons', '/bot', '.cron-card'),
+  bot('overview', '/bot', '.overview-event'),
+  bot('crons', '/bot/crons', '.cron-row'),
   bot('heartbeat', '/bot/heartbeat'),
   bot('persona', '/bot/persona'),
-  bot('connectors', '/bot/connectors', '.connector'),
+  bot('connectors', '/bot/connectors', '.connector-row'),
   bot('voice', '/bot/voice'),
   workspace(
     'servers',
@@ -372,6 +370,7 @@ const BUDGETS: Record<string, Record<Visit, Sized>> = {
   'to-dos': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   calendar: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   usage: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+  'bot overview': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'bot crons': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'bot heartbeat': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
   'bot persona': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },

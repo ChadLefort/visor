@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   FRAME_API_PATH,
   FRAME_PHOTO_FITS,
@@ -13,9 +14,9 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
-import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { ChevronDown, Image, Info, Minus, Plus } from 'lucide-react';
-import { useId } from 'react';
+import { ImmichIcon } from '@visor/ui/marks/BrandIcons';
+import { ChevronDown, ChevronRight, Image, Info, Minus, Plus } from 'lucide-react';
+import { useId, useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
@@ -32,6 +33,11 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
+import { connectorOptions } from '~/web/connectors/connector-hooks';
+import { ConnectorDialog } from '~/web/connectors/ConnectorDialog';
+import { ConnectorMark } from '~/web/connectors/ConnectorMark';
+import { ConnectorProblem } from '~/web/connectors/ConnectorProblems';
+import { ConnectorStatus } from '~/web/connectors/ConnectorStatus';
 import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { useFrameAlbums } from './frame-hooks';
@@ -188,25 +194,42 @@ const Order: FC<CardProps> = ({ view, change }) => (
   </div>
 );
 
-export const PhotosCard: FC<CardProps> = (props) => {
-  const { view, live } = props;
-  const title = useId();
-  const albums = useFrameAlbums(view.immich.configured);
+type ImmichProps = { onOpen: () => void };
+
+const ImmichButton: FC<ImmichProps> = ({ onOpen }) => {
+  const connection = useQuery(connectorOptions('immich')).data?.connection;
 
   return (
-    <section className="sp-card" aria-labelledby={title} data-setting-id="frame.photos">
-      <h2 id={title} className="sp-h2">
-        <Image size={20} aria-hidden="true" />
-        Photos
-        <span className="sp-aside">From Immich</span>
-      </h2>
-      {!view.immich.configured && (
-        <p className="sp-text">
-          Connect Immich under Bot, Connectors to show your photos while the frame is idle.
-        </p>
+    <Button className="filter-chip sp-immich" onPress={onOpen}>
+      <ImmichIcon size={16} colored />
+      Immich
+      {connection && <ConnectorStatus connection={connection} short />}
+      <ChevronRight size={14} aria-hidden="true" />
+    </Button>
+  );
+};
+
+const ConnectImmich: FC<ImmichProps> = ({ onOpen }) => (
+  <div className="sp-connect">
+    <ConnectorMark connector="immich" />
+    <strong>Show your photos while it's idle</strong>
+    <p className="sp-text">Connect Immich, then pick an album or your recent photos.</p>
+    <Button className="button button-primary" onPress={onOpen}>
+      Connect Immich
+    </Button>
+  </div>
+);
+
+const PhotoSettings: FC<CardProps & ImmichProps> = ({ onOpen, ...props }) => {
+  const { view, live } = props;
+  const albums = useFrameAlbums(true);
+
+  return (
+    <>
+      {albums.error && (
+        <ConnectorProblem onFix={onOpen}>{errorText(albums.error)}</ConnectorProblem>
       )}
-      {view.immich.configured && <Source {...props} albums={albums.data?.albums ?? []} />}
-      {albums.error && <ErrorNotice>{errorText(albums.error)}</ErrorNotice>}
+      <Source {...props} albums={albums.data?.albums ?? []} />
       {view.immich.searchRefused && (
         <p className="sp-hint">
           <Info size={16} aria-hidden="true" />
@@ -237,6 +260,31 @@ export const PhotosCard: FC<CardProps> = (props) => {
           To crop around faces, give Visor's Immich key face.read.
         </p>
       )}
+    </>
+  );
+};
+
+export const PhotosCard: FC<CardProps> = (props) => {
+  const { configured } = props.view.immich;
+  const title = useId();
+  const [open, setOpen] = useState(false);
+  const openImmich = () => setOpen(true);
+
+  return (
+    <section className="sp-card" aria-labelledby={title} data-setting-id="frame.photos">
+      <header className="sp-row">
+        <h2 id={title} className="sp-h2">
+          <Image size={20} aria-hidden="true" />
+          Photos
+        </h2>
+        {configured && <ImmichButton onOpen={openImmich} />}
+      </header>
+      {configured ? (
+        <PhotoSettings {...props} onOpen={openImmich} />
+      ) : (
+        <ConnectImmich onOpen={openImmich} />
+      )}
+      {open && <ConnectorDialog connector="immich" onClose={() => setOpen(false)} />}
     </section>
   );
 };

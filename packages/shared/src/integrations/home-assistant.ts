@@ -56,6 +56,7 @@ export const HomeAssistantSettingsViewSchema = z.object({
   status: z.optional(HomeAssistantStatusSchema),
   address: z.optional(z.string()),
   connection: ConnectionSchema,
+  facts: z.array(z.string()),
 });
 
 export type HomeAssistantSettingsView = z.infer<typeof HomeAssistantSettingsViewSchema>;

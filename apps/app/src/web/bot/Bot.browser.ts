@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { MemorySettings } from '@visor/shared/agents/memory';
+import type { BotOverview } from '@visor/shared/bot/overview';
 import type { Cron } from '@visor/shared/crons/crons';
 import type { HeartbeatView } from '@visor/shared/crons/heartbeat';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -7,6 +8,7 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { SpeechStatus } from '@visor/shared/speech/speech';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
+import { unsetConnector } from '~/web/connectors/connectors-unset.fixture';
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
 
 test.use({ timezoneId: 'UTC' });
@@ -56,6 +58,13 @@ const HEARTBEAT: HeartbeatView = {
   status: 'Off',
 };
 
+const OVERVIEW: BotOverview = {
+  watch: 'Not on watch.',
+  day: { start: '2026-11-16T06:00:00.000Z', end: '2026-11-16T22:00:00.000Z', rows: [] },
+  did: [],
+  next: [],
+};
+
 const speech = (missing: string[]): SpeechStatus => ({
   folder: '/visor/speech',
   hearing: !missing.length,
@@ -73,31 +82,6 @@ const speech = (missing: string[]): SpeechStatus => ({
   dictation: { model: 'base.en', installed: [], installing: [], state: 'unavailable' },
   missing,
 });
-
-const CONNECTORS: Record<string, unknown> = {
-  '/api/beszel': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
-  '/api/immich': { keySet: false, connection: { state: 'off', text: 'Not set up' }, facts: [] },
-  '/api/discord': { tokenSet: false, connection: { state: 'off', text: 'Not set up' } },
-  '/api/google': {
-    credentialsSet: false,
-    connection: { state: 'off', text: 'Not set up' },
-    facts: [],
-  },
-  '/api/home-assistant': {
-    fast: false,
-    tokenSet: false,
-    voiceKeySet: false,
-    voicePe: { enabled: false, idle: 'off', brightness: 66 },
-    connection: { state: 'off', text: 'Not set up' },
-  },
-  '/api/homepage': { keySet: false, connection: { state: 'off', text: 'Not set up' } },
-  '/api/vault': {
-    secretSet: false,
-    passwordSet: false,
-    connection: { state: 'off', text: 'Not set up' },
-    facts: [],
-  },
-};
 
 type BotOptions = { crons?: Cron[]; missing?: string[]; soul?: string; instructions?: string };
 
@@ -119,6 +103,7 @@ const botBackend = (
       crons,
       homeAssistant: { connected: true },
     } satisfies Dashboard,
+    '/api/bot': OVERVIEW,
     '/api/memory': { ...MEMORY, soul },
     '/api/heartbeat': {
       ...HEARTBEAT,
@@ -129,7 +114,6 @@ const botBackend = (
     },
     '/api/speech': speech(missing),
     '/api/models/available': { models: [] },
-    ...CONNECTORS,
   };
 
   return async (request: Request) => {
@@ -143,11 +127,11 @@ const botBackend = (
 
     const answer = answers[path];
 
-    if (answer === undefined || request.method !== 'GET') return undefined;
+    if (request.method !== 'GET') return undefined;
 
     await held;
 
-    return Response.json(answer);
+    return answer === undefined ? unsetConnector(request) : Response.json(answer);
   };
 };
 
@@ -163,8 +147,7 @@ const layout = (page: Page, rows: string) =>
       });
 
     return {
-      facts: boxes('.bot-view > header .bot-facts > li'),
-      tabs: boxes('.bot-tabs > a'),
+      tabs: boxes('.bot-view > header a'),
       panel: boxes('.bot-panel > :not(:empty)'),
       rows: boxes(rowSelector),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
@@ -174,8 +157,8 @@ const layout = (page: Page, rows: string) =>
 type TabCase = { tab: string; route: string; rows: string; count: number; options?: BotOptions };
 
 const TABS: TabCase[] = [
-  { tab: 'Crons', route: '/bot', rows: '.cron-card', count: 6 },
-  { tab: 'Heartbeat', route: '/bot/heartbeat', rows: '.heartbeat-section', count: 4 },
+  { tab: 'Crons', route: '/bot/crons', rows: '.cron-row', count: 6 },
+  { tab: 'Heartbeat', route: '/bot/heartbeat', rows: '.heartbeat-row', count: 4 },
   { tab: 'Persona', route: '/bot/persona', rows: '.markdown-editor', count: 1 },
   { tab: 'Voice', route: '/bot/voice', rows: '.voice-option', count: 3 },
   {
@@ -199,7 +182,7 @@ const open = async (
   await openFixture(new URL('./Bot.fixture.tsx', import.meta.url), {
     search: `?route=${encodeURIComponent(route)}`,
   });
-  await expect(page.locator('[role="status"][aria-busy="true"]').first()).toBeAttached();
+  await expect(page.locator('[aria-busy="true"], .bone').first()).toBeAttached();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
   return release;
@@ -235,7 +218,6 @@ for (const width of [1280, 390]) {
 
         const loaded = await layout(page, rows);
 
-        expectSame(loaded.facts, loading.facts);
         expectSame(loaded.tabs, loading.tabs);
         expect(loading.rows).toHaveLength(count);
         expectSame(loaded.rows, loading.rows);
@@ -314,17 +296,21 @@ for (const width of [1280, 390]) {
     page,
     openFixture,
   }) => {
-    const release = await open(page, openFixture, { route: '/bot', width, options: { crons: [] } });
+    const release = await open(page, openFixture, {
+      route: '/bot/crons',
+      width,
+      options: { crons: [] },
+    });
 
     try {
-      const loading = await layout(page, '.cron-card');
+      const loading = await layout(page, '.cron-row');
 
       await expect(page.getByText('No crons yet', { exact: false })).toHaveCount(0);
       release();
       await settled(page);
       await expect(page.getByRole('list', { name: 'Suggested crons' })).toBeVisible();
 
-      const loaded = await layout(page, '.cron-card');
+      const loaded = await layout(page, '.cron-row');
 
       const start = (boxes: Box[]) => boxes.find(([, , boxWidth]) => boxWidth > 0)?.[1];
 
@@ -337,31 +323,52 @@ for (const width of [1280, 390]) {
 }
 
 for (const width of [1280, 390]) {
-  test(`Connectors lists a skeleton for each connector, the first where the first lands, at ${width}px`, async ({
+  test(`Connectors holds its rows in place while each one loads at ${width}px`, async ({
     page,
     openFixture,
   }) => {
     const release = await open(page, openFixture, { route: '/bot/connectors', width });
 
     try {
-      const loading = await layout(page, '.connector');
+      const loading = await layout(page, '.connector-row');
 
       release();
       await settled(page);
 
-      const loaded = await layout(page, '.connector');
+      const loaded = await layout(page, '.connector-row');
 
-      expect(loading.rows).toHaveLength(7);
-      expect(loaded.rows).toHaveLength(7);
-      expectSame(loaded.facts, loading.facts);
-      expectSame(loaded.tabs, loading.tabs);
-      expect(loaded.rows[0]?.slice(0, 3)).toEqual(loading.rows[0]?.slice(0, 3));
-      expectSame(loaded.panel.slice(0, 1), loading.panel.slice(0, 1));
+      expect(loading.rows).toHaveLength(4);
+      expectSame(loaded.rows, loading.rows);
+      expect(loaded.overflow).toBeLessThanOrEqual(0);
     } finally {
       release();
     }
   });
 }
+
+test('on a phone the Overview lists every Bot page, and each one goes back to it', async ({
+  page,
+  openFixture,
+}) => {
+  const release = await open(page, openFixture, { route: '/bot', width: 390 });
+
+  release();
+  await settled(page);
+
+  const pages = page.getByRole('navigation', { name: 'Bot pages' });
+
+  await expect(pages.getByRole('link')).toHaveText([
+    'Crons4 of 6 on',
+    'Heartbeat',
+    'Persona',
+    'Voice',
+    'Connectors',
+  ]);
+  await expect(page.getByRole('navigation', { name: 'Bot sections' })).toBeHidden();
+  await pages.getByRole('link', { name: 'Connectors' }).click();
+  await page.getByRole('link', { name: 'Back to Bot' }).click();
+  await expect(pages).toBeVisible();
+});
 
 for (const [tab, route] of [
   ['Persona', '/bot/persona'],

@@ -6,22 +6,47 @@ struct HeartbeatSections: View {
 
   var body: some View {
     HeartbeatStatusSection(store: store)
-    HeartbeatWhenSection(store: store)
-    HeartbeatWatchSection(store: store)
-    HeartbeatInstructionsSection(store: store)
-    HeartbeatChecksSection(beats: store.saved?.beats ?? [])
+    Section { HeartbeatColumns(store: store) }.settingsBare()
+  }
+}
+
+private struct HeartbeatColumns: View {
+  private static let least: CGFloat = 900
+
+  let store: HeartbeatStore
+  @State private var width: CGFloat = 0
+
+  var body: some View {
+    let gap = SettingsCard.gap
+    let beside = width >= Self.least
+    let columns =
+      beside
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: gap))
+
+    columns {
+      SettingsList {
+        HeartbeatWhenSection(store: store)
+        HeartbeatWatchSection(store: store)
+        HeartbeatInstructionsSection(store: store)
+      }
+      .settingsInline()
+      .fixedSize(horizontal: false, vertical: true)
+
+      HeartbeatChecks(beats: store.saved?.beats ?? []).frame(width: beside ? (width - gap) * 3 / 8 : nil)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
   }
 }
 
 private struct HeartbeatStatusSection: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.windowVisibility) private var window
   let store: HeartbeatStore
 
   var body: some View {
-    BotHeading(
-      title: "Heartbeat",
-      about:
-        "Visor looks over your tickets, pull requests and calendar, and messages you when something needs you.")
+    let overview = app.queries[BotService.overview]
 
     Section {
       Toggle(isOn: Binding(get: { enabled }, set: toggle)) {
@@ -40,7 +65,17 @@ private struct HeartbeatStatusSection: View {
         Text("Last check")
         Text(waiting.map { "\(last) · \($0)" } ?? last)
       }
+
+      if let day = overview.value?.day.heartbeat {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          DayTimeline(day: day, named: false)
+          DayLegend(states: day.states)
+        }
+        .padding(.vertical, Space.xs)
+      }
     }
+    .task { await overview.watch(seen: window.seen) }
+    .onChange(of: store.saved) { app.queries.invalidate(BotService.overview.key) }
   }
 
   private var enabled: Bool { store.savedValue(.enabled)?.bool ?? false }
@@ -183,10 +218,20 @@ private struct HeartbeatWatchSection: View {
   let store: HeartbeatStore
 
   var body: some View {
-    Section("Watch") {
-      ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
-        Toggle(source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) }))
+    Section {
+      VStack(alignment: .leading, spacing: Space.xs) {
+        Text("Watches")
+
+        WrappingRow(spacing: Space.xs, lineSpacing: Space.xs) {
+          ForEach(HeartbeatLimits.server.sources, id: \.id) { source in
+            Toggle(
+              source.label, isOn: Binding(get: { store.sources.contains(source.id) }, set: { set(source.id, $0) })
+            )
+            .toggleStyle(BoardChipToggleStyle())
+          }
+        }
       }
+      .padding(.vertical, Space.xxs)
     }
     .settingsSpan()
 
@@ -229,25 +274,40 @@ private struct HeartbeatInstructionsSection: View {
   }
 }
 
-private struct HeartbeatChecksSection: View {
+private struct HeartbeatChecks: View {
+  @Environment(AppModel.self) private var app
   let beats: [Heartbeat.Beat]
 
   var body: some View {
-    if !beats.isEmpty {
-      Section("Recent checks") {
-        ForEach(beats, id: \.at) { beat in
-          LabeledContent {
-            Text(beat.when).monospacedDigit()
-          } label: {
-            Text(HeartbeatOutcome.text(beat.outcome))
+    BotCard("Recent checks") {
+      if beats.isEmpty { Text("None yet.").font(.desk(.body)).foregroundStyle(Palette.muted) }
 
-            if let error = beat.error { Text(error) }
-
-            ForEach(beat.noticed ?? [], id: \.self) { Text($0) }
-          }
-        }
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(Array(beats.enumerated()), id: \.element.at) { index, beat in row(beat).cardHairline(index > 0) }
       }
-      .settingsSpan()
     }
+  }
+
+  private func row(_ beat: Heartbeat.Beat) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+      DaySwatch(state: beat.mark).frame(width: 12, height: 12).accessibilityHidden(true)
+
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
+          Text(HeartbeatOutcome.text(beat.outcome)).font(.desk(.row, weight: .medium))
+            .foregroundStyle(Palette.text)
+          Spacer(minLength: Space.xs)
+          Text(beat.when).foregroundStyle(Palette.dim).monospacedDigit()
+        }
+
+        if let error = beat.error { Text(error).foregroundStyle(Palette.red) }
+
+        ForEach(beat.noticed ?? [], id: \.self) { Text($0).foregroundStyle(Palette.muted).lineLimit(1).help($0) }
+
+        if let chat = beat.chat { Button("Open chat") { app.showConversation(chat) }.cardAction() }
+      }
+    }
+    .font(.desk(.body))
+    .padding(.vertical, Space.sm)
   }
 }

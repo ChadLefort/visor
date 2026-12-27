@@ -24,10 +24,15 @@ const connectionOf = (tokenSet: boolean, status: DiscordStatus | undefined) => {
 
   if (status.error) return failing("Didn't connect");
 
-  if (!status.connected) return { state: 'off', text: 'Connecting' } as const;
+  if (!status.connected) return { state: 'connecting', text: 'Connecting' } as const;
 
-  return connected(`Connected as ${status.bot}`);
+  return connected(`Connected as ${status.bot}`, status.bot);
 };
+
+const facts = ({ token, homeChannel }: DiscordConfig) =>
+  token
+    ? ['Answers only you', homeChannel ? 'Crons post to the home channel' : 'No home channel']
+    : [];
 
 const settingsView = (
   config: DiscordConfig,
@@ -37,6 +42,7 @@ const settingsView = (
   ...(config.homeChannel ? { homeChannel: config.homeChannel } : {}),
   ...(connector ? { status: connector.status() } : {}),
   connection: connectionOf(Boolean(config.token), connector?.status()),
+  facts: facts(config),
 });
 
 const connectorFor = async (options: ServiceOptions, token: string, config: DiscordConfig) =>

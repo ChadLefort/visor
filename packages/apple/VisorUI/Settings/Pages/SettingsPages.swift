@@ -30,6 +30,17 @@ struct SettingsRow: Identifiable {
   }
 
   init<Destination: View>(
+    _ title: String, web id: String, value: String = "", terms: [String] = [],
+    @ViewBuilder destination: @escaping () -> Destination
+  ) {
+    let section = SettingsSection.find(id)
+
+    self.init(
+      title, section?.systemImage ?? "gearshape", brandMark: section?.brandMark, value: value, terms: terms,
+      destination: destination)
+  }
+
+  init<Destination: View>(
     section: SettingsSection, value: String = "", extraTerms: [String] = [],
     @ViewBuilder destination: @escaping () -> Destination
   ) {
@@ -87,7 +98,7 @@ struct SettingsPages {
 
   func models(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Models", "brain", value: defaultModel?.shortName ?? "",
+      "Models", web: "models", value: defaultModel?.shortName ?? "",
       terms: [
         "New chats start on", "Thinking", "Fast mode", "Prompt cache", "Summarize long chats early", "Commit messages",
       ],
@@ -96,14 +107,14 @@ struct SettingsPages {
 
   func providers(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Model providers", "person.badge.key", value: logins.status.value.map { "\($0.connected.count)" } ?? "",
+      "Model providers", web: "providers", value: logins.status.value.map { "\($0.connected.count)" } ?? "",
       terms: ["Sign in", "Sign out", "Reconnect", "API key", "Providers"],
       destination: page)
   }
 
   func workflow(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Workflow", "point.topleft.down.to.point.bottomright.curvepath",
+      "Workflow", web: "workflow",
       value: store.value(.workflowDefaultMode)?.string?.capitalized ?? "",
       terms: ["Stages", "Jira", "Pause automatic runs", "Spend cap", "Clean up chats"],
       destination: page)
@@ -111,12 +122,12 @@ struct SettingsPages {
 
   func projects(terms: [String] = [], _ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Projects", "folder", value: "\(app.dashboard?.projects?.count ?? 0)", terms: terms, destination: page)
+      "Projects", web: "projects", value: "\(app.dashboard?.projects?.count ?? 0)", terms: terms, destination: page)
   }
 
   func calendars(_ page: @escaping () -> some View) -> SettingsRow {
     SettingsRow(
-      "Calendars", "calendar", terms: ["New events go to", "Hidden calendars", "Google", "Home Assistant"],
+      "Calendars", web: "calendars", terms: ["New events go to", "Hidden calendars", "Google", "Home Assistant"],
       destination: page)
   }
 
@@ -129,7 +140,7 @@ struct SettingsPages {
   }
 
   func memory(_ page: @escaping () -> some View) -> SettingsRow {
-    SettingsRow("Memory", "brain", terms: ["Entries", "Flagged", "Review on a schedule"], destination: page)
+    SettingsRow("Memory", web: "memory", terms: ["Entries", "Flagged", "Review on a schedule"], destination: page)
   }
 
   var about: SettingsGroup {

@@ -40,19 +40,27 @@ public struct SettingsSection: Decodable, Sendable, Hashable, Identifiable {
     Contract.shared.settingsSections.sections.filter { $0.shownWhen.map(places.contains) ?? true }
   }
 
-  public static func webPath(_ id: String) -> String? {
-    Contract.shared.settingsSections.sections.contains { $0.id == id } ? "settings/\(id)" : nil
+  public static func find(_ id: String) -> SettingsSection? {
+    Contract.shared.settingsSections.sections.first { $0.id == id }
   }
 
-  public var brandMark: String? { brand ? "Brand-\(icon)" : nil }
+  public static func webPath(_ id: String) -> String? { find(id).map { "settings/\($0.id)" } }
+
+  public var brandMark: String? {
+    if brand { return "Brand-\(icon)" }
+
+    return Self.drawn.contains(icon) ? "Icon-\(icon)" : nil
+  }
 
   public var systemImage: String { Self.symbols[icon] ?? "gearshape" }
+
+  private static let drawn: Set = ["FolderGit2", "HousePlug"]
 
   private static let symbols = [
     "CircleUser": "person.crop.circle", "Palette": "paintpalette", "Keyboard": "keyboard",
     "FilePenLine": "square.and.pencil", "Bell": "bell", "CalendarDays": "calendar", "PanelLeft": "sidebar.left",
     "Brain": "brain", "ScrollText": "scroll", "BookBookmark": "book.closed", "KeyRound": "key", "Image": "photo",
-    "Blocks": "square.grid.2x2", "Workflow": "flowchart", "ListChecks": "checklist", "FolderGit2": "folder",
+    "Blocks": "square.grid.2x2", "Workflow": "flowchart", "ListChecks": "checklist",
     "Network": "network", "Globe": "globe", "Puzzle": "puzzlepiece.extension", "Frame": "photo.artframe",
     "AppWindow": "macwindow", "Power": "power", "ShieldCheck": "checkmark.shield", "Smartphone": "iphone",
     "ArchiveArrowUp": "archivebox", "SlidersHorizontal": "slider.horizontal.3",

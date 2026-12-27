@@ -155,6 +155,15 @@ import {
   PASSWORD_LENGTH_PROBLEM,
   PASSWORD_MISMATCH,
 } from '@visor/shared/auth/owner-password';
+import {
+  BEAT_MARKS,
+  BOT_KINDS,
+  BOT_MARK_LABELS,
+  BOT_MARK_STATES,
+  BOT_SLOT_MINUTES,
+  cronRunMark,
+  HEARTBEAT_ROW,
+} from '@visor/shared/bot/overview';
 import { EXTENSION_RECEIVER_POLICY } from '@visor/shared/browser/browser-extension';
 import { MAX_PICK_HTML, MAX_PICKS, PICK_MEASURE } from '@visor/shared/browser/browser-pick';
 import {
@@ -375,8 +384,13 @@ import {
   TEMP_HOT_C,
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
-import { ConnectionSchema } from '@visor/shared/integrations/connection';
-import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
+import { CONNECTING_POLL_MS, ConnectionSchema } from '@visor/shared/integrations/connection';
+import {
+  BOT_CONNECTORS,
+  CONNECTOR_PLACES,
+  CONNECTOR_WORDS,
+  HOME_LAB_CONNECTORS,
+} from '@visor/shared/integrations/connector-words';
 import {
   HOME_ASSISTANT_VOICE_REPLY_MS,
   MIN_HOME_ASSISTANT_TOKEN,
@@ -708,6 +722,8 @@ const wireValues = () => ({
   skillStatuses: MANAGED_SKILL_STATUSES,
   instructionsFileStates: INSTRUCTIONS_FILE_STATES,
   connectionStates: ConnectionSchema.shape.state.options,
+  botMarks: BOT_MARK_STATES,
+  botKinds: BOT_KINDS,
   pairingStates: PAIRING_STATES,
 });
 
@@ -847,6 +863,9 @@ const crons = () => ({
   discordTargets: CRON_DISCORD_TARGETS,
   editFields: Object.keys(CronEditSchema.shape),
   runLabels: CRON_RUN_LABELS,
+  runMarks: Object.fromEntries(
+    objectKeys(CRON_RUN_LABELS).map((status) => [status, cronRunMark({ at: '', status })]),
+  ),
   skippedWithReason: SKIPPED_WITH_REASON,
   templates: CRON_TEMPLATES.map((template) => ({
     ...template,
@@ -931,7 +950,18 @@ const heartbeat = () => ({
   instructions: MAX_HEARTBEAT_INSTRUCTIONS,
   sources: HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] })),
   outcomes: HEARTBEAT_OUTCOME_LABELS,
+  marks: BEAT_MARKS,
   defaults: HEARTBEAT_DEFAULTS,
+});
+
+const botContract = () => ({
+  places: CONNECTOR_PLACES,
+  connectors: BOT_CONNECTORS,
+  homeLab: HOME_LAB_CONNECTORS,
+  connectingPollMs: CONNECTING_POLL_MS,
+  marks: BOT_MARK_STATES.map((id) => ({ id, label: BOT_MARK_LABELS[id] })),
+  slotMinutes: BOT_SLOT_MINUTES,
+  heartbeatRow: HEARTBEAT_ROW,
 });
 
 const errorReportScrub = () => ({
@@ -1594,14 +1624,6 @@ const desktopWindowContract = () => ({
   localBackend: localBackendContract(),
 });
 
-const connectors = () => ({
-  ...CONNECTOR_WORDS,
-  beszel: {
-    ...CONNECTOR_WORDS.beszel,
-    about: CONNECTOR_WORDS.beszel.about.replace('{servers}', 'Servers'),
-  },
-});
-
 const sentences = () => ({
   agentAsk: AGENT_ASK,
   failureAdvice: FAILURE_ADVICE,
@@ -1744,7 +1766,8 @@ export const iosContract = () =>
         stageCopy: STAGE_COPY,
       },
       assignedEmpty: ASSIGNED_EMPTY,
-      connectors: connectors(),
+      connectors: CONNECTOR_WORDS,
+      bot: botContract(),
       sentences: sentences(),
       limits: limits(),
       heartbeat: heartbeat(),

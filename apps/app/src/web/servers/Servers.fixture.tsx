@@ -64,11 +64,6 @@ const routes = [
     beforeLoad: ({ search, cause, params }) => rememberServerRange({ search, cause }, params),
     component: ServerPage,
   }),
-  createRoute({
-    getParentRoute: () => workspace,
-    path: '/bot/connectors',
-    component: () => null,
-  }),
 ];
 
 const router = createRouter({

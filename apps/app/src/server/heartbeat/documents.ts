@@ -24,7 +24,9 @@ import { localDay } from '~/server/time/local-day';
 import type { Signal } from './signals';
 import { beatsSaid, heartbeatStatus } from './status';
 
-const KEPT_BEATS = 12;
+const KEPT_BEATS = 100;
+
+const SHOWN_BEATS = 12;
 
 const logger = getLogger(['visor', 'heartbeat', 'documents']);
 
@@ -53,16 +55,24 @@ export const HeartbeatDoc = defineDoc<HeartbeatState>({
 const settingsOf = (state: HeartbeatState | undefined) =>
   state?.settings ?? defaultHeartbeat(localTimeZone());
 
-// A plain copy: nested values read inside a commit stop working once it settles.
-export const publicHeartbeat = (state: HeartbeatState | undefined, now: number): HeartbeatView => {
-  const settings = settingsOf(state);
-  const today = state?.days[localDay(now, settings.timeZone)];
-
-  const beats = keepValid(state?.beats ?? [], HeartbeatBeatSchema, ({ index, problem }) => {
+const keptBeats = (state: HeartbeatState | undefined) =>
+  keepValid(state?.beats ?? [], HeartbeatBeatSchema, ({ index, problem }) => {
     reportLeftOut([state?.beats[index]?.at, problem], () => {
       logger.warning('Heartbeat beat {index} was left out: {problem}', { index, problem });
     });
   });
+
+export const heartbeatHistory = (state: HeartbeatState | undefined) => ({
+  settings: settingsOf(state),
+  ...(state?.nextAt ? { nextAt: state.nextAt } : {}),
+  beats: keptBeats(state),
+});
+
+// A plain copy: nested values read inside a commit stop working once it settles.
+export const publicHeartbeat = (state: HeartbeatState | undefined, now: number): HeartbeatView => {
+  const settings = settingsOf(state);
+  const today = state?.days[localDay(now, settings.timeZone)];
+  const beats = keptBeats(state).slice(0, SHOWN_BEATS);
 
   const view = {
     settings,

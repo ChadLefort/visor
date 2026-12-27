@@ -6,9 +6,9 @@ extension BrandMark {
   // The tab bar draws an image at its own size, and the asset's is smaller than an SF Symbol's.
   var tabIcon: Image {
     let mark = UIImage(named: rawValue) ?? UIImage()
-    let side: CGFloat = 24
+    let side: CGFloat = outlined ? 26 : 24
     let fitted = UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-      let scale = min(side / mark.size.width, side / mark.size.height) * 0.85
+      let scale = min(side / mark.size.width, side / mark.size.height) * (outlined ? 1 : 0.85)
       let size = CGSize(width: mark.size.width * scale, height: mark.size.height * scale)
 
       mark.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))

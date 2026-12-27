@@ -260,7 +260,8 @@ struct CommandPalette: View {
     } else {
       switch entry.mark {
       case .status(let item): StatusIcon(ticket: item)
-      case .brand(let brand): brand.image.resizable().scaledToFit().frame(width: 16, height: 16)
+      case .brand(let brand):
+        brand.image.resizable().scaledToFit().frame(width: 16, height: 16).foregroundStyle(Palette.muted)
       case .symbol(let symbol): Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(Palette.muted)
       case .project(let project): ProjectIcon(project: project, size: 16)
       case nil: Color.clear

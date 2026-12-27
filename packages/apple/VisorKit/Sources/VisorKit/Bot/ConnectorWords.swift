@@ -8,14 +8,21 @@ extension Connector {
   }
 
   struct Words: Decodable, Sendable {
+    let name: String
+    let pitch: String
+    let uses: [String]
     let about: String
     let fields: [String: FieldWords]
   }
 
-  public var about: String { Contract.shared.connectors[rawValue]?.about ?? "" }
+  private var words: Words? { Contract.shared.connectors[rawValue] }
+
+  public var name: String { words?.name ?? rawValue }
+  public var pitch: String { words?.pitch ?? "" }
+  public var about: String { words?.about ?? "" }
+  public var places: [String] { words?.uses.compactMap { Contract.shared.bot.places[$0] } ?? [] }
 
   public func words(_ field: Field) -> FieldWords {
-    Contract.shared.connectors[rawValue]?.fields[field.key]
-      ?? FieldWords(title: field.key, prompt: nil, note: "")
+    words?.fields[field.key] ?? FieldWords(title: field.key, prompt: nil, note: "")
   }
 }

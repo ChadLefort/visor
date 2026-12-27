@@ -23,6 +23,7 @@ import {
   useFilter,
 } from 'react-aria-components';
 
+import { ConnectorSettingsLink } from '~/web/connectors/ConnectorSettingsLink';
 import { CardLibrary } from '~/web/layout-editor/CardLibrary';
 import { Segmented } from '~/web/layout-editor/Segmented';
 
@@ -194,7 +195,10 @@ const Devices: FC<PanelProps> = ({ title, placed: onTab, catalog, onAdd, onPick 
 
   if (!catalog?.connected) {
     return (
-      <p className="se-note">Connect Home Assistant under Bot, Connectors to add its devices.</p>
+      <p className="se-note">
+        Connect Home Assistant under <ConnectorSettingsLink connector="home-assistant" /> to add its
+        devices.
+      </p>
     );
   }
 

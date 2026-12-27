@@ -5,6 +5,7 @@ import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { RELEASE_CHECK } from '@visor/shared/build/new-release';
 import { HELP_LINKS } from '@visor/shared/help/help-links';
+import { CONNECTOR_WORDS, HOME_LAB_CONNECTORS } from '@visor/shared/integrations/connector-words';
 import { LINK_SYNC, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
@@ -446,6 +447,17 @@ const SECTION_LIST = [
       'columns',
       'tabs',
     ],
+    ownForms: true,
+  },
+  {
+    id: 'home-lab',
+    group: 'Connections',
+    title: 'Home lab',
+    settings: HOME_LAB_CONNECTORS.map((id) => ({
+      id: `connector.${id}` as const,
+      label: CONNECTOR_WORDS[id].name,
+    })),
+    terms: ['connectors', 'servers', 'monitoring', 'dashboard', 'widget', 'api key'],
     ownForms: true,
   },
   {

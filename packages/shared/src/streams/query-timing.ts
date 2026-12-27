@@ -15,6 +15,7 @@ export const QUERY_TIMING = {
   weather: { fresh: HOME_WEATHER_TTL_MS },
   usage: { every: 60_000 },
   calendarEvents: { every: 30_000 },
+  botOverview: { every: 15_000 },
   servers: { fresh: 15_000 },
   conversation: { fresh: 5 * 60_000 },
   jiraAssigned: { fresh: 60_000, every: 60_000 },

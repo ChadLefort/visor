@@ -3,7 +3,7 @@ title: Immich
 description: Show your recent Immich photos or an album on a wall frame paired with Visor.
 ---
 
-Connect Immich under **Bot**, **Connectors**, **Immich** to show recent photos or an album on a paired [wall frame](/docs/frame/photos/). Visor fetches and resizes photos on the backend so the frame never contacts Immich directly. Choose Recent photos or an album under Settings, Frame. The iPhone app shows Immich's status under **Settings**, **Connectors** but can't set it up.
+Connect Immich in **Settings**, **Frame**, under **Photos**, to show recent photos or an album on a paired [wall frame](/docs/frame/photos/). Visor fetches and resizes photos on the backend so the frame never contacts Immich directly. Choose Recent photos or an album in the same place. The iPhone app shows Immich's status under **Settings**, **Connectors** but can't set it up.
 
 ## Before you start
 
@@ -20,11 +20,11 @@ Copy the key immediately because Immich shows it once.
 
 ## Connect
 
-1. Open **Bot**, **Connectors**, **Immich**.
+1. Open **Settings**, **Frame** and choose **Connect Immich** under **Photos**.
 2. Enter your Immich URL in **Address**, such as `http://immich.local:2283`.
-3. Paste the key into **API key** and choose **Save changes**.
+3. Paste the key into **API key** and choose **Connect**.
 
-Visor shows **Connected** with the album count and stores the key in its database, never sending it to a browser or frame. Changing the address later requires pasting the key again.
+Visor shows **Connected** with the album count and stores the key in its database, never sending it to a browser or frame. To change either later, choose **Immich** under Photos, then **Change**. A new address needs the key pasted again.
 
 ## Photos on the frame
 
@@ -34,7 +34,7 @@ Visor shows **Connected** with the album count and stores the key in its databas
 
 ## Disconnect
 
-Choose **Disconnect**, then **Save changes**. **Keep it** cancels before saving.
+Choose **Immich** under Photos in Settings, Frame, then **Disconnect**, and confirm.
 
 ## When it fails
 
@@ -45,4 +45,4 @@ Choose **Disconnect**, then **Save changes**. **Keep it** cancels before saving.
 | Missing `asset.read`         | Edit the key in Immich to add `asset.read`.                             |
 | Immich did not answer        | Confirm the address opens from the machine running Visor's backend.     |
 
-While Immich is unreachable, the card shows **Can't reach it** and the frame keeps displaying cached photos.
+While Immich is unreachable, Photos says so and the frame keeps displaying cached photos.

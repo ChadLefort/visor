@@ -3,7 +3,11 @@ title: 'Bot: crons, memory and scripts'
 description: Schedule crons, run the heartbeat, give general chats memory and run your own scripts.
 ---
 
-Bot includes tabs for Crons, Heartbeat, Persona, Voice, and Connectors, covering Discord, Google, Home Assistant, Immich, Beszel, Homepage, and Vaultwarden. The iPhone app has no Bot page and keeps Crons, Heartbeat, Persona and Connectors in Settings.
+Bot has tabs for Overview, Crons, Heartbeat, Persona, Voice and Connectors. The iPhone app has no Bot page and keeps Crons, Heartbeat, Persona and Connectors in Settings.
+
+**Overview** shows whether the heartbeat is on watch, what Visor did lately, what runs next and which connectors are on. **Today** has a row for the heartbeat and for each cron that runs today, with a block for every check and run. Point at a block for its time and how it went.
+
+**Connectors** holds what the bot itself uses: [Discord](/docs/connect/discord/), [Home Assistant](/docs/connect/home-assistant/), [Google](/docs/connect/google/) and [Vaultwarden](/docs/connect/more-connectors/#vaultwarden). When one stops working, the tab gets a red mark and the page says why. [Beszel](/docs/connect/beszel/) and [Homepage](/docs/connect/more-connectors/#homepage) are in Settings, Home lab, and [Immich](/docs/connect/immich/) is in Settings, Frame.
 
 ## Schedule a cron
 
@@ -38,7 +42,7 @@ Projectless chats can list, save, run, and delete crons with the `cron` tool. A 
 
 In the Mac app, filter the Crons page by name or prompt, and pick **Needs attention**, **On** or **Off** under **Show crons**. In the web app the text also matches the script and project, and you can pick several of the three, narrowed by **Discord**, **Scripts**, and **In a project**. **Needs attention** matches enabled crons whose last run failed, missed, or skipped for a reason, such as a completed or deleted linked source, paused automatic runs or an earlier run still going.
 
-The Bot sidebar lists local cron chats under **Needs attention** for approvals, blockers, and failed chats, followed by **Recent runs**. Failed, skipped, and missed runs without a chat stay in the cron card's history.
+The Bot sidebar lists local cron chats under **Needs attention** for approvals, blockers, and failed chats, followed by **Recent runs**. Failed, skipped, and missed runs without a chat stay in the cron's own history. Each row on the Crons page shows its last seven runs as blocks. Click the cron's name, or pick **Runs and details** in its menu, for all of them.
 
 ## Heartbeat and PR feedback
 

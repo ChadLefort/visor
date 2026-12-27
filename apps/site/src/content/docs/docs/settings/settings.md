@@ -12,7 +12,7 @@ Settings has one page per section, grouped in the sidebar. The pictures here sho
 | General       | Account, Appearance, Keyboard, Editor, Notifications, Calendars, Sidebar                                                           |
 | AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                                     |
 | Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                                  |
-| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                              |
+| Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/), Home lab                                                    |
 | This computer | Mac app window, Background, macOS permissions, Simulators                                                                          |
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 | About         | [Help](#help)                                                                                                                      |
@@ -27,7 +27,7 @@ The Mac app has the same groups and opens on the page you last used. It differs 
 
 The iPhone app groups its pages differently and has no Simulators page.
 
-Bot connectors live on the Bot's Connectors page, including [Google](/docs/connect/google/), [Home Assistant](/docs/connect/home-assistant/), [Discord](/docs/connect/discord/), Vaultwarden, Homepage, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/).
+Home lab connects [Beszel](/docs/connect/beszel/) and [Homepage](/docs/connect/more-connectors/#homepage), and Frame connects [Immich](/docs/connect/immich/) under **Photos**. What the bot uses, [Discord](/docs/connect/discord/), [Home Assistant](/docs/connect/home-assistant/), [Google](/docs/connect/google/) and [Vaultwarden](/docs/connect/more-connectors/#vaultwarden), is under Bot, Connectors. The iPhone app has no Home lab page and keeps them all in Settings, Connectors.
 
 Saving works in two ways:
 

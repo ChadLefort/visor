@@ -10,6 +10,8 @@ struct FramePhotosCard: View {
   private static let noneKey = "__none__"
   private static let seconds = FrameRules.server.photoSeconds
 
+  @State private var connecting = false
+
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       HStack(spacing: 10) {
@@ -19,17 +21,23 @@ struct FramePhotosCard: View {
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 8)
-        Text("From Immich").font(.desk(.body)).foregroundStyle(Palette.dim)
+
+        if view.immich.configured, let settings = app.read(.immich).value {
+          Button {
+            connecting = true
+          } label: {
+            HStack(spacing: Space.xs) {
+              ConnectorStatus(connection: settings.connection)
+              Text("Immich")
+            }
+          }
+          .buttonStyle(BoardButtonStyle(small: true))
+        }
       }
 
-      if !view.immich.configured {
-        Text("Connect Immich under Bot, Connectors to show your photos while the frame is idle.")
-          .font(.desk(.body))
-          .foregroundStyle(Palette.muted)
-          .fixedSize(horizontal: false, vertical: true)
-      } else {
-        sourceRow
-      }
+      if let problem = app.read(.immich).value?.problem { ConnectorNotice(problem: problem) { connecting = true } }
+
+      if view.immich.configured { sourceRow } else { connectRow }
 
       if let albumsProblem = model.albumsProblem {
         Text(albumsProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
@@ -72,6 +80,24 @@ struct FramePhotosCard: View {
     .padding(.vertical, 20)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .boardCard()
+    .readsConnectors([.immich])
+    .sheet(isPresented: $connecting) {
+      Task { await model.load(app) }
+    } content: {
+      ConnectorSheet(connector: .immich)
+    }
+  }
+
+  private var connectRow: some View {
+    HStack(spacing: Space.md) {
+      ConnectorMark(connector: .immich)
+
+      Text(Connector.immich.about).font(.desk(.body)).foregroundStyle(Palette.muted)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+
+      Button("Connect Immich") { connecting = true }.buttonStyle(BoardButtonStyle(prominent: true))
+    }
   }
 
   private var sourceRow: some View {

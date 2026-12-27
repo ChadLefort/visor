@@ -14,7 +14,7 @@ const connectionOf = (view: Omit<VaultSettingsView, 'connection' | 'facts'>) => 
   if (!view.status || !view.clientId || !view.secretSet || !view.passwordSet) return NOT_SET_UP;
 
   return view.status.connected
-    ? connected(`Signed in as ${view.status.account ?? 'the agent'}`)
+    ? connected(`Signed in as ${view.status.account ?? 'the agent'}`, view.status.account)
     : failing("Can't unlock it");
 };
 

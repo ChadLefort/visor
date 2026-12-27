@@ -3,7 +3,7 @@ title: Vaultwarden and Homepage
 description: Give the agent its own password vault, and show Visor's status in a Homepage dashboard.
 ---
 
-Both connectors live under **Bot**, **Connectors**, belong to this instance, and never send saved secrets back to the browser. The iPhone app shows only Vaultwarden's status, under **Settings**, **Connectors**.
+Vaultwarden is under **Bot**, **Connectors** and Homepage is in **Settings**, **Home lab**. Both belong to this instance and never send saved secrets back to the browser. The iPhone app shows only Vaultwarden's status, under **Settings**, **Connectors**.
 
 ## Vaultwarden
 
@@ -19,9 +19,9 @@ Gives the agent its own Vaultwarden or Bitwarden account to sign up for and sign
 
 1. Open **Bot**, **Connectors**, **Vaultwarden**.
 2. Enter **Address** (such as `https://vault.example.com`), **Client ID** (starting with `user.`), **Client secret** and **Master password**.
-3. Optionally set a **Shared collection** for newly saved logins, then choose **Save changes**.
+3. Optionally set a **Shared collection** for newly saved logins, then choose **Connect**.
 
-Visor shows the signed-in account and login count, or **Can't unlock it** if unlocking fails. Choose **Disconnect**, then **Save changes** to remove it.
+Visor shows the signed-in account and login count, or **Can't unlock it** if unlocking fails. To remove it, open it again, choose **Disconnect** and confirm.
 
 Visor runs `bw` in an isolated directory separate from your own Bitwarden CLI data and unlocks it for crons and Discord chats too.
 
@@ -39,7 +39,7 @@ Visor redacts filled values from all subsequent page reads.
 
 The [Homepage](https://gethomepage.dev) widget displays working runs, Needs you count, open tickets and today's chats.
 
-1. Under **Bot**, **Connectors**, **Homepage**, choose **Make a key**. Visor shows the **Widget key** once.
+1. In **Settings**, **Home lab**, **Homepage**, choose **Make a key**. Visor shows the **Widget key** once.
 2. Add it to Homepage's environment as `HOMEPAGE_VAR_VISOR_KEY`.
 3. Add this widget to Visor's entry in Homepage's `services.yaml` using your Visor URL:
 

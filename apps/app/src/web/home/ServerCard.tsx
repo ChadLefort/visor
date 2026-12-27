@@ -15,7 +15,7 @@ import type { FC } from 'react';
 import { NetworkRate } from '~/web/servers/parts';
 import { ServerMeter } from '~/web/servers/ServerMeter';
 
-import { ConnectBeszel } from './ConnectBeszel';
+import { ConnectSource } from './ConnectSource';
 import { ServerBones } from './home-bones';
 import type { HomeCardInfo } from './home-card-kinds';
 import { useHomeCardSize } from './home-card-size';
@@ -94,7 +94,7 @@ type Overview = { data?: ServersOverview; error: Error | null };
 const systemOf = ({ data, error }: Overview, id: string | undefined) => {
   if (!data) return { title: "Visor can't read Beszel", detail: errorText(error) };
 
-  if (!data.connected) return { title: 'No server', detail: <ConnectBeszel /> };
+  if (!data.connected) return { title: 'No server', detail: <ConnectSource source="beszel" /> };
 
   const system = id ? data.systems.find((item) => item.id === id) : data.systems[0];
 

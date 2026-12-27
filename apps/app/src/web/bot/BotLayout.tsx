@@ -1,133 +1,79 @@
-import { Link, Outlet } from '@tanstack/react-router';
-import type { Dashboard } from '@visor/shared/home/dashboard';
-import { Bone } from '@visor/ui/feedback/Skeleton';
-import { DiscordIcon, HomeAssistantIcon } from '@visor/ui/marks/BrandIcons';
-import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
-import { AudioLines, CalendarClock, HeartPulse, Plug, Sparkles } from 'lucide-react';
+import { Link, Outlet, useLocation } from '@tanstack/react-router';
+import { AlertCircle, ArrowLeft } from 'lucide-react';
 import type { FC } from 'react';
 
-import { useDashboard } from '~/web/data/dashboard';
+import { useConnectorProblems } from '~/web/connectors/connector-hooks';
+import { PageTabs } from '~/web/panels/PageTabs';
 import type { DashboardSearch } from '~/web/router/search';
+
+import { BOT_CONNECTOR_IDS } from './connector-search';
 
 import './assets/bot.css';
 
-const discordState = (discord: Dashboard['discord']) => {
-  if (!discord) return { state: 'off', label: 'Discord not set up' };
+const TABS = [
+  { to: '/bot', label: 'Overview' },
+  { to: '/bot/crons', label: 'Crons' },
+  { to: '/bot/heartbeat', label: 'Heartbeat' },
+  { to: '/bot/persona', label: 'Persona' },
+  { to: '/bot/voice', label: 'Voice' },
+  { to: '/bot/connectors', label: 'Connectors' },
+] as const;
 
-  if (discord.error) return { state: 'error', label: "Discord didn't connect" };
+const EXACT = { exact: true, includeSearch: false };
 
-  if (!discord.connected) return { state: 'off', label: 'Connecting to Discord' };
+const workspaceSearch = ({ zen, terminal, project, link, prompt }: DashboardSearch) => ({
+  zen,
+  terminal,
+  project,
+  link,
+  prompt,
+});
 
-  return { state: 'on', label: `On Discord as ${discord.bot}` };
-};
+const useCurrentTab = () => useLocation({ select: ({ pathname }) => pathname.replace(/\/$/, '') });
 
-const homeState = (home: Dashboard['homeAssistant']) => {
-  if (!home) return undefined;
+const ConnectorsAlert: FC = () =>
+  useConnectorProblems(BOT_CONNECTOR_IDS).length > 0 && (
+    <AlertCircle size={15} className="bot-tab-alert" role="img" aria-label="Needs you" />
+  );
 
-  if (!home.connected) return { state: 'error', label: "Can't reach Home Assistant" };
-
-  return { state: 'on', label: 'Home Assistant connected' };
-};
-
-const useBotSummary = () => {
-  const dashboard = useDashboard().data;
-  const crons = dashboard?.crons ?? [];
-
-  return {
-    loaded: Boolean(dashboard),
-    discord: discordState(dashboard?.discord),
-    home: homeState(dashboard?.homeAssistant),
-    crons: dashboard ? crons.length : undefined,
-    on: crons.filter((cron) => cron.enabled).length,
-  };
-};
-
-type BotSummary = ReturnType<typeof useBotSummary>;
-
-const cronLabel = ({ crons, on }: BotSummary) => {
-  if (!crons) return 'No crons yet';
-
-  return `${on} of ${crons} ${crons === 1 ? 'cron' : 'crons'} on`;
-};
-
-const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
-  <header>
-    <h1 id="bot-title" className="sr-only">
-      Visor
-    </h1>
-    <ul className="bot-facts" aria-label="Visor at a glance">
-      <li data-state={summary.discord.state}>
-        <DiscordIcon size={16} />
-        {summary.loaded ? summary.discord.label : <Bone width={113} />}
-      </li>
-      {!summary.loaded && (
-        <li>
-          <HomeAssistantIcon size={16} />
-          <Bone width={169} />
-        </li>
-      )}
-      {summary.home && (
-        <li data-state={summary.home.state}>
-          <HomeAssistantIcon size={16} />
-          {summary.home.label}
-        </li>
-      )}
-      <li>{summary.loaded ? cronLabel(summary) : <Bone width={93} />}</li>
-    </ul>
-  </header>
-);
-
-const TabCount: FC<{ count: number | undefined }> = ({ count }) => {
-  if (count === undefined) {
-    return (
-      <span className="bot-tab-count">
-        <Bone width="1ch" />
-      </span>
-    );
-  }
-
-  return count ? <span className="bot-tab-count">{count}</span> : null;
-};
-
-const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
-  const tabs = [
-    { to: '/bot', label: 'Crons', icon: CalendarClock, count: summary.crons },
-    { to: '/bot/heartbeat', label: 'Heartbeat', icon: HeartPulse },
-    { to: '/bot/persona', label: 'Persona', icon: Sparkles },
-    { to: '/bot/voice', label: 'Voice', icon: AudioLines },
-    { to: '/bot/connectors', label: 'Connectors', icon: Plug },
-  ] as const;
+const BotTabs: FC = () => {
+  const current = useCurrentTab();
 
   return (
-    <nav className="bot-tabs" aria-label="Bot sections" {...{ [VIM.tabs]: true }}>
-      {tabs.map((tab) => (
-        <Link
-          key={tab.to}
-          to={tab.to}
-          search={({ show: _show, ...previous }: DashboardSearch & { show?: string | string[] }) =>
-            previous
-          }
-          activeOptions={{ exact: true, includeSearch: false }}
-          activeProps={{ 'aria-current': 'page' }}
-          className="bot-tab"
-        >
-          <tab.icon size={16} aria-hidden="true" />
-          {tab.label}
-          {'count' in tab && <TabCount count={tab.count} />}
+    <PageTabs label="Bot sections" current={current}>
+      {TABS.map(({ to, label }) => (
+        <Link key={to} to={to} search={workspaceSearch} activeOptions={EXACT} className="segment">
+          {label}
+          {to === '/bot/connectors' && <ConnectorsAlert />}
         </Link>
       ))}
-    </nav>
+    </PageTabs>
   );
 };
 
-export const BotLayout: FC = () => {
-  const summary = useBotSummary();
+const BackToBot: FC = () => {
+  const current = useCurrentTab();
+  const tab = TABS.find(({ to }) => to === current && to !== '/bot');
 
   return (
-    <section className="bot-view" aria-labelledby="bot-title">
-      <BotHeader summary={summary} />
-      <BotTabs summary={summary} />
-      <Outlet />
-    </section>
+    tab && (
+      <Link to="/bot" search={workspaceSearch} className="bot-back" aria-label="Back to Bot">
+        <ArrowLeft size={18} aria-hidden="true" />
+        {tab.label}
+      </Link>
+    )
   );
 };
+
+export const BotLayout: FC = () => (
+  <section className="page bot-view" aria-labelledby="bot-title">
+    <header className="page-header">
+      <div className="page-title">
+        <h1 id="bot-title">Bot</h1>
+      </div>
+      <BackToBot />
+      <BotTabs />
+    </header>
+    <Outlet />
+  </section>
+);

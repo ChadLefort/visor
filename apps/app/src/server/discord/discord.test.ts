@@ -663,7 +663,8 @@ describe('discord settings', () => {
     expect(saved).toEqual({
       tokenSet: true,
       status: { connected: true, bot: 'Visor#0001', home: false },
-      connection: { state: 'on', text: 'Connected as Visor#0001' },
+      connection: { state: 'on', text: 'Connected as Visor#0001', account: 'Visor#0001' },
+      facts: ['Answers only you', 'No home channel'],
     });
     expect(JSON.stringify(app.discord.settings())).not.toContain(TOKEN);
     expect(discord.tokens).toEqual([TOKEN]);
@@ -676,6 +677,7 @@ describe('discord settings', () => {
     expect(await app.discord.save({ removeToken: true })).toEqual({
       tokenSet: false,
       connection: { state: 'off', text: 'Not set up' },
+      facts: [],
     });
     expect((await app.dashboard()).discord).toBeUndefined();
   });

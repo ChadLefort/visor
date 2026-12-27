@@ -30,6 +30,8 @@ import { createAuthRoutes } from '~/server/auth/route';
 import type { ProfileAuthentication } from '~/server/auth/service';
 import { createBackupRoutes } from '~/server/backups/route';
 import { createBeszelRoutes } from '~/server/beszel/route';
+import { botOverview } from '~/server/bot/overview';
+import { createBotRoutes } from '~/server/bot/route';
 import {
   createExtensionClientRoutes,
   createExtensionOwnerRoutes,
@@ -287,6 +289,18 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createDiscordRoutes(app.discord))
     .route('/', createBackgroundRoutes(app.background))
     .route('/', createHeartbeatRoutes(app.heartbeat))
+    .route(
+      '/',
+      createBotRoutes(async () => {
+        const [heartbeat, crons, { chats }] = await Promise.all([
+          app.heartbeat.history(),
+          app.crons.listCrons(),
+          app.dashboardConversations(),
+        ]);
+
+        return botOverview({ heartbeat, crons, chats: chats ?? [] }, Date.now());
+      }),
+    )
     .route('/', createVaultRoutes(app.vault))
     .route('/', createGoogleRoutes(app.google))
     .route('/', createHomeAssistantRoutes(app.homeAssistant))

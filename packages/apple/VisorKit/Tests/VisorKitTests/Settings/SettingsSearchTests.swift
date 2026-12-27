@@ -38,5 +38,6 @@ private func settingsSearchFindsWhatTheDesktopFinds(_ test: SearchCase) {
   #expect(SettingsSection.shown(on: [.windowLook]).contains { $0.id == "window" })
   #expect(Set(sections.map(\.group)).isSubset(of: Set(SettingsSection.groups)))
   #expect(sections.first { $0.id == "github" }?.brandMark == "Brand-Github")
+  #expect(SettingsSection.find("home-lab")?.brandMark == "Icon-HousePlug")
   #expect(sections.allSatisfy { $0.brandMark != nil || $0.systemImage != "gearshape" })
 }

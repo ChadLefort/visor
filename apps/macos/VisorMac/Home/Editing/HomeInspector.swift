@@ -157,8 +157,12 @@ struct HomeInspector: View {
 
             VStack(alignment: .leading, spacing: 2) {
               Text(kind.title).font(.desk(.body)).foregroundStyle(Palette.text)
-              Text(missing.map { "Needs \($0). Connect it in Settings, Connectors." } ?? kind.hint)
-                .font(.desk(.caption)).foregroundStyle(Palette.muted)
+              Text(
+                missing.map {
+                  "Needs \($0). Connect it in \(kind == .weather ? "Bot, Connectors" : "Settings, Home lab")."
+                } ?? kind.hint
+              )
+              .font(.desk(.caption)).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

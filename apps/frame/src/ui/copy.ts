@@ -28,7 +28,7 @@ export const FRAME_COPY = {
   answerOn: (name: string) => `This chat is on ${name}. Answer it there.`,
   unlockAsksFirst: 'Unlocking asks first.',
   locksRightAway: 'Locks right away.',
-  connectBeszel: 'Connect Beszel in Visor, Bot, Connectors.',
+  connectBeszel: 'Connect Beszel in Visor, Settings, Home lab.',
   serverGone: 'Beszel no longer reports this server.',
   connectImmich: 'Connect Immich in Visor’s Connectors to choose its photos here.',
   albumsFailed: 'Couldn’t reach Visor for the albums. Try again in a moment.',

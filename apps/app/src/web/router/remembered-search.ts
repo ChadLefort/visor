@@ -51,7 +51,7 @@ const restoredSearch = (
 
 export const rememberSearch =
   (
-    to: View['path'] | '/servers/$id' | '/usage/$provider',
+    to: View['path'] | '/bot/crons' | '/servers/$id' | '/usage/$provider',
     schema: ReturnType<typeof searchSchema>,
   ) =>
   (entered: Entered, params?: Record<string, string>) => {

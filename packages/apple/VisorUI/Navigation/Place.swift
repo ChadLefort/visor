@@ -82,8 +82,13 @@ enum Place: String, CaseIterable, Codable, Identifiable {
 
   var mark: BrandMark? {
     switch self {
+    case .work: .work
+    case .code: .code
     case .github: .github
     case .jira: .jira
+    #if os(macOS)
+      case .bot: .bot
+    #endif
     default: nil
     }
   }

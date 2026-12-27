@@ -299,13 +299,8 @@ export const VoicePanel: FC = () => {
   useRememberHeights('bot:voice-setup', speech.data ? panel : null, { items: '.voice-setup' });
 
   return (
-    <section ref={setPanel} className="bot-panel" aria-labelledby="voice-title">
-      <header className="bot-panel-heading">
-        <div>
-          <h2 id="voice-title">Voice</h2>
-          <p>{SPEECH_WORDS.about}</p>
-        </div>
-      </header>
+    <section ref={setPanel} className="bot-panel" aria-label="Voice">
+      <p className="bot-about">{SPEECH_WORDS.about}</p>
       {speech.error && <ErrorNotice>{errorText(speech.error)}</ErrorNotice>}
       {speech.isPending && <VoiceSkeleton />}
       {speech.data && (

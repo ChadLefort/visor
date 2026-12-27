@@ -38,6 +38,7 @@
     "./auth/owner-password": "./src/auth/owner-password.ts",
     "./avatars/initials": "./src/avatars/initials.ts",
     "./background/background": "./src/background/background.ts",
+    "./bot/overview": "./src/bot/overview.ts",
     "./bounded-body": "./src/bounded-body.ts",
     "./browser/browser-extension": "./src/browser/browser-extension.ts",
     "./browser/browser-extension-client": "./src/browser/browser-extension-client.ts",

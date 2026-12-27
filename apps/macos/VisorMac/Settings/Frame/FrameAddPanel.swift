@@ -80,7 +80,7 @@ struct FrameAddPanel: View {
   @ViewBuilder
   private var devicesList: some View {
     if catalog?.connected != true {
-      Text("Connect Home Assistant under Bot, Connectors to add its devices.")
+      Text("Connect Home Assistant in Bot, Connectors to add its devices.")
         .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
@@ -237,7 +237,7 @@ private struct FrameLibraryRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
         Image(systemName: "plus")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
       }
       .padding(.horizontal, 8)
@@ -283,7 +283,7 @@ private struct FrameDeviceRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
         Image(systemName: placed ? "checkmark" : "plus")
-          .font(.system(size: 13, weight: placed ? .semibold : .regular))
+          .font(.desk(.body, weight: placed ? .semibold : .regular))
           .foregroundStyle(placed ? Palette.accent : Palette.dim)
       }
       .padding(.horizontal, 8)

@@ -9,10 +9,10 @@ import { jwtClaims } from '~/server/connectors/jwt-claims';
 
 import type { BeszelConfig } from './config';
 
-const NOT_CONNECTED = 'Beszel is not connected. Set it up under Bot, Connectors.';
+const NOT_CONNECTED = 'Beszel is not connected. Set it up under Settings, Home lab.';
 
 const REFUSED =
-  'Beszel didn’t take the API token. Make a new one and save it under Bot, Connectors.';
+  'Beszel didn’t take the API token. Make a new one and save it under Settings, Home lab.';
 
 const CHECK_BYTES = 64 * 1024;
 // A page of stats records carries each one's full reading: temperatures, disks, interfaces.
@@ -269,7 +269,7 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
     if (expiry && Date.parse(expiry) <= Date.now()) {
       throw new RequestError(
         'unavailable',
-        `Beszel’s API token expired on ${expiry.slice(0, 10)}. Make a new one and save it under Bot, Connectors.`,
+        `Beszel’s API token expired on ${expiry.slice(0, 10)}. Make a new one and save it under Settings, Home lab.`,
       );
     }
 

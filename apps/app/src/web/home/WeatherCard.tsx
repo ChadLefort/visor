@@ -1,9 +1,9 @@
-import { Link } from '@tanstack/react-router';
 import { weatherNowVariant } from '@visor/frame-shared/layout/cards';
 import { CloudOff } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import type { FC } from 'react';
 
+import { ConnectSource } from './ConnectSource';
 import { ReadingBones } from './home-bones';
 import { HOME_CARD_INFO } from './home-card-kinds';
 import { inlineReading, roomIn, useHomeCardSize } from './home-card-size';
@@ -29,9 +29,7 @@ export const NoWeather: FC<{ connected: boolean }> = ({ connected }) => (
       connected ? (
         'Home Assistant has no weather to read.'
       ) : (
-        <>
-          Connect Home Assistant under <Link to="/bot/connectors">Bot, Connectors</Link>.
-        </>
+        <ConnectSource source="home-assistant" />
       )
     }
   />

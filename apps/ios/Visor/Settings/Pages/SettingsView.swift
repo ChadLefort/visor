@@ -91,14 +91,15 @@ struct SettingsView: View {
         ActionButtonView()
       },
       SettingsRow(
-        "Notifications", "bell", value: "Approvals, blockers", terms: ["iPhone notifications", "Reminders", "Devices"]
+        "Notifications", web: "notifications", value: "Approvals, blockers",
+        terms: ["iPhone notifications", "Reminders", "Devices"]
       ) { NotificationsView(store: store) },
       SettingsRow(
         "Voice", "mic", value: pages.voiceSummary,
         terms: ["Dictation", "Speech", "Whisper", "Apple"]
       ) { VoiceView() },
       SettingsRow(
-        "Appearance", "paintpalette", value: ThemeStore.shared.choice.name,
+        "Appearance", web: "appearance", value: ThemeStore.shared.choice.name,
         terms: ["Themes", "App icon matches the theme", "Messages on opposite sides", "Show thinking", "Conversations"]
       ) {
         AppearanceView(store: store)
@@ -123,7 +124,7 @@ struct SettingsView: View {
     var rows = pages.ai.rows
 
     if logins.status.value == nil || logins.status.value?.images != nil,
-      let section = Self.section("image-generation")
+      let section = SettingsSection.find("image-generation")
     {
       rows.insert(
         SettingsRow(section: section) { ImageGenerationView(logins: logins) },
@@ -136,7 +137,7 @@ struct SettingsView: View {
   private var workGroup: SettingsGroup {
     var rows = pages.work.rows
 
-    if let section = Self.section("github") {
+    if let section = SettingsSection.find("github") {
       let current = GithubRepositoryFilter.from(setting: store.value(.githubRepositories)?.string)
 
       rows.append(
@@ -145,7 +146,7 @@ struct SettingsView: View {
         })
     }
 
-    if let section = Self.section("jira") {
+    if let section = SettingsSection.find("jira") {
       let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
 
       rows.append(
@@ -158,7 +159,7 @@ struct SettingsView: View {
   }
 
   private var editorRow: SettingsRow {
-    if let section = Self.section("editor") {
+    if let section = SettingsSection.find("editor") {
       return SettingsRow(section: section) { EditorSettingsView(store: store) }
     }
 
@@ -166,15 +167,11 @@ struct SettingsView: View {
   }
 
   private var frameRow: SettingsRow {
-    if let section = Self.section("frame") {
+    if let section = SettingsSection.find("frame") {
       return SettingsRow(section: section) { PhoneFrameSettingsView() }
     }
 
     return SettingsRow("Frame", "photo.on.rectangle") { PhoneFrameSettingsView() }
-  }
-
-  private static func section(_ id: String) -> SettingsSection? {
-    SettingsSection.shown(on: [.imageGeneration]).first { $0.id == id }
   }
 
   private var groups: [SettingsGroup] {
@@ -228,12 +225,14 @@ struct SettingsView: View {
         Text(row.title)
       } icon: {
         if let brandMark = row.brandMark {
+          let side: CGFloat = BrandMark.outlined(brandMark) ? 21 : 17
+
           Image(brandMark)
             .renderingMode(.template)
             .resizable()
             .scaledToFit()
             .foregroundStyle(Palette.muted)
-            .frame(width: 17, height: 17)
+            .frame(width: side, height: side)
             .frame(width: 28, height: 28)
         } else {
           RowIcon(symbol: row.icon)

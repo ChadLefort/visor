@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 
 import { MemorySettingsSchema } from '@visor/shared/agents/memory';
+import { BotOverviewSchema } from '@visor/shared/bot/overview';
 import { ContextBurdenSchema } from '@visor/shared/chats/context-burden';
 import { ModelCatalogSchema } from '@visor/shared/chats/conversation';
 import { CodeHighlightSchema } from '@visor/shared/code/highlight';
@@ -41,6 +42,7 @@ const issues = z.array(JiraIssueSchema);
 export const CAPTURES: Record<string, Capture> = {
   'dashboard.json': { path: '/api/dashboard', schema: DashboardSchema },
   'needs.json': { path: '/api/needs', schema: NeedsSchema },
+  'bot-overview.json': { path: '/api/bot', schema: BotOverviewSchema },
   'heartbeat.json': { path: '/api/heartbeat', schema: HeartbeatViewSchema },
   'home-assistant.json': { path: '/api/home-assistant', schema: HomeAssistantSettingsViewSchema },
   'memory.json': { path: '/api/memory', schema: MemorySettingsSchema },

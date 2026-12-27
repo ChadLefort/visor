@@ -90,5 +90,5 @@ test('the server cards and their screen without Beszel say how to connect it', a
   await photoShown(page);
   await page.getByRole('button', { name: 'Show today' }).tap();
 
-  await expect(page.getByText('Connect Beszel in Visor, Bot, Connectors.')).toHaveCount(6);
+  await expect(page.getByText('Connect Beszel in Visor, Settings, Home lab.')).toHaveCount(6);
 });

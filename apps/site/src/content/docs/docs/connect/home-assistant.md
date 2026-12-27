@@ -13,9 +13,9 @@ Create a long-lived access token in Home Assistant. Open your profile, go to the
 
 1. Open **Bot**, **Connectors**, **Home Assistant**. On iPhone, open **Settings**, **Connectors**, **Home Assistant**.
 2. Enter your Home Assistant URL in **Address**, such as `http://homeassistant.local:8123`.
-3. Paste the token into **Access token** and choose **Save changes**, or **Save** on iPhone.
+3. Paste the token into **Access token** and choose **Connect**, or **Save** on iPhone.
 
-Visor shows the connected location, version and voice status. Changing the address later requires pasting the token again, because Visor never sends a saved token to a different server.
+Visor shows the connected location, version and voice status. To change either later, open it again and choose **Change**. A new address needs the token pasted again, because Visor never sends a saved token to a different server.
 
 ## What agents can do
 
@@ -33,7 +33,7 @@ A [wall frame](/docs/frame/overview/) displays pinned devices on its [Home tab](
 
 ## Disconnect
 
-In the Mac app, choose **Disconnect** on the Home Assistant card, then **Save changes**. **Keep it** cancels before saving. In the web app, the buttons are **Remove** and **Keep** beside the access token. The iPhone app can't disconnect it. **Turn off voice** removes only the voice key.
+Open **Home Assistant** under Bot, Connectors, choose **Disconnect** and confirm. The iPhone app can't disconnect it. Turning **Voice** off removes only the voice key.
 
 ## When it fails
 
@@ -44,4 +44,4 @@ In the Mac app, choose **Disconnect** on the Home Assistant card, then **Save ch
 | Home Assistant redirected Visor elsewhere | Enter the final URL Home Assistant redirects to, including `https`. |
 | Invalid address/token                     | Enter a full web URL and a token of at least 20 characters.         |
 
-When unreachable, the card shows **Can't reach it** and the header shows **Can't reach Home Assistant**.
+When Visor can't reach it, its row shows **Can't reach it** and the top of Connectors says why.

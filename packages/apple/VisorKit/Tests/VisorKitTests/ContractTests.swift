@@ -109,6 +109,8 @@ where Value: CaseIterable & RawRepresentable & Equatable, Value.RawValue == Stri
     "workspaceModes": rawValues(of: WorkspaceMode.self),
     "instructionsFileStates": rawValues(of: InstructionsFile.State.self, but: .unknown),
     "connectionStates": rawValues(of: Connection.State.self, but: .unknown),
+    "botMarks": rawValues(of: BotMark.State.self, but: .unknown),
+    "botKinds": rawValues(of: BotOverview.Kind.self, but: .unknown),
     "pairingStates": rawValues(of: PairingSide.State.self),
   ]
 

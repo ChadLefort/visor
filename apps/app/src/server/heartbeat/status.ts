@@ -1,7 +1,14 @@
 import { HEARTBEAT_OUTCOME_LABELS, heartbeatNever } from '@visor/shared/crons/heartbeat';
-import type { HeartbeatBeat, HeartbeatView } from '@visor/shared/crons/heartbeat';
+import type {
+  HeartbeatBeat,
+  HeartbeatSettings,
+  HeartbeatView,
+} from '@visor/shared/crons/heartbeat';
 
+import { localDay } from '~/server/time/local-day';
 import { whenSaid } from '~/server/time/when-said';
+
+import { currentWindow, nextWindowStart, windowEnd } from './windows';
 
 type StatusOf = Pick<HeartbeatView, 'settings' | 'nextAt'> & { beats: HeartbeatBeat[] };
 
@@ -21,6 +28,39 @@ export const heartbeatStatus = ({ settings, nextAt, beats }: StatusOf, now: Date
       .filter(Boolean)
       .join(' · ') || 'On'
   );
+};
+
+const DAY = 86_400_000;
+
+const clock = (at: number, timeZone: string) =>
+  new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
+    .format(at)
+    .replace(':00', '');
+
+const dayBefore = (at: number, now: number, timeZone: string) => {
+  const day = localDay(at, timeZone);
+
+  if (day === localDay(now, timeZone)) return '';
+
+  if (day === localDay(now + DAY, timeZone)) return ' tomorrow';
+
+  return ` ${new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(at)}`;
+};
+
+export const watchSaid = (settings: HeartbeatSettings, now: number) => {
+  const { timeZone } = settings;
+
+  if (!settings.enabled) return 'Not on watch.';
+
+  const window = currentWindow(now, settings);
+
+  if (window) return `On watch until ${clock(windowEnd(now, window, timeZone), timeZone)}.`;
+
+  const next = heartbeatNever(settings) ? undefined : nextWindowStart(now, settings);
+
+  if (!next) return 'On watch once you pick hours.';
+
+  return `Back on watch${dayBefore(next, now, timeZone)} at ${clock(next, timeZone)}.`;
 };
 
 export const beatsSaid = (beats: HeartbeatBeat[], now: Date, timeZone: string) =>

@@ -76,7 +76,7 @@ const routes = [
     path: '/github/$owner/$repo/pull/$number',
     component: PullPage,
   }),
-  createRoute({ getParentRoute: () => workspace, path: '/bot/', component: CronsView }),
+  createRoute({ getParentRoute: () => workspace, path: '/bot/crons', component: CronsView }),
   createRoute({
     getParentRoute: () => workspace,
     path: '/work',

@@ -377,7 +377,7 @@ it('says where the weather comes from without Home Assistant, and steps a card a
   );
   expect(
     within(region('Weather')).getByRole('link', { name: 'Bot, Connectors' }).getAttribute('href'),
-  ).toBe('/bot/connectors');
+  ).toBe('/bot/connectors?connector=home-assistant');
   expect(page.card('Working')?.textContent).toContain('Morning briefing');
   expect(page.requests.some((request) => request.path.includes('weather'))).toBe(false);
 });
@@ -470,7 +470,7 @@ it('says plainly when Beszel is not set up or no longer has the system a card na
   expect(region('Weather').textContent).toContain('No weather');
 });
 
-it('points to Connectors when Beszel is not connected', async () => {
+it('points to Home lab when Beszel is not connected', async () => {
   await open({
     shown: 2,
     cards: [
@@ -481,11 +481,11 @@ it('points to Connectors when Beszel is not connected', async () => {
 
   await waitFor(() =>
     expect(region('Server').textContent).toContain(
-      'No serverConnect Beszel under Bot, Connectors.',
+      'No serverConnect Beszel under Settings, Home lab.',
     ),
   );
   expect(region('Busiest containers').textContent).toContain(
-    'Connect Beszel under Bot, Connectors.',
+    'Connect Beszel under Settings, Home lab.',
   );
 });
 

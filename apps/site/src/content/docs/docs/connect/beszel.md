@@ -3,7 +3,7 @@ title: Beszel
 description: Watch your servers in Visor and on the wall frame, from a Beszel hub.
 ---
 
-Connect Beszel under **Bot**, **Connectors** to monitor your servers in Visor's **Servers** view and on a paired [wall frame](/docs/frame/servers/). Down systems and disks past 90% land in Needs you.
+Connect Beszel in **Settings**, **Home lab** to monitor your servers in Visor's **Servers** view and on a paired [wall frame](/docs/frame/servers/). Down systems and disks past 90% land in Needs you.
 
 Visor polls Beszel's API once a minute from the backend using a PocketBase token. The token stays on the backend, while Beszel's own alerts keep working.
 
@@ -15,15 +15,15 @@ Beszel has no API keys of its own, so create a read-only PocketBase user and imp
 2. In the **systems** collection, add that user to each system's **users**, or start the hub with `SHARE_ALL_SYSTEMS=true`.
 3. Open the user record, choose **Impersonate** from its menu, and set a long duration in seconds, such as `315360000` (10 years). Copy the token.
 
-Tokens cannot be renewed. They stop working when they expire or when the user's password changes. Connectors shows the expiry date.
+Tokens cannot be renewed. They stop working when they expire or when the user's password changes. Beszel's page in Home lab shows the expiry date.
 
 ## Connect
 
-1. Open **Bot**, **Connectors**, **Beszel**. On iPhone, open **Settings**, **Connectors**, **Beszel**.
+1. Open **Settings**, **Home lab**, **Beszel**, or choose **Connect Beszel** in Servers. On iPhone, open **Settings**, **Connectors**, **Beszel**.
 2. Enter your hub's browser URL in **Address**, such as `https://beszel.example.com`.
-3. Paste the token into **API token** and choose **Save changes**, or **Save** on iPhone.
+3. Paste the token into **API token** and choose **Connect**, or **Save** on iPhone.
 
-Visor shows **Connected** with the visible system count and expiry date, and keeps the token in its database. Changing the address later requires pasting the token again, because Visor never sends a saved token to a different hub.
+Visor shows **Connected** with the visible system count and expiry date, and keeps the token in its database. To change either later, open it again and choose **Change**. A new address needs the token pasted again, because Visor never sends a saved token to a different hub.
 
 ## Servers
 
@@ -54,7 +54,7 @@ Add **Server** cards (one per system) and a **Busiest containers** card to any f
 
 ## Disconnect
 
-Choose **Disconnect**, then **Save changes**. On iPhone, confirm with **Disconnect** instead. Visor deletes the hub address and token without touching Beszel.
+Open **Beszel** in Home lab, choose **Disconnect** and confirm. Visor deletes the hub address and token without touching Beszel.
 
 ## When it fails
 

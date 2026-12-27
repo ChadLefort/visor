@@ -46,6 +46,204 @@
   list-style: none;
 }
 
+.crons-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.crons-toolbar > .button-primary {
+  margin-left: auto;
+}
+
+.cron-rows {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  list-style: none;
+}
+
+.cron-row {
+  display: grid;
+  grid-template:
+    'toggle about when next runs actions' auto / 36px minmax(0, 1fr)
+    156px 136px 124px auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  min-height: 76px;
+  padding: var(--space-3) var(--space-5);
+}
+
+.cron-row + .cron-row {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cron-row-toggle {
+  grid-area: toggle;
+}
+
+.cron-row-about {
+  grid-area: about;
+  min-width: 0;
+}
+
+.cron-row-about h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.cron-row-about h3 > span {
+  display: inline-flex;
+  color: var(--dim);
+}
+
+.cron-row-name {
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cron-row-name[data-hovered] {
+  text-decoration: underline;
+}
+
+.cron-row-name[data-focus-visible] {
+  border-radius: var(--radius-sm);
+  outline: var(--focus-ring);
+}
+
+.cron-row-about p {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cron-row-when,
+.cron-row-next {
+  font-size: var(--text-sm);
+}
+
+.cron-row-when {
+  grid-area: when;
+}
+
+.cron-row-next {
+  grid-area: next;
+}
+
+.cron-row:not([data-enabled]) :is(h3, .cron-row-when, .cron-row-next) {
+  color: var(--dim);
+}
+
+.cron-row-runs {
+  display: flex;
+  grid-area: runs;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cron-row-blocks {
+  display: flex;
+  gap: 4px;
+}
+
+.cron-row-quiet {
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.cron-row-actions {
+  display: flex;
+  grid-area: actions;
+  justify-content: flex-end;
+}
+
+@media (--phone) {
+  .crons-toolbar {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+  }
+
+  .crons-toolbar .filter-bar {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .crons-toolbar .search-field {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .crons-toolbar .filter-control > .icon-button {
+    flex-shrink: 0;
+    width: var(--control-height);
+    min-width: var(--control-height);
+    height: var(--control-height);
+    min-height: var(--control-height);
+    padding: 0;
+  }
+
+  .crons-toolbar > .button-primary {
+    flex-shrink: 0;
+  }
+}
+
+@container bot (max-width: 900px) {
+  .cron-row {
+    grid-template:
+      'toggle about runs actions' auto
+      'toggle when runs actions' auto / 36px minmax(0, 1fr) auto auto;
+    row-gap: 0;
+  }
+
+  .cron-row-when {
+    color: var(--muted);
+  }
+
+  .cron-row-next {
+    display: none;
+  }
+}
+
+@container bot (max-width: 560px) {
+  .cron-row {
+    grid-template:
+      'toggle about actions' auto
+      'toggle when actions' auto / 36px minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    padding-inline: var(--space-4);
+  }
+
+  .cron-row-runs,
+  .cron-rows + .day-legend {
+    display: none;
+  }
+}
+
 .cron-card {
   display: flex;
   flex-direction: column;

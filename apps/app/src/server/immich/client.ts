@@ -7,7 +7,7 @@ import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-
 
 import type { ImmichConfig } from './config';
 
-const NOT_CONNECTED = 'Immich is not connected. Set it up under Bot, Connectors.';
+const NOT_CONNECTED = 'Immich is not connected. Set it up under Settings, Frame.';
 
 /** Immich's ids are UUIDs; anything else never reaches a path or a file name. */
 const IMMICH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

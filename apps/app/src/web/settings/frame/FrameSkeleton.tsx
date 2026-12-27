@@ -88,16 +88,14 @@ const NowBones: FC = () => {
 
 const PhotosBones: FC = () => (
   <section className="sp-card">
-    <h2 className="sp-h2">
-      <Image size={20} aria-hidden="true" />
-      Photos
-      <span className="sp-aside">
-        <Bone width="10ch" />
-      </span>
-    </h2>
-    <p className="sp-text">
-      <TextBones text="Connect Immich under Bot, Connectors to show your photos while the frame is idle." />
-    </p>
+    <header className="sp-row">
+      <h2 className="sp-h2">
+        <Image size={20} aria-hidden="true" />
+        Photos
+      </h2>
+      <Bone width={112} height={34} className="bone-box sp-immich" />
+    </header>
+    <ControlBone width={260} />
     <div className="sp-row sp-wrap">
       <div className="sp-stack">
         <span className="sp-label">Order</span>

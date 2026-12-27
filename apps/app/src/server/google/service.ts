@@ -16,7 +16,7 @@ const connection = (status: GoogleStatus | undefined) => {
   if (!status) return NOT_SET_UP;
 
   return status.connected
-    ? connected(`Signed in as ${status.account ?? 'the agent'}`)
+    ? connected(`Signed in as ${status.account ?? 'the agent'}`, status.account)
     : failing("Can't sign in");
 };
 

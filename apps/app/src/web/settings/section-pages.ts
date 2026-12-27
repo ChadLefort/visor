@@ -39,6 +39,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
     'BrowserExtensionSettings',
   ),
   frame: lazyRouteComponent(() => import('./frame/FrameSettings'), 'FrameSettings'),
+  'home-lab': lazyRouteComponent(() => import('./HomeLabSettings'), 'HomeLabSettings'),
   window: lazyRouteComponent(() => import('./appearance/WindowSettings'), 'WindowSettings'),
   background: lazyRouteComponent(
     () => import('./appearance/BackgroundSettings'),

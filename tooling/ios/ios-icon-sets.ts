@@ -2,6 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { createFileTreeIconResolver, getBuiltInSpriteSheet } from '@pierre/trees';
+import { KIND_ICONS } from '@visor/app/src/web/bot/overview/kind-icons';
+import { SECTION_ICONS } from '@visor/app/src/web/settings/section-icons';
+import { VIEW_ICONS } from '@visor/app/src/web/views/view-icons';
 import { EYE_DOT } from '@visor/brand/dither/still-eye';
 import { stillEyePng } from '@visor/brand/dither/still-eye.node';
 import { appIconLayers, iconPng, macIconset } from '@visor/brand/image.node';
@@ -276,6 +279,23 @@ const brandMarks = () =>
     );
   });
 
+const LINE_ICONS = [
+  VIEW_ICONS.bot,
+  VIEW_ICONS.code,
+  VIEW_ICONS.work,
+  KIND_ICONS.heartbeat,
+  SECTION_ICONS['home-lab'],
+];
+
+const lineIcons = () =>
+  LINE_ICONS.map((icon) => {
+    const svg = renderToStaticMarkup(
+      createElement(icon, { size: 78, color: '#000', viewBox: '1 1 22 22' }),
+    );
+
+    return imageSet(`Icon-${icon.displayName}.imageset`, 'icon.png', () => render(svg, 78), true);
+  });
+
 const searchEngines = () =>
   SEARCH_ENGINES.map(({ id }) => {
     const svg = renderToStaticMarkup(createElement(SearchEngineIcon, { engine: id, size: 48 }));
@@ -331,6 +351,7 @@ const sharedSets = (): DrawnSet[] => [
   imageSet('LaunchMark.imageset', 'mark.png', launchMark('light'), false, launchMark('dark')),
   ...providerMarks(),
   ...brandMarks(),
+  ...lineIcons(),
   ...searchEngines(),
   ...instanceGlyphs(),
   ...fileTypes(),

@@ -52,7 +52,7 @@ final class SettingsModel {
         GeneralSettingsView()
       },
       SettingsRow(
-        Self.account, "person.crop.circle", value: app.owner?.name ?? "",
+        Self.account, web: "account", value: app.owner?.name ?? "",
         terms: ["Profile", "Name", "Sign out", "Owner", "Setup", "Rerun setup"]
       ) {
         AccountView()
@@ -64,7 +64,7 @@ final class SettingsModel {
         AuthenticationView()
       },
       SettingsRow(
-        "Appearance", "paintpalette", value: ThemeStore.shared.choice.name,
+        "Appearance", web: "appearance", value: ThemeStore.shared.choice.name,
         terms: [
           "Themes", "Colors", "Dark", "Light", "Window", "Opacity", "Glass", "Transparency", "Blur",
           "Messages on opposite sides", "Bubbles", "Chat layout", "Show thinking", "Reasoning",
@@ -73,13 +73,13 @@ final class SettingsModel {
         AppearanceView(store: self.store)
       },
       SettingsRow(
-        "Keyboard", "keyboard", value: Keyboard.shared.preferences.vim ? "Vim" : "",
+        "Keyboard", web: "keyboard", value: Keyboard.shared.preferences.vim ? "Vim" : "",
         terms: ["Shortcuts", "Key bindings", "Keybindings", "Vim", "Leader", "Space", "hjkl"]
       ) {
         KeyBindingsEditor()
       },
       SettingsRow(
-        "Editor", "chevron.left.forwardslash.chevron.right",
+        "Editor", web: "editor",
         terms: [
           "Code", "Edit files in Visor", "Format on save", "Autosave", "Copilot", "Copilot suggestions",
           "Word wrap", "Relative line numbers", "Indent guides", "Breadcrumbs", "Languages", "Indent",
@@ -89,14 +89,14 @@ final class SettingsModel {
         EditorSettingsView(store: self.store)
       },
       SettingsRow(
-        "Notifications", "bell",
+        "Notifications", web: "notifications",
         terms: ["Push", "Bell", "Alerts", "Reminders", "Event reminders", "Todo reminders", "Devices", "iPhone"]
       ) {
         NotificationsView(store: self.store)
       },
       pages.calendars { CalendarsView(store: self.store) },
       SettingsRow(
-        "Sidebar", "sidebar.left", value: off == 0 ? "" : "\(off) off",
+        "Sidebar", web: "sidebar", value: off == 0 ? "" : "\(off) off",
         terms: ["Rail", "Divider", "Order", "Features", "Turn off", "Hide"]
       ) {
         SidebarSettingsView(store: self.store)
@@ -108,7 +108,7 @@ final class SettingsModel {
     var rows: [SettingsRow] = [
       pages.models { ModelsView(store: self.store) },
       SettingsRow(
-        "Instructions and subagents", "text.document",
+        "Instructions and subagents", web: "instructions",
         terms: [
           "AGENTS.md", "Global instructions", "System prompt", "Rules", "Prompt", "Agents", "Subagents", "Councils",
           "Best of N",
@@ -121,7 +121,7 @@ final class SettingsModel {
     ]
 
     if logins.status.value == nil || logins.status.value?.images != nil,
-      let section = Self.section("image-generation")
+      let section = SettingsSection.find("image-generation")
     {
       rows.append(
         SettingsRow(section: section) {
@@ -131,7 +131,7 @@ final class SettingsModel {
 
     rows.append(
       SettingsRow(
-        "Tools, skills and MCP", "wrench.and.screwdriver", value: pages.mcpServersOff,
+        "Tools, skills and MCP", web: "tools", value: pages.mcpServersOff,
         terms: [
           "Tools", "Skills", "MCP", "MCP clients", "mcp.json", "Turn off", "Slash only", "Web search",
           "Reading web pages", "Brave", "Firecrawl",
@@ -147,7 +147,7 @@ final class SettingsModel {
     var rows: [SettingsRow] = [
       pages.workflow { WorkflowView(store: self.store) },
       SettingsRow(
-        "Workflow stages", "list.bullet.indent",
+        "Workflow stages", web: "stages",
         terms: [
           "Stages", "Prompts", "Instructions", "Skills", "Validation", "Commands", "Pull requests", "Drafts",
           "Jira",
@@ -159,14 +159,14 @@ final class SettingsModel {
       pages.projects(terms: ["Clone directory", "Worktrees"]) { ProjectSettingsView(store: self.store) },
     ]
 
-    if let section = Self.section("github") {
+    if let section = SettingsSection.find("github") {
       rows.append(
         SettingsRow(section: section) {
           GithubSettingsView(store: self.store)
         })
     }
 
-    if let section = Self.section("jira") {
+    if let section = SettingsSection.find("jira") {
       let boardName = store.value(.jiraBoard)?["name"]?.string ?? ""
 
       rows.append(
@@ -178,12 +178,10 @@ final class SettingsModel {
     return rows
   }
 
-  private static func section(_ id: String) -> SettingsSection? {
-    SettingsSection.shown(on: [.windowLook, .background, .permissions, .imageGeneration]).first { $0.id == id }
-  }
-
   private func renamed(_ row: SettingsRow, _ title: String) -> SettingsRow {
-    SettingsRow(title, row.icon, value: row.value, terms: row.terms + [row.title], destination: row.destination)
+    SettingsRow(
+      title, row.icon, brandMark: row.brandMark, value: row.value, terms: row.terms + [row.title],
+      destination: row.destination)
   }
 
   private func headedAbove(_ row: SettingsRow) -> SettingsRow {
@@ -197,7 +195,7 @@ final class SettingsModel {
   private func connections(_ pages: SettingsPages) -> [SettingsRow] {
     var rows: [SettingsRow] = [
       SettingsRow(
-        "Instances", "link",
+        "Instances", web: "instances",
         terms: SettingsSearch.linkedTerms + [
           "Switcher", "Link", "Badge", "Sync", "Share on this network", "Add a phone", "LAN", "Linked Visors",
         ]
@@ -205,7 +203,7 @@ final class SettingsModel {
         InstancesView(store: self.store)
       },
       SettingsRow(
-        "Browser", "safari",
+        "Browser", web: "browser",
         terms: [
           "Chrome", "DevTools", "CDP", "Debugging address", "Extensions", "uBlock Origin", "Ad blocker", "React",
           "Search engine", "Suggestions", "New tab", "Start page", "Sections",
@@ -213,17 +211,19 @@ final class SettingsModel {
       ) {
         BrowserSettingsView(store: self.store)
       },
-      SettingsRow("Browser extension", "puzzlepiece.extension", terms: ["Chrome", "Connection code", "Captures"]) {
+      SettingsRow("Browser extension", web: "browser-extension", terms: ["Chrome", "Connection code", "Captures"]) {
         BrowserExtensionView()
       },
     ]
 
-    if let section = Self.section("frame") {
+    if let section = SettingsSection.find("frame") {
       rows.append(
         SettingsRow(section: section) {
           FrameSettingsPage()
         })
     }
+
+    if let section = SettingsSection.find("home-lab") { rows.append(SettingsRow(section: section) { HomeLabView() }) }
 
     return rows
   }
@@ -231,7 +231,7 @@ final class SettingsModel {
   private var thisMac: [SettingsRow] {
     [
       SettingsRow(
-        "Permissions", "checkmark.shield",
+        "Permissions", web: "mac-permissions",
         terms: [
           "Privacy", "Security", "System Settings", "Accessibility", "Full Disk Access", "App Management",
           "Local Network", "Microphone", "Speech Recognition", "Notifications",
@@ -240,7 +240,8 @@ final class SettingsModel {
         PermissionsList()
       },
       SettingsRow(
-        "Simulators", "iphone", terms: ["Simulators and emulators", "Xcode", "Android SDK", "Emulator", "Devices"]
+        "Simulators", web: "devices",
+        terms: ["Simulators and emulators", "Xcode", "Android SDK", "Emulator", "Devices"]
       ) {
         SimulatorsPane()
       },
@@ -249,11 +250,12 @@ final class SettingsModel {
 
   private func advanced(_ pages: SettingsPages) -> [SettingsRow] {
     [
-      SettingsRow("Backups", "archivebox", terms: ["Backup", "Restore", "Back up now", "Before updates", "Snapshot"]) {
+      SettingsRow("Backups", web: "backups", terms: ["Backup", "Restore", "Back up now", "Before updates", "Snapshot"])
+      {
         BackupsView()
       },
       SettingsRow(
-        "Advanced", "slider.horizontal.3",
+        "Advanced", web: "advanced",
         terms: [
           "Orchestrator", "Runs", "Split", "Ports", "Port range", "Network", "Listen address",
           "Browser address", "Updates", "New version", "Release",

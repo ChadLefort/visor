@@ -10,7 +10,7 @@ struct VoiceView: View {
 
   var body: some View {
     SettingsList {
-      BotHeading(title: "Voice", about: words.about)
+      BotAbout(words.about)
 
       if let speech = status.value {
         SpokenVoiceSection(speech: speech)

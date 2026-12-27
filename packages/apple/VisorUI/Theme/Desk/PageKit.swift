@@ -283,6 +283,7 @@
     @Binding var selection: Value
     let choices: [(value: Value, title: String)]
     var tabs = false
+    var alert: Value?
     var count: (Value) -> Int? = { _ in nil }
     @Namespace private var thumb
     @Environment(\.accessibilityReduceMotion) private var still
@@ -318,6 +319,11 @@
                 .foregroundStyle(chosen ? Palette.text : Palette.muted)
 
               if let count = count(choice.value) { CountBubble(note: "\(count)") }
+
+              if choice.value == alert {
+                Image(systemName: "exclamationmark.circle").font(.system(size: 13)).foregroundStyle(Palette.red)
+                  .accessibilityLabel("Needs you")
+              }
             }
             .padding(.horizontal, Space.md)
             .frame(height: ControlHeight.regular - Space.xxs * 2)

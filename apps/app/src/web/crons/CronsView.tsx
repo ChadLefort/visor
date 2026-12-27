@@ -4,7 +4,6 @@ import { CRON_TEMPLATES } from '@visor/shared/crons/cron-templates';
 import type { Cron } from '@visor/shared/crons/crons';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { Bone, lineWidth, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
-import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
 import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { listOf, listValue } from '@visor/ui/search-params';
 import { toast } from '@visor/ui/toasts/toast';
@@ -24,47 +23,16 @@ import {
   useRememberHeights,
 } from '~/web/shared/remembered-heights';
 
-import { CronCard, CronCardShell, CronSwitch } from './CronCard';
+import { CronDetails } from './CronDetails';
 import { CronEditor } from './CronEditor';
 import type { CronTemplate } from './CronEditor';
+import { CronRow, CronRowShell, CronRunsLegend } from './CronRow';
+import { CronSwitch } from './CronSwitch';
 import { CRON_FILTERS } from './filters';
 import { useCronAction } from './hooks';
 import './assets/crons.css';
 
 type Editing = { cron?: Cron; template?: CronTemplate } | undefined;
-
-type SuggestedCronMetaProps = { template: CronTemplate; discord: boolean };
-
-const SuggestedCronMeta: FC<SuggestedCronMetaProps> = ({ template, discord }) => (
-  <p className="cron-card-meta">
-    <span>{describeSchedule(template.schedule)}</span>
-    <span>Suggested</span>
-    {discord && (
-      <span className="cron-card-project">
-        <DiscordIcon size={15} />
-        Posts to Discord
-      </span>
-    )}
-  </p>
-);
-
-type SuggestedCronFooterProps = { name: string; onCustomize: () => void };
-
-const SuggestedCronFooter: FC<SuggestedCronFooterProps> = ({ name, onCustomize }) => (
-  <>
-    <p className="cron-runs-empty">Switch it on to run it on this schedule.</p>
-    <div className="cron-card-actions">
-      <Button
-        className="button button-quiet"
-        aria-label={`Customize ${name}`}
-        onPress={onCustomize}
-      >
-        <Pencil size={16} />
-        Customize
-      </Button>
-    </div>
-  </>
-);
 
 type SuggestedCronProps = { template: CronTemplate; onCustomize: () => void };
 
@@ -87,11 +55,12 @@ const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
     );
 
   return (
-    <CronCardShell
+    <CronRowShell
       name={template.name}
       enabled={false}
       prompt={template.prompt}
-      meta={<SuggestedCronMeta template={template} discord={discord} />}
+      when={describeSchedule(template.schedule)}
+      next="Suggested"
       toggle={
         <CronSwitch
           name={template.name}
@@ -102,7 +71,16 @@ const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
           }}
         />
       }
-      footer={<SuggestedCronFooter name={template.name} onCustomize={onCustomize} />}
+      actions={
+        <Button
+          className="button button-quiet"
+          aria-label={`Customize ${template.name}`}
+          onPress={onCustomize}
+        >
+          <Pencil size={16} aria-hidden="true" />
+          Customize
+        </Button>
+      }
     />
   );
 };
@@ -112,9 +90,9 @@ type SuggestedCronsProps = { onCustomize: (template: CronTemplate) => void };
 const SuggestedCrons: FC<SuggestedCronsProps> = ({ onCustomize }) => (
   <>
     <p className="crons-empty">
-      No crons yet. Switch one of these on, or make your own with New cron.
+      No crons yet. Switch one of these on to run it on its schedule, or make your own.
     </p>
-    <ul className="crons-list" aria-label="Suggested crons" {...{ [VIM.list]: 'controls' }}>
+    <ul className="cron-rows" aria-label="Suggested crons" {...{ [VIM.list]: 'controls' }}>
       {CRON_TEMPLATES.map((template) => (
         <SuggestedCron
           key={template.name}
@@ -128,50 +106,34 @@ const SuggestedCrons: FC<SuggestedCronsProps> = ({ onCustomize }) => (
 
 const SKELETON_CRONS = 6;
 
-const RunSkeleton: FC = () => (
-  <span className="cron-run">
-    <Bone width={170} />
-    <span className="button button-quiet cron-run-chat">
-      <Bone width={64} />
-    </span>
-  </span>
-);
-
-const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = ({
+const CronRowSkeleton: FC<{ index: number; height?: { blockSize: number } }> = ({
   index,
   height,
 }) => (
-  <li className="cron-card card" style={{ ...wave(index * 3), ...height }}>
-    <header className="cron-card-header">
-      <div className="cron-card-title">
-        <h3 className="skeleton-stack">
-          <Bone width={index ? 230 : 170} />
-        </h3>
-        <p className="cron-card-meta">
-          <Bone width={130} />
-          <Bone width={150} />
-        </p>
-      </div>
+  <li className="cron-row" style={{ ...wave(index * 3), ...height }}>
+    <span className="cron-row-toggle">
       <Bone width={36} height={20} />
-    </header>
-    <div className="cron-card-preview">
-      <span className="skeleton-stack">
+    </span>
+    <div className="cron-row-about">
+      <h3>
+        <Bone width={index % 2 ? 170 : 220} />
+      </h3>
+      <p>
         <Bone width={lineWidth(index)} />
-        <Bone width="42%" className={index ? 'bot-phone-line' : undefined} />
-      </span>
+      </p>
     </div>
-    <footer className="cron-card-footer">
-      {index ? (
-        <p className="cron-runs-empty">
-          <Bone width={90} />
-        </p>
-      ) : (
-        <RunSkeleton />
-      )}
-      <div className="cron-card-actions">
-        <Bone width={300} height="var(--control-height)" className="bone-box" />
-      </div>
-    </footer>
+    <span className="cron-row-when">
+      <Bone width={110} />
+    </span>
+    <span className="cron-row-next">
+      <Bone width={100} />
+    </span>
+    <div className="cron-row-runs">
+      <Bone width={108} />
+    </div>
+    <div className="cron-row-actions">
+      <Bone width={72} height={36} className="bone-box" />
+    </div>
   </li>
 );
 
@@ -194,16 +156,16 @@ const FilterBarSkeleton: FC = () => {
 };
 
 const CronsSkeleton: FC<{ heights: ReturnType<typeof useRememberedHeights> }> = ({ heights }) => (
-  <ul className="crons-list" {...skeleton('Loading crons')}>
+  <ul className="cron-rows" {...skeleton('Loading crons')}>
     {range(heights?.length || SKELETON_CRONS).map((index) => (
-      <CronCardSkeleton key={index} index={index} height={heightOf(heights, index)} />
+      <CronRowSkeleton key={index} index={index} height={heightOf(heights, index)} />
     ))}
   </ul>
 );
 
 const useCronFilters = (crons: Cron[]) => {
-  const { show, q = '' } = useSearch({ from: '/_workspace/bot/' });
-  const navigate = useNavigate({ from: '/bot/' });
+  const { show, q = '' } = useSearch({ from: '/_workspace/bot/crons' });
+  const navigate = useNavigate({ from: '/bot/crons' });
 
   const change = (next: { show?: string | string[]; q?: string }) => {
     void navigate({ search: (previous) => ({ ...previous, ...next }), replace: true });
@@ -225,31 +187,20 @@ const useCronFilters = (crons: Cron[]) => {
   };
 };
 
-export const CronsView: FC = () => {
-  const saved = useDashboardPart((dashboard) => dashboard.crons);
-  const [editing, setEditing] = useState<Editing>();
-  const crons = saved.data ?? [];
-  const filters = useCronFilters(crons);
-  const [list, setList] = useState<HTMLUListElement | null>(null);
-  const heights = useRememberedHeights('bot:crons');
+type CronsToolbarProps = {
+  crons: number;
+  loading: boolean;
+  filters: ReturnType<typeof useCronFilters>;
+  onNew: () => void;
+};
+
+const CronsToolbar: FC<CronsToolbarProps> = ({ crons, loading, filters, onNew }) => {
   const iconOnly = useIsMobile();
 
-  useRememberHeights(
-    'bot:crons',
-    saved.data && filters.shown.length === crons.length ? list : null,
-  );
-
   return (
-    <section className="bot-panel" aria-labelledby="crons-title">
-      <header className="bot-panel-heading">
-        <h2 id="crons-title">Crons</h2>
-        <Button className="button button-primary" onPress={() => setEditing({})}>
-          <Plus size={17} />
-          <span className="bot-new-label">New cron</span>
-        </Button>
-      </header>
-      {saved.isPending && <FilterBarSkeleton />}
-      {crons.length > 1 && (
+    <header className="crons-toolbar">
+      {loading && <FilterBarSkeleton />}
+      {crons > 1 && (
         <FilterBar
           what="crons"
           filter={filters.filter}
@@ -263,16 +214,73 @@ export const CronsView: FC = () => {
           }}
         />
       )}
+      <Button className="button button-primary" onPress={onNew}>
+        <Plus size={17} aria-hidden="true" />
+        New cron
+      </Button>
+    </header>
+  );
+};
+
+type CronRowsProps = {
+  shown: Cron[];
+  complete: boolean;
+  onEdit: (cron: Cron) => void;
+};
+
+const CronRows: FC<CronRowsProps> = ({ shown, complete, onEdit }) => {
+  const [list, setList] = useState<HTMLUListElement | null>(null);
+  const [opened, setOpened] = useState<string>();
+  const details = shown.find(({ id }) => id === opened);
+
+  useRememberHeights('bot:crons', complete ? list : null);
+
+  return (
+    <>
+      <ul ref={setList} className="cron-rows" {...{ [VIM.list]: 'controls' }}>
+        {shown.map((cron) => (
+          <CronRow
+            key={cron.id}
+            cron={cron}
+            onEdit={() => onEdit(cron)}
+            onDetails={() => setOpened(cron.id)}
+          />
+        ))}
+      </ul>
+      <CronRunsLegend />
+      {details && <CronDetails cron={details} onClose={() => setOpened(undefined)} />}
+    </>
+  );
+};
+
+export const CronsView: FC = () => {
+  const saved = useDashboardPart((dashboard) => dashboard.crons);
+  const [editing, setEditing] = useState<Editing>();
+  const crons = saved.data ?? [];
+  const filters = useCronFilters(crons);
+  const heights = useRememberedHeights('bot:crons');
+  const { shown } = filters;
+
+  return (
+    <section className="bot-panel" aria-label="Crons">
+      <CronsToolbar
+        crons={crons.length}
+        loading={saved.isPending}
+        filters={filters}
+        onNew={() => setEditing({})}
+      />
       {saved.isPending && <CronsSkeleton heights={heights} />}
       {saved.data && !crons.length && (
         <SuggestedCrons onCustomize={(template) => setEditing({ template })} />
       )}
-      {crons.length > 0 && !filters.shown.length && <FilteredEmpty what="crons" />}
-      <ul ref={setList} className="crons-list" {...{ [VIM.list]: 'controls' }}>
-        {filters.shown.map((cron) => (
-          <CronCard cron={cron} key={cron.id} onEdit={() => setEditing({ cron })} />
-        ))}
-      </ul>
+      {crons.length > 0 && !shown.length && <FilteredEmpty what="crons" />}
+      {shown.length > 0 && (
+        <CronRows
+          shown={shown}
+          complete={shown.length === crons.length}
+          onEdit={(cron) => setEditing({ cron })}
+        />
+      )}
       {editing && (
         <CronEditor
           key={editing.cron?.id ?? editing.template?.name ?? 'new'}

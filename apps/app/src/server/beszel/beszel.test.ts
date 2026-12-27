@@ -81,6 +81,7 @@ test('saving reads with the token, and Connectors sees the systems and when it e
     expiresAt: '2100-01-01T00:00:00.000Z',
     status: { connected: true, systems: 5 },
     connection: { state: 'on', text: 'Connected' },
+    facts: ['5 systems'],
   });
   expect(JSON.stringify(view)).not.toContain(credentials.token);
   expect(await rows('beszel').read()).toEqual({ ...credentials });
@@ -272,7 +273,7 @@ test("a token Beszel no longer takes says so, though a guest's lists come back e
 
   expect((await beszel.settings()).status).toEqual({
     connected: false,
-    error: 'Beszel didn’t take the API token. Make a new one and save it under Bot, Connectors.',
+    error: 'Beszel didn’t take the API token. Make a new one and save it under Settings, Home lab.',
   });
   expect((await beszel.overview('1h')).systems).toHaveLength(5);
 });
@@ -289,7 +290,7 @@ test('an expired token is never sent, and says when it expired', async () => {
   expect(view.status).toEqual({
     connected: false,
     error:
-      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Bot, Connectors.',
+      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Settings, Home lab.',
   });
   expect(view.expiresAt).toBe('2023-11-14T22:13:20.000Z');
   expect(hub.requests).toEqual([]);
@@ -480,7 +481,7 @@ test('saving while a read is going answers for the saved token, not the read', a
   expect((await saving).status).toEqual({
     connected: false,
     error:
-      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Bot, Connectors.',
+      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Settings, Home lab.',
   });
 });
 
@@ -488,7 +489,11 @@ test('disconnecting forgets the hub and clears what it reported', async () => {
   const { beszel, rows } = await connected();
   const view = await beszel.save({ remove: true });
 
-  expect(view).toEqual({ tokenSet: false, connection: { state: 'off', text: 'Not set up' } });
+  expect(view).toEqual({
+    tokenSet: false,
+    connection: { state: 'off', text: 'Not set up' },
+    facts: [],
+  });
   expect(await rows('beszel').read()).toBeUndefined();
   expect(await beszel.overview('1h')).toEqual({
     connected: false,

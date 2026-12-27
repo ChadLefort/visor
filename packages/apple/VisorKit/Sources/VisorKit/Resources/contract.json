@@ -5318,7 +5318,14 @@
   },
   "connectors": {
     "beszel": {
-      "about": "Visor reads your servers' systems, stats and containers from Beszel every minute for Servers, the wall frame and Needs you. The token stays on Visor's server.",
+      "name": "Beszel",
+      "pitch": "Your servers' systems, stats and containers",
+      "uses": [
+        "servers",
+        "home",
+        "frame"
+      ],
+      "about": "Visor reads your servers' systems, stats and containers from Beszel every minute, and Needs you says when one is down or full. The token stays on Visor's server.",
       "fields": {
         "url": {
           "title": "Address",
@@ -5332,6 +5339,13 @@
       }
     },
     "discord": {
+      "name": "Discord",
+      "pitch": "DM Visor, and let crons and the heartbeat reach you",
+      "uses": [
+        "chats",
+        "crons",
+        "heartbeat"
+      ],
       "about": "DM Visor, or mention it in a server channel to start a thread. It answers only you, the bot's owner on Discord. Each DM or thread is a chat you can open here too, and /new in a DM starts a fresh one.",
       "fields": {
         "token": {
@@ -5345,6 +5359,12 @@
       }
     },
     "google": {
+      "name": "Google",
+      "pitch": "Email, a calendar and Drive of its own",
+      "uses": [
+        "chats",
+        "crons"
+      ],
       "about": "The agent's own Google account: Visor reads and sends its email, keeps its calendar and works in its Drive, in chats without a project.",
       "fields": {
         "credentials": {
@@ -5355,6 +5375,15 @@
       }
     },
     "home-assistant": {
+      "name": "Home Assistant",
+      "pitch": "See and control your home, and talk to Visor out loud",
+      "uses": [
+        "chats",
+        "crons",
+        "calendar",
+        "home",
+        "frame"
+      ],
       "about": "Visor can see and control your home in chats without a project, on Discord and in crons.",
       "fields": {
         "url": {
@@ -5368,8 +5397,20 @@
         }
       }
     },
+    "homepage": {
+      "name": "Homepage",
+      "pitch": "Puts Visor's work on your own dashboard",
+      "uses": [],
+      "about": "Shows what Visor is working on, what needs you and today's chats on your Homepage dashboard, through a `customapi` widget that reads `/api/homepage/status`.",
+      "fields": {}
+    },
     "immich": {
-      "about": "A wall frame paired with Visor shows photos from an Immich album. Choose the album in Settings, Frame.",
+      "name": "Immich",
+      "pitch": "Your photos on the wall frame while nobody uses it",
+      "uses": [
+        "frame"
+      ],
+      "about": "The wall frame shows an Immich album or your recent photos while nobody uses it.",
       "fields": {
         "url": {
           "title": "Address",
@@ -5383,6 +5424,12 @@
       }
     },
     "vault": {
+      "name": "Vaultwarden",
+      "pitch": "Logins of its own, to sign in to sites",
+      "uses": [
+        "chats",
+        "crons"
+      ],
       "about": "Visor signs in to sites with the agent's own Vaultwarden account in chats without a project. It fills passwords into the page without ever seeing them, and saves new logins it makes.",
       "fields": {
         "url": {
@@ -5410,6 +5457,66 @@
         }
       }
     }
+  },
+  "bot": {
+    "places": {
+      "chats": "Chats",
+      "crons": "Crons",
+      "heartbeat": "Heartbeat",
+      "calendar": "Calendar",
+      "home": "Home",
+      "servers": "Servers",
+      "frame": "Frame"
+    },
+    "connectors": [
+      {
+        "title": "Talk to Visor",
+        "connectors": [
+          "discord",
+          "home-assistant"
+        ]
+      },
+      {
+        "title": "Visor's own accounts",
+        "connectors": [
+          "google",
+          "vault"
+        ]
+      }
+    ],
+    "homeLab": [
+      "beszel",
+      "homepage"
+    ],
+    "connectingPollMs": 2000,
+    "marks": [
+      {
+        "id": "done",
+        "label": "Ran or messaged you"
+      },
+      {
+        "id": "quiet",
+        "label": "Stayed quiet"
+      },
+      {
+        "id": "held",
+        "label": "Holding for later"
+      },
+      {
+        "id": "missed",
+        "label": "Missed"
+      },
+      {
+        "id": "failed",
+        "label": "Failed"
+      },
+      {
+        "id": "planned",
+        "label": "Still to come"
+      }
+    ],
+    "slotMinutes": 30,
+    "heartbeatRow": "heartbeat"
   },
   "sentences": {
     "agentAsk": {
@@ -5534,6 +5641,14 @@
       "held": "Holding for later",
       "failed": "Failed",
       "skipped": "Skipped"
+    },
+    "marks": {
+      "sent": "done",
+      "quiet": "quiet",
+      "nothing": "quiet",
+      "held": "held",
+      "failed": "failed",
+      "skipped": "missed"
     },
     "defaults": {
       "every": 30,
@@ -5742,6 +5857,9 @@
     },
     "calendarEvents": {
       "every": 30000
+    },
+    "botOverview": {
+      "every": 15000
     },
     "servers": {
       "fresh": 15000
@@ -11181,6 +11299,12 @@
       "missed": "Missed",
       "failed": "Failed"
     },
+    "runMarks": {
+      "started": "done",
+      "skipped": "quiet",
+      "missed": "missed",
+      "failed": "failed"
+    },
     "skippedWithReason": "Skipped",
     "templates": [
       {
@@ -11583,8 +11707,23 @@
     ],
     "connectionStates": [
       "on",
+      "connecting",
       "off",
       "error"
+    ],
+    "botMarks": [
+      "done",
+      "quiet",
+      "held",
+      "missed",
+      "failed",
+      "planned"
+    ],
+    "botKinds": [
+      "heartbeat",
+      "cron",
+      "discord",
+      "voice"
     ],
     "pairingStates": [
       "confirm",
@@ -17381,6 +17520,31 @@
           {
             "id": "frame.app",
             "label": "Frame app"
+          }
+        ]
+      },
+      {
+        "id": "home-lab",
+        "group": "Connections",
+        "title": "Home lab",
+        "icon": "HousePlug",
+        "brand": false,
+        "terms": [
+          "connectors",
+          "servers",
+          "monitoring",
+          "dashboard",
+          "widget",
+          "api key"
+        ],
+        "settings": [
+          {
+            "id": "connector.beszel",
+            "label": "Beszel"
+          },
+          {
+            "id": "connector.homepage",
+            "label": "Homepage"
           }
         ]
       },

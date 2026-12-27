@@ -3,39 +3,69 @@ import VisorKit
 
 struct BotPage: View {
   enum Tab: String, CaseIterable {
-    case crons, heartbeat, persona, voice, connectors
+    case overview, crons, heartbeat, persona, voice, connectors
+
+    var title: String { rawValue.capitalized }
   }
 
-  @State private var tab = Tab.crons
+  static let connectors = Connector.bot.flatMap(\.connectors)
+
+  @Environment(AppModel.self) private var app
+  @State private var tab = Tab.overview
+  @State private var connector: Connector?
 
   var body: some View {
-    BotFrame(tab: $tab) {
+    BotFrame(tab: $tab, alert: app.problems(Self.connectors).isEmpty ? nil : .connectors) {
       switch tab {
+      case .overview:
+        OverviewView(show: { tab = $0 }) {
+          tab = .connectors
+          connector = $0
+        }
       case .crons: CronsView()
       case .heartbeat: HeartbeatSettingsView { HeartbeatSections(store: $0) }
       case .persona: PersonaView()
       case .voice: VoiceView()
-      case .connectors: ConnectorsView()
+      case .connectors: ConnectorsView { connector = $0 }
       }
     }
+    .readsConnectors(Self.connectors)
+    .sheet(item: $connector) { ConnectorSheet(connector: $0) }
     .pageTitle("Bot")
   }
 }
 
 struct BotGhost: View {
-  var body: some View { BotFrame(tab: .constant(.crons)) { CronsGhost() } }
+  var body: some View { BotFrame(tab: .constant(.overview), alert: nil) { OverviewGhost() } }
 }
 
 private struct BotFrame<Content: View>: View {
-  @ShownDashboard private var dashboard
   @Binding var tab: BotPage.Tab
+  let alert: BotPage.Tab?
   @ViewBuilder let content: Content
 
   var body: some View {
+    let choices = BotPage.Tab.allCases.map { (value: $0, title: $0.title) }
+    let tabs = DeskSegments(label: "Bot sections", selection: $tab, choices: choices, tabs: true, alert: alert)
+
     VStack(alignment: .leading, spacing: 0) {
-      VStack(alignment: .leading, spacing: Space.lg) {
-        BotStatus()
-        BotTabs(selection: $tab, choices: BotPage.Tab.allCases.map(choice))
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Space.lg) {
+          title
+          Spacer(minLength: Space.lg)
+          tabs
+        }
+
+        VStack(alignment: .leading, spacing: Space.sm) {
+          title
+          tabs
+        }
+
+        HStack(spacing: Space.lg) {
+          title
+          Spacer(minLength: Space.sm)
+          BoardPicker(title: "Bot sections", selection: $tab, choices: choices.map { ($0.value, $0.title) })
+        }
       }
       .padding(.top, DesktopPage.top)
       .padding(.bottom, Space.xxs)
@@ -45,143 +75,23 @@ private struct BotFrame<Content: View>: View {
     }
   }
 
-  private func choice(_ tab: BotPage.Tab) -> BotTabs.Choice {
-    switch tab {
-    case .crons:
-      BotTabs.Choice(
-        value: tab, title: "Crons", symbol: "calendar.badge.clock",
-        count: dashboard?.crons.flatMap { $0.isEmpty ? nil : $0.count })
-    case .heartbeat: BotTabs.Choice(value: tab, title: "Heartbeat", symbol: "waveform.path.ecg")
-    case .persona: BotTabs.Choice(value: tab, title: "Persona", symbol: "sparkles")
-    case .voice: BotTabs.Choice(value: tab, title: "Voice", symbol: "waveform")
-    case .connectors: BotTabs.Choice(value: tab, title: "Connectors", symbol: "powerplug")
-    }
+  private var title: some View {
+    Text("Bot").font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
+      .accessibilityAddTraits(.isHeader)
+      .frame(minHeight: ControlHeight.regular)
   }
 }
 
-private struct BotStatus: View {
-  @ShownDashboard private var dashboard
+struct BotAbout: View {
+  let text: String
 
-  var body: some View {
-    let crons = dashboard?.crons ?? []
-
-    HStack(spacing: Space.xs) {
-      if let dashboard {
-        let discord = dashboard.discord
-
-        pill(
-          discord.map(Self.label) ?? "Discord not set up", mark: "Brand-Discord",
-          tint: discord?.error != nil ? Palette.red : discord?.connected == true ? Palette.accent : Palette.muted)
-
-        if let home = dashboard.homeAssistant {
-          pill(
-            home.connected == true ? "Home Assistant connected" : "Can't reach Home Assistant",
-            mark: "Brand-HomeAssistant", tint: home.connected == true ? Palette.accent : Palette.red)
-        }
-      }
-
-      if dashboard != nil {
-        pill(
-          crons.isEmpty ? "No crons yet" : "\(crons.filter(\.isEnabled).count) of \(crons.count) crons on", mark: nil,
-          tint: Palette.muted)
-      }
-    }
-  }
-
-  private static func label(_ discord: DiscordSettings.Status) -> String {
-    if discord.error != nil { return "Discord didn't connect" }
-
-    return discord.connected ? "On Discord as \(discord.bot ?? "Visor")" : "Connecting to Discord"
-  }
-
-  private func pill(_ text: String, mark: String?, tint: Color) -> some View {
-    HStack(spacing: 6) {
-      if let mark {
-        Image(mark).renderingMode(.template).resizable().scaledToFit().frame(width: 14, height: 14)
-      }
-
-      Text(text)
-    }
-    .font(.desk(.body))
-    .foregroundStyle(tint)
-    .padding(.horizontal, 10)
-    .frame(height: 26)
-    .background(tint.opacity(0.08), in: .capsule)
-    .overlay { Capsule().strokeBorder(Palette.borderSubtle) }
-  }
-}
-
-struct BotHeading: View {
-  let title: String
-  let about: String
+  init(_ text: String) { self.text = text }
 
   var body: some View {
     Section {
-      VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(title).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
-          .accessibilityAddTraits(.isHeader)
-        Text(about).font(.desk(.row)).foregroundStyle(Palette.muted)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+      Text(text).font(.desk(.row)).foregroundStyle(Palette.muted)
+        .fixedSize(horizontal: false, vertical: true)
     }
     .settingsBare()
-  }
-}
-
-struct BotTabs: View {
-  struct Choice {
-    let value: BotPage.Tab
-    let title: String
-    let symbol: String
-    var count: Int?
-  }
-
-  @Binding var selection: BotPage.Tab
-  let choices: [Choice]
-  @Namespace private var thumb
-  @Environment(\.accessibilityReduceMotion) private var still
-
-  var body: some View {
-    ViewThatFits(in: .horizontal) {
-      tabs(titled: true)
-      tabs(titled: false)
-    }
-    .vimTabs($selection, among: choices.map(\.value))
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel("Bot sections")
-  }
-
-  private func tabs(titled: Bool) -> some View {
-    HStack(spacing: 0) {
-      ForEach(choices, id: \.value) { choice in
-        let chosen = choice.value == selection
-
-        Button {
-          withAnimation(still ? nil : DeskMotion.enter) { selection = choice.value }
-        } label: {
-          HStack(spacing: 6) {
-            Image(systemName: choice.symbol).font(.system(size: 12))
-            if titled {
-              Text(choice.title)
-              if let count = choice.count { CountBubble(note: "\(count)") }
-            }
-          }
-          .font(.desk(.row, weight: chosen ? .medium : .regular))
-          .foregroundStyle(chosen ? Palette.text : Palette.muted)
-          .padding(.horizontal, Space.md)
-          .frame(height: ControlHeight.regular - Space.xxs * 2)
-          .background {
-            if chosen { Capsule().fill(Palette.text.opacity(0.12)).matchedGeometryEffect(id: "thumb", in: thumb) }
-          }
-          .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .hint(choice.title, shown: !titled)
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-      }
-    }
-    .padding(Space.xxs)
-    .controlGlass(in: .capsule)
-    .fixedSize()
   }
 }

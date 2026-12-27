@@ -1,31 +1,33 @@
-import { Link } from '@tanstack/react-router';
 import { HOME_CARD_KINDS } from '@visor/shared/home/home-cards';
 import type { HomeCardKind } from '@visor/shared/home/home-cards';
+import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
 import type { FC } from 'react';
 
+import { ConnectorSettingsLink } from '~/web/connectors/ConnectorSettingsLink';
+import type { LinkedConnector } from '~/web/connectors/ConnectorSettingsLink';
 import { HOME_CARD_INFO } from '~/web/home/home-card-kinds';
 import { CardLibrary } from '~/web/layout-editor/CardLibrary';
 
-import type { MissingSource } from './card-sources';
 import { HOME_CARD_DRAG } from './home-edit';
 
 type HomeCardLibraryProps = {
-  missing: (kind: HomeCardKind) => MissingSource | undefined;
+  missing: (kind: HomeCardKind) => LinkedConnector | undefined;
   onAdd: (kind: HomeCardKind) => void;
   phone?: boolean;
 };
 
 const KINDS = HOME_CARD_KINDS.map((kind) => ({ id: kind, ...HOME_CARD_INFO[kind] }));
 
-const Unavailable: FC<{ kinds: { id: HomeCardKind; title: string; source: MissingSource }[] }> = ({
-  kinds,
-}) => (
+const Unavailable: FC<{
+  kinds: { id: HomeCardKind; title: string; source: LinkedConnector }[];
+}> = ({ kinds }) => (
   <ul className="hb-unavailable">
     {kinds.map(({ id, title, source }) => (
       <li key={id}>
         <strong>{title}</strong>
         <span>
-          Needs {source}. Connect it under <Link to="/bot/connectors">Bot, Connectors</Link>.
+          Needs {CONNECTOR_WORDS[source].name}. Connect it under{' '}
+          <ConnectorSettingsLink connector={source} />.
         </span>
       </li>
     ))}

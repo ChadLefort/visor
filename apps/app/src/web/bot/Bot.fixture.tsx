@@ -19,8 +19,10 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/components.css';
 
 import { BotLayout } from './BotLayout';
-import { ConnectorsPanel } from './connectors/ConnectorsPanel';
+import { ConnectorSearchSchema } from './connector-search';
+import { ConnectorsPanel } from './ConnectorsPanel';
 import { HeartbeatPanel } from './HeartbeatPanel';
+import { OverviewPanel } from './overview/OverviewPanel';
 import { PersonaPanel } from './PersonaPanel';
 import { VoicePanel } from './VoicePanel';
 
@@ -33,9 +35,10 @@ const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
 const bot = createRoute({ getParentRoute: () => workspace, path: 'bot', component: BotLayout });
 
 const tabs = [
+  createRoute({ getParentRoute: () => bot, path: '/', component: OverviewPanel }),
   createRoute({
     getParentRoute: () => bot,
-    path: '/',
+    path: 'crons',
     validateSearch: searchSchema({
       show: listParam(z.string()),
       q: param(z.string()),
@@ -45,7 +48,12 @@ const tabs = [
   createRoute({ getParentRoute: () => bot, path: 'heartbeat', component: HeartbeatPanel }),
   createRoute({ getParentRoute: () => bot, path: 'persona', component: PersonaPanel }),
   createRoute({ getParentRoute: () => bot, path: 'voice', component: VoicePanel }),
-  createRoute({ getParentRoute: () => bot, path: 'connectors', component: ConnectorsPanel }),
+  createRoute({
+    getParentRoute: () => bot,
+    path: 'connectors',
+    validateSearch: ConnectorSearchSchema,
+    component: ConnectorsPanel,
+  }),
 ];
 
 const router = createRouter({

@@ -149,8 +149,8 @@ test("a token Beszel won't take, with nothing read before, says why rather than 
 
   await expect(page.getByRole('heading', { name: "Visor can't read Beszel" })).toBeVisible();
   await expect(page.getByText(/API token expired on 2023-11-14/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Connect Beszel' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Open Connectors' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect Beszel' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Check Beszel' })).toBeVisible();
 });
 
 test('a connected Beszel with no systems says so, and links to Beszel', async ({

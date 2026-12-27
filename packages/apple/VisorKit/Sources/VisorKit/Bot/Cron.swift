@@ -84,6 +84,10 @@ public struct CronRun: Decodable, Sendable, Hashable {
 
     return skippedWithReason ? crons.skippedWithReason : crons.runLabels[status] ?? status.capitalized
   }
+
+  public var mark: BotMark.State {
+    skippedWithReason ? .failed : Contract.shared.crons.runMarks[status] ?? .unknown
+  }
 }
 
 extension VisorClient {

@@ -48,19 +48,21 @@ extension SettingsPages {
   var visor: [SettingsRow] {
     [
       calendars { CalendarsView(store: store) }, errorReports,
-      SettingsRow("Persona", "person.text.rectangle") { PersonaView() },
+      SettingsRow("Persona", "sparkles") { PersonaView() },
       memory { MemoryView() }, heartbeat, crons, connectors,
     ]
   }
 
   private var heartbeat: SettingsRow {
-    SettingsRow("Heartbeat", "waveform.path.ecg", terms: ["Watch", "Recent checks"]) {
+    SettingsRow(
+      "Heartbeat", "heart", brandMark: BrandMark.heartbeat.rawValue, terms: ["Watch", "Recent checks"]
+    ) {
       HeartbeatSettingsView { HeartbeatSections(store: $0) }
     }
   }
 
   private var crons: SettingsRow {
-    SettingsRow("Crons", "clock.arrow.circlepath", value: "\(app.dashboard?.crons?.count ?? 0)") {
+    SettingsRow("Crons", "calendar.badge.clock", value: "\(app.dashboard?.crons?.count ?? 0)") {
       CronsView()
     }
   }

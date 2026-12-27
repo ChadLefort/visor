@@ -6,7 +6,7 @@ import { errorText } from '@visor/ui/api';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { FC, ReactNode } from 'react';
 
-import { ConnectBeszel } from './ConnectBeszel';
+import { ConnectSource } from './ConnectSource';
 import { ServerBones } from './home-bones';
 import type { HomeCardInfo } from './home-card-kinds';
 import { rowsThatFit, useHomeCardSize } from './home-card-size';
@@ -44,7 +44,7 @@ export const ContainersCard: FC<{ info: HomeCardInfo }> = ({ info: { title, icon
       ) : !data ? (
         empty("Visor can't read Beszel", errorText(overview.error))
       ) : !data.connected ? (
-        empty('No containers', <ConnectBeszel />)
+        empty('No containers', <ConnectSource source="beszel" />)
       ) : containers.length ? (
         <ul className="home-rows home-containers">
           {containers.slice(0, rowsThatFit(size, 'line')).map((container) => {

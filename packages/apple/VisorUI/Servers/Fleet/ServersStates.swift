@@ -64,27 +64,29 @@ struct StaleReadings: View {
 struct NoSystems: View {
   @Environment(\.openURL) private var openURL
   let overview: ServersOverview
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var connecting = false
 
   var body: some View {
+    states.connectsBeszel($connecting)
+  }
+
+  @ViewBuilder private var states: some View {
     if let error = overview.error {
       ContentUnavailableView {
         Label("Visor can't read Beszel", systemImage: "server.rack")
       } description: {
         Text(error)
       } actions: {
-        NavigationLink("Open Beszel Settings") {
-          BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
-        }
-        .serversButton(prominent: true)
+        BeszelButton(title: "Check Beszel", connecting: $connecting)
       }
     } else if !overview.connected {
       ContentUnavailableView {
         Label("Connect Beszel", systemImage: "server.rack")
       } description: {
-        Text("Add your Beszel hub and an API token in Beszel settings, and its systems show here.")
+        Text("Add your Beszel hub and an API token, and its systems show here.")
       } actions: {
-        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
-          .serversButton(prominent: true)
+        BeszelButton(title: "Connect Beszel", connecting: $connecting)
       }
     } else {
       ContentUnavailableView {
@@ -101,30 +103,58 @@ struct NoSystems: View {
   }
 }
 
+private struct BeszelButton: View {
+  let title: String
+  @Binding var connecting: Bool
+
+  var body: some View {
+    #if canImport(UIKit)
+      NavigationLink(title) { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
+        .serversButton(prominent: true)
+    #else
+      Button(title) { connecting = true }.serversButton(prominent: true)
+    #endif
+  }
+}
+
+extension View {
+  // oxlint-disable-next-line visor/comments -- SwiftUI closes a sheet with the view that shows it
+  /// Held above the page's states, so a login Beszel refuses leaves the sheet open on the reason.
+  @ViewBuilder fileprivate func connectsBeszel(_ connecting: Binding<Bool>) -> some View {
+    #if canImport(UIKit)
+      self
+    #else
+      sheet(isPresented: connecting) { ConnectorSheet(connector: .beszel) }
+    #endif
+  }
+}
+
 struct NoContainers: View {
   @Environment(\.openURL) private var openURL
   let fleet: ContainersOverview
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
+  @State private var connecting = false
 
   var body: some View {
+    states.connectsBeszel($connecting)
+  }
+
+  @ViewBuilder private var states: some View {
     if let error = fleet.error {
       ContentUnavailableView {
         Label("Visor can't read Beszel", systemImage: "shippingbox")
       } description: {
         Text(error)
       } actions: {
-        NavigationLink("Open Beszel Settings") {
-          BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
-        }
-        .serversButton(prominent: true)
+        BeszelButton(title: "Check Beszel", connecting: $connecting)
       }
     } else if !fleet.connected {
       ContentUnavailableView {
         Label("Connect Beszel", systemImage: "shippingbox")
       } description: {
-        Text("Add your Beszel hub and an API token in Beszel settings, and its containers show here.")
+        Text("Add your Beszel hub and an API token, and its containers show here.")
       } actions: {
-        NavigationLink("Connect Beszel") { BeszelView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard() }
-          .serversButton(prominent: true)
+        BeszelButton(title: "Connect Beszel", connecting: $connecting)
       }
     } else {
       ContentUnavailableView {

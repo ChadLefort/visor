@@ -273,7 +273,7 @@ it('tells about a fallback once for each model and reason, and again only when t
     {
       title: 'Morning brief ran on Claude Opus 5.5',
       body: 'GPT-6 Luna is unavailable: OpenAI refused it (subscription).',
-      path: '/bot?q=Morning%20brief',
+      path: '/bot/crons?q=Morning%20brief',
       tag: expect.stringContaining('model:cron:morning:openai-codex/gpt-6-luna'),
     },
   ]);

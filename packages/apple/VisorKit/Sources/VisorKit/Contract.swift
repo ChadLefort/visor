@@ -113,6 +113,7 @@ struct Contract: Decodable, Sendable {
   let definitions: DefinitionRules
   let memory: MemoryWords.Words
   let connectors: [String: Connector.Words]
+  let bot: BotRules
   let sentences: Sentences
   let workflowModes: [String]
   let shippedWorkflows: [JSONValue]

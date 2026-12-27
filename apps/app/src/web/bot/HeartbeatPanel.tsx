@@ -1,6 +1,7 @@
 import { parseTime } from '@internationalized/date';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { Link } from '@tanstack/react-router';
+import { BEAT_MARKS, HEARTBEAT_ROW } from '@visor/shared/bot/overview';
 import { EVERY_DAY } from '@visor/shared/crons/crons';
 import {
   HEARTBEAT_DEFAULTS,
@@ -24,14 +25,13 @@ import { IconButton } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import { toast } from '@visor/ui/toasts/toast';
-import { ChevronDown, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, Plus, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, Key, ReactNode } from 'react';
 import {
   Button,
   DateInput,
   DateSegment,
-  Label,
   ListBox,
   ListBoxItem,
   Popover,
@@ -40,15 +40,20 @@ import {
   SwitchButton,
   SwitchField,
   TimeField,
+  ToggleButton,
+  ToggleButtonGroup,
 } from 'react-aria-components';
 
 import { ModelField, ModelFieldSkeleton } from '~/web/runs/model/ModelField';
 import { DayPicker } from '~/web/shared/DayPicker';
 import type { EditorSave } from '~/web/shared/markdown-editor/editor-save';
 import { LazyMarkdownEditor } from '~/web/shared/markdown-editor/LazyMarkdownEditor';
+import { useRememberedHeights, useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { EditorSkeleton } from './EditorSkeleton';
 import { useCheckHeartbeat, useHeartbeat, useSaveHeartbeat } from './heartbeat-hooks';
+import { DayLegend, DayTimeline } from './overview/DayTimeline';
+import { useBotOverview } from './overview/overview-hooks';
 import { useKeptKey } from './useKeptKey';
 
 const SOURCES = HEARTBEAT_SOURCES.map((id) => ({ id, label: HEARTBEAT_SOURCE_LABELS[id] }));
@@ -62,10 +67,20 @@ type Actions = {
   check: ReturnType<typeof useCheckHeartbeat>;
 };
 
+type RowProps = { label: string; children: ReactNode };
+
+const Row: FC<RowProps> = ({ label, children }) => (
+  <div className="heartbeat-row" role="group" aria-label={label}>
+    <span aria-hidden="true">{label}</span>
+    <div>{children}</div>
+  </div>
+);
+
 type ChoiceProps<T extends number> = {
   label: string;
   value: T;
   options: readonly T[];
+  say: (length: string) => string;
   onChange: (value: T) => void;
   disabled: boolean;
 };
@@ -74,11 +89,12 @@ const Choice = <T extends number>({
   label,
   value,
   options,
+  say,
   onChange,
   disabled,
 }: ChoiceProps<T>) => (
   <Select
-    className="field"
+    aria-label={label}
     value={String(value)}
     onChange={(key: Key | null) => {
       const chosen = options.find((option) => String(option) === key);
@@ -87,16 +103,15 @@ const Choice = <T extends number>({
     }}
     isDisabled={disabled}
   >
-    <Label>{label}</Label>
-    <Button className="select-trigger">
+    <Button className="filter-chip heartbeat-chip">
       <SelectValue />
-      <ChevronDown size={16} aria-hidden="true" />
+      <ChevronDown size={14} aria-hidden="true" />
     </Button>
     <Popover className="popover">
       <ListBox>
         {options.map((option) => (
           <ListBoxItem key={option} id={String(option)}>
-            {minutes(option)}
+            {say(minutes(option))}
           </ListBoxItem>
         ))}
       </ListBox>
@@ -156,27 +171,11 @@ const HoursRow: FC<HoursRowProps> = ({ index, window, onChange, onRemove, disabl
 
 type FieldsProps = { draft: HeartbeatSettings; form: HeartbeatForm; disabled: boolean };
 
-const Section: FC<{ title?: string; aside?: string; children: ReactNode }> = ({
-  title,
-  aside,
-  children,
-}) => (
-  <section className="heartbeat-section">
-    {title && (
-      <h3>
-        {title}
-        {aside && <span>{aside}</span>}
-      </h3>
-    )}
-    {children}
-  </section>
-);
-
 const Hours: FC<FieldsProps> = ({ draft, form, disabled }) => {
   const { windows } = draft;
 
   return (
-    <div className="heartbeat-windows" role="group" aria-label="Hours it may message">
+    <div className="heartbeat-windows">
       {windows.map((window, index) => (
         <HoursRow
           // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Windows have no id and the rows are fully controlled, so the position is the identity.
@@ -215,78 +214,107 @@ const Hours: FC<FieldsProps> = ({ draft, form, disabled }) => {
 };
 
 const When: FC<FieldsProps> = (fields) => (
-  <Section title="When" aside={fields.draft.timeZone.replaceAll('_', ' ')}>
+  <>
     <DayPicker
       days={fields.draft.days ?? EVERY_DAY}
       onChange={(days) => fields.form.setFieldValue('days', days)}
       isDisabled={fields.disabled}
     />
-    <Hours {...fields} />
-    {heartbeatNever(fields.draft) && (
-      <p className="heartbeat-never">
-        With no {fields.draft.windows.length ? 'days' : 'hours'}, it never checks.
+    <Row label="Between">
+      <Hours {...fields} />
+      <p className="bot-muted">
+        {heartbeatNever(fields.draft)
+          ? `With no ${fields.draft.windows.length ? 'days' : 'hours'}, it never checks.`
+          : `In ${fields.draft.timeZone.replaceAll('_', ' ')} time.`}
       </p>
-    )}
-    <div className="heartbeat-pace">
+    </Row>
+    <Row label="Checks">
       <Choice
         label="Check every"
         value={fields.draft.everyMinutes}
         options={HEARTBEAT_EVERY}
+        say={(length) => `Every ${length}`}
         onChange={(everyMinutes) => fields.form.setFieldValue('everyMinutes', everyMinutes)}
         disabled={fields.disabled}
       />
+    </Row>
+    <Row label="Messages">
       <Choice
         label="At most one message every"
         value={fields.draft.quietMinutes}
         options={HEARTBEAT_QUIET}
+        say={(length) => `At most one every ${length}`}
         onChange={(quietMinutes) => fields.form.setFieldValue('quietMinutes', quietMinutes)}
         disabled={fields.disabled}
       />
-    </div>
-  </Section>
+    </Row>
+  </>
 );
 
 const Watching: FC<FieldsProps> = ({ draft, form, disabled }) => (
-  <Section title="Watch">
-    <div className="heartbeat-sources">
+  <Row label="Watches">
+    <ToggleButtonGroup
+      className="filter-chips"
+      aria-label="What it watches"
+      selectionMode="multiple"
+      selectedKeys={draft.sources}
+      onSelectionChange={(keys) =>
+        form.setFieldValue(
+          'sources',
+          HEARTBEAT_SOURCES.filter((source) => keys.has(source)),
+        )
+      }
+      isDisabled={disabled}
+    >
       {SOURCES.map(({ id, label }) => (
-        <SwitchField
-          key={id}
-          isSelected={draft.sources.includes(id)}
-          onChange={(on) =>
-            form.setFieldValue(
-              'sources',
-              SOURCES.map((source) => source.id).filter((source) =>
-                source === id ? on : draft.sources.includes(source),
-              ),
-            )
-          }
-          isDisabled={disabled}
-        >
-          <SwitchButton className="switch heartbeat-source">
-            <span>{label}</span>
-            <span className="switch-track" aria-hidden="true" />
-          </SwitchButton>
-        </SwitchField>
+        <ToggleButton key={id} id={id} className="filter-chip">
+          {draft.sources.includes(id) && <Check size={14} aria-hidden="true" />}
+          {label}
+        </ToggleButton>
       ))}
-    </div>
-  </Section>
+    </ToggleButtonGroup>
+  </Row>
 );
 
 const Model: FC<FieldsProps> = ({ draft, form, disabled }) => (
-  <Section>
-    <ModelField
-      value={draft.model ?? null}
-      fast={draft.fast}
-      onChange={(model) => form.setFieldValue('model', model ?? undefined)}
-      onFastChange={(fast) => form.setFieldValue('fast', fast)}
-      disabled={disabled}
-      purpose="For heartbeat checks"
-      chosen=""
-      fallback=""
-    />
-  </Section>
+  <ModelField
+    value={draft.model ?? null}
+    fast={draft.fast}
+    onChange={(model) => form.setFieldValue('model', model ?? undefined)}
+    onFastChange={(fast) => form.setFieldValue('fast', fast)}
+    disabled={disabled}
+    purpose="For heartbeat checks"
+    chosen=""
+    fallback=""
+  />
 );
+
+const TODAY_HEIGHT = 'bot:heartbeat-today';
+
+const TodayBone: FC = () => {
+  const [height] = useRememberedHeights(TODAY_HEIGHT) ?? [];
+
+  return height ? <Bone height={height} className="bone-box" /> : null;
+};
+
+const Today: FC = () => {
+  const overview = useBotOverview();
+  const day = overview.data?.day;
+  const rows = day?.rows.filter(({ id }) => id === HEARTBEAT_ROW);
+
+  if (overview.isPending) return <TodayBone />;
+
+  if (!day || !rows?.length) return null;
+
+  const beats = { ...day, rows };
+
+  return (
+    <div className="heartbeat-today">
+      <DayTimeline day={beats} named={false} />
+      <DayLegend day={beats} />
+    </div>
+  );
+};
 
 type StatusProps = Actions & { draft: HeartbeatSettings; saved: HeartbeatView; dirty: boolean };
 
@@ -294,41 +322,44 @@ const Status: FC<StatusProps> = ({ save, check, draft, saved, dirty }) => {
   const busy = save.isPending || check.isPending;
 
   return (
-    <div className="bot-card heartbeat-status">
-      <SwitchField
-        isSelected={saved.settings.enabled}
-        onChange={(enabled) =>
-          save.mutate(
-            { ...draft, enabled, timeZone: localTimeZone() },
-            {
-              onError: (error) =>
-                toast.error(`Couldn't turn ${enabled ? 'on' : 'off'} heartbeat messages`, {
-                  error,
-                }),
-            },
-          )
-        }
-        isDisabled={busy}
-      >
-        <SwitchButton className="switch heartbeat-on">
-          <span className="switch-track" aria-hidden="true" />
-          <span className="heartbeat-on-label">
-            <strong>Message me on Discord</strong>
-            <span role="status">{check.isSuccess ? 'Checking now…' : saved.status}</span>
-          </span>
-        </SwitchButton>
-      </SwitchField>
-      <Button
-        className="button"
-        isDisabled={busy || dirty || !saved.revision}
-        onPress={() =>
-          check.mutate(undefined, {
-            onError: (error) => toast.error("Couldn't start a heartbeat check", { error }),
-          })
-        }
-      >
-        Check now
-      </Button>
+    <div className="bot-card">
+      <div className="heartbeat-status">
+        <SwitchField
+          isSelected={saved.settings.enabled}
+          onChange={(enabled) =>
+            save.mutate(
+              { ...draft, enabled, timeZone: localTimeZone() },
+              {
+                onError: (error) =>
+                  toast.error(`Couldn't turn ${enabled ? 'on' : 'off'} heartbeat messages`, {
+                    error,
+                  }),
+              },
+            )
+          }
+          isDisabled={busy}
+        >
+          <SwitchButton className="switch heartbeat-on">
+            <span className="switch-track" aria-hidden="true" />
+            <span className="heartbeat-on-label">
+              <strong>Message me on Discord</strong>
+              <span role="status">{check.isSuccess ? 'Checking now…' : saved.status}</span>
+            </span>
+          </SwitchButton>
+        </SwitchField>
+        <Button
+          className="button"
+          isDisabled={busy || dirty || !saved.revision}
+          onPress={() =>
+            check.mutate(undefined, {
+              onError: (error) => toast.error("Couldn't start a heartbeat check", { error }),
+            })
+          }
+        >
+          Check now
+        </Button>
+      </div>
+      <Today />
     </div>
   );
 };
@@ -404,25 +435,28 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview, 
   return (
     <>
       <Status save={save} check={check} draft={draft} saved={saved} dirty={dirty} />
-      <div className="bot-card heartbeat">
-        <div className="heartbeat-settings">
-          <When {...fields} />
-          <Watching {...fields} />
-          <Model {...fields} />
-          <section className="heartbeat-section">
-            <LazyMarkdownEditor
-              label="HEARTBEAT.md"
-              value={draft.instructions}
-              onChange={(instructions) => form.setFieldValue('instructions', instructions)}
-              isDisabled={busy}
-              maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
-              placeholder="What's worth a message, and what isn't."
-              defaultPreview={defaultPreview}
-              save={saving}
-            />
-          </section>
+      <div className="heartbeat-columns">
+        <div className="bot-card">
+          <div className="heartbeat-settings">
+            <When {...fields} />
+            <Watching {...fields} />
+            <Model {...fields} />
+            <section className="heartbeat-notes" aria-label="HEARTBEAT.md">
+              <LazyMarkdownEditor
+                label="HEARTBEAT.md"
+                value={draft.instructions}
+                onChange={(instructions) => form.setFieldValue('instructions', instructions)}
+                isDisabled={busy}
+                maxLength={MAX_HEARTBEAT_INSTRUCTIONS}
+                placeholder="What's worth a message, and what isn't."
+                defaultPreview={defaultPreview}
+                save={saving}
+              />
+            </section>
+          </div>
+          <EditorFooter saving={saving} dirty={dirty} busy={busy} reset={() => form.reset()} />
         </div>
-        <EditorFooter saving={saving} dirty={dirty} busy={busy} reset={() => form.reset()} />
+        <RecentChecks beats={saved.beats} />
       </div>
     </>
   );
@@ -442,25 +476,27 @@ const Noticed: FC<{ items: string[] }> = ({ items }) => {
 };
 
 const RecentChecks: FC<Pick<HeartbeatView, 'beats'>> = ({ beats }) => {
-  if (!beats.length) return null;
-
   return (
-    <section className="bot-card heartbeat-beats" aria-labelledby="heartbeat-beats-title">
-      <h3 id="heartbeat-beats-title">Recent checks</h3>
-      <ul>
+    <section className="bot-card heartbeat-beats" aria-label="Recent checks">
+      <header>
+        <h2>Recent checks</h2>
+      </header>
+      {!beats.length && <p className="bot-muted">None yet.</p>}
+      <ul hidden={!beats.length}>
         {beats.map((beat) => (
-          <li key={beat.at} className="heartbeat-beat" data-outcome={beat.outcome}>
-            <time dateTime={beat.at}>{beat.when}</time>
+          <li key={beat.at} className="heartbeat-beat">
+            <span className="day-swatch" data-state={BEAT_MARKS[beat.outcome]} aria-hidden="true" />
             <div className="heartbeat-beat-body">
               <strong>{HEARTBEAT_OUTCOME_LABELS[beat.outcome]}</strong>
+              <time dateTime={beat.at}>{beat.when}</time>
               {beat.error && <span className="heartbeat-beat-error">{beat.error}</span>}
               {beat.noticed && <Noticed items={beat.noticed} />}
+              {beat.chat && (
+                <Link to="/chat/$key" params={{ key: beat.chat }}>
+                  Open chat
+                </Link>
+              )}
             </div>
-            {beat.chat && (
-              <Link to="/chat/$key" params={{ key: beat.chat }}>
-                Open chat
-              </Link>
-            )}
           </li>
         ))}
       </ul>
@@ -468,30 +504,14 @@ const RecentChecks: FC<Pick<HeartbeatView, 'beats'>> = ({ beats }) => {
   );
 };
 
-const SwitchSkeleton: FC = () => <Bone width={36} height={20} />;
+const ROW_BONES = [
+  { label: 'Checks', widths: [130] },
+  { label: 'Messages', widths: [190] },
+  { label: 'Watches', widths: [96, 128, 150, 104] },
+];
 
-const StatusSkeleton: FC = () => (
-  <div className="bot-card heartbeat-status" {...skeleton('Loading the heartbeat')}>
-    <span className="switch heartbeat-on">
-      <SwitchSkeleton />
-      <span className="heartbeat-on-label">
-        <strong>Message me on Discord</strong>
-        <span>
-          <Bone width={160} />
-        </span>
-      </span>
-    </span>
-    <Button className="button" isDisabled>
-      Check now
-    </Button>
-  </div>
-);
-
-const PACE = ['Check every', 'At most one message every'];
-
-const WhenSkeleton: FC = () => (
-  <section className="heartbeat-section">
-    <h3>When</h3>
+const RowBones: FC = () => (
+  <>
     <div className="field">
       <span className="field-label">Days</span>
       <div className="day-picker">
@@ -500,63 +520,82 @@ const WhenSkeleton: FC = () => (
         ))}
       </div>
     </div>
-    <div className="heartbeat-windows">
-      {[205, 195].map((width) => (
-        <span key={width} className="heartbeat-window">
-          <span className="date-input">
-            <Bone width={width} />
-          </span>
-        </span>
-      ))}
-      <Bone width={122} height="var(--control-height)" className="bone-box" />
-    </div>
-    <div className="heartbeat-pace">
-      {PACE.map((label) => (
-        <div key={label} className="field">
-          <span className="field-label">{label}</span>
-          <Bone height="var(--control-height)" className="bone-field" />
+    <div className="heartbeat-row">
+      <span>Between</span>
+      <div>
+        <div className="heartbeat-windows">
+          {[205, 195].map((width) => (
+            <span key={width} className="heartbeat-window">
+              <span className="date-input">
+                <Bone width={width} />
+              </span>
+            </span>
+          ))}
+          <Bone width={122} height="var(--control-height)" className="bone-box" />
         </div>
-      ))}
+        <p className="bot-muted">
+          <Bone width={120} />
+        </p>
+      </div>
     </div>
-  </section>
-);
-
-const WatchSkeleton: FC = () => (
-  <section className="heartbeat-section">
-    <h3>Watch</h3>
-    <div className="heartbeat-sources">
-      {SOURCES.map(({ id, label }) => (
-        <span key={id} className="switch heartbeat-source">
-          <span>{label}</span>
-          <SwitchSkeleton />
-        </span>
-      ))}
-    </div>
-  </section>
+    {ROW_BONES.map(({ label, widths }) => (
+      <div key={label} className="heartbeat-row">
+        <span>{label}</span>
+        <div>
+          {widths.map((width) => (
+            <Bone key={width} width={width} height={34} className="bone-box" />
+          ))}
+        </div>
+      </div>
+    ))}
+  </>
 );
 
 const HeartbeatSkeleton: FC = () => (
   <>
-    <StatusSkeleton />
-    <div className="bot-card heartbeat" aria-hidden="true" data-skeleton>
-      <div className="heartbeat-settings">
-        <WhenSkeleton />
-        <WatchSkeleton />
-        <section className="heartbeat-section">
-          <ModelFieldSkeleton fast />
-        </section>
-        <section className="heartbeat-section">
-          <EditorSkeleton label="HEARTBEAT.md" lines={6} />
-        </section>
+    <div className="bot-card" {...skeleton('Loading the heartbeat')}>
+      <div className="heartbeat-status">
+        <span className="switch heartbeat-on">
+          <Bone width={36} height={20} />
+          <span className="heartbeat-on-label">
+            <strong>Message me on Discord</strong>
+            <span>
+              <Bone width={160} />
+            </span>
+          </span>
+        </span>
+        <Button className="button" isDisabled>
+          Check now
+        </Button>
       </div>
-      <footer className="bot-card-footer">
-        <Button className="button button-quiet" isDisabled>
-          Discard
-        </Button>
-        <Button className="button button-primary" isDisabled>
-          Save
-        </Button>
-      </footer>
+      <TodayBone />
+    </div>
+    <div className="heartbeat-columns" aria-hidden="true" data-skeleton>
+      <div className="bot-card">
+        <div className="heartbeat-settings">
+          <RowBones />
+          <ModelFieldSkeleton fast />
+          <section className="heartbeat-notes">
+            <EditorSkeleton label="HEARTBEAT.md" lines={6} />
+          </section>
+        </div>
+        <footer className="bot-card-footer">
+          <Button className="button button-quiet" isDisabled>
+            Discard
+          </Button>
+          <Button className="button button-primary" isDisabled>
+            Save
+          </Button>
+        </footer>
+      </div>
+      <section className="bot-card heartbeat-beats">
+        <header>
+          <h2>Recent checks</h2>
+        </header>
+        <p className="bot-muted">
+          <Bone width={90} />
+        </p>
+      </section>
     </div>
   </>
 );
@@ -570,17 +609,13 @@ export const HeartbeatPanel: FC = () => {
 
   if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);
 
+  const [panel, setPanel] = useState<HTMLElement | null>(null);
+  const loaded = Boolean(useBotOverview().data && heartbeat.data);
+
+  useRememberHeights(TODAY_HEIGHT, loaded ? panel : null, { items: '.heartbeat-today' });
+
   return (
-    <section className="bot-panel" aria-labelledby="heartbeat-title">
-      <header className="bot-panel-heading">
-        <div>
-          <h2 id="heartbeat-title">Heartbeat</h2>
-          <p>
-            Visor looks over your tickets, pull requests and calendar, and messages you when
-            something needs you.
-          </p>
-        </div>
-      </header>
+    <section ref={setPanel} className="bot-panel" aria-label="Heartbeat">
       {heartbeat.error && <ErrorNotice>{errorText(heartbeat.error)}</ErrorNotice>}
       {heartbeat.isPending && <HeartbeatSkeleton />}
       {heartbeat.data && (
@@ -597,7 +632,6 @@ export const HeartbeatPanel: FC = () => {
               Boolean(heartbeat.data.settings.instructions.trim())
             }
           />
-          <RecentChecks beats={heartbeat.data.beats} />
         </>
       )}
     </section>

@@ -87,11 +87,11 @@ export const fallbackNote = (
 ) => `Ran on ${ranOn.name} because ${fallback.model.name} is unavailable: ${fallback.reason}.`;
 
 export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'label'>) => {
-  if (view === 'cron') return `/bot?q=${encodeURIComponent(label)}`;
+  if (view === 'cron') return `/bot/crons?q=${encodeURIComponent(label)}`;
 
   return {
     heartbeat: '/bot/heartbeat',
-    voice: '/bot/connectors',
+    voice: '/bot/connectors?connector=home-assistant',
     memory: '/settings/memory',
     models: '/settings/models',
   }[view];

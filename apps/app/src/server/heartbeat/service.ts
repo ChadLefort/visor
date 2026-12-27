@@ -9,7 +9,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
 
-import { HeartbeatDoc, heartbeatSettings, publicHeartbeat } from './documents';
+import { HeartbeatDoc, heartbeatHistory, heartbeatSettings, publicHeartbeat } from './documents';
 import type { HeartbeatTask } from './task';
 import { currentWindow, nextWindowStart } from './windows';
 
@@ -105,6 +105,10 @@ export const createHeartbeatService = (options: HeartbeatServiceOptions) => ({
     publicHeartbeat(
       await options.harness().snapshot(HeartbeatDoc, options.root().id, options.context),
       options.now(),
+    ),
+  history: async () =>
+    heartbeatHistory(
+      await options.harness().snapshot(HeartbeatDoc, options.root().id, options.context),
     ),
   save: (input: HeartbeatInput) => save(options, input),
   check: () => check(options),

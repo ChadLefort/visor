@@ -5,6 +5,8 @@ import { hc } from 'hono/client';
 
 import type { HeartbeatApp } from '~/server/heartbeat/route';
 
+import { BOT_KEY } from './overview/overview-hooks';
+
 const api = hc<HeartbeatApp>('/api');
 
 const HEARTBEAT_KEY = ['heartbeat'] as const;
@@ -19,7 +21,10 @@ export const useHeartbeat = () =>
 const useSaved = () => {
   const client = useQueryClient();
 
-  return (saved: HeartbeatView) => client.setQueryData(HEARTBEAT_KEY, saved);
+  return (saved: HeartbeatView) => {
+    client.setQueryData(HEARTBEAT_KEY, saved);
+    void client.invalidateQueries({ queryKey: BOT_KEY });
+  };
 };
 
 export const useSaveHeartbeat = () =>

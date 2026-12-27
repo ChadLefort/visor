@@ -3,6 +3,7 @@
  * order: sections restyle the page's own classes, and lazily loaded sections would otherwise land
  * in whatever order they're opened.
  */
+@import './setting-switch.css';
 @import './settings-page.css';
 @import './account.css';
 @import './range-field.css';

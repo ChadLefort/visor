@@ -50,6 +50,8 @@ public struct Heartbeat: Decodable, Sendable, Hashable {
     public let noticed: [String]?
     public let chat: String?
     public let error: String?
+
+    public var mark: BotMark.State { HeartbeatLimits.server.marks[outcome] ?? .unknown }
   }
 }
 

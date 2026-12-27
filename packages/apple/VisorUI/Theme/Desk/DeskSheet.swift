@@ -2,27 +2,29 @@
   import SwiftUI
   import VisorKit
 
-  struct DeskSheet<Content: View, Actions: View>: View {
+  struct DeskSheet<Mark: View, Content: View, Actions: View>: View {
     let title: String
     let subtitle: String?
     let width: CGFloat
+    let mark: Mark
     let content: Content
     let actions: Actions
 
     init(
-      _ title: String, subtitle: String? = nil, width: CGFloat = 440, @ViewBuilder content: () -> Content,
-      @ViewBuilder actions: () -> Actions = { EmptyView() }
+      _ title: String, subtitle: String? = nil, width: CGFloat = 440, mark: Mark = EmptyView(),
+      @ViewBuilder content: () -> Content, @ViewBuilder actions: () -> Actions = { EmptyView() }
     ) {
       self.title = title
       self.subtitle = subtitle
       self.width = width
+      self.mark = mark
       self.content = content()
       self.actions = actions()
     }
 
     var body: some View {
       VStack(spacing: 0) {
-        SheetHeader(title: title, subtitle: subtitle)
+        SheetHeader(title: title, subtitle: subtitle, mark: mark)
 
         VStack(alignment: .leading, spacing: Space.lg) { content }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,13 +48,22 @@
     }
   }
 
-  struct SheetHeader: View {
+  struct SheetHeader<Mark: View>: View {
     let title: String
-    var subtitle: String?
+    let subtitle: String?
+    let mark: Mark
     @Environment(\.dismiss) private var dismiss
+
+    init(title: String, subtitle: String? = nil, mark: Mark = EmptyView()) {
+      self.title = title
+      self.subtitle = subtitle
+      self.mark = mark
+    }
 
     var body: some View {
       HStack(alignment: .top, spacing: Space.md) {
+        mark
+
         VStack(alignment: .leading, spacing: Space.xxs) {
           Text(title)
             .font(.desk(.title, weight: .semibold))
@@ -90,6 +101,7 @@
   }
 
   struct SheetScroll<Content: View>: View {
+    var height: CGFloat = 280
     @ViewBuilder let content: Content
 
     var body: some View {
@@ -98,7 +110,7 @@
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeFades()
-      .frame(maxHeight: 280)
+      .frame(maxHeight: height)
       .fixedSize(horizontal: false, vertical: true)
     }
   }

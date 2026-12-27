@@ -29,7 +29,7 @@ const FIRST_LOAD_BUDGETS: Record<string, { code: number; icons: number }> = {
   '/chat': { code: 2_066_000, icons: 66_000 },
   '/work/$key': { code: 2_066_000, icons: 66_000 },
   '/calendar': { code: 2_301_500, icons: 71_000 },
-  '/settings': { code: 1_580_000, icons: 45_000 },
+  '/settings': { code: 1_580_000, icons: 47_500 },
   '/code': { code: 2_918_000, icons: 72_000 },
 } satisfies Record<keyof typeof PAGES, { code: number; icons: number }>;
 

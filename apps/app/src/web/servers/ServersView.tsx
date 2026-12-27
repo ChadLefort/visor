@@ -24,10 +24,11 @@ import { persistedStore } from '@visor/ui/state/persisted';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { FC } from 'react';
-import { RadioGroup } from 'react-aria-components';
+import { Button, RadioGroup } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
+import { ConnectorDialog } from '~/web/connectors/ConnectorDialog';
 import { Sparkline } from '~/web/shared/charts/Sparkline';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
@@ -294,16 +295,23 @@ const OpenBeszel: FC<{ url: string }> = ({ url }) => (
   </a>
 );
 
-const ConnectorsLink: FC = () => (
-  <Link className="button button-primary" to="/bot/connectors">
-    Open Connectors
-  </Link>
-);
+const ConnectBeszel: FC<{ label: string }> = ({ label }) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button className="button button-primary" onPress={() => setOpen(true)}>
+        {label}
+      </Button>
+      {open && <ConnectorDialog connector="beszel" onClose={() => setOpen(false)} />}
+    </>
+  );
+};
 
 const NoSystems: FC<{ overview: ServersOverview }> = ({ overview }) => {
   if (overview.error) {
     return (
-      <Empty title="Visor can't read Beszel" action={<ConnectorsLink />}>
+      <Empty title="Visor can't read Beszel" action={<ConnectBeszel label="Check Beszel" />}>
         {overview.error}
       </Empty>
     );
@@ -311,8 +319,8 @@ const NoSystems: FC<{ overview: ServersOverview }> = ({ overview }) => {
 
   if (!overview.connected) {
     return (
-      <Empty title="Connect Beszel" action={<ConnectorsLink />}>
-        Add your Beszel hub and an API token in Connectors, and its systems show here.
+      <Empty title="Your servers, here" action={<ConnectBeszel label="Connect Beszel" />}>
+        Add your Beszel hub and an API token, and its systems show here.
       </Empty>
     );
   }
@@ -340,11 +348,10 @@ const FleetEmpty: FC<{ data: ContainersOverview }> = ({ data }) => {
   if (!data.connected) {
     return (
       <Empty
-        title={data.error ? "Visor can't read Beszel" : 'Connect Beszel'}
-        action={<ConnectorsLink />}
+        title={data.error ? "Visor can't read Beszel" : 'Your containers, here'}
+        action={<ConnectBeszel label={data.error ? 'Check Beszel' : 'Connect Beszel'} />}
       >
-        {data.error ??
-          'Add your Beszel hub and an API token in Connectors, and its containers show here.'}
+        {data.error ?? 'Add your Beszel hub and an API token, and its containers show here.'}
       </Empty>
     );
   }

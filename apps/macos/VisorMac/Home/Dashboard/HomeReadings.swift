@@ -18,7 +18,7 @@ struct WeatherCard: View {
       }
     } content: {
       if let dashboard = app.dashboard, dashboard.homeAssistant?.connected != true {
-        HomeEmpty(symbol: "cloud", title: "No weather yet", detail: "Connect Home Assistant in Settings, Connectors.")
+        HomeEmpty(symbol: "cloud", title: "No weather yet", detail: "Connect Home Assistant in Bot, Connectors.")
       } else if let forecast = sources.forecast, app.dashboard != nil {
         switch shows {
         case .now:
@@ -148,7 +148,7 @@ struct ServerCard: View {
       HomeCardLink(label: "Servers", route: shown.map { .server($0.id, $0.name) } ?? .servers)
     } content: {
       if let servers = app.homeSources.servers, !servers.connected {
-        HomeEmpty(symbol: "server.rack", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
+        HomeEmpty(symbol: "server.rack", title: "Beszel isn't connected", detail: "Connect it in Settings, Home lab.")
       } else if let shown {
         reading(shown)
       } else if app.homeSources.servers != nil {
@@ -206,7 +206,7 @@ struct ContainersCard: View {
       HomeCardLink(label: "Servers", route: .servers)
     } content: {
       if let servers = app.homeSources.servers, !servers.connected {
-        HomeEmpty(symbol: "shippingbox", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
+        HomeEmpty(symbol: "shippingbox", title: "Beszel isn't connected", detail: "Connect it in Settings, Home lab.")
       } else if let containers = app.homeSources.servers?.containers, !containers.isEmpty {
         VStack(spacing: HomeRoom.gap) {
           ForEach(containers.prefix(HomeRoom.fits(HomeRoom.row, in: room))) { container in

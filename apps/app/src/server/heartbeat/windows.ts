@@ -36,7 +36,7 @@ export const nextWindowStart = (now: number, { windows, days = EVERY_DAY, timeZo
     new Date(now),
   )?.getTime();
 
-const windowEnd = (now: number, window: HeartbeatWindow, timeZone: string) =>
+export const windowEnd = (now: number, window: HeartbeatWindow, timeZone: string) =>
   wallClock(toCalendarDate(fromDate(new Date(now), timeZone)), window.end, timeZone).getTime();
 
 export const nextBeat = (

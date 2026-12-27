@@ -239,23 +239,23 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await router(page, 'search.tab').toBe('checks');
 });
 
-test('the crons header and cards are panes, and j steps through the cards’ controls', async ({
+test('the crons toolbar and rows are panes, and j steps through the rows’ controls', async ({
   page,
   openFixture,
 }) => {
-  await openPage(page, openFixture, '/bot/');
-  await expect(page.locator('.crons-list button').first()).toBeAttached();
+  await openPage(page, openFixture, '/bot/crons');
+  await expect(page.locator('.cron-rows button').first()).toBeAttached();
   await focusOn(page, '#topbar-button');
   await ctrl(page, 'j');
-  await focusInside(page, '.bot-panel-heading');
-  await focusOn(page, '.crons-list button');
+  await focusInside(page, '.crons-toolbar');
+  await focusOn(page, '.cron-rows button');
 
   const first = await position(page);
 
   await page.keyboard.press('j');
   await expect.poll(() => position(page)).not.toBe(first);
   await ctrl(page, 'k');
-  await focusInside(page, '.bot-panel-heading');
+  await focusInside(page, '.crons-toolbar');
 });
 
 test('the Work home steps through its project cards', async ({ page, openFixture }) => {
