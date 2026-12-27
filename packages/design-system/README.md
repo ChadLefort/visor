@@ -40,8 +40,8 @@ Visor is dark first. The default theme is Auto: **One Dark**, from the owner's O
 ### Type
 
 - **Roboto** for the interface and **JetBrains Mono** for code, keys, badges and the Vim badge. Both ship with the app as variable woff2 files (Roboto 100 to 900, JetBrains Mono 100 to 800); nothing loads from Google Fonts.
-- The base is **16px** (`body`, line height 1.55). Don't shrink text to fit more on screen. Small fields are `text-sm` on desktop and 16px on phones, where iOS would otherwise zoom.
-- Scale: `text-xs` 12px, `text-sm` 14px (labels, buttons, meta), `text-md` 16px (body, field values), `text-lg` 18px (form and sheet headings; a confirm dialog's is 20px), `text-xl` 22px (page titles), `text-2xl` 28px (Settings and setup titles).
+- The base is **16px** (`body`, line height 1.55). Don't shrink text to fit more on screen. Fields are `text-sm` on desktop and 16px on phones, where iOS would otherwise zoom.
+- Scale: `text-xs` 12px, `text-sm` 14px (labels, buttons, meta), `text-md` 16px (body), `text-lg` 18px (form and sheet headings; a confirm dialog's is 20px), `text-xl` 22px (page titles), `text-2xl` 28px (Settings and setup titles).
 - Weights: 400 body, 500 labels and buttons, 600 primary buttons, section headings and titles.
 - Sentence case everywhere. No eyebrow labels above headings.
 

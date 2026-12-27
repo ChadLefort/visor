@@ -3,7 +3,7 @@
   import VisorKit
 
   enum FieldLook {
-    static let size: CGFloat = 16
+    static let size: CGFloat = 14
     static let inset = Space.sm
     static let radius = Space.xs
     static let placeholder = Color(nsColor: .placeholderTextColor)

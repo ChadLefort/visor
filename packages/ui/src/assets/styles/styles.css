@@ -34,7 +34,7 @@
   background: none;
   min-width: 0;
   width: 100%;
-  font-size: var(--text-md);
+  font-size: var(--input-text);
   line-height: 1.5;
 }
 

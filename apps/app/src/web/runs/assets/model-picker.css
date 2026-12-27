@@ -416,7 +416,7 @@
   background: var(--bg);
   color: var(--text);
   font: inherit;
-  font-size: var(--text-md);
+  font-size: var(--input-text);
 }
 
 .settings-model-trigger svg:last-child {

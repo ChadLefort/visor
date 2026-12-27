@@ -84,7 +84,7 @@
   background: var(--bg-solid);
   color: var(--text);
   font: inherit;
-  font-size: var(--text-md);
+  font-size: var(--input-text);
 }
 
 .sp-icon-button {

@@ -135,7 +135,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--text);
-  font-size: var(--text-md);
+  font-size: var(--input-text);
   outline: none;
   transition:
     border-color 120ms,
@@ -165,7 +165,7 @@
   border-radius: var(--radius-sm);
   background: var(--bg);
   color: var(--text);
-  font-size: var(--text-md);
+  font-size: var(--input-text);
   transition:
     border-color 120ms,
     box-shadow 120ms;
@@ -298,7 +298,6 @@
 
 .field-mono input {
   font-family: var(--mono);
-  font-size: var(--input-text);
 }
 
 .select-trigger {

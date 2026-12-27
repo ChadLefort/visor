@@ -7,7 +7,7 @@ A labelled text input: label above, a 40px field on `bg`, optional description a
 **Use it** for every single-line or multi-line text entry. Text fields, number fields and selects share the one `.field` shape.
 
 - Label: `text-sm` at 500 in `text`, `space-2` above the input.
-- Input: `control-height`, `space-3` side padding, `border`, `radius-sm`, fill `bg`, value in `text` at `text-md` (16px), placeholder in `dim`.
+- Input: `control-height`, `space-3` side padding, `border`, `radius-sm`, fill `bg`, value in `text` at 14px on desktop and 16px on phones (`--input-text`), placeholder in `dim`.
 - Description (`slot="description"`): `muted` at `text-sm`.
 - Invalid: border `danger`, error text in `danger` at `text-sm`.
 - `field-mono` sets the value in JetBrains Mono for paths, branches and commands.

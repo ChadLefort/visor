@@ -1224,7 +1224,7 @@ test("the open search types at the sidebar search's size", async ({ page, openFi
       return [style.fontSize, style.lineHeight];
     });
 
-  expect(await text('.todo-filters .search-field input')).toEqual(['16px', '24px']);
+  expect(await text('.todo-filters .search-field input')).toEqual(['14px', '21px']);
 });
 
 test('the search and filter buttons work from the keyboard, and the list follows', async ({
