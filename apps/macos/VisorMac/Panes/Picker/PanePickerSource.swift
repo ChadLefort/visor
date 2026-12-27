@@ -45,7 +45,7 @@ struct PanePickerSource {
 
     guard !query.isEmpty else {
       return [
-        PanePickerSection(title: Self.places, entries: picks),
+        PanePickerSection(title: Self.places, entries: zip(picks, PanePick.digits).map { entry($0, digit: $1) }),
         rexSection,
         PanePickerSection(title: "Recent", entries: recent),
         PanePickerSection(title: "Detached terminals", entries: shells),
@@ -56,7 +56,9 @@ struct PanePickerSource {
     let found = PaletteResults(app: app, query: query, search: search, only: Self.kept).sections
       .map { PanePickerSection(title: $0.title, entries: $0.entries.filter(goes).map(entry), note: $0.note) }
     let own = [
-      PanePickerSection(title: Self.places, entries: picks.filter { $0.title.localizedStandardContains(query) }),
+      PanePickerSection(
+        title: Self.places,
+        entries: picks.filter { $0.title.localizedStandardContains(query) }.map { entry($0) }),
       rexSection,
       PanePickerSection(title: "Projects", entries: projects),
     ]
@@ -64,14 +66,10 @@ struct PanePickerSource {
     return ([own[0], own[1]] + found + [own[2]]).filter { !$0.entries.isEmpty || !$0.rex.isEmpty || $0.note != nil }
   }
 
-  private var picks: [PanePickerEntry] {
-    PanePick.allCases.map { pick in
-      PanePickerEntry(
-        id: "pick:\(pick.id)", title: pick.title, mark: .icon(pick.icon), digit: pick.digit, offered: offered(pick)
-      ) {
-        open(pick)
-      }
-    }
+  private var picks: [PanePick] { PanePick.allCases.filter(offered) }
+
+  private func entry(_ pick: PanePick, digit: String? = nil) -> PanePickerEntry {
+    PanePickerEntry(id: "pick:\(pick.id)", title: pick.title, mark: .icon(pick.icon), digit: digit) { open(pick) }
   }
 
   private var recent: [PanePickerEntry] {

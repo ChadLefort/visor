@@ -13,7 +13,7 @@ The window splits into panes in the web app and the Mac app, and each pane holds
 2. Pick what goes in it. Press the number on a tile, or type to search your chats, tickets, projects, Jira and GitHub.
 3. Press Return. Esc cancels the split.
 
-In the web app the tiles are **New chat**, **Terminal** and the pages in your rail. Below them are your [Rex windows](#rex-windows) if Rex is running, then your six most recent chats. In the Mac app they are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **Simulator**, **GitHub** and **Servers**. Below those are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
+In the web app the tiles are **New chat**, **Terminal** and the pages in your rail, in its order. Below them are your [Rex windows](#rex-windows) if Rex is running, then your six most recent chats. In the Mac app they are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **GitHub**, **Servers** and **Simulator**, without the ones you don't have or turned off. Both show the first ten, one for each number key. Type the name of anything after that, such as "simulator", to find it. Below those are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
 
 You can also drag things in. Take a chat from the sidebar or a page from the rail, and drop it on the edge of a pane to split it. Drop it in the middle to replace what's there. The Mac app takes files and Jira cards too.
 

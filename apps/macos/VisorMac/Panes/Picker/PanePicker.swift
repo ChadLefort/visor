@@ -315,9 +315,7 @@ private struct PanePickerChoices: View {
     }
 
     let stride = (side.axis == .row ? 1 : columns) * (side == .left || side == .up ? -1 : 1)
-    var to = at + stride
-
-    while tiles.indices.contains(to), !tiles[to].offered { to += stride }
+    let to = at + stride
 
     if tiles.indices.contains(to) {
       state.selected = tiles[to].id
@@ -333,15 +331,14 @@ private struct PanePickerChoices: View {
     let columns = PanePlaceGrid.columns
     let start = (max(tiles.count, 1) - 1) / columns * columns
 
-    return tiles.indices.contains(start + state.column) && tiles[start + state.column].offered
-      ? tiles[start + state.column] : tiles.last(where: \.offered)
+    return tiles.indices.contains(start + state.column) ? tiles[start + state.column] : tiles.last
   }
 
   private func swap(_ shown: Shown, from current: PanePickerEntry?, backwards: Bool) {
     if shown.tiled {
       let onTiles = shown.tiles.contains { $0.id == current?.id }
 
-      if let next = onTiles ? shown.rows.first : shown.tiles.first(where: \.offered) { state.selected = next.id }
+      if let next = onTiles ? shown.rows.first : shown.tiles.first { state.selected = next.id }
 
       return
     }

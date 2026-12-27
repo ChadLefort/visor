@@ -107,6 +107,23 @@ test('a new pane’s arrow keys move by row, and Enter opens the lit choice', as
   await expect(pane(page, 'Calendar, pane 2 of 2')).toBeVisible();
 });
 
+test('every place in the picker has a number key, and the rest are found by typing', async ({
+  page,
+  openFixture,
+}) => {
+  await openSplit(page, openFixture);
+  await pane(page, 'Jira, pane 2 of 2').getByRole('button', { name: 'Change what’s here' }).click();
+
+  const tiles = page.locator('.pane-picker-tiles [role=option]');
+
+  await expect(tiles.locator('kbd')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+  await expect(tiles).toHaveCount(10);
+  await expect(tiles.filter({ hasText: 'Usage' })).toHaveCount(0);
+
+  await page.keyboard.type('usage');
+  await expect(page.locator('.pane-picker [role=option]').first()).toHaveText('Usage');
+});
+
 test('Cancel leaves a pane as it was', async ({ page, openFixture }) => {
   await openSplit(page, openFixture);
 

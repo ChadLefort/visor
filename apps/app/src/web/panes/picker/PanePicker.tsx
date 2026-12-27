@@ -80,7 +80,8 @@ type PickerSection = { id: string; title: string; entries: RexEntry[] };
 
 // oxlint-disable-next-line visor/comments -- the palette's entries navigate the page pane, which hands the page to this one
 const useListed = (pane: string, query: string) => {
-  const tiles = useTiles(pane);
+  const places = useTiles(pane);
+  const tiles = query === '' ? places.slice(0, TILE_KEYS.length) : places;
   const { contains } = useFilter({ sensitivity: 'base' });
   const typed = query.trim();
   const rex = useRexSections(pane, typed);
@@ -209,7 +210,7 @@ export const PanePicker = ({ id }: { id: string }) => {
   });
 
   const { tiles, sections } = useListed(id, query);
-  const numbered = query === '' ? tiles.slice(0, TILE_KEYS.length) : [];
+  const numbered = query === '' ? tiles : [];
 
   const act = (event: KeyboardEvent) => {
     const plain = !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;

@@ -2,7 +2,9 @@ import SwiftUI
 import VisorKit
 
 enum PanePick: String, CaseIterable, Identifiable {
-  case chat, terminal, work, todos, calendar, jira, code, sites, device, github, servers
+  case chat, terminal, work, todos, calendar, jira, code, sites, github, servers, device
+
+  static let digits = (1...10).map { String($0 % 10) }
 
   var id: String { rawValue }
 
@@ -25,12 +27,6 @@ enum PanePick: String, CaseIterable, Identifiable {
     default: place?.paneIcon ?? Image(systemName: "questionmark")
     }
   }
-
-  var digit: String? {
-    guard let at = Self.allCases.firstIndex(of: self), at < 10 else { return nil }
-
-    return "\((at + 1) % 10)"
-  }
 }
 
 struct PanePlaceGrid: View {
@@ -48,7 +44,6 @@ struct PanePlaceGrid: View {
         } label: { hovered in
           PanePlaceTile(entry: entry, selected: entry.id == selected, hovered: hovered)
         }
-        .disabled(!entry.offered)
         .id(entry.id)
       }
     }
@@ -82,7 +77,6 @@ private struct PanePlaceTile: View {
       }
     }
     .contentShape(shape)
-    .opacity(entry.offered ? 1 : 0.4)
     .animation(DeskMotion.hover, value: selected)
     .animation(DeskMotion.hover, value: hovered)
     .accessibilityElement(children: .combine)
@@ -93,6 +87,6 @@ private struct PanePlaceTile: View {
   private var fill: Color {
     if selected { return Palette.accent.opacity(0.12) }
 
-    return Palette.text.opacity(hovered && entry.offered ? 0.06 : 0.03)
+    return Palette.text.opacity(hovered ? 0.06 : 0.03)
   }
 }
