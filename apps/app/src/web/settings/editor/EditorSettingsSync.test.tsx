@@ -124,6 +124,7 @@ it('saves local shared editor changes to the server and ignores device-local lan
 
   expect(saved[0]?.settings.editor?.relativeNumbers).toBe(true);
   expect(saved[0]?.settings.editor).not.toHaveProperty('languagesSeen');
+  await waitFor(() => expect(queryClient.isMutating() + queryClient.isFetching()).toBe(0));
 });
 
 it('does not read or write settings when signed out behind auth', async () => {

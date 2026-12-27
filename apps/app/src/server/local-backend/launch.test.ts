@@ -602,15 +602,17 @@ test("a login shell the launcher couldn't read is left to the backend's first pr
   expect(result.env.HOME).toBe(options.root);
 });
 
+// oxlint-disable-next-line visor/comments -- a shell makes the file before printf writes to it
+const reports = (file: string, words: string) =>
+  `#!/bin/sh\nprintf '%s\\n' ${words} > '${file}.part' && /bin/mv '${file}.part' '${file}'\n`;
+
 test('a keeper is started with the daemon’s command and environment, and runs it itself', async () => {
   const options = await fixture();
   const ready = join(options.root, 'ready.txt');
   const keeper = join(options.root, 'launcher');
 
   await mkdir(options.resourcesPath);
-  await writeFile(keeper, `#!/bin/sh\nprintf '%s\\n' "$OWNER_FIXTURE" "$@" > '${ready}'\n`, {
-    mode: 0o700,
-  });
+  await writeFile(keeper, reports(ready, '"$OWNER_FIXTURE" "$@"'), { mode: 0o700 });
 
   const environment = { HOME: options.root, PATH: '/owner/bin', OWNER_FIXTURE: 'kept' };
 
@@ -639,7 +641,7 @@ test("a checkout's compiled backend runs directly, and a keeper is told which pr
   const environment = { HOME: options.root, PATH: '/owner/bin' };
 
   await mkdir(options.resourcesPath);
-  await writeFile(binary, `#!/bin/sh\nprintf '%s\\n' "$@" > '${ready}'\n`, { mode: 0o700 });
+  await writeFile(binary, reports(ready, '"$@"'), { mode: 0o700 });
 
   await ensureBackend(
     { ...options, daemonPath: binary },
@@ -666,7 +668,7 @@ test("a checkout's compiled backend runs directly, and a keeper is told which pr
   const keeper = join(options.root, 'launcher');
   const program = join(options.root, 'visor-backend.aot');
 
-  await writeFile(keeper, `#!/bin/sh\nprintf '%s\\n' "$@" > '${keeperReady}'\n`, { mode: 0o700 });
+  await writeFile(keeper, reports(keeperReady, '"$@"'), { mode: 0o700 });
 
   await ensureBackend(
     { ...options, daemonPath: program },

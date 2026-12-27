@@ -531,7 +531,8 @@ it('keeps a client that offers HTTP/2 on HTTP/1.1', async () => {
   const socket = connect({
     host: '127.0.0.1',
     port,
-    rejectUnauthorized: false,
+    servername: 'visor.local',
+    ca: certificate,
     ALPNProtocols: ['h2', 'http/1.1'],
   });
 

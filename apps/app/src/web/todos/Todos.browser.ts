@@ -478,11 +478,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.keyboard.press('ArrowLeft');
     await expect.poll(focused).toBe('Drag Second');
     await page.keyboard.press('Enter');
-
-    for (let step = 0; step < 4 && !(await focused())?.startsWith('Insert before'); step++) {
-      await page.keyboard.press('ArrowUp');
-    }
-
+    await expect.poll(focused).toBe('Insert after Second');
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(focused).toBe(`Insert between ${plain.title} and Second`);
+    await page.keyboard.press('ArrowUp');
+    await expect.poll(focused).toBe(`Insert before ${plain.title}`);
     await page.evaluate(() => {
       const seen: string[] = [];
 

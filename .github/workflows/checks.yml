@@ -213,6 +213,14 @@ jobs:
             bun run test:browser --shard=${{ matrix.shard }}/${{ strategy.job-total }}
           fi
 
+      - name: Upload the browser report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-report-${{ matrix.shard }}
+          path: test-results/browser/
+          retention-days: 14
+
   # The frame app's Kotlin unit tests, when the change reaches its Android project or the TypeScript
   # Gradle generates Kotlin from.
   kotlin:

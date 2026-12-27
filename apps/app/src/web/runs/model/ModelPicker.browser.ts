@@ -202,7 +202,13 @@ const checkSelectionAndDismissal = async (page: Page, beforeSelection: string) =
   await status(page, '180 of 180');
   await search(page, 'model-178');
   await expect(firstRow(page)).toContainText('model-178');
-  await page.locator('[aria-label^="Add Model 178"]').click();
+
+  const star = page.locator('[aria-label^="Add Model 178"]');
+
+  // oxlint-disable-next-line visor/comments -- React Aria's lists let clicks through while they scroll
+  // Playwright then scrolls the star to an edge to try again, which scrolls the sheet shut.
+  await expect(star).toHaveCSS('pointer-events', 'auto');
+  await star.click();
   await expect(page.locator('[aria-label^="Remove Model 178"]')).toHaveAttribute(
     'aria-pressed',
     'true',

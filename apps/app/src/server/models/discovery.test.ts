@@ -122,8 +122,10 @@ it('knows a plan sign-in from an API key', async () => {
 
   const probe = await child(
     home,
-    `import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};
+    `import { eventually } from '@visor/testing/eventually.fixture';
+    import { createApplicationModels } from ${JSON.stringify(runtimeUrl)};
     const { models } = await createApplicationModels({});
+    await eventually(() => models.isUsingSubscription('anthropic'));
     console.log(JSON.stringify(['anthropic', 'xai'].map((id) => models.isUsingSubscription(id))));`,
   );
 
