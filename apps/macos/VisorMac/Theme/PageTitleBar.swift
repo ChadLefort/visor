@@ -63,10 +63,10 @@ struct PageTitleLabel: View {
     // A long title is cut short here, or it would push the window's own buttons into the overflow menu.
     WrappingRow(spacing: 0, widest: narrow ? 240 : 480) {
       VStack(alignment: .leading, spacing: 1) {
-        Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
 
         if let subtitle, !subtitle.isEmpty {
-          Text(subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim)
         }
       }
     }

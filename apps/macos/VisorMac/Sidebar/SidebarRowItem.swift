@@ -92,7 +92,7 @@ private struct SidebarRowActions: ViewModifier {
     case .stack(_, let open):
       label.accessibilityValue(open ? "Expanded" : "Collapsed")
     case .fold:
-      Text(row.title).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.muted)
+      Text(row.title).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.muted)
         .padding(.leading, Space.xxs).frame(maxWidth: .infinity, minHeight: SidebarRowLabel.height, alignment: .leading)
         .contentShape(.rect)
         .accessibilityAddTraits(.isButton)
@@ -111,7 +111,7 @@ struct SidebarNote: View {
   var color = Palette.muted
 
   var body: some View {
-    Text(text).font(.system(size: 13)).foregroundStyle(color)
+    Text(text).font(.desk(.body)).foregroundStyle(color)
       .lineLimit(nil)
       .fixedSize(horizontal: false, vertical: true)
       .padding(.vertical, Space.xxs)
@@ -129,7 +129,7 @@ private struct PinnedProjectRow: View {
       HStack(spacing: Space.xs) {
         if project.hasIcon { ProjectIcon(project: project, size: 16) }
 
-        Text(project.name).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(project.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
       }
     }
     .frame(minHeight: SidebarRowLabel.height)
@@ -156,8 +156,8 @@ private struct SidebarRowPreview: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(row.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(4)
-      Text(row.detail).font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(6)
+      Text(row.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(4)
+      Text(row.detail).font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(6)
     }
   }
 }
@@ -204,7 +204,7 @@ struct SidebarRowLabel: View {
         }
 
         if let about = row.about {
-          Text(about).font(.system(size: 12)).foregroundStyle(Palette.muted).lineLimit(2)
+          Text(about).font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(2)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -216,11 +216,11 @@ struct SidebarRowLabel: View {
   }
 
   private func keyLabel(_ key: String) -> some View {
-    Text(key).font(.mono(12)).foregroundStyle(selected ? Palette.accent : Palette.dim).fixedSize()
+    Text(key).font(.mono(.caption)).foregroundStyle(selected ? Palette.accent : Palette.dim).fixedSize()
   }
 
   private var title: some View {
-    Text("\(lead)\(row.title)").font(.system(size: 14)).foregroundStyle(Palette.text)
+    Text("\(lead)\(row.title)").font(.desk(.row)).foregroundStyle(Palette.text)
   }
 
   @ViewBuilder private var marks: some View {

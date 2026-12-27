@@ -18,7 +18,7 @@ struct HomeUsageCornerSetting: View {
         },
         choices: HomeUsageCorner.allCases.map { ($0, $0.label) })
 
-      Text("Your tightest model limit, in a corner of Home.").font(.system(size: 12)).foregroundStyle(Palette.muted)
+      Text("Your tightest model limit, in a corner of Home.").font(.desk(.caption)).foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

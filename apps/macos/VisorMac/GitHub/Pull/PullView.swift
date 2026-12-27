@@ -136,13 +136,13 @@ struct PullView: View {
   private func filesBar(_ detail: GithubPullDetail, hint: String?, counts: Bool) -> some View {
     HStack(spacing: Space.md) {
       if let hint {
-        Label(hint, systemImage: "plus.bubble").font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize()
+        Label(hint, systemImage: "plus.bubble").font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize()
       }
 
       Spacer(minLength: Space.sm)
 
       if counts, let files = model.files {
-        Text("\(model.viewed.count) of \(files.count) viewed").font(.system(size: 13)).foregroundStyle(Palette.muted)
+        Text("\(model.viewed.count) of \(files.count) viewed").font(.desk(.body)).foregroundStyle(Palette.muted)
           .fixedSize()
       }
 

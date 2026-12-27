@@ -127,7 +127,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
       heading
       actionRow
     }
-    .font(.system(size: 28, weight: .medium))
+    .font(.desk(.hero, weight: .medium))
     .textSelection(.enabled)
     .accessibilityElement(children: .contain)
   }
@@ -140,7 +140,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
         .accessibilityAddTraits(.isHeader)
 
       WrappingRow(spacing: Space.sm, centered: true) { facts }
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .foregroundStyle(Palette.muted)
         .frame(minHeight: 30, alignment: .leading)
         .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +149,7 @@ struct DetailHeading<Facts: View, Actions: View>: View {
 
   private var actionRow: some View {
     HStack(spacing: 0) { actions }
-      .font(.system(size: 13.5))
+      .font(.desk(.row))
       .textSelection(.disabled)
       .fixedSize()
   }
@@ -209,7 +209,7 @@ struct PageCrumbs: View {
       Text("/").accessibilityHidden(true)
       current.foregroundStyle(Palette.text)
     }
-    .font(.system(size: 14))
+    .font(.desk(.row))
     .foregroundStyle(Palette.muted)
     .lineLimit(1)
     .accessibilityElement(children: .contain)
@@ -236,7 +236,7 @@ struct FeedAuthor: View {
 
   var body: some View {
     PersonPhoto(name: name, photo: photo, source: source, size: 24)
-    Text(name).font(.system(size: 14, weight: .bold)).foregroundStyle(Palette.text)
+    Text(name).font(.desk(.row, weight: .bold)).foregroundStyle(Palette.text)
     Text(action).foregroundStyle(Palette.muted)
     Spacer(minLength: Space.xs)
 
@@ -262,7 +262,7 @@ struct FeedCardGhost: View {
         Text(GhostSamples.line(wave) + " " + GhostSamples.line(wave + 2))
         Text(GhostSamples.line(wave + 3))
       }
-      .font(.system(size: 15))
+      .font(.desk(.reading))
       .lineLimit(1)
       .ghost(wave + 1)
       .padding(.horizontal, PageCard.side)
@@ -281,7 +281,7 @@ struct FeedCard<Heading: View, Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.xs) { heading }
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .padding(.horizontal, PageCard.side)
         .frame(maxWidth: .infinity, minHeight: Self.header, alignment: .leading)
         .cardBand()

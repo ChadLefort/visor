@@ -86,7 +86,7 @@ struct WorkflowStagesEditor: View {
 
   private var ghost: some View {
     VStack(alignment: .leading, spacing: Space.sectionGap) {
-      Text("Default workflow").font(.system(size: 13)).frame(width: 280, alignment: .leading).ghost(0)
+      Text("Default workflow").font(.desk(.body)).frame(width: 280, alignment: .leading).ghost(0)
 
       StageCanvasGhost()
     }
@@ -133,7 +133,7 @@ struct WorkflowStagesEditor: View {
       .buttonStyle(BoardButtonStyle())
 
       Text("Changes reach only work that hasn't finished its first stage.")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
     }
   }
@@ -161,10 +161,10 @@ struct WorkflowStagesEditor: View {
   private var saveBar: some View {
     HStack(spacing: Space.md) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(saving ? "Saving…" : "Unsaved changes").font(.system(size: 13, weight: .semibold))
+        Text(saving ? "Saving…" : "Unsaved changes").font(.desk(.body, weight: .semibold))
 
         if let problem {
-          Text(problem).font(.system(size: 12)).foregroundStyle(Palette.red).lineLimit(3)
+          Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red).lineLimit(3)
         }
       }
 

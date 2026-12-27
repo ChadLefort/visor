@@ -151,7 +151,7 @@ struct MacCronEditor: View {
     if let scripts = app.dashboard?.scripts {
       if scripts.names.isEmpty, draft.script == nil {
         Text("Put a script in \(scripts.folder) to run it before the prompt.")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
       } else {
         VStack(alignment: .leading, spacing: Space.xs) {
@@ -182,7 +182,7 @@ struct MacCronEditor: View {
           Text(
             "Runs first, from \(scripts.folder). Its output goes before the prompt, and a run where it prints nothing is skipped."
           )
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
         }
@@ -210,7 +210,7 @@ struct MacCronEditor: View {
           confirmingDelete = true
         } label: {
           Label("Delete", systemImage: "trash")
-            .font(.system(size: 13.5, weight: .medium))
+            .font(.desk(.row, weight: .medium))
             .padding(.horizontal, Space.sm)
             .frame(height: 32)
         }
@@ -223,12 +223,12 @@ struct MacCronEditor: View {
 
       if let saveError {
         Text(saveError)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.red)
           .lineLimit(2)
       } else if let problem {
         Text(problem)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
       }
@@ -243,7 +243,7 @@ struct MacCronEditor: View {
 
   private func fieldLabel(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: 13, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .foregroundStyle(Palette.text)
   }
 
@@ -299,7 +299,7 @@ private struct MacCronContextSection: View {
     if !todos.isEmpty || !events.isEmpty || !chats.isEmpty {
       VStack(alignment: .leading, spacing: Space.xs) {
         Text("Context for each run")
-          .font(.system(size: 13, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(Palette.text)
 
         VStack(alignment: .leading, spacing: 4) {
@@ -335,7 +335,7 @@ private struct MacCronContextSection: View {
   }
 
   private func row(_ title: String, _ symbol: String) -> some View {
-    Label(title, systemImage: symbol).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1)
+    Label(title, systemImage: symbol).font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(1)
   }
 
   private func strings(_ key: String) -> [String] {

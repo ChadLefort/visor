@@ -19,7 +19,7 @@ struct TodoRepeatSection: View {
 
             if TodoRepeat(schedule) != .never { Text(Self.note) }
           }
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
         }
@@ -122,7 +122,7 @@ struct TodoStartSection: View {
           }
 
           if let note = instanceNote {
-            Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            Text(note).font(.desk(.caption)).foregroundStyle(Palette.muted)
               .fixedSize(horizontal: false, vertical: true)
           }
         }

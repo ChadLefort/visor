@@ -86,7 +86,7 @@ struct StepMarker: View {
         Image(systemName: "minus").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
       case .waiting(let number):
         Circle().strokeBorder(Palette.text.opacity(0.14))
-        Text("\(number)").font(.mono(11)).foregroundStyle(Palette.dim)
+        Text("\(number)").font(.mono(.tag)).foregroundStyle(Palette.dim)
       case .current(let tint, let sign):
         Circle().strokeBorder(tint)
         Self.shown(sign).foregroundStyle(tint)
@@ -101,7 +101,7 @@ struct StepMarker: View {
   @ViewBuilder private static func shown(_ sign: StepMark.Sign) -> some View {
     switch sign {
     case .dot: Circle().frame(width: 6, height: 6)
-    case .number(let number): Text("\(number)").font(.mono(11)).fontWeight(.semibold)
+    case .number(let number): Text("\(number)").font(.mono(.tag)).fontWeight(.semibold)
     case .symbol(let name): Image(systemName: name).font(.system(size: 9, weight: .bold))
     }
   }

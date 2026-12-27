@@ -56,13 +56,13 @@ private struct NeedPreview: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
         NeedIcon(row: row)
-        Text(row.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(row.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
-      Text(row.subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+      Text(row.subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       if !row.detail.isEmpty {
-        Text(row.detail).font(.system(size: 13)).lineSpacing(3).foregroundStyle(Palette.muted).lineLimit(8)
+        Text(row.detail).font(.desk(.body)).lineSpacing(3).foregroundStyle(Palette.muted).lineLimit(8)
       }
     }
   }

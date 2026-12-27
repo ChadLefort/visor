@@ -16,7 +16,7 @@ struct SuggestedCrons: View {
 struct SuggestedCronsNote: View {
   var body: some View {
     Text("No crons yet. Switch one of these on, or make your own with New cron.")
-      .font(.system(size: 14)).foregroundStyle(Palette.muted)
+      .font(.desk(.row)).foregroundStyle(Palette.muted)
   }
 }
 
@@ -37,7 +37,7 @@ private struct SuggestedCron: View {
       Text("Suggested")
       if discord { CronNoteLabel(note: .postsToDiscord) }
     } footer: {
-      Text("Switch it on to run it on this schedule.").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Switch it on to run it on this schedule.").font(.desk(.body)).foregroundStyle(Palette.dim)
         .frame(minHeight: 32)
       Spacer(minLength: Space.md)
       Button("Customize", systemImage: "pencil", action: customize).buttonStyle(BoardButtonStyle())

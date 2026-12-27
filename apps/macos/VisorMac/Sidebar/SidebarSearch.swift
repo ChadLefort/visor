@@ -84,7 +84,7 @@ struct SidebarSearchField: View {
           .foregroundStyle(Palette.muted)
           .hint("Clear search")
       } else if let key = keyboard.preferences.keys.labels("app.filter").first, !typing.wrappedValue {
-        Text(key).font(.system(size: 11.5)).foregroundStyle(Palette.dim)
+        Text(key).font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
 
     }

@@ -13,7 +13,7 @@ struct FrameIconPicker: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       if let label {
-        Text(label).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
 
       HStack(spacing: Space.xs) {
@@ -57,7 +57,7 @@ struct FrameIconPicker: View {
             onChange(nil)
           }
           .labelStyle(.iconOnly)
-          .font(.system(size: 11, weight: .semibold))
+          .font(.desk(.tag, weight: .semibold))
           .frame(width: 24, height: 24)
           .buttonStyle(QuietButtonStyle())
           .hint("Remove icon")
@@ -66,7 +66,7 @@ struct FrameIconPicker: View {
 
       if let hint {
         Text(hint)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }

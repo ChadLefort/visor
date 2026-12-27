@@ -15,16 +15,16 @@ struct FramePhotosCard: View {
       HStack(spacing: 10) {
         Image(systemName: "photo").font(.system(size: 17)).foregroundStyle(Palette.muted)
         Text("Photos")
-          .font(.system(size: 17, weight: .semibold))
+          .font(.desk(.cardTitle, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 8)
-        Text("From Immich").font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text("From Immich").font(.desk(.body)).foregroundStyle(Palette.dim)
       }
 
       if !view.immich.configured {
         Text("Connect Immich under Bot, Connectors to show your photos while the frame is idle.")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       } else {
@@ -32,7 +32,7 @@ struct FramePhotosCard: View {
       }
 
       if let albumsProblem = model.albumsProblem {
-        Text(albumsProblem).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+        Text(albumsProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
 
       if view.immich.searchRefused == true {
@@ -45,7 +45,7 @@ struct FramePhotosCard: View {
 
       HStack(alignment: .top, spacing: 20) {
         VStack(alignment: .leading, spacing: 6) {
-          Text("Order").font(.system(size: 13)).foregroundStyle(Palette.dim)
+          Text("Order").font(.desk(.body)).foregroundStyle(Palette.dim)
           DeskSegments(
             label: "Order",
             selection: photoOrder,
@@ -54,7 +54,7 @@ struct FramePhotosCard: View {
         }
 
         VStack(alignment: .leading, spacing: 6) {
-          Text("Each photo").font(.system(size: 13)).foregroundStyle(Palette.dim)
+          Text("Each photo").font(.desk(.body)).foregroundStyle(Palette.dim)
           NumberStepper(
             "Each photo", value: photoSeconds, in: Self.seconds.min...Self.seconds.max, step: 5, unit: "seconds")
         }
@@ -79,7 +79,7 @@ struct FramePhotosCard: View {
       BoardPicker(title: "Show photos from", selection: sourceKey, choices: sourceChoices)
 
       if let note = sourceNote {
-        Text(note).font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text(note).font(.desk(.body)).foregroundStyle(Palette.dim)
       }
     }
   }
@@ -115,7 +115,7 @@ struct FramePhotosCard: View {
 
   private var fitPicker: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text("Fit").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Fit").font(.desk(.body)).foregroundStyle(Palette.dim)
 
       Grid(horizontalSpacing: 10, verticalSpacing: 10) {
         GridRow {
@@ -140,9 +140,9 @@ struct FramePhotosCard: View {
     } label: {
       VStack(alignment: .leading, spacing: 8) {
         fitArt(fill: fill)
-        Text(words?.label ?? id).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Palette.text)
+        Text(words?.label ?? id).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
         Text(words?.about ?? "")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -195,7 +195,7 @@ struct FramePhotosCard: View {
   private func infoHint(_ text: String) -> some View {
     HStack(spacing: 8) {
       Image(systemName: "info.circle").font(.system(size: 14))
-      Text(text).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+      Text(text).font(.desk(.body)).fixedSize(horizontal: false, vertical: true)
     }
     .foregroundStyle(Palette.blue)
   }
@@ -289,7 +289,7 @@ struct FrameScreensCard: View {
       HStack(spacing: 10) {
         Image(systemName: "square.grid.2x2").font(.system(size: 17)).foregroundStyle(Palette.muted)
         Text("Screens")
-          .font(.system(size: 17, weight: .semibold))
+          .font(.desk(.cardTitle, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
       }
@@ -316,7 +316,7 @@ struct FrameScreensCard: View {
       Text(
         "Tap the photos for \(layout.tabs.first?.title ?? "the first tab") and swipe between tabs. \(FrameFormatting.idleSentence(layout.idleAfter))"
       )
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
 
@@ -361,7 +361,7 @@ struct FrameScreensCard: View {
       VStack(alignment: .leading, spacing: 6) {
         thumb()
         Text(name)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
       }
@@ -384,7 +384,7 @@ struct FrameScreensCard: View {
           .overlay {
             Image(systemName: "plus").font(.system(size: 18)).foregroundStyle(Palette.dim)
           }
-        Text("Add a tab").font(.system(size: 13)).foregroundStyle(Palette.muted).lineLimit(1)
+        Text("Add a tab").font(.desk(.body)).foregroundStyle(Palette.muted).lineLimit(1)
       }
       .opacity(disabled ? 0.5 : 1)
       .contentShape(.rect)
@@ -395,7 +395,7 @@ struct FrameScreensCard: View {
 
   private var sizeControl: some View {
     HStack(spacing: 12) {
-      Text("Size").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Size").font(.desk(.body)).foregroundStyle(Palette.dim)
       DeskSegments(
         label: "Size",
         selection: scale,
@@ -406,7 +406,7 @@ struct FrameScreensCard: View {
 
   private var idleControl: some View {
     HStack(spacing: 12) {
-      Text("Back to photos after").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Back to photos after").font(.desk(.body)).foregroundStyle(Palette.dim)
       BoardPicker(
         title: "Back to photos after",
         selection: idleAfter,

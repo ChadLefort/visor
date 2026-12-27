@@ -63,9 +63,9 @@ struct ToolbarOverview: View {
   private func chipLabel(_ count: Int, one: String, many: String, symbol: String, open: Bool = false) -> some View {
     HStack(spacing: 6) {
       Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.accent)
-      Text(count, format: .number).font(.mono(14)).foregroundStyle(Palette.text)
+      Text(count, format: .number).font(.mono(.row)).foregroundStyle(Palette.text)
 
-      if !narrow { Text(count == 1 ? one : many).font(.system(size: 14)).foregroundStyle(Palette.muted) }
+      if !narrow { Text(count == 1 ? one : many).font(.desk(.row)).foregroundStyle(Palette.muted) }
     }
     .boardChip(open: open)
     .accessibilityElement(children: .ignore)
@@ -103,14 +103,14 @@ struct JiraWatcher: View {
       HStack(spacing: 6) {
         Image(systemName: "arrow.triangle.branch").font(.system(size: 13)).foregroundStyle(Palette.accent)
         Text(jira.baseline == true ? "Jira watcher active" : "Jira watcher initializing")
-          .font(.system(size: 14))
+          .font(.desk(.row))
           .foregroundStyle(Palette.muted)
       }
       .boardChip()
 
       if let lastPoll {
         Text(lastPoll)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .monospacedDigit()
           .foregroundStyle(Palette.dim)
           .fixedSize()

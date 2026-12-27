@@ -237,7 +237,7 @@ private struct OtherVisorSection: View {
     if !folds.contains(instance.url) {
       ForEach(error, id: \.self) { error in
         Label(error, systemImage: "exclamationmark.triangle")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .frame(maxWidth: .infinity, minHeight: ConversationRowLabel.height, alignment: .leading)
           .selectionDisabled()
@@ -246,7 +246,7 @@ private struct OtherVisorSection: View {
 
       ForEach(items) { item in
         LinkedItemRow(item: item)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .frame(maxWidth: .infinity, minHeight: ConversationRowLabel.height, alignment: .leading)
           .contentShape(.rect)
           .help(item.summary)
@@ -356,7 +356,7 @@ private struct ArchivedMoreRow: View {
         LoadingRing(size: .small)
       } else if let problem {
         VStack(spacing: Space.xs) {
-          Text(problem).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+          Text(problem).font(.desk(.caption)).foregroundStyle(Palette.muted)
           Button("Try again", action: more).buttonStyle(BoardButtonStyle())
         }
       } else if !ended {
@@ -381,7 +381,7 @@ private struct ArchivedItemLabel: View {
       ConversationRowLabel(item: item)
 
       ZStack(alignment: .trailing) {
-        Text(ConversationRow.when(archived)).font(.system(size: 12.5)).foregroundStyle(Palette.dim).monospacedDigit()
+        Text(ConversationRow.when(archived)).font(.desk(.caption)).foregroundStyle(Palette.dim).monospacedDigit()
           .opacity(hovering ? 0 : 1)
 
         Button("Unarchive") { app.perform(.archive(item.key, false)) }

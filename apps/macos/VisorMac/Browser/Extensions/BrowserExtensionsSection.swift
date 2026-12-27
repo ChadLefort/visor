@@ -71,9 +71,9 @@ private struct AddedExtensionRow: View {
         ExtensionIcon(image: unpacked?.image, size: 28).foregroundStyle(Palette.muted).frame(width: 28, height: 28)
 
         VStack(alignment: .leading, spacing: 2) {
-          Text(item.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.text)
+          Text(item.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
 
-          if let detail { Text(detail).font(.system(size: 13)).foregroundStyle(Palette.muted) }
+          if let detail { Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted) }
         }
 
         Spacer(minLength: Space.sm)
@@ -90,7 +90,7 @@ private struct AddedExtensionRow: View {
       if item.isOn {
         VStack(alignment: .leading, spacing: Space.xs) {
           HStack {
-            Text("Allow in ticket chats").font(.system(size: 13)).foregroundStyle(Palette.text)
+            Text("Allow in ticket chats").font(.desk(.body)).foregroundStyle(Palette.text)
             Spacer(minLength: Space.sm)
             Toggle(
               "Allow \(item.name) in ticket chats",
@@ -101,7 +101,7 @@ private struct AddedExtensionRow: View {
           }
 
           ForEach(unpacked?.shortcuts ?? [], id: \.command) { shortcut in
-            Text(words(for: shortcut)).font(.system(size: 13)).foregroundStyle(Palette.muted)
+            Text(words(for: shortcut)).font(.desk(.body)).foregroundStyle(Palette.muted)
           }
 
           if case .failed(let reason) = library.work[item.id] {

@@ -57,34 +57,14 @@ struct SettingsLabel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(title).font(.system(size: 14.5)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.row)).foregroundStyle(Palette.text)
 
       if let detail {
-        Text(detail).font(.system(size: 12.5)).foregroundStyle(Palette.dim).fixedSize(
+        Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim).fixedSize(
           horizontal: false, vertical: true)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-struct BoardSwitch: ToggleStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Button {
-      configuration.isOn.toggle()
-    } label: {
-      Capsule()
-        .fill(configuration.isOn ? Palette.accent : Palette.text.opacity(0.15))
-        .frame(width: 40, height: 24)
-        .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-          Circle().fill(.white).frame(width: 20, height: 20).shadow(color: .black.opacity(0.2), radius: 1, y: 1)
-            .padding(2)
-        }
-        .contentShape(.capsule)
-    }
-    .buttonStyle(.plain)
-    .animation(DeskMotion.enter, value: configuration.isOn)
-    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
 }
 
@@ -94,9 +74,9 @@ struct SettingsCardTitle: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
 
-      if let detail { Text(detail).font(.system(size: 13)).foregroundStyle(Palette.dim) }
+      if let detail { Text(detail).font(.desk(.body)).foregroundStyle(Palette.dim) }
     }
     .accessibilityAddTraits(.isHeader)
   }

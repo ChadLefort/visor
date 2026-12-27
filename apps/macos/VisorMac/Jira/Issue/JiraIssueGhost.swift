@@ -30,7 +30,7 @@ struct JiraIssueGhost: View {
           Text(GhostSamples.line(1) + " " + GhostSamples.line(3))
           Text(GhostSamples.line(4))
         }
-        .font(.system(size: 15))
+        .font(.desk(.reading))
         .lineLimit(1)
         .ghost(1, label: "Loading \(key)")
         .cardBlock()
@@ -67,6 +67,6 @@ struct JiraIssueCrumbs: View {
   let key: String
 
   var body: some View {
-    PageCrumbs(root: "Jira", open: { app.show(Place.jira.path) }, current: Text(key).font(.mono(14)))
+    PageCrumbs(root: "Jira", open: { app.show(Place.jira.path) }, current: Text(key).font(.mono(.row)))
   }
 }

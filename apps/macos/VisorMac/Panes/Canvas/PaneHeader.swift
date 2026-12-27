@@ -34,22 +34,22 @@ struct PaneHeader: View {
       mark(face)
 
       Text(face.title)
-        .font(.system(size: 13, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(focused ? Palette.text : Palette.muted)
         .layoutPriority(layout.preferSubtitle ? 0.5 : 1)
 
       if let crumb = face.crumb {
-        Text("›").font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text("›").font(.desk(.body)).foregroundStyle(Palette.dim)
 
         Text(crumb)
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.muted)
           .layoutPriority(layout.preferSubtitle ? 0.5 : 0.9)
       }
 
       if layout.showSubtitle, let subtitle = face.subtitle {
         Text(subtitle)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .truncationMode(face.subtitleKeeps)
           .layoutPriority(layout.preferSubtitle ? 1 : 0)
@@ -227,7 +227,7 @@ private struct LinkedConversationChip: View {
         Image(systemName: "bubble.left")
           .font(.system(size: 10, weight: .semibold))
         Text(label)
-          .font(.system(size: 11.5, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .lineLimit(1)
           .truncationMode(.tail)
       }

@@ -75,7 +75,7 @@ struct InstanceSwitcherPopover: View {
           .font(.system(size: 13, weight: .medium))
           .foregroundStyle(Palette.accent)
         Text("Manage instances…")
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.accent)
         Spacer(minLength: 0)
         Image(systemName: "chevron.right")
@@ -376,10 +376,10 @@ private struct InstanceSwitcherRow: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(row.member.name)
-          .font(.system(size: 14, weight: row.isCurrent ? .medium : .regular))
+          .font(.desk(.row, weight: row.isCurrent ? .medium : .regular))
           .foregroundStyle(row.isDisabled ? Palette.muted : Palette.text)
         Text(row.subtitle)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
       }
       .lineLimit(1)
@@ -408,13 +408,13 @@ private struct InstanceSwitcherRow: View {
           .fill(row.status.dotColor)
           .frame(width: 8, height: 8)
         Text(row.status.label)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(row.status.dotColor)
       }
 
       if let lastSeen = row.status.lastSeenText {
         Text(lastSeen)
-          .font(.system(size: 11))
+          .font(.desk(.tag))
           .foregroundStyle(Palette.dim)
       }
     }

@@ -52,11 +52,11 @@ struct AssignedTicketRow: View {
   }
 
   private var key: some View {
-    Text(candidate.key).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
+    Text(candidate.key).font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
   }
 
   private var title: some View {
-    Text(candidate.summary).font(.system(size: 14.5)).foregroundStyle(Palette.text).lineLimit(1)
+    Text(candidate.summary).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
   }
 
   private var controls: some View {
@@ -64,7 +64,7 @@ struct AssignedTicketRow: View {
       RuntimeChoice(runtime: $runtime)
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .boardChip()
         .disabled(starting)

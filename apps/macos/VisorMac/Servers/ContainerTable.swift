@@ -42,14 +42,14 @@ struct ContainersGhost<Controls: View>: View {
           HStack(spacing: Space.md) {
             HStack(spacing: Space.xs) {
               Circle().fill(Palette.border).frame(width: 8, height: 8)
-              Text(item.name).font(.mono(12.5))
+              Text(item.name).font(.mono(.caption))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(item.systemName).frame(width: 76, alignment: .leading)
             Text(ServerText.containerCPU(item.cpu)).frame(width: 85, alignment: .leading)
             Text(ServerText.bytes(item.memory)).frame(width: 66, alignment: .trailing)
           }
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .lineLimit(1)
           .ghostRow(index, label: label)
           .padding(.horizontal, Space.md)
@@ -167,7 +167,7 @@ struct ContainerControls: View {
 
 extension View {
   fileprivate func containerChip(on: Bool, tint: Color = Palette.accent) -> some View {
-    font(.system(size: 13, weight: .medium))
+    font(.desk(.body, weight: .medium))
       .foregroundStyle(on ? tint : Palette.muted)
       .padding(.horizontal, Space.sm)
       .frame(minHeight: 28)

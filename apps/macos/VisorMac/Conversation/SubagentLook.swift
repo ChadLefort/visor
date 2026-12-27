@@ -38,7 +38,7 @@ struct SubagentReplyField: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      if let error { Text(error).font(.system(size: 12.5)).foregroundStyle(Palette.red) }
+      if let error { Text(error).font(.desk(.caption)).foregroundStyle(Palette.red) }
 
       ComposerCard<EmptyView>(
         text: $text, focused: $focused, placeholder: prompt, dictation: dictation, canSend: !empty && !sending,

@@ -113,12 +113,12 @@ struct VmDesktopPane: View {
       }
 
       Text(title)
-        .font(.system(size: 14, weight: .semibold))
+        .font(.desk(.row, weight: .semibold))
         .foregroundStyle(Palette.text)
 
       if let detail, !detail.isEmpty {
         Text(detail)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .frame(maxWidth: 420)
           .fixedSize(horizontal: false, vertical: true)

@@ -314,7 +314,7 @@ private struct WindowItems: ViewModifier {
                   Button("Show sidebar", systemImage: "sidebar.left") { keyboard.toggleSidebar() }
                     .labelStyle(QuietIconLabel())
                     .buttonStyle(QuietButtonStyle())
-                    .font(.system(size: 16))
+                    .font(.desk(.title))
                     .underPaneMap()
                     .vimLandingDim(.toolbar)
                     .hint("Show sidebar", action: "app.sidebar")

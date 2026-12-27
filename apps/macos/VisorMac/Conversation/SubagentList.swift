@@ -42,7 +42,7 @@ struct SubagentList: View {
         }
 
         Text("↩ opens its drawer · esc closes")
-          .font(.mono(12))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.dim)
           .padding(.horizontal, Space.sm)
           .padding(.top, 6)

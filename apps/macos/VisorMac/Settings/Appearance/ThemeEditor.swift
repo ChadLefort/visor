@@ -98,9 +98,9 @@ private struct PaletteColor: View {
           .fill(Color(hexString: hex) ?? .gray)
           .strokeBorder(Palette.text.opacity(0.2))
           .frame(width: 22, height: 22)
-        Text(label).font(.system(size: 13)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(label).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: Space.xs)
-        Text(hex).font(.mono(12)).foregroundStyle(Palette.dim)
+        Text(hex).font(.mono(.caption)).foregroundStyle(Palette.dim)
       }
       .padding(.horizontal, Space.xs)
       .frame(height: 38)
@@ -122,7 +122,7 @@ private struct ColorChannels: View {
   var body: some View {
     PopoverPanel(width: 300) {
       VStack(alignment: .leading, spacing: Space.md) {
-        Text(label).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(label).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
 
         channel("Hue", $hue)
         channel("Saturation", $saturation)
@@ -138,7 +138,7 @@ private struct ColorChannels: View {
 
   private func channel(_ name: String, _ value: Binding<Double>) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(name).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+      Text(name).font(.desk(.caption)).foregroundStyle(Palette.muted)
       BoardSlider(
         value: Binding(
           get: { value.wrappedValue },

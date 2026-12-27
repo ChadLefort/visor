@@ -14,7 +14,7 @@ struct PullDiffPane: View {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
           if let problem = model.pull.problem {
             Label("Can't read the pull request: \(problem)", systemImage: "exclamationmark.triangle")
-              .font(.system(size: 12)).foregroundStyle(Palette.red).padding(.bottom, Space.sm)
+              .font(.desk(.caption)).foregroundStyle(Palette.red).padding(.bottom, Space.sm)
           }
 
           ForEach(model.files ?? [], id: \.path) { file in
@@ -165,7 +165,7 @@ private struct PullDiffSection: View {
         .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Palette.borderSubtle) }
       }
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .padding(.trailing, Space.xl)
     .padding(.top, 10)
     .padding(.bottom, 14)

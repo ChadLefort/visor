@@ -123,7 +123,7 @@ struct BackupsView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(Self.when(backup.at))
-        Text(Self.detail(backup)).font(.system(size: 12)).foregroundStyle(Palette.muted)
+        Text(Self.detail(backup)).font(.desk(.caption)).foregroundStyle(Palette.muted)
       }
 
       Spacer(minLength: Space.md)

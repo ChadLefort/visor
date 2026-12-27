@@ -43,7 +43,7 @@ struct VmChip: View {
         .frame(maxHeight: .infinity)
         .background(Palette.text.opacity(0.05))
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .lineLimit(1)
       .headerChip(open: open)
     }
@@ -73,7 +73,7 @@ struct VmChip: View {
           if !vm.image.isEmpty { Text("Image: \(vm.shortImage)") }
           if vm.clone { Text("Clone workspace") }
         }
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .padding(.horizontal, Space.sm)
         .padding(.bottom, Space.xs)
@@ -83,7 +83,7 @@ struct VmChip: View {
         if let busy {
           HStack(spacing: Space.xs) {
             LoadingRing(size: .small)
-            Text(busy).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            Text(busy).font(.desk(.caption)).foregroundStyle(Palette.muted)
           }
           .padding(.horizontal, Space.sm)
           .padding(.vertical, Space.xs)
@@ -141,10 +141,10 @@ struct VmChip: View {
             VStack(alignment: .leading, spacing: Space.xs) {
               let deletion = app.deletion(of: vm)
 
-              Text(deletion.title).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Palette.text)
+              Text(deletion.title).font(.desk(.caption, weight: .medium)).foregroundStyle(Palette.text)
 
               Text(deletion.lines.joined(separator: "\n\n"))
-                .font(.system(size: 12))
+                .font(.desk(.caption))
                 .foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -169,7 +169,7 @@ struct VmChip: View {
         }
       } else {
         Text("No VM found for \(TerminalPaneModel.short(folder)).")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .padding(.horizontal, Space.sm)
           .padding(.vertical, Space.xs)

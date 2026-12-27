@@ -17,7 +17,7 @@ struct LinkedConversationBanner: View {
           .foregroundStyle(Palette.yellow)
 
         Text("\(notice). Detach to keep as an ordinary \(kind) pane.")
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.tail)
@@ -26,12 +26,12 @@ struct LinkedConversationBanner: View {
 
         Button("Detach") { store.detachLinkedConversation(in: pane) }
           .buttonStyle(.plain)
-          .font(.system(size: 12, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .foregroundStyle(Palette.accent)
 
         Button("Close") { store.close(pane) }
           .buttonStyle(.plain)
-          .font(.system(size: 12, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .foregroundStyle(Palette.muted)
       }
       .padding(.horizontal, Space.md)

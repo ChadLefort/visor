@@ -152,7 +152,7 @@ struct FrameScreenStrip: View {
           }
 
         Text("Add a tab")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .lineLimit(1)
           .fixedSize()
@@ -204,7 +204,7 @@ struct FrameScreenStrip: View {
 
   private func pill(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: 11.5))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 9)
       .padding(.vertical, 3)
@@ -237,7 +237,7 @@ struct FrameScreenStrip: View {
         )
 
       name
-        .font(.system(size: 12.5, weight: selected ? .medium : .regular))
+        .font(.desk(.caption, weight: selected ? .medium : .regular))
         .foregroundStyle(selected ? Palette.text : Palette.muted)
         .lineLimit(1)
     }
@@ -285,7 +285,7 @@ private struct FrameStripTabItem: View {
                 .foregroundStyle(selected ? Palette.accent : Palette.muted)
             }
             Text(tab.title)
-              .font(.system(size: 12.5, weight: selected ? .medium : .regular))
+              .font(.desk(.caption, weight: selected ? .medium : .regular))
               .foregroundStyle(selected ? Palette.text : Palette.muted)
               .lineLimit(1)
           }

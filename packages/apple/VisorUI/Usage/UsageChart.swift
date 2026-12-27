@@ -117,9 +117,9 @@ struct UsageChart: View {
 
 enum UsageChartType {
   #if os(macOS)
-    static let legend = Font.system(size: 13)
+    static let legend = Font.desk(.body)
     static let legendSwatch: CGFloat = 10
-    static let note = Font.system(size: 12)
+    static let note = Font.desk(.caption)
     static let noteSwatch: CGFloat = 8
     static let noteGap: CGFloat = 16
     static let notePadding: CGFloat = 12

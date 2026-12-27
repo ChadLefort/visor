@@ -35,7 +35,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
           Spacer(minLength: Space.xs)
 
-          accessory.font(.system(size: 12)).foregroundStyle(Palette.muted)
+          accessory.font(.desk(.caption)).foregroundStyle(Palette.muted)
         }
         .padding(.top, Space.sm)
         .padding(.bottom, Space.xs)
@@ -48,7 +48,7 @@ struct DetailsSection<Content: View, Accessory: View>: View {
 
       if open { content.padding(.bottom, Space.sm) }
     }
-    .font(.system(size: 13.5))
+    .font(.desk(.row))
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

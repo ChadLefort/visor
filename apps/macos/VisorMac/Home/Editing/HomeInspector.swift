@@ -21,7 +21,7 @@ struct HomeInspector: View {
             settings(picked, box)
           } else {
             Text("Pick a card to change its size or remove it. Drag a card to move it, or its corner to resize it.")
-              .font(.system(size: 13))
+              .font(.desk(.body))
               .foregroundStyle(Palette.muted)
           }
         }
@@ -43,8 +43,8 @@ struct HomeInspector: View {
 
   @ViewBuilder private func settings(_ card: HomeCard, _ box: HomeBox) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text(card.kind.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-      Text("Column \(box.x + 1), row \(box.y + 1)").font(.system(size: 12)).foregroundStyle(Palette.muted)
+      Text(card.kind.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Column \(box.x + 1), row \(box.y + 1)").font(.desk(.caption)).foregroundStyle(Palette.muted)
     }
 
     Grid(horizontalSpacing: Space.sm, verticalSpacing: Space.sm) {
@@ -60,11 +60,11 @@ struct HomeInspector: View {
         round("Taller", "plus") { place(card.id, box.sized(0, 1)) }.disabled(box.h >= HomeGrid.cardRows)
       }
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .foregroundStyle(Palette.text)
 
     HStack(spacing: Space.xs) {
-      Text("Move").font(.system(size: 13)).foregroundStyle(Palette.muted)
+      Text("Move").font(.desk(.body)).foregroundStyle(Palette.muted)
       Spacer()
       move("Left", "chevron.left", card, box.moved(-1, 0)).disabled(box.x == 0)
       move("Up", "chevron.up", card, box.moved(0, -1)).disabled(box.y == 0)
@@ -138,7 +138,7 @@ struct HomeInspector: View {
     Text("Add a card").heading(.section).padding(.bottom, Space.xs)
 
     if full {
-      Text("Home holds \(HomeGrid.most) cards. Remove one to add another.").font(.system(size: 12))
+      Text("Home holds \(HomeGrid.most) cards. Remove one to add another.").font(.desk(.caption))
         .foregroundStyle(Palette.dim)
     }
 
@@ -156,9 +156,9 @@ struct HomeInspector: View {
               .background(Palette.accentSoft, in: .rect(cornerRadius: 9))
 
             VStack(alignment: .leading, spacing: 2) {
-              Text(kind.title).font(.system(size: 13)).foregroundStyle(Palette.text)
+              Text(kind.title).font(.desk(.body)).foregroundStyle(Palette.text)
               Text(missing.map { "Needs \($0). Connect it in Settings, Connectors." } ?? kind.hint)
-                .font(.system(size: 12)).foregroundStyle(Palette.muted)
+                .font(.desk(.caption)).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

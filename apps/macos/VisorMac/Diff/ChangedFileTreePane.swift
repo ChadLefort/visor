@@ -235,14 +235,14 @@ struct ChangedFileTreePane: View {
         Text("Files").sectionLabel()
 
         Text("\(files.count)")
-          .font(.mono(11.5))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.dim)
 
         Spacer(minLength: Space.xs)
 
         if content.viewed != nil, !files.isEmpty {
           Text("\(viewedCount) of \(files.count) viewed")
-            .font(.system(size: 11.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.muted)
             .monospacedDigit()
             .lineLimit(1)
@@ -443,7 +443,7 @@ private struct TreeFolderRow: View {
           .foregroundStyle(Palette.muted)
 
         Text(row.name)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.middle)
@@ -553,7 +553,7 @@ private struct TreeFileRow: View {
       FileTypeIcon(path: file.path, size: 14)
 
       TreeFileName(name: row.name)
-        .font(.mono(12.5))
+        .font(.mono(.caption))
         .foregroundStyle(seen && !active ? Palette.muted : Palette.text)
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -562,7 +562,7 @@ private struct TreeFileRow: View {
           Image(systemName: "text.bubble")
             .font(.system(size: 10))
           Text("\(comments)")
-            .font(.mono(11))
+            .font(.mono(.tag))
         }
         .foregroundStyle(Palette.muted)
         .accessibilityLabel("\(comments) \(comments == 1 ? "comment" : "comments")")
@@ -577,11 +577,11 @@ private struct TreeFileRow: View {
             Text("−\(counts.removed)").foregroundStyle(Palette.red)
           }
         }
-        .font(.mono(11))
+        .font(.mono(.tag))
       }
 
       Text(FileIcon.letter(file.change))
-        .font(.mono(11.5, weight: .bold))
+        .font(.mono(.caption, weight: .bold))
         .foregroundStyle(FileIcon.tint(file.change))
     }
     .frame(minHeight: 28)

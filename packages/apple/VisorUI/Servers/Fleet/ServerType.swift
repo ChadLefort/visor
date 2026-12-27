@@ -2,18 +2,18 @@ import SwiftUI
 
 enum ServerType {
   #if os(macOS)
-    static let label = Font.system(size: 16)
-    static let value = Font.system(size: 16, weight: .medium)
-    static let detail = Font.system(size: 12)
-    static let small = Font.system(size: 13)
-    static let note = Font.system(size: 14)
-    static let medium = Font.system(size: 14, weight: .medium)
-    static let chartTitle = Font.system(size: 16, weight: .semibold)
-    static let legend = Font.mono(13)
-    static let axis = Font.system(size: 11)
-    static let code = Font.mono(13)
+    static let label = Font.desk(.title)
+    static let value = Font.desk(.title, weight: .medium)
+    static let detail = Font.desk(.caption)
+    static let small = Font.desk(.body)
+    static let note = Font.desk(.row)
+    static let medium = Font.desk(.row, weight: .medium)
+    static let chartTitle = Font.desk(.title, weight: .semibold)
+    static let legend = Font.mono(.body)
+    static let axis = Font.desk(.tag)
+    static let code = Font.mono(.body)
 
-    static func reading(_ weight: Font.Weight = .medium) -> Font { .mono(14, weight: weight) }
+    static func reading(_ weight: Font.Weight = .medium) -> Font { .mono(.row, weight: weight) }
   #else
     static let label = Font.subheadline
     static let value = Font.mono(13, weight: .medium)

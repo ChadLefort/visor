@@ -64,7 +64,7 @@ struct BrowserExtensionView: View {
         if let code, Date.now.timeIntervalSince1970 * 1000 < code.expiresAt {
           LabeledContent("Connection code") {
             HStack(spacing: Space.sm) {
-              Text(code.code).font(.mono(13)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+              Text(code.code).font(.mono(.body)).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
               Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(code.code) }
                 .labelStyle(.iconOnly)
                 .buttonStyle(HoverRowStyle(radius: 6))
@@ -132,7 +132,7 @@ struct BrowserExtensionView: View {
         Text(
           "Connected \(Date(timeIntervalSince1970: pairing.createdAt / 1000).formatted(date: .abbreviated, time: .shortened))"
         )
-        Text(pairing.extensionId).font(.mono(11)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
+        Text(pairing.extensionId).font(.mono(.tag)).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
       }
 
       Spacer(minLength: Space.md)

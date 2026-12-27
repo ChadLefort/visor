@@ -32,7 +32,7 @@ struct LinkedWork: View {
       }
     } content: {
       if linked.isEmpty {
-        Text("No chat or run is linked yet.").font(.system(size: 14)).foregroundStyle(Palette.muted)
+        Text("No chat or run is linked yet.").font(.desk(.row)).foregroundStyle(Palette.muted)
           .boardCardRow(minHeight: 30)
       }
 
@@ -143,12 +143,12 @@ private struct LinkedWorkRow: View {
           StatusIcon(ticket: item)
 
           VStack(alignment: .leading, spacing: 3) {
-            Text(item.summary).font(.system(size: 14)).foregroundStyle(Palette.text)
-            Text("\(item.statusLine) · \(item.updated.ago)").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+            Text(item.summary).font(.desk(.row)).foregroundStyle(Palette.text)
+            Text("\(item.statusLine) · \(item.updated.ago)").font(.desk(.caption)).foregroundStyle(Palette.dim)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
 
-          Text(item.isChat ? "Chat" : "Development").font(.system(size: 12)).foregroundStyle(Palette.muted)
+          Text(item.isChat ? "Chat" : "Development").font(.desk(.caption)).foregroundStyle(Palette.muted)
             .padding(.horizontal, Space.xs)
             .frame(height: 22)
             .background(Palette.text.opacity(0.07), in: .capsule)

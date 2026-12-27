@@ -7,11 +7,11 @@ struct PaneToolbarLeading: View {
   var body: some View {
 
     VStack(alignment: .leading, spacing: 2) {
-      Text("Tab \(store.bar.number(of: store.bar.shownID))").font(.system(size: 14, weight: .bold))
+      Text("Tab \(store.bar.number(of: store.bar.shownID))").font(.desk(.row, weight: .bold))
         .foregroundStyle(Palette.text)
 
       Text(store.countLine)
-        .font(.system(size: 11.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
     }
     .lineLimit(1)
@@ -146,7 +146,7 @@ private struct PaneTab: View {
         if workspace.panes.count > 1 { Text("+\(workspace.panes.count - 1)").foregroundStyle(Palette.dim) }
       }
     }
-    .font(.system(size: 12.5, weight: .medium))
+    .font(.desk(.caption, weight: .medium))
     .foregroundStyle(shown || dropping ? Palette.text : hovered ? Palette.text : Palette.muted)
     .lineLimit(1)
     .padding(.vertical, active && keyboard.preferences.vim ? 3 : 6)

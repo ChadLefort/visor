@@ -206,7 +206,7 @@ private struct AddProjectFooter: View {
 
   var body: some View {
     if let problem {
-      Text(problem).font(.system(size: 12)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
+      Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, Space.md)
         .padding(.top, Space.xs)
     }

@@ -102,7 +102,7 @@ struct ConversationListPage<Content: View, Aside: View>: View {
     let allPicked = shown.allSatisfy { picked.contains($0.key) }
 
     return HStack(spacing: Space.xs) {
-      Text("\(count) selected").font(.system(size: 13)).foregroundStyle(Palette.muted).monospacedDigit()
+      Text("\(count) selected").font(.desk(.body)).foregroundStyle(Palette.muted).monospacedDigit()
         .padding(.leading, Space.sm)
 
       Button(allPicked ? "Deselect all" : "Select all") { picked = allPicked ? [] : Set(shown.map(\.key)) }

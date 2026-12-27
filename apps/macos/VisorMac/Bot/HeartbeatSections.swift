@@ -108,7 +108,7 @@ private struct HeartbeatWhenSection: View {
       HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
         Text("When")
         Text((store.value(.timeZone)?.string ?? "").replacing("_", with: " "))
-          .font(.system(size: 13, weight: .regular)).foregroundStyle(Palette.dim)
+          .font(.desk(.body, weight: .regular)).foregroundStyle(Palette.dim)
       }
     } footer: {
       if let footer { Text(footer) }

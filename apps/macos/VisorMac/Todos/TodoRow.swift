@@ -189,7 +189,7 @@ struct TodoListRow: View {
 
   private var title: some View {
     Text(todo.title)
-      .font(.system(size: 16, weight: todo.done ? .regular : .medium))
+      .font(.desk(.title, weight: todo.done ? .regular : .medium))
       .foregroundStyle(todo.done ? Palette.dim : Palette.text)
       .strikethrough(todo.done, color: Palette.dim)
       .lineLimit(rows.narrow ? 2 : 1)
@@ -203,7 +203,7 @@ struct TodoListRow: View {
         Image(systemName: "calendar").font(.system(size: compact ? 11 : 12)).accessibilityHidden(true)
         Text(TodoDetails.moment(words, at)).lineLimit(1)
       }
-      .font(.system(size: compact ? 13 : 14))
+      .font(.desk(compact ? .body : .row))
       .foregroundStyle(todo.dueTint)
       .monospacedDigit()
       .lineLimit(1)
@@ -223,7 +223,7 @@ struct TodoListRow: View {
           .frame(width: 14, height: 14)
         Text(there.map { "\(words) on \($0)" } ?? words)
       }
-      .font(.system(size: 14, weight: .medium))
+      .font(.desk(.row, weight: .medium))
       .foregroundStyle(needsYou ? Palette.yellow : Palette.accent)
       .lineLimit(1)
       .fixedSize()
@@ -238,7 +238,7 @@ struct TodoListRow: View {
         label
       }
     case .unknown:
-      Text("Unknown").font(.system(size: 14)).foregroundStyle(Palette.dim).fixedSize()
+      Text("Unknown").font(.desk(.row)).foregroundStyle(Palette.dim).fixedSize()
     case .idle:
       EmptyView()
     }
@@ -261,7 +261,7 @@ struct TodoListRow: View {
       .hint("More")
     }
     .labelStyle(TodoActionLabel())
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .opacity(shown ? 1 : 0)
     .animation(DeskMotion.hover, value: shown)
   }
@@ -294,7 +294,7 @@ struct TodoDetails: View {
 
     if !items.isEmpty {
       WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs, widest: 280) { ForEach(items) { $0.view } }
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .foregroundStyle(Palette.muted)
         .lineLimit(1)
     }
@@ -397,7 +397,7 @@ private struct TodoDetail: Identifiable {
   private var label: some View {
     HStack(spacing: Space.xxs) {
       mark.frame(width: 14, height: 14).accessibilityHidden(true)
-      Text(text).font(mono ? .mono(13) : nil).lineLimit(1)
+      Text(text).font(mono ? .mono(.body) : nil).lineLimit(1)
     }
     .foregroundStyle(tint ?? Palette.muted)
     .padding(.horizontal, projectTint == nil ? 0 : 6)

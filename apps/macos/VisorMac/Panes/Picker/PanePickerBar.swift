@@ -54,7 +54,7 @@ struct PanePickerBar: View {
         PaneKeyHint(title: "Cancel", caps: KeyChord.plain("Escape").caps, run: cancel)
       }
     }
-    .font(.system(size: 12.5))
+    .font(.desk(.caption))
     .foregroundStyle(Palette.muted)
     .lineLimit(1)
     .padding(.horizontal, 14)
@@ -105,7 +105,7 @@ struct PaneKeyCap: View {
     let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
 
     Text(text)
-      .font(.system(size: 11, weight: .medium))
+      .font(.desk(.tag, weight: .medium))
       .foregroundStyle(tint)
       .padding(.horizontal, 5)
       .frame(minWidth: 20, minHeight: 20)

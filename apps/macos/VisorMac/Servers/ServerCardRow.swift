@@ -30,7 +30,7 @@ struct ServerCardRow: View {
           .lineLimit(1)
           .fixedSize()
       }
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .frame(minHeight: 28)
 
       VStack(alignment: .leading, spacing: Space.xxs) {
@@ -39,7 +39,7 @@ struct ServerCardRow: View {
           Spacer()
           Text("Now \(ServerText.percent(system.cpu)), peak \(ServerText.percent(peak))").monospacedDigit()
         }
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
 
         Spark(points: system.spark ?? []).frame(height: 48)
@@ -65,7 +65,7 @@ struct ServerCardRow: View {
       (network.map { ["↓ \(ServerText.rate($0.recv))  ↑ \(ServerText.rate($0.sent))"] } ?? []) + facts
 
     return Text(parts.joined(separator: " · "))
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .monospacedDigit()
       .foregroundStyle((system.unhealthyContainers ?? 0) > 0 ? Palette.red : Palette.muted)
       .lineLimit(1)

@@ -50,8 +50,8 @@ struct AccountView: View {
       AccountAvatar(owner: app.owner, size: 40)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text(app.owner?.name ?? "").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
-        Text(app.owner.map { "@\($0.username)" } ?? "").font(.system(size: 14)).foregroundStyle(Palette.muted)
+        Text(app.owner?.name ?? "").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(app.owner.map { "@\($0.username)" } ?? "").font(.desk(.row)).foregroundStyle(Palette.muted)
       }
 
       Spacer(minLength: Space.md)
@@ -64,7 +64,7 @@ struct AccountView: View {
 
   private var nameField: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text("Name").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Name").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
 
       HStack(spacing: Space.sm) {
         TextField("Name", text: $name, prompt: Text("Your name"))

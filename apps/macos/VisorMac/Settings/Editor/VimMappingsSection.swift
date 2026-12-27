@@ -34,7 +34,7 @@ struct VimMappingsSection: View {
     return VStack(alignment: .leading, spacing: Space.xxs) {
       HStack(spacing: Space.sm) {
         Text(mapping.mode.label)
-          .font(.system(size: 12.5, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .foregroundStyle(Palette.muted)
           .frame(width: 56, alignment: .leading)
 
@@ -51,18 +51,18 @@ struct VimMappingsSection: View {
           model.remove(mapping, app: app)
         }
         .labelStyle(.iconOnly)
-        .font(.system(size: 11, weight: .semibold))
+        .font(.desk(.tag, weight: .semibold))
         .frame(width: 24, height: 24)
         .buttonStyle(QuietButtonStyle())
         .hint("Remove \(mapping.from)")
       }
 
       if case .problem(let message) = checked {
-        Text(message).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+        Text(message).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
 
       if let taken {
-        Text(taken).font(.system(size: 12.5)).foregroundStyle(Palette.yellow)
+        Text(taken).font(.desk(.caption)).foregroundStyle(Palette.yellow)
       }
     }
   }
@@ -71,7 +71,7 @@ struct VimMappingsSection: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .bottom, spacing: Space.sm) {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Mode").font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text("Mode").font(.desk(.caption)).foregroundStyle(Palette.dim)
           BoardPicker(
             title: "Mode",
             selection: $mode,
@@ -80,7 +80,7 @@ struct VimMappingsSection: View {
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Keys").font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text("Keys").font(.desk(.caption)).foregroundStyle(Palette.dim)
           TextField("Keys", text: $from, prompt: Text("jk"))
             .labelsHidden()
             .autocorrectionDisabled()
@@ -90,7 +90,7 @@ struct VimMappingsSection: View {
         }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text("Do").font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text("Do").font(.desk(.caption)).foregroundStyle(Palette.dim)
           TextField("Do", text: $to, prompt: Text("<Esc>"))
             .labelsHidden()
             .autocorrectionDisabled()
@@ -106,11 +106,11 @@ struct VimMappingsSection: View {
       }
 
       if let problem {
-        Text(problem).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+        Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
 
       if let warned {
-        Text(warned).font(.system(size: 12.5)).foregroundStyle(Palette.yellow)
+        Text(warned).font(.desk(.caption)).foregroundStyle(Palette.yellow)
       }
     }
     .onChange(of: mode) { clearFeedback() }

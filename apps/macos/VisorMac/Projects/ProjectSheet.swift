@@ -114,7 +114,7 @@ struct ProjectSheet: View {
   }
 
   private func note(_ text: String) -> some View {
-    Text(text).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(nil)
+    Text(text).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(nil)
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Space.sm)
       .padding(.top, 6)
@@ -126,7 +126,7 @@ struct ProjectSheet: View {
         if edit.memoryBudget != nil {
           Button("Use the global budget") { edit.memoryBudget = nil }
             .buttonStyle(.plain)
-            .font(.system(size: 12, weight: .medium))
+            .font(.desk(.caption, weight: .medium))
             .foregroundStyle(Palette.accent)
         }
       }
@@ -141,7 +141,7 @@ struct ProjectSheet: View {
         BudgetSlider.caption(
           budget, shown: dragged ?? edit.memoryBudget ?? budget.fallback, fallbackName: "Global budget")
       )
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.dim)
       .monospacedDigit()
       .padding(.horizontal, Space.sm)
@@ -155,10 +155,10 @@ struct ProjectSheet: View {
       ProjectIcon(project: edit.preview, size: 28)
 
       VStack(alignment: .leading, spacing: 2) {
-        Text("Edit project").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Edit project").font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Text(edit.project.path)
-          .font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+          .font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
           .truncationMode(.middle).textSelection(.enabled)
           .help(edit.project.path)
       }
@@ -216,7 +216,7 @@ struct ProjectSheet: View {
     } label: {
       HStack(spacing: Space.xs) {
         ProjectIcon(project: look.preview, size: 18)
-        Text(icon.label).font(.system(size: 13)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(icon.label).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: 0)
       }
       .padding(.horizontal, 10)

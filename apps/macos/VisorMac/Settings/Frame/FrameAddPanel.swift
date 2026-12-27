@@ -28,7 +28,7 @@ struct FrameAddPanel: View {
     VStack(alignment: .leading, spacing: 12) {
       if screen == FrameEditor.nightScreen {
         Text("Nothing goes on the night screen.")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
         Spacer(minLength: 0)
       } else {
@@ -70,7 +70,7 @@ struct FrameAddPanel: View {
       .scrollIndicators(.automatic)
 
       Text("Drag one onto the frame, or press Enter to put it in the first free spot.")
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -81,7 +81,7 @@ struct FrameAddPanel: View {
   private var devicesList: some View {
     if catalog?.connected != true {
       Text("Connect Home Assistant under Bot, Connectors to add its devices.")
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
@@ -116,7 +116,7 @@ struct FrameAddPanel: View {
       ScrollView {
         if groups.isEmpty {
           Text("No devices match.")
-            .font(.system(size: 12.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .padding(.top, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -124,7 +124,7 @@ struct FrameAddPanel: View {
           LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(groups, id: \.id) { group in
               Text(group.name)
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.desk(.caption, weight: .medium))
                 .foregroundStyle(Palette.dim)
                 .padding(.horizontal, 8)
                 .padding(.top, 8)
@@ -231,8 +231,8 @@ private struct FrameLibraryRow: View {
           .background(Palette.text.opacity(0.06), in: .rect(cornerRadius: 8))
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(item.label).font(.system(size: 13.5)).foregroundStyle(Palette.text).lineLimit(1)
-          Text(item.hint).font(.system(size: 11.5)).foregroundStyle(Palette.dim).lineLimit(1)
+          Text(item.label).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(item.hint).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -272,11 +272,11 @@ private struct FrameDeviceRow: View {
 
         VStack(alignment: .leading, spacing: 1) {
           Text(option.shortName ?? option.name)
-            .font(.system(size: 13.5))
+            .font(.desk(.row))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
           Text(subtitle)
-            .font(.system(size: 11.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
         }

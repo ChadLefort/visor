@@ -21,8 +21,6 @@ enum HomeRoom {
   static let row: CGFloat = 34
   static let tall: CGFloat = 52
   static let todo: CGFloat = 38
-  static let text: CGFloat = 14
-  static let detail: CGFloat = 12
 
   static func height(_ rows: Int) -> CGFloat { room(HomeGridLayout.height(rows)) }
 
@@ -60,7 +58,7 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
           Image(systemName: kind.symbol).font(.system(size: 14)).frame(width: 16).accessibilityHidden(true)
         }
         .labelStyle(HomeCardTitleStyle())
-        .font(.system(size: HomeRoom.text, weight: .semibold))
+        .font(.desk(.row, weight: .semibold))
         .foregroundStyle(Palette.muted)
 
         Spacer(minLength: 0)
@@ -68,7 +66,7 @@ struct HomeCardFrame<Trailing: View, Content: View>: View {
         if editing {
           Color.clear.frame(width: HomeRoom.removeButton)
         } else {
-          trailing.font(.system(size: HomeRoom.text))
+          trailing.font(.desk(.row))
         }
       }
       .frame(height: HomeRoom.header)
@@ -134,8 +132,8 @@ struct HomeEmpty<Action: View>: View {
 
   private var words: some View {
     VStack(spacing: Space.xxs) {
-      Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-      if let detail { Text(detail).font(.system(size: 13)).foregroundStyle(Palette.dim) }
+      Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+      if let detail { Text(detail).font(.desk(.body)).foregroundStyle(Palette.dim) }
     }
   }
 }
@@ -158,11 +156,11 @@ struct HomeRow<Leading: View, Trailing: View>: View {
     Button(action: action) {
       HStack(spacing: Space.xs) {
         leading
-        Text(title).font(.system(size: HomeRoom.text, weight: strong ? .semibold : .regular))
+        Text(title).font(.desk(.row, weight: strong ? .semibold : .regular))
           .foregroundStyle(color)
           .lineLimit(1)
         Spacer(minLength: Space.xs)
-        trailing.font(.system(size: HomeRoom.detail)).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
+        trailing.font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1).fixedSize()
       }
       .padding(.horizontal, HomeRoom.side)
       .frame(height: HomeRoom.row)

@@ -26,7 +26,7 @@ struct CopilotServerRow: View {
 
         if let total = model.status?.total, total > 0 {
           Text("\(megabytes(model.status?.received ?? 0)) of \(megabytes(total)) MB")
-            .font(.system(size: 12.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .monospacedDigit()
         }
@@ -46,7 +46,7 @@ struct CopilotServerRow: View {
         Text("Copilot language server · \(Self.installedSize)").foregroundStyle(Palette.text)
 
         if let removeError = model.removeError {
-          Text(removeError).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+          Text(removeError).font(.desk(.caption)).foregroundStyle(Palette.red)
         }
       }
 
@@ -63,7 +63,7 @@ struct CopilotServerRow: View {
       VStack(alignment: .leading, spacing: 3) {
         Text("Copilot language server").foregroundStyle(Palette.text)
         Text(model.status?.error ?? "From GitHub, \(Self.downloadSize).")
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(model.status?.error == nil ? Palette.dim : Palette.red)
       }
 

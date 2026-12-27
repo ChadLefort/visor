@@ -84,7 +84,7 @@ private struct TerminalFailureView: View {
       if !detached.isEmpty {
         VStack(alignment: .leading, spacing: Space.xs) {
           Text("DETACHED TERMINALS")
-            .font(.system(size: 11.5, weight: .semibold))
+            .font(.desk(.caption, weight: .semibold))
             .tracking(0.5)
             .foregroundStyle(Palette.dim)
 
@@ -92,10 +92,10 @@ private struct TerminalFailureView: View {
             HStack(spacing: Space.sm) {
               VStack(alignment: .leading, spacing: 2) {
                 Text(shell.program.isEmpty ? "Shell" : shell.program)
-                  .font(.system(size: 13, weight: .medium))
+                  .font(.desk(.body, weight: .medium))
                   .foregroundStyle(Palette.text)
                 Text(TerminalPaneModel.short(shell.folder))
-                  .font(.mono(11.5))
+                  .font(.mono(.caption))
                   .foregroundStyle(Palette.dim)
                   .lineLimit(1)
                   .truncationMode(.head)
@@ -166,7 +166,7 @@ private struct TerminalNotice: View {
           }
         }
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 12)
       .padding(.vertical, narrow ? 8 : 6)
@@ -221,7 +221,7 @@ private struct TerminalNotice: View {
     let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
 
     return Text(text)
-      .font(.system(size: 11, weight: .medium))
+      .font(.desk(.tag, weight: .medium))
       .foregroundStyle(Palette.onAccent)
       .padding(.horizontal, 5)
       .frame(minWidth: 20, minHeight: 20)
@@ -242,7 +242,7 @@ private struct TerminalNotice: View {
 private struct TerminalNoticeLook: ViewModifier {
   func body(content: Content) -> some View {
     content
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, 12)
       .padding(.vertical, 6)

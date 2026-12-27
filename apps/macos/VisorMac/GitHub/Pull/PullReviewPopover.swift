@@ -50,7 +50,7 @@ struct PullReviewPopover: View {
       .padding(Space.xs)
 
       if let problem {
-        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.system(size: 13))
+        Label(problem, systemImage: "exclamationmark.triangle.fill").font(.desk(.body))
           .foregroundStyle(Palette.red).padding(Space.sm)
       }
     }

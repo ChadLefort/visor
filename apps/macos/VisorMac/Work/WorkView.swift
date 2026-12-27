@@ -127,7 +127,7 @@ struct WorkView: View {
         HeldHeaderPreview(held: held) {
           HStack(spacing: Space.xs) {
             ProjectIcon(project: project)
-            Text(project.name).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.text)
+            Text(project.name).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
           }
         }
       }

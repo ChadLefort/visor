@@ -33,7 +33,7 @@ private struct UsageModelsCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      Text("Models").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Models").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
         .padding(.horizontal, Space.lg)
         .padding(.top, 18)
@@ -61,7 +61,7 @@ private struct UsageModelsCard: View {
         }
         Text("Share").frame(minWidth: 112, alignment: .trailing)
       }
-      .font(.system(size: 14, weight: .medium))
+      .font(.desk(.row, weight: .medium))
       .foregroundStyle(Palette.dim)
       .padding(.bottom, Space.xs)
 
@@ -77,8 +77,8 @@ private struct UsageModelsCard: View {
       HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
         Circle().fill(tone).frame(width: 8, height: 8)
         VStack(alignment: .leading, spacing: 2) {
-          Text(model.name).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
-          Text(UsageWords.conversations(model.conversations)).font(.system(size: 12)).foregroundStyle(Palette.dim)
+          Text(model.name).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(UsageWords.conversations(model.conversations)).font(.desk(.caption)).foregroundStyle(Palette.dim)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -92,7 +92,7 @@ private struct UsageModelsCard: View {
         Text("\(Int(model.share.rounded()))%").frame(width: 40, alignment: .trailing)
       }
     }
-    .font(.mono(13))
+    .font(.mono(.body))
     .foregroundStyle(Palette.text)
     .padding(.vertical, Space.sm)
     .accessibilityElement(children: .combine)
@@ -107,7 +107,7 @@ private struct UsagePlacesCard: View {
     let most = places.map(\.cost).max() ?? 0
 
     VStack(alignment: .leading, spacing: 0) {
-      Text("Where it went").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Where it went").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
         .padding(.horizontal, Space.lg)
         .padding(.top, 18)
@@ -119,14 +119,14 @@ private struct UsagePlacesCard: View {
         } label: {
           VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
-              Text(place.name).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+              Text(place.name).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
               Spacer(minLength: Space.md)
-              Text(UsageLabels.cost(place.cost)).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.text)
+              Text(UsageLabels.cost(place.cost)).font(.mono(.body, weight: .semibold)).foregroundStyle(Palette.text)
             }
 
             HStack(spacing: Space.md) {
               SegmentedBar(fraction: most > 0 ? place.cost / most : 0, tint: Palette.orange)
-              Text(place.isProject ? "Project" : "Conversation").font(.system(size: 12)).foregroundStyle(Palette.muted)
+              Text(place.isProject ? "Project" : "Conversation").font(.desk(.caption)).foregroundStyle(Palette.muted)
             }
           }
           .padding(.horizontal, Space.lg)

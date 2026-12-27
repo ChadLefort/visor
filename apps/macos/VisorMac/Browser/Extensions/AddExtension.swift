@@ -57,7 +57,7 @@ struct AddExtensionButton: View {
         HStack(spacing: Space.xs) {
           if request.running { LoadingRing(size: .mini) } else { Image(systemName: "puzzlepiece.extension") }
 
-          if wide { Text("Add to Visor").font(.system(size: 13, weight: .medium)) }
+          if wide { Text("Add to Visor").font(.desk(.body, weight: .medium)) }
         }
         .padding(.horizontal, Space.sm)
         .frame(height: ControlHeight.regular - BarButtonStyle.inset * 2)

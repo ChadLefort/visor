@@ -36,7 +36,7 @@ struct GitHistorySearch: View {
 
         TextField("Search by SHA, message or author", text: $text)
           .textFieldStyle(.plain)
-          .font(.system(size: 13.5))
+          .font(.desk(.row))
           .focused($typing)
           .verbatimInput()
           .submitLabel(.search)

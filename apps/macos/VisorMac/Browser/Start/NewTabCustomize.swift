@@ -9,7 +9,7 @@ struct NewTabCustomize: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack {
-        Text("Customize new tab").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Customize new tab").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.sm)
@@ -44,7 +44,7 @@ struct NewTabCustomize: View {
   }
 
   private var engineTitle: some View {
-    Text("Search engine").font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+    Text("Search engine").font(.desk(.reading, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
   }
 
   private var enginePicker: some View {

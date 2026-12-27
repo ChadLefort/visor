@@ -25,7 +25,7 @@ struct GithubFilterMenu: View {
       if filter.narrows {
         Button("Clear", systemImage: "xmark") { filter = GithubListFilter() }
           .labelStyle(.titleAndIcon)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .buttonStyle(.plain)
           .padding(.horizontal, Space.xs)

@@ -228,7 +228,7 @@ private struct HeaderLinks: View {
         CheckGlyph(state: detail.pull.checks, size: 14)
         Text("Checks").foregroundStyle(Palette.text)
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .padding(.horizontal, 10)
     }
     .headerChip(open: checking)
@@ -254,7 +254,7 @@ private struct HeaderLinks: View {
 
         if fit != .dots { Text(title).foregroundStyle(Palette.text).frame(maxWidth: 150, alignment: .leading) }
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .lineLimit(1)
       .padding(.horizontal, 10)
     }
@@ -304,7 +304,7 @@ private struct HeaderChipLabel: View {
         .background(Palette.text.opacity(0.05))
       }
     }
-    .font(.system(size: 12))
+    .font(.desk(.caption))
     .lineLimit(1)
     .headerChip()
   }

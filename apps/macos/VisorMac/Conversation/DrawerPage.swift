@@ -25,10 +25,10 @@ struct DrawerPage<Actions: View, Content: View, Footer: View>: View {
         EmptyView()
       } title: {
         VStack(alignment: .leading, spacing: 2) {
-          Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
 
           if let subtitle, !subtitle.isEmpty {
-            Text(subtitle).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
+            Text(subtitle).font(.desk(.row)).foregroundStyle(Palette.muted).lineLimit(1)
           }
         }
       } actions: {
@@ -153,7 +153,7 @@ struct DrawerToolStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 13.5, weight: .medium))
+      .font(.desk(.row, weight: .medium))
       .foregroundStyle(
         configuration.role == .destructive
           ? Palette.red : hovering || configuration.isPressed ? Palette.text : Palette.muted

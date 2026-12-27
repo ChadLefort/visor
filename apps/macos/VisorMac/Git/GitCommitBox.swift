@@ -17,12 +17,12 @@ struct GitCommitBox: View {
 
     VStack(alignment: .leading, spacing: Space.xs) {
       if let problem = git.commitMessageError ?? git.commitSettings.failure {
-        Text(problem).font(.system(size: 12)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
+        Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red).fixedSize(horizontal: false, vertical: true)
       }
 
       TextField("Commit message", text: $git.commitDraft, axis: .vertical)
         .textFieldStyle(.plain)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .lineLimit(2...8)
         .focused($focused)
         .disabled(git.generatingCommitMessage)
@@ -121,14 +121,14 @@ struct GitCommitBox: View {
       if let model {
         ProviderMark(provider: model.provider, size: 13)
 
-        if named { Text(name(model)).font(.mono(12)).lineLimit(1) }
+        if named { Text(name(model)).font(.mono(.caption)).lineLimit(1) }
       } else {
         Image(systemName: "cpu")
 
         if named { Text("Default model").lineLimit(1) }
       }
     }
-    .font(.system(size: 12.5))
+    .font(.desk(.caption))
     .chip()
   }
 

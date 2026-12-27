@@ -133,7 +133,7 @@ struct AuthenticationView: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(passkey.name ?? "Passkey")
-        Text(Self.passkeyDetail(passkey)).font(.system(size: 12)).foregroundStyle(Palette.muted)
+        Text(Self.passkeyDetail(passkey)).font(.desk(.caption)).foregroundStyle(Palette.muted)
       }
 
       Spacer(minLength: Space.md)

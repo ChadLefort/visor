@@ -126,7 +126,7 @@ struct EventPanelRows<Content: View>: View {
           }
         }
       }
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .padding(.horizontal, Space.lg)
       .padding(.bottom, Space.sm)
     }

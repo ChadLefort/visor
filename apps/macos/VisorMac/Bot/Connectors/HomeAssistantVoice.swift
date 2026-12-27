@@ -57,7 +57,7 @@ struct HomeAssistantVoice: View {
   }
 
   private func note(_ text: String) -> some View {
-    Text(text).font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+    Text(text).font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
   }
 
   private func setup(_ code: String) -> some View {
@@ -71,7 +71,7 @@ struct HomeAssistantVoice: View {
           Text("\(index + 1).").monospacedDigit()
           Text(step).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         }
-        .font(.system(size: 13)).foregroundStyle(Palette.muted)
+        .font(.desk(.body)).foregroundStyle(Palette.muted)
       }
     }
   }
@@ -153,7 +153,7 @@ private struct ConnectorPart<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
-      Text(title).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
       content
     }

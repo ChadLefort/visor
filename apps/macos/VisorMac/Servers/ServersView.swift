@@ -184,10 +184,10 @@ private struct ServersHeader: View {
 
   private var heading: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Text("Servers").font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text)
+      Text("Servers").font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
-      Text(subtitle ?? " ").font(.system(size: 14)).foregroundStyle(Palette.muted)
+      Text(subtitle ?? " ").font(.desk(.row)).foregroundStyle(Palette.muted)
     }
     .lineLimit(1)
   }
@@ -354,7 +354,7 @@ private struct SystemsGrid: View {
 
                 Text("Open \(notice.name)").foregroundStyle(Palette.accent)
               }
-              .font(.system(size: 14))
+              .font(.desk(.row))
               .padding(.horizontal, Space.md)
               .padding(.vertical, Space.sm)
               .frame(maxWidth: .infinity, minHeight: 53, alignment: .leading)

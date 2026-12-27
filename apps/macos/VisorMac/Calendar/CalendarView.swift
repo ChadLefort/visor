@@ -326,7 +326,7 @@ private struct CalendarStepStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 13.5, weight: .medium))
+      .font(.desk(.row, weight: .medium))
       .foregroundStyle(Palette.text)
       .padding(.horizontal, Space.xs)
       .frame(minWidth: 34)
@@ -351,7 +351,7 @@ private struct CalendarLegend: View {
           .labelStyle(TintedIconLabel(tint: Palette.calendar(kind.tint)))
       }
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .foregroundStyle(Palette.muted)
     .fixedSize()
     .accessibilityElement(children: .combine)

@@ -133,10 +133,10 @@ struct MacGitCommitView: View {
           if !model.binaryFiles.isEmpty {
             VStack(alignment: .leading, spacing: Space.xxs) {
               Text("\(model.binaryFiles.count) binary \(model.binaryFiles.count == 1 ? "file" : "files")")
-                .font(.system(size: 13, weight: .medium))
+                .font(.desk(.body, weight: .medium))
                 .foregroundStyle(Palette.muted)
               ForEach(model.binaryFiles, id: \.self) { path in
-                Text(path).font(.mono(12)).foregroundStyle(Palette.dim)
+                Text(path).font(.mono(.caption)).foregroundStyle(Palette.dim)
               }
             }
             .padding(Space.lg)
@@ -217,10 +217,10 @@ private struct MacGitCommitHeader: View {
 
       if emailed {
         Text("·").foregroundStyle(Palette.dim)
-        Text(commit.author.email).font(.mono(12)).foregroundStyle(Palette.muted)
+        Text(commit.author.email).font(.mono(.caption)).foregroundStyle(Palette.muted)
       }
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .lineLimit(1)
   }
 
@@ -240,13 +240,13 @@ private struct MacGitCommitHeader: View {
             GitAuthorAvatar(author: commit.author, size: expanded ? 30 : 22)
 
             Text(commit.subject)
-              .font(.system(size: 15, weight: .semibold))
+              .font(.desk(.reading, weight: .semibold))
               .foregroundStyle(Palette.text)
               .lineLimit(expanded ? 2 : 1)
 
             if !expanded {
               Text(commit.short)
-                .font(.mono(12))
+                .font(.mono(.caption))
                 .foregroundStyle(Palette.dim)
             }
 
@@ -256,7 +256,7 @@ private struct MacGitCommitHeader: View {
               Text("+\(added)").foregroundStyle(Palette.green)
               Text("−\(removed)").foregroundStyle(Palette.red)
             }
-            .font(.mono(12.5))
+            .font(.mono(.caption))
             .monospacedDigit()
 
             Image(systemName: expanded ? "chevron.up" : "chevron.down")
@@ -289,7 +289,7 @@ private struct MacGitCommitHeader: View {
 
           if !commit.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Text(commit.body.trimmingCharacters(in: .whitespacesAndNewlines))
-              .font(.system(size: 13))
+              .font(.desk(.body))
               .foregroundStyle(Palette.muted)
               .textSelection(.enabled)
               .padding(.top, 2)
@@ -303,7 +303,7 @@ private struct MacGitCommitHeader: View {
 
               ForEach(commit.parents, id: \.self) { parent in
                 Text("Parent \(String(parent.prefix(7)))")
-                  .font(.mono(12))
+                  .font(.mono(.caption))
                   .foregroundStyle(Palette.dim)
               }
             }

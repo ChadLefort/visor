@@ -15,7 +15,7 @@ struct SidebarFooter: View {
 
       NotificationsBell()
         .buttonStyle(.plain)
-        .font(.system(size: 15, weight: .light))
+        .font(.desk(.reading, weight: .light))
         .foregroundStyle(Palette.muted)
         .contentShape(.rect)
     }
@@ -59,8 +59,8 @@ struct SidebarFooter: View {
         badge
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(name).font(.system(size: 13)).foregroundStyle(Palette.text)
-          Text(words).font(.system(size: 11.5)).foregroundStyle(color)
+          Text(name).font(.desk(.body)).foregroundStyle(Palette.text)
+          Text(words).font(.desk(.caption)).foregroundStyle(color)
         }
         .lineLimit(1)
         .fixedSize()

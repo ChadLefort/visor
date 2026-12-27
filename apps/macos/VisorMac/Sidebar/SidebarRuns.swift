@@ -30,7 +30,7 @@ struct RunsPill: View {
     Button(action: toggle) {
       HStack(spacing: 3) {
         Image(systemName: "arrow.triangle.branch").font(.system(size: 10, weight: .medium))
-        Text(runs.count, format: .number).font(.mono(11.5, weight: .medium))
+        Text(runs.count, format: .number).font(.mono(.caption, weight: .medium))
         Image(systemName: "chevron.right").font(.system(size: 8.5, weight: .bold))
           .rotationEffect(.degrees(runs.open ? 90 : 0))
       }

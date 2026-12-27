@@ -197,7 +197,7 @@ struct TodosView: View {
             : "\(hidden) open \(hidden == 1 ? "todo" : "todos") hidden by filters.")
         Button("Clear") { filter = TodoFilter() }.buttonStyle(BoardButtonStyle())
       }
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .foregroundStyle(Palette.muted)
       .frame(maxWidth: .infinity, alignment: shown == 0 ? .center : .leading)
       .padding(.horizontal, Space.sm)
@@ -381,7 +381,7 @@ private struct TodoDayRow: View {
   let first: Bool
 
   var body: some View {
-    Text(TodosView.dayLabel(day)).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.dim)
+    Text(TodosView.dayLabel(day)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.dim)
       .padding(.leading, TodoListRow.lead)
       .padding(.trailing, Space.sm)
       .padding(.top, Space.sm)
@@ -398,7 +398,7 @@ private struct TodoDayRow: View {
 
 private struct NoTodos: View {
   var body: some View {
-    Text("Nothing to do yet. Add a todo above.").font(.system(size: 16)).foregroundStyle(Palette.dim)
+    Text("Nothing to do yet. Add a todo above.").font(.desk(.title)).foregroundStyle(Palette.dim)
       .frame(maxWidth: .infinity)
       .padding(.vertical, Space.xl)
       .todoPageRow(top: TodosView.headingTop)
@@ -407,7 +407,7 @@ private struct NoTodos: View {
 
 private struct NothingToday: View {
   var body: some View {
-    Text("Nothing due today.").font(.system(size: 16)).foregroundStyle(Palette.dim)
+    Text("Nothing due today.").font(.desk(.title)).foregroundStyle(Palette.dim)
       .padding(.vertical, Space.xs)
       .padding(.horizontal, Space.sm)
       .frame(maxWidth: .infinity, alignment: .leading)

@@ -56,10 +56,10 @@ struct KeyGuide: View {
 
   private var header: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.md) {
-      Text("Keys").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Keys").font(.desk(.cardTitle, weight: .semibold)).foregroundStyle(Palette.text)
 
       Text(commands.keyboard.preferences.vim ? "Vim keys are on" : "Vim keys are off: turn them on in the View menu")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
 
       Spacer()
@@ -99,7 +99,7 @@ struct KeyGuide: View {
       VStack(spacing: 0) {
         ForEach(group.rows, id: \.id) { row in
           HStack(spacing: Space.md) {
-            Text(row.label).font(.system(size: 13)).foregroundStyle(Palette.text)
+            Text(row.label).font(.desk(.body)).foregroundStyle(Palette.text)
 
             Spacer(minLength: Space.sm)
 

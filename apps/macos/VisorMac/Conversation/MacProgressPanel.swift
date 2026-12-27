@@ -59,7 +59,7 @@ struct MacProgressPanel: View {
         .accessibilityHidden(true)
 
       Text("Checklist")
-        .font(.system(size: 15, weight: .semibold))
+        .font(.desk(.reading, weight: .semibold))
         .foregroundStyle(Palette.muted)
 
       if !todos.isEmpty {
@@ -69,7 +69,7 @@ struct MacProgressPanel: View {
       Spacer(minLength: 0)
 
       Text("esc")
-        .font(.mono(12))
+        .font(.mono(.caption))
         .foregroundStyle(Palette.dim)
 
       Button("Close checklist", systemImage: "chevron.up", action: close)
@@ -114,7 +114,7 @@ struct MacProgressPanel: View {
   @ViewBuilder private var checklistSection: some View {
     if todos.isEmpty {
       Text("No checklist yet. Add one with /todo.")
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .foregroundStyle(Palette.dim)
         .padding(.vertical, 6)
     } else {
@@ -132,7 +132,7 @@ struct MacProgressPanel: View {
             Text("\(done.count) done")
             Spacer(minLength: 0)
           }
-          .font(.system(size: 13.5))
+          .font(.desk(.row))
           .foregroundStyle(Palette.muted)
           .padding(.vertical, 6)
           .contentShape(.rect)
@@ -167,7 +167,7 @@ struct MacProgressPanel: View {
           .accessibilityHidden(true)
 
         Text(title)
-          .font(.system(size: 15, weight: .semibold))
+          .font(.desk(.reading, weight: .semibold))
           .foregroundStyle(Palette.muted)
 
         pill()
@@ -229,7 +229,7 @@ struct MacProgressPanel: View {
           Image(systemName: "plus").font(.system(size: 12, weight: .semibold))
           Text("Add a run")
         }
-        .font(.system(size: 13.5, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.accent)
         .padding(.vertical, 4)
         .contentShape(.rect)
@@ -239,8 +239,8 @@ struct MacProgressPanel: View {
       Spacer(minLength: 0)
 
       HStack(spacing: 4) {
-        Text(shortcutLabel).font(.system(size: 12, weight: .medium))
-        Text("toggles").font(.mono(12))
+        Text(shortcutLabel).font(.desk(.caption, weight: .medium))
+        Text("toggles").font(.mono(.caption))
       }
       .foregroundStyle(Palette.dim)
     }
@@ -253,7 +253,7 @@ struct MacProgressPanel: View {
 
   private func countPill(_ text: String, color: Color) -> some View {
     Text(text)
-      .font(.mono(12, weight: .semibold))
+      .font(.mono(.caption, weight: .semibold))
       .foregroundStyle(color)
       .padding(.horizontal, 8)
       .padding(.vertical, 3)
@@ -283,7 +283,7 @@ private struct ChecklistDropRow: View {
 
       if expanded, let detail = todo.detail {
         Text(InlineMarkdown.read(detail))
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .lineSpacing(2)
           .foregroundStyle(Palette.muted)
           .textSelection(.enabled)
@@ -315,7 +315,7 @@ private struct ChecklistDropRow: View {
 
       if todo.id.hasPrefix("owner-") {
         Text("You")
-          .font(.system(size: 11, weight: .semibold))
+          .font(.desk(.tag, weight: .semibold))
           .foregroundStyle(Palette.accent)
           .padding(.horizontal, 6)
           .frame(height: 19)
@@ -323,14 +323,14 @@ private struct ChecklistDropRow: View {
       }
 
       Text(todo.subject)
-        .font(.system(size: 15))
+        .font(.desk(.reading))
         .strikethrough(todo.done, color: Palette.dim.opacity(0.6))
         .foregroundStyle(todo.done ? Palette.muted : Palette.text)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if todo.working {
         Text("working")
-          .font(.mono(12))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.dim)
           .padding(.top, 2)
       }
@@ -372,19 +372,19 @@ private struct ChecklistAgentRow: View {
         SubagentBadge(agent: agent, side: 22)
 
         Text(agent.name)
-          .font(.system(size: 14.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .fixedSize()
 
         Text(detail)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
 
         AgentRuntime(model: agent.model, thinking: agent.thinking)
-          .font(.mono(11.5))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.dim)
           .fixedSize()
 

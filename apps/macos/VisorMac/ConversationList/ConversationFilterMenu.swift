@@ -59,7 +59,7 @@ struct ConversationFilterMenu: View {
         ) {
           EmptyView()
         } trailing: {
-          Text(choice.count, format: .number).font(.mono(12)).foregroundStyle(Palette.dim)
+          Text(choice.count, format: .number).font(.mono(.caption)).foregroundStyle(Palette.dim)
         }
         .disabled(choice.disabled)
       }

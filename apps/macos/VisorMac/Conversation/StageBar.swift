@@ -36,7 +36,7 @@ private struct StageHead: View {
   var body: some View {
     HStack(spacing: Space.xs) {
       StageMarker(step: step, number: number, ticket: ticket)
-      if named { StageName(step: step).font(.system(size: 14)) }
+      if named { StageName(step: step).font(.desk(.row)) }
     }
     .hint(step.stage.name, shown: !named)
   }
@@ -77,7 +77,7 @@ private struct StageBadge: View {
         .accessibilityLabel("Why \(step.stage.name) was skipped")
         .anchoredPopover(isPresented: $showsReason, arrowEdge: .bottom) {
           Text(reason ?? "Not required for this ticket.")
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .foregroundStyle(Palette.text)
             .frame(maxWidth: 300, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -96,7 +96,7 @@ private struct StageBadgeLook: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(color)
       .lineLimit(1)
       .padding(.horizontal, Space.xs)

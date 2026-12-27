@@ -237,7 +237,7 @@ private struct BrowserTabButton: View {
           BrowserFavicon(image: tab.favicon).opacity(chosen ? 1 : 0.75)
 
           Text(tab.label)
-            .font(.system(size: 12, weight: chosen ? .medium : .regular))
+            .font(.desk(.caption, weight: chosen ? .medium : .regular))
             .foregroundStyle(chosen || hovering ? Palette.text : Palette.muted)
             .lineLimit(1)
             .truncationMode(.tail)

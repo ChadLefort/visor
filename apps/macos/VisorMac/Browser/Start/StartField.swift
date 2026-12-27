@@ -45,7 +45,7 @@ struct StartField: View {
       .accessibilityLabel("Search or enter an address")
 
       Text(says ?? "")
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
         .truncationMode(.middle)

@@ -135,10 +135,10 @@ struct JiraWorkflowMappingSection: View {
   private var endsHeader: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
       Text("Ends the ticket")
-        .font(.system(size: 13.5, weight: .semibold))
+        .font(.desk(.row, weight: .semibold))
         .foregroundStyle(Palette.text)
       Text("Leaves My tickets. Chat archives.")
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .foregroundStyle(Palette.dim)
     }
     .padding(.top, Space.xxs)
@@ -153,10 +153,10 @@ struct JiraWorkflowMappingSection: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
         Text("Not mapped")
-          .font(.system(size: 13.5, weight: .semibold))
+          .font(.desk(.row, weight: .semibold))
           .foregroundStyle(Palette.yellow)
         Text("Shown, but Visor won't act")
-          .font(.system(size: 13.5))
+          .font(.desk(.row))
           .foregroundStyle(Palette.muted)
       }
 
@@ -206,7 +206,7 @@ private struct MappingLaneView: View {
       laneHeader
 
       Text(copy.meaning)
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.muted)
         .lineSpacing(1.5)
         .fixedSize(horizontal: false, vertical: true)
@@ -214,7 +214,7 @@ private struct MappingLaneView: View {
       VStack(alignment: .leading, spacing: 6) {
         if cards.isEmpty, !showsDropSlot {
           Text(emptyText)
-            .font(.system(size: 13, weight: warn ? .medium : .regular))
+            .font(.desk(.body, weight: warn ? .medium : .regular))
             .foregroundStyle(warn ? Palette.yellow : Palette.dim)
             .padding(.vertical, 6)
             .padding(.horizontal, 2)
@@ -263,7 +263,7 @@ private struct MappingLaneView: View {
       HStack(spacing: 5) {
         JiraStageDot(place: place)
         Text(copy.name)
-          .font(.system(size: 13, weight: .semibold))
+          .font(.desk(.body, weight: .semibold))
           .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
           .fixedSize()
 
@@ -274,7 +274,7 @@ private struct MappingLaneView: View {
         HStack(spacing: 5) {
           JiraStageDot(place: place)
           Text(copy.name)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.desk(.body, weight: .semibold))
             .foregroundStyle(place == "ignore" ? Palette.muted : Palette.stageText(place))
             .lineLimit(1)
         }

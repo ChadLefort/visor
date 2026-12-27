@@ -82,7 +82,7 @@ extension View {
       HStack(spacing: Space.xs) {
         Text(title).sectionLabel()
         Spacer(minLength: 0)
-        if let note { Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1) }
+        if let note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1) }
       }
       .padding(.horizontal, Space.sm)
       .padding(.top, 6)
@@ -96,7 +96,7 @@ extension View {
         Text("Tab complete")
         Text("Esc close")
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.dim)
       .padding(.horizontal, Space.sm)
       .padding(.top, 10)
@@ -395,7 +395,7 @@ struct ShellModeControls: View {
     HStack(spacing: 6) {
       Button(action: toggle) {
         Text(mode.badgeLabel)
-          .font(.mono(12, weight: .semibold))
+          .font(.mono(.caption, weight: .semibold))
           .foregroundStyle(Palette.purple)
           .lineLimit(1)
           .fixedSize()

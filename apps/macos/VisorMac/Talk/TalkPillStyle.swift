@@ -24,7 +24,7 @@ private struct TalkPill: View {
     let small = height < 32
 
     configuration.label
-      .font(.system(size: small ? 12.5 : 13.5, weight: kind == .prominent || kind == .end ? .semibold : .regular))
+      .font(.desk(small ? .caption : .row, weight: kind == .prominent || kind == .end ? .semibold : .regular))
       .foregroundStyle(foreground)
       .padding(.horizontal, small ? Space.sm : padding)
       .frame(height: height)

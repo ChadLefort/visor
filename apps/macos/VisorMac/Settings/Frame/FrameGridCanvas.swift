@@ -27,7 +27,7 @@ struct FrameGridCanvas: View {
       VStack(spacing: 10) {
         FrameStageView(night: true) { EmptyView() }
         Text("At night the frame shows only a dim clock.")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -77,14 +77,14 @@ struct FrameGridCanvas: View {
 
         if packed != nil {
           Text("This is how the frame packs this room's cards. Pick All to move them.")
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .foregroundStyle(Palette.dim)
         }
 
         Text(
           "Drag a card to move it, or its corner to resize it. Arrow keys move the picked card, Shift and arrows resize it."
         )
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .multilineTextAlignment(.center)
       }

@@ -72,10 +72,10 @@ struct SetupFlow: View {
     return VStack(spacing: Space.sm) {
       MascotMark().frame(width: eye, height: eye).padding(.bottom, Space.sm)
 
-      Text(step.heading).font(.system(size: 28, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(step.heading).font(.desk(.hero, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
-      Text(step.lead).font(.system(size: 15)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
+      Text(step.lead).font(.desk(.reading)).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: 620)
     }
@@ -94,7 +94,7 @@ struct SetupFlow: View {
           StepMarker(mark: mark(index))
 
           if named || index == current {
-            Text(step.title).font(.system(size: 14, weight: index == current ? .semibold : .regular))
+            Text(step.title).font(.desk(.row, weight: index == current ? .semibold : .regular))
               .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
           }
         }
@@ -120,7 +120,7 @@ struct SetupFlow: View {
 
   private func footer(_ step: SetupStep) -> some View {
     HStack(spacing: Space.sm) {
-      Text("Step \(current + 1) of \(SetupStep.allCases.count)").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Step \(current + 1) of \(SetupStep.allCases.count)").font(.desk(.body)).foregroundStyle(Palette.dim)
 
       Spacer()
 

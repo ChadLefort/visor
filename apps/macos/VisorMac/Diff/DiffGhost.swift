@@ -8,8 +8,8 @@ struct DiffGhost: View {
       ForEach(0..<2, id: \.self) { file in
         HStack(spacing: 10) {
           Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-          Text("src/\(GhostSamples.line(file + 5).prefix(18)).ts").font(.mono(13.5))
-          Text("+12 −4").font(.mono(12.5))
+          Text("src/\(GhostSamples.line(file + 5).prefix(18)).ts").font(.mono(.body))
+          Text("+12 −4").font(.mono(.caption))
         }
         .lineLimit(1)
         .ghost(file * 2, label: file == 0 ? label : nil)

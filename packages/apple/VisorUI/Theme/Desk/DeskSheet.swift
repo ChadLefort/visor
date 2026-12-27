@@ -39,7 +39,7 @@
           }
         }
       }
-      .font(.system(size: 13.5))
+      .font(.desk(.row))
       .foregroundStyle(Palette.text)
       .frame(width: width)
       .background(Palette.panel)
@@ -55,11 +55,11 @@
       HStack(alignment: .top, spacing: Space.md) {
         VStack(alignment: .leading, spacing: Space.xxs) {
           Text(title)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.desk(.title, weight: .semibold))
             .foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
 
-          if let subtitle { Text(subtitle).font(.system(size: 12.5)).foregroundStyle(Palette.muted) }
+          if let subtitle { Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.muted) }
         }
         .frame(minHeight: 28)
 
@@ -83,7 +83,7 @@
 
     var body: some View {
       VStack(alignment: .leading, spacing: Space.xs) {
-        Text(label).font(.system(size: 13, weight: .medium)).accessibilityHidden(true)
+        Text(label).font(.desk(.body, weight: .medium)).accessibilityHidden(true)
         field.labelsHidden()
       }
     }
@@ -114,7 +114,7 @@
 
     var body: some View {
       Text(problem ?? text)
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(problem == nil ? Palette.muted : Palette.red)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -125,9 +125,9 @@
       VStack(alignment: .leading, spacing: Space.lg) {
         ForEach(sections: configuration.content) { section in
           VStack(alignment: .leading, spacing: Space.sm) {
-            section.header.font(.system(size: 13, weight: .medium))
+            section.header.font(.desk(.body, weight: .medium))
             section.content
-            section.footer.font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+            section.footer.font(.desk(.caption)).foregroundStyle(Palette.muted)
           }
         }
       }

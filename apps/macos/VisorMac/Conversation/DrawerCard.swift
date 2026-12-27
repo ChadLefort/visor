@@ -22,7 +22,7 @@ struct DrawerCard<Content: View, Accessory: View>: View {
         if let symbol { Image(systemName: symbol).font(.system(size: 12)).foregroundStyle(Palette.muted) }
 
         Text(title)
-          .font(.system(size: 12, weight: .semibold))
+          .font(.desk(.caption, weight: .semibold))
           .tracking(0.5)
           .textCase(.uppercase)
           .foregroundStyle(Palette.muted)
@@ -30,14 +30,14 @@ struct DrawerCard<Content: View, Accessory: View>: View {
 
         Spacer(minLength: 0)
 
-        accessory.font(.system(size: 12)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
+        accessory.font(.desk(.caption)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
       }
       .padding(.top, Space.md)
       .padding(.bottom, Space.xs)
 
       content
     }
-    .font(.system(size: 13.5))
+    .font(.desk(.row))
     .padding(.horizontal, 18)
     .padding(.bottom, Space.sm)
     .frame(maxWidth: .infinity, alignment: .leading)

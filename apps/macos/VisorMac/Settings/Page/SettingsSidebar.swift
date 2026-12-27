@@ -30,7 +30,7 @@ struct SettingsSidebar: View {
       VStack(alignment: .leading, spacing: 2) {
         ForEach(shownGroups, id: \.0.id) { group, rows in
           Text(group.title)
-            .font(.system(size: 12.5, weight: .medium))
+            .font(.desk(.caption, weight: .medium))
             .foregroundStyle(Palette.dim)
             .accessibilityAddTraits(.isHeader)
             .padding(.horizontal, Space.sm)
@@ -106,7 +106,7 @@ private struct SectionLabel: View {
         ViewThatFits(in: .horizontal) {
           HStack(spacing: Space.sm) {
             title.fixedSize()
-            Text(row.value).font(.system(size: 12)).foregroundStyle(Palette.dim)
+            Text(row.value).font(.desk(.caption)).foregroundStyle(Palette.dim)
               .frame(minWidth: Self.leastValue, idealWidth: Self.leastValue, maxWidth: .infinity, alignment: .trailing)
           }
 
@@ -121,6 +121,6 @@ private struct SectionLabel: View {
   }
 
   private var title: some View {
-    Text(row.title).font(.system(size: 14)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
+    Text(row.title).font(.desk(.row)).foregroundStyle(chosen ? Palette.accent : Palette.muted)
   }
 }

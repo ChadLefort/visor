@@ -147,7 +147,7 @@ struct PageToolGroup<Content: View>: PageTools {
         .labelStyle(.iconOnly)
         .toggleStyle(PageToolToggle())
         .menuStyle(.button)
-        .font(.system(size: 15))
+        .font(.desk(.reading))
         .foregroundStyle(Palette.text)
         .barCapsule(width: ControlHeight.regular - BarButtonStyle.inset * 2)
         .padding(.horizontal, ToolbarButtonStyle.itemGap)

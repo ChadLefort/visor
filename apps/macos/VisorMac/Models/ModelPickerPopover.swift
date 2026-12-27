@@ -83,7 +83,7 @@ struct ModelPopover: View {
           .padding(.bottom, Space.sm)
       } else if let missing = missingSelection {
         Text("Current: \(missing.rawValue) · \(refusedHere ? VmModels.refusal : "Not listed")")
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .padding(.horizontal, Space.md)
           .padding(.top, Space.xs)
@@ -128,11 +128,11 @@ struct ModelPopover: View {
   private var header: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
       Text(title)
-        .font(.system(size: 14, weight: .semibold))
+        .font(.desk(.row, weight: .semibold))
         .foregroundStyle(Palette.text)
 
       Text(subtitle)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
 
       Spacer(minLength: 0)
@@ -168,7 +168,7 @@ struct ModelPopover: View {
 
       TextField("Search models…", text: $query)
         .textFieldStyle(.plain)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .foregroundStyle(Palette.text)
         .focused($searchFocused)
 
@@ -235,7 +235,7 @@ struct ModelPopover: View {
             emptyCatalog
           } else if snapshot.sections.isEmpty {
             Text("No models match these filters.")
-              .font(.system(size: 13))
+              .font(.desk(.body))
               .foregroundStyle(Palette.muted)
               .padding(.horizontal, Space.md)
               .padding(.vertical, Space.md)
@@ -269,7 +269,7 @@ struct ModelPopover: View {
     ForEach(0..<4, id: \.self) { index in
       HStack(spacing: Space.sm) {
         Circle().fill(Palette.border).frame(width: 15, height: 15)
-        Text(String(GhostSamples.line(index + 2).prefix(18))).font(.system(size: 13.5))
+        Text(String(GhostSamples.line(index + 2).prefix(18))).font(.desk(.row))
         Spacer()
       }
       .padding(.horizontal, Space.md)
@@ -281,12 +281,12 @@ struct ModelPopover: View {
   private var emptyCatalog: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
       Text(app.catalog.whyEmpty)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
 
       Button("Try again") { Task { await app.catalog.load() } }
         .buttonStyle(.plain)
-        .font(.system(size: 13, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.accent)
     }
     .padding(.horizontal, Space.md)
@@ -295,7 +295,7 @@ struct ModelPopover: View {
 
   private func sectionHeader(_ title: String, first: Bool) -> some View {
     Text(title)
-      .font(.system(size: 12.5, weight: .medium))
+      .font(.desk(.caption, weight: .medium))
       .foregroundStyle(Palette.dim)
       .padding(.horizontal, Space.md)
       .padding(.top, first ? Space.sm : Space.md)
@@ -323,7 +323,7 @@ struct ModelPopover: View {
   private func footer(_ snapshot: ModelPickerList) -> some View {
     HStack(spacing: Space.sm) {
       Text("\(snapshot.filtered.count) of \(snapshot.models.count) models")
-        .font(.system(size: 12).monospacedDigit())
+        .font(.desk(.caption).monospacedDigit())
         .foregroundStyle(Palette.dim)
 
       if showsManageLink {
@@ -333,7 +333,7 @@ struct ModelPopover: View {
           app.showSettings()
         }
         .buttonStyle(.plain)
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.accent)
       }
 
@@ -347,7 +347,7 @@ struct ModelPopover: View {
           dismiss()
         }
         .buttonStyle(.plain)
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(unset.chosen ? Palette.accent : Palette.muted)
         .padding(.horizontal, Space.sm)
         .frame(minHeight: 28)
@@ -474,7 +474,7 @@ private struct ModelPickerRow: View {
           ProviderMark(provider: option.provider, size: 15).frame(width: 18)
 
           Text(option.name)
-            .font(.system(size: 13.5))
+            .font(.desk(.row))
             .foregroundStyle(isCurrent ? Palette.accent : Palette.text)
             .lineLimit(1)
 
@@ -484,7 +484,7 @@ private struct ModelPickerRow: View {
 
           if let distinction {
             Text(distinction)
-              .font(.system(size: 12))
+              .font(.desk(.caption))
               .foregroundStyle(Palette.dim)
               .lineLimit(1)
           }
@@ -503,7 +503,7 @@ private struct ModelPickerRow: View {
             }
 
           Text(option.contextWindowLabel ?? "")
-            .font(.mono(11.5))
+            .font(.mono(.caption))
             .foregroundStyle(Palette.dim)
             .frame(width: 44, alignment: .trailing)
 
@@ -567,7 +567,7 @@ private struct ProviderFilterChip: View {
         }
 
         Text(title)
-          .font(.mono(11.5))
+          .font(.mono(.caption))
           .lineLimit(1)
       }
       .foregroundStyle(selected ? Palette.accent : hovering ? Palette.text : Palette.muted)

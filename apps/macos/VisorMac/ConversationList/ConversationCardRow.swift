@@ -128,10 +128,10 @@ struct RowTitle: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
-      Text(title).font(.system(size: 14.5)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.row)).foregroundStyle(Palette.text)
 
       if !detail.isEmpty {
-        Text(detail).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+        Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted)
       }
     }
     .lineLimit(1)

@@ -197,14 +197,14 @@ private struct UntrackedFiles: View {
           .foregroundStyle(Palette.dim)
           .padding(.bottom, Space.xxs)
 
-        ForEach(paths, id: \.self) { Text($0).font(.mono(12)).foregroundStyle(Palette.muted) }
+        ForEach(paths, id: \.self) { Text($0).font(.mono(.caption)).foregroundStyle(Palette.muted) }
       }
     } label: {
       Text("\(paths.count) untracked \(paths.count == 1 ? "file" : "files") not included").foregroundStyle(
         Palette.muted)
     }
     .foldsFromLabel()
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .padding(.horizontal, Space.md)
     .padding(.vertical, Space.sm)
     .deskPanel()

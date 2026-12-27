@@ -78,7 +78,7 @@ struct NeedsPopover: View {
           .font(.system(size: 13, weight: .medium))
           .foregroundStyle(Palette.accent)
         Text("Open Needs you")
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.accent)
         Spacer(minLength: 0)
         Image(systemName: "chevron.right")
@@ -152,13 +152,13 @@ private struct NeedsPopoverRow: View {
 
         VStack(alignment: .leading, spacing: 2) {
           headline
-            .font(.system(size: 13.5))
+            .font(.desk(.row))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
 
           if let detail, !detail.isEmpty {
             Text(detail)
-              .font(.system(size: 12))
+              .font(.desk(.caption))
               .foregroundStyle(Palette.dim)
               .lineLimit(1)
           }
@@ -169,7 +169,7 @@ private struct NeedsPopoverRow: View {
 
         if let ref = row.ref, !ref.isEmpty {
           Text(ref)
-            .font(.mono(12))
+            .font(.mono(.caption))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
             .fixedSize()

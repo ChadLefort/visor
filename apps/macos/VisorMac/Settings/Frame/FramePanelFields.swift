@@ -16,7 +16,7 @@ struct FrameNameField: View {
     )
 
     VStack(alignment: .leading, spacing: 6) {
-      Text(label).font(.system(size: 12)).foregroundStyle(Palette.dim)
+      Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       TextField(label, text: binding)
         .labelsHidden()
@@ -54,9 +54,9 @@ struct FrameLookSlider: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(label).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text(label).font(.desk(.caption)).foregroundStyle(Palette.dim)
         Spacer(minLength: 8)
-        Text("\(value)\(unit)").font(.mono(12.5)).foregroundStyle(Palette.muted)
+        Text("\(value)\(unit)").font(.mono(.caption)).foregroundStyle(Palette.muted)
       }
 
       FrameSlider(
@@ -84,14 +84,14 @@ struct FrameStepsField: View {
 
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text("Quick brightness").font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text("Quick brightness").font(.desk(.caption)).foregroundStyle(Palette.dim)
         Spacer(minLength: 8)
         Button("Reset") {
           draft = nil
           onChange(nil)
         }
         .buttonStyle(.plain)
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(value == nil && draft == nil ? Palette.dim : Palette.accent)
         .disabled(value == nil && draft == nil)
       }
@@ -110,7 +110,7 @@ struct FrameStepsField: View {
       }
 
       Text(valid ? "Percent, the taps on the light card." : "Each step is above the one before it.")
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(valid ? Palette.dim : Palette.red)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -143,7 +143,7 @@ private struct StepBox: View {
       .labelsHidden()
       .textFieldStyle(.plain)
       .multilineTextAlignment(.center)
-      .font(.mono(12.5))
+      .font(.mono(.caption))
       .fieldBox(open: focused, invalid: invalid)
       .focused($focused)
       .onSubmit { commit() }
@@ -180,11 +180,11 @@ struct FrameRoomIcons: View {
 
     if rooms.isEmpty {
       Text("No card on this tab is in a room yet.")
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
     } else {
       VStack(alignment: .leading, spacing: 6) {
-        Text("Rooms").font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text("Rooms").font(.desk(.caption)).foregroundStyle(Palette.dim)
 
         VStack(alignment: .leading, spacing: 6) {
           ForEach(rooms) { room in
@@ -196,7 +196,7 @@ struct FrameRoomIcons: View {
               }
 
               Text(room.name)
-                .font(.system(size: 13))
+                .font(.desk(.body))
                 .foregroundStyle(Palette.text)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -206,7 +206,7 @@ struct FrameRoomIcons: View {
                   onLayout(withAreaIcon(room.id, icon: nil), "\(room.name) uses Home Assistant's icon.")
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11.5))
+                .font(.desk(.caption))
                 .foregroundStyle(Palette.accent)
               }
             }
@@ -238,7 +238,7 @@ struct FrameTabPagesList: View {
     let shown = reorder.arranged(entries, id: \.id)
 
     VStack(alignment: .leading, spacing: 6) {
-      Text("Pages").font(.system(size: 12)).foregroundStyle(Palette.dim)
+      Text("Pages").font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       VStack(alignment: .leading, spacing: 4) {
         ForEach(shown) { entry in
@@ -255,10 +255,10 @@ struct FrameTabPagesList: View {
               .frame(width: 48, height: 30)
 
             VStack(alignment: .leading, spacing: 1) {
-              Text("Page \(entry.index + 1)").font(.system(size: 13)).foregroundStyle(Palette.text)
+              Text("Page \(entry.index + 1)").font(.desk(.body)).foregroundStyle(Palette.text)
               let count = entry.page.cards.count
               Text("\(count) \(count == 1 ? "card" : "cards")")
-                .font(.system(size: 11.5))
+                .font(.desk(.caption))
                 .foregroundStyle(Palette.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -271,7 +271,7 @@ struct FrameTabPagesList: View {
               onPage(max(0, min(page, tab.pages.count - 2)))
             }
             .labelStyle(.iconOnly)
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .frame(width: 28, height: 28)
             .buttonStyle(QuietButtonStyle())
             .disabled(only)
@@ -295,7 +295,7 @@ struct FrameTabPagesList: View {
         onPage(tab.pages.count)
       } label: {
         Label("Add a page", systemImage: "plus")
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
       }
       .buttonStyle(BoardButtonStyle())
@@ -322,7 +322,7 @@ struct FrameMoveToPagePicker: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text("Move to page").font(.system(size: 12)).foregroundStyle(Palette.dim)
+      Text("Move to page").font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       Menu {
         ForEach(tab.pages.indices, id: \.self) { at in

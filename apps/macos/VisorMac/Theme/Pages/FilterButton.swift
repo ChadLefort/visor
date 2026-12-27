@@ -58,7 +58,7 @@ struct FilterPill: View {
 
 extension View {
   func quietControl(open: Bool = false, height: CGFloat = 40) -> some View {
-    font(.system(size: 14, weight: .medium))
+    font(.desk(.row, weight: .medium))
       .padding(.horizontal, Space.md)
       .frame(height: height)
       .rowHighlight(pressed: open, radius: 8)
@@ -66,7 +66,7 @@ extension View {
   }
 
   func filterChip(on: Bool, tint: Color = Palette.accent) -> some View {
-    font(.system(size: 14))
+    font(.desk(.row))
       .foregroundStyle(on ? tint : Palette.muted)
       .padding(.horizontal, Space.sm)
       .frame(height: 34)
@@ -93,7 +93,7 @@ private struct FilterChoices: View {
               Image(systemName: symbol).font(.system(size: 13)).foregroundStyle(Palette.muted)
             }
           } trailing: {
-            if let count = row.count { Text("\(count)").font(.mono(12)).foregroundStyle(Palette.dim) }
+            if let count = row.count { Text("\(count)").font(.mono(.caption)).foregroundStyle(Palette.dim) }
           }
         }
       }

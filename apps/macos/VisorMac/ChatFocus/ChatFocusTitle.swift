@@ -10,16 +10,16 @@ struct ChatFocusTitle: View {
   var body: some View {
     VStack(spacing: 2) {
       Text(title)
-        .font(.system(size: 15, weight: .semibold))
+        .font(.desk(.reading, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
       if !subtitle.isEmpty {
-        Text(subtitle).font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text(subtitle).font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
 
       Text("Esc to leave")
-        .font(.system(size: 11.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .padding(.horizontal, Space.xs)
         .frame(height: 20)

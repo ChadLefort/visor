@@ -8,20 +8,20 @@ struct PullPreview: View {
     VStack(alignment: .leading, spacing: Space.sm) {
       HStack(spacing: Space.xs) {
         BranchMark(pull: pull, size: 13)
-        Text("\(Text(pull.repository).font(.mono(12))) \(pull.number.issueReference)")
+        Text("\(Text(pull.repository).font(.mono(.caption))) \(pull.number.issueReference)")
           .foregroundStyle(Palette.muted)
         Spacer(minLength: Space.xs)
         CheckGlyph(state: pull.checks, size: 12)
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
 
-      Text(pull.title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(pull.title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
 
       Text(
-        "\(pull.author) wants to merge \(Text(pull.branch).font(.mono(11))) into \(Text(pull.base).font(.mono(11)))"
+        "\(pull.author) wants to merge \(Text(pull.branch).font(.mono(.tag))) into \(Text(pull.base).font(.mono(.tag)))"
       )
-      .font(.system(size: 12)).foregroundStyle(Palette.muted)
+      .font(.desk(.caption)).foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
 
       HStack(spacing: Space.sm) {
@@ -34,7 +34,7 @@ struct PullPreview: View {
         Spacer(minLength: 0)
         Text("updated \(pull.updated.ago)").foregroundStyle(Palette.dim)
       }
-      .font(.mono(11))
+      .font(.mono(.tag))
 
       if !pull.labels.isEmpty {
         WrappingRow(spacing: 6) { ForEach(pull.labels, id: \.name) { LabelChip(label: $0) } }

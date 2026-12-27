@@ -46,7 +46,8 @@ struct RunCrumbs: View {
 
   var body: some View {
     PageCrumbs(
-      root: "Actions", open: { dismiss() }, middle: Text(repository).font(.mono(14)), current: Text("Run \(String(id))")
+      root: "Actions", open: { dismiss() }, middle: Text(repository).font(.mono(.row)),
+      current: Text("Run \(String(id))")
     )
   }
 }

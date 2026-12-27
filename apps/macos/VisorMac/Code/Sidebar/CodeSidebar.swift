@@ -228,11 +228,11 @@ private struct DirectorySwitcher: View {
         mark(session.directory)
 
         VStack(alignment: .leading, spacing: 1) {
-          Text(session.directory.map(name) ?? "Choose a directory").font(.system(size: 14, weight: .semibold))
+          Text(session.directory.map(name) ?? "Choose a directory").font(.desk(.row, weight: .semibold))
             .foregroundStyle(Palette.text)
 
           if let detail = session.directory?.detail {
-            Text(detail).font(.system(size: 11.5)).foregroundStyle(Palette.dim)
+            Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim)
           }
         }
         .lineLimit(1)
@@ -328,12 +328,12 @@ private struct CodeTreeRow: View {
         FileTypeIcon(path: row.path, size: 14).frame(width: 16)
       }
 
-      Text(row.name).font(.mono(13)).foregroundStyle(tint).lineLimit(1).truncationMode(.middle)
+      Text(row.name).font(.mono(.body)).foregroundStyle(tint).lineLimit(1).truncationMode(.middle)
 
       Spacer(minLength: Space.xxs)
 
       if let status = row.status {
-        Text(FileIcon.letter(status)).font(.mono(11)).foregroundStyle(tint)
+        Text(FileIcon.letter(status)).font(.mono(.tag)).foregroundStyle(tint)
       } else if row.kind == .directory, row.holdsChanges, !row.isOpen {
         Circle().fill(Palette.yellow).frame(width: 6, height: 6).accessibilityLabel("Changed inside")
       }
@@ -376,10 +376,10 @@ private struct ChangesFooter: View {
 
       VStack(alignment: .leading, spacing: 2) {
         if let branch = status.branch {
-          Text(branch).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.text).truncationMode(.middle)
+          Text(branch).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text).truncationMode(.middle)
         }
 
-        Text(summary(changed)).font(.system(size: 11.5)).foregroundStyle(Palette.dim)
+        Text(summary(changed)).font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -387,7 +387,7 @@ private struct ChangesFooter: View {
       if added > 0 { Text("+\(added)").foregroundStyle(Palette.green) }
       if removed > 0 { Text("−\(removed)").foregroundStyle(Palette.red) }
     }
-    .font(.mono(11.5))
+    .font(.mono(.caption))
     .monospacedDigit()
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, Space.sm)

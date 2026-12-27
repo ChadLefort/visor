@@ -104,7 +104,7 @@ struct BrowserAddress: View {
           }
 
           Text(BrowserAddressFormatting.compactHost(for: address))
-            .font(.system(size: 13, weight: .medium))
+            .font(.desk(.body, weight: .medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -149,7 +149,7 @@ struct BrowserAddress: View {
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.plain)
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .hint("Clear address")
       }

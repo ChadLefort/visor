@@ -66,7 +66,7 @@ struct RunHeading: View {
         CheckGlyph(state: run.state, size: 15)
         Text(run.state.runLabel)
       }
-      .font(.system(size: 14, weight: .medium))
+      .font(.desk(.row, weight: .medium))
       .foregroundStyle(Palette.check(run.state))
       .padding(.horizontal, Space.sm)
       .frame(height: 30)

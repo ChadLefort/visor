@@ -170,7 +170,7 @@ struct PictureViewer: View {
     Group {
       if failed {
         Label("Picture unavailable", systemImage: "photo.badge.exclamationmark")
-          .font(.system(size: 13.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(.white.opacity(0.85))
           .padding(.horizontal, Space.md)
           .padding(.vertical, Space.sm)
@@ -308,7 +308,7 @@ private struct PictureChromeBar: View {
         }
 
         Text("\(session.selection + 1) / \(session.items.count)")
-          .font(.mono(12, weight: .medium))
+          .font(.mono(.caption, weight: .medium))
           .monospacedDigit()
           .foregroundStyle(.white.opacity(0.88))
           .padding(.horizontal, 6)
@@ -329,7 +329,7 @@ private struct PictureChromeBar: View {
           lightbox.resetZoom()
         } label: {
           Text("\(Int((session.zoom * 100).rounded()))%")
-            .font(.mono(11.5, weight: .medium))
+            .font(.mono(.caption, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(.white.opacity(0.9))
             .padding(.horizontal, 8)

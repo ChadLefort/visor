@@ -78,7 +78,7 @@ struct JiraView: View {
 
           Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
         }
-        .font(.system(size: 13, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.text)
         .boardChip(open: pickingBoard)
       }

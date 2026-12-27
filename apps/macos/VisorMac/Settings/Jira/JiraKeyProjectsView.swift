@@ -14,7 +14,7 @@ struct JiraKeyProjectsView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.sm) {
       Text("Project keys Visor links")
-        .font(.system(size: 14.5, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.text)
 
       if !keys.isEmpty {
@@ -27,7 +27,7 @@ struct JiraKeyProjectsView: View {
       }
 
       Text("A ticket starts in its key's first project.")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -43,7 +43,7 @@ struct JiraKeyProjectsView: View {
 
     GridRow(alignment: .center) {
       Text(key)
-        .font(.mono(12, weight: .medium))
+        .font(.mono(.caption, weight: .medium))
         .foregroundStyle(Palette.muted)
         .padding(.horizontal, 8)
         .padding(.vertical, 3)
@@ -68,7 +68,7 @@ struct JiraKeyProjectsView: View {
           }
         } label: {
           Label("Project", systemImage: "plus")
-            .font(.system(size: 13, weight: .medium))
+            .font(.desk(.body, weight: .medium))
             .foregroundStyle(Palette.muted)
             .boardChip()
         }
@@ -83,7 +83,7 @@ struct JiraKeyProjectsView: View {
 
       HStack(spacing: Space.xs) {
         Text("Workflow")
-          .font(.system(size: 13.5))
+          .font(.desk(.row))
           .foregroundStyle(Palette.muted)
           .fixedSize()
 
@@ -112,7 +112,7 @@ struct JiraKeyProjectsView: View {
           .frame(width: 0, height: 0)
 
         Text(note)
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -181,7 +181,7 @@ private struct LinkedProjectChip: View {
         .foregroundStyle(Palette.muted)
         .accessibilityHidden(true)
       Text(name)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
         .frame(maxWidth: 210, alignment: .leading)

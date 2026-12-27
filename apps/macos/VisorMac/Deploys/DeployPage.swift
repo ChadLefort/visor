@@ -57,7 +57,7 @@ struct DeployPage: View {
       if desk.releases.count < options.apps.count {
         Button("Add another tag", systemImage: "plus") { desk.addRelease(options) }
           .buttonStyle(.plain)
-          .font(.system(size: 11))
+          .font(.desk(.tag))
           .frame(minHeight: 17)
           .foregroundStyle(Palette.accent)
           .pointerStyle(.link)
@@ -96,7 +96,7 @@ private struct FormHeading: View {
   init(_ title: String) { self.title = title }
 
   var body: some View {
-    Text(title).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+    Text(title).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
       .frame(minHeight: 25)
       .accessibilityAddTraits(.isHeader)
   }
@@ -191,7 +191,7 @@ private struct TagPicker: View {
             } lead: {
               Image(systemName: "tag").font(.system(size: 12)).foregroundStyle(Palette.muted)
             } trailing: {
-              if item == tags.first { Text("Newest").font(.system(size: 12)).foregroundStyle(Palette.dim) }
+              if item == tags.first { Text("Newest").font(.desk(.caption)).foregroundStyle(Palette.dim) }
             }
           }
         }

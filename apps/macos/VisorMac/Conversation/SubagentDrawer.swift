@@ -68,7 +68,7 @@ struct SubagentDrawer: View {
 
       if current.council != nil, !current.running {
         Text("This council member has finished. Message the primary agent to follow up.")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, SubagentLook.side)
@@ -105,7 +105,7 @@ struct SubagentDrawer: View {
           status(current, places: false, runtime: true)
           status(current, places: false, runtime: false)
         }
-        .font(.system(size: 14))
+        .font(.desk(.row))
         .foregroundStyle(Palette.muted)
         .lineLimit(1)
       }
@@ -131,7 +131,7 @@ struct SubagentDrawer: View {
 
   @ViewBuilder private func title(_ current: StageAgent) -> some View {
     let agents = model.helpers
-    let name = Text(current.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+    let name = Text(current.name).font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
       .lineLimit(1)
 
     if agents.count > 1 {

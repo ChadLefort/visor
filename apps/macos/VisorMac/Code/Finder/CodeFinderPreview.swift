@@ -27,7 +27,7 @@ struct CodeFinderPreview: View {
       FileTypeIcon(path: preview.path, size: 13)
 
       Text(preview.line.map { "\(preview.path):\($0)" } ?? preview.path)
-        .font(.mono(12))
+        .font(.mono(.caption))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
         .truncationMode(.middle)
@@ -45,7 +45,7 @@ struct CodeFinderPreview: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if let unavailable = preview.unavailable {
       Text(unavailable)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .multilineTextAlignment(.center)
         .padding(Space.lg)
@@ -62,13 +62,13 @@ struct CodeFinderPreview: View {
 
               HStack(alignment: .firstTextBaseline, spacing: Space.sm) {
                 Text("\(number)")
-                  .font(.mono(11.5))
+                  .font(.mono(.caption))
                   .monospacedDigit()
                   .foregroundStyle(focused ? Palette.accent : Palette.dim.opacity(0.75))
                   .frame(width: gutterWidth, alignment: .trailing)
 
                 Text(line)
-                  .font(.mono(12.5))
+                  .font(.mono(.caption))
                   .foregroundStyle(Palette.text)
                   .fixedSize(horizontal: true, vertical: false)
 

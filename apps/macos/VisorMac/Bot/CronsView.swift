@@ -43,7 +43,7 @@ struct CronsView: View {
         if dashboard != nil, crons.isEmpty { SuggestedCrons { template = $0 } }
 
         if !crons.isEmpty, shown.isEmpty {
-          Text("No crons match.").font(.system(size: 14)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
+          Text("No crons match.").font(.desk(.row)).foregroundStyle(Palette.muted).padding(.vertical, Space.lg)
         }
       }
       .pageColumn(top: Space.lg, bottom: Space.pageBottom)
@@ -110,7 +110,7 @@ private struct CronsHeading: View {
 
   var body: some View {
     HStack(alignment: .center) {
-      Text("Crons").font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+      Text("Crons").font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
       Spacer(minLength: Space.md)
       Button("New cron", systemImage: "plus", action: create).buttonStyle(BoardButtonStyle(prominent: true))
@@ -154,7 +154,7 @@ private struct CronCardsGhost: View {
         CronCardShell(name: template.name, prompt: template.prompt, enabled: .constant(false), wave: index) {
           Text(template.summary)
         } footer: {
-          Text("Switch it on to run it on this schedule.").font(.system(size: 13)).frame(minHeight: 32)
+          Text("Switch it on to run it on this schedule.").font(.desk(.body)).frame(minHeight: 32)
         }
       }
     } else {
@@ -168,7 +168,7 @@ private struct CronCardsGhost: View {
 
             if let runs = cron.runs, runs.count > 1 { Text("Earlier runs (\(runs.count - 1))") }
           }
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .frame(maxWidth: .infinity, alignment: .leading)
 
           HStack(spacing: Space.xs) { ForEach(["Run now", "Edit", "Delete"], id: \.self) { Button($0) {} } }
@@ -216,10 +216,10 @@ private struct CronCard: View {
           .foregroundStyle(Palette.muted)
         }
       }
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .lineLimit(1)
     } else {
-      Text("No runs yet.").font(.system(size: 13)).foregroundStyle(Palette.dim).frame(minHeight: 32)
+      Text("No runs yet.").font(.desk(.body)).foregroundStyle(Palette.dim).frame(minHeight: 32)
     }
   }
 

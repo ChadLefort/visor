@@ -112,7 +112,7 @@
 
     func makeBody(configuration: Configuration) -> some View {
       WholeWords { configuration.label.lineLimit(1) }
-        .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
+        .font(.desk(.row, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
         .padding(.horizontal, small ? Space.sm : 18)
         .frame(height: small ? ControlHeight.small : ControlHeight.regular)
@@ -128,7 +128,7 @@
         configuration.isOn.toggle()
       } label: {
         configuration.label
-          .font(.system(size: 12.5, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .foregroundStyle(configuration.isOn ? Palette.text : Palette.muted)
           .boardChip(open: configuration.isOn)
       }
@@ -231,7 +231,7 @@
       .accessibilityElement(children: .combine)
 
       if inBar {
-        row.font(.system(size: 13.5, weight: .medium))
+        row.font(.desk(.row, weight: .medium))
           .padding(.horizontal, 18)
           .frame(height: ControlHeight.regular)
           .boardCapsule(prominent: false, pressed: false)

@@ -32,7 +32,7 @@ private struct QuotedLines: View {
 
   var body: some View {
     ScrollView(.horizontal) {
-      Text(text).font(.mono(12)).foregroundStyle(Palette.muted).fixedSize().textSelection(.enabled)
+      Text(text).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize().textSelection(.enabled)
         .padding(Space.md)
     }
     .scrollIndicators(.hidden)
@@ -71,9 +71,9 @@ private struct ThreadMessage: View {
           AccountAvatar(owner: app.owner, size: 22)
         }
 
-        Text(fromAgent ? "Visor" : "You").font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(fromAgent ? "Visor" : "You").font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
         Spacer()
-        Text(at.flatMap(ISO8601.date)?.ago ?? "").font(.system(size: 12)).foregroundStyle(Palette.dim)
+        Text(at.flatMap(ISO8601.date)?.ago ?? "").font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
 
       MarkdownText(text: text)
@@ -150,7 +150,7 @@ struct CommentComposer: View {
         Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .semibold))
           .foregroundStyle(Palette.dim)
       }
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .padding(.horizontal, Space.md)
       .frame(height: Space.rowHeight)
       .deskPanel(radius: Space.rowRadius)
@@ -228,7 +228,7 @@ struct CommentThreadView: View {
 
       if let resolved = thread.resolved {
         Label(resolved.reason.map { "Resolved: \($0)" } ?? "Resolved", systemImage: "checkmark.circle.fill")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.green)
           .padding(.horizontal, Space.md)
           .padding(.vertical, Space.sm)
@@ -241,7 +241,7 @@ struct CommentThreadView: View {
 
     if let conversation = thread.conversation {
       Text(thread.fromAgent ? "From \(conversation.summary)" : "Sent to \(conversation.summary)")
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
     }
   }
@@ -315,9 +315,9 @@ struct CommentList: View {
         editor.listing = false
       } label: {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text(thread.label).font(.mono(11)).foregroundStyle(Palette.dim)
-          Text(thread.text).font(.system(size: 13)).foregroundStyle(Palette.text).lineLimit(2)
-          Text(thread.summary).font(.system(size: 12))
+          Text(thread.label).font(.mono(.tag)).foregroundStyle(Palette.dim)
+          Text(thread.text).font(.desk(.body)).foregroundStyle(Palette.text).lineLimit(2)
+          Text(thread.summary).font(.desk(.caption))
             .foregroundStyle(thread.isResolved ? Palette.green : Palette.dim)
         }
       }

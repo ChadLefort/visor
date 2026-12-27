@@ -16,13 +16,13 @@ struct McpClientsList: View {
           HStack(spacing: Space.md) {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: Space.xs) {
-                Text(client.name).font(.system(size: 13, weight: .medium))
-                Text(client.tier.title).font(.system(size: 11)).foregroundStyle(Palette.muted)
+                Text(client.name).font(.desk(.row, weight: .medium))
+                Text(client.tier.title).font(.desk(.tag)).foregroundStyle(Palette.muted)
                   .padding(.horizontal, 6).padding(.vertical, 1)
                   .overlay { Capsule().strokeBorder(Palette.border) }
               }
 
-              Text(used(client)).foregroundStyle(Palette.muted)
+              Text(used(client)).font(.desk(.caption)).foregroundStyle(Palette.muted)
             }
 
             Spacer(minLength: Space.md)
@@ -123,21 +123,21 @@ private struct NewMcpClient: View {
 
     return DeskSheet("Token for \(created.client.name)", width: 480) {
       Label("Copy the token now. Visor won't show it again.", systemImage: "exclamationmark.triangle")
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.yellow)
 
       Grid(alignment: .leading, horizontalSpacing: Space.md, verticalSpacing: Space.sm) {
         GridRow {
           Text("Token").foregroundStyle(Palette.muted)
-          Text(created.token).font(.mono(12)).textSelection(.enabled)
+          Text(created.token).font(.mono(.caption)).textSelection(.enabled)
         }
         GridRow {
           Text("Endpoint").foregroundStyle(Palette.muted)
-          Text(endpoint).font(.mono(12)).textSelection(.enabled)
+          Text(endpoint).font(.mono(.caption)).textSelection(.enabled)
         }
         GridRow {
           Text("Header").foregroundStyle(Palette.muted)
-          Text("Authorization: Bearer \(created.token)").font(.mono(12)).textSelection(.enabled)
+          Text("Authorization: Bearer \(created.token)").font(.mono(.caption)).textSelection(.enabled)
         }
       }
       .padding(Space.md)

@@ -102,7 +102,7 @@ private struct BotStatus: View {
 
       Text(text)
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .foregroundStyle(tint)
     .padding(.horizontal, 10)
     .frame(height: 26)
@@ -118,9 +118,9 @@ struct BotHeading: View {
   var body: some View {
     Section {
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(title).font(.system(size: 20, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(title).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
-        Text(about).font(.system(size: 14)).foregroundStyle(Palette.muted)
+        Text(about).font(.desk(.row)).foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       }
     }
@@ -166,7 +166,7 @@ struct BotTabs: View {
               if let count = choice.count { CountBubble(note: "\(count)") }
             }
           }
-          .font(.system(size: 13.5, weight: chosen ? .medium : .regular))
+          .font(.desk(.row, weight: chosen ? .medium : .regular))
           .foregroundStyle(chosen ? Palette.text : Palette.muted)
           .padding(.horizontal, Space.md)
           .frame(height: ControlHeight.regular - Space.xxs * 2)

@@ -69,22 +69,22 @@ struct BrowserSuggestionsList: View {
 
         VStack(alignment: .leading, spacing: 2) {
           Text(title)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.desk(.row, weight: .semibold))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
 
           HStack(spacing: 4) {
             if case .openTab = candidate.source {
               Text("Switch to tab")
-                .font(.system(size: 11.5, weight: .medium))
+                .font(.desk(.caption, weight: .medium))
                 .foregroundStyle(Palette.accent)
               Text("·")
-                .font(.system(size: 11.5))
+                .font(.desk(.caption))
                 .foregroundStyle(Palette.dim)
             }
 
             Text(host)
-              .font(.system(size: 12))
+              .font(.desk(.caption))
               .foregroundStyle(Palette.dim)
               .lineLimit(1)
           }
@@ -116,12 +116,12 @@ struct BrowserSuggestionsList: View {
 
         VStack(alignment: .leading, spacing: 1) {
           Text(title)
-            .font(.system(size: 13.5, weight: .medium))
+            .font(.desk(.row, weight: .medium))
             .foregroundStyle(Palette.text)
             .lineLimit(1)
 
           Text(host)
-            .font(.system(size: 11.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
         }
@@ -129,7 +129,7 @@ struct BrowserSuggestionsList: View {
 
         if case .openTab = candidate.source {
           Text("Open tab")
-            .font(.system(size: 11, weight: .medium))
+            .font(.desk(.tag, weight: .medium))
             .foregroundStyle(Palette.dim)
         }
       }
@@ -158,7 +158,7 @@ struct BrowserSuggestionsList: View {
         }
 
         searchLabel(prefix: split.prefix, rest: split.rest)
-          .font(.system(size: 13.5))
+          .font(.desk(.row))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)

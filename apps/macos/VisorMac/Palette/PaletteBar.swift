@@ -33,7 +33,7 @@ struct PaletteBar: View {
       .disabled(primary == nil)
     }
     .buttonStyle(QuietButtonStyle())
-    .font(.system(size: 13, weight: .medium))
+    .font(.desk(.body, weight: .medium))
     .padding(.horizontal, Space.xs)
     .frame(height: 44)
     .overlay(alignment: .top) { Rectangle().fill(Palette.text.opacity(0.08)).frame(height: 1) }

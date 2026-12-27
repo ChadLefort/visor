@@ -86,8 +86,8 @@ private struct RunRow: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(run.title).foregroundStyle(Palette.text)
-            if !detail.isEmpty { Text(detail).font(.system(size: 12)).foregroundStyle(Palette.muted) }
-            if let note = run.note { Text(note).font(.system(size: 12)).foregroundStyle(Palette.yellow) }
+            if !detail.isEmpty { Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted) }
+            if let note = run.note { Text(note).font(.desk(.caption)).foregroundStyle(Palette.yellow) }
           }
           .lineLimit(2)
           .frame(maxWidth: .infinity, alignment: .leading)

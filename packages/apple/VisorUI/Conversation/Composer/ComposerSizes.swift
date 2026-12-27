@@ -22,10 +22,10 @@ import VisorKit
     static let fieldTop = Space.xxs
     static let control = CGSize(width: 34, height: 34)
     static let glyph: CGFloat = 16
-    static let menuName = Font.mono(14)
-    static let mentionName = Font.system(size: 14, weight: .medium)
+    static let menuName = Font.mono(.row)
+    static let mentionName = Font.desk(.row, weight: .medium)
     static let mentionMark: CGFloat? = 22
-    static let menuDetail = Font.system(size: 14)
+    static let menuDetail = Font.desk(.row)
     static let menuInset: CGFloat = 0
     static let commandToken = true
     static let menusInStack = false

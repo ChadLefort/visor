@@ -12,12 +12,12 @@ struct ToolCallLine: View {
         if call.running {
           LoadingRing(size: .mini)
         } else if shown.command != nil {
-          Text(">_").font(.mono(13, weight: .semibold)).tracking(-1)
+          Text(">_").font(.mono(.body, weight: .semibold)).tracking(-1)
         } else {
           Image(systemName: shown.icon)
         }
       }
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .foregroundStyle(call.failed ? Palette.red : kindColor)
       .frame(width: 16)
 
@@ -25,12 +25,12 @@ struct ToolCallLine: View {
         Text(shown.label).font(ProseLook.tool).foregroundStyle(Palette.muted).lineLimit(1).fixedSize()
       }
 
-      ToolSubject.text(shown).font(.mono(13)).foregroundStyle(Palette.muted)
+      ToolSubject.text(shown).font(.mono(.body)).foregroundStyle(Palette.muted)
         .lineLimit(1).truncationMode(shown.path == nil ? .tail : .middle)
         .layoutPriority(1)
 
       if call.failed {
-        Text(shown.note.isEmpty ? "Failed" : shown.note).font(.mono(12)).foregroundStyle(Palette.red)
+        Text(shown.note.isEmpty ? "Failed" : shown.note).font(.mono(.caption)).foregroundStyle(Palette.red)
           .lineLimit(1).help(shown.note)
       }
 
@@ -41,7 +41,7 @@ struct ToolCallLine: View {
           if shown.added > 0 { Text("+\(shown.added)").foregroundStyle(Palette.green) }
           if shown.removed > 0 { Text("−\(shown.removed)").foregroundStyle(Palette.red) }
         }
-        .font(.mono(13))
+        .font(.mono(.body))
         .fixedSize()
       }
     }

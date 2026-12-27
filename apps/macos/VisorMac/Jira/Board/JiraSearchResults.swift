@@ -120,10 +120,10 @@ private struct JiraSearchRow: View {
 
   var body: some View {
     HStack(spacing: Space.sm) {
-      Text(issue.key).font(.mono(12)).foregroundStyle(Palette.dim).frame(minWidth: 78, alignment: .leading)
+      Text(issue.key).font(.mono(.caption)).foregroundStyle(Palette.dim).frame(minWidth: 78, alignment: .leading)
 
       VStack(alignment: .leading, spacing: 1) {
-        Text(issue.summary).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text)
+        Text(issue.summary).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text)
           .frame(minHeight: 25)
 
         HStack(spacing: Space.sm) {
@@ -131,7 +131,7 @@ private struct JiraSearchRow: View {
           if !issue.priority.isEmpty { Text(issue.priority) }
           Text("updated \(issue.updatedDate.compactAgo)")
         }
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.muted)
         .frame(minHeight: 19)
       }
@@ -150,7 +150,7 @@ private struct JiraSearchRow: View {
 
 extension View {
   fileprivate func emptyNote() -> some View {
-    font(.system(size: 16))
+    font(.desk(.title))
       .foregroundStyle(Palette.muted)
       .multilineTextAlignment(.center)
       .padding(.vertical, Space.xxl)

@@ -100,14 +100,14 @@ struct JiraBoardSection: View {
     HStack(alignment: .center, spacing: Space.xl) {
       VStack(alignment: .leading, spacing: 3) {
         Text("Default board")
-          .font(.system(size: 14.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
         Text(
           unsaved
             ? "Save or discard your changes first."
             : "The board the Jira view opens on a device that hasn't picked one. Its columns set the workflow below."
         )
-        .font(.system(size: 13))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
       }
@@ -124,28 +124,28 @@ struct JiraBoardSection: View {
         HStack(spacing: 0) {
           if let readDate = boardList?.readDate {
             Text("Boards and columns read \(Self.relativeTime(for: readDate)).")
-              .font(.system(size: 13.5))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
           } else if boardList != nil {
             Text("Boards and columns read Unknown time.")
-              .font(.system(size: 13.5))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
           } else {
             Text("Boards and columns read ")
-              .font(.system(size: 13.5))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
             Text("several min. ago")
-              .font(.system(size: 13.5))
+              .font(.desk(.row))
               .ghost(label: "Loading boards")
             Text(".")
-              .font(.system(size: 13.5))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
           }
         }
 
         if unsaved {
           Text("Save or discard your changes to refresh the boards.")
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .foregroundStyle(Palette.dim)
         }
       }
@@ -208,7 +208,7 @@ struct JiraBoardSection: View {
           } else {
             Text(selectedSummary?.name ?? defaultBoard.name)
             if let key = selectedSummary?.project?.key {
-              Text(key).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+              Text(key).font(.desk(.caption)).foregroundStyle(Palette.dim)
             }
           }
 

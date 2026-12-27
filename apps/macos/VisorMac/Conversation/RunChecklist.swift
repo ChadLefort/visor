@@ -164,7 +164,7 @@ struct TodoLine: View {
 
       if expanded, let detail = todo.detail {
         Text(InlineMarkdown.read(detail))
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .lineSpacing(2)
           .foregroundStyle(Palette.muted)
           .textSelection(.enabled)
@@ -195,7 +195,7 @@ struct TodoLine: View {
 
       if todo.id.hasPrefix("owner-") {
         Text("You")
-          .font(.system(size: 11, weight: .semibold))
+          .font(.desk(.tag, weight: .semibold))
           .foregroundStyle(Palette.accent)
           .padding(.horizontal, Space.xs - 2)
           .frame(height: 18)
@@ -255,11 +255,11 @@ struct AgentLine: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(agent.name).foregroundStyle(Palette.text).lineLimit(1)
-        Text(agent.assignment).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(agent.assignment).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      Text(status).font(.system(size: 12)).foregroundStyle(statusColor).lineLimit(1).fixedSize()
+      Text(status).font(.desk(.caption)).foregroundStyle(statusColor).lineLimit(1).fixedSize()
 
       Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted)
     }

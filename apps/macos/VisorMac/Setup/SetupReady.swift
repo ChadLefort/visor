@@ -41,7 +41,7 @@ struct SetupReady: View {
       .boardCard()
 
       Text("\(words.modes) \(words.first(jiraBoard: jiraBoard != nil))")
-        .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+        .font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
     }
     .task { if draft.tools.value == nil { await draft.tools.load(app.client) { try await $0.setupTools() } } }
     .task { if draft.skills.value == nil { await draft.skills.load(app.client) { try await $0.setupSkills() } } }
@@ -80,8 +80,8 @@ struct SetupReady: View {
           .frame(width: 24)
           .accessibilityLabel(ready ? "Ready" : "Needs attention")
 
-        Text(step.title).font(.system(size: 14)).foregroundStyle(Palette.muted).frame(width: 110, alignment: .leading)
-        Text(value).font(.system(size: 14.5)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(step.title).font(.desk(.row)).foregroundStyle(Palette.muted).frame(width: 110, alignment: .leading)
+        Text(value).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
         Spacer(minLength: Space.md)
         Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
       }

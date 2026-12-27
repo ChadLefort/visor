@@ -175,10 +175,10 @@ struct UsageHeader<Lead: View>: View {
       lead
 
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(title).font(.system(size: 22, weight: .bold)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(title).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           .accessibilityAddTraits(.isHeader)
 
-        if let detail { Text(detail).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1) }
+        if let detail { Text(detail).font(.desk(.row)).foregroundStyle(Palette.muted).lineLimit(1) }
       }
     }
   }
@@ -206,7 +206,7 @@ struct UsageNote: View {
 
   var body: some View {
     Text(text)
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .foregroundStyle(Palette.muted)
       .padding(Space.lg)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -229,7 +229,7 @@ struct UsageProblem: View {
       .foregroundStyle(Palette.accent)
       .pointerStyle(.link)
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .foregroundStyle(Palette.red)
     .padding(Space.sm)
     .background(Palette.red.opacity(0.03), in: .rect(cornerRadius: 8))

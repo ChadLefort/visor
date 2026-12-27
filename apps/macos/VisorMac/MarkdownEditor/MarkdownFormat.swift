@@ -4,10 +4,10 @@ import VisorKit
 extension MarkdownFormatAction {
   @ViewBuilder var glyph: some View {
     switch self {
-    case .heading: Text("H\u{2082}").font(.system(size: 16, weight: .semibold))
-    case .bold: Text("B").font(.system(size: 16, weight: .bold))
-    case .italic: Text("I").font(.system(size: 16).italic())
-    case .strike: Text("S").font(.system(size: 16)).strikethrough()
+    case .heading: Text("H\u{2082}").font(.desk(.title, weight: .semibold))
+    case .bold: Text("B").font(.desk(.title, weight: .bold))
+    case .italic: Text("I").font(.desk(.title).italic())
+    case .strike: Text("S").font(.desk(.title)).strikethrough()
     case .code: Image(systemName: "chevron.left.forwardslash.chevron.right").font(.system(size: 14))
     case .link: Image(systemName: "link").font(.system(size: 15))
     case .bullets: Image(systemName: "list.bullet").font(.system(size: 15))

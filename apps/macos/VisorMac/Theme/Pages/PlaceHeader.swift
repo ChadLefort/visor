@@ -11,7 +11,7 @@ struct PlaceHeader<Detail: View, Actions: View>: View {
     HStack(spacing: Space.sm) {
       mark.resizable().renderingMode(.template).scaledToFit().frame(width: 24, height: 24).foregroundStyle(tint)
         .accessibilityHidden(true)
-      Text(title).font(.system(size: 22, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.page, weight: .semibold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
       detail
       Spacer(minLength: Space.md)
@@ -36,7 +36,7 @@ struct PageIconButtonStyle: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
       .labelStyle(.iconOnly)
-      .font(.system(size: 16))
+      .font(.desk(.title))
       .foregroundStyle(hovering || configuration.isPressed ? Palette.text : Palette.muted)
       .frame(width: 36, height: 36)
       .background(Palette.text.opacity(hovering ? 0.06 : 0), in: .rect(cornerRadius: 8))

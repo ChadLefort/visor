@@ -95,7 +95,7 @@ private struct MemoryRow: View {
                 Text(overview.value?.place(memory) ?? memory.file).truncationMode(.middle).help(memory.file)
               }
             }
-            .font(.system(size: 12.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.dim)
             .lineLimit(1)
           }
@@ -103,11 +103,11 @@ private struct MemoryRow: View {
           Spacer(minLength: Space.md)
 
           if flagged > 0 {
-            Text("\(flagged) flagged").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(Palette.yellow)
+            Text("\(flagged) flagged").font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
           }
 
           Text(memory.enabled ? MemoryWords.entries(memory.entries.count) : "Off")
-            .font(.system(size: 12.5)).foregroundStyle(Palette.dim).monospacedDigit()
+            .font(.desk(.caption)).foregroundStyle(Palette.dim).monospacedDigit()
 
           Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.dim)
         }
@@ -116,7 +116,7 @@ private struct MemoryRow: View {
       .buttonStyle(.plain)
       .help("Open \(memory.name)'s entries")
 
-      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: turn)).toggleStyle(BoardSwitch())
+      Toggle(memory.name, isOn: Binding(get: { memory.enabled }, set: turn)).toggleStyle(BoardSwitchStyle())
         .labelsHidden()
     }
   }

@@ -43,7 +43,7 @@
 
         if !pending.isEmpty { Text(pending).foregroundStyle(Palette.text) }
       }
-      .font(.mono(12, weight: .semibold))
+      .font(.mono(.caption, weight: .semibold))
       .lineLimit(1)
       .fixedSize()
       .padding(.horizontal, Space.xs)

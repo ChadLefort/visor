@@ -5,7 +5,7 @@ struct EditorGhost: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.xs) {
         Image(systemName: "doc.text").font(.system(size: 12))
-        Text("README.md").font(.system(size: 12.5, weight: .medium))
+        Text("README.md").font(.desk(.caption, weight: .medium))
       }
       .padding(.horizontal, Space.sm)
       .frame(height: 28)
@@ -22,7 +22,7 @@ struct EditorGhost: View {
             Text(GhostSamples.line(line).prefix(12 + (line * 11) % 36))
               .padding(.leading, CGFloat(line % 4 == 0 ? 0 : (line % 3) + 1) * 14)
           }
-          .font(.mono(12.5))
+          .font(.mono(.caption))
           .lineLimit(1)
           .ghost(line / 3 + 1)
         }

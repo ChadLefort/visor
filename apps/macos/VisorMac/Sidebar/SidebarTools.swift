@@ -32,7 +32,7 @@ struct SidebarTools: View {
       }
     }
     .labelStyle(QuietIconLabel())
-    .font(.system(size: 15))
+    .font(.desk(.reading))
     .buttonStyle(QuietButtonStyle())
     .underPaneMap()
   }

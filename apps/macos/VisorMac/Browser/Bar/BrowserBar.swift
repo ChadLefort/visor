@@ -27,7 +27,7 @@ struct BrowserBar: View {
   var body: some View {
     ZStack {
       if tab.address == nil {
-        let title = Text("New tab").font(.system(size: 13, weight: .medium)).lineLimit(1)
+        let title = Text("New tab").font(.desk(.body, weight: .medium)).lineLimit(1)
 
         HStack(spacing: Space.xs) {
           navigation
@@ -67,7 +67,7 @@ struct BrowserBar: View {
       }
     }
     .labelStyle(.iconOnly)
-    .font(.system(size: 14))
+    .font(.desk(.row))
     .foregroundStyle(Palette.text)
     .padding(.horizontal, Space.floatInset)
     .padding(.bottom, Space.xs)

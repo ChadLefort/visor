@@ -8,7 +8,7 @@ extension Project {
 struct ProjectLabel: View {
   let project: Project
   var iconSize: CGFloat = 16
-  var font = Font.system(size: 13, weight: .medium)
+  var font = Font.desk(.body, weight: .medium)
   var color = Palette.text
 
   var body: some View {

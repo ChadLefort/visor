@@ -50,7 +50,7 @@ struct InstancesView: View {
       if let url = shown.url { LabeledContent("Address") { Text(url).textSelection(.enabled) } }
 
       if shown.state == "advertising", let fingerprint = shown.fingerprint {
-        LabeledContent("Certificate") { Text(fingerprint).font(.mono(13)).textSelection(.enabled) }
+        LabeledContent("Certificate") { Text(fingerprint).font(.mono(.body)).textSelection(.enabled) }
       }
 
       if shown.ownsCertificate {

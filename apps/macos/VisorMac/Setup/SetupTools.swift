@@ -11,7 +11,7 @@ struct SetupTools: View {
       HStack(spacing: Space.md) {
         if let tools = draft.tools.value {
           Text(tools.neededText)
-            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+            .font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
         }
 
         Spacer(minLength: Space.md)
@@ -27,7 +27,7 @@ struct SetupTools: View {
             "Linked \(linked.path). Add \($0.line) to \($0.profile), then open a new Terminal window."
           } ?? "Linked \(linked.path). Open a new Terminal window to use it."
         )
-        .font(.system(size: 13)).foregroundStyle(Palette.green).textSelection(.enabled)
+        .font(.desk(.body)).foregroundStyle(Palette.green).textSelection(.enabled)
       }
 
       SetupCard(draft.tools.value ?? []) { check in
@@ -78,23 +78,23 @@ private struct SetupToolRow: View {
 
       VStack(alignment: .leading, spacing: 3) {
         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-          Text(check.copy.name).font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Palette.text)
+          Text(check.copy.name).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
             .fixedSize()
 
           if let version = check.version {
-            Text(version).font(.mono(12)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
+            Text(version).font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1).truncationMode(.middle)
           }
         }
 
         ForEach([check.copy.purpose, check.copy.optional].compactMap(\.self), id: \.self) {
-          Text($0).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+          Text($0).font(.desk(.caption)).foregroundStyle(Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
         }
 
         if let fix = check.fix, !check.ready { CopyableCommand(command: fix).padding(.top, Space.xxs) }
 
         if let note = check.note {
-          Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.text)
+          Text(note).font(.desk(.caption)).foregroundStyle(Palette.text)
             .fixedSize(horizontal: false, vertical: true)
         }
 
@@ -106,7 +106,7 @@ private struct SetupToolRow: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 
-      Text(status).font(.system(size: 12, weight: .semibold)).foregroundStyle(tone)
+      Text(status).font(.desk(.caption, weight: .semibold)).foregroundStyle(tone)
         .padding(.horizontal, Space.sm).frame(height: 26)
         .background(tone.opacity(0.14), in: .capsule)
         .fixedSize()

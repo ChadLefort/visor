@@ -39,7 +39,7 @@ struct PanePickerRexSection: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 8) {
         Text("REX")
-          .font(.system(size: 11.5, weight: .semibold))
+          .font(.desk(.caption, weight: .semibold))
           .tracking(0.46)
           .foregroundStyle(Palette.dim)
           .accessibilityAddTraits(.isHeader)
@@ -48,7 +48,7 @@ struct PanePickerRexSection: View {
 
         if query.isEmpty {
           Text("type rex to filter")
-            .font(.mono(11))
+            .font(.mono(.tag))
             .foregroundStyle(Palette.dim)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
@@ -91,7 +91,7 @@ struct PanePickerRexSection: View {
         .accessibilityHidden(true)
 
       Text(machine.name)
-        .font(.system(size: 12, weight: .medium))
+        .font(.desk(.caption, weight: .medium))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
 
@@ -111,7 +111,7 @@ struct PanePickerRexSection: View {
 
     return HStack(spacing: 8) {
       Text(session.name)
-        .font(.system(size: 13, weight: .semibold))
+        .font(.desk(.body, weight: .semibold))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
 
@@ -171,7 +171,7 @@ private struct RexWindowPickerRow: View {
       RexSplitThumbnail(window: window).frame(width: 30, height: 20)
 
       Text(title)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .foregroundStyle(Palette.text)
         .frame(minWidth: 60, maxWidth: .infinity, alignment: .leading)
 
@@ -183,7 +183,7 @@ private struct RexWindowPickerRow: View {
       }
 
       Text(window.paneCount)
-        .font(.system(size: 12.5))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .frame(minWidth: 56, alignment: .trailing)
         .fixedSize()
@@ -227,7 +227,7 @@ private struct RexProgramBadge: View {
     let tint = Self.tint(for: program)
 
     Text(program)
-      .font(.mono(11, weight: .medium))
+      .font(.mono(.tag, weight: .medium))
       .foregroundStyle(tint)
       .padding(.horizontal, 6)
       .frame(height: 18)

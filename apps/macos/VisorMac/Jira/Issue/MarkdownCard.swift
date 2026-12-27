@@ -15,13 +15,13 @@ struct MarkdownCard<Heading: View>: View {
     let last = blocks.count - 1
 
     HStack(spacing: Space.xs) { heading }
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .padding(.horizontal, PageCard.side)
       .frame(maxWidth: .infinity, minHeight: Self.header, alignment: .leading)
       .background(CardSlice(first: true, last: blocks.isEmpty && note == nil, band: true))
 
     if let note {
-      Text(note).font(.system(size: 12)).foregroundStyle(Palette.muted)
+      Text(note).font(.desk(.caption)).foregroundStyle(Palette.muted)
         .padding(.horizontal, PageCard.side)
         .padding(.top, Space.md)
         .padding(.bottom, blocks.isEmpty ? Space.md : 0)
@@ -31,7 +31,7 @@ struct MarkdownCard<Heading: View>: View {
 
     ForEach(blocks.indices, id: \.self) { index in
       MarkdownBlockView(block: blocks[index], images: images)
-        .font(.system(size: 15))
+        .font(.desk(.reading))
         .padding(.horizontal, PageCard.side)
         .padding(.top, index == 0 ? (note == nil ? Space.md : Space.xs) : gap(blocks, above: index))
         .padding(.bottom, index == last ? Space.md : 0)

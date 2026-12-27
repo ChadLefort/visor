@@ -54,7 +54,7 @@ struct GroupHeader<Icon: View>: View {
       }
     }
     .buttonStyle(.borderless)
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .textCase(nil)
     .onHover { hovered = $0 }
     .itemActions {

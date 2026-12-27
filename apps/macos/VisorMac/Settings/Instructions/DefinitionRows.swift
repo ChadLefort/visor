@@ -41,12 +41,12 @@ struct InstructionsFileRow: View {
           .font(.system(size: 13.5))
           .foregroundStyle(Palette.muted)
         Text(name)
-          .font(.system(size: 13.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
       }
 
       Text(detail)
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.muted)
     }
     .lineLimit(1)
@@ -67,13 +67,13 @@ struct DefinitionRow: View {
           DefinitionGlyph(kind: kind, icon: file.look?.icon, color: file.look?.color, size: 14)
 
           Text(file.name)
-            .font(.system(size: 13.5, weight: .medium))
+            .font(.desk(.row, weight: .medium))
             .foregroundStyle(file.replaced == true ? Palette.muted : kind.toneColor(for: file.look?.color))
             .strikethrough(file.replaced == true)
         }
 
         Text(kind.directoryLabel(file))
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
       }
       .lineLimit(1)
@@ -83,7 +83,7 @@ struct DefinitionRow: View {
 
       if let badge {
         Text(badge.label)
-          .font(.system(size: 11, weight: .medium))
+          .font(.desk(.tag, weight: .medium))
           .foregroundStyle(badge.danger ? Palette.red : Palette.muted)
           .padding(.horizontal, 6)
           .padding(.vertical, 2)
@@ -118,7 +118,7 @@ struct DefinitionEmpty: View {
 
   var body: some View {
     Text(inProject ? "None of its own yet." : "None yet.")
-      .font(.system(size: 12.5))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.muted)
       .padding(.horizontal, Space.xs)
       .padding(.vertical, Space.xxs)

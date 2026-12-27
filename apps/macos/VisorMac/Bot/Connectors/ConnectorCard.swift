@@ -14,13 +14,13 @@ struct ConnectorCard<Content: View>: View {
     Section {
       VStack(alignment: .leading, spacing: Space.lg) {
         if let problem {
-          Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red).textSelection(.enabled)
+          Text(problem).font(.desk(.body)).foregroundStyle(Palette.red).textSelection(.enabled)
         }
 
         if !facts.isEmpty {
           WrappingRow(spacing: Space.xs) {
             ForEach(facts, id: \.self) { fact in
-              Text(fact).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+              Text(fact).font(.desk(.caption)).foregroundStyle(Palette.muted)
                 .padding(.horizontal, 10).frame(height: 24)
                 .overlay { Capsule().strokeBorder(Palette.borderSubtle) }
             }
@@ -53,7 +53,7 @@ struct ConnectorCard<Content: View>: View {
         Text("Connected").ghost(label: "Loading \(name)")
       }
     }
-    .font(.system(size: 13, weight: .regular))
+    .font(.desk(.body, weight: .regular))
     .foregroundStyle(Palette.muted)
   }
 }
@@ -141,7 +141,7 @@ private struct ConnectorField: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xs) {
-      Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.text)
+      Text(title).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.text)
 
       Group {
         switch kind {
@@ -155,7 +155,7 @@ private struct ConnectorField: View {
       .labelsHidden()
       .accessibilityLabel(title)
 
-      Text(note).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+      Text(note).font(.desk(.caption)).foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
     }
     .frame(maxWidth: .infinity, alignment: .leading)

@@ -53,7 +53,7 @@ struct DownloadNotices: View {
 
 extension View {
   func browserStatusLine() -> some View {
-    font(.system(size: 12.5))
+    font(.desk(.caption))
       .foregroundStyle(Palette.text)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, Space.md)

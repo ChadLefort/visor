@@ -74,7 +74,7 @@ private struct OffLine: View {
       Text(line).font(.mono(13)).textSelection(.enabled)
     #else
       HStack(spacing: Space.md) {
-        Text(line).font(.mono(13)).foregroundStyle(Palette.text).textSelection(.enabled)
+        Text(line).font(.mono(.body)).foregroundStyle(Palette.text).textSelection(.enabled)
         Spacer(minLength: Space.md)
         Button("Copy", systemImage: "doc.on.doc") { Clipboard.copy(line) }.buttonStyle(BoardButtonStyle())
       }

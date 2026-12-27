@@ -190,7 +190,7 @@ private struct PermissionGuideView: View {
           .foregroundStyle(.tint)
           .frame(width: Self.icon)
 
-        Text(words.instruction).font(.system(size: 13, weight: .medium)).lineLimit(2)
+        Text(words.instruction).font(.desk(.body, weight: .medium)).lineLimit(2)
           .fixedSize(horizontal: false, vertical: true)
 
         Spacer(minLength: 12)
@@ -207,7 +207,7 @@ private struct PermissionGuideView: View {
       if words.drag { AppTile().frame(height: 44) }
 
       if let more = words.more {
-        Text(more).font(.system(size: 12)).foregroundStyle(.secondary)
+        Text(more).font(.desk(.caption)).foregroundStyle(.secondary)
           .padding(.leading, words.drag ? 0 : Self.icon + Self.gap)
       }
     }

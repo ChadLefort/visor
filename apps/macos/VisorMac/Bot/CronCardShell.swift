@@ -22,21 +22,21 @@ struct CronCardShell<Notes: View, Footer: View>: View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .top, spacing: Space.md) {
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text(name).font(.system(size: 17, weight: .semibold))
+          Text(name).font(.desk(.cardTitle, weight: .semibold))
             .foregroundStyle(enabled ? Palette.text : Palette.muted)
 
           WrappingRow(spacing: Space.md, lineSpacing: Space.xxs) { notes }
-            .font(.system(size: 13)).foregroundStyle(Palette.dim)
+            .font(.desk(.body)).foregroundStyle(Palette.dim)
         }
         .lineLimit(1)
 
         Spacer(minLength: Space.md)
 
-        Toggle("Run \(name) on schedule", isOn: $enabled).labelsHidden().toggleStyle(BoardSwitch())
+        Toggle("Run \(name) on schedule", isOn: $enabled).labelsHidden().toggleStyle(BoardSwitchStyle())
       }
 
       if let prompt, !prompt.isEmpty {
-        Text(plain(prompt)).font(.system(size: 14.5))
+        Text(plain(prompt)).font(.desk(.row))
           .foregroundStyle(Palette.text.opacity(enabled ? 0.9 : 0.6)).lineLimit(2)
           .frame(maxWidth: .infinity, alignment: .leading)
       }

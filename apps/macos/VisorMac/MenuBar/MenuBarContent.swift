@@ -18,19 +18,19 @@ struct MenuBarContent: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
       if let problem = app.localBackend.failure {
-        Text(problem.title).font(.system(size: 13)).foregroundStyle(Palette.red)
+        Text(problem.title).font(.desk(.body)).foregroundStyle(Palette.red)
           .padding(Space.sm)
       } else if app.localBackend.busy {
         HStack(spacing: Space.xs) {
           LoadingRing(size: .small)
-          Text(localBackendBusyCaption).font(.system(size: 13)).foregroundStyle(Palette.muted)
+          Text(localBackendBusyCaption).font(.desk(.body)).foregroundStyle(Palette.muted)
         }
         .padding(Space.sm)
       } else if app.localBackend.stopped {
-        Text("Visor backend is stopped.").font(.system(size: 13)).foregroundStyle(Palette.muted)
+        Text("Visor backend is stopped.").font(.desk(.body)).foregroundStyle(Palette.muted)
           .padding(Space.sm)
       } else if app.signedOut {
-        Text("Sign in to Visor in its window.").font(.system(size: 13)).foregroundStyle(Palette.muted)
+        Text("Sign in to Visor in its window.").font(.desk(.body)).foregroundStyle(Palette.muted)
           .padding(Space.sm)
       } else {
         needs
@@ -141,7 +141,7 @@ struct MenuBarContent: View {
       Text(title).foregroundStyle(Palette.muted)
       if count > 0 { Text(count, format: .number).foregroundStyle(tint) }
     }
-    .font(.system(size: 12, weight: .semibold))
+    .font(.desk(.caption, weight: .semibold))
     .padding(.horizontal, Space.sm)
     .padding(.top, Space.xs)
     .padding(.bottom, Space.xxs)
@@ -149,7 +149,7 @@ struct MenuBarContent: View {
   }
 
   private func empty(_ words: String) -> some View {
-    Text(words).font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.horizontal, Space.sm)
+    Text(words).font(.desk(.caption)).foregroundStyle(Palette.dim).padding(.horizontal, Space.sm)
       .padding(.vertical, Space.xxs)
   }
 
@@ -166,7 +166,7 @@ struct MenuBarContent: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.system(size: 13)).foregroundStyle(Palette.text)
-            Text(detail).font(.system(size: 12)).foregroundStyle(Palette.muted)
+            Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted)
           }
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,7 +196,7 @@ struct MenuBarContent: View {
       HStack {
         Text(title)
         Spacer()
-        Text(shortcut).font(.system(size: 12)).foregroundStyle(Palette.muted)
+        Text(shortcut).font(.desk(.caption)).foregroundStyle(Palette.muted)
       }
       .commandRow()
     }
@@ -216,7 +216,7 @@ private struct MenuActionStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .font(.system(size: 12, weight: .semibold))
+      .font(.desk(.caption, weight: .semibold))
       .foregroundStyle(primary ? Palette.onAccent : Palette.text)
       .padding(.horizontal, Space.sm)
       .frame(height: 26)

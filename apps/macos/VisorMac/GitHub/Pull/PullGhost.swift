@@ -100,7 +100,7 @@ struct PullCrumbs: View {
 
   var body: some View {
     PageCrumbs(
-      root: "GitHub", open: { app.show(Place.github.path) }, middle: Text(repository).font(.mono(14)),
+      root: "GitHub", open: { app.show(Place.github.path) }, middle: Text(repository).font(.mono(.row)),
       current: Text(number.issueReference))
   }
 }

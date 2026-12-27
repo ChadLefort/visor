@@ -50,7 +50,7 @@ struct JiraBoardChooser: View {
       PopoverPanel(width: PopoverWidth.rich) {
         if !failed.isEmpty {
           Label("Couldn't read \(failed.joined(separator: ", ")) again.", systemImage: "exclamationmark.triangle.fill")
-            .font(.system(size: 13)).foregroundStyle(Palette.red).padding(Space.sm)
+            .font(.desk(.body)).foregroundStyle(Palette.red).padding(Space.sm)
         }
 
         if let problem = status { PopoverNote(problem) }

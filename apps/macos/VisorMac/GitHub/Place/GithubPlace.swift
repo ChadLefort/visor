@@ -146,7 +146,7 @@ struct GithubView: View {
         list.historyProblem(app.queries).map { "Can't read \(names) pull requests: \($0)" }
           ?? "The most recently updated \(names) pull requests."
       )
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(list.historyProblem(app.queries) == nil ? Palette.dim : Palette.red)
     }
   }
@@ -208,7 +208,7 @@ private struct GithubTop: View {
   private var header: some View {
     PlaceHeader(mark: Image("Brand-Github"), title: "GitHub") {
       if let login = list.pulls(app.queries)?.login {
-        Text("@\(login)").font(.system(size: 14)).foregroundStyle(Palette.muted)
+        Text("@\(login)").font(.desk(.row)).foregroundStyle(Palette.muted)
       }
     } actions: {
       if !deploying {
@@ -325,7 +325,7 @@ private struct PullGroups: View {
         .rotationEffect(.degrees(expanded ? 90 : 0))
         .frame(width: 14)
       Image(systemName: "square.3.layers.3d").font(.system(size: 14)).foregroundStyle(Palette.muted).frame(width: 15)
-      Text("Stack \(stack.number.issueReference)").font(.system(size: 16)).foregroundStyle(Palette.muted)
+      Text("Stack \(stack.number.issueReference)").font(.desk(.title)).foregroundStyle(Palette.muted)
       CountBubble(note: stack.pulls.count == stack.size ? "\(stack.size)" : "\(stack.pulls.count) of \(stack.size)")
         .help(stackNote(stack))
       Spacer(minLength: 0)
@@ -476,7 +476,7 @@ private struct RepositoryHeading: View {
     HStack(spacing: Space.xs) {
       Image(systemName: mono ? "book.closed" : "arrow.triangle.merge").font(.system(size: 13))
         .foregroundStyle(Palette.muted)
-      Text(name).font(mono ? .mono(14) : .system(size: 14, weight: .semibold))
+      Text(name).font(mono ? .mono(.row) : .desk(.row, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
       CountBubble(note: note)
@@ -581,16 +581,16 @@ private struct PullLine: View {
       BranchMark(pull: pull)
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(pull.title).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text)
+        Text(pull.title).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text)
           .lineLimit(narrow ? 2 : 1)
 
         WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs) {
           Text(pull.number.issueReference)
           Text(pull.author)
-          Text(pull.branch).font(.mono(12))
+          Text(pull.branch).font(.mono(.caption))
           Text("updated \(pull.updated.ago)")
         }
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
 
@@ -637,16 +637,16 @@ private struct RunLine: View {
       CheckGlyph(state: run.state, size: 18)
 
       VStack(alignment: .leading, spacing: 5) {
-        Text(run.heading).font(.system(size: 16, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+        Text(run.heading).font(.desk(.title, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
           .frame(minHeight: 24)
 
         HStack(spacing: Space.sm) {
           Text(run.workflow)
-          Text(run.branch).font(.mono(12)).truncationMode(.tail).layoutPriority(-1)
+          Text(run.branch).font(.mono(.caption)).truncationMode(.tail).layoutPriority(-1)
           Text(run.trigger)
           Text(run.created.ago)
         }
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .lineLimit(1)
         .frame(minHeight: 18)

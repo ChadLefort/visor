@@ -19,12 +19,12 @@ struct MemoryEntriesView: View {
         VStack(alignment: .leading, spacing: Space.md) {
           HStack(spacing: Space.md) {
             VStack(alignment: .leading, spacing: 3) {
-              Text("On").font(.system(size: 14.5)).foregroundStyle(Palette.text)
+              Text("On").font(.desk(.row)).foregroundStyle(Palette.text)
               Text(
                 MemoryWords.readers(memory)
                   + (overview.value?.enabled == false ? " Memory is off, so nothing reads or saves this." : "")
               )
-              .font(.system(size: 12.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+              .font(.desk(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.md)
             Toggle("\(memory.name) on", isOn: Binding(get: { memory.enabled }, set: { turn(memory, $0) }))
@@ -64,8 +64,8 @@ struct MemoryEntriesView: View {
 
     HStack(spacing: Space.sm) {
       Image(systemName: "brain").font(.system(size: 15)).foregroundStyle(Palette.muted).frame(width: 20)
-      Text("Entries").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-      Text(memory.entries.count, format: .number).font(.system(size: 12)).foregroundStyle(Palette.dim)
+      Text("Entries").font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+      Text(memory.entries.count, format: .number).font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       Spacer(minLength: Space.md)
 
@@ -201,7 +201,7 @@ private struct MemoryMeter: View {
       )
       .accessibilityLabel("\(memory.name) size")
 
-      Text(memory.size).font(.system(size: 12.5)).foregroundStyle(Palette.muted).monospacedDigit()
+      Text(memory.size).font(.desk(.caption)).foregroundStyle(Palette.muted).monospacedDigit()
     }
   }
 }
@@ -216,12 +216,12 @@ private struct EntryRow: View {
       VStack(alignment: .leading, spacing: 6) {
         if entry.flagged {
           Label("Flagged", systemImage: "exclamationmark.triangle.fill")
-            .font(.system(size: 12, weight: .semibold)).foregroundStyle(Palette.yellow)
+            .font(.desk(.caption, weight: .semibold)).foregroundStyle(Palette.yellow)
         }
 
-        MarkdownText(text: entry.text).font(.system(size: 14.5)).foregroundStyle(Palette.text)
+        MarkdownText(text: entry.text).font(.desk(.row)).foregroundStyle(Palette.text)
 
-        status?.font(.system(size: 12.5)).foregroundStyle(entry.flagged ? Palette.yellow : Palette.dim)
+        status?.font(.desk(.caption)).foregroundStyle(entry.flagged ? Palette.yellow : Palette.dim)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
 

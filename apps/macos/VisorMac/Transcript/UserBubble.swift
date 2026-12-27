@@ -51,7 +51,7 @@ struct OwnerRow<Content: View>: View {
 
     return VStack(alignment: .leading, spacing: Space.xs) {
       if let name = app.owner?.name {
-        Text(name).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.text)
+        Text(name).font(.desk(.body, weight: .semibold)).foregroundStyle(Palette.text)
       }
 
       content
@@ -74,7 +74,7 @@ private struct OwnerTile: View {
     let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
 
     Text(owner.map { Initials.of($0.name) } ?? "?")
-      .font(.system(size: 12, weight: .semibold))
+      .font(.desk(.caption, weight: .semibold))
       .foregroundStyle(Palette.purple)
       .frame(width: AssistantMark.size, height: AssistantMark.size)
       .background(Palette.panel.mix(with: Palette.purple, by: 0.18), in: shape)

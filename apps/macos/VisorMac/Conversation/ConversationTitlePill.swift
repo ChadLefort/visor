@@ -51,7 +51,7 @@ struct ConversationTitlePill: View {
     HStack(spacing: Space.sm) {
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
-          .font(.system(size: 15, weight: .semibold))
+          .font(.desk(.reading, weight: .semibold))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.tail)
@@ -62,15 +62,15 @@ struct ConversationTitlePill: View {
 
             if !subtitle.isEmpty {
               Text(subtitle)
-                .font(.mono(11.5))
+                .font(.mono(.caption))
                 .foregroundStyle(working ? Palette.accent : Palette.dim)
                 .lineLimit(1)
             }
 
             if let project {
-              if !subtitle.isEmpty { Text(verbatim: "·").font(.mono(11.5)).foregroundStyle(Palette.dim) }
+              if !subtitle.isEmpty { Text(verbatim: "·").font(.mono(.caption)).foregroundStyle(Palette.dim) }
 
-              ProjectLabel(project: project, iconSize: 12, font: .mono(11.5), color: Palette.dim)
+              ProjectLabel(project: project, iconSize: 12, font: .mono(.caption), color: Palette.dim)
             }
 
             VmMark(vm: vm)
@@ -105,7 +105,7 @@ struct ConversationTitlePill: View {
       if !todos.isEmpty {
         ChecklistProgressRing(done: done, total: todos.count)
         Text("\(done)/\(todos.count)")
-          .font(.mono(12, weight: .medium))
+          .font(.mono(.caption, weight: .medium))
           .foregroundStyle(Palette.text)
           .monospacedDigit()
       } else {
@@ -113,7 +113,7 @@ struct ConversationTitlePill: View {
           .font(.system(size: 12))
           .foregroundStyle(Palette.muted)
         Text("Checklist")
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.text)
       }
 
@@ -128,7 +128,7 @@ struct ConversationTitlePill: View {
     HStack(spacing: 6) {
       ChecklistProgressRing(done: done, total: todos.count)
       Text("\(done)/\(todos.count)")
-        .font(.mono(12, weight: .medium))
+        .font(.mono(.caption, weight: .medium))
         .foregroundStyle(Palette.muted)
         .monospacedDigit()
     }

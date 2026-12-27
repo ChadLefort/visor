@@ -32,7 +32,7 @@ struct ContainersTable: View {
         Spacer(minLength: 0)
       }
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .lineLimit(1)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
@@ -40,7 +40,7 @@ struct ContainersTable: View {
       width = $0
     }
     .overlay {
-      if items.isEmpty { Text("No matching containers.").font(.system(size: 13)).foregroundStyle(Palette.dim) }
+      if items.isEmpty { Text("No matching containers.").font(.desk(.body)).foregroundStyle(Palette.dim) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Containers")

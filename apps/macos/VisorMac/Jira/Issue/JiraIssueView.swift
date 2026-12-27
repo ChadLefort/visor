@@ -116,15 +116,15 @@ struct JiraIssueView: View {
         editDescription(detail)
       } content: {
         VStack(alignment: .leading, spacing: Space.xs) {
-          if let locked { Text(locked).font(.system(size: 12)).foregroundStyle(Palette.muted) }
+          if let locked { Text(locked).font(.desk(.caption)).foregroundStyle(Palette.muted) }
 
-          Text("No description.").font(.system(size: 14)).foregroundStyle(Palette.dim)
+          Text("No description.").font(.desk(.row)).foregroundStyle(Palette.dim)
         }
         .cardBlock()
       }
     } else {
       MarkdownCard(text: detail.description, images: .jira, note: locked) {
-        Text("Description").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Description").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.xs)
         editDescription(detail).cardAction()
@@ -154,14 +154,14 @@ struct JiraIssueView: View {
           app.path.append(.jiraIssue(subtask.key))
         } label: {
           HStack(spacing: Space.sm) {
-            Text(subtask.key).font(.mono(12.5)).foregroundStyle(Palette.dim)
-            Text(subtask.summary).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+            Text(subtask.key).font(.mono(.caption)).foregroundStyle(Palette.dim)
+            Text(subtask.summary).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
               .strikethrough(subtask.statusCategory == "done", color: Palette.dim)
             Spacer()
             StagePill(
               label: subtask.status, stage: page.board.stage(subtask.status, subtask.statusCategory, app.queries)
             )
-            .font(.system(size: 12))
+            .font(.desk(.caption))
           }
           .boardCardRow()
           .contentShape(.rect)
@@ -186,7 +186,7 @@ struct JiraIssueView: View {
           at: ISO8601.date(item.created))
         Button("Reply", systemImage: "arrow.turn.up.left") { reply(to: item) }
           .labelStyle(.titleAndIcon)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .buttonStyle(.plain)
           .foregroundStyle(Palette.accent)
       }
@@ -245,7 +245,7 @@ struct JiraIssueView: View {
           JiraFact("Labels") {
             HStack(spacing: 6) {
               ForEach(detail.labels, id: \.self) { label in
-                Text(label).font(.mono(12.5)).foregroundStyle(Palette.muted).padding(.horizontal, 11)
+                Text(label).font(.mono(.caption)).foregroundStyle(Palette.muted).padding(.horizontal, 11)
                   .frame(height: 26)
                   .background(Palette.text.opacity(0.07), in: .capsule)
               }
@@ -258,7 +258,7 @@ struct JiraIssueView: View {
             Button {
               app.path.append(.jiraIssue(parent.key))
             } label: {
-              Text("\(Text(parent.key).font(.mono(13))) · \(parent.summary)").foregroundStyle(Palette.accent)
+              Text("\(Text(parent.key).font(.mono(.body))) · \(parent.summary)").foregroundStyle(Palette.accent)
             }
             .buttonStyle(.plain)
             .pointerStyle(.link)
@@ -287,12 +287,12 @@ struct JiraIssueView: View {
               BranchMark(pull: pull, size: 15)
 
               VStack(alignment: .leading, spacing: 3) {
-                Text(pull.title).font(.system(size: 14)).foregroundStyle(Palette.text)
+                Text(pull.title).font(.desk(.row)).foregroundStyle(Palette.text)
                 HStack(spacing: 0) {
                   Text("\(pull.repository)\(pull.number.issueReference) · ").foregroundStyle(Palette.dim)
                   review(pull)
                 }
-                .font(.system(size: 12.5))
+                .font(.desk(.caption))
               }
               .lineLimit(1)
 
@@ -307,7 +307,7 @@ struct JiraIssueView: View {
         Text(
           pulls.problem ?? "No pull request names \(key) yet. Start with Visor and it opens one on its branch."
         )
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)
         .cardBlock()
@@ -359,7 +359,7 @@ struct JiraIssueHeading<Actions: View>: View {
     DetailHeading(title: issue.summary) {
       JiraStatusMenu(key: issue.key, status: issue.status, board: board) {}
       Text(issue.type)
-      Text(issue.key).font(.mono(14))
+      Text(issue.key).font(.mono(.row))
 
       Button("Copy key", systemImage: "doc.on.doc") { Clipboard.copy(issue.key) }
         .labelStyle(.iconOnly)
@@ -418,7 +418,7 @@ struct JiraFact<Value: View>: View {
       value.foregroundStyle(Palette.text).lineLimit(1)
       Spacer(minLength: 0)
     }
-    .font(.system(size: 14))
+    .font(.desk(.row))
     .frame(minHeight: person ? 34 : 26)
   }
 }
@@ -428,7 +428,7 @@ struct JiraCommentsHeading: View {
 
   var body: some View {
     HStack(spacing: Space.xs) {
-      Text("Comments").font(.system(size: 16, weight: .bold)).foregroundStyle(Palette.text)
+      Text("Comments").font(.desk(.title, weight: .bold)).foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
       if let count { CountBubble(note: "\(count)") }
@@ -451,7 +451,7 @@ private struct JiraStatusMenu: View {
       open.toggle()
     } label: {
       HStack(spacing: Space.xs) {
-        Text(status).font(.system(size: 14, weight: .semibold))
+        Text(status).font(.desk(.row, weight: .semibold))
         Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
       }
       .foregroundStyle(Palette.stageText(stage))

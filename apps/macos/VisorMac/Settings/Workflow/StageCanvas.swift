@@ -131,7 +131,7 @@ struct StageCanvas: View {
 
     return VStack(spacing: Space.xs) {
       if let lane = board.laneNames[stage.id] {
-        Text(lane).font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted)
+        Text(lane).font(.desk(.tag, weight: .semibold)).foregroundStyle(Palette.muted)
           .fixedSize()
           .frame(height: 0, alignment: .bottom)
           .offset(y: -Space.md)
@@ -151,7 +151,7 @@ struct StageCanvas: View {
       .overlay { if chosen { handles(stage, index: index) } }
 
       Text(stage.label)
-        .font(.mono(12))
+        .font(.mono(.caption))
         .foregroundStyle(tint)
         .multilineTextAlignment(.center)
         .lineLimit(3)
@@ -297,7 +297,7 @@ struct StageCanvas: View {
           .overlay { Circle().strokeBorder(Palette.dim, style: StrokeStyle(lineWidth: 2, dash: [5, 4])) }
           .contentShape(.circle)
 
-        Text("Add stage").font(.mono(12)).foregroundStyle(Palette.muted)
+        Text("Add stage").font(.mono(.caption)).foregroundStyle(Palette.muted)
       }
       .frame(width: StageBoard.nodeWidth)
     }
@@ -313,7 +313,7 @@ struct StageCanvas: View {
       Text(
         "Drag a stage's right handle to the next stage, or its top handle to an earlier one it can go back to."
       )
-      .font(.system(size: 12.5))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
 
@@ -330,7 +330,7 @@ struct StageCanvas: View {
           })
       }
       .buttonStyle(QuietButtonStyle())
-      .font(.system(size: 13, weight: .medium))
+      .font(.desk(.body, weight: .medium))
       .disabled(stages.allSatisfy { $0.position == nil })
       .help("Put every stage back in line")
     }
@@ -351,7 +351,7 @@ struct StageCanvas: View {
       HStack(spacing: Space.md) { keys }.frame(maxWidth: .infinity, alignment: .leading)
     }
     .lineLimit(1)
-    .font(.system(size: 12))
+    .font(.desk(.caption))
     .foregroundStyle(Palette.muted)
     .padding(.horizontal, Space.lg)
     .padding(.vertical, Space.sm)
@@ -410,7 +410,7 @@ struct StageCanvasGhost: View {
       ForEach(0..<5, id: \.self) { stage in
         VStack(spacing: Space.xs) {
           Circle().fill(Palette.border).frame(width: StageBoard.radius * 2, height: StageBoard.radius * 2)
-          Text(GhostSamples.line(stage + 2).prefix(9)).font(.system(size: 13, weight: .medium)).lineLimit(1)
+          Text(GhostSamples.line(stage + 2).prefix(9)).font(.desk(.body, weight: .medium)).lineLimit(1)
         }
         .frame(width: StageBoard.nodeWidth)
         .ghost(stage, label: stage == 0 ? "Loading the workflow" : nil)

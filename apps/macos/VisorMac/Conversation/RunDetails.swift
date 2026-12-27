@@ -112,7 +112,7 @@ struct RunDetails: View {
     let remote = status?.remotes.contains("origin") == true ? "origin" : status?.remotes.first
 
     return Fact("Branch") {
-      Text(branch).font(.mono(12)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
+      Text(branch).font(.mono(.caption)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
     }
     .itemActions {
       if let folder = ticket.workspace ?? ticket.checkout, let client = model.client, model.instance == nil {
@@ -145,9 +145,9 @@ struct RunDetails: View {
     if ticket.isChat {
       Fact("Directory") {
         if let project = app.project(at: ticket.repository) {
-          ProjectLabel(project: project, iconSize: 13, font: .mono(12))
+          ProjectLabel(project: project, iconSize: 13, font: .mono(.caption))
         } else {
-          Text("No project").font(.mono(12)).foregroundStyle(Palette.text)
+          Text("No project").font(.mono(.caption)).foregroundStyle(Palette.text)
         }
       }
 
@@ -163,7 +163,7 @@ struct RunDetails: View {
           HStack(spacing: Space.xs) {
             ForEach(ticket.chatTickets, id: \.key) { linked in
               Button(linked.key) { openTicket(linked.key, url: external?.linkedJira?[linked.key]?.available) }
-                .font(.mono(12))
+                .font(.mono(.caption))
                 .foregroundStyle(Palette.cyan)
             }
           }
@@ -184,7 +184,7 @@ struct RunDetails: View {
       if let key = ticket.shownKey { ticketKey(key) }
 
       if let project = app.project(at: ticket.repository) {
-        Fact("Project") { ProjectLabel(project: project, iconSize: 13, font: .mono(12)) }
+        Fact("Project") { ProjectLabel(project: project, iconSize: 13, font: .mono(.caption)) }
       }
     }
 
@@ -227,7 +227,7 @@ struct RunDetails: View {
     return Fact("Ticket") {
       HStack(spacing: Space.xs) {
         Button(key) { openTicket(key, url: url) }
-          .font(.mono(12))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.text)
           .disabled(url == nil)
           .help("Open the ticket")
@@ -368,7 +368,7 @@ private struct StageResultRow: View {
 
             Button(full ? "Less" : "Full result") { full.toggle() }.foregroundStyle(Palette.accent)
           }
-          .font(.system(size: 12))
+          .font(.desk(.caption))
         }
         .padding(.leading, 14 + Space.sm)
       }
@@ -458,9 +458,9 @@ private struct SessionSection: View {
 
   private func stat(_ symbol: String, _ label: String, _ amount: String, note: String) -> some View {
     VStack(alignment: .leading, spacing: Space.xxs) {
-      Label(label, systemImage: symbol).font(.system(size: 12)).foregroundStyle(Palette.muted)
-      Text(amount).font(.mono(15)).foregroundStyle(Palette.text)
-      Text(note).font(.system(size: 11)).foregroundStyle(Palette.dim)
+      Label(label, systemImage: symbol).font(.desk(.caption)).foregroundStyle(Palette.muted)
+      Text(amount).font(.mono(.reading)).foregroundStyle(Palette.text)
+      Text(note).font(.desk(.tag)).foregroundStyle(Palette.dim)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -498,7 +498,7 @@ private struct SessionSection: View {
   }
 
   private func value(_ text: String) -> some View {
-    Text(text).font(.mono(12)).foregroundStyle(Palette.text).lineLimit(1)
+    Text(text).font(.mono(.caption)).foregroundStyle(Palette.text).lineLimit(1)
   }
 }
 
@@ -533,9 +533,9 @@ private struct PlanningCard: View {
       Image(systemName: symbol).foregroundStyle(Palette.muted).frame(width: 16)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(title).font(.system(size: 13.5)).foregroundStyle(Palette.text).lineLimit(2)
+        Text(title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(2)
 
-        if let when { Text(when).font(.system(size: 12)).foregroundStyle(Palette.dim) }
+        if let when { Text(when).font(.desk(.caption)).foregroundStyle(Palette.dim) }
       }
 
       Spacer(minLength: 0)
@@ -594,9 +594,9 @@ private struct DrawerLink: View {
       }
       .foregroundStyle(Palette.muted)
       .frame(width: 16)
-      Text(title).font(mono ? .mono(12.5) : .system(size: 13.5)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(title).font(mono ? .mono(.caption) : .desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
 
-      if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1) }
+      if let detail { Text(detail).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1) }
 
       Spacer(minLength: 0)
     }
@@ -614,7 +614,7 @@ private struct WorkspacePath: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
       Image(systemName: "folder").font(.system(size: 12)).foregroundStyle(Palette.muted)
-      Text(path).font(.mono(11.5)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+      Text(path).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         .textSelection(.enabled)
     }
     .padding(.vertical, Space.xs)

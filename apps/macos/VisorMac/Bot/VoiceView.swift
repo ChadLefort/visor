@@ -27,7 +27,7 @@ struct VoiceView: View {
       if let missing = status.value?.missing, !missing.isEmpty {
         Section {
           ForEach(missing, id: \.self) {
-            Text($0).font(.mono(13)).foregroundStyle(Palette.text).textSelection(.enabled)
+            Text($0).font(.mono(.body)).foregroundStyle(Palette.text).textSelection(.enabled)
           }
         } header: {
           Text(words.setup)
@@ -179,7 +179,7 @@ private struct ListenSection: View {
     Section {
       Toggle(isOn: Binding(get: { saving ?? app.dashboard?.speech?.listen ?? false }, set: save)) {
         Text(words.listen)
-        Text("\(about.everywhere) \(Text(about.command).font(.mono(12.5))) \(about.mac)")
+        Text("\(about.everywhere) \(Text(about.command).font(.mono(.caption))) \(about.mac)")
           .fixedSize(horizontal: false, vertical: true)
       }
       .disabled(!speaking)

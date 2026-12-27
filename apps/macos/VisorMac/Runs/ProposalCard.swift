@@ -19,7 +19,7 @@ struct ProposalCard<Head: View, Rows: View, Foot: View>: View {
       VStack(alignment: .leading, spacing: Space.xxs) {
         HStack(spacing: Space.xs) {
           Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.accent)
-          Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
+          Text(title).font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
           Spacer(minLength: Space.sm)
           Button(hides, systemImage: "chevron.down", action: close)
@@ -51,7 +51,7 @@ struct ProposalCard<Head: View, Rows: View, Foot: View>: View {
       .disabled(busy)
 
       if let problem {
-        Text(problem).font(.system(size: 13)).foregroundStyle(Palette.red)
+        Text(problem).font(.desk(.body)).foregroundStyle(Palette.red)
           .padding(.horizontal, DrawerLook.side)
           .padding(.vertical, Space.xs)
       }
@@ -74,7 +74,7 @@ struct ProposalField<Field: Hashable>: View {
   var body: some View {
     TextField(label, text: $text, prompt: Text(prompt), axis: .vertical)
       .textFieldStyle(.plain)
-      .font(.system(size: 15, weight: multiline ? .regular : .semibold))
+      .font(.desk(.reading, weight: multiline ? .regular : .semibold))
       .lineLimit(1...(multiline ? 12 : 3))
       .labelsHidden()
       .focused(focus, equals: field)
@@ -125,7 +125,7 @@ struct AddRowButton: View {
 
 extension View {
   func proposalNote(warns: Bool = false) -> some View {
-    font(.system(size: 13))
+    font(.desk(.body))
       .foregroundStyle(warns ? Palette.yellow : Palette.muted)
   }
 }

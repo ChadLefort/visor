@@ -52,8 +52,8 @@ struct ImageGenerationView: View {
       ProviderMark(provider: provider.id, size: 24).frame(width: 32)
 
       VStack(alignment: .leading, spacing: 3) {
-        Text(provider.name).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Palette.text)
-        Text(Self.signInLabel(provider)).font(.system(size: 12.5)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(provider.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+        Text(Self.signInLabel(provider)).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
       }
 
       Spacer(minLength: Space.md)
@@ -61,7 +61,7 @@ struct ImageGenerationView: View {
       HStack(spacing: Space.sm) {
         if provider.configured {
           Label("Signed in", systemImage: "checkmark")
-            .font(.system(size: 12, weight: .medium))
+            .font(.desk(.caption, weight: .medium))
             .foregroundStyle(Palette.accent)
             .padding(.horizontal, Space.sm)
             .padding(.vertical, 4)

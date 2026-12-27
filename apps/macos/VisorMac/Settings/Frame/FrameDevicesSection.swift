@@ -44,7 +44,7 @@ struct FrameWallNow: View {
           .frame(width: 8, height: 8)
 
         Text(captionText(screen: screen, online: online != nil))
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
       }
     }
@@ -105,7 +105,7 @@ struct FrameWhereItShows: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text("Where it shows")
-        .font(.system(size: 15.5, weight: .semibold))
+        .font(.desk(.cardTitle, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 
@@ -125,7 +125,7 @@ struct FrameWhereItShows: View {
       }
 
       if let revokeProblem {
-        Text(revokeProblem).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+        Text(revokeProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
     }
     .confirmationDialog(
@@ -148,10 +148,10 @@ struct FrameWhereItShows: View {
 
       VStack(alignment: .leading, spacing: 3) {
         Text("Any signed-in browser")
-          .font(.system(size: 15, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
         Text("A tablet or a second screen opens the same dashboard at \(FrameRules.server.pagePath).")
-          .font(.system(size: 13))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -183,10 +183,10 @@ struct FrameWhereItShows: View {
 
       VStack(alignment: .leading, spacing: 3) {
         Text(satellite.name)
-          .font(.system(size: 15, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
         Text("When it listens, the frame shows Visor. Its ring follows your theme.")
-          .font(.system(size: 13))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -194,7 +194,7 @@ struct FrameWhereItShows: View {
 
       HStack(spacing: 6) {
         Image("Brand-HomeAssistant").resizable().scaledToFit().frame(width: 14, height: 14)
-        Text("Home Assistant").font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.muted)
+        Text("Home Assistant").font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
       }
     }
     .padding(.horizontal, 16)
@@ -235,18 +235,18 @@ private struct PairedFrameRow: View {
         nameRow
 
         if let renameProblem {
-          Text(renameProblem).font(.system(size: 12)).foregroundStyle(Palette.red)
+          Text(renameProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
         }
 
         HStack(spacing: 6) {
           Circle()
             .fill(device.online ? Palette.accent : Palette.dim)
             .frame(width: 8, height: 8)
-          Text(statusText).font(.system(size: 13)).foregroundStyle(Palette.dim)
+          Text(statusText).font(.desk(.body)).foregroundStyle(Palette.dim)
         }
 
         if !detailsText.isEmpty {
-          Text(detailsText).font(.mono(11.5)).foregroundStyle(Palette.dim).lineLimit(2)
+          Text(detailsText).font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(2)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -290,7 +290,7 @@ private struct PairedFrameRow: View {
     } else {
       HStack(spacing: 6) {
         Text(device.name)
-          .font(.system(size: 15, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(Palette.text)
 
         Button("Rename \(device.name)", systemImage: "pencil") {
@@ -299,7 +299,7 @@ private struct PairedFrameRow: View {
           editing = true
         }
         .labelStyle(.iconOnly)
-        .font(.system(size: 12))
+        .font(.desk(.caption))
         .buttonStyle(QuietButtonStyle())
         .frame(width: 24, height: 24)
         .hint("Rename")
@@ -370,7 +370,7 @@ struct FrameBrightnessCard: View {
         HStack(spacing: 8) {
           Image(systemName: "sun.max").font(.system(size: 16)).foregroundStyle(Palette.muted)
           Text("Brightness")
-            .font(.system(size: 15.5, weight: .semibold))
+            .font(.desk(.cardTitle, weight: .semibold))
             .foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
         }
@@ -382,7 +382,7 @@ struct FrameBrightnessCard: View {
             .toggleStyle(BoardSwitchStyle())
             .labelsHidden()
           Text("The frame's own by day")
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .foregroundStyle(Palette.dim)
         }
       }
@@ -454,7 +454,7 @@ struct FrameBrightnessCard: View {
   ) -> some View {
     HStack(spacing: 12) {
       Text(label)
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .frame(width: 72, alignment: .leading)
 
@@ -468,7 +468,7 @@ struct FrameBrightnessCard: View {
       )
 
       Text(output)
-        .font(.mono(13))
+        .font(.mono(.body))
         .foregroundStyle(Palette.muted)
         .frame(width: 48, alignment: .trailing)
     }

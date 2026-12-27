@@ -333,8 +333,8 @@ extension EnvironmentValues {
 /// The web's history row: 14 px subjects and 12 px bylines; the phone keeps its text styles.
 private enum HistoryRowFont {
   #if os(macOS)
-    static let subject = Font.system(size: 14)
-    static let byline = Font.system(size: 12)
+    static let subject = Font.desk(.row)
+    static let byline = Font.desk(.caption)
   #else
     static let subject = Font.subheadline
     static let byline = Font.caption

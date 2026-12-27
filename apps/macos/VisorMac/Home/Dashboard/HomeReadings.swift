@@ -45,7 +45,7 @@ struct WeatherCard: View {
           VStack(spacing: 6) {
             Text(hour.date.map { $0.formatted(.dateTime.hour()) } ?? "").font(.callout).foregroundStyle(Palette.dim)
             WeatherGlyph(condition: hour.condition).font(.title3).frame(height: 24)
-            Text(Self.degrees(hour.temperature)).font(.mono(14, weight: .medium)).foregroundStyle(Palette.text)
+            Text(Self.degrees(hour.temperature)).font(.mono(.row, weight: .medium)).foregroundStyle(Palette.text)
             Text(hour.precipitation.flatMap { $0 >= 10 ? "\(Int($0))%" : nil } ?? " ")
               .font(.caption).foregroundStyle(Palette.blue)
           }
@@ -71,10 +71,10 @@ struct WeatherCard: View {
           .foregroundStyle(Palette.text)
           .frame(width: 46, alignment: .leading)
           WeatherGlyph(condition: day.condition).frame(width: 24)
-          Text(day.low.map(Self.degrees) ?? "").font(.mono(13)).foregroundStyle(Palette.dim)
+          Text(day.low.map(Self.degrees) ?? "").font(.mono(.body)).foregroundStyle(Palette.dim)
             .frame(width: 34, alignment: .trailing)
           TemperatureBar(low: day.low ?? day.high, high: day.high, range: low...max(high, low + 1))
-          Text(Self.degrees(day.high)).font(.mono(13)).foregroundStyle(Palette.text).frame(
+          Text(Self.degrees(day.high)).font(.mono(.body)).foregroundStyle(Palette.text).frame(
             width: 34, alignment: .leading)
         }
         .frame(height: 26)
@@ -105,11 +105,11 @@ private struct NowReading: View {
     VStack(spacing: 2) {
       HStack(spacing: 8) {
         WeatherGlyph(condition: now.condition).font(.system(size: 22))
-        Text(WeatherCard.degrees(now.temperature)).font(.system(size: 28, weight: .semibold))
+        Text(WeatherCard.degrees(now.temperature)).font(.desk(.hero, weight: .semibold))
           .foregroundStyle(Palette.text)
       }
 
-      Text(HomeWeather.words(now.condition).capitalized).font(.system(size: 14)).foregroundStyle(Palette.muted)
+      Text(HomeWeather.words(now.condition).capitalized).font(.desk(.row)).foregroundStyle(Palette.muted)
         .lineLimit(1)
     }
   }
@@ -121,7 +121,7 @@ private struct NowReading: View {
       fact("Wind", now.windSpeed.map { "\(Int($0.rounded())) \(now.windUnit ?? "")" })
       fact("Rain", today?.precipitation.map { "\(Int($0))%" })
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
   }
 
   @ViewBuilder private func fact(_ label: String, _ value: String?) -> some View {
@@ -166,7 +166,7 @@ struct ServerCard: View {
       HomeMeter(label: "CPU", percent: shown.cpu)
       HomeMeter(label: "Memory", percent: shown.memoryPercent, used: shown.memory?.used)
       HomeMeter(label: "Disk", percent: shown.diskPercent, used: shown.disk?.used)
-      Text(facts.joined(separator: ", ")).font(.system(size: 12))
+      Text(facts.joined(separator: ", ")).font(.desk(.caption))
         .foregroundStyle(shown.status == .down ? Palette.red : Palette.muted).lineLimit(1)
       Spark(points: shown.spark ?? []).frame(minHeight: 32)
     }
@@ -191,7 +191,7 @@ private struct HomeMeter: View {
 
       SegmentedBar(fraction: percent / 100, tint: ServerState.toneColor(percent)).accessibilityHidden(true)
     }
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .accessibilityElement(children: .combine)
   }
 }
@@ -228,7 +228,7 @@ struct ContainersCard: View {
       Circle().fill(ServerState.healthColor(container.health ?? .none)).frame(width: 7, height: 7)
     } trailing: {
       Text("\(container.system) · \(ServerText.bytes(container.memory))")
-      Text(ServerText.containerCPU(container.cpu)).font(.mono(12)).foregroundStyle(Palette.text)
+      Text(ServerText.containerCPU(container.cpu)).font(.mono(.caption)).foregroundStyle(Palette.text)
     }
     .disabled(container.systemId == nil || inspected == nil)
   }

@@ -13,7 +13,7 @@
 
     func makeBody(configuration: Configuration) -> some View {
       label(configuration)
-        .font(.system(size: 13.5, weight: prominent ? .semibold : .medium))
+        .font(.desk(.row, weight: prominent ? .semibold : .medium))
         .foregroundStyle(prominent ? Palette.onAccent : configuration.role == .destructive ? Palette.red : Palette.text)
         .padding(.horizontal, iconOnly ? 0 : 18)
         .frame(width: iconOnly ? diameter : nil, height: iconOnly ? diameter : ControlHeight.regular)
@@ -28,7 +28,7 @@
     @ViewBuilder
     private func label(_ configuration: Configuration) -> some View {
       if iconOnly {
-        configuration.label.labelStyle(.iconOnly).font(.system(size: 16))
+        configuration.label.labelStyle(.iconOnly).font(.desk(.title))
       } else {
         configuration.label.labelStyle(ToolbarLabelStyle())
       }

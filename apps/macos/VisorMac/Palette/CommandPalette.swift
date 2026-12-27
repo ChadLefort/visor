@@ -164,7 +164,7 @@ struct CommandPalette: View {
 
       ForEach(sections, id: \.title) { section in
         Text(section.title)
-          .font(.system(size: 12))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .accessibilityAddTraits(.isHeader)
           .padding(.horizontal, Space.md)
@@ -172,7 +172,7 @@ struct CommandPalette: View {
           .padding(.bottom, Space.xxs)
 
         if let note = section.note {
-          Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim).padding(.horizontal, Space.md)
+          Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).padding(.horizontal, Space.md)
             .padding(.vertical, Space.xs)
         }
 
@@ -203,7 +203,7 @@ struct CommandPalette: View {
           Text(entry.label)
         }
       }
-      .font(.system(size: 14))
+      .font(.desk(.row))
       .foregroundStyle(Palette.text)
       .lineLimit(1)
 
@@ -213,7 +213,7 @@ struct CommandPalette: View {
         if entry.id.hasPrefix(PaletteModel.commandPrefix) {
           KeyCap(text: detail)
         } else {
-          Text(detail).font(.system(size: 14)).foregroundStyle(Palette.muted).lineLimit(1)
+          Text(detail).font(.desk(.row)).foregroundStyle(Palette.muted).lineLimit(1)
         }
       }
     }
@@ -301,7 +301,7 @@ struct PaletteEmpty: View {
     if search.searching(query) {
       LoadingRing(size: .small, tint: Palette.dim)
     } else {
-      Text("Nothing matches \(query)").font(.system(size: 13)).foregroundStyle(Palette.dim)
+      Text("Nothing matches \(query)").font(.desk(.body)).foregroundStyle(Palette.dim)
     }
   }
 }

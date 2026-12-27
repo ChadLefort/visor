@@ -26,7 +26,7 @@ struct ReviewThread: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.dim)
           }
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.green)
           .padding(.horizontal, Self.side)
           .frame(minHeight: 44)
@@ -39,11 +39,11 @@ struct ReviewThread: View {
           VStack(alignment: .leading, spacing: Space.xs) {
             HStack(spacing: Space.xs) {
               PersonPhoto(name: comment.author, photo: comment.avatar, source: .github, size: 20)
-              Text(comment.author).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
-              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.system(size: 13)).foregroundStyle(Palette.dim)
+              Text(comment.author).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
+              Text(ISO8601.date(comment.createdAt)?.ago ?? "").font(.desk(.body)).foregroundStyle(Palette.dim)
             }
 
-            GitHubText(text: comment.body, images: images).font(.system(size: 15)).textSelection(.enabled)
+            GitHubText(text: comment.body, images: images).font(.desk(.reading)).textSelection(.enabled)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, Self.side)
@@ -74,7 +74,7 @@ struct ReviewThread: View {
     return HStack(spacing: Space.xs) {
       TextField("Reply", text: $draft, axis: .vertical)
         .textFieldStyle(.plain)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .lineLimit(1...8)
         .focused($typing)
         .onSubmit(send)

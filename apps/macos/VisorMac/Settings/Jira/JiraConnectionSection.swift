@@ -47,12 +47,12 @@ struct JiraConnectionSection: View {
   private func connectionRows(_ connection: JiraConnection) -> some View {
     HStack(alignment: .center, spacing: Space.sm) {
       Text("Site")
-        .font(.system(size: 14, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.text)
         .frame(width: Self.labelWidth, alignment: .leading)
 
       Text(connection.host ?? "Not set")
-        .font(.mono(13.5))
+        .font(.mono(.body))
         .foregroundStyle(Palette.text)
         .textSelection(.enabled)
 
@@ -62,7 +62,7 @@ struct JiraConnectionSection: View {
 
     HStack(alignment: .center, spacing: Space.sm) {
       Text("Account")
-        .font(.system(size: 14, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.text)
         .frame(width: Self.labelWidth, alignment: .leading)
 
@@ -72,12 +72,12 @@ struct JiraConnectionSection: View {
 
           VStack(alignment: .leading, spacing: 2) {
             Text(account.name)
-              .font(.system(size: 14, weight: .semibold))
+              .font(.desk(.row, weight: .semibold))
               .foregroundStyle(Palette.text)
 
             if let email = account.email, !email.isEmpty {
               Text(email)
-                .font(.system(size: 13))
+                .font(.desk(.body))
                 .foregroundStyle(Palette.muted)
                 .textSelection(.enabled)
             }
@@ -92,7 +92,7 @@ struct JiraConnectionSection: View {
           .fill(connection.connected ? Palette.green : Palette.dim)
           .frame(width: 8, height: 8)
         Text(connection.text)
-          .font(.system(size: 13.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .foregroundStyle(
             connection.connected ? Palette.green.mix(with: Palette.text, by: 0.3) : Palette.muted
           )
@@ -105,12 +105,12 @@ struct JiraConnectionSection: View {
   private var loadingRows: some View {
     HStack(alignment: .center, spacing: Space.sm) {
       Text("Site")
-        .font(.system(size: 14, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.text)
         .frame(width: Self.labelWidth, alignment: .leading)
 
       Text("jira.aperture.example")
-        .font(.mono(13.5))
+        .font(.mono(.body))
         .ghost(0, label: "Loading the Jira connection")
 
       Spacer(minLength: 0)
@@ -119,7 +119,7 @@ struct JiraConnectionSection: View {
 
     HStack(alignment: .center, spacing: Space.sm) {
       Text("Account")
-        .font(.system(size: 14, weight: .medium))
+        .font(.desk(.row, weight: .medium))
         .foregroundStyle(Palette.text)
         .frame(width: Self.labelWidth, alignment: .leading)
 
@@ -131,10 +131,10 @@ struct JiraConnectionSection: View {
 
         VStack(alignment: .leading, spacing: 2) {
           Text("Chell Johnson")
-            .font(.system(size: 14, weight: .semibold))
+            .font(.desk(.row, weight: .semibold))
             .ghost(1)
           Text("chell@aperture.example")
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .ghost(2)
         }
       }
@@ -147,7 +147,7 @@ struct JiraConnectionSection: View {
           .frame(width: 8, height: 8)
           .ghost(2)
         Text("Connected")
-          .font(.system(size: 13.5, weight: .medium))
+          .font(.desk(.row, weight: .medium))
           .ghost(2)
       }
     }
@@ -171,7 +171,7 @@ struct JiraSettingsNotice: View {
         .foregroundStyle(tint)
 
       Text(text)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .foregroundStyle(Palette.text)
         .fixedSize(horizontal: false, vertical: true)
 
@@ -179,7 +179,7 @@ struct JiraSettingsNotice: View {
 
       if let actionTitle, let action {
         Button(actionTitle, action: action)
-          .font(.system(size: 13, weight: .medium))
+          .font(.desk(.body, weight: .medium))
           .foregroundStyle(Palette.accent)
           .buttonStyle(.plain)
           .pointerStyle(.link)

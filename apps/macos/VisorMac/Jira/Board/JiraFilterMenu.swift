@@ -18,7 +18,9 @@ struct JiraFilterMenu: View {
             HStack(spacing: Space.sm) {
               Text("Backlog")
 
-              if !showsBacklog { Text("\(backlogCount)").font(.mono(12, weight: .medium)).foregroundStyle(Palette.dim) }
+              if !showsBacklog {
+                Text("\(backlogCount)").font(.mono(.caption, weight: .medium)).foregroundStyle(Palette.dim)
+              }
             }
             .filterChip(on: showsBacklog)
           }
@@ -36,7 +38,7 @@ struct JiraFilterMenu: View {
         if filter.narrows {
           Button("Clear", systemImage: "xmark") { filter.clear() }
             .labelStyle(.titleAndIcon)
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .foregroundStyle(Palette.muted)
             .buttonStyle(.plain)
             .padding(.horizontal, Space.xs)

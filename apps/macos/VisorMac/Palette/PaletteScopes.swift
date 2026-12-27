@@ -17,7 +17,7 @@ struct PaletteScopes: View {
         Button {
           scope = choice
         } label: {
-          Text(choice.title).font(.system(size: 14, weight: .medium)).padding(.horizontal, Space.xs).frame(height: 26)
+          Text(choice.title).font(.desk(.row, weight: .medium)).padding(.horizontal, Space.xs).frame(height: 26)
         }
         .buttonStyle(QuietButtonStyle(selected: choice == scope))
         .accessibilityAddTraits(choice == scope ? .isSelected : [])

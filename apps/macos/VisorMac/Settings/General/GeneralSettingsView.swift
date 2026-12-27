@@ -25,7 +25,7 @@ struct GeneralSettingsView: View {
         }
 
         if let failure = launchAtLogin.failure {
-          Text(failure).font(.system(size: 13)).foregroundStyle(Palette.red)
+          Text(failure).font(.desk(.body)).foregroundStyle(Palette.red)
         }
       } header: {
         Text("Startup")

@@ -46,7 +46,7 @@ struct StageBanner: View {
         .help("Start \(ticket.stageName)")
       }
     }
-    .font(.system(size: 16))
+    .font(.desk(.title))
     .composerBar()
     .accessibilityElement(children: .contain)
   }
@@ -66,7 +66,7 @@ struct StageBanner: View {
 
       if signIn { ModelSignInButton() }
     }
-    .font(.system(size: 16))
+    .font(.desk(.title))
     .composerBar(alert: true)
     .accessibilityElement(children: .contain)
   }

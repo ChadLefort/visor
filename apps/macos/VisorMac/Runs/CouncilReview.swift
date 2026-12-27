@@ -50,17 +50,17 @@ private struct CouncilFindings: View {
       Toggle(isOn: Binding(get: { !rows.isOpen(key) }, set: { if $0 == rows.isOpen(key) { rows.toggle(key) } })) {
         HStack(spacing: Space.xs) {
           Text(finding.severity)
-            .font(.system(size: 12, weight: .medium))
+            .font(.desk(.caption, weight: .medium))
             .foregroundStyle(tint(finding.tone))
             .padding(.horizontal, Space.xs)
             .padding(.vertical, 2)
             .background(tint(finding.tone).opacity(0.12), in: .capsule)
             .fixedSize()
 
-          if let path = finding.path { Text(path).font(.mono(13)).lineLimit(1).truncationMode(.middle).help(path) }
+          if let path = finding.path { Text(path).font(.mono(.body)).lineLimit(1).truncationMode(.middle).help(path) }
 
           if let source = finding.source {
-            Text(source).font(.system(size: 13)).foregroundStyle(Palette.dim).lineLimit(1).layoutPriority(-1)
+            Text(source).font(.desk(.body)).foregroundStyle(Palette.dim).lineLimit(1).layoutPriority(-1)
           }
         }
       }

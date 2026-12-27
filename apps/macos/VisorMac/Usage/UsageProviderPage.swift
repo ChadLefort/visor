@@ -114,7 +114,7 @@ private struct UsageCrumbs: View {
       Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
       Text(label).foregroundStyle(Palette.text)
     }
-    .font(.system(size: 14))
+    .font(.desk(.row))
     .foregroundStyle(Palette.dim)
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Breadcrumb")
@@ -127,12 +127,12 @@ private struct UsageLimitsCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Space.md) {
       HStack(alignment: .firstTextBaseline) {
-        Text("Limits").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Limits").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: Space.md)
         TimelineView(.periodic(from: .now, by: 30)) { context in
           if let pace = usage.account?.pace(now: context.date) {
-            Text(pace).font(.system(size: 13)).foregroundStyle(Palette.yellow)
+            Text(pace).font(.desk(.body)).foregroundStyle(Palette.yellow)
           }
         }
       }

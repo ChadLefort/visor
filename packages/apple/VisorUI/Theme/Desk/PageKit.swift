@@ -124,18 +124,18 @@
     case group
     case section
 
-    var size: CGFloat { self == .group ? 12 : 13 }
+    var step: DeskText { self == .group ? .caption : .body }
   }
 
   extension View {
     func heading(_ level: HeadingLevel = .group) -> some View {
-      font(.system(size: level.size, weight: .semibold))
+      font(.desk(level.step, weight: .semibold))
         .foregroundStyle(Palette.muted)
         .accessibilityAddTraits(.isHeader)
     }
 
     func sectionLabel() -> some View {
-      font(.system(size: 12, weight: .semibold))
+      font(.desk(.caption, weight: .semibold))
         .textCase(.uppercase)
         .tracking(0.6)
         .foregroundStyle(Palette.dim)
@@ -183,7 +183,7 @@
 
     func makeBody(configuration: Configuration) -> some View {
       configuration.label
-        .font(.system(size: 13, weight: prominent ? .semibold : .regular))
+        .font(.desk(.body, weight: prominent ? .semibold : .regular))
         .foregroundStyle(prominent ? Palette.onAccent : Palette.text)
         .padding(.horizontal, Space.md)
         .frame(height: 32)
@@ -259,7 +259,7 @@
         HStack(spacing: Space.xs) {
           Text(title).heading(.section)
           Spacer(minLength: 0)
-          accessory.font(.system(size: 12)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
+          accessory.font(.desk(.caption)).buttonStyle(.borderless).foregroundStyle(Palette.accent)
         }
 
         content
@@ -314,7 +314,7 @@
           } label: {
             HStack(spacing: Space.xs) {
               Text(choice.title)
-                .font(.system(size: 13, weight: chosen ? .medium : .regular))
+                .font(.desk(.body, weight: chosen ? .medium : .regular))
                 .foregroundStyle(chosen ? Palette.text : Palette.muted)
 
               if let count = count(choice.value) { CountBubble(note: "\(count)") }
@@ -355,7 +355,7 @@
     let note: String
 
     var body: some View {
-      Text(note).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+      Text(note).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
         .padding(.horizontal, 7)
         .frame(minWidth: 20, minHeight: 20)
         .background(Palette.text.opacity(0.07), in: .capsule)

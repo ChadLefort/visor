@@ -115,7 +115,7 @@ struct ModelsView: View {
 
               VStack(alignment: .leading, spacing: 1) {
                 Text(model.name)
-                Text(model.id).font(.mono(11)).foregroundStyle(Palette.muted)
+                Text(model.id).font(.mono(.tag)).foregroundStyle(Palette.muted)
               }
             }
           }
@@ -126,7 +126,7 @@ struct ModelsView: View {
             star(model)
             Text(model.name)
             Spacer()
-            Text(model.id).font(.mono(11)).foregroundStyle(Palette.muted)
+            Text(model.id).font(.mono(.tag)).foregroundStyle(Palette.muted)
           }
         }
       }

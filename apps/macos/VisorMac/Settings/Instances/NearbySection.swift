@@ -43,7 +43,7 @@ struct NearbySection: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(instance.name).foregroundStyle(Palette.text)
-        Text(instance.place).font(.system(size: 12.5)).foregroundStyle(Palette.muted).textSelection(.enabled)
+        Text(instance.place).font(.desk(.caption)).foregroundStyle(Palette.muted).textSelection(.enabled)
       }
 
       Spacer(minLength: Space.md)

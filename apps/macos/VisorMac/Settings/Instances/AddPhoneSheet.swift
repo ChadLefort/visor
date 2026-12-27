@@ -55,11 +55,11 @@ struct AddPhoneSheet: View {
 
   private func address(_ invite: PhoneInvite) -> some View {
     VStack(spacing: Space.xxs) {
-      Text(invite.url).font(.mono(12)).textSelection(.enabled)
+      Text(invite.url).font(.mono(.caption)).textSelection(.enabled)
       Text(
         "Certificate \(CertificateFingerprint.shown(invite.fingerprint)). The phone shows the same when it asks to trust Visor."
       )
-      .font(.system(size: 12))
+      .font(.desk(.caption))
     }
     .foregroundStyle(Palette.muted)
     .multilineTextAlignment(.center)

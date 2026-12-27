@@ -46,7 +46,7 @@ struct ConnectedTabBadge: View {
         if let place { Text(place).lineLimit(1) }
         if linked != nil { Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold)) }
       }
-      .font(.system(size: 12, weight: .medium))
+      .font(.desk(.caption, weight: .medium))
       .foregroundStyle(Palette.yellow)
       .padding(.horizontal, Space.xs)
       .frame(height: 24)
@@ -71,7 +71,7 @@ struct ConnectedTabBadge: View {
         Text(place).lineLimit(1).truncationMode(.tail).frame(maxWidth: 160)
         Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold))
       }
-      .font(.system(size: 12, weight: .medium))
+      .font(.desk(.caption, weight: .medium))
       .foregroundStyle(Palette.accent)
       .padding(.horizontal, Space.xs)
       .frame(height: 24)

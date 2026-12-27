@@ -30,7 +30,7 @@ struct PullAside: View {
         HStack(spacing: Space.xs) {
           CheckGlyph(state: detail.checks.isEmpty ? .none : state, size: 15)
           Text(detail.checks.isEmpty ? "None on the latest commit" : "\(passed) of \(detail.checks.count) passed")
-            .font(.system(size: 14)).foregroundStyle(Palette.text)
+            .font(.desk(.row)).foregroundStyle(Palette.text)
           Spacer(minLength: 0)
         }
         .boardCardRow(minHeight: 30)
@@ -60,11 +60,11 @@ struct PullAside: View {
       VStack(alignment: .leading, spacing: Space.xs) {
         HStack(spacing: Space.xs) {
           GitBranchGlyph(size: 15).foregroundStyle(pull.conflicts ? Palette.red : Palette.muted)
-          Text(text).font(.system(size: 14)).foregroundStyle(pull.conflicts ? Palette.red : Palette.text)
+          Text(text).font(.desk(.row)).foregroundStyle(pull.conflicts ? Palette.red : Palette.text)
         }
 
         if let mergeNote, pull.state == .open {
-          Text(mergeNote).font(.system(size: 12)).foregroundStyle(Palette.muted)
+          Text(mergeNote).font(.desk(.caption)).foregroundStyle(Palette.muted)
         }
       }
       .boardCardRow(minHeight: 30)
@@ -118,8 +118,8 @@ private struct StackPartLabel: View {
         .padding(.top, 2)
 
       VStack(alignment: .leading, spacing: 0) {
-        Text(part.title).font(.system(size: 14)).foregroundStyle(Palette.text).frame(minHeight: 21)
-        Text("\(part.number.issueReference) · \(Text(part.branch).font(.mono(12)))").font(.system(size: 12))
+        Text(part.title).font(.desk(.row)).foregroundStyle(Palette.text).frame(minHeight: 21)
+        Text("\(part.number.issueReference) · \(Text(part.branch).font(.mono(.caption)))").font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .frame(minHeight: 18)
       }

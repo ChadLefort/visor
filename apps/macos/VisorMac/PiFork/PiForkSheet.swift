@@ -13,7 +13,7 @@ struct PiForkSheet: View {
     PopoverPanel(width: PopoverWidth.rich + 60, maxHeight: 640) {
       VStack(alignment: .leading, spacing: Space.md) {
         Text("Fork \(ticket.shownKey ?? ticket.summary) to Pi")
-          .font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          .font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           .accessibilityAddTraits(.isHeader)
 
         details
@@ -58,7 +58,7 @@ struct PiForkSheet: View {
           .fixedSize(horizontal: false, vertical: true)
       }
     }
-    .font(.system(size: 14))
+    .font(.desk(.row))
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
@@ -90,7 +90,7 @@ struct PiForkSheet: View {
       }
 
       Text("The download stays unchanged when you continue in Pi. Review it for sensitive content before sharing.")
-        .font(.system(size: 12)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+        .font(.desk(.caption)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
 
       if let command = fork.command { resume(command) }
     }
@@ -103,7 +103,7 @@ struct PiForkSheet: View {
 
       HStack(alignment: .top, spacing: Space.sm) {
         Text(command.command)
-          .font(.mono(12))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.text)
           .textSelection(.enabled)
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -121,16 +121,16 @@ struct PiForkSheet: View {
       .padding(Space.md)
       .deskPanel(Palette.panelDark, radius: Space.rowRadius)
 
-      if fork.copied { Text("Copied. Run it in your terminal.").font(.system(size: 12)).foregroundStyle(Palette.green) }
+      if fork.copied { Text("Copied. Run it in your terminal.").font(.desk(.caption)).foregroundStyle(Palette.green) }
 
       Text("Pi opens a separate directory, not the task's checkout. This is not a sandbox.")
-        .font(.system(size: 12)).foregroundStyle(Palette.dim)
+        .font(.desk(.caption)).foregroundStyle(Palette.dim)
 
       Label(
         "Before using the task's checkout, stop the task in the app and verify its work and cleanup have finished. "
           + "Don't let both sessions write there.", systemImage: "exclamationmark.triangle"
       )
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.yellow)
       .fixedSize(horizontal: false, vertical: true)
     }

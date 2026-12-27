@@ -18,17 +18,17 @@ struct FrameNightCard: View {
       HStack(spacing: 10) {
         Image(systemName: "moon").font(.system(size: 17)).foregroundStyle(Palette.muted)
         Text("Night")
-          .font(.system(size: 17, weight: .semibold))
+          .font(.desk(.cardTitle, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: 12)
 
         HStack(spacing: 10) {
-          Text("From").font(.system(size: 13)).foregroundStyle(Palette.dim)
+          Text("From").font(.desk(.body)).foregroundStyle(Palette.dim)
           ClockField(label: "Night starts", time: startTime)
 
-          Text("until").font(.system(size: 13)).foregroundStyle(Palette.dim)
+          Text("until").font(.desk(.body)).foregroundStyle(Palette.dim)
           ClockField(label: "Night ends", time: endTime)
         }
       }
@@ -40,7 +40,7 @@ struct FrameNightCard: View {
           ? "The same time twice means no night."
           : "From \(FrameFormatting.clockLabel(night.start)) until \(FrameFormatting.clockLabel(night.end)) the frame shows only a dim clock. Drag an end of the band or type the times."
       )
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .foregroundStyle(Palette.muted)
       .fixedSize(horizontal: false, vertical: true)
     }
@@ -73,7 +73,7 @@ struct FrameNightCard: View {
             .offset(x: xFor(nowMinutes), y: 6)
 
           Text("Now, \(FrameFormatting.clockLabel(Self.timeString(nowMinutes)))")
-            .font(.system(size: 11.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.yellow)
             .fixedSize()
             .frame(
@@ -102,7 +102,7 @@ struct FrameNightCard: View {
 
           HStack {
             ForEach(Self.hours, id: \.self) { hour in
-              Text(Self.hourLabel(hour)).font(.mono(11)).foregroundStyle(Palette.dim)
+              Text(Self.hourLabel(hour)).font(.mono(.tag)).foregroundStyle(Palette.dim)
               if hour != Self.hours.last { Spacer(minLength: 0) }
             }
           }
@@ -122,7 +122,7 @@ struct FrameNightCard: View {
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Palette.borderSubtle))
 
       Text("Photos and the dashboard")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
         .padding(.leading, 14)
         .offset(x: xFor(end))
@@ -137,7 +137,7 @@ struct FrameNightCard: View {
             if to - from >= 180 {
               HStack(spacing: 8) {
                 Image(systemName: "moon").font(.system(size: 13))
-                Text("Dim clock").font(.system(size: 13))
+                Text("Dim clock").font(.desk(.body))
               }
               .foregroundStyle(FrameColors.mascot)
               .padding(.leading, 14)
@@ -281,13 +281,13 @@ struct FrameAppCard: View {
       HStack(spacing: 10) {
         Image(systemName: "iphone").font(.system(size: 17)).foregroundStyle(Palette.muted)
         Text("Frame app")
-          .font(.system(size: 17, weight: .semibold))
+          .font(.desk(.cardTitle, weight: .semibold))
           .foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
       }
 
       Text("Android installs it after one tap on the frame, or by itself when the app is device owner.")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
 
@@ -301,14 +301,14 @@ struct FrameAppCard: View {
         .disabled(model.uploadingApp)
 
         Text(model.uploadingApp ? "Reading the APK…" : heldText(view.app))
-          .font(.mono(12))
+          .font(.mono(.caption))
           .foregroundStyle(Palette.dim)
           .lineLimit(1)
           .truncationMode(.tail)
       }
 
       if let uploadProblem = model.uploadProblem {
-        Text(uploadProblem).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+        Text(uploadProblem).font(.desk(.caption)).foregroundStyle(Palette.red)
       }
 
       if !view.devices.isEmpty {
@@ -353,22 +353,22 @@ private struct FrameUpdateRow: View {
 
     HStack(spacing: 14) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(device.name).font(.system(size: 15, weight: .medium)).foregroundStyle(Palette.text)
-        Text(runsText).font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text(device.name).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+        Text(runsText).font(.desk(.caption)).foregroundStyle(Palette.dim)
         Text(statusText(matchingUpdate, refusal: refusal))
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.dim)
 
         if same {
           Toggle("Reinstall this version", isOn: $reinstall)
             .toggleStyle(SettingsRowSwitch())
-            .font(.system(size: 13))
+            .font(.desk(.body))
             .fixedSize()
             .padding(.top, 2)
         }
 
         if let problem = model.updateProblems[device.id] {
-          Text(problem).font(.system(size: 12.5)).foregroundStyle(Palette.red)
+          Text(problem).font(.desk(.caption)).foregroundStyle(Palette.red)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)

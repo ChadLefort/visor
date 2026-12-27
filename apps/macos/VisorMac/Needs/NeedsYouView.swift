@@ -81,7 +81,7 @@ struct NeedsYouView: View {
                 .selectionDisabled()
             }
 
-            Text("Restore one to show it in Needs you again.").font(.system(size: 12)).foregroundStyle(Palette.dim)
+            Text("Restore one to show it in Needs you again.").font(.desk(.caption)).foregroundStyle(Palette.dim)
               .pageListRowInset()
               .listRowSeparator(.hidden)
               .selectionDisabled()
@@ -211,8 +211,8 @@ private struct NeedPageRow: View {
         NeedIcon(row: row).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
 
         VStack(alignment: .leading, spacing: Space.xxs) {
-          Text(row.title).font(.system(size: 14.5, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
-          Text(row.subtitle).font(.system(size: 12.5)).foregroundStyle(Palette.muted).lineLimit(2)
+          Text(row.title).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text).lineLimit(2)
+          Text(row.subtitle).font(.desk(.caption)).foregroundStyle(Palette.muted).lineLimit(2)
         }
 
         Spacer(minLength: 0)
@@ -262,9 +262,9 @@ private struct RunningRow: View {
   var body: some View {
     HStack(spacing: Space.rowGap) {
       LoadingRing(size: .small).frame(width: 20)
-      Text(item.summary).font(.system(size: 14, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
+      Text(item.summary).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text).lineLimit(1)
       Spacer(minLength: Space.xs)
-      Text(item.statusLine).font(.system(size: 12)).foregroundStyle(Palette.accent).lineLimit(1)
+      Text(item.statusLine).font(.desk(.caption)).foregroundStyle(Palette.accent).lineLimit(1)
     }
     .listRowSurface()
     .itemActions { RunningActions(item: item) }
@@ -281,9 +281,9 @@ private struct DismissedRow: View {
 
       VStack(alignment: .leading, spacing: Space.xxs) {
         Text("\(Text(dismissal.lead).fontWeight(.semibold)) \(dismissal.title)")
-          .font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+          .font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
         Text([dismissal.reference, dismissal.shownStatus()].compactMap { $0 }.joined(separator: " · "))
-          .font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+          .font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
       }
 
       Spacer(minLength: Space.xs)

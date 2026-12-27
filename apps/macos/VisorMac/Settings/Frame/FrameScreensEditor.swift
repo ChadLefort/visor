@@ -15,7 +15,7 @@ struct FrameScreensEditor: View {
         editorContent(view)
       } else if let problem = model.problem {
         HStack(spacing: Space.md) {
-          Text(problem).font(.system(size: 13.5)).foregroundStyle(Palette.red)
+          Text(problem).font(.desk(.row)).foregroundStyle(Palette.red)
           Button("Try again") { Task { await model.load(app) } }
             .buttonStyle(BoardButtonStyle())
         }
@@ -24,7 +24,7 @@ struct FrameScreensEditor: View {
       } else {
         VStack(spacing: Space.md) {
           LoadingRing()
-          Text("Loading screens…").font(.system(size: 13)).foregroundStyle(Palette.muted)
+          Text("Loading screens…").font(.desk(.body)).foregroundStyle(Palette.muted)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -42,7 +42,7 @@ struct FrameScreensEditor: View {
       SettingsBackLink(title: "Frame") { model.closeScreens() }
 
       Text("Screens")
-        .font(.system(size: 17, weight: .semibold))
+        .font(.desk(.cardTitle, weight: .semibold))
         .foregroundStyle(Palette.text)
         .accessibilityAddTraits(.isHeader)
 

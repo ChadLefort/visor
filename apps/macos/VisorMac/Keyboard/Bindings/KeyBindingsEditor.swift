@@ -64,7 +64,7 @@ private struct KeyBindingsList: View {
 
       if groups.isEmpty {
         Text("Nothing matches “\(filter)”.")
-          .font(.system(size: 13))
+          .font(.desk(.body))
           .foregroundStyle(Palette.muted)
           .padding(.horizontal, SettingsCard.sides)
           .pageListRowInset()
@@ -105,7 +105,7 @@ private struct KeyBindingsList: View {
       DeskSearchField(prompt: "Filter keys", text: $filter, width: nil).environment(\.toolbarItemSpaced, true)
 
       Text(bindings.changedCount == 0 ? "All defaults" : "\(bindings.changedCount) changed")
-        .font(.system(size: 13))
+        .font(.desk(.body))
         .foregroundStyle(Palette.dim)
         .fixedSize()
 
@@ -122,11 +122,11 @@ private struct KeyBindingsList: View {
 
     return HStack(alignment: .center, spacing: Space.md) {
       VStack(alignment: .leading, spacing: Space.xxs) {
-        Text(action.label).font(.system(size: 14.5)).foregroundStyle(Palette.text)
+        Text(action.label).font(.desk(.row)).foregroundStyle(Palette.text)
 
         if !clashes.isEmpty {
           Label("Also on \(clashes.joined(separator: ", "))", systemImage: "exclamationmark.triangle.fill")
-            .font(.system(size: 12.5))
+            .font(.desk(.caption))
             .foregroundStyle(Palette.yellow)
         }
       }
@@ -155,7 +155,7 @@ private struct KeyBindingsList: View {
         }
 
         if keys.isEmpty {
-          Text("None").font(.system(size: 13)).foregroundStyle(Palette.dim).padding(.trailing, Space.xs)
+          Text("None").font(.desk(.body)).foregroundStyle(Palette.dim).padding(.trailing, Space.xs)
         }
 
         quietAction("Add key", systemImage: "plus") { recording = Recording(action: action.id, index: nil) }
@@ -206,7 +206,7 @@ private struct KeyBindingsList: View {
   private func quietAction(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Label(title, systemImage: systemImage)
-        .font(.system(size: 13, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .padding(.horizontal, 10)
         .frame(height: 28)
     }
@@ -268,7 +268,7 @@ private struct BoundKey: View {
     // The system face, as macOS menus show keys: the mono face has no ⌘ or ⇧ and falls back to a small bold one.
     Button(action: change) {
       Text(label)
-        .font(.system(size: 13, weight: .medium))
+        .font(.desk(.body, weight: .medium))
         .foregroundStyle(Palette.text)
         .lineLimit(1)
         .fixedSize()
@@ -318,7 +318,7 @@ private struct CardHeading: View {
 
       SettingsCardTitle(title: title, detail: detail)
 
-      if let count { Text("\(count)").font(.system(size: 12)).foregroundStyle(Palette.dim).monospacedDigit() }
+      if let count { Text("\(count)").font(.desk(.caption)).foregroundStyle(Palette.dim).monospacedDigit() }
     }
   }
 }

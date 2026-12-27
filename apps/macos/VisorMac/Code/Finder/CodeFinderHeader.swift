@@ -70,7 +70,7 @@ struct CodeFinderHeader: View {
           selection.wrappedValue = option
         } label: {
           Text(label(option))
-            .font(.system(size: 12.5, weight: active ? .semibold : .medium))
+            .font(.desk(.caption, weight: active ? .semibold : .medium))
             .foregroundStyle(active ? Palette.text : Palette.muted)
             .padding(.horizontal, 10)
             .frame(height: 26)
@@ -91,7 +91,7 @@ struct CodeFinderHeader: View {
   ) -> some View {
     Button(action: action) {
       Text(label)
-        .font(.mono(12, weight: .semibold))
+        .font(.mono(.caption, weight: .semibold))
         .underline(underlined)
         .foregroundStyle(active ? Palette.accent : Palette.muted)
         .frame(width: 28, height: 28)
@@ -116,7 +116,7 @@ struct CodeFinderHeader: View {
 
       TextField("src/**, !*.test.ts", text: $options.paths)
         .textFieldStyle(.plain)
-        .font(.mono(12.5))
+        .font(.mono(.caption))
         .foregroundStyle(Palette.text)
         .autocorrectionDisabled()
         .onSubmit(onSubmit)
@@ -147,7 +147,7 @@ struct CodeFinderHeader: View {
       HStack(spacing: Space.xs) {
         directoryMark(current)
         Text(directoryName(current))
-          .font(.system(size: 12.5, weight: .medium))
+          .font(.desk(.caption, weight: .medium))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
           .truncationMode(.middle)

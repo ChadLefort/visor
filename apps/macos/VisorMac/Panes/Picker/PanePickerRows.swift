@@ -6,7 +6,7 @@ struct PanePickerHeading: View {
 
   var body: some View {
     Text(title)
-      .font(.system(size: 11.5, weight: .semibold))
+      .font(.desk(.caption, weight: .semibold))
       .textCase(.uppercase)
       .tracking(0.46)
       .foregroundStyle(Palette.dim)
@@ -43,7 +43,7 @@ struct PanePickerRow: View {
       PanePickerMark(mark: entry.mark, size: 15).foregroundStyle(Palette.dim)
 
       Text(title)
-        .font(.system(size: 13.5))
+        .font(.desk(.row))
         .foregroundStyle(Palette.text)
         .frame(minWidth: 80, maxWidth: .infinity, alignment: .leading)
 
@@ -51,7 +51,7 @@ struct PanePickerRow: View {
         Text(digit).font(.mono(10.5, weight: .medium)).foregroundStyle(Palette.dim).fixedSize()
       } else if let kind = entry.kind {
         Text(kind)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.dim)
           .truncationMode(.head)
           .layoutPriority(1)
@@ -96,10 +96,10 @@ struct PaneWaiting: View {
 
       VStack(spacing: 4) {
         if let reason, !reason.isEmpty {
-          Text(reason).font(.system(size: 13, weight: .medium)).foregroundStyle(Palette.muted)
+          Text(reason).font(.desk(.body, weight: .medium)).foregroundStyle(Palette.muted)
         }
 
-        Text("Type to pick what goes here").font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text("Type to pick what goes here").font(.desk(.body)).foregroundStyle(Palette.dim)
       }
     }
     .multilineTextAlignment(.center)

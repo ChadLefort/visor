@@ -23,7 +23,7 @@ struct CouncilOutcome: View {
       VStack(alignment: .leading, spacing: Space.md) {
         if run.decision?.state == "failed", let error = run.decision?.error { SheetNote("", problem: error) }
 
-        Text("Apply to \(branch)").font(.system(size: 13, weight: .medium))
+        Text("Apply to \(branch)").font(.desk(.body, weight: .medium))
 
         ForEach(CouncilPick.Choice.allCases, id: \.self) { option in
           Toggle(option.label, isOn: Binding(get: { choice == option }, set: { if $0 { choice = option } }))

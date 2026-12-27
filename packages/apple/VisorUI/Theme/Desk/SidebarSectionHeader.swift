@@ -12,7 +12,7 @@
 
     var body: some View {
       Text(count, format: .number)
-        .font(.mono(12, weight: .medium))
+        .font(.mono(.caption, weight: .medium))
         .contentTransition(.numericText(value: Double(count)))
         .animation(DeskMotion.enter, value: count)
         .foregroundStyle(Palette.muted)
@@ -54,7 +54,7 @@
         icon
 
         Text(title)
-          .font(.system(size: 14, weight: .semibold))
+          .font(.desk(.row, weight: .semibold))
           .foregroundStyle(accent ? Palette.accent : Palette.muted)
           .lineLimit(1)
 

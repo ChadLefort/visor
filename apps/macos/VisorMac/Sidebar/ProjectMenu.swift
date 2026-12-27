@@ -78,7 +78,7 @@ private struct WorkingBadge: View {
 
     HStack(spacing: Space.xxs) {
       LoadingRing(size: .small)
-      Text(count, format: .number).font(.mono(12, weight: .medium)).foregroundStyle(Palette.muted)
+      Text(count, format: .number).font(.mono(.caption, weight: .medium)).foregroundStyle(Palette.muted)
     }
     .accessibilityElement(children: .ignore)
     .hint(label)

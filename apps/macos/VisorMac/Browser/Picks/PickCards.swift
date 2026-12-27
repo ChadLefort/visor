@@ -46,19 +46,19 @@ private struct PickCard: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(pick.displayTitle)
-          .font(pick.isElement ? .mono(13, weight: .semibold) : .system(size: 13, weight: .semibold))
+          .font(pick.isElement ? .mono(.body, weight: .semibold) : .desk(.body, weight: .semibold))
           .foregroundStyle(Palette.text)
           .lineLimit(1)
 
         meta(pick, framework: details.framework)
 
-        Text(pick.displayPage).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+        Text(pick.displayPage).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
 
         if pick.isElement {
           DisclosureGroup(isExpanded: $open) {
             PickDetails(details: details)
           } label: {
-            Text("Details").font(.system(size: 12, weight: .medium)).foregroundStyle(open ? Palette.text : Palette.dim)
+            Text("Details").font(.desk(.caption, weight: .medium)).foregroundStyle(open ? Palette.text : Palette.dim)
           }
           .foldsFromLabel()
           .padding(.top, Space.xxs)
@@ -121,7 +121,7 @@ private struct PickCard: View {
         ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
           if index > 0 { Text("·").foregroundStyle(Palette.dim) }
 
-          Text(part).font(index == 0 && pick.isElement && pick.fileName != nil ? .mono(12) : .system(size: 12))
+          Text(part).font(index == 0 && pick.isElement && pick.fileName != nil ? .mono(.caption) : .desk(.caption))
         }
       }
       .foregroundStyle(Palette.muted)
@@ -138,16 +138,16 @@ private struct PickDetails: View {
       Grid(alignment: .topLeading, horizontalSpacing: Space.sm, verticalSpacing: Space.xxs + 2) {
         ForEach(Array(details.visibleRows.enumerated()), id: \.offset) { _, row in
           GridRow {
-            Text(row.displayLabel).font(.system(size: 12)).foregroundStyle(Palette.dim).gridColumnAlignment(.leading)
+            Text(row.displayLabel).font(.desk(.caption)).foregroundStyle(Palette.dim).gridColumnAlignment(.leading)
 
             Group {
               if let styles = row.styleLines {
                 VStack(alignment: .leading, spacing: 1) {
                   ForEach(Array(styles.enumerated()), id: \.offset) { Text($1) }
                 }
-                .font(.mono(11))
+                .font(.mono(.tag))
               } else {
-                Text(row.value).font(row.isMonospaced ? .mono(11) : .system(size: 12))
+                Text(row.value).font(row.isMonospaced ? .mono(.tag) : .desk(.caption))
               }
             }
             .foregroundStyle(Palette.muted)
@@ -159,7 +159,7 @@ private struct PickDetails: View {
 
       if let html = details.html, !html.isEmpty {
         ScrollView(.horizontal) {
-          Text(html).font(.mono(11)).foregroundStyle(Palette.muted).textSelection(.enabled).padding(Space.xs)
+          Text(html).font(.mono(.tag)).foregroundStyle(Palette.muted).textSelection(.enabled).padding(Space.xs)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .scrollEdgeFades(.horizontal)

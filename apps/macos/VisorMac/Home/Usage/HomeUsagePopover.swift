@@ -21,7 +21,7 @@ struct HomeUsagePopover: View {
           open(nil)
         } label: {
           HStack {
-            Text("Open Usage").font(.system(size: 14, weight: .medium))
+            Text("Open Usage").font(.desk(.row, weight: .medium))
             Spacer(minLength: Space.sm)
             Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
           }
@@ -80,7 +80,7 @@ struct HomeUsagePopover: View {
         .foregroundStyle(Palette.accent)
         .pointerStyle(.link)
       }
-      .font(.system(size: 13))
+      .font(.desk(.body))
       .padding(.horizontal, Space.sm)
       .padding(.vertical, Space.xs)
     }
@@ -90,18 +90,18 @@ struct HomeUsagePopover: View {
     VStack(alignment: .leading, spacing: Space.xs) {
       HStack(spacing: Space.xs) {
         Circle().fill(Palette.text.opacity(0.06)).frame(width: 16, height: 16)
-        Text("Anthropic").font(.system(size: 13.5, weight: .semibold))
+        Text("Anthropic").font(.desk(.row, weight: .semibold))
       }
       .padding(.horizontal, Space.xs)
 
       VStack(alignment: .leading, spacing: 6) {
         HStack {
-          Text("Weekly").font(.system(size: 14))
+          Text("Weekly").font(.desk(.row))
           Spacer(minLength: Space.xs)
-          Text("50%").font(.mono(13.5, weight: .semibold))
+          Text("50%").font(.mono(.body, weight: .semibold))
         }
         SegmentedBar(fraction: 0.5, tint: Palette.border)
-        Text("Resets Mon 3:25 PM").font(.system(size: 12))
+        Text("Resets Mon 3:25 PM").font(.desk(.caption))
       }
       .padding(.horizontal, Space.md)
       .padding(.vertical, Space.sm)
@@ -124,10 +124,10 @@ private struct ProviderLimitGroup: View {
       Button(action: open) {
         HStack(spacing: Space.xs) {
           ProviderMark(provider: entry.provider, size: 16)
-          Text(entry.label).font(.system(size: 13.5, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(entry.label).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text).lineLimit(1)
           Spacer(minLength: Space.xs)
           if let name = account.accountName {
-            Text(name).font(.system(size: 12)).foregroundStyle(Palette.dim).lineLimit(1)
+            Text(name).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
           }
         }
         .padding(.horizontal, Space.xs)
@@ -146,9 +146,9 @@ private struct ProviderLimitGroup: View {
         ForEach(Array(readings.enumerated()), id: \.offset) { index, reading in
           if !windows.isEmpty || index > 0 { hairline }
           HStack(alignment: .firstTextBaseline) {
-            Text(reading.label).font(.system(size: 14)).foregroundStyle(Palette.text)
+            Text(reading.label).font(.desk(.row)).foregroundStyle(Palette.text)
             Spacer(minLength: Space.xs)
-            Text(reading.valueLabel).font(.mono(13, weight: .semibold)).foregroundStyle(Palette.text)
+            Text(reading.valueLabel).font(.mono(.body, weight: .semibold)).foregroundStyle(Palette.text)
           }
           .padding(.horizontal, Space.md)
           .padding(.vertical, Space.sm)
@@ -157,7 +157,7 @@ private struct ProviderLimitGroup: View {
         if let banked = account.banked {
           if !windows.isEmpty || !readings.isEmpty { hairline }
           Text(banked.label)
-            .font(.mono(12))
+            .font(.mono(.caption))
             .foregroundStyle(Palette.muted)
             .padding(.horizontal, Space.md)
             .padding(.vertical, Space.sm)
@@ -183,15 +183,15 @@ private struct PopoverLimitWindow: View {
         HStack(spacing: 6) {
           Image(systemName: limit.window.symbol).font(.system(size: 12)).foregroundStyle(Palette.muted).frame(
             width: 14)
-          Text(limit.windowName).font(.system(size: 14)).foregroundStyle(Palette.text).lineLimit(1)
+          Text(limit.windowName).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
         }
 
         Spacer(minLength: Space.xs)
 
         if let percent = limit.percentage {
-          Text(UsagePercent.text(percent)).font(.mono(13.5, weight: .semibold)).foregroundStyle(tint)
+          Text(UsagePercent.text(percent)).font(.mono(.body, weight: .semibold)).foregroundStyle(tint)
         } else {
-          Text("Not reported").font(.system(size: 13)).foregroundStyle(Palette.muted)
+          Text("Not reported").font(.desk(.body)).foregroundStyle(Palette.muted)
         }
       }
 
@@ -203,7 +203,7 @@ private struct PopoverLimitWindow: View {
         Text(limit.resets)
         if let amount = limit.amountLabel { Text(amount) }
       }
-      .font(.system(size: 12))
+      .font(.desk(.caption))
       .foregroundStyle(Palette.dim)
       .lineLimit(1)
     }

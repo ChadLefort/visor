@@ -95,7 +95,7 @@ struct LinkedGroupSection: View {
 
       VStack(alignment: .leading, spacing: 2) {
         Text(member.name).foregroundStyle(Palette.text).lineLimit(1)
-        Text(said.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(Palette.muted)
+        Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
           .fixedSize(horizontal: false, vertical: true)
       }
 
@@ -161,7 +161,7 @@ struct LinkInviteRow: View {
   var body: some View {
     SettingsAction(title: title, detail: code == nil ? nil : Linking.words.inviteHelp) {
       if let code {
-        Text(code).font(.mono(12.5)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
+        Text(code).font(.mono(.caption)).lineLimit(1).truncationMode(.middle).frame(maxWidth: 220)
           .textSelection(.enabled)
         Button("Copy code", systemImage: "doc.on.doc") { Clipboard.copy(code) }
       } else {

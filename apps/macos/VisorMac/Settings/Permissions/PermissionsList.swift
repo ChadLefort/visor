@@ -53,7 +53,7 @@ struct PermissionsList: View {
               Image(systemName: permission.symbol).font(.system(size: 15)).foregroundStyle(Palette.muted)
                 .frame(width: 20)
 
-              Text(permission.name).font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+              Text(permission.name).font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
                 .lineLimit(1)
 
               Spacer(minLength: Space.sm)
@@ -62,7 +62,7 @@ struct PermissionsList: View {
             }
 
             HStack(spacing: Space.sm) {
-              Text(permission.purpose).font(.system(size: 12.5)).foregroundStyle(Palette.dim).lineLimit(2)
+              Text(permission.purpose).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
               controls(permission, of: permissions, compact: true)
@@ -76,7 +76,7 @@ struct PermissionsList: View {
         }
       }
 
-      Text(footer).font(.system(size: 12.5)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
+      Text(footer).font(.desk(.caption)).foregroundStyle(Palette.dim).fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -122,7 +122,7 @@ extension PermissionsList {
     if model.guided == permission.id {
       HStack(spacing: Space.xs) {
         LoadingRing(size: .small)
-        Text(compact ? "Waiting" : "Waiting for System Settings").font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+        Text(compact ? "Waiting" : "Waiting for System Settings").font(.desk(.caption)).foregroundStyle(Palette.dim)
       }
     } else if let state, state != .granted {
       Button(state == .notAsked ? "Allow…" : "Open System Settings") {
@@ -140,7 +140,7 @@ private struct StateBadge: View {
   let state: PermissionState
 
   var body: some View {
-    Text(words).font(.system(size: 12, weight: .semibold)).foregroundStyle(tone)
+    Text(words).font(.desk(.caption, weight: .semibold)).foregroundStyle(tone)
       .padding(.horizontal, Space.sm).frame(height: 24)
       .background(tone.opacity(0.14), in: .capsule)
   }

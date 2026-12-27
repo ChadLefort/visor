@@ -194,21 +194,21 @@ struct McpServersView: View {
           Toggle(isOn: turn(server.name, in: .disabledMcpServers, off: off)) {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: Space.xs) {
-                Text(server.name).font(.mono(13))
-                Text(server.transport).font(.system(size: 11)).foregroundStyle(Palette.dim)
+                Text(server.name).font(.mono(.body))
+                Text(server.transport).font(.desk(.tag)).foregroundStyle(Palette.dim)
               }
 
               if !server.description.isEmpty {
-                Text(Capabilities.summary(server.description)).font(.system(size: 12.5)).foregroundStyle(Palette.dim)
+                Text(Capabilities.summary(server.description)).font(.desk(.caption)).foregroundStyle(Palette.dim)
               }
 
               HStack(spacing: Space.xs) {
                 Circle().fill(Self.statusColor(server.status)).frame(width: 7, height: 7)
-                Text(server.summary).font(.system(size: 12.5)).foregroundStyle(
+                Text(server.summary).font(.desk(.caption)).foregroundStyle(
                   server.status == .error ? Palette.red : Palette.muted)
               }
 
-              if let error = server.error { Text(error).font(.system(size: 12.5)).foregroundStyle(Palette.red) }
+              if let error = server.error { Text(error).font(.desk(.caption)).foregroundStyle(Palette.red) }
             }
           }
         }

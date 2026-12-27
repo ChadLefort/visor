@@ -70,7 +70,7 @@ private struct ScheduleChip: View {
       }
     }
     .lineLimit(1)
-    .font(.system(size: 13.5))
+    .font(.desk(.row))
     .foregroundStyle(Palette.text)
     .padding(.horizontal, Space.sm)
     .frame(height: 32)

@@ -125,10 +125,10 @@ private struct NeedCardRow: View {
   private var title: some View {
     let action = row.needAction.map { Text("\($0) ").fontWeight(.semibold) } ?? Text(verbatim: "")
 
-    return Text("\(action)\(row.title)").font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text)
+    return Text("\(action)\(row.title)").font(.desk(.row)).foregroundStyle(Palette.text)
   }
 
-  private var metaText: some View { Text(meta).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim) }
+  private var metaText: some View { Text(meta).font(.mono(.caption)).foregroundStyle(Palette.dim) }
 
   @ViewBuilder private var badge: some View {
     if let instance = row.instance { InstanceBadge(instance: instance, size: 18) }
@@ -143,7 +143,7 @@ private struct NeedCardRow: View {
     if let approval = row.approval {
       Button(approval.label) { app.act(approval, on: row) }
         .buttonStyle(.plain)
-        .font(.system(size: HomeRoom.detail))
+        .font(.desk(.caption))
         .foregroundStyle(Palette.accent)
         .pointerStyle(.link)
         .fixedSize()
@@ -214,7 +214,7 @@ private struct FinishedCronRow: View {
     HomeRow(title: finished.cron.title, color: Palette.muted) {
       app.showConversation(finished.chat.key)
     } leading: {
-      Text("Done").font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim).lineLimit(1)
+      Text("Done").font(.mono(.caption)).foregroundStyle(Palette.dim).lineLimit(1)
         .frame(width: 72, alignment: .leading)
     } trailing: {
     }
@@ -227,7 +227,7 @@ private struct TodayRow: View {
 
   var body: some View {
     HomeRow(title: event.title, action: open) {
-      Text(event.allDay ? "All day" : event.startTime).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.dim)
+      Text(event.allDay ? "All day" : event.startTime).font(.mono(.caption)).foregroundStyle(Palette.dim)
         .lineLimit(1)
         .frame(width: 72, alignment: .leading)
     } trailing: {
@@ -331,8 +331,8 @@ private struct WorkingCard: View {
 
           ForEach(next) { cron in
             HStack(spacing: Space.sm) {
-              Text(cron.nextRunLabel).font(.mono(HomeRoom.detail)).foregroundStyle(Palette.muted).fixedSize()
-              Text(cron.title).font(.system(size: HomeRoom.text)).foregroundStyle(Palette.text).lineLimit(1)
+              Text(cron.nextRunLabel).font(.mono(.caption)).foregroundStyle(Palette.muted).fixedSize()
+              Text(cron.title).font(.desk(.row)).foregroundStyle(Palette.text).lineLimit(1)
               Spacer(minLength: 0)
             }
             .frame(height: HomeRoom.row)
@@ -354,9 +354,9 @@ private struct ClockCard: View {
         if rows == 1 { Text(time).font(.title3.weight(.semibold)).foregroundStyle(Palette.text) }
       } content: {
         VStack(spacing: 2) {
-          Text(time).font(.system(size: 28, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.text)
+          Text(time).font(.desk(.hero, weight: .semibold)).monospacedDigit().foregroundStyle(Palette.text)
             .contentTransition(.numericText())
-          Text(context.date.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.system(size: 14))
+          Text(context.date.formatted(.dateTime.weekday(.wide).month(.wide).day())).font(.desk(.row))
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)

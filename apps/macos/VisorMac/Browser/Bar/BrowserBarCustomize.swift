@@ -8,10 +8,10 @@ struct BrowserBarCustomize: View {
     PopoverPanel(width: PopoverWidth.rich) {
       VStack(alignment: .leading, spacing: Space.sm) {
         VStack(alignment: .leading, spacing: 2) {
-          Text("Customize toolbar").font(.system(size: 16, weight: .semibold)).foregroundStyle(Palette.text)
+          Text("Customize toolbar").font(.desk(.title, weight: .semibold)).foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
           Text("Hidden extensions go in the extensions menu, and hidden buttons in More.")
-            .font(.system(size: 13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            .font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         }
 
         SwitchRows(rows: bar.choices.arranged(BrowserBarItem.all).map(\.row)) { id, on in

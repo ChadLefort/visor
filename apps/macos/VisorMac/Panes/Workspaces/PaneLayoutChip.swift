@@ -16,7 +16,7 @@ struct PaneLayoutChip: View {
       HStack(spacing: 8) {
         PaneMiniMap(workspace: store.bar.shown).frame(width: 44, height: 28)
 
-        Text(store.count).font(.system(size: 12, weight: .medium)).foregroundStyle(
+        Text(store.count).font(.desk(.caption, weight: .medium)).foregroundStyle(
           hovered ? Palette.text : Palette.muted)
       }
       .padding(.vertical, 4)

@@ -16,13 +16,13 @@ struct LocalBackendErrorView: View {
 
           VStack(spacing: Space.xs) {
             Text(failure.title)
-              .font(.system(size: 22, weight: .semibold))
+              .font(.desk(.page, weight: .semibold))
               .foregroundStyle(Palette.text)
               .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
 
             Text(failure.message)
-              .font(.system(size: 14))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
               .multilineTextAlignment(.center)
               .textSelection(.enabled)
@@ -56,7 +56,7 @@ struct LocalBackendErrorView: View {
   private var logCard: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Space.sm) {
-        Text("Backend log").font(.system(size: 14, weight: .semibold)).foregroundStyle(Palette.text)
+        Text("Backend log").font(.desk(.row, weight: .semibold)).foregroundStyle(Palette.text)
           .accessibilityAddTraits(.isHeader)
 
         Spacer(minLength: Space.sm)
@@ -74,7 +74,7 @@ struct LocalBackendErrorView: View {
       Rectangle().fill(CardLook.hairline).frame(height: 1)
 
       Text(LocalBackendBundle.displayPath(failure.logPath))
-        .font(.mono(12.5))
+        .font(.mono(.caption))
         .foregroundStyle(Palette.text)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -125,13 +125,13 @@ struct LocalBackendStoppedView: View {
 
           VStack(spacing: Space.xs) {
             Text("Visor's backend is stopped")
-              .font(.system(size: 22, weight: .semibold))
+              .font(.desk(.page, weight: .semibold))
               .foregroundStyle(Palette.text)
               .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
 
             Text("Start the local backend to resume chats and live updates on this Mac.")
-              .font(.system(size: 14))
+              .font(.desk(.row))
               .foregroundStyle(Palette.muted)
               .multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)

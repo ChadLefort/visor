@@ -32,7 +32,7 @@ struct ServerPane: View {
                 Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
                 Text("Servers")
               }
-              .font(.system(size: 14))
+              .font(.desk(.row))
               .foregroundStyle(Palette.accent)
               .contentShape(.rect)
             }
@@ -42,7 +42,7 @@ struct ServerPane: View {
           }
 
           HStack(spacing: Space.sm) {
-            Text(reading.value?.system.name ?? name).font(.system(size: 22, weight: .semibold))
+            Text(reading.value?.system.name ?? name).font(.desk(.page, weight: .semibold))
               .foregroundStyle(Palette.text).lineLimit(1)
               .accessibilityAddTraits(.isHeader)
             Spacer(minLength: Space.md)

@@ -25,7 +25,7 @@ struct EventDrawer: View {
       EventPanelHeader(tint: EventRow.tint(event)) {
         VStack(alignment: .leading, spacing: Space.xxs) {
           Text(event.title).lineLimit(3).textSelection(.enabled).accessibilityAddTraits(.isHeader)
-          Text(event.calendarName).font(.system(size: 13)).foregroundStyle(Palette.muted)
+          Text(event.calendarName).font(.desk(.body)).foregroundStyle(Palette.muted)
         }
       }
 

@@ -189,7 +189,7 @@ private struct VmsTable: View {
       if width == 0 || width >= Self.imageRoom {
         TableColumn("Image") { vm in
           Text(vm.shortImage)
-            .font(.mono(12.5))
+            .font(.mono(.caption))
             .foregroundStyle(Palette.dim)
             .truncationMode(.middle)
             .help(vm.image)
@@ -200,7 +200,7 @@ private struct VmsTable: View {
       if width == 0 || width >= Self.detailRoom {
         TableColumn("Folder") { vm in
           Text(TerminalPaneModel.short(vm.folder))
-            .font(.mono(12.5))
+            .font(.mono(.caption))
             .foregroundStyle(Palette.dim)
             .truncationMode(.head)
             .help(vm.folder)
@@ -250,7 +250,7 @@ private struct VmsTable: View {
     }
     // oxlint-disable-next-line visor/comments -- NSTableView grows columns to fill when made but never shrinks them back
     .id(Int(width / Self.rebuildStep))
-    .font(.system(size: 13))
+    .font(.desk(.body))
     .lineLimit(1)
     .tableStyle(.inset(alternatesRowBackgrounds: false))
     .scrollContentBackground(.hidden)
@@ -269,7 +269,7 @@ private struct VmsTable: View {
     }
     .overlay {
       if items.isEmpty {
-        Text("No matching VMs.").font(.system(size: 13)).foregroundStyle(Palette.dim)
+        Text("No matching VMs.").font(.desk(.body)).foregroundStyle(Palette.dim)
       }
     }
   }

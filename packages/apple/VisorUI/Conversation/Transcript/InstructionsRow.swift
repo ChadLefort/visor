@@ -13,8 +13,8 @@ import VisorKit
 
       VStack(alignment: .leading, spacing: Space.sm) {
         if let stage {
-          Text("Stage instructions").font(.system(size: 15, weight: .semibold)).foregroundStyle(Palette.text)
-          Text("Workflow · \(stage)").font(.mono(13)).foregroundStyle(Palette.muted)
+          Text("Stage instructions").font(.desk(.reading, weight: .semibold)).foregroundStyle(Palette.text)
+          Text("Workflow · \(stage)").font(.mono(.body)).foregroundStyle(Palette.muted)
         }
 
         Button {
@@ -25,7 +25,7 @@ import VisorKit
               .font(.system(size: 10, weight: .semibold))
               .rotationEffect(.degrees(open ? 90 : 0))
               .foregroundStyle(Palette.dim)
-            Text(stage == nil ? "Instructions" : "Stage instructions").font(.system(size: 14))
+            Text(stage == nil ? "Instructions" : "Stage instructions").font(.desk(.row))
               .foregroundStyle(Palette.muted)
           }
           .padding(.leading, Space.sm)

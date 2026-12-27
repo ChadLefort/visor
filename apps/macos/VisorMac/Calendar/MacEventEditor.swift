@@ -99,7 +99,7 @@ struct MacEventEditor: View {
 
       if let problem = draft.times.problem {
         Text(problem)
-          .font(.system(size: 12.5))
+          .font(.desk(.caption))
           .foregroundStyle(Palette.red)
           .frame(maxWidth: .infinity, alignment: .trailing)
       }
