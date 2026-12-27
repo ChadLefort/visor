@@ -43,7 +43,7 @@ struct LinkedGroupSection: View {
         }
       }
     } header: {
-      Text(words.title)
+      LinkingHeader()
     } footer: {
       Text(words.about)
     }

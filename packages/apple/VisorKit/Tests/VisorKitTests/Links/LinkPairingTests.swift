@@ -12,6 +12,7 @@ private struct PairingCases: Decodable {
   struct Said: Decodable {
     let name: String
     let asked: Bool
+    let toJoin: Bool?
     let state: String
     let title: String
     let body: String
@@ -34,17 +35,21 @@ private func cases() throws -> PairingCases {
   try sharedFixture("packages/shared/src/link/pairing.fixtures.json", as: PairingCases.self)
 }
 
-private func side(_ state: String, _ cases: PairingCases) throws -> PairingSide {
-  let json = ["id": "a", "name": cases.side.name, "url": cases.side.url, "code": "482913", "state": state]
+private func side(_ state: String, _ cases: PairingCases, toJoin: Bool = false) throws -> PairingSide {
+  let json = """
+    {"id": "a", "name": "\(cases.side.name)", "url": "\(cases.side.url)", "code": "482913", "state": "\(state)"\(
+      toJoin ? #", "toJoin": true"# : "")}
+    """
 
-  return try JSONDecoder().decode(PairingSide.self, from: JSONEncoder().encode(json))
+  return try JSONDecoder().decode(PairingSide.self, from: Data(json.utf8))
 }
 
 @Test func saysWhatTheWebSaysWhileLinking() throws {
   let cases = try cases()
 
   for item in cases.messages {
-    let said = Pairing.message(try side(item.state, cases), asked: item.asked)
+    let said = Pairing.message(
+      try side(item.state, cases, toJoin: item.toJoin == true), asked: item.asked)
 
     #expect(said == Pairing.Message(title: item.title, body: item.body, code: item.code), "\(item.name)")
   }

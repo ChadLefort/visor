@@ -10444,6 +10444,10 @@
       "inviteHelp": "Paste it on the other instance within ten minutes.",
       "backendsFailed": "Couldn't check backends."
     },
+    "help": {
+      "label": "How linking works",
+      "url": "https://visor.chadlefort.com/docs/settings/instances/#link-instances"
+    },
     "sync": {
       "switches": [
         {
@@ -10495,6 +10499,23 @@
         "accept": "Codes match",
         "dismiss": "Cancel"
       },
+      "askedToJoin": {
+        "confirm": {
+          "title": "Join {name}?",
+          "body": "This instance joins the group {name} is in. The Visors in it can run commands on this computer and sign in as you, and the group's password replaces yours. You share your profile and preferences, and notifications go to the group's leader."
+        },
+        "waiting": {
+          "title": "Join {name}?",
+          "body": "Waiting for {name} to approve, then joining its group…"
+        },
+        "linked": {
+          "title": "Linked with {name}",
+          "body": "This instance shares your profile and preferences with the group now."
+        },
+        "code": "Check that {name} shows this code, then press Codes match here and Approve there:",
+        "accept": "Codes match",
+        "dismiss": "Cancel"
+      },
       "incoming": {
         "confirm": {
           "title": "{name} wants to link",
@@ -10509,6 +10530,23 @@
           "body": "This instance shares your profile and preferences with the group now."
         },
         "code": "{name} at {host} wants to link. Approve only if {name} shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny.",
+        "accept": "Approve",
+        "dismiss": "Deny"
+      },
+      "incomingToJoin": {
+        "confirm": {
+          "title": "{name} wants to join",
+          "body": "{name} joins this instance's group. It can then run commands on this computer and every other one in the group, and sign in as you. The group's password replaces its own."
+        },
+        "waiting": {
+          "title": "Let {name} join?",
+          "body": "Waiting for {name} to confirm the code and join…"
+        },
+        "linked": {
+          "title": "{name} is linked",
+          "body": "It shares your profile and preferences with the group now."
+        },
+        "code": "{name} at {host} wants to join. Approve only if {name} shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny.",
         "accept": "Approve",
         "dismiss": "Deny"
       },

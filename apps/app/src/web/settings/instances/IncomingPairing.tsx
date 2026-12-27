@@ -16,7 +16,12 @@ export const IncomingPairing: FC = () => {
 
   return (
     <Suspense>
-      <PairingDialog side={incoming} asked={false} onClose={() => setClosed(incoming.id)} />
+      <PairingDialog
+        key={incoming.id}
+        side={incoming}
+        asked={false}
+        onClose={() => setClosed(incoming.id)}
+      />
     </Suspense>
   );
 };

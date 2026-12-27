@@ -1,3 +1,12 @@
+import { docsUrl } from '../site';
+
+export const LINK_HELP = {
+  label: 'How linking works',
+  body: 'Linked Visors form a group. They can run commands on each other and sign in as you, so only link machines that are yours. Click Link beside one under Nearby, on either machine. If one of them is in a group, the other joins it. For a Visor on another network, use an invite code.',
+  link: 'Read how to link instances',
+  url: docsUrl('settings/instances/#link-instances'),
+} as const;
+
 export const LINK_WORDS = {
   title: 'Linked instances',
   about: 'They share your profile and preferences, and notifications go to the leader.',

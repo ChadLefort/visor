@@ -10,6 +10,7 @@ import { useSignOut } from '~/web/auth/useSignOut';
 import { useDesktopBrowser, useDesktopBrowserSync } from '~/web/browser/hooks';
 import { useCodeTerminal } from '~/web/code/hooks';
 import { useInvalidateOnChange } from '~/web/data/lookups';
+import { useTellAppInstances } from '~/web/instances/useTellAppInstances';
 import { useTerminalLayout } from '~/web/router/workspace-state';
 import { useRerunSetup } from '~/web/settings/rerun-setup';
 import { useSettings } from '~/web/settings/useSettings';
@@ -80,6 +81,7 @@ const useLiveDashboard = (paused: boolean, dashboard: Dashboard | undefined) => 
 
   useDesktopBrowserSync(desktopBrowser, dashboard);
   useAgentCount(dashboard);
+  useTellAppInstances();
 
   return useDashboardStream(paused, desktopBrowser);
 };

@@ -1,5 +1,8 @@
 import type { DesktopInstance } from '~/desktop/interactions';
-import { linkTarget } from '~/desktop/navigation';
+import { joinedPage, linkTarget } from '~/desktop/navigation';
+
+export const originOf = (url: unknown) =>
+  typeof url === 'string' ? URL.parse(url)?.origin : undefined;
 
 type LinksOptions = {
   home: string;
@@ -10,7 +13,6 @@ type LinksOptions = {
   openExternal: (url: string) => void;
 };
 
-// oxlint-disable-next-line visor/comments -- instances are linked in the distro's Visor, which has no way to tell this app, so a link is looked up again before it leaves the window
 export const createLinks = ({
   home,
   readInstances,
@@ -20,9 +22,23 @@ export const createLinks = ({
   ...page
 }: LinksOptions) => {
   let { instances } = page;
+  let reading = Promise.resolve();
+
+  const read = async () => {
+    const listed = await readInstances();
+
+    if (Bun.deepEquals(listed, instances)) return;
+
+    instances = listed;
+    changed(listed);
+  };
+
+  const refresh = () => (reading = reading.then(read, read));
 
   return {
     instances: () => instances,
+    joined: (url: unknown) => joinedPage(url, page.instances, instances),
+    refresh,
     open: async (url: unknown) => {
       const target = linkTarget(url, home, instances);
 
@@ -34,17 +50,10 @@ export const createLinks = ({
         return;
       }
 
-      const listed = await readInstances();
+      await refresh();
 
-      if (linkTarget(url, home, listed)?.opens !== 'here') {
-        openExternal(target.url);
-
-        return;
-      }
-
-      instances = listed;
-      changed(listed);
-      load(target.url);
+      if (linkTarget(url, home, instances)?.opens === 'here') load(target.url);
+      else openExternal(target.url);
     },
   };
 };

@@ -10,8 +10,6 @@ struct PairingSheet<Pending: View>: View {
   @State private var submission = Submission()
 
   var body: some View {
-    let words = Pairing.words(asked: asked)
-
     DeskSheet(message?.title ?? Pairing.title, width: 440) {
       if let side, let message { confirmation(side, message) } else { pending }
     } actions: {
@@ -20,6 +18,8 @@ struct PairingSheet<Pending: View>: View {
           .buttonStyle(BoardButtonStyle(prominent: true))
           .keyboardShortcut(.defaultAction)
       } else if let side, side.state == .confirm {
+        let words = Pairing.words(side, asked: asked)
+
         Button(words.dismiss) { dismiss() }.keyboardShortcut(.cancelAction).disabled(submission.sending)
         Button(words.accept) { submission.run { try await answer(side, asked ? .match : .approve) } }
           .buttonStyle(BoardButtonStyle(prominent: true))

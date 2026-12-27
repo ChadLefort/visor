@@ -65,6 +65,7 @@ const side = (
   wire: Wire,
   linked = false,
   local?: string,
+  now?: () => number,
 ) => {
   const members: { url: string }[] = [];
 
@@ -97,16 +98,19 @@ const side = (
       calls.notes.push({ body, tag });
     },
     fetch: wired(wire, url),
+    ...(now ? { now } : {}),
   };
 
   return { pairing: createPairing(options), calls, members };
 };
 
-const pair = () => {
+const pair = (linked: { lab?: boolean; studio?: boolean } = {}, now?: () => number) => {
   const toStudio: Wire = { sent: [] };
   const toLab: Wire = { sent: [] };
-  const lab = side(LAB, labCa, { name: 'Lab Mac', icon: 'apple' }, toStudio);
-  const studio = side(STUDIO, studioCa, { name: 'Studio', icon: 'linux' }, toLab);
+  const labMac = { name: 'Lab Mac', icon: 'apple' } as const;
+  const tower = { name: 'Studio', icon: 'linux' } as const;
+  const lab = side(LAB, labCa, labMac, toStudio, linked.lab, undefined, now);
+  const studio = side(STUDIO, studioCa, tower, toLab, linked.studio, undefined, now);
 
   toStudio.to = studio.pairing;
   toLab.to = lab.pairing;
@@ -234,6 +238,105 @@ test('Studio joins Lab Mac once its owner confirms the code both show on both, S
   expect(toLab.sent).toEqual([{ step: 'answered', tls: { rejectUnauthorized: false } }]);
 });
 
+test('Lab Mac joins the group Studio is in, once both owners confirm the code', async () => {
+  const { lab, studio, toStudio } = pair({ studio: true });
+  const started = await lab.pairing.start(ROW);
+  const code = started.outgoing?.code ?? '';
+  const id = started.outgoing?.id ?? '';
+
+  expect(started.outgoing).toMatchObject({ name: 'Studio', state: 'confirm', toJoin: true });
+  expect(studio.pairing.view().incoming).toMatchObject([
+    { name: 'Lab Mac', code, state: 'confirm', toJoin: true },
+  ]);
+
+  studio.members.push({ url: LAB });
+  expect((await studio.pairing.approve(id)).incoming[0]?.state).toBe('waiting');
+  await settled(() => toStudio.sent?.at(-1)?.step === 'check');
+  expect(studio.calls.pinned).toEqual([]);
+  expect(lab.calls.joined).toEqual([]);
+
+  expect((await lab.pairing.match(id)).outgoing?.state).toBe('linked');
+  expect(lab.calls.joined).toEqual([[inviteCode(STUDIO, TOKEN), LAB, studioCa]]);
+  expect(lab.calls.adopted).toEqual([STUDIO]);
+  expect(studio.calls.pinned).toEqual([labCa]);
+  expect(studio.calls.joined).toEqual([]);
+  expect(toStudio.sent?.at(-1)).toEqual({ step: 'join', tls: { ca: [studioCa] } });
+  expect(studio.pairing.view().incoming[0]?.state).toBe('linked');
+});
+
+test('the group’s invite goes out once, after its owner approves and to who holds the number the asker kept to itself', async () => {
+  const { lab, studio, toStudio } = pair({ studio: true });
+  const kept: string[] = [];
+
+  toStudio.rewrite = (step) => {
+    if (step.step === 'reveal') kept.push(String(step.nonce));
+
+    return step;
+  };
+
+  const started = await lab.pairing.start(ROW);
+  const id = started.outgoing?.id ?? '';
+  const join = (nonce = '') => studio.pairing.receive({ step: 'join', id, nonce }, 'mallory');
+
+  expect(await join(kept[0])).toMatchObject({ status: 409 });
+  await studio.pairing.approve(id);
+  expect(await join('a'.repeat(32))).toEqual({
+    status: 403,
+    body: { error: "The link request didn't check out." },
+  });
+  expect(studio.calls.pinned).toEqual([]);
+  expect((await studio.pairing.receive({ step: 'check', id }, 'mallory')).body).toEqual({
+    answer: 'approved',
+  });
+
+  const answers = await Promise.all([join(kept[0]), join(kept[0])]);
+
+  expect(answers).toMatchObject([
+    { status: 200, body: { invite: expect.any(String) } },
+    { status: 409, body: { error: 'Start the link again.' } },
+  ]);
+});
+
+test('a Visor in a group follows no invite into another, and one outside it hands none out', async () => {
+  const steps = (id: string) => [
+    { step: 'confirm', id, invite: inviteCode(LAB, TOKEN) },
+    { step: 'join', id, nonce: 'a'.repeat(32) },
+  ];
+
+  for (const linked of [true, false]) {
+    const { lab, studio, toLab } = pair({ studio: linked });
+    const id = (await lab.pairing.start(ROW)).outgoing?.id ?? '';
+    const wrong = steps(id)[linked ? 0 : 1];
+
+    toLab.drop = true;
+    await studio.pairing.approve(id);
+    expect(await studio.pairing.receive(wrong, 'lab')).toEqual({
+      status: 409,
+      body: { error: 'Start the link again.' },
+    });
+    expect(studio.calls.joined).toEqual([]);
+    expect(studio.calls.pinned).toEqual([]);
+  }
+});
+
+test('an invite to another group than the one asked ends the link', async () => {
+  const { lab, studio, toStudio } = pair({ studio: true });
+  const id = (await lab.pairing.start(ROW)).outgoing?.id ?? '';
+
+  toStudio.tamper = (body) =>
+    body && typeof body === 'object' && 'invite' in body
+      ? { invite: inviteCode('https://elsewhere.local:3141', TOKEN) }
+      : body;
+
+  await studio.pairing.approve(id);
+  await lab.pairing.match(id);
+  await settled(() => lab.pairing.view().outgoing?.state === 'failed');
+  expect(lab.pairing.view().outgoing).toMatchObject({
+    error: "The invite isn't from the instance you're linking with.",
+  });
+  expect(lab.calls.joined).toEqual([]);
+});
+
 test('Lab Mac confirming first waits for Studio, which finishes it when approved', async () => {
   const { lab, studio } = pair();
   const started = await lab.pairing.start(ROW);
@@ -286,12 +389,34 @@ test('an approval Lab Mac never hears of still finishes once its owner confirms 
   toLab.down = true;
   expect((await studio.pairing.approve(id)).incoming[0]).toMatchObject({
     state: 'waiting',
-    error: "Lab Mac couldn't be reached yet. Press Codes match on it to finish.",
+    error: "Lab Mac hasn't heard yet. It finishes once you've pressed Codes match there.",
   });
   expect(studio.calls.joined).toHaveLength(0);
 
   await lab.pairing.match(id);
   await settled(() => studio.pairing.view().incoming[0]?.state === 'linked');
+});
+
+test('an approval lost after its owner confirmed the code on Lab Mac is asked for again while its page shows', async () => {
+  let clock = 1000;
+  const { lab, studio, toStudio, toLab } = pair({ studio: true }, () => clock);
+  const id = (await lab.pairing.start(ROW)).outgoing?.id ?? '';
+
+  await lab.pairing.match(id);
+  toLab.down = true;
+  await studio.pairing.approve(id);
+  lab.pairing.view();
+  expect(toStudio.sent?.filter(({ step }) => step === 'check')).toHaveLength(1);
+
+  clock += 20_000;
+  toStudio.down = true;
+  lab.pairing.view();
+  toStudio.down = false;
+  expect(lab.pairing.view().outgoing?.state).toBe('waiting');
+
+  clock += 20_000;
+  await settled(() => lab.pairing.view().outgoing?.state === 'linked');
+  expect(lab.calls.joined).toEqual([[inviteCode(STUDIO, TOKEN), LAB, studioCa]]);
 });
 
 test('denying ends it on both sides, and it cannot be approved after', async () => {
@@ -352,11 +477,13 @@ test("the other side's refusal reaches the owner, or why it couldn't be asked", 
 
   const toLinked: Wire = { to: linked };
 
-  await expect(side(LAB, labCa, 'Lab Mac', toLinked).pairing.start(ROW)).rejects.toThrow(
-    'It is linked to a group already. Remove it from that group first.',
+  await expect(side(LAB, labCa, 'Lab Mac', toLinked, true).pairing.start(ROW)).rejects.toThrow(
+    'Studio is in another group. Choose Leave on it or on this Visor, then link again.',
   );
   await expect(
-    side(LAB, labCa, 'Lab Mac', { ...toLinked, tamper: () => 'unreadable' }).pairing.start(ROW),
+    side(LAB, labCa, 'Lab Mac', { ...toLinked, tamper: () => 'unreadable' }, true).pairing.start(
+      ROW,
+    ),
   ).rejects.toThrow("visor-studio.local:3141 didn't take the link request.");
 
   await expect(side(LAB, labCa, 'Lab Mac', { down: true }).pairing.start(ROW)).rejects.toThrow(
@@ -464,6 +591,36 @@ test.each([
   expect(studio.pairing.view().incoming[0]?.code).not.toBe(started.outgoing?.code);
 });
 
+test.each([
+  [
+    'hides that the asker is in a group',
+    { request: { linked: false } },
+    { lab: true, studio: true },
+  ],
+  ['says the asker joins', { answer: { joins: STUDIO } }, {}],
+  ['hides that the asker joins', { answer: { joins: undefined } }, { studio: true }],
+  [
+    'names another group to join',
+    { answer: { joins: 'https://visor-mallory.local:3141' } },
+    { studio: true },
+  ],
+])(
+  "a device in between that %s can't make the code match",
+  async (_name, change: { request?: object; answer?: object }, linked) => {
+    const { lab, studio, toStudio } = pair(linked);
+
+    toStudio.rewrite = (step) => (step.step === 'request' ? { ...step, ...change.request } : step);
+    toStudio.tamper = (body) =>
+      body && typeof body === 'object' && 'ca' in body ? { ...body, ...change.answer } : body;
+
+    const started = await lab.pairing.start(ROW);
+    const [asking] = studio.pairing.view().incoming;
+
+    expect(asking?.code).toMatch(/^\d{6}$/);
+    expect(asking?.code).not.toBe(started.outgoing?.code);
+  },
+);
+
 test("a reveal that doesn't match its commitment ends the request", async () => {
   const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
 
@@ -476,10 +633,16 @@ test("a reveal that doesn't match its commitment ends the request", async () => 
   expect(studio.view().incoming).toEqual([]);
 });
 
-test('a linked instance, an unreadable step and an authority that could vouch for any site are refused', async () => {
+test('an older Visor asking a linked one, an unreadable step and an authority that could vouch for any site are refused', async () => {
   const linked = side(STUDIO, studioCa, 'Studio', {}, true).pairing;
 
-  expect((await linked.receive(request(), 'lab')).status).toBe(409);
+  expect(await linked.receive(request(), 'lab')).toMatchObject({
+    status: 409,
+    body: {
+      error:
+        'Studio is in a group already. Update this Visor, or click Link beside it on Studio instead.',
+    },
+  });
   expect((await linked.receive({ step: 'request', ca: 'not a certificate' }, 'lab')).status).toBe(
     400,
   );
@@ -493,7 +656,7 @@ test('a linked instance, an unreadable step and an authority that could vouch fo
 
 test('one client flooding is turned away without costing another its turn', async () => {
   const studio = side(STUDIO, studioCa, 'Studio', {}).pairing;
-  const cancel = { step: 'cancel', id: 'a'.repeat(32) };
+  const cancel = { step: 'cancel', id: 'a'.repeat(32), nonce: 'a'.repeat(32) };
 
   const answers = await Promise.all(
     Array.from({ length: 25 }, () => studio.receive(cancel, '10.0.1.66')),
@@ -503,39 +666,84 @@ test('one client flooding is turned away without costing another its turn', asyn
   expect((await studio.receive(cancel, '10.0.1.20')).status).toBe(404);
 });
 
-test('one request waits at a time: another Visor is turned away, and the same one asking again takes its place', async () => {
-  const { lab, studio } = pair();
+const asker = (studio: ReturnType<typeof createPairing>, client: string) => {
   const nonce = 'a'.repeat(32);
   const commit = createHash('sha256').update(nonce).digest('hex');
 
-  const ask = async (client: string, host: string) => {
-    const answer = await studio.pairing.receive(
-      { ...request(`https://${host}.local:3141`, 'Lab Mac'), commit },
-      client,
-    );
-
-    if (answer.status === 200) {
-      await studio.pairing.receive(
-        { step: 'reveal', id: (answer.body as { id: string }).id, nonce },
+  return {
+    ask: (host: string) =>
+      studio.receive(
+        { ...request(`https://${host}.local:3141`, 'Lab Mac'), commit, linked: false },
         client,
-      );
+      ),
+    reveal: (id: string) => studio.receive({ step: 'reveal', id, nonce }, client),
+  };
+};
+
+const idOf = ({ body }: { body: object }) => (body as { id: string }).id;
+
+const BUSY = {
+  status: 429,
+  body: {
+    error: 'Studio has another link request open. Close it there, or try again in a few minutes.',
+  },
+};
+
+test.each([{ studio: true }, { studio: false }])(
+  'a request whose code shows gives way to no other, the same device included, until it has left the screen: %o',
+  async (linked) => {
+    let clock = 1000;
+    const { lab, studio } = pair(linked, () => clock);
+    const mallory = asker(studio.pairing, LAB);
+    const started = await lab.pairing.start(ROW);
+    const id = started.outgoing?.id ?? '';
+    const shows = () => studio.pairing.view().incoming.map((side) => side.id);
+
+    for (const nonce of [undefined, 'b'.repeat(32)]) {
+      const taken = await studio.pairing.receive({ step: 'cancel', id, nonce }, LAB);
+
+      expect([400, 403]).toContain(taken.status);
     }
 
-    return answer;
-  };
+    expect(await mallory.ask('visor-lab')).toMatchObject(BUSY);
+    expect(shows()).toEqual([id]);
 
-  expect((await ask('10.0.1.66', 'visor-one')).status).toBe(200);
-  expect((await ask('10.0.1.66', 'visor-two')).status).toBe(200);
-  expect(await ask('10.0.1.67', 'visor-three')).toMatchObject({
-    status: 429,
-    body: { error: 'Another Visor is asking to link. Try again in a few minutes.' },
-  });
-  expect(studio.pairing.view().incoming.map((item) => item.url)).toEqual([
-    'https://visor-two.local:3141',
+    clock += 3 * 60_000;
+    expect(shows()).toEqual([]);
+    expect(await mallory.ask('visor-lab')).toMatchObject(BUSY);
+
+    clock += 10_000;
+    expect(await mallory.ask('visor-lab')).toMatchObject({ status: 200 });
+  },
+);
+
+test('a request that never shows its code holds others off for seconds only', async () => {
+  let clock = 1000;
+  const { lab, studio } = pair({}, () => clock);
+  const silent = asker(studio.pairing, '10.0.1.66');
+
+  const first = idOf(await silent.ask('visor-one'));
+
+  expect(idOf(await silent.ask('visor-two'))).not.toBe(first);
+  await expect(lab.pairing.start(ROW)).rejects.toThrow('Studio has another link request open.');
+
+  clock += 15_000;
+
+  const started = await lab.pairing.start(ROW);
+
+  expect(studio.pairing.view().incoming).toMatchObject([
+    { url: LAB, code: started.outgoing?.code },
   ]);
-  await expect(lab.pairing.start(ROW)).rejects.toThrow('Another Visor is asking to link.');
+});
 
-  await studio.pairing.deny(studio.pairing.view().incoming[0]?.id ?? '');
+test('another Visor gets its turn once the owner turns the first down', async () => {
+  const { lab, studio } = pair();
+  const other = asker(studio.pairing, '10.0.1.66');
+  const id = idOf(await other.ask('visor-one'));
+
+  await other.reveal(id);
+  await expect(lab.pairing.start(ROW)).rejects.toThrow('Studio has another link request open.');
+  await studio.pairing.deny(id);
 
   const started = await lab.pairing.start(ROW);
 
@@ -543,6 +751,27 @@ test('one request waits at a time: another Visor is turned away, and the same on
     (await studio.pairing.approve(shown(studio.pairing, started.outgoing?.code))).incoming,
   ).toMatchObject([{ url: LAB, state: 'waiting' }]);
   expect(studio.calls.notes.map((note) => note.tag)).toEqual(['link request', 'link request']);
+});
+
+test('Lab Mac asking again takes its earlier request back first', async () => {
+  const { lab, studio } = pair();
+
+  await lab.pairing.start(ROW);
+
+  const again = await lab.pairing.start(ROW);
+
+  expect(studio.pairing.view().incoming).toMatchObject([{ code: again.outgoing?.code }]);
+});
+
+test('Studio asking Lab Mac while Lab Mac asks it is pointed to the code it shows already', async () => {
+  const { lab, studio } = pair();
+  const row = { ...ROW, url: LAB, ca: plainFingerprint(certificateFingerprint(labCa)) };
+
+  await lab.pairing.start(ROW);
+  await expect(studio.pairing.start(row)).rejects.toThrow(
+    'Lab Mac is asking to link with this Visor already. Approve it here instead.',
+  );
+  expect(lab.pairing.view().incoming).toEqual([]);
 });
 
 test("an invite to anywhere but the instance that asked isn't followed", async () => {

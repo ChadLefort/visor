@@ -65,6 +65,7 @@ type NativeInteractionAdapter = {
   chooseFolder: () => Promise<string | undefined>;
   paneHost: () => Promise<string | undefined>;
   setWorking?: (count: number | undefined) => void;
+  readInstances?: () => void;
 };
 
 type InteractionOptions = {
@@ -386,6 +387,7 @@ const handleInteraction = (
 
       return;
     case 'instances-request':
+      adapter.readInstances?.();
       context.deliverInstances();
       context.reportDone();
 

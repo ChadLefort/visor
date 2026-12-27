@@ -52,7 +52,11 @@ const recorded = (page: Page) =>
 const loadedPhotos = (page: Page) =>
   page.evaluate(() => [...document.images].filter((image) => image.getAttribute('src')).length);
 
-const dashboardLoaded = (page: Page) => expect(page.locator('.active')).toBeAttached();
+const dashboardLoaded = async (page: Page) => {
+  await expect(page.locator('.active')).toBeAttached();
+  await expect(page.locator('.grid-cell').first()).toBeAttached();
+  await expect(page.locator('.grid-cell:empty')).toHaveCount(0);
+};
 
 test('runs nothing while idle but the photo timer and the clock', async ({
   page,

@@ -294,13 +294,16 @@ test('an instance with a problem shows a red dot on one line, with the reason fo
   const offline = page.locator('[aria-label="Offline, Offline"]');
   const dot = problem.locator('.instance-status');
 
-  await expect(page.locator('.instance-menu [slot=description]')).toHaveCount(0);
+  await expect(page.locator('.instance-menu [slot=description]')).toHaveText(['This system']);
   await expect(problem).not.toContainText(PROBLEM);
   await expect(dot).toHaveAttribute('data-state', 'problem');
   await expect(dot).toHaveAttribute('title', `Problem: ${PROBLEM}`);
 
   const look = await page.evaluate(() => {
-    const rows = [...document.querySelectorAll('.instance-menu [role=menuitemradio]')];
+    const rows = [
+      ...document.querySelectorAll('.instance-menu [role=menuitemradio]:not([aria-checked=true])'),
+    ];
+
     const menu = document.querySelector('.run-actions-popover')?.getBoundingClientRect();
 
     const color = (state: string) => {

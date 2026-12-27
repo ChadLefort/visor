@@ -28,9 +28,38 @@ test('an instance linked while the window is open loads in it, and other links l
 
   expect(did).toEqual([
     `browser ${tower.url}/`,
-    'browser https://example.com/',
     'knows WSL: Ubuntu and Tower',
+    'browser https://example.com/',
     `load ${tower.url}/`,
   ]);
+  expect(links.instances()).toEqual([home, tower]);
+  expect(links.joined(`${tower.url}/chat`)).toBe(true);
+  expect(links.joined(`${tower.url}/api/tickets/PROJ-1/artifacts/report`)).toBe(false);
+  expect(links.joined(`${home.url}/`)).toBe(false);
+
+  await links.refresh();
+  saved = [home];
+  await links.refresh();
+  expect(did.at(-1)).toBe('knows WSL: Ubuntu');
+  expect(did).toHaveLength(5);
+});
+
+test('a slow read of the instances never undoes a later one', async () => {
+  const slow = Promise.withResolvers<(typeof home)[]>();
+  const reads = [slow.promise, Promise.resolve([home, tower])];
+
+  const links = createLinks({
+    home: home.url,
+    instances: [home],
+    readInstances: () => reads.shift() ?? Promise.resolve([]),
+    changed: () => {},
+    load: () => {},
+    openExternal: () => {},
+  });
+
+  const both = [links.refresh(), links.refresh()];
+
+  slow.resolve([home]);
+  await Promise.all(both);
   expect(links.instances()).toEqual([home, tower]);
 });

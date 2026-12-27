@@ -67,6 +67,60 @@
       "title": "GLaDOS wants to link",
       "body": "GLaDOS will lead this instance. It and the Visors linked to it can run commands on this computer and sign in as you, and its password replaces yours. You share your profile and preferences, and notifications go to GLaDOS.",
       "code": "GLaDOS at visor-glados.local wants to link. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
+    },
+    {
+      "name": "the side that asked to join, confirm",
+      "asked": true,
+      "toJoin": true,
+      "state": "confirm",
+      "title": "Join GLaDOS?",
+      "body": "This instance joins the group GLaDOS is in. The Visors in it can run commands on this computer and sign in as you, and the group's password replaces yours. You share your profile and preferences, and notifications go to the group's leader.",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side that asked to join, waiting",
+      "asked": true,
+      "toJoin": true,
+      "state": "waiting",
+      "title": "Join GLaDOS?",
+      "body": "Waiting for GLaDOS to approve, then joining its group…",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side that asked to join, linked",
+      "asked": true,
+      "toJoin": true,
+      "state": "linked",
+      "title": "Linked with GLaDOS",
+      "body": "This instance shares your profile and preferences with the group now.",
+      "code": "Check that GLaDOS shows this code, then press Codes match here and Approve there:"
+    },
+    {
+      "name": "the side asked to let one join, confirm",
+      "asked": false,
+      "toJoin": true,
+      "state": "confirm",
+      "title": "GLaDOS wants to join",
+      "body": "GLaDOS joins this instance's group. It can then run commands on this computer and every other one in the group, and sign in as you. The group's password replaces its own.",
+      "code": "GLaDOS at visor-glados.local wants to join. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
+    },
+    {
+      "name": "the side asked to let one join, waiting",
+      "asked": false,
+      "toJoin": true,
+      "state": "waiting",
+      "title": "Let GLaDOS join?",
+      "body": "Waiting for GLaDOS to confirm the code and join…",
+      "code": "GLaDOS at visor-glados.local wants to join. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
+    },
+    {
+      "name": "the side asked to let one join, linked",
+      "asked": false,
+      "toJoin": true,
+      "state": "linked",
+      "title": "GLaDOS is linked",
+      "body": "It shares your profile and preferences with the group now.",
+      "code": "GLaDOS at visor-glados.local wants to join. Approve only if GLaDOS shows the same code, and only link a Visor that is yours. If you didn't start this, press Deny."
     }
   ],
   "polls": [

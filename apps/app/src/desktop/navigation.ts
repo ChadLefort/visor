@@ -56,6 +56,22 @@ export const linkTarget = (
   return { opens: listed && !isApiPath(target.pathname) ? 'here' : 'elsewhere', url };
 };
 
+// oxlint-disable-next-line visor/comments -- Electrobun reports a loaded page after its own scripts ran
+// An instance linked since the window opened gets the bridge then, so what the API serves never
+// counts: an artifact's scripts could already have passed it off as the instance.
+export const joinedPage = (
+  url: unknown,
+  opened: readonly { url: string }[],
+  instances: readonly { url: string }[],
+) => {
+  const target = typeof url === 'string' ? URL.parse(url) : null;
+  const isIt = (instance: { url: string }) => instance.url === target?.origin;
+
+  return (
+    target !== null && !isApiPath(target.pathname) && instances.some(isIt) && !opened.some(isIt)
+  );
+};
+
 // Native rules are evaluated before navigation; will-navigate is only a notification.
 export const navigationRuleList = (origin: string, instances: readonly string[] = []) => [
   '^*',

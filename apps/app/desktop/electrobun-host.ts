@@ -29,6 +29,7 @@ import { desktopMenu, HOST_ACTIONS, menuAction, menuHelp, menuInstance } from '.
 import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
 import { eventData, newWindowUrl } from '../src/desktop/native-event';
 import {
+  joinedPage,
   launchNavigationRules,
   linkTarget,
   nativeNavigationRules,
@@ -205,6 +206,7 @@ const openVisorWindow = ({ origin, instances, launchPage }: WindowOptions, prelo
     // The inline browser tag only exists in unsandboxed windows; this one loads only Visor's own pages.
     sandbox: false,
     frame: { width: 1440, height: 960 },
+    hidden: true,
     allowedProtocols: { views: false, appData: false },
     navigationRules: (launchPage ? launchNavigationRules : nativeNavigationRules)(
       origin,
@@ -568,25 +570,11 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   state.instances = options.instances;
 
-  const initialOrigins = new Set(options.instances.map((instance) => instance.url));
-
   const listed: Listed = {
     instances: () => state.instances,
     preload: () => preload(state.instances),
     linkedPreload: () => linkedPreload(state.instances),
-    joined: (url) => {
-      if (typeof url !== 'string') return false;
-
-      try {
-        const target = new URL(url).origin;
-
-        return (
-          !initialOrigins.has(target) && state.instances.some((instance) => instance.url === target)
-        );
-      } catch {
-        return false;
-      }
-    },
+    joined: (url) => joinedPage(url, options.instances, state.instances),
   };
 
   const window = openVisorWindow(options, preload(options.instances));
@@ -607,6 +595,8 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   placeButtons(window, 'heading');
 
   fillWindowBackground(window.ptr, options.launchColors.background);
+  window.maximize();
+  revealWindow(window);
 
   const look = windowLook(window, options);
 

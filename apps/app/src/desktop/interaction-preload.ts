@@ -134,6 +134,7 @@ export const desktopInteractionPreload = (
         restartBackend: options => { send('restart', options?.confirm === false ? 'now' : 'ask'); },
         setLaunchColors: colors => { send('launch-colors', colors); },
         stopBackend: () => { send('stop'); },
+        instancesSaved: () => { send('instances-request'); },
       } : {}),
       ...(isHome && ${JSON.stringify(capabilities.chooseFolder)} ? {
         chooseFolder: () => ask('choose-folder', {}, {})

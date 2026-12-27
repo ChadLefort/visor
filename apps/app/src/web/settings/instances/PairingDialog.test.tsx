@@ -91,6 +91,20 @@ test('the Visor that asked shows the same code and confirms it matches by its id
   );
 });
 
+test('both sides read who joins whom before they confirm', () => {
+  const joining: PairingSide = { ...lab, code: '042137', toJoin: true };
+
+  const { unmount } = open(joining, true, () => Response.json({ incoming: [] }));
+
+  expect(screen.getByRole('heading', { name: 'Join Lab Mac?' })).toBeDefined();
+  expect(screen.getByText(/This instance joins the group Lab Mac is in\./)).toBeDefined();
+  unmount();
+
+  open(joining, false, () => Response.json({ incoming: [] }));
+  expect(screen.getByRole('heading', { name: 'Lab Mac wants to join' })).toBeDefined();
+  expect(screen.getByText(/Lab Mac joins this instance's group\./)).toBeDefined();
+});
+
 test('cancelling on the Visor that asked ends it by its id', async () => {
   const { user, sent } = open({ ...lab, name: 'Studio', code: '042137' }, true, () =>
     Response.json({ incoming: [] }),

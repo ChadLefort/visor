@@ -58,8 +58,7 @@
 }
 
 .instance-avatar > .instance-badge > svg {
-  width: 60%;
-  height: 60%;
+  padding-inline: 20%;
 }
 
 .conversation-welcome {

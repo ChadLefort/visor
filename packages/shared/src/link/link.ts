@@ -393,6 +393,7 @@ export type PairingSide = {
   icon?: InstanceIcon;
   code?: string;
   state: (typeof PAIRING_STATES)[number];
+  toJoin?: true;
   error?: string;
 };
 

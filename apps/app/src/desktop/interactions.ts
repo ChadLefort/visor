@@ -76,6 +76,7 @@ export type DesktopBrowserBridge = {
   instances: readonly DesktopInstance[];
   /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
+  instancesSaved?: () => void;
   switchInstance: (url: string, page?: string) => void;
   reportPage?: (page: string) => void;
   onSwitchStatus?: (listener: (status: DesktopSwitchStatus) => void) => () => void;

@@ -28,8 +28,11 @@ import { peerRefusal, postToPeer } from './peer-call';
 
 const logger = getLogger(['visor', 'link', 'pairing']);
 
+const REVEAL_MS = 15_000;
 const INCOMING_MS = 3 * 60_000;
+const CLOSING_MS = 10_000;
 const OUTGOING_MS = 5 * 60_000;
+const RECHECK_MS = 20_000;
 
 const REQUESTS_PER_MINUTE = 40;
 const CLIENT_REQUESTS_PER_MINUTE = 10;
@@ -66,6 +69,7 @@ type Transcript = {
   initiator: string;
   responder: string;
   holder?: string;
+  toJoin?: true;
 };
 
 /**
@@ -77,7 +81,7 @@ const matchingCode = (transcript: Transcript) =>
   String(
     sha256(
       [
-        'visor-link-2',
+        transcript.toJoin ? 'visor-link-join-1' : 'visor-link-2',
         certificateFingerprint(transcript.responderCa),
         certificateFingerprint(transcript.initiatorCa),
         transcript.initiatorNonce,
@@ -92,6 +96,8 @@ const matchingCode = (transcript: Transcript) =>
 const NonceSchema = z.string().regex(/^[0-9a-f]{32}$/);
 const AddressSchema = z.string().max(2048).refine(isOwnAddress);
 const VersionSchema = z.number().optional().catch(undefined);
+const HolderSchema = AddressSchema.optional();
+const InviteSchema = z.string().max(4096);
 
 const FromSchema = z.object({
   url: AddressSchema,
@@ -106,13 +112,15 @@ const StepSchema = z.discriminatedUnion('step', [
     from: FromSchema,
     ca: AuthoritySchema,
     commit: z.string().regex(/^[0-9a-f]{64}$/),
-    holder: AddressSchema.optional(),
+    holder: HolderSchema,
+    linked: z.boolean().optional().catch(undefined),
     version: VersionSchema,
   }),
   z.object({ step: z.literal('reveal'), id: PairingIdSchema, nonce: NonceSchema }),
   z.object({ step: z.literal('check'), id: PairingIdSchema }),
-  z.object({ step: z.literal('confirm'), id: PairingIdSchema, invite: z.string().max(4096) }),
-  z.object({ step: z.literal('cancel'), id: PairingIdSchema }),
+  z.object({ step: z.literal('confirm'), id: PairingIdSchema, invite: InviteSchema }),
+  z.object({ step: z.literal('join'), id: PairingIdSchema, nonce: NonceSchema }),
+  z.object({ step: z.literal('cancel'), id: PairingIdSchema, nonce: NonceSchema }),
   z.object({ step: z.literal('answered'), id: PairingIdSchema }),
 ]);
 
@@ -123,8 +131,11 @@ const RequestAnswerSchema = z.object({
   ca: AuthoritySchema,
   nonce: NonceSchema,
   ...FromSchema.omit({ url: true }).shape,
+  joins: AddressSchema.optional(),
   version: VersionSchema,
 });
+
+const JoinAnswerSchema = z.object({ invite: InviteSchema, holder: HolderSchema });
 
 const CheckAnswerSchema = z.object({ answer: z.enum(['pending', 'approved', 'denied']) });
 
@@ -137,13 +148,16 @@ type Incoming = PairingSide & {
   until: number;
   expected?: string;
   answer?: 'approved' | 'denied';
+  invited?: boolean;
 };
 
 type Outgoing = PairingSide & {
   ca: string;
+  nonce: string;
   at: string;
   until: number;
   matched?: boolean;
+  checked?: number;
   invited?: boolean;
   settling?: boolean;
   again?: boolean;
@@ -163,6 +177,12 @@ type PairingState = {
 
 const refuse = (message: string) => new RequestError('invalid-request', message);
 
+const NOT_SHARING = "It isn't sharing with Visor's own certificates.";
+
+const WRONG_WAY = 'Start the link again.';
+
+const UNPROVEN: Answer = { status: 403, body: { error: "The link request didn't check out." } };
+
 const older = (name: string) => `${name} runs an older Visor. Update it to link with it.`;
 
 const nonce = () => randomBytes(16).toString('hex');
@@ -170,7 +190,20 @@ const nonce = () => randomBytes(16).toString('hex');
 const sameText = (left: string, right: string) =>
   left.length === right.length && timingSafeEqual(Buffer.from(left), Buffer.from(right));
 
-const sideOf = ({ id, name, url, color, icon, code, state, error }: PairingSide): PairingSide => ({
+const committedTo = (incoming: Incoming, theirs: string) =>
+  sameText(sha256(theirs).toString('hex'), incoming.commit);
+
+const sideOf = ({
+  id,
+  name,
+  url,
+  color,
+  icon,
+  code,
+  state,
+  toJoin,
+  error,
+}: PairingSide): PairingSide => ({
   id,
   name,
   url,
@@ -178,6 +211,7 @@ const sideOf = ({ id, name, url, color, icon, code, state, error }: PairingSide)
   ...(icon ? { icon } : {}),
   ...(code ? { code } : {}),
   state,
+  ...(toJoin ? { toJoin } : {}),
   ...(error ? { error } : {}),
 });
 
@@ -219,8 +253,16 @@ const send = async (state: PairingState, url: string, body: Step, ca?: string) =
   return value;
 };
 
+const withdraw = async (state: PairingState, { id, at, ca, nonce: mine }: Outgoing) => {
+  state.outgoing = undefined;
+  await send(state, at, { step: 'cancel', id, nonce: mine }, ca).catch(() => undefined);
+};
+
 const start = async (state: PairingState, row: NearbyRow) => {
   const { options } = state;
+  const earlier = live(state, state.outgoing);
+
+  if (earlier) await withdraw(state, earlier);
 
   const [found, self, own, holder] = await Promise.all([
     options.found(row),
@@ -235,9 +277,9 @@ const start = async (state: PairingState, row: NearbyRow) => {
     throw refuse("Turn on Share on this network with Visor's own certificates to link by code.");
   }
 
-  if (options.link.view().members?.some((member) => member.url === found.url)) {
-    throw refuse("It's linked already.");
-  }
+  const { linked, members } = options.link.view();
+
+  if (members?.some((member) => member.url === found.url)) throw refuse("It's linked already.");
 
   // The group will know it by the address it advertises, its owner's own included. The other side
   // works the code out from the address it goes by itself, so one advertised falsely never matches.
@@ -251,6 +293,7 @@ const start = async (state: PairingState, row: NearbyRow) => {
       ca: self.ca,
       commit: sha256(mine).toString('hex'),
       ...(holder ? { holder } : {}),
+      linked,
       version: LINK_VERSION,
     }),
   );
@@ -263,22 +306,29 @@ const start = async (state: PairingState, row: NearbyRow) => {
 
   await send(state, at, { step: 'reveal', id: answer.id, nonce: mine }, answer.ca);
 
+  const joins = linked ? undefined : answer.joins;
+  const url = joins ?? found.url;
+  const joining = joins ? { toJoin: true as const } : {};
+
   state.outgoing = {
     id: answer.id,
     name: answer.name,
     ...(answer.color ? { color: answer.color } : {}),
     ...(answer.icon ? { icon: answer.icon } : {}),
-    url: found.url,
+    url,
     at,
     ca: answer.ca,
+    nonce: mine,
+    ...joining,
     code: matchingCode({
       responderCa: answer.ca,
       initiatorCa: self.ca,
       initiatorNonce: mine,
       responderNonce: answer.nonce,
       initiator: self.url,
-      responder: found.url,
+      responder: url,
       ...(holder ? { holder } : {}),
+      ...joining,
     }),
     state: 'confirm',
     until: state.now() + OUTGOING_MS,
@@ -287,10 +337,42 @@ const start = async (state: PairingState, row: NearbyRow) => {
   return view(state);
 };
 
-const settled = async (state: PairingState, outgoing: Outgoing, origin: string) => {
-  const { answer } = CheckAnswerSchema.parse(
-    await send(state, outgoing.at, { step: 'check', id: outgoing.id }, outgoing.ca),
+type Group = { url: string; ca: string; holder?: string };
+
+const joinGroup = async (
+  { options }: PairingState,
+  { url, ca, holder = url }: Group,
+  invite: string,
+  origin: string,
+) => {
+  if (parseInviteCode(invite).url !== url) {
+    throw refuse("The invite isn't from the instance you're linking with.");
+  }
+
+  await options.link.joinPinned(invite, origin, ca);
+  void options.adoptGroup(holder).catch((error: unknown) => {
+    logger.warning("The group's certificate could not be fetched: {error}", { error });
+  });
+};
+
+// oxlint-disable-next-line visor/comments -- a device in between can end the first step's unpinned TLS and read the id
+// So the group's invite also takes the nonce the asker committed to, which only went over pinned TLS.
+const askToJoin = async (state: PairingState, outgoing: Outgoing, origin: string) => {
+  const { id, at, ca, url, nonce: mine } = outgoing;
+
+  const { invite, holder } = JoinAnswerSchema.parse(
+    await send(state, at, { step: 'join', id, nonce: mine }, ca),
   );
+
+  await joinGroup(state, { url, ca, ...(holder ? { holder } : {}) }, invite, origin);
+  outgoing.state = 'linked';
+};
+
+const peerAnswer = async (state: PairingState, { id, at, ca }: Outgoing) =>
+  CheckAnswerSchema.parse(await send(state, at, { step: 'check', id }, ca)).answer;
+
+const settled = async (state: PairingState, outgoing: Outgoing, origin: string) => {
+  const answer = await peerAnswer(state, outgoing);
 
   if (answer === 'denied') {
     outgoing.state = 'failed';
@@ -300,6 +382,13 @@ const settled = async (state: PairingState, outgoing: Outgoing, origin: string) 
   }
 
   if (answer !== 'approved' || !outgoing.matched) return;
+
+  if (outgoing.toJoin) {
+    await askToJoin(state, outgoing, origin);
+    outgoing.invited = true;
+
+    return;
+  }
 
   const { code } = await state.options.link.invite({ origin });
 
@@ -335,6 +424,20 @@ const settle = async (state: PairingState, outgoing: Outgoing) => {
   }
 };
 
+const recheck = async (state: PairingState) => {
+  const outgoing = live(state, state.outgoing);
+
+  if (outgoing?.state !== 'waiting' || outgoing.invited || outgoing.settling) return;
+
+  if (state.now() < (outgoing.checked ?? 0) + RECHECK_MS) return;
+
+  outgoing.checked = state.now();
+
+  const answer = await peerAnswer(state, outgoing).catch(() => 'pending');
+
+  if (answer !== 'pending' && state.outgoing === outgoing) await settle(state, outgoing);
+};
+
 const matchOutgoing = async (state: PairingState, id: string) => {
   const outgoing = live(state, state.outgoing);
 
@@ -343,6 +446,7 @@ const matchOutgoing = async (state: PairingState, id: string) => {
   }
 
   outgoing.matched = true;
+  outgoing.checked = state.now();
   outgoing.state = 'waiting';
   await settle(state, outgoing);
 
@@ -355,89 +459,111 @@ const join = async (state: PairingState, incoming: Incoming, invite: string) => 
   if (!self) return;
 
   try {
-    if (parseInviteCode(invite).url !== incoming.url) {
-      throw refuse("The invite isn't from the instance that asked to link.");
-    }
-
-    await state.options.link.joinPinned(invite, self.url, incoming.ca);
+    await joinGroup(state, incoming, invite, self.url);
     incoming.state = 'linked';
-    void state.options.adoptGroup(incoming.holder ?? incoming.url).catch((error: unknown) => {
-      logger.warning("The group's certificate could not be fetched: {error}", { error });
-    });
   } catch (error) {
     incoming.state = 'failed';
     incoming.error = error instanceof Error ? error.message : 'Linking failed.';
   }
 };
 
-const outgoingState = (state: PairingState, outgoing: Outgoing) =>
-  outgoing.state === 'waiting' &&
-  state.options.link.view().members?.some((member) => member.url === outgoing.url)
+const letIn = async (state: PairingState, incoming: Incoming, theirs: string): Promise<Answer> => {
+  const { self, holder, link } = state.options;
+
+  if (!committedTo(incoming, theirs)) return UNPROVEN;
+
+  if (incoming.invited) return { status: 409, body: { error: WRONG_WAY } };
+
+  incoming.invited = true;
+
+  const [own, held] = await Promise.all([self(), holder()]);
+
+  if (!own) return { status: 409, body: { error: NOT_SHARING } };
+
+  await link.pin(incoming.ca);
+
+  const { code } = await link.invite({ origin: own.url });
+
+  return { status: 200, body: { invite: code, ...(held ? { holder: held } : {}) } };
+};
+
+const shownState = (state: PairingState, side: Incoming | Outgoing) =>
+  side.state === 'waiting' &&
+  side.invited &&
+  state.options.link.view().members?.some((member) => member.url === side.url)
     ? 'linked'
-    : outgoing.state;
+    : side.state;
 
 const view = (state: PairingState): PairingView => {
   const outgoing = live(state, state.outgoing);
   const incoming = live(state, state.incoming);
 
   return {
-    ...(outgoing
-      ? { outgoing: sideOf({ ...outgoing, state: outgoingState(state, outgoing) }) }
-      : {}),
+    ...(outgoing ? { outgoing: sideOf({ ...outgoing, state: shownState(state, outgoing) }) } : {}),
     incoming:
       incoming?.expected && incoming.answer !== 'denied'
-        ? [sideOf({ ...incoming, code: incoming.expected })]
+        ? [sideOf({ ...incoming, state: shownState(state, incoming), code: incoming.expected })]
         : [],
   };
 };
 
-const requested = async (
-  state: PairingState,
-  step: Extract<Step, { step: 'request' }>,
-  client: string,
-): Promise<Answer> => {
+const groupRefusal = (name: string, askerLinked: boolean | undefined) =>
+  askerLinked
+    ? `${name} is in another group. Choose Leave on it or on this Visor, then link again.`
+    : `${name} is in a group already. Update this Visor, or click Link beside it on ${name} instead.`;
+
+type Request = Extract<Step, { step: 'request' }>;
+
+const askedAlready = (state: PairingState, url: string) => {
+  const outgoing = live(state, state.outgoing);
+
+  return outgoing?.url === url && ['confirm', 'waiting'].includes(shownState(state, outgoing));
+};
+
+const refusal = (state: PairingState, step: Request, name: string) => {
+  const { version = 0, linked, from } = step;
+
+  if (version < LINK_VERSION) return `Update this Visor to link with ${name}.`;
+
+  if (version > LINK_VERSION) return older(name);
+
+  if (state.options.link.view().linked && linked !== false) return groupRefusal(name, linked);
+
+  return askedAlready(state, from.url)
+    ? `${name} is asking to link with this Visor already. Approve it here instead.`
+    : undefined;
+};
+
+// oxlint-disable-next-line visor/comments -- a person who has compared the codes presses Approve without reading them again
+// So nothing takes the place of a request that shows, not even for the same device, until the owner
+// closes it, its asker takes it back or it runs out, and the dialog has had a moment to close.
+const occupied = ({ now, incoming }: PairingState, client: string) => {
+  if (!incoming || incoming.answer === 'denied') return false;
+
+  return incoming.expected
+    ? now() < incoming.until + CLOSING_MS
+    : now() < incoming.until && incoming.client !== client;
+};
+
+const requested = async (state: PairingState, step: Request, client: string): Promise<Answer> => {
   const own = await state.options.own();
-
-  if ((step.version ?? 0) < LINK_VERSION) {
-    return { status: 409, body: { error: `Update this Visor to link with ${own.name}.` } };
-  }
-
-  if (step.version !== undefined && step.version > LINK_VERSION) {
-    return { status: 409, body: { error: older(own.name) } };
-  }
-
-  if (state.options.link.view().linked) {
-    return {
-      status: 409,
-      body: { error: 'It is linked to a group already. Remove it from that group first.' },
-    };
-  }
-
   const self = await state.options.self();
+  const refused = refusal(state, step, own.name) ?? (self ? undefined : NOT_SHARING);
 
-  if (!self) {
-    return { status: 409, body: { error: "It isn't sharing with Visor's own certificates." } };
-  }
+  if (!self || refused) return { status: 409, body: { error: refused } };
 
-  // One request waits at a time, so the owner never has to tell two apart. A client asking again
-  // takes its own place, whatever address it names; any other waits until that one ends.
-  const waiting = live(state, state.incoming);
-
-  const pending =
-    waiting &&
-    waiting.client !== client &&
-    waiting.answer !== 'denied' &&
-    waiting.state !== 'failed';
-
-  if (pending) {
+  if (occupied(state, client)) {
     return {
       status: 429,
-      body: { error: 'Another Visor is asking to link. Try again in a few minutes.' },
+      body: {
+        error: `${own.name} has another link request open. Close it there, or try again in a few minutes.`,
+      },
     };
   }
 
   const mine = nonce();
   const id = nonce();
+  const { linked } = state.options.link.view();
 
   state.incoming = {
     id,
@@ -446,14 +572,22 @@ const requested = async (
     commit: step.commit,
     nonce: mine,
     ...(step.holder ? { holder: step.holder } : {}),
+    ...(linked ? { toJoin: true as const } : {}),
     client,
     state: 'confirm',
-    until: state.now() + INCOMING_MS,
+    until: state.now() + REVEAL_MS,
   };
 
   return {
     status: 200,
-    body: { id, ca: self.ca, nonce: mine, ...own, version: LINK_VERSION },
+    body: {
+      id,
+      ca: self.ca,
+      nonce: mine,
+      ...own,
+      ...(linked ? { joins: self.url } : {}),
+      version: LINK_VERSION,
+    },
   };
 };
 
@@ -464,11 +598,13 @@ const revealed = async (
 ): Promise<Answer> => {
   const self = await state.options.self();
 
-  if (!self || !sameText(sha256(theirs).toString('hex'), incoming.commit)) {
+  if (!self || !committedTo(incoming, theirs)) {
     if (state.incoming === incoming) state.incoming = undefined;
 
-    return { status: 403, body: { error: "The link request didn't check out." } };
+    return UNPROVEN;
   }
+
+  incoming.until = state.now() + INCOMING_MS;
 
   incoming.expected = matchingCode({
     responderCa: self.ca,
@@ -478,6 +614,7 @@ const revealed = async (
     initiator: incoming.url,
     responder: self.url,
     ...(incoming.holder ? { holder: incoming.holder } : {}),
+    ...(incoming.toJoin ? { toJoin: true } : {}),
   });
 
   if (state.allowNotice()) {
@@ -525,6 +662,8 @@ const receive = async (state: PairingState, input: unknown, client: string): Pro
   }
 
   if (step.step === 'cancel') {
+    if (!committedTo(incoming, step.nonce)) return UNPROVEN;
+
     state.incoming = undefined;
 
     return { status: 200, body: { ok: true } };
@@ -541,6 +680,14 @@ const receive = async (state: PairingState, input: unknown, client: string): Pro
   if (incoming.answer !== 'approved' || incoming.state !== 'waiting') {
     return { status: 409, body: { error: 'Approve it on that Visor first.' } };
   }
+
+  if (step.step === 'join') {
+    return incoming.toJoin
+      ? letIn(state, incoming, step.nonce)
+      : { status: 409, body: { error: WRONG_WAY } };
+  }
+
+  if (incoming.toJoin) return { status: 409, body: { error: WRONG_WAY } };
 
   await join(state, incoming, step.invite);
 
@@ -569,7 +716,7 @@ const answered = async (state: PairingState, id: string, answer: 'approved' | 'd
     await send(state, incoming.url, { step: 'answered', id });
   } catch {
     if (incoming.state === 'waiting') {
-      incoming.error = `${incoming.name} couldn't be reached yet. Press Codes match on it to finish.`;
+      incoming.error = `${incoming.name} hasn't heard yet. It finishes once you've pressed Codes match there.`;
     }
   }
 
@@ -588,7 +735,11 @@ export const createPairing = (options: PairingOptions) => {
   };
 
   return {
-    view: () => view(state),
+    view: () => {
+      void recheck(state);
+
+      return view(state);
+    },
     start: (row: NearbyRow) => start(state, row),
     receive: (input: unknown, client: string) => receive(state, input, client),
     match: (id: string) => matchOutgoing(state, id),
@@ -597,10 +748,7 @@ export const createPairing = (options: PairingOptions) => {
     cancel: async (id: string) => {
       const outgoing = live(state, state.outgoing);
 
-      if (outgoing?.id === id) {
-        state.outgoing = undefined;
-        await send(state, outgoing.at, { step: 'cancel', id }, outgoing.ca).catch(() => undefined);
-      }
+      if (outgoing?.id === id) await withdraw(state, outgoing);
 
       if (state.incoming?.id === id) state.incoming = undefined;
 

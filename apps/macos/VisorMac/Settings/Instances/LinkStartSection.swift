@@ -45,7 +45,7 @@ struct LinkStartSection: View {
 
       LinkInviteRow(title: "Start a group here", address: address)
     } header: {
-      Text(Linking.words.title)
+      LinkingHeader()
     } footer: {
       Text(Linking.words.about)
     }

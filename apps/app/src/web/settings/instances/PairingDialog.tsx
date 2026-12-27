@@ -1,5 +1,10 @@
 import type { PairingSide } from '@visor/shared/link/link';
-import { PAIRING_WORDS, pairingFinished, pairingMessage } from '@visor/shared/link/pairing';
+import {
+  PAIRING_WORDS,
+  pairingFinished,
+  pairingMessage,
+  pairingWords,
+} from '@visor/shared/link/pairing';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
@@ -70,7 +75,7 @@ const Linking: FC<LinkingProps> = ({ side, asked, onClose }) => {
   const approve = useApprovePairing();
   const confirming = asked ? match : approve;
   const message = pairingMessage(side, asked);
-  const words = asked ? PAIRING_WORDS.asked : PAIRING_WORDS.incoming;
+  const words = pairingWords(side, asked);
 
   return (
     <>

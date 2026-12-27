@@ -408,7 +408,13 @@ import {
 import { BACKEND_RESTART, BACKEND_RESTART_WORDS } from '@visor/shared/link/backend-restart';
 import { INSTANCE_COLORS, INSTANCE_ICONS } from '@visor/shared/link/instances';
 import { PAIRING_STATES } from '@visor/shared/link/link';
-import { LINK_SYNC, LINK_WORDS, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
+import {
+  LINK_HELP,
+  LINK_SYNC,
+  LINK_WORDS,
+  NEARBY_WORDS,
+  VM_INSTANCES,
+} from '@visor/shared/link/link-words';
 import { PAIRING_POLL_MS, PAIRING_WORDS } from '@visor/shared/link/pairing';
 import { OWN_MACHINE } from '@visor/shared/link/vm-address';
 import {
@@ -1752,6 +1758,7 @@ export const iosContract = () =>
       backendRestart: { ...BACKEND_RESTART, words: BACKEND_RESTART_WORDS },
       linking: {
         words: LINK_WORDS,
+        help: { label: LINK_HELP.label, url: LINK_HELP.url },
         sync: LINK_SYNC,
         nearby: NEARBY_WORDS,
         vms: VM_INSTANCES,

@@ -378,6 +378,7 @@ const linkFromNearby = async (from: Node, other: Node) => {
   await eventually(() => other.pairing.view().incoming[0]?.state !== 'waiting', { interval: 5 });
 
   expect(other.pairing.view().incoming[0]).toMatchObject({ state: 'linked' });
+  await other.pairing.cancel(id);
 };
 
 test("Lab Mac joins Studio's group by invite and takes its certificate from Studio's authority", async () => {
@@ -540,6 +541,13 @@ test('Mac Mini links a .local Visor and one behind its own address from Nearby, 
     local: mini.url,
     linked: true,
   });
+
+  const nook = await instance('Nook', 'https://visor-nook.local:3141', 'visor-nook.local');
+
+  await nook.sharing.setEnabled(true);
+  await linkFromNearby(nook, mini);
+  expect(nook.link.view()).toMatchObject({ self: nook.url, master: studio.url });
+  await studio.link.remove({ url: nook.url });
   await mini.sharing.setOwnAddress(null);
 });
 

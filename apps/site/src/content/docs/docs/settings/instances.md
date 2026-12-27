@@ -93,13 +93,20 @@ Linked instances trade settings only while they run the same version of linking.
 
 Both instances need **Share on this network** on, with Visor's own certificates.
 
-1. On the instance that should lead, click **Link** beside the peer under Nearby. It shows a six-digit code.
-2. The peer shows "Mac M3 wants to link" with a code in its Mac app, in every Visor tab signed in to it, and as a notification on your phone.
+1. On either instance, click **Link** beside the other under Nearby. It shows a six-digit code.
+2. The other one, the peer, shows "Mac M3 wants to link" with a code in its Mac app, in every Visor tab signed in to it, and as a notification on your phone.
 3. Check that both show the same code, then confirm on both, in either order: **Codes match** on the first instance, **Approve** on the peer. If the codes differ, or you didn't start it, press **Deny** on the peer or **Cancel** on the first instance; either ends it on both.
 
-Once you confirm on both, the peer joins the first instance's whole group. Visor works the code out from both certificate authorities, both addresses and random numbers each side picked, so a device in between that changes any of them makes the codes differ. A Visor takes one link request at a time, and a request ends after three minutes; start again from Nearby. Both Visors need the same version of linking. If one is older, Visor says which one to update.
+Who joins whom depends on which of them is in a group already, and both screens say it before you confirm:
 
-Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them. An instance already in a group must leave it before linking this way.
+- **Neither is.** The peer joins the first instance, which starts the group and leads it.
+- **The first instance is.** The peer joins that group.
+- **The peer is.** The first instance joins the peer's group. Linking a new machine from its own screen works this way.
+- **Both are, in different groups.** Groups don't merge. Choose **Leave** on one of the two, then link again.
+
+The one that joins takes the group's password. Visor works the code out from both certificate authorities, both addresses, who joins whom and random numbers each side picked, so a device in between that changes any of them makes the codes differ. The group's invite is sent only after you confirm on both, over a connection that checks the other side's certificate. A Visor takes one link request at a time, so press **Done** before you link the next machine. A request ends after three minutes; start again from Nearby. Both Visors need the same version of linking. If one is older, Visor says which one to update.
+
+Linked instances trust each other's certificates automatically, and the joining instance adopts the group's CA so phones trusting one instance trust all of them.
 
 ### With an invite code
 
@@ -129,7 +136,7 @@ Only the leader changes who is in the group and who leads, so **Make it lead** a
 
 A removed instance is refused by every other instance from that moment. If it was offline when you removed it, it still shows the group until you choose **Leave** on it. It keeps what it already synced, including your password hash, so change your password after removing a machine you no longer control.
 
-Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar, Command Palette, Go menu or a notification signs you in automatically and returns to the page you were last viewing there. An instance added while the Mac app is open shows in its switcher and opens in the window at once without restarting.
+Keep the clocks of linked machines set automatically. An instance more than a minute off is refused by the others. Switching to a linked instance from the sidebar, Command Palette, Go menu or a notification signs you in automatically and returns to the page you were last viewing there. An instance added while a Visor app is open shows in its switcher and opens in the window at once without restarting.
 
 ## Let VMs use your instances
 

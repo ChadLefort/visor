@@ -52,6 +52,14 @@
   grid-template-columns: 20px minmax(0, 1fr) auto;
 }
 
+.instance-menu :has(> [slot='description']) > .instance-badge {
+  grid-area: 1 / 1 / span 2;
+}
+
+.instance-menu :has(> [slot='description']) > .instance-availability {
+  grid-area: 1 / 3 / span 2;
+}
+
 .instance-menu [slot='label'] {
   min-width: 0;
   overflow: hidden;

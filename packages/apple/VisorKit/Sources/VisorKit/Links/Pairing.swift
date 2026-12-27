@@ -14,6 +14,7 @@ public struct PairingSide: Decodable, Sendable, Hashable, Identifiable {
   public let icon: String?
   public let code: String?
   public let state: State
+  public let toJoin: Bool?
   public let error: String?
 
   public var finished: Bool { state == .linked || state == .failed }
@@ -43,7 +44,9 @@ public enum Pairing {
     let title: String
     let asking: String
     let asked: Words
+    let askedToJoin: Words
     let incoming: Words
+    let incomingToJoin: Words
     let pollMs: Poll
   }
 
@@ -77,14 +80,16 @@ public enum Pairing {
     Contract.shared.linking.pairing.asking.replacingOccurrences(of: "{name}", with: name)
   }
 
-  public static func words(asked: Bool) -> Words {
+  public static func words(_ side: PairingSide, asked: Bool) -> Words {
     let rules = Contract.shared.linking.pairing
+
+    if side.toJoin == true { return asked ? rules.askedToJoin : rules.incomingToJoin }
 
     return asked ? rules.asked : rules.incoming
   }
 
   public static func message(_ side: PairingSide, asked: Bool) -> Message {
-    let words = words(asked: asked)
+    let words = words(side, asked: asked)
     let said =
       switch side.state {
       case .confirm, .failed: words.confirm

@@ -62,10 +62,7 @@ const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error
   return (
     <MenuItem id={instance.url} textValue={instance.name} aria-label={`${instance.name}, ${said}`}>
       <InstanceBadge {...instance} />
-      <Text slot="label">
-        {instance.name}
-        {instance.local && <span className="instance-local"> (This system)</span>}
-      </Text>
+      <Text slot="label">{instance.name}</Text>
       <span className="instance-availability" aria-hidden="true">
         {summary && (
           <span className="instance-activity" data-needs={activity?.needs ? '' : undefined}>
@@ -79,6 +76,7 @@ const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error
         />
         {status === 'offline' && <span>Offline</span>}
       </span>
+      {instance.local && <Text slot="description">This system</Text>}
     </MenuItem>
   );
 };

@@ -18,7 +18,7 @@ import { windowControlsPreload } from '~/desktop/window-controls/controls-page';
 import type { Connection } from '../setup/flow';
 import type { VisorInWsl } from '../wsl/connect';
 import { createWslEditor } from './editor';
-import { createLinks } from './links';
+import { createLinks, originOf } from './links';
 import type { FinishWindow } from './native';
 import { appPage } from './page';
 import { placedOn } from './placement';
@@ -50,8 +50,6 @@ const SHOWN_ANYWAY_MS = 15_000;
 const LOAD_AGAIN_MS = 200;
 
 const nothing = () => {};
-
-const originOf = (url: unknown) => (typeof url === 'string' ? URL.parse(url)?.origin : undefined);
 
 const urlsOf = (instances: Page['instances']) => instances.map(({ url }) => url);
 
@@ -91,6 +89,7 @@ const pageInteractions = (
       activate: view.reveal,
       open: view.load,
       openExternal: (url) => void links.open(url),
+      readInstances: () => void links.refresh(),
       restartBackend: requests.restart,
       stopBackend: requests.stop,
       quit: requests.quit,
@@ -237,6 +236,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
     });
 
   const first = firstLoad(() => {
+    window.maximize();
     view.reveal();
     requests.shown();
   });
@@ -262,6 +262,8 @@ export const openAppWindow = async (options: AppWindowOptions) => {
 
   window.webview.on('dom-ready', (event) => {
     const url = eventData(event)?.detail;
+
+    if (links.joined(url)) view.execute(page.linkedPreload(links.instances()));
 
     interactions.navigated(url);
 

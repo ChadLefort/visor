@@ -53,7 +53,9 @@ If a phone can't load `https://visor-m3.local:3141`, verify certificate trust or
 
 **The codes don't match when linking.** Cancel on both devices and retry, or link with an invite code if it repeats.
 
-**"It is linked to a group already."** Remove the other Visor from its current group (or click **Leave** on it), then link again.
+**"… is in a group already."** This Visor is older than the one you asked. Update it, or go to the other one and click **Link** beside this Visor there. Visor 0.2.0 said "It is linked to a group already. Remove it from that group first." for this. Don't, since that takes it out of the group you want to join.
+
+**"… is in another group."** Both Visors are in a group, and groups don't merge. Choose **Leave** on one of them, then link again.
 
 **"This setup link has ended."** **Add a phone** codes work once for 10 minutes on the first device that opens them. Generate a new one.
 

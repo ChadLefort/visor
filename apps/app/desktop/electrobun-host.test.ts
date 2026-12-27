@@ -84,6 +84,7 @@ class BrowserWindow {
   }
 
   setWindowButtonPosition() {}
+  maximize() {}
   unminimize() {}
   show() {}
   activate() {}
@@ -403,6 +404,19 @@ test.each(['darwin', 'linux'] as const)(
     expect(messageBoxes).toEqual([]);
   },
 );
+
+test('an artifact of an instance that joined never receives the bridge', async () => {
+  const { webview, follow } = await openFollowing([tower], 'darwin');
+  const artifact = `${joined.url}/api/tickets/PROJ-1/artifacts/report`;
+
+  await follow({ name: 'Studio', instances: [tower, joined] });
+
+  const before = webview.scripts.length;
+
+  emit(webview.handlers, 'did-commit-navigation', { data: { detail: artifact } });
+  loaded(webview, artifact);
+  expect(webview.scripts.slice(before).join()).not.toContain('visorDesktop');
+});
 
 test.each(['darwin', 'linux'] as const)(
   'on %s the window comes home from an instance that leaves, though a link opened it, and its pages open in the browser after',

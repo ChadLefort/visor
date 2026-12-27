@@ -46,6 +46,7 @@ struct VisorMacApp: App {
         .windowBackdrop()
         .followsWindowVisibility()
         .holdsFrameAutosaveWhileResizing()
+        .opensAtItsLastSize()
         .sceneRoot(app)
     }
     .defaultSize(width: 1440, height: 900)

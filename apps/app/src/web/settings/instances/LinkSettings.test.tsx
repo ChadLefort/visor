@@ -63,6 +63,15 @@ const openGroup = async (start: LinkSync = { todos: false, calendar: false }) =>
   return { ...page, todos, calendar, sent, answer };
 };
 
+test('the help beside Linked instances leads to the docs', async () => {
+  const { user } = await openGroup();
+
+  await user.click(screen.getByRole('button', { name: 'How linking works' }));
+  expect(
+    screen.getByRole('link', { name: 'Read how to link instances' }).getAttribute('href'),
+  ).toBe('https://visor.chadlefort.com/docs/settings/instances/#link-instances');
+});
+
 test('the sync switches start off and a flip shows before the group answers, then saves', async () => {
   const { user, todos, calendar, sent, answer } = await openGroup();
 

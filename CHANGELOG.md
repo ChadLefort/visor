@@ -9,6 +9,9 @@ This release fixes what got in the way when setting up 0.2.0 on a Windows PC. Mo
 - **The newest Claude models are there from the start.** A new install only listed older ones, up to Opus 5.5. Visor now asks your Claude Code which models it has, so Opus 5.6, Fable 5.2, Sonnet 5.6 and Haiku 5.5 show up in setup.
 - **Continue saves your password.** If you typed one in setup and clicked **Continue** instead of **Set password**, Visor dropped it without saying so. Sharing on your network then failed, because it needs a password.
 - **Skills you linked yourself count as installed.** Setup said it couldn't read them and asked you to move them aside. Now it leaves a symlink alone, and tells you if it leads to a folder without a skill.
+- **Link works from either machine.** Clicking **Link** beside a Visor that's in a group already gave an error, and its advice would have broken up the group. Now this one asks to join that group, and both screens say who joins whom. Update both machines first.
+- **Linked instances show up right away on Windows.** The app only read the list when it started. It also shows the name you gave the instance now, not the distro's.
+- **Visor opens at full size.** The window fills your screen instead of opening small. The Mac app does that the first time and then remembers the size you leave it at, which it didn't before.
 - **The Visor CLI card is gone from setup.** In Settings, Projects, it only shows up if you pointed Visor at your own `visor`, or if something is wrong with the one it uses.
 - **The terminal says why it can't read your usage.** It said "Unknown error" even when you only had to sign in again or install the provider's CLI.
 - **Windows has a badge.** Pick it for a linked Visor in Settings, Instances.

@@ -4,7 +4,7 @@ import {
   canRestart,
 } from '@visor/shared/link/backend-restart';
 import type { LinkMember, LinkSync, LinkView } from '@visor/shared/link/link';
-import { LINK_SYNC, LINK_WORDS, withName } from '@visor/shared/link/link-words';
+import { LINK_HELP, LINK_SYNC, LINK_WORDS, withName } from '@visor/shared/link/link-words';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -18,6 +18,7 @@ import { Button, Label, Text, TextField } from 'react-aria-components';
 
 import { CopyCode } from '~/web/shared/CopyCode';
 
+import { HelpTip } from '../HelpTip';
 import { useRememberCounts } from '../remembered-counts';
 import { SettingSwitch } from '../SettingSwitch';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
@@ -353,7 +354,15 @@ export const LinkSettings: FC = () => {
       data-setting-id="instances.links"
       aria-labelledby={title}
     >
-      <h3 id={title}>{LINK_WORDS.title}</h3>
+      <div className="settings-control-help">
+        <h3 id={title}>{LINK_WORDS.title}</h3>
+        <HelpTip label={LINK_HELP.label}>
+          <p>{LINK_HELP.body}</p>
+          <a href={LINK_HELP.url} target="_blank" rel="noopener noreferrer">
+            {LINK_HELP.link}
+          </a>
+        </HelpTip>
+      </div>
       <p className="settings-section-description">{LINK_WORDS.about}</p>
       {link.error && <ErrorNotice>{errorText(link.error)}</ErrorNotice>}
       {!link.error && !view && <LinkBones />}
