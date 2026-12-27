@@ -56,10 +56,11 @@ private struct PickCard: View {
 
         if pick.isElement {
           DisclosureGroup(isExpanded: $open) {
-            PickDetails(details: details).padding(.top, Space.xs)
+            PickDetails(details: details)
           } label: {
             Text("Details").font(.system(size: 12, weight: .medium)).foregroundStyle(open ? Palette.text : Palette.dim)
           }
+          .foldsFromLabel()
           .padding(.top, Space.xxs)
         }
       }

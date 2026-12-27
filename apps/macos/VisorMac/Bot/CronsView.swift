@@ -204,29 +204,30 @@ private struct CronCard: View {
 
     if let last = all.first {
       VStack(alignment: .leading, spacing: Space.xs) {
-        run(last)
+        WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs) { run(last) }.frame(minHeight: 32)
 
         if all.count > 1 {
           DisclosureGroup("Earlier runs (\(all.count - 1))", isExpanded: $earlier) {
-            VStack(alignment: .leading, spacing: Space.xs) {
-              ForEach(Array(all.dropFirst().enumerated()), id: \.offset) { _, item in run(item) }
+            Grid(alignment: .leading, horizontalSpacing: Space.sm, verticalSpacing: Space.xs) {
+              ForEach(Array(all.dropFirst().enumerated()), id: \.offset) { _, item in GridRow { run(item) } }
             }
-            .padding(.top, Space.xs)
           }
-          .font(.system(size: 13))
+          .foldsFromLabel()
           .foregroundStyle(Palette.muted)
         }
       }
+      .font(.system(size: 13))
+      .lineLimit(1)
     } else {
       Text("No runs yet.").font(.system(size: 13)).foregroundStyle(Palette.dim).frame(minHeight: 32)
     }
   }
 
-  private func run(_ run: CronRun) -> some View {
-    WrappingRow(spacing: Space.sm, lineSpacing: Space.xxs) {
-      Text(run.label).foregroundStyle(run.failed ? Palette.red : Palette.green)
-      Text(BotTime.text(run.at)).foregroundStyle(Palette.muted).monospacedDigit()
+  @ViewBuilder private func run(_ run: CronRun) -> some View {
+    Text(run.label).foregroundStyle(run.failed ? Palette.red : Palette.green)
+    Text(BotTime.text(run.at)).foregroundStyle(Palette.muted).monospacedDigit()
 
+    HStack(spacing: Space.sm) {
       if run.manual == true { Text("by you").foregroundStyle(Palette.muted) }
 
       if let error = run.error {
@@ -238,9 +239,6 @@ private struct CronCard: View {
           .pointerStyle(.link)
       }
     }
-    .font(.system(size: 13))
-    .lineLimit(1)
-    .frame(minHeight: 32)
   }
 
   private var actions: some View {

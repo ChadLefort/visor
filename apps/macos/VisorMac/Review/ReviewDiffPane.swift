@@ -199,12 +199,11 @@ private struct UntrackedFiles: View {
 
         ForEach(paths, id: \.self) { Text($0).font(.mono(12)).foregroundStyle(Palette.muted) }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.top, Space.xs)
     } label: {
       Text("\(paths.count) untracked \(paths.count == 1 ? "file" : "files") not included").foregroundStyle(
         Palette.muted)
     }
+    .foldsFromLabel()
     .font(.system(size: 13))
     .padding(.horizontal, Space.md)
     .padding(.vertical, Space.sm)

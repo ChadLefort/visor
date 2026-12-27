@@ -50,6 +50,9 @@ struct ServerThermalSection: View {
               ThermalSensorList(sensors: sensors)
                 .padding(.top, 8)
             }
+            #if os(macOS)
+              .foldsFromLabel()
+            #endif
             .font(ServerType.medium)
             .foregroundStyle(Palette.muted)
             .tint(Palette.muted)

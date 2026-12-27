@@ -37,6 +37,7 @@ struct ModelsView: View {
           SettingsField(title: "Provider ID") { TextField("Provider ID", text: store.text(.provider)).boardField() }
           SettingsField(title: "Model ID") { TextField("Model ID", text: store.text(.model)).boardField() }
         }
+        .foldsFromLabel()
       } header: {
         Text("New tasks and chats")
       }

@@ -42,9 +42,8 @@ struct PiForkSheet: View {
         )
         .foregroundStyle(Palette.muted)
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, Space.xs)
       }
+      .foldsFromLabel()
       .foregroundStyle(Palette.text)
 
       if fork.stale {

@@ -37,6 +37,9 @@ struct GitHubText: View {
       } label: {
         MarkdownText(text: summary, plain: true)
       }
+      #if os(macOS)
+        .foldsFromLabel()
+      #endif
       .tint(Palette.dim)
     }
   }

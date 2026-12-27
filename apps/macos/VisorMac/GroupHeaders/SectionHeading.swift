@@ -21,16 +21,6 @@ struct SectionHeading<Icon: View>: View {
   }
 }
 
-struct FoldChevron: View {
-  let open: Bool
-
-  var body: some View {
-    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
-      .rotationEffect(.degrees(open ? 90 : 0))
-      .accessibilityHidden(true)
-  }
-}
-
 extension SectionHeading where Icon == EmptyView {
   init(title: String, count: Int, counting: String = "todos") {
     self.init(title: title, count: count, counting: counting) { EmptyView() }
