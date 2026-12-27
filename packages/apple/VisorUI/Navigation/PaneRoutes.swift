@@ -5,9 +5,10 @@ enum PaneRoutes {
   private static let site = "/site"
   private static let editor = "/editor"
   private static let linked = "/linked"
-  private static let directory = "/directory"
   #if os(macOS)
     private static let newChat = "/new-chat"
+  #else
+    private static let directory = "/directory"
   #endif
 
   static func path(_ route: Route) -> String? {
@@ -18,10 +19,14 @@ enum PaneRoutes {
       case .pull(let repository, let number): .pull(repository: repository, number: number)
       case .run(let repository, let id): .run(repository: repository, id: id)
       case .server(let id, _): .server(id)
-      case .terminal(let id, on: nil): .terminal(id)
-      case .rexTerminal(let session, let block, on: nil): .rex(session: session, block: block)
-      case .settings: .settings
-      default: Place(root: route)?.link
+      #if os(iOS)
+        case .terminal(let id, on: nil): .terminal(id)
+        case .rexTerminal(let session, let block, on: nil): .rex(session: session, block: block)
+        case .settings: .settings
+        default: Place(root: route)?.link
+      #else
+        default: nil
+      #endif
       }
 
     return link.map { "/" + ($0.url.host() ?? "") + $0.url.path() } ?? named(route)
@@ -30,10 +35,11 @@ enum PaneRoutes {
   private static func named(_ route: Route) -> String? {
     switch route {
     case .editor(let directory, let file, _): VisorClient.path(editor, ["folder": directory.path, "file": file])
-    case .directory(let directory, let changes):
-      VisorClient.path(Self.directory, ["folder": directory.path, "changes": "\(changes)"])
     #if os(macOS)
       case .newChat(let project): VisorClient.path(newChat, ["folder": project])
+    #else
+      case .directory(let directory, let changes):
+        VisorClient.path(Self.directory, ["folder": directory.path, "changes": "\(changes)"])
     #endif
     case .linked(let key, let member):
       VisorClient.path(
@@ -54,9 +60,11 @@ enum PaneRoutes {
     if let route = asked(normalized) {
       switch route {
       case .site: return [.sites, route]
-      case .editor, .directory: return [.code, route]
+      case .editor: return [.code, route]
       #if os(macOS)
         case .newChat: return [.work, route]
+      #else
+        case .directory: return [.code, route]
       #endif
       default: return [route]
       }
@@ -85,13 +93,14 @@ enum PaneRoutes {
       guard let folder = value("folder"), let file = value("file") else { return nil }
 
       return .editor(CodeDirectory(path: folder, name: (folder as NSString).lastPathComponent), file)
-    case directory:
-      return value("folder").map {
-        .directory(
-          CodeDirectory(path: $0, name: ($0 as NSString).lastPathComponent), changes: value("changes") == "true")
-      }
     #if os(macOS)
       case newChat: return value("folder").map { .newChat($0) }
+    #else
+      case directory:
+        return value("folder").map {
+          .directory(
+            CodeDirectory(path: $0, name: ($0 as NSString).lastPathComponent), changes: value("changes") == "true")
+        }
     #endif
     case linked:
       guard let key = value("key"), let url = value("url"), let name = value("name") else { return nil }

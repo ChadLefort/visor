@@ -23,7 +23,7 @@ struct EditorLanguagesSection: View {
               set: { languages[name] = $0 }
             ),
             remove: { languages.removeValue(forKey: name) }
-          )
+          ).ignoresOtherPanesKeyboard()
         } label: {
           HStack {
             Text(name)

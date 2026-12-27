@@ -41,7 +41,7 @@ extension AppModel {
 
       guard let route = try await call(client) else { return }
 
-      guard case .rexTerminal = route else { return navigation.push(route, among: self.tabs) }
+      guard case .rexTerminal = route else { return self.push(route, in: navigation) }
 
       await self.rexList(for: member).load(client)
       self.showRex(route, in: navigation)

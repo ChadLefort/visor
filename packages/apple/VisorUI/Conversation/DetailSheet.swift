@@ -15,12 +15,12 @@ struct CloseDrawer: Equatable {
 
 extension View {
   func detailSheet<Item: Identifiable, Content: View>(
-    item: Binding<Item?>, onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Content
+    item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content
   ) -> some View {
     #if os(macOS)
-      modifier(DrawerPresenter(item: item, onDismiss: onDismiss, drawer: content))
+      modifier(DrawerPresenter(item: item, drawer: content))
     #else
-      sheet(item: item, onDismiss: onDismiss, content: content)
+      sheet(item: item, content: content)
     #endif
   }
 }

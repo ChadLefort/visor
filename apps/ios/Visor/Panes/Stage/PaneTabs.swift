@@ -113,15 +113,7 @@ struct PaneTabs: View {
     return Binding {
       navigation.paths[place] ?? []
     } set: { path in
-      let shown = navigation.paths[place] ?? []
-
-      // oxlint-disable-next-line visor/comments -- a list's NavigationLink writes the path itself
-      // A row writes the path itself, and one chat in two panes would keep two drafts of the same reply.
-      if path.count > shown.count, case .conversation(let key)? = path.last, app.panes.focusOther(showing: key) {
-        return
-      }
-
-      if path != shown { navigation.paths[place] = path }
+      app.turn(navigation, to: path, in: place)
     }
   }
 }

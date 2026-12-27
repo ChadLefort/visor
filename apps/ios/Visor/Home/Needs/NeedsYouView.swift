@@ -37,7 +37,7 @@ struct NeedsYouView: View {
       if !(app.live.needs.dismissed ?? []).isEmpty {
         ToolbarItem(placement: .barTrailing) {
           NavigationLink {
-            DismissedNeedsView()
+            DismissedNeedsView().ignoresOtherPanesKeyboard()
           } label: {
             Label("Dismissed", systemImage: "eye.slash")
           }

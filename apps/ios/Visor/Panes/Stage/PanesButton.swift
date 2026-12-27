@@ -10,7 +10,8 @@ struct PanesButton: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(Self.acrossKey) private var across = 1.0
   @AppStorage(Self.heightKey) private var height = 0.3
-  @State private var held: CGPoint?
+  // oxlint-disable-next-line visor/comments -- iOS skips a gesture's onEnded when it cancels the touch, and resets this
+  @GestureState private var held: CGPoint?
 
   var body: some View {
     let panes = app.panes
@@ -54,7 +55,7 @@ struct PanesButton: View {
 
   private func carry(from rest: CGPoint, in spot: PanesButtonSpot) -> some Gesture {
     DragGesture(minimumDistance: Self.least, coordinateSpace: .global)
-      .onChanged { held = rest.moved(by: $0.translation) }
+      .updating($held) { drag, held, _ in held = rest.moved(by: drag.translation) }
       .onEnded { drag in
         let middle = rest.moved(by: drag.translation)
         let heading = rest.moved(by: drag.predictedEndTranslation)
@@ -65,8 +66,6 @@ struct PanesButton: View {
           across = spot.across(middle)
           height = spot.height(middle)
         }
-
-        held = nil
       }
   }
 }

@@ -50,6 +50,7 @@ struct CodeView: View {
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
         .toolbarTitleDisplayMode(.inline)
+        .ignoresOtherPanesKeyboard()
     }
     .overlay {
       if directories.value?.isEmpty == true {
@@ -140,11 +141,12 @@ struct DirectoryView: View {
     .navigationDestination(item: $openedTarget) { target in
       EditorScreen(directory: target.directory, path: target.path, line: target.line)
         .toolbarTitleDisplayMode(.inline)
+        .ignoresOtherPanesKeyboard()
     }
     .gitPrompts(git, client: app.client, isActive: git.opening == nil)
     .gitDestinations(git, client: app.client)
     .navigationDestination(item: Binding(get: { git.asked }, set: { git.asked = $0 })) {
-      ConversationView(key: $0).toolbarVisibility(.hidden, for: .tabBar)
+      ConversationView(key: $0).ignoresOtherPanesKeyboard().toolbarVisibility(.hidden, for: .tabBar)
     }
     .task { await git.refresh(app.client.map { app.queries(for: $0) }) }
   }

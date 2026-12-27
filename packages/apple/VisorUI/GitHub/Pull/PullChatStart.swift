@@ -15,7 +15,7 @@ extension AppModel {
     let existing = guided ? guide : linked.max { $0.updated < $1.updated }
 
     if let existing {
-      navigation.push(.conversation(existing.key), among: tabs)
+      push(.conversation(existing.key), in: navigation)
 
       return
     }
@@ -26,6 +26,6 @@ extension AppModel {
       return try await client.startChat(chat.start(about: pull, guided: guided))
     }
 
-    if let started { navigation.push(.conversation(started.key), among: tabs) }
+    if let started { push(.conversation(started.key), in: navigation) }
   }
 }

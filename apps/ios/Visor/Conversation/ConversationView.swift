@@ -162,8 +162,11 @@ private struct ConversationPage: View {
       }
       .opensCommits(chat.commitLinks, model: model, opened: $openedCommit)
       .navigationDestination(isPresented: $showsPanel) {
-        ConversationPanelScreen(key: model.key, directory: checkout, addRun: addRun)
-          .environment(model)
+        ConversationPanelScreen(
+          key: model.key, directory: checkout, opening: ConversationTab(rawValue: panelTab) ?? .details, addRun: addRun
+        )
+        .environment(model)
+        .ignoresOtherPanesKeyboard()
       }
       .sheet(item: $openedAgent) { SubagentSheet(agent: $0) }
       .sheet(isPresented: $splitting) { SplitSheet() }

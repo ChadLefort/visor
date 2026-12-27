@@ -92,7 +92,7 @@ struct TitleBarPull: UIViewRepresentable {
     }
 
     func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-      let views = Array(sequence(first: touch.view, next: { $0?.superview }))
+      let views = sequence(first: touch.view, next: { $0?.superview }).compactMap { $0 }
 
       guard PaneTouches.isPage(touch.view), let bar = views.lazy.compactMap({ $0 as? UINavigationBar }).first else {
         return false
@@ -100,7 +100,7 @@ struct TitleBarPull: UIViewRepresentable {
 
       if gesture is TitleHold {
         // oxlint-disable-next-line visor/comments -- UIKit puts a title inside a control of its own, like a bar button
-        title = bar.topItem?.titleView
+        title = bar.topItem?.titleView ?? Self.menu(under: touch, in: bar, among: views)
         if let title, touch.view?.isDescendant(of: title) == true { return true }
 
         // oxlint-disable-next-line visor/comments -- iOS opens a bar button's own menu when it is held
@@ -110,6 +110,12 @@ struct TitleBarPull: UIViewRepresentable {
       touchedAt = touch.location(in: nil).y
 
       return true
+    }
+
+    private static func menu(under touch: UITouch, in bar: UINavigationBar, among views: [UIView]) -> UIView? {
+      guard TitleMark.marks(in: bar).contains(where: { $0.bounds.contains(touch.location(in: $0)) }) else { return nil }
+
+      return views.first { $0 is UIControl }
     }
 
     func gestureRecognizer(
@@ -125,4 +131,24 @@ struct TitleBarPull: UIViewRepresentable {
       return other.view?.isDescendant(of: title) == true
     }
   }
+}
+
+// oxlint-disable-next-line visor/comments -- UIKit knows a title only in the middle of its bar, and a menu elsewhere looks like a button
+/// Goes behind a title that is a menu at the bar's leading side, so holding it is told from holding a button.
+struct TitleMark: UIViewRepresentable {
+  func makeUIView(context: Context) -> Mark {
+    let mark = Mark()
+
+    mark.isUserInteractionEnabled = false
+
+    return mark
+  }
+
+  func updateUIView(_ view: Mark, context: Context) {}
+
+  static func marks(in view: UIView) -> [UIView] {
+    view.subviews.flatMap { $0 is Mark ? [$0] : marks(in: $0) }
+  }
+
+  final class Mark: UIView {}
 }

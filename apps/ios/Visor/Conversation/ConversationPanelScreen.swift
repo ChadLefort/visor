@@ -5,7 +5,8 @@ struct ConversationPanelScreen: View {
   @Environment(AppModel.self) private var app
   @Environment(ConversationModel.self) private var model
   @Environment(\.dismiss) private var dismiss
-  @AppStorage(ConversationTab.storageKey) private var stored = ConversationTab.details.rawValue
+  @AppStorage(ConversationTab.storageKey) private var last = ConversationTab.details.rawValue
+  @State private var picked: ConversationTab
   @State private var diff: EditorBridge
   @State private var git: GitModel
   @State private var historyQuery = ""
@@ -16,18 +17,15 @@ struct ConversationPanelScreen: View {
   private let coding: Bool
   private let addRun: () -> Void
 
-  init(key: String, directory: String?, addRun: @escaping () -> Void) {
+  init(key: String, directory: String?, opening tab: ConversationTab, addRun: @escaping () -> Void) {
     coding = directory != nil
     self.addRun = addRun
+    _picked = State(initialValue: tab)
     _diff = State(initialValue: EditorBridge(directory: directory ?? "", menu: []))
     _git = State(initialValue: GitModel(target: .conversation(key)))
   }
 
-  private var tab: ConversationTab {
-    let picked = ConversationTab(rawValue: stored) ?? .details
-
-    return coding ? picked : .details
-  }
+  private var tab: ConversationTab { coding ? picked : .details }
 
   var body: some View {
     Group {
@@ -46,12 +44,12 @@ struct ConversationPanelScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .pinnedBar(.top) {
       if coding {
-        Picker("Show", selection: $stored) {
+        Picker("Show", selection: $picked) {
           ForEach(ConversationTab.allCases, id: \.self) { each in
-            Text(each == .changes ? changesTitle : each.title).tag(each.rawValue)
+            Text(each == .changes ? changesTitle : each.title).tag(each)
           }
         }
-        .segmentedTabs(stored)
+        .segmentedTabs(picked)
         .accessibilityIdentifier("conversation-panel-tab")
       }
     }
@@ -72,6 +70,7 @@ struct ConversationPanelScreen: View {
     .searchInBar(text: $historyQuery, enabled: tab == .history) {
       GitHistorySearch(git: git, client: model.client, text: $historyQuery)
     }
+    .onChange(of: picked) { last = picked.rawValue }
     .onChange(of: git.asked) {
       guard git.asked != nil else { return }
 
@@ -124,7 +123,7 @@ struct ConversationPanelScreen: View {
 
   private func compareWithWorkingTree(_ row: GitGraphRow) {
     diff.compareOnceLoaded(DiffChangesReport.commitScope(row.id))
-    stored = ConversationTab.changes.rawValue
+    picked = .changes
   }
 
   private var changesTitle: String {

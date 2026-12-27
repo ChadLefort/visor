@@ -147,21 +147,7 @@ final class AppModel {
 
   var path: [Route] {
     get { paths[shownTab] ?? [] }
-    set { paths[shownTab] = newValue }
-  }
-
-  func show(_ routes: [Route], in place: Navigation? = nil) {
-    #if os(iOS)
-      if case .conversation(let key)? = routes.last, panes.focusOther(showing: key) {
-        sidebarOpen = false
-        return
-      }
-    #endif
-
-    if case .conversation(let key) = routes.last { seen.open(key, in: queries) }
-
-    sidebarOpen = false
-    (place ?? navigation).show(routes, among: tabs)
+    set { turn(navigation, to: newValue) }
   }
 
   var dashboard: Dashboard? { live.dashboard }

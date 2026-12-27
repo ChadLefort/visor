@@ -16,7 +16,7 @@ struct SettingsView: View {
       if SettingsSearch.matches(query, "Account") {
         Section {
           NavigationLink {
-            AccountView().toolbarTitleDisplayMode(.inline)
+            AccountView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
           } label: {
             HStack(spacing: 14) {
               AccountAvatar(owner: app.owner, size: 48)
@@ -211,7 +211,7 @@ struct SettingsView: View {
             Link(destination: page) { label(row) }.foregroundStyle(Palette.text)
           } else {
             NavigationLink {
-              row.destination().toolbarTitleDisplayMode(.inline)
+              row.destination().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
             } label: {
               label(row)
             }

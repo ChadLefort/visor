@@ -63,6 +63,12 @@
         workspaces: [workspace], shown: workspace.id, contents: Dictionary(uniqueKeysWithValues: pages))
     }
 
+    func strays(from tabs: [Place]) -> Bool { panes.count > 1 && panes.contains { !tabs.contains($0.place) } }
+
+    func bringHome(from tabs: [Place]) {
+      for pane in panes where !tabs.contains(pane.place) { pane.navigation.tab = .home }
+    }
+
     func save() {
       if let origin { SavedPhonePanes.write(saved, for: origin) }
     }
@@ -80,11 +86,13 @@
     func body(content: Content) -> some View {
       let panes = app.panes
 
-      content.task(id: panes.dragging ? nil : panes.saved) {
-        try? await Task.sleep(for: Self.settle)
+      content
+        .task(id: panes.dragging ? nil : panes.saved) {
+          try? await Task.sleep(for: Self.settle)
 
-        if !Task.isCancelled, !panes.dragging { panes.save() }
-      }
+          if !Task.isCancelled, !panes.dragging { panes.save() }
+        }
+        .onChange(of: panes.strays(from: app.tabs), initial: true) { panes.bringHome(from: app.tabs) }
     }
   }
 #endif

@@ -116,6 +116,36 @@ extension DeepLink {
 }
 
 extension AppModel {
+  func turn(_ navigation: Navigation, to path: [Route], in place: Place? = nil) {
+    let place = place ?? navigation.shown(among: tabs)
+
+    #if os(iOS)
+      let opens = path.count > navigation.paths[place, default: []].count
+
+      if opens, panes.goToPane(showing: path.last, besides: navigation) { return }
+    #endif
+
+    navigation.paths[place] = path
+  }
+
+  func push(_ route: Route, in navigation: Navigation) {
+    turn(navigation, to: navigation.paths[navigation.shown(among: tabs), default: []] + [route])
+  }
+
+  func show(_ routes: [Route], in place: Navigation? = nil) {
+    let navigation = place ?? navigation
+
+    sidebarOpen = false
+
+    #if os(iOS)
+      if panes.goToPane(showing: routes.last, besides: navigation) { return }
+    #endif
+
+    if case .conversation(let key) = routes.last { seen.open(key, in: queries) }
+
+    navigation.show(routes, among: tabs)
+  }
+
   func openLink(_ url: URL) -> OpenURLAction.Result {
     // Text in the app, like an agent's reply, never pairs: iOS would hand the link back as if opened from outside.
     if PairingLink(url) != nil { return .discarded }
@@ -136,7 +166,7 @@ extension AppModel {
       await sites.load(queries)
 
       if let (site, address) = Site.listed(url, in: sites.listed) {
-        navigation.push(.site(site.at(address)), among: tabs)
+        push(.site(site.at(address)), in: navigation)
       } else {
         await SystemLinks.open(url)
       }

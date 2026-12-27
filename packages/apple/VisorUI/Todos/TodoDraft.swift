@@ -115,7 +115,7 @@ extension AppModel {
     if let on = started.on {
       await openLinkedConversation(started.key, at: on, in: navigation)
     } else {
-      navigation.push(.conversation(started.key), among: tabs)
+      push(.conversation(started.key), in: navigation)
     }
   }
 

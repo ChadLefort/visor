@@ -59,7 +59,7 @@ struct TabMascotButton: View {
     let column = window.column
 
     MascotButton(side: column == nil ? MascotButton.side : MascotButton.columnSide)
-      .background(SlotHider(tabs: app.tabs, window: window) { inset += $0 })
+      .background(SlotHider(tabs: app.tabs, window: window) { inset = $0 })
       .padding(.horizontal, column == nil ? inset : MascotButton.columnInset)
       .padding(.bottom, column == nil ? MascotButton.inset : MascotButton.columnInset)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: column?.minX == 0 ? .bottomLeading : .bottomTrailing)
@@ -72,17 +72,17 @@ struct TabMascotButton: View {
 private struct SlotHider: UIViewRepresentable {
   let tabs: [Place]
   let window: PhoneWindow
-  let missed: (CGFloat) -> Void
+  let moved: (CGFloat) -> Void
 
   func makeUIView(context: Context) -> Watcher { Watcher() }
 
   func updateUIView(_ view: Watcher, context: Context) {
-    view.missed = missed
+    view.moved = moved
     DispatchQueue.main.async { view.hide() }
   }
 
   final class Watcher: UIView {
-    var missed: (CGFloat) -> Void = { _ in }
+    var moved: (CGFloat) -> Void = { _ in }
 
     override func didMoveToWindow() {
       super.didMoveToWindow()
@@ -101,15 +101,20 @@ private struct SlotHider: UIViewRepresentable {
         for view in Self.all(in: bar) where view.accessibilityLabel == "Visor" {
           view.isAccessibilityElement = false
           view.accessibilityElementsHidden = true
-          follow(view.convert(view.bounds, to: self))
+          follow(view, in: window)
         }
       }
     }
 
-    private func follow(_ slot: CGRect) {
-      let away = bounds.maxX - slot.maxX
+    private func follow(_ tab: UIView, in window: UIWindow) {
+      let slot = tab.convert(tab.bounds, to: window)
+      let button = convert(bounds, to: window)
 
-      if slot.size == bounds.size, slot.minY == bounds.minY, abs(away) > 1 { missed(away) }
+      guard slot.size == button.size, slot.minY == button.minY, abs(slot.maxX - button.maxX) > 1 else { return }
+
+      let inset = window.bounds.maxX - slot.maxX
+
+      DispatchQueue.main.async { [moved] in moved(inset) }
     }
 
     private static func tabBars(in view: UIView) -> [UITabBar] {

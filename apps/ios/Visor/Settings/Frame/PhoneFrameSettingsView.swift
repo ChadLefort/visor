@@ -434,7 +434,7 @@ private struct PhoneFramePreferenceSections: View {
   private var screensSection: some View {
     Section("Screens") {
       NavigationLink {
-        PhoneFrameScreensView(model: model)
+        PhoneFrameScreensView(model: model).ignoresOtherPanesKeyboard()
       } label: {
         VStack(alignment: .leading, spacing: 2) {
           Text("Edit screens & cards")

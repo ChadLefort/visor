@@ -10,6 +10,7 @@ struct FileView: View {
   @State private var showsChanges = false
   @State private var editing = false
   @State private var draft = ""
+  @State private var draftRevision: String?
   @State private var saving = false
   @State private var saved = 0
   @FocusState private var typing: Bool
@@ -36,7 +37,34 @@ struct FileView: View {
         ResourceStatus(resource: file, failure: "Can't show this file", symbol: "doc.questionmark")
       }
     }
-    .task { await load() }
+    .task {
+      await load()
+
+      if let kept = DraftStore.shared.fileDraft(for: draftKey), text != nil {
+        edit(kept.text, over: kept.revision)
+      }
+    }
+    .onChange(of: draft) { keepDraft() }
+  }
+
+  private var draftKey: String { DraftStore.fileKey(path, in: directory, on: app.client?.server.origin) }
+
+  private func edit(_ text: String, over revision: String?) {
+    draft = text
+    draftRevision = revision
+    editing = true
+  }
+
+  private func stopEditing() {
+    editing = false
+    DraftStore.shared.setFileDraft(nil, for: draftKey)
+  }
+
+  private func keepDraft() {
+    guard editing else { return }
+
+    DraftStore.shared.setFileDraft(
+      draft == text ? nil : FileDraft(text: draft, revision: draftRevision), for: draftKey)
   }
 
   private struct Contents {
@@ -100,7 +128,7 @@ struct FileView: View {
   private var toolbar: some ToolbarContent {
     if editing {
       ToolbarItem(placement: .barLeading) {
-        Button("Cancel") { editing = false }
+        Button("Cancel") { stopEditing() }
       }
 
       ToolbarItem(placement: .barTrailing) {
@@ -128,11 +156,8 @@ struct FileView: View {
       }
 
       ToolbarItemGroup(placement: .barTrailing) {
-        if let text, file.value?.revision != nil {
-          Button("Edit", systemImage: "pencil") {
-            draft = text
-            editing = true
-          }
+        if let text, let revision = file.value?.revision {
+          Button("Edit", systemImage: "pencil") { edit(text, over: revision) }
         }
 
         if let text { ShareLink(item: text, preview: SharePreview(path)) }
@@ -150,7 +175,7 @@ struct FileView: View {
 
   private func save(format: Bool) {
     let body = CodeFileSave(
-      folder: directory.path, path: path, text: draft, revision: file.value?.revision, format: format)
+      folder: directory.path, path: path, text: draft, revision: draftRevision, format: format)
 
     saving = true
 
@@ -170,7 +195,7 @@ struct FileView: View {
         head = read.text ?? ""
       }
 
-      editing = false
+      stopEditing()
       saved += 1
     }
   }

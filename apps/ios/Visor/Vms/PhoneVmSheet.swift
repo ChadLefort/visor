@@ -145,7 +145,7 @@ struct PhoneVmSheet: View {
         })
       {
         dismiss()
-        navigation.push(.terminal(id), among: app.tabs)
+        app.push(.terminal(id), in: navigation)
       }
     }
   }

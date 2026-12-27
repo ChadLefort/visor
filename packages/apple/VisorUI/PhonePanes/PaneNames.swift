@@ -45,6 +45,10 @@
     }
 
     func position(_ id: PaneID) -> String {
+      var layout = layout
+
+      layout.showAll()
+
       let frames = layout.frames(in: window).panes.filter(\.value.visible)
 
       guard let frame = frames[id]?.frame else { return "" }

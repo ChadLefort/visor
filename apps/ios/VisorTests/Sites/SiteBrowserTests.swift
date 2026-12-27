@@ -74,11 +74,62 @@ struct SiteBrowserTests {
   }
 }
 
+extension SiteBrowserTests {
+  @Test func aPageKnownOnlyByItsAddressBecomesTheListedSiteItIsOn() async throws {
+    let configuration = URLSessionConfiguration.ephemeral
+
+    configuration.protocolClasses = [ListedSites.self]
+
+    let server = Server(origin: try #require(URL(string: "https://sites.example.test")))
+    let client = VisorClient(server: server, cookie: nil, configuration: configuration)
+    let page = try #require(Site.typed("https://shop.example.test/orders?page=2"))
+    let browser = SiteBrowser(site: page, start: page.address, layout: .phone)
+    let web = RecordingWebView(frame: .zero)
+
+    #expect(!browser.placed && browser.site == page)
+
+    browser.attach(web, client: client, linkedHosts: [])
+
+    for _ in 0..<200 where !browser.placed { try await Task.sleep(for: .milliseconds(10)) }
+
+    #expect(browser.placed && browser.site?.id == "shop" && browser.site?.title == "Shop")
+
+    let listed = Site(
+      id: "shop", title: "Shop", address: page.address, localUrl: "http://localhost:5173", running: true)
+
+    #expect(SiteBrowser(site: listed, start: listed.address, layout: .phone).placed)
+  }
+}
+
+private nonisolated final class ListedSites: URLProtocol, @unchecked Sendable {
+  private static let list =
+    #"{"sites":[{"id":"shop","title":"Shop","address":"https://shop.example.test/","localUrl":"http://localhost:5173","running":true}]}"#
+
+  override class func canInit(with request: URLRequest) -> Bool { true }
+  override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+  override func startLoading() {
+    guard let url = request.url,
+      let response = HTTPURLResponse(
+        url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])
+    else { return }
+
+    client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+    client?.urlProtocol(self, didLoad: Data(Self.list.utf8))
+    client?.urlProtocolDidFinishLoading(self)
+  }
+
+  override func stopLoading() {}
+}
+
 private final class RecordingWebView: WKWebView {
   var pageURL: URL?
   private(set) var reloads = 0
 
   override var url: URL? { pageURL }
+
+  @discardableResult
+  override func load(_ request: URLRequest) -> WKNavigation? { nil }
 
   @discardableResult
   override func reload() -> WKNavigation? {

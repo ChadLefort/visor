@@ -31,6 +31,34 @@ struct RouterTests {
     #expect(other.route == .conversation("one"))
   }
 
+  @Test func aChatOnScreenInOnePaneNeverOpensInTheOther() throws {
+    let app = try twoPanes(top: "two", bottom: "one")
+    defer { stop(app) }
+
+    let top = app.panes.focused
+    let bottom = try #require(app.panes.others(than: top.id).first)
+
+    app.path.append(.conversation("one"))
+    #expect(app.panes.focused === bottom && top.route == .conversation("two"))
+
+    app.panes.focus(top.id)
+    app.push(.conversation("one"), in: top.navigation)
+    #expect(app.panes.focused === bottom && top.route == .conversation("two"))
+
+    app.panes.focus(top.id)
+    app.newPane([.conversation("one")])
+    #expect(app.panes.focused === bottom && app.panes.panes.count == 2)
+
+    app.panes.focus(top.id)
+    app.path = []
+    app.path = [.conversation("two"), .jiraIssue("TEST-428")]
+    app.panes.focus(bottom.id)
+    app.path.append(.conversation("two"))
+    app.panes.focus(top.id)
+    app.path.removeLast()
+    #expect(top.route == .conversation("two"), "Going back to a chat always works")
+  }
+
   @Test func aPaneLeftOnGitHubStaysThereUntilTheVisorSaysItHasNone() throws {
     let app = try twoPanes(top: "two", bottom: "one")
     defer { stop(app) }

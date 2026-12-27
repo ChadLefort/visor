@@ -15,13 +15,7 @@ final class ConversationDrawers {
     slot.close = close
   }
 
-  fileprivate func dismiss(_ id: String) -> Bool {
-    guard let index = stack.firstIndex(where: { $0.id == id }) else { return false }
-
-    stack.remove(at: index)
-
-    return true
-  }
+  fileprivate func dismiss(_ id: String) { stack.removeAll { $0.id == id } }
 }
 
 @Observable
@@ -103,14 +97,12 @@ struct DrawerPresenter<Item: Identifiable, Drawer: View>: ViewModifier {
   @Environment(ConversationDrawers.self) private var drawers
   @State private var id = UUID().uuidString
   @Binding var item: Item?
-  let onDismiss: (() -> Void)?
   let drawer: (Item) -> Drawer
 
   func body(content: Content) -> some View {
     content.background {
       if let item {
-        DrawerFeed(
-          drawers: drawers, id: id, drawer: drawer(item), onDismiss: onDismiss, close: { $item.wrappedValue = nil })
+        DrawerFeed(drawers: drawers, id: id, drawer: drawer(item), close: { $item.wrappedValue = nil })
       }
     }
   }
@@ -123,26 +115,23 @@ private struct DrawerFeed<Drawer: View>: NSViewRepresentable {
   let drawers: ConversationDrawers
   let id: String
   let drawer: Drawer
-  let onDismiss: (() -> Void)?
   let close: () -> Void
 
   func makeNSView(context: Context) -> NSView { NSView() }
 
   func updateNSView(_ view: NSView, context: Context) {
-    context.coordinator.onDismiss = onDismiss
     drawers.feed(id, content: AnyView(drawer), environment: context.environment, close: close)
   }
 
   func makeCoordinator() -> Coordinator { Coordinator(drawers: drawers, id: id) }
 
   static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
-    if coordinator.drawers.dismiss(coordinator.id) { coordinator.onDismiss?() }
+    coordinator.drawers.dismiss(coordinator.id)
   }
 
   final class Coordinator {
     let drawers: ConversationDrawers
     let id: String
-    var onDismiss: (() -> Void)?
 
     init(drawers: ConversationDrawers, id: String) {
       self.drawers = drawers

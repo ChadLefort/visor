@@ -44,6 +44,7 @@ struct PanePicker: View {
     .background(Palette.bg)
     .gesture(PaneTouch { app.panes.focus(pane.id) })
     .onAppear { app.dropFieldFocus() }
+    .onChange(of: typing) { if typing { typeHere() } }
     .task(id: query) { await search.run(query, app: app) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("pane-picker")
@@ -55,6 +56,14 @@ struct PanePicker: View {
     typing = false
     app.panes.focus(pane.id)
     open()
+  }
+
+  // oxlint-disable-next-line visor/comments -- VoiceOver opens a field without a touch, and focusing a pane ends typing
+  private func typeHere() {
+    guard app.panes.focused !== pane else { return }
+
+    app.panes.focus(pane.id)
+    Task { typing = true }
   }
 
   private func field(_ submit: @escaping () -> Void) -> some View {

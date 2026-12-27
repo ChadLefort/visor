@@ -31,6 +31,7 @@ private struct GitDestinations: ViewModifier {
           }
         }
         .gitPrompts(git, client: client)
+        .ignoresOtherPanesKeyboard()
         #if os(macOS)
           .environment(\.gitPageDrawer, drawer)
           .hostsDrawers()

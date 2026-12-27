@@ -32,7 +32,7 @@ struct SiteHistorySync: View {
     Color.clear
       .comesBack(on: page, openedWith: opened)
       .onChange(of: browser.layout) { _, layout in SiteLayout.remembered = layout }
-      .onChange(of: browser.site, initial: true) { _, site in
+      .onChange(of: browser.placed ? browser.site : nil, initial: true) { _, site in
         if let site { app.sites.remember(site) }
       }
       .onChange(of: browser.title) { _, title in

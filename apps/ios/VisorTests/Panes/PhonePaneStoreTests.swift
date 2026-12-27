@@ -79,6 +79,64 @@ struct PhonePaneStoreTests {
     #expect(store.panes.map(\.id) == [first.id] && store.focused === first && store.mover == nil)
   }
 
+  @Test func aHeldPaneThatFilledTheScreenIsTheOneCarried() {
+    let store = store()
+    let first = store.focused
+
+    store.add([.conversation("two")], among: tabs)
+
+    let second = store.focused
+
+    store.fill(first.id)
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    #expect(store.mover?.pane == first.id && store.mover?.next == nil && store.several)
+    #expect(!store.drop())
+    #expect(store.layout.filled == first.id, "A hold that goes nowhere changes nothing")
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    store.putDown()
+    #expect(store.layout.filled == first.id && store.mover == nil)
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    store.carry(to: CGPoint(x: 200, y: 700))
+    #expect(!store.drop())
+    #expect(store.layout.filled == nil && store.layout.panes == [second.id, first.id])
+
+    store.fill(first.id)
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 80)))
+    #expect(store.drop(heading: CGPoint(x: 600, y: 80)))
+    #expect(store.panes.map(\.id) == [second.id])
+  }
+
+  @Test func holdingATitleTheKeyboardMovedDoesntSwapThePanes() {
+    let store = store()
+    let first = store.focused
+
+    store.add([.conversation("two")], among: tabs)
+
+    let second = store.focused
+
+    store.focus(first.id)
+    store.keyboard = 560
+
+    #expect(store.pickUp(at: CGPoint(x: 200, y: 260)))
+    #expect(store.mover?.pane == first.id && store.mover?.next == nil)
+    #expect(!store.drop())
+    #expect(store.layout.panes == [second.id, first.id])
+  }
+
+  @Test func aCoveredPaneIsNamedByWhereItIs() {
+    let store = store()
+    let first = store.focused
+
+    first.navigation.show([.conversation("one")], among: tabs)
+    store.add([.conversation("two")], among: tabs)
+    store.fill(store.focused.id)
+
+    #expect(store.covered == [first.id] && store.name(first.id) == "the bottom chat")
+  }
+
   @Test func aNewPaneLetGoInTheMiddleIsNotOpened() {
     let store = store()
 
@@ -132,9 +190,60 @@ struct PhonePaneStoreTests {
     store.add([.conversation("two")], among: tabs)
     store.fill(store.focused.id)
 
-    #expect(store.focusOther(showing: "one"))
+    let second = store.focused
+
+    #expect(store.goToPane(showing: .conversation("one"), besides: second.navigation))
     #expect(store.focused === first && store.layout.filled == first.id)
-    #expect(!store.focusOther(showing: "one"))
+    #expect(!store.goToPane(showing: .conversation("one"), besides: first.navigation))
+    #expect(!store.goToPane(showing: .conversation("three"), besides: first.navigation))
+  }
+
+  @Test func aLinkedVisorsChatIsAlsoInOnePaneOnly() {
+    let store = store()
+    let first = store.focused
+    let cave = LinkMember(url: "https://cave.example.test", name: "Cave")
+
+    first.navigation.show([.linked("one", cave)], among: tabs)
+    store.add([.conversation("one")], among: tabs)
+
+    let second = store.focused
+
+    #expect(!store.goToPane(showing: .conversation("one"), besides: second.navigation))
+    #expect(store.goToPane(showing: .linked("one", cave), besides: second.navigation))
+    #expect(store.focused === first)
+  }
+
+  @Test func pickingAChatShownInAnotherPanePutsThePickerAway() {
+    let store = store()
+    let first = store.focused
+
+    first.navigation.show([.conversation("one")], among: tabs)
+    store.add([], among: tabs)
+
+    #expect(store.goToPane(showing: .conversation("one"), besides: store.focused.navigation))
+    #expect(store.panes.map(\.id) == [first.id] && store.focused === first)
+
+    store.add([.conversation("two")], among: tabs)
+
+    let second = store.focused
+
+    store.ask(second.id)
+    #expect(store.goToPane(showing: .conversation("one"), besides: second.navigation))
+    #expect(store.panes.count == 2 && second.asking == nil && store.focused === first)
+  }
+
+  @Test func aPaneWhoseTabLeftTheBarIsAtHome() {
+    let store = store()
+    let first = store.focused
+
+    first.navigation.show([.work, .conversation("one")], among: tabs)
+    store.add([.conversation("two")], among: tabs)
+    #expect(first.place == .work && !store.strays(from: tabs))
+    #expect(store.strays(from: [.home, .chats]))
+
+    store.bringHome(from: [.home, .chats])
+    #expect(first.place == .home && first.route == nil && !store.strays(from: [.home, .chats]))
+    #expect(!store.goToPane(showing: .conversation("one"), besides: store.focused.navigation))
   }
 
   @Test func eachVisorKeepsItsPanesAndTheFocusedOneStaysBuilt() throws {

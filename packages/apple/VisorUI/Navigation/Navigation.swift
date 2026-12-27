@@ -58,8 +58,6 @@ final class Navigation {
     }
   }
 
-  func push(_ route: Route, among tabs: [Place]) { paths[shown(among: tabs), default: []].append(route) }
-
   private func leave() {
     moves += 1
 

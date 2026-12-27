@@ -51,6 +51,7 @@ struct PageTitleBar<TitleMenu: View>: ViewModifier {
               }
             }
             .accessibilityLabel(title)
+            .background { TitleMark() }
           } else {
             PageTitleText(title: title, more: more, subtitle: subtitle)
               .accessibilityElement(children: .combine)

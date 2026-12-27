@@ -153,7 +153,7 @@ extension AppModel {
       return
     }
 
-    navigation.push(page, among: tabs)
+    push(page, in: navigation)
   }
 
   func page(ofConversation key: String, on instance: LinkMember) -> Route? {
@@ -234,17 +234,19 @@ extension AppModel {
   }
 
   func openRelayed(_ link: URL) async -> Bool {
+    let navigation = navigation
+
     guard let instance = await relayedMember(for: link) else { return false }
 
     switch DeepLink.fromPath(link.path(percentEncoded: true)) {
     case .chat(let key):
       if let there = paneVisor(instance) {
-        path.append(.linked(key, there))
+        push(.linked(key, there), in: navigation)
       } else {
-        path.append(.conversation(key))
+        push(.conversation(key), in: navigation)
       }
     case .rex(let session, let block):
-      path.append(.rexTerminal(session: session, block: block, on: paneVisor(instance)))
+      push(.rexTerminal(session: session, block: block, on: paneVisor(instance)), in: navigation)
     default:
       return false
     }

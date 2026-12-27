@@ -42,10 +42,10 @@ struct PaneTouches: UIViewRepresentable {
 
     @objc private func focused(_ notification: Notification) {
       guard panes.several, let element = notification.userInfo?[UIAccessibility.focusedElementUserInfoKey] as? NSObject,
-        let view = Self.view(holding: element)
+        let view = Self.view(holding: element), let window
       else { return }
 
-      let frame = element.accessibilityFrame
+      let frame = window.convert(element.accessibilityFrame, from: window.screen.coordinateSpace)
 
       focus(from: view, at: CGPoint(x: frame.midX, y: frame.midY))
     }

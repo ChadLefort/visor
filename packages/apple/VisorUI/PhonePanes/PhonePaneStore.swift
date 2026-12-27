@@ -37,16 +37,26 @@
 
   @Observable
   final class PhonePaneMover {
+    private static let reach = 44.0
+
     let pane: PaneID
     let isNew: Bool
+    fileprivate let wasFilled: Bool
+    private let start: CGPoint
     fileprivate(set) var point: CGPoint
     fileprivate(set) var next: PhonePaneLayout?
 
     var isClosing: Bool { next?.panes.contains(pane) == false }
 
-    fileprivate init(_ pane: PaneID?, at point: CGPoint) {
+    // oxlint-disable-next-line visor/comments -- the keyboard and a filled screen both draw a page's title over the other pane's half
+    /// Whether the finger has left where it picked the pane up, which can already be over the other pane.
+    fileprivate var carried: Bool { hypot(point.x - start.x, point.y - start.y) > Self.reach }
+
+    fileprivate init(_ pane: PaneID?, at point: CGPoint, wasFilled: Bool) {
       self.pane = pane ?? PaneID()
       isNew = pane == nil
+      self.wasFilled = wasFilled
+      start = point
       self.point = point
     }
   }
@@ -93,18 +103,20 @@
 
     func pane(_ id: PaneID) -> PhonePane? { panes.first { $0.id == id } }
 
-    func pane(showing conversation: String) -> PhonePane? {
-      panes.first { $0.route == .conversation(conversation) }
-    }
-
     func others(than id: PaneID) -> [PhonePane] {
       let shown = shown
 
       return layout.workspace.focusOrder.filter { $0 != id && shown.contains($0) }.compactMap(pane)
     }
 
-    func focusOther(showing conversation: String) -> Bool {
-      guard focused.route != .conversation(conversation), let pane = pane(showing: conversation) else { return false }
+    // oxlint-disable-next-line visor/comments -- SwiftUI keeps the text typed in each page apart
+    /// Goes to the pane that already shows a chat, since one chat in two panes would keep two drafts of the same reply.
+    func goToPane(showing route: Route?, besides navigation: Navigation?) -> Bool {
+      guard let chat = route?.chat, let pane = panes.first(where: { $0.route?.chat == chat }),
+        pane.navigation !== navigation
+      else { return false }
+
+      if let asker = panes.first(where: { $0.navigation === navigation }), asker.asking != nil { stopAsking(asker.id) }
 
       pane.asking = nil
       focus(pane.id)
@@ -129,14 +141,16 @@
     }
 
     func pickUp(at point: CGPoint) -> Bool {
-      if layout.filled != nil { change { $0.showAll() } }
+      let filled = layout.filled
 
-      let under = frames.panes.first { $0.value.visible && $0.value.frame.contains(point) }?.key
+      if filled != nil { change { $0.showAll() } }
 
-      guard several ? under != nil : canAdd else { return false }
+      let held = filled ?? frames.panes.first { $0.value.visible && $0.value.frame.contains(point) }?.key
+
+      guard several ? held != nil : canAdd else { return false }
 
       UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-      mover = PhonePaneMover(several ? under : nil, at: point)
+      mover = PhonePaneMover(several ? held : nil, at: point, wasFilled: filled != nil)
       carry(to: point)
 
       return true
@@ -145,22 +159,39 @@
     func carry(to point: CGPoint) {
       guard let mover else { return }
 
-      let next = layout.dropping(mover.pane, at: point, in: window)
-
       mover.point = point
+
+      let next = landing(of: mover)
+
       if mover.next != next { mover.next = next }
     }
 
-    func putDown() { mover = nil }
+    func putDown() {
+      if let mover, mover.wasFilled { change { $0.fill(mover.pane) } }
+
+      mover = nil
+    }
+
+    private func landing(of mover: PhonePaneMover, heading: CGPoint? = nil) -> PhonePaneLayout? {
+      let next = layout.dropping(mover.pane, at: mover.point, heading: heading, in: window)
+      let closes = next?.panes.contains(mover.pane) == false
+
+      return mover.isNew || mover.carried || closes ? next : nil
+    }
 
     @discardableResult
     func drop(heading: CGPoint? = nil) -> Bool {
       guard let mover else { return false }
 
-      mover.next = layout.dropping(mover.pane, at: mover.point, heading: heading, in: window)
-      self.mover = nil
+      mover.next = landing(of: mover, heading: heading)
 
-      guard let next = mover.next else { return false }
+      guard let next = mover.next else {
+        if mover.carried { self.mover = nil } else { putDown() }
+
+        return false
+      }
+
+      self.mover = nil
 
       if mover.isClosing {
         close(mover.pane)
@@ -344,10 +375,23 @@
 
   extension AppModel {
     func newPane(_ routes: [Route] = []) {
+      sidebarOpen = false
+
+      guard !panes.goToPane(showing: routes.last, besides: nil) else { return }
+
       if case .conversation(let key)? = routes.last { seen.open(key, in: queries) }
 
-      sidebarOpen = false
       panes.add(routes, among: tabs)
+    }
+  }
+
+  extension Route {
+    fileprivate var chat: String? {
+      switch self {
+      case .conversation(let key): DraftStore.chatKey(key, instance: nil)
+      case .linked(let key, let instance): DraftStore.chatKey(key, instance: instance.id)
+      default: nil
+      }
     }
   }
 
