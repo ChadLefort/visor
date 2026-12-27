@@ -329,13 +329,17 @@ struct PaneLayoutTests {
     #expect(opened.contents["saved1"] == shell && opened.contents["asked"] == pullPage)
   }
 
-  @Test func aPageOpenedFromElsewhereTakesTheRoomThereIs() {
+  @Test func aPageOpenedFromElsewhereNeverTakesATerminalsPlace() {
     let asked = PaneID("asked")
-    let full = tabs(Array(repeating: shell, count: PaneLimits.shared.workspaces), shown: 2)
-    let crowded = full.opening(pullPage, in: asked)
-    let alone = tabs([.page(place: "home", paths: [])], shown: 0).opening(pullPage, in: asked)
+    let home = PaneContent.page(place: "home", paths: [])
+    let terminals = Array(repeating: shell, count: PaneLimits.shared.workspaces)
+    let full = tabs(terminals, shown: 2)
+    let crowded = tabs(terminals.dropLast() + [home], shown: 2).opening(pullPage, in: asked)
+    let alone = tabs([home], shown: 0).opening(pullPage, in: asked)
 
-    #expect(crowded.sound && crowded.shown == "tab2" && crowded.workspaces[2].panes == [asked])
+    #expect(full.opening(pullPage, in: asked) == full)
+    #expect(crowded.sound && crowded.shown == crowded.workspaces.last?.id)
+    #expect(crowded.workspaces.last?.panes == [asked] && crowded.contents["saved2"] == shell)
     #expect(alone.workspaces.map(\.panes) == [[asked]])
   }
 

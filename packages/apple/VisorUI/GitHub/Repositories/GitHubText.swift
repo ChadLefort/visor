@@ -36,6 +36,11 @@ struct GitHubText: View {
         Sections(sections: sections, images: images).padding(.top, 4)
       } label: {
         MarkdownText(text: summary, plain: true)
+          #if os(macOS)
+            // oxlint-disable-next-line visor/comments -- selectable SwiftUI text takes the clicks of a button around it
+            // The words can be selected, which would take the click that folds them.
+            .allowsHitTesting(false)
+          #endif
       }
       #if os(macOS)
         .foldsFromLabel()

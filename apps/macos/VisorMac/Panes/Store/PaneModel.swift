@@ -49,6 +49,7 @@ final class PaneModel: Identifiable {
   var waiting = false
   private(set) var held: Held?
   private var landed: History.Spot?
+  @ObservationIgnored private var watches = 0
   var gone: String?
   var composing: NewChatRequest?
   var companion: PaneID?
@@ -172,9 +173,11 @@ final class PaneModel: Identifiable {
     case .page:
       let stack = navigation.paths[navigation.tab] ?? []
       let file = navigation.tab == .code && stack.isEmpty ? CodeSession.file(in: id) : nil
-      let pages = (file.map { [$0] } ?? stack).map(PaneRoutes.path).prefix { $0 != nil }
+      let place = stack.first.flatMap(Place.init(root:))
+      let above = place == nil ? stack : Array(stack.dropFirst())
+      let pages = (file.map { [$0] } ?? above).map(PaneRoutes.path).prefix { $0 != nil }
 
-      return .page(place: navigation.tab.rawValue, paths: pages.compactMap(\.self))
+      return .page(place: (place ?? navigation.tab).rawValue, paths: pages.compactMap(\.self))
     }
   }
 
@@ -287,12 +290,13 @@ final class PaneModel: Identifiable {
   /// never drawn again.
   func take(_ choice: () -> Void, calling name: Held) {
     let before = Shown(navigation)
+    let turned = watches
 
     choice()
 
     defer { held = arriving ? name : nil }
 
-    guard Shown(navigation) != before else { return }
+    guard watches == turned, Shown(navigation) != before else { return }
 
     if isPage { arriving = !settled } else { turnToPage() }
   }
@@ -304,6 +308,13 @@ final class PaneModel: Identifiable {
     showing = next
 
     if picked, !settled { arriving = true } else { settle() }
+
+    switch next {
+    case .terminal, .rex:
+      navigation.tab = .home
+      navigation.paths = [:]
+    default: break
+    }
 
     watch()
   }
@@ -355,8 +366,11 @@ final class PaneModel: Identifiable {
   /// and a terminal stays, so the page opens elsewhere. A write that shows nothing new doesn't count: the one-page
   /// window's stack clears its path as it goes, which lands here when the window has just been split.
   private func watch() {
+    watches += 1
+
     guard !isPage else { return }
 
+    let watch = watches
     let before = Shown(navigation)
 
     withObservationTracking {
@@ -365,7 +379,7 @@ final class PaneModel: Identifiable {
       _ = navigation.shows
     } onChange: { [weak self] in
       Task { @MainActor in
-        guard let self else { return }
+        guard let self, self.watches == watch else { return }
 
         if Shown(self.navigation) == before {
           self.watch()

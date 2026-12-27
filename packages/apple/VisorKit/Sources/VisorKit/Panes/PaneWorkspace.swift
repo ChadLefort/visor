@@ -294,27 +294,39 @@ public struct PaneLayout: Codable, Equatable, Sendable {
       return next
     }
 
-    next.contents[pane.raw] = page
-
     if hasRoom {
       let workspace = PaneWorkspace(pane: pane)
 
       next.workspaces.append(workspace)
       next.shown = workspace.id
-    } else if let at = workspaces.firstIndex(where: { $0.id == shown }) {
-      let replaced = workspaces[at].focused
+    } else {
+      guard let replaced = lastPage, let at = workspaces.firstIndex(where: { $0.panes.contains(replaced) }) else {
+        return self
+      }
 
       next.contents[replaced.raw] = nil
       next.workspaces[at].replace(replaced, with: pane)
+      next.workspaces[at].focus(pane)
+      next.shown = workspaces[at].id
     }
+
+    next.contents[pane.raw] = page
 
     return next
   }
 
-  private func showing(_ page: PaneContent) -> PaneID? {
-    let tabs = workspaces.filter { $0.id == shown } + workspaces.filter { $0.id != shown }
+  private var shownFirst: [PaneWorkspace] {
+    workspaces.filter { $0.id == shown } + workspaces.filter { $0.id != shown }
+  }
 
-    return (tabs.flatMap(\.panes) + floating.map(\.pane)).first { contents[$0.raw]?.shows(page) == true }
+  private var lastPage: PaneID? {
+    shownFirst.flatMap { $0.focusOrder + $0.panes }.first {
+      if case .page = contents[$0.raw] { true } else { false }
+    }
+  }
+
+  private func showing(_ page: PaneContent) -> PaneID? {
+    (shownFirst.flatMap(\.panes) + floating.map(\.pane)).first { contents[$0.raw]?.shows(page) == true }
   }
 
   private var hasRoom: Bool {

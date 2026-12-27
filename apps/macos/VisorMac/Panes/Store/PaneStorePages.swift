@@ -3,6 +3,11 @@ import VisorKit
 
 extension PaneStore {
   func open(_ spot: History.Spot) {
+    if keyed != nil {
+      PaneWindows.main?.makeKeyAndOrderFront(nil)
+      follow(nil)
+    }
+
     let tabs = [outline.shown] + outline.tabs.filter { $0.id != shownID }
     let pages = tabs.flatMap { tab in
       tab.recent.compactMap { models[$0] }.filter(\.isPage).map { (tab: tab.id, pane: $0) }
