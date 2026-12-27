@@ -12539,7 +12539,7 @@
   "releaseCheck": {
     "label": "Say when a new version is out",
     "note": "Asks GitHub for the latest release when Visor starts and once a day.",
-    "link": "Release notes"
+    "link": "What's new"
   },
   "searchEngines": {
     "choices": [

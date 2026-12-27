@@ -13,6 +13,7 @@ export type ToastOptions = {
   action?: ToastAction;
   retry?: () => void;
   id?: string;
+  stays?: boolean;
 };
 
 export type ToastView = {
@@ -21,6 +22,7 @@ export type ToastView = {
   detail?: string;
   action?: ToastAction;
   id?: string;
+  stays?: boolean;
 };
 
 // React Aria requires at least 5000 ms for auto-dismissing toasts; other kinds stay until closed.
@@ -143,9 +145,10 @@ class AppToastQueue extends ToastQueue<ToastView> {
   }
 
   private countdownFor(key: string) {
-    const timeout = TIMEOUTS[toastViews.getState()[key]?.kind ?? 'error'];
+    const view = toastViews.getState()[key];
+    const timeout = TIMEOUTS[view?.kind ?? 'error'];
 
-    if (!timeout) return;
+    if (!timeout || view?.stays) return;
 
     const countdown = this.countdowns.get(key) ?? new Countdown(timeout, () => this.close(key));
 
@@ -160,13 +163,14 @@ export const toastQueue = new AppToastQueue();
 const viewOf = (
   kind: ToastKind,
   title: string,
-  { detail, error, action, retry, id }: ToastOptions = {},
+  { detail, error, action, retry, id, stays }: ToastOptions = {},
 ): ToastView => ({
   kind,
   title,
   detail: detail ?? (error === undefined ? undefined : errorText(error)),
   action: action ?? (retry && { label: 'Try again', onPress: retry }),
   id,
+  stays,
 });
 
 const merges = (open: ToastView, view: ToastView) =>

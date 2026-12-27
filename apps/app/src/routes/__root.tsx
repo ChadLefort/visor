@@ -48,6 +48,7 @@ import { DesktopHistory } from '~/web/router/DesktopHistory';
 import { EditorSettingsSync } from '~/web/settings/editor/EditorSettingsSync';
 import { PairingPrompt } from '~/web/settings/instances/PairingPrompt';
 import { settingsPath } from '~/web/settings/paths';
+import { ReleaseToast } from '~/web/settings/updates/ReleaseToast';
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useScrollActivity } from '~/web/shared/layout/useScrollActivity';
 import { useToastInset } from '~/web/shared/layout/useToastInset';
@@ -144,6 +145,7 @@ const RootPage = () => {
                   <InstanceFrame />
                   <NotificationListener />
                   <PairingPrompt />
+                  {!phone && !mac && <ReleaseToast />}
                   <Toasts />
                 </MacHostContext>
                 {Devtools && (

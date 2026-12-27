@@ -44,6 +44,20 @@ test('each kind sets how a screen reader hears it and its icon', () => {
   expect(failed?.querySelector('.lucide-circle-alert')).not.toBeNull();
 });
 
+test('a toast told to stay waits for its close button', () => {
+  const { named } = renderToasts();
+
+  act(() => void toast.info('Version 2 is out', { stays: true }));
+  pass(60_000);
+
+  const release = named('Version 2 is out');
+
+  if (!release) throw new Error('The toast closed by itself.');
+
+  fireEvent.click(within(release).getByRole('button', { name: 'Close' }));
+  expect(named('Version 2 is out')).toBeNull();
+});
+
 test('neutral and success close after 5 seconds, info after 8, and errors stay', () => {
   const { named } = renderToasts();
 

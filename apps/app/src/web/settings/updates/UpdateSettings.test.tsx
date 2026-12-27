@@ -25,11 +25,11 @@ it('Updates names a newer release with its notes, and how Homebrew gets it', asy
     },
   });
 
-  const notes = await screen.findByRole<HTMLAnchorElement>('link', { name: 'Release notes' });
+  const notes = await screen.findByRole<HTMLAnchorElement>('link', { name: "What's new" });
 
   expect(notes.href).toBe(NOTES);
   expect(notes.closest('p')?.textContent).toBe(
-    'Version 0.2.0 is out. Update with brew upgrade --cask visor. Release notes',
+    "Version 0.2.0 is out. Update with brew upgrade --cask visor. What's new",
   );
 });
 
@@ -37,5 +37,5 @@ it('Updates has only its switch while no release is newer', async () => {
   await renderSettings('/settings/advanced', answer);
 
   await screen.findByRole('switch', { name: /^Say when a new version is out/ });
-  expect(screen.queryByRole('link', { name: 'Release notes' })).toBeNull();
+  expect(screen.queryByRole('link', { name: "What's new" })).toBeNull();
 });

@@ -281,7 +281,7 @@ Appearance stays local to this instance. Changing a display name doesn't rename 
 
 ## New versions
 
-Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. You see it in Settings, Advanced in the web and Mac apps, in the Mac app's **About Visor**, and in `visor durable status`. Each has a link to the release notes, and the Mac app's `brew` command if you installed it with Homebrew. Visor sends no notification and installs nothing by itself.
+Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. The web and Mac apps tell you once per version, in a message that stays until you close it. **What's new** in it opens the release notes. After that you find the same in Settings, Advanced, in the Mac app's **About Visor**, and in `visor durable status`, with the `brew` command if you installed Visor with Homebrew. Visor installs nothing by itself.
 
 The request goes to `api.github.com` without a sign-in and says only that it comes from Visor. Like any request, it shows GitHub your IP address. When GitHub doesn't answer, Visor says nothing and asks again the next day.
 
