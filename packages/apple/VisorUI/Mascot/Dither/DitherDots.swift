@@ -2,16 +2,8 @@ import SwiftUI
 import VisorKit
 
 nonisolated struct DotPatch: Hashable, Sendable {
-  enum Shape: Hashable, Sendable {
-    case glow(radius: CGFloat, top: CGFloat, words: ClosedRange<CGFloat>)
-    case loose
-  }
-
   static let dot: CGFloat = 3
-  static let reach: CGFloat = 3.3
-  private static let header = Double(LooseDot.header)
 
-  let shape: Shape
   let size: CGSize
   let inks: DitherInks
 
@@ -31,49 +23,26 @@ nonisolated struct DotPatch: Hashable, Sendable {
   }
 
   private func dot(_ x: Int, _ y: Int) -> UInt32 {
-    switch shape {
-    case .glow(let radius, let top, let words): glow(x, y, radius: radius, top: top, words: words)
-    case .loose:
-      LooseDot(x, y).map { DitherInks.dot($0.ink == .dim ? inks.dim : inks.accent, strength: $0.strength) } ?? 0
-    }
-  }
-
-  private func glow(_ x: Int, _ y: Int, radius: CGFloat, top: CGFloat, words: ClosedRange<CGFloat>) -> UInt32 {
-    let dot = Double(Self.dot)
-    let across = Double(x) + 0.5 - size.width / dot / 2
-    let down = Double(y) + 0.5 - size.height / dot / 2
-    let edge = radius / dot
-    let far = hypot(across, down)
-
-    guard far > edge else { return 0 }
-
-    let open = Self.clear(down + top / dot) * (1 - Self.behind(across, down, words: words))
-    let glow = EyeGlowRule(column: Double(x), row: Double(y), away: far, radius: edge, reach: Double(Self.reach))
-
-    guard far < Double(Self.reach) * edge, open > glow.needs else { return 0 }
-
-    return DitherInks.dot(inks.accent, strength: min(1, glow.strength * open))
-  }
-
-  private static func clear(_ down: Double) -> Double { 1 - exp(-pow(max(0, down + header) / header, 4)) }
-
-  private static func behind(_ across: Double, _ down: Double, words: ClosedRange<CGFloat>) -> Double {
-    let middle = (words.lowerBound + words.upperBound) / 2 / dot
-    let half = (words.upperBound - words.lowerBound) / 2 / dot * 1.25
-
-    return exp(-pow(across / 92, 4) - pow((down - middle) / half, 4))
+    LooseDot(x, y).map { DitherInks.dot($0.ink == .dim ? inks.dim : inks.accent, strength: $0.strength) } ?? 0
   }
 }
 
-struct DitherDots: View {
-  let shape: DotPatch.Shape
-  let size: CGSize
+struct LooseDots: View {
   var onDraw: (CGImage) -> Void = { _ in }
+
+  var body: some View {
+    GeometryReader { room in DitherDots(size: room.size, onDraw: onDraw) }.ignoresSafeArea()
+  }
+}
+
+private struct DitherDots: View {
+  let size: CGSize
+  let onDraw: (CGImage) -> Void
   @Environment(\.ditherTheme) private var theme
   @State private var drawn: CGImage?
 
   var body: some View {
-    let patch = DotPatch(shape: shape, size: size, inks: DitherInks(theme ?? ThemeStore.shared.theme))
+    let patch = DotPatch(size: size, inks: DitherInks(theme ?? ThemeStore.shared.theme))
 
     Color.clear
       .frame(width: size.width, height: size.height)
@@ -93,25 +62,5 @@ struct DitherDots: View {
         drawn = image
         onDraw(image)
       }
-  }
-}
-
-struct LooseDots: View {
-  var onDraw: (CGImage) -> Void = { _ in }
-
-  var body: some View {
-    GeometryReader { room in DitherDots(shape: .loose, size: room.size, onDraw: onDraw) }.ignoresSafeArea()
-  }
-}
-
-struct EyeGlow: View {
-  let eye: CGFloat
-  let top: CGFloat
-  let words: ClosedRange<CGFloat>
-
-  var body: some View {
-    let reach = eye * DotPatch.reach
-
-    DitherDots(shape: .glow(radius: eye / 2, top: top, words: words), size: CGSize(width: reach, height: reach))
   }
 }

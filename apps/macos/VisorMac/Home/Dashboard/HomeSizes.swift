@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct HomeSizes {
-  nonisolated static let page = "home"
   nonisolated static let lastEye = "home.eye"
   static let firstEye = rule.small
   static let top = Space.xs
@@ -26,7 +25,6 @@ struct HomeSizes {
   let lift: CGFloat
   let title: CGFloat
   let row: CGFloat
-  let words: ClosedRange<CGFloat>
 
   // oxlint-disable-next-line visor/comments -- JetBrains Mono line box is taller than the web's
   /// JetBrains Mono's line box runs taller than the desktop's, so its gaps are the desktop's less the difference.
@@ -57,7 +55,6 @@ struct HomeSizes {
 
     eye = (fit / 4).rounded(.down) * 4
     title = (Self.titles.lowerBound + max(0, eye - Self.eyes.lowerBound) * growth).rounded()
-    words = eye / 2 + title...eye / 2 + title + lines
     lift = max(0, min(eye * Self.raised, (page - composer - used - eye - title) / 2)).rounded()
   }
 }

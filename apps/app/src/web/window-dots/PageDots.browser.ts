@@ -35,10 +35,10 @@ test('the dots reach from edge to edge of a big window, behind every page', asyn
 });
 
 for (const [background, query, layers] of [
-  ['dots', '', 2],
+  ['dots', '', 1],
   ['plain', '?plain', 0],
 ] as const) {
-  test(`Home with the ${background} background has ${layers} dot layers and its eye`, async ({
+  test(`Home with the ${background} background has ${layers} dot ${layers === 1 ? 'layer' : 'layers'} and its eye`, async ({
     page,
     openFixture,
   }) => {
@@ -48,9 +48,7 @@ for (const [background, query, layers] of [
     await expect(page.locator('.desktop-ticket-sidebar .sidebar-work-list')).toBeVisible();
     await expect(page.locator('.new-chat-mark .dither-eye')).toBeVisible();
     await expect(page.locator('[aria-busy="true"], .bone')).toHaveCount(0);
-    await expect(page.locator('.window-dots, .mascot-glow').filter({ visible: true })).toHaveCount(
-      layers,
-    );
+    await expect(page.locator('.window-dots').filter({ visible: true })).toHaveCount(layers);
   });
 }
 

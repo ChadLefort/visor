@@ -6,10 +6,8 @@ import type { FC, RefObject } from 'react';
 import { ditherEye } from '../dither/dither-eye';
 import { eyeLook } from '../dither/eye-look';
 import type { EyeLook } from '../dither/eye-look';
-import { useDots } from '../themes/dots';
 import { whileAwake } from './awake';
 import { flyFromSplash } from './eye-handoff';
-import { EyeGlow } from './EyeGlow';
 
 type Perk = { hero: RefObject<HTMLSpanElement | null>; look: EyeLook; perked: boolean };
 
@@ -88,7 +86,6 @@ export const MascotHero: FC<MascotHeroProps> = ({ look, perked = false, classNam
   const [ownLook] = useState(eyeLook);
   const looking = look ?? ownLook;
   const size = useSize(stand);
-  const dots = useDots();
   const cells = Math.round(size / EYE_DOT);
 
   usePerk({ hero, look: looking, perked });
@@ -116,7 +113,6 @@ export const MascotHero: FC<MascotHeroProps> = ({ look, perked = false, classNam
       aria-hidden="true"
     >
       <span ref={stand} className="mascot-stand">
-        {dots && size > 0 && <EyeGlow size={size} />}
         <span className="mascot-hop">
           <canvas ref={eye} className="dither-eye" width={cells} height={cells} />
         </span>

@@ -63,7 +63,7 @@ struct HomeView: View {
       HomeGreeting(gaps: sizes.greeting) {
         HomeEye(
           eye: app.homeEye, perked: !app.live.needs.rows.isEmpty, covered: !app.path.isEmpty, size: sizes.eye,
-          lift: sizes.lift, words: sizes.words)
+          lift: sizes.lift)
       } summary: {
         summary
       }

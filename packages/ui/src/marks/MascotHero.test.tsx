@@ -1,10 +1,8 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, expect, it, spyOn } from 'bun:test';
 
-import { act } from '@testing-library/react';
 import { renderComponent } from '@visor/testing/render.fixture';
 
-import { themeCache } from '../themes/cache';
 import { awakeScene } from './awake.fixture';
 import { MascotHero } from './MascotHero';
 
@@ -29,16 +27,6 @@ it('hops when something starts to need the owner', () => {
   rerender(<MascotHero perked />);
   pass(200);
   expect(hopping(container)).toBe(true);
-});
-
-it('has no canvas for the dots around it once they are off', () => {
-  themeCache.setState({ dots: true });
-
-  const { container } = renderComponent(<MascotHero />);
-
-  expect(container.querySelectorAll('canvas')).toHaveLength(2);
-  act(() => themeCache.setState({ dots: false }));
-  expect(container.querySelectorAll('canvas')).toHaveLength(1);
 });
 
 it('stays put while it is off screen, and under reduced motion', () => {

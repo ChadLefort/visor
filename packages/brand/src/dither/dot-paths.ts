@@ -1,6 +1,6 @@
 type Dot = { ink: 'accent' | 'dim'; strength: number };
 
-export type DotField = {
+type DotField = {
   columns: number;
   rows: number;
   at: (x: number, y: number) => Dot | undefined;

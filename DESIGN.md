@@ -19,7 +19,7 @@ The Mac and iPhone apps draw the same themes from Swift. `bun run ios:contract` 
 
 Themes define the base palette below plus cyan, green, orange and purple. Hover, tint, Git and diff colors derive from those tokens. Feature CSS must use tokens or `color-mix()` of tokens, never hardcoded colors.
 
-The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a white sphere drawn in dithered dots, with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency. Home draws a larger one (`packages/ui/src/marks/MascotHero.tsx`) with scattered accent dots around it instead of the halo.
+The mascot (`packages/ui/src/marks/MascotMark.tsx`) identifies the app and the agent. It is a white sphere drawn in dithered dots, with a glowing accent eye and a soft halo, the only glow Visor draws. Its halo scales with the mark size, fades on light themes and disappears with reduced transparency. Home draws a larger one (`packages/ui/src/marks/MascotHero.tsx`) without the halo. The faint dots behind it belong to the page and stay put while Home scrolls.
 
 Brand assets live in [`packages/brand`](packages/brand/README.md), and `bun run brand:build` generates icons, banners and logos from those templates. Only the mascot's pupil and lid animate, moving one dot at a time. The owner is identified by profile photo or initials (`apps/app/src/web/profile/Avatar.tsx`). Only `apps/app/src/web/runs/statusline/RunStatusline.tsx` uses terminal styling.
 

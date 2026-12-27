@@ -39,7 +39,7 @@ struct NewChatPage: View {
 
   private func greeting(_ sizes: HomeSizes, marked: Bool) -> some View {
     HomeGreeting(gaps: sizes.greeting, marked: marked) {
-      HomeEye(eye: app.homeEye, covered: covered, size: sizes.eye, lift: sizes.lift, words: sizes.words)
+      HomeEye(eye: app.homeEye, covered: covered, size: sizes.eye, lift: sizes.lift)
     } summary: {
       Text(project.map { "What are we working on in \($0.name)?" } ?? "What are we working on?")
         .font(HomeSizes.summary)

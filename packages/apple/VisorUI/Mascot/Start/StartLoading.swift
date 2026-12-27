@@ -5,19 +5,11 @@ struct StartEye: View {
   static let caption: CGFloat = 46
   let eye: MascotEye
   let size: CGFloat
-  @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
 
   var body: some View {
     LivingEye(eye: eye, perked: false, playing: window.visible, size: size)
-      .background { if app.dots { EyeGlow(eye: size, top: .infinity, words: words) } }
       .startStand()
-  }
-
-  private var words: ClosedRange<CGFloat> {
-    let middle = size / 2 + Self.caption
-
-    return middle - 10...middle + 10
   }
 }
 

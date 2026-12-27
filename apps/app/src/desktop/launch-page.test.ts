@@ -39,6 +39,5 @@ test("it opens in the colors the theme was last drawn in, the mascot's eye in it
 
 test('the dots are there from the first paint, and a plain background has none', () => {
   expect(page).toContain('<svg class="dots"');
-  expect(page).toContain('<svg class="glow"');
   expect(launchPage({ ...LIGHT, dots: false }).match(/<svg/g)).toHaveLength(1);
 });

@@ -39,11 +39,11 @@ public struct TalkDots: Sendable {
   }
 }
 
-public struct EyeGlowRule: Sendable {
-  public let needs: Double
-  public let strength: Double
+struct EyeGlowRule {
+  let needs: Double
+  let strength: Double
 
-  public init(column: Double, row: Double, away: Double, radius: Double, reach: Double) {
+  init(column: Double, row: Double, away: Double, radius: Double, reach: Double) {
     let near = max(0, 1 - away / (radius * reach))
     let rim = exp(-max(0, away - radius) / (radius * 0.24))
     let uneven = 0.55 + DitherNoise.at(row * 3 + 1, column * 5 + 1) * 0.6

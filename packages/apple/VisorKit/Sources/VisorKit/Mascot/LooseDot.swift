@@ -3,7 +3,7 @@ import Foundation
 public struct LooseDot: Sendable {
   public enum Ink: String, Decodable, Sendable { case accent, dim }
 
-  public static let header = 17
+  private static let header = 17
 
   public let ink: Ink
   public let strength = 0.2

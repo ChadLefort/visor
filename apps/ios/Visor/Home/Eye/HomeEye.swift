@@ -10,9 +10,6 @@ struct HomeEye: View {
   @State private var saving = ProcessInfo.processInfo.isLowPowerModeEnabled
 
   static let size = DesktopLayout.shared.home.eye.phone
-  private static let bar: CGFloat = 44
-  private static let words: ClosedRange<CGFloat> = 68...178
-
   static let gap: CGFloat = 8
 
   var body: some View {
@@ -20,9 +17,6 @@ struct HomeEye: View {
       eye: app.homeEye, perked: !app.live.needs.rows.isEmpty,
       playing: onScreen && !covered && !saving && scene == .active, size: Self.size
     )
-    .background {
-      if app.dots { EyeGlow(eye: Self.size, top: Self.bar + Self.gap + Self.size / 2, words: Self.words) }
-    }
     .setsOff(from: app.start.eye)
     .onScrollVisibilityChange(threshold: 0.05) { onScreen = $0 }
     .onReceive(

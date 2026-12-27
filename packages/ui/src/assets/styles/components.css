@@ -1089,18 +1089,8 @@ input[data-vim]:not([data-vim='insert']) {
   aspect-ratio: 1;
 }
 
-.dither-eye,
-.mascot-glow {
-  display: block;
+.dither-eye {
   image-rendering: pixelated;
-}
-
-.mascot-glow {
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  pointer-events: none;
-  translate: -50%;
 }
 
 .splash-eye {
@@ -1109,14 +1099,9 @@ input[data-vim]:not([data-vim='insert']) {
   display: block;
 }
 
-.still-eye,
-.splash-eye > .mascot-glow {
+.still-eye {
   display: block;
   fill: none;
-}
-
-:root:not([data-dots]) .splash-eye > .mascot-glow {
-  display: none;
 }
 
 .mascot-hop,

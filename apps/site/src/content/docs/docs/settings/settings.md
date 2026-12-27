@@ -54,7 +54,7 @@ The app's icon wears your theme's colors. On Windows that covers the window, the
 
 Code colors follow the theme too. Ones that would be hard to read on a built-in theme's diffs are drawn a little lighter or darker, the same in every app.
 
-**Background** is **Dots**, faint dots behind every page and around the eye on Home, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
+**Background** is **Dots**, faint dots behind every page, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 
 **Messages on opposite sides** puts your messages on the right and replies on the left, like a messaging app. It applies on every device and linked instance, and the iPhone app has the same switch in Settings, Appearance. When it's off, your messages sit in the same column as replies.
 

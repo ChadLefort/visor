@@ -2,10 +2,7 @@ import { channels } from '@visor/shared/appearance/themes';
 import type { Palette } from '@visor/shared/appearance/themes';
 
 import { rgbaPng } from '../image.node';
-import { STARTUP_MARK_SIZE } from '../mascot';
-import { dotPaths } from './dot-paths';
 import { eyeAt, LENS } from './eye';
-import { eyeHalo } from './glow';
 import { litInk } from './grid';
 import { sentinelInks } from './inks';
 import { STILL_EYE_CELLS } from './still-eye';
@@ -53,8 +50,6 @@ export const stillEye = () => {
   const of = (ink: Cell['ink'], lens: boolean) =>
     rowsOf(cells, (cell) => cell.ink === ink && cell.lens === lens);
 
-  const { columns, rows, below, at: haloAt } = eyeHalo(STARTUP_MARK_SIZE);
-
   return {
     ball: {
       hollow: rowsOf(cells, () => true),
@@ -64,7 +59,6 @@ export const stillEye = () => {
     },
     lens: { across: STILL_EYE_CELLS * 0.49 * LENS, d: rowsOf(cells, ({ lens }) => lens) },
     pupil: { accent: of('accent', true), shell: of('shell', true) },
-    halo: { columns, rows, below, paths: dotPaths({ columns, rows, at: haloAt }) },
   };
 };
 

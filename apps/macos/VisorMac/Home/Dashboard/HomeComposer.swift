@@ -34,6 +34,5 @@ extension View {
       .padding(.top, HomeSizes.top)
       .padding(.bottom, HomeSizes.bottom)
       .frame(maxWidth: .infinity, minHeight: height)
-      .coordinateSpace(.named(HomeSizes.page))
   }
 }
