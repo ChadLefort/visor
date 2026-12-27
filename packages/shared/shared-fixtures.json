@@ -94,6 +94,7 @@
   "packages/shared/src/projects/project-groups.fixtures.json",
   "packages/shared/src/projects/project-order.fixtures.json",
   "packages/shared/src/rex/rex-actions.fixtures.json",
+  "packages/shared/src/rex/rex-layout.fixtures.json",
   "packages/shared/src/sharing/pair-links.fixtures.json",
   "packages/shared/src/sharing/sharing-adverts.fixtures.json",
   "packages/shared/src/sites/site-rules.fixtures.json",

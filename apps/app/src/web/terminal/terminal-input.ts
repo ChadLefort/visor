@@ -31,11 +31,11 @@ export const createTerminalInput = (
 
   return {
     // oxlint-disable-next-line visor/comments -- ghostty-web answers a program's queries through onData, and these were answered when they were asked
-    replay: (text: string) => {
+    replay: (output: string | Uint8Array) => {
       replaying = true;
 
       try {
-        terminal.write(text);
+        terminal.write(output);
       } finally {
         replaying = false;
       }

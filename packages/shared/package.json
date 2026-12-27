@@ -279,6 +279,7 @@
     "./projects/repositories": "./src/projects/repositories.ts",
     "./responses": "./src/responses.ts",
     "./rex/rex": "./src/rex/rex.ts",
+    "./rex/rex-layout": "./src/rex/rex-layout.ts",
     "./search": "./src/search.ts",
     "./secret-text": "./src/secret-text.ts",
     "./sections/row-change": "./src/sections/row-change.ts",

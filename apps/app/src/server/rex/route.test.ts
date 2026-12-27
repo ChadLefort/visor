@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { gunzipSync } from 'node:zlib';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
@@ -61,6 +62,36 @@ test("streams a terminal's snapshot and output as base64, and its size as JSON",
   expect(text).toContain(`event: snapshot\ndata: ${FIXTURE_SNAPSHOT.toString('base64')}`);
   expect(text).toContain('event: resize\ndata: {"cols":40,"rows":12}');
   expect(text).toContain(`event: data\ndata: ${btoa('hello')}`);
+});
+
+test('zips a snapshot for a client that asks, and what follows it waits its turn', async () => {
+  await using rex = await rexFixture();
+
+  const response = await routes(rex.socket).request(
+    `/api/rex/blocks/${rex.session}/${rex.block}/events?snapshot=gzip`,
+  );
+
+  const reader = response.body?.getReader();
+  let text = '';
+
+  while (!text.includes('event: data')) {
+    const chunk = await reader?.read();
+
+    if (!chunk || chunk.done) break;
+
+    text += new TextDecoder().decode(chunk.value);
+  }
+
+  await reader?.cancel();
+
+  const [, sent = ''] = /^event: snapshot\ndata: (.*)$/m.exec(text) ?? [];
+
+  expect(Buffer.from(gunzipSync(Buffer.from(sent, 'base64')))).toEqual(FIXTURE_SNAPSHOT);
+  expect([...text.matchAll(/^event: (.*)$/gm)].map(([, name]) => name)).toEqual([
+    'snapshot',
+    'resize',
+    'data',
+  ]);
 });
 
 test("an open chat view holds the phone's pane tall, and closing it gives the phone its size back", async () => {

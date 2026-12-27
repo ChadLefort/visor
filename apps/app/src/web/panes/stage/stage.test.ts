@@ -40,7 +40,7 @@ import { pageHref } from './pane-router';
 
 const LOAD_MS = 20;
 
-const SHELL = { shell: 'pane-1111111111111111', folder: '/fixture' };
+const SHELL = { kind: 'terminal', shell: 'pane-1111111111111111', folder: '/fixture' } as const;
 
 // oxlint-disable-next-line visor/test-sleeps -- a navigation that another pane takes never settles its promise, so nothing marks its end
 const wait = (ms = 0) => Bun.sleep(ms);

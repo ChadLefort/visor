@@ -96,7 +96,7 @@
     transition: none;
   }
 
-  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-rex, .pane-picker) {
     transition: opacity var(--motion) var(--ease-out);
   }
 }
@@ -108,7 +108,7 @@
     scale: 0.98;
   }
 
-  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-picker) {
+  .panes > .pane.app-shell > :is(.main-content, .pane-terminal, .pane-rex, .pane-picker) {
     opacity: 0;
   }
 }

@@ -49,6 +49,7 @@ import { sendTerminalMessage, sendTerminalPrompt, terminalComposerOptions } from
 import type { ActiveTerminalChatHarness } from './api';
 import { earlierChatLimit, useChatHistory } from './chat-history';
 import { TerminalAgentSwitcher } from './TerminalAgentSwitcher';
+import { TerminalChatApproval } from './TerminalChatApproval';
 import { TerminalChatQuestionPrompt } from './TerminalChatQuestionPrompt';
 import { TerminalChatQueued } from './TerminalChatQueued';
 import { TerminalSessionPicker } from './TerminalSessionPicker';
@@ -489,10 +490,7 @@ const useChatComposer = (terminalId: string, onSent: () => void) => {
 type ChatFooterProps = {
   terminalId: string;
   name: string;
-  question?: TerminalChatSnapshot['question'];
-  queued: TerminalChatSnapshot['queued'];
-  canSendNow: boolean;
-  readOnly: boolean;
+  snapshot: TerminalChatSnapshot | undefined;
   commands: (skills: TerminalMenuItem[]) => SlashCommand[];
   showJumpToLatest: boolean;
   onJumpToLatest: () => void;
@@ -503,16 +501,14 @@ type ChatFooterProps = {
 const ChatFooter: FC<ChatFooterProps> = ({
   terminalId,
   name,
-  question,
-  queued,
-  canSendNow,
-  readOnly,
+  snapshot,
   commands,
   showJumpToLatest,
   onJumpToLatest,
   statusline,
   onSent,
 }) => {
+  const { question, queued = [], canSendNow = false, agentId } = snapshot ?? {};
   const { draft, setDraft, send, submitPrompt, sendVoice } = useChatComposer(terminalId, onSent);
   const composer = useQuery(terminalComposerOptions(terminalId)).data;
   const directory = composer?.folder ?? undefined;
@@ -543,7 +539,8 @@ const ChatFooter: FC<ChatFooterProps> = ({
           onSent={onSent}
         />
       )}
-      <div hidden={Boolean(question) || readOnly}>
+      <TerminalChatApproval terminalId={terminalId} snapshot={snapshot} />
+      <div hidden={Boolean(question ?? agentId)}>
         <ComposerForm
           content={draft}
           onChange={setDraft}
@@ -815,10 +812,7 @@ export const TerminalChatView: FC<TerminalChatViewProps> = ({
       <ChatFooter
         terminalId={terminalId}
         name={name}
-        question={snapshot?.question}
-        queued={snapshot?.queued ?? []}
-        canSendNow={snapshot?.canSendNow ?? false}
-        readOnly={Boolean(snapshot?.agentId)}
+        snapshot={snapshot}
         commands={actions.commands}
         showJumpToLatest={!atBottom && hasTranscriptContent(snapshot)}
         onJumpToLatest={jumpToBottom}

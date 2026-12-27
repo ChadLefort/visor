@@ -3,12 +3,10 @@ import type { BunPlugin } from 'bun';
 const TERMINAL_STAND_IN = `
   import { useEffect, useRef } from 'react';
 
-  export const TerminalView = ({ takeFocus = true, onDirectory }) => {
+  const Host = ({ takeFocus }) => {
     const host = useRef(null);
 
     useEffect(() => {
-      onDirectory('/repo');
-
       if (takeFocus) host.current?.focus();
     }, []);
 
@@ -18,12 +16,24 @@ const TERMINAL_STAND_IN = `
       </div>
     );
   };
+
+  export const TerminalView = ({ takeFocus = true, onDirectory }) => {
+    useEffect(() => onDirectory('/repo'), []);
+
+    return <Host takeFocus={takeFocus} />;
+  };
+
+  export const RexTerminalView = ({ id, takeFocus, onActivity }) => {
+    useEffect(() => onActivity(id, 'live'), []);
+
+    return <Host takeFocus={takeFocus} />;
+  };
 `;
 
 export const terminalStandIn: BunPlugin = {
   name: 'terminal-stand-in',
   setup: (build) => {
-    build.onLoad({ filter: /\/TerminalView\.tsx$/ }, () => ({
+    build.onLoad({ filter: /\/(Rex)?TerminalView\.tsx$/ }, () => ({
       contents: TERMINAL_STAND_IN,
       loader: 'tsx',
     }));

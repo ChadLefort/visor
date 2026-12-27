@@ -13,6 +13,8 @@ export type PaneContent =
   // oxlint-disable-next-line visor/comments -- ready: the router's first load has matches to draw
   | { kind: 'page'; router: PageRouter; ready: boolean }
   | { kind: 'terminal'; shell: string; folder: string }
+  // oxlint-disable-next-line visor/comments -- recent: its splits, the last used first
+  | { kind: 'rex'; session: string; window: string; recent: readonly string[] }
   // oxlint-disable-next-line visor/comments -- what Esc puts back: the layout before, or for a new tab's pane the tab it came from
   | { kind: 'empty'; reason?: string; before?: PaneLayout; from?: string };
 

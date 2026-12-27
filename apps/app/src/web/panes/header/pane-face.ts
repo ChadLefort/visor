@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
 import { viewById } from '@visor/shared/navigation/views';
 import { repositoryName } from '@visor/shared/projects/project-groups';
+import type { RexStatus } from '@visor/shared/rex/rex';
+import { rexSessionName, rexWindowName, rexWindowStatus } from '@visor/shared/rex/rex-layout';
 import type { IconComponent } from '@visor/ui/marks/BrandIcons';
 import {
   CirclePlay,
@@ -15,6 +17,7 @@ import {
 import { useConversationRow } from '~/web/archive/archive';
 import { rowKey } from '~/web/conversation-list/row-key';
 import { useDashboard } from '~/web/data/dashboard';
+import { rexSessionsOptions, rexWindowAt } from '~/web/rex/sessions/sessions';
 import { DashboardSearchSchema, viewFromPath } from '~/web/router/search';
 import { serverOptions } from '~/web/servers/queries';
 import { ServersSearchSchema } from '~/web/servers/range-search';
@@ -23,7 +26,13 @@ import { VIEW_ICONS } from '~/web/views/view-icons';
 import { conversationAt } from '../stage/split-state';
 import type { PaneContent } from '../window/pane-window';
 
-type PaneFace = { icon: IconComponent; title: string; detail?: string; back: boolean };
+type PaneFace = {
+  icon: IconComponent;
+  title: string;
+  detail?: string;
+  status?: RexStatus;
+  back: boolean;
+};
 
 type Name = Omit<PaneFace, 'back'>;
 
@@ -82,6 +91,23 @@ const linkedName = (path: string): Name | undefined => {
     : { icon: CirclePlay, title: repository, detail: `Run #${path.split('/').at(-1)}` };
 };
 
+const useRexName = (content: PaneContent | undefined): Name | undefined => {
+  const at = content?.kind === 'rex' ? content : undefined;
+  const { data } = useQuery({ ...rexSessionsOptions, enabled: at !== undefined });
+  const found = at && rexWindowAt(data, at);
+
+  if (!found) return at && { icon: SquareTerminal, title: 'Rex' };
+
+  const { session, window, number } = found;
+
+  return {
+    icon: SquareTerminal,
+    title: `${rexSessionName(session)} › ${rexWindowName(window, number)}`,
+    detail: 'Rex',
+    status: rexWindowStatus(window),
+  };
+};
+
 const contentName = (content: PaneContent | undefined): Name | undefined => {
   if (content?.kind === 'empty') return { icon: Plus, title: 'New pane' };
 
@@ -100,7 +126,8 @@ export const usePaneFace = (content: PaneContent | undefined): PaneFace => {
   const address = useAddress(content);
   const conversation = useConversationName(address);
   const server = useServerName(address);
-  const fixed = contentName(content);
+  const rex = useRexName(content);
+  const fixed = rex ?? contentName(content);
 
   if (fixed) return { ...fixed, back: false };
 

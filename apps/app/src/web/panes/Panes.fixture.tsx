@@ -15,6 +15,7 @@ import { createRoot } from 'react-dom/client';
 import { DASHBOARD_KEY, SESSION_KEY } from '~/web/data/query-keys';
 import { useConversationSeen } from '~/web/notifications/useConversationSeen';
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
+import { rexSessionsOptions } from '~/web/rex/sessions/sessions';
 import { DashboardSearchSchema } from '~/web/router/search';
 import { SETTINGS_KEY } from '~/web/settings/data';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
@@ -124,6 +125,7 @@ if (element) {
   client.setQueryData(DASHBOARD_KEY, withSections({ ...dashboard, chats: [], tickets: [] }));
   client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
+  client.setQueryDefaults(rexSessionsOptions.queryKey, { enabled: true });
 
   document.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();

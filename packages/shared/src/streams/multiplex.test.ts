@@ -85,6 +85,9 @@ test('allows only known web event stream paths and rejects traversal or non-stre
     '/api/tickets/AP-123/events',
     '/api/terminals/home/events',
     '/api/terminals/code-0123456789abcdef/chat/events?limit=20',
+    '/api/rex/events',
+    '/api/rex/blocks/session%3A01/block%3A02/events?snapshot=gzip',
+    '/api/rex/blocks/session%3A01/block%3A02/chat/events?limit=20',
   ]) {
     expect(isMultiplexedStreamPath(allowed)).toBe(true);
   }
@@ -98,6 +101,7 @@ test('allows only known web event stream paths and rejects traversal or non-stre
     '/api/tickets/../settings',
     '/api/tickets/a%2Fb/events',
     '/api/tickets/a/b/events',
+    '/api/rex/blocks/session%3A01/block%3A02/screen',
     '/api/events#frag',
     '/api/events\r\nX-Injected: 1',
     'api/events',

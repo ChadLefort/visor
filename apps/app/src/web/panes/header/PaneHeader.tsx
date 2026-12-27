@@ -20,6 +20,7 @@ import type { LucideIcon } from 'lucide-react';
 import type { PointerEvent } from 'react';
 
 import { stepRouterHistory } from '~/web/code/hooks';
+import { RexStatusMark } from '~/web/rex/window/RexStatusMark';
 
 import { carryPane } from '../drag/pane-drag';
 import { change, close, even, maximize, split } from '../stage/actions';
@@ -103,7 +104,7 @@ const useHeaderActions = (id: string) => {
 export const PaneHeader = ({ id }: { id: string }) => {
   const content = usePaneWindow(({ split }) => split?.contents[id]);
   const focused = usePaneWindow(({ split }) => split?.layout.focused === id);
-  const { icon: Icon, title, detail, back } = usePaneFace(content);
+  const { icon: Icon, title, detail, status, back } = usePaneFace(content);
   const { alone, buttons, menu } = useHeaderActions(id);
   const tabbed = usePaneWindow(({ split }) => (split?.tabs.length ?? 1) > 1);
   const openMenu = useContextMenu();
@@ -137,6 +138,7 @@ export const PaneHeader = ({ id }: { id: string }) => {
       <Icon size={14} className="pane-header-icon" aria-hidden />
       <span className="pane-header-title">{title}</span>
       {detail && <span className="pane-header-detail">{detail}</span>}
+      {status && <RexStatusMark status={status} />}
       <div className="pane-header-actions">
         {buttons.map(({ id: action, label, icon: ActionIcon, onAction }) => (
           <IconButton

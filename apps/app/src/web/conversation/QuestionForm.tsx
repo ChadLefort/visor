@@ -186,7 +186,7 @@ const QuestionHeading: FC<QuestionHeadingProps> = ({ id, item, step, total }) =>
   </div>
 );
 
-const QuestionCommand: FC<{ command: string }> = ({ command }) => {
+export const QuestionCommand: FC<{ command: string }> = ({ command }) => {
   const block = useRef<HTMLPreElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [clipped, setClipped] = useState(false);

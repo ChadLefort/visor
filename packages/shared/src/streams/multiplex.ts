@@ -54,6 +54,7 @@ const EXACT_STREAM_PATHS = new Set([
   dashboardEventsPath(),
   `/api${PUSH_ROUTES.notices}`,
   '/api/needs/events',
+  '/api/rex/events',
   editorApiPath('changes'),
   editorApiPath('lspEvents'),
 ]);
@@ -62,6 +63,8 @@ const PATTERN_STREAM_PATHS = [
   /^\/api\/tickets\/[^/]+\/events$/,
   /^\/api\/terminals\/[^/]+\/events$/,
   /^\/api\/terminals\/[^/]+\/chat\/events$/,
+  /^\/api\/rex\/blocks\/[^/]+\/[^/]+\/events$/,
+  /^\/api\/rex\/blocks\/[^/]+\/[^/]+\/chat\/events$/,
 ];
 
 const ENCODED_SEPARATOR = /%2f|%5c/i;

@@ -103,6 +103,8 @@ export const movePane = (pane: string, to?: string) => {
 const copied = async (app: PageRouter, content: PaneContent): Promise<PaneContent> => {
   if (content.kind === 'empty') return { kind: 'empty' };
 
+  if (content.kind === 'rex') return content;
+
   if (content.kind === 'terminal') {
     const { id: shell, folder } = await startShell({ kind: 'folder', path: content.folder });
 

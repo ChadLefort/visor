@@ -1,3 +1,6 @@
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+
 import { getLogger } from '@logtape/logtape';
 import type { AgentPaneActivity } from '@visor/shared/notifications/push';
 import {
@@ -8,6 +11,7 @@ import {
   rexPaneKey,
   RexRespondSchema,
   RexSessionIdSchema,
+  RexStreamQuerySchema,
 } from '@visor/shared/rex/rex';
 import type {
   RexAction,
@@ -16,6 +20,7 @@ import type {
   RexSessionsEvent,
   RexStatus,
   RexStatusEvent,
+  RexStreamQuery,
 } from '@visor/shared/rex/rex';
 import {
   TERMINAL_CHAT_EVENTS,
@@ -36,6 +41,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import type { KnownDirectory } from '~/server/code/directories';
+import { createSerial } from '~/server/runtime/serialize';
 import { paneComposer } from '~/server/terminal-chat/agent-skills';
 import type { TerminalChatService } from '~/server/terminal-chat/service';
 import { TypingError } from '~/server/terminal-chat/typing';
@@ -54,23 +60,26 @@ const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
 const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 
+const gzipAsync = promisify(gzip);
+
 const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString('base64');
 
-const exited = (code: number | null): [string, string] => [
-  REX_EVENTS.exit,
-  JSON.stringify({ code }),
-];
-
-const event = (part: RexPart): [string, string] => {
+const event = async (
+  part: RexPart,
+  packing: RexStreamQuery['snapshot'],
+): Promise<[string, string]> => {
   switch (part.type) {
     case 'snapshot':
-      return [REX_EVENTS.snapshot, base64(part.bytes)];
+      return [
+        REX_EVENTS.snapshot,
+        base64(packing === 'gzip' ? await gzipAsync(part.bytes) : part.bytes),
+      ];
     case 'data':
       return [REX_EVENTS.data, base64(part.bytes)];
     case 'resize':
       return [REX_EVENTS.resize, JSON.stringify({ cols: part.cols, rows: part.rows })];
     case 'exit':
-      return exited(part.code ?? null);
+      return [REX_EVENTS.exit, JSON.stringify({ code: part.code ?? null })];
   }
 };
 
@@ -78,24 +87,28 @@ const rexEvents = (
   rex: RexBridge,
   request: Request,
   { session, block }: { session: string; block: string },
+  { snapshot }: RexStreamQuery,
   hooks: StreamHooks,
 ) =>
   ownedEventStream(
     request,
     hooks,
     { backlog: MAX_BACKLOG_BYTES, namedPing: NAMED_PING },
-    ({ send, close }) =>
-      rex.follow(session, block, {
-        part: (part) => {
-          send(...event(part));
+    ({ send, close }) => {
+      const inTurn = createSerial();
+
+      const pass = (part: RexPart) =>
+        inTurn(async () => {
+          send(...(await event(part, snapshot)));
 
           if (part.type === 'exit') close();
-        },
-        ended: () => {
-          send(...exited(null));
-          close();
-        },
-      }),
+        }).catch(close);
+
+      return rex.follow(session, block, {
+        part: (part) => void pass(part),
+        ended: () => void pass({ type: 'exit', code: undefined }),
+      });
+    },
   );
 
 const statusEvents = (rex: RexBridge, request: Request, hooks: StreamHooks) =>
@@ -311,11 +324,12 @@ const createBlockRoutes = (
 
       await next();
     })
-    .get('/:session/:block/events', (c) =>
+    .get('/:session/:block/events', queryOf(RexStreamQuerySchema), (c) =>
       rexEvents(
         rex,
         c.req.raw,
         { session: c.req.param('session'), block: c.req.param('block') },
+        c.req.valid('query'),
         hooks(c),
       ),
     )
@@ -404,3 +418,5 @@ export const createRexRoutes = (
       (c) => act(c, { rex, agents }, c.req.param('session'), c.req.valid('json')),
     )
     .route('/blocks', createBlockRoutes(rex, hooks, terminalChat, known));
+
+export type RexApp = ReturnType<typeof createRexRoutes>;

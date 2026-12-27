@@ -8,7 +8,7 @@ import { ProviderIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Maximize2, Minimize2, Power, SquareTerminal, X } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { FC, PointerEvent } from 'react';
+import type { FC, PointerEvent, ReactNode } from 'react';
 
 import { useOpenClaudeArtifact } from '~/web/artifacts/claude-artifact-open';
 import type { BrowserTarget } from '~/web/browser/open-url';
@@ -19,6 +19,7 @@ import { shellRoutes } from './api';
 import type { ActiveTerminalChatHarness } from './api';
 import { clampTerminalHeight, useTerminalHeight } from './height';
 import { TerminalChatView } from './TerminalChatView';
+import { useChatToggle } from './useChatToggle';
 import { useTerminalChatHarness } from './useTerminalChat';
 
 import './assets/terminal.css';
@@ -28,24 +29,7 @@ const TerminalView = lazy(() =>
   import('./TerminalView').then((module) => ({ default: module.TerminalView })),
 );
 
-const useTerminalChatToggle = (id: string) => {
-  const harness = useTerminalChatHarness(id);
-  const [openedFor, setOpenedFor] = useState<{ id: string; harness: string }>();
-
-  const chatOpen = Boolean(
-    harness && openedFor?.id === id && openedFor.harness === harness.harness,
-  );
-
-  const toggleChat = () => {
-    if (!harness) return;
-
-    setOpenedFor(chatOpen ? undefined : { id, harness: harness.harness });
-  };
-
-  const closeChat = () => setOpenedFor(undefined);
-
-  return { harness, chatOpen, toggleChat, closeChat };
-};
+const useTerminalChatToggle = (id: string) => useChatToggle(id, useTerminalChatHarness(id));
 
 type ChatToggleProps = {
   harness: ActiveTerminalChatHarness;
@@ -53,7 +37,7 @@ type ChatToggleProps = {
   onToggle: () => void;
 };
 
-const ChatToggle: FC<ChatToggleProps> = ({ harness, chatOpen, onToggle }) => (
+export const ChatToggle: FC<ChatToggleProps> = ({ harness, chatOpen, onToggle }) => (
   <ToggleIconButton
     label={chatOpen ? 'Show terminal' : `Open ${harness.name} chat view`}
     isSelected={chatOpen}
@@ -171,24 +155,20 @@ const TerminalHeading: FC<TerminalHeadingProps> = ({
 
 type TerminalBodyProps = {
   id: string;
-  takeFocus?: boolean;
   harness: ActiveTerminalChatHarness | null;
   chatOpen: boolean;
-  onDirectory: (directory: string) => void;
-  onExit: () => void;
   onSwitchToTerminal: () => void;
   onOpenArtifact?: (artifact: ClaudeArtifact) => void;
+  children: ReactNode;
 };
 
-const TerminalBody: FC<TerminalBodyProps> = ({
+export const TerminalBody: FC<TerminalBodyProps> = ({
   id,
-  takeFocus,
   harness,
   chatOpen,
-  onDirectory,
-  onExit,
   onSwitchToTerminal,
   onOpenArtifact,
+  children,
 }) => (
   <div className="terminal-body" data-chat-open={chatOpen || undefined}>
     <div className="terminal-surface" aria-hidden={chatOpen || undefined}>
@@ -199,13 +179,7 @@ const TerminalBody: FC<TerminalBodyProps> = ({
           </div>
         }
       >
-        <TerminalView
-          key={id}
-          id={id}
-          takeFocus={takeFocus}
-          onDirectory={onDirectory}
-          onExit={onExit}
-        />
+        {children}
       </Suspense>
     </div>
     {chatOpen && harness && (
@@ -234,18 +208,18 @@ export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit })
           <ChatToggle harness={harness} chatOpen={chatOpen} onToggle={toggleChat} />
         </div>
       )}
-      <TerminalBody
-        id={id}
-        takeFocus={takeFocus}
-        harness={harness}
-        chatOpen={chatOpen}
-        onDirectory={keepFolder}
-        onExit={() => {
-          closeChat();
-          onExit();
-        }}
-        onSwitchToTerminal={closeChat}
-      />
+      <TerminalBody id={id} harness={harness} chatOpen={chatOpen} onSwitchToTerminal={closeChat}>
+        <TerminalView
+          key={id}
+          id={id}
+          takeFocus={takeFocus}
+          onDirectory={keepFolder}
+          onExit={() => {
+            closeChat();
+            onExit();
+          }}
+        />
+      </TerminalBody>
     </div>
   );
 };
@@ -288,21 +262,21 @@ export const TerminalPane: FC<TerminalPaneProps> = ({
         onEndShell={closeChat}
         onClose={onClose}
       />
-      <TerminalBody
-        id={id}
-        takeFocus={takeFocus}
-        harness={harness}
-        chatOpen={chatOpen}
-        onDirectory={(opened) => {
-          setShell(opened);
-          onOpened();
-        }}
-        onExit={() => {
-          closeChat();
-          onClose();
-        }}
-        onSwitchToTerminal={closeChat}
-      />
+      <TerminalBody id={id} harness={harness} chatOpen={chatOpen} onSwitchToTerminal={closeChat}>
+        <TerminalView
+          key={id}
+          id={id}
+          takeFocus={takeFocus}
+          onDirectory={(opened) => {
+            setShell(opened);
+            onOpened();
+          }}
+          onExit={() => {
+            closeChat();
+            onClose();
+          }}
+        />
+      </TerminalBody>
     </section>
   );
 };
@@ -355,17 +329,22 @@ export const TerminalPanel: FC<TerminalPanelProps> = ({
         />
         <TerminalBody
           id={id}
-          takeFocus={opened.takeFocus}
           harness={harness}
           chatOpen={chatOpen}
-          onDirectory={(opened) => setShell({ id, folder: opened })}
-          onExit={() => {
-            closeChat();
-            onClose();
-          }}
           onSwitchToTerminal={closeChat}
           onOpenArtifact={onOpenArtifact}
-        />
+        >
+          <TerminalView
+            key={id}
+            id={id}
+            takeFocus={opened.takeFocus}
+            onDirectory={(opened) => setShell({ id, folder: opened })}
+            onExit={() => {
+              closeChat();
+              onClose();
+            }}
+          />
+        </TerminalBody>
       </div>
     </section>
   );

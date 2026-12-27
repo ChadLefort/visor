@@ -48,7 +48,9 @@ const RexPaneSchema = z.object({
   floating: z.boolean(),
 });
 
-type RexLayout =
+export type RexPane = z.infer<typeof RexPaneSchema>;
+
+export type RexLayout =
   | { pane: string }
   | {
       split: {
@@ -84,16 +86,20 @@ const RexWindowSchema = z.object({
   panes: z.array(RexPaneSchema),
 });
 
+export type RexWindow = z.infer<typeof RexWindowSchema>;
+
+const RexSessionSchema = z.object({
+  id: RexSessionIdSchema,
+  label: z.string(),
+  active: z.nullable(z.string()),
+  windows: z.array(RexWindowSchema),
+});
+
+export type RexSession = z.infer<typeof RexSessionSchema>;
+
 export const RexSessionsSchema = z.object({
   available: z.boolean(),
-  sessions: z.array(
-    z.object({
-      id: RexSessionIdSchema,
-      label: z.string(),
-      active: z.nullable(z.string()),
-      windows: z.array(RexWindowSchema),
-    }),
-  ),
+  sessions: z.array(RexSessionSchema),
   keys: z.record(z.string(), z.array(z.string())),
   popups: z.array(z.string()),
 });
@@ -169,7 +175,15 @@ export const REX_EVENTS = {
   sessions: 'sessions',
 } as const;
 
-export type RexStatusEvent = { block: string; status: RexStatus };
+export const RexStreamQuerySchema = z.object({ snapshot: z.optional(z.literal('gzip')) });
+
+export type RexStreamQuery = z.infer<typeof RexStreamQuerySchema>;
+
+export const RexSizeEventSchema = z.object({ cols: z.int(), rows: z.int() });
+
+export const RexStatusEventSchema = z.object({ block: z.string(), status: RexStatusSchema });
+
+export type RexStatusEvent = z.infer<typeof RexStatusEventSchema>;
 
 export type RexSessionsEvent = { session: string };
 
@@ -207,3 +221,11 @@ export const rexNoticePath = (session: string, block: string) =>
 export const isRexNoticePath = (path: string) => path.startsWith('/rex/');
 
 export const rexPaneKey = (session: string, block: string) => `rex:${session}:${block}`;
+
+const PANE_KEY = /^rex:(session:[^:]+):(block:[^:]+)$/;
+
+export const rexPaneOf = (key: string) => {
+  const [, session, block] = PANE_KEY.exec(key) ?? [];
+
+  return session && block ? { session, block } : undefined;
+};

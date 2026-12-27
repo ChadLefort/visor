@@ -1,0 +1,106 @@
+.rex-window {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.rex-window-room {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: var(--space-2);
+}
+
+.rex-window-room[data-alone] {
+  margin: 0;
+}
+
+.rex-split {
+  display: flex;
+  position: absolute;
+  flex-direction: column;
+  inset: 0;
+  overflow: hidden;
+  background: var(--terminal-background, var(--panel-solid));
+}
+
+.rex-split[data-framed] {
+  inset: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: border-color var(--motion-fast);
+}
+
+.rex-split[data-floating] {
+  box-shadow: var(--shadow-popover);
+}
+
+.rex-split[data-framed][data-lit] {
+  border-color: var(--accent-border);
+}
+
+.rex-split-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 26px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--dim);
+  font: 500 var(--text-xs) var(--mono);
+  user-select: none;
+}
+
+.rex-split[data-lit] > .rex-split-header {
+  color: var(--text);
+}
+
+.rex-split-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rex-split-header .icon-button {
+  min-width: 22px;
+  min-height: 22px;
+  padding: 0;
+}
+
+/* oxlint-disable-next-line visor/comments -- the terminal keeps the size Rex gave it, which can be another client's, so its last rows show and a wider one scrolls */
+.rex-terminal-host {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow-x: auto;
+}
+
+.rex-terminal-host > * {
+  flex: none;
+  margin-bottom: auto;
+}
+
+.rex-window-trouble {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 30px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--dim);
+  font-size: var(--text-xs);
+}
+
+.rex-window-trouble::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+  content: '';
+}

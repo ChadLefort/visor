@@ -1,12 +1,8 @@
-import { TERMINAL_KEYS, terminalVariable } from '@visor/shared/appearance/themes';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { call, errorText } from '@visor/ui/api';
-import { runShortcut } from '@visor/ui/commands/registry';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { openEventSource } from '@visor/ui/streams/event-source';
-import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
-import { FitAddon, Ghostty, Terminal } from 'ghostty-web';
-import wasm from 'ghostty-web/ghostty-vt.wasm?url';
+import type { FitAddon, Terminal } from 'ghostty-web';
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { FC } from 'react';
@@ -16,20 +12,8 @@ import { useTheme } from '~/web/themes/apply';
 
 import { shellRoutes } from './api';
 import type { ShellRoutes } from './api';
+import { loadGhostty, openTerminal } from './ghostty';
 import { createTerminalInput } from './terminal-input';
-import { openWebLink } from './terminal-links';
-
-// An installed Nerd Font draws prompt icons and powerline glyphs; the bundled font covers the rest.
-const FONT_FAMILY =
-  '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "Symbols Nerd Font Mono", "JetBrains Mono", "Nerd Glyphs", ui-monospace, monospace';
-
-const terminalTheme = () => {
-  const style = getComputedStyle(document.documentElement);
-
-  return Object.fromEntries(
-    TERMINAL_KEYS.map((key) => [key, style.getPropertyValue(terminalVariable(key)).trim()]),
-  );
-};
 
 // A shell that dies this soon never really started, so it stays on screen to say so rather than
 // closing before the owner sees anything.
@@ -41,34 +25,6 @@ type TerminalEvents = {
   failed: (error: unknown) => void;
   opened: (directory: string) => void;
   takeFocus: () => boolean;
-};
-
-const createTerminal = (ghostty: Ghostty, element: HTMLElement, autoFocus: boolean) => {
-  const terminal = new Terminal({
-    ghostty,
-    autoFocus,
-    fontSize: 14,
-    fontFamily: FONT_FAMILY,
-    theme: terminalTheme(),
-    cursorBlink: true,
-    scrollback: 10_000,
-    onLinkActivate: openWebLink,
-  });
-
-  const fit = new FitAddon();
-
-  terminal.loadAddon(fit);
-  terminal.open(element);
-  terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
-  fit.fit();
-  fit.observeResize();
-
-  // App shortcuts still work with the shell focused, without taking its Ctrl keys.
-  terminal.attachCustomKeyEventHandler(
-    (event) => event.type !== 'keydown' || !runShortcut(event, true),
-  );
-
-  return { terminal, fit };
 };
 
 const wireInput = (
@@ -147,18 +103,15 @@ const startTerminal = (
   let cleanup = () => {};
 
   void (async () => {
-    // The bundled copy is a data: URL, which the CSP refuses; this one is served same-origin.
-    const ghostty = await Ghostty.load(wasm);
-
-    // A canvas never fetches a font itself, and the glyphs only load for a character in their range.
-    await Promise.all([
-      document.fonts.load('14px "JetBrains Mono"'),
-      document.fonts.load('14px "Nerd Glyphs"', '\ue0b0'),
-    ]);
+    const ghostty = await loadGhostty();
 
     if (disposed) return;
 
-    const { terminal, fit } = createTerminal(ghostty, element, takeFocus());
+    const { terminal, fit } = openTerminal(ghostty, element, { autoFocus: takeFocus() });
+
+    fit.fit();
+    fit.observeResize();
+
     const { replay, release } = wireInput(terminal, fit, shell, failed);
 
     cleanup = release;

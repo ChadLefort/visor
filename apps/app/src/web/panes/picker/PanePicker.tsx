@@ -26,6 +26,10 @@ import type { Entry } from '~/web/commands/useSearchSections';
 import { useViews } from '~/web/views/useViews';
 import { VIEW_ICONS } from '~/web/views/view-icons';
 
+import { RexPrograms } from '../rex/RexPrograms';
+import { RexThumbnail } from '../rex/RexThumbnail';
+import { useRexSections } from '../rex/useRexSections';
+import type { RexEntry } from '../rex/useRexSections';
 import { cancel, fill, openTerminal, picked } from '../stage/actions';
 import { usePaneWindow } from '../window/pane-window';
 import { PickerBar } from './PickerBar';
@@ -71,11 +75,14 @@ const useTiles = (pane: string): Entry[] => {
   ];
 };
 
+type PickerSection = { id: string; title: string; entries: RexEntry[] };
+
 // oxlint-disable-next-line visor/comments -- the palette's entries navigate the page pane, which hands the page to this one
 const useListed = (pane: string, query: string) => {
   const tiles = useTiles(pane);
   const { contains } = useFilter({ sensitivity: 'base' });
   const typed = query.trim();
+  const rex = useRexSections(pane, typed);
 
   const found = usePaletteSections(typed ? 'all' : 'chats', query)
     .sections.filter(({ category }) => category !== 'actions')
@@ -91,25 +98,34 @@ const useListed = (pane: string, query: string) => {
       })),
     }));
 
-  const sections = [{ id: 'tiles', title: 'Places', entries: tiles }, ...found]
-    .map((section) => ({
-      ...section,
-      entries: section.entries.filter(
-        (entry: Entry) => entry.found || contains(`${entry.label} ${entry.detail ?? ''}`, typed),
-      ),
-    }))
-    .filter((section) => section.entries.length > 0);
+  const matching = (section: PickerSection) => ({
+    ...section,
+    entries: section.entries.filter(
+      (entry) => entry.found || contains(`${entry.label} ${entry.detail ?? ''}`, typed),
+    ),
+  });
+
+  const sections = [
+    matching({ id: 'tiles', title: 'Places', entries: tiles }),
+    ...rex,
+    ...found.map(matching),
+  ].filter((section) => section.entries.length > 0);
 
   return { tiles, sections };
 };
 
-const PickerRow = ({ entry, number }: { entry: Entry; number?: string }) => {
+const PickerRow = ({ entry, number }: { entry: RexEntry; number?: string }) => {
   const Icon = entry.icon;
 
   return (
     <ListBoxItem id={entry.id} textValue={entry.label}>
-      <Icon size={16} aria-hidden="true" />
+      {entry.window ? (
+        <RexThumbnail window={entry.window} />
+      ) : (
+        <Icon size={16} aria-hidden="true" />
+      )}
       <Text slot="label">{entry.label}</Text>
+      {entry.window && <RexPrograms window={entry.window} />}
       {entry.detail && <Text slot="description">{entry.detail}</Text>}
       {number && <Keyboard>{number}</Keyboard>}
     </ListBoxItem>

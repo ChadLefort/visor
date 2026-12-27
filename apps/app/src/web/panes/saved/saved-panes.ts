@@ -25,6 +25,7 @@ const PaneSchema = z.object({
   href: z.optional(z.string()),
   shell: z.optional(z.string()),
   folder: z.optional(z.string()),
+  rex: z.optional(z.object({ session: z.string(), window: z.string() })),
 });
 
 const SavedSchema = z.object({
@@ -66,6 +67,10 @@ const keptPane = (content: PaneContent | undefined) => {
   if (content?.kind === 'page') return { href: content.router.history.location.href };
 
   if (content?.kind === 'terminal') return { shell: content.shell, folder: content.folder };
+
+  if (content?.kind === 'rex') {
+    return { rex: { session: content.session, window: content.window } };
+  }
 
   return {};
 };

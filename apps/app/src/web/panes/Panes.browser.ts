@@ -3,6 +3,8 @@ import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
+import { rexNewWindow, rexSessions } from '~/web/rex/sessions/rex-sessions.fixture';
+
 const FIXTURE = new URL('./Panes.fixture.tsx', import.meta.url);
 
 const pane = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
@@ -278,6 +280,80 @@ test('Vim’s pane keys leave a terminal, which gets them when nothing is that w
   await page.keyboard.press('Control+l');
   await expect(terminal).toBeFocused();
   await expect(terminal).toHaveAttribute('data-heard', 'lkj');
+});
+
+test('a Rex window opens in a pane, keys walk its splits, and it is back after a reload until Rex closes it', async ({
+  page,
+  openFixture,
+}) => {
+  let sessions = rexSessions('build');
+
+  await fakeBackend(page, (request) =>
+    new URL(request.url).pathname === '/api/rex/sessions'
+      ? Response.json(sessions)
+      : Response.json({ error: 'Not in this fixture.' }, { status: 404 }),
+  );
+  await openFixture(FIXTURE, { path: '/todos' });
+  await page.keyboard.press('ControlOrMeta+Backslash');
+  await page.getByRole('option', { name: /^build/ }).click();
+
+  const rex = pane(page, 'Rex, pane 2 of 2');
+  const terminal = (name: string) => pane(page, name).locator('[data-terminal-host]');
+
+  await expect(terminal('server')).toBeFocused();
+  await expect(rex.getByRole('img', { name: 'Needs you' })).toHaveCount(2);
+
+  await page.keyboard.press('Control+Alt+ArrowRight');
+  await expect(terminal('tests')).toBeFocused();
+  await page.keyboard.press('Control+Alt+ArrowLeft');
+  await expect(terminal('server')).toBeFocused();
+  await page.keyboard.press('Control+Alt+ArrowLeft');
+  await inside(page, 'Todos, pane 1 of 2');
+
+  await page.evaluate('window.vimMode(true)');
+  await page.keyboard.press('Control+l');
+  await expect(terminal('server')).toBeFocused();
+  await page.keyboard.press('Control+l');
+  await expect(terminal('tests')).toBeFocused();
+
+  await page.reload();
+  await expect(terminal('tests')).toBeVisible();
+
+  sessions = rexSessions();
+  await page.reload();
+  await expect(rex.getByRole('heading', { name: 'This Rex window closed' })).toBeVisible();
+  await rex.getByRole('button', { name: 'Pick something else' }).click();
+  await rex.getByRole('option', { name: /^Calendar/ }).click();
+  await expect(pane(page, 'Calendar, pane 2 of 2')).toBeVisible();
+});
+
+test('pressing New window twice makes one, and the pane shows it', async ({
+  page,
+  openFixture,
+}) => {
+  let made = 0;
+
+  await fakeBackend(page, (request) => {
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/rex/sessions') {
+      return Response.json(made ? rexSessions('build', 'made') : rexSessions('build'));
+    }
+
+    if (!pathname.endsWith('/actions')) {
+      return Response.json({ error: 'Not in this fixture.' }, { status: 404 });
+    }
+
+    made += 1;
+
+    return Response.json(rexNewWindow);
+  });
+  await openFixture(FIXTURE, { path: '/todos' });
+  await page.keyboard.press('ControlOrMeta+Backslash');
+  await page.getByRole('option', { name: 'New window' }).dblclick();
+  await expect(pane(page, 'shell').locator('[data-terminal-host]')).toBeFocused();
+  await expect(page.getByText('aperture › made here')).toBeVisible();
+  expect(made).toBe(1);
 });
 
 test('a chat counts as in view, and as read, only while its tab is in front', async ({

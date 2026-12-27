@@ -1,0 +1,34 @@
+.pane-rex {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pane-rex-note {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  color: var(--dim);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.pane-rex-note h2 {
+  margin-top: var(--space-2);
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.pane-rex-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

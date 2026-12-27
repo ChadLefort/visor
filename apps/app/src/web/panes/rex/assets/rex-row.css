@@ -1,0 +1,22 @@
+.rex-thumbnail rect {
+  fill: var(--surface-active);
+  stroke: var(--dim);
+}
+
+.rex-programs {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.rex-programs > span {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-active);
+  color: var(--muted);
+  font: 500 var(--text-xs) var(--mono);
+}
+
+/* oxlint-disable-next-line visor/comments -- as wide as the pictures of windows it is listed with */
+.pane-picker-list section:has(.rex-thumbnail) [role='option'] > svg {
+  width: 30px;
+}

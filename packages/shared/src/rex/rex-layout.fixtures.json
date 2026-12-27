@@ -1,0 +1,369 @@
+{
+  "room": [0, 0, 1008, 608],
+  "gap": 8,
+  "labels": {
+    "blocked": "Needs you",
+    "working": "Working",
+    "error": "Failed",
+    "done": "Done"
+  },
+  "cases": [
+    {
+      "about": "nested splits, one of them holding a block that isn't a terminal",
+      "number": 2,
+      "window": {
+        "id": "window:1",
+        "label": "",
+        "focused": "block:00000000-0000-4000-8000-00000000000c",
+        "zoomed": null,
+        "layout": {
+          "split": {
+            "direction": "horizontal",
+            "ratio": 0.5,
+            "before": {
+              "pane": "block:00000000-0000-4000-8000-00000000000a"
+            },
+            "after": {
+              "split": {
+                "direction": "vertical",
+                "ratio": 0.25,
+                "before": {
+                  "pane": "block:00000000-0000-4000-8000-00000000000b"
+                },
+                "after": {
+                  "split": {
+                    "direction": "horizontal",
+                    "ratio": 0.5,
+                    "before": {
+                      "pane": "block:00000000-0000-4000-8000-00000000000c"
+                    },
+                    "after": {
+                      "pane": "block:00000000-0000-4000-8000-00000000000d"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "panes": [
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000a",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000a",
+            "label": "claude",
+            "program": "claude",
+            "status": "working",
+            "rect": [0, 0, 0.5, 1],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000b",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000b",
+            "label": "",
+            "program": "zsh",
+            "status": "idle",
+            "rect": [0.5, 0, 0.5, 0.25],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000c",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000c",
+            "label": "dev server",
+            "program": "bun",
+            "status": "blocked",
+            "rect": [0.5, 0.25, 0.25, 0.75],
+            "floating": false
+          }
+        ]
+      },
+      "name": "dev server",
+      "count": "3 panes",
+      "programs": ["claude", "bun"],
+      "status": "blocked",
+      "frames": {
+        "block:00000000-0000-4000-8000-00000000000a": [0, 0, 500, 608],
+        "block:00000000-0000-4000-8000-00000000000b": [508, 0, 500, 150],
+        "block:00000000-0000-4000-8000-00000000000c": [508, 158, 500, 450]
+      },
+      "moves": [
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000a"],
+          "side": "right",
+          "to": "block:00000000-0000-4000-8000-00000000000c"
+        },
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000c"],
+          "side": "up",
+          "to": "block:00000000-0000-4000-8000-00000000000b"
+        },
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000b"],
+          "side": "left",
+          "to": "block:00000000-0000-4000-8000-00000000000a"
+        },
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000c"],
+          "side": "down",
+          "to": null
+        },
+        {
+          "recent": [],
+          "side": "left",
+          "to": "block:00000000-0000-4000-8000-00000000000a"
+        }
+      ],
+      "entries": [
+        {
+          "edge": "left",
+          "recent": [],
+          "to": "block:00000000-0000-4000-8000-00000000000a"
+        },
+        {
+          "edge": "right",
+          "recent": [],
+          "to": "block:00000000-0000-4000-8000-00000000000b"
+        },
+        {
+          "edge": "right",
+          "recent": [
+            "block:00000000-0000-4000-8000-00000000000a",
+            "block:00000000-0000-4000-8000-00000000000c"
+          ],
+          "to": "block:00000000-0000-4000-8000-00000000000c"
+        },
+        {
+          "edge": "down",
+          "recent": ["block:00000000-0000-4000-8000-00000000000c"],
+          "to": "block:00000000-0000-4000-8000-00000000000c"
+        }
+      ]
+    },
+    {
+      "about": "a zoomed pane is the only one shown",
+      "number": 1,
+      "window": {
+        "id": "window:1",
+        "label": "api",
+        "focused": "block:00000000-0000-4000-8000-00000000000b",
+        "zoomed": "block:00000000-0000-4000-8000-00000000000b",
+        "layout": {
+          "split": {
+            "direction": "horizontal",
+            "ratio": 0.5,
+            "before": {
+              "pane": "block:00000000-0000-4000-8000-00000000000a"
+            },
+            "after": {
+              "split": {
+                "direction": "vertical",
+                "ratio": 0.25,
+                "before": {
+                  "pane": "block:00000000-0000-4000-8000-00000000000b"
+                },
+                "after": {
+                  "split": {
+                    "direction": "horizontal",
+                    "ratio": 0.5,
+                    "before": {
+                      "pane": "block:00000000-0000-4000-8000-00000000000c"
+                    },
+                    "after": {
+                      "pane": "block:00000000-0000-4000-8000-00000000000d"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "panes": [
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000a",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000a",
+            "label": "claude",
+            "program": "claude",
+            "status": "done",
+            "rect": [0, 0, 0.5, 1],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000b",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000b",
+            "label": "",
+            "program": "zsh",
+            "status": "error",
+            "rect": [0.5, 0, 0.5, 0.25],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000c",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000c",
+            "label": "dev server",
+            "program": "bun",
+            "status": "idle",
+            "rect": [0.5, 0.25, 0.25, 0.75],
+            "floating": false
+          }
+        ]
+      },
+      "name": "api",
+      "count": "3 panes",
+      "programs": ["claude", "bun"],
+      "status": "error",
+      "frames": {
+        "block:00000000-0000-4000-8000-00000000000b": [0, 0, 1008, 608]
+      },
+      "moves": [
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000b"],
+          "side": "left",
+          "to": null
+        }
+      ],
+      "entries": [
+        {
+          "edge": "left",
+          "recent": ["block:00000000-0000-4000-8000-00000000000a"],
+          "to": "block:00000000-0000-4000-8000-00000000000b"
+        }
+      ]
+    },
+    {
+      "about": "a pane alone fills the window",
+      "number": 3,
+      "window": {
+        "id": "window:1",
+        "label": "",
+        "focused": null,
+        "zoomed": null,
+        "layout": {
+          "pane": "block:00000000-0000-4000-8000-00000000000a"
+        },
+        "panes": [
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000a",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000a",
+            "label": "",
+            "program": "Fish",
+            "status": "idle",
+            "rect": [0, 0, 1, 1],
+            "floating": false
+          }
+        ]
+      },
+      "name": "Tab 3",
+      "count": "1 pane",
+      "programs": [],
+      "status": "idle",
+      "frames": {
+        "block:00000000-0000-4000-8000-00000000000a": [0, 0, 1008, 608]
+      },
+      "moves": [
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000a"],
+          "side": "down",
+          "to": null
+        }
+      ],
+      "entries": [
+        {
+          "edge": "up",
+          "recent": [],
+          "to": "block:00000000-0000-4000-8000-00000000000a"
+        }
+      ]
+    },
+    {
+      "about": "panes Rex gave no layout, with one floating over them",
+      "number": 1,
+      "window": {
+        "id": "window:1",
+        "label": "",
+        "focused": "block:00000000-0000-4000-8000-00000000000a",
+        "zoomed": null,
+        "layout": null,
+        "panes": [
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000f",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000f",
+            "label": "notes",
+            "program": "nvim",
+            "status": "idle",
+            "rect": [0.25, 0.25, 0.5, 0.5],
+            "floating": true
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000a",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000a",
+            "label": "",
+            "program": "",
+            "status": "done",
+            "rect": [0, 0, 0.5, 1],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000b",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000b",
+            "label": "",
+            "program": "zsh",
+            "status": "idle",
+            "rect": [0.5, 0, 0.5, 0.5],
+            "floating": false
+          },
+          {
+            "id": "block:00000000-0000-4000-8000-00000000000c",
+            "paneKey": "rex:session:00000000-0000-4000-8000-000000000001:block:00000000-0000-4000-8000-00000000000c",
+            "label": "",
+            "program": "zsh",
+            "status": "idle",
+            "rect": [0.5, 0.5, 0.5, 0.5],
+            "floating": false
+          }
+        ]
+      },
+      "name": "Tab 1",
+      "count": "4 panes",
+      "programs": ["nvim"],
+      "status": "done",
+      "frames": {
+        "block:00000000-0000-4000-8000-00000000000f": [252, 152, 504, 304],
+        "block:00000000-0000-4000-8000-00000000000a": [4, 4, 496, 600],
+        "block:00000000-0000-4000-8000-00000000000b": [508, 4, 496, 296],
+        "block:00000000-0000-4000-8000-00000000000c": [508, 308, 496, 296]
+      },
+      "moves": [
+        {
+          "recent": [
+            "block:00000000-0000-4000-8000-00000000000a",
+            "block:00000000-0000-4000-8000-00000000000c",
+            "block:00000000-0000-4000-8000-00000000000b"
+          ],
+          "side": "right",
+          "to": "block:00000000-0000-4000-8000-00000000000c"
+        },
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000a"],
+          "side": "right",
+          "to": "block:00000000-0000-4000-8000-00000000000b"
+        },
+        {
+          "recent": ["block:00000000-0000-4000-8000-00000000000f"],
+          "side": "left",
+          "to": null
+        }
+      ],
+      "entries": [
+        {
+          "edge": "down",
+          "recent": ["block:00000000-0000-4000-8000-00000000000c"],
+          "to": "block:00000000-0000-4000-8000-00000000000c"
+        },
+        {
+          "edge": "left",
+          "recent": ["block:00000000-0000-4000-8000-00000000000f"],
+          "to": "block:00000000-0000-4000-8000-00000000000a"
+        }
+      ]
+    }
+  ]
+}

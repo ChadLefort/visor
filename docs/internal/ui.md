@@ -91,6 +91,7 @@ A split web window (`apps/app/src/web/panes`) draws each pane as its own small a
 - Media queries measure the window. A tiled pane's `main` is the `pane` container, so lay out narrow panes with `@container pane (max-width: …)`.
 - Each pane carries `data-vim-tile`. A shared `data-vim-pane` name joins parts only within one pane, and `Space w` jumps stay in the current one.
 - Only the current page's pane registers commands.
+- Each split of a Rex window is a `data-vim-pane` of its own, marked `data-rex-block`. The pane arrows walk the splits by the rules in `packages/shared/src/rex/rex-layout.ts`, which the Mac app matches through `rex-layout.fixtures.json`.
 
 ## Phone layout
 

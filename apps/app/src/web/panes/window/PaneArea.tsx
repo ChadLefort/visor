@@ -37,6 +37,10 @@ const PaneTerminal = lazy(() =>
   import('../terminal/PaneTerminal').then((module) => ({ default: module.PaneTerminal })),
 );
 
+const PaneRex = lazy(() =>
+  import('../rex/PaneRex').then((module) => ({ default: module.PaneRex })),
+);
+
 type PaneBodyProps = {
   id: string;
   content: PaneContent | undefined;
@@ -52,6 +56,14 @@ const PaneBody = ({ id, content, current, shown, tickets }: PaneBodyProps) => {
     return (
       <Suspense>
         <PaneTerminal id={id} shell={content.shell} />
+      </Suspense>
+    );
+  }
+
+  if (content?.kind === 'rex') {
+    return (
+      <Suspense>
+        <PaneRex id={id} content={content} />
       </Suspense>
     );
   }
@@ -78,6 +90,8 @@ const usePaneName = (content: PaneContent | undefined) => {
   const view = viewFromPath(path);
 
   if (content?.kind === 'terminal') return { title: 'Terminal', view: undefined };
+
+  if (content?.kind === 'rex') return { title: 'Rex', view: undefined };
 
   if (content?.kind === 'empty') return { title: 'New pane', view: undefined };
 

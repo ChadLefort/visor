@@ -27,12 +27,14 @@ import type { PaneLayout } from '@visor/shared/panes/pane-layout';
 import { axisOf, leaves, opposite } from '@visor/shared/panes/pane-tree';
 import type { PaneSide } from '@visor/shared/panes/pane-tree';
 import { PANE_LIMITS } from '@visor/shared/panes/window-panes';
+import { rexEntry, rexNeighbor } from '@visor/shared/rex/rex-layout';
 import type { PaneShellPlace } from '@visor/shared/terminal/terminals';
 import { toast } from '@visor/ui/toasts/toast';
 import { announce } from 'react-aria/private/live-announcer/LiveAnnouncer';
 
 import { carryOutsideCode } from '~/web/code/hooks';
 
+import { rexWindowIn } from '../rex/rex-window-in';
 import type { SavedPanes } from '../saved/saved-panes';
 import {
   contentsOf,
@@ -86,7 +88,7 @@ type Content = (before: PaneLayout) => PaneContent;
 // oxlint-disable-next-line visor/comments -- undefined when there is no room, which it has said by then
 type Change = (split: SplitState) => Partial<SplitState> | undefined;
 
-type Filling = { href: string } | { shell: string; folder: string };
+type Filling = { href: string } | Extract<PaneContent, { kind: 'terminal' | 'rex' }>;
 
 const GONE = 'That terminal has closed.';
 export const ELSEWHERE = 'That page is open in another pane.';
@@ -95,6 +97,9 @@ const state = () => paneWindow.getState();
 
 const lastFocus = new Map<string, HTMLElement>();
 
+const KEYS_TO =
+  '[data-autofocus], [data-terminal-host], main, [data-composer] [contenteditable="true"]';
+
 // oxlint-disable-next-line visor/comments -- browsers refuse focus on what isn't drawn yet, or was drawn and is gone
 export const reveal = (id: string) =>
   requestAnimationFrame(() => {
@@ -102,12 +107,19 @@ export const reveal = (id: string) =>
     if (state().renaming) return;
 
     const pane = paneElement(id);
-    const main = pane?.querySelector<HTMLElement>('[data-autofocus], [data-terminal-host], main');
+    const part = pane?.querySelector<HTMLElement>('[data-rex-block][data-focused]') ?? pane;
+    const last = lastFocus.get(id);
 
-    for (const target of [lastFocus.get(id), main, pane]) {
-      if (pane?.contains(document.activeElement)) return;
+    if (!part) return;
 
-      target?.focus({ preventScroll: true });
+    for (const target of [
+      ...(last && part.contains(last) ? [last] : []),
+      ...part.querySelectorAll<HTMLElement>(KEYS_TO),
+      part,
+    ]) {
+      if (part.contains(document.activeElement)) return;
+
+      target.focus({ preventScroll: true });
     }
   });
 
@@ -126,6 +138,21 @@ export const focus = (id: string, { dom = false }: { dom?: boolean } = {}) => {
   }
 
   if (dom) reveal(id);
+};
+
+export const focusSplit = (id: string, block: string, how?: { dom: boolean }) => {
+  const { split } = state();
+  const content = split?.contents[id];
+
+  if (!split || content?.kind !== 'rex') return;
+
+  if (content.recent[0] !== block) {
+    const recent = [block, ...content.recent.filter((other) => other !== block)];
+
+    commit({ contents: { ...split.contents, [id]: { ...content, recent } } });
+  }
+
+  focus(id, how);
 };
 
 export const enter = (target: Element) => {
@@ -150,10 +177,13 @@ const paneOfRouter = (router: PageRouter) =>
     return content?.kind === 'page' && content.router === router;
   });
 
+const isTerminal = (content: PaneContent | undefined) =>
+  content?.kind === 'terminal' || content?.kind === 'rex';
+
 const land = (id: string, href: string) => {
   const kept = state().split;
 
-  if (kept?.contents[id]?.kind === 'terminal' && kept.picking !== id) void openBeside(href);
+  if (isTerminal(kept?.contents[id]) && kept?.picking !== id) void openBeside(href);
   else void fill(id, { href });
 };
 
@@ -168,8 +198,7 @@ const fillWaiting = (router: PageRouter, path: string) => {
   const changing = picking === focused;
 
   // oxlint-disable-next-line visor/comments -- focused but not the page pane, it is empty, still loading or a terminal
-  const waiting =
-    !page || (focused !== page && (changing || split.contents[focused]?.kind !== 'terminal'));
+  const waiting = !page || (focused !== page && (changing || !isTerminal(split.contents[focused])));
 
   if (waiting) {
     land(focused, path);
@@ -453,7 +482,7 @@ export const fill = async (id: string, what: Filling) => {
   if (!('href' in what)) {
     keep({ id: newId(), content });
     commit({
-      contents: { ...shown.contents, [id]: { kind: 'terminal', ...what } },
+      contents: { ...shown.contents, [id]: what },
       picking: undefined,
     });
     focus(id, { dom: true });
@@ -723,7 +752,7 @@ export const openTerminal = async (id: string) => {
     const now = state().split;
 
     if (now && (now.picking === id || now.contents[id]?.kind === 'empty')) {
-      await fill(id, { shell: shell.id, folder: shell.folder });
+      await fill(id, { kind: 'terminal', shell: shell.id, folder: shell.folder });
     } else {
       await endShell(shell.id);
     }
@@ -756,9 +785,27 @@ const across = (side: PaneSide) => {
 };
 
 export const focusSide = (side: PaneSide) => {
-  const next = across(side)?.next;
+  const at = across(side);
 
-  if (next) focus(next, { dom: true });
+  if (!at) return;
+
+  const { shown, focused, next } = at;
+  const here = rexWindowIn(shown.contents[focused]);
+  const beside = here && rexNeighbor(here.window, side, here.recent);
+
+  if (beside) {
+    focusSplit(focused, beside, { dom: true });
+
+    return;
+  }
+
+  if (!next) return;
+
+  const there = rexWindowIn(shown.contents[next]);
+  const entry = there && rexEntry(there.window, opposite(side), there.recent);
+
+  if (entry) focusSplit(next, entry, { dom: true });
+  else focus(next, { dom: true });
 };
 
 const moved = (id: string, change: Partial<SplitState>) => {
@@ -906,6 +953,8 @@ const restoredContent = (
   open: ReadonlySet<string> | undefined,
 ): PaneContent => {
   if (kept?.href !== undefined) return { kind: 'page', router: page(kept.href), ready: false };
+
+  if (kept?.rex) return { kind: 'rex', ...kept.rex, recent: [] };
 
   if (kept?.shell === undefined) return { kind: 'empty' };
 

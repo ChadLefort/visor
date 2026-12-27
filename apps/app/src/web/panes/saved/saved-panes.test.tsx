@@ -201,6 +201,23 @@ it('saves a split window under its address, and drops it at one pane', async () 
   view.unmount();
 });
 
+it('brings back a Rex window, and saves it as it was', async () => {
+  const rex = { session: 'session:1', window: 'window:1' };
+  const contents = { ...kept.contents, [ALIVE]: { rex } };
+
+  window.history.replaceState(null, '', '/todos');
+  await mount();
+
+  const view = render(<Keeper />);
+
+  await act(() => restore({ ...kept, contents }));
+  expect(paneWindow.getState().split?.contents[ALIVE]).toEqual({ kind: 'rex', ...rex, recent: [] });
+
+  window.dispatchEvent(new Event('pagehide'));
+  expect(JSON.parse(stored() ?? '{}').state.contents[ALIVE]).toEqual({ rex });
+  view.unmount();
+});
+
 it('leaves what another window saved alone when this one never split', async () => {
   const other = JSON.stringify({ state: kept, version: 1 });
 

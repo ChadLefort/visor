@@ -13,7 +13,7 @@ The window splits into panes in the web app and the Mac app, and each pane holds
 2. Pick what goes in it. Press the number on a tile, or type to search your chats, tickets, projects, Jira and GitHub.
 3. Press Return. Esc cancels the split.
 
-In the web app the tiles are **New chat**, **Terminal** and the pages in your rail, with your six most recent chats below them. In the Mac app they are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **Simulator**, **GitHub** and **Servers**. Below those are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
+In the web app the tiles are **New chat**, **Terminal** and the pages in your rail. Below them are your [Rex windows](#rex-windows) if Rex is running, then your six most recent chats. In the Mac app they are **New chat**, **Terminal**, **Work**, **Todos**, **Calendar**, **Jira**, **Code**, **Browser**, **Simulator**, **GitHub** and **Servers**. Below those are your recent pages, your [Rex](/docs/using/conversations/#rex) windows, and **Detached terminals** when a shell is running without a pane.
 
 You can also drag things in. Take a chat from the sidebar or a page from the rail, and drop it on the edge of a pane to split it. Drop it in the middle to replace what's there. The Mac app takes files and Jira cards too.
 
@@ -44,7 +44,7 @@ You can change them in **Settings, Keyboard**. The Mac app also lists them in it
 | Go to that tab, or the last one          | ⌃⌥1 to ⌃⌥8, ⌃⌥9  | ⌘1 to ⌘8, ⌘9            |
 | Previous / next tab                      | none by default  | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
 
-In the Linux and Windows apps, Ctrl+1 to Ctrl+9 go to tabs too, except from a terminal, which gets those keys. In the Mac app with one pane and one tab, ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar, and out of a terminal. The shell gets the key when there's no pane that way, so Ctrl+L still clears the screen in the rightmost pane.
+In the Linux and Windows apps, Ctrl+1 to Ctrl+9 go to tabs too, except from a terminal, which gets those keys. In the Mac app with one pane and one tab, ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar, and out of a terminal. The shell gets the key when there's no pane that way, so Ctrl+L still clears the screen in the rightmost pane. In a pane with a [Rex window](#rex-windows), these keys and the pane arrows go through its splits first.
 
 ## Move and resize
 
@@ -82,6 +82,14 @@ In the map, press a pane's number to go to it. The arrow keys, or `h`, `j`, `k` 
 | `r`       | Change content                  |
 | `w`       | New tab                         |
 | Esc       | Close the map                   |
+
+## Rex windows
+
+A pane in the web app or the Mac app can hold a whole [Rex](/docs/using/conversations/#rex) window, with its splits, zoom and floating panes where Rex has them. Pick a window on the new pane screen, or **New window** or **New session** to start one. Typing "rex" there lists them all. The web app shows Rex on the computer Visor runs on, and the Mac app also shows it on your [linked instances](/docs/settings/instances/#name-and-switch-instances).
+
+Each split shows its name and whether its program is working, done, failed or needs you. If it runs a coding agent, the agent's icon opens the [chat view](/docs/using/conversations/#chat-view-for-agent-clis). The pane keys skip floating panes, so click one to type in it.
+
+Rex keeps one size for each terminal, so clicking into one in Visor fits it to the Visor pane, and Rex's own app shows it at that size too. Closing the pane leaves the window running in Rex. If the window closes in Rex, the pane says "This Rex window closed" and lets you pick something else.
 
 ## Closed panes and restarts
 
