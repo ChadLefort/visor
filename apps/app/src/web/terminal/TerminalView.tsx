@@ -21,7 +21,7 @@ const QUICK_EXIT_MS = 1500;
 
 type TerminalEvents = {
   ended: () => void;
-  lost: () => void;
+  lost: (error?: unknown) => void;
   failed: (error: unknown) => void;
   opened: (directory: string) => void;
   takeFocus: () => boolean;
@@ -123,7 +123,7 @@ const startTerminal = (
         shell.open({ cols: terminal.cols, rows: terminal.rows }),
       ));
     } catch (error) {
-      failed(error);
+      lost(error);
 
       return;
     }
@@ -153,6 +153,7 @@ type TerminalViewProps = {
   takeFocus?: boolean;
   onDirectory: (directory: string) => void;
   onExit: () => void;
+  onLost?: () => void;
 };
 
 export const TerminalView: FC<TerminalViewProps> = ({
@@ -160,12 +161,20 @@ export const TerminalView: FC<TerminalViewProps> = ({
   takeFocus = true,
   onDirectory,
   onExit,
+  onLost,
 }) => {
   const host = useRef<HTMLDivElement>(null);
   const [generation, setGeneration] = useState(0);
   const [exited, setExited] = useState(false);
   const [error, setError] = useState<unknown>();
   const ended = useEffectEvent(onExit);
+
+  const lost = useEffectEvent((reason?: unknown) => {
+    setExited(true);
+    setError(reason);
+    onLost?.();
+  });
+
   const wantsFocus = useEffectEvent(() => takeFocus);
   // A terminal can't recolor itself, so a new theme reconnects it, which redraws the running shell.
   const theme = JSON.stringify(useTheme());
@@ -177,7 +186,7 @@ export const TerminalView: FC<TerminalViewProps> = ({
 
     return startTerminal(element, id, {
       ended: () => ended(),
-      lost: () => setExited(true),
+      lost: (reason) => lost(reason),
       failed: setError,
       opened: onDirectory,
       takeFocus: () => wantsFocus(),

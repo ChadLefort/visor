@@ -156,3 +156,10 @@ export const holderOf = (sole: string | undefined, besides?: string) => {
     return id !== besides && content?.kind === 'page' && has(content.router);
   });
 };
+
+export const shellHolder = (split: SplitState | undefined, shell: string) =>
+  split?.order.find((id) => {
+    const content = split.contents[id];
+
+    return content?.kind === 'terminal' && content.shell === shell;
+  });

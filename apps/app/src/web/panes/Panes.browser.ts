@@ -282,6 +282,36 @@ test('Vim’s pane keys leave a terminal, which gets them when nothing is that w
   await expect(terminal).toHaveAttribute('data-heard', 'lkj');
 });
 
+test('a terminal no pane shows is on the new pane screen, until a pane takes it', async ({
+  page,
+  openFixture,
+}) => {
+  const shell = { id: 'pane-0123456789abcdef', folder: '/repos/bookshop', busy: true };
+
+  const shells = [
+    { ...shell, program: 'vim', attached: false },
+    { ...shell, id: 'pane-fedcba9876543210', program: 'top', attached: true },
+  ];
+
+  await fakeBackend(page, (request) =>
+    new URL(request.url).pathname === '/api/terminals/panes'
+      ? Response.json({ shells })
+      : Response.json({ error: 'Not in this fixture.' }, { status: 404 }),
+  );
+  await openFixture(FIXTURE, { path: '/todos' });
+  await page.keyboard.press('ControlOrMeta+Backslash');
+
+  const detached = page.getByRole('group', { name: 'Detached terminals' }).getByRole('option');
+
+  await expect(detached).toHaveText(['vimbookshop']);
+  await detached.click();
+  await inside(page, 'Terminal, pane 2 of 2');
+
+  await page.getByRole('button', { name: 'New pane' }).click();
+  await expect(pane(page, 'New pane, pane 3 of 3')).toBeVisible();
+  await expect(detached).toHaveCount(0);
+});
+
 test('a Rex window opens in a pane, keys walk its splits, and it is back after a reload until Rex closes it', async ({
   page,
   openFixture,

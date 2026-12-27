@@ -336,6 +336,21 @@ it('keeps a page that a terminal takes the place of', async () => {
   expect(shown()).toBe('/chat/A-1 | terminal | [/jira]');
 });
 
+it('reopens a closed terminal where another pane shows it by now', async () => {
+  await beside(['/chat/A-1'], '/jira');
+  change();
+  await fill(ids()[1] ?? '', SHELL);
+  close(ids()[1]);
+  await split('right');
+  await fill(ids()[1] ?? '', SHELL);
+  focus(ids()[0] ?? '');
+
+  await reopen();
+
+  expect(shown()).toBe('[/chat/A-1] | terminal');
+  expect(state().split?.layout.focused).toBe(ids()[1]);
+});
+
 it('opens a page beside a lone terminal rather than in its place', async () => {
   const app = await beside(['/chat/A-1']);
 

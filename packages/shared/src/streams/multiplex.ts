@@ -6,7 +6,8 @@ import { PUSH_ROUTES } from '../notifications/push';
 import { dashboardEventsPath } from './transport';
 
 export const MULTIPLEX_STREAM_PATH = '/api/streams';
-export const MAX_MULTIPLEX_CHANNELS = 32;
+// oxlint-disable-next-line visor/comments -- a tab can hold nine Rex windows, and each split streams its terminal and its chat view
+export const MAX_MULTIPLEX_CHANNELS = 128;
 export const MAX_MULTIPLEX_SESSIONS = 64;
 
 export const MULTIPLEX_EVENTS = {

@@ -89,11 +89,11 @@ A pane in the web app or the Mac app can hold a whole [Rex](/docs/using/conversa
 
 Each split shows its name and whether its program is working, done, failed or needs you. If it runs a coding agent, the agent's icon opens the [chat view](/docs/using/conversations/#chat-view-for-agent-clis). The pane keys skip floating panes, so click one to type in it.
 
-Rex keeps one size for each terminal, so clicking into one in Visor fits it to the Visor pane, and Rex's own app shows it at that size too. Closing the pane leaves the window running in Rex. If the window closes in Rex, the pane says "This Rex window closed" and lets you pick something else.
+Rex keeps one size for each terminal, so Rex's own app shows it at the size it has in Visor. In the web app, showing a window fits its terminals to the pane. In the Mac app, clicking into one does. Closing the pane leaves the window running in Rex. If the window closes in Rex, the pane says "This Rex window closed" and lets you pick something else.
 
 ## Closed panes and restarts
 
-Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. In the web app a tab comes back with all its panes. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good.
+Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. In the web app a tab comes back with all its panes. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good. In the web app the program keeps running, and the new pane screen lists it under **Detached terminals**.
 
 When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page or opening the same address in that browser brings the tabs and panes back. Opening Visor's home address shows one page, and so does a copied link in another browser.
 

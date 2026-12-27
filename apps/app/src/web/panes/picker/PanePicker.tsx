@@ -31,6 +31,7 @@ import { RexThumbnail } from '../rex/RexThumbnail';
 import { useRexSections } from '../rex/useRexSections';
 import type { RexEntry } from '../rex/useRexSections';
 import { cancel, fill, openTerminal, picked } from '../stage/actions';
+import { useDetachedShells } from '../terminal/useDetachedShells';
 import { usePaneWindow } from '../window/pane-window';
 import { PickerBar } from './PickerBar';
 import './assets/pane-picker.css';
@@ -83,6 +84,7 @@ const useListed = (pane: string, query: string) => {
   const { contains } = useFilter({ sensitivity: 'base' });
   const typed = query.trim();
   const rex = useRexSections(pane, typed);
+  const detached = useDetachedShells(pane);
 
   const found = usePaletteSections(typed ? 'all' : 'chats', query)
     .sections.filter(({ category }) => category !== 'actions')
@@ -108,6 +110,7 @@ const useListed = (pane: string, query: string) => {
   const sections = [
     matching({ id: 'tiles', title: 'Places', entries: tiles }),
     ...rex,
+    matching({ id: 'detached', title: 'Detached terminals', entries: detached }),
     ...found.map(matching),
   ].filter((section) => section.entries.length > 0);
 

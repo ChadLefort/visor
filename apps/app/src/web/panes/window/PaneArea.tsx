@@ -27,6 +27,7 @@ import {
   usePaneWindow,
 } from './pane-window';
 import type { PaneContent, PaneTab, SplitState } from './pane-window';
+import { usePaneCovered } from './usePaneCovered';
 import './assets/pane-area.css';
 
 const PaneDrops = lazy(() =>
@@ -55,7 +56,7 @@ const PaneBody = ({ id, content, current, shown, tickets }: PaneBodyProps) => {
   if (content?.kind === 'terminal') {
     return (
       <Suspense>
-        <PaneTerminal id={id} shell={content.shell} />
+        <PaneTerminal id={id} content={content} />
       </Suspense>
     );
   }
@@ -123,11 +124,9 @@ const tileOf = (
   tab: PaneTab,
   id: string,
   { title, view }: Name,
-  { current, away }: { current: boolean; away: boolean },
+  { current, away, covered }: { current: boolean; away: boolean; covered: boolean },
 ) => {
-  const { maximized } = tab.layout;
   const inTab = panesOf(tab);
-  const behind = away || tab.id !== split.tab;
 
   return {
     className: `app-shell pane${view === 'code' ? ' code-mode' : ''}`,
@@ -135,8 +134,8 @@ const tileOf = (
     'aria-label': `${title}, pane ${inTab.indexOf(id) + 1} of ${inTab.length}`,
     'data-vim-tile': current ? 'current' : 'other',
     tabIndex: -1,
-    'data-behind': behind || undefined,
-    inert: behind || (maximized !== undefined && maximized !== id),
+    'data-behind': away || tab.id !== split.tab || undefined,
+    inert: covered,
     style: placeOf(split, tab, id),
   };
 };
@@ -151,10 +150,13 @@ const Pane = ({ id, tickets }: PaneProps) => {
   const tab = split && tiled(split) && (away || !narrow) ? tabOf(split, id) : undefined;
   const current = !split || split.page === id;
   const name = usePaneName(content);
+  const covered = usePaneCovered(id);
 
   return (
     <div
-      {...(split && tab ? tileOf(split, tab, id, name, { current, away }) : { className: 'pane' })}
+      {...(split && tab
+        ? tileOf(split, tab, id, name, { current, away, covered })
+        : { className: 'pane' })}
       data-pane={id}
     >
       {tab && <PaneHeader id={id} />}

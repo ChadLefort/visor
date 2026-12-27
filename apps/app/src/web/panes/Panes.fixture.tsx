@@ -27,6 +27,7 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
+import { paneShellsOptions } from './terminal/pane-shells';
 import { PaneTabs } from './window/load-stage';
 import { NewPaneButton } from './window/NewPaneButton';
 import { useTabbed, useTiled } from './window/pane-window';
@@ -126,6 +127,7 @@ if (element) {
   client.setQueryData(SESSION_KEY, { authenticated: true, owner: { id: 'owner' } });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
   client.setQueryDefaults(rexSessionsOptions.queryKey, { enabled: true });
+  client.setQueryDefaults(paneShellsOptions.queryKey, { enabled: true });
 
   document.addEventListener('keydown', (event) => {
     if (!event.defaultPrevented && runShortcut(event)) event.preventDefault();

@@ -196,9 +196,14 @@ export const TerminalBody: FC<TerminalBodyProps> = ({
 // oxlint-disable-next-line visor/comments -- the view reconnects when this changes
 const keepFolder = () => {};
 
-type TerminalShellProps = { id: string; takeFocus: boolean; onExit: () => void };
+type TerminalShellProps = {
+  id: string;
+  takeFocus: boolean;
+  onExit: () => void;
+  onLost: () => void;
+};
 
-export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit }) => {
+export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit, onLost }) => {
   const { harness, chatOpen, toggleChat, closeChat } = useTerminalChatToggle(id);
 
   return (
@@ -218,6 +223,7 @@ export const TerminalShell: FC<TerminalShellProps> = ({ id, takeFocus, onExit })
             closeChat();
             onExit();
           }}
+          onLost={onLost}
         />
       </TerminalBody>
     </div>

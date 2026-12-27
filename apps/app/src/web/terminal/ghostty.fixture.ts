@@ -25,6 +25,7 @@ const fakeTerminal = () => {
     attachCustomKeyEventHandler: (handler: KeyHandler) => {
       seen.onKey = handler;
     },
+    onResize: () => ({ dispose: () => {} }),
     onData: (listener: (data: string) => void) => {
       typed = listener;
 
@@ -49,6 +50,7 @@ let latest: ReturnType<typeof fakeTerminal>['seen'] | undefined;
 export const lastTerminal = () => latest;
 
 const fakeFit = () => ({
+  fit: () => {},
   proposeDimensions: () => ({ cols: 90, rows: 30 }),
   observeResize: () => {},
   dispose: () => {},
@@ -65,7 +67,7 @@ await mock.module('ghostty-web', () => ({
   FitAddon: function FitAddon() {
     return fakeFit();
   },
-  Ghostty: {},
+  Ghostty: { load: async () => ({}) },
 }));
 
 export const { openTerminal } = await import('./ghostty');

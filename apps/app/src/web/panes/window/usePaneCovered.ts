@@ -4,8 +4,9 @@ import { use } from 'react';
 import { tabOf } from '../tabs/tab-state';
 import { onlyShown, PaneContext, usePaneWindow } from './pane-window';
 
-export const usePaneCovered = () => {
-  const pane = use(PaneContext)?.id;
+export const usePaneCovered = (id?: string) => {
+  const own = use(PaneContext)?.id;
+  const pane = id ?? own;
   const narrow = useIsMobile();
 
   return usePaneWindow(({ split }) => {

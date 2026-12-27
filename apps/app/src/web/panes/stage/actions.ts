@@ -78,6 +78,7 @@ import {
   paneElement,
   sameTree,
   settled,
+  shellHolder,
   soleOf,
 } from './split-state';
 
@@ -92,6 +93,7 @@ type Filling = { href: string } | Extract<PaneContent, { kind: 'terminal' | 'rex
 
 const GONE = 'That terminal has closed.';
 export const ELSEWHERE = 'That page is open in another pane.';
+const SHELL_ELSEWHERE = 'That terminal is open in another pane.';
 
 const state = () => paneWindow.getState();
 
@@ -606,8 +608,18 @@ export const close = (id = state().split?.layout.focused) => {
   }
 };
 
-const holderOfPage = (app: PageRouter, content: PaneContent) =>
-  content.kind === 'page' ? holderOf(soleOf(app, content.router.history.location.href)) : undefined;
+const holderOfContent = (app: PageRouter, content: PaneContent) => {
+  if (content.kind === 'terminal') return shellHolder(state().split, content.shell);
+
+  return content.kind === 'page'
+    ? holderOf(soleOf(app, content.router.history.location.href))
+    : undefined;
+};
+
+const unlessShown = (app: PageRouter, content: PaneContent): PaneContent =>
+  holderOfContent(app, content)
+    ? { kind: 'empty', reason: content.kind === 'terminal' ? SHELL_ELSEWHERE : ELSEWHERE }
+    : content;
 
 export const revive = async (id: string, content: PaneContent) => {
   if (content.kind === 'page' && !content.ready) await arrive(id, content.router);
@@ -636,10 +648,7 @@ const reopenTab = (app: PageRouter, { tab, at, contents }: ClosedTab) =>
     tab,
     at,
     contents: Object.fromEntries(
-      Object.entries(contents).map(([id, content]) => [
-        id,
-        holderOfPage(app, content) ? { kind: 'empty', reason: ELSEWHERE } : content,
-      ]),
+      Object.entries(contents).map(([id, content]) => [id, unlessShown(app, content)]),
     ),
   }));
 
@@ -653,7 +662,7 @@ export const reopen = async () => {
   paneWindow.setState({ closed: closed.slice(0, -1) });
 
   const contents = 'tab' in last ? last.contents : { [last.id]: last.content };
-  const holders = Object.values(contents).map((content) => holderOfPage(appRouter, content));
+  const holders = Object.values(contents).map((content) => holderOfContent(appRouter, content));
 
   if (holders[0] && holders.every(Boolean)) {
     focus(holders[0], { dom: true });

@@ -14,6 +14,7 @@ import { conversation, keyed } from '~/web/data/conversations';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { fallbackPolling, useEventStream } from '~/web/data/event-stream';
 import { controlledTabsKey, snapshotKey } from '~/web/data/query-keys';
+import { usePaneCovered } from '~/web/panes/window/usePaneCovered';
 
 const isGone = (error: unknown) => error instanceof ApiError && error.code === 'not-found';
 
@@ -31,6 +32,8 @@ export const snapshotOptions = (key: string) =>
 export const useSnapshot = (key: string) => useQuery(snapshotOptions(key));
 
 export const useLiveSnapshot = (key: string, paused = false) => {
+  const covered = usePaneCovered();
+
   const listed = useDashboardPart((dashboard) => {
     const ticket = conversationsOf(dashboard).find((item) => item.key === key);
 
@@ -40,6 +43,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
   const snapshot = useQuery({
     ...snapshotOptions(key),
     enabled: Boolean(key) && !listed?.starting,
+    ...(covered && { refetchInterval: false, refetchOnWindowFocus: false }),
   });
 
   const inVm = snapshot.data ? worksInVm(snapshot.data.ticket) : listed?.inVm === true;
@@ -47,7 +51,7 @@ export const useLiveSnapshot = (key: string, paused = false) => {
   // oxlint-disable-next-line visor/comments -- A VM can be stopped or deleted while Visor itself runs
   // So its chat is streamed only once it can be read, and never counts as Visor's connection.
   useEventStream(
-    paused || (inVm && !snapshot.isSuccess) ? null : apiPath('chatEvents', { key }),
+    paused || covered || (inVm && !snapshot.isSuccess) ? null : apiPath('chatEvents', { key }),
     VIEW_STREAMS.snapshot.event,
     snapshotKey(key),
     ConversationSnapshotSchema,
