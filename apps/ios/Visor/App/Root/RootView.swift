@@ -411,7 +411,7 @@ private struct VisorSwitcher: View {
           Spacer(minLength: 0)
 
           if app.switchingTo != nil {
-            ProgressView().controlSize(.small)
+            LoadingRing(size: .small)
           } else {
             Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Palette.muted)
           }

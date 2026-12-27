@@ -162,7 +162,7 @@ struct JiraSettingsView: View {
           }
           Spacer()
           if switchingBoard {
-            ProgressView().controlSize(.small)
+            LoadingRing(size: .small)
           } else {
             Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(Palette.dim)
           }
@@ -177,7 +177,7 @@ struct JiraSettingsView: View {
           Label(refreshingBoards ? "Refreshing boards..." : "Refresh boards", systemImage: "arrow.clockwise")
           Spacer()
           if refreshingBoards {
-            ProgressView().controlSize(.small)
+            LoadingRing(size: .small)
           } else if let readDate = boardListRead.value?.readDate {
             Text(readDate.formatted(.relative(presentation: .named, unitsStyle: .abbreviated)))
               .font(.footnote)

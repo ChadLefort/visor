@@ -194,6 +194,19 @@ test('restores the rail to the still-expanded PR after a stacked fullscreen term
   );
 });
 
+test("a tool's full-screen output opens over a full-screen terminal", async ({ page }) => {
+  await button(page, 'Full screen terminal').click();
+  await button(page, 'Full screen').click();
+
+  await expect(page.getByRole('dialog', { name: 'Read package.json' })).toBeVisible();
+
+  const terminal = page.locator('.terminal-panel[data-full]');
+  const seen = await page.screenshot({ animations: 'disabled' });
+
+  await terminal.evaluate((panel) => panel.style.setProperty('visibility', 'hidden'));
+  expect(seen.equals(await page.screenshot({ animations: 'disabled' }))).toBe(true);
+});
+
 test('uses the customized navigation width for PR file trees and preserves Viewed through expansion', async ({
   page,
 }) => {

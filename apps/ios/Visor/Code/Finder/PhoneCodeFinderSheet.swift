@@ -70,7 +70,7 @@ struct PhoneCodeFinderSheet: View {
         if model.rows.isEmpty {
           Section {
             HStack(spacing: 10) {
-              if model.searching { ProgressView().controlSize(.small) }
+              if model.searching { LoadingRing(size: .small) }
               Text(model.emptyText(picker: picker, hasDirectory: true))
                 .font(.footnote)
                 .foregroundStyle(Palette.muted)

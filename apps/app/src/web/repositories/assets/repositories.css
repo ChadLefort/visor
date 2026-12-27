@@ -52,5 +52,5 @@
 }
 
 .repository-option[data-selected] {
-  color: var(--teal);
+  color: var(--accent);
 }

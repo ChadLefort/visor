@@ -181,7 +181,7 @@
 
 .markdown-body input[type='checkbox'] {
   margin-right: 0.5em;
-  accent-color: var(--teal);
+  accent-color: var(--accent);
 }
 
 .markdown-image {

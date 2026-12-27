@@ -313,10 +313,6 @@ button.git-pill[data-drop-target] {
   flex: 1;
 }
 
-.git-offer-name input {
-  width: 100%;
-}
-
 .git-preview-alternatives {
   display: flex;
   flex-wrap: wrap;
@@ -469,10 +465,6 @@ button.git-pill[data-drop-target] {
 
 .git-empty p {
   margin: 0 0 var(--space-2);
-}
-
-.git-empty .text-button {
-  font-size: var(--text-sm);
 }
 
 .git-branch-name,
@@ -825,7 +817,7 @@ button.git-pill[data-drop-target] {
 .git-commit-editor .cm-editor {
   max-height: 180px;
   color: var(--text);
-  font-size: var(--text-sm);
+  font-size: var(--input-text);
 }
 
 .git-commit-editor .cm-editor.cm-focused {

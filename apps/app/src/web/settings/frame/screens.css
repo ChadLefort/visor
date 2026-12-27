@@ -22,7 +22,7 @@
 }
 
 .se-shot[data-on] .sb-thumb {
-  border: 2px solid var(--teal);
+  border: 2px solid var(--accent);
 }
 
 .se-name {
@@ -40,7 +40,7 @@
 }
 
 .se-shot[data-on] .se-name svg {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .se-other,
@@ -119,7 +119,7 @@
 }
 
 .se-tabs .react-aria-DropIndicator[data-drop-target] {
-  outline: 1px solid var(--teal);
+  outline: 1px solid var(--accent);
 }
 
 .se-add-thumb {
@@ -141,7 +141,7 @@
 
 .se-pill-back {
   border-color: var(--accent-border);
-  color: var(--teal);
+  color: var(--accent);
   font: inherit;
   font-size: var(--text-xs);
   cursor: pointer;
@@ -177,7 +177,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--teal);
+  color: var(--accent);
   font: inherit;
   font-size: var(--text-xs);
   cursor: pointer;
@@ -322,7 +322,7 @@
 
 .se-page-shot[aria-pressed='true'],
 .se-page-shot[data-selected] {
-  border-color: var(--teal);
+  border-color: var(--accent);
 }
 
 .se-page-add {

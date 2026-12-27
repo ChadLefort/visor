@@ -13,7 +13,7 @@
 }
 
 .file-bar .finder-search input {
-  font: var(--text-sm) var(--mono);
+  font: var(--input-text) var(--mono);
 }
 
 .file-bar .finder-count {

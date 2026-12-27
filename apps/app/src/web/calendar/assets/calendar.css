@@ -511,7 +511,7 @@
 }
 
 .calendar-agenda-day h2 > span {
-  color: var(--teal);
+  color: var(--accent);
   font-size: var(--text-sm);
   font-weight: 500;
 }

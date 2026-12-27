@@ -150,7 +150,7 @@ struct PhoneVmsSection: View {
         Spacer(minLength: 4)
 
         if working != nil {
-          ProgressView().controlSize(.small)
+          LoadingRing(size: .small)
         } else {
           Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Palette.dim)
         }

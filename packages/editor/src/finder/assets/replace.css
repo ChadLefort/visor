@@ -17,7 +17,7 @@
 }
 
 .finder-paths input {
-  font: var(--text-xs) var(--mono);
+  font: var(--input-text) var(--mono);
 }
 
 .finder-paths .finder-search {

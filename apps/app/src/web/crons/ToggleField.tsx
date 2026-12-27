@@ -12,7 +12,7 @@ type ToggleFieldProps = {
 export const ToggleField: FC<ToggleFieldProps> = ({ label, children, ...props }) => (
   <SwitchField {...props}>
     <SwitchButton className="switch">
-      <span>{label}</span>
+      <span className="field-label">{label}</span>
       <span className="switch-track" aria-hidden="true" />
     </SwitchButton>
     {children}

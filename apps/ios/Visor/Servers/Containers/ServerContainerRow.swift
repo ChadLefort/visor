@@ -12,24 +12,7 @@ struct ContainerFilterBar: View {
     let stoppedCount = items.filter { ServerText.isContainerStopped($0.status) }.count
 
     VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 8) {
-        Image(systemName: "magnifyingglass")
-          .font(.footnote)
-          .foregroundStyle(Palette.dim)
-          .accessibilityHidden(true)
-        TextField("Filter containers, images, ports…", text: $narrowing.query)
-          .verbatimInput()
-          .font(.subheadline)
-        if !narrowing.query.isEmpty {
-          Button("Clear", systemImage: "xmark.circle.fill") { narrowing.query = "" }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(Palette.dim)
-            .buttonStyle(.plain)
-        }
-      }
-      .padding(.horizontal, 10)
-      .padding(.vertical, 8)
-      .background(Palette.panelDark, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      SearchField("Filter containers, images, ports…", text: $narrowing.query)
 
       ScrollView(.horizontal) {
         HStack(spacing: 8) {

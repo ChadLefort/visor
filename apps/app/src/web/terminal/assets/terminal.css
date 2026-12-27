@@ -31,7 +31,7 @@
 .terminal-panel[data-full] {
   position: fixed;
   inset: 0;
-  z-index: 110;
+  z-index: 95;
   padding-top: var(--safe-top);
   border-top: 0;
 }

@@ -80,7 +80,7 @@ struct HomeView: View {
               Text(displayed.name).font(.subheadline.weight(.semibold)).lineLimit(1).paneTitle()
 
               if app.switchingTo != nil {
-                ProgressView().controlSize(.mini)
+                LoadingRing(size: .mini)
               } else {
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Palette.dim)
               }

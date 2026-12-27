@@ -24,6 +24,7 @@ import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type { GithubPull } from '@visor/shared/github/github';
 
 import { ArtifactViewer } from '~/web/artifacts/ArtifactViewer';
+import { ToolFullScreen } from '~/web/conversation/tools/ToolFullScreen';
 import { parsePatch } from '~/web/diff/parse-patch';
 import { GitModal } from '~/web/git/GitWindow';
 import { PullFiles } from '~/web/github/PullFiles';
@@ -209,16 +210,19 @@ const Fixture = () => {
               </>
             }
           />
-          {terminal && (
-            <section className="terminal-panel" data-full aria-label="Terminal">
-              <ExpandedRail onNavigate={() => setTerminal(false)} />
-              <div className="expanded-view-content">
-                <Button onPress={() => setTerminal(false)}>Restore terminal</Button>
-              </div>
-            </section>
-          )}
           <Outlet />
         </main>
+        {terminal && (
+          <section className="terminal-panel" data-full aria-label="Terminal">
+            <ExpandedRail onNavigate={() => setTerminal(false)} />
+            <div className="expanded-view-content">
+              <Button onPress={() => setTerminal(false)}>Restore terminal</Button>
+              <ToolFullScreen label="Read" subject="package.json">
+                <pre>Tool output</pre>
+              </ToolFullScreen>
+            </div>
+          </section>
+        )}
       </div>
     </ExpandedNavigationProvider>
   );

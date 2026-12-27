@@ -45,12 +45,12 @@ const NameForm: FC<NameFormProps> = ({ build, choose }) => {
     >
       <TextField
         aria-label="Branch name"
-        className="git-offer-name-field"
+        className="field field-mono git-offer-name-field"
         value={name}
         onChange={setName}
         autoFocus
       >
-        <Input className="mono" placeholder="Branch name" />
+        <Input placeholder="Branch name" />
       </TextField>
       <Button type="submit" className="button button-primary" isDisabled={!name.trim()}>
         Next

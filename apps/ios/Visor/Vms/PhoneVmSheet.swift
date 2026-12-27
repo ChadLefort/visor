@@ -80,7 +80,7 @@ struct PhoneVmSheet: View {
     Section("Controls") {
       if let busy = model.busy[vm.folder] {
         HStack(spacing: 10) {
-          ProgressView().controlSize(.small)
+          LoadingRing(size: .small)
           Text(busy).foregroundStyle(Palette.muted)
         }
       } else {
@@ -90,7 +90,7 @@ struct PhoneVmSheet: View {
           HStack {
             Label("Open SSH Terminal", systemImage: "apple.terminal")
             Spacer()
-            if openingShell { ProgressView().controlSize(.small) }
+            if openingShell { LoadingRing(size: .small) }
           }
         }
         .disabled(!vm.running || openingShell)

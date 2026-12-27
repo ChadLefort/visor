@@ -18,7 +18,7 @@ const renameTheme = EditorView.theme({
     backgroundColor: 'transparent',
     color: 'var(--file-editor-fg, var(--text))',
     fontFamily: 'var(--mono)',
-    fontSize: 'var(--text-sm)',
+    fontSize: 'var(--input-text)',
   },
   '.cm-rename-hint': {
     padding: '2px var(--space-2) 0',

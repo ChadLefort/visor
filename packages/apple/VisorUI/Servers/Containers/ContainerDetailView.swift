@@ -403,15 +403,7 @@ private struct ContainerLogsSections: View {
         }
       #else
         VStack(alignment: .leading, spacing: 10) {
-          HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(ServerType.note).foregroundStyle(Palette.dim)
-            TextField("Filter log lines…", text: $logFilter)
-              .verbatimInput()
-              .font(ServerType.label)
-          }
-          .padding(.horizontal, 10)
-          .padding(.vertical, 8)
-          .background(Palette.panelDark, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+          SearchField("Filter log lines…", text: $logFilter)
 
           HStack(spacing: 12) {
             Toggle("Timestamps", isOn: $showTimestamps)

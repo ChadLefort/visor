@@ -104,7 +104,7 @@ private struct PhoneCopilotRow: View {
         if let total = model.status?.total, total > 0 {
           ProgressView(value: model.status?.received ?? 0, total: total).tint(Palette.accent)
         } else {
-          ProgressView()
+          LoadingRing()
         }
       }
     } else if model.shownState == .ready, model.status?.downloaded == true {

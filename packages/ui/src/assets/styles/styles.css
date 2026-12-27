@@ -102,7 +102,7 @@ details[open] > summary > svg:last-child {
   width: 62px;
   height: 62px;
   background: color-mix(in srgb, var(--accent) 4%, transparent);
-  color: var(--teal);
+  color: var(--accent);
   border: 1px solid color-mix(in srgb, var(--accent) 15%, transparent);
   border-radius: var(--radius-lg);
   transform: rotate(-6deg);

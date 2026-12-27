@@ -169,7 +169,7 @@
   --trees-border-color-override: var(--border);
   --trees-selected-bg-override: var(--panel-light);
   --trees-selected-fg-override: var(--text);
-  --trees-accent-override: var(--teal);
+  --trees-accent-override: var(--accent);
   --trees-focus-ring-color-override: var(--teal);
   --trees-font-family-override: var(--mono);
   --trees-font-size-override: 14px;

@@ -204,7 +204,7 @@ struct PhoneFrameSettingsView: View {
       HStack(spacing: 10) {
         switch state {
         case .saving:
-          ProgressView().controlSize(.small)
+          LoadingRing(size: .small)
           Text("Saving...").font(.footnote).foregroundStyle(Palette.muted)
         case .saved(let message):
           Text(message).font(.footnote).foregroundStyle(Palette.text).lineLimit(2)

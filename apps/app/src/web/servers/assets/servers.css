@@ -8,7 +8,6 @@
 
 .servers-back {
   align-self: flex-start;
-  font-size: var(--text-sm);
 }
 
 .servers-notice {
@@ -457,25 +456,9 @@
   margin-top: var(--space-3);
 }
 
-.server-containers-search {
-  position: relative;
-  display: flex;
+.server-containers-controls > .search-field {
   flex: 1 1 220px;
-  align-items: center;
-  min-width: 0;
   max-width: 340px;
-}
-
-.server-containers-search > svg {
-  position: absolute;
-  left: 11px;
-  color: var(--dim);
-  pointer-events: none;
-}
-
-.server-containers-search .input {
-  width: 100%;
-  padding-left: 32px;
 }
 
 .server-filter-pills,
@@ -827,11 +810,6 @@
   align-items: center;
   gap: var(--space-1);
   margin-left: auto;
-}
-
-.container-log-filter {
-  flex: 1 1 200px;
-  min-width: 0;
 }
 
 .container-inspector-note {

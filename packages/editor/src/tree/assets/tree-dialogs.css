@@ -1,6 +1,6 @@
 .tree-path .finder-search input {
   font-family: var(--mono);
-  font-size: var(--text-sm);
+  font-size: var(--input-text);
 }
 
 .code-tree-filter {

@@ -77,8 +77,8 @@
 }
 
 .stage[data-state='completed'] .stage-marker {
-  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-color: color-mix(in srgb, var(--teal) 40%, transparent);
+  background: color-mix(in srgb, var(--teal) 6%, transparent);
   color: var(--teal);
 }
 
@@ -87,7 +87,7 @@
 }
 
 .stage[data-state='completed']::after {
-  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--teal) 40%, transparent);
 }
 
 .stage[data-state='skipped'] {

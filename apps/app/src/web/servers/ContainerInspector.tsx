@@ -23,7 +23,7 @@ import {
 } from '@visor/ui/controls/controls';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { Empty } from '@visor/ui/feedback/ui';
-import { ArrowUpCircle, Clock, X } from 'lucide-react';
+import { ArrowUpCircle, Clock, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
 import {
@@ -173,13 +173,15 @@ const LogsViewer: FC<{
   return (
     <div className="container-inspector-section">
       <div className="container-inspector-toolbar">
-        <Input
-          aria-label="Filter logs"
-          className="input container-log-filter"
-          placeholder="Filter log lines…"
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
+        <div className="search-field search-field-inline">
+          <Search size={17} aria-hidden="true" />
+          <Input
+            aria-label="Filter logs"
+            placeholder="Filter log lines…"
+            value={filter}
+            onChange={(event) => setFilter(event.target.value)}
+          />
+        </div>
         <div className="container-inspector-actions">
           <Button
             className={`button button-quiet${showTimestamps ? ' is-active' : ''}`}

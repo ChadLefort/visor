@@ -35,6 +35,7 @@
   border: 0;
   background: none;
   color: var(--text);
+  font-size: var(--input-text);
   outline: none;
 }
 

@@ -30,7 +30,7 @@
 }
 
 .planning-links a:hover {
-  color: var(--teal);
+  color: var(--accent);
 }
 
 .item-modal {
@@ -111,6 +111,7 @@
   background: transparent;
   color: var(--text);
   font: inherit;
+  font-size: var(--input-text);
   line-height: 1.6;
   resize: none;
   field-sizing: content;

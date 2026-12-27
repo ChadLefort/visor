@@ -195,7 +195,7 @@ struct ArchivedView: View {
             Spacer()
 
             if archived.fetching {
-              ProgressView()
+              LoadingRing()
             } else if let problem = archived.problem {
               VStack(spacing: 8) {
                 Text(problem).font(.footnote).foregroundStyle(Palette.muted)

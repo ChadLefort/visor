@@ -33,5 +33,5 @@
 .pane-resize:focus-visible::after,
 .pane-resize:hover::after,
 .pane-resize[data-dragging]::after {
-  background: var(--blue);
+  background: var(--accent);
 }

@@ -257,8 +257,8 @@ code {
 .text-button {
   padding: 0;
   background: none;
-  color: var(--teal);
-  font-size: 11px;
+  color: var(--accent);
+  font-size: var(--text-sm);
   display: inline-flex;
   align-items: center;
   gap: 6px;

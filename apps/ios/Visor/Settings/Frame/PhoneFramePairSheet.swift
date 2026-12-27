@@ -13,7 +13,7 @@ struct PhoneFramePairSheet: View {
         if model.creatingSetup {
           Section {
             HStack(spacing: 12) {
-              ProgressView()
+              LoadingRing(size: .small)
               Text("Creating pairing code...")
             }
           }

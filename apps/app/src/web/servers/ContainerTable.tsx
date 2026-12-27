@@ -231,11 +231,10 @@ const ContainerControls: FC<{
 }) => (
   <>
     <div className="server-containers-controls" data-vim-controls>
-      <div className="server-containers-search">
-        <Search size={14} aria-hidden="true" />
+      <div className="search-field search-field-inline">
+        <Search size={17} aria-hidden="true" />
         <Input
           aria-label="Filter containers"
-          className="input"
           placeholder={
             showHost
               ? 'Filter containers, hosts, images, ports…'
