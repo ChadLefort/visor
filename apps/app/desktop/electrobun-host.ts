@@ -11,6 +11,7 @@ import Electrobun, {
   ApplicationMenu,
   BrowserView,
   BrowserWindow,
+  Screen,
   Session,
   Utils,
 } from 'electrobun/main';
@@ -41,6 +42,8 @@ import {
 import { webkitGtkPageScripts } from '../src/desktop/webkitgtk';
 import { createWindowControls } from '../src/desktop/window-controls/controls-host';
 import { windowControlsPreload } from '../src/desktop/window-controls/controls-page';
+import { createWindowDrag } from '../src/desktop/window-controls/window-drag';
+import type { Pointer } from '../src/desktop/window-controls/window-drag';
 import { createMacPermissions } from './mac-permissions';
 import { loadDesktopNotifications } from './notifications';
 import type { NotificationEvent } from './notifications';
@@ -216,6 +219,19 @@ type HostView = HostWindow['webview'];
 // About as long as macOS takes to leave full screen.
 const FULL_SCREEN_EXIT_MS = 800;
 
+const LEFT_BUTTON = 1n;
+
+const pointer: Pointer = {
+  // oxlint-disable-next-line visor/comments -- GDK scales what it reports, and Electrobun's X11 window counts device pixels
+  at: () => {
+    const { x, y } = Screen.getCursorScreenPoint();
+    const { scaleFactor } = Screen.getPrimaryDisplay();
+
+    return { x: x * scaleFactor, y: y * scaleFactor };
+  },
+  held: () => (Screen.getMouseButtons() & LEFT_BUTTON) !== 0n,
+};
+
 const revealWindow = (window: HostWindow) => {
   window.unminimize();
   window.show();
@@ -376,7 +392,7 @@ const loadWithSession = (
       const url = eventData(event)?.detail;
       const script = url && !isOwnPage(url, origin) ? listed.linkedPreload() : listed.preload();
 
-      view.executeJavascript(webkitGtkPageScripts({ window: window.id, view: view.id }, script));
+      view.executeJavascript(webkitGtkPageScripts(view.id, script));
     });
     view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
@@ -529,7 +545,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const linkedTokens = { switching: tokens.switching };
   const controlsToken = randomBytes(32).toString('hex');
-  const controlsPreload = mac ? '' : windowControlsPreload(controlsToken);
+  const controlsPreload = mac ? '' : windowControlsPreload({ token: controlsToken, drags: true });
 
   const preload = (instances: WindowOptions['instances']) =>
     controlsPreload +
@@ -650,7 +666,12 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const controls = mac
     ? undefined
-    : createWindowControls({ window, token: controlsToken, execute: run });
+    : createWindowControls({
+        window,
+        token: controlsToken,
+        execute: run,
+        drag: createWindowDrag(window, pointer),
+      });
 
   const receiveMessage = (event: unknown) => {
     const detail = eventData(event)?.detail;

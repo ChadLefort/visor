@@ -173,6 +173,48 @@ test('multiplexes sub-streams, preserves client address, rejects other sessions,
   expect(streams.size).toBe(0);
 });
 
+test('a Rex snapshot with full scrollback arrives, with the size sent behind it', async () => {
+  const snapshot = 'x'.repeat(24 * 1024 * 1024);
+
+  const { app } = setup(
+    async () =>
+      new Response(`event: snapshot\ndata: ${snapshot}\n\nevent: resize\ndata: {}\n\n`, {
+        headers: { 'content-type': 'text/event-stream' },
+      }),
+  );
+
+  const response = await app.fetch(new Request('http://127.0.0.1:3141/api/streams'), {
+    address: '127.0.0.1',
+  });
+
+  const reader = readEvents(response.body!);
+
+  await reader.waitFor(1);
+  await app.fetch(
+    new Request(`http://127.0.0.1:3141/api/streams/${JSON.parse(reader.events[0].data)}/open`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ channels: [{ id: 'c1', path: '/api/rex/blocks/s/b/events' }] }),
+    }),
+    { address: '127.0.0.1' },
+  );
+  await reader.waitFor(4);
+
+  expect(
+    reader.events
+      .filter(({ event }) => event === MULTIPLEX_EVENTS.channelEvent)
+      .map(({ data }) => {
+        const sent = JSON.parse(data);
+
+        return [sent.event, sent.data.length];
+      }),
+  ).toEqual([
+    ['snapshot', snapshot.length],
+    ['resize', 2],
+  ]);
+  await reader.stop();
+});
+
 const openStreams = async (app: Hono<ApiEnv>, count: number) => {
   const responses: Response[] = [];
 

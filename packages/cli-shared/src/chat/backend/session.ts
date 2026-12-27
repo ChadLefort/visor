@@ -7,20 +7,10 @@ export type SignIn = () => Promise<BackendSignIn>;
 
 export type Session = { origin: string; cookie: string };
 
-// oxlint-disable-next-line visor/comments -- what visor printed before it had this command
-// An older Visor answers a command it doesn't have with the ones it does.
-const UNKNOWN_COMMAND = 'Expected start,';
-
 export const durableError = (error: unknown) => {
   if (!(error instanceof ExecaError)) return error;
 
-  const said = String(error.stderr).trim();
-
-  if (said.includes(UNKNOWN_COMMAND)) {
-    return new Error('This Visor app is too old for visor chat. Update it, then try again.');
-  }
-
-  return new Error(said.split('\n').at(-1) || 'Visor is not answering.');
+  return new Error(String(error.stderr).trim().split('\n').at(-1) || 'Visor is not answering.');
 };
 
 export const durableSignIn: SignIn = async () => {

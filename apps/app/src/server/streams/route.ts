@@ -13,9 +13,13 @@ import { jsonBody, paramOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { eventStreamResponse, ownStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
+import { REX_BACKLOG_BYTES } from '~/server/rex/stream';
 
 const MAX_OPEN_BODY_BYTES = 256 * 1024;
 const MAX_CLOSE_BODY_BYTES = 16 * 1024;
+// oxlint-disable-next-line visor/comments -- Rex sends a terminal's size right behind its snapshot
+const CHANNEL_BACKLOG_BYTES = REX_BACKLOG_BYTES + 1024 * 1024;
+const BACKLOG = { channelBacklog: CHANNEL_BACKLOG_BYTES, backlog: 2 * CHANNEL_BACKLOG_BYTES };
 const GONE = { error: 'That event stream has closed.' };
 
 const ownerOf = (c: Context<ApiEnv>) => `${c.var.session.owner.id}\0${c.var.session.sessionId}`;
@@ -36,7 +40,7 @@ export const createStreamRoutes = (
       let full = false;
       let dispose = () => {};
 
-      const stream = createMultiplexStream({}, (sink) => {
+      const stream = createMultiplexStream(BACKLOG, (sink) => {
         const owned = ownStream(
           c.req.raw,
           hooks(c),

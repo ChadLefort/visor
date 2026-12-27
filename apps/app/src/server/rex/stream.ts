@@ -8,6 +8,7 @@ const BACKSLASH = 0x5c;
 // Rex keeps at most 64 MiB of scrollback, so a larger snapshot is sent as it stands, and a message
 // that never ends is a program's bytes, not Rex's.
 const MAX_SNAPSHOT_BYTES = 80 * 1024 * 1024;
+export const REX_BACKLOG_BYTES = 32 * 1024 * 1024;
 const MAX_MESSAGE_BYTES = 64 * 1024;
 
 const MessageSchema = z.union([

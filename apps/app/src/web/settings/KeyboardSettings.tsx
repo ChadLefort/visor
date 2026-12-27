@@ -52,7 +52,7 @@ const useKeyRecorder = ({ action, onKey, onCancel }: RecorderProps) => {
   const mac = isMac();
   const { group } = definition(action);
   const sequences = KEY_GROUPS[group].kind === 'plain';
-  const ctrlAsMod = group === 'app' || group === 'editing' || group === 'mac';
+  const ctrlAsMod = ['app', 'editing', 'panes', 'mac'].includes(group);
 
   const finish = (pressed: Chord[]) => {
     const key = formatSequence(pressed);

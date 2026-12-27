@@ -5,7 +5,7 @@ description: Common problems with installing, signing in, models, GitHub, Jira a
 
 Check the backend log first at `~/.config/visor/backend.log` (or the terminal when running from source). For more detail, export `VISOR_LOG_LEVEL=debug` in your shell profile and restart the backend. Visor never logs secrets or file contents.
 
-If your shell doesn't find `visor` for the commands below, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. On Windows it's in the WSL distro, at `~/.local/share/visor-windows/<version>-<id>/visor`, and so is the log. From a checkout, use `bun run backend:status`, `backend:stop` and `backend:start` instead of `visor durable`. The Linux app shows the web app, so what this page says about the web app holds there too.
+If your shell doesn't find `visor` for the commands below, run the copy the app carries: `/Applications/Visor.app/Contents/Resources/app/bin/visor` on a Mac, or `/opt/visor-desktop/Resources/app/bin/visor` from the Linux package. On Windows it's in the WSL distro, at `~/.local/share/visor-windows/<version>-<id>/visor`, and so is the log. From a checkout, use `bun run backend:status`, `backend:stop` and `backend:start` instead of `visor durable`. The Linux and Windows apps show the web app, so what this page says about the web app holds there too.
 
 ## Visor won't open
 
@@ -135,4 +135,4 @@ If a capture doesn't arrive, open the target instance in the desktop app (a back
 
 ## Still stuck
 
-Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to isolate setup issues from Visor bugs. If it's a bug, open a [GitHub issue](https://github.com/ChadLefort/visor/issues) with your version (from **About Visor** or `visor --version`), your OS, which app you use (Mac, Linux, terminal or a checkout), steps to reproduce, what you expected and the relevant lines from `backend.log`. Issues are public, so take host names, paths and ticket keys out of those lines first. In the Mac app, Settings, Diagnostics also copies or exports the app's own recent log, without message text or tokens.
+Run the [demo](/docs/install/from-source/#try-it-with-demo-data) to isolate setup issues from Visor bugs. If it's a bug, open a [GitHub issue](https://github.com/ChadLefort/visor/issues) with your version (from **About Visor** or `visor --version`), your OS, which app you use (Mac, Linux, Windows, terminal or a checkout), steps to reproduce, what you expected and the relevant lines from `backend.log`. Issues are public, so take host names, paths and ticket keys out of those lines first. In the Mac app, Settings, Diagnostics also copies or exports the app's own recent log, without message text or tokens.

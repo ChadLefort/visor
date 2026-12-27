@@ -26,9 +26,15 @@ const releaseNotes = async (version: string) => {
 };
 
 const releaseVersion = async () => {
-  const { version } = ManifestSchema.parse(
-    await Bun.file(join(ROOT, 'apps/app/package.json')).json(),
+  const [version, cli] = await Promise.all(
+    ['apps/app', 'apps/cli'].map(async (workspace) => {
+      const manifest = Bun.file(join(ROOT, workspace, 'package.json'));
+
+      return ManifestSchema.parse(await manifest.json()).version;
+    }),
   );
+
+  if (version !== cli) throw new Error(`apps/app is ${version}, but apps/cli is ${cli}.`);
 
   return version;
 };

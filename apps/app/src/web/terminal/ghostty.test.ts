@@ -39,5 +39,6 @@ test('a shortcut pressed in a terminal runs there alone, not again when the page
     kept: true,
     prevented: false,
   });
+  expect(press({ ...shortcut, repeat: true })).toEqual({ kept: false, prevented: true });
   expect(ran).toBe(1);
 });

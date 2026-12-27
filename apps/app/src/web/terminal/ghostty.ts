@@ -1,5 +1,5 @@
 import { TERMINAL_KEYS, terminalVariable } from '@visor/shared/appearance/themes';
-import { runShortcut } from '@visor/ui/commands/registry';
+import { hasShortcut, runShortcut } from '@visor/ui/commands/registry';
 import { VIM_ATTRIBUTE } from '@visor/ui/vim/dom';
 import { FitAddon, Ghostty, Terminal } from 'ghostty-web';
 import type { ITerminalOptions } from 'ghostty-web';
@@ -57,8 +57,9 @@ export const openTerminal = (
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
 
   terminal.attachCustomKeyEventHandler((event) => {
-    if (event.type !== 'keydown' || !runShortcut(event, true)) return true;
+    if (event.type !== 'keydown' || !hasShortcut(event, true)) return true;
 
+    runShortcut(event, true);
     event.preventDefault();
 
     return false;

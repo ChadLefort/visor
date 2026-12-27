@@ -22,8 +22,8 @@ const desktop = (bridge: Partial<DesktopBrowserBridge> = {}) =>
     ...bridge,
   });
 
-const openMenu = async (bridge: DesktopBrowserBridge) => {
-  const page = await renderWebComponent(<AppMenu />, { desktop: bridge });
+const openMenu = async (bridge: DesktopBrowserBridge, onNavigate?: () => void) => {
+  const page = await renderWebComponent(<AppMenu onNavigate={onNavigate} />, { desktop: bridge });
 
   const pick = async (name: string) => {
     await page.user.click(screen.getByRole('button', { name: 'Menu' }));
@@ -45,6 +45,17 @@ it('opens Settings, restarts and quits', async () => {
   await pick('Restart Visor');
   await pick('Quit Visor');
   expect(did).toEqual(['restart', 'quit']);
+});
+
+it('leaves what covers the page when it goes to a new chat', async () => {
+  let left = 0;
+
+  const { pick } = await openMenu(desktop(), () => {
+    left += 1;
+  });
+
+  await pick('New chat');
+  expect(left).toBe(1);
 });
 
 it('links to the docs and the other help', async () => {

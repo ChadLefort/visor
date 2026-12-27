@@ -95,7 +95,7 @@ Rex keeps one size for each terminal, so Rex's own app shows it at the size it h
 
 Reopen brings back the last 10 panes you closed, until you quit Visor or, in the web app, reload the page. In the web app a tab comes back with all its panes. A terminal comes back with its shell and what was on the screen. In the Mac app, if a program is running in it, Visor asks **Close and end** first, and closing ends it for good. In the web app the program keeps running, and the new pane screen lists it under **Detached terminals**.
 
-When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page or opening the same address in that browser brings the tabs and panes back. Opening Visor's home address shows one page, and so does a copied link in another browser.
+When you open the Mac app again, your tabs, panes and separate windows are where you left them. In the web app, reloading the page brings the tabs and panes back, and so does opening the same address in that browser. The browser remembers one split window, the last one you used. Opening Visor's home address shows one page, and so does a copied link in another browser.
 
 Terminals reconnect to their shells. Visor ends a shell that has been idle without a window for an hour. In the Mac app its pane then starts a new one in the same directory. In the web app the pane says "That terminal has closed." and lets you pick something else.
 

@@ -46,7 +46,7 @@ export const PaneRex = ({ id, content }: PaneRexProps) => {
     active,
     found
       ? `${rexFocused(found.window, content.recent)} ${found.window.zoomed}`
-      : `${Boolean(data)} ${Boolean(error)}`,
+      : `${data?.available} ${Boolean(error)}`,
   );
 
   const shown = () => {
@@ -63,7 +63,7 @@ export const PaneRex = ({ id, content }: PaneRexProps) => {
       );
     }
 
-    if (data) {
+    if (data?.available) {
       return (
         <Note title="This Rex window closed" text="The window is no longer running in Rex.">
           <Button className="button button-primary" data-autofocus onPress={() => change(id)}>
@@ -76,9 +76,12 @@ export const PaneRex = ({ id, content }: PaneRexProps) => {
       );
     }
 
-    if (error) {
+    if (data || error) {
       return (
-        <Note title="Couldn't connect to Rex" text={errorText(error)}>
+        <Note
+          title={error ? "Couldn't connect to Rex" : "Rex isn't running"}
+          text={error ? errorText(error) : 'Start Rex to see this window again.'}
+        >
           <Button
             className="button button-primary"
             data-autofocus

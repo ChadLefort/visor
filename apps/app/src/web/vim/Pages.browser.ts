@@ -228,6 +228,15 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await focusInside(page, '.checks-runs');
   await page.keyboard.press('Shift+H');
   await router(page, 'search.tab').toBe('files');
+
+  await page.locator('body').evaluate((body) => body.setAttribute('data-vim-tile', 'current'));
+  await focusOn(page, '.diff-toolbar button');
+  await ctrl(page, 'j');
+  await expect
+    .poll(() => page.evaluate(() => document.activeElement?.localName))
+    .toBe('file-tree-container');
+  await page.keyboard.press('Shift+L');
+  await router(page, 'search.tab').toBe('checks');
 });
 
 test('the crons header and cards are panes, and j steps through the cards’ controls', async ({

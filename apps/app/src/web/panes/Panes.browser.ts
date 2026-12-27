@@ -349,8 +349,12 @@ test('a Rex window opens in a pane, keys walk its splits, and it is back after a
   await page.reload();
   await expect(terminal('tests')).toBeVisible();
 
-  sessions = rexSessions();
+  sessions = { ...rexSessions(), available: false };
   await page.reload();
+  await expect(rex.getByRole('heading', { name: "Rex isn't running" })).toBeVisible();
+
+  sessions = rexSessions();
+  await rex.getByRole('button', { name: 'Try again' }).click();
   await expect(rex.getByRole('heading', { name: 'This Rex window closed' })).toBeVisible();
   await rex.getByRole('button', { name: 'Pick something else' }).click();
   await rex.getByRole('option', { name: /^Calendar/ }).click();

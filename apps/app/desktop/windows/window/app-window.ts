@@ -205,7 +205,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
 
   const window = openWindow({
     ...page,
-    preload: windowControlsPreload(controlsToken) + page.preload,
+    preload: windowControlsPreload({ token: controlsToken }) + page.preload,
   });
 
   const view = viewOf(window);

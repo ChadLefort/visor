@@ -21,7 +21,7 @@ import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { HELP_ICONS } from './help-icons';
 import './assets/app-menu.css';
 
-export const AppMenu: FC = () => {
+export const AppMenu: FC<{ onNavigate?: () => void }> = ({ onNavigate }) => {
   const bridge = useDesktopBridge();
   const [, setView] = useDashboardView();
   const navigate = useNavigate();
@@ -44,12 +44,20 @@ export const AppMenu: FC = () => {
         placement="bottom start"
       >
         <Menu className="run-actions-menu" aria-label="Menu">
-          <MenuItem onAction={() => setView('chat')}>
+          <MenuItem
+            onAction={() => {
+              setView('chat');
+              onNavigate?.();
+            }}
+          >
             <SquarePen size={15} />
             <Text slot="label">New chat</Text>
           </MenuItem>
           <MenuItem
-            onAction={() => void navigate({ to: '/settings', search: (previous) => previous })}
+            onAction={() => {
+              void navigate({ to: '/settings', search: (previous) => previous });
+              onNavigate?.();
+            }}
           >
             <Settings size={15} />
             <Text slot="label">Settings</Text>

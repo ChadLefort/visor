@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import * as z from 'zod/mini';
 
 import { panes } from '../window/load-stage';
-import { paneWindow, usePaneWindow, useWebWindow } from '../window/pane-window';
+import { inWorkspace, paneWindow, usePaneWindow, useWebWindow } from '../window/pane-window';
 import type { PaneContent, SplitState } from '../window/pane-window';
 import { SAVED_PANES_KEY } from './saved-key';
 
@@ -127,7 +127,8 @@ const useKeepSaved = () => {
     const write = () => {
       const { split, away, restoring } = paneWindow.getState();
 
-      if (split && !away && !restoring) savePanes(split);
+      // oxlint-disable-next-line visor/comments -- the address changes before the page leaving for Settings has loaded
+      if (split && !away && !restoring && app && inWorkspace(app, address())) savePanes(split);
     };
 
     const later = () => {

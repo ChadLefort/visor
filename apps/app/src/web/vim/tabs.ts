@@ -10,17 +10,20 @@ const CURRENT =
 
 const tabsFor = (target: Element) => {
   const light = lightNode(target);
-  const dialog = light instanceof Element ? light.closest(MODAL) : null;
-  const pane = light instanceof Element ? closestVimPane(light) : undefined;
+
+  if (!(light instanceof Element)) return undefined;
+
+  const dialog = light.closest(MODAL);
+  const pane = closestVimPane(light);
 
   const rows = [...(dialog ?? document).querySelectorAll<HTMLElement>(TABS)].filter(
     (row) =>
       visible(row) &&
-      (dialog ? row.closest(MODAL) === dialog : !row.closest(KEY_OVERLAY) && sameTile(row, target)),
+      (dialog ? row.closest(MODAL) === dialog : !row.closest(KEY_OVERLAY) && sameTile(row, light)),
   );
 
   return (
-    rows.find((row) => row.contains(target)) ??
+    rows.find((row) => row.contains(light)) ??
     rows.find((row) => pane && closestVimPane(row) === pane) ??
     rows.toSorted((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0]
   );

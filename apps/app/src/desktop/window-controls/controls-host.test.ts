@@ -9,11 +9,13 @@ const setup = () => {
   const listeners = new Map<string, () => void>();
   const calls: string[] = [];
   const shown: string[] = [];
+  const drags: string[] = [];
   const state = { maximized: false, fullScreen: false };
 
   const receive = createWindowControls({
     token: TOKEN,
     execute: (script) => shown.push(script),
+    drag: (drag) => drags.push(drag),
     window: {
       minimize: () => calls.push('minimize'),
       maximize: () => {
@@ -35,8 +37,10 @@ const setup = () => {
   return {
     calls,
     shown,
+    drags,
     state,
     press: (control: string, token = TOKEN) => receive({ token, control }),
+    receive,
     happen: (event: string) => listeners.get(event)?.(),
   };
 };
@@ -80,10 +84,10 @@ test('a page hears how the window is when it loads and whenever that changes', (
 
   expect(f.shown).toEqual(
     [
-      { maximized: false, active: true },
-      { maximized: true, active: true },
-      { maximized: true, active: false },
-      { maximized: true, active: true },
+      { maximized: false, fills: false, active: true },
+      { maximized: true, fills: true, active: true },
+      { maximized: true, fills: true, active: false },
+      { maximized: true, fills: true, active: true },
     ].map(windowControlsDelivery),
   );
 });
@@ -95,4 +99,14 @@ test('only messages from the buttons are taken', () => {
   expect(f.press('reboot')).toBe(false);
   expect(f.calls).toEqual([]);
   expect(f.press('minimize')).toBe(true);
+});
+
+test('a drag that starts in the page reaches the window, and nothing else passes for one', () => {
+  const f = setup();
+
+  expect(f.receive({ token: TOKEN, drag: 'move' })).toBe(true);
+  expect(f.receive({ token: TOKEN, drag: 'se' })).toBe(true);
+  expect(f.receive({ token: 'guess', drag: 'move' })).toBe(false);
+  expect(f.receive({ token: TOKEN, drag: 'up' })).toBe(false);
+  expect(f.drags).toEqual(['move', 'se']);
 });

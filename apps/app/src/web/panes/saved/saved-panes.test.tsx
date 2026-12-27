@@ -61,10 +61,11 @@ const appRouter = () => {
   const root = createRootRoute();
   const workspace = createRoute({ getParentRoute: () => root, id: '_workspace' });
   const page = createRoute({ getParentRoute: () => workspace, path: '$page' });
+  const settings = createRoute({ getParentRoute: () => root, path: '/settings' });
 
   // oxlint-disable-next-line visor/comments -- the app's route tree types don't fit a bare one
   return createRouter({
-    routeTree: root.addChildren([workspace.addChildren([page])]),
+    routeTree: root.addChildren([settings, workspace.addChildren([page])]),
     history: createMemoryHistory({ initialEntries: ['/todos'] }),
     context: { queryClient: new QueryClient() },
   }) as unknown as PageRouter;
@@ -198,6 +199,21 @@ it('saves a split window under its address, and drops it at one pane', async () 
   act(() => paneWindow.setState({ split: undefined }));
 
   expect(written()?.at).toBeUndefined();
+  view.unmount();
+});
+
+it('keeps the address of the panes while the window is on its way to Settings', async () => {
+  window.history.replaceState(null, '', '/todos');
+  await mount();
+
+  const view = render(<Keeper />);
+
+  await act(() => restore(kept));
+  window.dispatchEvent(new Event('pagehide'));
+  window.history.replaceState(null, '', '/settings');
+  window.dispatchEvent(new Event('pagehide'));
+
+  expect(JSON.parse(stored() ?? '{}').state.at).toBe('/todos');
   view.unmount();
 });
 

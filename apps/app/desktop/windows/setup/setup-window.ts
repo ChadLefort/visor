@@ -41,7 +41,7 @@ export const openSetupWindow = (
     titleBarStyle: 'hiddenInset',
     renderer: 'native',
     url: null,
-    preload: windowControlsPreload(token) + setupPreload(token),
+    preload: windowControlsPreload({ token }) + setupPreload(token),
     sandbox: false,
     frame: placedOn(Screen.getPrimaryDisplay(), { width: 1040, height: 680 }),
     allowedProtocols: { views: false, appData: false },

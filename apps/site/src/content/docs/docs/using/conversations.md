@@ -21,7 +21,7 @@ Off macOS, use Ctrl instead of ⌘. Customize or disable shortcuts in **Settings
 | ⌘B    | Toggle the desktop browser                                                                                                                                                   |
 | ⌘L    | Go to the browser's address field                                                                                                                                            |
 | ⌘G    | Toggle the Git panel                                                                                                                                                         |
-| ⌘T    | Toggle terminal in the Linux app, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                                         |
+| ⌘T    | Toggle terminal in the Linux and Windows apps, or Ctrl+` in browsers. In the Mac app, open a new tab, and Ctrl+` opens a terminal                                            |
 | ⌃⌥⇧⌘D | Dictate into the message box; press again to finish, Esc to cancel. Mutes voice mode                                                                                         |
 
 Panes and tabs have [their own shortcuts](/docs/using/panes/#shortcuts).

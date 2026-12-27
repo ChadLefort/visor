@@ -105,6 +105,7 @@ await mock.module('electrobun/main', () => ({
       return () => createdHandlers.delete(handler);
     },
   },
+  Screen: {},
   Session: { fromPartition: () => ({ clearStorageData: () => {} }) },
   Utils: {
     quit: () => true,

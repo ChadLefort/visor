@@ -42,6 +42,20 @@ test('the Mac app’s own pane actions show the keys they have there', async () 
   expect(float.queryByText('None')).toBeNull();
 });
 
+test('a key recorded for a pane off a Mac is one a Mac and the shells understand', async () => {
+  const { user, row, saved } = await open();
+
+  await user.click(row('Next pane').getByRole('button', { name: 'Add a key to Next pane' }));
+  fireEvent.keyDown(await screen.findByRole('textbox', { name: 'New key for Next pane' }), {
+    key: 'j',
+    code: 'KeyJ',
+    ctrlKey: true,
+    shiftKey: true,
+  });
+  await waitFor(() => expect(saved).toHaveLength(1));
+  expect(saved[0]).toEqual({ 'panes.next': expect.arrayContaining(['Mod+Shift+j']) });
+});
+
 test('taking back a key added on the web leaves the action as it was, the Mac app’s key too', async () => {
   const { user, row, saved } = await open();
 

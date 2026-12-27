@@ -22,7 +22,7 @@ test.beforeEach(async ({ page, baseURL }) => {
   );
 
   await page.addInitScript(
-    `window.__electrobunSendToHost = () => {};${bridge};${windowControlsPreload('controls')}`,
+    `window.__electrobunSendToHost = () => {};${bridge};${windowControlsPreload({ token: 'controls' })}`,
   );
 });
 

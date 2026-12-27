@@ -4,7 +4,7 @@ import type { RefObject } from 'react';
 import { useStore } from 'zustand';
 
 import { place } from '../stage/actions';
-import { PAGE_DRAG, paneWindow, useCanSplit } from '../window/pane-window';
+import { inWorkspace, PAGE_DRAG, paneWindow, useCanSplit } from '../window/pane-window';
 import { aimAt, paneDrag } from './pane-drag';
 import './assets/pane-drops.css';
 
@@ -21,6 +21,13 @@ const bringsPage = ({ dataTransfer, target }: DragEvent) => {
   const types = dataTransfer?.types ?? [];
 
   return types.includes(PAGE_DRAG) && !(types.includes('text/uri-list') && inTextField(target));
+};
+
+// oxlint-disable-next-line visor/comments -- a page of another site can put anything in the drag
+const ownPage = (href: string) => {
+  const { appRouter } = paneWindow.getState();
+
+  return /^\/(?!\/)/.test(href) && Boolean(appRouter && inWorkspace(appRouter, href));
 };
 
 const clearAim = () => paneDrag.setState({ aim: undefined });
@@ -59,7 +66,7 @@ const listen = (area: HTMLElement, signal: AbortSignal) => {
 
     finish();
 
-    if (!next || !href) return;
+    if (!next || !href || !ownPage(href)) return;
 
     event.preventDefault();
     event.stopPropagation();

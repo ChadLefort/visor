@@ -1,12 +1,17 @@
 import * as z from 'zod/mini';
 
 import { windowControlsDelivery } from './controls-page';
+import { WindowDragSchema } from './window-drag';
+import type { createWindowDrag } from './window-drag';
 
 const WindowControlSchema = z.enum(['ready', 'minimize', 'maximize', 'close', 'fullscreen']);
 
 export type WindowControl = z.infer<typeof WindowControlSchema>;
 
-const MessageSchema = z.object({ token: z.string(), control: WindowControlSchema });
+const MessageSchema = z.union([
+  z.object({ token: z.string(), control: WindowControlSchema }),
+  z.object({ token: z.string(), drag: WindowDragSchema }),
+]);
 
 type ControlledWindow = {
   minimize: () => void;
@@ -23,12 +28,19 @@ type ControlsOptions = {
   window: ControlledWindow;
   token: string;
   execute: (script: string) => void;
+  drag?: ReturnType<typeof createWindowDrag>;
 };
 
-export const createWindowControls = ({ window, token, execute }: ControlsOptions) => {
+export const createWindowControls = ({ window, token, execute, drag }: ControlsOptions) => {
   let active = true;
 
-  const show = () => execute(windowControlsDelivery({ maximized: window.isMaximized(), active }));
+  const show = () => {
+    const maximized = window.isMaximized();
+
+    execute(
+      windowControlsDelivery({ maximized, fills: maximized || window.isFullScreen(), active }),
+    );
+  };
 
   const resize = () => {
     if (window.isFullScreen()) window.setFullScreen(false);
@@ -58,7 +70,8 @@ export const createWindowControls = ({ window, token, execute }: ControlsOptions
 
     if (message?.token !== token) return false;
 
-    actions[message.control]();
+    if ('drag' in message) drag?.(message.drag);
+    else actions[message.control]();
 
     return true;
   };

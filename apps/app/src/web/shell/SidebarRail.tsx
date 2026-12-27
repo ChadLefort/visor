@@ -136,7 +136,7 @@ const SidebarRailContent = ({
   return (
     <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }} {...jump}>
       <div className="sidebar-heading">
-        <AppMenu />
+        <AppMenu onNavigate={onNavigate} />
         <Link to="/" className="brand" aria-label="Visor home" onClick={onNavigate}>
           <span className="brand-icon">
             <MascotMark />

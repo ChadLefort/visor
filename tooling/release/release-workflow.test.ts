@@ -305,3 +305,11 @@ test("CHANGELOG.md has the notes for the app's version, which the tag must match
 
   expect((await read('CHANGELOG.md')).split('\n')).toContain(`## ${version}`);
 });
+
+test('visor --version says the same version as the apps', async () => {
+  const [app, cli] = await Promise.all(
+    ['app', 'cli'].map((name) => Bun.file(join(root, 'apps', name, 'package.json')).json()),
+  );
+
+  expect(cli.version).toBe(app.version);
+});

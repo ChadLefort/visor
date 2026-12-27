@@ -51,12 +51,11 @@ import type { RexBridge, RexPaneInfo } from './bridge';
 import { rexFailure } from './control';
 import { typeIntoRexPane } from './pane-typing';
 import { respondToRexPane } from './respond';
+import { REX_BACKLOG_BYTES } from './stream';
 import type { RexPart } from './stream';
 
 const logger = getLogger(['visor', 'rex']);
 
-// Rex terminal snapshots carry full scrollback (up to 64 MiB), much larger than Visor's own shells.
-const MAX_BACKLOG_BYTES = 32 * 1024 * 1024;
 const MAX_STATUS_BACKLOG_BYTES = 64 * 1024;
 const MAX_CHAT_BACKLOG_BYTES = 4 * 1024 * 1024;
 
@@ -93,7 +92,7 @@ const rexEvents = (
   ownedEventStream(
     request,
     hooks,
-    { backlog: MAX_BACKLOG_BYTES, namedPing: NAMED_PING },
+    { backlog: REX_BACKLOG_BYTES, namedPing: NAMED_PING },
     ({ send, close }) => {
       const inTurn = createSerial();
 
