@@ -8,7 +8,6 @@ import type { FC } from 'react';
 import type { CliInUse } from '~/server/cli/executable';
 import { installedToolsOptions } from '~/web/data/installed-tools';
 
-import { VisorInUseBones } from './ProjectSkeleton';
 import { SettingsPanel } from './SettingsPanel';
 
 const homeShortened = (path: string) => path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~');
@@ -58,24 +57,19 @@ const CliOffers: FC<{ answer: CliCapabilities }> = ({ answer }) => {
 };
 
 export const VisorInUse: FC = () => {
-  const tools = useQuery(installedToolsOptions);
-  const visor = tools.data?.visor;
-
-  if (tools.isPending) return <VisorInUseBones />;
+  const visor = useQuery(installedToolsOptions).data?.visor;
 
   if (!visor) return null;
 
   const { inUse, capabilities: answer } = visor;
   const problem = inUse.problem ?? cliProblem(answer);
 
+  if (inUse.source !== 'own' && !problem) return null;
+
   return (
     <SettingsPanel
       title="Visor CLI"
-      toolbar={
-        <span className="settings-panel-count" data-setting-id="projects.cli">
-          Visor CLI
-        </span>
-      }
+      toolbar={<span className="settings-panel-count">Visor CLI</span>}
     >
       <ul className="repository-list">
         <li className="cli-row" title={inUse.source === 'own' ? inUse.path : undefined}>

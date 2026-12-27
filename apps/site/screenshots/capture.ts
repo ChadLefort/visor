@@ -107,7 +107,7 @@ const SHOTS: Shot[] = [
     },
   },
   settings('github', 'Only mine'),
-  settings('projects', 'Visor CLI'),
+  settings('projects', 'Clone directory'),
   settings('workflow', 'Default mode for new tasks'),
   {
     name: 'settings-stages',

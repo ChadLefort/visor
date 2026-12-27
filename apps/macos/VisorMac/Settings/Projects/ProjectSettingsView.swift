@@ -14,7 +14,7 @@ struct ProjectSettingsView: View {
 
       RefusedProjects()
 
-      if let cli = cli.value { InstalledCliSection(cli: cli) }
+      if let cli = cli.value, cli.isOwn || cli.problem != nil { InstalledCliSection(cli: cli) }
 
       Section {
         DirectorySetting(store: store, key: .cloneFolder, title: "Clone directory", prompt: "~/development")

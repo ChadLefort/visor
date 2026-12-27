@@ -19,7 +19,7 @@ import { useRememberHeights } from '~/web/shared/remembered-heights';
 
 import { optionalText } from './draft';
 import type { SettingsGroupProps } from './draft';
-import { ProjectRowBones, VisorInUseBones } from './ProjectSkeleton';
+import { ProjectRowBones } from './ProjectSkeleton';
 import { useRememberCounts } from './remembered-counts';
 import { InlineBone } from './SettingsBones';
 import { SettingsPanel } from './SettingsPanel';
@@ -65,7 +65,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
         Worktrees sit beside each project unless it names a directory.
       </p>
       <ProjectList projects={shown} editable={editable} />
-      {editable && (shown ? <VisorInUse /> : <VisorInUseBones />)}
+      {editable && <VisorInUse />}
       <RefusedProjects />
       {editable && <CloneDirectory {...settings} />}
     </fieldset>

@@ -52,6 +52,8 @@ public struct InstalledCli: Decodable, Sendable, Hashable {
 
   public var version: String? { capabilities.cli?.version }
 
+  public var isOwn: Bool { inUse.path != nil }
+
   public var source: String {
     if let path = inUse.path { return "Yours, at \(path)" }
 

@@ -72,7 +72,7 @@ it('Settings lists projects with a way to edit each one', async () => {
   expect(await screen.findByRole('button', { name: 'Edit site' })).toBeDefined();
 });
 
-const renderVisor = async (visor: InstalledTools['visor']) => {
+const openWithVisor = async (visor: InstalledTools['visor']) => {
   const queryClient = testQueryClient();
 
   queryClient.setQueryData(installedToolsOptions.queryKey, {
@@ -85,12 +85,12 @@ const renderVisor = async (visor: InstalledTools['visor']) => {
     <ProjectSettings value={settingsFixture.settings} onChange={() => {}} disabled={false} />,
     { queryClient, dashboard },
   );
+};
 
-  const panel = screen.getByRole('region', { name: 'Visor CLI' });
+const renderVisor = async (visor: InstalledTools['visor']) => {
+  await openWithVisor(visor);
 
-  expect(panel.querySelector('[data-setting-id="projects.cli"]')).not.toBeNull();
-
-  return panel;
+  return screen.getByRole('region', { name: 'Visor CLI' });
 };
 
 const ready = (
@@ -142,19 +142,17 @@ it('reads a name from the id of a CLI that gives none, and lists offers it does 
   expect(within(panel).getByRole('group', { name: 'Offers' }).textContent).toContain('teleport');
 });
 
-it.each([
-  ['bundled', 'Bundled with Visor'],
-  ['checkout', "This checkout's build"],
-] as const)('says the %s CLI comes from Visor, by name', async (source, from) => {
-  const panel = await renderVisor({
-    inUse: { source },
-    capabilities: ready({ id: 'default', version: '1.0.0', name: 'Visor' }),
-  });
+it.each(['bundled', 'checkout'] as const)(
+  "leaves out Visor's own %s CLI while it works",
+  async (source) => {
+    await openWithVisor({
+      inUse: { source },
+      capabilities: ready({ id: 'default', version: '1.0.0', name: 'Visor' }),
+    });
 
-  expect(text(panel, '.cli-name')).toBe('Visor');
-  expect(text(panel, '.cli-source')).toBe(from);
-  expect(panel.querySelector('.cli-row')?.hasAttribute('title')).toBe(false);
-});
+    expect(screen.queryByRole('region', { name: 'Visor CLI' })).toBeNull();
+  },
+);
 
 it.each([
   [

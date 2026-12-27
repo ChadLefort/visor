@@ -824,16 +824,6 @@ const NAMED_CLI = {
   },
 };
 
-const BUNDLED_CLI = {
-  inUse: { source: 'bundled' },
-  capabilities: {
-    status: 'ready',
-    cli: { id: 'default', name: 'Visor', version: '1.0.0' },
-    capabilities: ['workspaces', 'environment-check'],
-    others: [],
-  },
-};
-
 const cliPanel = (page: Page) => page.getByRole('region', { name: 'Visor CLI' });
 
 const openCli = async (page: Page, openFixture: OpenFixture, visor: unknown) => {
@@ -870,8 +860,6 @@ test('the Visor CLI panel names the CLI and lists its offers by the text', async
   await openCli(page, openFixture, NAMED_CLI);
   await expect(cliPanel(page).locator('.cli-name')).toHaveText('Acme');
   await expectCliFits(page);
-  await page.goto('about:blank');
-  await openCli(page, openFixture, BUNDLED_CLI);
 });
 
 test.describe('the Visor CLI panel on a phone', () => {
@@ -880,8 +868,6 @@ test.describe('the Visor CLI panel on a phone', () => {
   test('the Visor CLI panel stacks on a phone', async ({ page, openFixture }) => {
     await openCli(page, openFixture, NAMED_CLI);
     await expectCliFits(page);
-    await page.goto('about:blank');
-    await openCli(page, openFixture, BUNDLED_CLI);
   });
 });
 

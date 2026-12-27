@@ -249,7 +249,7 @@ Visor asks `visor capabilities` once per CLI build which features it supports, a
 - **VMs.** `visor vm` makes and runs [devvm VMs](/docs/using/vms/) for chats, crons and worktrees.
 - **Deploys.** GitHub's Deploy tab, for a CLI that defines deploys.
 
-Every build offers all of these except deploys. An older CLI offers only what it knew when it was built, and one whose answer this Visor can't read gets none of this extra UI. Settings, Projects labels the CLI by the name it reports (or its id), and `visor` also selects the worktree provider per repository, shown beside each project.
+Every build offers all of these except deploys. An older CLI offers only what it knew when it was built, and one whose answer this Visor can't read gets none of this extra UI. `visor` also selects the worktree provider per repository, shown beside each project.
 
 ## Using your own visor
 
@@ -264,7 +264,7 @@ export VISOR_CLI_PATH="$HOME/bin/visor"
 - **Isolation.** Chat shells don't receive `VISOR_CLI_PATH`, `VISOR_CLI_ENTRY` or `VISOR_CLI_OUT`. Sandboxed chats can't reach the executable.
 - **Deploy restriction.** Agents can never run `deploy` or `deploy-json` through your `visor`, symlinks to it, PATH copies or source runs via `bun`, `node` or `tsx`. Don't place a renamed copy where agents can run it; trigger deploys from the Deploy tab.
 
-Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on your binary, plus `visor deploy-json` when it offers deploys. Settings, Projects displays the active CLI name, version, path, capabilities and any configuration or version errors.
+Visor calls `visor capabilities`, `visor managed provider` and `visor skill` on your binary, plus `visor deploy-json` when it offers deploys. While Visor runs your binary, Settings, Projects has a **Visor CLI** card with its name, version, path and capabilities. No card means Visor is on its bundled copy. The card also appears when something is wrong with either one, and says what.
 
 ## Where it keeps its files
 

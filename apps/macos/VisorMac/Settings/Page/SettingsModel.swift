@@ -156,7 +156,7 @@ final class SettingsModel {
       ) {
         WorkflowStagesEditor(store: self.store).modifier(SettingsHeadingAbove())
       },
-      pages.projects(terms: ["Clone directory", "Worktrees", "Visor CLI"]) { ProjectSettingsView(store: self.store) },
+      pages.projects(terms: ["Clone directory", "Worktrees"]) { ProjectSettingsView(store: self.store) },
     ]
 
     if let section = Self.section("github") {
