@@ -89,4 +89,4 @@ To revert to official firmware, restore the step 1 YAML (`packages:` pointing to
 | No words recognized      | Recording was silent or too quiet. Speak closer to the microphone.                  |
 | Voice download failed    | Check your network and preview the voice again.                                     |
 | Voice checksum mismatch  | Retry later. Visor deletes downloads that fail verification.                        |
-| Network sharing disabled | Set a password, turn on **Share on this network**, then **Set up voice**.           |
+| Network sharing disabled | Set a password, turn on **Share on this network**, then **Voice**.                  |

@@ -126,7 +126,7 @@ export const needSubject = ({ kind, id, key, target }: Row) => {
   return `${kind}:${id}`;
 };
 
-export const dismissKey = (row: Row) => {
+const dismissKey = (row: Row) => {
   const { target } = row;
 
   if (target.kind === 'event') return `dismiss:event:${target.source}:${target.id}:${target.day}`;
@@ -136,7 +136,7 @@ export const dismissKey = (row: Row) => {
   return `dismiss:${row.id}:${signature(row.version ?? `${row.action}\n${row.reason}`)}`;
 };
 
-export const muteKey = (row: Row) =>
+const muteKey = (row: Row) =>
   isTimely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
 const actionOnOne = (action: string) => action.replace(/(\d+ )?PRs$/, 'PR');
@@ -218,6 +218,16 @@ export const dismissedAmong = (rows: readonly Row[]) => {
   return ({ key, pulls = [] }: Dismissed) => [key, ...pulls].some((name) => names.has(name));
 };
 
+export const dismissalsHiding = (
+  rows: NeedsYouItem[],
+  dismissals: readonly NeedDismissal[] | undefined,
+  now: number,
+) => {
+  const shown = new Set(undismissedNeeds(rows, dismissals, now));
+
+  return dismissedAmong(rows.filter((row) => !shown.has(row)));
+};
+
 export type NeedSources = {
   needs: Omit<NeedsYouInput, 'shown'>;
   pulls?: GithubPulls;
@@ -255,7 +265,8 @@ export const staleDismissals = (
   sources: NeedSources,
   now: number,
 ) => {
-  const isShown = dismissedAmong(needsYouItems({ ...sources.needs, shown: new Set() }));
+  const rows = needsYouItems({ ...sources.needs, shown: new Set() });
+  const isHiding = dismissalsHiding(rows, dismissals, now);
 
   return dismissals
     .filter((dismissal) => {
@@ -269,7 +280,7 @@ export const staleDismissals = (
 
       if (exists === undefined) return false;
 
-      return dismissal.mode === 'mute' ? !exists : !isShown(dismissal);
+      return dismissal.mode === 'mute' ? !exists : !isHiding(dismissal);
     })
     .map((dismissal) => dismissal.key);
 };

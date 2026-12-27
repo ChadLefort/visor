@@ -359,6 +359,41 @@ describe('pruning', () => {
     expect(staleDismissals([dismissal], sources([fixed]), now)).toEqual([dismissal.key]);
   });
 
+  test('drops a dismissal of several PRs once one of them brings the row back', () => {
+    const waiting = pull({ review: 'required' });
+    const second = { ...waiting, number: 43, url: 'https://github.com/example/storefront/pull/43' };
+
+    const reviewing = (...asked: GithubPull[]) => ({
+      login: 'chell',
+      authored: [],
+      reviewing: asked,
+    });
+
+    const [both] = needsYouItems({
+      pulls: reviewing(waiting, second),
+      issues: [],
+      board: DELIVERY_BOARD,
+      shown: new Set(),
+    });
+
+    if (!both) throw new Error('No review row.');
+
+    const dismissal = stored(both, 'dismiss');
+
+    const stale = (...asked: GithubPull[]) =>
+      staleDismissals(
+        [dismissal],
+        {
+          needs: { board: DELIVERY_BOARD, pulls: reviewing(...asked) },
+          pulls: reviewing(...asked),
+        },
+        now,
+      );
+
+    expect(stale(waiting, second)).toEqual([]);
+    expect(stale(waiting, second, { ...second, number: 44 })).toEqual([dismissal.key]);
+  });
+
   test("keeps a dismissal while an agent's row covers its ticket", () => {
     const handoff = row([issue({ status: 'QA Passed' })], [pull()]);
     const dismissal = stored(handoff, 'dismiss');

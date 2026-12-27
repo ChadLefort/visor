@@ -1,5 +1,5 @@
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
-import { dismissKey, muteKey, shownStatus } from '@visor/shared/needs-you/needs-you-dismissals';
+import { dismissedAmong, shownStatus } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { DismissedNeed } from '@visor/shared/needs-you/needs-you-dismissals';
 import { useContextMenu } from '@visor/ui/context-menu/ContextMenu';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
@@ -14,7 +14,7 @@ import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 import { useWriteDismissals } from './need-dismissals';
 import { NeedMarkIcon } from './NeedIcon';
 
-type Restoring = { key: string; index: number; waiting?: boolean };
+type Restoring = Pick<DismissedNeed, 'key' | 'pulls'> & { index: number; waiting?: boolean };
 
 const heading = (grid: string) =>
   document.querySelector<HTMLElement>(`[aria-controls="${CSS.escape(grid)}"]`);
@@ -35,9 +35,7 @@ const useKeepFocus = (dismissed: DismissedNeed[], handoffs: NeedsYouItem[], grid
 
     if (!gone || keys.split('\n').includes(gone.key)) return;
 
-    const restored = handoffs.find(
-      (item) => dismissKey(item) === gone.key || muteKey(item) === gone.key,
-    );
+    const restored = handoffs.find((item) => dismissedAmong([item])(gone));
 
     if (!restored && gone.waiting) return;
 
@@ -136,7 +134,7 @@ export const DismissedNeeds: FC<DismissedNeedsProps> = ({ dismissed, handoffs, g
 
     const index = dismissed.findIndex((dismissal) => dismissal.key === key);
 
-    restoring({ key, index });
+    restoring({ key, pulls: dismissed[index]?.pulls, index });
     mutateWithRetry(
       write.mutate,
       { remove: [key] },

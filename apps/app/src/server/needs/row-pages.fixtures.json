@@ -316,7 +316,7 @@
       "title": "Digest",
       "ref": "Digest",
       "detail": "Pick another model · Fell back",
-      "page": "/bot",
+      "page": "/bot/crons",
       "actions": [
         {
           "id": "dismiss",

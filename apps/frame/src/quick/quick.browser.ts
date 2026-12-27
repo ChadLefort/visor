@@ -338,7 +338,7 @@ test('says to connect Immich instead of listing albums without it', async ({
 
   const sheet = await openQuick(page, openFrame);
 
-  await expect(sheet.getByText('Connect Immich in Visor’s Connectors')).toBeVisible();
+  await expect(sheet.getByText('Connect Immich in Visor, Settings, Frame')).toBeVisible();
   await expect(sheet.getByRole('radiogroup')).toHaveCount(0);
   await expect(sheet.getByRole('switch', { name: 'Pause slideshow' })).toBeVisible();
 });

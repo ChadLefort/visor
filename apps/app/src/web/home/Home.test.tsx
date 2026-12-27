@@ -372,9 +372,6 @@ it('says where the weather comes from without Home Assistant, and steps a card a
     ['Weather', '1 / 1 / span 3 / span 4'],
     ['Working', '1 / 5 / span 6 / span 4'],
   ]);
-  expect(page.card('Weather')?.textContent).toContain(
-    'No weatherConnect Home Assistant under Bot, Connectors.',
-  );
   expect(
     within(region('Weather')).getByRole('link', { name: 'Bot, Connectors' }).getAttribute('href'),
   ).toBe('/bot/connectors?connector=home-assistant');
@@ -479,14 +476,11 @@ it('points to Home lab when Beszel is not connected', async () => {
     ],
   });
 
-  await waitFor(() =>
-    expect(region('Server').textContent).toContain(
-      'No serverConnect Beszel under Settings, Home lab.',
-    ),
-  );
-  expect(region('Busiest containers').textContent).toContain(
-    'Connect Beszel under Settings, Home lab.',
-  );
+  for (const card of ['Server', 'Busiest containers']) {
+    const link = await within(region(card)).findByRole('link', { name: 'Settings, Home lab' });
+
+    expect(link.getAttribute('href')).toBe('/settings/home-lab?setting=connector.beszel');
+  }
 });
 
 const needsAt = async (box: Pick<HomeCard, 'w' | 'h'>) => {

@@ -92,11 +92,15 @@ export const publicCrons = (crons: StoredCron[]) =>
 
 const CRON_ERROR = `Provide a name (1 to ${MAX_CRON_NAME} characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.`;
 
-const normalized = ({ discordDm, ...input }: CronInput) =>
+const normalized = ({ discordDm, hideScriptOutput, ...input }: CronInput) =>
   z.parse(
     CronInputSchema,
     Object.fromEntries(
-      Object.entries({ ...input, ...(input.discord ? { discordDm } : {}) }).filter(
+      Object.entries({
+        ...input,
+        ...(input.discord ? { discordDm } : {}),
+        ...(input.script ? { hideScriptOutput } : {}),
+      }).filter(
         ([key, value]) =>
           value !== undefined && (value !== false || key === 'enabled' || key === 'inVm'),
       ),

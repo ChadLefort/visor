@@ -125,13 +125,17 @@ it('opens any other page a notice points to through the app, or a new window', a
 
   setWindows([app]);
 
-  for (const path of ['/todos?todo=todo-1', '/bot?q=Nightly%20digest', '/settings/instances']) {
+  for (const path of [
+    '/todos?todo=todo-1',
+    '/bot/crons?q=Nightly%20digest',
+    '/settings/instances',
+  ]) {
     await dispatch(path);
   }
 
   expect(app.postMessage.mock.calls).toEqual([
     [{ type: 'visor-open-page', path: '/todos?todo=todo-1' }],
-    [{ type: 'visor-open-page', path: '/bot?q=Nightly%20digest' }],
+    [{ type: 'visor-open-page', path: '/bot/crons?q=Nightly%20digest' }],
     [{ type: 'visor-open-page', path: '/settings/instances' }],
   ] as never);
 });

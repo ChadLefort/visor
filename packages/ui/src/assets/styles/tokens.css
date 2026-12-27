@@ -58,7 +58,6 @@
   );
   --safe-left: var(--frame-safe-left, env(safe-area-inset-left));
   /* oxlint-disable-next-line visor/comments -- iOS Safari zooms the page to a focused field under 16px */
-  /* Text fields; phones get 16px, below which iOS zooms the page to a focused field. */
   --input-text: var(--text-sm);
 
   --surface-hover: color-mix(in srgb, var(--panel-solid), var(--text) 3%);

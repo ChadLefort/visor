@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Pair with Visor",
-        "description": "In Visor, open Bot, Connectors, Home Assistant and choose Set up voice. Paste the setup code it shows.",
+        "description": "In Visor, open Bot, Connectors, Home Assistant and turn on Voice. Paste the setup code it shows.",
         "data": { "setup_code": "Setup code" }
       },
       "reconfigure": {

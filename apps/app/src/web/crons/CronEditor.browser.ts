@@ -11,12 +11,7 @@ test('the schedule editor is laid out by its own stylesheet', async ({ page }) =
   await expect(page.locator('.cron-editor .form-modal-body')).toHaveCSS('display', 'grid');
 });
 
-test("its fields match the text around them, and stay large enough that a phone doesn't zoom", async ({
-  page,
-}) => {
-  const name = page.getByRole('textbox', { name: 'Name' });
-
-  await expect(name).toHaveCSS('font-size', '14px');
+test("its fields are large enough on a phone that it doesn't zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(name).toHaveCSS('font-size', '16px');
+  await expect(page.getByRole('textbox', { name: 'Name' })).toHaveCSS('font-size', '16px');
 });

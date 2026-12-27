@@ -30,7 +30,7 @@ export const FRAME_COPY = {
   locksRightAway: 'Locks right away.',
   connectBeszel: 'Connect Beszel in Visor, Settings, Home lab.',
   serverGone: 'Beszel no longer reports this server.',
-  connectImmich: 'Connect Immich in Visor’s Connectors to choose its photos here.',
+  connectImmich: 'Connect Immich in Visor, Settings, Frame, to choose its photos here.',
   albumsFailed: 'Couldn’t reach Visor for the albums. Try again in a moment.',
   voiceFailed: "Couldn't start a voice satellite. Try again in a moment.",
   brightnessFailed: "Couldn't change the brightness. It stays as it was.",

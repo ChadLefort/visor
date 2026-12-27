@@ -32,6 +32,7 @@
 .search-field input {
   border: 0;
   background: none;
+  color: var(--text);
   min-width: 0;
   width: 100%;
   font-size: var(--input-text);

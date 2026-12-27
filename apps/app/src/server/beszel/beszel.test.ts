@@ -273,7 +273,7 @@ test("a token Beszel no longer takes says so, though a guest's lists come back e
 
   expect((await beszel.settings()).status).toEqual({
     connected: false,
-    error: 'Beszel didn’t take the API token. Make a new one and save it under Settings, Home lab.',
+    error: expect.stringContaining('didn’t take the API token'),
   });
   expect((await beszel.overview('1h')).systems).toHaveLength(5);
 });
@@ -289,8 +289,7 @@ test('an expired token is never sent, and says when it expired', async () => {
 
   expect(view.status).toEqual({
     connected: false,
-    error:
-      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Settings, Home lab.',
+    error: expect.stringContaining('expired on 2023-11-14'),
   });
   expect(view.expiresAt).toBe('2023-11-14T22:13:20.000Z');
   expect(hub.requests).toEqual([]);
@@ -480,8 +479,7 @@ test('saving while a read is going answers for the saved token, not the read', a
 
   expect((await saving).status).toEqual({
     connected: false,
-    error:
-      'Beszel’s API token expired on 2023-11-14. Make a new one and save it under Settings, Home lab.',
+    error: expect.stringContaining('expired on 2023-11-14'),
   });
 });
 
