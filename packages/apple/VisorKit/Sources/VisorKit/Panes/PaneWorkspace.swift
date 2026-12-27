@@ -281,6 +281,49 @@ public struct PaneLayout: Codable, Equatable, Sendable {
       && floating.count <= PaneLimits.shared.floating
       && Set(workspaces.map(\.id)).count == workspaces.count && workspaces.contains { $0.id == shown }
   }
+
+  public func opening(_ page: PaneContent, in pane: PaneID) -> PaneLayout {
+    var next = self
+
+    if let found = showing(page) {
+      guard let at = workspaces.firstIndex(where: { $0.panes.contains(found) }) else { return self }
+
+      next.shown = workspaces[at].id
+      next.workspaces[at].focus(found)
+
+      return next
+    }
+
+    next.contents[pane.raw] = page
+
+    if hasRoom {
+      let workspace = PaneWorkspace(pane: pane)
+
+      next.workspaces.append(workspace)
+      next.shown = workspace.id
+    } else if let at = workspaces.firstIndex(where: { $0.id == shown }) {
+      let replaced = workspaces[at].focused
+
+      next.contents[replaced.raw] = nil
+      next.workspaces[at].replace(replaced, with: pane)
+    }
+
+    return next
+  }
+
+  private func showing(_ page: PaneContent) -> PaneID? {
+    let tabs = workspaces.filter { $0.id == shown } + workspaces.filter { $0.id != shown }
+
+    return (tabs.flatMap(\.panes) + floating.map(\.pane)).first { contents[$0.raw]?.shows(page) == true }
+  }
+
+  private var hasRoom: Bool {
+    if workspaces.count == 1, workspaces[0].panes.count == 1, case .page = contents[workspaces[0].focused.raw] {
+      return false
+    }
+
+    return workspaces.count < PaneLimits.shared.workspaces
+  }
 }
 
 public enum PaneContent: Codable, Equatable, Sendable {
@@ -292,4 +335,12 @@ public enum PaneContent: Codable, Equatable, Sendable {
   case browser(conversation: String? = nil, isGeneral: Bool? = nil, urls: [String] = [], active: Int = 0)
   case device(conversation: String? = nil, deviceId: String? = nil)
   case vmDesktop(folder: String, name: String)
+
+  func shows(_ page: PaneContent) -> Bool {
+    guard case .page(let place, let paths) = self, case .page(let otherPlace, let otherPaths) = page else {
+      return false
+    }
+
+    return paths.last == otherPaths.last && (paths.last != nil || place == otherPlace)
+  }
 }

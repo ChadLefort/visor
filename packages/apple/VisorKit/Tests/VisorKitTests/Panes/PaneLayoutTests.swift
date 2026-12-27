@@ -294,6 +294,51 @@ struct PaneLayoutTests {
     #expect(PaneLayout(workspaces: [alone], shown: alone.id, contents: [:]).without([tools]) == nil)
   }
 
+  private let pullPage = PaneContent.page(place: "github", paths: ["/github/acme/test-chambers/pull/137"])
+  private let shell = PaneContent.terminal(shell: "pane-00000000000000aa")
+
+  private func tabs(_ contents: [PaneContent], shown: Int) -> PaneLayout {
+    let tabs = contents.indices.map { PaneWorkspace(id: "tab\($0)", pane: PaneID("saved\($0)")) }
+
+    return PaneLayout(
+      workspaces: tabs, shown: tabs[shown].id,
+      contents: Dictionary(uniqueKeysWithValues: contents.enumerated().map { ("saved\($0)", $1) }))
+  }
+
+  @Test func aPageOpenedFromElsewhereGoesToTheTabThatShowsIt() {
+    let saved = tabs([pullPage, shell], shown: 1)
+    let opened = saved.opening(pullPage, in: PaneID("asked"))
+
+    #expect(opened.shown == "tab0" && opened.workspaces == saved.workspaces && opened.contents == saved.contents)
+
+    let split = PaneLayout(
+      workspaces: [mainBoard, PaneWorkspace(id: "other", pane: PaneID("shell"))], shown: "other",
+      contents: [pull.raw: pullPage, "shell": shell])
+    let found = split.opening(.page(place: "work", paths: ["/work", "/github/acme/test-chambers/pull/137"]), in: chat)
+
+    #expect(found.shown == split.workspaces[0].id && found.workspaces[0].focused == pull && found.sound)
+  }
+
+  @Test func aPageOpenedFromElsewhereGetsATabOfItsOwnBesideATerminal() {
+    let asked = PaneID("asked")
+    let saved = tabs([.page(place: "todos", paths: []), shell], shown: 1)
+    let opened = saved.opening(pullPage, in: asked)
+
+    #expect(opened.sound && opened.workspaces.count == 3)
+    #expect(opened.workspaces.last?.panes == [asked] && opened.shown == opened.workspaces.last?.id)
+    #expect(opened.contents["saved1"] == shell && opened.contents["asked"] == pullPage)
+  }
+
+  @Test func aPageOpenedFromElsewhereTakesTheRoomThereIs() {
+    let asked = PaneID("asked")
+    let full = tabs(Array(repeating: shell, count: PaneLimits.shared.workspaces), shown: 2)
+    let crowded = full.opening(pullPage, in: asked)
+    let alone = tabs([.page(place: "home", paths: [])], shown: 0).opening(pullPage, in: asked)
+
+    #expect(crowded.sound && crowded.shown == "tab2" && crowded.workspaces[2].panes == [asked])
+    #expect(alone.workspaces.map(\.panes) == [[asked]])
+  }
+
   @Test func aTerminalPaneStoredBeforeItKeptItsFolderStillReads() throws {
     let before = Data(#"{"terminal":{"shell":"pane-00000000000000aa"}}"#.utf8)
     let kept = PaneContent.terminal(shell: "pane-00000000000000aa", folder: "/work", fontSize: 14)

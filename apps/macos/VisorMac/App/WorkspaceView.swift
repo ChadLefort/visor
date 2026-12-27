@@ -25,7 +25,6 @@ struct WorkspaceView: View {
         LocalBackendStoppedView()
       } else if !windowShown {
         Color.clear.afterFirstFrame {
-          SavedPanes.restore(into: paneStore)
           SavedPage.restore(in: paneStore)
           windowShown = true
         }

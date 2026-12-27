@@ -175,6 +175,12 @@ extension PaneStore {
     .without(Set(models.filter { $0.value.content == nil }.keys))
   }
 
+  func adopt(_ layout: PaneLayout, opening asked: PaneModel?) -> Bool {
+    guard let asked, let page = asked.content else { return adopt(layout) }
+
+    return adopt(layout.opening(page, in: asked.id), models: [asked.id: asked])
+  }
+
   func adopt(_ layout: PaneLayout, models given: [PaneID: PaneModel] = [:]) -> Bool {
     guard layout.sound else { return false }
 

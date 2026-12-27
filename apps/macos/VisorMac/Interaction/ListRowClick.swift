@@ -15,6 +15,7 @@ enum ListRowClick {
   private static let slop: CGFloat = 6
   private static var generation = 0
   private static var pending: Pending?
+  private static var opened: TimeInterval?
   private static var monitor: Any?
 
   /// Runs `open` when a `List(selection:)` change comes from a plain primary click, waiting for a clean `leftMouseUp`
@@ -52,6 +53,7 @@ enum ListRowClick {
       return
     }
 
+    opened = NSApp.currentEvent?.timestamp
     open()
   }
 
@@ -64,7 +66,9 @@ enum ListRowClick {
 
     switch event.type {
     case .leftMouseUp:
-      guard !PressMonitor.shared.consumeOpened() else { return }
+      // oxlint-disable-next-line visor/comments -- List commits its selection on the mouse up that a row's tap gesture took
+      // The row's own tap may have opened it already: List also moves its selection on that same mouse up.
+      guard event.timestamp != opened, !PressMonitor.shared.consumeOpened() else { return }
 
       open()
     case .leftMouseDown:

@@ -25,7 +25,7 @@ extension AppModel {
   func openInstance(_ instance: LinkMember) async throws {
     sidebarOpen = false
 
-    if instance.url == group.link?.selfURL, ownVisor == nil {
+    if instance.url == viewing?.url || (instance.url == group.link?.selfURL && ownVisor == nil) {
       switchGeneration += 1
       switchingTo = nil
 

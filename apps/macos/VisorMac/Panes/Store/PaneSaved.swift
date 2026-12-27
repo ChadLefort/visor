@@ -46,7 +46,8 @@ enum SavedPanes {
 
     guard !PaneStore.capturing else { return }
 
-    let adopted = file.layouts[origin].map { store.adopt($0) } ?? false
+    let asked = store.docked.navigation.shows > 0 ? store.docked : nil
+    let adopted = file.layouts[origin].map { store.adopt($0, opening: asked) } ?? false
 
     if !adopted, moved { store.reset(to: Navigation(tab: store.app.tab, paths: store.app.paths)) }
 
@@ -75,7 +76,13 @@ private struct PaneSaved: ViewModifier {
     let origin = app.server?.origin.absoluteString
 
     content
-      .task(id: Ready(origin: origin, loaded: app.dashboard != nil)) { SavedPanes.restore(into: store) }
+      .task(id: Ready(origin: origin, loaded: app.dashboard != nil)) {
+        // oxlint-disable-next-line visor/comments -- SwiftUI starts a task inside the layout pass that needs it
+        // SwiftUI starts this inside a layout pass, which opening a page can force halfway. The panes come back once
+        // that page is there, to take it in.
+        await Task.yield()
+        SavedPanes.restore(into: store)
+      }
       .task(id: store.layout) {
         try? await Task.sleep(for: Self.settle)
 

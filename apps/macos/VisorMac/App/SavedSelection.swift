@@ -31,6 +31,8 @@ enum SavedPage {
       if skipsRestoreForLaunch { return true }
     #endif
 
+    SavedPanes.restore(into: store)
+
     let returning = app.viewing == nil && UserDefaults.standard.string(forKey: AppModel.shownInstanceKey) != nil
     let saved = UserDefaults.standard.data(forKey: Selection.key).map(Selection.all) ?? [:]
 
@@ -84,6 +86,8 @@ private struct SavedSelection: ViewModifier {
           origin: app.server?.origin, loaded: app.dashboard != nil, places: app.tabs,
           moved: SavedPage.moved(paneStore))
       ) {
+        await Task.yield()
+
         guard let origin = app.server?.origin, !restored.contains(origin), SavedPage.restore(in: paneStore) else {
           return
         }
