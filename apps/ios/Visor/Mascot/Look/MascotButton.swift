@@ -70,7 +70,9 @@ struct TabMascotButton: View {
 /// Takes the `.prominent` tab under the button out of VoiceOver, which a tab's own modifiers can't,
 /// so the button is the one element there.
 private struct SlotHider: UIViewRepresentable {
+  // swiftlint:disable:next unused_declaration - SwiftUI calls updateUIView again when it changes
   let tabs: [Place]
+  // swiftlint:disable:next unused_declaration - SwiftUI calls updateUIView again when it changes
   let window: PhoneWindow
   let moved: (CGFloat) -> Void
 

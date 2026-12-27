@@ -14,6 +14,7 @@ struct PaneTabs: View {
   @State private var composed = 0
   // oxlint-disable-next-line visor/comments -- the bar runs to the screen's edge on an iPhone and is centered on a wide Duo
   /// How far iOS keeps the mascot's tab from the window's side. Kept here, so its button comes back in place.
+  // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var mascotInset = MascotButton.inset
   // oxlint-disable-next-line visor/comments -- iOS draws a new tab view once with its bar before it hides the bar
   /// Whether the pane has started to fade in, which one that opens beside another does so that bar is never seen.

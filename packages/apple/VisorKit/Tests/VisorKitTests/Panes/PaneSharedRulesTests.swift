@@ -38,7 +38,9 @@ private struct Layout: Decodable {
   let focusOrder: [PaneID]
 
   private struct Stored: Encodable {
+    // swiftlint:disable:next unused_declaration - only the encoder reads it
     let id = "shared"
+    // swiftlint:disable:next unused_declaration - only the encoder reads it
     let name = ""
     let root: PaneNode
     let focused: PaneID
