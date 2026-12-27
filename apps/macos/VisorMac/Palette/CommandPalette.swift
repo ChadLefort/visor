@@ -459,12 +459,12 @@ private final class PaletteModel {
 
     guard !matched.isEmpty else { return sections }
 
-    guard let at = sections.firstIndex(where: { $0.title == "Actions" }) else {
-      return sections + [PaletteSection(title: "Actions", entries: matched)]
+    guard let at = sections.firstIndex(where: { $0.kind == .actions }) else {
+      return sections + [PaletteSection(kind: .actions, entries: matched)]
     }
 
     var merged = sections
-    merged[at] = PaletteSection(title: "Actions", entries: sections[at].entries + matched, note: sections[at].note)
+    merged[at] = PaletteSection(kind: .actions, entries: sections[at].entries + matched, note: sections[at].note)
 
     return merged
   }

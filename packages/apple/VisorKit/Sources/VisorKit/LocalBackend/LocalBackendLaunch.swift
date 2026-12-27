@@ -186,8 +186,6 @@ public struct LocalBackendLifecycle: Sendable, Equatable {
   }
 
   public var isStarting: Bool { phase == .starting }
-  public var isRestarting: Bool { phase == .restarting }
-  public var isStopping: Bool { phase == .stopping }
   public var isStopped: Bool { phase == .stopped }
   public var isBusy: Bool { phase == .starting || phase == .restarting || phase == .stopping }
 

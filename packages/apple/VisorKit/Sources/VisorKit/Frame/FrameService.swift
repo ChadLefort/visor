@@ -1,36 +1,5 @@
 import Foundation
 
-public enum FrameService {
-  public static let settings = Query<FrameSettingsView>.get(
-    QueryKey("frame-settings"), "/api/frame-settings")
-
-  public static let albums = Query<FrameAlbumsResponse>.get(
-    QueryKey("frame-settings", "albums"), "/api/frame-settings/albums")
-
-  public static let entities = Query<FrameEntityCatalog>.get(
-    QueryKey("frame-settings", "entities"), "/api/frame-settings/entities")
-
-  public static func save(_ update: FrameSettingsUpdate) -> Mutation<FrameSettingsView> {
-    Mutation { try await $0.saveFrameSettings(update) }.settling { $0.set(settings, $1) }
-  }
-
-  public static func rename(_ id: String, name: String) -> Mutation<FrameDevice> {
-    Mutation { try await $0.renameFrame(id, name: name) }.invalidating(settings.key)
-  }
-
-  public static func revoke(_ id: String) -> Mutation<Void> {
-    Mutation { try await $0.revokeFrame(id) }.invalidating(settings.key)
-  }
-
-  public static func uploadApp(_ file: URL) -> Mutation<FrameSettingsView> {
-    Mutation { try await $0.uploadFrameApp(file) }.settling { $0.set(settings, $1) }
-  }
-
-  public static func sendUpdate(_ id: String, reinstall: Bool) -> Mutation<FrameSettingsView> {
-    Mutation { try await $0.sendFrameUpdate(id, reinstall: reinstall) }.settling { $0.set(settings, $1) }
-  }
-}
-
 private struct FrameRenameBody: Encodable {
   let name: String
 }

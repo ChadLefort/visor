@@ -7,8 +7,6 @@ Visor on Windows needs WSL, Microsoft's way to run Linux inside Windows. If you 
 
 The window is a Windows app. Visor itself, your agents, terminals and projects are in a Linux distro in WSL, much like Visual Studio Code's WSL support. You install one app on Windows, and it puts the matching Visor for Linux into the distro. Without WSL, the app can only open [a Visor on another computer](#use-a-visor-on-another-computer).
 
-Visor 0.2.0 is the first version with a Windows app. If the [latest release](https://github.com/ChadLefort/visor/releases/latest) has no file that ends in `windows-x64.zip`, it isn't out yet.
-
 ## What you need
 
 - A PC with an x64 processor and Windows 11, or Windows 10 version 2004 or newer. We haven't tried it on Windows 10. It needs Microsoft's [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/), which comes with Windows 11.
@@ -124,7 +122,13 @@ This only works on networks that Windows calls private. If yours is public, open
 - Windows gets a firewall rule named `Visor`. It lets devices on private networks reach ports 3140 and 3141 in WSL.
 - The distro gets Avahi, which announces Visor's `.local` name. Visor can install it with `apt-get` or `dnf`. In another distro, install a package with `avahi-publish` yourself first.
 
-To undo it, take that line out of `.wslconfig` and run this in PowerShell opened as administrator:
+If your WSL was already in mirrored mode and the distro had Avahi, the button isn't there and the firewall rule is missing. Add it yourself in PowerShell opened as administrator:
+
+```powershell
+New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141 -Profiles Private
+```
+
+To undo it all, take that line out of `.wslconfig` and run this in PowerShell opened as administrator:
 
 ```powershell
 Remove-NetFirewallHyperVRule -Name "Visor"

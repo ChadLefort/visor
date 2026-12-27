@@ -189,9 +189,9 @@ private struct PhoneMemoryBudgetsSection: View {
         }
       }
     } header: {
-      Text("Memory budget")
+      Text(MemoryWords.budgetTitle)
     } footer: {
-      Text("How much text each memory file keeps in the prompt. Over-budget files are flagged, never trimmed.")
+      Text(MemoryWords.budgetAbout)
     }
     .listRowBackground(Palette.panel)
   }

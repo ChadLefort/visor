@@ -128,7 +128,11 @@ const anotherVisor = (back: Step, address = '', error?: string): Step => ({
     const url = visorAddress(typed);
 
     if (!url) {
-      return anotherVisor(back, typed, 'That isn’t an address. It looks like https://studio:3142.');
+      return anotherVisor(
+        back,
+        typed,
+        'That isn’t an address. It looks like https://visor-studio.local:3141.',
+      );
     }
 
     setup.window.show({ kind: 'another-visor', address: typed, busy: true });

@@ -1,8 +1,11 @@
 import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { windowsZipName } from '@visor/shared/build/desktop-runtime';
+import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { GITHUB } from '@visor/shared/site';
 
+import { listedChecksum } from '../release/listed-checksum';
 import { releaseFiles, withChecksums } from '../release/release-files';
 import { checkedDigest, fileDigest } from './file-checksums';
 import type { Github } from './github-release';
@@ -84,11 +87,33 @@ const takeFromGithub = async (
   return assets;
 };
 
-const takeFromFolder = async (
-  { github, tag, version, notes, directory }: Finish,
-  { others, promised }: Names,
-  folder: string,
-) => {
+// oxlint-disable-next-line visor/comments -- VMs and the Windows app refuse a terminal download they weren't built with
+const requireOneBuild = async (folder: string, { version, commit }: Finish) => {
+  const beside = (name: string) => Bun.file(join(folder, `${name}.sha256`)).text();
+  const windows = await beside(windowsZipName(version));
+
+  for (const platform of ['linux-x64', 'linux-arm64'] as const) {
+    const name = terminalPackageName(version, platform);
+    const checksum = await beside(name);
+    const digest = listedChecksum(checksum, name);
+
+    if (!checksum.startsWith(`# ${commit}\n`)) {
+      throw new Error(`${name} wasn't packed from ${commit}.`);
+    }
+
+    if (!digest || !windows.includes(digest)) {
+      throw new Error(
+        `The Windows app was built with another ${name}. Build it again beside this one.`,
+      );
+    }
+  }
+};
+
+const takeFromFolder = async (release: Finish, { others, promised }: Names, folder: string) => {
+  const { github, tag, version, notes, directory } = release;
+
+  await requireOneBuild(folder, release);
+
   for (const name of others) await copyFile(join(folder, name), join(directory, name));
 
   if (!(await github.refusePublished(tag))) {

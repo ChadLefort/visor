@@ -166,7 +166,6 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
     onStopBackend: (callback) => {
       stop = callback;
     },
-    openExternal: () => false,
     quit: () => {
       quit += 1;
     },

@@ -20,7 +20,7 @@ import type { LaunchColors } from './launch-colors-schema';
 import { launchPage } from './launch-page';
 import { createDesktopLifecycle } from './lifecycle';
 import type { DesktopLifetime } from './lifecycle';
-import { classifyNavigation, ownedOrigin } from './navigation';
+import { ownedOrigin } from './navigation';
 import { createTrustedClaim } from './protocol';
 
 const logger = getLogger(['visor', 'desktop']);
@@ -95,7 +95,6 @@ export type DesktopHost = {
   relaunch?: () => void;
   onEscape: (callback: () => void) => void;
   onToggleFullScreen: (callback: () => void) => void;
-  openExternal: (url: string) => boolean;
   quit: () => void;
   reportShutdownFailure: () => void;
 };
@@ -252,13 +251,5 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   host.onEscape(() => window.setFullScreen(false));
   host.onToggleFullScreen(() => window.setFullScreen(!window.isFullScreen()));
 
-  const openExternal = (url: unknown) => {
-    lifecycle.assertRunning();
-
-    if (classifyNavigation(url, origin) !== 'external' || typeof url !== 'string') return false;
-
-    return host.openExternal(url);
-  };
-
-  return { lifecycle, openExternal };
+  return { lifecycle };
 };

@@ -7,7 +7,9 @@ const INSTALL_MS = 10 * 60_000;
 const SHUTDOWN_MS = 60_000;
 
 const INSTALL_AVAHI = `
-if command -v apt-get >/dev/null; then
+if command -v avahi-publish >/dev/null; then
+  exit
+elif command -v apt-get >/dev/null; then
   export DEBIAN_FRONTEND=noninteractive
   apt-get update && apt-get install --yes avahi-utils
 elif command -v dnf >/dev/null; then

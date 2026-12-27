@@ -2,9 +2,32 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
-## 0.1.2
+## 0.2.0
 
-This is a small release of fixes, most of them for setting Visor up and starting it.
+Visor runs on Windows now, the web app splits into panes, and terminals scroll the way Ghostty does. It also has the fixes that were meant for 0.1.2, which never came out.
+
+### Visor on Windows (WSL)
+
+The window is a Windows app. Visor itself, your agents and your projects are in a Linux distro in WSL, much like Visual Studio Code does it. If you don't have WSL or a distro, the app installs them for you and asks before each step.
+
+- **Your distro, your tools.** Agents use the `gh`, Claude Code and `git` you have in the distro. With more than one distro, pick where Visor runs, and switch later from the tray.
+- **Your phone gets in too.** WSL isn't on your home network by default. **Connect to your network** in Settings changes that for you and tells you first what it changes.
+- **The Windows files aren't signed.** Windows warns about that when you open Setup. The [install page](https://visor.chadlefort.com/docs/install/windows/) shows how to check the download and what to click.
+
+### Panes and tabs in the web app
+
+- **Up to nine panes in a tab.** Put chats, terminals, Rex windows and pages side by side, and drag them where you want them. ⌘\ opens one on the right, or Ctrl+\ off a Mac. The Linux and Windows apps have them too.
+- **Tabs keep more sets of panes open.** ⌘1 to ⌘9 go to a tab in the Mac app, and Ctrl+1 to Ctrl+9 in the Linux and Windows apps. Those keys used to go to a page.
+- **Two panes on an iPhone,** and up to four on an iPhone Duo. Hold a page's title to open one.
+
+### Everywhere else
+
+- **Terminals scroll smoothly,** and as far per swipe as Ghostty does, in the web and Mac apps. Clicks reach the program in the terminal, and ⌘-click or Ctrl+click opens a link or a file.
+- **No title bar on Linux and Windows.** Visor draws its own window buttons in your theme's colors, with a ☰ menu beside the logo.
+- **The app's icon wears your theme's colors,** in the Mac's Dock and on Windows. After the upgrade, macOS can say that Visor added a Dock Tile extension. That's what changes the icon while Visor is closed.
+- **Help opens the docs,** from every app.
+
+### Fixes
 
 - **Your password works the first time in Chrome and Edge.** The right password could put you back on the sign-in form, and you had to type it again.
 - **The Mac app's notifications stay connected.** The app kept dropping its connection for them and opening it again.
@@ -13,16 +36,17 @@ This is a small release of fixes, most of them for setting Visor up and starting
 - **The login item is called Visor.** If the terminal version starts at login on your Mac, macOS listed it as "bun". It's renamed when Visor restarts after the upgrade, and the next login asks once if you want to open Visor. Click **Open**.
 - **Setup sees more GitHub sign-ins.** With an older `gh`, like the one in Ubuntu 24.04, it said you weren't signed in when you were.
 - **Setup knows when you can't chat yet.** If your only sign-in was for making pictures, the Mac app and the terminal treated it as a model you can chat with.
-- **Visor starts when your clock jumps.** In WSL on a PC with the wrong time, it could give up on starting or refuse the sign-in it had just made.
+- **Visor starts when your clock jumps.** On a computer with the wrong time, it could give up on starting or refuse the sign-in it had just made.
 
 ### Install or upgrade
 
-| For                             | New install                                      | Upgrade                                                |
-| ------------------------------- | ------------------------------------------------ | ------------------------------------------------------ |
-| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`     | `brew upgrade --cask visor`                            |
-| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli` | `brew upgrade --cask visor-cli && visor durable start` |
+| For                             | New install                                                                                              | Upgrade                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.2.0-windows-x64.zip` | New in this version                                    |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start` |
 
-Without Homebrew, use the files below: `Visor-0.1.2.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.1.2.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+Without Homebrew, use the files below: `Visor-0.2.0.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.2.0.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
 
 ## 0.1.1
 

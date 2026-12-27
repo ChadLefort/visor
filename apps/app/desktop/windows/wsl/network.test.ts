@@ -45,6 +45,13 @@ test('installs Avahi the way the distro does', async () => {
   });
 });
 
+test('leaves an Avahi that is already there alone', async () => {
+  expect(await installing({ 'avahi-publish': 'true', 'apt-get': LOG })).toEqual({
+    failure: undefined,
+    calls: [],
+  });
+});
+
 test('says so when nothing installed it', async () => {
   const failed = { code: 'avahi-failed' };
 

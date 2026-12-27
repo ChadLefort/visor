@@ -22,7 +22,12 @@ const file = (name: string) => Bun.file(join(distro.root, name));
 
 const reply = (value: unknown) => file('reply').write(JSON.stringify(value));
 
-const signIn = () => ({ origin: server.url.origin, claim: 'once', expiresAt: 1 });
+const signIn = () => ({
+  origin: server.url.origin,
+  claim: 'once',
+  expiresAt: 1,
+  started: false,
+});
 
 const startedHere = () => reply({ ...signIn(), started: true });
 

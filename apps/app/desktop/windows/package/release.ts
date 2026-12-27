@@ -60,5 +60,10 @@ const name = windowsZipName(version);
 const zip = join(release, name);
 
 await copyFile(setup, zip);
-await Bun.write(`${zip}.sha256`, `${sha256(await Bun.file(zip).bytes())}  ${name}\n`);
+
+// oxlint-disable-next-line visor/comments -- sha256sum and shasum skip lines that start with #
+await Bun.write(
+  `${zip}.sha256`,
+  `# Installs ${Object.values(build.sha256).join(' ')}\n${sha256(await Bun.file(zip).bytes())}  ${name}\n`,
+);
 console.log(`Packed ${zip}, ${Math.round(Bun.file(zip).size / 1e6)} MB.`);

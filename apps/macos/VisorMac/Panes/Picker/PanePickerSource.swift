@@ -31,7 +31,7 @@ struct PanePickerSource {
   static let places = "Places"
   static let rexTitle = "Rex"
   static let recentRows = 6
-  private static let kept: Set<String> = ["Chats", "Tickets", "Archived", "Go to", "Jira", "GitHub"]
+  private static let kept: Set<PaletteSection.Kind> = [.chats, .tickets, .archived, .places, .jira, .github]
 
   let app: AppModel
   let pane: PaneModel
@@ -100,7 +100,7 @@ struct PanePickerSource {
         id: "recent:\(recent.path)", title: live?.title ?? recent.title, kind: recent.kind,
         mark: .icon(Self.icon(for: route))
       ) {
-        let pages = Self.pages(for: recent.path, route: route, app: app)
+        let pages = PaneRoutes.pages(recent.path, app: app)
 
         if !pages.isEmpty { PaneStore.shared.fill(pane.id, with: pages) }
       }
@@ -114,20 +114,6 @@ struct PanePickerSource {
     case .editor: return Place.code.paneIcon
     case .site: return Place.sites.paneIcon
     default: return Image(systemName: "doc")
-    }
-  }
-
-  private static func pages(for path: String, route: Route?, app: AppModel) -> [Route] {
-    let pages = PaneRoutes.pages(path, app: app)
-
-    if !pages.isEmpty { return pages }
-
-    guard let route else { return [] }
-
-    switch route {
-    case .editor: return [.code, route]
-    case .site: return [.sites, route]
-    default: return []
     }
   }
 

@@ -28,7 +28,6 @@ const fixtureHost = (calls: string[]): DesktopHost => ({
   onQuit: () => {},
   onEscape: () => {},
   onToggleFullScreen: () => {},
-  openExternal: () => false,
   quit: () => {
     calls.push('quit');
   },

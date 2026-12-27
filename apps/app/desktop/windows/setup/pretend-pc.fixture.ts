@@ -76,7 +76,9 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
     restarts: true,
     bootedAt: 0,
     launches: (): WslResult | Promise<WslResult> =>
-      answer(JSON.stringify({ origin: server.url.origin, claim: 'once', expiresAt: 1 })),
+      answer(
+        JSON.stringify({ origin: server.url.origin, claim: 'once', expiresAt: 1, started: false }),
+      ),
     saved: savedChoice(root),
     startAgain: () => {
       pc.bootedAt = Date.now() + 1;

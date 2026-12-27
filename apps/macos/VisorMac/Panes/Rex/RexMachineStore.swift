@@ -153,6 +153,8 @@ final class MacRexMachines {
 
     await list.load(client)
 
+    if let member, (list.error as? VisorError)?.signedOut == true { app.forgetLinked(member) }
+
     guard let sessions = list.sessions, sessions.available else { return nil }
 
     return MacRexMachine(member: member, name: name, sessions: sessions.sessions)

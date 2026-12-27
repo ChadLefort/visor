@@ -234,11 +234,6 @@ const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
   onToggleFullScreen: (handler) => {
     state.toggle = handler;
   },
-  openExternal: () => {
-    calls.push('external');
-
-    return true;
-  },
   quit: () => {
     const event = {};
 
@@ -289,8 +284,6 @@ test('fake host supports native Escape, fullscreen menu and cancelled quit', asy
   state.escape();
   state.toggle();
   expect(calls).toEqual(['fullscreen:false', 'fullscreen:true']);
-  expect(desktop.openExternal('file:///tmp/secret')).toBe(false);
-  expect(desktop.openExternal('https://example.com')).toBe(true);
 
   const event = {};
 
@@ -299,7 +292,6 @@ test('fake host supports native Escape, fullscreen menu and cancelled quit', asy
   expect(calls.at(-1)).toBe('reject');
   await desktop.lifecycle.shutdown();
   expect(calls.slice(-4)).toEqual(['reject', 'close', 'release', 'quit']);
-  expect(() => desktop.openExternal('https://example.com')).toThrow();
 });
 
 test('Restart Backend stops it, then opens Visor again as the window quits; a failed stop does neither', async () => {

@@ -794,7 +794,6 @@ export const createElectrobunHost = (platform = process.platform): DesktopHost =
     onToggleFullScreen: (callback) => {
       state.toggle = callback;
     },
-    openExternal: (url) => Utils.openExternal(url),
     quit: () => quitNatively(state),
     relaunch,
     reportShutdownFailure,

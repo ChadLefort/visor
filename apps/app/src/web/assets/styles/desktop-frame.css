@@ -84,8 +84,9 @@
 }
 
 /* oxlint-disable-next-line visor/comments -- the top bar above a tiled pane is what drags the window */
-:root[data-desktop-frame] .pane[data-vim-tile] .code-toolbar {
+:root:is([data-desktop-frame], [data-window-controls]) .pane[data-vim-tile] .code-toolbar {
   --electrobun-app-region: no-drag;
+  app-region: no-drag;
 }
 
 :root[data-desktop-frame]

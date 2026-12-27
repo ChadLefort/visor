@@ -98,7 +98,7 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
     const { origin, claim } = reply;
     const claimedAt = performance.now();
 
-    started = reply.started === true;
+    started = reply.started;
 
     if (!(await waitForVisor(origin, signal))) throw new WslProblem('unreachable', origin);
 

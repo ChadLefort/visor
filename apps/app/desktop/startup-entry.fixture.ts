@@ -57,9 +57,6 @@ export const createElectrobunHost = (): DesktopHost => ({
   onQuit: () => {},
   onEscape: () => {},
   onToggleFullScreen: () => {},
-  openExternal: () => {
-    throw new Error('Fixture must not open a browser.');
-  },
   quit: () => {
     throw new Error('Fixture must not quit a native process.');
   },

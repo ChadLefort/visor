@@ -3,8 +3,8 @@ import VisorKit
 
 struct PanePickerResults {
   private static let recentRows = 6
-  private static let kept: Set<String> = [
-    "Chats", "Tickets", "Linked", "Archived", "Projects", "Go to", "Jira", "GitHub",
+  private static let kept: Set<PaletteSection.Kind> = [
+    .chats, .tickets, .linked, .archived, .projects, .places, .jira, .github,
   ]
 
   let app: AppModel
@@ -14,7 +14,7 @@ struct PanePickerResults {
 
   var sections: [PaletteSection] {
     guard !query.isEmpty else {
-      return recent.isEmpty ? [] : [PaletteSection(title: "Recent chats", entries: recent)]
+      return recent.isEmpty ? [] : [PaletteSection(kind: .recentChats, entries: recent)]
     }
 
     return PaletteResults(app: app, query: query, search: search, only: Self.kept).sections

@@ -205,4 +205,4 @@ Known limits:
 
 ## Licenses
 
-Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux). The Mac app also shows them in Settings, Open-source notices. The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.
+Third-party notices (Bun, Chromium Embedded Framework, npm packages and fonts) ship in `THIRD-PARTY-NOTICES.md` under `Visor.app/Contents/Resources/app/licenses` (macOS, with Chromium's own in `Contents/Resources/Chromium-CREDITS.html`) and `Resources/app/licenses` (Linux and Windows). The Mac app also shows them in Settings, Open-source notices. The [repository's notices](https://github.com/ChadLefort/visor/blob/main/THIRD-PARTY-NOTICES.md) cover every release.

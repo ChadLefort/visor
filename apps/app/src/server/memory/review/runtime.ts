@@ -12,6 +12,7 @@ import { MemoryDoc, memoryOn, verdictOf } from '~/server/memory/documents';
 import type { MemoryStore } from '~/server/memory/files';
 import { memoriesOf } from '~/server/memory/memories';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
+import { captureGit } from '~/server/processes/git';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -19,14 +20,12 @@ import { createMemoryReviewTask } from './task';
 import type { ReviewMemory } from './task';
 
 const headOf = async (project: string) => {
-  const git = Bun.spawn(['git', '-C', project, 'rev-parse', '--verify', 'HEAD^{commit}'], {
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
+  const { ok, stdout } = await captureGit(
+    ['-C', project, 'rev-parse', '--verify', 'HEAD^{commit}'],
+    { stderr: 'ignore' },
+  );
 
-  const head = await new Response(git.stdout).text();
-
-  return (await git.exited) === 0 ? head.trim() : '';
+  return ok ? stdout.trim() : '';
 };
 
 const stampOf = (entries: readonly string[], head: string) =>

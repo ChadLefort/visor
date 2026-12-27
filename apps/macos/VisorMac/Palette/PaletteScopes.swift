@@ -58,12 +58,12 @@ enum PaletteScope: CaseIterable {
   func shows(_ section: PaletteSection) -> Bool {
     switch self {
     case .all: true
-    case .chats: ["Recent chats", "Chats", "This chat", "Linked", "Archived"].contains(section.title)
-    case .tickets: ["Tickets", "This conversation", "Archived"].contains(section.title)
-    case .projects: section.title == "Projects"
-    case .jira: section.title == "Jira"
-    case .github: section.title == "GitHub"
-    case .actions: ["Actions", "Go to"].contains(section.title)
+    case .chats: [.recentChats, .chats, .thisChat, .linked, .archived].contains(section.kind)
+    case .tickets: [.tickets, .thisConversation, .archived].contains(section.kind)
+    case .projects: section.kind == .projects
+    case .jira: section.kind == .jira
+    case .github: section.kind == .github
+    case .actions: [.actions, .places].contains(section.kind)
     }
   }
 }

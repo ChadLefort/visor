@@ -113,8 +113,21 @@ test("a new draft of GitHub's half replaces the files kept from the last one", a
   );
 });
 
+const builtTogether = async (state: Partial<FakeGithub> = {}) => {
+  const release = await setUp({ runs: [], ...state });
+  const linux = files.github.filter((name) => /^Visor-Terminal-.*linux/.test(name));
+  const windows = files.github.find((name) => name.includes('windows')) ?? '';
+
+  await Bun.write(
+    join(release.gh.built, `${windows}.sha256`),
+    `# Installs ${linux.map((name) => sha(`bytes of ${name}`)).join(' ')}\n${sha(`bytes of ${windows}`)}  ${windows}\n`,
+  );
+
+  return { ...release, linux: linux[0] ?? '' };
+};
+
 test('files built elsewhere make the draft themselves, with no run on GitHub', async () => {
-  const { gh, finish } = await setUp({ runs: [] });
+  const { gh, finish } = await builtTogether();
 
   expect(await finish(false, gh.built)).toMatchObject({ published: true });
 
@@ -123,6 +136,18 @@ test('files built elsewhere make the draft themselves, with no run on GitHub', a
   );
   expect((await gh.state()).release).toEqual({ isDraft: false, latest: true });
   await expect(finish(false, gh.built)).rejects.toThrow('already published');
+});
+
+test("files built elsewhere are refused when they don't belong together", async () => {
+  const { gh, finish, linux } = await builtTogether();
+  const checksum = join(gh.built, `${linux}.sha256`);
+
+  await Bun.write(checksum, `# ${COMMIT}\n${sha('packed again')}  ${linux}\n`);
+  await expect(finish(false, gh.built)).rejects.toThrow('The Windows app was built with another');
+
+  await Bun.write(checksum, `# ${'d'.repeat(40)}\n${sha(`bytes of ${linux}`)}  ${linux}\n`);
+  await expect(finish(false, gh.built)).rejects.toThrow("wasn't packed from");
+  expect((await gh.state()).release).toBeUndefined();
 });
 
 test('a published release is never touched', async () => {
