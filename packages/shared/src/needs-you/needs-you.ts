@@ -566,12 +566,26 @@ const pullFacts = (id: string, pull: GithubPull | undefined) =>
     .filter(Boolean)
     .join(':');
 
+const versionLead = ({ state, action }: Pick<NeedsYouItem, 'state' | 'action'>) =>
+  `${state} ${action}`;
+
 const versioned = (item: NeedsYouItem, pulls: ReadonlyMap<string, GithubPull>): NeedsYouItem => {
   if (item.target.kind !== 'jira' && item.target.kind !== 'pull') return item;
 
   const facts = item.pulls.toSorted().map((id) => pullFacts(id, pulls.get(id)));
 
-  return { ...item, version: [item.state, item.action, ...facts].join(' ') };
+  return { ...item, version: [versionLead(item), ...facts].join(' ') };
+};
+
+export const versionPulls = (
+  item: Pick<NeedsYouItem, 'state' | 'action' | 'pulls' | 'version'>,
+): { pull: string; facts: string }[] => {
+  const facts = item.version?.slice(versionLead(item).length + 1).split(' ') ?? [];
+  const pulls = item.pulls.toSorted();
+
+  return facts.length === pulls.length
+    ? pulls.map((pull, index) => ({ pull, facts: facts[index] ?? pull }))
+    : [];
 };
 
 export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYouInput) => {

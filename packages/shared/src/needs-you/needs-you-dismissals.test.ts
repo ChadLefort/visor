@@ -247,6 +247,89 @@ describe("Don't suggest this", () => {
   });
 });
 
+describe('between instances on different boards', () => {
+  const ELSEWHERE = { ...DELIVERY_BOARD, projectKeys: ['LAB'] };
+
+  const reviewOn = (board: typeof DELIVERY_BOARD, ...reviewing: GithubPull[]) =>
+    needsYouItems({
+      pulls: { login: 'chell', authored: [], reviewing },
+      board,
+      shown: new Set(),
+    });
+
+  const asked = pull({ review: 'required' });
+
+  const left = (dismissals: NeedDismissal[], items: NeedsYouItem[]) =>
+    undismissedNeeds(items, dismissals, now).map(({ id }) => id);
+
+  for (const mode of ['dismiss', 'mute'] as const) {
+    test(`a review put aside with ${mode} on one is hidden on the other, both ways`, () => {
+      const [here] = reviewOn(DELIVERY_BOARD, asked);
+      const [there] = reviewOn(ELSEWHERE, asked);
+
+      if (!here || !there) throw new Error('No review row.');
+
+      expect([here.id, there.id]).toEqual(['review:PROJ-5334', 'review:example/storefront#42']);
+      expect(hides([stored(here, mode)], there)).toBe(true);
+      expect(hides([stored(there, mode)], here)).toBe(true);
+    });
+  }
+
+  test('it comes back on both once the pull request changes', () => {
+    const [here] = reviewOn(DELIVERY_BOARD, asked);
+    const failed = { ...asked, checks: 'failed' as const, head: 'aaa' };
+
+    if (!here) throw new Error('No review row.');
+
+    const dismissal = stored(here, 'dismiss');
+
+    expect(left([dismissal], reviewOn(DELIVERY_BOARD, failed))).toHaveLength(1);
+    expect(left([dismissal], reviewOn(ELSEWHERE, failed))).toHaveLength(1);
+  });
+
+  test('a ticket of two pull requests is their two rows elsewhere, until it gets a third', () => {
+    const second = pull({ number: 43, review: 'required' });
+    const third = pull({ number: 44, review: 'required' });
+    const [both] = reviewOn(DELIVERY_BOARD, asked, second);
+    const apart = reviewOn(ELSEWHERE, asked, second);
+
+    if (!both) throw new Error('No review row.');
+
+    expect(both.action).toBe('Review 2 PRs');
+    expect(apart).toHaveLength(2);
+    expect(left([stored(both, 'dismiss')], apart)).toEqual([]);
+    expect(
+      left(
+        apart.map((item) => stored(item, 'dismiss')),
+        [both],
+      ),
+    ).toEqual([]);
+    expect(
+      left(
+        apart.slice(0, 1).map((item) => stored(item, 'dismiss')),
+        [both],
+      ),
+    ).toHaveLength(1);
+
+    expect(
+      left([stored(both, 'dismiss')], reviewOn(DELIVERY_BOARD, asked, second, third)),
+    ).toHaveLength(1);
+  });
+
+  test('a dismissal outlives its instance taking on a board that names the row otherwise', () => {
+    const [before] = reviewOn(ELSEWHERE, asked);
+
+    if (!before) throw new Error('No review row.');
+
+    const dismissal = stored(before, 'dismiss');
+    const pulls = { login: 'chell', authored: [], reviewing: [asked] };
+
+    expect(
+      staleDismissals([dismissal], { needs: { board: DELIVERY_BOARD, pulls }, pulls }, now),
+    ).toEqual([]);
+  });
+});
+
 describe('pruning', () => {
   const todo = (id: string) => ({ id });
   const pulls = (authored: GithubPull[]) => ({ login: 'chell', authored, reviewing: [] });

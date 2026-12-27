@@ -105,20 +105,22 @@ Each [linked instance](/docs/settings/instances/) shares its reminders, handoffs
 
 An instance tells the others the moment what it shares changes, so opening or clearing something on one takes it out of the others' lists right away. One running an older Visor doesn't say so, and its rows are read again every 30 seconds.
 
-Dismissals, **Undo**, and **Restore** sync across linked instances, sharing hides for duplicate Jira and PR items when both use the same default Jira board. Check off remote todos on their owning instance.
+Selecting another instance's row opens it there. In the Mac app, that goes to the tab that already shows it, or opens a new one beside the tabs you left on that instance.
+
+Dismissals, **Undo**, and **Restore** sync across linked instances. A PR you dismiss on one is hidden on all of them, even if they use different Jira boards. Check off remote todos on their owning instance.
 
 ### Dismiss a row
 
 Open a non-agent row's context menu via right-click, long-press, Shift+F10, or the menu key for two options:
 
-| Choice                 | Hides                                         | Returns                                               |
-| ---------------------- | --------------------------------------------- | ----------------------------------------------------- |
-| **Dismiss**            | One occurrence of an event                    | Next occurrence                                       |
-|                        | A due todo                                    | Tomorrow if still due, or when due time changes       |
-|                        | A ticket, PR, or review row                   | When its action, linked PRs, or failure state changes |
-|                        | A down server or full disk                    | When it clears and recurs, or Visor restarts          |
-| **Don't suggest this** | One action on a ticket or PR, like Move to QA | When the item needs a different action                |
-|                        | An event series or todo                       | Only when restored                                    |
+| Choice                 | Hides                                         | Returns                                             |
+| ---------------------- | --------------------------------------------- | --------------------------------------------------- |
+| **Dismiss**            | One occurrence of an event                    | Next occurrence                                     |
+|                        | A due todo                                    | Tomorrow if still due, or when due time changes     |
+|                        | A ticket, PR, or review row                   | When its action or failure changes, or it gets a PR |
+|                        | A down server or full disk                    | When it clears and recurs, or Visor restarts        |
+| **Don't suggest this** | One action on a ticket or PR, like Move to QA | When the item needs a different action              |
+|                        | An event series or todo                       | Only when restored                                  |
 
 Use **Show dismissed** at the bottom of Needs you to view and **Restore** hidden rows. On the iPhone, the eye button at the top right of Needs you opens them. Dismissals drop items from Needs you counts and return hidden PRs to the GitHub list.
 

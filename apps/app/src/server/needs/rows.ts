@@ -15,9 +15,8 @@ import { calendarInput, isTimely } from '@visor/shared/needs-you/needs-you-calen
 import {
   activeDismissals,
   DISMISSAL_WORDS,
+  dismissedAmong,
   dismissedNeed,
-  dismissKey,
-  muteKey,
   needDismissal,
   needSubject,
   staleDismissals,
@@ -74,15 +73,13 @@ export const sharedNeeds = (input: OwnInput) => {
   const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
   const own = ownNeeds(input, shown).toSorted(byUrgency);
 
-  const listed = new Set(
-    ownNeeds(input, new Set()).flatMap((need) => [dismissKey(need), muteKey(need)]),
-  );
+  const isListed = dismissedAmong(ownNeeds(input, new Set()));
 
   return {
     needs: undismissedNeeds(own, dashboard.needDismissals, clock.now),
     hiding: activeDismissals(dashboard.needDismissals, clock.now)
-      .map(({ key }) => key)
-      .filter((key) => listed.has(key)),
+      .filter(isListed)
+      .map(({ key }) => key),
   };
 };
 
@@ -152,15 +149,15 @@ type DismissalsInput = NeedsInput & {
 export const needDismissals = (input: DismissalsInput) => {
   const { dashboard, clock, loaded, todos } = input;
 
-  const listedThere = new Set([
-    ...(input.shared ?? []).flatMap((need) => [dismissKey(need), muteKey(need)]),
-    ...(input.hiding ?? []),
-  ]);
+  const isListedThere = dismissedAmong(input.shared ?? []);
+  const hiding = new Set(input.hiding);
 
   const stale =
     loaded && todos
       ? staleDismissals(
-          dashboard.needDismissals,
+          dashboard.needDismissals?.filter(
+            (dismissal) => !hiding.has(dismissal.key) && !isListedThere(dismissal),
+          ),
           {
             needs: needSources(input),
             pulls: input.pulls,
@@ -169,7 +166,7 @@ export const needDismissals = (input: DismissalsInput) => {
             ...(input.self ? { self: input.self } : {}),
           },
           clock.now,
-        ).filter((key) => !listedThere.has(key))
+        )
       : [];
 
   return {

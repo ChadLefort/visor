@@ -6,7 +6,7 @@ import type { JiraBoard, JiraIssue } from '../jira/jira-panel';
 import { localTimeZone } from '../time/time-zone';
 import type { Todo } from '../todos/todo-list';
 import { isIsoInstant } from '../wire';
-import { kindMark, NEED_MARKS, needsYouItems } from './needs-you';
+import { kindMark, NEED_MARKS, needsYouItems, versionPulls } from './needs-you';
 import type { NeedsYouInput, NeedsYouItem } from './needs-you';
 import { dayOf, dayStart, isTimely } from './needs-you-calendar';
 import { signature } from './signature';
@@ -27,10 +27,13 @@ const InstantSchema = z.string().check(z.refine(isIsoInstant));
 const KeySchema = z.string().check(z.minLength(1), z.maxLength(1500));
 const TextSchema = z.string().check(z.maxLength(500));
 
+const MAX_PULLS = 50;
+
 export const NeedDismissalInputSchema = z.strictObject({
   key: KeySchema,
   mode: z.enum(NEED_DISMISSAL_MODES),
   subject: KeySchema,
+  pulls: z.optional(z.array(KeySchema).check(z.maxLength(MAX_PULLS))),
   until: z.optional(InstantSchema),
   instance: z.optional(z.string().check(z.maxLength(500))),
   kind: z.string().check(z.maxLength(40)),
@@ -94,7 +97,10 @@ export const NeedDismissalsRequestSchema = z.strictObject({
 
 export type NeedDismissalsRequest = z.infer<typeof NeedDismissalsRequestSchema>;
 
-type Row = Pick<NeedsYouItem, 'id' | 'kind' | 'key' | 'action' | 'reason' | 'target' | 'version'>;
+type Row = Pick<
+  NeedsYouItem,
+  'id' | 'kind' | 'key' | 'state' | 'action' | 'reason' | 'target' | 'pulls' | 'version'
+>;
 
 // Google names a repeating event's occurrences `<series>_<start>`, and Home Assistant's ids end in
 // the occurrence after the calendar and its uid.
@@ -133,6 +139,17 @@ export const dismissKey = (row: Row) => {
 export const muteKey = (row: Row) =>
   isTimely(row) ? `mute:${needSubject(row)}` : `mute:${needSubject(row)}:${row.action}`;
 
+const actionOnOne = (action: string) => action.replace(/(\d+ )?PRs$/, 'PR');
+
+const pullKeys = (row: Row) => {
+  const action = actionOnOne(row.action);
+
+  return versionPulls(row).map(({ pull, facts }) => ({
+    dismiss: `dismiss:${action}:${facts}`,
+    mute: `mute:${action}:${pull}`,
+  }));
+};
+
 const dismissUntil = ({ target }: Row, now: number, timeZone: string) => {
   if (target.kind === 'event') return dayStart(target.day, timeZone, 1);
 
@@ -147,11 +164,13 @@ export const needDismissal = (
   { now, timeZone }: Clock,
 ): NeedDismissalInput => {
   const until = mode === 'dismiss' ? dismissUntil(item, now, timeZone) : undefined;
+  const pulls = pullKeys(item).map((keys) => keys[mode]);
 
   return {
     key: mode === 'dismiss' ? dismissKey(item) : muteKey(item),
     mode,
     subject: needSubject(item),
+    ...(pulls.length && pulls.length <= MAX_PULLS ? { pulls } : {}),
     ...(until === undefined ? {} : { until: new Date(until).toISOString() }),
     instance: item.instance?.url,
     kind: item.kind,
@@ -169,9 +188,34 @@ export const undismissedNeeds = (
   dismissals: readonly NeedDismissal[] | undefined,
   now: number,
 ) => {
-  const keys = new Set(activeDismissals(dismissals, now).map((dismissal) => dismissal.key));
+  const hidden = new Set(
+    activeDismissals(dismissals, now).flatMap(({ key, pulls = [] }) => [key, ...pulls]),
+  );
 
-  return items.filter((item) => !keys.has(dismissKey(item)) && !keys.has(muteKey(item)));
+  return items.filter((item) => {
+    const pulls = pullKeys(item);
+
+    return !(
+      hidden.has(dismissKey(item)) ||
+      hidden.has(muteKey(item)) ||
+      (pulls.length > 0 &&
+        pulls.every(({ dismiss, mute }) => hidden.has(dismiss) || hidden.has(mute)))
+    );
+  });
+};
+
+type Dismissed = Pick<NeedDismissal, 'key' | 'pulls'>;
+
+export const dismissedAmong = (rows: readonly Row[]) => {
+  const names = new Set(
+    rows.flatMap((row) => [
+      dismissKey(row),
+      muteKey(row),
+      ...pullKeys(row).flatMap(({ dismiss, mute }) => [dismiss, mute]),
+    ]),
+  );
+
+  return ({ key, pulls = [] }: Dismissed) => [key, ...pulls].some((name) => names.has(name));
 };
 
 export type NeedSources = {
@@ -211,7 +255,7 @@ export const staleDismissals = (
   sources: NeedSources,
   now: number,
 ) => {
-  const shown = new Set(needsYouItems({ ...sources.needs, shown: new Set() }).map(dismissKey));
+  const isShown = dismissedAmong(needsYouItems({ ...sources.needs, shown: new Set() }));
 
   return dismissals
     .filter((dismissal) => {
@@ -225,7 +269,7 @@ export const staleDismissals = (
 
       if (exists === undefined) return false;
 
-      return dismissal.mode === 'mute' ? !exists : !shown.has(dismissal.key);
+      return dismissal.mode === 'mute' ? !exists : !isShown(dismissal);
     })
     .map((dismissal) => dismissal.key);
 };
