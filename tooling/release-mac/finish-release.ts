@@ -11,6 +11,7 @@ import { checkedDigest, fileDigest } from './file-checksums';
 import type { Github } from './github-release';
 
 const SUMS = 'SHA256SUMS';
+const PACKED_FROM = /^# ([0-9a-f]{7,40})\n/;
 
 type Finish = {
   github: Github;
@@ -97,7 +98,9 @@ const requireOneBuild = async (folder: string, { version, commit }: Finish) => {
     const checksum = await beside(name);
     const digest = listedChecksum(checksum, name);
 
-    if (!checksum.startsWith(`# ${commit}\n`)) {
+    const packed = PACKED_FROM.exec(checksum)?.[1];
+
+    if (!packed || !commit.startsWith(packed)) {
       throw new Error(`${name} wasn't packed from ${commit}.`);
     }
 

@@ -12,6 +12,7 @@ import { createGithub } from './github-release';
 
 const TAG = 'v0.1.0';
 const COMMIT = 'c'.repeat(40);
+const PACKED_FROM = COMMIT.slice(0, 9);
 const files = releaseFiles('0.1.0');
 
 const temporary = temporaryDirectories('visor-finish-release-');
@@ -23,7 +24,7 @@ const writeFiles = async (directory: string, names: readonly string[]) => {
     await Bun.write(join(directory, name), `bytes of ${name}`);
     await Bun.write(
       join(directory, `${name}.sha256`),
-      `# ${COMMIT}\n${sha(`bytes of ${name}`)}  ${name}\n`,
+      `# ${PACKED_FROM}\n${sha(`bytes of ${name}`)}  ${name}\n`,
     );
   }
 };
@@ -142,11 +143,14 @@ test("files built elsewhere are refused when they don't belong together", async 
   const { gh, finish, linux } = await builtTogether();
   const checksum = join(gh.built, `${linux}.sha256`);
 
-  await Bun.write(checksum, `# ${COMMIT}\n${sha('packed again')}  ${linux}\n`);
+  await Bun.write(checksum, `# ${PACKED_FROM}\n${sha('packed again')}  ${linux}\n`);
   await expect(finish(false, gh.built)).rejects.toThrow('The Windows app was built with another');
 
-  await Bun.write(checksum, `# ${'d'.repeat(40)}\n${sha(`bytes of ${linux}`)}  ${linux}\n`);
-  await expect(finish(false, gh.built)).rejects.toThrow("wasn't packed from");
+  for (const commit of ['d'.repeat(9), `${PACKED_FROM}-dirty`]) {
+    await Bun.write(checksum, `# ${commit}\n${sha(`bytes of ${linux}`)}  ${linux}\n`);
+    await expect(finish(false, gh.built)).rejects.toThrow("wasn't packed from");
+  }
+
   expect((await gh.state()).release).toBeUndefined();
 });
 
