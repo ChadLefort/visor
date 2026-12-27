@@ -15,12 +15,13 @@ struct ConnectorSheet: View {
 
 struct ConnectorSheetFrame<Parts: View, Actions: View>: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.connectorStore) private var store
   let connector: Connector
   @ViewBuilder let parts: (Connector.Settings) -> Parts
   @ViewBuilder let actions: (Connector.Settings) -> Actions
 
   var body: some View {
-    let read = app.read(connector)
+    let read = app.read(connector, in: store)
     let connection = read.value?.connection
     let unset = connection?.state == .off
 
@@ -45,6 +46,7 @@ struct ConnectorSheetFrame<Parts: View, Actions: View>: View {
 private struct LoginSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.connectorStore) private var store
   let connector: Connector
   // oxlint-disable-next-line visor/comments -- a draft is the sheet's only state of what it shows
   /// What's typed while the login is open to change. Without one the sheet shows what's connected.
@@ -68,16 +70,16 @@ private struct LoginSheet: View {
         ConnectorDetails(connector: connector, settings: settings) {
           self.draft = Connector.Draft(connector, settings)
         }
-
-        if connector == .homeAssistant { HomeAssistantVoice(settings: settings) }
       }
+
+      if connector == .homeAssistant { HomeAssistantVoice(settings: settings) }
     } actions: { settings in
       if let draft { edits(draft, over: settings) } else { links(settings) }
     }
-    .onChange(of: app.read(connector).value?.needsLogin, initial: true) { _, needed in
-      guard needed == true, draft == nil, let settings = app.read(connector).value else { return }
+    .onChange(of: saved != nil, initial: true) {
+      guard let saved, saved.needsLogin else { return }
 
-      draft = Connector.Draft(connector, settings)
+      draft = Connector.Draft(connector, saved)
     }
     .confirmationDialog(
       "Disconnect \(connector.name)?", isPresented: $disconnecting, titleVisibility: .visible
@@ -88,8 +90,12 @@ private struct LoginSheet: View {
     }
   }
 
+  private var saved: Connector.Settings? { app.read(connector, in: store).value }
+
   @ViewBuilder private func edits(_ draft: Connector.Draft, over settings: Connector.Settings) -> some View {
     let unset = settings.connection.state == .off
+
+    if settings.connection.state == .error { disconnectButton }
 
     Button("Cancel") { if unset { dismiss() } else { self.draft = nil } }.disabled(saving)
     Button(saving ? "Connecting…" : unset ? "Connect" : "Save and reconnect") { connect(draft) }
@@ -99,11 +105,15 @@ private struct LoginSheet: View {
   }
 
   @ViewBuilder private func links(_ settings: Connector.Settings) -> some View {
-    Button("Disconnect", role: .destructive) { disconnecting = true }.disabled(saving)
+    disconnectButton
 
     if let url = settings.values["url"]?.string.flatMap(URL.init(string:)) {
       Link(destination: url) { Label("Open \(connector.name)", systemImage: "arrow.up.right") }
     }
+  }
+
+  private var disconnectButton: some View {
+    Button("Disconnect", role: .destructive) { disconnecting = true }.disabled(saving)
   }
 
   private func connect(_ draft: Connector.Draft) {
@@ -115,10 +125,10 @@ private struct LoginSheet: View {
   }
 
   private func disconnect() {
-    guard let settings = app.read(connector).value else { return }
+    guard let saved else { return }
 
     Task {
-      if await send(connector.removal(settings), "Couldn't disconnect \(connector.name)") != nil { dismiss() }
+      if await send(connector.removal(saved), "Couldn't disconnect \(connector.name)") != nil { dismiss() }
     }
   }
 
@@ -126,9 +136,11 @@ private struct LoginSheet: View {
     saving = true
     defer { saving = false }
 
-    guard let answer = await app.attempt(failed, ConnectorService.save(connector, update)) else { return nil }
+    guard let answer = await app.attempt(failed, in: store, ConnectorService.save(connector, update)) else {
+      return nil
+    }
 
-    if connector == .discord || connector == .homeAssistant { await app.refresh() }
+    if connector == .discord || connector == .homeAssistant { Task { await app.refresh() } }
 
     return answer
   }

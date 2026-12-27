@@ -61,8 +61,6 @@ struct CronRow: View {
   }
 
   static func next(_ cron: Cron, enabled: Bool) -> String {
-    guard enabled else { return "Off" }
-
-    return cron.nextRunAt.map { "Next \(BotTime.text($0))" } ?? "Nothing scheduled"
+    cron.next(enabled: enabled) { "Next \(BotTime.text($0))" }
   }
 }

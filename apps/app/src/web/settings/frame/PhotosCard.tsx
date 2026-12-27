@@ -222,7 +222,7 @@ const ConnectImmich: FC<ImmichProps> = ({ onOpen }) => (
 
 const PhotoSettings: FC<CardProps & ImmichProps> = ({ onOpen, ...props }) => {
   const { view, live } = props;
-  const albums = useFrameAlbums(true);
+  const albums = useFrameAlbums();
 
   return (
     <>

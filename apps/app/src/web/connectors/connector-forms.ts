@@ -163,6 +163,24 @@ export const valueIn =
     return verbatim ? text : text.trim();
   };
 
+const originOf = (url: string | undefined) => (url ? URL.parse(url)?.origin : undefined);
+
+export const isKept = <View>(
+  field: ConnectorField<View>,
+  fields: readonly ConnectorField<View>[],
+  view: View,
+  draft: ConnectorDraft,
+) => {
+  if (field.kind === 'text' || !field.saved(view)) return false;
+
+  return fields.every(
+    (each) =>
+      each.kind !== 'text' ||
+      each.key !== 'url' ||
+      originOf(draft[each.key]?.trim()) === originOf(each.saved(view)),
+  );
+};
+
 export const missingFrom = <View>(
   fields: readonly ConnectorField<View>[],
   view: View,
@@ -172,6 +190,8 @@ export const missingFrom = <View>(
 
   return fields.find(
     (field) =>
-      !field.optional && !value(field.key) && (field.kind === 'text' || !field.saved(view)),
+      !field.optional &&
+      !value(field.key) &&
+      !(field.kind === 'secret' && isKept(field, fields, view, draft)),
   );
 };

@@ -60,6 +60,7 @@ const HEARTBEAT: HeartbeatView = {
 
 const OVERVIEW: BotOverview = {
   watch: 'Not on watch.',
+  canCheck: true,
   day: { start: '2026-11-16T06:00:00.000Z', end: '2026-11-16T22:00:00.000Z', rows: [] },
   did: [],
   next: [],
@@ -97,12 +98,10 @@ const botBackend = (
   held: Promise<void>,
   { crons = CRONS, missing = [], soul = MEMORY.soul, instructions }: BotOptions = {},
 ) => {
+  const home: Dashboard = { ...dashboard, crons, homeAssistant: { connected: true } };
+
   const answers: Record<string, unknown> = {
-    '/api/dashboard': {
-      ...dashboard,
-      crons,
-      homeAssistant: { connected: true },
-    } satisfies Dashboard,
+    '/api/dashboard': home,
     '/api/bot': OVERVIEW,
     '/api/memory': { ...MEMORY, soul },
     '/api/heartbeat': {
@@ -123,6 +122,16 @@ const botBackend = (
       answers[path] = saved(path, await request.json(), answers);
 
       return Response.json(answers[path]);
+    }
+
+    const switched = home.crons?.find(({ id }) => path === `/api/crons/${id}/enabled`);
+
+    if (switched) {
+      const cron = { ...switched, ...(await request.json()) };
+
+      home.crons = home.crons?.map((each) => (each === switched ? cron : each));
+
+      return Response.json(cron);
     }
 
     const answer = answers[path];
@@ -346,16 +355,48 @@ for (const width of [1280, 390]) {
   });
 }
 
+test('a cron switched off in its details keeps them open when the list shows only what is on', async ({
+  page,
+  openFixture,
+}) => {
+  const release = await open(page, openFixture, { route: '/bot/crons?show=on', width: 1280 });
+
+  release();
+  await settled(page);
+  await expect(page.locator('.cron-row')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Check chamber 1', exact: true }).click();
+
+  const details = page.getByRole('dialog', { name: 'Agent schedule' });
+
+  await details.getByRole('switch').click({ force: true });
+  await expect(page.locator('.cron-row')).toHaveCount(3);
+  await expect(details.getByRole('switch')).not.toBeChecked();
+});
+
+test('with nothing connected, the Overview says what connecting is for and leads there', async ({
+  page,
+  openFixture,
+}) => {
+  const release = await open(page, openFixture, { route: '/bot', width: 1280 });
+  const connected = page.getByRole('region', { name: 'Connected' });
+  const add = connected.getByRole('link', { name: 'Add a connector' });
+
+  await expect(connected).toBeHidden();
+  release();
+  await add.click();
+  await expect(page.locator('.connector-row').first()).toBeVisible();
+});
+
 test('on a phone the Overview lists every Bot page, and each one goes back to it', async ({
   page,
   openFixture,
 }) => {
   const release = await open(page, openFixture, { route: '/bot', width: 390 });
+  const pages = page.getByRole('navigation', { name: 'Bot pages' });
 
+  await expect(pages.getByRole('link')).toHaveCount(5);
   release();
   await settled(page);
-
-  const pages = page.getByRole('navigation', { name: 'Bot pages' });
 
   await expect(pages.getByRole('link')).toHaveText([
     'Crons4 of 6 on',

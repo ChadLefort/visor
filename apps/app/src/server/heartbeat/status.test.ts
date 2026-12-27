@@ -58,3 +58,14 @@ it('says each beat in its zone, as the status does', () => {
     { at: at(14, 9), outcome: 'quiet', when: 'On Nov 14 at 09:00' },
   ]);
 });
+
+it('tomorrow is the next day, also when the clocks change', () => {
+  const springForwardEve = Date.parse('2026-03-07T23:30:00-05:00');
+
+  expect(watchSaid({ ...settings, days: [0] }, springForwardEve)).toBe(
+    'Back on watch tomorrow at 9 AM.',
+  );
+  expect(watchSaid({ ...settings, days: [1] }, springForwardEve)).toBe(
+    'Back on watch Monday at 9 AM.',
+  );
+});

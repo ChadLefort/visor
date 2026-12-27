@@ -38,6 +38,7 @@ const beats: HeartbeatBeat[] = [
 
 const heartbeat = {
   settings: { ...defaultHeartbeat(ZONE), enabled: true },
+  saved: true,
   nextAt: Date.parse(at('14:00')),
   beats,
 };
@@ -105,7 +106,8 @@ it('tells what it did newest first, with what went wrong and where to read it', 
         key: 'chat-asked',
         origin: 'discord',
         summary: 'Is chamber 09 ready?',
-        createdAt: at('10:24'),
+        createdAt: at('06:10'),
+        updatedAt: at('10:24'),
       },
     ],
   });
@@ -160,5 +162,36 @@ it('lists what runs next, soonest first', () => {
     'Triage new error reports',
     'Heartbeat check',
     'Cake delivery check',
+  ]);
+});
+
+it('a check or run under way shows the one after it as next', () => {
+  const overview = read({
+    heartbeat: { ...heartbeat, nextAt: Date.parse(at('13:30')) },
+    crons: [
+      cron({
+        schedule: { kind: 'weekly', days: [1, 2, 3, 4, 5], times: ['13:00', '17:00'] },
+        nextRunAt: at('13:00'),
+      }),
+    ],
+  });
+
+  expect(overview.next.map(({ id, at: time }) => [id, time])).toEqual([
+    [HEARTBEAT_ROW, at('14:10')],
+    ['cron-triage', at('17:00')],
+  ]);
+  expect(row(overview, 'cron-triage')).toEqual([{ at: at('17:00'), state: 'planned', count: 1 }]);
+});
+
+it('a skipped heartbeat check says why', () => {
+  const overview = read({
+    heartbeat: {
+      ...heartbeat,
+      beats: [{ at: at('13:00'), outcome: 'skipped', error: 'Automatic runs are paused.' }],
+    },
+  });
+
+  expect(overview.did).toMatchObject([
+    { title: 'Heartbeat check skipped', detail: 'Automatic runs are paused.', failed: true },
   ]);
 });

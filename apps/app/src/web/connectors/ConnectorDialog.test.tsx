@@ -3,6 +3,7 @@ import { expect, it, mock } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
 import type { ConnectorId } from '@visor/shared/integrations/connector-words';
+import type { DiscordSettingsView } from '@visor/shared/integrations/discord';
 import { HomeAssistantUpdateSchema } from '@visor/shared/integrations/home-assistant';
 import type { HomeAssistantSettingsView } from '@visor/shared/integrations/home-assistant';
 import { ImmichUpdateSchema } from '@visor/shared/integrations/immich';
@@ -46,7 +47,7 @@ const beszelBackend = () => {
 
 const HOME_URL = 'http://homeassistant.local:8123';
 
-const homeBackend = () => {
+const homeBackend = (saved: Partial<HomeAssistantSettingsView> = {}) => {
   let view: HomeAssistantSettingsView = {
     url: HOME_URL,
     fast: false,
@@ -55,12 +56,21 @@ const homeBackend = () => {
     voicePe: { enabled: false, idle: 'off', brightness: 66 },
     connection: { state: 'on', text: 'Connected to Aperture', account: 'Aperture' },
     facts: ['Voice is off'],
+    ...saved,
   };
 
   const sent: unknown[] = [];
 
   const handle = async (request: Request) => {
-    if (new URL(request.url).pathname !== '/api/home-assistant') return unsetConnector(request);
+    const { pathname } = new URL(request.url);
+
+    if (pathname === '/api/home-assistant/voice-key/remove') {
+      view = { ...view, voiceKeySet: false };
+
+      return Response.json(view);
+    }
+
+    if (pathname !== '/api/home-assistant') return unsetConnector(request);
 
     if (request.method === 'POST') {
       const update = z.parse(HomeAssistantUpdateSchema, await request.json());
@@ -72,7 +82,7 @@ const homeBackend = () => {
     return Response.json(view);
   };
 
-  return { handle, sent };
+  return { handle, sent, saved: () => view };
 };
 
 const KEY = 'immich-api-key-0123456789abcdef';
@@ -181,7 +191,7 @@ it("Enter saves, and a token Beszel won't take says so with the fields still ope
   backend.close();
 });
 
-it('changing one detail keeps the saved key without sending it again', async () => {
+it('a new address asks for the key again, since the server drops the saved one there', async () => {
   const backend = immichBackend();
   const { user, dialog } = await openConnector('immich', backend.handle);
 
@@ -194,10 +204,44 @@ it('changing one detail keeps the saved key without sending it again', async () 
 
   await user.clear(address);
   await user.type(address, 'http://photos.local:2283');
-  await user.click(dialog.getByRole('button', { name: 'Save and reconnect' }));
+
+  const save = dialog.getByRole<HTMLButtonElement>('button', { name: 'Save and reconnect' });
+
+  expect(save.disabled).toBe(true);
+  await user.type(dialog.getByLabelText('API key'), KEY);
+  await user.click(save);
 
   await dialog.findByText('http://photos.local:2283');
-  expect(backend.sent).toEqual([{ url: URL_SAVED, key: KEY }, { url: 'http://photos.local:2283' }]);
+  expect(backend.sent).toEqual([
+    { url: URL_SAVED, key: KEY },
+    { url: 'http://photos.local:2283', key: KEY },
+  ]);
+});
+
+it('a connection that failed can be tried again as it is, or disconnected', async () => {
+  const failed: DiscordSettingsView = {
+    tokenSet: true,
+    status: { connected: false, home: false, error: 'Discord closed the connection.' },
+    connection: { state: 'error', text: "Didn't connect" },
+    facts: [],
+  };
+
+  const sent: unknown[] = [];
+
+  const { user, dialog, closed } = await openConnector('discord', async (request) => {
+    if (new URL(request.url).pathname !== '/api/discord') return unsetConnector(request);
+
+    if (request.method === 'POST') sent.push(await request.json());
+
+    return Response.json(failed);
+  });
+
+  await user.click(await dialog.findByRole('button', { name: 'Save and reconnect' }));
+  await waitFor(() => expect(sent).toEqual([{}]));
+
+  await confirmDisconnect(user, dialog, 'Discord');
+  await waitFor(() => expect(closed).toHaveBeenCalled());
+  expect(sent.at(-1)).toEqual({ removeToken: true });
 });
 
 it('the light ring and voice model save as they change, without the token', async () => {
@@ -213,4 +257,30 @@ it('the light ring and voice model save as they change, without the token', asyn
       { url: HOME_URL, voicePe: { enabled: true, idle: 'glow', brightness: 66 } },
     ]),
   );
+});
+
+const DISCONNECTED = {
+  tokenSet: false,
+  connection: { state: 'off', text: 'Not set up' },
+  facts: [],
+} satisfies Partial<HomeAssistantSettingsView>;
+
+it('voice still turns off once Home Assistant is disconnected', async () => {
+  const backend = homeBackend({ ...DISCONNECTED, voiceKeySet: true });
+  const { user, dialog } = await openConnector('home-assistant', backend.handle);
+
+  await dialog.findByLabelText('Access token');
+  await user.click(dialog.getByRole('switch', { name: /^Voice/ }));
+
+  await waitFor(() => expect(backend.saved().voiceKeySet).toBe(false));
+  expect(dialog.getByRole('switch', { name: /^Voice/ })).toBeTruthy();
+});
+
+it('voice set up without an address turns off too', async () => {
+  const backend = homeBackend({ ...DISCONNECTED, url: undefined, voiceKeySet: true });
+  const { user, dialog } = await openConnector('home-assistant', backend.handle);
+
+  await user.click(await dialog.findByRole('switch', { name: /^Voice/ }));
+
+  await waitFor(() => expect(backend.saved().voiceKeySet).toBe(false));
 });

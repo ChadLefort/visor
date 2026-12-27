@@ -90,6 +90,7 @@ public struct BotOverview: Decodable, Sendable, Hashable {
   }
 
   public let watch: String
+  public let canCheck: Bool
   public let day: BotDay
   public let did: [Event]
   public let next: [Planned]
@@ -98,12 +99,5 @@ public struct BotOverview: Decodable, Sendable, Hashable {
 public enum BotService {
   public static let overview = Query<BotOverview>(
     QueryKey("bot"), every: Contract.shared.queryTiming.botOverview.every
-  ) { client in
-    do {
-      return try await client.get("/api/bot")
-    } catch let error as VisorError where error.status == 404 {
-      throw VisorError(
-        status: 404, message: "Visor on \(client.host) is older than this app. Update it to see its overview.")
-    }
-  }
+  ) { try await $0.get("/api/bot") }
 }

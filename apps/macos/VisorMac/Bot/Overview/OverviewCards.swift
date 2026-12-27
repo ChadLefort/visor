@@ -139,9 +139,17 @@ struct OverviewConnected: View {
 
   var body: some View {
     BotCard("Connected") {
-      WrappingRow(spacing: Space.xs) {
-        ForEach(BotPage.connectors.filter { app.read($0).value.map { $0.connection.state != .off } ?? false }) {
-          tile($0)
+      if BotPage.connectors.allSatisfy({ app.read($0).value?.connection.state == .off }) {
+        VStack(alignment: .leading, spacing: Space.sm) {
+          Text(NoConnectorWords.shared.note)
+            .font(.desk(.body)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+          Button(NoConnectorWords.shared.action, action: showConnectors).buttonStyle(BoardButtonStyle())
+        }
+      } else {
+        WrappingRow(spacing: Space.xs) {
+          ForEach(BotPage.connectors.filter { app.read($0).value.map { $0.connection.state != .off } ?? false }) {
+            tile($0)
+          }
         }
       }
     } accessory: {

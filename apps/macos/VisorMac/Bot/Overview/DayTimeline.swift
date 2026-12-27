@@ -4,7 +4,6 @@ import VisorKit
 struct DayTimeline: View {
   private static let names: CGFloat = 168
   private static let least: CGFloat = 640
-  private static let label: CGFloat = 18
 
   let day: BotDay
   var named = true

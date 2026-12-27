@@ -1,10 +1,8 @@
 import { BOT_MARK_LABELS, cronRunMark } from '@visor/shared/bot/overview';
-import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
-import { localTimeZone } from '@visor/shared/time/time-zone';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
@@ -16,10 +14,11 @@ import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-compone
 
 import { useNow } from '~/web/shared/useNow';
 
+import { discordWords, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCronDialog } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';
-import { runTime } from './next-run';
+import { nextTime, runTime } from './next-run';
 
 import '~/web/bot/assets/day-timeline.css';
 
@@ -40,11 +39,9 @@ const CronMarks: FC<{ cron: Cron }> = ({ cron }) => (
       </span>
     )}
     {cron.discord && (
-      <span title={cron.discordDm ? 'DMs you on Discord' : 'Posts to Discord'}>
+      <span title={discordWords(cron)}>
         <DiscordIcon size={14} />
-        <span className="sr-only">
-          {cron.discordDm ? 'DMs you on Discord' : 'Posts to Discord'}
-        </span>
+        <span className="sr-only">{discordWords(cron)}</span>
       </span>
     )}
     {cron.inVm && (
@@ -128,18 +125,6 @@ export const CronRowShell: FC<CronRowShellProps> = ({
   </li>
 );
 
-const whenWords = ({ schedule, timeZone }: Pick<Cron, 'schedule' | 'timeZone'>) => {
-  const words = describeSchedule(schedule);
-
-  return timeZone === localTimeZone() ? words : `${words} (${timeZone.replaceAll('_', ' ')})`;
-};
-
-const nextWords = (cron: Cron, now: number) => {
-  if (cron.nextRunAt) return runTime(cron.nextRunAt, now);
-
-  return cron.schedule.kind === 'once' && cron.runs.length ? 'Done' : 'Off';
-};
-
 type CronRowProps = { cron: Cron; onEdit: () => void; onDetails: () => void };
 
 export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails }) => {
@@ -163,7 +148,7 @@ export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails })
       enabled={cron.enabled}
       toggle={<CronSwitch name={name} isSelected={cron.enabled} onChange={setEnabled} />}
       when={whenWords(cron)}
-      next={nextWords(cron, now)}
+      next={nextTime(cron, now)}
       runs={<LastRuns runs={cron.runs} />}
       actions={
         <>

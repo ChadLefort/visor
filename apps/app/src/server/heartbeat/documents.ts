@@ -64,6 +64,7 @@ const keptBeats = (state: HeartbeatState | undefined) =>
 
 export const heartbeatHistory = (state: HeartbeatState | undefined) => ({
   settings: settingsOf(state),
+  saved: Boolean(state?.settings),
   ...(state?.nextAt ? { nextAt: state.nextAt } : {}),
   beats: keptBeats(state),
 });

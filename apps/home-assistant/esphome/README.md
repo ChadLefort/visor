@@ -4,7 +4,7 @@
 
 ## Theming without this firmware
 
-Visor themes factory firmware or Device Builder builds of the official YAML when **Match the theme** is enabled under Bot, Connectors, Home Assistant, **Voice PE light ring** (`apps/app/src/server/home-assistant/voice-pe.ts`).
+Visor themes factory firmware or Device Builder builds of the official YAML when **Voice PE light ring** is on under Bot, Connectors, Home Assistant (`apps/app/src/server/home-assistant/voice-pe.ts`).
 
 - **Discovery.** Matches an ESPHome light named `LED Ring` (or ending in `_led_ring`) on a Nabu Casa Home Assistant Voice device or any device with an ESPHome `assist_satellite` entity (needed for Device Builder builds listed as Espressif). Standalone LED strips are ignored.
 - **Sync.** On connect, recovery, theme change, or setting change, Visor calls `light.turn_on` with the theme's `accent` RGB and brightness, then `light.turn_off` unless **While idle** is Glow. Unchanged rings are skipped, self-changes do not loop, and failing rings back off independently.

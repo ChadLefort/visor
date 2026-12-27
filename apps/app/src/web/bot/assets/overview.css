@@ -155,6 +155,10 @@
   font-size: var(--text-sm);
 }
 
+.overview-connected .button {
+  align-self: flex-start;
+}
+
 .overview-tiles {
   display: flex;
   flex-wrap: wrap;

@@ -6,6 +6,7 @@ import type {
 } from '@visor/shared/integrations/home-assistant';
 import { Segment } from '@visor/ui/controls/controls';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
+import { useState } from 'react';
 import type { FC } from 'react';
 import { Button, Label, RadioGroup } from 'react-aria-components';
 
@@ -47,7 +48,7 @@ type VoiceProps = {
   onChange: (settings: HomeSettings, failed: string) => void;
 };
 
-const Voice: FC<VoiceProps> = ({ saved, onChange }) => {
+const Voice: FC<Pick<VoiceProps, 'saved'> & Partial<VoiceProps>> = ({ saved, onChange }) => {
   const setup = useVoiceSetup();
   const remove = useRemoveVoiceKey();
   const busy = setup.isPending || remove.isPending;
@@ -77,16 +78,18 @@ const Voice: FC<VoiceProps> = ({ saved, onChange }) => {
       {setup.data && <SetupCode code={setup.data.setupCode} />}
       {on && (
         <>
-          <ModelField
-            value={saved.model ?? null}
-            fast={saved.fast}
-            onChange={(model) => onChange({ model }, "Couldn't change the voice model")}
-            onFastChange={(fast) => onChange({ fast }, "Couldn't change fast mode")}
-            disabled={false}
-            purpose="For Home Assistant chats"
-            chosen="Home Assistant chats start on this model. Changing it moves today's chat to it too."
-            fallback="Home Assistant chats use your default model."
-          />
+          {onChange && (
+            <ModelField
+              value={saved.model ?? null}
+              fast={saved.fast}
+              onChange={(model) => onChange({ model }, "Couldn't change the voice model")}
+              onFastChange={(fast) => onChange({ fast }, "Couldn't change fast mode")}
+              disabled={false}
+              purpose="For Home Assistant chats"
+              chosen="Home Assistant chats start on this model. Changing it moves today's chat to it too."
+              fallback="Home Assistant chats use your default model."
+            />
+          )}
           <Button
             className="button connector-voice-code"
             isDisabled={busy || !saved.address}
@@ -156,21 +159,25 @@ const VoicePe: FC<VoiceProps> = ({ saved: { voicePe }, onChange }) => {
 export const HomeAssistantVoice: FC = () => {
   const { data } = useQuery(connectorOptions('home-assistant'));
   const save = useSaveConnector('home-assistant');
+  const [hadVoice] = useState(data?.voiceKeySet);
+  const unset = data?.connection.state === 'off';
 
-  if (!data?.url) return null;
+  if (!data || (unset && !hadVoice)) return null;
 
   const { url } = data;
   const pending: HomeSettings = save.isPending ? save.variables : {};
   const model = pending.model === undefined ? data.model : (pending.model ?? undefined);
   const saved = { ...data, ...pending, model };
 
-  const change: VoiceProps['onChange'] = (settings, failed) =>
-    mutateWithRetry(save.mutate, { url, ...settings }, failed);
+  const change: VoiceProps['onChange'] | undefined =
+    url === undefined
+      ? undefined
+      : (settings, failed) => mutateWithRetry(save.mutate, { url, ...settings }, failed);
 
   return (
     <>
       <Voice saved={saved} onChange={change} />
-      <VoicePe saved={saved} onChange={change} />
+      {change && !unset && <VoicePe saved={saved} onChange={change} />}
     </>
   );
 };

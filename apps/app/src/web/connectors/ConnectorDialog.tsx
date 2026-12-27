@@ -42,6 +42,7 @@ const ConnectorSettings = <K extends Connector>({
 }: ConnectorSettingsProps<K>) => {
   const [editing, setEditing] = useState(() => needsLogin(saved));
   const problem = problemOf(saved);
+  const voice = connector === 'home-assistant' && <HomeAssistantVoice />;
 
   return (
     <>
@@ -56,7 +57,10 @@ const ConnectorSettings = <K extends Connector>({
           saved={saved}
           onSaved={(view) => setEditing(needsLogin(view))}
           onCancel={() => (saved.connection.state === 'off' ? onClose() : setEditing(false))}
-        />
+          onDisconnected={onClose}
+        >
+          {voice}
+        </ConnectorEditor>
       ) : (
         <ConnectorDetails
           connector={connector}
@@ -64,7 +68,7 @@ const ConnectorSettings = <K extends Connector>({
           onChange={() => setEditing(true)}
           onDisconnected={onClose}
         >
-          {connector === 'home-assistant' && <HomeAssistantVoice />}
+          {voice}
         </ConnectorDetails>
       )}
     </>

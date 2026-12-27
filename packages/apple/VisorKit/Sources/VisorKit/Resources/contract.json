@@ -5488,6 +5488,19 @@
       "beszel",
       "homepage"
     ],
+    "settings": {
+      "beszel": "Settings, Home lab",
+      "discord": "Bot, Connectors",
+      "google": "Bot, Connectors",
+      "home-assistant": "Bot, Connectors",
+      "homepage": "Settings, Home lab",
+      "immich": "Settings, Frame",
+      "vault": "Bot, Connectors"
+    },
+    "noConnectors": {
+      "note": "Nothing connected yet. Connect Discord to message Visor from anywhere, or Google to give it its own email and calendar.",
+      "action": "Add a connector"
+    },
     "connectingPollMs": 2000,
     "marks": [
       {

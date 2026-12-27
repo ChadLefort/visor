@@ -10,7 +10,8 @@ struct ConnectorFields: View {
   var body: some View {
     ForEach(connector.fields) { field in
       let words = connector.words(field)
-      let prompt = field.saved(settings) ? "Saved. Paste a new one to replace it." : words.prompt ?? ""
+      let prompt =
+        connector.keeps(field, at: draft, from: settings) ? "Saved. Paste a new one to replace it." : words.prompt ?? ""
 
       ConnectorField(
         title: words.title, note: LocalizedStringKey(words.note), prompt: prompt, kind: field.kind,

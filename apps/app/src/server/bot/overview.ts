@@ -34,6 +34,7 @@ type Row = { id: string; name: string; moments: Moment[] };
 
 type HeartbeatHistory = {
   settings: HeartbeatSettings;
+  saved: boolean;
   nextAt?: number;
   beats: readonly HeartbeatBeat[];
 };
@@ -71,22 +72,39 @@ const planned = (
   return moments;
 };
 
-const heartbeatRow = ({ settings, nextAt, beats }: HeartbeatHistory, end: number): Row => ({
+const nextCheck = ({ settings, nextAt }: HeartbeatHistory, now: number) => {
+  if (!settings.enabled || !nextAt) return undefined;
+
+  return nextAt > now ? nextAt : nextBeat(now, settings);
+};
+
+const nextCronRun = ({ enabled, nextRunAt, schedule, timeZone }: Cron, now: number) => {
+  if (!enabled || !nextRunAt) return undefined;
+
+  const at = Date.parse(nextRunAt);
+
+  return at > now ? at : nextRun(schedule, timeZone, new Date(now))?.getTime();
+};
+
+const heartbeatRow = (heartbeat: HeartbeatHistory, now: number, end: number): Row => ({
   id: HEARTBEAT_ROW,
   name: 'Heartbeat',
   moments: [
-    ...beats.map(({ at, outcome }) => ({ at: Date.parse(at), state: BEAT_MARKS[outcome] })),
-    ...planned(settings.enabled ? nextAt : undefined, (at) => nextBeat(at, settings), end),
+    ...heartbeat.beats.map(({ at, outcome }) => ({
+      at: Date.parse(at),
+      state: BEAT_MARKS[outcome],
+    })),
+    ...planned(nextCheck(heartbeat, now), (at) => nextBeat(at, heartbeat.settings), end),
   ],
 });
 
-const cronRow = (cron: Cron, end: number): Row => ({
+const cronRow = (cron: Cron, now: number, end: number): Row => ({
   id: cron.id,
   name: cron.name,
   moments: [
     ...cron.runs.map((run) => ({ at: Date.parse(run.at), state: cronRunMark(run) })),
     ...planned(
-      cron.enabled && cron.nextRunAt ? Date.parse(cron.nextRunAt) : undefined,
+      nextCronRun(cron, now),
       (at) => nextRun(cron.schedule, cron.timeZone, new Date(at))?.getTime(),
       end,
     ),
@@ -118,8 +136,8 @@ const dayOf = (sources: OverviewSources, now: number): BotDay => {
   const tomorrow = midnight.add({ days: 1 }).toDate().getTime();
 
   const rows = [
-    heartbeatRow(sources.heartbeat, tomorrow),
-    ...sources.crons.map((cron) => cronRow(cron, tomorrow)),
+    heartbeatRow(sources.heartbeat, now, tomorrow),
+    ...sources.crons.map((cron) => cronRow(cron, now, tomorrow)),
   ]
     .map((row) => ({
       ...row,
@@ -145,7 +163,7 @@ const dayOf = (sources: OverviewSources, now: number): BotDay => {
 
 const beatEvents = (beats: readonly HeartbeatBeat[]) =>
   beats.flatMap(({ at, outcome, noticed, chat, error }): BotEvent[] => {
-    if (outcome !== 'sent' && outcome !== 'held' && outcome !== 'failed') return [];
+    if (outcome === 'quiet' || outcome === 'nothing') return [];
 
     const detail = error ?? noticed?.join(' · ');
 
@@ -157,9 +175,10 @@ const beatEvents = (beats: readonly HeartbeatBeat[]) =>
           sent: 'Heartbeat messaged you',
           held: 'Heartbeat is holding something for later',
           failed: 'Heartbeat check failed',
+          skipped: 'Heartbeat check skipped',
         }[outcome],
         at,
-        failed: outcome === 'failed',
+        failed: outcome === 'failed' || outcome === 'skipped',
         ...(detail ? { detail } : {}),
         ...(chat ? { chat } : {}),
       },
@@ -189,7 +208,7 @@ const cronEvents = (crons: readonly Cron[], chats: ReadonlyMap<string, Ticket>) 
   );
 
 const askedEvents = (chats: readonly Ticket[]) =>
-  chats.flatMap(({ key, origin, summary, createdAt }): BotEvent[] =>
+  chats.flatMap(({ key, origin, summary, updatedAt }): BotEvent[] =>
     origin === 'discord' || origin === 'voice'
       ? [
           {
@@ -197,7 +216,7 @@ const askedEvents = (chats: readonly Ticket[]) =>
             kind: origin,
             title: origin === 'discord' ? 'You asked on Discord' : 'You asked out loud',
             detail: summary,
-            at: createdAt,
+            at: updatedAt,
             failed: false,
             chat: key,
           },
@@ -205,27 +224,30 @@ const askedEvents = (chats: readonly Ticket[]) =>
       : [],
   );
 
-const upNext = ({ heartbeat, crons }: OverviewSources): BotOverview['next'] => [
-  ...(heartbeat.settings.enabled && heartbeat.nextAt
-    ? [
-        {
-          id: HEARTBEAT_ROW,
-          kind: 'heartbeat' as const,
-          title: 'Heartbeat check',
-          at: new Date(heartbeat.nextAt).toISOString(),
-        },
-      ]
-    : []),
-  ...crons.flatMap(({ id, name, enabled, nextRunAt }) =>
-    enabled && nextRunAt ? [{ id, kind: 'cron' as const, title: name, at: nextRunAt }] : [],
-  ),
-];
+const upNext = ({ heartbeat, crons }: OverviewSources, now: number): BotOverview['next'] =>
+  [
+    {
+      id: HEARTBEAT_ROW,
+      kind: 'heartbeat' as const,
+      title: 'Heartbeat check',
+      at: nextCheck(heartbeat, now),
+    },
+    ...crons.map((cron) => ({
+      id: cron.id,
+      kind: 'cron' as const,
+      title: cron.name,
+      at: nextCronRun(cron, now),
+    })),
+  ].flatMap(({ at, ...next }) =>
+    at === undefined ? [] : [{ ...next, at: new Date(at).toISOString() }],
+  );
 
 export const botOverview = (sources: OverviewSources, now: number): BotOverview => {
   const { heartbeat, crons, chats } = sources;
 
   return {
     watch: watchSaid(heartbeat.settings, now),
+    canCheck: heartbeat.saved,
     day: dayOf(sources, now),
     did: [
       ...beatEvents(heartbeat.beats),
@@ -234,7 +256,7 @@ export const botOverview = (sources: OverviewSources, now: number): BotOverview 
     ]
       .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
       .slice(0, MOST_DID),
-    next: upNext(sources)
+    next: upNext(sources, now)
       .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
       .slice(0, MOST_NEXT),
   };

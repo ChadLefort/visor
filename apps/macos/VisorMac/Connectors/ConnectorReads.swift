@@ -1,8 +1,16 @@
 import SwiftUI
 import VisorKit
 
+extension EnvironmentValues {
+  // oxlint-disable-next-line visor/comments -- the wall frame belongs to this Mac's own Visor, not the one being viewed
+  /// Whose connectors a view shows, when it isn't the Visor on screen.
+  @Entry var connectorStore: QueryStore?
+}
+
 extension AppModel {
-  func read(_ connector: Connector) -> Cached<Connector.Settings> { queries[ConnectorService.settings(connector)] }
+  func read(_ connector: Connector, in store: QueryStore? = nil) -> Cached<Connector.Settings> {
+    (store ?? queries)[ConnectorService.settings(connector)]
+  }
 
   func problems(_ connectors: [Connector]) -> [Connector] { connectors.filter { read($0).value?.problem != nil } }
 }
@@ -16,10 +24,11 @@ extension View {
 private struct ConnectorRead: View {
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
+  @Environment(\.connectorStore) private var store
   let connector: Connector
 
   var body: some View {
-    let read = app.read(connector)
+    let read = app.read(connector, in: store)
     let connecting = read.value?.connection.state == .connecting
 
     Color.clear

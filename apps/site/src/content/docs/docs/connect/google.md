@@ -42,7 +42,7 @@ In Settings, Calendars, each calendar has its own switch, and the one at the top
 
 ## Disconnect
 
-Choose **Disconnect** on the Google card, then **Save changes**. **Keep it** cancels before saving.
+Open **Google** under Bot, Connectors, choose **Disconnect** and confirm.
 
 ## When it fails
 

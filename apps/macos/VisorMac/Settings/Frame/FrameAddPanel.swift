@@ -80,7 +80,7 @@ struct FrameAddPanel: View {
   @ViewBuilder
   private var devicesList: some View {
     if catalog?.connected != true {
-      Text("Connect Home Assistant in Bot, Connectors to add its devices.")
+      Text("Connect Home Assistant in \(Connector.homeAssistant.settingsPlace) to add its devices.")
         .font(.desk(.caption))
         .foregroundStyle(Palette.dim)
         .fixedSize(horizontal: false, vertical: true)

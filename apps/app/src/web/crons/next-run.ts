@@ -1,11 +1,11 @@
 import type { Cron } from '@visor/shared/crons/crons';
 import { displayClock, displayTime } from '@visor/shared/time/display-time';
 
-export const nextLabel = (cron: Cron) => {
-  if (cron.nextRunAt) return `Next ${displayTime(cron.nextRunAt)}`;
+const restingLabel = ({ schedule, runs }: Cron) =>
+  schedule.kind === 'once' && runs.length ? 'Done' : 'Off';
 
-  return cron.schedule.kind === 'once' && cron.runs.length ? 'Done' : 'Off';
-};
+export const nextLabel = (cron: Cron) =>
+  cron.nextRunAt ? `Next ${displayTime(cron.nextRunAt)}` : restingLabel(cron);
 
 const DAY = 86_400_000;
 
@@ -24,3 +24,6 @@ export const runTime = (value: string, now: number) => {
 
   return `${day}, ${displayClock(value)}`;
 };
+
+export const nextTime = (cron: Cron, now: number) =>
+  cron.nextRunAt ? runTime(cron.nextRunAt, now) : restingLabel(cron);

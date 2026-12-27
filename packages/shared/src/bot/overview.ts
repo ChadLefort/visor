@@ -72,6 +72,7 @@ export type BotEvent = z.infer<typeof BotEventSchema>;
 
 export const BotOverviewSchema = z.object({
   watch: z.string(),
+  canCheck: z.boolean(),
   day: BotDaySchema,
   did: z.array(BotEventSchema),
   next: z.array(

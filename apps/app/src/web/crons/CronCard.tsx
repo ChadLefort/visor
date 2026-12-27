@@ -1,9 +1,7 @@
-import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import { cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
-import { localTimeZone } from '@visor/shared/time/time-zone';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
@@ -14,6 +12,7 @@ import { Button } from 'react-aria-components';
 
 import { useSelectedTicket } from '~/web/router/workspace-state';
 
+import { discordWords, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCron } from './DeleteCron';
 import { useCronAction, useCronEnabled } from './hooks';
@@ -68,43 +67,36 @@ const CronRuns: FC<{ runs: CronRun[] }> = ({ runs }) => {
   );
 };
 
-const CronMeta: FC<{ cron: Cron }> = ({ cron }) => {
-  const zone = cron.timeZone === localTimeZone() ? '' : ` (${cron.timeZone.replaceAll('_', ' ')})`;
-
-  return (
-    <p className="cron-card-meta">
-      <span>
-        {describeSchedule(cron.schedule)}
-        {zone}
+const CronMeta: FC<{ cron: Cron }> = ({ cron }) => (
+  <p className="cron-card-meta">
+    <span>{whenWords(cron)}</span>
+    <span>{nextLabel(cron)}</span>
+    {cron.project && (
+      <span className="cron-card-project">
+        <FolderGit2 size={15} aria-hidden="true" />
+        {repositoryName(cron.project)}
       </span>
-      <span>{nextLabel(cron)}</span>
-      {cron.project && (
-        <span className="cron-card-project">
-          <FolderGit2 size={15} aria-hidden="true" />
-          {repositoryName(cron.project)}
-        </span>
-      )}
-      {cron.script && (
-        <span className="cron-card-project">
-          <FileCode size={15} aria-hidden="true" />
-          {cron.script}
-        </span>
-      )}
-      {cron.discord && (
-        <span className="cron-card-project">
-          <DiscordIcon size={15} />
-          {cron.discordDm ? 'DMs you on Discord' : 'Posts to Discord'}
-        </span>
-      )}
-      {cron.inVm && (
-        <span className="cron-card-project">
-          <Shield size={15} aria-hidden="true" />
-          {VM_WORDS.cron.note}
-        </span>
-      )}
-    </p>
-  );
-};
+    )}
+    {cron.script && (
+      <span className="cron-card-project">
+        <FileCode size={15} aria-hidden="true" />
+        {cron.script}
+      </span>
+    )}
+    {cron.discord && (
+      <span className="cron-card-project">
+        <DiscordIcon size={15} />
+        {discordWords(cron)}
+      </span>
+    )}
+    {cron.inVm && (
+      <span className="cron-card-project">
+        <Shield size={15} aria-hidden="true" />
+        {VM_WORDS.cron.note}
+      </span>
+    )}
+  </p>
+);
 
 type CronCardProps = { cron: Cron; onEdit: () => void; onDeleted?: () => void };
 

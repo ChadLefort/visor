@@ -11,7 +11,8 @@ struct OverviewView: View {
 
   var body: some View {
     OverviewScroll {
-      OverviewWatch(words: overview.value?.watch, open: open)
+      OverviewWatch(
+        words: overview.value?.watch, loading: overview.loading, canCheck: overview.value?.canCheck == true, open: open)
 
       if let overview = overview.value {
         if !overview.day.rows.isEmpty { OverviewDay(day: overview.day) }
@@ -37,7 +38,7 @@ struct OverviewView: View {
 struct OverviewGhost: View {
   var body: some View {
     OverviewScroll {
-      OverviewWatch(words: nil) { _ in }
+      OverviewWatch(words: nil, loading: true, canCheck: false) { _ in }
       OverviewCardGhosts()
     }
   }

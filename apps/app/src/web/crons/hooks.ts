@@ -1,3 +1,4 @@
+import type { QueryClient } from '@tanstack/react-query';
 import type { Cron, CronEdit, CronInput } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
@@ -5,6 +6,7 @@ import { hc } from 'hono/client';
 import * as z from 'zod/mini';
 
 import type { CronsApp } from '~/server/crons/route';
+import { BOT_KEY } from '~/web/bot/overview/overview-hooks';
 import { refreshPlanned, useDashboardWrite } from '~/web/data/dashboard-write';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { confirmInto, useOptimisticChanges } from '~/web/shared/useOptimisticChanges';
@@ -30,7 +32,14 @@ const runCommand = async (command: CronCommand): Promise<Cron | { deleted: boole
   }
 };
 
-export const useCronAction = () => useDashboardWrite({ mutationFn: runCommand });
+const refreshCrons = (client: QueryClient) => {
+  void client.invalidateQueries({ queryKey: BOT_KEY });
+
+  return refreshPlanned(client);
+};
+
+export const useCronAction = () =>
+  useDashboardWrite({ mutationFn: runCommand, refresh: refreshCrons });
 
 const EnabledChangeSchema = z.object({ id: z.string(), name: z.string(), enabled: z.boolean() });
 
@@ -59,7 +68,7 @@ export const useCronEnabled = (reported: Cron) => {
       })),
     failed: ({ enabled }) => `turn ${name} ${enabled ? 'on' : 'off'}`,
     retry: true,
-    refresh: refreshPlanned,
+    refresh: refreshCrons,
   });
 
   return {

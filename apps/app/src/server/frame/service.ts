@@ -41,6 +41,7 @@ import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
@@ -525,7 +526,7 @@ const photoActions = (
   photos: ReturnType<typeof createPhotoReader>,
 ) => ({
   photo: async (id: string, signal?: AbortSignal, ifNoneMatch?: string | null) => {
-    if (!library) throw unavailable('Connect Immich in Connectors first.');
+    if (!library) throw unavailable(`Connect Immich in ${CONNECTOR_SETTINGS.immich} first.`);
 
     if (!(await photos.shows((await settings.read()).source, id))) {
       throw new RequestError('not-found', 'That photo is not among the frame’s photos.');

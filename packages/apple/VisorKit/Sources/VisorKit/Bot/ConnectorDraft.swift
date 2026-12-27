@@ -62,12 +62,25 @@ extension Connector {
     }
   }
 
+  // oxlint-disable-next-line visor/comments -- the server's rule, in connectors/secrets.ts
+  /// Whether the server still has this secret for the address typed. It drops saved ones at a new address.
+  public func keeps(_ field: Field, at draft: Draft, from settings: Settings) -> Bool {
+    guard field.saved(settings) else { return false }
+    guard let saved = settings.values["url"]?.string.flatMap(URL.init(string:)) else { return true }
+
+    let typed = (draft.text["url"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return URL(string: typed)?.sameOrigin(as: saved) ?? false
+  }
+
   public func missing(_ draft: Draft, from settings: Settings) -> Field? {
-    fields.first { !$0.optional && draft.typed($0).isEmpty && !$0.saved(settings) }
+    fields.first {
+      !$0.optional && draft.typed($0).isEmpty && !($0.kind == .secret && keeps($0, at: draft, from: settings))
+    }
   }
 
   public func canSave(_ draft: Draft, over settings: Settings) -> Bool {
-    missing(draft, from: settings) == nil && draft != Draft(self, settings)
+    missing(draft, from: settings) == nil && (settings.connection.state == .error || draft != Draft(self, settings))
   }
 
   public func update(_ draft: Draft) -> [String: JSONValue] {

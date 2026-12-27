@@ -71,3 +71,14 @@ private func cron(_ fields: String) throws -> Cron { try decoded(#"{"id":"cron-1
   #expect(!(try cron(once + ran + #","nextRunAt":"2026-11-02T09:00:00Z""#).finished))
   #expect(!(try cron(#","schedule":{"kind":"weekly","days":[1],"times":["07:00"]}"# + ran).finished))
 }
+
+@Test func aCronWithNoNextRunSaysWhetherItFinishedOrIsOff() throws {
+  let once = #","schedule":{"kind":"once","at":"2026-11-01T09:00"}"#
+  let ran = #","runs":[{"at":"2026-11-01T09:00:00Z","status":"started"}]"#
+  let next = #","nextRunAt":"2026-11-02T09:00:00Z""#
+
+  #expect(try cron(once + ran).next(enabled: false) { $0 } == "Done")
+  #expect(try cron(once).next(enabled: false) { $0 } == "Off")
+  #expect(try cron(next).next(enabled: false) { $0 } == "Off")
+  #expect(try cron(next).next(enabled: true) { $0 } == "2026-11-02T09:00:00Z")
+}

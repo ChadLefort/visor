@@ -32,6 +32,36 @@ private func settings(_ saved: String) throws -> Connector.Settings {
   #expect(Connector.immich.update(draft)["key"] == .string("typed"))
 }
 
+@Test func aNewAddressAsksForTheSecretAgain() throws {
+  let saved = try settings(#"{"url":"http://photos.test","keySet":true}"#)
+  var draft = Connector.Draft(.immich, saved)
+
+  draft.text["url"] = "http://photos.test/albums"
+
+  #expect(Connector.immich.canSave(draft, over: saved))
+
+  draft.text["url"] = "http://pictures.test"
+
+  #expect(Connector.immich.missing(draft, from: saved)?.key == "key")
+
+  draft.text["key"] = "typed"
+
+  #expect(Connector.immich.canSave(draft, over: saved))
+}
+
+@Test func aFailedConnectionCanBeTriedAgainAsItIs() throws {
+  let failed = { (saved: String) in
+    let json = #"{"connection":{"state":"error","text":"Didn't connect"},"# + saved
+
+    return try JSONDecoder().decode(Connector.Settings.self, from: Data(json.utf8))
+  }
+  let discord = try failed(#""tokenSet":true}"#)
+  let google = try failed(#""credentialsSet":true}"#)
+
+  #expect(Connector.discord.canSave(Connector.Draft(.discord, discord), over: discord))
+  #expect(!Connector.google.canSave(Connector.Draft(.google, google), over: google))
+}
+
 @Test func aLoginSavesOnceEverythingItNeedsIsTyped() throws {
   let unset = try settings(#"{"tokenSet":false}"#)
   var draft = Connector.Draft(.discord, unset)

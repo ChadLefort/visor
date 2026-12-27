@@ -223,15 +223,16 @@ const CronsToolbar: FC<CronsToolbarProps> = ({ crons, loading, filters, onNew })
 };
 
 type CronRowsProps = {
+  crons: Cron[];
   shown: Cron[];
   complete: boolean;
   onEdit: (cron: Cron) => void;
 };
 
-const CronRows: FC<CronRowsProps> = ({ shown, complete, onEdit }) => {
+const CronRows: FC<CronRowsProps> = ({ crons, shown, complete, onEdit }) => {
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const [opened, setOpened] = useState<string>();
-  const details = shown.find(({ id }) => id === opened);
+  const details = crons.find(({ id }) => id === opened);
 
   useRememberHeights('bot:crons', complete ? list : null);
 
@@ -276,6 +277,7 @@ export const CronsView: FC = () => {
       {crons.length > 0 && !shown.length && <FilteredEmpty what="crons" />}
       {shown.length > 0 && (
         <CronRows
+          crons={crons}
           shown={shown}
           complete={shown.length === crons.length}
           onEdit={(cron) => setEditing({ cron })}

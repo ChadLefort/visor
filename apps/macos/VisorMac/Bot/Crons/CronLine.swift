@@ -54,8 +54,9 @@ struct CronLineShell<Name: View, Runs: View, Actions: View>: View {
       if wide {
         Text(when).foregroundStyle(enabled ? Palette.text : Palette.dim).frame(width: 156, alignment: .leading)
         Text(next).foregroundStyle(Palette.muted).frame(width: 130, alignment: .leading)
-        VStack(alignment: .leading, spacing: Space.xxs) { runs }.frame(width: 118, alignment: .leading)
       }
+
+      VStack(alignment: .leading, spacing: Space.xxs) { runs }.frame(width: 118, alignment: .leading)
 
       HStack(spacing: Space.xxs) { actions }.fixedSize()
     }
@@ -86,7 +87,7 @@ struct CronLine: View {
   var body: some View {
     CronLineShell(
       title: cron.title, prompt: cron.prompt, enabled: $enabled, when: cron.scheduleText(),
-      next: Self.next(cron, enabled: enabled)
+      next: cron.next(enabled: enabled, Self.time)
     ) {
       Button(cron.title, action: details).buttonStyle(.plain).pointerStyle(.link)
       ForEach(cron.notes, id: \.self) { CronNoteMark(note: $0) }
@@ -106,12 +107,6 @@ struct CronLine: View {
       .accessibilityLabel("More for \(cron.title)")
     }
     .contextMenu { CronActions(edit: edit, details: details, delete: delete) }
-  }
-
-  static func next(_ cron: Cron, enabled: Bool) -> String {
-    guard enabled else { return "Off" }
-
-    return cron.nextRunAt.map(time) ?? (cron.runs?.isEmpty == false ? "Done" : "Nothing scheduled")
   }
 
   private static func time(_ iso: String) -> String {

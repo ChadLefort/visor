@@ -23,6 +23,7 @@ import type { HomepageApp } from '~/server/homepage/route';
 import type { ImmichApp } from '~/server/immich/route';
 import type { VaultApp } from '~/server/vault/route';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { HOME_WEATHER_KEY } from '~/web/home/weather';
 import { SERVERS_KEY } from '~/web/servers/queries';
 import { FRAME_KEY } from '~/web/settings/frame/frame-hooks';
 
@@ -77,7 +78,11 @@ const dashboard = (client: QueryClient) => void refreshDashboard(client);
 const REFRESHES: { [K in Connector]?: (client: QueryClient) => void } = {
   beszel: (client) => void client.invalidateQueries({ queryKey: SERVERS_KEY }),
   discord: dashboard,
-  'home-assistant': dashboard,
+  'home-assistant': (client) => {
+    dashboard(client);
+    void client.invalidateQueries({ queryKey: HOME_WEATHER_KEY });
+    void client.invalidateQueries({ queryKey: [...FRAME_KEY, 'entities'] });
+  },
   immich: (client) => void client.invalidateQueries({ queryKey: FRAME_KEY }),
 };
 

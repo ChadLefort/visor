@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import { BESZEL_CONTAINER_ID, BESZEL_ID } from '@visor/shared/integrations/beszel';
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import { RequestError } from '@visor/shared/responses';
 import { keepValid, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod';
@@ -9,10 +10,11 @@ import { jwtClaims } from '~/server/connectors/jwt-claims';
 
 import type { BeszelConfig } from './config';
 
-const NOT_CONNECTED = 'Beszel is not connected. Set it up under Settings, Home lab.';
+const NOT_CONNECTED = `Beszel is not connected. Set it up under ${CONNECTOR_SETTINGS.beszel}.`;
 
-const REFUSED =
-  'Beszel didn’t take the API token. Make a new one and save it under Settings, Home lab.';
+const REMAKE = `Make a new one and save it under ${CONNECTOR_SETTINGS.beszel}.`;
+
+const REFUSED = `Beszel didn’t take the API token. ${REMAKE}`;
 
 const CHECK_BYTES = 64 * 1024;
 // A page of stats records carries each one's full reading: temperatures, disks, interfaces.
@@ -269,7 +271,7 @@ const createBeszelTransport = (config: () => Promise<BeszelConfig>, fetchImpl: t
     if (expiry && Date.parse(expiry) <= Date.now()) {
       throw new RequestError(
         'unavailable',
-        `Beszel’s API token expired on ${expiry.slice(0, 10)}. Make a new one and save it under Settings, Home lab.`,
+        `Beszel’s API token expired on ${expiry.slice(0, 10)}. ${REMAKE}`,
       );
     }
 

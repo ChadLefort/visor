@@ -1,3 +1,4 @@
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import type {
   DiscordSettingsView,
   DiscordStatus,
@@ -20,11 +21,11 @@ type ServiceOptions = Omit<ConnectorOptions, keyof DiscordSettings> & {
 };
 
 const connectionOf = (tokenSet: boolean, status: DiscordStatus | undefined) => {
-  if (!tokenSet || !status) return NOT_SET_UP;
+  if (!tokenSet) return NOT_SET_UP;
 
-  if (status.error) return failing("Didn't connect");
+  if (status?.error) return failing("Didn't connect");
 
-  if (!status.connected) return { state: 'connecting', text: 'Connecting' } as const;
+  if (!status?.connected) return { state: 'connecting', text: 'Connecting' } as const;
 
   return connected(`Connected as ${status.bot}`, status.bot);
 };
@@ -91,7 +92,9 @@ export const createDiscordService = (options: ServiceOptions) => {
     openHome: async (chat: string, home: DiscordHome) => connector?.openHome(chat, home),
     notify: async (chat: string, text: string) => {
       if (!connector) {
-        throw new Error('Discord isn’t set up. Add a bot token under Bot, Connectors.');
+        throw new Error(
+          `Discord isn’t set up. Add a bot token under ${CONNECTOR_SETTINGS.discord}.`,
+        );
       }
 
       await connector.notify(chat, text);

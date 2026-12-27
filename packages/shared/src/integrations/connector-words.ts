@@ -144,4 +144,9 @@ export const BOT_CONNECTORS = [
   { title: "Visor's own accounts", connectors: ['google', 'vault'] },
 ] as const satisfies readonly { title: string; connectors: readonly ConnectorId[] }[];
 
+export const NO_CONNECTORS = {
+  note: 'Nothing connected yet. Connect Discord to message Visor from anywhere, or Google to give it its own email and calendar.',
+  action: 'Add a connector',
+};
+
 export const HOME_LAB_CONNECTORS = ['beszel', 'homepage'] as const satisfies readonly ConnectorId[];

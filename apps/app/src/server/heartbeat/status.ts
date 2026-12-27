@@ -1,3 +1,4 @@
+import { fromDate, toCalendarDate } from '@internationalized/date';
 import { HEARTBEAT_OUTCOME_LABELS, heartbeatNever } from '@visor/shared/crons/heartbeat';
 import type {
   HeartbeatBeat,
@@ -30,8 +31,6 @@ export const heartbeatStatus = ({ settings, nextAt, beats }: StatusOf, now: Date
   );
 };
 
-const DAY = 86_400_000;
-
 const clock = (at: number, timeZone: string) =>
   new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' })
     .format(at)
@@ -42,7 +41,14 @@ const dayBefore = (at: number, now: number, timeZone: string) => {
 
   if (day === localDay(now, timeZone)) return '';
 
-  if (day === localDay(now + DAY, timeZone)) return ' tomorrow';
+  if (
+    day ===
+    toCalendarDate(fromDate(new Date(now), timeZone))
+      .add({ days: 1 })
+      .toString()
+  ) {
+    return ' tomorrow';
+  }
 
   return ` ${new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'long' }).format(at)}`;
 };

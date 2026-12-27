@@ -1,5 +1,12 @@
 import Foundation
 
+public struct NoConnectorWords: Decodable, Sendable {
+  public let note: String
+  public let action: String
+
+  public static var shared: NoConnectorWords { Contract.shared.bot.noConnectors }
+}
+
 extension Connector {
   public struct FieldWords: Decodable, Sendable {
     public let title: String
@@ -20,6 +27,7 @@ extension Connector {
   public var name: String { words?.name ?? rawValue }
   public var pitch: String { words?.pitch ?? "" }
   public var about: String { words?.about ?? "" }
+  public var settingsPlace: String { Contract.shared.bot.settings[rawValue] ?? "Settings" }
   public var places: [String] { words?.uses.compactMap { Contract.shared.bot.places[$0] } ?? [] }
 
   public func words(_ field: Field) -> FieldWords {

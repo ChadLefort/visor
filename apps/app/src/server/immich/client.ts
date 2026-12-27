@@ -1,5 +1,6 @@
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/frame-shared/wire/frame';
 import type { FrameAlbum } from '@visor/frame-shared/wire/frame';
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -7,7 +8,7 @@ import { requestExternal, unexpectedAnswer } from '~/server/connectors/external-
 
 import type { ImmichConfig } from './config';
 
-const NOT_CONNECTED = 'Immich is not connected. Set it up under Settings, Frame.';
+const NOT_CONNECTED = `Immich is not connected. Set it up under ${CONNECTOR_SETTINGS.immich}.`;
 
 /** Immich's ids are UUIDs; anything else never reaches a path or a file name. */
 const IMMICH_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

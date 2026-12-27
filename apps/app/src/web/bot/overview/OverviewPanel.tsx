@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link, linkOptions } from '@tanstack/react-router';
 import type { BotEvent, BotOverview } from '@visor/shared/bot/overview';
-import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
+import { CONNECTOR_WORDS, NO_CONNECTORS } from '@visor/shared/integrations/connector-words';
 import { displayClock, displayTime } from '@visor/shared/time/display-time';
 import { relativeTime } from '@visor/ui/display-time';
 import { Bone, range, skeleton } from '@visor/ui/feedback/Skeleton';
@@ -47,20 +47,21 @@ const reachWords = (discord: boolean, voice: boolean) => {
 };
 
 const Reach: FC = () => {
-  const discord = useQuery(connectorOptions('discord')).data;
-  const home = useQuery(connectorOptions('home-assistant')).data;
+  const { data: discord, isPending: discordPending } = useQuery(connectorOptions('discord'));
+  const { data: home, isPending: homePending } = useQuery(connectorOptions('home-assistant'));
   const [problem] = useConnectorProblems(BOT_CONNECTOR_IDS);
 
-  if (!discord || !home) return <Bone width={320} />;
+  if (discordPending || homePending) return <Bone width={320} />;
 
   const words = reachWords(
-    discord.connection.state === 'on',
-    home.connection.state === 'on' && home.voiceKeySet,
+    discord?.connection.state === 'on',
+    home?.connection.state === 'on' && home.voiceKeySet,
   );
 
   return (
     <p>
-      {words ?? (
+      {words}
+      {!words && discord?.connection.state === 'off' && (
         <>
           <Link to="/bot/connectors" search={{ connector: 'discord' }}>
             Connect Discord
@@ -81,7 +82,9 @@ const Reach: FC = () => {
   );
 };
 
-const Watch: FC<{ words: ReactNode }> = ({ words }) => {
+type WatchProps = { words?: ReactNode; canCheck: boolean };
+
+const Watch: FC<WatchProps> = ({ words, canCheck }) => {
   const check = useCheckHeartbeat();
   const [adding, setAdding] = useState(false);
 
@@ -89,15 +92,16 @@ const Watch: FC<{ words: ReactNode }> = ({ words }) => {
     <section className="overview-watch" aria-label="Now" data-vim-pane data-vim-controls>
       <MascotMark className="overview-mascot" />
       <div className="overview-words">
-        <h2>{words}</h2>
+        {words && <h2>{words}</h2>}
         <Reach />
       </div>
       <div className="overview-actions">
         <Button
           className="button"
-          isDisabled={check.isPending}
+          isDisabled={!canCheck || check.isPending}
           onPress={() =>
             check.mutate(undefined, {
+              onSuccess: () => toast.success('Checking now'),
               onError: (error) => toast.error("Couldn't check now", { error }),
             })
           }
@@ -206,7 +210,9 @@ const Did: FC<{ events: readonly BotEvent[] }> = ({ events }) => {
     <section className="bot-card overview-did" aria-label="What it did" data-vim-pane>
       <header>
         <h2>What it did</h2>
-        <Link to="/chat">All chats</Link>
+        <Link to="/chat" data-vim-stop>
+          All chats
+        </Link>
       </header>
       {!events.length && <p className="bot-muted">Nothing yet.</p>}
       {byDay(events, now).map(([day, items]) => (
@@ -277,24 +283,40 @@ const ConnectorTile: FC<{ connector: BotConnector }> = ({ connector }) => {
   );
 };
 
-const Connected: FC = () => (
-  <section
-    className="bot-card overview-connected"
-    aria-label="Connected"
-    data-vim-pane
-    data-vim-controls
-  >
-    <header>
-      <h2>Connected</h2>
-      <Link to="/bot/connectors">Connectors</Link>
-    </header>
-    <div className="overview-tiles">
-      {BOT_CONNECTOR_IDS.map((connector) => (
-        <ConnectorTile key={connector} connector={connector} />
-      ))}
-    </div>
-  </section>
-);
+const Connected: FC = () => {
+  const none = useQueries({
+    queries: BOT_CONNECTOR_IDS.map((connector) => connectorOptions(connector)),
+    combine: (results) => results.every(({ data }) => data?.connection.state === 'off'),
+  });
+
+  return (
+    <section
+      className="bot-card overview-connected"
+      aria-label="Connected"
+      data-vim-pane
+      data-vim-controls
+    >
+      <header>
+        <h2>Connected</h2>
+        <Link to="/bot/connectors">Connectors</Link>
+      </header>
+      {none ? (
+        <>
+          <p className="bot-muted">{NO_CONNECTORS.note}</p>
+          <Link to="/bot/connectors" className="button">
+            {NO_CONNECTORS.action}
+          </Link>
+        </>
+      ) : (
+        <div className="overview-tiles">
+          {BOT_CONNECTOR_IDS.map((connector) => (
+            <ConnectorTile key={connector} connector={connector} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+};
 
 const DAY_HEIGHT = 'bot:overview-day';
 const CARD_HEIGHTS = 'bot:overview';
@@ -342,12 +364,15 @@ export const OverviewPanel: FC = () => {
 
   return (
     <div ref={setCards} className="overview">
-      <Watch words={data?.watch ?? <Bone width={300} />} />
+      <Watch
+        words={overview.isPending ? <Bone width={300} /> : data?.watch}
+        canCheck={data?.canCheck ?? false}
+      />
+      <Sections next={data?.next ?? []} />
       {overview.error && <QueryErrorNotice query={overview} />}
       {overview.isPending && <OverviewSkeleton />}
       {data && (
         <>
-          <Sections next={data.next} />
           {data.day.rows.length > 0 && (
             <section className="bot-card overview-day" aria-label="Today" data-vim-pane>
               <header>

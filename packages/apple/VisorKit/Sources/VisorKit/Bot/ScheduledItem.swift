@@ -42,6 +42,12 @@ extension Cron {
     return nextRun == nil && runs?.isEmpty == false
   }
 
+  public func next(enabled: Bool, _ words: (String) -> String) -> String {
+    guard enabled, let nextRunAt else { return finished ? "Done" : "Off" }
+
+    return words(nextRunAt)
+  }
+
   public func covers(_ item: ScheduledItem.ID) -> Bool {
     ["todoIds", "eventIds"].contains { kind in
       stored["context"]?[kind]?.array?.contains { $0.string == item } == true

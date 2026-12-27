@@ -13,6 +13,9 @@ struct FramePhotosCard: View {
   @State private var connecting = false
 
   var body: some View {
+    let store = app.homeClient.map { app.queries(for: $0) }
+    let immich = app.read(.immich, in: store)
+
     VStack(alignment: .leading, spacing: 16) {
       HStack(spacing: 10) {
         Image(systemName: "photo").font(.system(size: 17)).foregroundStyle(Palette.muted)
@@ -22,12 +25,12 @@ struct FramePhotosCard: View {
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 8)
 
-        if view.immich.configured, let settings = app.read(.immich).value {
+        if view.immich.configured {
           Button {
             connecting = true
           } label: {
             HStack(spacing: Space.xs) {
-              ConnectorStatus(connection: settings.connection)
+              if let settings = immich.value { ConnectorStatus(connection: settings.connection) }
               Text("Immich")
             }
           }
@@ -35,7 +38,9 @@ struct FramePhotosCard: View {
         }
       }
 
-      if let problem = app.read(.immich).value?.problem { ConnectorNotice(problem: problem) { connecting = true } }
+      if let problem = immich.value?.problem ?? immich.problem {
+        ConnectorNotice(problem: problem) { connecting = true }
+      }
 
       if view.immich.configured { sourceRow } else { connectRow }
 
@@ -86,6 +91,7 @@ struct FramePhotosCard: View {
     } content: {
       ConnectorSheet(connector: .immich)
     }
+    .environment(\.connectorStore, store)
   }
 
   private var connectRow: some View {

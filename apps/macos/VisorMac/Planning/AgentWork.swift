@@ -64,7 +64,7 @@ private struct ScheduleChip: View {
 
       HStack(spacing: Space.xxs) {
         Text(cron.title).truncationMode(.tail)
-        Text("· \(cron.finished ? "Done" : CronRow.next(cron, enabled: cron.nextRun != nil))")
+        Text("· \(CronRow.next(cron, enabled: cron.nextRun != nil))")
           .foregroundStyle(Palette.muted)
           .layoutPriority(1)
       }

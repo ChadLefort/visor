@@ -59,11 +59,10 @@ export const useFrameEntities = () =>
     staleTime: 60_000,
   });
 
-export const useFrameAlbums = (enabled: boolean) =>
+export const useFrameAlbums = () =>
   useQuery({
     queryKey: [...FRAME_KEY, 'albums'],
     queryFn: ({ signal }) => call(frameApi.albums.$get(undefined, { init: { signal } })),
-    enabled,
     staleTime: 60_000,
   });
 

@@ -4,6 +4,8 @@ import VisorKit
 struct OverviewWatch: View {
   @Environment(AppModel.self) private var app
   let words: String?
+  let loading: Bool
+  let canCheck: Bool
   let open: (Connector) -> Void
   @State private var checking = false
   @State private var creating = false
@@ -32,7 +34,7 @@ struct OverviewWatch: View {
         if let words {
           Text(words).font(.mono(26, weight: .light)).foregroundStyle(Palette.text)
             .accessibilityAddTraits(.isHeader)
-        } else {
+        } else if loading {
           Text("On watch until 9 PM.").font(.mono(26, weight: .light)).ghost(label: "Loading what Visor is up to")
         }
 
@@ -43,7 +45,7 @@ struct OverviewWatch: View {
 
   private var actions: some View {
     HStack(spacing: Space.xs) {
-      Button("Check now") { Task { await check() } }.buttonStyle(BoardButtonStyle()).disabled(checking)
+      Button("Check now") { Task { await check() } }.buttonStyle(BoardButtonStyle()).disabled(checking || !canCheck)
       Button("New cron", systemImage: "plus") { creating = true }.buttonStyle(BoardButtonStyle(prominent: true))
     }
     .fixedSize()
@@ -64,17 +66,19 @@ private struct OverviewReach: View {
   let open: (Connector) -> Void
 
   var body: some View {
-    let discord = app.read(.discord).value
-    let home = app.read(.homeAssistant).value
+    let discord = app.read(.discord)
+    let home = app.read(.homeAssistant)
 
     WrappingRow(spacing: Space.xxs, lineSpacing: Space.xxs) {
-      if let discord, let home {
+      if discord.loading || home.loading {
+        Text("Reach Visor on Discord.").ghost()
+      } else {
         if let words = words(
-          discord: discord.connection.state == .on,
-          voice: home.connection.state == .on && home.values["voiceKeySet"]?.bool == true)
+          discord: discord.value?.connection.state == .on,
+          voice: home.value?.connection.state == .on && home.value?.values["voiceKeySet"]?.bool == true)
         {
           Text(words)
-        } else {
+        } else if discord.value?.connection.state == .off {
           link("Connect Discord", to: .discord)
           Text("to reach Visor away from the app.")
         }
@@ -83,8 +87,6 @@ private struct OverviewReach: View {
           Text(app.read(broken).value?.problem ?? "")
           link("Fix \(broken.name)", to: broken)
         }
-      } else {
-        Text("Reach Visor on Discord.").ghost()
       }
     }
     .font(.desk(.row))

@@ -159,7 +159,7 @@ struct HomeInspector: View {
               Text(kind.title).font(.desk(.body)).foregroundStyle(Palette.text)
               Text(
                 missing.map {
-                  "Needs \($0). Connect it in \(kind == .weather ? "Bot, Connectors" : "Settings, Home lab")."
+                  "Needs \($0). Connect it in \((kind == .weather ? Connector.homeAssistant : .beszel).settingsPlace)."
                 } ?? kind.hint
               )
               .font(.desk(.caption)).foregroundStyle(Palette.muted)

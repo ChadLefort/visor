@@ -48,12 +48,20 @@ test('every settings section on the web is on the iPhone or left on the web', ()
   expect(Object.keys(PHONE).toSorted()).toEqual(SECTIONS.map(({ id }) => id).toSorted());
 });
 
-test('a section left on the web has no row in the iPhone settings', async () => {
-  const source = await Bun.file(
-    join(ROOT, 'apps/ios/Visor/Settings/Pages/SettingsView.swift'),
-  ).text();
+const sectionsIn = async (paths: string[]) => {
+  const sources = await Promise.all(paths.map((path) => Bun.file(join(ROOT, path)).text()));
 
-  const rows = [...source.matchAll(/SettingsSection\.find\("([^"]+)"\)/g)].map(([, id]) => id);
+  return sources.flatMap((source) =>
+    [...source.matchAll(/(?:SettingsSection\.find\(|, web: )"([^"]+)"/g)].map(([, id = '']) => id),
+  );
+};
+
+test('a section left on the web has no row in the iPhone settings', async () => {
+  const rows = await sectionsIn([
+    'apps/ios/Visor/Settings/Pages/SettingsView.swift',
+    'apps/ios/Visor/Settings/Pages/SettingsPagesOnPhone.swift',
+  ]);
+
   const web = Object.entries(PHONE).flatMap(([id, phone]) => (phone === 'web' ? [id] : []));
 
   expect(rows).not.toBeEmpty();
@@ -62,19 +70,14 @@ test('a section left on the web has no row in the iPhone settings', async () => 
 
 test("a row that takes a web section's icon names a section the web has", async () => {
   const ids = new Set<string>(SECTIONS.map(({ id }) => id));
-  const asked: string[] = [];
 
-  for (const path of await swiftFiles([
-    'apps/ios/Visor/Settings',
-    'apps/macos/VisorMac/Settings',
-    'packages/apple/VisorUI/Settings',
-  ])) {
-    const source = await Bun.file(join(ROOT, path)).text();
-
-    for (const [, id] of source.matchAll(/(?:SettingsSection\.find\(|, web: )"([^"]+)"/g)) {
-      if (id) asked.push(id);
-    }
-  }
+  const asked = await sectionsIn(
+    await swiftFiles([
+      'apps/ios/Visor/Settings',
+      'apps/macos/VisorMac/Settings',
+      'packages/apple/VisorUI/Settings',
+    ]),
+  );
 
   expect(asked).not.toBeEmpty();
   expect(asked.filter((id) => !ids.has(id))).toEqual([]);

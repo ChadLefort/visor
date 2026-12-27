@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import { RequestError } from '@visor/shared/responses';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 import * as z from 'zod/mini';
@@ -57,7 +58,7 @@ const ART_BYTES = 4 * 1024 * 1024;
 const MAP_BYTES = 8 * 1024 * 1024;
 const INFO_TTL_MS = 5 * 60_000;
 
-const NOT_CONNECTED = 'Home Assistant is not connected. Set it up under Bot, Connectors.';
+const NOT_CONNECTED = `Home Assistant is not connected. Set it up under ${CONNECTOR_SETTINGS['home-assistant']}.`;
 
 const refused = (status: number) =>
   status === 401

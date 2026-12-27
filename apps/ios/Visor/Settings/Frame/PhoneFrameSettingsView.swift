@@ -425,7 +425,7 @@ private struct PhoneFramePreferenceSections: View {
         }
       }
     } else {
-      Text("Connect Immich in Connectors to show photos on the frame.")
+      Text("Connect Immich in \(Connector.immich.settingsPlace) on the desktop to show photos on the frame.")
         .font(.footnote)
         .foregroundStyle(Palette.muted)
     }

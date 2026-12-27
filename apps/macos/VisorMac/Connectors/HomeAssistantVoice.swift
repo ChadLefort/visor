@@ -4,14 +4,26 @@ import VisorKit
 struct HomeAssistantVoice: View {
   @Environment(AppModel.self) private var app
   let settings: Connector.Settings
+  @State private var hadVoice: Bool
   @State private var setupCode: String?
   @State private var turning: Bool?
 
+  init(settings: Connector.Settings) {
+    self.settings = settings
+    _hadVoice = State(initialValue: settings.values["voiceKeySet"]?.bool == true)
+  }
+
+  private var unset: Bool { settings.connection.state == .off }
+
   var body: some View {
+    if !unset || hadVoice { voice }
+  }
+
+  private var voice: some View {
     let on = turning ?? (settings.values["voiceKeySet"]?.bool == true)
     let reachable = settings.values["address"]?.string != nil
 
-    VStack(alignment: .leading, spacing: Space.md) {
+    return VStack(alignment: .leading, spacing: Space.md) {
       Rectangle().fill(Palette.borderSubtle).frame(height: 1)
 
       Toggle(isOn: Binding(get: { on }, set: { $0 ? make() : remove() })) {
@@ -30,22 +42,24 @@ struct HomeAssistantVoice: View {
       if let setupCode { setup(setupCode) }
 
       if on {
-        MacModelField(
-          model: Binding(
-            get: { ChosenModel(settings.values["model"]) },
-            set: { change(["model": $0?.json ?? .null], "Couldn't change the voice model") }),
-          fast: Binding(
-            get: { settings.values["fast"]?.bool == true },
-            set: { change(["fast": .bool($0)], "Couldn't change fast mode") }),
-          purpose: "For Home Assistant chats",
-          chosen: "Home Assistant chats start on this model. Changing it moves today's chat to it too.",
-          fallback: "Home Assistant chats use your default model.")
+        if settings.values["url"]?.string != nil {
+          MacModelField(
+            model: Binding(
+              get: { ChosenModel(settings.values["model"]) },
+              set: { change(["model": $0?.json ?? .null], "Couldn't change the voice model") }),
+            fast: Binding(
+              get: { settings.values["fast"]?.bool == true },
+              set: { change(["fast": .bool($0)], "Couldn't change fast mode") }),
+            purpose: "For Home Assistant chats",
+            chosen: "Home Assistant chats start on this model. Changing it moves today's chat to it too.",
+            fallback: "Home Assistant chats use your default model.")
+        }
 
         Button("New setup code", action: make).buttonStyle(BoardButtonStyle())
           .disabled(turning != nil || !reachable)
       }
 
-      if let ring = settings.values["voicePe"]?.object {
+      if !unset, let ring = settings.values["voicePe"]?.object {
         VoicePeRing(ring: ring) {
           change(["voicePe": .object(ring.merging($0) { _, next in next })], "Couldn't change the light ring")
         }

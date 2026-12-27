@@ -1,14 +1,12 @@
 import { CONNECTOR_WORDS } from '@visor/shared/integrations/connector-words';
-import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ExternalLink } from 'lucide-react';
-import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
 import { CONNECTOR_FORMS } from './connector-forms';
 import type { ConnectorField } from './connector-forms';
-import { useSaveConnector } from './connector-hooks';
 import type { Connector, ConnectorViews } from './connector-hooks';
+import { ConnectorDisconnect } from './ConnectorDisconnect';
 import { ConnectorPlaces } from './ConnectorPlaces';
 
 const shown = <View,>(field: ConnectorField<View>, view: View) => {
@@ -25,44 +23,6 @@ const Fact: FC<{ label: string; children: ReactNode }> = ({ label, children }) =
     <dd>{children}</dd>
   </div>
 );
-
-type DisconnectProps<K extends Connector> = {
-  connector: K;
-  saved: ConnectorViews[K];
-  onDisconnected: () => void;
-};
-
-const Disconnect = <K extends Connector>({
-  connector,
-  saved,
-  onDisconnected,
-}: DisconnectProps<K>) => {
-  const [open, setOpen] = useState(false);
-  const save = useSaveConnector(connector);
-  const { name } = CONNECTOR_WORDS[connector];
-
-  return (
-    <>
-      <Button className="button button-quiet connector-remove" onPress={() => setOpen(true)}>
-        Disconnect
-      </Button>
-      <ConfirmDialog
-        isOpen={open}
-        onOpenChange={setOpen}
-        title={`Disconnect ${name}?`}
-        confirmLabel="Disconnect"
-        pendingLabel="Disconnecting…"
-        pending={save.isPending}
-        error={save.error}
-        onConfirm={() =>
-          save.mutate(CONNECTOR_FORMS[connector].remove(saved), { onSuccess: onDisconnected })
-        }
-      >
-        <p>Visor forgets the login you saved. Nothing changes in {name} itself.</p>
-      </ConfirmDialog>
-    </>
-  );
-};
 
 type ConnectorDetailsProps<K extends Connector> = {
   connector: K;
@@ -111,7 +71,7 @@ export const ConnectorDetails = <K extends Connector>({
         </div>
       </div>
       <footer className="form-modal-footer">
-        <Disconnect connector={connector} saved={saved} onDisconnected={onDisconnected} />
+        <ConnectorDisconnect connector={connector} saved={saved} onDisconnected={onDisconnected} />
         {url && (
           <a className="button" href={url} target="_blank" rel="noopener noreferrer">
             Open {name}

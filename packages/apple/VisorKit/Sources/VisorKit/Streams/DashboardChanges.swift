@@ -9,6 +9,11 @@ extension QueryStore {
       invalidate(TodosService.root)
     }
 
+    if old.crons != new.crons {
+      Log.query.debug("live invalidation reason=crons")
+      invalidate(BotService.overview.key)
+    }
+
     if old.archivedCount != new.archivedCount {
       Log.query.debug("live invalidation reason=archived")
       invalidate(ChatsService.root.appending("archived"))

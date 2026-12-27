@@ -483,11 +483,13 @@ final class AppModel {
   }
 
   @discardableResult
-  func attempt<T>(_ what: String, _ mutation: Mutation<T>) async -> T? {
+  func attempt<T>(_ what: String, in store: QueryStore? = nil, _ mutation: Mutation<T>) async -> T? {
+    let store = store ?? queries
+
     do {
-      return try await queries.mutate(mutation)
+      return try await store.mutate(mutation)
     } catch {
-      if let problem = VisorError.reaching(client?.host ?? "Visor", failed: error) {
+      if let problem = VisorError.reaching(store.client?.host ?? "Visor", failed: error) {
         Log.network.error("mutation failed kind=\(Log.errorType(problem), privacy: .public)")
         failure = "\(what): \(problem.message)"
       }

@@ -385,11 +385,13 @@ import {
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
 import { CONNECTING_POLL_MS, ConnectionSchema } from '@visor/shared/integrations/connection';
+import { CONNECTOR_SETTINGS } from '@visor/shared/integrations/connector-settings';
 import {
   BOT_CONNECTORS,
   CONNECTOR_PLACES,
   CONNECTOR_WORDS,
   HOME_LAB_CONNECTORS,
+  NO_CONNECTORS,
 } from '@visor/shared/integrations/connector-words';
 import {
   HOME_ASSISTANT_VOICE_REPLY_MS,
@@ -958,6 +960,8 @@ const botContract = () => ({
   places: CONNECTOR_PLACES,
   connectors: BOT_CONNECTORS,
   homeLab: HOME_LAB_CONNECTORS,
+  settings: CONNECTOR_SETTINGS,
+  noConnectors: NO_CONNECTORS,
   connectingPollMs: CONNECTING_POLL_MS,
   marks: BOT_MARK_STATES.map((id) => ({ id, label: BOT_MARK_LABELS[id] })),
   slotMinutes: BOT_SLOT_MINUTES,
