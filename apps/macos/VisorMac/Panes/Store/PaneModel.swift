@@ -120,6 +120,13 @@ final class PaneModel: Identifiable {
     }
   }
 
+  private var staysTerminal: Bool {
+    switch showing {
+    case .terminal, .rex: !picking
+    default: false
+    }
+  }
+
   var loneTerminal: TerminalPaneModel? {
     switch showing {
     case .terminal(let terminal): terminal
@@ -313,6 +320,8 @@ final class PaneModel: Identifiable {
   }
 
   func move(_ direction: HistoryDirection, among tabs: [Place]) -> History.Move? {
+    guard !staysTerminal else { return nil }
+
     let page = values.pageHistory
 
     if direction == .back, browserPane != nil, page?.canGoBack != true, let covered = history.current {
@@ -342,9 +351,9 @@ final class PaneModel: Identifiable {
   }
 
   // oxlint-disable-next-line visor/comments -- a replaced SwiftUI NavigationStack clears its path binding on the way out
-  /// The sidebar, rail and palette go somewhere by showing it in the focused pane, and an empty or terminal pane
-  /// becomes that page. A write that shows nothing new doesn't count: the one-page window's stack clears its path
-  /// as it goes, which lands here when the window has just been split.
+  /// The sidebar, rail and palette go somewhere by showing it in the focused pane. An empty pane becomes that page,
+  /// and a terminal stays, so the page opens elsewhere. A write that shows nothing new doesn't count: the one-page
+  /// window's stack clears its path as it goes, which lands here when the window has just been split.
   private func watch() {
     guard !isPage else { return }
 
@@ -358,7 +367,18 @@ final class PaneModel: Identifiable {
       Task { @MainActor in
         guard let self else { return }
 
-        if Shown(self.navigation) == before { self.watch() } else { self.turnToPage() }
+        if Shown(self.navigation) == before {
+          self.watch()
+        } else if self.staysTerminal {
+          let asked = self.navigation.spot(among: PaneStore.shared.app.tabs)
+
+          self.navigation.tab = before.tab
+          self.navigation.paths = before.pages
+          self.watch()
+          PaneStore.shared.open(asked)
+        } else {
+          self.turnToPage()
+        }
       }
     }
   }

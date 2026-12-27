@@ -44,6 +44,8 @@ final class History {
   struct Spot: Hashable {
     let place: Place
     let path: [Route]
+
+    var page: Route? { (place.path + path).last }
   }
 
   struct Move {

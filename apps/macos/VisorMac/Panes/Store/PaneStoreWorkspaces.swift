@@ -2,10 +2,9 @@ import AppKit
 import VisorKit
 
 extension PaneStore {
-  func newTab(showing: Bool = true) -> PaneID? {
+  func newTab(_ model: PaneModel = PaneModel(showing: .empty), showing: Bool = true) -> PaneID? {
     guard workspaces.count < PaneLimits.shared.workspaces else { return nil }
 
-    let model = PaneModel(showing: .empty)
     let workspace = PaneWorkspace(pane: model.id)
 
     models[model.id] = model
