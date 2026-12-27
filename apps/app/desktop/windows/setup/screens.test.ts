@@ -38,6 +38,7 @@ test('what WSL or a person typed is shown as text', () => {
     { kind: 'setting-up', distro: name, step: { kind: 'starting' } },
     { kind: 'make-user', distro: name, name, otherDistros: false },
     { kind: 'another-visor', address: name, error: name },
+    { kind: 'network', distro: name, restartsWsl: true, error: name },
     { kind: 'problem', code: 'distro-failed', distro: name, detail: name, otherDistros: true },
   ] satisfies SetupView[]) {
     expect(htmlOf(view)).not.toContain('<img');
@@ -57,6 +58,14 @@ test('a busy screen takes no second press', () => {
       busy: true,
     }),
   ).toEqual([]);
+});
+
+test('connecting to the network can be cancelled until WSL restarts', () => {
+  const at = (doing: 'firewall' | 'avahi' | 'wsl' | 'port') =>
+    actionsOf({ kind: 'network', distro: 'Ubuntu', restartsWsl: true, doing });
+
+  expect(at('avahi')).toEqual(['cancel']);
+  expect([at('firewall'), at('wsl'), at('port')]).toEqual([[], [], []]);
 });
 
 test('every problem has a way forward and a way out', () => {

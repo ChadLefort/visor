@@ -142,6 +142,9 @@ export const desktopInteractionPreload = (
       ...(isHome && ${JSON.stringify(capabilities.working)} ? {
         setWorking: count => { send('working', count); },
       } : {}),
+      ...(isHome && ${JSON.stringify(capabilities.connectNetwork)} ? {
+        connectNetwork: () => { send('connect-network'); },
+      } : {}),
       // Asks with the page's own origin, which the host answers only while the window still shows it.
       ...(isHome ? {} : {
         paneHost: () => ask('pane-host', {origin: here}, {}, 5000)

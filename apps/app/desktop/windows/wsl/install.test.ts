@@ -26,6 +26,7 @@ const target = (): DistroReady => ({
   home: distro.home,
   arch: 'x64',
   builds: [],
+  network: { mirrored: false, avahi: false },
 });
 
 const install = async (origin: URL | string, signal = new AbortController().signal) => {

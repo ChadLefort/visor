@@ -12,6 +12,7 @@ export type AppRequests = {
   restart: (confirmed: boolean) => void;
   stop: () => void;
   quit: () => void;
+  connectNetwork: () => void;
 };
 
 type SessionOptions = {
@@ -48,6 +49,44 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
 
   const visor = () => (current?.connection.kind === 'wsl' ? current.connection.visor : undefined);
 
+  const stop = async (reason: StopReason, confirmed: boolean) => {
+    const running = visor();
+
+    if (!running || stopping) return false;
+
+    const { distro } = running;
+    const working = current?.working;
+
+    stopping = true;
+
+    try {
+      if (!confirmed && working !== 0) {
+        // oxlint-disable-next-line visor/comments -- Electrobun centers a message box on the app's active window, and the tray has none
+        current?.app.reveal();
+
+        if (!(await confirmStop(reason, distro, working))) return false;
+      }
+
+      if (visor() !== running) return false;
+
+      await running.stop();
+    } finally {
+      stopping = false;
+    }
+
+    drop();
+
+    return true;
+  };
+
+  const leave = async (reason: StopReason, confirmed: boolean) => {
+    if (visor()) return stop(reason, confirmed);
+
+    drop();
+
+    return true;
+  };
+
   return {
     set,
     drop,
@@ -57,35 +96,11 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
     setWorking: (working: number | undefined) => {
       if (current) set({ ...current, working });
     },
-    stop: async (reason: StopReason, confirmed: boolean) => {
-      const running = visor();
-
-      if (!running || stopping) return false;
-
-      const { distro } = running;
-      const working = current?.working;
-
-      stopping = true;
-
-      try {
-        if (!confirmed && working !== 0) {
-          // oxlint-disable-next-line visor/comments -- Electrobun centers a message box on the app's active window, and the tray has none
-          current?.app.reveal();
-
-          if (!(await confirmStop(reason, distro, working))) return false;
-        }
-
-        if (visor() !== running) return false;
-
-        await running.stop();
-      } finally {
-        stopping = false;
-      }
-
-      drop();
-
-      return true;
-    },
+    stop,
+    inUse: (reason: StopReason, confirmed: boolean) => ({
+      distro: () => visor()?.distro,
+      leave: () => leave(reason, confirmed),
+    }),
   };
 };
 
@@ -120,6 +135,7 @@ export const createSession = (options: SessionOptions) => {
       restart: (confirmed) => void end('restart', confirmed),
       stop,
       quit: connection.kind === 'wsl' ? stop : options.quit,
+      connectNetwork: () => connectNetwork(),
     });
 
     current.set({ connection, app });
@@ -167,20 +183,17 @@ export const createSession = (options: SessionOptions) => {
     else options.quit();
   };
 
-  const leave = async () => {
-    if (current.visor()) return current.stop('switch', false);
+  const connectNetwork = () => {
+    const distro = current.visor()?.distro;
 
-    current.drop();
-
-    return true;
+    if (distro) void open({ kind: 'network', distro, from: current.inUse('restart', true) });
   };
 
   const reveal = () => (setup ?? current.app())?.reveal();
 
   const choices: Record<TrayAction, () => void> = {
     open: reveal,
-    switch: () =>
-      void open({ kind: 'switch', from: { distro: () => current.visor()?.distro, leave } }),
+    switch: () => void open({ kind: 'switch', from: current.inUse('switch', false) }),
     stop: () => void end('stop', false),
     quit: options.quit,
   };

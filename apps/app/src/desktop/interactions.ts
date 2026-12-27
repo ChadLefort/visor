@@ -51,7 +51,7 @@ export type DesktopSwitchStatus =
  * top right corner. `chooseFolder`: its folder dialog gives paths the backend can use. `popups`: it
  * hears when a page opens a new window. `pane`: it can draw the inline browser. `working`: it shows
  * how many agents work. `background`: the backend keeps running after the app quits, and can start
- * at login.
+ * at login. `connectNetwork`: it can put the backend on the network, where it isn't yet.
  */
 export type HostCapabilities = Readonly<{
   notifications: boolean;
@@ -63,6 +63,7 @@ export type HostCapabilities = Readonly<{
   pane: boolean;
   working: boolean;
   background: boolean;
+  connectNetwork: boolean;
 }>;
 
 export type DesktopBrowserBridge = {
@@ -97,6 +98,7 @@ export type DesktopBrowserBridge = {
   restartBackend?: (options?: { confirm?: boolean }) => void;
   stopBackend?: () => void;
   quit?: () => void;
+  connectNetwork?: () => void;
   clearBrowser: (partition: string) => void;
   chooseFolder?: () => Promise<string | undefined>;
   setWorking?: (count: number | null) => void;

@@ -13,6 +13,8 @@ export type WslProblemCode =
   | 'ubuntu-failed'
   | 'upgrade-failed'
   | 'user-failed'
+  | 'avahi-failed'
+  | 'network-failed'
   | 'offline'
   | 'download-failed'
   | 'wrong-download'

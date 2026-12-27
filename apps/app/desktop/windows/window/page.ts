@@ -8,7 +8,6 @@ import type { DesktopInstance, HostCapabilities } from '~/desktop/interactions';
 import { desktopSessionPreload } from '~/desktop/session-handoff';
 
 import type { Connection } from '../setup/flow';
-import type { VisorInWsl } from '../wsl/connect';
 import { windowTitle, wslLabel } from './title';
 
 const CAPABILITIES: HostCapabilities = {
@@ -21,6 +20,7 @@ const CAPABILITIES: HostCapabilities = {
   pane: false,
   working: true,
   background: false,
+  connectNetwork: false,
 };
 
 const DISTRO_ICONS = ['ubuntu', 'debian', 'fedora', 'arch', 'nixos'] as const;
@@ -36,7 +36,10 @@ type AppPage = {
   preload: string;
 };
 
-const wslPage = async (visor: VisorInWsl, tokens: DesktopBridgeTokens): Promise<AppPage> => {
+const wslPage = async (
+  { visor, offersNetwork }: Extract<Connection, { kind: 'wsl' }>,
+  tokens: DesktopBridgeTokens,
+): Promise<AppPage> => {
   const { distro, origin, profile } = visor;
 
   const {
@@ -54,7 +57,12 @@ const wslPage = async (visor: VisorInWsl, tokens: DesktopBridgeTokens): Promise<
     instances,
     preload:
       desktopSessionPreload(origin) +
-      desktopInteractionPreload(origin, tokens, CAPABILITIES, instances) +
+      desktopInteractionPreload(
+        origin,
+        tokens,
+        { ...CAPABILITIES, connectNetwork: offersNetwork },
+        instances,
+      ) +
       desktopEditorPreload(origin, tokens, [origin]),
   };
 };
@@ -76,6 +84,4 @@ const otherVisorPage = (url: string, { switching }: DesktopBridgeTokens): AppPag
 };
 
 export const appPage = async (connection: Connection, tokens: DesktopBridgeTokens) =>
-  connection.kind === 'wsl'
-    ? wslPage(connection.visor, tokens)
-    : otherVisorPage(connection.url, tokens);
+  connection.kind === 'wsl' ? wslPage(connection, tokens) : otherVisorPage(connection.url, tokens);

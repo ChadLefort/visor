@@ -16,15 +16,15 @@ Nothing of Visor's backend runs on Windows. The app installs the same `Visor-Ter
 
 The code is in `apps/app/desktop/windows/`:
 
-| Directory  | What it owns                                                                            |
-| ---------- | --------------------------------------------------------------------------------------- |
-| `wsl/`     | The only code that runs `wsl.exe`, and everything done inside a distro                  |
-| `system/`  | The other Windows commands: asking for permission, opening after a restart, the restart |
-| `setup/`   | The first-run screens and the state machine behind them (`flow.ts`)                     |
-| `window/`  | The app window, tray, one Visor at a time, VS Code links and the saved choice           |
-| `icon/`    | The `.ico` files, drawn again when the theme changes                                    |
-| `taskbar/` | The app's name and icon on its window, the taskbar, the Start menu and the desktop      |
-| `package/` | What goes into the build: notices, the Linux builds' hashes, the WebView2 patch         |
+| Directory  | What it owns                                                                        |
+| ---------- | ----------------------------------------------------------------------------------- |
+| `wsl/`     | The only code that runs `wsl.exe`, and everything done inside a distro              |
+| `system/`  | The other Windows commands: permission, the restart, the firewall and Visor's ports |
+| `setup/`   | The first-run screens and the state machine behind them (`flow.ts`)                 |
+| `window/`  | The app window, tray, one Visor at a time, VS Code links and the saved choice       |
+| `icon/`    | The `.ico` files, drawn again when the theme changes                                |
+| `taskbar/` | The app's name and icon on its window, the taskbar, the Start menu and the desktop  |
+| `package/` | What goes into the build: notices, the Linux builds' hashes, the WebView2 patch     |
 
 Rules that aren't obvious from one file:
 
@@ -35,6 +35,7 @@ Rules that aren't obvious from one file:
 - `wsl.exe` translates its messages. Read its codes and columns, never its sentences.
 - Time waits with `performance.now()`. The distro's clock can jump by a minute, back and forth, and never compare a Windows time with a distro's.
 - Nothing updates WSL without a press on a button, because that stops every running distro, Docker Desktop's too.
+- On a mirrored network WSL shares its ports with Windows. A port with a connection on the Windows side, even one that has ended (`FIN_WAIT_2`, `TIME_WAIT`), can't be bound in a distro. WSL's own relay leaves such connections behind on 3141 when it switches from NAT, for up to two minutes, so `setup/flow.ts` waits for them after that restart. Restarting Visor on a network that is mirrored already leaves none.
 - `visor durable launch` runs to its end even when setup is cancelled, because ending it early leaves the backend it started coming up. The app then stops that backend, unless `started` in the reply says it had joined one that already ran.
 
 ## The icon and the taskbar

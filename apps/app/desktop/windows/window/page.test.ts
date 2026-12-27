@@ -21,6 +21,7 @@ test('the distro’s own page controls the app under the distro’s name, beside
     const page = await appPage(
       {
         kind: 'wsl',
+        offersNetwork: true,
         visor: {
           distro: 'Ubuntu-24.04',
           origin: 'http://127.0.0.1:3141',
@@ -40,7 +41,7 @@ test('the distro’s own page controls the app under the distro’s name, beside
     ]);
     expect(page.preload).toContain(tokens.home);
 
-    const editorIn = (origin: string) => {
+    const windowAt = (origin: string) => {
       const window: Record<string, unknown> = { __electrobunSendToHost: () => {} };
 
       window.top = window;
@@ -53,11 +54,16 @@ test('the distro’s own page controls the app under the distro’s name, beside
         self: { origin },
       });
 
-      return window.visorEditor;
+      return window;
     };
 
-    expect(editorIn(page.home)).toMatchObject({ origins: [page.home] });
-    expect(editorIn(tower.url)).toBeUndefined();
+    const home = windowAt(page.home);
+    const linked = windowAt(tower.url);
+
+    expect(home.visorEditor).toMatchObject({ origins: [page.home] });
+    expect(home.visorDesktop).toHaveProperty('connectNetwork');
+    expect(linked.visorEditor).toBeUndefined();
+    expect(linked.visorDesktop).not.toHaveProperty('connectNetwork');
   } finally {
     await rm(profile, { recursive: true, force: true });
   }

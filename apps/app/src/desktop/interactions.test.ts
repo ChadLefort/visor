@@ -1411,3 +1411,47 @@ test('the window comes home from an instance it reached by navigating, not only 
   host.instancesChanged();
   expect(opened).toHaveLength(1);
 });
+
+test('only the backend’s own page can ask to connect it to the network, and only where the app can', () => {
+  const connectFrom = (connectNetwork: boolean, page = origin) => {
+    const messages: unknown[] = [];
+
+    const window: {
+      top?: unknown;
+      visorDesktop?: DesktopBrowserBridge;
+      __electrobunSendToHost: (message: unknown) => void;
+    } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+    window.top = window;
+    runInNewContext(
+      desktopInteractionPreload(origin, tokens, hostCapabilities({ connectNetwork }), [
+        { name: 'Studio', url: 'https://studio.example' },
+      ]),
+      { window, location: { origin: page }, self: { origin: page } },
+    );
+    messages.length = 0;
+    window.visorDesktop?.connectNetwork?.();
+
+    return messages;
+  };
+
+  expect(connectFrom(true)).toEqual([{ token, kind: 'connect-network', payload: undefined }]);
+  expect(connectFrom(false)).toEqual([]);
+  expect(connectFrom(true, 'https://studio.example')).toEqual([]);
+
+  let connects = 0;
+
+  const host = interactions({
+    adapter: {
+      connectNetwork: () => {
+        connects += 1;
+      },
+    },
+  });
+
+  host.receive({ token: tokens.switching, kind: 'connect-network' });
+  host.receive({ token: 'forged', kind: 'connect-network' });
+  expect(connects).toBe(0);
+  host.receive({ token, kind: 'connect-network' });
+  expect(connects).toBe(1);
+});

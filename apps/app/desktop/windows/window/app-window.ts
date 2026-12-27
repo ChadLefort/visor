@@ -103,6 +103,7 @@ const pageInteractions = (
       restartBackend: requests.restart,
       stopBackend: requests.stop,
       quit: requests.quit,
+      connectNetwork: requests.connectNetwork,
       setWorking: requests.working,
       setLaunchColors: saveLaunchColors,
       windowLook: () => DEFAULT_WINDOW_LOOK,

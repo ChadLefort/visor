@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import { BOOTSTRAP_PORT } from '@visor/shared/network';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import { localLabel } from '@visor/shared/sharing/network-names';
 
@@ -7,8 +8,6 @@ import { createRateLimit } from '~/server/runtime/rate-limit';
 
 import { mobileconfig } from './mobileconfig';
 import { AUTHORITY_PATH, phonePage, PROFILE_PATH } from './phone-page';
-
-export const BOOTSTRAP_PORT = 3140;
 
 const CODE_MS = 10 * 60_000;
 const REQUESTS_PER_MINUTE = 120;

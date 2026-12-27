@@ -14,6 +14,7 @@ export type DistroReady = {
   home: string;
   arch: LinuxArch;
   builds: string[];
+  network: { mirrored: boolean; avahi: boolean };
 };
 
 const COLD_START_MS = 90_000;
@@ -28,6 +29,8 @@ echo "user=$(id -un)"
 echo "home=$HOME"
 echo "machine=$(uname -m)"
 echo "libc=$(getconf GNU_LIBC_VERSION 2>/dev/null)"
+echo "network=$(wslinfo --networking-mode 2>/dev/null)"
+echo "avahi=$(command -v avahi-publish)"
 echo "person=$(getent passwd ${FIRST_USER_ID} | cut -d: -f1)"
 for tool in git tar gzip; do command -v "$tool" >/dev/null 2>&1 || echo "missing=$tool"; done
 for build in "${BUILDS}"/*/; do [ ! -d "$build" ] || echo "build=$(basename "$build")"; done
@@ -71,7 +74,14 @@ const look = async (wsl: Wsl, account: LinuxAccount) => {
     root: uid === '0',
     person: values('person')[0],
     missing: values('missing'),
-    ready: { distro: account.distro, user, home, arch, builds: values('build') },
+    ready: {
+      distro: account.distro,
+      user,
+      home,
+      arch,
+      builds: values('build'),
+      network: { mirrored: values('network')[0] === 'mirrored', avahi: values('avahi').length > 0 },
+    },
   };
 };
 

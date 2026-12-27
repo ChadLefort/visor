@@ -7,7 +7,10 @@ import { renderSettings } from '../settings-page.fixture';
 import { fakeSettings } from '../settings-server.fixture';
 import { ANNEX_CA, outgoing, sharing, sharingBackend } from './sharing.fixture';
 
-const openInstances = async (initial = sharing) => {
+const openInstances = async (
+  initial = sharing,
+  desktop: Parameters<typeof renderSettings>[3] = undefined,
+) => {
   const backend = sharingBackend(initial);
 
   const settings = fakeSettings();
@@ -15,6 +18,8 @@ const openInstances = async (initial = sharing) => {
   const view = await renderSettings(
     '/settings/instances',
     async (request) => (await backend.handle(request)) ?? settings.handleRequest(request),
+    undefined,
+    desktop,
   );
 
   await screen.findByRole('heading', { name: 'Share on this network' });
@@ -159,4 +164,28 @@ it('Add a phone shows a QR code, and the hint follows the phone', async () => {
   await dialog.findByText('Open it in Chrome.');
   expect(dialog.getByText(/Certificate 1a2b 3c4d 5e6f 7a8b\./)).toBeTruthy();
   expect(dialog.getByText('Works once, for 10 minutes.')).toBeTruthy();
+});
+
+it('the Windows app offers to connect WSL to the network, once Visor is shared', async () => {
+  let connects = 0;
+
+  const connectNetwork = () => {
+    connects += 1;
+  };
+
+  const { share, user } = await openInstances(
+    { ...sharing, publishing: 'none', macTrust: 'unavailable' },
+    { connectNetwork },
+  );
+
+  expect(share.queryByText(/Install Avahi/)).toBeNull();
+  await user.click(await share.findByRole('button', { name: 'Connect to your network' }));
+  expect(connects).toBe(1);
+});
+
+it('elsewhere, a machine without Avahi says what to install', async () => {
+  const { share } = await openInstances({ ...sharing, publishing: 'none' });
+
+  await share.findByText(/Install Avahi/);
+  expect(share.queryByRole('button', { name: 'Connect to your network' })).toBeNull();
 });

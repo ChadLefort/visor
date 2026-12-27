@@ -12,6 +12,7 @@ export const hostCapabilities = (
   pane: true,
   working: false,
   background: true,
+  connectNetwork: false,
   ...capabilities,
 });
 

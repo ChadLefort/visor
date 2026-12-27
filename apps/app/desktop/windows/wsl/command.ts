@@ -28,7 +28,7 @@ export type Wsl = {
 export const isPlainArgument = (value: string) => /^[\w@%+=:,./-]+$/.test(value);
 
 // oxlint-disable-next-line visor/comments -- wsl.exe before 0.64 ignores WSL_UTF8 and prints UTF-16
-const decode = (bytes: Uint8Array) =>
+export const decode = (bytes: Uint8Array) =>
   new TextDecoder(bytes.includes(0) ? 'utf-16le' : 'utf8').decode(bytes);
 
 export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): Wsl => {

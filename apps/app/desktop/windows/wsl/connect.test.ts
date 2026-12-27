@@ -90,6 +90,7 @@ const connect = async (signal = new AbortController().signal, wsl = distro.wsl) 
       home: distro.home,
       arch: 'x64',
       builds: (await readdir(join(distro.home, '.local/share/visor-windows'))).toSorted(),
+      network: { mirrored: false, avahi: false },
     },
     build: packed.build,
     downloads: join(distro.root, 'downloads'),

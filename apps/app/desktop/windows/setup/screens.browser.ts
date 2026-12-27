@@ -153,6 +153,8 @@ for (const width of [720, 520]) {
       { kind: 'make-user', distro: LONG, name: 'sam', otherDistros: true },
       { kind: 'setting-up', distro: LONG, step: { kind: 'installing', progress: 1 } },
       { kind: 'another-visor', address: '' },
+      { kind: 'network', distro: LONG, restartsWsl: true, error: 'Windows didn’t let Visor.' },
+      { kind: 'network', distro: LONG, restartsWsl: true, doing: 'port' },
       {
         kind: 'problem',
         code: 'wrong-download',

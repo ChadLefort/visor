@@ -12,6 +12,8 @@ import type { ProblemCode } from './problems';
 
 type SetupStep = { kind: 'distro' } | ConnectStep;
 
+type NetworkStep = 'firewall' | 'avahi' | 'wsl' | 'port';
+
 export type UserError = { field: 'name' | 'password' | 'again'; message: string };
 
 export type SetupView =
@@ -31,6 +33,13 @@ export type SetupView =
     }
   | { kind: 'setting-up'; distro: string; step: SetupStep; update?: boolean; cancelling?: boolean }
   | { kind: 'another-visor'; address: string; busy?: boolean; error?: string }
+  | {
+      kind: 'network';
+      distro: string;
+      restartsWsl: boolean;
+      doing?: NetworkStep;
+      error?: string;
+    }
   | {
       kind: 'problem';
       code: ProblemCode;
@@ -202,30 +211,61 @@ const makeUser = (view: ViewOf<'make-user'>) => {
   });
 };
 
-const DOING: Record<SetupStep['kind'], string> = {
-  distro: 'Installing Ubuntu',
-  installing: 'Installing Visor',
-  starting: 'Starting Visor',
+type StepWords = {
+  kind: string;
+  todo?: string;
+  doing: string;
+  done?: string;
+  note?: string;
+  end?: string;
 };
 
-const stepRow = ({ distro, step }: ViewOf<'setting-up'>, kind: SetupStep['kind']) => {
-  const order = ['distro', 'installing', 'starting'];
-  const place = Math.sign(order.indexOf(kind) - order.indexOf(step.kind));
+const stepRows = (steps: readonly StepWords[], current: string) => {
+  const at = steps.findIndex(({ kind }) => kind === current);
 
-  if (place > 0) {
-    const todo = kind === 'installing' ? 'Install Visor' : 'Start Visor';
+  const rows = steps.map(({ todo = '', doing, done = '', note, end }, place) => {
+    if (place > at) return row('<span class="ring"></span>', todo, { state: 'todo' });
 
-    return row('<span class="ring"></span>', todo, { state: 'todo' });
-  }
+    return place < at ? row(CHECK, done) : row(SPINNER, doing, { state: 'now', note, end });
+  });
 
-  if (place < 0) {
-    return row(CHECK, kind === 'distro' ? `${escape(distro)} is ready` : 'Visor is installed');
-  }
-
-  const end = kind === 'installing' ? '<span id="progress"></span>' : '';
-
-  return row(SPINNER, DOING[kind], { state: 'now', end });
+  return `<div class="rows">${rows.join('')}</div>`;
 };
+
+const setupSteps = (distro: string): StepWords[] => [
+  { kind: 'distro', doing: 'Installing Ubuntu', done: `${escape(distro)} is ready` },
+  {
+    kind: 'installing',
+    todo: 'Install Visor',
+    doing: 'Installing Visor',
+    done: 'Visor is installed',
+    end: '<span id="progress"></span>',
+  },
+  { kind: 'starting', todo: 'Start Visor', doing: 'Starting Visor' },
+];
+
+const networkSteps = (restartsWsl: boolean): StepWords[] => [
+  {
+    kind: 'firewall',
+    doing: 'Waiting for your permission',
+    done: 'Windows lets your home network in',
+  },
+  {
+    kind: 'avahi',
+    todo: 'Install Avahi',
+    doing: 'Installing Avahi',
+    done: 'Avahi is installed',
+  },
+  ...(restartsWsl
+    ? [{ kind: 'wsl', todo: 'Restart WSL', doing: 'Restarting WSL', done: 'WSL restarted' }]
+    : []),
+  {
+    kind: 'port',
+    todo: 'Open Visor again',
+    doing: 'Opening Visor again',
+    note: 'Windows lets go of the port Visor uses within two minutes. This happens only once.',
+  },
+];
 
 const settingUp = (view: ViewOf<'setting-up'>) => {
   const { distro, cancelling } = view;
@@ -240,7 +280,7 @@ const settingUp = (view: ViewOf<'setting-up'>) => {
           heading: `Setting up Visor in ${distro}`,
           lead: 'This happens once. After it comes the usual setup: your theme, models and projects.',
         }),
-    body: `<div class="rows">${stepRow(view, 'distro')}${stepRow(view, 'installing')}${stepRow(view, 'starting')}</div>`,
+    body: stepRows(setupSteps(distro), view.step.kind),
     right: button('cancel', cancelling ? 'Cancelling' : 'Cancel', {
       look: 'quiet',
       disabled: cancelling,
@@ -256,6 +296,31 @@ const anotherVisorForm = ({ address, busy, error }: ViewOf<'another-visor'>) =>
     left: button('back', 'Back', { look: 'quiet', disabled: busy }),
     right: busy ? busyButton('Connecting') : submit('Connect'),
   });
+
+const network = ({ distro, restartsWsl, doing, error }: ViewOf<'network'>) => {
+  const heading = 'Connect Visor to your network';
+
+  if (doing) {
+    return screen({
+      heading,
+      lead: 'Your phone and other computers can reach Visor when this is done.',
+      body: stepRows(networkSteps(restartsWsl), doing),
+      right: button('cancel', 'Cancel', { look: 'quiet', disabled: doing !== 'avahi' }),
+    });
+  }
+
+  const restarts = restartsWsl
+    ? 'WSL restarts. That stops everything in it, also your agents and Docker Desktop.'
+    : 'Visor restarts. That stops agents that are working.';
+
+  return screen({
+    heading,
+    lead: 'Visor runs in WSL, where your phone and other computers can&#39;t reach it yet. This connects it.',
+    body: `<ol class="numbered"><li>Windows asks if Windows PowerShell may make changes. Say yes, and your home network can reach Visor.</li><li>Visor installs Avahi in ${escape(distro)}, which announces its name.</li><li>${restarts}</li><li>Visor opens again, and conversations carry on where they left off.</li></ol><p class="note">This works on networks that are private in Windows Settings, Network &amp; internet.</p>${errorLine(error)}`,
+    left: button('not-now', 'Not now', { look: 'quiet' }),
+    right: primary('connect-network', restartsWsl ? 'Connect and restart WSL' : 'Connect'),
+  });
+};
 
 const problem = (view: ViewOf<'problem'>) => {
   const { code, distro, detail, busy } = view;
@@ -274,7 +339,14 @@ const problem = (view: ViewOf<'problem'>) => {
 const opening = (colors: LaunchColors) =>
   `<main class="opening" style="background:${colors.background}"><h1 class="hidden" tabindex="-1">Opening Visor</h1>${splash(colors)}</main>`;
 
-const statusOf = (view: SetupView) => (view.kind === 'setting-up' ? DOING[view.step.kind] : '');
+const statusOf = (view: SetupView) => {
+  const [steps, current] =
+    view.kind === 'setting-up'
+      ? [setupSteps(view.distro), view.step.kind]
+      : [networkSteps(true), view.kind === 'network' && view.doing];
+
+  return steps.find(({ kind }) => kind === current)?.doing ?? '';
+};
 
 const progressOf = (view: SetupView) =>
   view.kind === 'setting-up' && view.step.kind === 'installing' && view.step.progress !== undefined
@@ -301,6 +373,8 @@ const htmlOf = (view: SetupView, colors: LaunchColors) => {
       return settingUp(view);
     case 'another-visor':
       return anotherVisorForm(view);
+    case 'network':
+      return network(view);
     case 'problem':
       return problem(view);
   }

@@ -37,6 +37,7 @@ type PretendDistro = Pick<Distro, 'wsl'> & {
   user?: string;
   builds?: string[];
   broken?: string;
+  avahi?: boolean;
 };
 
 export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
@@ -65,6 +66,12 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
     version: '2.5.1.0',
     updates: true,
     allows: true,
+    online: true,
+    canMirror: true,
+    asksToMirror: false,
+    mirrors: true,
+    mirrored: false,
+    freed: Promise.resolve(),
     keepsRunOnce: true,
     restarts: true,
     bootedAt: 0,
@@ -81,7 +88,7 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
     },
   };
 
-  const look = ({ user, builds = [OWN_BUILD], broken }: PretendDistro) =>
+  const look = ({ user, builds = [OWN_BUILD], broken, avahi }: PretendDistro) =>
     broken === undefined
       ? answer(
           [
@@ -90,6 +97,8 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
             `home=/home/${user ?? 'root'}`,
             'machine=x86_64',
             'libc=glibc 2.39',
+            `network=${pc.mirrored ? 'mirrored' : 'nat'}`,
+            `avahi=${avahi ? '/usr/bin/avahi-publish' : ''}`,
             ...builds.map((folder) => `build=${folder}`),
           ].join('\n'),
         )
@@ -124,6 +133,13 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
 
     if (script.includes('durable stop')) pc.did.push(`stop ${name}`);
 
+    if (script.includes('avahi-utils')) {
+      pc.did.push(`install Avahi in ${name}`);
+      distro.avahi = pc.online;
+
+      return answer('', pc.online ? 0 : 1);
+    }
+
     if (script.includes('useradd')) {
       pc.did.push('make a user');
       distro.user = 'sam';
@@ -153,6 +169,11 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
             pc.did.push('update WSL');
 
             if (pc.updates) pc.version = '2.5.1.0';
+
+            return answer();
+          case '--shutdown':
+            pc.did.push('shut down WSL');
+            pc.mirrored = pc.asksToMirror && pc.mirrors;
 
             return answer();
           case '--install':
@@ -191,6 +212,17 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
 
         return true;
       },
+      canMirrorNetwork: () => pc.canMirror,
+      openPorts: async () => {
+        if (pc.allows) pc.did.push('open the ports');
+
+        return pc.allows;
+      },
+      mirrorNetwork: async () => {
+        pc.did.push('mirror the network');
+        pc.asksToMirror = true;
+      },
+      visorPortsFreed: () => pc.freed,
       openAfterRestart: async () => {
         if (!pc.keepsRunOnce) throw new Error('refused');
       },

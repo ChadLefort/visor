@@ -54,6 +54,16 @@ export const PROBLEMS: Record<ProblemCode, (distro: string) => Problem> = {
     heading: `${distro} didn’t make that user`,
     advice: 'Try again with another name.',
   }),
+  'avahi-failed': (distro) => ({
+    heading: 'Avahi wasn’t installed',
+    advice: `Visor announces its name on your network with Avahi. Check your internet connection and try again, or install avahi-utils in ${distro} yourself.`,
+  }),
+  'network-failed': () => ({
+    heading: 'WSL isn’t on your network',
+    advice:
+      'Windows kept it on a network of its own. Visor still works on this PC. Run wsl --update in a terminal, then try again from Settings, Instances.',
+    retry: 'Open Visor',
+  }),
   offline: () => ({
     heading: 'Visor can’t reach GitHub',
     advice:

@@ -57,6 +57,7 @@ type NativeInteractionAdapter = {
   restartBackend: (now: boolean) => void;
   stopBackend: () => void;
   quit: () => void;
+  connectNetwork?: () => void;
   windowLook: () => WindowLook;
   setWindowLook: (look: WindowLook) => void;
   setLaunchColors: (colors: LaunchColors) => void;
@@ -344,14 +345,28 @@ const answerPaneHost = (
     );
 };
 
-const handleEnd = (
+const handleBackend = (
   adapter: NativeInteractionAdapter,
-  kind: 'restart' | 'stop' | 'quit',
+  kind: 'restart' | 'stop' | 'quit' | 'connect-network',
   payload: unknown,
 ) => {
   if (kind === 'restart') adapter.restartBackend(payload === 'now');
   else if (kind === 'stop') adapter.stopBackend();
-  else adapter.quit();
+  else if (kind === 'quit') adapter.quit();
+  else adapter.connectNetwork?.();
+};
+
+const openLink = (
+  { adapter, view }: Pick<InteractionContext, 'adapter' | 'view'>,
+  kind: 'external' | 'new-window',
+  payload: unknown,
+) => {
+  const link = classifyNavigation(payload, view.home);
+
+  // Only plain http(s) links to other sites, whatever the page sends.
+  if (link === 'external' || (kind === 'new-window' && link !== 'reject')) {
+    adapter.openExternal(String(payload));
+  }
 };
 
 const handleInteraction = (
@@ -360,7 +375,7 @@ const handleInteraction = (
   kind: unknown,
   payload: unknown,
 ) => {
-  const { adapter, tickets, deliver, deliverLook, view } = context;
+  const { adapter, tickets, deliver, deliverLook } = context;
 
   switch (kind) {
     case 'switch':
@@ -417,7 +432,8 @@ const handleInteraction = (
     case 'restart':
     case 'stop':
     case 'quit':
-      handleEnd(adapter, kind, payload);
+    case 'connect-network':
+      handleBackend(adapter, kind, payload);
 
       return;
     case 'mac-permission':
@@ -433,16 +449,8 @@ const handleInteraction = (
 
       return;
     case 'external':
-      // Only plain http(s) links to other sites, whatever the page sends.
-      if (classifyNavigation(payload, view.home) === 'external') {
-        adapter.openExternal(String(payload));
-      }
-
-      return;
     case 'new-window':
-      if (classifyNavigation(payload, view.home) !== 'reject') {
-        adapter.openExternal(String(payload));
-      }
+      openLink(context, kind, payload);
 
       return;
     case 'working':

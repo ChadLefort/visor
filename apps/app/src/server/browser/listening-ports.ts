@@ -1,8 +1,7 @@
 import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
-import { BACKEND_PORT, DEMO_PORT } from '@visor/shared/network';
+import { BACKEND_PORT, BOOTSTRAP_PORT, DEMO_PORT } from '@visor/shared/network';
 
 import { capture } from '~/lib/processes/capture';
-import { BOOTSTRAP_PORT } from '~/server/sharing/bootstrap';
 
 const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, DESKTOP_DEBUG_PORT]);
 

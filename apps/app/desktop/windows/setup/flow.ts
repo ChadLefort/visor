@@ -11,6 +11,7 @@ import type { Distro } from '../wsl/distros';
 import { inspectDistro } from '../wsl/inspect';
 import type { LinuxBuild } from '../wsl/linux-build';
 import { createLinuxUser, LinuxUserSchema, suggestedLinuxName } from '../wsl/linux-user';
+import { installAvahi, networkOf, shutDownWsl } from '../wsl/network';
 import { WslProblem } from '../wsl/problem';
 import { answersAsVisor } from '../wsl/reachable';
 import { updateWsl } from '../wsl/version';
@@ -18,12 +19,16 @@ import type { SetupAction } from './actions';
 import type { ProblemCode } from './problems';
 import type { SetupView, UserError, ViewOf } from './screens';
 
-export type Connection = { kind: 'wsl'; visor: VisorInWsl } | { kind: 'visor'; url: string };
+export type Connection =
+  { kind: 'wsl'; visor: VisorInWsl; offersNetwork: boolean } | { kind: 'visor'; url: string };
 
 type InUse = { distro: () => string | undefined; leave: () => Promise<boolean> };
 
 export type SetupEntry =
-  { kind: 'start' } | { kind: 'switch'; from: InUse } | { kind: 'stopped'; distro: string };
+  | { kind: 'start' }
+  | { kind: 'switch'; from: InUse }
+  | { kind: 'network'; distro: string; from: InUse }
+  | { kind: 'stopped'; distro: string };
 
 export type SetupWindow = {
   show: (view: SetupView) => void;
@@ -309,7 +314,7 @@ const open = (distro: string, back?: Step): Step => ({
   distro,
   back,
   run: async (setup) => {
-    const { build, downloads, inUse, saved, window, wsl } = setup;
+    const { build, downloads, inUse, saved, system, window, wsl } = setup;
 
     if (inUse?.distro() === distro) return 'closed';
 
@@ -345,7 +350,62 @@ const open = (distro: string, back?: Step): Step => ({
       });
     });
 
-    return { kind: 'wsl', visor };
+    const { mirrored, avahi } = target.network;
+
+    return {
+      kind: 'wsl',
+      visor,
+      offersNetwork: system.canMirrorNetwork() && !(mirrored && avahi),
+    };
+  },
+});
+
+const connectNetwork = (distro: string, error?: string): Step => ({
+  distro,
+  run: async (setup) => {
+    const { mirrored } = await networkOf(setup.wsl, distro);
+    const { action } = await ask(setup, { kind: 'network', distro, restartsWsl: !mirrored, error });
+
+    return action === 'connect-network' ? joinNetwork(distro, !mirrored) : 'closed';
+  },
+});
+
+const joinNetwork = (distro: string, restartsWsl: boolean): Step => ({
+  distro,
+  run: async (setup) => {
+    const { system, window, wsl } = setup;
+
+    const show = (doing: ViewOf<'network'>['doing']) =>
+      window.show({ kind: 'network', distro, restartsWsl, doing });
+
+    show('firewall');
+
+    if (!(await system.openPorts())) {
+      return connectNetwork(
+        distro,
+        'Windows didn’t let Visor change its firewall, so nothing changed. Allow it when Windows asks.',
+      );
+    }
+
+    show('avahi');
+    await cancellable(setup, (signal) => installAvahi(wsl, distro, signal));
+
+    if (!(await leaveInUse(setup))) return 'closed';
+
+    if (!restartsWsl) return open(distro);
+
+    show('wsl');
+    await system.mirrorNetwork();
+    await shutDownWsl(wsl);
+
+    if (!(await networkOf(wsl, distro)).mirrored) {
+      return problem({ code: 'network-failed' }, open(distro));
+    }
+
+    show('port');
+    await system.visorPortsFreed(window.closed);
+
+    return open(distro);
   },
 });
 
@@ -472,6 +532,8 @@ const firstStep = (entry: SetupEntry): Step => {
           return chooseDistro();
         },
       };
+    case 'network':
+      return connectNetwork(entry.distro);
     case 'stopped':
       return problem({ code: 'stopped' }, open(entry.distro));
   }
@@ -498,7 +560,7 @@ const follow = async (setup: Setup, first: Step): Promise<Connection | 'closed'>
 export const runSetup = (entry: SetupEntry, window: SetupWindow, options: SetupOptions) =>
   Promise.race([
     follow(
-      { ...options, window, inUse: entry.kind === 'switch' ? entry.from : undefined },
+      { ...options, window, inUse: 'from' in entry ? entry.from : undefined },
       firstStep(entry),
     ),
     new Promise<'closed'>((resolve) => {

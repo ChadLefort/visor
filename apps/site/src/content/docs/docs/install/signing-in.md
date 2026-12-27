@@ -56,7 +56,7 @@ Visor listens only on `127.0.0.1` until shared. Sharing requires a password, and
 3. Click **Add a phone** and scan the QR code to trust Visor's certificate ([Add a phone](/docs/settings/instances/#add-a-phone)).
 4. Open Visor from your home screen and sign in with your password.
 
-On Windows, Visor is in WSL, which isn't on your network by default. [Reach it from your phone](/docs/install/windows/#reach-it-from-your-phone) has the steps to do first.
+On Windows, Visor is in WSL, which isn't on your network by default. After step 2, choose **Connect to your network** below the switch ([what that does](/docs/install/windows/#reach-it-from-your-phone)).
 
 The iPhone app isn't out yet (TestFlight soon), so until then add the web app to the Home Screen, which also gets notifications. In the iPhone app, turn on **iPhone notifications** in Settings, Notifications on your leading instance, on the web or in the app. See [notifications](/docs/settings/instances/#notifications) for how linked machines route alerts. Device sign-in never works over the network: Visor ignores its cookie on any request that didn't come from this machine.
 

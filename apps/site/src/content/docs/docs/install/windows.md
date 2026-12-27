@@ -1,9 +1,9 @@
 ---
-title: Install on Windows
-description: Visor on Windows runs in WSL 2, and its app can set WSL up for you. Install it, check the unsigned download, choose a distro, reach Visor from your phone, update and uninstall.
+title: Install on Windows (WSL)
+description: Visor on Windows runs in WSL, and its app can set WSL up for you. Install it, check the unsigned download, choose a distro, reach Visor from your phone, update and uninstall.
 ---
 
-Visor on Windows needs WSL 2, Microsoft's way to run Linux inside Windows. If you don't have it, Visor's app installs it for you.
+Visor on Windows needs WSL, Microsoft's way to run Linux inside Windows. If you don't have it, Visor's app installs it for you.
 
 The window is a Windows app. Visor itself, your agents, terminals and projects are in a Linux distro in WSL, much like Visual Studio Code's WSL support. You install one app on Windows, and it puts the matching Visor for Linux into the distro. Without WSL, the app can only open [a Visor on another computer](#use-a-visor-on-another-computer).
 
@@ -41,7 +41,7 @@ On a PC with **Smart App Control** turned on, Windows can block Visor with no **
 
 ## The first time you open it
 
-Visor looks at your WSL and shows only the screens you need. With one distro on WSL 2, it goes straight to setting up there.
+Visor looks at your WSL and shows only the screens you need. With one distro, it goes straight to setting up there.
 
 | Screen                              | What it does                                                                                                                                                                                                     |
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,26 +104,30 @@ Your chats, settings and connections are in `~/.config/visor` in the distro. Del
 
 ## Reach it from your phone
 
-A distro isn't on your home network by default, so [Share on this network](/docs/settings/instances/#share-on-this-network) alone doesn't make Visor reachable from a phone. Windows 11 version 22H2 and newer can put WSL on the same network as the PC. These steps come from [Microsoft's documentation](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking). We haven't tried them with Visor yet.
+WSL isn't on your home network by default, so sharing Visor doesn't let a phone in yet. On Windows 11 version 22H2 or newer, Visor can connect it for you. Finish what your agents are doing first, because WSL restarts on the way.
 
-1. Add this to `%UserProfile%\.wslconfig`, a file you may have to make:
+1. Set a password and turn on **Share on this network** ([Reach Visor from your phone](/docs/install/signing-in/#reach-visor-from-your-phone), steps 1 and 2).
+2. Choose **Connect to your network**, right below that switch. The button is only there while WSL isn't connected.
+3. Read what is going to happen and choose **Connect and restart WSL**. Windows asks if **Windows PowerShell** may make changes. That's Visor opening its two ports in the firewall, so choose **Yes**.
+4. Wait for Visor to open again. The first time, that takes up to two minutes.
+5. Click **Add a phone** and go on as usual.
 
-   ```ini
-   [wsl2]
-   networkingMode=mirrored
-   ```
+The restart stops every distro and what runs in them, your agents and Docker Desktop included. Conversations carry on where they left off.
 
-2. Stop Visor from the tray and run `wsl --shutdown` in PowerShell. That stops every distro.
-3. In PowerShell opened as administrator, let your home network reach Visor's two ports. The rule covers networks that Windows calls private, so set yours to **Private network** in Settings, Network & internet, if it isn't:
+This only works on networks that Windows calls private. If yours is public, open Settings, Network & internet in Windows, choose your network and set it to **Private network**.
 
-   ```powershell
-   New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141 -Profiles Private
-   ```
+### What it changes
 
-4. In the distro, run `sudo apt update && sudo apt install avahi-utils`, which Visor uses to announce its `.local` name.
-5. Open Visor and [share it and add your phone](/docs/install/signing-in/#reach-visor-from-your-phone) as usual.
+- `%UserProfile%\.wslconfig` gets `networkingMode=mirrored` under `[wsl2]`. All your distros are then on the same network as the PC, which Microsoft calls [mirrored mode](https://learn.microsoft.com/windows/wsl/networking#mirrored-mode-networking).
+- Windows gets a firewall rule named `Visor`. It lets devices on private networks reach ports 3140 and 3141 in WSL.
+- The distro gets Avahi, which announces Visor's `.local` name. Visor can install it with `apt-get` or `dnf`. In another distro, install a package with `avahi-publish` yourself first.
 
-To undo it, take the line out of `.wslconfig`, run `wsl --shutdown` again, and run `Remove-NetFirewallHyperVRule -Name "Visor"` as administrator.
+To undo it, take that line out of `.wslconfig` and run this in PowerShell opened as administrator:
+
+```powershell
+Remove-NetFirewallHyperVRule -Name "Visor"
+wsl --shutdown
+```
 
 ## What isn't there yet
 

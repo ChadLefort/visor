@@ -348,3 +348,111 @@ test('a distro that stopped is started again when asked', async () => {
   setup.press({ action: 'try-again' });
   expect(await setup.result).toMatchObject(inWsl('Ubuntu'));
 });
+
+const connecting = async (distro: Parameters<typeof pretendPc>[0] = { Ubuntu: READY }) => {
+  const pc = await withDistros(distro);
+  const using = { distro: 'Ubuntu' as string | undefined, agrees: true };
+
+  const open = () =>
+    pc.open({
+      kind: 'network',
+      distro: 'Ubuntu',
+      from: {
+        distro: () => using.distro,
+        leave: async () => {
+          if (!using.agrees) return false;
+
+          if (using.distro) pc.did.push('left');
+
+          using.distro = undefined;
+
+          return true;
+        },
+      },
+    });
+
+  return { pc, using, open };
+};
+
+const DECLINED =
+  'Windows didn’t let Visor change its firewall, so nothing changed. Allow it when Windows asks.';
+
+test('connecting to the network restarts WSL only once everything before it worked', async () => {
+  const { pc, using, open } = await connecting();
+  const setup = open();
+
+  pc.allows = false;
+  await setup.sees({ kind: 'network', distro: 'Ubuntu', restartsWsl: true });
+  setup.press({ action: 'connect-network' });
+  await setup.sees({ kind: 'network', error: DECLINED });
+  expect(pc.did).toEqual([]);
+
+  pc.allows = true;
+  pc.online = false;
+  setup.press({ action: 'connect-network' });
+  await setup.sees({ kind: 'problem', code: 'avahi-failed' });
+  expect(pc.did.splice(0)).toEqual(['open the ports', 'install Avahi in Ubuntu']);
+
+  pc.online = true;
+  using.agrees = false;
+  setup.press({ action: 'try-again' });
+  expect(await setup.result).toBe('closed');
+  expect(pc.did.splice(0)).toEqual(['open the ports', 'install Avahi in Ubuntu']);
+
+  using.agrees = true;
+
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  pc.freed = promise;
+
+  const again = open();
+
+  await again.sees({ kind: 'network' });
+  again.press({ action: 'connect-network' });
+  await again.sees({ kind: 'network', doing: 'port' });
+  expect(pc.did).not.toContain('launch Ubuntu');
+  resolve();
+  expect(await again.result).toMatchObject({ ...inWsl('Ubuntu'), offersNetwork: false });
+  expect(pc.did).toEqual([
+    'open the ports',
+    'install Avahi in Ubuntu',
+    'left',
+    'mirror the network',
+    'shut down WSL',
+    'launch Ubuntu',
+  ]);
+});
+
+test('WSL that is on the network already keeps running, and only Visor restarts', async () => {
+  const { pc, open } = await connecting();
+
+  pc.mirrored = true;
+
+  const setup = open();
+
+  await setup.sees({ kind: 'network', restartsWsl: false });
+  setup.press({ action: 'connect-network' });
+  expect(await setup.result).toMatchObject({ ...inWsl('Ubuntu'), offersNetwork: false });
+  expect(pc.did).toEqual(['open the ports', 'install Avahi in Ubuntu', 'left', 'launch Ubuntu']);
+});
+
+test('a PC that keeps WSL on a network of its own says so, and still opens Visor', async () => {
+  const { pc, open } = await connecting();
+
+  pc.mirrors = false;
+
+  const setup = open();
+
+  await setup.sees({ kind: 'network' });
+  setup.press({ action: 'connect-network' });
+  await setup.sees({ kind: 'problem', code: 'network-failed' });
+  setup.press({ action: 'try-again' });
+  expect(await setup.result).toMatchObject({ ...inWsl('Ubuntu'), offersNetwork: true });
+});
+
+test('a Windows that can’t put WSL on the network never offers it', async () => {
+  const pc = await withDistros({ Ubuntu: READY });
+
+  pc.canMirror = false;
+  expect(await pc.open().result).toMatchObject({ ...inWsl('Ubuntu'), offersNetwork: false });
+});

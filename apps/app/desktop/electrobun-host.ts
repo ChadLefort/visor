@@ -527,6 +527,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     pane: true,
     working: false,
     background: true,
+    connectNetwork: false,
   };
 
   const linkedTokens = { switching: tokens.switching };

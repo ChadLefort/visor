@@ -14,7 +14,15 @@ import { IconButton, Input } from '@visor/ui/controls/controls';
 import { useCopy } from '@visor/ui/controls/useCopy';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { toast } from '@visor/ui/toasts/toast';
-import { Check, ChevronRight, CircleCheck, Copy, ShieldAlert, Smartphone } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  CircleCheck,
+  Copy,
+  Network,
+  ShieldAlert,
+  Smartphone,
+} from 'lucide-react';
 import { use, useId, useState } from 'react';
 import type { FC } from 'react';
 import {
@@ -29,6 +37,7 @@ import {
 } from 'react-aria-components';
 
 import { HelpTip } from '~/web/settings/HelpTip';
+import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 
 import { SettingsDraftContext } from '../draft-context';
 import { useRememberCounts, useRememberedCount } from '../remembered-counts';
@@ -315,20 +324,38 @@ const Phones: FC<{ view: SharingView }> = ({ view }) => {
   );
 };
 
-const Shared: FC<{ view: SharingView }> = ({ view }) => (
-  <>
-    {view.authorityChange && <AuthorityChangeNotice change={view.authorityChange} />}
-    <NetworkName view={view} />
-    {view.certificate === 'visor' && view.state === 'advertising' && <Phones view={view} />}
-    {view.problem && view.state !== 'advertising' && <ErrorNotice>{view.problem}</ErrorNotice>}
-    {view.publishing === 'none' && (
-      <p className="settings-section-description">
-        This machine can't advertise its name. Install Avahi, or give it a name in your local DNS.
-      </p>
-    )}
-    <OwnAddress view={view} />
-  </>
+const WslNotice: FC<{ onConnect: () => void }> = ({ onConnect }) => (
+  <div className="notice notice-warning settings-trust-notice" role="note">
+    <Network size={18} aria-hidden="true" />
+    <div>
+      <p>Other devices can't reach this Visor yet, because it runs in WSL.</p>
+      <p>Visor can connect WSL to your network.</p>
+    </div>
+    <Button className="button" onPress={onConnect}>
+      Connect to your network
+    </Button>
+  </div>
 );
+
+const Shared: FC<{ view: SharingView }> = ({ view }) => {
+  const connectNetwork = useDesktopBridge()?.connectNetwork;
+
+  return (
+    <>
+      {connectNetwork && <WslNotice onConnect={connectNetwork} />}
+      {view.authorityChange && <AuthorityChangeNotice change={view.authorityChange} />}
+      <NetworkName view={view} />
+      {view.certificate === 'visor' && view.state === 'advertising' && <Phones view={view} />}
+      {view.problem && view.state !== 'advertising' && <ErrorNotice>{view.problem}</ErrorNotice>}
+      {view.publishing === 'none' && !connectNetwork && (
+        <p className="settings-section-description">
+          This machine can't advertise its name. Install Avahi, or give it a name in your local DNS.
+        </p>
+      )}
+      <OwnAddress view={view} />
+    </>
+  );
+};
 
 const onThisMachine = () => typeof location !== 'undefined' && isLoopbackHost(location.hostname);
 

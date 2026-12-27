@@ -11,6 +11,7 @@ const visorIn = (distro: string) => {
   return Object.assign(visor, {
     connection: {
       kind: 'wsl',
+      offersNetwork: true,
       visor: {
         distro,
         origin: 'http://127.0.0.1:3141',
@@ -204,6 +205,28 @@ test('switching leaves the distro in use only once it has stopped', async () => 
   await settled();
   expect(state.tray).toContain('Debian');
   expect(did).not.toContain('quit');
+});
+
+test('connecting to the network stops Visor without a second question', async () => {
+  const { did, latest, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  latest().window.connectNetwork();
+
+  const { entry, finish } = latest().setup;
+
+  if (entry.kind !== 'network') throw new Error('Expected to connect to the network.');
+
+  expect(entry.distro).toBe('Ubuntu');
+  expect(await entry.from.leave()).toBe(true);
+  expect(await entry.from.leave()).toBe(true);
+  expect(did).toEqual(['close']);
+  expect(ubuntu.stops).toBe(1);
+
+  finish('closed');
+  await settled();
+  expect(did.at(-1)).toBe('quit');
 });
 
 test('closing the switcher goes back to the Visor in use', async () => {

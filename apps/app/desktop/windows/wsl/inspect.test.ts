@@ -12,9 +12,10 @@ const UBUNTU = {
   getconf: 'echo glibc 2.39',
   getent: 'echo sam:x:1000:1000::/home/sam:/bin/bash',
   git: 'true',
+  wslinfo: `[ "$1" = --networking-mode ] && echo nat`,
 };
 
-const inspecting = async (programs: Partial<typeof UBUNTU>, builds: string[] = []) => {
+const inspecting = async (programs: Record<string, string>, builds: string[] = []) => {
   const distro = await standInDistro({ ...UBUNTU, ...programs });
 
   try {
@@ -39,6 +40,19 @@ test('a distro that opens as root is used as its first ordinary user', async () 
     home,
     arch: 'x64',
     builds,
+    network: { mirrored: false, avahi: false },
+  });
+});
+
+test('says what keeps a distro off the network, also on a WSL that can’t tell', async () => {
+  const networkWith = async (programs: Record<string, string>) =>
+    (await inspecting(programs)).found;
+
+  expect(await networkWith({ wslinfo: 'echo mirrored', 'avahi-publish': 'true' })).toMatchObject({
+    network: { mirrored: true, avahi: true },
+  });
+  expect(await networkWith({ wslinfo: 'exit 1' })).toMatchObject({
+    network: { mirrored: false, avahi: false },
   });
 });
 

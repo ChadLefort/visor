@@ -2,9 +2,10 @@ import { expect, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
 import { iconPng } from '@visor/brand/image.node';
+import { BOOTSTRAP_PORT } from '@visor/shared/network';
 
 import { createAuthority } from './authority';
-import { BOOTSTRAP_PORT, createBootstrap } from './bootstrap';
+import { createBootstrap } from './bootstrap';
 import { publicAuthority } from './certificates';
 
 const authority = createAuthority('Visor on Lab Mac');
