@@ -4,6 +4,7 @@ import VisorKit
 struct PaneMoveView: View {
   private static let cancel: CGFloat = 52
   private static let lift: CGFloat = 46
+  private static let edge: CGFloat = 30
 
   @Environment(AppModel.self) private var app
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -53,7 +54,8 @@ struct PaneMoveView: View {
     return
       shape
       .fill(held ? Palette.accent.opacity(0.28) : Palette.panel.opacity(0.7))
-      .overlay { shape.stroke(held ? Palette.accent : Palette.border, lineWidth: line).padding(line / 2) }
+      .stroke(held ? Palette.accent : Palette.border, lineWidth: line * 2)
+      .clipShape(shape)
       .overlay {
         if !held {
           Text(name(id))
@@ -70,13 +72,13 @@ struct PaneMoveView: View {
   }
 
   private var card: some View {
-    HStack(spacing: 6) {
+    let area = app.panes.window.area
+
+    return HStack(spacing: 6) {
       Image(systemName: mover.isClosing ? "xmark" : mover.isNew ? "plus" : "rectangle.split.1x2")
         .foregroundStyle(Palette.accent)
-        .contentTransition(.symbolEffect(.replace))
-      Text(mover.isClosing ? "Close \(name(mover.pane))" : name(mover.pane))
-        .foregroundStyle(Palette.text)
-        .lineLimit(1)
+
+      if !mover.isClosing { Text(name(mover.pane)).foregroundStyle(Palette.text).lineLimit(1) }
     }
     .font(.subheadline.weight(.semibold))
     .padding(.horizontal, 14)
@@ -84,9 +86,10 @@ struct PaneMoveView: View {
     .background(Palette.panelLight, in: .capsule)
     .overlay { Capsule().strokeBorder(Palette.accent, lineWidth: 1.5) }
     .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
-    .animation(.snappy(duration: 0.18), value: mover.isClosing)
     .frame(maxWidth: 240)
-    .position(x: mover.point.x, y: max(mover.point.y - Self.lift, app.panes.window.top + 20))
+    .position(
+      x: min(max(mover.point.x, area.minX + Self.edge), area.maxX - Self.edge),
+      y: max(mover.point.y - Self.lift, app.panes.window.top + 20))
   }
 
   private func name(_ id: PaneID) -> String {
