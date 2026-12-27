@@ -42,6 +42,7 @@ final class LiveDashboard {
     self.queries = queries
     dashboardCell = queries?[ChatsService.dashboard]
     needsCell = queries?[NeedsService.needs]
+    shape(for: dashboard)
     client = queries?.client
     self.surfaces = surfaces
     self.arrived = arrived
@@ -201,10 +202,14 @@ final class LiveDashboard {
     needsProblem = problem
   }
 
-  private func shown(_ dashboard: Dashboard?, _ needs: Needs?, kept: Dashboard?) {
-    let shape = RailShape(dashboard ?? kept)
+  private func shape(for dashboard: Dashboard?) {
+    let shape = RailShape(dashboard)
 
     if rail != shape { rail = shape }
+  }
+
+  private func shown(_ dashboard: Dashboard?, _ needs: Needs?, kept: Dashboard?) {
+    shape(for: dashboard ?? kept)
 
     if let kept, dashboard == nil { Appearance.update(kept) }
 

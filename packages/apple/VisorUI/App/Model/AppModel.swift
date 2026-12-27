@@ -76,7 +76,8 @@ final class AppModel {
   @ObservationIgnored var ownURL: String?
   @ObservationIgnored var switchGeneration = 0
   #if os(macOS)
-    @ObservationIgnored var savedNavigation: [URL: SavedNavigation] = [:]
+    @ObservationIgnored var savedNavigation: [URL: Navigation] = [:]
+    @ObservationIgnored var switchVisor: (_ page: Navigation) -> Void = { _ in }
   #endif
   @ObservationIgnored private var githubCache: [URL: Bool] = [:]
   @ObservationIgnored private var queryStores: [URL: QueryStore] = [:]

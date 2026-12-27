@@ -49,6 +49,7 @@ final class PaneStore {
     outline = PaneOutline([workspace], showing: workspace.id, in: .zero)
     models = [first.id: first]
     active = first
+    app.switchVisor = { [weak self] in self?.switchVisor(showing: $0) }
   }
 
   struct PaneOutline: Equatable {

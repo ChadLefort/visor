@@ -429,6 +429,8 @@ struct ServerCard: View {
         HomeEmpty(symbol: "server.rack", title: "Beszel isn't connected", detail: "Connect it in Settings, Connectors.")
       } else if let shown {
         reading(shown)
+      } else if app.homeSources.servers != nil {
+        HomeEmpty(symbol: "server.rack", title: "Not in Beszel now", detail: "Customize picks another system.")
       } else if let sample = GhostSamples.systems.first {
         reading(sample).ghost(label: "Loading the server")
       }

@@ -215,12 +215,7 @@ extension PaneStore {
     next?.waiting = false
   }
 
-  func reset() {
-    let navigation = Navigation()
-
-    navigation.tab = app.tab
-    navigation.paths = app.paths
-
+  func reset(to navigation: Navigation) {
     let first = PaneModel(navigation: navigation, showing: .page)
     let workspace = PaneWorkspace(pane: first.id)
 
@@ -231,7 +226,13 @@ extension PaneStore {
     for model in models.values { model.end() }
 
     restoredOrigin = nil
-    reset()
+    reset(to: Navigation(tab: app.tab, paths: app.paths))
+  }
+
+  func switchVisor(showing page: Navigation) {
+    SavedPanes.save(self)
+    restoredOrigin = nil
+    reset(to: page)
   }
 
   private static func copied(_ node: PaneNode, _ copies: [PaneID: PaneID]) -> PaneNode {

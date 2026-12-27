@@ -102,7 +102,7 @@ private struct ConversationPage: View {
         composing = true
       }
       .environment(\.mediaClient, .resolved(model.client))
-      .savesDraft(chat.key, text: draft, images: draftImages, quote: model.quote)
+      .savesDraft(chat.key, text: $draft, images: $draftImages, quote: model.quote)
       .takesAsks(model) { asked in
         switch asked {
         case .prompt(let next): prompt = next

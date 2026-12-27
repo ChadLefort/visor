@@ -189,8 +189,7 @@ struct PaletteResults {
           id: "linked:\(now.instance.url):\(item.key)", label: item.summary, detail: now.instance.name,
           instance: now.instance
         ) {
-          app.show([])
-          app.openLinked(item, on: now.instance)
+          app.show([app.route(to: item, on: now.instance)])
         }
       }
     }

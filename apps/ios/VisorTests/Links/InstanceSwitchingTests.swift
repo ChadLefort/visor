@@ -163,6 +163,7 @@ struct InstanceSwitchingTests {
     #expect(live.dashboard?.chats?.first?.summary == "Studio chat")
     #expect(catalog.models.first?.id == "claude-studio")
     #expect(sources.weather?.temperature == 48)
+    #expect(live.rail.jira == false)
 
     live.follow(nil, surfaces: false, arrived: { _ in }, signedOut: {})
     catalog.attach(nil)
@@ -173,6 +174,7 @@ struct InstanceSwitchingTests {
     catalog.attach(home)
     sources.attach(fresh)
     #expect(live.dashboard == nil)
+    #expect(live.rail.jira == nil)
     #expect(catalog.models.isEmpty)
     #expect(sources.weather == nil)
   }

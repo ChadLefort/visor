@@ -34,6 +34,8 @@ An iPhone Duo holds four panes when it's open. The first two sit on either side 
 
 Closed, it shows the two panes you used last. The button with a number brings up the others. Open the phone and all of them are back where they were.
 
+While one page fills the screen, swiping the round button off the side closes all the other panes, not only one.
+
 ## Share to Visor
 
 Share text, a link, a picture or a file from another app and pick Visor. **New chat in Visor** opens. Write what Visor should do, pick a project and model, and tap **Start**. For text and links you can tap **Add as todo** instead.

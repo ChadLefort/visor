@@ -27,7 +27,7 @@
 
       for floated in store.floating { store.closeFloating(floated.pane) }
 
-      store.reset()
+      store.reset(to: Navigation())
       app.show(pages[0].path)
       try await rest(0.3)
 

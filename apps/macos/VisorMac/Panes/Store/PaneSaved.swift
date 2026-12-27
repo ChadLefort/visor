@@ -40,8 +40,6 @@ enum SavedPanes {
       store.restoredOrigin != origin
     else { return }
 
-    if let previous = store.restoredOrigin { save(store, for: previous) }
-
     let moved = store.restoredOrigin != nil
 
     store.restoredOrigin = origin
@@ -50,17 +48,14 @@ enum SavedPanes {
 
     let adopted = file.layouts[origin].map { store.adopt($0) } ?? false
 
-    if !adopted, moved { store.reset() }
+    if !adopted, moved { store.reset(to: Navigation(tab: store.app.tab, paths: store.app.paths)) }
 
     Task { await store.endIdleOrphans() }
   }
 
-  static func save(_ store: PaneStore, for target: String? = nil) {
-    let origin = target ?? store.restoredOrigin
-
-    guard let origin, target != nil || origin == store.app.server?.origin.absoluteString, !PaneStore.capturing else {
-      return
-    }
+  static func save(_ store: PaneStore) {
+    guard let origin = store.restoredOrigin, origin == store.app.server?.origin.absoluteString, !PaneStore.capturing
+    else { return }
 
     var file = file
 

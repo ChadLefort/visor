@@ -4,13 +4,6 @@ import SwiftUI
 import VisorKit
 
 extension AppModel {
-  #if os(macOS)
-    struct SavedNavigation {
-      let tab: Place
-      let paths: [Place: [Route]]
-    }
-  #endif
-
   var wentSomewhere: Bool {
     #if os(iOS)
       if panes.justRestored { return false }
@@ -96,16 +89,10 @@ extension AppModel {
         var trimmed = paths
 
         if trimmed[shownTab]?.last == .settings { trimmed[shownTab]?.removeLast() }
-        savedNavigation[outgoing] = SavedNavigation(tab: shownTab, paths: trimmed)
+        savedNavigation[outgoing] = Navigation(tab: shownTab, paths: trimmed)
       }
 
-      if let restored = savedNavigation[incoming] {
-        tab = restored.tab
-        paths = restored.paths
-      } else {
-        paths = [:]
-        tab = .home
-      }
+      switchVisor(savedNavigation[incoming] ?? Navigation())
     #endif
   }
 
@@ -213,14 +200,14 @@ extension AppModel {
     }
   }
 
-  func openLinked(_ item: LinkedItem, on instance: LinkMember) {
-    if let waiting = item.remoteWaiting, let address = URL(string: waiting.instance.url),
+  func openLinked(_ item: LinkedItem, on instance: LinkMember) { path.append(route(to: item, on: instance)) }
+
+  func route(to item: LinkedItem, on instance: LinkMember) -> Route {
+    guard let waiting = item.remoteWaiting, let address = URL(string: waiting.instance.url),
       let there = group.link?.member(at: address), there.url != group.link?.selfURL
-    {
-      path.append(.linked(waiting.chat.key, there))
-    } else {
-      path.append(.linked(item.key, instance))
-    }
+    else { return .linked(item.key, instance) }
+
+    return .linked(waiting.chat.key, there)
   }
 
   func relayedMember(for link: URL) async -> LinkMember? {
