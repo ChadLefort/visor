@@ -1,7 +1,11 @@
 import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { windowsZipName } from '@visor/shared/build/desktop-runtime';
+import {
+  WINDOWS_DOWNLOADS,
+  windowsSilentName,
+  windowsZipName,
+} from '@visor/shared/build/desktop-runtime';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { GITHUB } from '@visor/shared/site';
 
@@ -91,7 +95,12 @@ const takeFromGithub = async (
 // oxlint-disable-next-line visor/comments -- VMs and the Windows app refuse a terminal download they weren't built with
 const requireOneBuild = async (folder: string, { version, commit }: Finish) => {
   const beside = (name: string) => Bun.file(join(folder, `${name}.sha256`)).text();
-  const windows = await beside(windowsZipName(version));
+
+  const windows = await Promise.all(
+    [windowsZipName(version), windowsSilentName(version), ...Object.values(WINDOWS_DOWNLOADS)].map(
+      beside,
+    ),
+  );
 
   for (const platform of ['linux-x64', 'linux-arm64'] as const) {
     const name = terminalPackageName(version, platform);
@@ -104,7 +113,7 @@ const requireOneBuild = async (folder: string, { version, commit }: Finish) => {
       throw new Error(`${name} wasn't packed from ${commit}.`);
     }
 
-    if (!digest || !windows.includes(digest)) {
+    if (!digest || !windows.every((checksums) => checksums.includes(digest))) {
       throw new Error(
         `The Windows app was built with another ${name}. Build it again beside this one.`,
       );

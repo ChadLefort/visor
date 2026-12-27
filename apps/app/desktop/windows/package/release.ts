@@ -1,4 +1,4 @@
-import { copyFile, rm } from 'node:fs/promises';
+import { rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
@@ -12,6 +12,7 @@ import { appIco } from '../icon/ico';
 import { LINUX_BUILD_FILE } from '../wsl/linux-build';
 import { ICON_FILE, OUTPUT } from './layout';
 import { packedLinuxBuild } from './packed-linux-build';
+import { silentInstall } from './silent-installer';
 
 if (process.platform !== 'win32' || process.arch !== 'x64') {
   throw new Error('Electrobun builds the Windows app only on Windows x64.');
@@ -49,21 +50,26 @@ const electrobun = Bun.spawn(
 
 if ((await electrobun.exited) !== 0) throw new Error('Building the Windows app failed.');
 
+const artifacts = join(project, OUTPUT.artifacts);
+
 const [setup, ...others] = new Bun.Glob('*-Setup.zip').scanSync({
-  cwd: join(project, OUTPUT.artifacts),
+  cwd: artifacts,
   absolute: true,
 });
 
 if (!setup || others.length) throw new Error('Electrobun should make one Setup zip.');
 
-const name = windowsZipName(version);
-const zip = join(release, name);
+const files = {
+  [windowsZipName(version)]: await Bun.file(setup).bytes(),
+  ...(await silentInstall(artifacts, version)),
+};
 
-await copyFile(setup, zip);
-
-// oxlint-disable-next-line visor/comments -- sha256sum and shasum skip lines that start with #
-await Bun.write(
-  `${zip}.sha256`,
-  `# Installs ${Object.values(build.sha256).join(' ')}\n${sha256(await Bun.file(zip).bytes())}  ${name}\n`,
-);
-console.log(`Packed ${zip}, ${Math.round(Bun.file(zip).size / 1e6)} MB.`);
+for (const [name, bytes] of Object.entries(files)) {
+  await Bun.write(join(release, name), bytes);
+  // oxlint-disable-next-line visor/comments -- sha256sum and shasum skip lines that start with #
+  await Bun.write(
+    join(release, `${name}.sha256`),
+    `# Installs ${Object.values(build.sha256).join(' ')}\n${sha256(bytes)}  ${name}\n`,
+  );
+  console.log(`Packed ${name}, ${Math.round(bytes.length / 1e6)} MB.`);
+}

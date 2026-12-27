@@ -3,7 +3,11 @@ import { chmod, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
-import { windowsZipName } from '@visor/shared/build/desktop-runtime';
+import {
+  WINDOWS_DOWNLOADS,
+  windowsSilentName,
+  windowsZipName,
+} from '@visor/shared/build/desktop-runtime';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { downloadsFor } from '@visor/site/src/download/release.fixture';
 import { LATEST_RELEASE } from '@visor/site/src/links';
@@ -74,7 +78,9 @@ test('the release uploads exactly the files the docs name', async () => {
     .flatMap((page) => page.match(/[\w.-]*<version>[\w.-]*/g) ?? [])
     .map((name) => name.replace(/\.sha256$/, ''));
 
-  expect(files.toSorted()).toEqual([...new Set(named)].toSorted());
+  const forPeople = files.filter((name) => name.includes('<version>'));
+
+  expect(forPeople.toSorted()).toEqual([...new Set(named)].toSorted());
 });
 
 const caskFile = (cask: string) =>
@@ -108,8 +114,14 @@ test('the app downloads the copies for VMs and WSL that the release uploads', ()
   }
 });
 
-test('the Windows build writes the file the release uploads', () => {
-  expect(files).toContain(windowsZipName('<version>'));
+test('the release uploads what the Windows build writes, and what its silent installer downloads', () => {
+  for (const name of [
+    windowsZipName('<version>'),
+    windowsSilentName('<version>'),
+    ...Object.values(WINDOWS_DOWNLOADS),
+  ]) {
+    expect(files).toContain(name);
+  }
 });
 
 test("the site's download buttons find each package in the release", async () => {

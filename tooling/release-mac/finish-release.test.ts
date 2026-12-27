@@ -117,12 +117,14 @@ test("a new draft of GitHub's half replaces the files kept from the last one", a
 const builtTogether = async (state: Partial<FakeGithub> = {}) => {
   const release = await setUp({ runs: [], ...state });
   const linux = files.github.filter((name) => /^Visor-Terminal-.*linux/.test(name));
-  const windows = files.github.find((name) => name.includes('windows')) ?? '';
+  const installs = linux.map((name) => sha(`bytes of ${name}`)).join(' ');
 
-  await Bun.write(
-    join(release.gh.built, `${windows}.sha256`),
-    `# Installs ${linux.map((name) => sha(`bytes of ${name}`)).join(' ')}\n${sha(`bytes of ${windows}`)}  ${windows}\n`,
-  );
+  for (const name of files.github.filter((each) => /win(?:dows)?-x64/.test(each))) {
+    await Bun.write(
+      join(release.gh.built, `${name}.sha256`),
+      `# Installs ${installs}\n${sha(`bytes of ${name}`)}  ${name}\n`,
+    );
+  }
 
   return { ...release, linux: linux[0] ?? '' };
 };

@@ -78,7 +78,11 @@ bun run windows:try start --build linux-build.json --downloads <folder> --stop
 
 ## Building it
 
-`bun run desktop:windows` builds the app, only on Windows x64. It needs both Linux terminal builds of this version in `apps/app/desktop-release`, because the app carries their SHA-256 and refuses any other build. `bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64` packs them on a Mac or Linux. It writes `Visor-<version>-windows-x64.zip` and its `.sha256` beside them. Electrobun's zip is only renamed: `Visor-Setup.exe` reads a hidden folder beside it.
+`bun run desktop:windows` builds the app, only on Windows x64. It needs both Linux terminal builds of this version in `apps/app/desktop-release`, because the app carries their SHA-256 and refuses any other build. `bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64` packs them on a Mac or Linux. It writes these beside them, each with its `.sha256`:
+
+- `Visor-<version>-windows-x64.zip` is Electrobun's zip with another name. `Visor-Setup.exe` in it reads a hidden folder beside it, and waits for a click on **Close**.
+- `Visor-<version>-windows-x64-silent.exe` installs with no window, for scripts and WinGet. It is the `headless-installer.exe` of Electrobun 2.0.8, which 2.0.6 doesn't have. `package/silent-installer.ts` downloads it by its SHA-256 and writes our settings into the space it leaves for them.
+- `stable-win-x64-update.json` and `stable-win-x64-Visor.tar.zst` are what the silent installer downloads from the release. It asks for the first by exactly that name, and refuses an app whose `version.json` names another address than its own settings, so `electrobun.config.ts` sets `release.baseUrl`.
 
 - **A release.** Build it on a Windows PC from [the release's own Linux builds](testing.md#ci-and-releases). The `windows` job in [`release.yml`](../../.github/workflows/release.yml) does the same on GitHub.
 - **A build to try.** [`windows.yml`](../../.github/workflows/windows.yml) builds any branch when someone starts it by hand, and keeps the app and its Linux builds as downloads for a week. GitHub offers it once `main` has the file.

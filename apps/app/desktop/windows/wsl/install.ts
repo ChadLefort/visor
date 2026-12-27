@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { saveHashed } from '@visor/shared/files/save-hashed.node';
-import { GITHUB } from '@visor/shared/site';
+import { releaseDownload } from '@visor/shared/site';
 
 import type { Wsl, WslCall } from './command';
 import type { DistroReady } from './inspect';
@@ -78,10 +78,7 @@ const downloadBuild = async (options: DownloadOptions, name: string) => {
   await mkdir(downloads, { recursive: true });
 
   try {
-    const response = await request(
-      `${GITHUB}/releases/download/v${build.version}/${name}`,
-      options,
-    );
+    const response = await request(`${releaseDownload(build.version)}/${name}`, options);
 
     const size = Number(response.headers.get('content-length'));
 

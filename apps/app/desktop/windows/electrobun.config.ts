@@ -1,5 +1,6 @@
 // oxlint-disable-next-line visor/comments -- Hutch's config bundler cannot resolve workspace package aliases
 import { APP_NAME, BUNDLE_ID } from '../../../../packages/shared/src/build/desktop-runtime';
+import { releaseDownload } from '../../../../packages/shared/src/site';
 import type { ElectrobunConfig } from '../../.hutch/devkit/api/config/ElectrobunConfig';
 import packageJson from '../../package.json';
 import { ICON_FILE, NOTICES_FILE, OUTPUT } from './package/layout';
@@ -24,6 +25,7 @@ export default {
       icon: `${OUTPUT.stage}/${ICON_FILE}`,
     },
   },
+  release: { baseUrl: releaseDownload(packageJson.version), generatePatch: false },
   runtime: { exitOnLastWindowClosed: false },
   scripts: { postBuild: './package/post-build.ts' },
 } satisfies ElectrobunConfig;

@@ -4,6 +4,9 @@
     "visor-desktop-<version>-1.x86_64.rpm",
     "visor-desktop-<version>-1-x86_64.pkg.tar.zst",
     "Visor-<version>-windows-x64.zip",
+    "Visor-<version>-windows-x64-silent.exe",
+    "stable-win-x64-update.json",
+    "stable-win-x64-Visor.tar.zst",
     "Visor-Frame-<version>.apk",
     "Visor-Terminal-<version>-linux-arm64.tar.gz",
     "Visor-Terminal-<version>-linux-x64.tar.gz"

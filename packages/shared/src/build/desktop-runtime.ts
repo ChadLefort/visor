@@ -7,6 +7,16 @@ export const BUNDLE_ID = 'dev.visor.desktop';
 export const macDmgName = (version: string) => `${APP_NAME}-${version}.dmg`;
 export const windowsZipName = (version: string) => `${APP_NAME}-${version}-windows-x64.zip`;
 
+export const windowsSilentName = (version: string) =>
+  `${APP_NAME}-${version}-windows-x64-silent.exe`;
+
+// oxlint-disable-next-line visor/comments -- Electrobun's installer builds these names itself
+/** What the silent installer downloads from its own release: which build that is, and the app. */
+export const WINDOWS_DOWNLOADS = {
+  manifest: 'stable-win-x64-update.json',
+  app: `stable-win-x64-${APP_NAME}.tar.zst`,
+};
+
 // oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier
 /** `MAC_APP`, the Mac app a release ships. `BUNDLE_ID` is `WEB_MAC_APP`'s, which `desktop:install` builds. */
 export const NATIVE_BUNDLE_ID = 'dev.visor.native';

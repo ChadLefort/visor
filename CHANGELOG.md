@@ -12,6 +12,7 @@ This release fixes what got in the way when setting up 0.2.0 on a Windows PC. Mo
 - **Link works from either machine.** Clicking **Link** beside a Visor that's in a group already gave an error, and its advice would have broken up the group. Now this one asks to join that group, and both screens say who joins whom. Update both machines first.
 - **Linked instances show up right away on Windows.** The app only read the list when it started. It also shows the name you gave the instance now, not the distro's.
 - **Visor opens at full size.** The window fills your screen instead of opening small. The Mac app does that the first time and then remembers the size you leave it at, which it didn't before.
+- **Windows has an installer that asks nothing.** `Visor-0.2.1-windows-x64-silent.exe` installs or updates Visor from a script, with no window to close. Setup is still the one to use by hand.
 - **The Visor CLI card is gone from setup.** In Settings, Projects, it only shows up if you pointed Visor at your own `visor`, or if something is wrong with the one it uses.
 - **The terminal says why it can't read your usage.** It said "Unknown error" even when you only had to sign in again or install the provider's CLI.
 - **Windows has a badge.** Pick it for a linked Visor in Settings, Instances.

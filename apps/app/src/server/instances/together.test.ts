@@ -375,9 +375,14 @@ const linkFromNearby = async (from: Node, other: Node) => {
   await other.pairing.approve(id);
   await from.pairing.match(id);
 
-  await eventually(() => other.pairing.view().incoming[0]?.state !== 'waiting', { interval: 5 });
+  const states = () => [
+    from.pairing.view().outgoing?.state,
+    other.pairing.view().incoming[0]?.state,
+  ];
 
-  expect(other.pairing.view().incoming[0]).toMatchObject({ state: 'linked' });
+  await eventually(() => !states().includes('waiting'), { interval: 5 });
+
+  expect(states()).toEqual(['linked', 'linked']);
   await other.pairing.cancel(id);
 };
 

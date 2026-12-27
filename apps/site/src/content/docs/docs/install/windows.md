@@ -37,6 +37,16 @@ The Windows files aren't signed, because Visor has no Windows code signing certi
 
 On a PC with **Smart App Control** turned on, Windows can block Visor with no **Run anyway** to press. It has no exception for a single app, so the only way to use Visor there is to turn Smart App Control off in Windows Security, under **App & browser control**. That turns it off for every app.
 
+### Install without clicking
+
+`Visor-<version>-windows-x64-silent.exe`, from the same release, installs or updates Visor without a window or a question. Use it in a script. It downloads the app from that release and checks its SHA-256, puts Visor where Setup would, and doesn't open it.
+
+```powershell
+.\Visor-<version>-windows-x64-silent.exe --json
+```
+
+It prints one line of JSON and ends with 0 when Visor is installed. Without `--json` the line is for people. It isn't signed either, and it can't replace Visor while it's open, so choose **Stop Visor and its agents** first. The files whose names start with `stable-win-x64` in the release are what it downloads. You don't need them yourself.
+
 ## The first time you open it
 
 Visor looks at your WSL and shows only the screens you need. With one distro, it goes straight to setting up there.

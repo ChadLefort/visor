@@ -311,6 +311,9 @@ jobs:
           path: |
             apps/app/desktop-release/*-windows-x64.zip
             apps/app/desktop-release/*-windows-x64.zip.sha256
+            apps/app/desktop-release/*-windows-x64-silent.exe
+            apps/app/desktop-release/*-windows-x64-silent.exe.sha256
+            apps/app/desktop-release/stable-win-x64-*
           if-no-files-found: error
           retention-days: 7
 

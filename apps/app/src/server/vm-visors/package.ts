@@ -6,7 +6,7 @@ import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { saveHashed } from '@visor/shared/files/save-hashed.node';
 import { RequestError } from '@visor/shared/responses';
-import { GITHUB } from '@visor/shared/site';
+import { releaseDownload } from '@visor/shared/site';
 import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
@@ -68,7 +68,7 @@ const releaseFile = async (download: typeof fetch, url: string) => {
 const findRelease = async (download: typeof fetch, build: string) => {
   const version = build.split(' ')[0] ?? '';
   const name = terminalPackageName(version, process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64');
-  const url = `${GITHUB}/releases/download/v${version}/${name}`;
+  const url = `${releaseDownload(version)}/${name}`;
   const checksum = await (await releaseFile(download, `${url}.sha256`)).text();
   const [, commit = '', published] = PUBLISHED.exec(checksum) ?? [];
 
