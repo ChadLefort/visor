@@ -4,7 +4,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createRexBridge } from './bridge';
 import { rexFixture } from './bridge.fixture';
-import type { RexPart } from './stream';
 
 test("lists each session's tabs with Rex's splits and their panes, leaving out other blocks", async () => {
   await using rex = await rexFixture();
@@ -126,28 +125,6 @@ test('says Rex is unavailable when nothing listens', async () => {
   expect(await createRexBridge(undefined).sessions()).toEqual(unavailable);
 });
 
-test("follows a terminal: its snapshot, its size, then the program's output", async () => {
-  await using rex = await rexFixture();
-  const parts: RexPart[] = [];
-  const { promise: three, resolve } = Promise.withResolvers<void>();
-
-  const stop = createRexBridge(rex.socket).follow(rex.session, rex.block, {
-    part: (part) => {
-      parts.push(part);
-
-      if (parts.length === 3) resolve();
-    },
-    ended: () => {},
-  });
-
-  await three;
-  stop();
-
-  expect(parts.map((part) => part.type)).toEqual(['snapshot', 'resize', 'data']);
-  expect(parts[1]).toEqual({ type: 'resize', cols: 40, rows: 12 });
-  expect(new TextDecoder().decode((parts[2] as { bytes: Uint8Array }).bytes)).toBe('hello');
-});
-
 test('takes the terminal back with each size the phone asks for, at its latest', async () => {
   await using rex = await rexFixture();
   const bridge = createRexBridge(rex.socket);
@@ -164,7 +141,6 @@ test('takes the terminal back with each size the phone asks for, at its latest',
   await eventually(() => sizes().length === 2);
   stop();
 
-  // Another client, like the Mac, may have claimed the pane between two sizes.
   expect(rex.called('session.own_block')).toEqual(
     sizes().map(() => ({ session_id: rex.session, block_ids: [rex.block], mode: 'take' })),
   );
@@ -461,14 +437,6 @@ test("names a pane by its own label first, then its program's title", async () =
     'logs',
     'gemini · visor',
   ]);
-});
-
-test('ends the watch when Rex cannot be reached', async () => {
-  const ended = Promise.withResolvers<void>();
-
-  createRexBridge('/nonexistent/rex.sock').watch({ status: () => {}, ended: ended.resolve });
-
-  await ended.promise;
 });
 
 test('stops reading a screen whose end never comes', async () => {

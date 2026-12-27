@@ -168,7 +168,6 @@ const buildRexBlockedNotice = (pane: BlockedNotice): PushNotice => {
   const title = directory ? `${label} ${waiting} · ${directory}` : `${label} ${waiting}`;
   const detail = detailOf(info, label, 'Waiting for approval or input in Rex');
 
-  // Visor can't say what this pane asks, so the notice only opens it.
   return { title: clip(title, 120), body: clip(detail, 300), path, tag };
 };
 

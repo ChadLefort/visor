@@ -73,6 +73,8 @@ Closing the window hides it. Visor's icon stays in the Windows tray, and your ag
 - **Switch distro**, which stops Visor in this distro and starts it in another. Each distro has its own chats and settings, and only one can run Visor at a time, because they share one network.
 - **Stop Visor and its agents**, which stops Visor in the distro and quits the app. It asks first unless no agents are working. **Quit Visor** in the window's ☰ menu does the same.
 
+If the window shows [a Visor on another computer](#use-a-visor-on-another-computer), closing it quits the app, and that Visor carries on. The tray menu then has **Quit Visor** instead of **Stop Visor and its agents**.
+
 Signing out of Windows or shutting it down stops the distro too. Agents that were working carry on when Visor starts again.
 
 ## Update and uninstall

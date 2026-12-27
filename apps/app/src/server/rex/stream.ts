@@ -33,7 +33,6 @@ const indexOf = (bytes: Uint8Array, needle: Uint8Array, from = 0) => {
   return -1;
 };
 
-// How much of the end of bytes could be the start of the marker, which the next chunk may finish.
 const partialTail = (bytes: Uint8Array, marker: Uint8Array) => {
   for (let length = Math.min(marker.length - 1, bytes.length); length > 0; length--) {
     if (
@@ -64,7 +63,6 @@ const parsed = (json: Uint8Array): unknown => {
   }
 };
 
-// A message this version doesn't know, like `theme`, still ends the snapshot.
 const message = (json: Uint8Array): RexPart | undefined => {
   const read = MessageSchema.safeParse(parsed(json));
 

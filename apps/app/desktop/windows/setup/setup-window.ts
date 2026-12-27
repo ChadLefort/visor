@@ -48,6 +48,8 @@ export const openSetupWindow = (
     navigationRules: OWN_PAGE_ONLY,
   });
 
+  const reveal = revealer(window);
+
   finishWindow(window);
   keepKeyboardInPage(window);
 
@@ -113,7 +115,9 @@ export const openSetupWindow = (
       return () => listeners.delete(listener);
     },
     closed: closed.signal,
-    reveal: revealer(window),
+    reveal: () => {
+      if (!closed.signal.aborted) reveal();
+    },
     close: () => {
       if (!closed.signal.aborted) window.close();
     },

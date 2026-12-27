@@ -53,7 +53,7 @@ export const desktopInstances = (
   own: { name?: string; color?: InstanceColor; icon?: InstanceIcon } = {},
 ): DesktopInstance[] => [
   {
-    name: own.name ?? 'This Mac',
+    name: own.name ?? 'This computer',
     url: origin,
     ...(own.color ? { color: own.color } : {}),
     ...(own.icon ? { icon: own.icon } : {}),

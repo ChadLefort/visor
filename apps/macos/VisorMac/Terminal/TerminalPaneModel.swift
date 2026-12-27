@@ -132,13 +132,20 @@ final class TerminalPaneModel {
   private static func openFile(_ file: URL) {
     let file = file.resolvingSymlinksInPath()
     let app = NSWorkspace.shared.urlForApplication(toOpen: file)
-    let type = try? file.resourceValues(forKeys: [.contentTypeKey]).contentType
 
-    if app == nil || app?.lastPathComponent == "Terminal.app" || type?.conforms(to: .executable) == true {
+    if app == nil || app?.lastPathComponent == "Terminal.app" || runs(file) {
       NSWorkspace.shared.activateFileViewerSelecting([file])
     } else {
       NSWorkspace.shared.open(file)
     }
+  }
+
+  // oxlint-disable-next-line visor/comments -- Ghostty and other terminals open scripts too, and run them
+  private static func runs(_ file: URL) -> Bool {
+    guard let type = try? file.resourceValues(forKeys: [.contentTypeKey]).contentType else { return false }
+
+    return type.conforms(to: .executable) || type.identifier == "com.apple.terminal.shell-script"
+      || type.conforms(to: .script) && FileManager.default.isExecutableFile(atPath: file.path(percentEncoded: false))
   }
 
   func file(_ text: String) -> URL? {

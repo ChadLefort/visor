@@ -47,7 +47,7 @@ test('reads valid instances from Settings and skips anything else', async () => 
   expect(await readDesktopInstances('/nowhere')).toEqual({ instances: [] });
 });
 
-test('this Mac always comes first and never twice', () => {
+test('this computer always comes first and never twice', () => {
   const origin = 'http://127.0.0.1:3141';
 
   expect(
@@ -56,7 +56,7 @@ test('this Mac always comes first and never twice', () => {
       { name: 'Tower', url: 'https://visor-tower.example.com' },
     ]),
   ).toEqual([
-    { name: 'This Mac', url: origin },
+    { name: 'This computer', url: origin },
     { name: 'Tower', url: 'https://visor-tower.example.com' },
   ]);
   expect(

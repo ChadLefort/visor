@@ -86,15 +86,15 @@ test('tells no distro from no WSL when the list fails', async () => {
   });
 });
 
-test('a list that takes too long is not taken for having no distro', async () => {
+test('a WSL that takes too long is not taken for having no distro, or for no WSL', async () => {
   const slow = { ...FAILED, timedOut: true };
 
   await expect(
     readWslState(answering({ '--list': slow, '--version': RECORDED.version })),
   ).rejects.toMatchObject({ code: 'wsl-failed' });
-  expect(await readWslState(answering({ '--list': slow, '--version': slow }))).toEqual({
-    kind: 'no-wsl',
-  });
+  await expect(
+    readWslState(answering({ '--list': slow, '--version': slow })),
+  ).rejects.toMatchObject({ code: 'wsl-failed' });
 });
 
 test('a PC without wsl.exe has no WSL', async () => {

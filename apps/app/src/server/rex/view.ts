@@ -83,7 +83,6 @@ const clampRect = ([x, y, width, height]: Node['rect']): Node['rect'] => [
   clamp(height),
 ];
 
-/** A window's terminals in layout order, the tiled layer first, then the floating ones on top. */
 const panesOf = (window: Window) =>
   (window.layers ?? [])
     .filter((layer) => layer.state !== 'minimized')
@@ -168,10 +167,6 @@ export const windowOf = (view: View, block: string) =>
     ),
   );
 
-/**
- * Where a block sits in its window's layout: the split it's one side of, named by a block on the
- * other side as `session.move_block` takes an anchor. None for a block alone in its layer.
- */
 export const placeOf = (window: Window, block: string) => {
   const find = (value: unknown): Place | undefined => {
     const split = node(value)?.split;
@@ -208,10 +203,6 @@ const span = (value: unknown, direction: string): number => {
 
 type Balance = { direction: string; before: string; after: string; ratio: number };
 
-/**
- * The ratios that give every pane in a window's tiled layout an even share, outer splits first,
- * each named by a pane on either side of its border as `session.resize_pane` takes it.
- */
 export const balanced = (window: Window): Balance[] => {
   const tiled = (window.layers ?? []).find((layer) => layer.kind === 'tiled');
   const steps: Balance[] = [];

@@ -40,9 +40,9 @@ const readFailedList = async (wsl: Wsl, list: WslResult): Promise<WslState> => {
 
   const version = await wsl.run({ args: ['--version'], timeoutMs: ANSWER_MS });
 
-  if (version.exitCode !== 0) return { kind: 'no-wsl' };
+  if (list.timedOut || version.timedOut) throw wslProblem(list, 'wsl-failed');
 
-  if (list.timedOut) throw wslProblem(list, 'wsl-failed');
+  if (version.exitCode !== 0) return { kind: 'no-wsl' };
 
   return { kind: 'no-distro', others: false };
 };

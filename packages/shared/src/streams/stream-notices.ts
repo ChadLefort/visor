@@ -13,6 +13,5 @@ export const DASHBOARD_NOTICES = [
   { event: INSTANCES_EVENT, key: QUERY_ROOTS.settings },
   { event: LINKED_NOW_EVENT, key: QUERY_ROOTS.linkedNow },
   { event: LINK_EVENT, key: QUERY_ROOTS.link },
-  // A change from another device, or from Visor itself, reaches each open page.
   { event: SSE_EVENTS.settingsChanged, key: QUERY_ROOTS.settings },
 ] as const;

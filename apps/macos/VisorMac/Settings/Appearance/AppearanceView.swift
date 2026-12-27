@@ -66,7 +66,12 @@ struct AppearanceView: View {
   }
 
   private func wear(_ draft: ThemeDraft?) {
-    if let draft { _ = ThemeStore.shared.apply(.picked(draft.theme)) } else { Appearance.update(app.dashboard) }
+    if let draft {
+      _ = ThemeStore.shared.apply(.picked(draft.theme))
+    } else {
+      Appearance.update(app.dashboard)
+      Appearance.updateIcon(ThemeStore.shared.choice)
+    }
   }
 
   private func save() {

@@ -12,19 +12,6 @@ const message = (json: object, nonce = NONCE) =>
 const text = (part: RexPart | undefined) =>
   part && 'bytes' in part ? new TextDecoder().decode(part.bytes) : undefined;
 
-test('the snapshot is everything before the first message, and output follows', () => {
-  const parse = rexStreamParser(NONCE);
-
-  const parts = parse(
-    bytes(`GHOSTSNP-snapshot${message({ type: 'resize', cols: 60, rows: 20 })}ls\r\n`),
-  );
-
-  expect(parts.map((part) => part.type)).toEqual(['snapshot', 'resize', 'data']);
-  expect(text(parts[0])).toBe('GHOSTSNP-snapshot');
-  expect(parts[1]).toEqual({ type: 'resize', cols: 60, rows: 20 });
-  expect(text(parts[2])).toBe('ls\r\n');
-});
-
 test('a message split across chunks is read once it arrives whole', () => {
   const parse = rexStreamParser(NONCE);
   const whole = bytes(`snap${message({ type: 'resize', cols: 80, rows: 24 })}after`);

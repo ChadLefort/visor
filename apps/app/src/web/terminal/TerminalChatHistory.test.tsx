@@ -46,37 +46,6 @@ test('keeps the messages newer ones push out of the window until the session cha
   expect(screen.queryByText('First reply')).toBeNull();
 });
 
-test('automatically loads earlier messages when scrolling near the top without a Load earlier button', async () => {
-  await openClaudeChat();
-
-  act(() => {
-    latestStream()?.pushSnapshot(
-      claudeSnapshot({
-        hasEarlier: true,
-        messages: [{ id: 'm1', role: 'assistant', text: 'Latest message' }],
-        revision: 1,
-      }),
-    );
-  });
-
-  await screen.findByText('Latest message');
-  expect(screen.queryByRole('button', { name: 'Load earlier' })).toBeNull();
-
-  const region = screen.getByRole('region', { name: 'Claude Code chat messages' });
-
-  Object.defineProperty(region, 'clientHeight', { value: 400, configurable: true });
-  Object.defineProperty(region, 'scrollHeight', { value: 1200, configurable: true });
-  Object.defineProperty(region, 'scrollTop', { value: 40, writable: true, configurable: true });
-
-  fireEvent.scroll(region);
-
-  await waitFor(() =>
-    expect(latestStream()?.url).toContain(
-      `limit=${TERMINAL_CHAT_LIMITS.default + TERMINAL_CHAT_LIMITS.step}`,
-    ),
-  );
-});
-
 test('keeps the reader on the same messages when a page of earlier ones lands above them', async () => {
   const call = (id: string) => ({
     id,

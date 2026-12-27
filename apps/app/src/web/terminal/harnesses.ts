@@ -4,7 +4,6 @@ import type { TerminalHarnessEvent } from '@visor/shared/terminal/terminal-harne
 
 import type { StreamEntries } from '~/web/data/event-stream';
 
-/** Each shell's harness, which the app's `/api/events` stream keeps for every open shell. */
 export const TERMINAL_HARNESSES: StreamEntries<TerminalHarnessEvent> = {
   event: SSE_EVENTS.terminalHarness,
   schema: TerminalHarnessEventSchema,

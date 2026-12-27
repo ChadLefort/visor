@@ -31,6 +31,7 @@ import {
   launchNavigationRules,
   linkTarget,
   nativeNavigationRules,
+  navigationRuleList,
 } from '../src/desktop/navigation';
 import { createPaneViews } from '../src/desktop/pane-views';
 import {
@@ -305,12 +306,10 @@ type Listed = {
   joined: (url: unknown) => boolean;
 };
 
-const appRules = (origin: string, listed: Listed): string[] =>
-  JSON.parse(
-    nativeNavigationRules(
-      origin,
-      listed.instances().map((instance) => instance.url),
-    ),
+const appRules = (origin: string, listed: Listed) =>
+  navigationRuleList(
+    origin,
+    listed.instances().map((instance) => instance.url),
   );
 
 const loadWithSession = (

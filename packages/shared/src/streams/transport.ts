@@ -46,7 +46,6 @@ export const dashboardEventsPath = (window?: DashboardWindow) => {
   return `/api/events?${new URLSearchParams({ paneHost: window.paneHost })}`;
 };
 
-// Checked as written, since the address must match a linked member's exactly.
 const PaneHostSchema = z.string().check(
   z.maxLength(2048),
   z.refine((value) => URL.canParse(value)),

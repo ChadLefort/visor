@@ -154,6 +154,47 @@ test('installing WSL instead of a Visor that is gone is finished after the resta
   await pc.open().sees({ kind: 'make-user', distro: 'Ubuntu' });
 });
 
+test('leaving a saved Visor that is gone asks before anything is set up in a distro', async () => {
+  const pc = await withDistros({ Debian: READY });
+  const saved = { connect: { kind: 'visor' as const, url: 'http://127.0.0.1:1' } };
+
+  await pc.saved.write(saved);
+
+  const setup = pc.open();
+
+  await setup.sees({ kind: 'another-visor' });
+  setup.press({ action: 'back' });
+  await setup.sees({ kind: 'choose' });
+  expect(pc.did).toEqual([]);
+  expect(await pc.saved.read()).toEqual(saved);
+
+  setup.press({ action: 'choose', distro: 'Debian' });
+  expect(await setup.result).toMatchObject(inWsl('Debian'));
+});
+
+test('a window closed while Visor starts ends setup only once that Visor is stopped again', async () => {
+  const pc = await withDistros({ Ubuntu: READY });
+  const launched = Promise.withResolvers<void>();
+  const { launches } = pc;
+
+  pc.launches = async () => {
+    await launched.promise;
+
+    const { stdout, ...rest } = await launches();
+
+    return { ...rest, stdout: JSON.stringify({ ...JSON.parse(stdout), started: true }) };
+  };
+
+  const setup = pc.open();
+  const ended = setup.result.then(() => pc.did.push('setup ended'));
+
+  await eventually(() => pc.did.includes('launch Ubuntu'));
+  setup.close();
+  launched.resolve();
+  await ended;
+  expect(pc.did).toEqual(['launch Ubuntu', 'stop Ubuntu', 'setup ended']);
+});
+
 test('one distro on WSL 2 opens at once, whatever else is on WSL 1', async () => {
   const pc = await withDistros({ Old: { wsl: 1 }, Debian: READY });
   const setup = pc.open();

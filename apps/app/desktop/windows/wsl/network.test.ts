@@ -10,7 +10,7 @@ const { signal } = new AbortController();
 const LOG = 'echo "$(basename "$0") $*" >>"$HOME/calls"';
 
 const installing = async (programs: Record<string, string>) => {
-  const distro = await standInDistro(programs);
+  const distro = await standInDistro(programs, ['sh', 'basename', 'dirname', 'chmod']);
   const publisher = join(distro.root, 'bin/avahi-publish');
 
   try {

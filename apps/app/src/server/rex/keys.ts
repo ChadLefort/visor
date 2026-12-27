@@ -35,7 +35,6 @@ const shown = (bindings: Binding[]) => {
   const last = (binding: Binding) => binding.keys.at(-1) ?? '';
   const plain = new Set(bindings.map(last));
 
-  // Shift with a letter is the same key held differently; the plain letter reads better when bound.
   const prefixed = bindings.filter((binding) => {
     const shifted = /^shift\+([a-z])$/.exec(last(binding));
 

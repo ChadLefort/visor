@@ -7,7 +7,6 @@ import wasm from 'ghostty-web/ghostty-vt.wasm?url';
 
 import { openWebLink } from './terminal-links';
 
-// An installed Nerd Font draws prompt icons and powerline glyphs; the bundled font covers the rest.
 const FONT_FAMILY =
   '"JetBrainsMono Nerd Font", "JetBrainsMono NF", "Symbols Nerd Font Mono", "JetBrains Mono", "Nerd Glyphs", ui-monospace, monospace';
 
@@ -57,7 +56,6 @@ export const openTerminal = (
   terminal.open(element);
   terminal.textarea?.setAttribute(VIM_ATTRIBUTE.paneFocus, '');
 
-  // App shortcuts still work with the shell focused, without taking its Ctrl keys.
   terminal.attachCustomKeyEventHandler((event) => {
     if (event.type !== 'keydown' || !runShortcut(event, true)) return true;
 

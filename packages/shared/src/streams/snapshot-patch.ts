@@ -3,10 +3,6 @@ import * as z from 'zod/mini';
 import { JsonObjectSchema } from '../wire';
 import { SSE_EVENTS } from './transport';
 
-/**
- * What the client holds, as JSON: each item of the split-off list and every other key, and for a
- * list whose items never change once listed, each item's JSON by its `id`.
- */
 export type HeldValue = {
   items: string[];
   keys: Map<string, string>;

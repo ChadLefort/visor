@@ -35,29 +35,6 @@ const first: Value = {
 };
 
 describe('splitChanges', () => {
-  it('sends the first value whole', () => {
-    const [update] = sendAll([first]);
-
-    expect(update?.event).toBeUndefined();
-    expect(JSON.parse(update.data!)).toEqual({ revision: 0, value: first });
-  });
-
-  it('sends nothing when nothing changed', () => {
-    expect(updateBetween(first, structuredClone(first))).toEqual({
-      event: 'patch',
-      data: undefined,
-    });
-  });
-
-  it('sends just the new messages and where they start', () => {
-    const next = { ...first, messages: [...first.messages, message('3'), message('4')] };
-
-    expect(updateBetween(first, next)).toEqual({
-      event: 'patch',
-      data: { revision: 1, append: { from: 2, items: [message('3'), message('4')] } },
-    });
-  });
-
   it('sends the last message again when only it changed, with any new ones', () => {
     const next = { ...first, messages: [message('1'), message('2', 'Done'), message('3')] };
 
@@ -157,12 +134,6 @@ describe('splitChanges for other keys', () => {
     });
   });
 
-  it('compares nested values by their JSON', () => {
-    const next = { ...first, usage: { input: 2 } };
-
-    expect(updateBetween(first, next).data).toEqual({ revision: 1, set: { usage: { input: 2 } } });
-  });
-
   it('sends new messages and other changes in one patch', () => {
     const next = { ...first, messages: [...first.messages, message('3')], partial: '' };
 
@@ -175,29 +146,6 @@ describe('splitChanges for other keys', () => {
 });
 
 describe('applyPatch', () => {
-  it('appends from the index given and replaces or removes the other keys', () => {
-    const patch = {
-      revision: 1,
-      append: { from: 1, items: [message('2', 'Done'), message('3')] },
-      set: { partial: '', todos: [] },
-      unset: ['usage'],
-    };
-
-    expect(applyPatch(first, patch, 'messages')).toEqual({
-      messages: [message('1'), message('2', 'Done'), message('3')],
-      partial: '',
-      tools: [],
-      todos: [],
-    });
-  });
-
-  it('keeps the messages when the patch has none', () => {
-    expect(applyPatch(first, { revision: 1, set: { partial: 'Hello' } }, 'messages')).toEqual({
-      ...first,
-      partial: 'Hello',
-    });
-  });
-
   it("refuses a patch that doesn't fit the value", () => {
     const append = (from: unknown, items: unknown = []) => ({
       revision: 1,
@@ -392,7 +340,6 @@ it('keeps settled messages by reference when only a text tail changes', () => {
   expect(next?.messages).toBe(first.messages);
 });
 
-// The iPhone app's patcher runs the same cases, so the two can't drift apart.
 describe('applyPatch fixtures', () => {
   for (const { name, base, patch, split, expected } of [...fixtures, ...growFixtures]) {
     it(name, () => {

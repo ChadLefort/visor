@@ -20,7 +20,6 @@ test('a plain letter reads better than the same letter with Shift', () => {
   });
 
   expect(keys['previous-tab']).toEqual(['ctrl+b', 'p']);
-  // With no plain c for it, the shifted one is the owner's key.
   expect(keys['new-session']).toEqual(['ctrl+b', 'shift+c']);
 });
 

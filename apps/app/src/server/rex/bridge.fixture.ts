@@ -147,14 +147,12 @@ type SocketData = {
   stop?: () => void;
 };
 
-/** A terminal that keeps printing. It hands over what it has printed, then the rest as it comes. */
 export type Play = (show: (text: string) => void) => () => void;
 
 type Typed = (block: string, data: string) => void;
 
 type Sized = (block: string, size: Size) => void;
 
-/** A tall terminal on the left and two on the right, in the only window of a session. */
 export const threeTerminals = (
   session: string,
   window: string,
@@ -205,7 +203,6 @@ export const threeTerminals = (
   } satisfies View,
 });
 
-// Each playing terminal has a ticket of its own, which tells its stream apart.
 const ticketFor = (plays: Record<string, Play>, block = '') =>
   block in plays ? ticket(8 + Object.keys(plays).indexOf(block)) : TICKET;
 

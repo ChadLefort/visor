@@ -37,7 +37,6 @@ export type RexStatus = z.infer<typeof RexStatusSchema>;
 
 const RexPaneSchema = z.object({
   id: RexBlockIdSchema,
-  /** The pane as presence and notifications name it, from `rexPaneKey`. */
   paneKey: z.string(),
   label: z.string(),
   program: z.string(),

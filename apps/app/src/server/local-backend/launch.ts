@@ -295,7 +295,7 @@ const HELD_UNANSWERED =
 const waitForBackend = async (
   connect: typeof connectBackend,
   identity: { root: string },
-  launchedAt: number,
+  refusedSince: number,
   timedOut = UNAVAILABLE,
 ) => {
   const deadline = performance.now() + BACKEND_WAIT_MS;
@@ -307,7 +307,7 @@ const waitForBackend = async (
       return client;
     }
 
-    const refusal = await readStartupError(identity.root, launchedAt);
+    const refusal = await readStartupError(identity.root, refusedSince);
 
     if (refusal) {
       await clearStartupError(identity.root).catch(() => {});
@@ -407,7 +407,7 @@ export const ensureBackend = async (
     await retire(existing);
   }
 
-  const launchedAt = Date.now();
+  const askedAt = Date.now();
 
   const held =
     dependencies.held ?? ((profile: string) => profileHeld(join(profile, PROFILE_DATABASE)));
@@ -415,11 +415,13 @@ export const ensureBackend = async (
   // oxlint-disable-next-line visor/comments -- a backend takes the profile's lock before its control socket answers
   // A backend that holds the profile but doesn't answer yet is still starting, or is one this
   // launcher can't speak to: another would only fail on its lock, so this waits for the first.
-  if (await held(root)) return waitForBackend(connect, identity, launchedAt, HELD_UNANSWERED);
+  if (await held(root)) return waitForBackend(connect, identity, askedAt, HELD_UNANSWERED);
 
   await clearStartupError(root).catch(() => {});
   await launchWithPrivateLog(options, root, uid, dependencies.spawn);
   dependencies.onSpawned?.();
 
-  return waitForBackend(connect, identity, launchedAt);
+  // oxlint-disable-next-line visor/comments -- the clock of a WSL distro can jump back by a minute
+  // An older refusal is gone by now, so this one counts whatever time it says.
+  return waitForBackend(connect, identity, 0);
 };

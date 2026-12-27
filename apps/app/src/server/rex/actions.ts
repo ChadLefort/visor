@@ -366,7 +366,6 @@ export const REX_ACTIONS: { [N in StandardRexActionName]: Entry<N> } = {
     keys: { action: 'session_new_numbered' },
     run: (context, { block }) => configAction(context, block, 'session_new_numbered'),
   },
-  // Popup keys are per-name in Rex's keymap, so keys.ts reads them by popup name instead.
   popup: { run: (context, { block, name }) => configAction(context, block, 'popup', { name }) },
   'close-session': {
     run: async ({ control, session }) => {

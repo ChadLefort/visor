@@ -32,15 +32,6 @@ const test = base.extend<{ requests: string[] }>({
       });
       await openFixture(new URL('./ExpandedNavigation.fixture.tsx', import.meta.url));
       await expect(page.locator('[aria-label="Git"]')).toBeAttached();
-      await page.evaluate(() =>
-        Object.assign(window, {
-          visorDesktop: {
-            placeButtons: (spot: string) => {
-              document.documentElement.dataset.frameButtons = spot;
-            },
-          },
-        }),
-      );
       await use(requests);
     },
     { auto: true },

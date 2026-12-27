@@ -414,7 +414,7 @@ test.each(['darwin', 'linux'] as const)(
     await follow({ instances: [server] });
 
     expect(webview.loads.slice(before)).toEqual([`${tower.url}/chat/abc`, `${origin}/`]);
-    expect(menuInstances()).toEqual(['This Mac', 'Server']);
+    expect(menuInstances()).toEqual(['This computer', 'Server']);
     expect(webview.rules.at(-1)).toEqual(['^*', `${origin}/*`, `${server.url}/*`]);
 
     const after = webview.loads.length;

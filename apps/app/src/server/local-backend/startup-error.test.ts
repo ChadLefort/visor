@@ -57,7 +57,7 @@ test('reads only fresh private startup refusals and clears them cleanly', async 
   expect(await readStartupError(root, 0)).toBeUndefined();
 });
 
-test('ensureBackend fails fast with BackendStartupRefusalError when the spawned daemon writes one', async () => {
+test('a refusal from the backend it started ends the wait at once, also when the clock jumped back', async () => {
   const root = await privateRoot();
 
   const refusal = {
@@ -75,7 +75,7 @@ test('ensureBackend fails fast with BackendStartupRefusalError when the spawned 
       {
         connect: async () => undefined,
         spawn: async () => {
-          await writeStartupError(root, refusal);
+          await writeStartupError(root, refusal, () => started - 60_000);
         },
       },
     );

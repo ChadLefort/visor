@@ -71,7 +71,6 @@ test('moves to the next pane from the one the phone shows', async () => {
 
   const methods = rex.calls.map((call) => call.method);
 
-  // Rex moves on from its own focus, so the phone's pane has to take it first.
   expect(methods.indexOf('session.focus_block')).toBeLessThan(
     methods.indexOf('session.focus_next_pane'),
   );

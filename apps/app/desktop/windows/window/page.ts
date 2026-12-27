@@ -33,6 +33,7 @@ type AppPage = {
   url: string;
   home: string;
   instances: readonly DesktopInstance[];
+  readInstances: () => Promise<readonly DesktopInstance[]>;
   preload: string;
 };
 
@@ -42,19 +43,24 @@ const wslPage = async (
 ): Promise<AppPage> => {
   const { distro, origin, profile } = visor;
 
-  const {
-    color,
-    icon = distroIcon(distro),
-    instances: linked,
-  } = await readDesktopInstances(profile);
+  const readInstances = async () => {
+    const {
+      color,
+      icon = distroIcon(distro),
+      instances: linked,
+    } = await readDesktopInstances(profile);
 
-  const instances = desktopInstances(origin, linked, { name: wslLabel(distro), color, icon });
+    return desktopInstances(origin, linked, { name: wslLabel(distro), color, icon });
+  };
+
+  const instances = await readInstances();
 
   return {
     title: windowTitle(distro),
     url: `${origin}/`,
     home: origin,
     instances,
+    readInstances,
     preload:
       desktopSessionPreload(origin) +
       desktopInteractionPreload(
@@ -79,6 +85,7 @@ const otherVisorPage = (url: string, { switching }: DesktopBridgeTokens): AppPag
     url: `${url}/`,
     home: NO_HOME,
     instances,
+    readInstances: async () => instances,
     preload: desktopInteractionPreload(NO_HOME, { switching }, CAPABILITIES, instances),
   };
 };

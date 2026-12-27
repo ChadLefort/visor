@@ -46,7 +46,11 @@ export type SetupOptions = {
   openExternal: (url: string) => void;
 };
 
-type Setup = SetupOptions & { window: SetupWindow; inUse?: InUse };
+type Setup = SetupOptions & {
+  window: SetupWindow;
+  inUse?: InUse;
+  started: (work: Promise<unknown>) => void;
+};
 
 type Next = Step | Connection | 'closed';
 
@@ -73,15 +77,22 @@ const ask = ({ window }: Setup, view: SetupView) =>
     window.show(view);
   });
 
-const cancellable = async <T>({ window }: Setup, work: (signal: AbortSignal) => Promise<T>) => {
+const cancellable = async <T>(
+  { window, started }: Setup,
+  work: (signal: AbortSignal) => Promise<T>,
+) => {
   const cancel = new AbortController();
 
   const stop = window.onAction(({ action }) => {
     if (action === 'cancel') cancel.abort(new Cancelled());
   });
 
+  const working = work(AbortSignal.any([cancel.signal, window.closed]));
+
+  started(working);
+
   try {
-    return await work(AbortSignal.any([cancel.signal, window.closed]));
+    return await working;
   } finally {
     stop();
   }
@@ -447,7 +458,7 @@ const startAsSaved: Step = {
       anyCertificate: true,
     });
 
-    return answers ? { kind: 'visor', url } : anotherVisor(start, url, noAnswer(url));
+    return answers ? { kind: 'visor', url } : anotherVisor(chooseDistro(), url, noAnswer(url));
   },
 };
 
@@ -557,13 +568,33 @@ const follow = async (setup: Setup, first: Step): Promise<Connection | 'closed'>
   return next;
 };
 
-export const runSetup = (entry: SetupEntry, window: SetupWindow, options: SetupOptions) =>
-  Promise.race([
-    follow(
-      { ...options, window, inUse: 'from' in entry ? entry.from : undefined },
-      firstStep(entry),
-    ),
+// oxlint-disable-next-line visor/comments -- the app quits as soon as setup answers `closed`, which would cut off a Visor still being stopped
+export const runSetup = (entry: SetupEntry, window: SetupWindow, options: SetupOptions) => {
+  let running: Promise<unknown> = Promise.resolve();
+
+  const ended = () =>
+    running.then(
+      () => 'closed' as const,
+      () => 'closed' as const,
+    );
+
+  const setup = {
+    ...options,
+    window,
+    inUse: 'from' in entry ? entry.from : undefined,
+    started: (work: Promise<unknown>) => {
+      running = work;
+    },
+  };
+
+  return Promise.race([
+    follow(setup, firstStep(entry)).catch((error: unknown) => {
+      if (window.closed.aborted) return ended();
+
+      throw error;
+    }),
     new Promise<'closed'>((resolve) => {
-      window.closed.addEventListener('abort', () => resolve('closed'), { once: true });
+      window.closed.addEventListener('abort', () => resolve(ended()), { once: true });
     }),
   ]);
+};

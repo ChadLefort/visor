@@ -192,6 +192,14 @@ extension Terminal {
   #expect(terminal.link(column: 8, row: 1) == nil)
 }
 
+@MainActor @Test(.timeLimit(.minutes(1))) func findsAnAddressWithALongRunOfDotsAfterIt() throws {
+  let terminal = try Terminal(columns: 200, rows: 1)
+
+  terminal.write("get https://example.com/a" + String(repeating: ".", count: 100) + " done")
+
+  #expect(terminal.link(column: 6, row: 0)?.url == URL(string: "https://example.com/a"))
+}
+
 @MainActor @Test func findsAnAddressThatWrapsAboveTheRowsShown() throws {
   let terminal = try Terminal(columns: 10, rows: 2)
   let wrapped = URL(string: "https://example.com/long")

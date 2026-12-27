@@ -10,7 +10,7 @@ import type { DesktopBridgeTokens } from '~/desktop/host-bridge';
 import { createDesktopInteractions } from '~/desktop/interaction-host';
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { eventData, newWindowUrl } from '~/desktop/native-event';
-import { linkTarget, nativeNavigationRules } from '~/desktop/navigation';
+import { nativeNavigationRules, navigationRuleList } from '~/desktop/navigation';
 import { createDesktopSessionDelivery } from '~/desktop/session-handoff';
 import { createWindowControls } from '~/desktop/window-controls/controls-host';
 import { windowControlsPreload } from '~/desktop/window-controls/controls-page';
@@ -18,6 +18,7 @@ import { windowControlsPreload } from '~/desktop/window-controls/controls-page';
 import type { Connection } from '../setup/flow';
 import type { VisorInWsl } from '../wsl/connect';
 import { createWslEditor } from './editor';
+import { createLinks } from './links';
 import type { FinishWindow } from './native';
 import { appPage } from './page';
 import { placedOn } from './placement';
@@ -33,6 +34,8 @@ type AppWindowOptions = {
 };
 
 type Page = Awaited<ReturnType<typeof appPage>>;
+
+type Links = ReturnType<typeof createLinks>;
 
 type View = {
   load: (url: string) => void;
@@ -50,6 +53,8 @@ const nothing = () => {};
 
 const originOf = (url: unknown) => (typeof url === 'string' ? URL.parse(url)?.origin : undefined);
 
+const urlsOf = (instances: Page['instances']) => instances.map(({ url }) => url);
+
 const openWindow = ({ title, url, home, instances, preload }: Page) =>
   new BrowserWindow({
     title,
@@ -61,28 +66,14 @@ const openWindow = ({ title, url, home, instances, preload }: Page) =>
     hidden: true,
     frame: placedOn(Screen.getPrimaryDisplay(), { width: 1440, height: 960 }),
     allowedProtocols: { views: false, appData: false },
-    navigationRules: nativeNavigationRules(
-      home,
-      instances.map((instance) => instance.url),
-    ),
+    navigationRules: nativeNavigationRules(home, urlsOf(instances)),
   });
 
 type AppBrowserWindow = ReturnType<typeof openWindow>;
 
-const openLink = (
-  { home, instances }: Pick<Page, 'home' | 'instances'>,
-  view: View,
-  url: unknown,
-) => {
-  const target = linkTarget(url, home, instances);
-
-  if (target?.opens === 'here') view.load(target.url);
-
-  if (target?.opens === 'elsewhere') Utils.openExternal(target.url);
-};
-
 const pageInteractions = (
-  { home, instances }: Page,
+  home: string,
+  links: Links,
   tokens: DesktopBridgeTokens,
   view: View,
   { requests, saveLaunchColors }: AppWindowOptions,
@@ -92,14 +83,14 @@ const pageInteractions = (
     tokens,
     isOwnedView: view.isOwned,
     execute: view.execute,
-    instances: () => instances,
+    instances: links.instances,
     adapter: {
       notify: ({ title, body }) => Utils.showNotification({ title, body }),
       requestPermission: async () => 'granted',
       notificationPermission: async () => 'granted',
       activate: view.reveal,
       open: view.load,
-      openExternal: (url) => openLink({ home, instances }, view, url),
+      openExternal: (url) => void links.open(url),
       restartBackend: requests.restart,
       stopBackend: requests.stop,
       quit: requests.quit,
@@ -184,9 +175,12 @@ const firstLoad = (show: () => void) => {
 const guardClose = (window: AppBrowserWindow, hides: boolean) => {
   let closing = false;
 
-  Electrobun.events.on('before-quit', () => {
+  const quitting = () => {
     closing = true;
-  });
+  };
+
+  Electrobun.events.on('before-quit', quitting);
+  window.on('close', () => Electrobun.events.off('before-quit', quitting));
   window.on('will-close', (event) => {
     if (closing || !hides || !event || typeof event !== 'object' || !('response' in event)) return;
 
@@ -221,7 +215,17 @@ export const openAppWindow = async (options: AppWindowOptions) => {
 
   const controls = createWindowControls({ window, token: controlsToken, execute: view.execute });
 
-  const interactions = pageInteractions(page, tokens, view, options);
+  const links = createLinks({
+    ...page,
+    changed: (instances) => {
+      window.webview.setNavigationRules(navigationRuleList(page.home, urlsOf(instances)));
+      interactions.instancesChanged();
+    },
+    load: view.load,
+    openExternal: Utils.openExternal,
+  });
+
+  const interactions = pageInteractions(page.home, links, tokens, view, options);
   const editor = visor && wslEditorHost({ page, visor, tokens, userData, preferences }, view);
 
   const signIn =
@@ -251,7 +255,7 @@ export const openAppWindow = async (options: AppWindowOptions) => {
 
   // oxlint-disable-next-line visor/comments -- Electrobun on Windows cancels any page load that starts while Ctrl is held, and reports it as this
   const openAgain = (event: unknown) =>
-    setTimeout(() => openLink(page, view, newWindowUrl(event)), LOAD_AGAIN_MS);
+    setTimeout(() => void links.open(newWindowUrl(event)), LOAD_AGAIN_MS);
 
   Electrobun.events.on(messages, receive);
   Electrobun.events.on(newWindows, openAgain);

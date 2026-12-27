@@ -75,8 +75,10 @@ extension Terminal {
 
   // oxlint-disable-next-line visor/comments -- Ghostty's own pattern for a web address
   // An address may hold parentheses, but not the punctuation or brackets around it.
+  // One character at a time: a repeat inside a repeat takes twice as long for every dot after an address.
   private static let address = try? NSRegularExpression(
-    pattern: #"https?://(?:\[[:0-9a-f]+\](?::[0-9]+)?|[\w\-.~:/?#@!$&*+,;=%]+(?:[(\[]\w*[)\]])?)+(?<![,.:;!?])"#,
+    pattern:
+      #"https?://(?:\[[:0-9a-f]+\](?::[0-9]+)?|[\w\-.~:/?#@!$&*+,;=%]|(?<=[\w\-.~:/?#@!$&*+,;=%])[(\[]\w*[)\]])+(?<![,.:;!?])"#,
     options: .caseInsensitive)
 
   private static let path = try? NSRegularExpression(

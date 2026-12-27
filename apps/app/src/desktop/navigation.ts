@@ -57,7 +57,7 @@ export const linkTarget = (
 };
 
 // Native rules are evaluated before navigation; will-navigate is only a notification.
-const navigationRuleList = (origin: string, instances: readonly string[] = []) => [
+export const navigationRuleList = (origin: string, instances: readonly string[] = []) => [
   '^*',
   `${ownedOrigin(`${origin}/`)}/*`,
   ...instances.flatMap((url) => (url === origin ? [] : [`${url}/*`])),
