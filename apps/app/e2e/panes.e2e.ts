@@ -9,6 +9,7 @@ test('the docked terminal follows the focused chat without taking its cursor', a
   await page.setViewportSize({ width: 1600, height: 900 });
   await visit(page, `/chat/${first.key}`);
   await page.getByRole('button', { name: 'New pane' }).click();
+  await page.getByPlaceholder('What goes in this pane?').fill(second.summary);
   await page.getByRole('option', { name: second.summary }).first().click();
   await expect(page).toHaveURL(new RegExp(`${second.key}$`));
 

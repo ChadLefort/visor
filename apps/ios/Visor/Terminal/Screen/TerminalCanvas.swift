@@ -9,6 +9,7 @@ private func - (point: CGPoint, by: CGPoint) -> CGPoint { CGPoint(x: point.x - b
 final class TerminalCanvas: UIView, UIKeyInput {
   var terminal: Terminal? { didSet { resized(force: true) } }
   var send: ([UInt8]) -> Void = { _ in }
+  var sendTurns: ([UInt8]) -> Void = { _ in }
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
   var takeModifiers: () -> TerminalModifiers = { [] }
   var onFontSize: (CGFloat) -> Void = { _ in }
@@ -35,7 +36,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
   private lazy var editMenu = UIEditMenuInteraction(delegate: self)
   var focusesOnAppear = true
   var acceptsInput = true
-  var onTap: (() -> Void)?
+  var openKeyboard: (() -> Bool)?
 
   init() {
     super.init(frame: .zero)
@@ -158,14 +159,16 @@ final class TerminalCanvas: UIView, UIKeyInput {
 
   // MARK: Gestures
 
-  @objc private func tapped() {
-    if selection != nil {
-      clearSelection()
-    } else if let onTap {
-      onTap()
-    } else if !isFirstResponder {
-      _ = becomeFirstResponder()
-    }
+  @objc private func tapped(_ tap: UITapGestureRecognizer) {
+    guard selection == nil else { return clearSelection() }
+
+    let opened = openKeyboard.map { $0() } ?? (!isFirstResponder && becomeFirstResponder())
+
+    guard !opened, acceptsInput, let terminal else { return }
+
+    let at = gridPoint(tap.location(in: self))
+
+    send(terminal.click(column: at.column, row: at.row))
   }
 
   @objc private func dragged(_ pan: UIPanGestureRecognizer) {
@@ -263,7 +266,7 @@ final class TerminalCanvas: UIView, UIKeyInput {
     if turns.isEmpty {
       setNeedsDisplay()
     } else {
-      send(turns)
+      sendTurns(turns)
     }
   }
 

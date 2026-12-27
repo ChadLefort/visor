@@ -266,6 +266,7 @@ private struct TerminalSurface: NSViewRepresentable {
     canvas.selectionColor = session.selection
     canvas.fixedGrid = session.transport.mirrored
     canvas.send = { [weak session] in session?.send($0) }
+    canvas.sendTurns = { [weak session] in session?.scroll($0) }
     canvas.paste = { [weak session] in session?.paste($0) }
     // oxlint-disable-next-line visor/comments -- the server replays a shell's output at the width it was printed
     // The stream opens once the canvas knows its size, so a shell that was already running replays into a

@@ -164,6 +164,16 @@ private let escape: UInt8 = 0x1B
   #expect(terminal.wheel(rows: 1, column: 2, row: 1) == Array("\u{1B}[<65;3;2M".utf8))
 }
 
+@MainActor @Test func clicksReachOnlyAProgramThatTracksTheMouse() throws {
+  let terminal = try Terminal(columns: 10, rows: 4)
+
+  #expect(terminal.click(column: 2, row: 1).isEmpty)
+
+  terminal.write("\u{1B}[?1000h\u{1B}[?1006h")
+
+  #expect(terminal.click(column: 2, row: 1) == Array("\u{1B}[<0;3;2M\u{1B}[<0;3;2m".utf8))
+}
+
 @MainActor @Test func drawsEachStyleAProgramAsksFor() throws {
   let terminal = try Terminal(columns: 10, rows: 1)
 
