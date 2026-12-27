@@ -1,3 +1,5 @@
+import { keepText } from '@visor/app/desktop/electrobun/kept-text';
+
 import { withWebSecurity } from './web-security';
 
 const build = process.env.ELECTROBUN_BUILD_DIR;
@@ -14,3 +16,4 @@ if (!library || others.length) {
 }
 
 await Bun.write(library, withWebSecurity(await Bun.file(library).bytes()));
+await keepText(build);

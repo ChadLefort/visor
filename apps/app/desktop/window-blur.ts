@@ -1,4 +1,4 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 import type { Pointer } from 'bun:ffi';
 
 // Ghostty's background-blur-radius: the window server blurs whatever is behind a see-through
@@ -18,7 +18,7 @@ const load = () => {
     objc_msgSend: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.i64 },
   });
 
-  const windowNumber = objc.symbols.sel_registerName(ptr(Buffer.from('windowNumber\0')));
+  const windowNumber = objc.symbols.sel_registerName(Buffer.from('windowNumber\0'));
 
   return (window: Pointer, radius: number) => {
     const number = Number(objc.symbols.objc_msgSend(window, windowNumber));

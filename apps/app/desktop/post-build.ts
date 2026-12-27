@@ -15,6 +15,7 @@ import {
 } from './build-version';
 import { keepEnglishLocales, keepEnglishPaks } from './cef-locales';
 import { compileLauncher, compileNotifier } from './compile-launcher';
+import { keepText } from './electrobun/kept-text';
 import { CEF_FRAMEWORK, signMacFramework } from './framework-signing';
 import { finishMacHelperBundles } from './helper-bundles';
 import { readInfoPlist, writeInfoPlist } from './info-plist';
@@ -130,6 +131,7 @@ chmodSync(join(binaries, 'bun'), 0o755);
 // Ours in place of Electrobun's: Bun starts without reading a .env, in a known environment.
 await compileLauncher(join(project, 'desktop/launcher.c'), join(binaries, 'launcher'));
 chmodSync(join(binaries, 'launcher'), 0o755);
+await keepText(app);
 
 if (platform === 'macos-arm64') await finishMacBundle();
 else await keepEnglishPaks(join(binaries, 'cef/locales'));

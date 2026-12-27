@@ -1,4 +1,4 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 import type { Pointer } from 'bun:ffi';
 
 // An experiment: hides macOS's button beside selected text (WebKit's "Siri affordance", the
@@ -31,7 +31,7 @@ const loadRuntime = (): ObjcRuntime => {
   });
 
   const { symbols } = objc;
-  const name = (text: string) => ptr(Buffer.from(`${text}\0`));
+  const name = (text: string) => Buffer.from(`${text}\0`);
   const selector = (text: string) => symbols.sel_registerName(name(text));
 
   return {

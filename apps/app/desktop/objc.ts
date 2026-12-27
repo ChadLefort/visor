@@ -1,4 +1,4 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 
 export const OBJC_LIBRARY = '/usr/lib/libobjc.A.dylib';
 
@@ -9,7 +9,7 @@ export const loadObjc = () => {
     objc_msgSend: { args: [FFIType.ptr, FFIType.ptr], returns: FFIType.ptr },
   });
 
-  const name = (text: string) => ptr(Buffer.from(`${text}\0`));
+  const name = (text: string) => Buffer.from(`${text}\0`);
 
   return {
     name,

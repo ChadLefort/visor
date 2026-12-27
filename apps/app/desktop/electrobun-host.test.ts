@@ -51,6 +51,7 @@ const listen =
   };
 
 class BrowserWindow {
+  id = windows.length + 1;
   ptr = null;
   webview: FakeView & Record<string, unknown>;
   handlers = new Map<string, ((event: unknown) => void)[]>();

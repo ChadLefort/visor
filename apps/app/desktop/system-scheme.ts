@@ -1,4 +1,4 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 
 import type { Scheme } from '@visor/shared/appearance/themes';
 
@@ -17,7 +17,7 @@ const isDark = () => {
   });
 
   const string = (text: string) =>
-    symbols.CFStringCreateWithCString(null, ptr(Buffer.from(`${text}\0`)), UTF8);
+    symbols.CFStringCreateWithCString(null, Buffer.from(`${text}\0`), UTF8);
 
   return (
     symbols.CFPreferencesCopyAppValue(
