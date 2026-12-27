@@ -37,7 +37,7 @@ export const drawAppearance = (appearance: Appearance, scheme: Scheme) => {
   const auto = appearance.theme === AUTO_THEME;
   const theme = resolveTheme(appearance, scheme);
   const css = auto ? autoThemeCss : themeCss(theme);
-  const { bg, text, dim, accent, sidebar } = readablePalette(theme);
+  const { bg, text, dim, accent } = readablePalette(theme);
   const dots = backgroundOf(appearance) === 'dots';
 
   previewTheme(theme, css);
@@ -52,7 +52,6 @@ export const drawAppearance = (appearance: Appearance, scheme: Scheme) => {
     text,
     dim,
     accent,
-    sidebar,
     dots,
     ...(auto ? { auto } : {}),
   });

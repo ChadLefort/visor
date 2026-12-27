@@ -65,11 +65,13 @@ Agents and tools are the distro's own. Install `gh`, Claude Code and the rest in
 
 ## Close, switch and stop
 
+[The window](/docs/settings/desktop/#the-window-on-linux-and-windows) works as it does on Linux.
+
 Closing the window hides it. Visor's icon stays in the Windows tray, and your agents keep working. Its menu says which distro Visor is running in and how many agents are working, and has:
 
 - **Open Visor**, which brings the window back. So does opening Visor from the Start menu.
 - **Switch distro**, which stops Visor in this distro and starts it in another. Each distro has its own chats and settings, and only one can run Visor at a time, because they share one network.
-- **Stop Visor and its agents**, which stops Visor in the distro and quits the app. It asks first unless no agents are working.
+- **Stop Visor and its agents**, which stops Visor in the distro and quits the app. It asks first unless no agents are working. **Quit Visor** in the window's ☰ menu does the same.
 
 Signing out of Windows or shutting it down stops the distro too. Agents that were working carry on when Visor starts again.
 
@@ -118,7 +120,7 @@ A distro isn't on your home network by default, so [Share on this network](/docs
    New-NetFirewallHyperVRule -Name "Visor" -DisplayName "Visor" -Direction Inbound -VMCreatorId "{40E0AC32-46A5-438A-A0B2-2B479E8F2E90}" -Protocol TCP -LocalPorts 3140,3141 -Profiles Private
    ```
 
-4. In the distro, run `sudo apt install avahi-utils`, which Visor uses to announce its `.local` name.
+4. In the distro, run `sudo apt update && sudo apt install avahi-utils`, which Visor uses to announce its `.local` name.
 5. Open Visor and [share it and add your phone](/docs/install/signing-in/#reach-visor-from-your-phone) as usual.
 
 To undo it, take the line out of `.wslconfig`, run `wsl --shutdown` again, and run `Remove-NetFirewallHyperVRule -Name "Visor"` as administrator.

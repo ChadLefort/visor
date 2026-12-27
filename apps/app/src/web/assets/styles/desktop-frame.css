@@ -30,7 +30,7 @@
 
 /* The rows that can sit at the top of the window: they drag it, while their controls stay
    clickable. */
-:root[data-desktop-frame]
+:root:is([data-desktop-frame], [data-window-controls])
   :is(
     .topbar,
     .sidebar-heading,
@@ -48,9 +48,10 @@
     .markdown-focus .markdown-editor-bar
   ) {
   --electrobun-app-region: drag;
+  app-region: drag;
 }
 
-:root[data-desktop-frame]
+:root:is([data-desktop-frame], [data-window-controls])
   :is(
     .topbar,
     .sidebar-heading,
@@ -68,6 +69,7 @@
   )
   :is(a, button, input, select, textarea, label, [role='button'], [role='combobox'], [tabindex]) {
   --electrobun-app-region: no-drag;
+  app-region: no-drag;
 }
 
 @media (--wider-than-phone) {

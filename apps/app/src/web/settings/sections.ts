@@ -4,6 +4,7 @@ import type { Session } from '@visor/shared/auth/auth';
 import { NEW_TAB_SECTIONS } from '@visor/shared/browser/new-tab-choices';
 import { SEARCH_ENGINES } from '@visor/shared/browser/search-engine';
 import { RELEASE_CHECK } from '@visor/shared/build/new-release';
+import { HELP_LINKS } from '@visor/shared/help/help-links';
 import { LINK_SYNC, NEARBY_WORDS, VM_INSTANCES } from '@visor/shared/link/link-words';
 import { VIEWS } from '@visor/shared/navigation/views';
 import type { SettingId, SettingsSnapshot, SettingsValues } from '@visor/shared/settings/settings';
@@ -35,6 +36,7 @@ export const GROUPS = [
   'Connections',
   'This computer',
   'Advanced',
+  'About',
 ] as const;
 
 type SettingControl = { id: SettingId | `${string}.${string}`; label: string };
@@ -524,6 +526,13 @@ const SECTION_LIST = [
       'privacy',
     ],
     heading: true,
+  },
+  {
+    id: 'help',
+    group: 'About',
+    title: 'Help',
+    settings: HELP_LINKS.map(({ id, label }) => ({ id: `help.${id}` as const, label })),
+    terms: ['docs', 'guide', 'support', 'bug', 'issue', 'changelog', 'version', 'github'],
   },
 ] as const satisfies readonly SectionDefinition[];
 

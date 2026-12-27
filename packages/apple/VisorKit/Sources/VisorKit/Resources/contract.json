@@ -5630,7 +5630,28 @@
   "visorService": "_visor._tcp",
   "visorTitle": "Visor",
   "siteTicketParam": "visor-site-ticket",
-  "siteOrigin": "https://visor.chadlefort.com",
+  "helpLinks": [
+    {
+      "id": "docs",
+      "label": "Documentation",
+      "url": "https://visor.chadlefort.com/docs/"
+    },
+    {
+      "id": "releases",
+      "label": "Release notes",
+      "url": "https://github.com/ChadLefort/visor/releases"
+    },
+    {
+      "id": "problem",
+      "label": "Report a problem",
+      "url": "https://github.com/ChadLefort/visor/issues/new/choose"
+    },
+    {
+      "id": "privacy",
+      "label": "Privacy policy",
+      "url": "https://visor.chadlefort.com/privacy/"
+    }
+  ],
   "eventStream": {
     "pingMs": 5000,
     "staleMs": 15000,
@@ -16396,7 +16417,8 @@
       "Work",
       "Connections",
       "This computer",
-      "Advanced"
+      "Advanced",
+      "About"
     ],
     "sections": [
       {
@@ -17492,6 +17514,41 @@
           {
             "id": "errorReports",
             "label": "Send error reports"
+          }
+        ]
+      },
+      {
+        "id": "help",
+        "group": "About",
+        "title": "Help",
+        "icon": "CircleQuestionMark",
+        "brand": false,
+        "terms": [
+          "docs",
+          "guide",
+          "support",
+          "bug",
+          "issue",
+          "changelog",
+          "version",
+          "github"
+        ],
+        "settings": [
+          {
+            "id": "help.docs",
+            "label": "Documentation"
+          },
+          {
+            "id": "help.releases",
+            "label": "Release notes"
+          },
+          {
+            "id": "help.problem",
+            "label": "Report a problem"
+          },
+          {
+            "id": "help.privacy",
+            "label": "Privacy policy"
           }
         ]
       }

@@ -56,6 +56,7 @@ public struct SettingsSection: Decodable, Sendable, Hashable, Identifiable {
     "Network": "network", "Globe": "globe", "Puzzle": "puzzlepiece.extension", "Frame": "photo.artframe",
     "AppWindow": "macwindow", "Power": "power", "ShieldCheck": "checkmark.shield", "Smartphone": "iphone",
     "ArchiveArrowUp": "archivebox", "SlidersHorizontal": "slider.horizontal.3",
+    "CircleQuestionMark": "questionmark.circle",
   ]
 
   public static func search(_ sections: [SettingsSection], _ query: String) -> [Found] {

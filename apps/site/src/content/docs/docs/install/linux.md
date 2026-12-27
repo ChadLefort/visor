@@ -25,7 +25,7 @@ Open Visor from your app menu. The desktop app signs in automatically with your 
 
 ## Close and quit
 
-Closing the window quits the desktop app while leaving the backend running for crons, Discord and remote devices. Relaunch from your app menu, or stop the backend from Settings, Background (**Stop Visor's backend**). The same page has **Start Visor when you log in**.
+[The window](/docs/settings/desktop/#the-window-on-linux-and-windows) has its own buttons and a ☰ menu in place of a title bar. Closing it quits the desktop app while leaving the backend running for crons, Discord and remote devices. Relaunch from your app menu, or stop the backend from Settings, Background (**Stop Visor's backend**). The same page has **Start Visor when you log in**.
 
 ## Update and uninstall
 

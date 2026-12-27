@@ -2,7 +2,14 @@ import { expect, test } from 'bun:test';
 
 import * as z from 'zod/mini';
 
-import { desktopMenu, menuAction, menuInstance, MenuKeysSchema, MenuViewsSchema } from './menu';
+import {
+  desktopMenu,
+  menuAction,
+  menuHelp,
+  menuInstance,
+  MenuKeysSchema,
+  MenuViewsSchema,
+} from './menu';
 
 const INSTANCES = [
   { name: 'MacBook', url: 'https://mac.test' },
@@ -69,6 +76,15 @@ test('only known pages, commands and instances come back from a click', () => {
   expect(menuAction('visor-close')).toBeUndefined();
   expect(menuInstance('instance:1', INSTANCES)?.name).toBe('Tower');
   expect(menuInstance('instance:7', INSTANCES)).toBeUndefined();
+});
+
+test('Help opens the docs', () => {
+  expect(labelled(submenu('Help'), 'Documentation')).toEqual({
+    label: 'Documentation',
+    action: 'help:docs',
+  });
+  expect(menuHelp('help:docs')).toBe('https://visor.chadlefort.com/docs/');
+  expect(menuHelp('help:elsewhere')).toBeUndefined();
 });
 
 test('File has Close Window on ⌘W, which the host handles by hiding the window', () => {

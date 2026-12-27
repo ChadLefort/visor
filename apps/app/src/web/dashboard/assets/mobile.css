@@ -3,6 +3,13 @@
   container: workspace-header / inline-size;
 }
 
+@container workspace-header (max-width: 910px) {
+  .workspace-summary .jira-summary,
+  .workspace-summary time {
+    display: none;
+  }
+}
+
 @container workspace-header (max-width: 640px) {
   .desktop-development-overview {
     display: none;

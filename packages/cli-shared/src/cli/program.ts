@@ -21,7 +21,8 @@ import {
 import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { parsePortRange } from '@visor/shared/network';
-import { defineCommand, runMain } from 'citty';
+import { docsUrl } from '@visor/shared/site';
+import { defineCommand, runMain, showUsage } from 'citty';
 import type { ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
 import { errorMessage } from '../error-message';
@@ -470,6 +471,11 @@ const allCommands = async <Config extends CliConfig>(options: VisorCli<Config>) 
   };
 };
 
+const showHelp: typeof showUsage = async (command, parent) => {
+  await showUsage(command, parent);
+  console.log(`Docs: ${docsUrl('settings/cli/')}`);
+};
+
 export const runProgram = async <Config extends CliConfig>(options: VisorCli<Config>) => {
   const main: CommandDef = defineCommand({
     meta: {
@@ -482,5 +488,5 @@ export const runProgram = async <Config extends CliConfig>(options: VisorCli<Con
     default: 'menu',
   });
 
-  await runMain(main);
+  await runMain(main, { showUsage: showHelp });
 };

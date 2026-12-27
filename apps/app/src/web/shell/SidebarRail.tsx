@@ -13,6 +13,7 @@ import { Button } from 'react-aria-components';
 import { createPortal } from 'react-dom';
 
 import { useDashboardPart } from '~/web/data/dashboard';
+import { AppMenu } from '~/web/help/AppMenu';
 import { PAGE_DRAG, useCanSplit, useTiled } from '~/web/panes/window/pane-window';
 import { viewPath } from '~/web/router/search';
 import { useDashboardView } from '~/web/router/workspace-state';
@@ -138,6 +139,7 @@ const SidebarRailContent = ({
   return (
     <div className="sidebar-rail" {...{ [VIM.pane]: true, [VIM.controls]: true }} {...jump}>
       <div className="sidebar-heading">
+        <AppMenu />
         <Link to="/" className="brand" aria-label="Visor home" onClick={onNavigate}>
           <span className="brand-icon">
             <MascotMark />

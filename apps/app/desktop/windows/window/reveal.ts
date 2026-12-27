@@ -9,3 +9,7 @@ export const revealer =
     window.show();
     window.activate();
   };
+
+// oxlint-disable-next-line visor/comments -- Windows gives the keyboard of a window you switch back to to the window itself, and Electrobun passes it on to the page only here
+export const keepKeyboardInPage = (window: Pick<BrowserWindow, 'on' | 'activate'>) =>
+  window.on('focus', () => window.activate());

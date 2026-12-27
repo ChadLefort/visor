@@ -34,6 +34,7 @@ const interactions = ({
       setMenuViews: () => {},
       restartBackend: () => {},
       stopBackend: () => {},
+      quit: () => {},
       windowLook: () => ({ opacity: 1, blur: 0 }),
       setWindowLook: () => {},
       setLaunchColors: () => {},
@@ -791,6 +792,46 @@ test("only this Mac's page can ask to restart or stop its backend", () => {
   host.receive({ token, kind: 'restart', payload: 'now' });
   host.receive({ token, kind: 'stop' });
   expect([restarts, stops]).toEqual([[false, false, true], 1]);
+});
+
+test('an app that draws its own window buttons lets every page it shows quit it', () => {
+  const quitFrom = (windowControls: boolean) => {
+    const messages: unknown[] = [];
+
+    const window: {
+      top?: unknown;
+      visorDesktop?: DesktopBrowserBridge;
+      __electrobunSendToHost: (message: unknown) => void;
+    } = { __electrobunSendToHost: (message) => messages.push(message) };
+
+    window.top = window;
+    runInNewContext(
+      desktopInteractionPreload(origin, tokens, hostCapabilities({ windowControls })),
+      { window, location: { origin }, self: { origin } },
+    );
+    askedForInstances(messages);
+    window.visorDesktop?.quit?.();
+
+    return messages;
+  };
+
+  expect(quitFrom(true)).toEqual([{ token, kind: 'quit', payload: undefined }]);
+  expect(quitFrom(false)).toEqual([]);
+
+  let quits = 0;
+
+  const host = interactions({
+    adapter: {
+      quit: () => {
+        quits += 1;
+      },
+    },
+  });
+
+  host.receive({ token: 'forged', kind: 'quit' });
+  expect(quits).toBe(0);
+  host.receive({ token: tokens.switching, kind: 'quit' });
+  expect(quits).toBe(1);
 });
 
 test('links to other sites go to the host, from a click or window.open, and Visor links stay', () => {

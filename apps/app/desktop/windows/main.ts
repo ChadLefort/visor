@@ -12,7 +12,7 @@ import { runSetup } from './setup/flow';
 import { openSetupWindow } from './setup/setup-window';
 import { windowsSystem } from './system/system';
 import { openAppWindow } from './window/app-window';
-import { captionPainter } from './window/caption';
+import { windowFinisher } from './window/native';
 import { savedChoice } from './window/saved';
 import { createSession } from './window/session';
 import { isOnlyVisor } from './window/single';
@@ -97,7 +97,7 @@ const linuxBuild = async () => {
 
 const openVisor = async () => {
   const build = await linuxBuild();
-  const paintCaption = captionPainter(join(resources, ICON_FILE));
+  const finishWindow = windowFinisher(join(resources, ICON_FILE));
   let launchColors = await readLaunchColors(userData, 'dark');
 
   const setupOptions = {
@@ -112,7 +112,7 @@ const openVisor = async () => {
 
   return createSession({
     openSetup: (entry) => {
-      const window = openSetupWindow(launchColors, paintCaption);
+      const window = openSetupWindow(launchColors, finishWindow);
 
       return { ...window, result: runSetup(entry, window, setupOptions) };
     },
@@ -121,8 +121,7 @@ const openVisor = async () => {
         connection,
         requests,
         userData,
-        launchColors,
-        paintCaption,
+        finishWindow,
         saveLaunchColors: (colors) => {
           launchColors = colors;
           writeLaunchColors(userData, colors).catch((error: unknown) => {

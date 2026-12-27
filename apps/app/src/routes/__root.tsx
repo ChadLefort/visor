@@ -64,6 +64,7 @@ import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 import '@visor/ui/assets/styles/motion.css';
 import '~/web/assets/styles/desktop-frame.css';
+import '~/web/assets/styles/window-controls.css';
 import '~/web/assets/styles/phone-host.css';
 import '~/web/shared/layout/assets/scrollbars.css';
 

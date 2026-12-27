@@ -141,12 +141,14 @@ struct SettingsPages {
           terms: ["Logs", "Copy diagnostics", "Export diagnostics", "Debug", "Support"]
         ) {
           DiagnosticsView()
-        },
-        SettingsRow("Privacy policy", "hand.raised", opens: VisorSite.page("/privacy/"), terms: ["Privacy"]),
-        SettingsRow("Open-source notices", "doc.text", terms: ["Licences", "Licenses"]) {
-          NoticesView()
-        },
-      ])
+        }
+      ]
+        + HelpLink.all.map { SettingsRow($0.label, $0.icon, opens: $0.url, terms: ["Help"]) }
+        + [
+          SettingsRow("Open-source notices", "doc.text", terms: ["Licences", "Licenses"]) {
+            NoticesView()
+          }
+        ])
   }
 
   func linkedRows(_ query: String) -> [LinkMember] {
@@ -161,5 +163,16 @@ struct SettingsPages {
     async let providers: Void = logins.load(app)
 
     _ = await (settings, speech, providers)
+  }
+}
+
+extension HelpLink {
+  fileprivate var icon: String {
+    switch id {
+    case .docs: "book"
+    case .releases: "scroll"
+    case .problem: "exclamationmark.bubble"
+    case .privacy: "hand.raised"
+    }
   }
 }

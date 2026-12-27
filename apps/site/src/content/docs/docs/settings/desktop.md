@@ -13,6 +13,12 @@ Because the backend runs from inside the app bundle, stop it and quit Visor befo
 
 **About Visor** shows the version. In the web-based app it also has the build commit (such as **Version 0.1.0 (abc123def)**), where `-dirty` marks uncommitted source changes and `no-commit` marks a build without git. In every app, the backend logs the version and commit on startup.
 
+## The window on Linux and Windows
+
+The window has no title bar. Drag Visor's top row to move it, and double-click that row to maximize it or put it back. The buttons to minimize, maximize and close are in the top right corner, in your theme's colors. F11 fills the screen, and pressing it again goes back.
+
+**☰** at the top of the rail has **New chat**, **Settings**, the [Help links](/docs/settings/settings/#help), **Restart Visor** and **Quit Visor**. On Linux, **Quit Visor** leaves the backend running, just like closing the window. On Windows it stops Visor and its agents too, and asks first unless no agents are working. In a narrow window ☰ opens the sidebar instead.
+
 ## Close versus quit
 
 On macOS, closing the window (⌘W) hides it while Visor keeps running and delivering notifications. Click the Dock icon to reopen it, or press ⌘Q to quit the window. With the window closed, the Mac app's menu bar icon still shows what needs you and what's running. From there you can approve a stage, start a chat, choose **Talk to Visor**, or **Pause automatic runs**. The Dock icon counts what needs you, and its right-click menu has **New Chat** and **Recent Chats**.

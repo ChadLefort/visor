@@ -161,6 +161,23 @@ test('restarting stops Visor and starts it again', async () => {
   expect(setups.map(({ entry }) => entry.kind)).toEqual(['start', 'start']);
 });
 
+test('quitting from the menu stops the Visor in WSL, and only leaves one elsewhere', async () => {
+  const local = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await local.opened(ubuntu.connection);
+  local.latest().window.quit();
+  await settled();
+  expect(local.did).toEqual(['reveal', 'ask stop', 'close', 'quit']);
+  expect(ubuntu.stops).toBe(1);
+
+  const elsewhere = running();
+
+  await elsewhere.opened({ kind: 'visor', url: 'https://studio.example' });
+  elsewhere.latest().window.quit();
+  expect(elsewhere.did).toEqual(['quit']);
+});
+
 test('switching leaves the distro in use only once it has stopped', async () => {
   const { session, did, state, latest, opened } = running();
   const ubuntu = visorIn('Ubuntu');

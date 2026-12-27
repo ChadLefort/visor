@@ -63,8 +63,9 @@ ${introEyeKeyframes('launch-eye')}
 ${scanKeyframes}`;
 
 const style = (colors: LaunchColors) =>
-  `html,body{margin:0;height:100%;background:${colors.background};color-scheme:dark}
-body{display:grid;place-items:center;overflow:hidden}
+  `:root{--text:${colors.text}}
+html,body{margin:0;height:100%;background:${colors.background};color-scheme:dark}
+body{display:grid;place-items:center;overflow:hidden;app-region:drag;--electrobun-app-region:drag}
 ${splashStyle}`;
 
 export const splash = (colors: LaunchColors) =>

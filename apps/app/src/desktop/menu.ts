@@ -1,4 +1,5 @@
 import { desktopAppName } from '@visor/shared/build/desktop-runtime';
+import { HELP_LINKS } from '@visor/shared/help/help-links';
 import {
   bindingProblem,
   definition,
@@ -168,6 +169,11 @@ const WINDOW_MENU: MenuItem = {
   ],
 };
 
+const HELP_MENU: MenuItem = {
+  label: 'Help',
+  submenu: HELP_LINKS.map(({ id, label }) => ({ label, action: `help:${id}` })),
+};
+
 export const desktopMenu = (
   instances: readonly DesktopInstance[] = [],
   keys: MenuKeys = {},
@@ -180,6 +186,7 @@ export const desktopMenu = (
   VIEW_MENU,
   goMenu(instances, keys, views),
   WINDOW_MENU,
+  HELP_MENU,
 ];
 
 export const menuAction = (action: unknown): DesktopMenuAction | undefined => {
@@ -195,6 +202,9 @@ export const menuAction = (action: unknown): DesktopMenuAction | undefined => {
 
   return undefined;
 };
+
+export const menuHelp = (action: unknown) =>
+  HELP_LINKS.find(({ id }) => action === `help:${id}`)?.url;
 
 export const menuInstance = (action: unknown, instances: readonly DesktopInstance[]) => {
   if (typeof action !== 'string' || !action.startsWith('instance:')) return undefined;

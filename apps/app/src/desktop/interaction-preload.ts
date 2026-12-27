@@ -85,7 +85,7 @@ export const desktopInteractionPreload = (
       return open?.call(window, value, ...rest) ?? null;
     };
     Object.defineProperty(window, 'visorDesktop', { value: Object.freeze({
-      capabilities: Object.freeze({ notifications, windowLook, frame, pane: ${JSON.stringify(capabilities.pane)}, background: ${JSON.stringify(capabilities.background)} }),
+      capabilities: Object.freeze({ notifications, windowLook, frame, windowControls: ${JSON.stringify(capabilities.windowControls)}, pane: ${JSON.stringify(capabilities.pane)}, background: ${JSON.stringify(capabilities.background)} }),
       get instances() { return instances; },
       onInstances: listener => { instanceListeners.add(listener); return () => instanceListeners.delete(listener); },
       switchInstance: (url, page) => {
@@ -129,6 +129,7 @@ export const desktopInteractionPreload = (
       setMenuKeys: keys => { send('menu-keys', keys); },
       setMenuViews: views => { send('menu-views', views); },
       clearBrowser: partition => { send('clear-browser', partition); },
+      ...(${JSON.stringify(capabilities.windowControls)} ? { quit: () => { send('quit'); } } : {}),
       ...(isHome ? {
         restartBackend: options => { send('restart', options?.confirm === false ? 'now' : 'ask'); },
         setLaunchColors: colors => { send('launch-colors', colors); },

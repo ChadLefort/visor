@@ -15,6 +15,7 @@ Settings has one page per section, grouped in the sidebar. The pictures here sho
 | Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/)                                                              |
 | This computer | Mac app window, Background, macOS permissions, Simulators                                                                          |
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
+| About         | [Help](#help)                                                                                                                      |
 
 `/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window and macOS permissions appear only in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend. Background and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear in that app and in the Linux app, on their own backend.
 
@@ -22,7 +23,7 @@ The Mac app has the same groups and opens on the page you last used. It differs 
 
 - **General** also has General, with **Launch Visor at login**, and Authentication, with your password, two-factor codes, passkeys and single sign-on.
 - **This computer** has only Permissions and Simulators. The window's look is in Appearance.
-- **Advanced** also has Error reports, and an **About** group has Diagnostics, Privacy policy and Open-source notices.
+- **Advanced** also has Error reports, and an **About** group has Diagnostics, the [Help links](#help) and Open-source notices.
 
 The iPhone app groups its pages differently and has no Simulators page.
 
@@ -36,6 +37,10 @@ Saving works in two ways:
 Search in the sidebar matches setting names, section names and keywords. Picking a result in the web app jumps to and focuses the matching control. In the Mac app it opens the page.
 
 To revisit first-run setup without losing existing values, open Settings, Account and choose **Run setup again**.
+
+## Help
+
+Settings, Help links to these docs, the release notes, the form for reporting a problem and the privacy policy. In the Mac and iPhone apps the same links are in Settings under **About**, and on a Mac they are in the **Help** menu too.
 
 ## Appearance
 

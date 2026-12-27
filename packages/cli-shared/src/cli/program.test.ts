@@ -66,6 +66,8 @@ it('registers shared command groups and nested worktree help', async () => {
     expect(main.stdout).toContain(command);
   }
 
+  expect(main.stdout).toContain('Docs: https://visor.chadlefort.com/docs/settings/cli/');
+
   expect(worktree.code).toBe(0);
   expect(worktree.stdout).toContain('local|origin');
   expect(worktree.stdout).toContain('create');

@@ -113,6 +113,10 @@ struct VisorCommands: Commands {
 
       instances
     }
+
+    CommandGroup(replacing: .help) {
+      ForEach(HelpLink.all) { Link($0.label, destination: $0.url) }
+    }
   }
 
   private func item(_ title: String, _ action: String, _ commands: KeyCommands, keyed: Bool = true) -> some View {

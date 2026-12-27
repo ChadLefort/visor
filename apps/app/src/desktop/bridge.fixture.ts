@@ -6,6 +6,7 @@ export const hostCapabilities = (
   notifications: true,
   windowLook: false,
   frame: false,
+  windowControls: false,
   chooseFolder: true,
   popups: true,
   pane: true,

@@ -9,7 +9,6 @@ export const LaunchColorsSchema = z.object({
   text: color(),
   dim: color(),
   accent: color(),
-  sidebar: z.optional(color()),
   dots: z.boolean(),
   auto: z.optional(z.boolean()),
 });
@@ -17,7 +16,7 @@ export const LaunchColorsSchema = z.object({
 export type LaunchColors = z.infer<typeof LaunchColorsSchema>;
 
 export const autoLaunchColors = (scheme: Scheme): LaunchColors => {
-  const { bg, text, dim, accent, sidebar } = readablePalette(autoTheme(scheme));
+  const { bg, text, dim, accent } = readablePalette(autoTheme(scheme));
 
-  return { background: bg, text, dim, accent, sidebar, dots: true, auto: true };
+  return { background: bg, text, dim, accent, dots: true, auto: true };
 };

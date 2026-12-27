@@ -49,6 +49,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   devices: lazyRouteComponent(() => import('~/web/devices/DeviceSettings'), 'DeviceSettings'),
   backups: lazyRouteComponent(() => import('./backups/BackupSettings'), 'BackupSettings'),
   advanced: lazyRouteComponent(() => import('./SettingsSections'), 'AdvancedSettings'),
+  help: lazyRouteComponent(() => import('~/web/help/HelpSettings'), 'HelpSettings'),
 };
 
 /** Loads a section's page before its route shows, so opening one never shows a loading state. */

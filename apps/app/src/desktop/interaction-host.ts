@@ -56,6 +56,7 @@ type NativeInteractionAdapter = {
   setMenuViews: (views: ViewId[]) => void;
   restartBackend: (now: boolean) => void;
   stopBackend: () => void;
+  quit: () => void;
   windowLook: () => WindowLook;
   setWindowLook: (look: WindowLook) => void;
   setLaunchColors: (colors: LaunchColors) => void;
@@ -343,6 +344,16 @@ const answerPaneHost = (
     );
 };
 
+const handleEnd = (
+  adapter: NativeInteractionAdapter,
+  kind: 'restart' | 'stop' | 'quit',
+  payload: unknown,
+) => {
+  if (kind === 'restart') adapter.restartBackend(payload === 'now');
+  else if (kind === 'stop') adapter.stopBackend();
+  else adapter.quit();
+};
+
 const handleInteraction = (
   context: InteractionContext,
   home: boolean,
@@ -404,11 +415,9 @@ const handleInteraction = (
       return;
     }
     case 'restart':
-      adapter.restartBackend(payload === 'now');
-
-      return;
     case 'stop':
-      adapter.stopBackend();
+    case 'quit':
+      handleEnd(adapter, kind, payload);
 
       return;
     case 'mac-permission':
@@ -455,6 +464,7 @@ const SWITCHING_KINDS = new Set<unknown>([
   'new-window',
   'clear-browser',
   'pane-host',
+  'quit',
 ]);
 
 const allowedRequest = (input: unknown, tokens: DesktopBridgeTokens) => {

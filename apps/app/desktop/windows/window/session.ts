@@ -11,6 +11,7 @@ export type AppRequests = {
   working: (count: number | undefined) => void;
   restart: (confirmed: boolean) => void;
   stop: () => void;
+  quit: () => void;
 };
 
 type SessionOptions = {
@@ -106,6 +107,8 @@ export const createSession = (options: SessionOptions) => {
   };
 
   const connected = async (connection: Connection, setupWindow: Window) => {
+    const stop = () => void end('stop', false);
+
     const app = await options.openApp(connection, {
       shown: setupWindow.close,
       closed: () => {
@@ -115,7 +118,8 @@ export const createSession = (options: SessionOptions) => {
         if (current.is(connection)) current.setWorking(count);
       },
       restart: (confirmed) => void end('restart', confirmed),
-      stop: () => void end('stop', false),
+      stop,
+      quit: connection.kind === 'wsl' ? stop : options.quit,
     });
 
     current.set({ connection, app });
@@ -173,23 +177,17 @@ export const createSession = (options: SessionOptions) => {
 
   const reveal = () => (setup ?? current.app())?.reveal();
 
+  const choices: Record<TrayAction, () => void> = {
+    open: reveal,
+    switch: () =>
+      void open({ kind: 'switch', from: { distro: () => current.visor()?.distro, leave } }),
+    stop: () => void end('stop', false),
+    quit: options.quit,
+  };
+
   return {
     start: () => open({ kind: 'start' }),
     reveal,
-    choose: (action: TrayAction) => {
-      switch (action) {
-        case 'open':
-          reveal();
-          break;
-        case 'switch':
-          void open({ kind: 'switch', from: { distro: () => current.visor()?.distro, leave } });
-          break;
-        case 'stop':
-          void end('stop', false);
-          break;
-        case 'quit':
-          options.quit();
-      }
-    },
+    choose: (action: TrayAction) => choices[action](),
   };
 };

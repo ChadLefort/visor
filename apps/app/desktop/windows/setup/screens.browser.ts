@@ -17,7 +17,7 @@ const distros = [
   { name: 'Ubuntu-20.04', isDefault: false, wsl: 1 },
 ] as const;
 
-const openSetup = async (page: Page) => {
+const openSetup = async (page: Page, launch = colors) => {
   const messages: unknown[] = [];
 
   await page.exposeFunction('__electrobunSendToHost', (message: unknown) => {
@@ -25,14 +25,14 @@ const openSetup = async (page: Page) => {
   });
   await page.addInitScript(setupPreload('token'));
   await page.route(address, (route) =>
-    route.fulfill({ contentType: 'text/html', body: setupPage(colors) }),
+    route.fulfill({ contentType: 'text/html', body: setupPage(launch) }),
   );
   await page.goto(address);
   await expect.poll(() => messages.splice(0)).toEqual([{ token: 'token', action: 'ready' }]);
 
   return {
     messages,
-    show: (view: SetupView) => page.evaluate(setupDelivery(setupScreen(view, colors))),
+    show: (view: SetupView) => page.evaluate(setupDelivery(setupScreen(view, launch))),
   };
 };
 
@@ -117,6 +117,22 @@ test('each step is announced, and progress moves without drawing the screen agai
   await show({ kind: 'setting-up', distro: 'Ubuntu', step: { kind: 'starting' } });
   await expect(page.getByRole('status')).toHaveText('Starting Visor');
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused();
+});
+
+test("the window's buttons show on the loading screen's theme and on the cards", async ({
+  page,
+}) => {
+  const light = autoLaunchColors('light');
+  const { show } = await openSetup(page, light);
+
+  const inkIs = (color: string) =>
+    expect(page.locator('html')).toHaveCSS('--text', color.toLowerCase());
+
+  await show({ kind: 'opening' });
+  await inkIs(light.text);
+
+  await show({ kind: 'install-ubuntu' });
+  await inkIs(colors.text);
 });
 
 const LONG = 'A-distro-with-a-very-long-name-that-someone-really-gave-it';

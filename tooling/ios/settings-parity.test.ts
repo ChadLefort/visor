@@ -40,6 +40,7 @@ const PHONE = {
   devices: 'web',
   backups: 'web',
   advanced: { iphone: 'ErrorReportsView' },
+  help: { iphone: 'SettingsView' },
 } satisfies Record<SectionId, Phone>;
 
 test('every settings section on the web is on the iPhone or left on the web', () => {

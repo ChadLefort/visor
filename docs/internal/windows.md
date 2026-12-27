@@ -27,6 +27,7 @@ The code is in `apps/app/desktop/windows/`:
 Rules that aren't obvious from one file:
 
 - Window code can't import the server. `window-bundle.test.ts` fails when it does, because parts of the server throw on Windows at import. The app also runs on the Bun in Electrobun's devkit, which is older than Visor's own.
+- The window has no title bar, on Linux either. A preload in `src/desktop/window-controls/` draws the buttons over the page, so they are also there on an error page and on a linked Visor that is older than the app. The page leaves room for them in `window-controls.css`, and `e2e/window-controls.e2e.ts` opens the views that reach that corner.
 - The setup window can install things, restart the PC and make a user. The app window shows a web page. They are two windows with separate tokens, so a page never gets setup's powers.
 - What the app's page can't do on Windows (choose a folder, open popups, show the browser pane) is in `capabilities` in `window/page.ts`. Shared code asks for the ability, not for the platform.
 - `wsl.exe` translates its messages. Read its codes and columns, never its sentences.

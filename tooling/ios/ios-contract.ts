@@ -323,6 +323,7 @@ import {
 import { PULL_REVIEWS } from '@visor/shared/github/github-stage';
 import { PULL_FILTERS } from '@visor/shared/github/pull-lists';
 import { GITHUB_MERGE_METHOD_LABELS } from '@visor/shared/github/pull-merge';
+import { HELP_LINKS } from '@visor/shared/help/help-links';
 import { GREETINGS } from '@visor/shared/home/greeting';
 import {
   DEFAULT_HOME_CARDS,
@@ -550,7 +551,6 @@ import { SETUP_TOOL_COPY } from '@visor/shared/setup/tool-copy';
 import { NEEDED_TOOLS } from '@visor/shared/setup/tool-state';
 import { VISOR_SERVICE } from '@visor/shared/sharing/network-names';
 import { SHARING_WORDS } from '@visor/shared/sharing/sharing-words';
-import { SITE_ORIGIN } from '@visor/shared/site';
 import { SITE_TICKET_PARAM, VISOR_TITLE } from '@visor/shared/sites/sites';
 import { MANAGED_SKILL_STATUSES } from '@visor/shared/skills/managed-skills';
 import { SKILL_BLOCK, SKILL_COMMAND } from '@visor/shared/skills/skill-block';
@@ -1650,7 +1650,7 @@ const siteContract = () => ({
   visorService: VISOR_SERVICE,
   visorTitle: VISOR_TITLE,
   siteTicketParam: SITE_TICKET_PARAM,
-  siteOrigin: SITE_ORIGIN,
+  helpLinks: HELP_LINKS,
   eventStream: eventStream(),
   queryRoots: QUERY_ROOTS,
   dashboardNotices: DASHBOARD_NOTICES,

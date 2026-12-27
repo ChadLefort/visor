@@ -44,7 +44,7 @@ struct Contract: Decodable, Sendable {
   let visorService: String
   let visorTitle: String
   let siteTicketParam: String
-  let siteOrigin: String
+  let helpLinks: [HelpLink]
   let eventStream: EventStreamRules
   let queryRoots: QueryRoots
   let dashboardNotices: [StreamNotice]
@@ -224,10 +224,6 @@ public enum ContractPreload {
   public static func start() {
     Task.detached(priority: .userInitiated) { _ = Contract.shared }
   }
-}
-
-public enum VisorSite {
-  public static func page(_ path: String) -> URL? { URL(string: Contract.shared.siteOrigin + path) }
 }
 
 public enum BranchName {

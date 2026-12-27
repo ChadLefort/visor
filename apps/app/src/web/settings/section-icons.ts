@@ -8,6 +8,7 @@ import {
   BookMarked,
   Brain,
   CalendarDays,
+  CircleHelp,
   CircleUser,
   FilePenLine,
   FolderGit2,
@@ -60,4 +61,5 @@ export const SECTION_ICONS = {
   devices: Smartphone,
   backups: ArchiveRestore,
   advanced: SlidersHorizontal,
+  help: CircleHelp,
 } satisfies Record<SectionId, IconComponent>;

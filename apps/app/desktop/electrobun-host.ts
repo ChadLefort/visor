@@ -24,7 +24,7 @@ import { createDesktopInteractions } from '../src/desktop/interaction-host';
 import { desktopInteractionPreload, desktopMenuDelivery } from '../src/desktop/interaction-preload';
 import { FRAME_BUTTONS } from '../src/desktop/interactions';
 import type { DesktopFrameButtons } from '../src/desktop/interactions';
-import { desktopMenu, HOST_ACTIONS, menuAction, menuInstance } from '../src/desktop/menu';
+import { desktopMenu, HOST_ACTIONS, menuAction, menuHelp, menuInstance } from '../src/desktop/menu';
 import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
 import { eventData, newWindowUrl } from '../src/desktop/native-event';
 import {
@@ -38,6 +38,8 @@ import {
   desktopSessionPreload,
 } from '../src/desktop/session-handoff';
 import { webkitGtkPageScripts } from '../src/desktop/webkitgtk';
+import { createWindowControls } from '../src/desktop/window-controls/controls-host';
+import { windowControlsPreload } from '../src/desktop/window-controls/controls-page';
 import { createMacPermissions } from './mac-permissions';
 import { loadDesktopNotifications } from './notifications';
 import type { NotificationEvent } from './notifications';
@@ -176,6 +178,10 @@ const handleMenuAction = (state: HostState, action: unknown) => {
   const instance = menuInstance(action, state.instances);
 
   if (instance) state.switchTo(instance.url);
+
+  const help = menuHelp(action);
+
+  if (help) Utils.openExternal(help);
 };
 
 const placeButtons = (window: HostWindow, spot: DesktopFrameButtons) => {
@@ -184,16 +190,11 @@ const placeButtons = (window: HostWindow, spot: DesktopFrameButtons) => {
   window.setWindowButtonPosition(x, y);
 };
 
-const openVisorWindow = (
-  { origin, instances, launchPage }: WindowOptions,
-  preload: string,
-  platform: NodeJS.Platform,
-) =>
+const openVisorWindow = ({ origin, instances, launchPage }: WindowOptions, preload: string) =>
   new BrowserWindow({
     title: APP_TITLE,
-    // On macOS the page draws its own top edge, with the window buttons over its first row. Linux
-    // keeps the system's title bar, with its buttons and a place to drag the window by.
-    titleBarStyle: platform === 'darwin' ? 'hiddenInset' : 'default',
+    // oxlint-disable-next-line visor/comments -- on Linux Electrobun takes the title bar off only for 'hidden', and macOS keeps its buttons only for 'hiddenInset'
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
     renderer: 'native',
     url: null,
     preload,
@@ -266,6 +267,7 @@ const interactionAdapter = (
     });
   },
   stopBackend: () => confirmStopBackend(state),
+  quit: () => state.quit(),
   setMenuKeys: (keys: MenuKeys) => {
     menuKeys = keys;
     setVisorMenu(state.instances);
@@ -376,7 +378,7 @@ const loadWithSession = (
       const url = eventData(event)?.detail;
       const script = url && !isOwnPage(url, origin) ? listed.linkedPreload() : listed.preload();
 
-      view.executeJavascript(webkitGtkPageScripts(view.id, script));
+      view.executeJavascript(webkitGtkPageScripts({ window: window.id, view: view.id }, script));
     });
     view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
   } else {
@@ -513,12 +515,13 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   let onNotification = (_event: NotificationEvent) => {};
   const notifications = loadDesktopNotifications((event) => onNotification(event));
 
-  // The window's see-through look needs macOS's window server, and only macOS's window has no
-  // title bar of its own.
+  const mac = state.platform === 'darwin';
+
   const capabilities = {
     notifications: Boolean(notifications),
-    windowLook: state.platform === 'darwin',
-    frame: state.platform === 'darwin',
+    windowLook: mac,
+    frame: mac,
+    windowControls: !mac,
     chooseFolder: true,
     popups: true,
     pane: true,
@@ -527,8 +530,11 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   };
 
   const linkedTokens = { switching: tokens.switching };
+  const controlsToken = randomBytes(32).toString('hex');
+  const controlsPreload = mac ? '' : windowControlsPreload(controlsToken);
 
   const preload = (instances: WindowOptions['instances']) =>
+    controlsPreload +
     desktopSessionPreload(origin, options.launchShown) +
     desktopInteractionPreload(origin, tokens, capabilities, instances) +
     desktopEditorPreload(
@@ -538,6 +544,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     );
 
   const linkedPreload = (instances: WindowOptions['instances']) =>
+    controlsPreload +
     desktopInteractionPreload(origin, linkedTokens, capabilities, instances) +
     desktopEditorPreload(
       origin,
@@ -568,7 +575,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     },
   };
 
-  const window = openVisorWindow(options, preload(options.instances), state.platform);
+  const window = openVisorWindow(options, preload(options.instances));
   const view = window.webview;
 
   hideWritingToolsAffordance();
@@ -644,8 +651,14 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
       }),
   });
 
+  const controls = mac
+    ? undefined
+    : createWindowControls({ window, token: controlsToken, execute: run });
+
   const receiveMessage = (event: unknown) => {
     const detail = eventData(event)?.detail;
+
+    if (controls?.(detail)) return;
 
     interactions.receive(detail);
     receiveEditor(detail);

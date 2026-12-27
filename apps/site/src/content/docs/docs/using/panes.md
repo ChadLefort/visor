@@ -44,7 +44,7 @@ You can change them in **Settings, Keyboard**. The Mac app also lists them in it
 | Go to that tab, or the last one          | ⌃⌥1 to ⌃⌥8, ⌃⌥9  | ⌘1 to ⌘8, ⌘9            |
 | Previous / next tab                      | none by default  | ⇧⌘[ / ⇧⌘], ⌃⇧Tab / ⌃Tab |
 
-In the Linux app, Ctrl+1 to Ctrl+9 go to tabs too, except from a terminal, which gets those keys. In the Mac app with one pane and one tab, ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar, and out of a terminal. The shell gets the key when there's no pane that way, so Ctrl+L still clears the screen in the rightmost pane.
+In the Linux and Windows apps, Ctrl+1 to Ctrl+9 go to tabs too, except from a terminal, which gets those keys. In the Mac app with one pane and one tab, ⌘[ and ⌘] go back and forward. With Vim mode on, Ctrl+H/J/K/L also move between panes and the sidebar, and out of a terminal. The shell gets the key when there's no pane that way, so Ctrl+L still clears the screen in the rightmost pane.
 
 ## Move and resize
 

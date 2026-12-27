@@ -15,6 +15,7 @@ const CAPABILITIES: HostCapabilities = {
   notifications: true,
   windowLook: false,
   frame: false,
+  windowControls: true,
   chooseFolder: false,
   popups: false,
   pane: false,

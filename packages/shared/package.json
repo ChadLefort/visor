@@ -175,6 +175,7 @@
     "./github/work-stage": "./src/github/work-stage.ts",
     "./grid/grid": "./src/grid/grid.ts",
     "./hashing/fnv1a": "./src/hashing/fnv1a.ts",
+    "./help/help-links": "./src/help/help-links.ts",
     "./home/completion-views": "./src/home/completion-views.ts",
     "./home/dashboard": "./src/home/dashboard.ts",
     "./home/dashboard.fixture": "./src/home/dashboard.fixture.ts",

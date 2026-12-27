@@ -1,0 +1,108 @@
+/* oxlint-disable-next-line visor/comments -- the app draws these buttons over the page, so nothing in it says they are there */
+/*
+ * The Windows and Linux apps' window has no title bar (see desktop/window-controls). Its buttons
+ * sit over the top right corner, so whatever is there leaves them room, in a row as tall as they
+ * are. Most rows that drag the window are in desktop-frame.css.
+ */
+@import '@visor/ui/assets/styles/media.css';
+:root[data-window-controls] {
+  /* oxlint-disable-next-line visor/comments -- the app makes them this wide, by WINDOW_CONTROLS in desktop/interactions.ts */
+  --window-controls: 138px;
+}
+
+:root[data-window-controls]
+  :is(
+    .code-mode:not(.pane) .code-toolbar,
+    .zen-mode .conversation-panel > .panel-heading,
+    .side-sheet-right .side-sheet-heading,
+    .app-shell[data-terminal='full'] .terminal-heading,
+    .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+    .diff-overlay-expanded .diff-heading,
+    .item-modal.todo-modal-focus .form-modal-header,
+    .artifact-dialog .artifact-toolbar,
+    .se-bar,
+    .markdown-focus .markdown-editor-bar
+  ) {
+  padding-right: calc(var(--window-controls) + var(--space-3));
+}
+
+:root[data-window-controls] .app-shell .topbar {
+  padding-right: calc(var(--window-controls) + var(--space-5));
+}
+
+:root[data-window-controls]
+  :is(
+    .zen-mode .conversation-panel > .panel-heading,
+    .side-sheet-right .side-sheet-heading,
+    .app-shell[data-terminal='full'] .terminal-heading,
+    .pull-panel-frame[data-expanded] :is(.diff-toolbar, .checks-heading),
+    .diff-overlay-expanded .diff-heading,
+    .item-modal.todo-modal-focus .form-modal-header,
+    .markdown-focus .markdown-editor-bar
+  ) {
+  align-items: center;
+  min-height: var(--bar-height);
+  padding-block: 0;
+}
+
+:root[data-window-controls] .settings-page {
+  --electrobun-app-region: drag;
+  app-region: drag;
+}
+
+:root[data-window-controls] :is(.settings-main, .settings-sidebar) {
+  --electrobun-app-region: no-drag;
+  app-region: no-drag;
+}
+
+@media (--wider-than-phone) {
+  :root[data-window-controls] .settings-main {
+    margin-top: var(--bar-height);
+    padding-top: var(--space-3);
+  }
+}
+
+@media (--phone) {
+  :root[data-window-controls] .app-shell .topbar {
+    min-height: var(--bar-height);
+    padding-right: calc(var(--window-controls) + var(--space-3));
+  }
+
+  :root[data-window-controls] :is(.settings-heading, .settings-page-header) {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    min-height: var(--bar-height);
+    margin-inline: calc(var(--space-4) * -1);
+    padding: 0 calc(var(--window-controls) + var(--space-3)) 0 var(--space-4);
+    background: var(--bg-solid);
+    --electrobun-app-region: drag;
+    app-region: drag;
+  }
+
+  :root[data-window-controls] .settings-nav {
+    padding-top: 0;
+  }
+
+  :root[data-window-controls] .side-sheet-right .side-sheet-body {
+    padding-top: var(--bar-height);
+  }
+}
+
+:root[data-window-controls] .sidebar-rail > .sidebar-heading {
+  position: relative;
+  padding-top: calc(var(--bar-height) - var(--space-3));
+}
+
+:root[data-window-controls] .sidebar-rail .app-menu-button {
+  position: absolute;
+  top: calc(26px - var(--space-3) - 18px);
+  visibility: visible;
+}
+
+:root[data-window-controls] .side-sheet-overlay .sidebar-heading {
+  padding-top: 0;
+}

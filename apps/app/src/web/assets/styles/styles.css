@@ -339,13 +339,6 @@ button.summary-badge[data-pressed] {
   white-space: nowrap;
 }
 
-@media (max-width: 1200px) {
-  .workspace-summary .jira-summary,
-  .workspace-summary time {
-    display: none;
-  }
-}
-
 .main-content {
   max-width: 1560px;
   padding: 37px 38px 0;

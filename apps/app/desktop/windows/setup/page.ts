@@ -1,5 +1,6 @@
 import { autoTheme, readablePalette } from '@visor/shared/appearance/themes';
 
+import { WINDOW_CONTROLS } from '~/desktop/interactions';
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { splashStyle } from '~/desktop/launch-page';
 
@@ -8,16 +9,18 @@ const { bg, panel, border, borderSubtle, text, muted, dim, accent, green, yellow
 
 const tint = (percent: number) => `color-mix(in srgb, ${accent} ${percent}%, transparent)`;
 
-const base = `*{box-sizing:border-box}
+const base = `:root{--text:${text}}
+*{box-sizing:border-box}
 html{height:100%;color-scheme:dark}
 body{margin:0;min-height:100%;display:grid;font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:${text}}
 h1,p,ol,pre{margin:0}
 h1:focus{outline:none}
 :focus-visible{outline:2px solid ${accent};outline-offset:2px}
 .hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#screen{display:grid;place-items:center;padding:0 24px 40px}
+#drag{position:fixed;inset:0 0 auto;z-index:1;height:${WINDOW_CONTROLS.height}px;app-region:drag}
+#screen{display:grid;place-items:center;padding:${WINDOW_CONTROLS.height}px 24px 40px}
 #screen:has(.opening){padding:0}
-#screen:has(.card){background:${bg}}`;
+#screen:has(.card),#drag:has(+ #screen .card){background:${bg}}`;
 
 const card = `.card{width:100%;max-width:720px;overflow:hidden;border:1px solid ${border};border-radius:24px;background:${panel}}
 .body{display:grid;gap:20px;padding:40px 48px 28px}
@@ -73,8 +76,10 @@ const motion = `.spinner{display:grid;place-items:center;color:${accent}}
 @media (prefers-reduced-motion:no-preference){.spinner svg{animation:spin 1s linear infinite}}
 @keyframes spin{to{rotate:1turn}}
 .opening{display:grid;place-items:center;width:100%;height:100vh;overflow:hidden}
-@media (max-height:560px){#screen{padding-block:24px}}
+@media (max-height:560px){#screen{padding-bottom:24px}}
 @media (max-width:560px){.body{padding:28px 24px 20px}footer{padding:12px 24px}.row{grid-template-columns:20px 1fr}.row>:nth-child(3){grid-column:2;justify-self:start}}`;
 
-export const setupPage = ({ background }: Pick<LaunchColors, 'background'>) =>
-  `<!doctype html><html lang="en" style="background:${background}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'"><title>Visor</title><style>${[base, card, buttons, lists, motion, splashStyle].join('\n')}</style></head><body><div id="screen"></div><div id="status" class="hidden" role="status"></div></body></html>`;
+const opening = ({ text }: Pick<LaunchColors, 'text'>) => `:root:has(.opening){--text:${text}}`;
+
+export const setupPage = (colors: Pick<LaunchColors, 'background' | 'text'>) =>
+  `<!doctype html><html lang="en" style="background:${colors.background}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'"><title>Visor</title><style>${[base, card, buttons, lists, motion, splashStyle, opening(colors)].join('\n')}</style></head><body><div id="drag"></div><div id="screen"></div><div id="status" class="hidden" role="status"></div></body></html>`;

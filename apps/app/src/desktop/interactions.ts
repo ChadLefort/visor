@@ -38,6 +38,8 @@ export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
 // for them at these spots, so change both together.
 export const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
 
+export const WINDOW_CONTROLS = { width: 138, height: 52 } as const;
+
 export type DesktopSwitchStatus =
   | { kind: 'switching'; url: string; name?: string }
   | { kind: 'idle' }
@@ -45,15 +47,17 @@ export type DesktopSwitchStatus =
 
 // oxlint-disable-next-line visor/comments -- what Electrobun can do differs by operating system
 /**
- * What the app around a page can do. `chooseFolder`: its folder dialog gives paths the backend can
- * use. `popups`: it hears when a page opens a new window. `pane`: it can draw the inline browser.
- * `working`: it shows how many agents work. `background`: the backend keeps running after the app
- * quits, and can start at login.
+ * What the app around a page can do. `windowControls`: it draws the window's buttons over the page's
+ * top right corner. `chooseFolder`: its folder dialog gives paths the backend can use. `popups`: it
+ * hears when a page opens a new window. `pane`: it can draw the inline browser. `working`: it shows
+ * how many agents work. `background`: the backend keeps running after the app quits, and can start
+ * at login.
  */
 export type HostCapabilities = Readonly<{
   notifications: boolean;
   windowLook: boolean;
   frame: boolean;
+  windowControls: boolean;
   chooseFolder: boolean;
   popups: boolean;
   pane: boolean;
@@ -62,14 +66,12 @@ export type HostCapabilities = Readonly<{
 }>;
 
 export type DesktopBrowserBridge = {
-  /**
-   * `frame`: the window has no title bar of its own, so the page draws its top edge under the
-   * window's buttons, as on macOS; Linux keeps the system's title bar.
-   */
+  // oxlint-disable-next-line visor/comments -- where macOS puts a window's buttons
+  /** `frame`: the page draws its top edge under macOS's window buttons, over its top left corner. */
   capabilities: Pick<HostCapabilities, 'notifications' | 'windowLook' | 'frame'> &
     // oxlint-disable-next-line visor/comments -- an installed desktop app older than the page sends none
-    /** Missing from an older desktop app, which has both. */
-    Partial<Pick<HostCapabilities, 'pane' | 'background'>>;
+    /** Missing from an older desktop app, which has a pane and a background, and a title bar. */
+    Partial<Pick<HostCapabilities, 'pane' | 'background' | 'windowControls'>>;
   instances: readonly DesktopInstance[];
   /** Optional because an older desktop app bridge around a newer instance's page has none. */
   onInstances?: (listener: (instances: readonly DesktopInstance[]) => void) => () => void;
@@ -94,6 +96,7 @@ export type DesktopBrowserBridge = {
   setLaunchColors?: (colors: LaunchColors) => void;
   restartBackend?: (options?: { confirm?: boolean }) => void;
   stopBackend?: () => void;
+  quit?: () => void;
   clearBrowser: (partition: string) => void;
   chooseFolder?: () => Promise<string | undefined>;
   setWorking?: (count: number | null) => void;

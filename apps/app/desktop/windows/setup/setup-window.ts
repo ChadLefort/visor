@@ -5,10 +5,12 @@ import Electrobun, { BrowserWindow, Screen } from 'electrobun/main';
 
 import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { eventData } from '~/desktop/native-event';
+import { createWindowControls } from '~/desktop/window-controls/controls-host';
+import { windowControlsPreload } from '~/desktop/window-controls/controls-page';
 
-import type { PaintCaption } from '../window/caption';
+import type { FinishWindow } from '../window/native';
 import { placedOn } from '../window/placement';
-import { revealer } from '../window/reveal';
+import { keepKeyboardInPage, revealer } from '../window/reveal';
 import { windowTitle } from '../window/title';
 import { readSetupMessage, setupDelivery, setupPreload } from './actions';
 import type { SetupAction } from './actions';
@@ -25,7 +27,7 @@ const titleFor = (view: SetupView) =>
 
 export const openSetupWindow = (
   colors: LaunchColors,
-  paintCaption: PaintCaption,
+  finishWindow: FinishWindow,
 ): SetupWindow & { reveal: () => void; close: () => void } => {
   const token = randomBytes(32).toString('hex');
   const closed = new AbortController();
@@ -36,26 +38,37 @@ export const openSetupWindow = (
 
   const window = new BrowserWindow({
     title: APP_NAME,
-    titleBarStyle: 'default',
+    titleBarStyle: 'hiddenInset',
     renderer: 'native',
     url: null,
-    preload: setupPreload(token),
+    preload: windowControlsPreload(token) + setupPreload(token),
     sandbox: false,
     frame: placedOn(Screen.getPrimaryDisplay(), { width: 1040, height: 680 }),
     allowedProtocols: { views: false, appData: false },
     navigationRules: OWN_PAGE_ONLY,
   });
 
-  paintCaption(window, { bar: colors.background, text: colors.dim });
+  finishWindow(window);
+  keepKeyboardInPage(window);
 
   const view = window.webview;
 
+  const execute = (script: string) => {
+    if (!closed.signal.aborted) view.executeJavascript(script);
+  };
+
+  const controls = createWindowControls({ window, token, execute });
+
   const deliver = (next: Parameters<typeof setupDelivery>[0]) => {
-    if (ready && !closed.signal.aborted) view.executeJavascript(setupDelivery(next));
+    if (ready) execute(setupDelivery(next));
   };
 
   const receive = (event: unknown) => {
-    const message = readSetupMessage(eventData(event)?.detail, {
+    const detail = eventData(event)?.detail;
+
+    if (controls(detail)) return;
+
+    const message = readSetupMessage(detail, {
       token,
       offers: (action) => offers.has(action),
     });

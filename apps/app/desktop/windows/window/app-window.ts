@@ -12,22 +12,23 @@ import type { LaunchColors } from '~/desktop/launch-colors-schema';
 import { eventData, newWindowUrl } from '~/desktop/native-event';
 import { linkTarget, nativeNavigationRules } from '~/desktop/navigation';
 import { createDesktopSessionDelivery } from '~/desktop/session-handoff';
+import { createWindowControls } from '~/desktop/window-controls/controls-host';
+import { windowControlsPreload } from '~/desktop/window-controls/controls-page';
 
 import type { Connection } from '../setup/flow';
 import type { VisorInWsl } from '../wsl/connect';
-import type { PaintCaption } from './caption';
 import { createWslEditor } from './editor';
+import type { FinishWindow } from './native';
 import { appPage } from './page';
 import { placedOn } from './placement';
-import { revealer } from './reveal';
+import { keepKeyboardInPage, revealer } from './reveal';
 import type { AppRequests } from './session';
 
 type AppWindowOptions = {
   connection: Connection;
   requests: AppRequests;
   userData: string;
-  launchColors: LaunchColors;
-  paintCaption: PaintCaption;
+  finishWindow: FinishWindow;
   saveLaunchColors: (colors: LaunchColors) => void;
 };
 
@@ -38,7 +39,6 @@ type View = {
   execute: (script: string) => void;
   isOwned: () => boolean;
   reveal: () => void;
-  paint: (colors: LaunchColors) => void;
 };
 
 const SHOWN_ANYWAY_MS = 15_000;
@@ -53,7 +53,7 @@ const originOf = (url: unknown) => (typeof url === 'string' ? URL.parse(url)?.or
 const openWindow = ({ title, url, home, instances, preload }: Page) =>
   new BrowserWindow({
     title,
-    titleBarStyle: 'default',
+    titleBarStyle: 'hiddenInset',
     renderer: 'native',
     url,
     preload,
@@ -102,11 +102,9 @@ const pageInteractions = (
       openExternal: (url) => openLink({ home, instances }, view, url),
       restartBackend: requests.restart,
       stopBackend: requests.stop,
+      quit: requests.quit,
       setWorking: requests.working,
-      setLaunchColors: (colors) => {
-        view.paint(colors);
-        saveLaunchColors(colors);
-      },
+      setLaunchColors: saveLaunchColors,
       windowLook: () => DEFAULT_WINDOW_LOOK,
       setWindowLook: nothing,
       placeButtons: nothing,
@@ -148,7 +146,7 @@ const wslEditorHost = (
   });
 };
 
-const viewOf = (window: AppBrowserWindow, paintCaption: PaintCaption): View => {
+const viewOf = (window: AppBrowserWindow): View => {
   const { webview } = window;
   const isOwned = () => !webview.isRemoved;
 
@@ -161,8 +159,6 @@ const viewOf = (window: AppBrowserWindow, paintCaption: PaintCaption): View => {
       if (isOwned()) webview.executeJavascript(script);
     },
     reveal: revealer(window),
-    paint: ({ sidebar, background, dim }) =>
-      paintCaption(window, { bar: sidebar ?? background, text: dim }),
   };
 };
 
@@ -204,16 +200,25 @@ const guardClose = (window: AppBrowserWindow, hides: boolean) => {
 };
 
 export const openAppWindow = async (options: AppWindowOptions) => {
-  const { connection, userData, requests, launchColors, paintCaption } = options;
+  const { connection, userData, requests, finishWindow } = options;
   const visor = connection.kind === 'wsl' ? connection.visor : undefined;
   const token = () => randomBytes(32).toString('hex');
   const tokens = { home: token(), switching: token() };
+  const controlsToken = token();
   const page = await appPage(connection, tokens);
   const preferences = await readEditorPreferences(userData, 'vscode');
-  const window = openWindow(page);
-  const view = viewOf(window, paintCaption);
 
-  view.paint(launchColors);
+  const window = openWindow({
+    ...page,
+    preload: windowControlsPreload(controlsToken) + page.preload,
+  });
+
+  const view = viewOf(window);
+
+  finishWindow(window);
+  keepKeyboardInPage(window);
+
+  const controls = createWindowControls({ window, token: controlsToken, execute: view.execute });
 
   const interactions = pageInteractions(page, tokens, view, options);
   const editor = visor && wslEditorHost({ page, visor, tokens, userData, preferences }, view);
@@ -233,6 +238,8 @@ export const openAppWindow = async (options: AppWindowOptions) => {
 
   const receive = (event: unknown) => {
     const detail = eventData(event)?.detail;
+
+    if (controls(detail)) return;
 
     interactions.receive(detail);
     editor?.(detail);
