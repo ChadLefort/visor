@@ -22,6 +22,7 @@ export const INSTANCE_ICONS = [
   'home',
   'cloud',
   'apple',
+  'windows',
   'ubuntu',
   'debian',
   'fedora',

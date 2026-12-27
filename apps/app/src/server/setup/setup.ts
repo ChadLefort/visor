@@ -1,7 +1,7 @@
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import type { ModelLogin, PermissionCheck, SetupTool } from '@visor/shared/setup/setup';
 
-import { memoPromise } from '~/server/cache/promises';
+import { memoPromise, within } from '~/server/cache/promises';
 import { refreshBackendEnvironment } from '~/server/local-backend/launch';
 import { runningBundle } from '~/server/runtime/app-bundle';
 
@@ -13,6 +13,7 @@ import { checkTools, linkTool } from './tool-check';
 import type { ToolRunner } from './tool-check';
 
 const TOOLS_REUSE_MS = 3000;
+const CLAUDE_MODELS_WAIT_MS = 5000;
 
 export type SetupOptions = {
   modelLogin?: ModelLogin;
@@ -25,6 +26,7 @@ type SetupHooks = {
   signedIn: (provider: string) => void;
   signedOut: (provider: string) => Promise<void>;
   reloadModels: () => Promise<void>;
+  listClaudeModels: () => Promise<void>;
   cliSkills: ReturnType<typeof createCliSkills>;
 };
 
@@ -33,7 +35,7 @@ export const createSetup = (
   hooks: SetupHooks,
   options: SetupOptions = {},
 ) => {
-  const { signedIn, signedOut, reloadModels, cliSkills } = hooks;
+  const { signedIn, signedOut, reloadModels, listClaudeModels, cliSkills } = hooks;
   const bundle = runningBundle();
   const skills = createSkillManager(bundle.skills, cliSkills);
 
@@ -47,6 +49,11 @@ export const createSetup = (
   return {
     models: {
       ...models,
+      status: async () => {
+        await within(listClaudeModels(), CLAUDE_MODELS_WAIT_MS, undefined);
+
+        return models.status();
+      },
       signOut: async (provider: string) => {
         await models.signOut(provider);
         await signedOut(provider);

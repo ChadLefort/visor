@@ -22,7 +22,9 @@ import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 const SkillText: FC<{ skill: SkillCheck }> = ({ skill }) => (
   <span className="setup-row-text">
     <strong className="mono">{skill.name}</strong>
-    <span className="setup-muted setup-skill-summary">{skillSummary(skill.description)}</span>
+    <span className="setup-muted setup-skill-summary">
+      {skill.error ?? skillSummary(skill.description)}
+    </span>
   </span>
 );
 

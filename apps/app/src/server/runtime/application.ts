@@ -146,6 +146,7 @@ import { createMemoryReview } from '~/server/memory/review/runtime';
 import { createMemoryReviewService } from '~/server/memory/review/service';
 import { createApplicationModelState, harnessModels } from '~/server/models/application-models';
 import type { ApplicationModelState } from '~/server/models/application-models';
+import { createClaudeModels } from '~/server/models/claude-code/listed-models';
 import { createCommitMessageCompleter } from '~/server/models/commit-completion';
 import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
 import { createManualCompactions } from '~/server/models/compaction/manual';
@@ -1004,6 +1005,10 @@ const openApplicationCore = async (
     settings,
     errorReports,
     newRelease,
+    listClaudeModels:
+      services.insideVm || options.modelOptions?.createRuntime
+        ? async () => {}
+        : createClaudeModels(modelState),
   };
 };
 
@@ -1860,6 +1865,7 @@ const ownerSetupActions = (
         await agentServers[provider]?.();
       },
       reloadModels: () => core.modelState.reload(),
+      listClaudeModels: core.listClaudeModels,
       cliSkills,
     },
     options.setup,
@@ -2007,6 +2013,7 @@ const startApplicationServices = async (
         logger.debug('Skipped resuming runs because Visor is closing: {error}', { error });
       } else logger.warning('Recovered runs could not resume: {error}', { error });
     });
+  void core.modelState.ready.then(core.listClaudeModels);
   void core.discord.start().catch((error: unknown) => {
     logger.warning('Discord could not start: {error}', { error });
   });

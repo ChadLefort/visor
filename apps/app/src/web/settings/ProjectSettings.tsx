@@ -65,7 +65,7 @@ export const ProjectSettings: FC<ProjectSettingsProps> = ({ editable = true, ...
         Worktrees sit beside each project unless it names a directory.
       </p>
       <ProjectList projects={shown} editable={editable} />
-      {shown ? <VisorInUse /> : <VisorInUseBones />}
+      {editable && (shown ? <VisorInUse /> : <VisorInUseBones />)}
       <RefusedProjects />
       {editable && <CloneDirectory {...settings} />}
     </fieldset>

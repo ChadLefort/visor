@@ -13,7 +13,7 @@ On Windows, the app first [gets WSL and a distro ready](/docs/install/windows/#t
 
 Set your display name (required) and optional profile photo (PNG, JPEG or WebP, cropped square).
 
-Under **Sign in from your phone** (optional), you can set a 12 to 128 character password. Browsers and phones sign in with it and the username shown there, including a browser on this computer. The app signs in on its own with this computer's device key. You can set or change the password later in Settings, Account (Settings, Authentication in the Mac app).
+Under **Sign in from your phone** (optional), you can set a 12 to 128 character password. Browsers and phones sign in with it and the username shown there, including a browser on this computer. The app signs in on its own with this computer's device key. On the web and in the Windows and Linux apps, **Continue** also sets a password you've typed. You can set or change the password later in Settings, Account (Settings, Authentication in the Mac app).
 
 ## 2. Appearance
 
@@ -69,7 +69,7 @@ Optional (**Skip Jira** advances past it, and all options live in Settings, Jira
 
 ## 7. Skills
 
-Setup offers six bundled skills. **Install 6 and continue** copies the checked ones into `~/.agents/skills` without overwriting existing skills or directories, and Visor remembers the ones you uncheck:
+Setup offers six bundled skills. **Install 6 and continue** copies the checked ones into `~/.agents/skills` without overwriting existing skills or directories, and Visor remembers the ones you uncheck. A skill you've symlinked there yourself counts as installed, even if its target isn't on this computer:
 
 - `pr-description`, `pr-babysit`, `merge-conflict` and `gh-stack` (used by Default workflow stages)
 - `visor-cli` (safe `visor` CLI usage)

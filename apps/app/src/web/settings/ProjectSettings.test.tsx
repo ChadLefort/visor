@@ -58,11 +58,12 @@ const renderProjects = (projects: { path: string; name: string }[], editable?: b
     { dashboard: { ...dashboard, projects } },
   );
 
-it('setup lists projects without a way to edit them, which would leave the wizard', async () => {
+it('setup lists only the projects, without a way to edit them, which would leave the wizard', async () => {
   await renderProjects([site], false);
   await screen.findByText('1 project');
 
   expect(screen.queryByRole('button', { name: 'Edit site' })).toBeNull();
+  expect(screen.queryByText('Visor CLI')).toBeNull();
 });
 
 it('Settings lists projects with a way to edit each one', async () => {

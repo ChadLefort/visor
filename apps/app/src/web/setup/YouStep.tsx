@@ -1,9 +1,7 @@
-import { useForm, useSelector } from '@tanstack/react-form';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { PASSWORD_LENGTH, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '@visor/shared/auth/auth';
 import {
   canSetOwnerPassword,
-  newPasswordProblem,
   OWNER_PASSWORD_COPY,
   PASSWORD_MISMATCH,
   usernameNote,
@@ -11,61 +9,31 @@ import {
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
-import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
+import { onDraftSubmit } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
 import { Check, CircleCheck, Smartphone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
 import { Button, Form } from 'react-aria-components';
 
-import { getAuthenticationMetadata, setOwnerPassword } from '~/web/auth/auth-client';
+import { getAuthenticationMetadata } from '~/web/auth/auth-client';
 import { OwnerUsername } from '~/web/auth/OwnerUsername';
 import { useSession } from '~/web/auth/queries';
 import { ProfileFields } from '~/web/profile/ProfileFields';
 
+import { AUTHENTICATION_KEY } from './new-password';
+import type { NewPassword } from './new-password';
 import { SetupOption } from './SetupOption';
 import '~/web/runs/assets/lifecycle.css';
 
-const AUTHENTICATION_KEY = ['authentication', 'setup'] as const;
-
-type PasswordDraft = { password: string; confirm: string };
-
-const useNewPasswordForm = (onSaved: () => Promise<unknown>) => {
-  const save = useMutation({ mutationFn: setOwnerPassword, onSuccess: onSaved });
-
-  const form = useForm({
-    ...draftForm<PasswordDraft>({ password: '', confirm: '' }, ({ password, confirm }) => {
-      const problem = newPasswordProblem(password);
-
-      if (problem) return problem;
-
-      return password === confirm ? undefined : PASSWORD_MISMATCH;
-    }),
-    onSubmit: async ({ value, formApi }) => {
-      await save.mutateAsync(value.password);
-      resetDraft(formApi);
-    },
-  });
-
-  const canSubmit = useSelector(form.store, (state) => state.canSubmit);
-  const pending = useSelector(form.store, (state) => state.isSubmitting);
-
-  const mismatch = useSelector(
-    form.store,
-    ({ values }) => Boolean(values.confirm) && values.password !== values.confirm,
-  );
-
-  return { form, error: save.error, canSubmit, pending, mismatch };
-};
-
-type NewPasswordProps = {
+type NewPasswordFormProps = {
+  password: NewPassword;
   username?: string;
-  onSaved: () => Promise<unknown>;
   disallow?: readonly string[];
 };
 
-const NewPassword: FC<NewPasswordProps> = ({ username, onSaved, disallow }) => {
-  const { form, error, canSubmit, pending, mismatch } = useNewPasswordForm(onSaved);
+const NewPasswordForm: FC<NewPasswordFormProps> = ({ password, username, disallow }) => {
+  const { form, error, canSubmit, pending, mismatch } = password;
 
   return (
     <Form className="setup-password" validationBehavior="aria" onSubmit={onDraftSubmit(form)}>
@@ -106,8 +74,9 @@ const NewPassword: FC<NewPasswordProps> = ({ username, onSaved, disallow }) => {
   );
 };
 
-const PasswordOption: FC = () => {
-  const client = useQueryClient();
+type PasswordStepProps = { password: NewPassword };
+
+const PasswordOption: FC<PasswordStepProps> = ({ password }) => {
   const owner = useSession().data?.owner;
   const metadata = useQuery({ queryKey: AUTHENTICATION_KEY, queryFn: getAuthenticationMetadata });
 
@@ -136,10 +105,10 @@ const PasswordOption: FC = () => {
       {metadata.data && !canSetOwnerPassword(metadata.data) ? (
         <p className="setup-muted">Set a password from the desktop app, in its Settings.</p>
       ) : (
-        <NewPassword
+        <NewPasswordForm
+          password={password}
           username={owner?.username}
           disallow={owner ? [owner.username, owner.name] : undefined}
-          onSaved={() => client.invalidateQueries({ queryKey: AUTHENTICATION_KEY })}
         />
       )}
     </SetupOption>
@@ -197,10 +166,10 @@ const WelcomeStages: FC = () => {
   );
 };
 
-export const YouStep: FC = () => (
+export const YouStep: FC<PasswordStepProps> = ({ password }) => (
   <>
     <WelcomeStages />
     <ProfileFields saveButton={false} />
-    <PasswordOption />
+    <PasswordOption password={password} />
   </>
 );

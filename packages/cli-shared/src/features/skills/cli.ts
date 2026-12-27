@@ -162,10 +162,10 @@ const printStatusReport = (report: SkillStatusReport) => {
     const label = statusColor(skill.status)(skill.status.padEnd(11));
     const tag = skill.origin === 'cli' ? colors.muted(` [${cliLabel(report.cli)}]`) : '';
 
-    const detail = skill.linkTarget
-      ? colors.muted(` -> ${skill.linkTarget}`)
-      : skill.error
-        ? colors.muted(` (${skill.error})`)
+    const detail = skill.error
+      ? colors.muted(` (${skill.error})`)
+      : skill.linkTarget
+        ? colors.muted(` -> ${skill.linkTarget}`)
         : skill.installedNewer
           ? colors.muted(' (installed by a newer visor)')
           : '';

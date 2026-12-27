@@ -21,6 +21,7 @@ export const INSTANCE_ICON_LABELS: Record<InstanceIcon, string> = {
   home: 'Home',
   cloud: 'Cloud',
   apple: 'Apple',
+  windows: 'Windows',
   ubuntu: 'Ubuntu',
   debian: 'Debian',
   fedora: 'Fedora',

@@ -266,37 +266,34 @@ const baseStatus = (directory: string, bundle: SkillBundle) => ({
 const errorText = (error: unknown) =>
   error instanceof Error ? error.message : 'Could not read skill.';
 
+const linkEnd = async (path: string): Promise<string> => {
+  const next = resolve(await realpath(dirname(path)), await readlink(path));
+
+  return realpath(next).catch((error: unknown) =>
+    isMissing(error) ? linkEnd(next).catch(() => next) : next,
+  );
+};
+
 const inspectLinked = async (
   item: ReturnType<typeof baseStatus>,
   home: string,
 ): Promise<SkillStatusItem> => {
-  const { path: target } = item;
-
   try {
-    const raw = await readlink(target);
-    const targetInfo = await stat(target).catch(() => undefined);
+    const [end, canonicalHome, hasSkill] = await Promise.all([
+      linkEnd(item.path),
+      realpath(home).catch(() => home),
+      hasReadableSkillFile(item.path),
+    ]);
 
-    const resolved = targetInfo
-      ? await realpath(target).catch(() => resolve(dirname(target), raw))
-      : resolve(dirname(target), raw);
+    const linkTarget = abbreviateHome(end, contains(home, end) ? home : canonicalHome);
 
-    const canonicalHome = targetInfo ? await realpath(home).catch(() => home) : home;
-
-    const linkTarget = contains(home, resolved)
-      ? abbreviateHome(resolved, home)
-      : abbreviateHome(resolved, canonicalHome);
-
-    if (!targetInfo?.isDirectory() || !(await hasReadableSkillFile(target))) {
-      return {
-        ...item,
-        status: 'unreadable',
-        installed: false,
-        linkTarget,
-        error: 'Broken symlink or missing SKILL.md.',
-      };
-    }
-
-    return { ...item, status: 'linked', installed: true, linkTarget };
+    return {
+      ...item,
+      status: 'linked',
+      installed: true,
+      linkTarget,
+      ...(hasSkill ? {} : { error: `Linked to ${linkTarget}, where there's no skill.` }),
+    };
   } catch (error) {
     return { ...item, status: 'unreadable', installed: false, error: errorText(error) };
   }

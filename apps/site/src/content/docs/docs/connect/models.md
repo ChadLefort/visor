@@ -67,7 +67,7 @@ Key differences with Antigravity:
 
 ### Claude through Claude Code
 
-Visor runs Claude on your Claude plan through Claude Code's existing sign-in. Once Claude Code is installed and signed in, **Claude Code** appears under **Connected** with `claude-code` models.
+Visor runs Claude on your Claude plan through Claude Code's existing sign-in. Once Claude Code is installed and signed in, **Claude Code** appears under **Connected** with `claude-code` models. Visor asks Claude Code which models it offers each time Visor starts or you open the provider list, so new ones don't wait for a Visor update.
 
 Its **Sign in** button shows these steps:
 

@@ -286,16 +286,36 @@ test('resolves relative skill symlinks through a symlinked skills directory', as
   });
 });
 
-test('flags broken symlinks and corrupt manifests as unreadable, and supports dry-run', async () => {
+test('counts a link that leads nowhere as installed, says where it ends, and leaves it alone', async () => {
+  const home = await tempDir();
+  const stowed = join(home, 'dotfiles', 'skills');
+  const dir = join(home, '.agents', 'skills');
+
+  await mkdir(stowed, { recursive: true });
+  await mkdir(dir, { recursive: true });
+  await symlink('../../dev/repo/skills/alpha', join(stowed, 'alpha'));
+  await symlink(join(stowed, 'alpha'), join(dir, 'alpha'));
+
+  expect(await statusOf(dir, skill('alpha'), home)).toMatchObject({
+    status: 'linked',
+    installed: true,
+    linkTarget: '~/dev/repo/skills/alpha',
+    error: "Linked to ~/dev/repo/skills/alpha, where there's no skill.",
+  });
+
+  const setup = await setupSkills(dir, [skill('alpha')], { home });
+
+  expect(setup.results).toMatchObject([{ name: 'alpha', action: 'unchanged' }]);
+  expect((await lstat(join(dir, 'alpha'))).isSymbolicLink()).toBe(true);
+});
+
+test('flags corrupt manifests as unreadable, and supports dry-run', async () => {
   const dir = await tempDir();
-  const broken = skill('broken');
   const corrupt = skill('corrupt');
 
-  await symlink(join(dir, 'nowhere'), join(dir, 'broken'));
   await mkdir(join(dir, 'corrupt'), { recursive: true });
   await writeFile(join(dir, 'corrupt', SKILL_MANIFEST_FILE), '{not-json');
 
-  expect((await statusOf(dir, broken)).status).toBe('unreadable');
   expect((await statusOf(dir, corrupt)).status).toBe('unreadable');
 
   const dry = await setupSkills(dir, [skill('fresh')], { dryRun: true });
@@ -304,7 +324,7 @@ test('flags broken symlinks and corrupt manifests as unreadable, and supports dr
   expect(dry.results).toMatchObject([{ name: 'fresh', action: 'installed' }]);
   expect(existsSync(join(dir, 'fresh'))).toBe(false);
 
-  await expect(setupSkills(dir, [broken], { names: ['nope'] })).rejects.toThrow(
+  await expect(setupSkills(dir, [corrupt], { names: ['nope'] })).rejects.toThrow(
     'Unknown skill: nope',
   );
 });

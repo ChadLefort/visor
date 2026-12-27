@@ -33,6 +33,7 @@ const openChat = async () => {
   });
 
   cleanups.push(counted.close);
+  await claude.listed();
 
   const [key = ''] = await seedChats(counted, 1);
 

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { closeClaudeProcesses } from '@earendil-works/pi-claude-code/src/claude-cli.ts';
+import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
@@ -10,11 +11,24 @@ import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 const SIGNED_IN = { loggedIn: true, authMethod: 'claude.ai', subscriptionType: 'max' };
 
 const StepSchema = z.object({
-  kind: z.enum(['auth', 'worker', 'query', 'word', 'answered']),
+  kind: z.enum(['auth', 'models', 'worker', 'query', 'word', 'answered']),
   at: z.optional(z.number()),
 });
 
 export const CLAUDE_CODE_MODEL = 'claude-opus-5-5';
+export const NEWER_CLAUDE_MODEL = 'claude-opus-5-6';
+
+const LISTED = [
+  {
+    value: 'opus[1m]',
+    resolvedModel: `${NEWER_CLAUDE_MODEL}[1m]`,
+    displayName: 'Opus (1M context)',
+    description: 'Opus 5.6 with 1M context',
+    supportsEffort: true,
+    supportedEffortLevels: ['low', 'medium', 'high'],
+    supportsAdaptiveThinking: true,
+  },
+];
 
 // oxlint-disable-next-line visor/comments -- runs as its own program, so it can't import from here
 /**
@@ -37,6 +51,20 @@ step('worker');
 
 for await (const line of readline.createInterface({ input: process.stdin, crlfDelay: Infinity })) {
   const frame = JSON.parse(line);
+
+  if (frame.type === 'control_request') {
+    step('models');
+    say({
+      type: 'control_response',
+      response: {
+        subtype: 'success',
+        request_id: frame.request_id,
+        response: { models: ${JSON.stringify(LISTED)} },
+      },
+    });
+    continue;
+  }
+
   const blocks = frame.message.content;
   const uuids = { user_message_uuids: [frame.uuid] };
 
@@ -138,12 +166,15 @@ exec '${process.execPath}' '${script}'
       .filter(Boolean)
       .map((line) => StepSchema.parse(JSON.parse(line)));
 
+  const count = async (kind: z.infer<typeof StepSchema>['kind']) =>
+    (await steps()).filter((step) => step.kind === kind).length;
+
   return {
     signIn,
     answerStatus: (text: string) => writeFile(login, text),
     steps,
-    count: async (kind: z.infer<typeof StepSchema>['kind']) =>
-      (await steps()).filter((step) => step.kind === kind).length,
+    count,
+    listed: () => eventually(() => count('models')),
     forget: () => writeFile(log, ''),
     close: async () => {
       if (previous === undefined) delete process.env.PI_CLAUDE_CODE_COMMAND;

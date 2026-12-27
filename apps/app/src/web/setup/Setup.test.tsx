@@ -3,6 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
+import { AUTH_ENDPOINTS } from '@visor/shared/auth/auth';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { toastViews } from '@visor/ui/toasts/toast';
 
@@ -13,11 +14,19 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { SetupPage } from './SetupPage';
 
-const setupBackend = (profileStatus: number) => {
+type Opened = {
+  profileStatus?: number;
+  hasPassword?: boolean;
+  rerun?: boolean;
+  saved?: Partial<SettingsValues>;
+};
+
+const setupBackend = ({ profileStatus = 200, hasPassword = true }: Opened) => {
   const rename = Promise.withResolvers<void>();
   const started = Promise.withResolvers<void>();
   const writes: unknown[] = [];
   const installs: unknown[] = [];
+  const passwords: unknown[] = [];
   let name = 'Fixture';
 
   const skills = [
@@ -52,10 +61,16 @@ const setupBackend = (profileStatus: number) => {
 
     if (pathname === '/api/auth/metadata') {
       return Response.json({
-        passwordConfigured: true,
+        passwordConfigured: hasPassword || passwords.length > 0,
         localTrust: 'enabled',
-        authSource: 'password',
+        authSource: hasPassword ? 'password' : 'trusted-local',
       });
+    }
+
+    if (pathname === AUTH_ENDPOINTS.password) {
+      passwords.push(await request.json());
+
+      return Response.json({ ok: true });
     }
 
     if (pathname === '/api/setup/models') {
@@ -106,11 +121,11 @@ const setupBackend = (profileStatus: number) => {
     return undefined;
   };
 
-  return { rename, started, writes, installs, handleRequest };
+  return { rename, started, writes, installs, passwords, handleRequest };
 };
 
-const open = async (profileStatus = 200, rerun = false, saved: Partial<SettingsValues> = {}) => {
-  const backend = setupBackend(profileStatus);
+const open = async ({ rerun = false, saved = {}, ...account }: Opened = {}) => {
+  const backend = setupBackend(account);
 
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -160,9 +175,33 @@ test('a password that is already set shows as set, with the username it goes wit
   expect(screen.queryByText('Optional', { selector: '.badge' })).toBeNull();
 });
 
+test('continuing sets a password typed but not yet set, once both fields match', async () => {
+  const { user, rename, passwords, next, title } = await open({ hasPassword: false });
+
+  rename.resolve();
+  await user.click(await screen.findByRole('button', { name: /Sign in from your phone/ }));
+  await user.type(screen.getByLabelText('Password'), 'chamber-fixture-1');
+  await user.type(screen.getByLabelText('Confirm password'), 'chamber');
+  await user.click(next());
+
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({ kind: 'error', title: "Your password isn't set" }),
+    ),
+  );
+  expect(title()).not.toBe('Make it yours');
+  expect(passwords).toEqual([]);
+
+  await user.type(screen.getByLabelText('Confirm password'), '-fixture-1');
+  await user.click(next());
+
+  await waitFor(() => expect(title()).toBe('Make it yours'));
+  expect(passwords).toEqual([{ password: 'chamber-fixture-1' }]);
+});
+
 for (const status of [200, 500]) {
   test(`leaving You waits for the profile save and ${status === 200 ? 'continues' : 'stays on failure'}`, async () => {
-    const { user, rename, started, writes, next, title } = await open(status);
+    const { user, rename, started, writes, next, title } = await open({ profileStatus: status });
 
     try {
       const input = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Name' });
@@ -200,7 +239,7 @@ for (const status of [200, 500]) {
 
 for (const step of ['Models', 'Ready']) {
   test(`${step} commits the model it shows when leaving`, async () => {
-    const { user, writes, next, title } = await open(200, true);
+    const { user, writes, next, title } = await open({ rerun: true });
 
     await user.click(await screen.findByRole('button', { name: new RegExp(step) }));
 
@@ -226,7 +265,7 @@ for (const step of ['Models', 'Ready']) {
 }
 
 const openSkills = async (saved: Partial<SettingsValues> = {}) => {
-  const setup = await open(200, true, saved);
+  const setup = await open({ rerun: true, saved });
 
   await setup.user.click(await screen.findByRole('button', { name: /Agent skills/ }));
   await waitFor(() => expect(setup.title()).toBe('Install skills'));

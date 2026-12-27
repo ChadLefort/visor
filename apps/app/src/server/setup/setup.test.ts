@@ -33,6 +33,7 @@ const counted = () => {
       signedIn: () => {},
       signedOut: async () => {},
       reloadModels: async () => {},
+      listClaudeModels: async () => {},
       cliSkills: createCliSkills(async () => ({ status: 'missing' })),
     },
     { modelLogin, toolRunner },

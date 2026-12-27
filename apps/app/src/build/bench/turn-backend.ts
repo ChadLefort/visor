@@ -95,6 +95,8 @@ const counted = await openCountedApplication({
   modelOptions: claudeCodeModels,
 });
 
+await claude.listed();
+
 const send = async (key: string, content: string) => {
   await claude.forget();
 

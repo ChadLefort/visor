@@ -24,6 +24,8 @@ import { useJiraSetup } from './jira-setup';
 import type { JiraSetup } from './jira-setup';
 import { JiraStep } from './JiraStep';
 import { ModelsStep } from './ModelsStep';
+import { useNewPassword } from './new-password';
+import type { NewPassword } from './new-password';
 import { ProjectsStep } from './ProjectsStep';
 import { ReadyStep } from './ReadyStep';
 import { SkillsStep } from './SkillsStep';
@@ -32,8 +34,7 @@ import { ToolsStep } from './ToolsStep';
 import { YouStep } from './YouStep';
 import './assets/setup.css';
 
-const BODIES: Record<Exclude<SetupStepId, 'jira'>, FC<StepProps>> = {
-  you: YouStep,
+const BODIES: Record<Exclude<SetupStepId, 'you' | 'jira'>, FC<StepProps>> = {
   appearance: AppearanceStep,
   models: ModelsStep,
   tools: ToolsStep,
@@ -42,7 +43,11 @@ const BODIES: Record<Exclude<SetupStepId, 'jira'>, FC<StepProps>> = {
   done: ReadyStep,
 };
 
-const StepBody: FC<StepProps & { id: SetupStepId; jira: JiraSetup }> = ({ id, jira, ...props }) => {
+type StepBodyProps = StepProps & { id: SetupStepId; jira: JiraSetup; password: NewPassword };
+
+const StepBody: FC<StepBodyProps> = ({ id, jira, password, ...props }) => {
+  if (id === 'you') return <YouStep password={password} />;
+
   if (id === 'jira') return <JiraStep {...props} jira={jira} />;
 
   const Body = BODIES[id];
@@ -220,13 +225,15 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const logins = useModelLogins();
   const client = useQueryClient();
   const installSkills = useInstallSkills();
+  const password = useNewPassword();
   const step = SETUP_STEPS[current] ?? SETUP_STEPS[0];
 
   const jira = useJiraSetup(snapshot.settings.jiraBoard.id, ({ board }) =>
     draft.onChange({ jiraBoard: board }),
   );
 
-  const busy = draft.save.isPending || installSkills.isPending || jira.busy || refresh.isPending;
+  const saving = draft.save.isPending || password.pending;
+  const busy = saving || installSkills.isPending || jira.busy || refresh.isPending;
 
   const moveTo = (index: number) => {
     setCurrent(index);
@@ -236,7 +243,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const go = async (index: number) => {
     if (busy) return;
 
-    if (step.id === 'you' && !(await profileSaved(client))) return;
+    if (step.id === 'you' && !((await profileSaved(client)) && (await password.settle()))) return;
 
     draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, () => {
       const after =
@@ -277,6 +284,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
     heading,
     draft,
     jira,
+    password,
     busy,
     go,
     next,
@@ -287,7 +295,7 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
 };
 
 const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
-  const { current, reached, step, heading, draft, jira, busy, go, next, back } =
+  const { current, reached, step, heading, draft, jira, password, busy, go, next, back } =
     useSetupFlow(snapshot);
 
   const nothingToConnect = step.id === 'jira' && jira.connection.data?.connected === false;
@@ -312,6 +320,7 @@ const SetupFlow: FC<{ snapshot: SettingsSnapshot }> = ({ snapshot }) => {
             <StepBody
               id={step.id}
               jira={jira}
+              password={password}
               value={draft.value}
               onChange={draft.onChange}
               disabled={busy}
