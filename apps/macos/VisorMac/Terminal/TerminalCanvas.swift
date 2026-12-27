@@ -13,7 +13,7 @@ extension NSEvent {
   }
 }
 
-final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuItemValidation {
+final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient {
   var terminal: Terminal? {
     didSet {
       anchor = nil
@@ -27,6 +27,8 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   var onResize: (_ columns: Int, _ rows: Int) -> Void = { _, _ in }
   var onFontSize: (CGFloat) -> Void = { _ in }
   var onFocus: (() -> Void)?
+  var openLink: (URL) -> Void = { _ in }
+  var findFile: (String) -> URL? = { _ in nil }
   var onNavigate: ((PaneSide) -> Bool)?
   var selectionColor: TerminalColor? { didSet { if selectionColor != oldValue { needsDisplay = true } } }
   var fontSize = CGFloat(TerminalSettings.defaultFontSize) { didSet { if fontSize != oldValue { fontChanged() } } }
@@ -52,6 +54,16 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     }
   }
 
+  var link: TerminalTextLink? {
+    didSet {
+      guard link != oldValue else { return }
+
+      needsDisplay = true
+      toolTip = link?.text
+      window?.invalidateCursorRects(for: self)
+    }
+  }
+
   private var fonts = TerminalFonts(size: CGFloat(TerminalSettings.defaultFontSize))
   private var grid = (columns: 0, rows: 0)
   private var offsetX: CGFloat = 0
@@ -63,7 +75,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   /// A click that gives the terminal focus is older than the focus, which tells it from a click for the program.
   private var focusedSince: TimeInterval = 0
   private var pressedAt: TimeInterval = 0
-  private var selection: (start: GridPoint, end: GridPoint)?
+  private(set) var selection: (start: GridPoint, end: GridPoint)?
   private var marked = ""
   private var hostWatch: NSKeyValueObservation?
 
@@ -72,6 +84,9 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     focusRingType = .none
     setAccessibilityRole(.textArea)
     setAccessibilityLabel("Terminal")
+    addTrackingArea(
+      NSTrackingArea(
+        rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInActiveApp, .inVisibleRect], owner: self))
   }
 
   @available(*, unavailable)
@@ -89,10 +104,12 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
-  override func resetCursorRects() { addCursorRect(bounds, cursor: .iBeam) }
+  override func resetCursorRects() { addCursorRect(bounds, cursor: link == nil ? .iBeam : .pointingHand) }
 
   func markDirty() {
     guard !covered, let terminal else { return }
+
+    if link != nil { findLink() }
 
     // oxlint-disable-next-line visor/comments -- the terminal numbers its changed rows in its new size
     // A mirrored pane that took another size draws every row in a new place, so its changed rows aren't enough.
@@ -168,7 +185,9 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
     let painter = painter
     let span = painter.span(of: dirtyRect.offsetBy(dx: offsetX, dy: offsetY), grid: gridSize)
-    let frame = terminal.frame(rows: span.rows)
+    var frame = terminal.frame(rows: span.rows)
+
+    if let link { frame.underline(link) }
 
     context.clear(dirtyRect)
     context.translateBy(x: -offsetX, y: -offsetY)
@@ -240,7 +259,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   @objc private func keyChanged() {
     needsDisplay = true
 
-    if focused { tookFocus() }
+    if focused { tookFocus() } else { link = nil }
   }
 
   private func tookFocus() {
@@ -306,41 +325,11 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
     return true
   }
 
-  override func menu(for event: NSEvent) -> NSMenu? {
-    let menu = NSMenu()
+  @objc func biggerText(_ sender: Any?) { setFontSize(fontSize + 1) }
 
-    menu.addItem(withTitle: "Copy", action: #selector(copy(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Paste", action: #selector(paste(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Select all", action: #selector(selectAll(_:)), keyEquivalent: "")
-    menu.addItem(.separator())
-    menu.addItem(withTitle: "Bigger text", action: #selector(biggerText(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Smaller text", action: #selector(smallerText(_:)), keyEquivalent: "")
-    menu.addItem(withTitle: "Usual text size", action: #selector(usualText(_:)), keyEquivalent: "")
+  @objc func smallerText(_ sender: Any?) { setFontSize(fontSize - 1) }
 
-    for item in menu.items { item.target = self }
-
-    return menu
-  }
-
-  func validateMenuItem(_ item: NSMenuItem) -> Bool {
-    let sizes = TerminalSettings.fontSizes
-
-    switch item.action {
-    case #selector(copy(_:)): return selection != nil
-    case #selector(paste(_:)): return acceptsInput && NSPasteboard.general.string(forType: .string) != nil
-    case #selector(selectAll(_:)): return terminal != nil
-    case #selector(biggerText(_:)): return fontSize < sizes.upperBound
-    case #selector(smallerText(_:)): return fontSize > sizes.lowerBound
-    case #selector(usualText(_:)): return fontSize != CGFloat(TerminalSettings.defaultFontSize)
-    default: return true
-    }
-  }
-
-  @objc private func biggerText(_ sender: Any?) { setFontSize(fontSize + 1) }
-
-  @objc private func smallerText(_ sender: Any?) { setFontSize(fontSize - 1) }
-
-  @objc private func usualText(_ sender: Any?) { setFontSize(CGFloat(TerminalSettings.defaultFontSize)) }
+  @objc func usualText(_ sender: Any?) { setFontSize(CGFloat(TerminalSettings.defaultFontSize)) }
 
   @objc func copy(_ sender: Any?) {
     guard let text = terminal?.selectedText(), !text.isEmpty else { return }
@@ -481,10 +470,10 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   // MARK: Mouse
 
-  private func gridPoint(_ event: NSEvent) -> GridPoint {
-    let point = convert(event.locationInWindow, from: nil)
+  func gridPoint(_ event: NSEvent) -> GridPoint { gridPoint(convert(event.locationInWindow, from: nil)) }
 
-    return painter.gridPoint(CGPoint(x: point.x + offsetX, y: point.y + offsetY))
+  func gridPoint(_ point: CGPoint) -> GridPoint {
+    painter.gridPoint(CGPoint(x: point.x + offsetX, y: point.y + offsetY))
   }
 
   override func mouseDown(with event: NSEvent) {
@@ -524,7 +513,11 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   override func mouseUp(with event: NSEvent) {
     defer { anchor = nil }
 
-    guard let anchor, pressedAt > focusedSince, selection == nil, acceptsInput, let terminal else { return }
+    guard let anchor, selection == nil, let terminal else { return }
+
+    if event.modifierFlags.contains(.command), let link = link(at: anchor) { return openLink(link.url) }
+
+    guard pressedAt > focusedSince, acceptsInput else { return }
 
     send(terminal.click(column: anchor.column, row: anchor.row))
   }

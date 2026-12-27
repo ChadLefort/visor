@@ -272,6 +272,7 @@ const listSessions = async (control: RexControl) => {
                 paneKey: rexPaneKey(view.id, pane.id),
                 label: paneLabel(pane.label, details),
                 program: details.program,
+                folder: details.cwd,
                 chatHarness: chatHarnessForProgram(details.program),
                 status: details.status,
               };

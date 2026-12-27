@@ -1,5 +1,6 @@
 import SwiftUI
 import TerminalCore
+import UniformTypeIdentifiers
 import VisorKit
 
 @Observable
@@ -34,6 +35,7 @@ final class TerminalPaneModel {
   private let vmLabel: String?
   @ObservationIgnored private weak var app: AppModel?
   @ObservationIgnored private var client: VisorClient?
+  @ObservationIgnored private var onThisMac = false
 
   init(source: TerminalSource) {
     agent = false
@@ -115,6 +117,40 @@ final class TerminalPaneModel {
     case .rex(let name, let block, _): (session, client, .rex(session: name, block: block))
     default: nil
     }
+  }
+
+  func openLink(_ link: URL) {
+    guard let client else { return }
+
+    if link.isFileURL { return Self.openFile(link) }
+
+    Task { await SystemLinks.open(SitesService.reachable(link, from: client)) }
+  }
+
+  // oxlint-disable-next-line visor/comments -- macOS runs programs, and what opens in Terminal, when they are opened
+  /// Opens a file as Finder would, but only shows one that would run.
+  private static func openFile(_ file: URL) {
+    let file = file.resolvingSymlinksInPath()
+    let app = NSWorkspace.shared.urlForApplication(toOpen: file)
+    let type = try? file.resourceValues(forKeys: [.contentTypeKey]).contentType
+
+    if app == nil || app?.lastPathComponent == "Terminal.app" || type?.conforms(to: .executable) == true {
+      NSWorkspace.shared.activateFileViewerSelecting([file])
+    } else {
+      NSWorkspace.shared.open(file)
+    }
+  }
+
+  func file(_ text: String) -> URL? {
+    guard onThisMac, vmFolder == nil else { return nil }
+
+    let written = text.replacing(/(:\d+)+$/, with: "").replacing("\\ ", with: " ")
+    let path = (written as NSString).expandingTildeInPath
+    let full = path.hasPrefix("/") ? path : (folder ?? rexPane?.folder).map { "\($0)/\(path)" }
+
+    guard let full, FileManager.default.fileExists(atPath: full) else { return nil }
+
+    return URL(filePath: full).standardizedFileURL
   }
 
   func toggleChat() { chattingWith = showsChat ? nil : harness?.id }
@@ -275,6 +311,7 @@ final class TerminalPaneModel {
       self.session = session
       lost = nil
       follow(session)
+      Task { onThisMac = await Task.detached { ExternalEditor.isThisMac(client.server.origin) }.value }
     } catch is CancellationError {
       return
     } catch {

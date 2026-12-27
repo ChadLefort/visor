@@ -469,11 +469,13 @@ public final class Terminal {
 
   public func clearSelection() { ghostty_terminal_set(handle, GHOSTTY_TERMINAL_OPT_SELECTION, nil) }
 
-  private func gridRef(column: Int, row: Int) -> GhosttyGridRef? {
+  func gridRef(
+    column: Int, row: Int, in space: GhosttyPointTag = GHOSTTY_POINT_TAG_VIEWPORT
+  ) -> GhosttyGridRef? {
     var point = GhosttyPoint()
     var ref = GhosttyGridRef()
 
-    point.tag = GHOSTTY_POINT_TAG_VIEWPORT
+    point.tag = space
     point.value.coordinate.x = UInt16(clamping: max(column, 0))
     point.value.coordinate.y = UInt32(clamping: max(row, 0))
 
