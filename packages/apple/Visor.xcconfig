@@ -1,6 +1,7 @@
 // Set your team and a bundle id you own. Free Personal Team builds work on your phone for 7 days.
 VISOR_DEVELOPMENT_TEAM =
 VISOR_BUNDLE_ID = com.visor.ios
+VISOR_MAC_BUNDLE_ID = $(VISOR_BUNDLE_ID).mac
 VISOR_URL_SCHEME = visor
 
 #include? "Local.xcconfig"

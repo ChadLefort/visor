@@ -8,6 +8,14 @@
 :root[data-window-controls] {
   /* oxlint-disable-next-line visor/comments -- the app makes them this wide, by WINDOW_CONTROLS in desktop/interactions.ts */
   --window-controls: 138px;
+
+  /* oxlint-disable-next-line visor/comments -- a page's own scrollbar takes the edge the window is resized by, and moves the buttons in */
+  scrollbar-width: none;
+}
+
+:root[data-window-controls] .setup-drag {
+  position: fixed;
+  z-index: 1;
 }
 
 :root[data-window-controls]

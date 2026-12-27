@@ -72,7 +72,7 @@ const buildNativeApp = async (command: BuildCommand, version: string) => {
     '-derivedDataPath',
     command.derivedData,
     ...MAC_SIGNING,
-    `PRODUCT_BUNDLE_IDENTIFIER=${command.bundleId}`,
+    `VISOR_MAC_BUNDLE_ID=${command.bundleId}`,
     `INFOPLIST_KEY_CFBundleDisplayName=${command.name}`,
     `MARKETING_VERSION=${version}`,
     `VISOR_KEYCHAIN_SERVICE=${command.keychainService}`,
