@@ -4,15 +4,14 @@
  * cleans up its memory before the call is made, the native side reads something else, and the app
  * can't open its window: "Failed to parse webview secret key byte".
  */
-const FREED = `const buff = Buffer.from(jsString + appendWith, "utf8");
-  return ptr(buff);`;
+const FREED =
+  /(?<=const buff = Buffer\.from\(jsString \+ appendWith, "utf8"\);\n)(?= {2}return ptr\d*\(buff\);)/g;
 
-const KEPT = `const buff = Buffer.from(jsString + appendWith, "utf8");
-  const kept = toCString.kept ??= new Set;
+const KEEP = `  const kept = toCString.kept ??= new Set;
   if (kept.size === 0)
     setImmediate(() => kept.clear());
   kept.add(buff);
-  return ptr(buff);`;
+`;
 
 const withKeptText = (script: string) => {
   const parts = script.split(FREED);
@@ -23,7 +22,7 @@ const withKeptText = (script: string) => {
     );
   }
 
-  return parts.join(KEPT);
+  return parts.join(KEEP);
 };
 
 export const keepText = async (build: string) => {
