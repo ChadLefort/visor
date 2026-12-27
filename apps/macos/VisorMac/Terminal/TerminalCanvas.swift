@@ -2,6 +2,17 @@ import AppKit
 import TerminalCore
 import VisorKit
 
+extension NSEvent {
+  // oxlint-disable-next-line visor/comments -- Ghostty's Mac app scrolls at these speeds
+  /// Twice as far as the fingers move, or three rows for each tick of a mouse wheel.
+  fileprivate func scrolled(rowHeight: CGFloat) -> CGFloat {
+    guard !hasPreciseScrollingDeltas else { return scrollingDeltaY * 2 }
+    guard scrollingDeltaY != 0 else { return 0 }
+
+    return copysign(max(abs(scrollingDeltaY), 1), scrollingDeltaY) * 3 * rowHeight
+  }
+}
+
 final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuItemValidation {
   var terminal: Terminal? {
     didSet {
@@ -48,7 +59,10 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   private var scrollRemainder: CGFloat = 0
   private var pinchSize: CGFloat?
   private var anchor: GridPoint?
-  private var clicking = false
+  // oxlint-disable-next-line visor/comments -- AppKit focuses a clicked view, and its window, before the view hears of it
+  /// A click that gives the terminal focus is older than the focus, which tells it from a click for the program.
+  private var focusedSince: TimeInterval = 0
+  private var pressedAt: TimeInterval = 0
   private var selection: (start: GridPoint, end: GridPoint)?
   private var marked = ""
   private var hostWatch: NSKeyValueObservation?
@@ -178,7 +192,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
 
   override func becomeFirstResponder() -> Bool {
     needsDisplay = true
-    takeSize()
+    tookFocus()
 
     return super.becomeFirstResponder()
   }
@@ -226,7 +240,12 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   @objc private func keyChanged() {
     needsDisplay = true
 
-    if focused { takeSize() }
+    if focused { tookFocus() }
+  }
+
+  private func tookFocus() {
+    focusedSince = ProcessInfo.processInfo.systemUptime
+    takeSize()
   }
 
   // oxlint-disable-next-line visor/comments -- Rex gives a pane the size of whichever app asked for it last
@@ -469,13 +488,14 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   }
 
   override func mouseDown(with event: NSEvent) {
-    clicking = focused
     window?.makeFirstResponder(self)
     onFocus?()
 
     guard let terminal else { return }
 
     let at = gridPoint(event)
+
+    pressedAt = event.timestamp
 
     if event.clickCount == 2 {
       let word = TerminalPainter.word(around: at, in: terminal.frame())
@@ -504,7 +524,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
   override func mouseUp(with event: NSEvent) {
     defer { anchor = nil }
 
-    guard let anchor, clicking, selection == nil, acceptsInput, let terminal else { return }
+    guard let anchor, pressedAt > focusedSince, selection == nil, acceptsInput, let terminal else { return }
 
     send(terminal.click(column: anchor.column, row: anchor.row))
   }
@@ -546,7 +566,7 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
       }
     }
 
-    scrollRemainder += distance(of: event)
+    scrollRemainder += event.scrolled(rowHeight: cell.height)
 
     let rows = Int(scrollRemainder / cell.height)
 
@@ -562,17 +582,6 @@ final class TerminalCanvas: NSView, @preconcurrency NSTextInputClient, NSMenuIte
       clearSelection()
       sendTurns(turns)
     }
-  }
-
-  // oxlint-disable-next-line visor/comments -- Ghostty's Mac app scrolls at these speeds
-  /// Twice as far as the fingers move, or three rows for each tick of a mouse wheel.
-  private func distance(of event: NSEvent) -> CGFloat {
-    let delta = event.scrollingDeltaY
-
-    guard !event.hasPreciseScrollingDeltas else { return delta * 2 }
-    guard delta != 0 else { return 0 }
-
-    return copysign(max(abs(delta), 1), delta) * 3 * cell.height
   }
 
   override func magnify(with event: NSEvent) {
