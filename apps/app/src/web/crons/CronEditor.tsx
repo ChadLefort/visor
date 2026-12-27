@@ -72,6 +72,7 @@ type CronDraft = Pick<
   'name' | 'prompt' | 'project' | 'enabled' | 'script' | 'model' | 'inVm'
 > & {
   scriptTimeoutMinutes: number;
+  hideScriptOutput: boolean;
   discord: CronDiscordTarget;
   fast: boolean;
   keepFinishedRuns: boolean;
@@ -91,6 +92,7 @@ const initialDraft = (
   discord: discordTarget(cron ?? {}),
   script: cron?.script,
   scriptTimeoutMinutes: cron?.scriptTimeoutMinutes ?? SCRIPT_TIMEOUT_MINUTES,
+  hideScriptOutput: cron?.hideScriptOutput ?? false,
   model: cron?.model,
   fast: cron?.fast ?? false,
   inVm: cron && cron.inVm === true,
@@ -146,7 +148,11 @@ const cronInput = (draft: CronDraft, schedule: CronSchedule, timeZone: string) =
   project: draft.project,
   ...CRON_DISCORD_TARGETS[draft.discord],
   ...(draft.script
-    ? { script: draft.script, scriptTimeoutMinutes: draft.scriptTimeoutMinutes }
+    ? {
+        script: draft.script,
+        scriptTimeoutMinutes: draft.scriptTimeoutMinutes,
+        ...(draft.hideScriptOutput ? { hideScriptOutput: true } : {}),
+      }
     : {}),
   ...(draft.model ? { model: draft.model } : {}),
   ...(draft.fast ? { fast: true } : {}),
@@ -276,24 +282,36 @@ const CronScript: FC<CronDraftProps> = ({ draft: { form, pending } }) => {
         )}
       </form.Field>
       {script && (
-        <form.Field name="scriptTimeoutMinutes">
-          {(field) => (
-            <UnitNumberField
-              label="Script time limit"
-              unit={{ one: 'minute', other: 'minutes' }}
-              name={field.name}
-              value={field.state.value}
-              onChange={field.handleChange}
-              onBlur={field.handleBlur}
-              minValue={1}
-              maxValue={MAX_SCRIPT_TIMEOUT_MINUTES}
-              step={1}
-              isDisabled={pending}
-              isRequired
-              steppers
-            />
-          )}
-        </form.Field>
+        <>
+          <form.Field name="scriptTimeoutMinutes">
+            {(field) => (
+              <UnitNumberField
+                label="Script time limit"
+                unit={{ one: 'minute', other: 'minutes' }}
+                name={field.name}
+                value={field.state.value}
+                onChange={field.handleChange}
+                onBlur={field.handleBlur}
+                minValue={1}
+                maxValue={MAX_SCRIPT_TIMEOUT_MINUTES}
+                step={1}
+                isDisabled={pending}
+                isRequired
+                steppers
+              />
+            )}
+          </form.Field>
+          <form.Field name="hideScriptOutput">
+            {(field) => (
+              <ToggleField
+                label="Hide script output in the chat"
+                isSelected={field.state.value}
+                onChange={field.handleChange}
+                isDisabled={pending}
+              />
+            )}
+          </form.Field>
+        </>
       )}
     </>
   );

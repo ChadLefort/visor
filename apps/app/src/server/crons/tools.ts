@@ -131,6 +131,7 @@ const merged = (
   fast: current.fast,
   context: current.context,
   keepFinishedRuns: current.keepFinishedRuns,
+  hideScriptOutput: current.hideScriptOutput,
   inVm: current.inVm,
   enabled: current.enabled ?? true,
   script: script === undefined ? current.script : (script ?? undefined),

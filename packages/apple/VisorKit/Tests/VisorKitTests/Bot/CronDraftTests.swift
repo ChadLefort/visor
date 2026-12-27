@@ -145,6 +145,17 @@ private func namesTheScheduleProblemAsTheWebDoes(_ test: ScheduleCase) throws {
   #expect(body["keepFinishedRuns"] == .bool(true))
 }
 
+@Test func hidingAScriptsOutputGoesWithItsScript() throws {
+  let hidden = try cron(#","script":"briefing.ts","hideScriptOutput":true"#)
+  var draft = CronDraft(hidden)
+
+  #expect(draft.hidesScriptOutput && draft.body(for: hidden)["hideScriptOutput"] == .bool(true))
+
+  draft.script = nil
+
+  #expect(draft.body(for: hidden)["hideScriptOutput"] == nil)
+}
+
 private struct RunCase: Decodable, Sendable {
   let run: CronRun
   let label: String

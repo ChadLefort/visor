@@ -1,6 +1,25 @@
 import SwiftUI
 import VisorKit
 
+struct MacCronToggle: View {
+  let label: String
+  @Binding var isOn: Bool
+
+  var body: some View {
+    HStack(spacing: Space.md) {
+      Text(label)
+        .font(.system(size: 13.5, weight: .medium))
+        .foregroundStyle(Palette.text)
+
+      Spacer(minLength: Space.sm)
+
+      Toggle(label, isOn: $isOn)
+        .labelsHidden()
+        .toggleStyle(BoardSwitchStyle())
+    }
+  }
+}
+
 struct MacCronSchedulePanel: View {
   @Environment(AppModel.self) private var app
   @Binding var draft: CronDraft
@@ -22,7 +41,7 @@ struct MacCronSchedulePanel: View {
           }
         }
 
-        toggleRow("Run on this schedule", isOn: $draft.enabled)
+        MacCronToggle(label: "Run on this schedule", isOn: $draft.enabled).disabled(disabled)
 
         runsField
 
@@ -34,7 +53,7 @@ struct MacCronSchedulePanel: View {
 
         vmField
 
-        toggleRow("Keep finished runs visible", isOn: $draft.keepFinishedRuns)
+        MacCronToggle(label: "Keep finished runs visible", isOn: $draft.keepFinishedRuns).disabled(disabled)
 
         upcomingSection
       }
@@ -64,8 +83,8 @@ struct MacCronSchedulePanel: View {
     let inVm = draft.runsInVm(among: app.dashboard?.projects)
 
     return VStack(alignment: .leading, spacing: Space.xxs) {
-      toggleRow(VmWords.shared.cron.label, isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
-        .disabled(tools.value?.missing != nil && !inVm)
+      MacCronToggle(label: VmWords.shared.cron.label, isOn: Binding(get: { inVm }, set: { draft.inVm = $0 }))
+        .disabled(disabled || tools.value?.missing != nil && !inVm)
 
       if let note = draft.vmNote(runsInVm: inVm, tools: tools.value) {
         Text(note)
@@ -243,21 +262,6 @@ struct MacCronSchedulePanel: View {
           }
         }
       }
-    }
-  }
-
-  private func toggleRow(_ label: String, isOn: Binding<Bool>) -> some View {
-    HStack(spacing: Space.md) {
-      Text(label)
-        .font(.system(size: 13.5, weight: .medium))
-        .foregroundStyle(Palette.text)
-
-      Spacer(minLength: Space.sm)
-
-      Toggle(label, isOn: isOn)
-        .labelsHidden()
-        .toggleStyle(BoardSwitchStyle())
-        .disabled(disabled)
     }
   }
 

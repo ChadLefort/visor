@@ -400,6 +400,26 @@ test("a timed-out script still starts the chat, naming the cron's limit and keep
   }
 });
 
+test("a cron that hides its script's output gives it to the model and keeps it out of the chat", async () => {
+  const { start, admit, run } = fixture();
+  const quiet = { ...cron, context: undefined, script: 'briefing.ts', hideScriptOutput: true };
+
+  await start(quiet, 'chat-quiet', { at: cron.createdAt });
+
+  const sent = admit.mock.calls[0]?.[0];
+
+  expect(sent?.description).toBe(cron.prompt);
+  expect(sent?.sendNote?.asides?.join('\n')).toContain('script output');
+
+  run.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'No network', timedOut: false });
+  await start(quiet, 'chat-broken', { at: cron.createdAt });
+
+  const broken = admit.mock.calls[1]?.[0];
+
+  expect(broken?.description).toContain('No network');
+  expect(broken?.sendNote?.asides?.join('\n')).not.toContain('No network');
+});
+
 test('a run archives once it finishes unless its cron keeps finished runs visible', async () => {
   const plain = { ...cron, context: undefined };
   const archived = fixture();

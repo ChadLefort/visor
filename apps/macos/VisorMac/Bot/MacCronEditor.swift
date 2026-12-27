@@ -196,6 +196,8 @@ struct MacCronEditor: View {
             }
             .disabled(saving)
           }
+
+          MacCronToggle(label: "Hide script output in the chat", isOn: $draft.hidesScriptOutput).disabled(saving)
         }
       }
     }

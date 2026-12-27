@@ -46,6 +46,8 @@ struct CronRunOptions: View {
           Stepper(
             draft.scriptMinutes == 1 ? "Time limit 1 minute" : "Time limit \(draft.scriptMinutes) minutes",
             value: $draft.scriptMinutes, in: CronDraft.scriptMinutesRange)
+
+          Toggle("Hide script output in the chat", isOn: $draft.hidesScriptOutput)
         }
       } footer: {
         Text(

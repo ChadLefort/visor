@@ -173,6 +173,24 @@ it('runs start new chats and archive by default, and the options keep or continu
   expect(editor.saved[1]).toMatchObject({ keepFinishedRuns: true, reuseChat: 'unresolved' });
 });
 
+it("offers to hide a script's output only with a script, and saves it only with one", async () => {
+  const editor = await openEditor();
+  const label = { name: 'Hide script output in the chat' };
+
+  expect(screen.queryByRole('switch', label)).toBeNull();
+  await editor.chooseScript('bench.sh');
+  await editor.user.click(screen.getByRole('switch', label));
+  await editor.user.click(editor.submit());
+  await waitFor(() => expect(editor.saved).toHaveLength(1));
+  expect(editor.saved[0]).toMatchObject({ script: 'bench.sh', hideScriptOutput: true });
+
+  await waitFor(() => expect(editor.submit().disabled).toBe(false));
+  await editor.chooseScript('No script');
+  await editor.user.click(editor.submit());
+  await waitFor(() => expect(editor.saved).toHaveLength(2));
+  expect(editor.saved[1]).not.toHaveProperty('hideScriptOutput');
+});
+
 it('a schedule made from a todo or event reads as a schedule when it is edited too', async () => {
   await renderWebComponent(
     <CronEditor

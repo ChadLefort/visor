@@ -28,8 +28,10 @@ const runNote = (name: string, follow?: boolean) =>
 
 type ScriptRun = Awaited<ReturnType<Scripts['run']>>;
 
+const succeeded = ({ exitCode, timedOut }: ScriptRun) => exitCode === 0 && !timedOut;
+
 const scriptContext = (name: string, result: ScriptRun, timeoutMinutes?: number) => {
-  if (result.exitCode === 0 && !result.timedOut) {
+  if (succeeded(result)) {
     return `${name} ran just before this chat. Its output is current; use it before reaching for tools.\n\n${fenced(result.stdout)}`;
   }
 
@@ -146,7 +148,7 @@ const prepareCronChat = async (
 
   signal?.throwIfAborted();
 
-  if (script?.exitCode === 0 && !script.timedOut && !script.stdout.trim()) {
+  if (script && succeeded(script) && !script.stdout.trim()) {
     return { status: 'skipped' as const };
   }
 
@@ -154,11 +156,14 @@ const prepareCronChat = async (
 
   signal?.throwIfAborted();
 
+  const context =
+    cron.script && script ? [scriptContext(cron.script, script, cron.scriptTimeoutMinutes)] : [];
+
+  const hidden = Boolean(cron.hideScriptOutput && script && succeeded(script));
+
   const parts = [
     ...(note ? [note] : []),
-    ...(cron.script && script
-      ? [scriptContext(cron.script, script, cron.scriptTimeoutMinutes)]
-      : []),
+    ...(hidden ? [] : context),
     cron.prompt,
     ...(linked.text ? [linkedSourceNote(linked.text)] : []),
   ];
@@ -166,7 +171,7 @@ const prepareCronChat = async (
   return {
     status: 'ready' as const,
     description: parts.join('\n\n'),
-    asides: [runNote(cron.name, follow)],
+    asides: [runNote(cron.name, follow), ...(hidden ? context : [])],
     agent,
   };
 };
