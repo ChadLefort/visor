@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { temporaryDirectories } from '@visor/app/desktop/temporary.fixture';
 
-import { releaseFiles } from '../release/release-files';
+import { releaseFiles, withChecksums } from '../release/release-files';
 import { fakeGh } from './fake-gh.fixture';
 import type { FakeGithub } from './fake-gh.fixture';
 import { finishRelease } from './finish-release';
@@ -51,13 +51,15 @@ const setUp = async (state: Partial<FakeGithub> = {}) => {
   await writeFiles(directory, files.mac);
   await writeFiles(gh.built, files.github);
 
-  const finish = (draftOnly = false) =>
+  const finish = (draftOnly = false, built?: string) =>
     finishRelease({
       github: createGithub(gh.program),
       tag: TAG,
       commit: COMMIT,
       version: '0.1.0',
+      notes: 'What is new.',
       directory,
+      built,
       draftOnly,
     });
 
@@ -76,7 +78,7 @@ test("waits for GitHub's draft, adds the Mac's files and publishes it all as lat
     names.map((name) => `${sha(`bytes of ${name}`)}  ${name}`).toSorted(),
   );
   expect((await readdir(gh.assets)).toSorted()).toEqual(
-    [...names, ...names.map((name) => `${name}.sha256`), 'SHA256SUMS'].toSorted(),
+    [...withChecksums(names), 'SHA256SUMS'].toSorted(),
   );
   expect((await gh.state()).release).toEqual({ isDraft: false, latest: true });
 });
@@ -109,6 +111,18 @@ test("a new draft of GitHub's half replaces the files kept from the last one", a
   expect(await Bun.file(join(gh.assets, 'SHA256SUMS')).text()).toContain(
     `${sha('rebuilt')}  ${first}\n`,
   );
+});
+
+test('files built elsewhere make the draft themselves, with no run on GitHub', async () => {
+  const { gh, finish } = await setUp({ runs: [] });
+
+  expect(await finish(false, gh.built)).toMatchObject({ published: true });
+
+  expect((await readdir(gh.assets)).toSorted()).toEqual(
+    [...withChecksums([...files.mac, ...files.github]), 'SHA256SUMS'].toSorted(),
+  );
+  expect((await gh.state()).release).toEqual({ isDraft: false, latest: true });
+  await expect(finish(false, gh.built)).rejects.toThrow('already published');
 });
 
 test('a published release is never touched', async () => {

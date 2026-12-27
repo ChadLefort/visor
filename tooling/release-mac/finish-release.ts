@@ -1,3 +1,4 @@
+import { copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { GITHUB } from '@visor/shared/site';
@@ -13,7 +14,9 @@ type Finish = {
   tag: string;
   commit: string;
   version: string;
+  notes: string;
   directory: string;
+  built: string | undefined;
   draftOnly: boolean;
 };
 
@@ -59,30 +62,60 @@ const writeSums = async (names: readonly string[], directory: string) => {
   await Bun.write(join(directory, SUMS), lines.join(''));
 };
 
-export const finishRelease = async (release: Finish) => {
-  const { github, tag, commit, version, directory, draftOnly } = release;
-  const files = releaseFiles(version);
-  const names = [...files.mac, ...files.github];
-  const promised = [...withChecksums(names), SUMS];
-  const fromGithub = withChecksums(files.github);
+type Names = { others: readonly string[]; promised: readonly string[] };
 
+const takeFromGithub = async (
+  { github, tag, commit, directory }: Finish,
+  { others, promised }: Names,
+) => {
   await github.waitForRun(tag, commit);
 
   const { assets } = await github.draft(tag);
 
-  requireNames(assets, fromGithub, promised);
+  requireNames(assets, others, promised);
 
-  const toDownload = await differing(fromGithub, directory, assets);
+  const toDownload = await differing(others, directory, assets);
 
   if (toDownload.length) {
     console.log(`Downloading GitHub's half of ${tag}...`);
     await github.download(tag, toDownload, directory);
   }
 
+  return assets;
+};
+
+const takeFromFolder = async (
+  { github, tag, version, notes, directory }: Finish,
+  { others, promised }: Names,
+  folder: string,
+) => {
+  for (const name of others) await copyFile(join(folder, name), join(directory, name));
+
+  if (!(await github.refusePublished(tag))) {
+    await github.createDraft(tag, `Visor ${version}`, notes);
+  }
+
+  const { assets } = await github.draft(tag);
+
+  requireNames(assets, [], promised);
+
+  return assets;
+};
+
+export const finishRelease = async (release: Finish) => {
+  const { github, tag, commit, version, directory, built, draftOnly } = release;
+  const files = releaseFiles(version);
+  const names = [...files.mac, ...files.github];
+  const promised = [...withChecksums(names), SUMS];
+  const wanted = { others: withChecksums(files.github), promised };
+
+  const assets = await (built
+    ? takeFromFolder(release, wanted, built)
+    : takeFromGithub(release, wanted));
+
   await writeSums(names, directory);
 
-  const own = [...withChecksums(files.mac), SUMS];
-  const toUpload = await differing(own, directory, assets);
+  const toUpload = await differing(promised, directory, assets);
 
   if (toUpload.length) {
     console.log(`Uploading ${toUpload.join(', ')}...`);

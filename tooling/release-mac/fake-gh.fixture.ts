@@ -103,6 +103,12 @@ const answer = async (root: string, args: string[]) => {
     return;
   }
 
+  if (command === 'release create') {
+    await Bun.write(statePath, JSON.stringify({ ...state, release: { isDraft: true } }));
+
+    return;
+  }
+
   if (!state.release) return fail('release not found');
 
   if (command === 'release view') {

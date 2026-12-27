@@ -80,7 +80,7 @@ bun run windows:try start --build linux-build.json --downloads <folder> --stop
 
 `bun run desktop:windows` builds the app, only on Windows x64. It needs both Linux terminal builds of this version in `apps/app/desktop-release`, because the app carries their SHA-256 and refuses any other build. `bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64` packs them on a Mac or Linux. It writes `Visor-<version>-windows-x64.zip` and its `.sha256` beside them. Electrobun's zip is only renamed: `Visor-Setup.exe` reads a hidden folder beside it.
 
-- **A release.** The `windows` job in [`release.yml`](../../.github/workflows/release.yml) builds it from the Linux builds of the same run. If it fails, the release gets no draft.
+- **A release.** Build it on a Windows PC from [the release's own Linux builds](testing.md#ci-and-releases). The `windows` job in [`release.yml`](../../.github/workflows/release.yml) does the same on GitHub.
 - **A build to try.** [`windows.yml`](../../.github/workflows/windows.yml) builds any branch when someone starts it by hand, and keeps the app and its Linux builds as downloads for a week. GitHub offers it once `main` has the file.
 
 A build that isn't released can't download its Linux build, or finds a different one under that version. Put `Visor-Terminal-<version>-linux-x64.tar.gz` from the same run into `%LOCALAPPDATA%\dev.visor.desktop\stable\downloads` before opening the app. The app leaves a file it didn't download there, so it also does for a second distro.

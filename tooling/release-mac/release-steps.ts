@@ -16,16 +16,19 @@ import { developerIdSigning, requireSpace, requireTools } from './requirements';
 
 const ManifestSchema = z.object({ version: z.string() });
 
+const releaseNotes = async (version: string) => {
+  const changelog = await Bun.file(join(ROOT, 'CHANGELOG.md')).text();
+  const section = changelog.split(/^## /m).find((each) => each.startsWith(`${version}\n`));
+
+  if (!section) throw new Error(`CHANGELOG.md has no section for ${version}.`);
+
+  return section.slice(version.length).trim();
+};
+
 const releaseVersion = async () => {
   const { version } = ManifestSchema.parse(
     await Bun.file(join(ROOT, 'apps/app/package.json')).json(),
   );
-
-  const changelog = await Bun.file(join(ROOT, 'CHANGELOG.md')).text();
-
-  if (!changelog.split('\n').includes(`## ${version}`)) {
-    throw new Error(`CHANGELOG.md has no section for ${version}.`);
-  }
 
   return version;
 };
@@ -42,7 +45,9 @@ const removeKept = async (tag: string) => {
   }
 };
 
-export const releaseFromMac = async (draftOnly: boolean) => {
+type Release = { built: string | undefined; draftOnly: boolean };
+
+export const releaseFromMac = async ({ built, draftOnly }: Release) => {
   const github = createGithub();
 
   if (desktopPlatform() !== 'macos-arm64') {
@@ -52,14 +57,17 @@ export const releaseFromMac = async (draftOnly: boolean) => {
   await requireTools(github);
 
   const version = await releaseVersion();
+  const notes = await releaseNotes(version);
   const tag = `v${version}`;
   const commit = await github.tagCommit(tag);
 
   await github.refusePublished(tag);
 
-  const { url, status } = await github.releaseRun(tag, commit);
+  if (!built) {
+    const { url, status } = await github.releaseRun(tag, commit);
 
-  if (status !== 'completed') console.log(`GitHub's half waits for your approval: ${url}`);
+    if (status !== 'completed') console.log(`GitHub's half waits for your approval: ${url}`);
+  }
 
   const directory = join(KEPT, `${tag}-${commit.slice(0, 12)}`);
   const names = await unfinished(releaseFiles(version).mac, directory);
@@ -85,7 +93,16 @@ export const releaseFromMac = async (draftOnly: boolean) => {
     );
   }
 
-  const finished = await finishRelease({ github, tag, commit, version, directory, draftOnly });
+  const finished = await finishRelease({
+    github,
+    tag,
+    commit,
+    version,
+    notes,
+    directory,
+    built,
+    draftOnly,
+  });
 
   if (finished.published) await removeKept(tag);
 

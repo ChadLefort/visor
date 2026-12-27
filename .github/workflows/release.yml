@@ -1,18 +1,21 @@
-# Builds the downloads that need no Mac and drafts the GitHub release with them, with that version's
-# CHANGELOG.md section as its notes. The two Mac files are built, signed and notarized on the owner's
-# Mac: `bun run release:mac` adds them to the draft, writes SHA256SUMS over everything and only then
-# makes the release public. tooling/release/release-files.json lists the files of both halves.
+# Builds the downloads that need no Mac on GitHub, for a release whose owner can't build them, and
+# drafts the GitHub release with them, with that version's CHANGELOG.md section as its notes. The two
+# Mac files are built, signed and notarized on the owner's Mac: `bun run release:mac` adds them to the
+# draft, writes SHA256SUMS over everything and only then makes the release public.
+# tooling/release/release-files.json lists the files of both halves.
 #
 # Each file has a .sha256 beside it. The desktop packages, the APK and the terminal downloads carry
 # their third-party notices inside them; each build job checks they're there. Electrobun refuses to
 # build the Windows app without its own.
 #
-# It runs when a tag v<version> is pushed, so a release is exactly the tagged commit, built by that
-# commit's own workflow. Only someone with write access can push a tag, a fork's code never starts a
-# push here, and nothing runs on a pull request. It runs by itself only on a public repository,
-# where runners cost nothing; on a private one it's skipped. To try again after a failure, re-run
-# the tag's run. The tag must match apps/app/package.json's version, and CHANGELOG.md needs a
-# section for it.
+# It runs only when someone with write access starts it on a tag, so a release is exactly the tagged
+# commit, built by that commit's own workflow:
+#
+#   gh workflow run release.yml --ref v<version>
+#
+# It runs only on a public repository, where runners cost nothing; on a private one it's skipped. To
+# try again after a failure, re-run the tag's run. The tag must match apps/app/package.json's version,
+# and CHANGELOG.md needs a section for it.
 #
 # Nothing may write by default. The build jobs only read, and the one job that writes, draft, runs no
 # code from the repository: it checks the files and uploads them to a draft, which it never makes
@@ -39,8 +42,7 @@
 name: Release
 
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions: {}
 

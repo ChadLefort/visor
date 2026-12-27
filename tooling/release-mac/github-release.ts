@@ -81,8 +81,6 @@ const runCalls = (gh: Gh) => {
       ...IN_REPOSITORY,
       '--workflow',
       'release.yml',
-      '--event',
-      'push',
       '--commit',
       commit,
       '--json',
@@ -92,7 +90,9 @@ const runCalls = (gh: Gh) => {
     const found = RunsSchema.parse(JSON.parse(listed)).find(({ headBranch }) => headBranch === tag);
 
     if (!found) {
-      throw new Error(`GitHub has no Release run for ${tag} yet: try again in a minute.`);
+      throw new Error(
+        `GitHub has no Release run for ${tag}: gh workflow run release.yml --ref ${tag}, or pass --built.`,
+      );
     }
 
     const { status, conclusion, url } = found;
@@ -162,6 +162,20 @@ const releaseCalls = (gh: Gh) => {
     return release;
   };
 
+  const createDraft = (tag: string, title: string, notes: string) =>
+    gh.read([
+      'release',
+      'create',
+      tag,
+      ...IN_REPOSITORY,
+      '--draft',
+      '--verify-tag',
+      '--title',
+      title,
+      '--notes',
+      notes,
+    ]);
+
   const download = (tag: string, names: readonly string[], directory: string) =>
     gh.read([
       'release',
@@ -188,7 +202,7 @@ const releaseCalls = (gh: Gh) => {
       '--latest',
     ]);
 
-  return { refusePublished, draft, download, upload, publish };
+  return { refusePublished, draft, createDraft, download, upload, publish };
 };
 
 export const createGithub = (program = 'gh') => {

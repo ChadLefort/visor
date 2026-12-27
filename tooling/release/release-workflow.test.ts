@@ -261,12 +261,12 @@ test('no job waits for a GitHub Mac', () => {
   expect(runners.filter((runner) => !/^(?:ubuntu|windows)-/.test(runner))).toEqual([]);
 });
 
-test('only a tag starts it, and only the draft job, which runs no checkout, writes', () => {
+test('it starts only by hand, and only the draft job, which runs no checkout, writes', () => {
   const writers = Object.entries(workflow.jobs).filter(([, job]) =>
     Object.values(job.permissions ?? {}).includes('write'),
   );
 
-  expect(Object.keys(workflow.on)).toEqual(['push']);
+  expect(Object.keys(workflow.on)).toEqual(['workflow_dispatch']);
   expect(workflow.permissions).toEqual({});
   expect(writers.map(([name]) => name)).toEqual(['draft']);
   expect(writers[0]?.[1].steps.some((step) => step.uses?.startsWith('actions/checkout'))).toBe(
