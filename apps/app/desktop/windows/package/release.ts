@@ -5,10 +5,11 @@ import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { hutchHome } from '@visor/app/desktop/stage-cache';
 import { RELEASE } from '@visor/app/desktop/stage-layout';
 import packageJson from '@visor/app/package.json';
+import { ONE_DARK } from '@visor/shared/appearance/themes';
 import { windowsZipName } from '@visor/shared/build/desktop-runtime';
 
+import { appIco } from '../icon/ico';
 import { LINUX_BUILD_FILE } from '../wsl/linux-build';
-import { appIco } from './icon';
 import { ICON_FILE, OUTPUT } from './layout';
 import { packedLinuxBuild } from './packed-linux-build';
 
@@ -25,7 +26,7 @@ const build = await packedLinuxBuild(release, version);
 
 await rm(join(project, OUTPUT.root), { recursive: true, force: true });
 await Bun.write(join(project, OUTPUT.stage, LINUX_BUILD_FILE), JSON.stringify(build));
-await Bun.write(join(project, OUTPUT.stage, ICON_FILE), appIco());
+await Bun.write(join(project, OUTPUT.stage, ICON_FILE), appIco(ONE_DARK.accent));
 
 // oxlint-disable-next-line visor/comments -- Electrobun zips with Windows PowerShell, which finds none of its own modules on PowerShell 7's path
 const { PSModulePath: _, ...environment } = process.env;

@@ -1,4 +1,4 @@
-import { dlopen, FFIType, ptr } from 'bun:ffi';
+import { dlopen, FFIType } from 'bun:ffi';
 import type { Pointer } from 'bun:ffi';
 
 import type { BrowserWindow } from 'electrobun/main';
@@ -21,21 +21,22 @@ type User32 = ReturnType<typeof openUser32>;
 const SET_ICON = 0x80;
 const ICON_IMAGE = 1;
 const FROM_FILE = 0x10;
-const SMALL = { slot: 0, widthMetric: 49 };
-const LARGE = { slot: 1, widthMetric: 11 };
+const TITLE_BAR_ICON_WIDTH = 49;
 
-const iconSetter = (user32: User32, iconFile: string) => {
-  const file = ptr(Buffer.from(`${iconFile}\0`, 'utf16le'));
+// oxlint-disable-next-line visor/comments -- the taskbar shows 24 pixels where a title bar shows 16, and blurs an icon of the 32 that Windows calls large
+const SLOTS = [
+  { slot: 0, scale: 1 },
+  { slot: 1, scale: 1.5 },
+];
 
-  const icons = [SMALL, LARGE].map(({ slot, widthMetric }) => {
-    const size = user32.GetSystemMetrics(widthMetric);
+const loadIcon = (user32: User32, file: string) => {
+  const path = Buffer.from(`${file}\0`, 'utf16le');
 
-    return { slot, icon: user32.LoadImageW(null, file, ICON_IMAGE, size, size, FROM_FILE) };
+  return SLOTS.map(({ slot, scale }) => {
+    const size = Math.round(user32.GetSystemMetrics(TITLE_BAR_ICON_WIDTH) * scale);
+
+    return { slot, icon: user32.LoadImageW(null, path, ICON_IMAGE, size, size, FROM_FILE) };
   });
-
-  return (handle: Pointer) => {
-    for (const { slot, icon } of icons) user32.PostMessageW(handle, SET_ICON, slot, icon);
-  };
 };
 
 const STYLE = -16;
@@ -49,16 +50,41 @@ const allowSnap = (user32: User32, handle: Pointer) => {
   user32.SetWindowLongPtrW(handle, STYLE, style | SYSTEM_MENU_AND_BOXES);
 };
 
-export type FinishWindow = (window: Pick<BrowserWindow, 'ptr'>) => void;
+type AppWindow = Pick<BrowserWindow, 'ptr' | 'on'>;
 
-export const windowFinisher = (iconFile: string): FinishWindow => {
+export type FinishWindow = (window: AppWindow) => void;
+
+type Identify = (handle: Pointer, icon: string) => void;
+
+export const createWindowFinisher = (identify: Identify, firstIcon: string) => {
   const user32 = openUser32();
-  const setIcon = iconSetter(user32, iconFile);
+  const open = new Set<Pointer>();
+  let file = firstIcon;
+  let icons = loadIcon(user32, file);
 
-  return ({ ptr: handle }) => {
+  const dress = (handle: Pointer) => {
+    identify(handle, file);
+
+    for (const { slot, icon } of icons) user32.PostMessageW(handle, SET_ICON, slot, icon);
+  };
+
+  const finish: FinishWindow = (window) => {
+    const { ptr: handle } = window;
+
     if (!handle) return;
 
+    open.add(handle);
+    window.on('close', () => open.delete(handle));
     allowSnap(user32, handle);
-    setIcon(handle);
+    dress(handle);
+  };
+
+  return {
+    finish,
+    setIcon: (next: string) => {
+      file = next;
+      icons = loadIcon(user32, file);
+      open.forEach(dress);
+    },
   };
 };

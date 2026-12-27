@@ -11,8 +11,8 @@ import { ICON_FILE } from './package/layout';
 import { runSetup } from './setup/flow';
 import { openSetupWindow } from './setup/setup-window';
 import { windowsSystem } from './system/system';
+import { createAppLook } from './taskbar/app-look';
 import { openAppWindow } from './window/app-window';
-import { windowFinisher } from './window/native';
 import { savedChoice } from './window/saved';
 import { createSession } from './window/session';
 import { isOnlyVisor } from './window/single';
@@ -26,6 +26,8 @@ import { WslProblem } from './wsl/problem';
 const resources = join(import.meta.dir, '..');
 const { userData } = Utils.paths;
 const { openExternal } = Utils;
+const packagedIcon = join(resources, ICON_FILE);
+const launcher = join(dirname(process.execPath), 'launcher.exe');
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -41,6 +43,7 @@ let session: ReturnType<typeof createSession> | undefined;
 
 const createTray = (choose: (event: unknown) => void) => {
   let tray: Tray | undefined;
+  let image = packagedIcon;
   let shown = '';
 
   const show = (state: TrayState | undefined) => {
@@ -51,7 +54,7 @@ const createTray = (choose: (event: unknown) => void) => {
     }
 
     if (!tray) {
-      tray = new Tray({ title: APP_NAME, image: join(resources, ICON_FILE) });
+      tray = new Tray({ title: APP_NAME, image });
       tray.on('tray-clicked', choose);
     }
 
@@ -70,6 +73,10 @@ const createTray = (choose: (event: unknown) => void) => {
 
   return {
     show,
+    setIcon: (icon: string) => {
+      image = icon;
+      tray?.setImage(icon);
+    },
     // oxlint-disable-next-line visor/comments -- the taskbar loses every icon when Explorer restarts, and Electrobun doesn't add its own again
     /** Adds the icon again if it should be there. */
     putBack: () => {
@@ -97,8 +104,16 @@ const linuxBuild = async () => {
 
 const openVisor = async () => {
   const build = await linuxBuild();
-  const finishWindow = windowFinisher(join(resources, ICON_FILE));
   let launchColors = await readLaunchColors(userData, 'dark');
+
+  const { finishWindow, wearNow, wearSoon } = createAppLook({
+    folder: join(userData, 'icons'),
+    launcher,
+    packagedIcon,
+    setTrayIcon: trayIcon.setIcon,
+  });
+
+  await wearNow(launchColors.accent);
 
   const setupOptions = {
     wsl: createWsl(),
@@ -106,7 +121,7 @@ const openVisor = async () => {
     saved: savedChoice(userData),
     build,
     downloads: join(userData, 'downloads'),
-    launcher: join(dirname(process.execPath), 'launcher.exe'),
+    launcher,
     openExternal,
   };
 
@@ -124,6 +139,7 @@ const openVisor = async () => {
         finishWindow,
         saveLaunchColors: (colors) => {
           launchColors = colors;
+          wearSoon(colors.accent);
           writeLaunchColors(userData, colors).catch((error: unknown) => {
             console.error('Visor could not keep its launch colors:', reason(error));
           });

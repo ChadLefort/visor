@@ -15,6 +15,7 @@
     "./dither/still-eye": "./src/dither/still-eye.ts",
     "./dither/still-eye.json": "./src/dither/still-eye.json",
     "./dither/still-eye.node": "./src/dither/still-eye.node.ts",
+    "./icon/eye-icon.node": "./src/icon/eye-icon.node.ts",
     "./image.node": "./src/image.node.ts",
     "./intro": "./src/intro.ts",
     "./loading-ring": "./src/loading-ring/loading-ring.ts",
