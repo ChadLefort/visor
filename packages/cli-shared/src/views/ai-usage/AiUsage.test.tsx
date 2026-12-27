@@ -110,7 +110,7 @@ test('says when a provider needs a new sign-in or cannot be read', async () => {
     { ...codex, ...trouble, errorReason: 'network', errorMessage: 'The network is down.' },
   ]);
 
-  await page.sees("Sign in again to read this account's usage.");
+  await page.sees('Sign in again to read this account’s usage.');
   await page.sees('Usage unavailable for now: The network is down.');
 });
 

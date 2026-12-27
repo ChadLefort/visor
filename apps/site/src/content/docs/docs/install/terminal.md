@@ -53,7 +53,7 @@ Visor's icons come from a [Nerd Font](https://www.nerdfonts.com), version 3.5.1 
 
 In Apple's Terminal, setup sees this and offers **Use JetBrains Mono**. It copies JetBrains Mono Nerd Font, which comes with Visor, into `~/Library/Fonts` and switches the Terminal profile you're using to it. Your text size stays the same.
 
-In iTerm2, a Linux terminal or an editor's terminal, install a Nerd Font and pick it in that terminal's settings. On a Mac, Homebrew has one:
+In iTerm2, a Linux terminal or an editor's terminal, install a Nerd Font and pick it in that terminal's settings. For WSL, install it in Windows, not in the distro. On a Mac, Homebrew has one:
 
 ```sh
 brew install --cask font-jetbrains-mono-nerd-font

@@ -136,6 +136,20 @@ export const unavailableText = ({
   );
 };
 
+export const usageProblem = ({
+  signInRequired,
+  errorReason,
+}: {
+  signInRequired?: boolean;
+  errorReason?: ProviderUsageErrorReason;
+}) => {
+  if (signInRequired) return USAGE_WORDS.signIn;
+
+  return errorReason
+    ? USAGE_WORDS.failedFor.replace('{reason}', USAGE_WORDS.reasons[errorReason])
+    : USAGE_WORDS.failed;
+};
+
 const compact = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
 
 export const formatTokens = (tokens: number) => compact.format(tokens);

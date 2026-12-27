@@ -14,6 +14,7 @@ import {
   limitsLabel,
   unavailableText,
   USAGE_WORDS,
+  usageProblem,
   usageStaleLabel,
   windowLabel,
 } from '@visor/shared/models/usage-labels';
@@ -101,14 +102,12 @@ export const AccountLimit: React.FC<AccountLimitProps> = ({ account, globalStale
     {account.stale && !globalStale && (
       <p className="limits-stale">{staleText(account.observedAt, now, account.errorReason)}</p>
     )}
-    {account.errorCode === 'SIGN_IN_REQUIRED' && (
-      <p className="runtime-feedback-error">{USAGE_WORDS.signIn}</p>
-    )}
-    {account.status === 'error' && account.errorCode !== 'SIGN_IN_REQUIRED' && (
+    {(account.status === 'error' || account.errorCode === 'SIGN_IN_REQUIRED') && (
       <p className="runtime-feedback-error">
-        {account.errorReason
-          ? USAGE_WORDS.failedFor.replace('{reason}', USAGE_WORDS.reasons[account.errorReason])
-          : USAGE_WORDS.failed}
+        {usageProblem({
+          signInRequired: account.errorCode === 'SIGN_IN_REQUIRED',
+          errorReason: account.errorReason,
+        })}
       </p>
     )}
     {account.status === 'not-configured' && (

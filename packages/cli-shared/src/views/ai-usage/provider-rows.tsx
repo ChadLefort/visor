@@ -14,7 +14,7 @@ import {
   usageWindowKind,
 } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageReading } from '@visor/shared/models/provider-usage';
-import { windowLabel } from '@visor/shared/models/usage-labels';
+import { USAGE_WORDS, usageProblem, windowLabel } from '@visor/shared/models/usage-labels';
 
 import { providerStyle } from './provider-style';
 import { getVisibleUsageLimits, resetLabel, usageNotes } from './usage-limits';
@@ -123,10 +123,15 @@ const Reading = ({ reading }: { reading: ProviderUsageReading }) => {
   );
 };
 
-const troubleText = ({ signInRequired, errorReason, errorMessage }: ProviderResult) =>
-  signInRequired
-    ? `Sign in again to read this account's usage. ${errorMessage ?? ''}`
-    : `Usage unavailable${errorReason ? ' for now' : ''}: ${errorMessage ?? 'unknown error'}`;
+const troubleText = (result: ProviderResult) => {
+  const { signInRequired, errorReason, errorMessage } = result;
+
+  if (!errorMessage) return usageProblem(result);
+
+  return signInRequired
+    ? `${USAGE_WORDS.signIn} ${errorMessage}`
+    : `Usage unavailable${errorReason ? ' for now' : ''}: ${errorMessage}`;
+};
 
 const providerLook = (id: string, family: AiUsageProvider['family'], name: string) => {
   const { icon, color } = providerStyle(family);

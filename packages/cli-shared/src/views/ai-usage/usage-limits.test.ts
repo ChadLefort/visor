@@ -166,7 +166,12 @@ describe('usageColumns', () => {
 describe('provider status', () => {
   it.each<[Partial<ProviderResult>, string]>([
     [{ status: 'not-configured' }, 'Not configured'],
-    [{ status: 'error' }, 'Error: Unknown error'],
+    [{ status: 'error' }, 'Usage unavailable for this account.'],
+    [{ status: 'error', signInRequired: true }, 'Sign in again to read this account’s usage.'],
+    [
+      { status: 'error', errorReason: 'needs-cli' },
+      'Usage unavailable for now: install or update the provider’s CLI to see it.',
+    ],
     [{ status: 'error', errorMessage: 'No token' }, 'Error: No token'],
     [{ detail: 'Ready', limits: [] }, 'Ready'],
     [{ limits: [] }, 'Active'],
