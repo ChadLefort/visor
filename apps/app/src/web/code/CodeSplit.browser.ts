@@ -1,4 +1,3 @@
-// In a real browser: the Code view's split, its keys, its terminal beside the file and closing it.
 import type { Page } from '@playwright/test';
 import {
   rightClick,
@@ -63,8 +62,6 @@ const splitBackend = () => {
   return { handleRequest, typed };
 };
 
-// Ready to type, focused explicitly as the shared editor fixture does; the editor package's split
-// test covers the focus it takes on its own. A split put back on reload focuses its first pane.
 const ready = async (page: Page) => {
   await expect(page.locator('[data-commands-ready]')).toBeAttached();
   await page.locator('.cm-content').first().focus();
@@ -87,7 +84,6 @@ const test = base.extend<{ openSplit: (search?: string) => Promise<string[]> }>(
   },
 });
 
-// A desktop's width, since a phone's hides the divider.
 test.use({ viewport: { width: 1200, height: 800 } });
 
 const pane = (page: Page, name: string) => page.locator(`[data-pane="${name}"]`);
@@ -149,7 +145,6 @@ test('Ctrl-H and Ctrl-L, Ctrl-W and its letters, and the leader keys move focus'
   await keys(page, ' ww');
   await inPane(page, 'second');
 
-  // From the first pane, left goes on to the tree, as Ctrl-H always has here.
   await ctrl(page, 'h');
   await inPane(page, 'first');
   await ctrl(page, 'w');
@@ -341,7 +336,6 @@ test('Space f t and Ctrl-/ show the terminal beside the file and hide it again',
   await expect(terminal(page)).toBeFocused();
   await expect(page.locator('.code-panes')).toHaveAttribute('data-direction', 'below');
 
-  // The shell has Escape, and Ctrl-K only goes up since there's a pane there.
   await ctrl(page, 'k');
   await inPane(page, 'first');
   await ctrl(page, 'j');

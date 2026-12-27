@@ -15,10 +15,6 @@ type FakeIndex = {
   send: (events: WatchEvent[]) => Promise<void>;
 };
 
-/**
- * Real FFF indexes with FFF's own watching off, so no test holds a native watcher, and a stand-in
- * watcher for each. New indexes' watchers start `up` or down; `letUp` brings every one up.
- */
 export const fakeCodeIndexes = ({ up = true } = {}) => {
   const opened: FakeIndex[] = [];
   let comesUp = up;

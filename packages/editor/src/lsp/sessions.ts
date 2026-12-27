@@ -23,7 +23,6 @@ const servers = new Map<string, DirectoryServer>();
 
 type ClientSetup = Pick<LSPClientConfig, 'workspace' | 'extensions' | 'notificationHandlers'>;
 
-// A request the backend refuses gets its answer now rather than waiting out the timeout.
 const refusalReply = (message: string, reason: string) => {
   const sent = RpcMessageSchema.safeParse(JSON.parse(message)).data;
 

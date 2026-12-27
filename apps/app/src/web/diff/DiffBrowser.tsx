@@ -68,8 +68,6 @@ import '~/web/shared/review/assets/review.css';
 
 type Layout = 'unified' | 'split';
 
-// A file's header stays over its code as it scrolls, so it's solid, and a shade darker than the
-// code, as the hunk separators are; the panel itself lets the window show through.
 const STICKY_HEADER_CSS = '[data-diffs-header][data-sticky]{background-color:var(--sidebar-solid)}';
 
 const COMMON_OPTIONS = {
@@ -127,7 +125,6 @@ type DiffBrowserProps = {
   ready: boolean;
   threads?: DiffThread[];
   sendNow?: DiffSendNow;
-  /** Covering the window, where the sidebar's toggle hides its file tree instead, as Code's does. */
   fullScreen?: boolean;
   surface?: DiffSurface;
   outsideTree?: OutsideTree;
@@ -236,13 +233,11 @@ const useFileJump = (
 ) => {
   const { firstFile, firstLine } = arriving;
   const drawable = usePoolStarted();
-  // A file picked since the last arrival; arriving at another one, like from a link, goes there.
   const [picked, setPicked] = useState<{ name: string; arrival?: string }>();
   const view = useRef<CodeViewHandle<ReviewLine, undefined>>(null);
   const arrival = files.find((file) => file.name === firstFile);
   const pickedName = picked?.arrival === firstFile ? picked?.name : undefined;
   const selected = files.find((file) => file.name === pickedName) ?? arrival ?? files[0];
-  // Unfolding changes the file's height, so scroll once the viewer has the unfolded file.
   const [jump, setJump] = useState<{ name: string; spot?: Pick<DiffThread, 'side' | 'line'> }>();
 
   useEffect(() => {
@@ -690,7 +685,6 @@ const useDiffScrollKeys = (
   const onScrollKey = useEffectEvent((event: KeyboardEvent) => {
     const element = preview.current?.querySelector('[data-code-preview]');
 
-    // The diff window's header shares its keys, so a click there doesn't strand them.
     const scope =
       preview.current?.closest('[data-diff-window]') ??
       preview.current?.closest('[data-diff-browser]');
@@ -835,7 +829,6 @@ const DiffFiles: FC<DiffFilesProps> = ({
   useDiffScrollKeys(preview, onStep);
 
   return (
-    // Focusable for Ctrl+H/J/K/L to land on, without a Tab stop of its own.
     <div
       ref={preview}
       className="diff-review-preview"

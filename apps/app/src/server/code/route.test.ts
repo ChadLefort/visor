@@ -28,7 +28,6 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { blameHeadLine, readHeadText } from './git';
 
-// Nothing that would pass for text, as a picture's first bytes don't.
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x0d]);
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -252,7 +251,6 @@ it('needs a directory it names and a whole request for each file', async () => {
     [{ ...file, edits: [{ from: 1.5, to: 2, text: 'x' }] }],
     [{ ...file, edits: [{ from: 1, to: 2 }] }],
     [{ ...file, edits: [OLD, { from: 7, to: 8, text: 'overlaps' }] }],
-    // What it never takes is a search to run over whatever's on disk.
     [{ path: 'src/one.ts', revision: current, query: 'old', replacement: 'fresh' }],
   ]) {
     expect((await send(bad)).status).toBe(400);
@@ -421,7 +419,6 @@ it('serves only listed pictures inside the directory, and nothing in them can ru
   expect(svg.headers.get('content-security-policy')).toContain("default-src 'none'");
 
   for (const path of [
-    // Git ignores it, and a link can't reach it either.
     'hidden.secret.png',
     'link.png',
     'src/app.ts',
@@ -583,7 +580,6 @@ it('runs nothing a repository’s own config names', async () => {
 
   for (const key of HOOKS) git(repository, 'config', key, hook);
 
-  // It's armed: Git's own blame does run it.
   git(repository, 'blame', 'HEAD', '--', 'src/app.ts');
   expect(existsSync(marker)).toBe(true);
   await rm(marker);
@@ -717,7 +713,6 @@ it('keeps the limits and refusals for what’s too big, binary or ignored', asyn
   blob[10] = 0;
   await writeFile(join(repository, 'blob.dat'), blob);
 
-  // NUL past where the first look goes, in what isn't UTF-8 either.
   const late = new Uint8Array(3 * 1024 * 1024).fill(0xe9);
 
   late[2 * 1024 * 1024] = 0;

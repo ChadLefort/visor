@@ -98,7 +98,6 @@ test('bundled picker excludes private DOM data, ignores synthetic clicks, and cl
     <iframe srcdoc="iframe-secret"></iframe><span>${'Public '.repeat(300)}</span>
   </div></body>`,
   );
-  // A script's click, which the picker must not take for the person's.
   await page.evaluate(
     `${RECORD_RESULTS} window.initialChildren = document.documentElement.children.length; ${installPicker()} document.querySelector('#target').dispatchEvent(new MouseEvent('click', { bubbles: true }));`,
   );

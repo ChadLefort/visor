@@ -161,10 +161,6 @@ const councilNamed = async (dependencies: CouncilDependencies, id: ConversationI
 
 const ended = (text: string) => ({ ...textOutput(text), control: { terminate: true as const } });
 
-/**
- * Puts one of the owner's councils on the card above the composer. Nothing starts: the owner
- * changes the lineup and presses Start, so the turn ends here, as a question to the owner does.
- */
 const proposeAction = async (
   dependencies: CouncilDependencies,
   api: ToolExecutionApi,

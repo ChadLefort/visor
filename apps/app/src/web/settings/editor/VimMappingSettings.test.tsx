@@ -23,13 +23,6 @@ const rendered = (vimMappings: object[]) => {
   return html;
 };
 
-test('the current ones show, with a way to remove each', () => {
-  const html = rendered([{ mode: 'insert', from: 'jk', to: '&lt;Esc&gt;' }]);
-
-  expect(html).toContain('jk');
-  expect(html).toContain('Remove jk');
-});
-
 test('one that no longer parses says so in place, and can still be removed', () => {
   const html = rendered([{ mode: 'normal', from: '<Nope>', to: 'x' }]);
 

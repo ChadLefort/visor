@@ -73,7 +73,6 @@ export const setReview = StateEffect.define<ShownReview>();
 export const dropRegions = StateEffect.define<readonly string[]>();
 export const setBaseline = StateEffect.define<Text | undefined>();
 
-// Your typing beside a change isn't part of it, so its edges stay put rather than growing.
 const moved = (region: ReviewRegion, changes: ChangeDesc) => {
   const from = changes.mapPos(region.from, 1);
 

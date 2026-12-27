@@ -93,7 +93,6 @@
   color: var(--text);
 }
 
-/* Touch has no hover to reveal them, and invisible buttons still took taps, so they show. */
 @media (hover: none) {
   .board-move-controls {
     opacity: 1;
@@ -166,8 +165,6 @@
 }
 
 @media (--phone) {
-  /* Every lane takes most of the screen, empty or full, with the next peeking in so the row reads
-     as one to swipe. */
   .board-columns {
     display: flex;
     scroll-snap-type: x mandatory;

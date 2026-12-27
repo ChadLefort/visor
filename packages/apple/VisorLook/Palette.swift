@@ -6,8 +6,6 @@ import VisorKit
   import UIKit
 #endif
 
-/// The theme the app draws with. The app sets it, following Visor's theme or the phone's own pick,
-/// and keeps it in the app group so the widgets draw in it too.
 @Observable
 final class ThemeStore {
   static let shared = ThemeStore()

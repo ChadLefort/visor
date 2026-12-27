@@ -56,7 +56,6 @@ const SETTLE_MS = 30;
 const untilNextRead = ({ view, readAt }: StreamPump) =>
   Math.min(Math.max(readAt.time + view.gapMs - Date.now(), SETTLE_MS), view.gapMs);
 
-// Streams sharing one read, like the dashboard's, serialize it once between them.
 const serialized = new WeakMap<object, string>();
 
 const serialize = (value: unknown) => {

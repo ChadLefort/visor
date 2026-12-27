@@ -93,7 +93,6 @@ export const lspProject = async ({ files, listed, copilot = false }: ProjectOpti
     return { path, text, size: 0, revision: String(Bun.hash(text)) };
   };
 
-  // With the same check as the real save: a revision that's moved on stops it.
   const saveFile = async (request: Request) => {
     const { path, text, revision } = (await request.json()) as {
       path: string;

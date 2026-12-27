@@ -34,7 +34,6 @@ public struct Reveal: Sendable {
   var arrivals: [Arrival] = []
   var counted = 0
   var changed: (length: Int, at: Double)?
-  /// How often the text was replaced rather than continued.
   public private(set) var restarts = 0
 
   public init(_ text: String, shown: Int, ended: Bool = false) {

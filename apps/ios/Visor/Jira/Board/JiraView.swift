@@ -85,8 +85,6 @@ struct JiraView: View {
     .contentMargins(.horizontal, 16, for: .scrollContent)
     .contentMargins(.vertical, 8, for: .scrollContent)
     .scrollIndicators(.hidden)
-    // Held at the edge, the board races past columns under a carried card, so every column is a
-    // target here too.
     .overlay(alignment: .bottom) {
       if drag.lifted != nil {
         DropStrip(columns: page.shownColumns(board, cards: cards, backlog: showsBacklog), board: board, drag: drag) {
@@ -103,8 +101,6 @@ struct JiraView: View {
     } action: {
       scrolled = $1
     }
-    // A card held at the edge scrolls the board on, which can leave it between columns. A drop
-    // settles the board itself.
     .onChange(of: drag.lifted == nil) { _, ended in
       if ended, !drag.landing { withAnimation(.snappy) { place.scrollTo(x: scrolled.nearest) } }
     }

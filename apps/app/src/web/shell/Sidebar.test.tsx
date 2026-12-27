@@ -43,7 +43,6 @@ const renderSidebar = async (
 
   if (data) client.setQueryData(DASHBOARD_KEY, data);
 
-  // Needs you as the server would list it, since a static render can't wait for its read.
   if (data && answered) await seedNeeds(client, cachedNeedsSources(client));
 
   const root = createRootRoute({ component: Outlet });

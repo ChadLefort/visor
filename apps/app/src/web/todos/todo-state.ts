@@ -28,8 +28,6 @@ export type TodoState = {
   project?: string;
 };
 
-// Every open todo's work in one answer, read from this instance's own conversations. It's cheap, so
-// it's read again on focus, after every write and gently while the page is open.
 const progressOptions = queryOptions({
   queryKey: PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.$get(undefined, { init: { signal } })),
@@ -38,8 +36,6 @@ const progressOptions = queryOptions({
   retry: false,
 });
 
-// The other linked instances' answer for the todos whose work may be on one of them, which can
-// take a moment, so it's read apart and never holds up the rest.
 const linkedOptions = queryOptions({
   queryKey: LINKED_PROGRESS_KEY,
   queryFn: ({ signal }) => call(todos.progress.linked.$get(undefined, { init: { signal } })),
@@ -78,11 +74,6 @@ export const useTodoStates = (list: readonly Todo[]) => {
   );
 };
 
-/**
- * Whether the answers the filters read have come: where the work stands, which a state filter
- * needs, and the settings that put a ticket's todo under a project, which project grouping and
- * picks need. A failed read of where the work stands can be tried again.
- */
 export const useStateAnswers = () => {
   const progress = useQuery(progressOptions);
 

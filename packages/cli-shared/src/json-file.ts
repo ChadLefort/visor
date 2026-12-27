@@ -4,10 +4,6 @@ import lockfile from 'proper-lockfile';
 export const writeJsonFile = (path: string, data: Record<string, unknown>, mode = 0o600) =>
   writeFileAtomicSync(path, `${JSON.stringify(data, null, 2)}\n`, mode);
 
-/**
- * A lock whose holder crashed is taken over after 30 seconds; a live holder refreshes it every 10,
- * so a long command keeps it.
- */
 export const HELD_LOCK = { stale: 30_000, update: 10_000 } as const;
 
 export const SHARED_LOCK_RETRIES = { retries: 60, minTimeout: 100, maxTimeout: 1000 } as const;
@@ -55,8 +51,6 @@ export const withJsonFileLock = async <T>(
 
     throw error;
   } finally {
-    await release().catch(
-      () => /* Keep the update result if releasing an already failed lease also fails. */ undefined,
-    );
+    await release().catch(() => undefined);
   }
 };

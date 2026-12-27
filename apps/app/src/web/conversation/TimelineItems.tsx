@@ -16,7 +16,6 @@ type TimelineItemsProps = {
   stages?: readonly TicketStage[];
   renderMessage: (item: TimelineMessage) => ReactNode;
   keyOf?: (message: Message) => string;
-  /** What's streaming in, after the rest in the same list, so each keeps its place as it lands. */
   trailing?: readonly { key: string; node: ReactNode }[];
 };
 

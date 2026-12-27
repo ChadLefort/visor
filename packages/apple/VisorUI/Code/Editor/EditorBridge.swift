@@ -25,7 +25,6 @@ final class EditorBridge {
   var history: EditorHistory?
   @ObservationIgnored var reveal: (String) -> Void = { _ in }
   @ObservationIgnored private var origin: URL?
-  /// Runs a key the app owns that the page read, as only it knows the editor's Vim mode.
   @ObservationIgnored var appKey: (String) -> Void = { _ in }
   @ObservationIgnored private var comparing: String?
   #if DEBUG

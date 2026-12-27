@@ -32,7 +32,6 @@ const REFUSAL = "The 'luna' model is not supported when using Codex with a ChatG
 
 type GlobalDefaults = { defaultProvider?: string; defaultModel?: string };
 
-// Fixture is the default model, unless the test sets none; Luna answers until it's refused.
 const openApp = async (
   defaults: GlobalDefaults = { defaultProvider: 'fixture', defaultModel: 'fixture' },
 ) => {

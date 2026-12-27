@@ -86,7 +86,6 @@ final class PaneWindows: NSObject, NSWindowDelegate {
     return true
   }
 
-  /// The page of a pane that was just docked, for the canvas that shows it next.
   func handBack(_ pane: PaneID) -> PaneHandedPage? { docking.removeValue(forKey: pane) }
 
   // oxlint-disable-next-line visor/comments -- NSWindow.makeKey gives the keys without reordering or activating

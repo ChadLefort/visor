@@ -30,7 +30,6 @@ const build = (device: string | undefined) => {
     ...(device ? ['-allowProvisioningUpdates'] : ['ARCHS=arm64']),
     ...OPTIMIZED,
   ]);
-  // What a phone installs, before the App Store thins it, unsigned since nothing runs it.
   xcodebuild('build', [
     '-configuration',
     'Release',

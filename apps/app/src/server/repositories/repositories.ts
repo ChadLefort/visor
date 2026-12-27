@@ -42,7 +42,6 @@ type Provider = { id: string; generic: boolean };
 
 export type RepositoryProvider = (path: string) => Promise<Provider | undefined>;
 
-// The provider command only reads the repository, so a CLI that takes longer isn't going to answer.
 const PROVIDER_TIMEOUT = 10_000;
 
 export const createRepositoryProvider = (

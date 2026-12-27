@@ -140,8 +140,6 @@ const before: Starts = {
   startLocalTask: refuse,
 };
 
-// Every way Start makes work failing once its run exists, before the todo records it. A chat's run
-// and its record land in one commit, so it has no such moment and fails before.
 const after = ({ app, readJira }: Fixture): Starts => ({
   startChat: () => refuse,
   jira: {

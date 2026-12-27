@@ -218,7 +218,6 @@ export const withQuickColors = async (
   return highlight ? { ...file, highlight } : file;
 };
 
-// Private, and checked again each time: a match is answered 304 before anything is colored.
 const answer = async (c: Context<ApiEnv>, target: Target) => {
   c.header('ETag', target.etag);
   c.header('Cache-Control', 'private, no-cache');
@@ -232,10 +231,6 @@ const answer = async (c: Context<ApiEnv>, target: Target) => {
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
-/**
- * `POST /code/highlight` colors text sent to it, in the owner's syntax theme unless the request names
- * another. Text is only colored, never logged.
- */
 export const createHighlightRoutes = (syntax: () => Promise<SyntaxTheme>) =>
   new Hono<ApiEnv>().post(
     EDITOR_API_PATHS.highlight,

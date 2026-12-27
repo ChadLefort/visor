@@ -98,10 +98,6 @@ export const test = editorTest.extend<{
 
 export { expect };
 
-/**
- * Vim's keys: a run of letters, digits and Spaces goes as one sequence, as the leader keys need,
- * and anything else is typed.
- */
 export const keys = (page: Page, typed: string) =>
   /^[a-z0-9 ]+$/i.test(typed) ? typeSequence(page, typed) : page.keyboard.type(typed);
 
@@ -145,10 +141,6 @@ export const boxText = (page: Page) =>
 export const lineNumber = (page: Page, number: string) =>
   page.locator('.cm-lineNumbers .cm-gutterElement').getByText(number, { exact: true });
 
-/**
- * Resolves once the page has drawn two frames past whatever it was last sent, so a check that
- * something didn't happen comes after the page has had its turn.
- */
 export const drawn = (page: Page) =>
   page.evaluate(
     () =>

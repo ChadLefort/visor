@@ -35,7 +35,6 @@ test('a checkout, a dev server and a one-off port never start at login', () => {
   expect(daemonLaunch(argv, launch.executable, 'darwin')).toEqual(launch);
   expect(daemonLaunch(argv, launch.executable, 'linux')).toEqual(launch);
   expect(daemonLaunch(argv, launch.executable, 'win32')).toBeUndefined();
-  // Tower's service and the dev servers start some other way.
   expect(
     daemonLaunch(
       ['bun', '/repo/src/server/local-backend/cli.ts', 'start'],
@@ -44,11 +43,9 @@ test('a checkout, a dev server and a one-off port never start at login', () => {
     ),
   ).toBeUndefined();
   expect(daemonLaunch(['bun', '/repo/serve.ts'], launch.executable, 'darwin')).toBeUndefined();
-  // A checkout's daemon isn't the app's, so it never takes over the login agent.
   expect(
     daemonLaunch(['bun', '/repo/src/server/local-backend/daemon.ts'], launch.executable, 'darwin'),
   ).toBeUndefined();
-  // Nor does the installer's smoke run on a one-off port.
   expect(daemonLaunch([...argv, '--port', '4100'], launch.executable, 'darwin')).toBeUndefined();
 });
 
@@ -219,7 +216,6 @@ test('the agent starts the backend as the app does, and only a crash brings it b
     ],
     StandardOutPath: '/Users/owner/Visor & <co>/backend.log',
     KeepAlive: { Crashed: true },
-    // The private backend log stays 0600 when launchd creates it.
     Umask: 0o077,
   });
   expect(plist).not.toContain('SuccessfulExit');
@@ -238,10 +234,8 @@ test.skipIf(process.platform !== 'darwin')(
     const json = Bun.spawnSync(['/usr/bin/plutil', '-convert', 'json', '-o', '-', path]);
     const agent = JSON.parse(json.stdout.toString());
 
-    // Background or the default would throttle the backend the window and linked instances wait on.
     expect(agent.ProcessType).toBe('Interactive');
     expect(agent.KeepAlive).toEqual({ Crashed: true });
-    // launcher.c knows its keeper is the agent's by this label.
     expect(agent.Label).toBe('dev.visor.desktop.backend');
   },
 );
@@ -260,7 +254,6 @@ test('turning it on writes the agent, off removes it, and a refresh only keeps o
 
   const path = join(home, 'Library/LaunchAgents/dev.visor.desktop.backend.plist');
 
-  // The backend's environment holds the owner's shell variables, which stay out of the agent.
   process.env.EXPORTED_SECRET = 'private-secret';
   await agent.refresh();
   expect(existsSync(path)).toBe(false);
@@ -448,7 +441,6 @@ test('a backend started at login gets the app’s manifest, CLIs and skills, as 
   expect(unit).toContain(`Environment="VISOR_APP_MANIFEST=${join(resources, 'app.json')}"`);
   expect(unit).toContain(`Environment="VISOR_BUNDLED_TOOLS=${join(resources, 'bin')}"`);
   expect(unit).toContain(`Environment="VISOR_BUNDLED_SKILLS=${join(resources, 'skills')}"`);
-  // The app's CLIs come last on the PATH, after any the owner installed.
   expect(unit).toMatch(new RegExp(`Environment="PATH=[^"]*:${join(resources, 'bin')}"`));
 });
 

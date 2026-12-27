@@ -12,15 +12,11 @@ import { clip } from '~/server/chats/text';
 import { badgeOf } from './badge';
 import { frameChat } from './today';
 
-// The link the app puts under a report, to the chat on its instance, which the frame can't open.
 const OPEN_LINK = /\s*\[Open it on [^\]\n]*\]\(([^)\s]+)\)\s*$/;
 
-// A linked instance's report on a chat this one handed it; a subagent's report has no instance.
 const isReport = (message: Message): message is Message & { instance: string } =>
   message.role === 'user' && message.source === 'agent' && message.instance !== undefined;
 
-// What the owner said, Visor answered and linked instances reported, without tools, shell
-// commands, stage instructions, subagents' reports or failures.
 const said = (message: Message) =>
   (isReport(message) ||
     ((message.role === 'user' || message.role === 'assistant') && !message.source)) &&

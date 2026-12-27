@@ -10,7 +10,6 @@ import { DismissedNeedSchema, NeedDismissalInputSchema } from './needs-you-dismi
 import { priorityItems, remoteItems, RemoteItemSchema } from './priority';
 import { signature } from './signature';
 
-/** What `GET /api/needs` and its stream take: the client's IANA zone; anything else means the server's. */
 export const NeedsQuerySchema = z.object({
   timeZone: z.catch(z.optional(z.string().check(z.maxLength(100))), undefined),
 });
@@ -44,7 +43,6 @@ export const NeedActionSchema = z.object({
   label: z.string(),
   primary: z.optional(z.boolean()),
   answer: z.optional(z.string()),
-  /** The stage an approve starts, which the approval names back so a later one isn't started. */
   stage: z.optional(z.string()),
   dismissal: z.optional(NeedDismissalInputSchema),
 });
@@ -87,15 +85,9 @@ export const NeedsSchema = z.object({
 
 export type Needs = z.infer<typeof NeedsSchema>;
 
-/**
- * What Needs you reads from the dashboard and the linked instances, as one key: it changes when a
- * conversation starts or stops waiting on the owner, or a dismissal, event, todo, view, model or
- * server does, and not for every token of a reply.
- */
 export const needsRevision = (dashboard: Dashboard, linked: LinkedNow, now: number) =>
   signature(
     JSON.stringify({
-      // Only which conversations wait: a handoff their rows already show leaves it to them.
       waiting: [
         ...priorityItems(dashboard, now).waiting.map(({ key }) => key),
         ...priorityItems({ tickets: remoteItems(linked) }, now).waiting.map(

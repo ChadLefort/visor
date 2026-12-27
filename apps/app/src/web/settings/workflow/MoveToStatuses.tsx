@@ -45,7 +45,6 @@ const AddStatus: FC<AddStatusProps> = ({ disabled, onAdd }) => {
       onKeyDown={(event) => {
         if (event.key !== 'Enter') return;
 
-        // Enter would otherwise save the workflow form it's in.
         event.preventDefault();
         onAdd(typed);
         setTyped('');

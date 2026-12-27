@@ -10,10 +10,6 @@ import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 type Panels = Parameters<typeof createPanelRoutes>[0]['panels'];
 
-/**
- * The demo's Jira through the real routes and board service, with settings kept in memory, so a
- * page's board picks and saves land where it reads them back.
- */
 export const jiraBackend = (
   overrides: Partial<SettingsValues> = {},
   rest: JiraRest = createDemoJira().rest,

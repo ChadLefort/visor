@@ -41,7 +41,6 @@ final class HomeSources {
 
   func cards(_ dashboard: Dashboard?) -> [HomeCard] { saved ?? HomeCard.cards(dashboard?.home?.cards) }
 
-  /// A dashboard sent after a save has landed carries the saved cards, so it takes over from them.
   func dashboardArrived() {
     if savedLanded { saved = nil }
     if cornerLanded { savedCorner = nil }
@@ -120,7 +119,6 @@ final class HomeSources {
 
   func loadServers() async { await queries?[ServersService.overview()].load() }
 
-  /// Read even before the dashboard says Home Assistant is set up, so the greeting has it.
   func loadWeather(_ dashboard: Dashboard?) async {
     guard dashboard == nil || dashboard?.homeAssistant != nil else { return }
 

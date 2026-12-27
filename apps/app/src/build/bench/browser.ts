@@ -148,7 +148,6 @@ const benchBrowser = () => {
 
 export const benchChrome = () => (launched ??= benchBrowser());
 
-// How far the bench's pages move their clock, which is the bench demo's once one has started.
 let pageClock = 0;
 
 export const movePageClock = (offset: number) => {
@@ -442,8 +441,6 @@ export const measureGrowth = async (origin: string): Promise<Metric[]> => {
 
 const ChatSchema = z.object({ key: z.string() });
 
-// The demo's scripted model answers each follow-up in a plain chat with a short acknowledgement,
-// and a request to explain at length with a fixed reply of about 5 KB.
 const FOLLOW_UPS = Array.from(
   { length: 10 },
   (_, index) =>
@@ -452,7 +449,6 @@ const FOLLOW_UPS = Array.from(
 
 const LONG_REQUEST = 'Explain it at length.';
 
-// Two chats, each streaming the long reply three times: six long replies in all.
 const STREAM_RUNS = 2;
 const LONG_REPLIES = 3;
 
@@ -488,7 +484,6 @@ const streamOnce = async (origin: string) => {
     dashboard.reset();
   };
 
-  // One long reply's stream, without the timed agent refreshes that would land in it anyway.
   const longReply = async () => {
     await restart();
 

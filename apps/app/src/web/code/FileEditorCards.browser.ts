@@ -1,4 +1,3 @@
-// In a real browser: comments become cards and chips, and Explain and Fix go to the agent.
 import type { Page } from '@playwright/test';
 import {
   menuItems,
@@ -146,7 +145,6 @@ test('line numbers stay beside their lines below a card', async ({ page, openCod
   await addComment(page, 'gCl', 'a card here');
   await expect(chips(page)).toHaveCount(1);
 
-  // The third line is below the card, so its number only lines up once the card's been measured.
   await expect
     .poll(async () => {
       const lineTop = (await page.locator('.cm-line').nth(2).boundingBox())?.y ?? 0;
@@ -293,7 +291,6 @@ test('a sent comment reads as resolved once its conversation says so, until dism
 
   expect(id).toBeTruthy();
 
-  // Another conversation resolving the same id isn't this one's.
   await showOnConversation(page, {
     resolvedComments: [{ id: 'other', reason: 'no', at: '2026-01-01T00:00:00.000Z' }],
   });

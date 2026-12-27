@@ -35,7 +35,6 @@ export const buildExtension = async (outdir: string) => {
     ...[16, 32, 48, 128].map((size) =>
       Bun.write(resolve(outdir, `icon-${size}.png`), mascotIconPng(size)),
     ),
-    // `bun run notices` writes the licences of everything the extension carries, its fonts included.
     Bun.write(
       resolve(outdir, 'THIRD-PARTY-NOTICES.md'),
       Bun.file(resolve(import.meta.dir, '../THIRD-PARTY-NOTICES.md')),

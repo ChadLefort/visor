@@ -53,7 +53,6 @@ export const createTicketAdmission =
 
     const settings = await readSettings();
 
-    // Only projects count: a key whose projects are all removed waits for another to be linked.
     const choices = ticketProjects(
       settings,
       input.key,
@@ -72,8 +71,6 @@ export const createTicketAdmission =
         kind: 'coding',
         sourceRepo: first,
         ...(choices.length > 1 ? { projectChoices: choices } : {}),
-        // Its Jira key's workflow, whatever the project it starts in follows, unless one was chosen;
-        // the default's id, which no workflow stores, is the default itself.
         ...workflowStart(
           settings,
           start.workflow === undefined
@@ -155,10 +152,6 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
   return { begin, save, sync };
 };
 
-/**
- * Starts a ticket by Jira's rule: one of the board's projects, still assigned to the owner in a
- * building status. The session is checked again after Jira is read, so a sign-out meanwhile wins.
- */
 export const startJiraTicket = async (
   jira: AssignedJira,
   key: string,
@@ -184,8 +177,6 @@ export const startJiraTicket = async (
     jira.assignedTicketReader?.(),
   );
 
-// The watcher follows the Jira setting at startup: on, it runs (again, if an old one ended); off,
-// a watcher left over from before, or from a copied profile, stops polling.
 export const ensureJiraWatcher = async (
   config: Config,
   harness: Harness,

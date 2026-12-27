@@ -51,7 +51,6 @@ const DefinedIdSchema = z.object({ id: z.string() });
 
 type Capabilities = z.infer<typeof CapabilitiesSchema>;
 
-// Definitions plus overrides of models that already exist, all as raw entries to validate.
 const providerEntries = (provider: string, config: unknown, known: Map<string, Model<Api>>) => {
   const { models: definitions = [], modelOverrides = {} } = parseOrThrow(
     ProviderSchema,
@@ -157,7 +156,6 @@ export const readSettingsModelCatalog = async (
 
   const { ModelRuntime } = await import('@earendil-works/pi-coding-agent');
 
-  // No default auth store, model cache, availability checks, refresh or provider requests.
   const catalog = await ModelRuntime.create({
     modelsPath: null,
     credentials: { read: deny, list: deny, modify: deny, delete: deny },

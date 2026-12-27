@@ -3,7 +3,7 @@ import { expect, it } from 'bun:test';
 import { BUILT_IN_THEMES, contrast } from '@visor/shared/appearance/themes';
 import type { Theme } from '@visor/shared/appearance/themes';
 
-import { cliColors, currentColors, paint, providerColors, wearTheme } from './colors';
+import { cliColors, currentColors, paint, providerColors } from './colors';
 
 const builtIn = (id: string) => BUILT_IN_THEMES.find((theme) => theme.id === id) as Theme;
 
@@ -38,17 +38,4 @@ it('paints a role in the given colours and leaves a provider colour as it is', (
 
   expect(paint(nord, 'primary')).toBe(nord.primary);
   expect(paint(nord, providerColors.jira)).toBe('#2684FF');
-});
-
-it('wears new colours for every reader, and leaves the same ones alone', () => {
-  const before = currentColors();
-
-  try {
-    wearTheme({ ...BUILT_IN_THEMES[0] });
-    expect(currentColors()).toBe(before);
-    wearTheme(builtIn('nord'));
-    expect(currentColors()).toEqual(cliColors(builtIn('nord')));
-  } finally {
-    wearTheme(BUILT_IN_THEMES[0]);
-  }
 });

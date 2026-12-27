@@ -165,7 +165,6 @@ class DemoTestCase: XCTestCase {
   override func setUp() async throws {
     continueAfterFailure = false
     app = XCUIApplication()
-    // Each test starts on this Visor, not one a test before it switched to.
     app.launchArguments =
       ["-VisorServer", Demo.server, "-account.shownInstance", ""] + fresh + Demo.steadyIcon + Demo.header
     addUIInterruptionMonitor(withDescription: "Permissions") { alert in

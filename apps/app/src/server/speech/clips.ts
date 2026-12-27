@@ -6,10 +6,6 @@ import { UPLOAD_ID } from '@visor/shared/composer/uploads';
 import { VoiceClipSchema } from '@visor/shared/speech/speech';
 import type { VoiceClip } from '@visor/shared/speech/speech';
 
-/**
- * Voice messages and Visor's spoken replies, kept as AAC with their length and waveform so the app
- * can draw them before playing. Recordings keep their own id; replies are named for their words.
- */
 export const createClips = (directory: string) => {
   const path = (id: string, extension: 'm4a' | 'json') => {
     if (!UPLOAD_ID.test(id)) throw new Error('That voice clip doesn’t exist.');
@@ -30,10 +26,7 @@ export const createClips = (directory: string) => {
         JSON.parse(
           await Bun.file(path(id, 'json'))
             .text()
-            .catch(
-              () =>
-                /* A missing or unreadable clip manifest fails schema validation below. */ 'null',
-            ),
+            .catch(() => 'null'),
         ),
       );
 

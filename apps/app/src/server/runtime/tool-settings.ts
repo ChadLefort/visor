@@ -39,8 +39,6 @@ export const installExtensions = (
   }
 };
 
-// Only tools the model calls: helpers that only scripts call, like code mode's, stay out of the list,
-// and so do the ones Visor offers where they apply, which are always on.
 export const toolCatalog = (extensions: readonly Extension[]): ToolInfo[] =>
   extensions
     .flatMap((extension) => extension.tools ?? [])

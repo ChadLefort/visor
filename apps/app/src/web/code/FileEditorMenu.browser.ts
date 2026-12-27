@@ -5,7 +5,6 @@ import {
   rightClick,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 
-// In a real browser: the Code view's right-click menu comments, and hands focus to the box.
 import {
   boxLabel,
   chips,

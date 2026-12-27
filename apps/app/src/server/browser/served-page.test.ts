@@ -41,7 +41,6 @@ test('finds a page’s icon, falling back to the one browsers assume', () => {
   ).toBe('http://localhost:3000/logo.svg');
 });
 
-// Another Visor, like an agent's demo, answers its page titled Visor and Visor's own app manifest.
 const visorLike = (manifest: Response) =>
   isVisor({ url: 'http://localhost:3000/', title: 'Visor' }, async (path) =>
     path === '/manifest.webmanifest' ? manifest : new Response('Not found', { status: 404 }),

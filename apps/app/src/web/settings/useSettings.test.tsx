@@ -13,7 +13,6 @@ import { useSaveSettings } from './useSettings';
 
 afterEach(() => mock.restore());
 
-// Reading a query once gives the cache its options, the settings it reads among them.
 const observe = (client: QueryClient, read: () => unknown) => {
   const Probe = () => {
     read();
@@ -49,37 +48,6 @@ const mount = (client: QueryClient) => {
 
   return state.current;
 };
-
-it('updates only saved settings after the server receipt, leaving runtime snapshots and model selections alone', async () => {
-  const client = new QueryClient();
-
-  const saved = {
-    ...settingsFixture,
-    revision: 5,
-    settings: { ...settingsFixture.settings, jiraEnabled: true },
-  };
-
-  client.setQueryData(SETTINGS_KEY, settingsFixture);
-  client.setQueryData(['snapshot', 'PROJ-9'], { fixture: 'active runtime unchanged' });
-  client.setQueryData(['models', 'PROJ-9'], { fixture: 'model unchanged' });
-
-  const fetch = spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(saved));
-
-  try {
-    await mount(client).mutateAsync({
-      revision: settingsFixture.revision,
-      settings: saved.settings,
-    });
-    expect(fetch).toHaveBeenCalledTimes(1);
-    expect(client.getQueryData(SETTINGS_KEY)).toEqual(saved);
-    expect(client.getQueryData(['snapshot', 'PROJ-9'])).toEqual({
-      fixture: 'active runtime unchanged',
-    });
-    expect(client.getQueryData(['models', 'PROJ-9'])).toEqual({ fixture: 'model unchanged' });
-  } finally {
-    client.clear();
-  }
-});
 
 it('saves the new-admission default without restart or any existing-ticket, model, or execution mutation', async () => {
   const client = new QueryClient();

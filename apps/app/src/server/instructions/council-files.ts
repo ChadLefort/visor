@@ -70,8 +70,6 @@ const placeOf = ({ source, scope, path }: CouncilDirectory): SubagentDirectory =
 const pathOf = (directory: CouncilDirectory, found: FoundCouncil) =>
   join(directory.path, `${found.file}.md`);
 
-// Conversations call it by its file's own name, a link's rather than its target's, as the catalog
-// does.
 const rowOf = async (directory: CouncilDirectory, found: FoundCouncil): Promise<CouncilFile> => {
   const name = basename(found.file);
   const path = pathOf(directory, found);
@@ -104,11 +102,6 @@ type CouncilFileSources = {
   projects: () => Promise<string[]>;
 };
 
-/**
- * The owner's council files, as Settings lists and edits them: Pi's prompts with a `bestOfN` block
- * and Visor's own, every project's and, for one of their projects, its own. A save writes through a
- * link; a rename or delete acts on the link itself and leaves what it points to.
- */
 export const createCouncilFiles = ({ folders: directories, projects }: CouncilFileSources) => {
   const directoriesFor = async (project?: string) => {
     if (project) requireProject(await projects(), project);

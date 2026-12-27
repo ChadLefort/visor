@@ -126,8 +126,6 @@ const paneMissing = () =>
     "The browser pane didn't appear. Open this chat in the Visor window, or set a Chrome debugging address in Settings, Browser.",
   );
 
-// A tab's history starts at its marked page, even in a view a closed tab left with its own.
-// A build that refuses the reset still opens the tab, keeping the old back history.
 const startHistory = async (target: Target, signal: AbortSignal) => {
   try {
     const cdp = await openCdp(targetHandle(target), signal);
@@ -167,7 +165,6 @@ const findTarget = async (registry: Registry, tabId: string, signal: AbortSignal
   throw paneMissing();
 };
 
-// Admitted before its history is reset, so a target that is turned down is left as it was.
 const ownTarget = async (registry: Registry, owner: string, tabId: string, signal: AbortSignal) => {
   const target = await findTarget(registry, tabId, signal);
   const admitted = registry.admitted.get(owner) ?? new Set<string>();
@@ -245,7 +242,6 @@ const openPane = async (
 ) => {
   const { browsers } = registry;
 
-  // The Mac app starts Chromium with a chat's first pane, so nothing answers until that pane appears.
   const targets = await listTargets(registry, signal).catch((error: unknown) => {
     if (error instanceof BrowserUnreachable) return [];
 
@@ -272,8 +268,6 @@ const openPane = async (
   // Read again: the owner may have opened, switched or closed tabs while the pane appeared.
   const current = browsers.get(owner);
 
-  // Recorded before navigating, so a page that fails to load stays listed for the agent to retry,
-  // and the window, seeing the tab has an address, leaves it off its start page.
   if (current) {
     browsers.set(owner, {
       ...current,

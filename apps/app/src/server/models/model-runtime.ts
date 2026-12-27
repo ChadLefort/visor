@@ -58,8 +58,6 @@ export type ApplicationModels = {
 
 const loose = <S extends z.core.$ZodType>(schema: S) => z.catch(z.optional(schema), undefined);
 
-// Pi's own list of the models it scopes to, as patterns Pi resolves. One Visor can't read only
-// leaves the pickers' starting choice unnarrowed, so it doesn't stop the defaults loading.
 const EnabledModelsSchema = loose(z.array(identifier(300)).check(z.maxLength(4096)));
 
 const GlobalSettingsSchema = z.object({
@@ -140,7 +138,6 @@ const loadRuntime = async ({ createRuntime }: ApplicationModelsOptions, time: Ti
 
     return models;
   } catch (error) {
-    // Setup remains available when an optional cached model catalog cannot load.
     logger.warn("Pi's model catalog couldn't load: {error}", { error });
 
     return undefined;

@@ -54,7 +54,6 @@ test('a sub-task names its parent, and only a sub-task does', () => {
     })?.parent,
   ).toEqual({ key: 'PROJ-1', summary: 'Export results', status: 'In Review', type: 'Story' });
 
-  // Jira names an epic as its stories' parent, which doesn't make a story a sub-task.
   expect(
     parseJiraIssue({
       key: 'PROJ-3',

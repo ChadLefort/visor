@@ -39,7 +39,6 @@
   border-color: var(--danger);
 }
 
-/* A ring after Tab; with Vim on it always shows while typing, in the mode's color. */
 :root[data-tab-focus] .code-field-box:focus-within,
 .code-field[data-vim] .code-field-box:has(.cm-content:focus) {
   outline: var(--focus-ring);
@@ -106,7 +105,6 @@
   background: color-mix(in srgb, var(--blue) 30%, transparent);
 }
 
-/* The stand-in draws the same numbers and text, so the field doesn't move when CodeMirror arrives. */
 .code-field-stand-in {
   display: flex;
   min-height: calc(2 * 1.6em + 2 * var(--space-2));

@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import * as z from 'zod/mini';
 
-// Beside the profile, as the window's look is, since the launcher reads it before any backend runs.
 const FILE = 'desktop-environment.json';
 
 const SettingSchema = z.object({ keep: z.boolean() });

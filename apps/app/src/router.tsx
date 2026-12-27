@@ -82,7 +82,6 @@ export const getRouter = () => {
           : false;
       },
     },
-    // TanStack Query caches route data, so the router keeps none of its own.
     defaultPreload: 'intent',
     defaultGcTime: 0,
     defaultPreloadGcTime: 0,

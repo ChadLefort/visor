@@ -50,7 +50,6 @@ const extensions = [
 
 const GENERAL_CHAT = { kind: 'chat' };
 
-// The tools a conversation has once Settings turned some off: offered ones, and those still to load.
 const conversation = (
   disabled: string[] = [],
   offered = ['bash', 'prepare_workspace'],
@@ -178,7 +177,6 @@ describe('tool search', () => {
     expect(textOf(result)).toBe(
       'No matching tools found. Jira and GitHub have no tools here: run the `jira` and `gh` commands with bash. A workspace’s services, containers and dev servers start with prepare_workspace, and its result says how to manage them.',
     );
-    // A chat without workspaces hears only what it has.
     expect(textOf(await search('container', conversation([], ['bash'])))).not.toContain(
       'prepare_workspace',
     );

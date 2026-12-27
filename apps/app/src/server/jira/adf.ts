@@ -91,7 +91,6 @@ export const AdfNodeSchema: z.ZodMiniType<AdfNode> = z.looseObject({
   },
 });
 
-// Text beside an image loses the line break and spaces that parted them.
 const trimmed = (run: PhrasingContent[]) => {
   const parts = run.filter(
     (child, index) => child.type !== 'break' || (index && index < run.length - 1),

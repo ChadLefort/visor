@@ -298,7 +298,6 @@
   transform: translateX(28px);
 }
 
-/* The tall brightness bar: a finger sets it directly, so nothing scrolls under it. */
 .level {
   position: relative;
   touch-action: none;
@@ -470,7 +469,6 @@
   color: var(--muted);
 }
 
-/* Choices that don't fit one row: chips that wrap their names, never cut them short. */
 .choices {
   display: grid;
   gap: var(--space-2);
@@ -661,7 +659,6 @@
   justify-content: center;
 }
 
-/* Many settings scroll; Clean and Dock stay under them. */
 .vacuum-side {
   width: 512px;
   overflow: hidden;
@@ -719,7 +716,6 @@
   font-size: 19px;
 }
 
-/* The robot moves only while it works, and not at all for people who ask for less motion. */
 .robot-spin,
 .robot-sweep,
 .robot-alarm {
@@ -862,7 +858,6 @@
   stroke-width: 0.6;
 }
 
-/* A name wraps within its room's width, so neighbours' names don't run together. */
 .map-room-name {
   position: absolute;
   min-height: 44px;
@@ -893,7 +888,6 @@
   stroke-width: 0.8;
 }
 
-/* While drawing, the drag lands here, over the names, and doesn't scroll or zoom the page. */
 .vacuum-map-draw {
   position: absolute;
   inset: 0;

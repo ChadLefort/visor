@@ -72,7 +72,6 @@ export const editOf = (view: EditorView): Edit => {
   return { text: view.state.doc.toString(), start: from, end: to };
 };
 
-// Only what changed, so the cursor and Vim's marks elsewhere stay put.
 const changeFor = (before: string, after: string) => {
   let from = 0;
 

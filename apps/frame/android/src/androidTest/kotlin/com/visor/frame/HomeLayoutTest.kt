@@ -21,7 +21,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Screenshots and measurements go to `/sdcard/Download/visor-contact-sheets`, which `tools/device-test.sh` pulls. */
 @RunWith(AndroidJUnit4::class)
 class HomeLayoutTest {
   private val density get() = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density

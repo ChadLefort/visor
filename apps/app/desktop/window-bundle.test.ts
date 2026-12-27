@@ -19,7 +19,6 @@ test("the window's code bundles no installed package", async () => {
       external: config.build.bun.external,
       plugins: [
         {
-          // Electrobun bundles its own API from the devkit, which needn't be prepared here.
           name: 'external-electrobun',
           setup(build) {
             build.onResolve({ filter: /^electrobun(?:\/|$)/ }, ({ path }) => ({

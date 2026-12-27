@@ -4,7 +4,6 @@ import type { AsyncRouteComponent } from '@tanstack/react-router';
 import { sectionById } from './sections';
 import type { SectionId, SectionProps } from './sections';
 
-/** Each section's page in a chunk of its own, so Settings loads only the open section's code. */
 export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>> = {
   account: lazyRouteComponent(() => import('./AccountSettings'), 'AccountSettings'),
   appearance: lazyRouteComponent(
@@ -52,7 +51,6 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   help: lazyRouteComponent(() => import('~/web/help/HelpSettings'), 'HelpSettings'),
 };
 
-/** Loads a section's page before its route shows, so opening one never shows a loading state. */
 export const preloadSectionPage = async ({ params }: { params: { section: string } }) => {
   const section = sectionById(params.section);
 

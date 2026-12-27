@@ -22,7 +22,6 @@ export const Dim = ({ dark }: { dark: boolean }) => {
   const preview = useFrame('preview');
   const opacity = dimOpacity(screenLevel(brightness, dark, preview));
 
-  // For the modal dialogs' cards, which dim themselves (`.has-dim`); `:root`'s style is the theme's.
   useEffect(() => document.body.style.setProperty('--screen-dim', String(opacity)), [opacity]);
 
   return opacity > 0 ? (

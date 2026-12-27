@@ -263,7 +263,6 @@ a.page-row:hover .page-row-title {
   color: var(--text);
 }
 
-/* A link's tap area reaches past its text without moving the row. */
 @media (pointer: coarse) {
   .page-crumbs a {
     position: relative;
@@ -319,7 +318,6 @@ a.page-row:hover .page-row-title {
 
 .page-aside {
   position: sticky;
-  /* Below the pinned top bar, where there is one. */
   top: calc(var(--topbar-height, 0px) + var(--space-4));
   display: grid;
   gap: var(--space-5);
@@ -709,8 +707,6 @@ a.page-row:hover .page-row-title {
   font-weight: 600;
 }
 
-/* "+ Link" sits in the heading beside Start a chat, as short as its icon buttons, or a full touch
-   target on touch. */
 .aside-heading .panel-linked-add {
   min-height: 28px;
   padding: 0 var(--space-3);
@@ -878,8 +874,6 @@ a.page-row:hover .page-row-title {
     font-size: var(--text-xl);
   }
 
-  /* Refresh moves up beside the status, and the labelled actions share the row evenly. A Jira
-     issue's refresh stays in the row at its own size. */
   .pull-status-row {
     display: flex;
     flex-basis: 100%;

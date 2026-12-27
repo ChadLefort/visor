@@ -28,7 +28,6 @@ const test = base.extend<{ requests: string[] }>({
 
         requests.push(request.url);
 
-        // No route answers here; an empty object would read as a real, empty answer.
         return Response.json({ error: 'Not in this fixture.' }, { status: 404 });
       });
       await openFixture(new URL('./ExpandedNavigation.fixture.tsx', import.meta.url));
@@ -221,7 +220,6 @@ test('uses the customized navigation width for PR file trees and preserves Viewe
     width: 60,
   });
   expect(await rect(page, '.diff-file-tree-pane')).toMatchObject({ x: 60, width: 300 });
-  // Its box is the label's, over the visually hidden input.
   await page.locator('label').filter({ has: viewed }).click();
   await button(page, 'Restore PR').click();
   await expect(page.locator('.pull-panel-frame[data-expanded]')).toHaveCount(0);

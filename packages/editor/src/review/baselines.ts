@@ -82,8 +82,6 @@ export const forgetBaseline = async (key: string) => {
   }
 };
 
-// The last revision Visor wrote of each file. It stays Visor's own however often it's asked (a
-// split asks twice), until a different revision shows up, so a later revert to it is still news.
 const ownWrites = new Map<string, string>();
 
 export const noteOwnWrite = (

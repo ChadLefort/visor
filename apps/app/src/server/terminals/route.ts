@@ -93,7 +93,6 @@ const terminalEvents = (terminals: Terminals, request: Request, id: string, hook
     return json(404, unknownTerminal);
   }
 
-  // Something like `yes` on a slow phone would otherwise pile up in memory without end.
   return ownedEventStream(
     request,
     hooks,

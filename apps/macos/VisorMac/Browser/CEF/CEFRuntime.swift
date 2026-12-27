@@ -38,7 +38,6 @@ enum CEFDownloadState: Int32 {
   case running, complete, canceled, interrupted
 }
 
-/// A ticket chat's own profile, which lasts for as long as one of its sessions or tabs holds it.
 final class BrowserContext {
   let pointer: UnsafeMutableRawPointer
   let media = MediaMemory()
@@ -48,7 +47,6 @@ final class BrowserContext {
   isolated deinit { CEFRuntime.shared.release(pointer) }
 }
 
-// Never loads CEF at app launch; dlopen + cef_initialize run only when the first browser opens.
 final class CEFRuntime {
   static let shared = CEFRuntime()
 

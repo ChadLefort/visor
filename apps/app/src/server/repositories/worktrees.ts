@@ -51,7 +51,7 @@ export const listWorktrees = async (
   const result = await captureGit(['worktree', 'list', '--porcelain'], {
     cwd: repository,
     timeout: LIST_TIMEOUT,
-  }).catch(() => /* A repository git can't read has no worktrees to offer. */ undefined);
+  }).catch(() => undefined);
 
   if (!result?.ok) return [];
 

@@ -18,13 +18,8 @@ export type FakeHomeOptions = {
   devices?: Registry;
   unit?: string;
   silent?: boolean;
-  /** Each weather forecast, as `weather/subscribe_forecast` and `weather.get_forecasts` give it. */
   forecasts?: Partial<Record<FakeForecastType, Record<string, unknown>[]>>;
   noForecastSubscribe?: boolean;
-  /**
-   * Answers more commands, before the fake's own: true when it took the message. `send` writes to
-   * the socket the message came on.
-   */
   commands?: (message: Record<string, unknown>, send: (message: unknown) => void) => boolean;
   /** `recorder/statistics_during_period` rows per statistic id, like `{ start, mean }`. */
   statistics?: Record<string, Record<string, unknown>[]>;
@@ -276,10 +271,6 @@ const textFrame = (message: unknown) => {
   return Buffer.concat([header, payload]);
 };
 
-/**
- * A raw socket that accepts the websocket upgrade and then stops answering anything, closing
- * frames included, like a home whose link died. With `admit`, it first lets Visor in.
- */
 export const startStalledHome = ({ admit = false } = {}) => {
   let connections = 0;
 

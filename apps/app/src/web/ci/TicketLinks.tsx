@@ -178,7 +178,6 @@ const TicketExtras: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
   <>
     {ticketPulls(ticket).length > 0 && <ChecksButton ticket={ticket} />}
     <ResourceLinks ticket={ticket} />
-    {/* A fix the heartbeat handed over can't be pushed until the owner replies. */}
     {ticket.pushHold && (
       <span className="push-hold" title={PUSH_HOLD.about}>
         <Hand size={15} aria-hidden="true" />

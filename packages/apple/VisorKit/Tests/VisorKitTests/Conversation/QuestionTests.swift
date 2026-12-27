@@ -3,7 +3,6 @@ import Testing
 
 @testable import VisorKit
 
-/// The transcripts `packages/shared/src/transcript/conversation-messages.test.ts` reads too.
 private struct QuestionCase: Decodable, Sendable, CustomTestStringConvertible {
   let name: String
   let messages: [Message]

@@ -188,7 +188,6 @@ it("counts from the provider's latest report, adding what came after it", async 
 
   expect(await estimateActiveContext(view)).toBe(150_000 + estimateTokens(screenshot));
 
-  // An aborted reply reports nothing useful, so the one before it counts.
   expect(
     await estimateActiveContext({
       ...view,

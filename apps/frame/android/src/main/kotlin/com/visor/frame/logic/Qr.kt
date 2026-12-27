@@ -32,7 +32,6 @@ object Qr {
   private const val N3 = 40
   private const val N4 = 10
 
-  /** UTF-8, a lone surrogate as U+FFFD, as both frames write it. */
   fun utf8(text: String): IntArray {
     val bytes = ArrayList<Int>(text.length)
     var at = 0
@@ -166,7 +165,6 @@ object Qr {
       val length = shortLength - ecc + if (block < short) 0 else 1
       val part = data.copyOfRange(at, at + length)
       at += length
-      // A short block gets a gap so every block lines up for interleaving.
       blocks.add(part + (if (block < short) intArrayOf(-1) else IntArray(0)) + errorCodewords(part, ecc))
     }
     val result = ArrayList<Int>(raw)

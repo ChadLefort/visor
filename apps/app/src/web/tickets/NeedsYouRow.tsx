@@ -19,8 +19,6 @@ import { needMenu } from './need-dismissals';
 import { NeedIcon } from './NeedIcon';
 import { useOpenNeed } from './needs-you-target';
 
-// Whether the row's Jira issue or pull request is the page open here. A calendar row opens a dialog,
-// and a linked instance's row opens there, so neither is ever current.
 const isCurrent = ({ target, instance }: NeedsYouItem, pathname: string) =>
   !instance && (target.kind === 'jira' || target.kind === 'pull') && pathname === needPage(target);
 
@@ -32,7 +30,6 @@ type NeedsYouRowProps = {
 
 type CalendarTooltipProps = { row: RefObject<HTMLDivElement | null>; open: boolean; text: string };
 
-// A calendar row leaves its time out to give the title room, so the time shows on hover or focus.
 const CalendarTooltip: FC<CalendarTooltipProps> = ({ row, open, text }) => (
   <TooltipTrigger isOpen={open}>
     <Tooltip triggerRef={row} placement="end">

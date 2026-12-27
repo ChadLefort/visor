@@ -15,7 +15,6 @@ const LCOV = join(COVERAGE, 'lcov.info');
 const [main] = testLanes(4, []);
 const testArgs = main?.args ?? [];
 
-// A run that dies early must not leave the last run's lcov to be scored.
 rmSync(LCOV, { force: true });
 
 const tested = await run([
@@ -32,7 +31,6 @@ if (!existsSync(LCOV)) {
   process.exit(tested || 1);
 }
 
-// Slow tests can time out under coverage; a few failures barely move the map, so score it anyway.
 if (tested !== 0) {
   console.error('Some tests failed, so the coverage may understate what is tested.');
 }
@@ -45,5 +43,4 @@ const read = (path: string) => {
 
 await Bun.write(MAP, JSON.stringify(await toIstanbul(await Bun.file(LCOV).text(), ROOT, read)));
 
-// Coverage only changes CRAP findings, which health's complexity check reports.
 process.exit(checkComplexity(['--coverage', MAP]) || tested);

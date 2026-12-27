@@ -25,7 +25,6 @@ type LinkedRowProps = {
 };
 
 const LinkedMarks: FC<{ item: RemoteItem }> = ({ item }) => {
-  // A working pet already says whose model it is, so the provider's mark steps aside for it.
   const pet = useWorkingPet(
     item.unseenCompletion ? 'completed' : item.status,
     item.provider,

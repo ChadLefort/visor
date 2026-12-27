@@ -3,10 +3,8 @@ import * as z from 'zod/mini';
 // One Beszel system's readings, as the Servers page and the frame's server cards read them. Kept
 // apart from the connector's settings, so a frame's server cards load no more than these.
 
-/** A disk this full turns its meter yellow and shows on the Servers page. */
 export const DISK_WARN_PERCENT = 80;
 
-/** A disk this full lands in Needs you. */
 export const DISK_FULL_PERCENT = 90;
 
 export const TEMP_WARN_C = 70;

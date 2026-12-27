@@ -15,7 +15,6 @@ const api = hc<ExtensionOwnerApp>('/api', {
   init: { credentials: 'same-origin' },
 })['browser-extension'];
 
-// The conversation's event stream says when to read again; see `useLiveSnapshot`.
 const useControlledTabs = (key: string) =>
   useQuery({
     queryKey: controlledTabsKey(key),

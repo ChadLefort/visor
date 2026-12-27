@@ -13,7 +13,6 @@ export const usePhone = (ticket: Ticket) => {
   const client = useQueryClient();
   const mutationKey = ['phone', ticket.key];
 
-  // The controls and Try again both open through here, so neither sends while one is on its way.
   const open = (service: string) => {
     if (client.isMutating({ mutationKey }) === 0) change.mutate(service);
   };

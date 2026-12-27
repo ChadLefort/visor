@@ -42,7 +42,6 @@ final class KeptTranscript {
   }
 }
 
-/// The transcripts of every page that are built but out of view, and those on their way out.
 final class RestingTranscripts {
   static let shared = RestingTranscripts()
 
@@ -53,8 +52,6 @@ final class RestingTranscripts {
 
   private init() { LowMemory.clears { [weak self] in self?.dropAll { _ in true } } }
 
-  /// The transcript the deck kept for a chat, also when it was about to go. One another page kept goes, so a chat's
-  /// rows aren't drawn twice.
   func take(_ scroll: TranscriptScroll, for deck: TranscriptDeck) -> KeptTranscript? {
     let id = ObjectIdentifier(scroll)
 

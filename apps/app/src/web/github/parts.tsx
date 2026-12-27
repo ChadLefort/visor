@@ -82,7 +82,6 @@ const REVIEW_TONES: Record<keyof typeof PULL_REVIEWS, string> = {
   required: 'badge-warning',
 };
 
-// The label's own color only tints its dot, so every label reads the same in any theme.
 export const LabelPill: FC<{ label: GithubLabel }> = ({ label }) => (
   <span
     className="label-pill"

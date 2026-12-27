@@ -195,8 +195,6 @@ const every = (ms: number, changed: () => void) => {
 const sourceKey = (source: FramePhotoSource) =>
   source.kind === 'album' ? `album:${source.id}` : source.kind;
 
-// The source's name and photos, read again every quarter hour or when the owner picks another. The
-// read is shared, so no one request's going away cancels it; Immich's client bounds it itself.
 const createPhotoReader = (library: FramePhotoLibrary | undefined, now: () => number) => {
   const held = createPromiseCache<string, Omit<FramePhotos, 'seconds' | 'order'>>({
     ttlMs: ALBUM_REFRESH_MS,
@@ -285,7 +283,6 @@ const needsOf = (parts: Parts, dashboard: Dashboard, linked: LinkedNeedsNow) => 
   });
 };
 
-// A todo may link a chat or ticket that's since been archived, still named by its title.
 const archivedLinks = async ({ archived }: FrameDependencies, dashboard: Dashboard) => {
   const unlisted = unlistedTodoLinks(dashboard).slice(0, ARCHIVED_KEYS_MAX);
 
@@ -345,7 +342,6 @@ const createSources = (parts: Parts): FrameSources => {
       read: () => home?.snapshot() ?? NO_HOME,
       watch: (changed) => {
         const stopHome = home?.subscribe(changed);
-        // Pinning changes what the snapshot holds.
         const stopSettings = settings.subscribe(changed);
 
         return () => {
@@ -390,7 +386,6 @@ const createSources = (parts: Parts): FrameSources => {
       read: () => history?.snapshot() ?? {},
       watch: (changed) => {
         const stopHistory = history?.subscribe(changed);
-        // A card added or removed may graph another entity.
         const stopSettings = settings.subscribe(() => history?.refresh());
 
         return () => {
@@ -407,7 +402,6 @@ const createSources = (parts: Parts): FrameSources => {
       read: () => cameraEvents?.snapshot() ?? [],
       watch: (changed) => {
         const stopCameras = cameraEvents?.subscribe(changed);
-        // A camera card added or removed changes which cameras there are.
         const stopSettings = settings.subscribe(() => cameraEvents?.refresh());
 
         return () => {

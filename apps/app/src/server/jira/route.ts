@@ -22,7 +22,6 @@ const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 const boardQuery = queryOf(z.object({ board: z.optional(BOARD_ID) }));
 const boardParam = paramOf(z.object({ id: BOARD_ID }));
 
-// Without an API token there's no Jira to ask, which the connection says rather than failing.
 const connection = async ({ jira }: Panels, signal: AbortSignal) => {
   try {
     return await jira().connection(signal);
@@ -35,8 +34,6 @@ const connection = async ({ jira }: Panels, signal: AbortSignal) => {
 
 const attachmentParam = paramOf(z.object({ id: z.string().regex(JIRA_ATTACHMENT_ID) }));
 
-// Avatars and the images in descriptions load through the backend so the page keeps its same-origin
-// image policy. One Jira won't give is missing.
 const image = async (read: () => Promise<{ body: ArrayBuffer; type: string }>) => {
   try {
     const { body, type } = await read();

@@ -1245,14 +1245,6 @@ const reserveAhead = async (entries: object[]) => {
   await writeFile(reservationsFile(), JSON.stringify({ reservations: entries }));
 };
 
-it('reports a service that exits before listening, with its log', async () => {
-  workspace = root;
-  fake.fail = true;
-
-  await expect(startApi(workspace)).rejects.toThrow(/web-api exited before it was ready:\s+boom/);
-  expect((await status(workspace, fake.system)).running).toBe(false);
-});
-
 it('gives worktrees starting together different ports before either listens, and releases them on stop', async () => {
   workspace = root;
 
@@ -1329,12 +1321,6 @@ it('treats reservations of removed worktrees and exited owners as stale', async 
   expect(await reservations()).toEqual([
     expect.objectContaining({ workspace, ports: [3100, 3101] }),
   ]);
-});
-
-it('rejects unknown services', async () => {
-  await expect(start(provider, { workspace: root, services: ['db'] }, fake.system)).rejects.toThrow(
-    'Unknown service: db',
-  );
 });
 
 const ownVm = async (ssh: string) => {

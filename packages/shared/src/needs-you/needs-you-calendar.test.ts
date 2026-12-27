@@ -324,7 +324,6 @@ test('Calendar or Todos turned off in Settings, Sidebar takes its rows and remin
     'event',
   ]);
   expect(needs({ ...input, off: ['calendar', 'todos'] })).toEqual([]);
-  // Nothing ahead comes due for a notice either, so a poll doesn't wake for them.
   expect(nextCalendarNeed(input)).toBe(NOW + 30 * MINUTE);
   expect(nextCalendarNeed({ ...input, off: ['calendar'] })).toBe(NOW + 30 * MINUTE);
   expect(nextCalendarNeed({ ...input, off: ['todos'] })).toBe(Number.POSITIVE_INFINITY);

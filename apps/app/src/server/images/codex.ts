@@ -48,11 +48,7 @@ const failureText = (error: unknown) => {
 const httpFailure = async (response: Response) => {
   if (response.status === 401) return `ChatGPT rejected the image sign-in. ${SIGN_IN}`;
 
-  const body = ObjectOrEmptySchema.parse(
-    await response
-      .json()
-      .catch(() => /* A non-JSON provider error still has its HTTP status to report. */ ({})),
-  );
+  const body = ObjectOrEmptySchema.parse(await response.json().catch(() => ({})));
 
   return `The image request failed (HTTP ${response.status}). ${failureText(body.error)}`;
 };
@@ -193,7 +189,6 @@ export const requestImage = async (request: ImageRequest): Promise<GeneratedImag
 
   if (image) return image;
 
-  // What the model said instead, usually why. A token-shaped string never goes further.
   const note = text
     .replaceAll(/\beyJ[\w.-]*/g, '[hidden]')
     .trim()

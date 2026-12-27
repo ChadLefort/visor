@@ -47,7 +47,6 @@ const open = async ({ desktop = true, signedOut = false } = {}) => {
     changed: () => void pairingsChanged(queryClient),
   });
 
-  // Picks wait in a store of the page's, which outlives a test here.
   restoreAfterTest(() => {
     backend.close();
     clearPicks(extensionTicket.key);

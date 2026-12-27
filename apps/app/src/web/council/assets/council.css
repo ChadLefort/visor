@@ -1,5 +1,3 @@
-/* The council card borrows the split card's frame, rows and chips; these only lay out its head and
-   its two roles. */
 .council-card-head {
   display: flex;
   flex-wrap: wrap;
@@ -150,8 +148,6 @@
   color: var(--git-deleted);
 }
 
-/* The comparison on a report of a council that made changes: a column per worker, then the
-   reviewers, then the owner's pick. */
 .council-compare {
   display: grid;
   gap: var(--space-3);

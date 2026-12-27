@@ -23,7 +23,6 @@ enum TranscriptRoom {
 }
 
 extension View {
-  /// The room the transcript keeps around its rows, for what stands in for them.
   func transcriptRoom() -> some View {
     #if os(macOS)
       readingColumn().padding(.bottom, TranscriptRoom.bottom)

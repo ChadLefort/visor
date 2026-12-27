@@ -1,13 +1,8 @@
 @import '../../assets/styles/media.css';
-/*
- * Loading placeholders. Bones breathe in a wave from top to bottom; only opacity moves, so it stays
- * on the compositor. A skeleton waits a beat before showing, so a fast load never flashes.
- */
 [data-skeleton] {
   animation: fade-in var(--motion-slow) var(--ease-out) 150ms backwards;
 }
 
-/* As tall as a line of the text it stands in for: the font's x-height centred in its line box. */
 .bone {
   display: block;
   flex-shrink: 0;
@@ -41,7 +36,6 @@
   background: var(--bg);
 }
 
-/* A line of small text, on text-sm's 20px line. */
 .bone-text-sm {
   font-size: var(--text-sm);
   line-height: 1.25rem;
@@ -80,8 +74,6 @@
   min-width: 0;
 }
 
-/* After a switch between instances, the loading screen shows only the theme, without the mascot. The
-   head script sets the attribute, by the name apps/app/src/web/pwa/launch-protocol.ts gives it. */
 :root[data-quiet-start] .full-loading > .startup-mark {
   visibility: hidden;
 }
@@ -118,7 +110,6 @@
   }
 }
 
-/* The text is set, unseen, so the bone is exactly as wide; the bar is a line's x-height, centred. */
 .bone.bone-text {
   position: relative;
   display: inline-block;
@@ -158,7 +149,6 @@
   color: var(--border);
 }
 
-/* A button's outline, quiet whatever kind of button it will be. */
 .button-bone,
 .button-bone.button-primary {
   border-color: var(--border);

@@ -19,7 +19,6 @@ const FrameChangeSchema = z.object({
 
 type FrameChange = z.infer<typeof FrameChangeSchema>;
 
-// Only the latest change can be undone: each one's toast takes the place of the one before.
 const UNDO_TOAST = 'frame-change';
 
 const applyUpdate = (
@@ -63,11 +62,6 @@ export const useShownFrame = () => {
   return { settings, view: settings.data && shownView(settings.data, pending) };
 };
 
-/**
- * Saves each choice as it's made, one at a time in order: the view changes at once, goes back with
- * an error toast if the save is refused, and the frame follows. Once a change with `done` saves,
- * its toast offers Undo.
- */
 export const useFrameChange = () => {
   const client = useQueryClient();
 

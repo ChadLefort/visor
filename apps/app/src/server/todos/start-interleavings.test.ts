@@ -1,5 +1,3 @@
-// Start and sync, interleaved at random on Tower and Mac from a seed, with what must always hold
-// checked after every step. A failure names the seed and the steps that led to it.
 import { afterEach, expect, test } from 'bun:test';
 
 import { LINK_TODO_PATH } from '@visor/shared/link/link';
@@ -223,9 +221,6 @@ const involves = async (world: World, from: Side, id: string, side: Side) => {
   return copy?.start?.instance === ADDRESS[side] || Boolean(copy?.asked?.includes(ADDRESS[side]));
 };
 
-// Whether a press on `from` must see a run on `side`: its own, or, for a todo that involves that
-// linked instance, one it can reach or one it forwarded the todo to, which it can't take as idle.
-// A todo that involves no other instance is this one's alone, and its press asks nobody.
 const mustSee = (world: World, from: Side, side: Side, id: string, involved: boolean) =>
   side === from ||
   (involved &&
@@ -317,7 +312,6 @@ const remove = async (world: World, step: Pick<Step, 'do'> & { on: Side; todo: n
   await world.apps[step.on].todos.deleteTodo(todo.id, { revision: todo.revision });
 };
 
-// Tower takes Mac out of the group while Mac is away, so Mac can't trade its old group back.
 const unlink = async (world: World) => {
   if (world.unlinked) return;
 
@@ -504,7 +498,6 @@ const play = async (world: World, step: Step, at: number) => {
   }
 };
 
-// (a) and (b): only a press starts anything, and never a second run beside one going.
 const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play>>) => {
   const made: Run[] = [];
 
@@ -523,7 +516,6 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
 
   if (made.length > 1) fail(`(a) one press started ${made.length} runs`);
 
-  // Staged work moves on by itself, so only a run still going after the press counts as beside it.
   const still = await stillGoing(world, pressed.before);
 
   if (made.length && still.length) {
@@ -535,7 +527,6 @@ const checkStarts = async (world: World, pressed: Awaited<ReturnType<typeof play
   world.runs.push(...made);
 };
 
-// (c): the owner's marker only where the owner last wrote those words.
 const checkOwner = async (world: World) => {
   for (const side of SIDES) {
     for (const todo of await world.apps[side].todos.listTodos()) {
@@ -562,11 +553,7 @@ const stillGoing = async (world: World, runs: readonly Run[]) => {
 const holds = async (world: World, side: Side, id: string) =>
   (await world.apps[side].todos.findTodos([id])).items.length > 0;
 
-// (d): every run going is in the progress answer of the instance that holds it, and one that
-// forwarded the todo there, by the test's own record, and still holds its note, says it's going
-// there or unknown, never not started, while they're linked.
 const checkProgress = async (world: World) => {
-  // The screens' brief answers from the others have run out, as they would between looks.
   world.later();
 
   for (const side of SIDES) {
@@ -585,8 +572,6 @@ const checkProgress = async (world: World) => {
 
       const [copy] = (await world.apps[asker].todos.findTodos([run.todo])).items;
 
-      // The note is what holds it: one dropped once the run there was seen finished, before the
-      // owner revived it, no longer does.
       const told =
         !world.unlinked &&
         world.forwarded.has(`${asker} ${run.todo} ${side}`) &&
@@ -607,7 +592,6 @@ const open = async (): Promise<World> => {
   let clock = 0;
   let ahead = 0;
 
-  // One clock for both, always later, so no two edits are made at the same moment.
   const { tower, mac } = await pair(
     checkouts,
     () => (clock = Math.max(clock + 1, Date.now() + ahead)),

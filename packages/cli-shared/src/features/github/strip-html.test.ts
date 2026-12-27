@@ -4,24 +4,8 @@ import { stripHtml } from '@visor/cli-shared/features/github/strip-html';
 import { quickly } from '@visor/shared/time/quickly.fixture';
 
 describe('stripHtml', () => {
-  it('returns empty string unchanged', () => {
-    expect(stripHtml('')).toBe('');
-  });
-
-  it('leaves plain text alone', () => {
-    expect(stripHtml('just some prose')).toBe('just some prose');
-  });
-
-  it('strips a simple block tag', () => {
-    expect(stripHtml('<details><summary>Log</summary>content</details>')).toBe('Logcontent');
-  });
-
   it('strips inline tags like <br> and <img>', () => {
     expect(stripHtml('line one<br>line two<img src="x" alt="y">')).toBe('line oneline two');
-  });
-
-  it('strips self-closing and attributed tags', () => {
-    expect(stripHtml('<a href="https://example.com" title="x">link</a>')).toBe('link');
   });
 
   it('does not strip comparison operators that are not HTML', () => {

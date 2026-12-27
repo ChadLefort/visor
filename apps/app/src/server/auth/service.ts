@@ -328,7 +328,6 @@ const ownerSessionIds = ({ store, principal }: AuthContext) =>
 
 const codeAlreadyUsed = () => Response.json({ code: 'CODE_ALREADY_USED' }, { status: 401 });
 
-// Enabling 2FA revokes prior non-local sessions that signed in without a second factor.
 const verifyTotpOnce = async (
   context: AuthContext,
   headers: Headers,
@@ -755,7 +754,6 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
       () => context.engine.redeemMobileClaim(headers, claim, codeVerifier),
       signal,
     ),
-  /** Told when a password changed here or on a linked instance ends the access it gave. */
   onPasswordChanged: (listener: () => void) => {
     context.passwordListeners.add(listener);
 

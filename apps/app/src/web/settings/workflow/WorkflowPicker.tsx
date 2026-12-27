@@ -92,7 +92,6 @@ const RenameField: FC<RenameFieldProps> = ({ workflows, at, onRename, onCancel }
 
 type RenameProps = Omit<RenameFieldProps, 'onCancel'> & { name: string; disabled: boolean };
 
-// Renaming keeps the workflow's id, which work, projects and Jira keys know it by.
 const RenameWorkflow: FC<RenameProps> = ({ name, disabled, onRename, ...field }) => {
   const [open, setOpen] = useState(false);
 
@@ -251,8 +250,6 @@ export const WorkflowPicker: FC<WorkflowPickerProps> = (props) => {
   );
 
   return (
-    // A pane of its own above the file actions. On the tabs, H and L, h and l or the arrow keys
-    // pick a workflow; on the buttons beside them, h and l step from one to the next.
     <div className="stage-workflows" data-vim-pane data-vim-controls>
       <TabList className="segmented stage-workflow-tabs" aria-label="Workflows">
         <SegmentTab id={DEFAULT_WORKFLOW_ID} className="segment">

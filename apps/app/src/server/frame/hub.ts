@@ -79,12 +79,6 @@ const debounce = (state: SectionState, read: () => void) => {
   }, DEBOUNCE_MS);
 };
 
-/**
- * One reading of each section shared by every open frame. A section is read again when its source
- * says it may have changed, once a burst settles, and sent only when its JSON differs from what
- * was last sent, so an unrelated change never resends photos or the home. A new frame gets every
- * section at once. Sources run only while a frame is connected.
- */
 export const createFrameHub = (sources: FrameSources) => {
   const subscribers = new Set<Send>();
   let sections = new Map<FrameSection, SectionState>();
@@ -102,7 +96,6 @@ export const createFrameHub = (sources: FrameSources) => {
 
       if (!signal.aborted) publish(subscribers, section, value, state);
     } catch (error) {
-      // The last good reading stays; the frame marks it stale itself if nothing comes.
       if (!signal.aborted) {
         logger.warning('The frame section {section} could not be read: {error}', {
           section,

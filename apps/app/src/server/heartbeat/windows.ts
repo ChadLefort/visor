@@ -39,10 +39,6 @@ export const nextWindowStart = (now: number, { windows, days = EVERY_DAY, timeZo
 const windowEnd = (now: number, window: HeartbeatWindow, timeZone: string) =>
   wallClock(toCalendarDate(fromDate(new Date(now), timeZone)), window.end, timeZone).getTime();
 
-/**
- * When to check next: a beat later while that's still inside the window, otherwise when the next
- * window opens. Overnight news waits for that first check and arrives together.
- */
 export const nextBeat = (
   now: number,
   settings: Hours & Pick<HeartbeatSettings, 'everyMinutes'>,

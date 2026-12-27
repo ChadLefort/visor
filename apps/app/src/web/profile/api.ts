@@ -63,7 +63,6 @@ const setPhotoVersion = (client: QueryClient, version: string | undefined) =>
 
 export const useOwnerName = () => useSession().data?.owner?.name;
 
-// The middle square of the picture, small enough to send and sharp enough for an avatar.
 const squarePhoto = async (file: Blob) => {
   const image = await createImageBitmap(file);
   const side = Math.min(image.width, image.height);

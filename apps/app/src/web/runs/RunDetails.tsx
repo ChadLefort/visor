@@ -100,7 +100,6 @@ export const EvidencePanel = ({
   );
 };
 
-// Settings that apply to every item, so they only speak up when something's missing.
 const SetupNotices = ({ dashboard }: { dashboard?: Dashboard }) => {
   if (!dashboard) return null;
 
@@ -187,7 +186,6 @@ const TicketWorkspace = ({ ticket }: TicketDetailsProps) => {
           <span className="mono">{ticket.branch}</span>
         </div>
       )}
-      {/* A folder that isn't a git repository has no worktree to run anywhere. */}
       {!ticket.plainFolder && <TicketRuntime ticket={ticket} />}
       {resourceContainers(ticket).map((container) => (
         <div className="context-property context-property-copy" key={container.target}>

@@ -15,7 +15,6 @@ type HomeCardProps = {
   icon: LucideIcon;
   link?: ReactNode;
   busy?: boolean;
-  /** A reading rather than a list: one row tall, it names itself only to screen readers. */
   reading?: boolean;
   children: ReactNode;
 };
@@ -37,7 +36,6 @@ export const HomeCard: FC<HomeCardProps> = ({
 
   const rows = cardHeight(size);
 
-  // A pane, so Ctrl+J and Ctrl+K go to the card above or below, not this card's header.
   return (
     <section
       ref={setElement}

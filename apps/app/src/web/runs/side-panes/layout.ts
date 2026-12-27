@@ -32,7 +32,6 @@ export const SidePaneContext = createContext<SidePaneLayout>({ workspace: null, 
 
 export const useSidePaneLayout = () => useContext(SidePaneContext);
 
-// Narrower, the conversation and the details column can't both have their room.
 const NARROW = CONVERSATION_ROOM + SIDEBAR_LIMITS.details.min;
 
 export const useRunSpace = () => {
@@ -89,7 +88,6 @@ type Arrangement = {
 };
 
 const arrange = ({ width, browser, device }: Arrangement) => {
-  // The device panel keeps its width first, and the browser takes what's left of its own.
   const deviceWidth = device && fitPaneWidth(device.width, width);
   const beside = deviceWidth ?? 0;
   const browserWidth = browser && fitPaneWidth(browser.width, width, beside);
@@ -130,7 +128,6 @@ export const useSidePanes = ({
   const drawn = desktop && drawsHere(browser, elsewhere) ? browser : undefined;
   const browserVisibility = useBrowserVisibility(ticketKey, drawn);
   const deviceToggle = useDeviceVisibility(ticketKey);
-  // Phones don't offer it: a phone's screen inside a phone's screen leaves no room for either.
   const deviceVisibility = isMobile ? undefined : deviceToggle;
   const showBrowser = browserVisibility.shown;
   const showDevice = Boolean(deviceVisibility?.shown);

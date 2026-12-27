@@ -139,7 +139,6 @@ export const moveRun = async (
   if (!target.here) await checkTarget(dependencies, target.url, target.name, repository ?? '');
 
   const [line = `${run.line}-moved`] = lineIds([`${run.line}-moved`], split?.used ?? []);
-  // Names the wrap-up message, so no other message can finish the move or hold it up.
   const token = randomUUID();
 
   const move = { url: target.url, name: target.name, line, token, ...(note ? { note } : {}) };
@@ -225,15 +224,12 @@ const keep = async (
   return { kept: reason };
 };
 
-// Words Visor wrote pass on; anything else, like a file error, becomes plain text.
 const reasonOf = (error: unknown, run: StoredRun) => {
   logger.warning('Run {run} could not move: {error}', { run: run.key, error });
 
   return error instanceof RequestError ? error.message : 'something went wrong on this instance.';
 };
 
-// The branch that carries the run's work on: here already for a run here, brought home first from
-// another instance, since every move goes through this one.
 const carriedBranch = async (
   dependencies: MoveDependencies,
   input: RunWatchInput,
@@ -243,7 +239,6 @@ const carriedBranch = async (
 ) => {
   const repository = run.project ?? item.sourceRepo;
 
-  // A run that handed back has its branch here already, landed under this instance's name for it.
   if (!look.branch || !repository || !isRemote(run) || look.landed) return { branch: look.branch };
 
   const landed = await fetchAndLand(dependencies.landing, {
@@ -319,7 +314,6 @@ const completeMove = async (
     noteRuns(current, split.runs);
   }, dependencies.context);
 
-  // Called off while it started: it stops again, now that it is there to stop.
   if (!recorded) {
     await stopReplacement(dependencies, key, next);
 
@@ -346,9 +340,6 @@ const abandonMove = async (
   return { kept, stopped: true };
 };
 
-// Notes the branch the move carries and the run taking its place, before that one is asked to
-// start, so the instance it goes to can fetch the branch however soon it asks. False when the
-// move was called off meanwhile.
 const noteMove = async (
   dependencies: MoveDependencies,
   key: string,
@@ -421,9 +412,6 @@ const waitForNext = async (
   return { kept: 'The move was called off.' };
 };
 
-// Asks the new run to start where it goes, and says how it stands: under way, still getting ready
-// or not answering, which the next look asks again, or refused. A start is the same request each
-// time, so asking again never starts a second run.
 const startNext = async (
   dependencies: MoveDependencies,
   key: string,
@@ -467,8 +455,6 @@ export const finishMove = (
   run: StoredRun,
   look: RunLook,
 ): Promise<MoveOutcome> =>
-  // Whatever goes wrong ends the move and stops any new run it started, so nothing is left
-  // waiting on a move nothing finishes, or running with no one watching it.
   moveOn(dependencies, input, run, look).catch((error: unknown) =>
     keep(dependencies, input.orchestrator, run, `It wasn't moved: ${reasonOf(error, run)}`),
   );
@@ -509,8 +495,6 @@ const moveOn = async (
     return keep(dependencies, key, run, `It wasn't moved: ${carried.refused}`);
   }
 
-  // Where a chat's run stops stays on its record, for when it comes back here: another instance
-  // follows its own plan meanwhile.
   const fresh = movedRun(item, run, look, carried.branch);
 
   const next =

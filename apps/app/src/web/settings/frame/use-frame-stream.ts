@@ -39,7 +39,6 @@ const read = (section: Section, data: string) => {
 
     return parsed.success ? parsed.data : undefined;
   } catch {
-    // A section that isn't JSON leaves the previews' sample values in place.
     return undefined;
   }
 };
@@ -59,7 +58,6 @@ export const useFrameStream = () => {
             if (value) setLive((current) => ({ ...current, [section]: value }));
           },
         ]),
-        // Each connection sends every section again, so there's nothing to catch up on.
         { onOpen: () => undefined, staleMs: FRAME_STREAM.silenceMs },
       ),
     [],

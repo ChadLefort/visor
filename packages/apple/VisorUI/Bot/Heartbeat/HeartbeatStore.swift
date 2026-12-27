@@ -6,8 +6,6 @@ enum HeartbeatSetting: String {
   case enabled, windows, days, everyMinutes, quietMinutes, timeZone, sources, instructions, model, fast
 }
 
-/// The heartbeat as the server keeps it, with typed changes held for the save bar. A save sends every
-/// setting back as it read it, the ones the phone doesn't edit included, as the web form does.
 @Observable
 final class HeartbeatStore {
   let read = Resource<Heartbeat>()
@@ -44,7 +42,6 @@ final class HeartbeatStore {
 
     for (key, value) in pending.merging(now, uniquingKeysWith: { _, new in new }) { settings[key.rawValue] = value }
 
-    // The web saves in the browser's zone; the phone's is the owner's too. A missing model is Pi's default.
     settings[HeartbeatSetting.timeZone.rawValue] = .string(TimeZone.current.identifier)
     settings[HeartbeatSetting.model.rawValue] = settings[HeartbeatSetting.model.rawValue] ?? .null
 

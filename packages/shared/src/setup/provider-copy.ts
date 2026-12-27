@@ -74,7 +74,6 @@ export const loginDone = ({ method }: Pick<ModelLoginState, 'method'>, name: str
 
 export const loginPage = (name: string) => `Open the ${name} sign-in page and approve Visor.`;
 
-// Device codes go to the provider's own page, like github.com or auth.openai.com.
 export const loginCode = ({ verificationUri }: { verificationUri: string }, name: string) => {
   const host = hostOf(verificationUri, name);
 

@@ -40,8 +40,6 @@ const inCircle = (chunk: string) => {
 
 afterAll(() => rm(outDir, { recursive: true, force: true }));
 
-// The client build staging the desktop app makes, with its budget check, so a page over its budget
-// fails here before it can fail an install. The server build isn't needed to measure the pages.
 it('builds every main page within its first-load budget, with no chunks that import each other', async () => {
   outDir = await mkdtemp(join(tmpdir(), 'visor-first-load-'));
 

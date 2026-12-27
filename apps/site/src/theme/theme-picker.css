@@ -2,7 +2,6 @@
   visibility: hidden;
 }
 
-/* The docs set a taller line height for reading; the picker keeps the page's. */
 .theme-picker,
 .theme-popover {
   line-height: normal;

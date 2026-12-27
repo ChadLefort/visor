@@ -240,7 +240,6 @@ const skillGroups = (
   });
 };
 
-// One server a row, with no groups: a server's tools aren't listed, so there's nothing to sum.
 const serverGroups = (servers: McpServerInfo[], off: readonly string[] = []): CapabilityGroup[] => [
   {
     id: 'servers',

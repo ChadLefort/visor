@@ -92,7 +92,6 @@ test('a conversation that just answered says whether it finished or replied', ()
   expect(waitingWords(linked({ status: 'blocked' }))).toBe('Blocked');
 });
 
-// The iPhone app reads the same cases for the line it shows under a conversation.
 test.each(lines)('a status line: $name', ({ ticket, line }) => {
   expect(statusLine(z.parse(TicketSchema, ticket))).toBe(line);
 });

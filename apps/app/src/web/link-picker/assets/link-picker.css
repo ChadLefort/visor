@@ -23,7 +23,6 @@
   overscroll-behavior: contain;
 }
 
-/* Dashed like an empty property chip, whether it's a composer chip or a header button. */
 .button.link-picker-trigger,
 .filter-chip.link-picker-trigger {
   border-style: dashed;
@@ -82,7 +81,6 @@
   color: var(--dim);
 }
 
-/* A linked row this place can't take off stays readable; its mark says it's linked. */
 .link-picker-menu [data-disabled][data-selected] {
   opacity: 1;
 }

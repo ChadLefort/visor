@@ -25,7 +25,6 @@ export const useJiraSetup = (
         onOpened(result);
         setPart(2);
       },
-      // Continue picks it again, so the toast needs no Try again.
       onError: (error) => toast.error("Couldn't open the board", { error }),
     });
 
@@ -42,8 +41,6 @@ export const useJiraSetup = (
     next: () => {
       if (part === JIRA_PARTS.length - 1 || (part === 0 && !connected)) return false;
 
-      // The board part waits for a pick, then for Jira to read it. The board already read keeps its
-      // edited mapping, so coming back to it reads nothing.
       if (part === 1) {
         if (chosen !== undefined && opened?.board.id === chosen) setPart(2);
         else if (chosen !== undefined) pickBoard(chosen);

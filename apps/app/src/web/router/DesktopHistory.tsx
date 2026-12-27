@@ -80,7 +80,6 @@ const mouseHistory = (history: RouterHistory) => (event: MouseEvent) => {
   if (event.button === 4) goForward(history);
 };
 
-// The webview still goes back on Backspace outside a text field, which nothing here expects.
 const onKeyDown = (event: KeyboardEvent) => {
   if (
     event.key === 'Backspace' &&

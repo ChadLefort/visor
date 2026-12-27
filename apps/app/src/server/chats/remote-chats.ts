@@ -72,8 +72,6 @@ const statesOn = async ({ ask, isAway }: Asking, url: string, origin: string, ke
 
     return answer.success ? answer.data.chats : undefined;
   } catch {
-    // An instance that's asleep or offline still has its chats; they show without how they are.
-
     return undefined;
   }
 };
@@ -90,8 +88,6 @@ const showLatestWait = (item: StoredItem, chats: readonly RemoteChatRecord[]) =>
   } else delete item.remoteWaiting;
 };
 
-// The instances whose reports are in once no chat is still pending, and the round they made closed;
-// undefined while one is. A chat silent for longer than a round no longer holds the others back.
 const closeRound = (chats: RemoteChatRecord[], now: number) => {
   if (chats.some((chat) => chat.pending && now - chat.pending < ROUND_MS)) return undefined;
 
@@ -205,9 +201,6 @@ export const createRemoteChats = (options: RemoteChatsOptions) => {
     );
   };
 
-  // Changes the conversation's chats, and shows the latest wait left. A conversation with chats
-  // elsewhere hears their reports, so it has `nothing_to_add` from its first hand-off on, and before
-  // a report goes in, even when it handed the chat off before Visor held the tool back.
   const changeChats = async <T>(key: string, change: (chats: RemoteChatRecord[]) => T) => {
     const conversation = await conversationFor(key);
 

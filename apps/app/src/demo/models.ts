@@ -65,7 +65,6 @@ export const GPT_SOL: ProviderModels = {
 
 export const VM_MODELS: ProviderModels = { provider: VM_PROVIDER, models: CLAUDE_MODELS };
 
-// From when the demo starts, as a provider's reset times stay put between reads.
 const resetIn = (startedAt: number, minutes: number) =>
   usageResetLabel(new Date(startedAt + minutes * 60_000));
 

@@ -4,11 +4,6 @@ import type { ToolName } from '@visor/shared/tools/tool-catalog';
 
 import { readOwner } from './documents';
 
-/**
- * Tools that act for the item or need the owner's attention, which only a primary conversation has.
- * A subagent is made without them. Each still refuses a subagent's call, as one made before they
- * were left out still has them, and says what to do instead.
- */
 export const PRIMARY_ONLY = {
   stage:
     'Only the primary finishes the stage or goes back to an earlier one. End your turn with your findings as text, and say in your answer which stage the work should go back to, if any, and why.',

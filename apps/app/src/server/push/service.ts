@@ -108,7 +108,6 @@ const snoozeEnds = (dashboard: Dashboard, now: number) =>
 
 // Home Assistant's and Google's calendars change without a commit, so they're read again this often.
 const EXTERNAL_REFRESH_MS = 2 * 60_000;
-// The dashboard's days of events move on with the clock, so it's read at least this often.
 const CALENDAR_REFRESH_MS = 60 * 60_000;
 
 const readAgainAt = (dashboard: Dashboard, now: number, external: boolean) =>
@@ -169,13 +168,11 @@ const readAndTell = async (
 
   askLeaderOnceDue(state, dashboard, now);
 
-  // What the owner has in view is taken as seen, so it never comes back as a notice later.
   const seen = new Set([...quiet, ...state.presence.viewing()]);
   const notices = state.watch(dashboard, seen, now);
 
   state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
 
-  // Forwarding starts whenever a link forms, so the first poll with someone listening takes stock.
   if (state.listening) {
     await showing(
       state,
@@ -376,7 +373,6 @@ export const createPushService = (options: PushOptions) => {
         throw error;
       }
 
-      // Closing while this was starting leaves nothing behind to poll a closed Harness.
       if (closed) return;
 
       const tick = () => poll(state);
@@ -392,7 +388,6 @@ export const createPushService = (options: PushOptions) => {
     subscribe: (input: PushSubscribe) => subscribe(state, input),
     unsubscribe: (input: { endpoint?: string }) => unsubscribe(state, input),
     removeDevice: (id: string) => removeDevice(state, id),
-    /** A device that is still signed in registers again by itself. */
     forgetDevices: () => save(state, withoutDevices(state.config)),
     registerPhone: (input: ApnsRegister) => registerPhone(state, input),
     unregisterPhone: (token: string) => unregisterPhone(state, token),

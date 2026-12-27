@@ -1,6 +1,5 @@
 package com.visor.frame.logic
 
-/** Tap-to-draw latency in uptime ms. Only the screen name is logged, never displayed content. */
 class ShowTimes(private val clock: () -> Long, val tap: Long, val start: Long) {
   var built = start
     private set

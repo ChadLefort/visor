@@ -16,7 +16,6 @@ export const decide = (
   memory: Memory,
   { now, quietMinutes, unread, force }: Check,
 ) => {
-  // A source that failed this time keeps what it had, so its news isn't new again next time.
   const stands = (id: string) => unread.some((prefix) => id.startsWith(prefix));
   const current = new Set([...signals.map((signal) => signal.id), ...memory.seen.filter(stands)]);
   const seen = new Set(memory.seen);

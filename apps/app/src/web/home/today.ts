@@ -28,8 +28,6 @@ const todayRuns = (dashboard: Dashboard | undefined, now: number) =>
     return run?.chat ? [{ cron, run, key: run.chat }] : [];
   });
 
-// Each cron's latest run today whose chat has stopped working, the latest first. A clean run's
-// chat has archived, so it's among `archived`.
 const finishedCrons = (
   dashboard: Dashboard | undefined,
   runs: ReturnType<typeof todayRuns>,
@@ -66,7 +64,6 @@ export const useToday = (dashboard: Dashboard | undefined) => {
 
   return {
     events,
-    // Home Assistant's or Google's first read still going: nothing yet isn't a free day.
     loading: dashboard?.upcoming?.reading === true,
     next: events.find((event) => event.start !== undefined && event.start > now),
     crons: finishedCrons(dashboard, runs, archived),

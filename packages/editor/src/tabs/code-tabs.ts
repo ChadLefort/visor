@@ -74,7 +74,6 @@ export const tabLabels = (paths: string[]) =>
 
 export const directoryTabs = (directory: string) => workspace.getState().tabs[directory] ?? NONE;
 
-// Read again first, so a change here can't drop one another window just made.
 const currentTabs = (directory: string) => latest(workspace).tabs[directory] ?? NONE;
 
 const change = (directory: string, next: DirectoryTabs) =>
@@ -114,7 +113,6 @@ export const closeTabs = (
     discardDraft(draftKey(directory, path));
   }
 
-  // After all of them, so the next tab isn't one that's going too.
   if (showing && paths.includes(showing)) onClosed(directoryTabs(directory).active);
 };
 

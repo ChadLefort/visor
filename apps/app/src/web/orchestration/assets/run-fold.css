@@ -1,5 +1,3 @@
-/* An orchestrator's runs follow its row, set in from it; no rail, the indent says whose they are.
-   Compact cards set their rows' padding too, so this names the list to win over them. */
 @import '@visor/ui/assets/styles/media.css';
 .sidebar .conversation-list .ticket-item.run-row {
   display: flex;
@@ -72,7 +70,6 @@
     min-height: var(--touch-target);
   }
 
-  /* A phone's tap area reaches past the pill without moving it. */
   .run-fold-pill::after {
     content: '';
     position: absolute;

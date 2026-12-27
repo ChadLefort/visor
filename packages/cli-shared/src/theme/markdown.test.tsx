@@ -20,8 +20,6 @@ afterEach(() => {
 
 type Setup = Awaited<ReturnType<typeof testRender>>;
 
-// Markdown paints once its parser has run, which a loaded machine can take a while over, so this
-// renders until the frame shows every text.
 const renderedFrame = (setup: Setup, texts: string[]) =>
   eventually(
     async () => {

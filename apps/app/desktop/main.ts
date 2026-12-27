@@ -54,12 +54,6 @@ const store = launcherStore(
 
 let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
 
-/**
- * The backend's environment, only when no backend is running already: the copy the last launch
- * kept, with the login shell read behind it, or the login shell itself, which can take a second or
- * two and then runs while the window opens rather than in the backend's first process. Without a
- * copy the window has nothing to wait for, so it's told it can open.
- */
 const readEnvironment = async (launching: () => void) => {
   const account = await resolveOwnerAccount();
 

@@ -66,7 +66,6 @@ const TodoInstancePicker: FC<{ draft: Draft }> = ({ draft: { form, disabled } })
         choices={options}
         value={chosen}
         isDisabled={disabled || (!on && !chosen)}
-        // Above the chips, so the list never covers Start below them.
         placement="top start"
         onChange={(instance) => form.setFieldValue('start', { ...values.start, instance })}
       />
@@ -150,8 +149,6 @@ type StartBarProps = {
   onSelect: (key: string) => void;
 };
 
-// Whether Start sends the words as they are: when the owner didn't write them here and an edit
-// keeps their words, as the server compares them, or always on another instance.
 const useSentAsWritten = (draft: Draft, todo: Todo) => {
   const values = useSelector(draft.form.store, (state) => state.values);
   const instance = useOtherInstance(values.start?.instance);

@@ -90,7 +90,6 @@ it('makes vsh_ keys and still answers a key saved before the prefix changed', as
 
   expect((await homepage.createKey()).key).toStartWith('vsh_');
 
-  // Keys are checked by their hash alone, so a widget keeps the key it was given.
   await rows('homepage').write({ keyHash: hashKey('pdh_saved-widget-key') });
   expect(await homepage.status('Bearer pdh_saved-widget-key')).toMatchObject({ working: 2 });
 });

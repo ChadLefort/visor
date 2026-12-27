@@ -11,7 +11,6 @@
   font-weight: 600;
 }
 
-/* The grid's room on screen; the grid itself is Home's width, scaled into it from its top left. */
 .hb-stage {
   flex: none;
   width: min(100%, 1200px);
@@ -68,7 +67,6 @@
   font: inherit;
   cursor: grab;
   outline: none;
-  /* A finger on a card drags it; anywhere else the page scrolls. */
   touch-action: none;
 }
 
@@ -180,7 +178,6 @@
   }
 }
 
-/* On a phone the bar's title is for screen readers, so Home and the buttons keep one line. */
 @media (--phone) {
   .hb-title {
     position: absolute;

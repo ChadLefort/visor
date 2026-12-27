@@ -4,7 +4,6 @@ import { createPromiseCache, within } from '~/server/cache/promises';
 
 import type { ServiceKinds } from './list';
 
-// A repository's services change with its visor config, rarely; a look never waits long on visor.
 const KEPT_MS = 10 * 60_000;
 const WAIT_MS = 2000;
 const CATALOGUE_TIMEOUT_MS = 60_000;

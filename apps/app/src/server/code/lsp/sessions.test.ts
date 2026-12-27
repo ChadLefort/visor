@@ -277,7 +277,6 @@ it('gives a heavy server the one place, leaving the light ones beside it', async
   expect([css(), json(), html(), secondHeavy()]).toEqual([true, false, false, false]);
   expect(sessions.size()).toBe(4);
 
-  // Copilot runs beside both, and only another Copilot makes room.
   const copilot = { ...fake, provider: 'copilot' as const };
   const first = start(copilot);
   const second = start(copilot);

@@ -13,7 +13,6 @@ import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
 
 import { useConversationScroll } from './useConversationScroll';
 
-// The latest page holds a fixed number of entries, so each new one lets the oldest message go.
 const MESSAGES = 30;
 
 const Fixture = () => {
@@ -146,7 +145,6 @@ const Fixture = () => {
   );
 };
 
-// The transcript pins again after each navigation, so it needs a router.
 const router = createRouter({
   routeTree: createRootRoute({ component: Fixture }),
   history: createMemoryHistory(),

@@ -71,8 +71,6 @@ struct FileTreeLabel<Accessory: View>: View {
   }
 }
 
-// The chevron and icon grow with the text only so far, and each level steps in the same small
-// amount at every size, stopping after eight, so a deep name still fits on a phone.
 struct TreeColumns: DynamicProperty {
   @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .body) private var scaledChevron = 14

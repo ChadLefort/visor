@@ -200,7 +200,6 @@ export const readReviewRequests = async (command: GhCommand, signal?: AbortSigna
 
   const pulls = [...nodes.filter((node) => needsViewerReview(node, login)), ...dismissed]
     .flatMap((node) => parsePull(node) ?? [])
-    // One already approved needs nothing more from the owner; All PRs still lists it.
     .filter((pull) => pull.state === 'open' && !pull.draft && pull.review !== 'approved');
 
   return { requested: nodes.length, pulls: uniquePulls(pulls) };
@@ -285,7 +284,6 @@ const parseThreads = (node: PullNode) =>
 
 const parseDetailComments = (node: PullNode) => {
   const reviews = node.reviews.nodes
-    // An empty approval says nothing beyond the state the header already shows.
     .filter(
       (review) =>
         review.body || review.state === 'CHANGES_REQUESTED' || review.state === 'APPROVED',
@@ -297,8 +295,6 @@ const parseDetailComments = (node: PullNode) => {
   );
 };
 
-// Who's asked to review and where each one stands. A request still open wins over an older review,
-// as GitHub shows it once a reviewer is asked again; a team counts by its name.
 const parseReviewers = (node: PullNode): GithubReviewer[] => {
   const requested = node.reviewRequests.nodes.flatMap(({ requestedReviewer: who }) => {
     const login = who.login || who.name;
@@ -706,7 +702,6 @@ export const readPullDiff = async (
   }
 };
 
-// The repository's labels, for the picker; a hundred covers all but the busiest repositories.
 export const readLabels = async (command: GhCommand, repository: string, signal?: AbortSignal) =>
   looseList(LabelSchema)
     .parse(await read(command, ['api', `repos/${repository}/labels?per_page=100`], signal))

@@ -100,11 +100,9 @@ type TranscriptAdapterBase = {
     pid?: number,
   ) => Promise<SubagentListing>;
   sendNow?: { keys: readonly string[]; onePerPress: boolean };
-  /** The session a running CLI process is in, for a harness that records it per process. */
   processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
 };
 
-/** One transcript as it is written, which keeps what it has read. */
 export type TranscriptReader = {
   add: (text: string) => void;
   parse: (limit: number, agentId?: string) => ParsedTranscript;

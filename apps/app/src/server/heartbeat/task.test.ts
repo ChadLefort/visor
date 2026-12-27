@@ -38,8 +38,6 @@ const feedback: Signal = {
 
 type Calls = { started: string[]; handed: string[]; sent: string[] };
 
-// Dependencies that record what the check did; `stall` names the one that hangs until Visor stops,
-// as if it stopped right there.
 const dependencies = (
   calls: Calls,
   signals: Signal[],
@@ -91,10 +89,6 @@ const open = async (storage: MemoryStorage, heartbeat: HeartbeatDependencies) =>
   return { harness, root, task };
 };
 
-/**
- * Runs one check until `stall` is reached, stops Visor there, and opens it again on the same storage
- * with dependencies that work, so the check picks up after the restart.
- */
 const restartDuring = async (stall: 'startChat' | 'handOff' | 'send', signals: Signal[]) => {
   const storage = new MemoryStorage();
   const keepStorage = spyOn(storage, 'close').mockResolvedValue(undefined);

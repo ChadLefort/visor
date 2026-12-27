@@ -32,13 +32,11 @@ export const reviewPrompt = (memory: ReviewMemory) =>
 const VerdictSchema = z.object({
   entry: z.int(),
   verdict: z.enum(MEMORY_VERDICTS),
-  // A reason that isn't text is dropped, while the verdict stands.
   reason: z.optional(z.unknown()),
 });
 
 export type ParsedVerdict = { entry: number; verdict: MemoryVerdict; reason?: string };
 
-// The reason is the model's own words, only ever stored and shown to the owner.
 const cleanReason = (reason: unknown) =>
   typeof reason !== 'string'
     ? undefined
@@ -58,7 +56,6 @@ const arrayIn = (reply: string): unknown => {
   try {
     return JSON.parse(reply.slice(start, end + 1));
   } catch {
-    // A reply without a readable array has no verdicts.
     return undefined;
   }
 };

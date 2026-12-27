@@ -25,10 +25,6 @@ export const stageFork = (stages: readonly LaneStage[]): StageFork | undefined =
   };
 };
 
-/**
- * Each stage's number, its step through the workflow. Both lanes count on from the stage they fork
- * after, and the stages after them count on from the longer one.
- */
 export const stageSteps = (stages: readonly LaneStage[]): number[] => {
   const fork = stageFork(stages);
 
@@ -89,7 +85,6 @@ export const withHiddenLane = (
   const at = next ? stages.findIndex((stage) => stage.id === next.id) : stages.length;
   const ids = new Set([...stages, ...hidden].map((stage) => stage.id));
 
-  // A run can't hand back after a stage removed while the lane was hidden.
   const lane = hidden.map(({ handsBackAfter, ...stage }) =>
     handsBackAfter && ids.has(handsBackAfter) ? { ...stage, handsBackAfter } : stage,
   );

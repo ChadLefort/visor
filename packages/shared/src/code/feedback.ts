@@ -27,7 +27,6 @@ const snippetWhere = ({ whole, replyTo }: CodeComment) => {
   return whole ? { where: '(whole file)' } : {};
 };
 
-// A reply carries the id of its thread, so that's what the agent answers or resolves.
 const snippetItem = (snippet: CodeComment): ReviewItem => ({
   label: snippetLocation(snippet),
   file: snippet.path,

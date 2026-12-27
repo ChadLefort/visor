@@ -59,8 +59,6 @@ type AgentChoiceProps = {
   onChange: (change: SlotChange) => void;
 };
 
-// The conversation's subagents, and a slot's own when this instance doesn't have it, so it still
-// reads by name beside its problem.
 const AgentChoice: FC<AgentChoiceProps & { ticketKey: string }> = ({
   ticketKey,
   label,
@@ -224,8 +222,6 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
 
 type ApplySectionProps = Omit<SlotSectionProps, 'part'>;
 
-// A council that makes changes names who carries out the reviewers' plan, or leaves it to a
-// general helper: one agent, no copies.
 const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, onChange }) => {
   const heading = useId();
   const { apply } = lineup;

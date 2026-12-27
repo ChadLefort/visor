@@ -28,7 +28,6 @@ const LOGIN: GoogleCredentials = {
   refreshToken: 'refresh-token',
 };
 
-// Answers Google's token and token-info endpoints, counting how often a token is minted.
 const fakeGoogle = (answer: 'ok' | 'revoked' = 'ok') => {
   const calls = { minted: 0, forms: [] as string[] };
 
@@ -149,7 +148,6 @@ test('takes the gws export as pasted, and turns down anything else', () => {
   expect(() => applyGoogleUpdate({ credentials: 'not json' })).toThrow();
 });
 
-// Prints its arguments and whether it got a token, as gws would print JSON.
 const fakeGws = async () => {
   const directory = await mkdtemp(join(tmpdir(), 'gws-'));
   const binary = join(directory, 'gws');
@@ -251,7 +249,6 @@ test('a sandboxed chat keeps mail, calendar and tasks, with no file in or out', 
   const gws = await fakeGws();
   const sandboxed = (args: string[]) => runTool(gws.binary, { args }, true, gws.folder, true);
 
-  // Long text and words that only look like paths are mail, not files.
   const body = `See notes.md/x and ${'a long line '.repeat(40)}`;
 
   for (const args of [

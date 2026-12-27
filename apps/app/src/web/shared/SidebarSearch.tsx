@@ -16,8 +16,6 @@ import './assets/sidebar-search.css';
 
 const useSearchExpansion = (query: string, docked: boolean) => {
   const [open, setOpen] = useState(false);
-  // A dialog the search sits in, like a phone's sidebar sheet, which keeps focus inside it, so the
-  // bar over the keyboard goes in it too.
   const [host, setHost] = useState<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -145,8 +143,6 @@ const FilterBar: FC<FilterBarProps> = ({ host, onDone, children }) =>
     host ?? document.body,
   );
 
-// A phone has no room beside the button, so the field opens in a bar over the keyboard instead;
-// `shown` says whether the field shows, and `closes` whether the button closes it.
 const useSearchLayout = (value: string) => {
   const docked = useIsMobile();
   const search = useSearchExpansion(value, docked);

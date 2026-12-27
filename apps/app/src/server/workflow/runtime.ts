@@ -46,8 +46,6 @@ const resolveAgentDefaults = async (
   return { ...settings, fast: settings.fast ?? (await readSettings()).fastMode === true };
 };
 
-// General chats live beside the database, away from every repository. Local tasks without a
-// project research there too.
 const chatWorkspace = (config: Config) => async () => {
   const directory = profilePaths(config.database).chats;
 
@@ -56,7 +54,6 @@ const chatWorkspace = (config: Config) => async () => {
   return directory;
 };
 
-// The engine and workspaces reach the Harness, and each other, once the application has opened.
 export const createWorkflow = ({
   config,
   readSettings,

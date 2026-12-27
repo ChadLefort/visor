@@ -310,8 +310,6 @@ const FORBIDDEN = [
   'curl -X POST https://api.github.com/graphql -d @body.json',
 ];
 
-// Each of these runs `git push origin main` in bash, or could, through syntax the guard can't
-// fully read, so every stage that limits commands refuses it, and it counts as a push.
 const UNREADABLE = [
   'for t in api; do eval t=deploy; visor $t; done',
   'for t in api; do for t in deploy; do true; done; visor $t; done',
@@ -539,8 +537,6 @@ describe('forbidden commands', () => {
   });
 });
 
-// A visor built outside this repository deploys through the same capability, whatever the owner
-// called the file VISOR_CLI_PATH names, which is the path agents are handed.
 describe('deploys through the owner’s own visor', () => {
   const outside = '/opt/outside/bin/own-cli';
   const implement = { kind: 'coding', stage: 'implement', status: 'running', workspace: '/w' };
@@ -600,7 +596,6 @@ describe('deploys through the owner’s own visor', () => {
       await symlink(real, join(root, 'named'));
       process.env.PATH = `${bin}:/usr/bin:/bin`;
 
-      // VISOR_CLI_PATH names the link, and the agent calls the file it points at.
       await withOwnVisor(join(root, 'named'), async () => {
         for (const command of ['x deploy', `${join(bin, 'x')} deploy-json`, `${real} deploy`]) {
           expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
@@ -713,8 +708,6 @@ describe('commands the guard can’t fully read', () => {
   });
 });
 
-// Spellings and places of `git push origin main`, a representative set of the variants a fuzz run
-// checked against bash: each that bash runs as a push to main is blocked.
 describe('pushes to main, however they are spelled', () => {
   const squote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
   const dquote = (text: string) => `"${text.replaceAll(/[\\"$`]/g, String.raw`\$&`)}"`;
@@ -972,7 +965,6 @@ describe('the Jira handoff', () => {
     'jira issue move PROJ-1 Done && jira issue assign PROJ-1 x',
     'jira issue delete PROJ-1',
     'jira epic add EPIC-1 PROJ-1',
-    // A --help after an option could be its value, so this is still a comment.
     'jira issue comment add PROJ-1 --body --help',
   ])('still blocks %s', (command) => {
     expect(forbiddenCommand(command, true, DEFAULT_WORKFLOW)).toBeString();
@@ -1258,7 +1250,6 @@ test('guarded chat delegates can control Home Assistant without preparing a work
   ).toBeUndefined();
 });
 
-// A named workflow that reuses the default's stage ids with the read-only rule the other way round.
 test("the guard keeps to the item's own workflow's stages, not the default's", async () => {
   const flipped: NamedWorkflow = {
     id: 'flipped',

@@ -11,7 +11,6 @@ struct UserBubble: View {
   }
 }
 
-/// The owner's side of a chat: their picture and a bubble. A ghost has a bone where the picture goes.
 struct OwnerRow<Content: View>: View {
   @Environment(AppModel.self) private var app
   @Environment(\.ownerMessageWidth) private var widest

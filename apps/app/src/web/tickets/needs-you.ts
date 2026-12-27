@@ -73,7 +73,6 @@ const useNeedsRead = () => {
     queryKey: [...NEEDS_KEY, timeZone],
     queryFn: ({ signal }): Promise<Needs> =>
       call(api.needs.$get({ query: { timeZone } }, { init: { signal } })),
-    // The server reads the default board for Jira handoffs.
     meta: { settings: ['jiraBoard'] },
     refetchInterval: (query) => {
       const fallback = fallbackPolling.refetchInterval(query);
@@ -84,7 +83,6 @@ const useNeedsRead = () => {
   });
 };
 
-/** Everything Needs you shows, for the sidebar, Home and the top bar alike; dismissed rows are in `dismissed`, not `all`. */
 export const useNeeds = () => {
   const now = useNow();
   const parts = useDashboardPart((dashboard) => needsNow(dashboard, now)).data;
@@ -98,11 +96,9 @@ export const useNeeds = () => {
 
   return {
     attentionKeys: new Set(answer ? cached.waiting.map((item) => item.key) : []),
-    // A failed read has none to take, so it counts as answered.
     answered: Boolean(answer) || (read.isError && Boolean(parts)),
     handoffs: handoffsOf(all),
     all,
-    // No rows isn't all clear while an answer is still coming.
     loading: linkedRead.isLoading || (read.isError ? !parts : !answer || answer.loading),
     dismissed: activeDismissals(cached.dismissals, now).map(dismissedNeed),
     dismiss,

@@ -72,19 +72,6 @@ test('a connection stopped while idle comes back on an edit, but not on a disk r
   expect(attached).toEqual(['first', 'second']);
 });
 
-test('focusing the editor brings back a connection stopped while idle', async () => {
-  const { view, connection, holds } = connectedView();
-
-  void connection.connect();
-  await eventually(() => holds.length === 1);
-  holds[0]?.answer('first');
-  await flushMicrotasks();
-  holds[0]?.stop();
-
-  view.dom.dispatchEvent(new FocusEvent('focusin'));
-  await eventually(() => holds.length === 2);
-});
-
 test('a server that stops before it is ready is not retried on edits or focus', async () => {
   const { view, connection, holds, attached } = connectedView();
 

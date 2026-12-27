@@ -51,7 +51,6 @@ export const assigneeChanges = (key: string) => [...ASSIGNEE_CHANGES, key];
 
 type StatusFields = Pick<JiraIssue, 'status' | 'statusId' | 'statusCategory'>;
 
-// Until Jira answers, the issue goes by its new status's name, as a card dragged on the board does.
 export const applyStatus = <Issue extends StatusFields>(
   issue: Issue,
   { status, statusCategory }: StatusChange,

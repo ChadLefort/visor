@@ -111,8 +111,6 @@ const vimFieldTakesLeader = (target: Element, pressed: readonly KeyPress[]) => {
   );
 };
 
-// Whatever the owner made the first of several keys, not only Space. A letter stays Vim's in a Vim
-// field, like f finding a character, so `f f` only finds files outside one.
 const startsLeader = (event: KeyboardEvent) =>
   !/^[a-z]$/i.test(event.key) &&
   LEADER.some((action) =>
@@ -131,8 +129,6 @@ const fieldCtrlLeader = (event: KeyboardEvent, target: Element) => {
   return matchesAction(event, 'leader.back') || matchesAction(event, 'leader.forward');
 };
 
-// The composer's normal mode takes Space as the leader, as a Vim buffer does; its other keys stay
-// Vim's, so f there still finds a character.
 const composerLeader = (
   event: KeyboardEvent,
   target: EventTarget | undefined,
@@ -191,7 +187,6 @@ export const useLeaderKeys = () => {
 
     const action = read(event);
 
-    // Escape only closes the popup, so it doesn't also close what's behind it.
     if (action || (pending && event.key === 'Escape')) {
       event.preventDefault();
       event.stopPropagation();

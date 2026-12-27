@@ -42,7 +42,6 @@ export const createPairingDraft = (
 
   const write = (draft: PairingDraft | null) => persist(() => store(draft));
 
-  // Settles the draft for `code` only, so a late result can't overwrite a newer code.
   const settle = (code: string, next: PairingDraft | null) =>
     persist(async () => {
       if ((await load())?.code === code) await store(next);

@@ -5,7 +5,6 @@ import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture';
 import { fixtureTheme, fixtureWeather } from '../testing/sections.fixture';
 
-// Mid-afternoon in the page's zone, so Today and the hours never straddle a midnight.
 const NOW = Date.parse('2026-11-11T15:00:00Z');
 
 test.use({ ...FRAME_SCREEN, now: NOW });

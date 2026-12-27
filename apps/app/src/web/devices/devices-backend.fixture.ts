@@ -43,8 +43,6 @@ const avccRecord = (tag: number, payload: Uint8Array) => {
   return record;
 };
 
-// The JPEG seed, then the video, unless only the seed comes as from an encoder that sent no keyframe.
-// Like serve-sim's, the stream stays open, since the decoder's frames come after the records.
 const screenStream = (seedOnly = false) =>
   new Response(
     new ReadableStream({

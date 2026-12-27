@@ -62,7 +62,6 @@ const TRIAL_HEADERS = [
 
 const SETUPS = ['standard layout', 'A: wider doors', 'B: extra lifts', 'C: slower lasers'];
 
-// The same rows from the same seed every time, so runs of the bench compare like with like.
 const trialRows = (count: number, seed: number) =>
   Array.from({ length: count }, (_, index) => {
     const n = (index + 1) * 7919 + seed * 104_729;

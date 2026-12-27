@@ -10,7 +10,6 @@ public struct TerminalHearing {
 
   public mutating func startOver() { heard = nil }
 
-  /// A ping can be a little late, so it takes two that didn't come.
   public func quiet(at now: ContinuousClock.Instant = .now) -> Bool {
     heard.map { now - $0 > .milliseconds(Contract.shared.eventStream.pingMs * 2) } ?? false
   }

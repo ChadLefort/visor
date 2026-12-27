@@ -25,7 +25,6 @@ type Checkout = { branch: string; head: string } | { unavailable: string };
 
 type Comparison = { main?: { ref: string; id: string }; base: string } | { unavailable: string };
 
-// Its message is written for the owner, so the diff view shows it as it is.
 class GitReadError extends Error {}
 
 const gitFailure = (cause: unknown, { timedOut = false, overLimit = false }) => {
@@ -93,8 +92,6 @@ const readCheckout = async (
     return { unavailable: 'The worktree must be the Git checkout root.' };
   }
 
-  // Ticket worktrees are named after the ticket; a chat diffs whatever branch it works on, and
-  // keeps that branch when it takes on stages.
   const ticketBranch = branchBelongsTo(branch, ticket.key) || branch === ticket.branch;
 
   if (!isChat(ticket) && !ticketBranch) {
@@ -108,7 +105,6 @@ const readCheckout = async (
   return { branch, head };
 };
 
-// Names read from gh and git are used as refs only when they look like branch names.
 const SAFE_BRANCH = /^(?!-)[\w./-]{1,200}$/;
 
 const StackCatalogSchema = z.object({
@@ -154,10 +150,7 @@ const stackBase = async (git: Git, branch: string) => {
 const baseBranch = async (git: Git, branch: string, ticket: TicketState) => {
   const [stacked, recorded] = await Promise.all([
     stackBase(git, branch),
-    git(['config', '--get', `branch.${branch}.gh-merge-base`]).catch(
-      () =>
-        /* A branch without gh's optional base setting falls back to other base candidates. */ '',
-    ),
+    git(['config', '--get', `branch.${branch}.gh-merge-base`]).catch(() => ''),
   ]);
 
   const candidates = [
@@ -171,13 +164,10 @@ const baseBranch = async (git: Git, branch: string, ticket: TicketState) => {
   );
 };
 
-// The branch locally, or as last fetched; no fetch is performed.
 const branchRef = async (git: Git, name: string) => {
   for (const ref of [`refs/heads/${name}`, `refs/remotes/origin/${name}`]) {
     const id = (
-      await git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).catch(
-        () => /* Try the remote-tracking ref when the local branch is absent. */ '',
-      )
+      await git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`]).catch(() => '')
     ).trim();
 
     if (OBJECT_ID.test(id)) return ref;
@@ -223,13 +213,7 @@ const mainComparison = async (
   );
 
   const bases = await Promise.all(
-    refs.map(async (ref) =>
-      (
-        await git(['merge-base', 'HEAD', ref]).catch(
-          () => /* A missing or unrelated ref cannot supply a comparison base. */ '',
-        )
-      ).trim(),
-    ),
+    refs.map(async (ref) => (await git(['merge-base', 'HEAD', ref]).catch(() => '')).trim()),
   );
 
   let newest: string | undefined;
@@ -243,12 +227,9 @@ const mainComparison = async (
   return { ...(OBJECT_ID.test(main) ? { main: { ref, id: main } } : {}), base: newest };
 };
 
-// Against a commit, that commit itself as this checkout has it, not where it meets HEAD.
 const commitComparison = async (git: Git, id: string): Promise<Comparison> => {
   const found = (
-    await git(['rev-parse', '--verify', '--quiet', `${id}^{commit}`]).catch(
-      () => /* An id this checkout doesn't have, or one that isn't a commit. */ '',
-    )
+    await git(['rev-parse', '--verify', '--quiet', `${id}^{commit}`]).catch(() => '')
   ).trim();
 
   return OBJECT_ID.test(found)
@@ -256,8 +237,6 @@ const commitComparison = async (git: Git, id: string): Promise<Comparison> => {
     : { unavailable: `${id} isn't a commit in this checkout.` };
 };
 
-// Against main, `recorded` is the commit main was at when the worktree was made, when known;
-// against the base branch, `target` is that branch.
 const branchComparison = async (
   git: Git,
   scope: DiffScope,

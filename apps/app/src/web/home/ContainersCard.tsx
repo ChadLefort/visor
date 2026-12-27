@@ -15,11 +15,6 @@ import { HomeCard, HomeEmpty } from './HomeCard';
 
 import './assets/home-server.css';
 
-/**
- * The busiest containers across every system, busiest first: as many whole rows as fit, each its
- * name and CPU, with its system and memory once the card is five columns wide. Rows are Home's own
- * one-line rows, not the frame's 52 px ones, so `busyRows` isn't what counts them.
- */
 export const ContainersCard: FC<{ info: HomeCardInfo }> = ({ info: { title, icon } }) => {
   const size = useHomeCardSize();
   const overview = useQuery(homeServersOptions);

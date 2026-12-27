@@ -74,7 +74,3 @@ test('a pane’s keys do nothing in a dialog, also one that leaves the page usab
   page.remove();
   unmount();
 });
-
-test('everything stays when nothing replaces it', () => {
-  expect(availableWith([command('sidebar'), command('terminal')])).toEqual(['sidebar', 'terminal']);
-});

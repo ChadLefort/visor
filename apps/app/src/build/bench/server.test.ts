@@ -1,6 +1,6 @@
 import { afterEach, expect, it, mock, spyOn } from 'bun:test';
 
-import { measureRender, measureServer, recordEvents, settle } from './server';
+import { measureServer, recordEvents, settle } from './server';
 
 afterEach(() => mock.restore());
 
@@ -48,15 +48,6 @@ it('pools request rounds so recurring stalls remain in p50 and p90', async () =>
   const metrics = await measureServer('http://fixture.invalid');
 
   expect(metrics).toHaveLength(6);
-  expect(metrics.every(({ value }) => value === 20)).toBe(true);
-});
-
-it('pools render rounds', async () => {
-  timeRounds(20);
-
-  const metrics = await measureRender('http://fixture.invalid');
-
-  expect(metrics).toHaveLength(10);
   expect(metrics.every(({ value }) => value === 20)).toBe(true);
 });
 

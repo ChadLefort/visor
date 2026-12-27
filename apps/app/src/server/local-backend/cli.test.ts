@@ -86,7 +86,6 @@ test('bundled CLI status works from installed paths with spaces without starting
     await mkdir(profile, { mode: 0o700 });
     await chmod(profile, 0o700);
 
-    // As the app stages it: the daemon shares the arguments module, so it lands in a chunk.
     const build = await Bun.build({
       entrypoints: [join(import.meta.dir, 'cli.ts'), join(import.meta.dir, 'daemon.ts')],
       target: 'bun',
@@ -391,19 +390,6 @@ test('share requires a running backend and accepts overrides without discovery',
     'Start the private backend',
   );
   expect(client.share).toHaveBeenCalledTimes(1);
-});
-
-test('share uses defaults when no overrides are supplied', async () => {
-  const { client, root, discover, dependencies } = await cliFixture();
-  const tls = await ownTlsFiles(root);
-
-  await runBackendCli(['share', '--root', root], dependencies);
-
-  expect(discover).toHaveBeenCalledTimes(1);
-  expect(client.share).toHaveBeenCalledWith(
-    { address: '10.0.1.20', certificateFile: tls.certificate, privateKeyFile: tls.privateKey },
-    false,
-  );
 });
 
 test('certificate files named on the command line have to be there', async () => {

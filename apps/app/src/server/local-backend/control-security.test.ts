@@ -115,7 +115,6 @@ it('concurrent discovery sees only absent or complete, ready control proof durin
       starting = false;
     });
 
-  // Claims are collected and checked once, so the test makes the same assertions every run.
   const claims: unknown[] = [];
   let duringStartup = 0;
 

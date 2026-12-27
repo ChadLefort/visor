@@ -26,7 +26,6 @@ type AssignedJira = {
   boardKeys: () => Promise<ReadonlySet<string>>;
 };
 
-// A ticket already on the board, archived or not, isn't offered to start again.
 const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
   const run = app.beginAssignedRefresh();
 
@@ -63,7 +62,6 @@ const assignedStart = async (
   return c.json(ticket, 201);
 };
 
-// A session that ends partway answers as signed out, whatever else went wrong.
 const assigned = async <R>(c: Context<ApiEnv>, run: () => Promise<R>) => {
   try {
     return await run();
@@ -80,7 +78,6 @@ const assigned = async <R>(c: Context<ApiEnv>, run: () => Promise<R>) => {
 
 const noAssignedQuery = noQuery('Assigned Jira actions take no query parameters.');
 
-/** Jira tickets assigned to the owner, refreshed or started only when the owner asks. */
 export const createAssignedRoutes = (app: AssignedJira) =>
   new Hono<ApiEnv>()
     .get('/jira/assigned', noAssignedQuery, (c) => assigned(c, () => assignedRefresh(app, c)))

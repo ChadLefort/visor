@@ -215,8 +215,6 @@ const pickMentionItem = (item: MentionItem | undefined, context: PickMentionCont
   insert(`@${item.path} `);
 };
 
-// Esc on a subagent's models keeps its own, as choosing it does, without a bare `@` left over;
-// on the start of a token already there it only closes.
 const escapeModelIndex = (
   items: readonly MentionItem[],
   content: string,

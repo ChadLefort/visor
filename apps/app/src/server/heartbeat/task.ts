@@ -51,10 +51,6 @@ export type HeartbeatDependencies = {
   gate: AutomaticRunGate;
 };
 
-/**
- * `force` is Check now from the Bot page: its first check skips the hours and the quiet stretch,
- * and the schedule carries on after it while the heartbeat is on.
- */
 type HeartbeatInput = { revision: number; at: number; force?: boolean };
 
 type Reply = {
@@ -95,10 +91,6 @@ const iso = (time: number) => new Date(time).toISOString();
 
 type Memory = Pick<HeartbeatState, 'seen' | 'held' | 'lastSentAt'>;
 
-/**
- * Records the check and sleeps until the next one. A task that saving or Check now replaced still
- * records what it did, but leaves what's been seen and held, and the schedule, to the new one.
- */
 const finish = (
   { runtime, context, input }: Check,
   { beat, memory }: { beat?: HeartbeatBeat; memory?: Partial<Memory> },
@@ -207,8 +199,6 @@ const awaitReply = (
     };
   }, context);
 
-// Today's chat as it stands. Only a chat that's gone, like one cleaned up, starts a new one; any
-// other failure ends the check, which tries again next time.
 const todaysTurn = (dependencies: HeartbeatDependencies, chat: string) =>
   unlessGone(dependencies.readTurn(chat));
 
@@ -284,7 +274,6 @@ const check = async (task: Check, at: number) => {
 
   const now = runtime.now();
   const force = input.force === true && at === input.at;
-  // Check now runs anyway, like a cron's Run now.
   const skip = force ? undefined : await dependencies.gate('a heartbeat check');
 
   if (skip) return finish(task, { beat: { at: iso(now), outcome: 'skipped', error: skip } });
@@ -317,7 +306,6 @@ const check = async (task: Check, at: number) => {
   const known = state.days[localDay(now, settings.timeZone)];
   const turn = known ? await todaysTurn(dependencies, known) : undefined;
 
-  // A check that would queue behind another turn waits for the next one, so it reads its own answer.
   if (turn?.status === 'running') return holdNews(task, { at: now, seen, news });
 
   const claim = randomUUID();
@@ -368,12 +356,7 @@ const outcomeOf = async (
 const deliver = async (task: Check, checkpoint: Reply) => {
   const { dependencies, runtime, context, input } = task;
 
-  const turn = await dependencies
-    .readTurn(checkpoint.chat)
-    .catch(
-      () =>
-        /* An unreadable turn stays pending until the heartbeat's delivery deadline. */ undefined,
-    );
+  const turn = await dependencies.readTurn(checkpoint.chat).catch(() => undefined);
 
   const waiting = !turn || !turnFinished(turn, checkpoint.after);
 

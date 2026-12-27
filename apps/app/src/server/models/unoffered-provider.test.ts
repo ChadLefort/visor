@@ -17,7 +17,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// DeepSeek, which Visor no longer offers to sign in to, set up in Pi already.
 const deepseek = () => {
   const faux = fauxProvider({ provider: 'deepseek', models: [{ id: 'deepseek-chat' }] });
 

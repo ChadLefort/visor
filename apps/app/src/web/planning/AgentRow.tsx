@@ -25,7 +25,6 @@ const CronEditor = preloadable(() =>
 
 type AgentRowProps = {
   sourceId: string;
-  /** What schedules name it by when that isn't `sourceId`: a repeating todo's series. */
   scheduleId?: string;
   schedule: Omit<ScheduledAgentDialogProps, 'onClose'>;
   isDisabled?: boolean;

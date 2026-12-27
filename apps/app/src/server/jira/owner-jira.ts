@@ -17,7 +17,6 @@ const jiraConfigLocation = () => ({
 
 const token = () => process.env.JIRA_API_TOKEN;
 
-// The Jira view uses the jira CLI's site and login with the owner's API token.
 const ownerJiraRest = (location: ReturnType<typeof jiraConfigLocation>) => {
   const readAccount = createJiraConfigReader(location, (raw) => ({
     server: parseJiraServer(raw),

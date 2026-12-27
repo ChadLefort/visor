@@ -345,10 +345,6 @@ export const laneOptions = (argv: readonly string[]): LaneOptions | undefined =>
   return { parallel, flags: rest, ...(shard ? { shard } : {}) };
 };
 
-/**
- * One job's share of each lane's files, as `bun test --shard` splits them, by how long each takes.
- * The lanes Bun doesn't run, like the Kotlin tests, have a job of their own, so no share has them.
- */
 export const shardLanes = (lanes: readonly Lane[], shard: string): Lane[] =>
   lanes.filter(({ script }) => !script).map((lane) => ({ ...lane, args: [...lane.args, shard] }));
 

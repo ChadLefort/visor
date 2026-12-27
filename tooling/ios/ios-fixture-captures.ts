@@ -31,7 +31,6 @@ import { VISORKIT } from './xcode';
 export const FIXTURES = join(VISORKIT, 'Tests/VisorKitTests/Fixtures');
 
 type Capture = {
-  /** Where the demo answers it. A response no route gives on its own, like a file read's colours, isn't captured. */
   path?: string;
   schema: z.ZodMiniType;
   trim?: true;

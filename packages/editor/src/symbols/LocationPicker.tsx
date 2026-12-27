@@ -126,10 +126,6 @@ type ReferencePickerProps = {
   onClose: () => void;
 };
 
-/**
- * What `gr` found. A server knows about files Code doesn't show, so each line comes through Code's
- * own file route, and one it refuses, like a Git-ignored file, leaves the list.
- */
 export const ReferencePicker: FC<ReferencePickerProps> = ({
   directory,
   name,

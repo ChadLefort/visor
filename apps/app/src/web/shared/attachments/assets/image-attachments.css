@@ -59,7 +59,6 @@
   z-index: 120;
   display: grid;
   place-items: center;
-  /* Clear of the status bar and the home indicator in the iPhone app. */
   padding: max(var(--space-6), var(--safe-top)) var(--space-6)
     max(var(--space-6), var(--safe-bottom));
   background: color-mix(in srgb, var(--bg-solid) 80%, transparent);

@@ -21,8 +21,6 @@ type Dependencies = {
 };
 
 export const createAntigravity = ({ url, readOnly, tokens, parts }: Dependencies) => {
-  // A token lasts as long as the server it was handed to, so one closing late, after its chat's
-  // next server started, takes back only its own.
   const handed = new WeakMap<McpServer, string>();
 
   const live = createLiveSessions({
@@ -66,7 +64,6 @@ export const createAntigravity = ({ url, readOnly, tokens, parts }: Dependencies
       try {
         return await turn();
       } finally {
-        // A turn that ends after the chat's next one began leaves that one in place.
         if (turns.get(api.conversationId) === running) turns.delete(api.conversationId);
       }
     },

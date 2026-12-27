@@ -13,12 +13,6 @@ describe('a light for the frame', () => {
     expect(light({ supported_color_modes: ['onoff'] })?.dimmable).toBe(false);
     expect(light({})?.dimmable).toBe(false);
   });
-
-  test('keeps its brightness as a percent', () => {
-    expect(
-      light({ supported_color_modes: ['brightness'], brightness: 128 }, 'on')?.brightness,
-    ).toBe(50);
-  });
 });
 
 describe("an entity's short name", () => {

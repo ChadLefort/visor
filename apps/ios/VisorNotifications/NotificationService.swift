@@ -2,8 +2,6 @@ import Foundation
 import UserNotifications
 import VisorKit
 
-/// Decrypts each push alert with the phone's push key before iOS displays it, so APNs and the relay
-/// only ever see the placeholder. Unreadable or expired alerts are cleared of action metadata.
 nonisolated final class NotificationService: UNNotificationServiceExtension {
   override func didReceive(
     _ request: UNNotificationRequest, withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
@@ -14,7 +12,6 @@ nonisolated final class NotificationService: UNNotificationServiceExtension {
   private static func opened(_ content: UNNotificationContent) -> UNNotificationContent {
     let shown = (content.mutableCopy() as? UNMutableNotificationContent) ?? UNMutableNotificationContent()
 
-    // The app group names the Keychain group the app keeps the key in, as `AppGroup` reads it.
     let group = Bundle.main.object(forInfoDictionaryKey: "VisorAppGroup") as? String
 
     guard

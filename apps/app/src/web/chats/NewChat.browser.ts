@@ -10,9 +10,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { fixtureEvent } from '~/web/calendar/event.fixture';
 
-// Stays in a browser: phone safe areas, sheets, touch, geometry, animations and typing in
-// CodeMirror.
-
 const FITTING = [
   'html',
   'body',
@@ -157,8 +154,6 @@ const checkModelRecovery = async (page: Page) => {
   await assertSheetCleanup(page);
 };
 
-// On a phone the sheet's heading, close button and all, sits under its content, so a tap beside the
-// sheet closes it.
 const checkNavigationRecovery = async (page: Page) => {
   for (const dismissal of ['outside', 'escape']) {
     await page.locator('[aria-label="Open navigation"]').click();
@@ -325,7 +320,6 @@ const expectOnlyInLinkRow = async (page: Page, title: string) => {
     linkRow(page).getByRole('button', { name: `Remove link to ${title}` }),
   ).toBeVisible();
   await expect(linkChip(page, title)).toHaveCount(1);
-  // The greeting has no link of its own; the Todos card may list the todo, never with an ×.
   await expect(page.locator('.new-chat-splash').getByRole('button', { name: /link/i })).toHaveCount(
     0,
   );
@@ -426,7 +420,6 @@ const rowFits = (page: Page) =>
   );
 
 test.describe('the Link row', () => {
-  // The greeting types itself out, which a screenshot would catch halfway.
   test.use({ reducedMotion: 'reduce' });
 
   test('a todo and a ticket share the Link row as one kind of chip', async ({
@@ -598,8 +591,6 @@ test("has the greeting's mascot read its greeting, then look down at the caret w
   await expect(page.locator('.new-chat-mark')).toBeAttached();
   await expect(page.locator('.new-chat-avatar')).toHaveCount(0);
 
-  // It reads its greeting as it types out, ending to the right, then looks back up, and the caret
-  // blinks twice after the last letter, then is gone instead of blinking on.
   await expect
     .poll(async () => {
       const seen = await looks(page);
@@ -696,7 +687,6 @@ test("Home has Customize Home in its corner under the top bar, and a project's n
   await assertFits(page);
 
   await navigate(page, openFixture, '?in-project', 1280, 900);
-  // The composer's placeholder can ask the same, so the intro is read from its own paragraph.
   await expect(page.locator('.new-chat-intro')).toHaveText(
     'What are we working on in Example project?',
   );

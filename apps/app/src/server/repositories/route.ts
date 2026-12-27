@@ -15,7 +15,6 @@ export const createRepositoryRoutes = (
   findTicket: FindTicket,
 ) =>
   new Hono<ApiEnv>()
-    // Asks visor about each project, so only Settings reads it.
     .get('/repositories/providers', async (c) =>
       c.json(await repositoryProviders(await projects(), providerOf)),
     )

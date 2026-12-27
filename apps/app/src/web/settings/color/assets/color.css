@@ -65,7 +65,6 @@
   cursor: pointer;
 }
 
-/* Menu options in popovers are padded rows; swatches are bare circles. */
 .popover .settings-color-preset[role='option'] {
   min-height: 0;
   padding: 0;

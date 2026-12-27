@@ -61,7 +61,6 @@ const defineSetOptions = () => {
     preferenceOption('relativeNumbers'),
   );
 
-  // Numbers are always on here, so `:set number` is the way back from relative ones.
   Vim.defineOption('number', undefined, 'boolean', ['nu'], (value?: unknown) => {
     if (value === true) setViewPreference('relativeNumbers', false);
 

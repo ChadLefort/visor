@@ -96,12 +96,6 @@ const unheard = (reply: SurfaceReply) => reply.failed === true || reply.missed =
 export const undelivered = (replies: SurfaceReplies) =>
   new Set(Object.entries(replies).flatMap(([chat, reply]) => (unheard(reply) ? [chat] : [])));
 
-/**
- * Marks a chat whose latest answer is the reply to what the owner said on its surface, while it's
- * on its way or once it's out. An answer after that one, like a report Visor started on its own or
- * a turn in the app, a reply that couldn't go out, and one the owner hasn't seen since an earlier
- * one couldn't, leave the chat as it was. A ticket's stages wait on the owner in the app.
- */
 export const withSurfaceReply = (ticket: Ticket, replies: SurfaceReplies): Ticket => {
   const reply = replies[ticket.key];
 

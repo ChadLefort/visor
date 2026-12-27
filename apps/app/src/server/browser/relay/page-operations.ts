@@ -53,7 +53,6 @@ export const snapshotScreen = async (
   return { text };
 };
 
-// Shrunk here to what a model takes and the link carries, as a PNG or, when that won't fit, a JPEG.
 export const screenshotScreen = async (
   scope: Scope,
   { screen }: PaneRequest<'screenshot'>,

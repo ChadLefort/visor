@@ -1,7 +1,6 @@
 import Foundation
 
 public enum ThinkingLabel {
-  /// Waiting for the model and its thinking read the same, so the label doesn't jump between them.
   public static func label(retrying: Bool) -> String { retrying ? "retrying" : "thinking" }
 
   public static func elapsed(_ seconds: Int) -> String {

@@ -66,7 +66,6 @@ export const cronModelFixture = (missing: boolean) => {
     },
   };
 
-  // Nothing fetches: the cache holds all the editor shows.
   const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
 
   client.setQueryData(modelCatalogKey('available'), catalog);

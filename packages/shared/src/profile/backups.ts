@@ -55,7 +55,6 @@ export const BackupsViewSchema = z.extend(
     z.pick(BackendStatusSchema, { bootId: true, restarting: true, error: true }).shape,
   ),
   {
-    /** Only a backend that can restart itself makes and restores backups. */
     available: z.boolean(),
     backups: z.array(BackupSchema),
     last: z.optional(BackupResultSchema),

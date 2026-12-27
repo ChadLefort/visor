@@ -36,8 +36,6 @@ final class AppModel {
   private(set) var queries = QueryStore(client: nil, disk: nil)
   private(set) var owner: Owner?
   private(set) var ownerPhoto: PlatformImage?
-  /// Whether the GitHub CLI is installed where Visor runs, which GitHub's pages read through. The
-  /// dashboard doesn't carry it, so it's read from `/api/tools`; nil until it answers.
   private var githubInstalled: Bool?
   private(set) var connecting = false
   private(set) var signedOut = false
@@ -46,8 +44,6 @@ final class AppModel {
   private(set) var signInServer: Server?
   var pairing: Server?
   var trustOffer: TrustOffer?
-  /// Whether sign-in shows over this signed-in Visor, for another one the owner chose to pair with.
-  /// This one stays signed in until that sign-in works.
   private(set) var changingServer = false
 
   #if os(iOS)
@@ -340,8 +336,6 @@ final class AppModel {
     if catalog.models.isEmpty { Task { await catalog.load() } }
   }
 
-  // A session that ended goes the way any other request finding it gone would, once the startup
-  // loads, which may be signing in again already, are done.
   func sessionEnded() async {
     await loading?.value
     await loadSession()
@@ -601,8 +595,6 @@ extension AppModel {
     }
   #endif
 
-  /// Ends the session on `client`'s Visor and clears what this phone kept from it. The server's
-  /// sign-out is best effort: a Visor out of reach never keeps the owner signed in here.
   private func leave(_ client: VisorClient?) {
     Surfaces.leave()
     Task {

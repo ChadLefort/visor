@@ -145,8 +145,6 @@ it('completing a repeating todo adds its next occurrence once, however often it 
     series: monthly.id,
   });
 
-  // An overdue one brings the date after it, not the first one still ahead, so every instance
-  // completing it makes the same next one.
   const overdue = await create({
     ...draft,
     dueAt: '2000-01-01T09:00:00Z',

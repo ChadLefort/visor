@@ -199,7 +199,6 @@ export const createTurnTool = (host: TurnHost, live: LiveSessions, parts?: TurnP
             { ...active, live },
           );
         } finally {
-          // A stopped or failed turn keeps the steps it showed, which can't be written once it has returned.
           await record.written();
         }
 

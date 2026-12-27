@@ -144,7 +144,6 @@ private let cakeSessions = Data(
      "rect":[0,0,1,1],"floating":false}]}]}]
   """#.utf8)
 
-/// The terminal screen owns the composer's focus, so this stands in for it.
 private struct FocusedComposer: View {
   let host: TerminalHost
   @FocusState private var focused: Bool

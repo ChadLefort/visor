@@ -6,7 +6,6 @@ import { setSyntaxTheme } from '@visor/ui/themes/syntax';
 import { useLayoutEffect } from 'react';
 
 import '../src/web/assets/styles/react-aria.css';
-// The app's own stylesheet, which brings @visor/ui's: stories from src/web/shared use its classes.
 import '../src/web/assets/styles/styles.css';
 import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';

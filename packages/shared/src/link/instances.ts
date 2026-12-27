@@ -37,7 +37,6 @@ export type InstanceIcon = z.infer<typeof InstanceIconSchema>;
 
 export const MAX_INSTANCES = 20;
 
-/** Where the app keeps what it needs offline; the offline page reads it too, without the app. */
 export const RECOVERY_KEY = 'visor:instances:recovery';
 
 // oxlint-disable-next-line visor/comments -- a `u` pattern counts code points, where `length` counts UTF-16 units

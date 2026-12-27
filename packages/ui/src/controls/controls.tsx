@@ -42,7 +42,6 @@ const NOT_A_LOGIN = {
 type ControlInputProps = InputProps & {
   ref?: Ref<HTMLInputElement>;
   noPasswordManager?: boolean;
-  /** Defaults to one-line Vim when enabled; pass useTextFieldVim to display mode or false to disable. */
   vim?: TextFieldVim | false;
 };
 
@@ -87,7 +86,6 @@ export const Tooltip: FC<TooltipProps> = (props) => (
   <AriaTooltip className="button-tooltip" containerPadding={use(TooltipInset)} {...props} />
 );
 
-// data-popup keeps modal surfaces opaque over the macOS app's translucent window.
 export const Modal: FC<ModalOverlayProps & { ref?: Ref<HTMLDivElement> }> = (props) => (
   <AriaModal data-popup {...props} />
 );

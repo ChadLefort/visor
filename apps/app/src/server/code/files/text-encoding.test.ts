@@ -34,6 +34,5 @@ it('calls anything with a NUL binary, even past where it first looks', () => {
 
   late[15_000] = 0;
   expect(decodeFileText(late)).toBeUndefined();
-  // UTF-32's mark begins like UTF-16's, and nothing here reads it.
   expect(decodeFileText(bytes(0xff, 0xfe, 0, 0, 0x68, 0, 0, 0))).toBeUndefined();
 });

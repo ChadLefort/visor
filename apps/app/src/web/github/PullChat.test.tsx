@@ -67,7 +67,6 @@ it('Guided review opens a side chat whose hot spots open the diff, and reopens i
 
   let loadedPage = true;
 
-  // After the app's own handlers, which keep a link they handle from loading a page.
   window.addEventListener(
     'click',
     (event) => {

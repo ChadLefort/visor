@@ -101,7 +101,6 @@ const chatProjects = (dashboard: Dashboard | undefined, target: LinkTarget) => {
   return target.kind === 'ticket' ? projects : repositoryCheckouts(projects, target.repository);
 };
 
-// Started without a project, a chat is the plain kind. Only an issue offers both.
 const GENERAL_CHAT = 'general';
 
 type StartChatProps = { target: LinkTarget; projects: Project[]; onStart: (path?: string) => void };
@@ -162,8 +161,6 @@ const StartChat: FC<StartChatProps> = ({ target, projects, onStart }) => {
   );
 };
 
-// Each link shows at once and goes to the backend behind it, one at a time; the dashboard's stream
-// then brings what it recorded.
 const useLinkChanges = (target: LinkTarget, reported: Dashboard | undefined) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['links', target.kind === 'pull' ? target.url : target.key],
@@ -178,7 +175,6 @@ const useLinkChanges = (target: LinkTarget, reported: Dashboard | undefined) => 
       ),
     failed: ({ summary, set }) => (set ? `link ${summary}` : `remove the link to ${summary}`),
     retry: true,
-    // An archived chat's link shows in the archived list, which the dashboard's stream doesn't bring.
     refresh: (client) =>
       Promise.all([
         refreshDashboard(client, { streamed: true }),

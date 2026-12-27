@@ -19,7 +19,6 @@ import {
 import { walkReview } from './commands';
 import type { ReviewStatus } from './field';
 
-// A whole file's worth of old text doesn't help anyone. Rejecting still puts all of it back.
 const MAX_OLD_LINES = 2000;
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -47,7 +46,6 @@ const LABELS = {
   },
 };
 
-// Its button goes with what it did, so focus goes back for Vim's keys.
 const andFocus = (session: FileSession, run: () => void) => () => {
   run();
   session.view?.focus();

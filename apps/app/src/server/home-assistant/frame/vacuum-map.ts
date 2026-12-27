@@ -114,7 +114,6 @@ const placeRooms = (attributes: MapAttributes) => {
     });
 };
 
-// Of the rooms drawn in this color, the one whose bounds hold the pixel, else the nearest.
 const roomAt = (rooms: Placed[], candidates: number[], x: number, y: number) => {
   if (candidates.length === 1) return candidates[0] ?? UNKNOWN;
 

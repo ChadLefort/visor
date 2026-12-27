@@ -2,15 +2,9 @@ import Foundation
 
 public struct LiveReply: Hashable, Sendable {
   public let key: String
-  /// Whether it types from nothing; one that was already streaming when the screen opened shows
-  /// what was there whole.
   public let fresh: Bool
 }
 
-/// Which replies type as they arrive, given the latest messages and streaming text, as the web's
-/// `useLiveReplies.ts` follows them. A reply that finishes takes over the streaming one's key, so the
-/// typing carries on through the hand-over, and one that arrives whole with nothing streamed before
-/// it types from the start.
 public struct LiveReplies: Equatable, Sendable {
   private var first: String?
   private var known: Set<String>

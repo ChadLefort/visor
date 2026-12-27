@@ -273,7 +273,6 @@ export const fileEnvironment = (env: Environment, policy?: FilePolicy): Environm
     }
   };
 
-  // Directories and links describe themselves as before, once the policy allows the path.
   const described =
     <T>(ask: (path: string, context: Context) => Promise<Result<T, FileError>>) =>
     async (path: string, context: Context) => {

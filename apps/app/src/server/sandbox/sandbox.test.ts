@@ -172,7 +172,6 @@ test('a conversation that isn’t sandboxed reads and writes anywhere, and runs 
   expect(printed.join('')).toContain('hi');
 });
 
-// A stored, uncompressed gradient PNG, well past the size a model takes as it is.
 const largePng = (size: number) => {
   const chunk = (type: string, data: Buffer) => {
     const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);

@@ -42,7 +42,6 @@ export const sidebarItems = (
     ...folded,
   ]);
 
-  // A pinned conversation that's archived lives in Archived, as the dashboard doesn't list it.
   const pins = (dashboard.pins ?? []).filter(
     (pin) => pin.kind === 'project' || (listed.has(pin.key) && !claimed.has(pin.key)),
   );

@@ -1,7 +1,3 @@
-/**
- * Where a piece of work stands, for a Jira ticket or a pull request; `data-stage` on an element
- * gives it `--stage`, `--stage-soft` and `--stage-text`.
- */
 export const WORK_STAGES = [
   'new',
   'building',

@@ -25,7 +25,6 @@ afterEach(async () => {
   );
 });
 
-// Only the given paths exist, whatever's really installed on this computer.
 const onlyThere =
   (...paths: string[]) =>
   async (path: string) =>

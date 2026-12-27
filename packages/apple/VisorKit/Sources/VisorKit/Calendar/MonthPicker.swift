@@ -1,6 +1,5 @@
 import Foundation
 
-/// The month a date picker shows and the day its keys are on.
 public struct MonthPicker: Equatable, Sendable {
   public private(set) var day: Date
   private let earliest: Date?
@@ -14,7 +13,6 @@ public struct MonthPicker: Equatable, Sendable {
 
   public var month: DateInterval { CalendarScope.month.period(from: day, calendar: calendar) }
 
-  /// Six weeks for every month, so turning the page never changes the picker's height.
   public var weeks: [[Date]] {
     guard let first = CalendarScope.grid(month, calendar: calendar).first else { return [] }
 
@@ -37,7 +35,6 @@ public struct MonthPicker: Equatable, Sendable {
     if let next = calendar.date(byAdding: .month, value: months, to: day) { go(to: next) }
   }
 
-  /// The day picked, at the time of day the date already had.
   public func picking(_ date: Date, at time: Date) -> Date {
     let clock = calendar.dateComponents([.hour, .minute, .second], from: time)
 

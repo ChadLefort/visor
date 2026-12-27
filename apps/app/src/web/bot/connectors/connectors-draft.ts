@@ -11,10 +11,8 @@ import type { Connector, ConnectorUpdate, ConnectorViews } from './connector-hoo
 import type { ConnectorForm } from './ConnectorSection';
 import type { HubDraft } from './HubConnector';
 
-/** Tokens are write-only: empty keeps the saved one, and `removeToken` drops it on save. */
 export type DiscordDraft = { token: string; channel: string; removeToken: boolean };
 
-/** `model: null` starts Home Assistant chats on Pi's default model. */
 export type HomeDraft = {
   url: string;
   token: string;
@@ -24,7 +22,6 @@ export type HomeDraft = {
   voicePe: VoicePeRing;
 };
 
-/** Secrets are write-only like tokens: empty keeps the saved one; `remove` disconnects on save. */
 export type VaultDraft = {
   url: string;
   clientId: string;
@@ -34,7 +31,6 @@ export type VaultDraft = {
   remove: boolean;
 };
 
-/** The pasted gws export is write-only; `remove` disconnects on save. */
 export type GoogleDraft = { credentials: string; remove: boolean };
 
 type Draft = {
@@ -147,8 +143,6 @@ type SaveRun = {
   settle: <K extends Connector>(key: K, part: Draft[K]) => void;
 };
 
-// Saves only the connectors that changed, one at a time. Each one settles as soon as it's saved,
-// so a later failure leaves the earlier ones matching what the server now holds.
 const useSaveChanges = (saved: ConnectorViews) => {
   const client = useQueryClient();
 

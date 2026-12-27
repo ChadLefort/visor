@@ -1,4 +1,3 @@
-// In a real browser: Code's file tree stands in for the sidebar, and Needs you stays out of it.
 import type { Page } from '@playwright/test';
 
 import {

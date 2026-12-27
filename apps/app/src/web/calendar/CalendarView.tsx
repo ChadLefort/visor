@@ -60,8 +60,6 @@ type CalendarAgendaItemProps = Pick<CalendarAgendaProps, 'timeZone' | 'onOpen'> 
   item: CalendarItem;
 };
 
-// The title has the row's whole width and the time leads the line under it, so a narrow day panel
-// keeps whole words.
 const CalendarAgendaItem: FC<CalendarAgendaItemProps> = ({ item, timeZone, onOpen }) => {
   const look = externalLook(item);
 
@@ -398,7 +396,6 @@ const CalendarDayGrid: FC<CalendarDayGridProps> = ({ date, view, items, timeZone
       onChange={(next) => onDate(next.toString())}
       focusedValue={focused}
       onFocusChange={(next) => {
-        // Keep focus synchronous while Router replaces the date search parameter.
         setFocused(next);
         onDate(next.toString());
       }}
@@ -463,14 +460,11 @@ export const CalendarView: FC<CalendarViewProps> = ({
   const { date, view } = props;
   const range = calendarRange(date, view);
 
-  // The month and week sit beside, or on phones above, the chosen day's list. A loading agenda
-  // holds only its first day, so the days after it arrive below rather than push in.
   const days =
     view === 'agenda'
       ? daysInRange(range.start, range.end).slice(0, loading ? 1 : undefined)
       : [date];
 
-  // Only the panel beside them folds away; phones keep it below and the agenda is all days.
   const dayHidden = hidden && !mobile && view !== 'agenda';
 
   return (

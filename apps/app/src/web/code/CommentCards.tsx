@@ -173,8 +173,6 @@ export const SentCommentCard: FC<SentCommentCardProps> = ({
   );
 };
 
-// Resolving or dismissing shows at once, and a refused change puts the comment back with a toast.
-// The owner's replies in a dismissed thread go only once the server has dismissed it.
 const useAgentCommentChange = (directory: string, key: string) => {
   const { push } = useOptimisticChanges({
     mutationKey: agentCommentChanges(key),

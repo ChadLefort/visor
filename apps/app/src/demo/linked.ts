@@ -82,7 +82,6 @@ const callAs = (
   void fetch(`${origin}${path}`, {
     method: 'POST',
     headers: {
-      // Signed for the address the demo's Visor knows itself by, wherever it's served from.
       ...signedHeaders(
         { self: url, signing: keysOf(url) },
         { method: 'POST', origin: SELF, path, body },

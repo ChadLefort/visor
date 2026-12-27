@@ -10,8 +10,6 @@ import {
   writeFilterPreferences,
 } from './filter-preferences';
 
-// Search text lasts for this visit, kept here; filter choices survive reloads, kept only in the
-// filter preferences.
 const remembered = createStore<Partial<Record<string, Record<string, unknown>>>>()(() => ({}));
 
 const keep = (key: string, value: Record<string, unknown>) => remembered.setState({ [key]: value });
@@ -26,10 +24,6 @@ const own = (search: Record<string, unknown>, keys: readonly string[]) =>
 
 type Entered = { search: Record<string, unknown>; cause: 'enter' | 'stay' | 'preload' };
 
-/**
- * The filters to bring back when a page is entered with none of its own, else undefined once it
- * remembers what it has now. `key` names what's remembered, like `/servers/$id` for every server.
- */
 const restoredSearch = (
   key: string,
   schema: ReturnType<typeof searchSchema>,
@@ -82,7 +76,6 @@ export const useRememberedState = (key: string, initial: string) => {
   ] as const;
 };
 
-// What's stored is the source, so a filter chosen in another window shows here too.
 export const useRememberedFilter = (key: string) => {
   const { value } = useFilterPreferences(key, ['value']);
   const chosen = Array.isArray(value) ? value.filter((id) => typeof id === 'string') : [];

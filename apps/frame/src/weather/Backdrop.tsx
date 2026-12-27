@@ -5,7 +5,6 @@ import { createElement } from 'react';
 
 const VIEW_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}`;
 
-// SVG's attribute names as React spells them: `stroke-width` is `strokeWidth`.
 const props = (attributes: Readonly<Record<string, string>>) =>
   Object.fromEntries(
     Object.entries(attributes).map(([name, value]) => [

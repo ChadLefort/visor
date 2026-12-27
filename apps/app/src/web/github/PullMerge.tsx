@@ -156,7 +156,6 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
       tone={chosen.bypass ? 'stop' : 'primary'}
       pending={send.isPending}
       error={send.error}
-      // A push, or a new requirement, while it's open needs another look before merging.
       confirmDisabled={!ready || merge.head !== chosen.head}
       onConfirm={() => send.mutate(chosen)}
     >

@@ -9,10 +9,6 @@ const MIN_REPLY_MS = 500;
 
 const RETURN_MS = 200;
 
-/**
- * Too little of the budget is left for the frame to answer, so nothing was posted: a message the
- * popup gets no reply for is sent again, and would reach the frame twice.
- */
 export class TooLate extends Error {}
 
 export type FrameSend = (

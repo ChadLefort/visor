@@ -23,7 +23,6 @@ import { runHeaderProps } from '~/web/runs/header-pane';
 
 import { useVimNavigation } from './useVimNavigation';
 
-// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });

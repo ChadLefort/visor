@@ -49,7 +49,6 @@ type OpenMenu = (event: MenuEvent, sections: ContextMenuSections) => void;
 
 type MenuState = { x: number; y: number; touch: boolean; sections: ContextMenuItem[][] };
 
-// A finger covers the point it pressed, so a touch menu opens clear of it rather than under it.
 const TOUCH_OFFSET = 28;
 
 const ContextMenuContext = createContext<OpenMenu | undefined>(undefined);
@@ -186,7 +185,6 @@ const MobileContextMenu: FC<MobileContextMenuProps> = ({ menu, onClose }) => {
   );
 };
 
-// The desktop app never shows the engine's own menu; text and links get ours instead.
 const useDesktopFallbackMenu = (desktop: boolean, setMenu: (menu: MenuState) => void) => {
   useEffect(() => {
     if (!desktop) return;
@@ -257,7 +255,6 @@ export const ContextMenuProvider: FC<ContextMenuProviderProps> = ({
   const mobile = useIsMobile();
 
   const open: OpenMenu = (event, sections) => {
-    // The innermost menu wins, like a chat's inside its project's.
     if (event.defaultPrevented) return;
 
     const visible = visibleSections(sections);

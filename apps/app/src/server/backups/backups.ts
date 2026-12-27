@@ -23,7 +23,6 @@ import { readRecord, writeRecord } from './records';
 
 export type BackupPlace = BackupSources & { platform: Platform; now: () => Date };
 
-/** Backups and restores wait while a fresh-user trial has the real files set aside. */
 export const refuseDuringTrial = async (home: string) => {
   if (await currentStash(home)) {
     throw new Error('A fresh-user trial is stashed. Run bun run profile fresh restore first.');

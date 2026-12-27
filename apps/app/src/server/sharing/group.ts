@@ -150,7 +150,6 @@ const adoptFrom = async (options: GroupOptions, holder: string) => {
   logger.info("This instance now shares with the group's certificate.");
 };
 
-// The holder only signs a name the group has heard, and signing first keeps the authority the same.
 const renameIn = async (options: GroupOptions, hostname: string) => {
   if (await awaitingOwner(options)) {
     throw new RequestError(
@@ -189,7 +188,6 @@ export const createGroupCertificates = (options: GroupOptions) => {
 
       return certificates.issuing(hostname);
     },
-    // The holder signs for other members even while serving the owner's own certificate files itself.
     sign: async (member: string, request: CertificateRequest) => {
       if (!nameFor(options, member, request.hostname)) {
         throw new RequestError('invalid-request', OWN_NAME);

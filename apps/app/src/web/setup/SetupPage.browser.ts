@@ -6,8 +6,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { jiraBackend } from '~/web/jira/jira-backend.fixture';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-// What setup saves and where it goes is in Setup.test.tsx; these need a phone's layout.
-
 const snapshot: SettingsSnapshot = {
   ...settingsFixture,
   settings: { ...settingsFixture.settings, setupRerun: true },
@@ -46,7 +44,6 @@ test('on a phone, Ready has Edit buttons a finger can hit and a one-line step co
 }) => {
   await openStep(page, openFixture, 'Ready');
   await expect(page.getByRole('button', { name: 'Edit You' })).toBeVisible();
-  // The rows slide in, and a box measured mid-slide is a fraction short.
   await page.evaluate(async () => {
     await Promise.all(document.getAnimations().map(({ finished }) => finished));
   });
@@ -117,7 +114,6 @@ test('the step rail fits all eight steps on a laptop and as a phone bar', async 
   await page.setViewportSize({ width: 1280, height: 900 });
   await expect(page.locator('.setup-steps li')).toHaveCount(8);
 
-  // A short step, so the rail is what sets the card's height.
   const [rail, last] = await Promise.all([
     box(page, '.setup-rail'),
     box(page, '.setup-steps li:last-child'),

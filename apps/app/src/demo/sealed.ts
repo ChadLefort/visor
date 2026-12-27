@@ -37,7 +37,6 @@ const ELSEWHERE = 'This demo reaches no server but its own fixtures.';
 
 type Listener = Parameters<Terminals['subscribe']>[1];
 
-/** The ticket's worktree a played terminal opens in, once there is one. */
 type PlayedWorktree = () => { folder: string; branch: string } | undefined;
 
 type SealedSession = {

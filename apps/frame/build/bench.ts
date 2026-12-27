@@ -29,7 +29,6 @@ import { buildFrame } from './bundle';
 
 const THROTTLE = 6;
 
-// Three runs of the paint and tap, so one slow run doesn't decide; the idle costs average ten each.
 const RUNS = 3;
 
 const SCREEN = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, hasTouch: true };
@@ -89,8 +88,6 @@ const longest = async (page: Page) => Math.max(0, ...(await recorded(page)).long
 
 const photoShown = (page: Page) => page.locator('.slide.is-front').waitFor({ state: 'attached' });
 
-// The dashboard's code loads two seconds after the photos and renders hidden; a tap before then
-// waits on it.
 const dashboardLoaded = (page: Page) => page.locator('.active').waitFor({ state: 'attached' });
 
 const throttle = async (page: Page) => {
@@ -160,7 +157,6 @@ const morning = async (page: Page, frame: FrameServer) => {
 };
 
 const openIdle = async (page: Page, frame: FrameServer) => {
-  // At the start of a minute, with photos that never swap, so only what's measured runs.
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   frame.push('layout', {
     ...DEFAULT_FRAME_LAYOUT,
@@ -168,7 +164,6 @@ const openIdle = async (page: Page, frame: FrameServer) => {
   });
   await page.goto(`${frame.url}#pair=${FIXTURE_CODE}`);
   await photoShown(page);
-  // A new photos section restarts the slideshow, so the photo shows again after it.
   frame.push('photos', { ...FramePhotosSchema.parse(frame.section('photos')), seconds: 3600 });
   await photoShown(page);
   await page.clock.runFor(2500);

@@ -37,8 +37,6 @@ test('empty linked context adds no empty panel', () => {
   expect(render({ todos: [], events: [] })).toBe('');
 });
 
-// The calendar reads days in the browser's zone, which is the process's here, so both the process
-// and the date library are set to it.
 test('todo and event links use stable IDs and the calendar’s local date', () => {
   const zone = process.env.TZ;
 

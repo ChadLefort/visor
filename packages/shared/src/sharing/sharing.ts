@@ -29,10 +29,6 @@ export type SharingView = {
   macTrust: 'trusted' | 'untrusted' | 'unavailable';
   problem?: string;
   authority?: string;
-  /**
-   * The linked group's certificate authority changed since this instance took its certificate
-   * from it. Nothing from the new one is served or trusted until the owner confirms it here.
-   */
   authorityChange?: AuthorityChange;
 };
 

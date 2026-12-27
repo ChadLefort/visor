@@ -28,7 +28,6 @@ let attaching: Promise<void> | undefined;
 let finishAttach = () => {};
 let origin = '';
 
-// Written whole and renamed in place, so a test reading it mid-request never sees half a file.
 const record = () => {
   if (!values.record) return;
 

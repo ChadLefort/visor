@@ -162,7 +162,6 @@ export const createCertificates = (
     return parsed.data;
   };
 
-  // What Settings and the frames are shown reads as none, so they still load.
   const peek = () =>
     read().catch((error: unknown) => {
       if (error instanceof UnreadableCertificatesError) return undefined;

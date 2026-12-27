@@ -26,7 +26,6 @@ const RUNNERS: Record<string, (path: string) => string[]> = {
   '.py': (path) => ['python3', path],
 };
 
-// Tests, type declarations and config files sit beside scripts without being ones.
 const isScript = (name: string) =>
   NAME.test(name) && extname(name) in RUNNERS && !/\.(test|d)\.[^.]+$/.test(name);
 
@@ -58,8 +57,6 @@ type ScriptRunOptions = {
   timeoutMs?: number;
 };
 
-// A script that ignores SIGTERM is killed, and one that leaves something holding its output
-// open is let go, so a cron run or a tool call always ends.
 const stopper = (
   child: ScriptProcess,
   exited: (exitCode: number | null) => void,
@@ -152,9 +149,7 @@ export const createScripts = (options: {
     ...parseEnv(
       await Bun.file(join(directory, '.env'))
         .text()
-        .catch(
-          () => /* The optional scripts env file contributes no overrides when unreadable. */ '',
-        ),
+        .catch(() => ''),
     ),
     ...(await options.env?.()),
     VISOR_SCRIPTS: directory,
@@ -170,7 +165,6 @@ export const createScripts = (options: {
 
     const scriptEnv = { ...(await environment()), ...env };
 
-    // Checked after the environment loads, so an abort while it loaded still stops the run.
     signal?.throwIfAborted();
 
     // Its own process group, so stopping it also stops whatever it started.

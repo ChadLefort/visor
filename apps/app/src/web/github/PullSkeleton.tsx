@@ -111,15 +111,10 @@ const FirstAsideBone: FC = () => (
   </aside>
 );
 
-/** Section titles that never change, so a remembered one shows for real; others, like a stack's number, are bones. */
 const FIXED_TITLES = new Set(['Reviewers', 'Labels', 'Checks', 'Merge', 'Jira', 'Linked work']);
 
 const linesIn = (height: number) => Math.min(6, Math.max(1, Math.floor((height - 40) / 36)));
 
-/**
- * The column as this pull request showed it last time on this device, each section as tall as it
- * was; for one never shown here, the usual column.
- */
 const PullAsideBone: FC<{ sections?: AsideSection[] }> = ({ sections }) => {
   if (!sections) return <FirstAsideBone />;
 
@@ -169,9 +164,6 @@ const ThreadBone: FC = () => (
 
 const feedLines = (height: number) => Math.min(8, Math.max(0, Math.floor((height - 60) / 28)));
 
-// The conversation as this pull request showed it last time on this device, each card as tall as
-// it was; for one never shown here, the usual: the description, a comment, a comment on a line and
-// a review. Then the reply box, and the column beside.
 const ConversationBone: FC<{ shape?: RememberedPull }> = ({ shape }) => (
   <div className="page-columns">
     <div className="feed">

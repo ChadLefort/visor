@@ -5,10 +5,8 @@ type PlaceDefinition = {
   title: string;
   railLabel?: string;
   note: string;
-  /** Always on: Settings, Sidebar can move it but not turn it off. */
   locked?: boolean;
   needs?: 'gh' | 'jira';
-  /** Only the iPhone app has it, so the web leaves it out. */
   phone?: true;
 };
 
@@ -16,13 +14,11 @@ type ViewDefinition = PlaceDefinition & {
   path: `/${string}`;
   action: `mac.go-${string}`;
   panel?: boolean;
-  /** Left out of the palette's Go to, like Chat, which New chat already opens. */
   paletteless?: boolean;
 };
 
 type PhonePlaceDefinition = PlaceDefinition & { phone: true };
 
-// The Go menu and the palette list them in this order; the rail follows the owner's.
 const VIEW_LIST = [
   {
     id: 'chat',

@@ -68,7 +68,6 @@ const joined = (first: Draft, second: Draft): Draft => ({
 
 const StashesSchema = z.object({ drafts: z.record(z.string(), StashSchema) });
 
-// One parked draft per conversation, images and all, so IndexedDB rather than localStorage.
 const stashes = persistedStore<z.infer<typeof StashesSchema>>({
   key: STASH_KEY,
   storage: 'indexeddb',
@@ -139,7 +138,6 @@ const prepareSubmission = async (message: Message, quoted?: string) => {
   };
 };
 
-// What a report's Fix writes goes in front of the draft, which keeps what the owner had typed.
 const useComposerWrites = (
   setContent: (next: SetStateAction<string>) => void,
   requestId: RefObject<string | undefined>,
@@ -208,8 +206,6 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
       return submission;
     },
-    // Only what this message carried is cleared, so a voice message or anything attached while
-    // it sent stays in the draft.
     onSuccess: ({
       quoted,
       message: {
@@ -278,8 +274,6 @@ export const useComposerDraft = (ticket: Ticket, onSent?: () => void) => {
 
     if (!requestId.current) requestId.current = crypto.randomUUID();
 
-    // The box empties as it sends, so anything typed meanwhile is a new draft; a failed send comes
-    // back in front of it.
     setDraft(EMPTY);
     send.mutate(
       {

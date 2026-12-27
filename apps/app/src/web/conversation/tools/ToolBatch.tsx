@@ -9,7 +9,6 @@ import { Button } from 'react-aria-components';
 import { TOOL_BATCH } from './tool-batch-attribute';
 import { ToolCallRow, ToolKindIcon } from './ToolActivity';
 
-// While folded, the calls before these are marked earlier, which activity.css hides unless open.
 const LATEST_SHOWN = 4;
 
 type ToolBatchProps = {

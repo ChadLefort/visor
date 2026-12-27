@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
-// Visibility by CSS, overflow, scroll position, computed colors and sizes need a browser;
-// ToolBatch.test.tsx covers when the batch opens and folds, and the full screen view.
-
 const batch = (page: Page) =>
   page
     .locator('.tool-batch')
@@ -68,7 +65,6 @@ test.describe('at 1100px', () => {
     const timeline = page.locator('.timeline');
     const scrollTop = () => timeline.evaluate((element) => element.scrollTop);
 
-    // A short wheel, as a reader scrolling up sends with the scroll it makes.
     await timeline.evaluate((element) => {
       element.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true }));
       element.scrollTop = 120;

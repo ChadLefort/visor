@@ -53,8 +53,6 @@ const releaseEvents = ({ at, date, timeZone }: DemoClock): DemoEvent[] => {
   ];
 };
 
-// Timed from when the demo starts, so the standup and release check are coming up while it's
-// fresh: the standup has a 30 minute reminder and the check the default 15.
 const demoEvents = (startedAt: number): Record<string, DemoEvent[]> => {
   const clock = demoClock(startedAt);
   const { date, at } = clock;

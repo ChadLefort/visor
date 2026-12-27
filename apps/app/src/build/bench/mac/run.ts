@@ -21,7 +21,6 @@ export const buildMac = async () => {
   await runMacBench(['build']);
 };
 
-// The two shaped chats told in the shape of the owner's heaviest ticket runs, under their readings' names.
 const SHAPED = {
   'handoff ticket chat': SHAPED_CHATS['handoff-ticket-chat'].title,
   'design ticket chat': SHAPED_CHATS['design-ticket-chat'].title,
@@ -40,8 +39,6 @@ export const chatKey = async (origin: string, title: string) => {
   return key;
 };
 
-// Two chats over the terminal and Code, as -openPanes lays them out: the design chat focused, where
-// the steps scroll and type, while the handoff chat streams.
 const busyLayout = async (origin: string) => {
   const design = await chatKey(origin, SHAPED['design ticket chat']);
   const handoff = await chatKey(origin, SHAPED['handoff ticket chat']);
@@ -53,7 +50,6 @@ const busyLayout = async (origin: string) => {
   };
 };
 
-/** What the Mac bench measured against the demo at `origin`, as it wrote it. */
 export const runMac = async (origin: string, scenarios?: string[]): Promise<unknown> => {
   const directory = join(root, 'perf/results/mac');
   const out = join(directory, `${new Date().toISOString().replaceAll(/[:.]/g, '-')}.json`);

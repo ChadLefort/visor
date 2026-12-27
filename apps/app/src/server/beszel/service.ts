@@ -85,7 +85,6 @@ const latestContainers = (
 ) => {
   const latestReadings = new Map<string, ContainerRecord['stats']>();
 
-  // Newest first, so each system's first record is the one that counts.
   for (const record of records) {
     if (!latestReadings.has(record.system)) {
       latestReadings.set(record.system, record.stats);
@@ -110,7 +109,6 @@ const latestContainers = (
   return latest;
 };
 
-// A minute back from the newest record kept, for one that landed late, or the whole hour.
 const hourSince = (kept: readonly StatsRecord[], now: number) => {
   const newest = kept.at(-1);
 
@@ -137,7 +135,6 @@ const readSnapshot = async (
 
   const [systems, details, fresh, containers, entries] = await Promise.all([
     client.systems(),
-    // Details only add hardware names; a hub that hides them still shows the rest.
     client.details().catch(() => []),
     client.stats('1m', hourSince(kept, now)),
     client.containers(now - CONTAINER_READ_MS),
@@ -166,7 +163,6 @@ const readSnapshot = async (
   };
 };
 
-// When each alert was first seen, kept while it lasts, so a dismissal holds until it clears.
 const createAlertClock = (now: () => number) => {
   const seen = new Map<string, string>();
 
@@ -245,7 +241,6 @@ const createPoller = ({ config, client, now }: PollerParts) => {
         snapshot = await readSnapshot(client, saved.url, now(), snapshot);
         lastError = undefined;
       } catch (error) {
-        // The last reading stays for the page and the frame; the status says why it's old.
         lastError = message(error);
         logger.warning('Beszel could not be read: {error}', { error: lastError });
       }
@@ -287,10 +282,6 @@ const createPoller = ({ config, client, now }: PollerParts) => {
 
       return snapshot;
     },
-    /**
-     * Reads Beszel afresh after a save: a read already going used the old settings, so it ends
-     * first, and what it found is forgotten before the next.
-     */
     restart: async () => {
       await running;
       reset();
@@ -420,10 +411,6 @@ const settingsView = async (
   };
 };
 
-/**
- * The Beszel connector: its settings, and its systems read every minute for the Servers page, the
- * frame and Needs you. The token stays on the server; pages get numbers only.
- */
 const serversOverview = async (
   poller: Poller,
   ranges: ReturnType<typeof createRangeReads>,
@@ -618,7 +605,6 @@ export const openBeszel = ({ row, fetch, now = Date.now }: BeszelOptions) => {
   return {
     start: poller.start,
     refresh: poller.refresh,
-    /** Tries Beszel again each time, since it may have come and gone. */
     settings: async () => {
       await poller.refresh();
 

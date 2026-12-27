@@ -115,7 +115,6 @@ const fingerprint = async () => {
 };
 
 const before = await fingerprint();
-// Read from the repository itself: the copy the build runs in has no git.
 const commit = await readBuildCommit(repository, callerEnv.HOME);
 
 for (const name of await stageInputs(repository)) {
@@ -195,7 +194,6 @@ const builder = await createBuilder({
   ],
   environments: {
     client: {
-      // Hidden: written for Sentry, with no link to them in the scripts, and gone before packaging.
       build: { outDir: join(project, STAGED.client), sourcemap: 'hidden', emptyOutDir: true },
     },
     ssr: {
@@ -383,8 +381,6 @@ if (!Bun.deepEquals(await recordedRuntime(join(app, layout.resources)), runtime)
   throw new Error("The app's build.json doesn't record the Bun it ships.");
 }
 
-// The native build gets the commit through its environment; a build that lost it on the way would
-// say no-commit in the About window and the log.
 if ((await recordedBuildVersion(join(app, layout.resources)))?.commit !== commit) {
   throw new Error("The app's build.json doesn't record the commit it was built from.");
 }

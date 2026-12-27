@@ -5,10 +5,6 @@ import { requestJson, sendJson } from '../data/api';
 import { showNotice, store } from '../data/store';
 import { FRAME_COPY } from '../ui/copy';
 
-/**
- * Sets every frame's brightness. It applies here at once, and when Visor doesn't take it goes back
- * to what Visor last streamed, with a notice; the stream's `brightness` event follows on every frame.
- */
 export const changeBrightness = async (next: FrameBrightness) => {
   store.set('brightness', next);
 

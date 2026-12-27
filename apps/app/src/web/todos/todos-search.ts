@@ -8,12 +8,9 @@ import { rememberSearch } from '~/web/router/remembered-search';
 // it's remembered.
 
 const FILTERS = {
-  /** Grouped by project; by when they're due without it. */
   group: param(z.literal('project')),
   state: param(z.enum(['not-started', 'in-progress', 'needs-you', 'finished'])),
-  /** Projects by path, a ticket-linked todo counting under its ticket's project. */
   projects: listParam(z.string().check(z.minLength(1), z.maxLength(500))),
-  /** Only the todos with no project and no ticket, which start a general chat. */
   show: param(z.literal('general')),
   q: param(z.string().check(z.minLength(1), z.maxLength(200))),
 };

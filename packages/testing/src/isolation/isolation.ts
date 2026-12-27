@@ -155,7 +155,6 @@ type Env = Record<string, string | undefined>;
 
 const executableOf = (command: readonly string[], env: Env, cwd?: string) => {
   const [first = '', ...rest] = command;
-  // `env gh …` starts gh.
   const name = basename(first) === 'env' ? (rest.find((arg) => !arg.includes('=')) ?? '') : first;
 
   if (isAbsolute(name)) return name;
@@ -338,7 +337,6 @@ type Isolation = {
   checkPath: CheckPath;
 };
 
-/** Refuses a path in the real home; a probe, which only looks, only where something is there. */
 type CheckPath = (path: unknown, what: string, probe: boolean) => void;
 
 type Refuse = (messages: string[]) => void;
@@ -499,7 +497,6 @@ const guardConnections = (refuse: Refuse, rule: TargetRule) => {
   };
 };
 
-/** Lets this process reach only its own servers, by their ports and the paths of their sockets. */
 export const sealConnections = (servers: () => Iterable<number | string>) =>
   guardConnections(
     (messages) => {
@@ -625,7 +622,6 @@ const installGuard = (onViolation?: (message: string) => void): Isolation => {
   return { takeViolations: () => violations.splice(0), checkPath };
 };
 
-// node:fs by the paths each function takes. A probe only looks, so it's refused only on what's there.
 const ONE_PATH = [
   'appendFile',
   'chmod',
@@ -741,12 +737,9 @@ export const refusingTools = (home: string) => {
 };
 
 const KEPT = new Set([
-  // The clock and language tests read dates and text in.
   'TZ',
   'LANG',
-  // Where every test home, fixture and socket lives.
   'TMPDIR',
-  // The account the run is, which Git, the backend's account checks and the login shell read.
   'USER',
   'LOGNAME',
   'SHELL',
@@ -754,18 +747,14 @@ const KEPT = new Set([
   'NODE_ENV',
   'VITEST_POOL_ID',
   'VITEST_WORKER_ID',
-  // The terminal the runners and the TUI tests print to.
   'TERM',
   'NO_COLOR',
   'FORCE_COLOR',
-  // CI's own workers, waits and `forbidOnly`.
   'CI',
-  // Playwright's debugging switches, its Chromium, and Chrome in the Linux container.
   'PWDEBUG',
   'DEBUG',
   'PLAYWRIGHT_BROWSERS_PATH',
   'CHROME_BIN',
-  // The transpiler cache the preload gives child Bun processes.
   'BUN_RUNTIME_TRANSPILER_CACHE_PATH',
   'TODO_START_SEEDS',
   'VISOR_E2E_VISUAL',
@@ -817,7 +806,6 @@ export const isolatedHome = (home: string) => ({
 });
 
 export const testEnvironment = (home: string, refusing: string) => ({
-  // In place of an earlier file's stand-ins, which went with its home.
   PATH: [
     refusing,
     ownerFreePath(

@@ -291,8 +291,6 @@ const followUp = async (
 
   await council?.propose(started.key);
 
-  // A chat from a pull request links its ticket too, as the agent would, without waiting on
-  // GitHub; one it can't read just stays without.
   if (linked.pullRequest && !linked.linkedTicket) {
     void options.linkPullTicket?.(started.key, linked.pullRequest.url).catch((error: unknown) => {
       logger.debug("A chat's pull request ticket wasn't linked: {error}", { error });

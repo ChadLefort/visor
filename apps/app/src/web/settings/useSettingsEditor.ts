@@ -10,8 +10,6 @@ import { useSharingDraft } from './instances/sharing-draft';
 import { usePendingSettings } from './setting-changes';
 import { useSaveSettings } from './useSettings';
 
-// Said only while a clash keeps the draft from moving onto what's saved; a draft that could move
-// onto it has, and saves again.
 const CONFLICT_TEXT =
   "Another save changed a setting you changed too, so Visor can't save over it. Your changes stay on this page until you leave Settings, and Discard loads the saved settings.";
 
@@ -41,7 +39,6 @@ const useSaving = () => {
       await action();
       setSaved(true);
     } catch (error) {
-      // A clash stays on the page until it's sorted out; anything else is a save that failed.
       if (settingsConflict(error)) setConflict(true);
       else toast.error("Couldn't save your settings", { error });
     }
@@ -69,8 +66,6 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
   const save = useSaveSettings();
   const settingsDirty = JSON.stringify(editor.value) !== JSON.stringify(editor.baseline.settings);
 
-  // A draft follows what's saved, like a switch that saved at once or a Jira board opened on
-  // another device, keeping its own edits; only a save that changed one of them too stops it.
   if (!save.isPending && snapshot.revision !== editor.baseline.revision) {
     const value = settingsDirty
       ? rebaseSettings(editor.value, editor.baseline.settings, snapshot.settings)
@@ -141,7 +136,6 @@ const useSettingsDraft = (snapshot: SettingsSnapshot, feedback: ReturnType<typeo
 export const useSettingsEditor = (snapshot: SettingsSnapshot) => {
   const feedback = useSaving();
   const draft = useSettingsDraft(snapshot, feedback);
-  // A switch saving now moves the revision the draft saves against, so Save waits for it.
   const switching = usePendingSettings().length > 0;
 
   const submit = async (event?: SyntheticEvent) => {

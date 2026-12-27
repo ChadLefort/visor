@@ -186,8 +186,6 @@ const editorTheme = EditorView.theme({
   '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--yellow) 28%, transparent)' },
   '.cm-panels': { backgroundColor: 'var(--sidebar)', color: 'var(--text)' },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--border-subtle)' },
-  // Solid, unlike the panel: code passes right behind these, and would show through a see-through
-  // window's.
   '.cm-tooltip': {
     backgroundColor: 'var(--panel-solid)',
     border: '1px solid var(--border)',
@@ -313,7 +311,6 @@ const startDrag = (view: EditorView, line: BlockInfo, input: DragInput) => {
     view.state.doc.lineAt(line.from).number,
     input,
     (first, last) => {
-      // The click that comes after this drag has already been answered.
       dragEndedViews.add(view);
       viewHandlers.get(view)?.comment(first, last);
     },

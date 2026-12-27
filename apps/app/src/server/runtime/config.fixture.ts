@@ -32,7 +32,6 @@ afterAll(() => {
 });
 
 export const loadConfig = (env: NodeJS.ProcessEnv = {}): Config => {
-  // The other defaults, and much of what an app does once open, still start from the home.
   requireTestHome();
 
   const defaults = defaultSettings();

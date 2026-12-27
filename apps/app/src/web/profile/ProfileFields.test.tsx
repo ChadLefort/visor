@@ -8,7 +8,6 @@ import { SESSION_KEY } from '~/web/data/query-keys';
 
 import { ProfileFields } from './ProfileFields';
 
-// A backend whose rename waits until the test lets it finish.
 const slowBackend = () => {
   let saved = 'Ada';
   let renaming = false;

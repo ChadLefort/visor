@@ -214,7 +214,6 @@ const useTreeKeys = ({ model, onOpen, commands, marking, openFilter }: TreeKeyOp
   };
 };
 
-// The row a right click landed on, inside the tree's shadow root.
 const rowAt = (event: MouseEvent) => {
   for (const element of event.nativeEvent.composedPath()) {
     if (element instanceof HTMLElement && element.dataset.itemPath) {
@@ -485,8 +484,6 @@ const useLatest = <T,>(first: T) => {
   };
 };
 
-// Selecting a row to show it isn't the owner choosing it, so what does that happens quietly. Nor is
-// picking out rows with a modifier held, even when that leaves only one.
 const useQuietSelection = () => {
   const quiet = useRef(false);
   const modified = useRef(false);
@@ -582,9 +579,6 @@ const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOption
     onSelectionChange: (selection) => {
       const path = selection.length === 1 ? selection[0] : undefined;
 
-      // Showing the open file selects it, which isn't the owner choosing it: that would open it
-      // again without the line a link or a definition asked for. A row can also be a new name that
-      // isn't there yet, which opens when its move is done.
       if (path && latest().listed.has(path) && !isQuiet()) latest().onSelect(path);
     },
     ...(editable ? editingOptions(latest, holdForNow) : {}),
@@ -595,8 +589,6 @@ const useTreeModel = ({ editable, files, listing, selected, latest }: TreeOption
   return { model, quietly, note };
 };
 
-// A dialog hands focus back to the tree's outer element, or nowhere, which takes no keys. Something
-// that opened since, like the file just made, keeps it.
 const useFocusAfterDialog = (dialog: unknown, holder: RefObject<HTMLDivElement | null>) => {
   const open = useRef(false);
 
@@ -669,7 +661,6 @@ const useDirectoryTree = (props: DirectoryTreeProps) => {
   useLayoutEffect(() => {
     keep({
       actions,
-      // A move that didn't happen took the selection with it, so that comes back too.
       reset: () => {
         reset(listing);
         quietly(() => revealPath(model, selected));

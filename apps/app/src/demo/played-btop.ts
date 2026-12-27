@@ -7,7 +7,6 @@ type Gradient = readonly [low: string, middle: string, high: string];
 
 type Colors = ReturnType<typeof colorsOf>;
 
-/** What btop's own theme file would say, from Visor's theme. It has no background, as with theme_background off. */
 const colorsOf = (theme: Theme) => {
   const palette = readablePalette(theme);
   const { text, muted, dim, accent, green, yellow, orange, red, blue, cyan, purple } = palette;
@@ -92,7 +91,6 @@ const printed = ({ cells, columns }: Screen) => {
 
 type Box = { x: number; y: number; w: number; h: number };
 
-/** Words set into a box's border, with the key that reaches them in the accent. */
 const tab = (
   screen: Screen,
   x: number,
@@ -125,7 +123,6 @@ const box = (screen: Screen, { x, y, w, h }: Box, line: string) => {
   }
 };
 
-/** Two samples a cell and four steps a cell high, newest on the right. */
 const graph = (
   screen: Screen,
   { x, y, w, h }: Box,
@@ -149,7 +146,6 @@ const graph = (
       const sign = (down ? DOWN : UP)[steps(left) * 5 + steps(right)] ?? ' ';
 
       if (sign !== ' ') {
-        // A selected row stays lit behind its graph.
         const on = screen.cells[y + row]?.[x + column]?.on;
 
         screen.put(
@@ -186,7 +182,6 @@ const HISTORY = 400;
 const TICK_MS = 200;
 const OVEN = 'cake-oven';
 
-/** A number between -1 and 1 that is the same in every run. */
 const wobble = (tick: number, seed: number) =>
   (Math.sin(tick * 0.9 + seed * 12.9) +
     Math.sin(tick * 0.37 + seed * 78.2) +
@@ -220,11 +215,9 @@ const PROCESSES = [
   { pid: 1, name: 'launchd', mem: '16M', cpu: 0 },
 ];
 
-// When the oven got stuck, some seconds before somebody looks, and how the machine's load went up.
 const STUCK = HISTORY - 46;
 const RISING = [31, 58, 82, 93];
 
-// The load once the oven is let go, a sample at a time.
 const FALLING = [71, 43, 24, 16];
 const OVEN_FALLING = [58, 21, 6];
 
@@ -243,7 +236,6 @@ const MEMORY = [
 
 type Sample = {
   tick: number;
-  /** Ticks since the oven was restarted, or nothing while it is stuck. */
   since: number | undefined;
 };
 
@@ -611,10 +603,6 @@ const frame = (
   return printed(screen);
 };
 
-/**
- * btop as a script plays it, the same in every run: a stuck oven has the whole machine until it is
- * restarted. Drawn from Visor's theme, with nothing of the machine it runs on.
- */
 export const createPlayedBtop = (theme: () => Theme) => {
   const viewers = new Set<(text: string) => void>();
   let size = { columns: 80, rows: 24 };
@@ -634,7 +622,6 @@ export const createPlayedBtop = (theme: () => Theme) => {
     for (const show of viewers) show(text);
   };
 
-  // Nothing happens before somebody looks, so everybody sees the same.
   const beat = () => {
     if (viewers.size === 0) return;
 

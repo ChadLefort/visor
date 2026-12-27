@@ -5,7 +5,6 @@ import type { FC } from 'react';
 import { useCalendars } from './hooks';
 import type { useCalendarData } from './useCalendarData';
 
-// The editor and its form load when an event first opens; the page's Suspense covers the wait.
 const EventEditor = lazy(() =>
   import('./EventEditor').then((module) => ({ default: module.EventEditor })),
 );
@@ -16,7 +15,6 @@ type CalendarEventDialogProps = {
   onCreatingChange: (creating: boolean) => void;
 };
 
-// A new event, or the one the address names, open in the same editable dialog.
 export const CalendarEventDialog: FC<CalendarEventDialogProps> = ({
   calendar,
   creating,

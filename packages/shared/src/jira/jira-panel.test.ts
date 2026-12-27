@@ -130,7 +130,6 @@ test('a board read from Jira matches statuses by id, so a rename in Jira keeps w
   );
   expect(boardStage(board, { status: 'Building', statusId: '3' })).toBe('building');
   expect(boardStage(board, { status: 'In Progress', statusId: '99' })).toBeUndefined();
-  // The built-in board's ids are placeholders, so it goes by name.
   expect(boardStage(DEFAULT_JIRA_BOARD, { status: 'In Progress', statusId: '3' })).toBe('building');
 });
 
@@ -159,7 +158,6 @@ test('a sub-task is a card of its own once it leaves its parent’s column', () 
     ),
   ).toEqual(['PROJ-3', 'PROJ-4']);
 
-  // The column, not the status: QA Passed shares In QA's column, so it stays on its parent's card.
   expect(
     cardKeys(
       [{ key: 'PROJ-1', status: 'In QA' }],

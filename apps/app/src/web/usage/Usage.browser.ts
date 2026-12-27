@@ -349,7 +349,6 @@ test.describe('on a phone', () => {
               '.limits-window-name, strong, .limits-reset, .limits-amount',
             ),
           ].map((part) => {
-            // Where the text shows: text that spills out of its box counts, clipped text doesn't.
             const range = document.createRange();
 
             range.selectNodeContents(part);

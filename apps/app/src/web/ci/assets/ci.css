@@ -15,8 +15,6 @@
   text-decoration: none;
 }
 
-/* A chip that knows where its ticket or pull request stands splits in two: the key, then the
-   status on a tint of its stage color, still one link. */
 .header-link:has(> .status-label) {
   overflow: hidden;
   padding-right: 0;
@@ -50,8 +48,6 @@ a.header-link:hover {
   white-space: nowrap;
 }
 
-/* A chat's chip drops its link from an × at its end, shown on hover or keyboard focus and always
-   on touch. */
 .header-link-group > .header-link-remove {
   display: none;
   min-width: 30px;
@@ -138,8 +134,6 @@ a.header-link:hover {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* A pull request in the header's menu: its state in the icon column, beside the first line, then
-   repo#number with where it stands at the far end, and its title below. */
 .run-actions-menu .pull-state-icon {
   align-self: start;
   margin-top: 2px;

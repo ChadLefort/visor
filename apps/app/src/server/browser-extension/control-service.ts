@@ -29,7 +29,6 @@ export const createExtensionControlService = (options: Options) => {
   const { link, origin } = options;
   const listeners = new Set<(key: string) => void>();
 
-  // Only this instance's conversations; a linked one reads its own tabs from here when it fetches.
   const broker = createExtensionControl({
     onChange: (grantOrigin, key) => {
       if (grantOrigin === origin) for (const listener of listeners) listener(key);

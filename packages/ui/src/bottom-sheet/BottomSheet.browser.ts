@@ -22,7 +22,6 @@ const dismissed = async (page: Page) => {
 };
 
 const checkScrollingAndTabOrder = async (page: Page) => {
-  // The dialog takes focus once it has settled, which can be a while after it shows.
   await expect(page.locator('[role=dialog]:focus-within')).toBeAttached();
   expect(
     await page.locator('.bottom-sheet-content').evaluate((content) => {

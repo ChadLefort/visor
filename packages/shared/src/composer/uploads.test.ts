@@ -37,7 +37,6 @@ test('a message of only files, and text that just mentions a paperclip, both rea
   expect(formatSize(5 * 1024 * 1024)).toBe('5.0 MB');
 });
 
-// The iPhone app reads the same file, so its copy of these rules can't drift from them.
 test('the cases the phone shares read the same here', () => {
   for (const { bytes, text } of fixtures.sizes) expect(formatSize(bytes)).toBe(text);
 

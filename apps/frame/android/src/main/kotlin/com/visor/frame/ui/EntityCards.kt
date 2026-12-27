@@ -203,10 +203,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
   private var sending = false
   private var queued: Double? = null
 
-  /**
-   * Sends one target at a time, so two can't reach Home Assistant out of order and leave it on the
-   * older; a drag that moves on while one is on its way sends only where it ended up.
-   */
   private fun send(entity: Entity, value: Double) {
     if (sending) {
       queued = value

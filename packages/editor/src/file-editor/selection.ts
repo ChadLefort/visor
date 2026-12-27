@@ -56,7 +56,6 @@ const walkingFrom = (view: EditorView) => {
 };
 
 const select = (view: EditorView, anchor: number, head: number) => {
-  // A whole-line selection would stretch whatever it's given to whole lines.
   if (selectingLines(view)) leaveVisual(view);
 
   view.dispatch({ selection: { anchor, head }, scrollIntoView: true, userEvent: 'select' });

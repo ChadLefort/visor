@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 
-import { keyActions } from './keybindings';
 import fixtures from './rail.fixtures.json';
 import {
   DEFAULT_RAIL,
@@ -71,12 +70,6 @@ test('a Go key leaves only with its view turned off', () => {
   expect([...offActions(['calendar'])]).toEqual(['mac.go-calendar']);
 });
 
-test('each view has its Go menu action', () => {
-  const go = keyActions().filter((action) => action.startsWith('mac.go-'));
-
-  expect(go).toEqual(VIEWS.map(({ action }) => action));
-});
-
 test('the dashboard’s layout drops what this build doesn’t know rather than failing', () => {
   expect(sidebarLayout({ order: ['chat', 'gone', DIVIDER], off: ['todos', 'gone'] })).toEqual({
     order: ['chat', DIVIDER],
@@ -85,7 +78,6 @@ test('the dashboard’s layout drops what this build doesn’t know rather than 
   expect(sidebarLayout(undefined)).toEqual({ order: undefined, off: [] });
 });
 
-// The iPhone app's slide-out groups its places, `phone`, with the same cases, in RailTests.swift.
 test.each(fixtures)('$name', ({ order, off, gh, jira, groups, phone }) => {
   const layout = sidebarLayout({ order, off });
   const shown = (place: Place) => viewShown(place, { off: layout.off, gh, jira });

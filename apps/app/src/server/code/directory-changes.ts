@@ -5,7 +5,6 @@ import type { CodeChanges } from '@visor/shared/code/code';
 
 // Long enough to gather an agent's burst of writes into one look, short enough to read as live.
 const GATHER_MS = 300;
-// More than this at once, like switching branches, is "look again" rather than a list.
 const MAX_PATHS = 200;
 
 export type ChangeListener = { change: (changes: CodeChanges) => void; ended: () => void };

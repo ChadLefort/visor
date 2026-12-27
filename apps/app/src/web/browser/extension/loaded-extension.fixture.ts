@@ -75,7 +75,6 @@ export const test = base.extend<
         await rm(root, { recursive: true, force: true });
       }
     },
-    // Both builds, once a worker, apart from any one test's time.
     { scope: 'worker', timeout: 60_000 },
   ],
   sourceUrl: [
@@ -92,7 +91,6 @@ export const test = base.extend<
   loaded: async ({ context, page, openExtensionDraft, sourceUrl }, use) => {
     const draft = await openExtensionDraft();
 
-    // The desktop window listens once the extension below pairs.
     await page.locator('[data-seed]').click();
 
     const id = await extensionId(context);

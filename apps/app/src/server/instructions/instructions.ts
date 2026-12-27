@@ -37,7 +37,6 @@ export const linkTarget = async (path: string) => {
   try {
     if ((await lstat(path)).isSymbolicLink()) return resolve(dirname(path), await readlink(path));
   } catch (error) {
-    // A file that isn't there yet has no link; anything else is worth knowing about.
     if (!isMissing(error)) logger.warn('Instructions link could not be read: {error}', { error });
   }
 
@@ -106,7 +105,6 @@ export const createInstructions = (directory: string) => {
 
 export type Instructions = ReturnType<typeof createInstructions>;
 
-// Read each turn, so a save reaches the next reply. Missing or empty, there's no section.
 export const createInstructionsExtension = (instructions: Instructions) =>
   defineExtension({
     name: 'durable.instructions',

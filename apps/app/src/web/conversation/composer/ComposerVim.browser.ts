@@ -2,9 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
-// Stays in a browser: it drives CodeMirror's Vim mode with trusted key presses, at desktop and
-// phone widths.
-
 const vimStateSchema = z.object({
   text: z.string(),
   cursor: z.number(),
@@ -324,8 +321,6 @@ const fileChip = (page: Page) =>
   page.locator('.cm-content [data-mention="file"][title="a/app.ts"]');
 
 test('a file mention takes its keys first, and only opens while typing', async ({ page }) => {
-  // Resting after an @ in normal mode isn't typing one. The menu would open as the page renders
-  // the text, so it's checked a frame after that.
   await run(page, 'see @app now', 8, []);
   await expect(page.locator('.composer')).toHaveAttribute('data-vim', 'normal');
   await expect(page.locator('.cm-content')).toHaveText('see @app now');

@@ -73,11 +73,6 @@ const graphed = (id: string, entity: LiveEntity | undefined) => {
   );
 };
 
-/**
- * Means of `count` buckets `bucket` seconds long from `start`, oldest first. A quiet bucket carries
- * the value before it, since a sensor that didn't change still read the same; nothing is drawn
- * before the first reading.
- */
 const bucketMeans = (samples: Sample[], start: number, bucket: number, count: number) => {
   const sums = new Array<number>(count).fill(0);
   const counts = new Array<number>(count).fill(0);
@@ -256,7 +251,6 @@ export const readSensorRange = async (
   };
 };
 
-// Runs `task` one at a time while `ready`; asked again meanwhile, it runs once more after.
 const oneAtATime = (task: () => Promise<void>, ready: () => boolean) => {
   let running = false;
   let again = false;
@@ -302,7 +296,6 @@ export const createFrameHistory = ({
   const load = async () => {
     const ids = tracked();
 
-    // Set as the read starts, so changes heard meanwhile don't ask for the same entities again.
     loadedFor = ids.join('\n');
 
     const next = ids.length ? await readFrameHistory(live, ids, now()) : {};
@@ -318,7 +311,6 @@ export const createFrameHistory = ({
   const run = oneAtATime(
     () =>
       load().catch((error: unknown) => {
-        // The next change or tick tries again.
         loadedFor = undefined;
         logger.warning('Sensor history could not be read: {error}', {
           error: error instanceof Error ? error.message : 'unknown',
@@ -328,7 +320,6 @@ export const createFrameHistory = ({
   );
 
   const changed = ({ entities: ids, connected }: LiveChange) => {
-    // Connecting, or a card's entity first reporting, may change what's graphed.
     if (connected && (ids.size === 0 || tracked().join('\n') !== loadedFor)) run();
   };
 

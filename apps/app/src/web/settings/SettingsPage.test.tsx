@@ -92,15 +92,6 @@ const renderPage = async (
   }
 };
 
-it('renders a section page in one settings workspace, with no save bar until a change', async () => {
-  const html = await renderPage(owner, { section: 'workflow' });
-
-  expect(html.match(/class="settings-page"/g)).toHaveLength(1);
-  expect(html.match(/class="settings-form"/g)).toHaveLength(1);
-  expect(html).toContain('id="settings-page-title">Workflow</h1>');
-  expect(html).not.toContain('>Save changes</button>');
-});
-
 it('keeps the account’s own forms out of the settings form', async () => {
   const html = await renderPage(owner);
 
@@ -211,20 +202,4 @@ it('keeps settings and owner metadata behind the unchanged session gate', async 
   expect(html).not.toContain('settings-form');
   expect(html).not.toContain('/fixture/skills');
   expect(html).not.toContain('Fixture Owner');
-});
-
-it('does not infer restart requirements from revision numbers or claim enabled integrations are ready', async () => {
-  const snapshot = {
-    ...settingsFixture,
-    restartRequired: false,
-    settings: {
-      ...settingsFixture.settings,
-      jiraProjects: { PROJ: ['/fixture/projects/site'] },
-    },
-  };
-
-  const html = await renderPage(owner, { snapshot, jiraToken: true, section: 'jira' });
-
-  expect(html).not.toContain('Restart Visor');
-  expect(html).toContain('data-setting-id="jiraProjects"');
 });

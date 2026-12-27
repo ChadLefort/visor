@@ -1,7 +1,6 @@
 import type { PullRequest } from '../chats/ticket';
 import { parsePullUrl } from './github';
 
-/** `repo#12`, short enough for a button; the owner shows when two repositories share a name. */
 export const pullLabel = (pull: PullRequest, all: PullRequest[] = [pull]) => {
   const parts = parsePullUrl(pull.url);
 

@@ -53,7 +53,6 @@ const pinned = async (page: Page) => {
   return page.locator('.keybind-group h3').nth(index);
 };
 
-// The bar and pinned heading meet with no gap, and the toolbar's opaque veil covers WebKit lag.
 const expectFlush = async (page: Page) => {
   const heading = await pinned(page);
   const bar = page.locator('.settings-keyboard .settings-panel-toolbar');
@@ -188,8 +187,6 @@ for (const [name, width, height] of [
 
     expect(rowBox?.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
 
-    // With Vim on, k up from the top row brings the row above out from under the heading, and
-    // Ctrl+K reaches the bar. A phone's rows take neither yet, with or without the pinned bar.
     if (name === 'phone') return;
 
     await page.evaluate('setVimMode(true)');

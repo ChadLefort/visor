@@ -5,7 +5,6 @@ import { shortDay } from './layout-editor';
 export const FRAME_APP_INTRO =
   'Android installs it after one tap on the frame, or by itself when the app is device owner.';
 
-// Like "430F70E2…050B": enough of the certificate's fingerprint to tell two keys apart.
 export const shortFingerprint = (fingerprint: string) =>
   `${fingerprint.slice(0, 8).toUpperCase()}…${fingerprint.slice(-4).toUpperCase()}`;
 

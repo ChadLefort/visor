@@ -144,7 +144,6 @@ test('Space c p previews Markdown over the editor, which keeps its edits', async
   await typeSequence(page, ' cp');
   await expect(preview.locator('strong')).toHaveText('bold');
   await expect(preview).toContainText('zz');
-  // A see-through window look shows what's under the preview, so the file there is hidden.
   await expect(page.locator('.file-editor-surface')).toHaveCSS('visibility', 'hidden');
   await expect(preview.locator('img')).toHaveCount(0);
 

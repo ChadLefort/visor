@@ -49,7 +49,6 @@ type Run = {
   port?: number;
 };
 
-// Runs a sign-in against a stand-in for OpenAI, so nothing here leaves the machine.
 const run = async ({ answer, controller = new AbortController(), port = 0 }: Run) => {
   let page: URL | undefined;
   const bodies: URLSearchParams[] = [];

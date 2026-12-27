@@ -70,7 +70,6 @@ const swapOf = (stats: Stats): ServerUsage | undefined => {
     : undefined;
 };
 
-/** Bytes a second each way, from newer agents' bytes or older agents' megabytes. */
 const networkOf = (stats: Stats) =>
   stats.b
     ? { sent: stats.b[0], recv: stats.b[1] }

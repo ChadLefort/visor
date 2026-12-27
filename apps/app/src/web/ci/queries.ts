@@ -73,7 +73,6 @@ const LIVE_MS = 20_000;
 const unfinished = (items: { finished: boolean }[] | undefined) =>
   Boolean(items?.some((item) => !item.finished));
 
-// A read that failed, like one after the PR closed, stops polling until the owner refreshes.
 const live = <T>(query: Query<T>, going: boolean) =>
   query.state.status !== 'error' && going ? LIVE_MS : false;
 

@@ -17,7 +17,6 @@ import { filterSymbols, firstMatch, matchIn, parentIds } from './tree';
 import type { SymbolNode } from './tree';
 import './assets/symbols.css';
 
-// It's on the right, so it grows as the handle goes left.
 const WIDTH = {
   label: 'Resize symbols',
   ...SYMBOL_MAP_WIDTH,
@@ -125,7 +124,6 @@ const useSymbolRows = ({ file, symbols, trail }: SymbolRowsProps) => {
   };
 };
 
-// Keyed by file, so what's closed and filtered belongs to the file it was done in.
 const SymbolRows: FC<SymbolRowsProps> = (props) => {
   const { query, setQuery, shown, activeId, expanded, setExpanded, go } = useSymbolRows(props);
   const field = useRef<HTMLInputElement>(null);
@@ -219,7 +217,6 @@ const SymbolPanel: FC<SymbolPanelProps> = ({ style, ref }) => {
 
   useEffect(showingSymbolPanel, []);
 
-  // Showing this is asking for the server, which with editing off doesn't start until something does.
   useEffect(() => {
     void file?.startServer();
   }, [file]);

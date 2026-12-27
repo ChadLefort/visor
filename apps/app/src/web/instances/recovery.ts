@@ -64,7 +64,6 @@ const updatedPages = (
   return Object.fromEntries(entries.slice(-(MAX_INSTANCES + 1)));
 };
 
-// Read again first, so a change here can't drop one another window just made.
 const changeResume = (change: (resume: Resume) => Resume) =>
   recovery.setState({ resume: change(latest(recovery).resume) });
 
@@ -100,7 +99,6 @@ export const rememberInstance = (url: string | null, page = '/') => {
   });
 };
 
-/** Recovery needs addresses, not credentials, settings or conversation contents. */
 export const rememberOfflineInstances = (instances: readonly Instance[]) => {
   const saved = kept(instances);
 

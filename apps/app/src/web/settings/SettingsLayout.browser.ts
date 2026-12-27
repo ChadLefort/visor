@@ -6,8 +6,6 @@ import { crowdingFrameButtons, drawFrameButtons } from '~/desktop/frame-buttons.
 
 import { expectSettingsDocumentStill, openSettingsLayout } from './settings-layout.fixture';
 
-// Stays in Chrome: these check layout, scrolling, sizes, reloads and Vim keys, which need a real page.
-
 const COLLAPSED = '.settings-nav[data-collapsed]';
 
 const sidebarToggle = (page: Page) => page.locator('.sidebar-toggle').first();
@@ -267,7 +265,6 @@ const resizeBy = async (page: Page, distance: number) => {
 };
 
 const savedWidths = async (page: Page) => {
-  // What this browser keeps, and what the backend keeps for every window.
   const [stored, appearance] = await Promise.all([
     page.evaluate(() => localStorage.getItem('visor:layout:preferences')),
     page.evaluate(async () => {

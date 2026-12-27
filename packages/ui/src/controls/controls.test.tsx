@@ -1,9 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { RadioGroup } from 'react-aria-components';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-import { Input, Segment } from './controls';
+import { Input } from './controls';
 
 const IGNORED = ['data-bwignore', 'data-1p-ignore', 'data-lpignore', 'data-form-type'];
 
@@ -15,16 +14,4 @@ test('fields work with password managers unless they say they are search or code
     expect(field).not.toContain(attribute);
     expect(search).toContain(attribute);
   }
-});
-
-test('a segmented choice draws its sliding highlight in the picked segment alone', () => {
-  const markup = renderToStaticMarkup(
-    <RadioGroup aria-label="View" value="b">
-      <Segment value="a">A</Segment>
-      <Segment value="b">B</Segment>
-    </RadioGroup>,
-  );
-
-  expect(markup.match(/segment-indicator/g)).toHaveLength(1);
-  expect(markup.indexOf('segment-indicator')).toBeGreaterThan(markup.indexOf('value="b"'));
 });

@@ -27,7 +27,6 @@ const popupBox = () => {
   return dom;
 };
 
-// Inside its own element, since the box's padding is for what's within a tooltip.
 const openAtCursor = (view: EditorView, box: HTMLElement) => {
   const dom = document.createElement('div');
 

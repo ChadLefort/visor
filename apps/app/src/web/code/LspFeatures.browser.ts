@@ -1,5 +1,3 @@
-// In a real browser, with TypeScript's own server over the language server's stream: symbols,
-// problems, highlights, hints, imports, renames and their undo, two panes, and Copilot's stand-in.
 import type { Page } from '@playwright/test';
 import {
   backendCaughtUp,
@@ -28,7 +26,6 @@ console.log(alpha, zeta, wrong, total([1], 2));
 
 const OTHER = `export const alpha = 1;\nexport const zeta = 2;\nexport function totally() {}\n`;
 
-// In the program but not in the Code view's list, as anything Git ignores would be.
 const SECRET = `export function totalSecret() {}\n`;
 
 const USER = `import { total } from './app';\n\nexport const used = total([1]);\n`;
@@ -67,7 +64,6 @@ const test = base.extend<{ openLsp: (options?: LspOptions) => Promise<Project> }
           ...(twice ? { twice: '' } : {}),
         })}`,
       });
-      // The error's mark means the server's up and has read the file. Reading doesn't start one.
       await expect(
         page.locator(readOnly ? '.cm-content' : '.cm-lintRange-error').first(),
       ).toBeAttached();
@@ -148,14 +144,12 @@ test('other uses of the symbol light up where the cursor settles, and typing ask
   page,
   openLsp,
 }) => {
-  // The page's clock, so the pause before an ask can be run out at once.
   await page.clock.install();
 
   const { sent } = await openLsp();
   const uses = page.locator('.cm-lsp-use, .cm-lsp-use-write');
   const highlights = () => asked(sent, 'textDocument/documentHighlight');
 
-  // Onto `sum`, whose declaration and `+=` write and whose `return` reads.
   await keys(page, 'jjjww');
   expect((await cursorLine(page).textContent())?.trim()).toBe('let sum = start;');
   await expect(uses).toHaveText(['sum', 'sum', 'sum']);
@@ -270,7 +264,6 @@ test('with editing off nothing starts until asked, then finding your way works',
   await expect(page.locator('.finder-row').first()).toBeAttached();
 });
 
-// `total`, where it's declared, which also changes the file importing it.
 const askRename = async (page: Page) => {
   await keys(page, 'jjww');
   await typeSequence(page, ' cr');

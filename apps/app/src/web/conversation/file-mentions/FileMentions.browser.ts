@@ -120,8 +120,6 @@ const searchFor = async (page: Page) => {
   await expect.poll(async () => (await searches(page)).length).toBe(before + 1);
 };
 
-// Moves time on a few milliseconds at a time, well inside the menu's wait, until the answer shows:
-// the search answers on a timer, and the query cache hands it on with another.
 const untilShown = (page: Page, path: string) =>
   expect
     .poll(async () => {

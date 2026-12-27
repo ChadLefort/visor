@@ -137,8 +137,6 @@ export const parseExchange = (value: unknown) => {
     throw new RequestError('unavailable', NEWER_PEER);
   }
 
-  // An older one reads the shared settings another way, the password among them, so nothing is
-  // traded with it until it's updated.
   if ((parsed.data.version ?? 0) < LINK_VERSION) {
     throw new RequestError(
       'unavailable',
@@ -439,8 +437,6 @@ export const unlink = async (state: LinkState) => {
   await state.options.setInstances([]);
 };
 
-// Whether the value went in here. A storage failure is tried again on the next trade; a value this
-// instance turned down as invalid waits for a newer one.
 const install = async (
   state: LinkState,
   field: Field,

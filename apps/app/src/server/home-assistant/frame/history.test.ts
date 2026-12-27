@@ -160,7 +160,6 @@ test('a refresh reads again only when the cards graph other entities, and resend
   expect(asked('recorder/statistics_during_period')).toHaveLength(1);
   history.refresh();
 
-  // A read the first refresh started would run before this one, which reads both cards again.
   cards.push('climate.hall');
   history.refresh();
   await eventually(() => heard() === 2);

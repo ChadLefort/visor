@@ -86,7 +86,6 @@ export const combineRuns = (results: Result[]): Result => {
     dirty: results.some((result) => result.dirty),
     durationMs: Math.round(median(results.map((result) => result.durationMs))),
     runs: results.length,
-    // A budget lives with the measuring code, so the baseline keeps only what was measured.
     metrics: latest.metrics.map(({ budget: _budget, target: _target, ...metric }): Metric => {
       const values = valuesOf(results, metric.name);
       const noise = appLane(latest.machine.platform) && noiseOf(values);
@@ -105,10 +104,6 @@ const spreadFlag = (used: number, blind: boolean) => {
   return used >= 0.5 ? 'tight' : '';
 };
 
-/**
- * Each metric's spread across repeat runs, max minus min, beside the change its tolerance allows
- * from the median. A spread near the allowance means a comparison could flag noise.
- */
 export const formatSpreads = (results: Result[], combined: Result) =>
   table([
     ['metric', 'median', 'spread', '% of median', 'tolerance', '% of median', 'uses', ''],

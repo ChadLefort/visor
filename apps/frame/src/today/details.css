@@ -1,9 +1,3 @@
-/*
- * Today's details. An event or a todo is a card over the tab, which stays in view behind the
- * scrim's tint (no blur, as the frame's base rules); a chat is a full screen, read only, with a
- * bar that starts a voice satellite in place of a composer.
- */
-
 .item-modal {
   align-items: flex-start;
   padding-top: 120px;
@@ -213,7 +207,6 @@
   list-style: none;
 }
 
-/* The newest at the foot when the conversation is short. */
 .chat-messages > :first-child {
   margin-top: auto;
 }

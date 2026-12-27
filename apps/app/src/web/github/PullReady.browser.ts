@@ -3,7 +3,6 @@ import type { GithubPullDetail } from '@visor/shared/github/github';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// The draft, merge, ordering and unavailable flows are in PullReady.test.tsx.
 const detail = (): GithubPullDetail => ({
   pull: {
     repository: 'fixture/ready',
@@ -113,9 +112,7 @@ const fixture = async (page: Page, openFixture: OpenFixture, data = detail()) =>
   };
 };
 
-// A click on a desktop, a tap on a phone once nothing is still sliding in.
 const press = async (page: Page, selector: string) => {
-  // The first match, as the sidebar's ready button comes before its merge button.
   const target = page.locator(selector).first();
 
   if ((page.viewportSize()?.width ?? 0) >= 760) {

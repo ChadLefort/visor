@@ -5,7 +5,6 @@ import { isGeneralChat } from '@visor/shared/chats/ticket';
 
 import { readOwnedItem } from '~/server/workflow/documents';
 
-// Prompts and tools inherit the same capabilities from the owning conversation.
 export const isPersonalConversation = async (
   read: DocumentReader,
   id: ConversationId,

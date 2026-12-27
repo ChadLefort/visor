@@ -86,8 +86,6 @@ export const Workspace = ({ canLogout }: { canLogout: boolean }) => {
   const isMobile = useIsMobile();
   const tiled = useTiled();
 
-  // The fixed rail leaves the native buttons beside it, including in Code, and they stay there in
-  // focus mode, where the navigation button takes the rail's corner.
   const rail = !isMobile;
 
   useEffect(() => {

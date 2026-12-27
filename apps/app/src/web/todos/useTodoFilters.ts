@@ -69,8 +69,6 @@ export const useTodoFilters = () => {
     setProjects: (projects: string[]) => change({ projects: listValue(projects), show: undefined }),
     setGeneral: (on: boolean) => change({ show: on ? 'general' : undefined, projects: undefined }),
     search: typed.change,
-    // Both clear the search, so whichever lands last leaves it clear. Clear itself goes away, so
-    // focus goes to the search, or the button that opens it.
     clear: () => {
       typed.change('');
       change(CLEARED);

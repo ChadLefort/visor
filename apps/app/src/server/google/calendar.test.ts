@@ -50,7 +50,6 @@ test('lists the calendars the agent sees, by name, and which it may add to', asy
     },
   });
 
-  // Google's color comes along only as #rrggbb.
   expect(await createGoogleCalendar(gws).calendars()).toEqual([
     { id: 'agent@example.com', name: 'agent@example.com', writable: true },
     { id: 'owner@example.com', name: 'Chell’s', writable: false, color: '#f691b2' },

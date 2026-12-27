@@ -157,8 +157,6 @@
   list-style: none;
 }
 
-/* One column for each environment, side by side, so a bigger deploy grows across, not down. A
-   narrow window takes them two at a time. */
 .deploy-env-groups {
   display: grid;
   grid-template-columns: repeat(var(--env-columns, 1), minmax(0, 1fr));
@@ -318,7 +316,6 @@
   rotate: 180deg;
 }
 
-/* Only an open panel is a grid with gaps, so a closed one adds no height under its row. */
 .deploy-run[data-expanded] .deploy-run-panel {
   display: grid;
   gap: var(--space-3);
@@ -340,7 +337,6 @@
   padding: 0;
 }
 
-/* Databases purple, APIs orange, clients blue, wherever an app shows. Red stays for production. */
 .deploy-app-icon {
   flex-shrink: 0;
 }

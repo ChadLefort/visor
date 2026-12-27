@@ -8,7 +8,6 @@ import fixtures from './git.fixtures.json';
 const decodes = (schema: z.ZodMiniType, value: unknown) =>
   z.safeParse(schema, value).error?.message;
 
-// The iPhone app decodes the same answers in its Git tests.
 test('the shared Git answers decode', () => {
   expect(
     [

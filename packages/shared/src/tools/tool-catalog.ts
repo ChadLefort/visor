@@ -43,7 +43,6 @@ export type ToolMetadata = {
   actions?: { readonly [action: string]: ActionMetadata };
 };
 
-// Missing flags are false; tools without a scope are available to every conversation.
 export const TOOL_CATALOG = {
   read: { label: 'Read', kind: 'file', icon: 'file', batch: 'read', role: 'read' },
   write: { label: 'Write', kind: 'edit', icon: 'edit', batch: 'write', role: 'write' },
@@ -67,7 +66,6 @@ export const TOOL_CATALOG = {
   },
   link: { scope: 'development' },
   comment: { scope: 'development' },
-  // Antigravity's own turn, which the provider asks for in place of a model's reply.
   antigravity: { hidden: true, deferred: true },
   ask: { label: 'Ask a question', icon: 'question', standalone: true, hiddenUnless: 'waiting' },
   nothing_to_add: { hidden: true, required: true, deferred: true },
@@ -308,10 +306,6 @@ export const toolInfo = (name: string): ToolMetadata | undefined => {
   return found && TOOL_CATALOG[found];
 };
 
-/**
- * A hidden tool that waits to be loaded is one Visor gives a conversation itself, once it applies,
- * so `tool_search` never loads it and Settings never lists it.
- */
 export const offeredByVisor = (name: string) => {
   const info = toolInfo(name);
 

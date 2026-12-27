@@ -1,5 +1,3 @@
-/* What every Visor page starts from: its fonts, default palette, resets and the few shared
-   pieces outside components.css. The extension popup loads only this, not the app's styles. */
 @font-face {
   font-family: Roboto;
   src: url('../fonts/roboto.woff2') format('woff2');
@@ -103,7 +101,6 @@ select {
   touch-action: manipulation;
 }
 
-/* :where keeps this default below any component's own focus rule, such as an inset ring. */
 :where(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -113,14 +110,10 @@ select {
   outline: none;
 }
 
-/* A ring follows its element's corners, so whatever has none of its own gets small ones while it
-   shows a ring. The layer puts this under every component's radius. A link in running text gets
-   smaller ones, and a clicked text field, which shows no ring, keeps its own. */
 @layer base {
   :where(
     :is(button, a, input, textarea, select, summary, [tabindex]):not([data-rac]):focus-visible,
     [data-focus-visible],
-    /* A multi-part field rings on its wrapper, which never has focus itself (components.css). */
     :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
     .field-ring[data-vim-mode]:has(input:focus),
     [data-vim-mode] > .field-ring:has(input:focus),
@@ -140,8 +133,6 @@ select {
   }
 }
 
-/* A link in running text or a text button has no padding, so its ring sits just outside the words
-   rather than over them. */
 :where(p, li, dd, td, th, blockquote, figcaption)
   a:not([class]):is(:focus-visible, [data-focus-visible]),
 .text-button:is(:focus-visible, [data-focus-visible]) {

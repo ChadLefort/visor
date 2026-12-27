@@ -141,7 +141,6 @@ test('moving keeps four lines in view past the cursor, both ways', async ({ page
   const height = await page.locator('.cm-scroller').evaluate((scroller) => scroller.clientHeight);
   const screenful = Math.ceil(height / 23) + 10;
 
-  // The last key's scroll lands on a later frame.
   await page.keyboard.type('j'.repeat(screenful));
   await expect.poll(async () => (await cursorRoom(page)).below).toBeGreaterThanOrEqual(4 * 23 - 1);
   expect((await cursorRoom(page)).below).toBeLessThan(5 * 23);
@@ -232,7 +231,6 @@ test('Ctrl-Space opens them too, and they don’t open by themselves', async ({
   await expect(suggestions(page)).toHaveCount(0);
   await expect(status(page)).toContainText('NORMAL');
 
-  // Not from normal mode, where Ctrl-N is Vim's and Ctrl-Space has nothing to type into.
   await page.keyboard.press('Control+Space');
   await page.clock.runFor(150);
   await expect(suggestions(page)).toHaveCount(0);

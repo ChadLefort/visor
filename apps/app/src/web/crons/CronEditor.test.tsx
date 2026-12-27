@@ -20,7 +20,6 @@ afterEach(() => {
   else Reflect.deleteProperty(navigator, 'userAgent');
 });
 
-// A new cron from a template, with one script to pick, saving through a fixture backend.
 const openEditor = async () => {
   const saved: unknown[] = [];
   const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } });

@@ -120,7 +120,6 @@ private func theActivityShowsWhatTheServerPushes(_ item: RunsCase) throws {
   #expect(runs.map(\.isChat) == [false, true])
   #expect(runs.map(\.chat) == [nil, true])
 
-  // A ticket's run leaves the flag out, as the server's does, so the two compare equal.
   let encoded = try #require(String(data: JSONEncoder().encode(runs[0]), encoding: .utf8))
 
   #expect(!encoded.contains("chat"))

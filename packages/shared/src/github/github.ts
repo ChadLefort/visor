@@ -131,7 +131,6 @@ export const GithubPullSchema = z.object({
   // oxlint-disable-next-line visor/comments
   /** Left out where gh's JSON can't say, as `gh pr list` has no viewerCanUpdate. */
   editable: z.optional(z.boolean()),
-  /** The head commit, so a check that fails again on a new push is a new failure. */
   head: z.optional(z.string()),
   stack: z.optional(GithubStackPlaceSchema),
   linked: z.optional(z.boolean()),
@@ -143,8 +142,6 @@ export const GithubPullSchema = z.object({
 
 export type GithubPull = z.infer<typeof GithubPullSchema>;
 
-// GitHub's words for a pull request's state, review decision and mergeability, as the app spells
-// them; anything else is open, unreviewed or not yet known.
 export const GITHUB_PULL_STATES: Record<string, GithubPull['state']> = {
   CLOSED: 'closed',
   MERGED: 'merged',
@@ -232,7 +229,6 @@ export type GithubCheck = z.infer<typeof GithubCheckSchema>;
 
 export const GithubCommentSchema = z.object({
   author: z.string(),
-  /** Their photo on GitHub's avatar host, which the app serves through its own route. */
   avatar: z.optional(z.string()),
   body: z.string(),
   createdAt: z.string(),
@@ -269,7 +265,6 @@ export const GithubReviewerSchema = z.object({
   login: z.string(),
   avatar: z.optional(z.string()),
   state: z.enum(['requested', 'approved', 'changes', 'commented']),
-  /** A team's slug, which asks it again or takes it off; people go by their login. */
   team: z.optional(z.string()),
 });
 
@@ -294,7 +289,6 @@ export const GithubMergeSchema = z.object({
   status: GithubMergeStatusSchema,
   /** An admin can merge a blocked or behind pull request anyway. */
   bypass: z.boolean(),
-  /** The head commit the page shows; a merge of anything newer fails. */
   head: z.string(),
   merged: z.optional(
     z.object({
@@ -455,7 +449,6 @@ export const GithubViewedInputSchema = z.object({
 
 export type GithubViewedFiles = { paths: string[] };
 
-/** A GitHub user or organization login, which goes into a request as it is. */
 export const GITHUB_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
 const TEAM = /^[A-Za-z0-9][\w.-]{0,99}$/;
@@ -471,7 +464,6 @@ export const GithubReviewerChangeSchema = z
     ),
   })
   .check(
-    // A team goes by its name, which needn't look like a login.
     z.refine(
       ({ login, team }) => GITHUB_LOGIN.test(login) || (team !== undefined && Boolean(login)),
       {
@@ -485,10 +477,6 @@ export type GithubReviewerChange = z.infer<typeof GithubReviewerChangeSchema>;
 const headCommit = (error: string) =>
   z.string({ error }).check(z.regex(/^[0-9a-f]{40}$/, { error }));
 
-/**
- * The owner merging a pull request from its page, as of the head commit they saw. In a stack it
- * takes the open pull requests below it too. `bypass` skips the rules an admin may skip.
- */
 export const GithubMergeInputSchema = z.object({
   method: z.enum(GITHUB_MERGE_METHODS, { error: 'Choose how to merge.' }),
   head: headCommit('Reload the pull request and merge again.'),
@@ -497,10 +485,6 @@ export const GithubMergeInputSchema = z.object({
 
 export type GithubMergeInput = z.infer<typeof GithubMergeInputSchema>;
 
-/**
- * How a merge ended: `pending` is still running on GitHub after Visor stopped waiting, and
- * `enqueued` joined a merge queue.
- */
 export const GithubMergeResultSchema = z.object({
   status: z.enum(['merged', 'enqueued', 'pending']),
 });

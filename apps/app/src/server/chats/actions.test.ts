@@ -236,7 +236,6 @@ const pullAnswer = JSON.stringify({
 
 type Read = (answer: string | Error) => void;
 
-// GitHub through a stand-in gh whose pull request read waits until the test answers it.
 const openWithPull = async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-chat-pull-'));
   const reads: Read[] = [];
@@ -324,8 +323,6 @@ it('starts a chat from a pull request at once, and links its ticket when GitHub 
     const system = (request?: TranscriptContext) =>
       request?.messages.filter((message) => message.role === 'system');
 
-    // The agent hears of it in a note that only appends: the prompt's sections stay as they were,
-    // rather than all being sent again around a new one.
     expect(system(next)).toEqual(system(first));
     expect(JSON.stringify(next?.messages)).toContain('This chat is about Jira PROJ-5334');
     expect(JSON.stringify((await app.conversations.snapshot(started.key)).messages)).not.toContain(
@@ -614,7 +611,6 @@ it("starts a chat in a project's worktree, as the project's, linked from the fir
 });
 
 it("starts the owner's chat in any directory of theirs, plain or a repository, and refuses the rest", async () => {
-  // A home of the test's own, which the app is told is the owner's: never the one the process has.
   const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-owner-home-')));
   const { app, requests } = await openWithWorktree(home);
   const plain = join(home, 'homelab');
@@ -728,8 +724,6 @@ it('sends literal text word for word: no skill, subagent, workflow or comment is
     expect(chat).toMatchObject({ literal: true });
   }
 
-  // The same text the owner wrote hands nothing to the instance it names: only the composer hands
-  // a chat to another instance, so the mention stays words for the agent here.
   const owners = createChatStarter({
     linkAdmittedChat: noPlanningLink,
     engine: () => engine,

@@ -44,7 +44,6 @@ it('applies a light theme with every color from its tokens and a near-black nigh
   expect(style['--text']).toBe(theme.tokens.text);
   expect(style['--night']).toBe('#000000');
   expect(style['--over-photo']).toMatch(/^rgba\(\d+, \d+, \d+, 0\.74\)$/);
-  // A light theme's dim is dark, so the night clock lifts it to read on black.
   expect(style['--night-text']).not.toBe(theme.tokens.dim);
 });
 

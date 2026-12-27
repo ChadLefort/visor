@@ -37,7 +37,6 @@ const levelOf = (value: string | undefined, field: string) => {
   return level;
 };
 
-// `provider/model` or `provider/model:level`; without a level, `thinking`, then `effort`.
 const modelOf = (slot: PiSlot, field: string) => {
   if (!slot.model) return undefined;
 
@@ -75,10 +74,6 @@ const slotOf = (slot: PiSlot, id: string, field: string, fallbackAgent?: string)
 const issueText = (error: z.core.$ZodError | { issues: readonly { message: string }[] }) =>
   error.issues[0]?.message ?? 'Its lineup is unreadable.';
 
-/**
- * A council's lineup from Pi's `bestOfN` block. No workers is one general helper and no reviewers
- * is one reviewer, which is the subagent named Reviewer when there is one. Throws what's wrong.
- */
 export const lineupOf = (bestOfN: unknown, reviewer: string | undefined): CouncilLineup => {
   const parsed = BestOfNSchema.safeParse(bestOfN ?? {});
 

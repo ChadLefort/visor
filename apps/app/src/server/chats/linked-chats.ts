@@ -34,7 +34,6 @@ import type { RemoteChats } from './remote-chats';
 import { reportOf } from './report-text';
 import type { StartChat, StartChatOn } from './start-chat-tool';
 
-/** The watcher of each chat run here for another instance, by its task id. */
 export const LinkedReportsDoc = defineDoc<{ tracked: Record<string, string> }>({
   kind: 'durable.linked-reports',
   version: 1,
@@ -117,7 +116,6 @@ const reportOutcomes = (
     try {
       await send(input.to.url, report);
     } catch (error) {
-      // The instance that asked refused it, so retrying can't help.
       if (error instanceof RequestError && error.code !== 'unavailable') {
         return finish('rejected');
       }
@@ -241,10 +239,6 @@ type LinkAccess = {
   ask: (url: string, path: typeof LINK_CHAT_PATH, body: unknown) => Promise<unknown>;
 };
 
-/**
- * A report the conversation reads like a background subagent's. Only one that `wake`s it starts a
- * turn; the rest join its context quietly.
- */
 type LinkedReportMessage = {
   content: string;
   requestId: string;
@@ -296,8 +290,6 @@ const goneMessage = (
   return `${round ? `${lead} ${wakeNote(round)}` : lead}\n\n${report || 'This chat is gone.'}`;
 };
 
-// The first paragraph is for the model; the transcript shows the rest under the instance's name.
-// The last report of those the conversation waits on wakes its agent, with what to do about it.
 const reportMessage = (
   caller: LinkMember,
   linkedReport: LinkedReport,

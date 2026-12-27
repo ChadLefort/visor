@@ -25,13 +25,11 @@ export const useStartJira = (key: string, onStarted: (ticket: string) => void) =
           json: workspaceRuntime === 'project' ? {} : { workspaceRuntime },
         }),
       ),
-    // No Try again: starting is work, and the Start control is still there for another go.
     onError: (error) => toast.error(`Couldn't start ${key}`, { error }),
     onSuccess: (ticket) => {
       client.setQueryData<JiraIssueDetail>(issueOptions(key).queryKey, (issue) =>
         issue ? { ...issue, started: true } : issue,
       );
-      // A new item opens at once, so the sidebar reads it now rather than at the next tick.
       void refreshDashboard(client);
       onStarted(ticket.key);
     },

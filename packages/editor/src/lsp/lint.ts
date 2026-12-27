@@ -40,7 +40,6 @@ export const lspLint = (directory: string, path: string) =>
         this.running = true;
 
         const { doc } = this.view.state;
-        // A lint that fails leaves the last results up; the next edit asks again.
         const problems = await lintCodeText(directory, path, doc.toString()).catch(() => null);
 
         this.running = false;

@@ -67,7 +67,6 @@ const fakeGateway = (
   start: async (next) => {
     connect(next);
     life.starts++;
-    // Settings waits on the connect; one that yields first shows whether saves overlap.
     // oxlint-disable-next-line visor/test-sleeps -- A turn of the event loop, not a wait for something.
     await Bun.sleep(0);
 
@@ -245,7 +244,6 @@ const openDiscordApp = async (
 
 type DiscordApp = Awaited<ReturnType<typeof openDiscordApp>>['app'];
 
-// A cron run's chat: on the dashboard while it's open, in the archived list once a clean run archives.
 const runChat = async (app: DiscordApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
   (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
@@ -313,7 +311,6 @@ describe('discord conversations', () => {
     ]);
     expect(discord.reactions.slice(0, 3)).toEqual(['+👀 dm-1/1', '-👀 dm-1/1', '+✅ dm-1/1']);
     expect(chat?.summary).toBe('What should I cook tonight?');
-    // Answered in the DM it was asked in, so Needs you leaves it to Discord.
     expect(chat && needsOwner({ ...chat, unseenCompletion: true })).toBe(false);
     expect(chat).toMatchObject({ origin: 'discord', repliedThere: true });
     expect(
@@ -417,7 +414,6 @@ describe('discord conversations', () => {
   test('in a server only a mention opens a thread, and the thread carries on without one', async () => {
     const { app, discord } = await openDiscordApp();
 
-    // Neither is heard; the mention after them shows they were passed over.
     discord.say({ channelId: 'general', content: 'Talking amongst ourselves.' });
     discord.say({ channelId: 'dm-2', content: 'Let me in.', authorId: '2002' });
     discord.say({ channelId: 'general', content: 'Is the server healthy?', mentioned: true });
@@ -451,14 +447,12 @@ describe('discord crons', () => {
 
     const { runs } = await app.crons.runCron(cron.id);
 
-    // Open from the start, so it shows the run typing and push leaves the chat to Discord.
     expect(discord.threads).toEqual([{ channel: 'home', name: 'Morning briefing' }]);
     await waitForPosts(discord.sent, 1);
 
     expect(discord.threads).toEqual([{ channel: 'home', name: 'Morning briefing' }]);
     expect(discord.sent).toEqual([{ channel: 'thread-1', text: REPLY }]);
 
-    // Still the cron's report, not a Discord conversation, so Needs you still shows it.
     const run = await runChat(app, runs[0]?.chat);
 
     expect(run?.origin).toBe('cron');
@@ -574,7 +568,6 @@ describe('discord voice', () => {
     const { discord } = await openDiscordApp(undefined, undefined, speech);
 
     discord.say({ channelId: 'general', content: '', audio: new Uint8Array([1, 2, 3]) });
-    // A DM after it is answered, so the voice message has long been passed over.
     discord.say({ channelId: 'dm-1', content: 'Hello' });
     await waitForPosts(discord.sent, 1);
 

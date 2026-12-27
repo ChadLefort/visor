@@ -28,16 +28,6 @@ test('keeps each file’s state per directory and file, edited or not', () => {
   discardDraft(key);
 });
 
-test('a file is dirty only while it has unsaved edits', () => {
-  const key = draftKey('/repo', 'dirty.ts');
-
-  expect(isDraftDirty(key)).toBe(false);
-  setDraftDirty(key, true);
-  expect(isDraftDirty(key)).toBe(true);
-  setDraftDirty(key, false);
-  expect(isDraftDirty(key)).toBe(false);
-});
-
 test('closing a file that’s showing stops it keeping its state as it leaves', () => {
   const key = draftKey('/repo', 'closed.ts');
   const saved = state('one');

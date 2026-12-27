@@ -110,7 +110,6 @@ it('keeps the registered model tools and deferred flags aligned with the shared 
   try {
     const { tools } = await app.setup.capabilities();
 
-    // Every tool but the ones Visor offers where they apply, which Settings never lists.
     expect(tools.map(({ name }) => name).sort()).toEqual(
       Object.keys(TOOL_CATALOG)
         .filter((name) => !offeredByVisor(name))

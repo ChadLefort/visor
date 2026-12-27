@@ -54,10 +54,6 @@ export const acceptedLines = (
     },
   ]);
 
-/**
- * Who a change is down to. Only if the one conversation running now is who it's been all along:
- * anything else here could have been someone else's.
- */
 export const changedBy = (
   before: { count: number; by?: string },
   running: string | undefined,

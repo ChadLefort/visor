@@ -11,7 +11,6 @@ import { compareAscii } from '../order/order';
 import { calendarNeedPath, calendarNeeds, CalendarNeedTargetSchema } from './needs-you-calendar';
 import type { CalendarNeedsInput } from './needs-you-calendar';
 
-/** Needs you rows shown before "Show more", the same in the app and in `visor`. */
 export const NEEDS_YOU_SHOWN = 7;
 
 const STATES = [
@@ -76,14 +75,9 @@ export const needHref = (target: NeedsYouTarget) => {
   }
 };
 
-/**
- * The page of the app a Needs you row opens, without the search the web adds to pick out its event
- * or todo: for opening it on another instance, and for clients like the iPhone app.
- */
 export const needPage = (target: NeedsYouTarget) => needHref(target).split('?')[0];
 
 export const NeedsYouItemSchema = z.object({
-  /** Names the need, like a notice's id, so a new need for the same ticket is a new item. */
   id: z.string(),
   kind: z.enum(['jira', 'pull', 'review', 'event', 'todo', 'model', 'server']),
   state: z.enum(STATES),
@@ -95,13 +89,7 @@ export const NeedsYouItemSchema = z.object({
   detail: z.optional(z.string()),
   overdue: z.optional(z.literal(true)),
   target: NeedsYouTargetSchema,
-  /** The pull requests the row speaks for, by `pullId`, so other lists can leave them to it. */
   pulls: z.array(z.string()),
-  /**
-   * What a dismissal of a ticket or PR row waits on to change: its state, action, PRs and their
-   * problems, with the commit checks fail on, so a push that fails again shows again. Calendar rows
-   * have none.
-   */
   version: z.optional(z.string()),
   instance: z.optional(LinkMemberSchema),
 });
@@ -144,7 +132,6 @@ export type NeedsYouInput = {
   pulls?: GithubPulls;
   issues?: JiraIssue[];
   board: JiraBoard;
-  /** Tickets the agents' rows already show, which keep that one row. */
   shown: ReadonlySet<string>;
   calendar?: CalendarNeedsInput;
 };
@@ -463,7 +450,6 @@ const authoredGroups = (authored: AuthoredIndex): Group[] => {
   return tickets;
 };
 
-// One approval is enough, so a request on a PR that's already approved no longer needs the owner.
 const reviewGroups = (reviewing: GithubPull[], board: JiraBoard) => {
   const groups = new Map<string, Group>();
 
@@ -498,7 +484,6 @@ const addPullRow = (
 ) => {
   const found = rows.get(id);
 
-  // A handoff that speaks of the PRs already says what's failing; feedback doesn't.
   if (found) {
     const row = cover(found, pulls);
 
@@ -581,7 +566,6 @@ const pullFacts = (id: string, pull: GithubPull | undefined) =>
     .filter(Boolean)
     .join(':');
 
-// PRs in sorted order, since the reason names them as they were last updated.
 const versioned = (item: NeedsYouItem, pulls: ReadonlyMap<string, GithubPull>): NeedsYouItem => {
   if (item.target.kind !== 'jira' && item.target.kind !== 'pull') return item;
 
@@ -602,7 +586,6 @@ export const needsYouItems = ({ pulls, issues, board, shown, calendar }: NeedsYo
     rows.set(need.id, { item: { ...need, pulls: [] }, since: at });
   }
 
-  // Until Jira is read, nothing says a ticket's PRs may merge; once it is, the board decides.
   const issueKeys = issues ? new Set(issues.map((issue) => issue.key)) : undefined;
   const governs = (key: string) => !issueKeys || issueKeys.has(key);
 

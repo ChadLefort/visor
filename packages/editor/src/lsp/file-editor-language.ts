@@ -35,8 +35,6 @@ export const goToLocation = (session: FileSession, target: Omit<CodeLocation, 'e
   }
 };
 
-// Another file opens in the pane with the keys, so an answer that comes after they've left this one
-// would open there.
 const leftSince = (view: EditorView, hadFocus: boolean) => hadFocus && !view.hasFocus;
 
 export const goToLocationHere = async (session: FileSession, kind: LocationKind) => {
@@ -131,7 +129,6 @@ const changesIn = (doc: Text, edits: FileEdits['edits']) =>
 const applyFileEdits = async (session: FileSession, view: EditorView, plan: PlannedEdits) => {
   const { doc, here, prepared, problems } = plan;
 
-  // A tab left since keeps its old state, so that alone wouldn't show it.
   if (!view.dom.isConnected || view.state.doc !== doc) {
     return 'This file changed meanwhile, so nothing’s changed';
   }
@@ -150,7 +147,6 @@ const applyFileEdits = async (session: FileSession, view: EditorView, plan: Plan
 
   if ((prepared.length || problems.length) && wasSaved) await saveFile(session);
 
-  // Undo would take typing done since with it. A formatter's lines on save are part of the change.
   const after = view.state.doc;
 
   if (!typedSince && (after === edited || after.eq(session.saved))) {
@@ -227,7 +223,6 @@ export const codeActionsHere = async (session: FileSession) => {
     return;
   }
 
-  // Now, since the picker can stay open as long as the owner likes.
   const plans = await Promise.all(actions.map(({ edits }) => planEdits(session, doc, edits)));
 
   session.navigation.showEditorDialog({

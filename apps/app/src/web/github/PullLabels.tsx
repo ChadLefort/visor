@@ -48,7 +48,6 @@ const applyLabelPicks = (labels: GithubLabel[], picks: LabelPick[]) =>
 
 const failed = ({ action, label }: LabelPick) => `${action} the ${label.name} label`;
 
-// The pull request, its lists and its tickets are read again once the last change has landed.
 const useLabelChanges = (
   { repository, number }: Pick<PullLabelsProps, 'repository' | 'number'>,
   reported: GithubLabel[],

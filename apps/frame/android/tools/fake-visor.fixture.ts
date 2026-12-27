@@ -29,10 +29,6 @@ const chunk = (type: string, data: Uint8Array) => {
   return out;
 };
 
-/**
- * Generates a test PNG keyed by id prefix: `portrait-` (533×800), `square-` (800×800), `face-`
- * (800×800 with a white disc at 0.5, 0.7 for focus tests), else 1280×800.
- */
 const photo = (id: string) => {
   const hue = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0);
   const top = [hue % 200, (hue * 3) % 160, (hue * 7) % 220];
@@ -161,7 +157,6 @@ const fullHome = (home: { areas: { id: string; name: string }[]; entities: Entit
       !home.entities.some(
         (known) =>
           known.id === entity.id ||
-          // This desk by its own id too: the fixture's, which the default Home pins, stays.
           (known.name === entity.name && entity.id !== 'cover.study_desk_custom'),
       ),
   );
@@ -324,7 +319,6 @@ const proxy = async (request: Request) => {
 
   headers.delete('host');
 
-  // Visor's LAN sharing refuses a write that doesn't say where it comes from.
   if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) {
     return Response.json({ error: 'Cross-origin request refused' }, { status: 403 });
   }

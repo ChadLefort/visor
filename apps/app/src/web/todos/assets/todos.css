@@ -362,8 +362,6 @@
   flex-basis: 100%;
 }
 
-/* A chip's pill takes its outline and fill from these, so on touch, where the chip is a 44px
-   target, the pill stays drawn at its own size inside it. */
 .todo-chip {
   --chip-border: var(--border);
   --chip-fill: var(--sidebar);
@@ -430,7 +428,6 @@
   cursor: pointer;
 }
 
-/* Every chip, so a todo's chips stay one height when some open something and some don't. */
 :is(button, a).todo-chip:is([data-hovered], :hover) {
   --chip-border: var(--border-strong);
   color: var(--text);
@@ -650,7 +647,6 @@
   white-space: nowrap;
 }
 
-/* While the rows settle after moving, Starts take no press, so they show none. */
 .todos-page[data-settling] .todo-start.button-approve[data-pressed] {
   background: var(--accent);
 }
@@ -939,12 +935,6 @@
   margin: var(--space-2) auto var(--space-3);
 }
 
-/* The todo dialog: as wide as the Todos page and as tall as an expanded diff's window, or the
-   window less its margin. The notes take what the rest leaves, growing and shrinking with the dialog
-   down to about four lines, after which the body scrolls; long notes scroll inside. Focus fills the
-   window, as an expanded diff does, its header, fields and actions running edge to edge inside one
-   modest padding. A phone's dialog is the
-   whole screen, as before. */
 .item-modal.todo-modal {
   --todo-column: var(--content-width);
   --form-modal-width: var(--todo-column);
@@ -964,8 +954,6 @@
     min-height: auto;
   }
 
-  /* The room decides the height here, so there's no handle, and a height dragged elsewhere, as on a
-     phone, doesn't pin it. */
   .item-modal.todo-modal .todo-notes .markdown-editor-panel,
   .item-modal.todo-modal .todo-notes .markdown-editor[data-resized] .markdown-editor-panel {
     flex: 1 1 0px;

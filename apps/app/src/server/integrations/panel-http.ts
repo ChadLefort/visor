@@ -21,7 +21,6 @@ export type Panels = {
   jiraBoards: JiraBoards;
 };
 
-// What's typed into a search box; left out, it searches for nothing, and given twice, the first.
 export const search = queryOf(
   z.object({
     q: z
@@ -34,8 +33,6 @@ export const ticket = paramOf(z.object({ key: z.string().regex(JIRA_KEY) }));
 
 export const ok = { ok: true } as const;
 
-// What GitHub or Jira says went wrong answers as a bad gateway; anything else is logged and
-// answers with the integration's hint at the usual cause.
 export const panelFailure =
   (fallback: string): ErrorHandler<ApiEnv> =>
   (error, c) => {

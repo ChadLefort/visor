@@ -22,8 +22,6 @@ const occurrences = (text: string, term: string) => text.split(term).length - 1;
 
 type TranscriptLine = Awaited<ReturnType<typeof readTranscript>>['messages'][number];
 
-// Who said each line, as the search text reads: the owner, Visor, or a subagent by name. A command
-// the owner didn't share stays theirs.
 const speakerLine = ({ role, text, source, agent, shell }: TranscriptLine) => {
   if (shell && !shell.shared) return [];
 

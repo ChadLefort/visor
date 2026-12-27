@@ -2,8 +2,6 @@
 @import '@visor/ui/assets/styles/media.css';
 @import '../../panes/assets/pane-pages.css';
 
-/* Floating layers keep solid surfaces in the see-through window: React Aria's popovers and tooltips
-   by their placement, and every other layer by the `data-popup` it carries. */
 :root[data-window-translucent] :is([data-placement], [data-popup]) {
   --bg: var(--bg-solid);
   --sidebar: var(--sidebar-solid);
@@ -41,7 +39,6 @@
   padding-left: var(--safe-left);
 }
 
-/* Phones in portrait make room for the home indicator where it matters; sideways, all of it does. */
 @media (--wider-than-phone) {
   .app-shell {
     padding-bottom: var(--safe-bottom);
@@ -109,7 +106,6 @@
   letter-spacing: 0;
 }
 
-/* A folded list stays folded, even where a layout gives the list its own display. */
 .ticket-list[hidden] {
   display: none;
 }
@@ -235,7 +231,6 @@
   cursor: pointer;
 }
 
-/* A tint rather than a surface, so it sits right on a project's colored or see-through top bar. */
 .topbar-project[data-hovered],
 .topbar-project[data-pressed],
 .topbar-project[aria-expanded='true'] {
@@ -1073,7 +1068,6 @@ button.summary-badge[data-pressed] {
   box-shadow: inset 0 -2px 0 var(--accent);
 }
 
-/* An outline, so the open tab's underline stays under it. */
 .panel-tabs [role='tab'][data-focus-visible] {
   outline: var(--focus-ring);
   outline-offset: -2px;

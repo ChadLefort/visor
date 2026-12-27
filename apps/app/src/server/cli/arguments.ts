@@ -13,7 +13,6 @@ type StrictArguments<T extends ParseArgsOptionsConfig> = {
 const unknownOption = (error: unknown) =>
   error instanceof Error && 'code' in error && error.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION';
 
-/** `util.parseArgs` in strict mode, also refusing a repeated option or an empty or control-character value. */
 export const strictArguments = <T extends ParseArgsOptionsConfig>({
   args,
   options,

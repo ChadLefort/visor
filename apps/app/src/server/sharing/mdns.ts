@@ -151,7 +151,6 @@ const bonjour = ({ run, stopMatching }: MdnsTools) => ({
 });
 
 const avahi = ({ platform, run, which, stopMatching, interfaces }: MdnsTools) => {
-  // Looked up each time, so Avahi installed while Visor runs is used from then on.
   const publisher = () => (platform === 'linux' ? which('avahi-publish') : undefined);
 
   return {

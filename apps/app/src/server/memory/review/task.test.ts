@@ -65,8 +65,6 @@ type Calls = {
 
 const newCalls = (chats = new Map<string, string>()): Calls => ({ started: [], chats });
 
-// Dependencies that record the chats started; `stall` hangs starting one until Visor stops, as if
-// it stopped right there.
 const dependencies = (
   calls: Calls,
   {
@@ -99,7 +97,6 @@ const dependencies = (
   gate,
 });
 
-// The Harness clock runs a second every few milliseconds, or `step` at a time.
 const open = async (storage: MemoryStorage, review: MemoryReviewDependencies, step = 1000) => {
   const registry = createRegistry();
   const task = createMemoryReviewTask(review);

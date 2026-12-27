@@ -40,7 +40,6 @@ import { parseWorktreeArgs } from './worktree-args';
 
 export type CommandContext<Config extends CliConfig> = {
   definition: AppDefinition;
-  /** Loaded on first use, so `config` and `completions` still work while the config file is broken. */
   config: () => Config;
   tryConfig: () => Config | null;
   managed: ManagedClient;
@@ -432,7 +431,6 @@ const commandContext = <Config extends CliConfig>(
   return context;
 };
 
-// The dispatcher runs these before citty parses anything; they're here for the help and completions.
 const forwardedCommands = () =>
   Object.fromEntries(
     Object.entries(FORWARDED_COMMANDS).map(([name, { description, run }]) => [

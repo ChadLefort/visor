@@ -186,13 +186,10 @@ for (const width of [1280, 390]) {
     }) => {
       const { loading, loaded } = await loadHeld(page, openFixture, 'all', FULL);
 
-      // The login's bone can only guess its width before it has loaded here, so the title is left
-      // out; the header around it keeps its size.
       for (const part of ['.page-header', '.page-tabs'] as const) {
         expect(loaded[part]).toEqual(loading[part]);
       }
 
-      // The usual filters stand in until the list says which it has: state, repository and label.
       expect(loaded['.page-filters']).toEqual(loading['.page-filters']);
       expect(loaded['.page-card'][0]?.slice(0, 3)).toEqual(loading['.page-card'][0]?.slice(0, 3));
     });

@@ -55,7 +55,6 @@ export const useCreateChat = (onCreated: (key: string) => void) => {
     retry: false,
     mutationFn: ({ input }: Creating) => call(conversations.chats.$post({ json: input })),
     onSuccess: async (chat, { input }) => {
-      // A new item opens at once, so the sidebar reads it now rather than at the next tick.
       const listed = refreshDashboard(client);
 
       if (chat.starting) await listed;
@@ -86,7 +85,6 @@ export const useRenameChat = (key: string) => {
       call(conversation.title.$post({ ...keyed(key), json: { title } })),
     onSuccess: () => {
       void refreshDashboard(client, { conversation: key, streamed: true });
-      // An archived chat's row is in the archived list, which the dashboard's stream doesn't bring.
       void client.invalidateQueries({ queryKey: ARCHIVED_KEY });
     },
   });

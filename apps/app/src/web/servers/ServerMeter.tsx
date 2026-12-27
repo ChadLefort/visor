@@ -9,7 +9,6 @@ import './assets/meter.css';
 
 type ServerMeterProps = { label: string; percent: number; detail?: string };
 
-/** A reading out of 100, yellow from 80% and red from 90%, with what it counts beneath. */
 export const ServerMeter: FC<ServerMeterProps> = ({ label, percent, detail }) => {
   const labelId = useId();
   const tone = meterTone(percent);

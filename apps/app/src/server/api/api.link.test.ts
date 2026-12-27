@@ -60,8 +60,6 @@ const existingPhoto = async (database: string) => {
   return { photo, bytes };
 };
 
-// A call from Mac, signed as Mac signs it over a text body; a stream goes out under what a short
-// body would have been signed with, as a caller that lies about its body would send it.
 const linkedRequest =
   (api: ReturnType<typeof createApiHandler>, origin: string, links: Links) =>
   (path: string, body: BodyInit, headers: Record<string, string> = {}) =>
@@ -87,7 +85,6 @@ const fixture = async () => {
 
   const { saved, links } = linkedGroup();
   const rows = createMemorySecretRows({ link: saved });
-  // The first trade round runs in the background as the app opens, and saves when it's done.
   const firstSave = Promise.withResolvers<void>();
 
   const secrets: SecretRows = (name) => {
@@ -172,7 +169,6 @@ it('syncs appearance and all three members with an existing owner photo larger t
 
   expect(response.status).toBe(200);
 
-  // The photo is the one already here, so only its bytes are the same; its stamp stays this one's.
   const kept = { appearance: shared.appearance, photo: { value: shared.photo.value } };
 
   expect(await response.json()).toMatchObject({ shared: kept });

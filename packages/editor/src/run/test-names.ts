@@ -1,4 +1,3 @@
-/** A test's name as far as the source says it: `*` parts stand for what's only known when it runs. */
 export type TestName = { parts: readonly string[]; group: boolean };
 
 export type TestLanguage = 'js' | 'rust' | 'python' | 'go';
@@ -102,8 +101,6 @@ const FINDERS = { js: jsCallAt, rust: rustTestAt, python: pythonTestAt, go: goTe
 
 const indentOf = (line: string) => /^\s*/.exec(line)?.[0].length ?? 0;
 
-// How far in the cursor counts as being: a line that closes a block is still inside it, and a blank
-// line goes by what comes next.
 const depthAt = (lines: readonly string[], line: number) => {
   let at = line;
 

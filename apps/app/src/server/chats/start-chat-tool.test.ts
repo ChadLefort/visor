@@ -147,7 +147,6 @@ test("a ticket's split-off chat works in a worktree under the ticket's rules, an
 
   await ticket.waitForIdle(BACKGROUND_CONTEXT);
   await ticket.commit(async (tx) => {
-    // As a cron's chat would be, so what it starts is an automatic run's work too.
     Object.assign(await requireItem(tx, ticket.id), { stage: 'implement', origin: 'cron' });
   }, BACKGROUND_CONTEXT);
   await splitOff(app);

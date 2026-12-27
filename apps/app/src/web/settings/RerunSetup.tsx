@@ -17,7 +17,6 @@ export const RerunSetup: FC<{ snapshot: SettingsSnapshot; unsaved: boolean }> = 
       <div className="settings-action-row">
         <p className="settings-section-description">
           Everything you set before stays until you change it.
-          {/* Setup saves the settings too, so a draft here would be left on an old revision. */}
           {unsaved && ' Save or discard your settings changes first.'}
         </p>
         <Button

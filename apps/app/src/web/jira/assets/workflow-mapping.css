@@ -82,7 +82,6 @@
     border-color var(--motion-fast);
 }
 
-/* Settings sets its own headings' size, so these name the lane to keep theirs. */
 .jira-mapping .jira-map-lane > .jira-map-lane-head {
   display: flex;
   flex-wrap: wrap;
@@ -224,7 +223,6 @@
   text-align: left;
 }
 
-/* The card's row takes focus and pointer drags; its drag button is only for the keyboard. */
 .jira-status-card[data-allows-dragging] {
   cursor: grab;
 }

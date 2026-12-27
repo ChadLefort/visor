@@ -17,7 +17,6 @@ export const readBackendEnvironment = async () => {
   throw new Error('Fixture must not read the login shell.');
 };
 
-// The launcher catches a store that fails to open, so this says so where the test looks: its stderr.
 export const keychain = () => {
   console.error('Fixture must not open the Keychain.');
 

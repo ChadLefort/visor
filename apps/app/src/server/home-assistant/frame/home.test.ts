@@ -288,7 +288,6 @@ test('changes to unpinned entities never reach subscribers; pinned ones do, righ
 
   frame.subscribe(() => heard++);
 
-  // Counts snapshot work: each snapshot reads every pinned entity's state.
   const entities = live.entities.bind(live);
 
   live.entities = () => {

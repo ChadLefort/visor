@@ -27,7 +27,6 @@ const toggle = () => {
   return found;
 };
 
-// The rows a person sees: activity.css hides a folded batch's earlier calls, which Chrome checks.
 const read = () => {
   const rows = [...batch().querySelectorAll('.tool-activity')];
 
@@ -154,7 +153,6 @@ it('opens a tool call’s output full screen, and Escape comes back to the conve
   expect(full()?.textContent).toContain('image: arcane');
   expect(document.querySelector('.activity-full-heading')?.textContent).toContain('Read');
 
-  // The dialog takes focus just after it opens, and Escape goes to whatever has it.
   const dialog = screen.getByRole('dialog');
 
   await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));

@@ -55,7 +55,6 @@ form {
   padding: var(--space-4);
 }
 
-/* The grid's gap spaces notices, so the app's trailing margin would only add a gap at the end. */
 .notice {
   margin: 0;
   font-size: inherit;
@@ -247,7 +246,6 @@ form {
   min-height: var(--control-height);
 }
 
-/* The ring goes on the track, since the switch's label runs right up to its edges. */
 .agent-control .switch[data-focus-visible] .switch-track {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);

@@ -18,7 +18,6 @@ const SimctlListSchema = z.object({
 
 const IOS_RUNTIME = /SimRuntime\.iOS-(\d+)-(\d+)$/;
 
-/** iOS simulators from `simctl list -j devices`, booted first; watch and TV runtimes left out. */
 export const parseSimulators = (output: string): Device[] => {
   let json: unknown;
 
@@ -63,7 +62,6 @@ const lines = (output: string) =>
 export const parseAvds = (output: string) =>
   lines(output).filter((line) => !/^(INFO|WARNING|ERROR)\b/.test(line) && !line.includes(' '));
 
-/** Running emulators' serials from `adb devices`; physical phones and offline ones left out. */
 export const parseAdbDevices = (output: string) =>
   lines(output)
     .map((line) => line.split(/\s+/))

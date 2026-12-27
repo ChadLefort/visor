@@ -42,7 +42,6 @@ export const useHostTheme = (asked?: string) => {
   return useStore(hostTheme, ({ theme }) => theme) ?? first;
 };
 
-/** The app adds its handler before the page loads, so anything told reaches it. */
 export const createPhoneHost = (win: PhoneWindow) => {
   const bridge = () => win.webkit?.messageHandlers?.visorEditor;
   const last = new Map<PhoneMessage['type'], string>();
@@ -141,10 +140,6 @@ const unchanging = () => () => {};
 
 const hasBridge = () => Boolean((window as PhoneWindow).webkit?.messageHandlers?.visorEditor);
 
-/**
- * In the Mac app, a key the shared bindings give the app goes to it by name, so the page never opens
- * its own palette or finder: the app decides what the key does. Elsewhere the page keeps every key.
- */
 export const useAppKeys = () => {
   const mac = useMacHost();
 
@@ -159,10 +154,8 @@ export const useAppKeys = () => {
 
 export const useMacHost = () => use(MacHostContext);
 
-/** Moving around the Code view drops the address's flag, so once found the app stays found. */
 export const usePhoneHost = (asked: boolean) => {
   const [opened] = useState(asked);
-  // The server can't know, so the page finds it once it's hydrated.
   const found = useSyncExternalStore(unchanging, hasBridge, () => false);
 
   return opened || found;

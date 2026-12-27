@@ -11,7 +11,6 @@ it('keeps what open pages show until they go quiet, or stop saying for 45 second
 
   expect([...presence.viewing()]).toEqual(['chat-1', 'chat-3']);
 
-  // The desk's page goes to the background; the phone keeps saying.
   presence.report({ page: 'desk-page' });
   expect([...presence.viewing()]).toEqual(['chat-1']);
 

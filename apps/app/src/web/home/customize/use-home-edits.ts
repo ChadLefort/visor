@@ -45,11 +45,6 @@ const FULL = `Home holds ${HOME_CARDS_MAX} cards. Remove one to add another.`;
 
 const KEY_SAVE_MS = 600;
 
-/**
- * The cards as edited here, ahead of the saved ones until those catch up, so each edit starts from
- * the one before it however soon it comes. A save shows only a moment later, and a key pressed in
- * that moment would otherwise start from the cards before it.
- */
 const useAheadCards = (cards: readonly HomeCard[]) => {
   const saved = placedCards(cards);
   const [ahead, setAhead] = useState<PlacedCard[]>();

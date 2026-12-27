@@ -1,4 +1,3 @@
-/* The window is the cover's slider: a finger sets it directly, so nothing scrolls under it. */
 .cover-window {
   position: relative;
   touch-action: none;

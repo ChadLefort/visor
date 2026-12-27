@@ -236,7 +236,6 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
   const go = async (index: number) => {
     if (busy) return;
 
-    // Leaving the name field saves it, so You waits for that save and stays if it fails.
     if (step.id === 'you' && !(await profileSaved(client))) return;
 
     draft.commit(step.id === 'models' ? implicitModel(draft.value, logins.data) : {}, () => {
@@ -261,9 +260,6 @@ const useSetupFlow = (snapshot: SettingsSnapshot) => {
 
     if (current < SETUP_STEPS.length - 1) return void go(current + 1);
 
-    // The backend reads the login shell and Pi's models again first, so the sign-ins, tokens and
-    // model extensions added during setup work without restarting it. Then setup saves the model
-    // the Ready step shows, even when the owner left Models before a sign-in finished.
     refresh.mutate(undefined, {
       onSettled: () =>
         draft.commit({

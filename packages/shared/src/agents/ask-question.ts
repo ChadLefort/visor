@@ -74,7 +74,6 @@ export const openQuestion = (messages: readonly Message[]): OpenQuestion | undef
   );
 
   const call = messages.findLast(
-    // A background subagent's report doesn't answer the owner's question.
     (message) =>
       (message.role === 'user' && message.source !== 'agent') ||
       (askMode(message) === 'waiting' &&

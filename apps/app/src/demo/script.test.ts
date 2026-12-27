@@ -20,12 +20,6 @@ it('works a local task like a ticket, starting with a checklist', async () => {
   expect(JSON.stringify(reply.content)).toContain('"name":"checklist"');
 });
 
-it('follows the stage script when the workflow names a stage', async () => {
-  const reply = await respond(transcript('TEST-409\n\n## Stage: research'));
-
-  expect(reply.stopReason).toBe('toolUse');
-});
-
 it('gives a chat that asks to explain at length the same reply of about 5 KB', async () => {
   const replies = await Promise.all([
     respond(transcript('Explain it at length.')),

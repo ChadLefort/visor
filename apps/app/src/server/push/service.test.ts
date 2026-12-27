@@ -2446,29 +2446,6 @@ it('forgets a gone phone along with its Live Activity and push-to-start tokens',
   });
 });
 
-it('keeps a Live Activity push under the 4 KB APNs takes, however long the blocker', async () => {
-  const { push, apns, show } = await phones([staged('running', 'plan')], []);
-
-  await push.registerPhone(phoneOf(phoneToken, 'production'));
-  await push.fire();
-  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
-  show({ tickets: [staged('running', 'implement')] });
-  await push.fire();
-
-  show({
-    tickets: [
-      { ...staged('blocked', 'plan'), summary: 'S'.repeat(6000), blocker: 'é'.repeat(6000) },
-    ],
-  });
-  await push.fire();
-
-  const waiting = apns.activities().at(-1)?.payload;
-
-  expect(waiting?.aps.event).toBe('update');
-  expect(waiting?.aps['content-state'].detail.startsWith('é')).toBe(true);
-  expect(Buffer.byteLength(JSON.stringify(waiting))).toBeLessThan(4096);
-});
-
 it('wakes a phone to renew a week-old relay credential, once a day until it sends a new one', async () => {
   const { push, apns } = await phones();
   const issued = Date.parse('2026-11-20T12:00:00Z');

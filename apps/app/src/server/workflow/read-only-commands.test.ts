@@ -58,7 +58,6 @@ const READ_ONLY = [
   'case "$x" in a) cat a;; *) ls;; esac',
   'diff a b | cut -d: -f1 | tr a-z A-Z',
   'basename src/a.ts && dirname src/a.ts',
-  // A separator or angle bracket inside quotes is part of the word, and `<` only reads.
   'rg -n "deploy-json|gh workflow run" ../shop',
   "rg 'a; rm -rf src' docs",
   'rg "Record<string, string>" src',
@@ -247,11 +246,9 @@ const WRITES = [
   '{ cat a; } > notes.txt',
   'for f in a; do cat "$f"; done > out.txt',
   'case x in x) rm a;; esac',
-  // A variable or wrapper in front can make a read run a program.
   'GIT_EXTERNAL_DIFF=./evil.sh git diff',
   'env PAGER=./evil.sh git log',
   "sh -c 'cat a'",
-  // An argument only known when it runs can be an option that writes.
   'for flag in -delete; do find victim "$flag"; done',
   'find . $action',
   'git log "$opt"',
@@ -333,7 +330,6 @@ const WRITES = [
   'git show --textconv',
   'git diff --ext-diff',
   'git grep -iOvim pattern',
-  // Options and variables that make git, or any read, run a program.
   'git -c core.pager=./evil.sh log',
   'git -c core.sshCommand=./evil.sh ls-tree HEAD',
   "git -c 'alias.x=!rm a' log",
@@ -470,8 +466,6 @@ describe('why a command was refused', () => {
     expect(refusal).toContain(reason);
   });
 
-  // A refusal names a program, its subcommand and Visor's spelling of an option, never an argument,
-  // which could be a file's contents or a secret.
   test.each([
     'cat hunter2 > hunter2.txt',
     'sort -o hunter2 in.txt',

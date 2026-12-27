@@ -55,7 +55,6 @@ type ApplicationLinkInput = FeatureContext &
     onLinked?: (linked: boolean) => void;
   };
 
-// Undefined while a value is still the default, so a default nobody chose never wins over one set.
 const unlessDefault = <T>(value: T, fallback: T) =>
   Bun.deepEquals(value, fallback) ? undefined : value;
 
@@ -110,7 +109,6 @@ const appFields = (input: ApplicationLinkInput): Partial<Record<Field, FieldStor
   };
 };
 
-// The others go in the instance list, which the switcher, the page's framing and the Mac app read.
 const instanceList =
   (settings: ApplicationLinkInput['settings']) => async (members: LinkMember[]) => {
     const saved = await settings.read();

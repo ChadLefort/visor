@@ -71,7 +71,6 @@ const useNameForm = () => {
     onSubmit: async ({ value, formApi }) => {
       const submitted = value.name.trim();
 
-      // The name stays in the field, so leaving it or Save name tries again.
       await rename.mutateAsync(submitted, {
         onError: (error) => toast.error("Couldn't save your name", { error }),
       });

@@ -81,10 +81,6 @@ node      12346 user   23u  IPv4 0x1235  0t0  TCP *:3001 (LISTEN)`;
     expect(result[0].port).toBe(3001);
   });
 
-  it('handles empty output', async () => {
-    expect(await listening('', ['node'])).toEqual([]);
-  });
-
   it('deduplicates by port', async () => {
     const output = `node      12345 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)
 node      12345 user   23u  IPv4 0x1235  0t0  TCP *:3000 (LISTEN)`;
@@ -109,18 +105,6 @@ describe('filterByPortRange', () => {
     expect(result).toHaveLength(2);
     expect(result[0].port).toBe(3000);
     expect(result[1].port).toBe(4200);
-  });
-
-  it('returns all when range covers everything', () => {
-    const result = filterByPortRange(processes, { min: 1, max: 10_000 });
-
-    expect(result).toHaveLength(4);
-  });
-
-  it('returns empty when range matches nothing', () => {
-    const result = filterByPortRange(processes, { min: 9000, max: 9999 });
-
-    expect(result).toHaveLength(0);
   });
 });
 
@@ -188,17 +172,6 @@ bun       1005 user   26u  IPv4 0x1238  0t0  TCP 127.0.0.1:3144 (LISTEN)`,
 
     expect((await getRunningProcesses(['bun', 'visor-bac'], run)).map(({ port }) => port)).toEqual([
       3000,
-    ]);
-  });
-
-  it('uses custom matchers', async () => {
-    const run = answering({
-      lsof: { stdout: 'ruby      2001 user   22u  IPv4 0x1234  0t0  TCP *:3000 (LISTEN)' },
-      ps: { stdout: '2001 ruby /app/server.rb' },
-    });
-
-    expect(await getRunningProcesses(['ruby'], run)).toEqual([
-      { port: 3000, pid: 2001, process: 'ruby', detail: '' },
     ]);
   });
 

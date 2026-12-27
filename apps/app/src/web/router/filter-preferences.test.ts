@@ -78,7 +78,6 @@ it('validates saved shapes, ignores unknown keys, and keeps a choice for the pag
   );
   writeFilterPreferences('other', {});
   expect(readFilterPreferences('fixture', ['show', 'status', 'people', 'tab', 'q'])).toEqual({});
-  // A single choice saved before filters took several still loads.
   writeFilterPreferences('fixture', { show: 'removed-filter', people: ['', 'account:12'] });
   expect(readFilterPreferences('fixture', ['show', 'people'])).toEqual({
     show: 'removed-filter',

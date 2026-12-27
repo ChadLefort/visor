@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { shellWord, singleQuote } from './shell-quote';
 
 test('a quoted value reads back exactly in a shell', async () => {
-  // Harmless if the quoting ever fails: what gets through only prints, and the output shows it.
   const value = `it's $HOME "and" \`this\` \\ ; printf INJECTED`;
 
   expect(singleQuote("it's")).toBe(`'it'\\''s'`);

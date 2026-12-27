@@ -24,7 +24,6 @@ type CodeOutputProps = {
   startLine?: number;
 };
 
-// The numbers are drawn by CSS, so they stay out of what's selected and copied.
 const numberedStyle = (text: string, startLine: number) => ({
   counterReset: `tool-line ${startLine - 1}`,
   '--tool-line-digits': String(startLine + text.split('\n').length).length,
@@ -141,7 +140,6 @@ export const CodeOutput = ({ text, language, plain = false, startLine }: CodeOut
     );
   }
 
-  // Terminal colors only mean something once highlighted, so plain text drops them.
   const shown = lang === 'ansi' ? withoutTerminalEscapes(text) : text;
 
   return (

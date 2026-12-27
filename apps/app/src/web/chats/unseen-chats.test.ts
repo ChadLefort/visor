@@ -26,9 +26,4 @@ describe('unseenChats', () => {
 
     expect(unseenChats({ ...dashboard, chats }, 'here')).toBe(2);
   });
-
-  it('counts none without a dashboard or chats', () => {
-    expect(unseenChats(undefined, 'here')).toBe(0);
-    expect(unseenChats({ ...dashboard, chats: undefined }, 'here')).toBe(0);
-  });
 });

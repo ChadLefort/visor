@@ -26,7 +26,6 @@ const number = z.number().catch(0);
 const optionalNumber = z.number().optional().catch(undefined);
 const pair = z.tuple([z.number(), z.number()]).optional().catch(undefined);
 
-// A PocketBase token's claims: the user it acts as and, in seconds, when it stops working.
 const ClaimsSchema = z.object({ id: z.string().regex(BESZEL_ID), exp: z.number().optional() });
 
 const tokenClaims = (token: string) => jwtClaims(token, ClaimsSchema);
@@ -469,7 +468,6 @@ export const createBeszelClient = (
 
       return Boolean(url && token);
     },
-    /** Every system the token's user sees; none at all is checked, since a guest sees none. */
     systems: async (signal?: AbortSignal) => {
       const systems = each(
         await list('systems', { sort: 'name' }, signal),

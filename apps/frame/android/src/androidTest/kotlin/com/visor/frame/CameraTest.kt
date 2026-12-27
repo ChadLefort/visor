@@ -52,7 +52,6 @@ class CameraTest {
       val view = webViews().singleOrNull { it.isShown } ?: return@waitFor false
       (view.parent as View).contentDescription == "Front gate doorbell live"
     }
-    // No fill of the slot's own: until the first frame, the page's loader draws on the card's surface.
     assertNull(onMain { (webViews().single().parent as View).background })
     Device.shell("mkdir -p /sdcard/Download/visor-contact-sheets")
     Device.shell("screencap -p /sdcard/Download/visor-contact-sheets/camera-card-loading.png")
@@ -60,7 +59,6 @@ class CameraTest {
     assertTrue("the embedded page: $url", url?.endsWith("/frame/camera/$door?embed=card") == true)
 
     tapDescribed("Back to photos")
-    // This layout has no cards over the photos, so the photos' own tap target says they're back.
     waitFor("the photos again") { described("Show today")?.isShown == true }
     waitFor("no camera on screen") { webViews().none { it.isShown } && CameraHosts.host?.let { (it as com.visor.frame.camera.CameraWebHost).streaming } == false }
 

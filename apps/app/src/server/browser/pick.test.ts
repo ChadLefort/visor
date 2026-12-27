@@ -97,7 +97,6 @@ test('a click in the pane picks the element with its details and a screenshot ar
     kind: 'element',
     url: MEASURED.url,
     image: 'iVBORw0KGgo=',
-    // 24px of margin on each side, inside the viewport.
     size: { width: 168, height: 84 },
     box: { x: 24, y: 24, width: 120, height: 36 },
     element: { selector: 'main > form > button.primary', source: { file: '/src/Save.tsx:12' } },

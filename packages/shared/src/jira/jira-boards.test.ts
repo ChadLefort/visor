@@ -226,7 +226,6 @@ test('a backlog Jira names is kept on the board and wins over the guesses', () =
   expect(boardBacklog(mapColumn(board, 'To Do', 'ignore'))).toBeUndefined();
 });
 
-// The iPhone app reads the same cases to hide the same column.
 test.each(backlogs)('the backlog column: $name', ({ board, backlog }) => {
   expect(boardBacklog(JiraBoardSchema.parse(board))).toBe(backlog ?? undefined);
 });

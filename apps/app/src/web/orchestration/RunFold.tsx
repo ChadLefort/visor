@@ -95,10 +95,6 @@ const RunRow: FC<RunRowProps> = ({ run, orchestrator, open, onSelect }) => {
 
 type RemoteRunRowProps = { run: NonNullable<Ticket['runs']>[number]; orchestrator: Orchestrator };
 
-/**
- * A run on another instance: not a conversation here, so it takes no pick and no bulk action, and
- * pressing it opens it on its instance once it has started there.
- */
 const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
   const opener = useOpenRun();
   const { status, label } = runStatus(run);
@@ -111,7 +107,6 @@ const RemoteRunRow: FC<RemoteRunRowProps> = ({ run, orchestrator }) => {
       className="ticket-item run-row run-row-remote"
       {...{ [VIM.item]: true }}
       isDisabled
-      // A run on an instance that isn't linked here opens nowhere.
       onAction={
         opener.canOpen(run)
           ? () => {

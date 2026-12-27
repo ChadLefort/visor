@@ -178,7 +178,6 @@ private struct ChatGroupsGhost: View {
   }
 }
 
-/// Archived chats fold open in place under the others, a page at a time, as in the sidebar and on the web.
 private struct ArchivedSection: View {
   @Environment(AppModel.self) private var app
   @AppStorage("sidebar.archived.open") private var open = false

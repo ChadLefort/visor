@@ -154,7 +154,6 @@ const holdNotifications = (queryClient: QueryClient) => {
 
 export const resetComponentTest = () => {
   try {
-    // Flushing notifications can schedule more notifications during render.
     while (notifications.length) act(deliverNotifications);
 
     cleanup();
@@ -166,7 +165,6 @@ export const resetComponentTest = () => {
 
     clients.clear();
     deliverNotifications();
-    // Reset before restoring fetch so store subscribers cannot hit the network.
     resetPersistedStores();
     setKeybindings(undefined);
     setDesktopKeys(false);

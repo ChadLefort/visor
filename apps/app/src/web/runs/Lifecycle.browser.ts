@@ -2,8 +2,6 @@ import { expect, test } from '@visor/testing/browser/browser.fixture';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-// What crowds the rail: a badge overlapping anything of another stage or cut off by its own box, and
-// the rail scrolling sideways.
 const railProblems = () => {
   const box = (element: Element) => element.getBoundingClientRect();
 

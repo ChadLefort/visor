@@ -9,7 +9,6 @@ import { linkableTodos, linkedTodo } from './todo-list';
 
 const LinkFieldSchema = z.enum(['conversationKeys', 'todoIds']);
 
-// The iPhone app's TodoLinks, OwnerTodo and VisorEvent.relinked run the same cases.
 for (const { name, keys, key, set, expected } of links.withChat) {
   it(`withChat: ${name}`, () => {
     expect(withChat(keys, key, set)).toEqual(expected);

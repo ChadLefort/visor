@@ -8,7 +8,6 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { targetsSection } from './targets-section';
 import type { TargetInstance } from './targets-section';
 
-// Enough models that the list runs past its cap, as on an instance signed in to OpenAI.
 const models = Array.from({ length: 60 }, (_, index) => ({
   model: `openai/gpt-5.${index}`,
   name: `GPT-5.${index}`,

@@ -104,7 +104,6 @@ const EarlierQuerySchema = z.object({
 
 const DiffQuerySchema = z.object({
   scope: z._default(
-    // The shared schema checks it; this names its type, which that schema's pattern can't.
     z.custom<DiffScope>((value) => DiffScopeSchema.safeParse(value).success, {
       error: 'Choose a diff scope of working, branch, base or commit:<id>.',
     }),
@@ -133,7 +132,6 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
     .get(`${TICKET}/models`, async (c) =>
       c.json(await app.models.modelsForTicket(c.req.param('key'))),
     )
-    // Asks each instance how they're getting on, for the @ menu to offer carrying one on.
     .get(`${TICKET}/remote-chats`, async (c) =>
       c.json(await app.remoteChats.list(c.req.param('key'))),
     )
@@ -197,8 +195,6 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
     .get(`${TICKET}/diff`, queryOf(DiffQuerySchema), async (c) =>
       c.json(await app.conversations.diffForTicket(c.req.param('key'), c.req.valid('query').scope)),
     )
-    // Resolving the conversation is enough to answer 404 before the stream starts. Its page opening
-    // brings its worktree's services back, if Visor started again without them.
     .get(`${TICKET}/events`, async (c) => {
       const key = c.req.param('key');
       const stream = events(c.req.raw, key, await app.conversations.conversationId(key));
@@ -245,10 +241,6 @@ const readTyped = async (
   return undefined;
 };
 
-// The instances a message mentions get it once it's checked, so the note on what they started goes
-// in with it; a retry under the same request keeps the ones that started. A model it leads with
-// answers it, switched through the picker's own path, and a model this instance can't use stops it.
-// Sent while the agent works, it goes in at the next tool boundary.
 const sendMessage = async (app: Conversations, key: string, received: Sent) => {
   const definitions = received.content.includes('@') ? await app.models.agentDefinitions(key) : [];
 

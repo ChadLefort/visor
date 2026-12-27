@@ -209,7 +209,6 @@ const Fixture = () => {
               </>
             }
           />
-          {/* No PTY: only the fullscreen terminal shell participates in the rail stack. */}
           {terminal && (
             <section className="terminal-panel" data-full aria-label="Terminal">
               <ExpandedRail onNavigate={() => setTerminal(false)} />

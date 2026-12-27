@@ -479,7 +479,6 @@ test('a toast sits above the composer as it grows and the keyboard comes up', as
   await expect.poll(() => toastGap(page)).toBe(12);
   expect(await sendFree(page)).toBe(true);
 
-  // With the keyboard up, as the installed app sees it, both sit above it.
   await page.setViewportSize({ width: 390, height: 420 });
   await expect(page.locator('html')).toHaveAttribute('data-keyboard');
   await expect.poll(() => toastGap(page)).toBe(12);

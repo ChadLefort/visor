@@ -139,7 +139,6 @@ class Tokens private constructor(private val colors: Map<String, Int>, val dark:
       )
     }
 
-    /** `color`'s hue at OKLCH lightness and chroma, as the desktop's `oklch(from …)` steps it. */
     fun stepped(color: Int, lightness: Double, chroma: Double): Int {
       val h = hue(color)
       val a = chroma * Math.cos(h)

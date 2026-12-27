@@ -156,8 +156,6 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
   const shown = all.filter((issue) => boardHolds(issue, narrowing));
   const backlog = useBacklog(lanes, shown);
   const hidden = backlog?.shown === false ? backlog : undefined;
-  // What the board shows, so its people and types leave a hidden backlog out. Someone chosen stays,
-  // so a choice the board can't show can still be let go.
   const onBoard = hidden ? all.filter((issue) => !hidden.holds(issue)) : all;
   const chosen = all.filter((issue) => assignees.includes(assigneeId(issue)));
 
@@ -170,8 +168,6 @@ const useBoard = (search: JiraSearch, change: (next: Partial<JiraSearch>) => voi
     setType: (next: string[]) => change({ type: listValue(next) }),
     board,
     subtasks,
-    // The board reads its sub-tasks after its issues, and shows once it has both, so their cards
-    // never arrive on a board already drawn.
     loading: board.isPending || (board.isSuccess && subtasks.isPending),
     movable: [...(board.data ?? []), ...(subtasks.data ?? [])],
     move,
@@ -318,7 +314,6 @@ const BoardArea: FC<{ view: JiraViewState }> = ({ view }) => {
 };
 
 const JiraToolbar: FC<{ view: JiraViewState }> = ({ view }) => (
-  // A pane of its own, so the tabs stay one of its controls rather than a pane apart.
   <Toolbar className="jira-toolbar" aria-label="Jira board" {...{ [VIM.pane]: true }}>
     <JiraTabs tab={view.tab} />
     {view.tab !== 'search' && (
@@ -430,7 +425,6 @@ const JiraTabs: FC<{ tab: JiraViewState['tab'] }> = ({ tab }) => (
   </PageTabs>
 );
 
-// A board that snaps to its columns would keep the one it was on, so a shown backlog scrolls into view.
 type BacklogToggleProps = {
   backlog: Backlog;
   reading?: BoardShape;

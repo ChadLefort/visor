@@ -16,7 +16,6 @@ const toStringEnv = (env: NodeJS.ProcessEnv): Record<string, string> =>
     Object.entries(env).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
   );
 
-/** Drops conflicting color suppressors and inherited `FORCE_COLOR=0|false` so Nx can apply its own rules. */
 export const normalizeSubprocessColorEnv = (
   env: NodeJS.ProcessEnv,
   overrides?: Record<string, string>,

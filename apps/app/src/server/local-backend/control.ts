@@ -71,17 +71,12 @@ export type BackendClient = {
   build?: string;
   claimSession: () => Promise<SessionClaim>;
   shutdown: () => Promise<void>;
-  /** Shares on the LAN; at launch, only if the owner hasn't turned sharing off. */
   share: (options: SharingOptions, atLaunch?: boolean) => Promise<SharingStatus>;
   unshare: () => Promise<SharingStatus>;
   sharingStatus: () => Promise<SharingStatus>;
   appearance: () => Promise<Appearance>;
   chooseTheme: (theme: string) => Promise<Appearance>;
   instances: () => Promise<InstancesReport>;
-  /**
-   * The instance list once its tag is other than `tag`; the backend holds the call a few seconds
-   * for a change before it answers with the list unchanged.
-   */
   instanceList: (tag?: string) => Promise<TaggedInstanceList>;
   signInInstance: (url: string, next?: string) => Promise<string | undefined>;
   usage: () => Promise<ProviderUsageSnapshot[]>;
@@ -934,7 +929,6 @@ const publishDescriptor = async (state: ControlState) => {
       }
     }
 
-    // Publish complete proof and readiness together, without yielding to another request.
     state.published = true;
     renameSync(temporary, paths.descriptor);
     state.descriptorIdentity = temporaryIdentity;

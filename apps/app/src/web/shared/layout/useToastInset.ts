@@ -72,13 +72,6 @@ const followBars = (root: HTMLElement) => {
   };
 };
 
-/**
- * Shares how far the pinned bar at the foot of a phone reaches up, like the composer or a save bar,
- * as `--toast-inset-bottom`, so toasts sit above it rather than over its buttons. It follows the
- * bar as it grows and goes back to nothing when no bar is showing there. A bar in a dialog counts
- * too, since toasts show over dialogs. It measures only while a toast is showing, so a page with
- * none, like a reply streaming in, pays nothing. Wide screens show toasts at the top and skip this.
- */
 export const useToastInset = () => {
   useEffect(() => {
     const phone = matchMedia(PHONE_QUERY);

@@ -36,8 +36,6 @@ private struct SitePage: View {
   let opened: Route
 
   var body: some View {
-    // The page runs under the glass bar, which blurs it at the scroll edge, while what's laid over it
-    // keeps to the screen's safe area.
     Color.clear
       .background {
         SiteWebView(

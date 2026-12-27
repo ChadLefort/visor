@@ -32,7 +32,6 @@ const LOCAL_ENDINGS = 'local|localhost|lan|internal|arpa';
 const PUBLIC_ENDINGS = 'com|net|org|io|dev|app|ai|co|me|info|xyz|cloud';
 const LABEL = '[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?';
 
-// Upper-case words with a number that aren't ticket keys.
 const NOT_TICKETS = 'UTF|SHA|ISO|RFC|AES|RSA|TLS|HTTP';
 
 // Uses `$1` replacement templates so the iOS app can execute the same rules from contract.json.

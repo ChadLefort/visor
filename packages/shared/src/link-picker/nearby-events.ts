@@ -16,7 +16,6 @@ export const nearbyRange = (): CalendarRange => {
   };
 };
 
-// Visor's own events, which are the ones that keep links, nearest to now first.
 export const nearestEvents = (events: readonly CalendarEvent[], now = Date.now()) => {
   const distance = (start: string) => Math.abs(Date.parse(start) - now);
 

@@ -53,7 +53,6 @@ const assertAllowed = async (
 };
 
 const localConversations = async ({ options }: ExtensionState) => {
-  // Open ones only: an archived conversation is out of the dashboard unless it's running.
   const conversations = conversationsOf(await options.conversations())
     .filter((item) => !item.archivedAt)
     .slice(0, EXTENSION_LIMITS.conversations)
@@ -248,7 +247,6 @@ export const createBrowserExtension = (options: ExtensionOptions) => {
   });
 
   const pairings = createExtensionPairings(options.row, options.origin);
-  // Desktop windows listen for captures only while an extension is paired.
   const pairingListeners = new Set<() => void>();
 
   const pairingsChanged = () => {

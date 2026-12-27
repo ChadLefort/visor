@@ -49,8 +49,6 @@ const shownMessages = async (
     const stored = await tx.doc(ShellCommandDoc, id, command.requestId, command);
     const { task: _task, ...shell } = stored;
 
-    // A running command's message stays as it started, so it doesn't change with every line of
-    // output; that goes beside the messages until it ends.
     if (shell.status === 'running') running[String(entry)] = shell;
 
     shown.push({
@@ -142,7 +140,6 @@ const liveTranscript = (
   permission?: PermissionRequest;
 } => {
   const running = live.tools?.filter((tool) => tool.status !== 'done') ?? [];
-  // Antigravity's turn is the reply: its text streams in as one, and its steps are its tools.
   const turn = running.find((tool) => tool.name === TOOL_NAMES.antigravity);
   const pending = turn ? readTurnPending(turn.details) : undefined;
   const thinking = showThinking && !turn ? liveThinking(live) : '';

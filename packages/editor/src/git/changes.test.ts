@@ -75,7 +75,6 @@ test('changes keep the same lines on both sides, and reverting them all gets HEA
 
     expect(head.length - removed).toBe(now.length - added);
 
-    // An empty file is still one blank line, in the editor and in `split`.
     if (head.length && now.length) {
       expect(revertAll(now.join('\n'), changes).toString()).toBe(head.join('\n'));
     }

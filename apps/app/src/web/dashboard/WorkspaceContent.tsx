@@ -26,7 +26,6 @@ const WorkspaceHome = ({ page }: { page: Page }) => {
   const editing = Boolean(useMatch({ from: '/_workspace/work/edit', shouldThrow: false }));
   const registered = dashboard.data?.projects?.find((item) => item.path === projectPath);
 
-  // The sidebar also groups chats by a repository that isn't a project, like a ticket's.
   const grouped =
     projectPath && dashboard.data?.sections?.some(({ id }) => id === projectSection(projectPath));
 

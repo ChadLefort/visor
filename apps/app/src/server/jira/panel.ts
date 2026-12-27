@@ -59,10 +59,6 @@ export class JiraError extends Error {}
 
 export class JiraNotFound extends JiraError {}
 
-/**
- * Jira turned a request down and said why. Only the owner's own changes repeat `reasons`, which are
- * Jira's workflow and field messages; everything else still says only that the call failed.
- */
 class JiraRefusal extends JiraError {
   constructor(readonly reasons: string[]) {
     super(JIRA_READ_FAILED);
@@ -163,7 +159,6 @@ const tryJson = (body: string): unknown => {
   }
 };
 
-// The owner's change, refused: Jira's reasons when it gave any, else the usual cause.
 const changeFailure = (error: unknown, fallback: string) =>
   new JiraError(
     error instanceof JiraRefusal && error.reasons.length
@@ -535,7 +530,6 @@ const readUsers = (rest: JiraRest, key: string, query: string, signal?: AbortSig
       .flatMap((user) => jiraPerson(user) ?? []),
   );
 
-// The owner's own comment; the agent never calls this.
 const comment = async (rest: JiraRest, key: string, markdown: string) => {
   try {
     await rest.request(`/issue/${key}/comment`, {
@@ -604,7 +598,6 @@ const readTransitions = (rest: JiraRest, key: string, signal?: AbortSignal) =>
     }),
   );
 
-// The owner moving their issue; the agent never calls this.
 const transition = async (panel: PanelContext, key: string, id: string) => {
   try {
     await panel.rest.request(`/issue/${key}/transitions`, {
@@ -621,7 +614,6 @@ const transition = async (panel: PanelContext, key: string, id: string) => {
   panel.reconciler.markWritten(key);
 };
 
-// The owner assigning the issue, or unassigning it with null; the agent never calls this.
 const assign = async (panel: PanelContext, key: string, accountId: string | null) => {
   try {
     await panel.rest.request(`/issue/${key}/assignee`, { method: 'PUT', body: { accountId } });
@@ -635,7 +627,6 @@ const assign = async (panel: PanelContext, key: string, accountId: string | null
   panel.reconciler.markWritten(key);
 };
 
-// Whether Jira has the issue; a key it doesn't know, like TEST-2026 in a release branch, isn't one.
 const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
   try {
     await rest.request(`/issue/${key}?fields=summary`, { signal });

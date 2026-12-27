@@ -19,7 +19,6 @@
   vertical-align: top;
 }
 
-/* A title's second line, which only a phone's narrow column wraps it onto. */
 @media (--wider-than-phone) {
   .bone-phone-line {
     display: none;

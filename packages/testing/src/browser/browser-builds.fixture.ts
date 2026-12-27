@@ -137,7 +137,6 @@ const buildPages = async (pages: string[], plugins: BunPlugin[], directory: stri
       chunk: '[name]-[hash].[ext]',
       asset: '[name]-[hash].[ext]',
     },
-    // Vite replaces this too, and the pages run as a production build would.
     define: { 'import.meta.env.DEV': 'false' },
     metafile: true,
     throw: false,

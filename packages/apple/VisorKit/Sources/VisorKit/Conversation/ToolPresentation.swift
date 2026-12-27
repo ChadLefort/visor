@@ -93,8 +93,6 @@ public struct ToolPresentation: Sendable, Hashable {
     removed = stats.removed
   }
 
-  /// How the output is colored, if at all: a read file by its path, a finished command's terminal colors, or
-  /// JSON.
   public func outputCode(_ output: String) -> CodeHighlight.Request? {
     if startLine != nil, let path { return CodeHighlight.Request(text: output, path: path) }
 
@@ -264,7 +262,6 @@ extension Message {
       let offered = input["options"]?.array?.compactMap({ $0["label"] })
     else { return nil }
 
-    // A question that isn't text makes the whole offer unreadable, as the web's schema has it.
     if let question = input["question"], question.string == nil { return nil }
 
     let replies = offered.compactMap { $0.string?.trimmingCharacters(in: .whitespacesAndNewlines) }.filter {

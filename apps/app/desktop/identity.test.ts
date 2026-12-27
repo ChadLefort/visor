@@ -18,7 +18,6 @@ test("the launcher's copies of the bundle identifier, system PATH and backend ma
   expect(define('BUNDLE_ID')).toBe(BUNDLE_ID);
   expect(define('SYSTEM_PATH')).toBe(SYSTEM_PATH);
   expect(define('BACKEND_PROGRAM')).toBe(`Resources/app/${DESKTOP_RUNTIME.daemonProgram}`);
-  // Only in the defines, so no literal elsewhere in the launcher slips past this check.
   expect(source.split(BUNDLE_ID)).toHaveLength(2);
   expect(source.split(SYSTEM_PATH)).toHaveLength(2);
 });

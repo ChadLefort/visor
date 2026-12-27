@@ -256,7 +256,6 @@
   align-self: flex-start;
 }
 
-/* One column as wide as the list, so a long name or a crowded banner can't widen it. */
 .project-group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -327,12 +326,6 @@
   min-height: 28px;
 }
 
-/* While its chats run, the banner counts them. With a pointer, the count stands where the buttons
-   were, and they come back on hover, keyboard focus or an open menu, but not for the focus a click
-   on the name leaves, so a project folded that way still counts. Either side is only out of sight:
-   the buttons stay in the tab order and the count stays for screen readers. Touch screens have no
-   hover, so they show both. The words take --text, as calendar chips do, since no shade of teal
-   reads at AA on every banner. */
 .project-working {
   display: inline-flex;
   flex: none;
@@ -359,8 +352,6 @@
   position: relative;
 }
 
-/* A touch screen's buttons are full-size targets that sit together at the row's end, padded by
-   their own room around the icon. */
 @media (pointer: coarse) {
   .project-row {
     padding-right: 0;
@@ -382,9 +373,6 @@
   }
 }
 
-/* When the room runs out, the name gives way first, then the count drops its word, sooner beside
-   the buttons than in their place, then in the narrowest column the project's icon goes, so a
-   name still shows. Its tint and its chats' icons still mark the project. */
 @media not (hover: hover) {
   @container project-row (max-width: 360px) {
     .project-working-word {

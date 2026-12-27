@@ -35,7 +35,6 @@ export const CalendarNotices: FC<CalendarNoticesProps> = ({
         </Button>
       </ErrorNotice>
     )}
-    {/* Heard, not seen: the agenda's bones show it, and a line here would push the grid down. */}
     {events.isPending && (
       <p className="sr-only" role="status">
         Loading calendar…

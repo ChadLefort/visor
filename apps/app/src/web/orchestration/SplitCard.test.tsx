@@ -45,10 +45,6 @@ type Sent = { path: string; lines?: SplitLine[] };
 
 type Options = { refuse?: string; stale?: boolean; initial?: Split };
 
-/**
- * The split routes over a split the backend keeps, as the open conversation's snapshot reads it.
- * `refuse` refuses each edit; `stale` has the agent propose again just before Start arrives.
- */
 const backend = ({ refuse, stale, initial = proposal }: Options = {}) => {
   const sent: Sent[] = [];
   const store = { split: initial };
@@ -362,7 +358,6 @@ it('holds Start while Tower has no checkout and no clone directory, and frees it
   await user.click(start());
   expect(fake.sent).toEqual([]);
 
-  // The card asks again on its own; here the test asks for it.
   instances.state.answer = { online: true, repository: 'has', canClone: false };
   await act(() => queryClient.invalidateQueries({ queryKey: REPOSITORY_INSTANCES_KEY }));
 

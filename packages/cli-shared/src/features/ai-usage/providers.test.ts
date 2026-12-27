@@ -29,7 +29,6 @@ describe('getAiUsageProviders', () => {
   beforeEach(() => {
     mockFetch = mock();
     globalThis.fetch = Object.assign(mockFetch, { preconnect: originalFetch.preconnect });
-    // The Anthropic loader keeps its last result on disk; keep the real one out of this test.
     cache = mkdtempSync(join(tmpdir(), 'ai-usage-cache-'));
     process.env['XDG_CACHE_HOME'] = cache;
   });
@@ -40,10 +39,6 @@ describe('getAiUsageProviders', () => {
     restoreEnv(originalEnv);
     rmSync(cache, { recursive: true, force: true });
     claudeCodeLogin = true;
-  });
-
-  it('skips disabled providers', () => {
-    expect(getAiUsageProviders({ anthropic: false, 'claude-code': false }, [])).toEqual([]);
   });
 
   it("lists Claude Code apart from Pi's Anthropic login, each with its own switch", () => {

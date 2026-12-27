@@ -12,7 +12,6 @@ import '~/web/settings/assets/settings.css';
 import '~/web/layout-editor/layout-editor.css';
 import './customize-home.css';
 
-// Home's cards read from the settings, which the page asks for itself when opened on its own.
 const Loaded: FC = () => {
   const settings = useSettings();
 

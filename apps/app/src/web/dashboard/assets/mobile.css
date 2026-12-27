@@ -262,7 +262,6 @@
   }
 }
 
-/* A swipe hands over where the finger let go: --sheet-from opening, --sheet-at closing. */
 @keyframes side-sheet-in {
   from {
     transform: translateX(var(--sheet-from, var(--sheet-shift)));
@@ -415,7 +414,6 @@
     overflow: clip;
   }
 
-  /* The top bar names the page, so phones keep its own title for screen readers only. */
   .app-shell :is(.page-header .page-title, #usage-title, #projects-title) {
     position: absolute;
     width: 1px;

@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: it measures row heights and alignment at phone and desktop widths.
-
 const left = async (page: Page, selector: string) =>
   (await page.locator(selector).first().boundingBox())?.x;
 

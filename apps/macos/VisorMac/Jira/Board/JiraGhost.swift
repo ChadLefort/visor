@@ -18,8 +18,6 @@ struct JiraGhost: View {
   }
 }
 
-/// The board while its issues load: its own lanes and cards with sample issues redacted into bones, as wide as the
-/// loaded board's lanes.
 struct JiraBoardGhost: View {
   let board: JiraBoard?
   let drag: BoardDrag
@@ -52,8 +50,6 @@ struct JiraBoardGhost: View {
 }
 
 extension View {
-  /// The board's room around its lanes, as the desktop's main area: lanes scroll under its sides, never to the
-  /// window's edge.
   func jiraLanesRoom() -> some View {
     padding(.horizontal, Space.lg).padding(.bottom, Space.xl)
   }

@@ -129,7 +129,6 @@ const EventReminderChip: FC<EventDraftProps> = ({ draft: { form, pending, remind
   );
 };
 
-// Only a new event picks its calendar; Visor's own stay Visor's.
 const EventCalendarChip: FC<EventDraftProps & { isNew: boolean }> = ({ draft, isNew }) => {
   const calendars = useCalendars().data?.calendars.filter(
     (calendar) => calendar.writable && (calendar.source === 'pi' || calendar.source === 'google'),
@@ -181,7 +180,6 @@ export const EventLinks: FC<EventLinksProps> = ({ draft, todos: carried, convers
   const navigate = useNavigate();
   const [, select] = useSelectedTicket();
   const values = useSelector(form.store, (state) => state.values);
-  // A linked todo the dashboard doesn't carry, as one done long ago, is asked about by id.
   const todos = useTodosWith(carried, values.todoIds);
   const urls = webLinks(values.urls);
   const without = (list: string[], id: string) => list.filter((item) => item !== id);

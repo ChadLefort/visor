@@ -64,7 +64,6 @@ public enum Log {
     return path.isEmpty ? "/" : path
   }
 
-  /// Extracts the coarse API area (such as "tickets" or "auth") from a route path for issue grouping.
   public static func area(forPath raw: String) -> String {
     let parts = safePath(raw).split(separator: "/")
 
@@ -75,7 +74,6 @@ public enum Log {
     return String(first)
   }
 
-  /// Returns a concise, privacy-safe classification for an error without leaking localized payloads.
   public static func errorType(_ error: any Error) -> String {
     if let visor = error as? VisorError {
       if visor.status > 0 { return "VisorError.\(visor.kind)(\(visor.status))" }

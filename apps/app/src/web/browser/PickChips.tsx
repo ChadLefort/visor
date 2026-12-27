@@ -10,12 +10,10 @@ import { removePick, usePendingPicks } from './picks';
 import type { PendingPick } from './picks';
 import './assets/picks.css';
 
-// Drawing loads when it's first opened, outside the conversation's own bundle.
 const PickMarkup = lazy(() =>
   import('./PickMarkup').then((module) => ({ default: module.PickMarkup })),
 );
 
-// The file and line when the framework gave one, else the element's own part of the selector.
 const pickLabel = ({ kind, url, element }: BrowserPick) => {
   if (kind === 'view' || !element) return `Page · ${new URL(url).host}`;
 

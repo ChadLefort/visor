@@ -66,8 +66,6 @@
   }
 }
 
-/* Dialogs: the backdrop fades while the dialog rises into place. A dialog's overlay takes
-   .dialog-overlay and its modal .dialog-modal. */
 .dialog-overlay[data-entering] {
   animation: fade-in var(--motion) var(--ease-out);
 }
@@ -119,10 +117,6 @@
   }
 }
 
-/*
- * Buttons give a little under the finger or pointer, through `scale` so it never fights a
- * transform. A control with its own transition list adds `scale` to it.
- */
 :is(.button, .icon-button, .send-button, .mobile-sheet-trigger, .image-chip-open) {
   transition-property: background, border-color, color, scale;
   transition-duration: var(--motion-fast);
@@ -240,14 +234,12 @@
   transition: height var(--motion) var(--ease-out);
 }
 
-/* Start height transitions from 0 when a collapsed panel leaves display: none. */
 @starting-style {
   [style*='--disclosure-panel-height']:not([style*='--disclosure-panel-height: auto']) {
     height: 0;
   }
 }
 
-/* Clipped only while it moves, so an open panel never cuts off a focus ring. */
 [style*='--disclosure-panel-height']:not([style*='--disclosure-panel-height: auto']) {
   overflow: clip;
 }

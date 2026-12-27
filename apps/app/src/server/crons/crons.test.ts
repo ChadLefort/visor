@@ -33,7 +33,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// The app's clock runs ahead of the real one, so a cron can come due in a moment.
 const openCronApp = async ({ settings }: { settings?: Partial<Config> } = {}) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-crons-'));
   const { options } = createFixtureModels();
@@ -74,10 +73,6 @@ const dailyAt = (due: Date, input: Partial<CronInput>): CronInput => ({
   ...input,
 });
 
-/**
- * A daily cron whose first run is a minute away on the app's clock, however long setting it up
- * takes; `comeDue` brings the run once the test is ready for it.
- */
 const dueSoon = (clock: { offset: number }, input: Partial<CronInput> = {}): CronInput => {
   const due = new Date(Math.ceil((Date.now() + 2 * MINUTE) / MINUTE) * MINUTE);
 
@@ -191,7 +186,6 @@ describe('cron schedule', () => {
     expect(dashboard.chats).toEqual([]);
   });
 
-  // Cut off before this start, or by it: a task left running at the limit ends once resumed.
   for (const [when, cut] of [
     ['before', cutOffTask],
     ['during', crashTask],
@@ -247,8 +241,6 @@ describe('cron schedule', () => {
 
 type CronApp = Awaited<ReturnType<typeof openCronApp>>['app'];
 
-// A run's chat: on the dashboard while it's open, in the archived list once it archives. Reading
-// the dashboard is what archives a run that finished clean, as the page's stream does.
 const runChat = async (app: CronApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
   (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
@@ -268,7 +260,6 @@ const waitForChat = (
     { interval: 50, message },
   );
 
-// Waits until the run's chat has answered, so the next run doesn't overlap it.
 const answered = (app: CronApp, key: string | undefined) =>
   waitForChat(
     app,
@@ -396,7 +387,6 @@ describe('chats a cron continues', () => {
   });
 });
 
-// The fixture model is free, so a run's chat is billed by hand.
 const bill = (app: CronApp, key: string | undefined, total = 1) =>
   app.harness.commit(async (tx) => {
     const id = (await tx.doc(BoardDoc, app.root.id)).tickets[key ?? ''];
@@ -485,7 +475,6 @@ describe('automatic run limits', () => {
     );
   });
 
-  // The same $1.00 chat, as one the owner's own chat started and as one a cron's chat started.
   test.each([
     [{ origin: 'agent' as const }, 'started'],
     [{ origin: 'agent' as const, unattended: true as const }, 'skipped'],
@@ -521,7 +510,6 @@ describe('automatic run limits', () => {
   test('a stale board entry does not stop runs under a spend cap', async () => {
     const { app, clock } = await openCronApp({ settings: { automaticSpendCap: 5 } });
 
-    // The root conversation has no item, like a board entry left from an older format.
     await app.harness.commit(async (tx) => {
       (await tx.doc(BoardDoc, app.root.id)).tickets.stale = app.root.id;
     }, BACKGROUND_CONTEXT);

@@ -181,11 +181,9 @@ export const SettingsNav: FC<SettingsNavProps> = ({
   onQueryChange,
   results,
 }) => {
-  // Settings opens with its sections showing and leaves the workspace's collapse preference alone.
   const [collapsed, setCollapsed] = useState(false);
   const nav = useRef<HTMLElement>(null);
 
-  // The sidebar it sits in is what folds.
   const layout = {
     collapsed,
     toggle: () => morph(nav.current?.parentElement ?? null, () => setCollapsed(!collapsed)),

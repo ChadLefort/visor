@@ -5,7 +5,6 @@ struct ResourceStatus<Read: Fetching>: View {
   let resource: Read
   let failure: String
   var symbol = "exclamationmark.triangle"
-  /// The screen draws its own ghost while it first reads, so this shows only a failure.
   var ghosted = false
 
   var body: some View {

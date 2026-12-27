@@ -256,7 +256,6 @@ test('rejects unsafe logs and never writes through a symlink', async () => {
   expect(await readFile(target, 'utf8')).toBe('untouched');
 });
 
-// A process that has already ended, as an outdated backend's is once it stops.
 const endedPid = async () => {
   const child = Bun.spawn(['true']);
 
@@ -568,7 +567,6 @@ test('a backend started with the environment the launcher read skips its login s
 
   const result = await Bun.file(ready).json();
 
-  // When the launcher spawned it, so the backend's log can say how long it took to start.
   expect(result.args[0]).toMatch(/^--owner-environment-ready=at\d{13}$/);
   expect(result.args.slice(1)).toEqual([
     '--root',
@@ -588,7 +586,6 @@ test("a login shell the launcher couldn't read is left to the backend's first pr
 
   const environment = Promise.reject(new Error('fixture login shell failed'));
 
-  // As the launcher does, so the failure waits for the backend's start.
   environment.catch(() => {});
 
   await ensureBackend(options, {

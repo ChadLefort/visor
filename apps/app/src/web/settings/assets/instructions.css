@@ -18,8 +18,6 @@
   background: var(--panel-dark);
 }
 
-/* Settings' pages size every h2 and h3 as a card's title; these label the list's groups, as the
-   Settings nav labels its own, with more room above each than between two rows. */
 .settings-section-page .settings-page-body .instructions-list h3 {
   margin: var(--space-4) var(--space-2) 0;
   color: var(--dim);
@@ -110,7 +108,6 @@ a.instructions-row:hover {
   white-space: nowrap;
 }
 
-/* The glyph spaces itself beside a name; in a row the gap does. */
 .instructions-row-name .agent-glyph {
   margin-right: 0;
 }
@@ -191,10 +188,6 @@ a.instructions-row:hover {
   color: var(--danger);
 }
 
-/* Beside the nav the card fills the page down to its bottom gutter, and the open file's editor
-   takes what its card leaves, scrolling inside rather than growing with the text, down to the
-   editor's own minimum on a short window, where the page scrolls instead. The room decides its
-   height here, so there's no handle, and a height dragged where it had one doesn't pin it. */
 @media (--wider-than-phone) {
   .settings-outlet:not([hidden]):has(> [data-section='instructions']) {
     display: flex;
@@ -208,7 +201,6 @@ a.instructions-row:hover {
     flex-grow: 1;
   }
 
-  /* A shorter floor than a whole file's box elsewhere, so a definition fits a laptop's window. */
   .instructions-editor .markdown-editor-panel,
   .instructions-editor .markdown-editor[data-resized] .markdown-editor-panel {
     flex: 1 1 0px;

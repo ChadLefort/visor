@@ -33,7 +33,6 @@ test("links a key from the board's projects only if Jira has it", async () => {
   expect(await find('iso-dates', 'Handle ISO-8601 dates in the order export')).toBeUndefined();
   expect(await find('release/TEST-2026-11')).toBeUndefined();
   expect(await find('fix-typo-in-footer')).toBeUndefined();
-  // Lowercase only counts at the start of a branch, and never in a title.
   expect(await find('fix-flaky-test-412')).toBeUndefined();
   expect(await find('fix', 'Fix test-412 again')).toBeUndefined();
 });

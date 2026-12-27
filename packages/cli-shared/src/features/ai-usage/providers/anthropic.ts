@@ -300,7 +300,6 @@ const piSignInRequired = (): ProviderResult => ({
   signInRequired: true,
 });
 
-// Pi's Anthropic sign-in, which Pi refreshes and saves itself when it's about to expire.
 const fetchPiUsage = async (options: UsageRequestOptions = {}): Promise<ProviderResult | null> => {
   const pi = await (await usageHost()).anthropicToken();
 
@@ -398,10 +397,6 @@ export const fetchReadOnlyAnthropicUsage = async (
   return fetchPiUsage(options);
 };
 
-/**
- * Claude Code's own login: its credentials file, refreshed as Claude Code would, or on macOS the
- * Keychain entry, only read with the `security` tool the way Claude Code reads it.
- */
 export const fetchReadOnlyClaudeCodeUsage = async (
   options: ReadOnlyOptions,
 ): Promise<ProviderResult | null> => {
@@ -416,7 +411,6 @@ export const fetchReadOnlyClaudeCodeUsage = async (
   return named(result);
 };
 
-// Claude Code signs in with a file on Linux and the Keychain on macOS; its usage is its own account.
 const fetchClaudeCodeUsage = async (): Promise<ProviderResult> => {
   const claudeCode = STATIC_USAGE_PROVIDERS['claude-code'];
   const result = await claudeCodeLoginUsage();

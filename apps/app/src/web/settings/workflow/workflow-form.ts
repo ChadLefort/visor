@@ -27,12 +27,10 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
   const save = useSaveSettings();
 
   const form = useForm({
-    // What saves is checked too, with any split lane Orchestrator hides put back.
     ...draftForm(
       workflowDraft(snapshot.settings),
       (draft, saved) => workflowProblem(draft, saved) ?? savingProblem(draft, snapshot.settings),
     ),
-    // An edit here lives outside the page's draft, so it counts as unsaved until saved or discarded.
     listeners: { onChange: ({ formApi }) => onEditingChange(edited(formApi)) },
     onSubmit: async ({ value: draft, formApi }) => {
       const parsed = parseWorkflowDraft(draft);
@@ -54,17 +52,11 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
 
   useEffect(() => () => editingGone(), []);
 
-  // Saving writes every setting, so it waits while the page has other unsaved changes.
   const pageDraft = JSON.stringify(value) !== JSON.stringify(snapshot.settings);
 
   const shown = (stages: WorkflowStage[]) =>
     stagesDraft(effectiveStages(stages, snapshot.settings));
 
-  /**
-   * Fills the workflow at `at` from a file or what Visor ships, which Save then keeps: the
-   * default's stages and its rules, or only the stages of one beside it, which follows the
-   * default's rules. Without one, starts the whole form over.
-   */
   const fill = (workflow?: WorkflowConfig, at?: WorkflowSlot) => {
     if (!workflow) {
       resetDraft(form);
@@ -79,8 +71,6 @@ export const useWorkflowForm = ({ snapshot, value, onEditingChange }: SectionPro
     onEditingChange(edited(form));
   };
 
-  // A change to a workflow's stages as a whole, like adding or moving one, is an edit like any
-  // other. Filling or changing fields directly says so itself.
   const setStages = (at: WorkflowSlot, stages: StageDraft[]) => {
     form.setFieldValue(stagesBase(at), stages);
     onEditingChange(edited(form));

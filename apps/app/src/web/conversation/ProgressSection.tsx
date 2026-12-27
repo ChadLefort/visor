@@ -57,7 +57,6 @@ export const ProgressSection: FC<ProgressSectionProps> = ({
       aria-label={label}
       isExpanded={expanded}
       onExpandedChange={(open) => choose('progress', id, open)}
-      // Folded, it's still a pane, so Ctrl+J lands on its toggle to open it.
       {...{ [VIM.pane]: true }}
     >
       <Heading level={3} className="progress-heading">

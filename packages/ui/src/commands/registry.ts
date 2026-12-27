@@ -55,7 +55,6 @@ export const CommandScope = createContext(true);
 export const useCommands = (all: Command[]) => {
   const list = use(CommandScope) ? all : [];
 
-  // Keep latest run callbacks without re-publishing the Zustand store on every render.
   useEffect(() => {
     for (const command of list) commands.set(command.id, command);
   });

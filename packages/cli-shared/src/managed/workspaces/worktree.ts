@@ -51,7 +51,6 @@ const relative = (file: string) => {
   return path;
 };
 
-// Untracked local files like .env don't come with a worktree, so copy the ones that exist. Never overwrite.
 const copySetupFiles = async (sourceRepo: string, workspace: string, files: string[]) => {
   const copied: string[] = [];
 

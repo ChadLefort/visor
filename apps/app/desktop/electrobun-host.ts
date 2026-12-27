@@ -355,7 +355,6 @@ const loadWithSession = (
     navigated(url);
 
     if (isOwnPage(url, origin)) {
-      // See-through when the owner turns the page's opacity down; it draws opaque otherwise.
       if (!appShown) clearWindowBackground(window.ptr);
 
       appShown = true;
@@ -490,7 +489,6 @@ const watchPaneChecks = (
   window.on('close', stop);
 };
 
-// The app's rules replace the launch page's once the backend answers, so new ones wait for that too.
 const followInstances =
   (
     state: HostState,
@@ -593,7 +591,6 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   placeButtons(window, 'heading');
 
-  // The launch colour at once, before the web view has painted; the app's page clears it.
   fillWindowBackground(window.ptr, options.launchColors.background);
 
   const look = windowLook(window, options);

@@ -48,8 +48,6 @@ const projectIconOf = (project: Project) => {
   return Icon;
 };
 
-// A picked project keeps its place even when no open todo counts under it any more, and each
-// shows its own icon in its colour.
 const projectChoices = (
   options: readonly MenuOption[],
   picked: readonly string[],
@@ -70,13 +68,11 @@ const GENERAL = 'general';
 const stateId = (state: WorkState) => `state:${state}`;
 const projectId = (path: string) => `project:${path}`;
 
-// One menu holds the states, the projects and General, as ids it tells apart by their prefix.
 const filterOptions = (
   { filters }: TodoFilterControls,
   counts: TodoFilterCounts | undefined,
   projects: readonly Project[],
 ): MenuOption[] => [
-  // Finished shows once an open todo has finished work, or the address asks.
   ...STATES.filter(
     ({ id }) => id !== 'finished' || Boolean(counts?.states.finished) || filters.state === id,
   ).map(({ id, label }) => ({
@@ -99,10 +95,6 @@ const chosenIds = ({ filters }: TodoFilterControls) => [
   ...(filters.show === 'general' ? [GENERAL] : []),
 ];
 
-/**
- * Applies one toggle from the menu: a state replaces the one before, and General and project picks
- * stay alternatives, so picking one lets the other go.
- */
 const applyChoice = (controls: TodoFilterControls, before: readonly string[], next: string[]) => {
   const toggled =
     next.find((id) => !before.includes(id)) ?? before.find((id) => !next.includes(id));

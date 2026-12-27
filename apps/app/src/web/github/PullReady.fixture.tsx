@@ -42,7 +42,6 @@ export const pullReadyRoutes = (root: AnyRootRoute) => {
 
 export const PULL_READY_PATH = '/github/fixture/ready/pull/1';
 
-/** A client that reads only when told to, holding the lists a pull change refreshes. */
 export const pullReadyClient = () => {
   const client = new QueryClient({
     defaultOptions: {

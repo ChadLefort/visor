@@ -24,8 +24,6 @@ struct SurfaceColors {
       onAccent: Palette.onAccent)
   }
 
-  /// For what's drawn on black (Dynamic Island, StandBy): a light theme's dark text and muted give
-  /// way to One Dark's, and hues are lifted toward white.
   static var onBlack: SurfaceColors {
     let light = ThemeStore.shared.theme.light
     let lifted = { (color: Color) in light ? color.mix(with: .white, by: 0.45) : color }
@@ -35,7 +33,6 @@ struct SurfaceColors {
       muted: light ? Color("muted", in: .oneDark) : Palette.muted,
       accent: lifted(Palette.accent), blue: lifted(Palette.blue), yellow: lifted(Palette.yellow),
       red: lifted(Palette.red), teal: lifted(Palette.teal), track: .white.opacity(0.16), button: .white.opacity(0.1),
-      // A lifted accent is pale, so a light theme's own dark text reads on it.
       onAccent: light ? Palette.text : Palette.onAccent)
   }
 

@@ -40,7 +40,6 @@ const WorkspaceViews = ({ onNavigate }: Pick<SidebarRailProps, 'onNavigate'>) =>
   const [view, setView] = useDashboardView();
   const { order, shown } = useViews();
   const draggable = useCanSplit() && !coarsePointer();
-  // The number only, so the rail draws again when it changes rather than with every todo edit.
   const due = useDashboardPart(({ todos }) => dueTodayCount(todos)).data ?? 0;
 
   return (
@@ -109,9 +108,7 @@ export const SidebarRail = (props: SidebarRailProps) => {
   );
 };
 
-// Code has no sidebar list, so the rail's toggle collapses its file tree instead.
 const FilesToggle = () => {
-  // The rail shows only on wider windows, where the tree starts open.
   const open = useFileTreeOpen() ?? true;
 
   return (

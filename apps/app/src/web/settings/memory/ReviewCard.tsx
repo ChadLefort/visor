@@ -26,9 +26,7 @@ import { useRunReview, useSaveReview } from './memory-api';
 type ReviewDraft = {
   enabled: boolean;
   time: string;
-  /** Every day is all seven, as the day picker shows it. */
   days: number[];
-  /** No model is the default model. */
   model: AgentSettings | null;
 };
 
@@ -39,7 +37,6 @@ const draftOf = (settings: MemoryReviewSettings): ReviewDraft => ({
   model: settings.model ?? null,
 });
 
-// Every day is left out, and the time is the browser's wall clock, as the heartbeat's is.
 const inputOf = (draft: ReviewDraft): MemoryReviewInput => ({
   ...draft,
   timeZone: localTimeZone(),
@@ -53,11 +50,9 @@ const useReviewForm = (saved: MemoryReviewSettings, onEditingChange: (on: boolea
 
   const form = useForm({
     ...draftForm(draftOf(saved), daysProblem),
-    // An edit counts as unsaved, holding the page, until it's saved or discarded.
     listeners: { onChange: ({ formApi }) => onEditingChange(!formApi.state.isDefaultValue) },
     onSubmit: async ({ value }) => {
       await save.mutateAsync(inputOf(value), {
-        // The draft stays in the form, so Save is there for another go.
         onError: (error) => toast.error("Couldn't save the review", { error }),
       });
       onEditingChange(false);
@@ -77,7 +72,6 @@ const useReviewForm = (saved: MemoryReviewSettings, onEditingChange: (on: boolea
 
 type ReviewFormProps = { saved: MemoryReviewSettings; onEditingChange: (on: boolean) => void };
 
-// A switch inside the set saves with it, as Save does the rest.
 const ReviewForm: FC<ReviewFormProps> = ({ saved, onEditingChange }) => {
   const { form, dirty, canSave, saving } = useReviewForm(saved, onEditingChange);
 
@@ -208,7 +202,6 @@ export const ReviewCard: FC<ReviewCardProps> = ({ overview, onEditingChange }) =
     data-off={!overview.enabled || undefined}
     aria-label={MEMORY_WORDS.reviewTitle}
   >
-    {/* A save, or a change elsewhere, starts the form over from what's saved. */}
     <ReviewForm
       key={JSON.stringify(overview.review.settings)}
       saved={overview.review.settings}

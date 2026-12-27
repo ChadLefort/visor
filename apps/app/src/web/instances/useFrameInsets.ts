@@ -8,7 +8,6 @@ import {
   setChildFrameActive,
 } from './frame';
 
-/** A page framed by another instance's app takes that app's insets, since a frame's are always zero. */
 export const useFrameInsets = () => {
   useEffect(() => {
     if (!inInstanceFrame()) return;

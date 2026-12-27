@@ -1,6 +1,5 @@
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 
-// Where the owner keeps Git's config, so a tool's own git reads what the owner's does.
 const GIT_CONFIG_PLACES = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GIT_CONFIG_NOSYSTEM'];
 
 // Project tools get their toolchain environment, not the backend's credentials or overrides.

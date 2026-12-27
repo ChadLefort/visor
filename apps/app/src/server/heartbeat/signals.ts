@@ -26,10 +26,6 @@ const MINUTE = 60_000;
 
 const DAY = 24 * 60 * MINUTE;
 
-/**
- * What the bell shows for tickets: ready for approval, blocked, waiting or done. A ticket finished
- * more than a day ago is old news, so the first check doesn't list every one on the board.
- */
 export const ticketSignals = (tickets: Ticket[], now: number): Signal[] =>
   taskNotices({
     tickets: tickets.filter(
@@ -63,10 +59,8 @@ export const pullSignals = ({ authored, reviewing }: GithubPulls): Signal[] => [
     })),
 ];
 
-/** A meeting that began this long ago still counts, as one at a window's first minute does. */
 const JUST_STARTED = 5 * MINUTE;
 
-/** Meetings starting within `lead`, which can't wait. All-day events don't start at a time. */
 export const calendarSignals = (events: CalendarEvent[], now: number, lead: number): Signal[] =>
   events.flatMap((event) => {
     const start = event.start.dateTime ? new Date(event.start.dateTime).getTime() : Number.NaN;

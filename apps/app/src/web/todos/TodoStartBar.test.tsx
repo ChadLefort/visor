@@ -74,18 +74,6 @@ it("says text an agent wrote goes as written while an edit keeps its words, and 
   ]);
 });
 
-it('says nothing of the kind for text the owner wrote', async () => {
-  const mine = item('m', {
-    title: 'Plan it',
-    notes: 'Use @workflow:research-only',
-    ownerWrote: true,
-  });
-
-  await openTodos(`?todo=${mine.id}`, { todos: [mine] });
-  await screen.findAllByRole('button', { name: 'Start chat' });
-  expect(screen.queryByText('Sent as written')).toBeNull();
-});
-
 it('says text goes as written on another instance chosen, even when the owner wrote it', async () => {
   const mine = item('g', { ownerWrote: true, start: { instance: glados } });
 

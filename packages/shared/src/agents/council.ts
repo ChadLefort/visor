@@ -32,7 +32,6 @@ const text = (max: number) => z.string().check(z.trim(), z.maxLength(max));
 export const CouncilSlotSchema = z.strictObject({
   id: SlotIdSchema,
   agent: z.optional(z.string().check(z.minLength(1), z.maxLength(120))),
-  /** Unset is the definition's own model, then the conversation's. */
   model: z.optional(ModelChoiceSchema),
   count: z.int().check(z.minimum(1), z.maximum(COUNCIL_WORKER_LIMIT)),
   /** Added after the shared task for this slot only (Pi's `taskSuffix`). */
@@ -163,7 +162,6 @@ export const memberLabel = ({ model, agentName }: Pick<CouncilMember, 'model' | 
 export const COUNCIL_PHASES = [
   'workers',
   'reviewers',
-  /** `changes` only: waits for the owner's pick in Manual. */
   'decide',
   'apply',
   'done',

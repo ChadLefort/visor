@@ -72,7 +72,6 @@ export const pullChatBackend = ({ archived = false } = {}) => {
   const requests: PullChatRequest[] = [];
   let started = false;
 
-  // An archived guided review is off the dashboard; the archived list finds it by its pull request.
   const archivedPage = (url: URL) =>
     archived && url.searchParams.get('linked') === pull.url
       ? { items: [{ ...guided, archivedAt: '2026-11-01T09:00:00.000Z' }], total: 1 }
@@ -134,7 +133,6 @@ export const PullChatRoot = () => (
   </ContextMenuProvider>
 );
 
-// The workspace keeps the side chat over whichever page is open, as the app does.
 const Workspace = () => (
   <>
     <Outlet />

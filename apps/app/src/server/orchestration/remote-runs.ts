@@ -32,10 +32,6 @@ export type Peers = {
   exec: (url: string, request: LinkedRunExecRequest) => Promise<unknown>;
 };
 
-/**
- * What another instance said about a run: its key and how it stands there, a refusal in plain
- * words, or that it didn't answer, which only means no news.
- */
 type PeerAnswer =
   | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook; removed?: true }
   | { kind: 'refused'; reason: string }
@@ -58,7 +54,6 @@ const asked = async (
 ): Promise<PeerAnswer> => {
   const { name, url } = run.instance;
 
-  // An instance that left the group isn't one to ask, nor one too old to know runs.
   if (!peers.other(url)) {
     return { kind: 'refused', reason: `${name} isn't linked to this instance any more.` };
   }
@@ -147,10 +142,6 @@ export const askRemote = (
     | { action: 'message'; id: string; message: string; word?: PassedWord },
 ) => asked(peers, run, { ...reference(origin, run), ...action });
 
-/**
- * How a run on another instance stands there, as the watcher reads one here. Not answering is no
- * news, never gone; a refusal, like a run that instance no longer has, fails it with the reason.
- */
 export const lookRemote = async (
   peers: Peers,
   input: RunWatchInput,
@@ -190,7 +181,6 @@ export const peersOf = ({ other, named, ask }: InstanceRoute): Peers => ({
   identity: repositoryIdentity,
 });
 
-// Why a run on another instance stays there after the owner removed its orchestrator with it.
 const stayed = (run: RemoteRun, answer: PeerAnswer) => {
   const { name } = run.instance;
 
@@ -203,11 +193,6 @@ const stayed = (run: RemoteRun, answer: PeerAnswer) => {
     : `${name} needs updating to remove a run, so ${run.title} stays there as a conversation of its own.`;
 };
 
-/**
- * Tells the instances that hold a split's runs that its conversation is gone: each stops a run
- * still working and lets every one stand on its own, or with `remove` removes it. One that doesn't
- * answer is left as it is. Says which runs stay where when they were to go.
- */
 export const releaseRemote = async (
   peers: Peers,
   origin: string,
@@ -216,7 +201,6 @@ export const releaseRemote = async (
 ) => {
   const released = await Promise.all(
     runs
-      // A new run a move started, still getting ready, is released with the rest.
       .flatMap((run) => (run.move?.next && !run.move.done ? [run, run.move.next] : [run]))
       .filter(isRemote)
       .map(async (run) => {

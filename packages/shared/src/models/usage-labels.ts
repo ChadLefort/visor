@@ -63,7 +63,6 @@ const ageText = (minutes: number) => {
   return days === 1 ? '1 day ago' : `${days} days ago`;
 };
 
-/** What a stale reading says: that a re-check failed, and how old the limits shown are when known. */
 export const usageStaleLabel = (observedAt: string | null | undefined, now = Date.now()) => {
   const observed = observedAt && isIsoInstant(observedAt) ? Date.parse(observedAt) : Number.NaN;
 

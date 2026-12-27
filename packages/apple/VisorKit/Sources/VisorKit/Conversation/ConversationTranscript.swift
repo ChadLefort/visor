@@ -30,7 +30,6 @@ public actor ConversationTranscript {
     case unreadable(String)
   }
 
-  /// The messages before the latest page: the older pages read, and what the latest page has let go of since.
   private struct Earlier {
     var before: String?
     var pages = 0
@@ -59,8 +58,6 @@ public actor ConversationTranscript {
     rolesRead = false
   }
 
-  /// Where the next older page starts. The first ask fixes where the latest page starts, so what it
-  /// lets go of from then on is kept.
   public func nextEarlier() -> String? {
     if earlier == nil, let before = feed.snapshot?.before { earlier = Earlier(before: before) }
 

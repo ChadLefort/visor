@@ -124,11 +124,6 @@ const keepInsertChangesApart = () => {
 let configured = false;
 const definedOwn = new Set<() => void>();
 
-/**
- * Vim is global to its package, so each set of keys is defined once, in this order: what every
- * editor has, then `own`, the keys of the editor asking, then the owner's mappings over all of them,
- * so theirs go first.
- */
 export const configureVim = (own?: () => void) => {
   const shared = !configured;
   const fresh = own !== undefined && !definedOwn.has(own);
@@ -358,7 +353,6 @@ export const connectVimEditor = (view: EditorView, host: VimEditorHost) => {
     host.mode(subMode === 'linewise' ? 'visual-line' : (MODES[mode] ?? 'normal'));
   };
 
-  // In the middle of a command, like f or r, Space is what it's waiting for, not the leader.
   const onKey = () => {
     const { keyBuffer, operator } = cm.state.vim?.inputState ?? {};
 

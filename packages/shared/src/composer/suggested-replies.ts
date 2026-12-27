@@ -54,7 +54,6 @@ export const suggestedReplies = (
   const called = callIds(messages, 'call', false);
   const refused = callIds(messages, 'result', true);
 
-  // A background subagent's report starts a new turn too, so the old offer is stale.
   const message = messages.findLast((item) => {
     if (item.role === 'user') return true;
 

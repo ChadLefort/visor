@@ -28,7 +28,6 @@ test('restore swaps each entry, keeping what was there in replaced-, and leaves 
   const { name, folder: directory } = await createBackup(place, 'manual');
 
   await put(join(profile, 'state.sqlite'), 'after');
-  // A write-ahead log from now must never sit beside the older database.
   await put(join(profile, 'state.sqlite-wal'), 'newer pages');
   await put(join(profile, 'backend.log'), 'log');
   await put(join(agent, 'auth.json'), 'signed in now');

@@ -1,4 +1,3 @@
-// It proves CodeMirror's virtual viewport, wrapping, selection and scrolling.
 import type { Page } from '@playwright/test';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
@@ -19,8 +18,6 @@ const stepLog = (page: Page) => page.locator('.step-log');
 const setStepLogScroll = (page: Page, expression: string) =>
   page.evaluate(`document.querySelector('.step-log').scrollTop = ${expression}`);
 
-// The step list is the one scroller: the editor never scrolls itself, the page doesn't either,
-// and wrapped lines leave nothing to scroll sideways.
 const scrolling = (page: Page) =>
   page.evaluate(`(() => {
     const outer = document.querySelector('.step-log');

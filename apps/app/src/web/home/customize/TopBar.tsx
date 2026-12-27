@@ -6,7 +6,6 @@ import { Button } from 'react-aria-components';
 import { SaveState } from '~/web/layout-editor/SaveState';
 import { changesTo, SETTING_CHANGES } from '~/web/settings/setting-changes';
 
-// Settings' other switches save through the same changes, so the bar counts only Home's.
 const homeCardsChange = changesTo('homeCards');
 
 const homeUsageChange = changesTo('homeUsage');
@@ -19,7 +18,6 @@ export const TopBar: FC<{ onReset?: () => void }> = ({ onReset }) => (
       <ChevronLeft size={18} aria-hidden="true" />
       Home
     </Link>
-    {/* A phone has no room for it beside the buttons, and the page says where it is. */}
     <h1 className="hb-title">Customize Home</h1>
     <span className="sb-spacer" />
     <SaveState saved="Saved" changes={SETTING_CHANGES} only={homeChange} />

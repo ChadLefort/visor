@@ -578,8 +578,6 @@ a.usage-card-link:hover {
     padding: var(--space-3) var(--space-4);
   }
 
-  /* A long window name takes the row its percentage leaves, and the reset time and the amount
-     go under the bar, so none of them runs into another. */
   .usage-card .limits-window {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;

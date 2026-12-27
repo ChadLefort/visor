@@ -30,7 +30,6 @@ const REFUSED_LIMIT = 1000;
 
 export type Refused = Record<RecordKind, Map<string, string>>;
 
-// Up to a batch's count and size, and always the first, so even the largest gets through.
 const batch = (records: SyncRecord[]) => {
   const out: SyncRecord[] = [];
   let bytes = 0;
@@ -47,7 +46,6 @@ const batch = (records: SyncRecord[]) => {
   return out;
 };
 
-/** A record's version: when it was last edited, then what it holds, so equal times still agree. */
 export const recordStamp = (record: SyncRecord) =>
   `${record.at}:${createHash('sha256')
     .update(record.deleted ? 'deleted' : canonical(record.value))

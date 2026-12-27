@@ -19,11 +19,6 @@ const toneOf = (state: string) =>
         ? 'is-open'
         : 'is-moving';
 
-/**
- * A lock: what it is in a big ring, the one button that changes it, and its door and battery when
- * its device reports them. Unlocking always asks first, locking never does; Visor decides which,
- * so the ring only ever shows what Home Assistant says.
- */
 export const LockDetail = ({ entity, onBack }: { entity: FrameEntity; onBack: () => void }) => {
   const { send } = useHomeCall(entity);
   const area = useAreaName(entity.area);

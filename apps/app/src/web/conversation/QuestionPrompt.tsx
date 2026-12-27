@@ -11,7 +11,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { QuestionForm } from './QuestionForm';
 
 const useAnswer = (ticketKey: string, onSent?: () => void) => {
-  // One id per question, so a retried answer is delivered once.
   const [requestId] = useState(() => crypto.randomUUID());
   const client = useQueryClient();
   const session = useSession();

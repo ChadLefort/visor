@@ -68,7 +68,6 @@
       return sample
     }
 
-    /// Types a word many titles hold, five times, so every key changes the rows.
     private func typeMatches(in field: NSTextView) async throws -> BenchSample {
       var sample = BenchSample(frames: [], stalls: [])
 

@@ -83,7 +83,6 @@ export const WorkspaceHeader = ({ workspace, canLogout }: TopbarProps) => {
       {...jump}
     >
       <div className="breadcrumbs">
-        {/* Code hides the top bar and puts the sheet in its own toolbar instead. */}
         {view !== 'code' && (
           <TicketSheet
             dashboard={dashboard.data}

@@ -1,9 +1,5 @@
 import { useEffect, useRef } from 'react';
 
-/**
- * Sends a value as it moves at most once every `ms`, the latest one last, and at once with `flush`
- * when the owner lets go, so a slider never floods Home Assistant.
- */
 export const useThrottled = <T>(send: (value: T) => void, ms = 250) => {
   const last = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

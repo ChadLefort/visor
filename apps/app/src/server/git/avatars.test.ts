@@ -381,7 +381,6 @@ test('a checkout whose origin is not on GitHub never asks it', async () => {
   expect(asked).toEqual([]);
 });
 
-// Pictures are kept as files, so a week passes on their modification time.
 const ageImages = async (directory: string) => {
   const old = new Date(Date.now() - WEEK - 1000);
 

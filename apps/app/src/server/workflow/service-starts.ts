@@ -3,11 +3,6 @@ import { getLogger } from '@logtape/logtape';
 
 const logger = getLogger(['visor', 'workflow', 'services']);
 
-/**
- * Conversations' worktree services starting again in the background, after Visor came back
- * without them: one start at a time for each conversation, and why the last one failed, which the
- * agent hears with the next message.
- */
 export const createServiceStarts = (start: (id: ConversationId) => Promise<unknown>) => {
   const running = new Map<ConversationId, Promise<void>>();
   const failed = new Map<ConversationId, string>();

@@ -171,7 +171,6 @@ test('a branch with nothing past its base sends no bundle', async () => {
 test("a bundle never lands on the branch origin's HEAD names, even one not checked out here", async () => {
   const { folder: directory, run, home, temp } = await repositories();
 
-  // Origin's default is trunk, which this checkout has no local branch of yet.
   git(home, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/trunk');
 
   const file = await saved(directory, await bundleReply(run, 'refs/heads/PROJ-1-api', false, temp));

@@ -69,7 +69,6 @@ test.beforeEach(async ({ page, openFixture }) => {
 });
 
 test('a Markdown editor with Vim on rings in its mode’s color without Tab', async ({ page }) => {
-  // Focused by a click or a script, without Tab, a plain field shows just its caret.
   await focusText(page);
   expect((await ring(page)).style).toBe('none');
 

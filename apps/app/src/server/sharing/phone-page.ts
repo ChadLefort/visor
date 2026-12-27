@@ -18,7 +18,6 @@ export type PhonePage = {
   name: string;
   url: string;
   code: string;
-  /** The authority's SHA-256 as lowercase hex, for the iPhone app to check what it pins. */
   fingerprint: string;
   authorityUrl: string;
   fileName: string;

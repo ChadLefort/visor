@@ -221,7 +221,6 @@ test.describe('with reduced motion', () => {
     );
     await page.clock.runFor(1500);
     expect(await workflowFrame(page)).toBe(frame);
-    // The static page renders without reduced motion; hydration has to match it before switching.
     expect(errors).toEqual([]);
   });
 });

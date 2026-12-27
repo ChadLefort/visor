@@ -93,10 +93,6 @@ export const isDateString = (value: string) => Number.isFinite(Date.parse(value)
 export const isIsoInstant = (value: string) =>
   isDateString(value) && new Date(value).toISOString() === value;
 
-/**
- * `value` as an http or https URL without a user or password in it, or undefined: never a `file:`
- * or `javascript:` link, and never credentials that would ride along in a log or a link.
- */
 export const webUrl = (value: string) => {
   const url = URL.canParse(value) ? new URL(value) : undefined;
 

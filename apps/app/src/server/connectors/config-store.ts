@@ -16,7 +16,6 @@ export const createConnectorConfig = <
 ) => ({
   store: (row: SecretRow) => ({
     read: () => readConnectorSecret(row, schema, schema.parse({})),
-    // An empty record has nothing to keep, so the row goes.
     write: (config: C) => row.write(config.url ? config : undefined),
   }),
   apply: (current: C, input: ConnectorUpdate<K>): C => {

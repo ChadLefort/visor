@@ -10,7 +10,6 @@ const HIGHLIGHT_MS = 150;
 const highlighted = Decoration.mark({ class: 'cm-yank-highlight' });
 const showHighlight = StateEffect.define<readonly Span[]>();
 
-// In the view rather than the state, which is kept with a tab and would bring this back with it.
 const highlights = ViewPlugin.define(
   (view) => {
     const hide = new Debouncer(() => view.dispatch({ effects: showHighlight.of([]) }), {

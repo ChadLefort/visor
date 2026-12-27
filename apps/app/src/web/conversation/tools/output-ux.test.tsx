@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { CodeOutput } from '~/web/shared/markdown/CodeOutput';
 
-// Terminal output goes into the page as the highlighter's own HTML, so what it escapes matters.
 it('keeps terminal colors without letting terminal output in as HTML', async () => {
   const terminal = await highlightHtml('\u001b[31m<script>failed</script>\u001b[0m', {
     lang: 'ansi',

@@ -28,11 +28,6 @@
   color: var(--info);
 }
 
-/*
- * Where Ctrl+H/J/K/L or Space w landed stays as it is and everything around it on the page dims,
- * until you act. Only beside the panes holding it, never above them, so nothing in it dims twice,
- * and never what's opened beside the page, like a menu or which-key. Not on a phone's layout.
- */
 @media (--wider-than-phone) {
   html[data-vim-dimmed]
     body
@@ -41,8 +36,6 @@
     opacity: 0.55;
   }
 
-  /* A pane's own view, like the transcript, that a pane key focused draws no ring around itself,
-     over the base ring for anything focusable. */
   [data-vim-quiet]:focus,
   [data-vim-quiet]:focus:focus-visible {
     outline: none;
@@ -213,7 +206,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 28px;
-  /* Monospace runs wide, so a size down keeps most names on one line. */
   font-size: 0.8125rem;
 }
 

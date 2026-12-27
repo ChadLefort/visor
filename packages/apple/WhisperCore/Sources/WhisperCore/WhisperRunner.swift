@@ -1,8 +1,6 @@
 import Foundation
 import whisper
 
-/// Runs whisper.cpp on-device over 16 kHz mono Float32 PCM audio, caching the loaded model context
-/// across consecutive dictations until the model path changes or `unload()` is called.
 public actor WhisperRunner {
   public static let sampleRate: Double = 16_000
 

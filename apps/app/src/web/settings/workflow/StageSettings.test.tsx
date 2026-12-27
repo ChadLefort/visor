@@ -89,7 +89,6 @@ const open = async (
   });
 
   await waitFor(() => settings.element('[data-setting-id="stages.stage"] input'));
-  // The canvas loads after the page. With no layout here it can't draw, so it shows the list.
   await waitFor(() => settings.element('.stage-canvas-frame .stage-list-item'));
 
   return { ...settings, saved };
@@ -102,7 +101,6 @@ const button = (text: string, scope = '') =>
     (each) => each.textContent?.trim() === text || each.getAttribute('aria-label') === text,
   );
 
-// The workflow row and the stage form both have Duplicate and Remove, so `scope` says whose.
 const press = async (page: Page, text: string, scope?: string) => {
   const found = await waitFor(() => {
     const each = button(text, scope);
@@ -143,7 +141,6 @@ const fieldNamed = (label: string) => {
   return control;
 };
 
-// What the agent is told, in the Markdown editor once its code has loaded, not its stand-in.
 const toldEditor = () =>
   waitFor(() => {
     const dom = document.querySelector<HTMLElement>(
@@ -159,13 +156,11 @@ const toldEditor = () =>
 
 const told = async () => (await toldEditor()).state.doc.toString();
 
-// Writes into an editor as typing does, through the editor, so the form hears it as an edit.
 const write = (view: EditorView, text: string) =>
   act(() => view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } }));
 
 const tell = async (text: string) => write(await toldEditor(), text);
 
-// The commands that check the work, in their code field once its code has loaded.
 const commandsEditor = () =>
   waitFor(() => {
     const dom = document.querySelector<HTMLElement>(
@@ -510,7 +505,6 @@ it('shows the limit under the instructions when they say too much', async () => 
   expect(canSave()).toBe(false);
 });
 
-// A board read from Jira, which the built-in one isn't.
 const board: JiraBoard = { ...DELIVERY_BOARD, id: 7 };
 
 const addStatus = (page: Page, typed: string) =>
@@ -543,7 +537,6 @@ it('keeps a saved status the board lacks as a picked chip, until it is taken off
   const workflow = { ...DEFAULT_WORKFLOW, jira: { moveTo: ['Shipped', 'in review'] } };
   const page = await open(workflow, board);
 
-  // Picked in any case on the board, spelled as saved; the other marked, after the board's.
   expect(statusChips().filter(({ pressed }) => pressed)).toEqual([
     { name: 'in review', pressed: true },
     { name: 'Shippednot on the board', pressed: true },
@@ -584,7 +577,6 @@ const hotfix: NamedWorkflow = {
   stages: DEFAULT_WORKFLOW.stages.filter((stage) => stage.id !== 'research'),
 };
 
-// The workflows' tabs, not the Markdown editor's Write and Preview below them.
 const workflowTabs = () =>
   within(screen.getByRole('tablist', { name: 'Workflows' })).getAllByRole('tab');
 

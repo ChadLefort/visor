@@ -2,7 +2,6 @@ import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 
 export type Preferences = {
-  /** Vim mode as this device last had it. The owner's choice lives on the server; this follows it. */
   vim: boolean;
   notifications: boolean;
   voices: Record<string, boolean>;

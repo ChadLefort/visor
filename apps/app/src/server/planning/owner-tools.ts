@@ -36,7 +36,6 @@ const WHAT = 'Todo and calendar tools';
 
 type CalendarTime = CalendarEventInput['time'];
 
-/** The owner's own chats only, and never a sandboxed one: the sandbox keeps private plans out. */
 const requireOwnChat = async (api: ToolExecutionApi, context: Context) => {
   await requirePersonal(api, api.conversationId, WHAT, context);
 
@@ -78,7 +77,6 @@ const todoLine = (todo: Todo) =>
     ...(todo.notes ? [`  notes: ${todo.notes.split('\n')[0]}`] : []),
   ].join('\n');
 
-/** Visor's event times carry their zone; Home Assistant's and Google's timed ones don't. */
 type EventTime = CalendarTime | CalendarSources['home'][number]['time'];
 
 const timeText = (time: EventTime) =>
@@ -134,7 +132,6 @@ const OffsetInstant = z.iso
   .datetime({ offset: true })
   .check(z.describe('With its UTC offset, like 2026-11-17T15:00:00-06:00.'));
 
-// Times as a person says them; Visor keeps them in UTC.
 const EventTimeSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('timed'),
@@ -401,7 +398,6 @@ export const createOwnerPlanningExtension = (planning: OwnerPlanning) =>
   defineExtension({
     name: 'durable.owner-planning',
     sections: [
-      // A voice chat starts with them loaded; other chats load them with tool_search.
       personalSection('owner-planning', async (input, context) => {
         const item = (await input.read.snapshot(ItemDoc, input.conversationId, context))?.item;
         const loaded = item?.origin === 'voice' ? '' : ', loaded with tool_search';

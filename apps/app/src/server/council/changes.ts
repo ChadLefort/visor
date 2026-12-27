@@ -60,7 +60,6 @@ const makeWorktrees = async (
   );
 };
 
-// Each worker's worktree is on its record before it's made, so a run stopped meanwhile removes it.
 const register = (runtime: Runtime, runId: string, entries: readonly Made[], context: Context) =>
   runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, runId);

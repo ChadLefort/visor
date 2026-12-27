@@ -7,7 +7,6 @@ import type { LinkMember } from '@visor/shared/link/link';
 
 import { clip } from '~/server/chats/text';
 
-// The machines' icons the frame draws; the systems' logos show the name's first letter instead.
 const GLYPHS: Partial<Record<InstanceIcon, FrameInstance['icon']>> = {
   laptop: 'laptop',
   desktop: 'monitor',

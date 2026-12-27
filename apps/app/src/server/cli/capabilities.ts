@@ -18,7 +18,6 @@ const probe = async (executable: string) => {
     stderr: 'ignore',
   });
 
-  // Stopped by the timeout, or by anything else, says nothing about what this build offers.
   if (signal !== null && !overLimit) throw new Error(`visor capabilities stopped by ${signal}.`);
 
   if (!ok) return undefined;
@@ -26,8 +25,6 @@ const probe = async (executable: string) => {
   try {
     return JSON.parse(stdout.trim().split('\n').at(-1) ?? '') as unknown;
   } catch {
-    // An older CLI answers an unknown command with text, which reads as having no probe.
-
     return undefined;
   }
 };
@@ -46,7 +43,6 @@ export const createCliCapabilities = () => {
       const entry = {
         build,
         answer: probe(executable).then(readCliCapabilities, () => {
-          // Forgotten, so the next read asks again rather than hiding deploys until a restart.
           if (cached === entry) cached = undefined;
 
           return MISSING;

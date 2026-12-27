@@ -36,7 +36,6 @@ const searchError = (error: unknown, result?: CodeSearch, replacing?: boolean) =
 
   if (result.error) return 'Invalid regex, so it was searched as plain text.';
 
-  // With no matches the empty state says it stopped early instead, and replacing says what that means.
   if (result.stoppedEarly && result.lines.length && !replacing) {
     return 'Stopped early, so there may be more matches.';
   }
@@ -71,7 +70,6 @@ const searchFilters = ({
 }: Pick<FinderProps, 'picker' | 'grep' | 'choices' | 'replacing'>) => {
   if (picker === 'files') return {};
 
-  // Fuzzy has no exact text, so how a match compares doesn't apply to it.
   if (grep === 'fuzzy') return choices.paths ? { paths: choices.paths } : {};
 
   return { ...choices, ...(replacing ? { many: true } : {}) };
@@ -130,7 +128,6 @@ const useFinder = (options: FinderProps) => {
     open: (row: Row) => {
       onClose();
 
-      // In Code it goes to the pane with the keys, and from anywhere else to Code.
       const opened = navigation.openFile(row.path, row.line);
 
       if (directory && !opened) openCode(directory, row.path, row.line);

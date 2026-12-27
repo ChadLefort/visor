@@ -180,7 +180,6 @@ test('with Vim on, the search field, filters and results are panes, and H and L 
   await page.keyboard.press('Shift+H');
   await expect(filter(page)).toHaveText('All');
 
-  // The results move from the search field, so Ctrl+J lands there in normal mode.
   await page.keyboard.press('Control+j');
   await expect(search(page)).toBeFocused();
   await expect(header).toHaveAttribute('data-vim-mode', 'normal');
@@ -188,7 +187,6 @@ test('with Vim on, the search field, filters and results are panes, and H and L 
   const active = page.locator('.command-palette-list [aria-selected=true]');
   const first = (await active.textContent()) ?? '';
 
-  // Off macOS Ctrl+K is the fixture's Search code, which wins over the pane key, so Ctrl+W k.
   const onMac = await mac(page);
 
   const paneUp = async () => {

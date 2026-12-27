@@ -300,7 +300,6 @@ const useTreeListeners = (wrapRef: RefObject<HTMLDivElement | null>, state: Tree
   }, [wrapRef, enabled, modelRef, selectedRef, modifierRef, clearingRef]);
 };
 
-// The tree keeps its own model, so ChangesTab remounts it by key when the files change.
 export const ChangeTree: FC<ChangeTreeProps> = (props) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const { model, files, clear, runBulk, ...refs } = useChangeTree(props);

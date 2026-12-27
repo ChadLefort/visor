@@ -43,7 +43,6 @@
   }
 }
 
-/* Phones scroll by touch, and the rail's small ticks would only crowd the messages. */
 @media (--phone) {
   .conversation-outline {
     display: none;

@@ -204,7 +204,6 @@ private struct SiteRules: Decodable {
   let visorPages: [VisorPage]
 }
 
-// The server reads the same cases in packages/shared/src/sites/sites.test.ts.
 @Test func knowsASiteByItsAddressAndAnotherVisorByItsPageAsTheServerDoes() throws {
   let rules = try sharedFixture("packages/shared/src/sites/site-rules.fixtures.json", as: SiteRules.self)
 

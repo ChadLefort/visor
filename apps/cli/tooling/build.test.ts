@@ -100,7 +100,6 @@ it.each([
     const [stdout, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
 
     expect(exitCode).toBe(0);
-    // SSR output left the bar at its initial 0% and dropped the effect that animates it.
     expect(stdout).toBe('████░░░░░░  42%');
     expect((await Bun.file(artifact).text()).includes(REACT_DEVELOPMENT)).toBe(false);
   } finally {
@@ -383,7 +382,6 @@ it('builds a visor from an entry outside this repository, where VISOR_CLI_OUT sa
       { folders: ['/outside/src'], cwd: '/outside/src' },
     ],
   });
-  // Without an outfile it would replace this checkout's own visor, which Settings calls this checkout's.
   expect(() => cliTarget({ VISOR_CLI_ENTRY: '/outside/src/index.ts' })).toThrow(
     'VISOR_CLI_ENTRY needs VISOR_CLI_OUT',
   );

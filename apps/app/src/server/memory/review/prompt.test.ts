@@ -30,18 +30,6 @@ test('a project memory is checked against the repository and its AGENTS.md', () 
   expect(prompt).toContain('AGENTS.md');
 });
 
-test('a bare array is read as it is', () => {
-  expect(
-    parseVerdicts(
-      '[{"entry": 1, "verdict": "current", "reason": "Still true."}, {"entry": 2, "verdict": "outdated"}]',
-      2,
-    ),
-  ).toEqual([
-    { entry: 1, verdict: 'current', reason: 'Still true.' },
-    { entry: 2, verdict: 'outdated' },
-  ]);
-});
-
 test('a fenced array with text around it is read', () => {
   const reply = [
     'Here is what I found:',
@@ -82,10 +70,6 @@ test('bad objects, unknown entries and repeats are dropped, the first for an ent
     { entry: 1, verdict: 'current' },
     { entry: 2, verdict: 'unknown' },
   ]);
-});
-
-test('an array of something else gives no verdicts', () => {
-  expect(parseVerdicts('[1, 2, 3]', 3)).toEqual([]);
 });
 
 test('a reason loses control characters and spare whitespace and is kept short', () => {

@@ -42,7 +42,6 @@ export const pullsOptions = queryOptions({
   meta: { links: true },
 });
 
-// Read only when chosen and never polled, under a key the open list's invalidations miss.
 export const pullHistoryOptions = (state: 'merged' | 'closed') =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.pullHistory, state],
@@ -62,7 +61,6 @@ export const everyPullOptions = (state: 'open' | 'merged' | 'closed') =>
     meta: { links: true },
   });
 
-// The command palette's search, which keeps the last answer on screen while the next one runs.
 export const searchPullsOptions = (query: string) =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.search, query],
@@ -192,7 +190,6 @@ export const logOptions = (repository: string, job: number) =>
 
 export type PullCode = { head: string; base: string };
 
-// The parser loads with the diff, so pages that only list pull requests skip the diff renderer.
 export const pullDiffOptions = (repository: string, number: number, code?: PullCode) =>
   queryOptions({
     queryKey: [...GITHUB_KEYS.diff, repository, number, ...(code ? [code.head, code.base] : [])],

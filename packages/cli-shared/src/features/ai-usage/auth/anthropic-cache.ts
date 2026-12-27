@@ -21,7 +21,6 @@ type AnthropicUsageCache = {
   blockedUntil: number;
 };
 
-// Each login keeps its own slot: Pi's Anthropic login and Claude Code's can be different accounts.
 export type AnthropicUsageSlot = 'anthropic-usage' | 'claude-code-usage';
 
 const cachePath = (slot: AnthropicUsageSlot) =>

@@ -10,8 +10,6 @@ import type { Metric } from './metrics';
 import { pagePath, SHIFT_PAGES, SIZES, VISITS } from './shift-pages';
 import type { Part, ShiftPage, Size, Visit } from './shift-pages';
 
-// What a page shows before its data arrives: everything but the session and settings reads, which
-// the startup screen waits for before any page renders.
 const STARTUP_READS = new Set(['/api/settings', '/api/session']);
 
 const APP_SELECTOR = '.app-shell, .settings-page';
@@ -294,10 +292,6 @@ const outOfPlace = (loading: Box | null | undefined, loaded: Box | null | undefi
 export const partsOutOfPlace = ({ loading, loaded }: Pick<PageShift, 'loading' | 'loaded'>) =>
   Object.keys(loaded.boxes).filter((name) => outOfPlace(loading.boxes[name], loaded.boxes[name]));
 
-/**
- * How far the part that jumped furthest moved, in CSS pixels, among those in sight while loading:
- * what someone watching the page sees, where a block that only grows past the fold moves nothing.
- */
 export const largestMove = ({ loading, loaded, height }: PageShift) =>
   Math.max(
     0,
@@ -315,7 +309,6 @@ const DashboardSchema = z.object({
   projects: z.optional(z.array(z.object({ path: z.string() }))),
 });
 
-/** The demo's dashboard, for the pages whose paths hold a key it makes up as it seeds. */
 const demoDashboard = async (origin: string) => {
   const response = await fetch(`${origin}/api/dashboard`, {
     headers: { origin, 'sec-fetch-site': 'same-origin' },
@@ -358,8 +351,6 @@ export const measurePages = async (
       continue;
     }
 
-    // A page's sizes load side by side, each in its own context, which keeps a full run short. Its
-    // visits take turns, so a warm-up never loads beside a measured visit.
     for (const visit of visits) {
       const sized = await Promise.all(
         sizes.map((size) => measurePage(browser, shiftPage, origin + path, size, visit, options)),

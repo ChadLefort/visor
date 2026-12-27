@@ -4,11 +4,6 @@ import type { NeedsYouItem } from '../needs-you/needs-you';
 import { AgentSettingsSchema, modelReference } from './model-options';
 import { usageAccountLabel } from './provider-usage';
 
-/**
- * A model Visor can't run. `missing` isn't in the catalog: its provider is signed out or no longer
- * offers it. `refused` is listed, but the provider turned a run down for the plan, subscription or
- * permissions.
- */
 export const ModelMarkSchema = z.object({
   provider: z.string(),
   modelId: z.string(),
@@ -23,10 +18,6 @@ export const FALLBACK_VIEWS = ['cron', 'heartbeat', 'voice', 'memory', 'models']
 
 const ModelNameSchema = z.object({ provider: z.string(), modelId: z.string(), name: z.string() });
 
-/**
- * Something that runs on its own whose model couldn't run: it ran on the default model instead, or,
- * with no `ranOn`, the default couldn't run either and it stopped.
- */
 export const ModelFallbackSchema = z.object({
   source: z.string(),
   label: z.string(),
@@ -74,7 +65,6 @@ export const markFor = (
 
 export type Unavailable = Pick<ModelMark, 'kind' | 'reason'>;
 
-/** `runnable` comes before the picker's own filter, so a model the picker leaves out is only "Not listed", never unavailable. */
 export const unavailableModel = (
   model: { provider: string; modelId: string } | undefined,
   marks: readonly ModelMark[] | undefined,
@@ -107,7 +97,6 @@ export const fallbackPath = ({ view, label }: Pick<ModelFallback, 'view' | 'labe
   }[view];
 };
 
-// The reason is part of the id, so a new reason is news again and the same one isn't.
 const fallbackId = (fallback: ModelFallback) =>
   `model:${fallback.source}:${modelReference(fallback.model.provider, fallback.model.modelId)}:${fallback.ranOn ? 'ran' : 'stopped'}:${fallback.reason}`;
 

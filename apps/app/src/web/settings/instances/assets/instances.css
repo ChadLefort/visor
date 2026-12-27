@@ -117,7 +117,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  /* The switch arrives with the section's data, so its row is that tall from the start. */
   min-height: 28px;
 }
 
@@ -128,7 +127,6 @@
   gap: var(--space-3);
 }
 
-/* visor- and .local sit inside the field, so only the short name is typed. */
 .settings-share-affix {
   display: flex;
   align-items: center;

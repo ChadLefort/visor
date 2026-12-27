@@ -24,7 +24,6 @@ const ready = defineMiddleware<ApiEnv>(async (c, next) => {
   await next();
 });
 
-// Checked before the action, not after: a change that already happened isn't reported as refused.
 const signedIn = stillSignedIn('Sign in to manage tasks.');
 
 export const createLocalTaskRoutes = (app: LocalTaskActions) =>

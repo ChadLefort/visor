@@ -14,8 +14,6 @@ import {
 
 test.use(POPUP_VIEW);
 
-// The button named `label` by its aria-label, or else by its text: a trigger labelled by its field
-// as well is still known by what it says.
 const buttonCalled = (page: Page, label: string) =>
   page
     .locator(`button[aria-label=${JSON.stringify(label)}]`)

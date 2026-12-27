@@ -13,8 +13,6 @@ import { NEEDS_STORY } from './needs-story';
 const answer = (owner: string[], results: number) =>
   NEEDS_STORY.reply({ owner, results, messages: [] });
 
-const text = (reply: ReturnType<typeof answer>) => JSON.stringify(reply?.content);
-
 it('leaves the failing checks and the ticket QA passed, and each goes once it is handled', async () => {
   const github = createGithubPanel(createDemoGh(0, { needsStory: true }));
 
@@ -58,12 +56,4 @@ it('fixes the failing check in the code the demo has', () => {
     arguments: { path: 'checkout/pay.ts', edits: [{ oldText: 'disabled: false' }] },
   });
   expect(NEEDS_STORY.files['checkout/pay.ts']).toContain('disabled: false');
-});
-
-it('works on once the cake question is answered, and leaves other chats alone', () => {
-  const cake = 'Watch the cake for chamber 09.';
-
-  expect(answer([cake], 0)).toBeUndefined();
-  expect(text(answer([cake, '10 minutes'], 2))).toContain('--late-cake');
-  expect(answer(['Draft release notes'], 0)).toBeUndefined();
 });

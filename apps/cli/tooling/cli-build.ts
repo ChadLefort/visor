@@ -244,11 +244,6 @@ const checkBuild = (result: Bun.BuildOutput, { aot = false } = {}) => {
   }
 };
 
-/**
- * Compiles the visor whose entry is `entrypoint` into the standalone binary `outfile`. It compiles
- * beside it first and moves it there only once it passes, so a failed build leaves the visor that
- * was there, which Visor may be running, as it was.
- */
 export const buildCli = async ({
   entrypoint,
   outfile,

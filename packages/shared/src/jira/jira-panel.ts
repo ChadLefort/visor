@@ -37,7 +37,6 @@ export const JiraColumnSchema = z.object({
 
 export const JiraBoardSchema = z
   .object({
-    /** Jira's id for the board; the built-in board isn't read from Jira and has none. */
     id: z.optional(JiraBoardIdSchema),
     name: JiraNameSchema,
     projectKeys: z.array(JiraProjectKeySchema).check(z.minLength(1), z.maxLength(20)),
@@ -58,10 +57,6 @@ export type JiraBoard = z.infer<typeof JiraBoardSchema>;
 
 const status = (id: string, name: string) => ({ id, name });
 
-/**
- * The statuses a new Jira software project starts with. It isn't read from Jira, so its status ids
- * are placeholders until a board is picked from Jira.
- */
 export const DEFAULT_JIRA_BOARD: JiraBoard = {
   name: 'Default board',
   projectKeys: ['PROJ'],
@@ -147,7 +142,6 @@ export const jiraProjectJql = ({ projectKeys }: JiraBoard) =>
 const statusJql = (board: JiraBoard, lanes: JiraLane[]) =>
   `${jiraProjectJql(board)} AND status IN (${statusTerms(board, lanes)})`;
 
-// Like the execution board's own filter: epics and sub-tasks aren't cards. Sub-tasks are read apart.
 export const jiraCardsJql = (board: JiraBoard, lanes: JiraLane[]) =>
   `${statusJql(board, lanes)} AND issuetype != Epic AND issuetype NOT IN subTaskIssueTypes()`;
 
@@ -230,7 +224,6 @@ export const ticketKeys = (
 export const JiraPersonSchema = z.object({
   accountId: z.string(),
   name: z.string(),
-  /** An https avatar URL; the browser loads it through the app's avatar route. */
   avatar: z.optional(z.string()),
 });
 
@@ -283,7 +276,6 @@ export const JiraIssueDetailSchema = z.object({
   started: z.optional(z.boolean()),
   description: z.string(),
   descriptionEditable: z.boolean(),
-  /** Why Visor can't edit it as Markdown without losing something, like its images. */
   descriptionLocked: z.optional(z.string()),
   reporter: z.optional(JiraPersonSchema),
   created: z.optional(z.string()),
@@ -325,7 +317,6 @@ export const JiraCommentInputSchema = z.object({
     ),
 });
 
-/** The new description, and the one the editor started from, so a change since isn't overwritten. */
 export const JiraDescriptionInputSchema = z.object({
   body: z
     .string({ error: textError })
@@ -374,7 +365,6 @@ export const isStartableJiraIssue = (board: JiraBoard, issue: StartableJiraIssue
   isBoardTicketKey(board, issue.key) &&
   boardStage(board, issue) === 'building';
 
-/** How the comment editor writes a mention; the server turns it into a Jira mention. */
 export const mentionMarkdown = (person: Pick<JiraPerson, 'accountId' | 'name'>) =>
   `[@${person.name}](mention:${person.accountId})`;
 

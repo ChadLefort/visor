@@ -36,7 +36,6 @@ const useHighlight = (strip: React.RefObject<HTMLElement | null>, current: strin
 
     for (const tab of nav.children) observer.observe(tab);
 
-    // The first place is where it starts; only moves after it slide.
     requestAnimationFrame(() => mark.setAttribute('data-ready', ''));
 
     return () => observer.disconnect();
@@ -45,10 +44,6 @@ const useHighlight = (strip: React.RefObject<HTMLElement | null>, current: strin
   return highlight;
 };
 
-/**
- * A page's tabs, as links. A phone scrolls the strip sideways, so the current tab is brought into
- * it when the page opens and whenever it changes, without moving the page itself.
- */
 export const PageTabs: FC<PageTabsProps> = ({ label, current, children }) => {
   const strip = useRef<HTMLElement>(null);
   const highlight = useHighlight(strip, current);

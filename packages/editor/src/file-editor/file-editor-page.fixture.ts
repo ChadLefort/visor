@@ -20,7 +20,6 @@ const openedFile = (search: string) => {
   };
 };
 
-// A commit's subject is anyone's writing, so it's written to break out if it's ever read as markup.
 const BLAME = {
   commit: 'abcdef0123456789abcdef0123456789abcdef01',
   author: 'Ada <i>Lovelace</i>',

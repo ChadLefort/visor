@@ -19,7 +19,6 @@ test('a switch draws the workspace’s outline, asking the server nothing, and a
   await expect(page.locator('.topbar')).toBeAttached();
   await expect(page.getByText('Connecting to Visor')).toBeAttached();
   await expect(page.locator('.startup-mark')).toHaveCount(0);
-  // A request refused before the switch signs in would read as signed out.
   expect(asked).toEqual([]);
 
   await openFixture(FIXTURE);

@@ -26,8 +26,6 @@ const useElapsed = (since?: string) => {
   return since ? now - Date.parse(since) : undefined;
 };
 
-// Waiting for the model and its thinking read the same here, so the label doesn't jump between
-// them; the backend's debug log tells them apart.
 const workingLabel = (activity: Working) => (activity.retryAt ? 'retrying' : 'thinking');
 
 const { periodMs, staggerMs, peak, rise, fall } = WORKING_SHIMMER;
@@ -56,8 +54,6 @@ type WorkingMessageProps = {
   assistant?: { name: string; avatar: ReactNode };
 };
 
-// Before any answer shows, so a slow model, like one reading a long uncached history, still shows
-// the turn is under way.
 export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => {
   const elapsed = useElapsed(activity.since);
   const label = workingLabel(activity);

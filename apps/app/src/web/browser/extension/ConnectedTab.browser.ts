@@ -81,7 +81,6 @@ connectedTest(
   'shows the site beside the Chrome mark, and only the mark on a phone',
   [{ sourceOrigin: 'https://source.test' }],
   async (page) => {
-    // Its visible text, which the phone layout hides.
     await expect(chip(page)).toHaveText('source.test', { useInnerText: true });
     await expect(chip(page)).toHaveAttribute(
       'aria-label',

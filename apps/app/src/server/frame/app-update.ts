@@ -40,7 +40,6 @@ export const createFrameAppUpdates = (
 
       if (refusal || !app) throw new RequestError('invalid-request', refusal ?? 'No APK.');
 
-      // The same version goes only as a reinstall, which the frame checks again.
       const push = pushOf(app, app.versionCode === frame.build);
 
       if (!updates.send(device, push, frame.build)) {

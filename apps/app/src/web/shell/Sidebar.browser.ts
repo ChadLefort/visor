@@ -1,5 +1,3 @@
-// In a real browser: compact rows show a ticket's whole key, however long its project key is, and
-// the rail's Todos count sits in its button's corner, on a desktop and in a phone's sheet.
 import type { Page } from '@playwright/test';
 import { keepScreen } from '@visor/testing/browser/browser.fixture';
 
@@ -24,7 +22,6 @@ test('a narrow compact sidebar shows the whole of a key longer than two letters'
   const key = row.locator('.ticket-item-top > .mono');
 
   await expect(key).toHaveText('TEST-412');
-  // An ellipsis leaves the text wider than the box that shows it.
   expect(await key.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
   await expect(row.locator('.ticket-summary')).toBeVisible();
 });

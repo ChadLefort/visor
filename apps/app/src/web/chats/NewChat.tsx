@@ -79,8 +79,6 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
 
     const intent = messageIntent(content, { ...mentionSources, files }, thinking);
 
-    // A chat can't start on a model that can't run, unless the message picks another. A picker
-    // that can't open just now lets it go, and the server says why it won't.
     if (unavailable && !intent.switchTo && opener.current?.()) return false;
 
     create.mutate(
@@ -161,7 +159,6 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   const field = useRef<ComposerField>(null);
   const client = useQueryClient();
 
-  // The box is read-only while the chat starts, which takes its focus; a failed start gives it back.
   const failed = chat.create.isError;
 
   useEffect(() => {
@@ -258,7 +255,6 @@ export const NewChat: FC<NewChatProps> = (props) => {
   const usageCorner = useHomeUsageCorner();
   const [look] = useState(eyeLook);
 
-  // It stays after the chat is made, until the chat it opens takes its place.
   const started =
     chat.create.isPending || chat.create.isSuccess ? chat.create.variables.input : undefined;
 

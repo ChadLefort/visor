@@ -43,7 +43,6 @@ type MentionMenuProps = { menu: Menu };
 export const MentionMenu: FC<MentionMenuProps> = ({ menu }) => {
   const ref = useRoomAbove<HTMLDivElement>(menu.open);
 
-  // A press outside closes it, as Esc does; one in the composer moves the caret, which decides.
   useInteractOutside({
     ref,
     isDisabled: !menu.open,

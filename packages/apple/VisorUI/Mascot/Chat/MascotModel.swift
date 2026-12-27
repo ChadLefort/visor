@@ -26,7 +26,6 @@ final class MascotModel {
   @ObservationIgnored private var session: VoiceSession?
   @ObservationIgnored private var app: AppModel?
   @ObservationIgnored private var handsFree = false
-  /// What the owner last said and when, since its final words can land again a moment later.
   @ObservationIgnored private var lastSaid = ""
   @ObservationIgnored private var saidAt = Date.distantPast
   @ObservationIgnored private var opening = Opening.waiting

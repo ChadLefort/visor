@@ -39,8 +39,6 @@ type GridProps = {
 
 const CELLS = Array.from({ length: FRAME_GRID.columns * FRAME_GRID.rows }, (_, index) => index);
 
-// The frame's 16 by 10 cells, below a tab's header, with a centered page's drags landing where the
-// block draws them; under a row of area chips the rows are shorter, as measured.
 const useFrameGridEdit = ({ cards, idle, center = false, onChange, onDrop }: GridProps) =>
   useGridEdit<FrameCard>({
     columns: FRAME_GRID.columns,
@@ -124,10 +122,8 @@ export const GridEditor: FC<GridProps> = (props) => {
   const shown = cards.map((card) => (card.id === dragged?.id ? dragged : card));
   const clashes = overlapping(shown);
 
-  // From the cards as dragged, so what shows while one moves is where it stays once let go.
   const offset = props.center ? centerOffset(shown, firstRow(idle)) : { x: 0, y: 0 };
 
-  // The cells move with the cards, so a dragged card snaps to the lines it lands on.
   const cellsShift = `translate(${(offset.x / FRAME_GRID.columns) * 100}%, ${(offset.y / FRAME_GRID.rows) * 100}%)`;
 
   return (

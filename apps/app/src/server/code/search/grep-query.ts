@@ -5,7 +5,6 @@ import type { CodeGrepOptions } from '@visor/shared/code/code';
 const pathGlob = (path: string) => {
   if (path.endsWith('/')) return path;
 
-  // With no slash it could be at any depth, as in a .gitignore.
   if (/[*?[{]/.test(path)) return path.includes('/') ? path : `**/${path}`;
 
   // A path with no wildcard or slash at the end is text to FFF, which would then look for it.

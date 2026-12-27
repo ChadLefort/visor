@@ -94,8 +94,6 @@ const host = (uri: unknown) => {
       ? url.hostname.replace(/^www\./, '')
       : undefined;
   } catch {
-    // Malformed sites cannot authorize filling a vault credential.
-
     return undefined;
   }
 };

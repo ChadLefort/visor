@@ -11,7 +11,6 @@ const PARKED = '-20000px 0px 1280px 800px';
 
 const view = (page: Page) => page.evaluate('browserViews.view()');
 
-// Like Firebase's signInWithPopup: opens the popup, waits for its result, and watches it close.
 const SIGN_IN = `
 window.signIn = (path) => new Promise((resolve) => {
   const popup = window.open(path, 'firebaseAuth', 'popup,width=500,height=600');
@@ -31,8 +30,6 @@ window.signIn = (path) => new Promise((resolve) => {
   }, 20);
 });`;
 
-// Like Firebase's auth handler: reports to its opener, naming the opener's origin, then closes.
-// Before that, a message for another origin and one claiming another origin go nowhere.
 const HANDLER = `
 const elsewhere = location.origin.replace('localhost', '127.0.0.1');
 window.opener.postMessage({ type: 'misdirected' }, elsewhere);
@@ -46,7 +43,6 @@ window.__electrobunSendToHost({
 window.opener.postMessage({ type: 'signed-in', user: 'owner' }, location.origin);
 window.close();`;
 
-// Answers its opener's message on the source and origin it came with.
 const ECHO = `
 addEventListener('message', (event) => {
   if (event.data.type !== 'ping') return;
@@ -189,7 +185,6 @@ test('parks the view when its slot is hidden or gone, rather than handing Electr
   await page.evaluate(`document.getElementById('slot').style.display = ''`);
   expect(await placed()).toBe(SHOWN);
 
-  // Between the slot leaving the page and the pane's cleanup, a timer can still measure it.
   await page.evaluate(`document.getElementById('slot').remove()`);
   expect(await placed()).toBe(PARKED);
 });
@@ -268,10 +263,6 @@ test("passes an opener's message to its popup and the answer back", async ({ pag
   });
 });
 
-/**
- * The backend's half, as the product does it: the popup's message is delivered inside the opener's
- * frame from another site, through a DevTools session on that frame's own target.
- */
 const withTarget = async <T>(target: Page | Frame, use: (send: FrameSend) => Promise<T>) => {
   const page = 'page' in target ? target.page() : target;
   const session = await page.context().newCDPSession(target);
@@ -290,7 +281,6 @@ const withTarget = async <T>(target: Page | Frame, use: (send: FrameSend) => Pro
   }
 };
 
-// `held` is how many of the first requests the backend never answers, as when Chrome is slow.
 const deliverInFrames = async (page: Page, held = 0) => {
   const requests: unknown[] = [];
 
@@ -310,7 +300,6 @@ const deliverInFrames = async (page: Page, held = 0) => {
       .flatMap((view) => view.frames())
       .find((candidate) => candidate.url() === url && candidate.parentFrame());
 
-    // As the backend does: the popup's real origin, asked of its page, and the frame's.
     const sender = popup && (await withTarget(popup, pageOrigin));
 
     if (!frame || sender !== origin || new URL(frame.url()).origin !== origin) {
@@ -339,7 +328,6 @@ test("hands a sign-in popup's result to its opener's hidden frame from another s
   page,
   baseURL,
 }) => {
-  // The first answer never comes, so the handler's first wait runs out.
   const { requests, opener } = await openApp(page, baseURL, 1);
 
   const signIn = () => opener.evaluate(`signIn('/views/auth-handler?apiKey=key&appName=app')`);
@@ -352,9 +340,6 @@ test("hands a sign-in popup's result to its opener's hidden frame from another s
     },
   ];
 
-  // The first sign-in after the page loads makes the frame and a view for its popup. The pane
-  // gives up on the late answer before Firebase's handler does, so its retry goes through; the
-  // frame got the result from its own origin and passed it to the app, and the popup closed.
   expect(await signIn()).toEqual(result);
   expect(requests.length).toBeGreaterThanOrEqual(2);
   expect(await page.evaluate('browserViews.closed.length')).toBe(1);
@@ -374,7 +359,6 @@ test("keeps a popup's page from another origin away from the opener's frame", as
   const { requests, opener } = await openApp(page, baseURL);
   const opening = page.context().waitForEvent('page');
 
-  // The handler on the app's own origin, as a page that isn't the frame's would be.
   await opener.evaluate(`(async () => {
     await frameLoaded();
     window.open(location.origin + '/views/auth-handler?apiKey=key&appName=app&close=no');
@@ -385,7 +369,6 @@ test("keeps a popup's page from another origin away from the opener's frame", as
   await popup.waitForURL(/auth-handler/);
   expect(await popup.evaluate('window.handled')).toEqual({ found: 0, responses: [] });
 
-  // Named outright, the frame takes nothing from it, and a forged message isn't sent on.
   expect(
     await popup.evaluate(`(() => {
     const frame = window.opener.frames[0];
@@ -430,7 +413,6 @@ test("lets a sandboxed page on the frame's site neither reach the frame nor rece
   expect(await withTarget(popup, pageOrigin)).toBe('null');
   expect(await popup.evaluate('window.handled')).toEqual({ found: 0, responses: [] });
 
-  // A message for any origin arrives; one for the site in its address doesn't.
   await popup.evaluate(
     `window.got = []; addEventListener('message', (event) => got.push(event.data))`,
   );

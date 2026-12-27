@@ -26,8 +26,6 @@ const pointOn = (event: PointerEvent<HTMLElement>) => {
   };
 };
 
-// The app's own shortcuts stay with Visor; everything else types on the device. Vim navigation
-// takes the pane keys, as the owner bound them, before they get here.
 const keepsKey = (event: KeyboardEvent) => event.metaKey;
 
 type StreamState = {
@@ -94,7 +92,6 @@ const StreamMessage: FC<{ stream: ReturnType<typeof useStream>; device: Device }
 
   const message = <DeviceMessage title={waitingText(stream, device)} />;
 
-  // The last picture stays behind it, dimmed; MJPEG paints over the bones once it has a frame.
   return stream.painted ? message : <ScreenBones>{message}</ScreenBones>;
 };
 

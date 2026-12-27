@@ -9,7 +9,6 @@ const KEYS: Record<string, string> = {
 
 const press = (page: Page, key: string) => page.keyboard.press(KEYS[key] ?? key);
 
-// Rows have an icon button inside them, which has no text of its own.
 const focused = (page: Page, text: string) => expect(page.locator(':focus')).toHaveText(text);
 
 const focusRow = (page: Page, text: string) =>

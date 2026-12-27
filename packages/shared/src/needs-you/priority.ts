@@ -36,8 +36,6 @@ const KIND_ORDER = Object.keys(TICKET_KINDS);
 
 type Ranked = Pick<Ticket, 'updatedAt'> & { kind?: Ticket['kind']; key?: string };
 
-// Rows stamped in the same moment keep one order: staged work before chats, then by key. Linked
-// items without a kind are staged work.
 const sameTime = (a: Ranked, b: Ranked) =>
   KIND_ORDER.indexOf(a.kind ?? 'coding') - KIND_ORDER.indexOf(b.kind ?? 'coding') ||
   (a.key ?? '').localeCompare(b.key ?? '');

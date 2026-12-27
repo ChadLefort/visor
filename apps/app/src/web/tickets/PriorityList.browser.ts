@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in Chrome: these are the sidebar rows' layout at its widths and densities.
-
 const open = async (
   page: Page,
   openFixture: (entry: URL, options?: { search?: string }) => Promise<void>,
@@ -72,7 +70,6 @@ test("a chat's line about another instance quotes names and titles as they are",
 }) => {
   await open(page, openFixture, '?cards=comfortable&width=320');
 
-  // innerText reads the text as drawn, case and all.
   const detail = (text: string) =>
     row(page, text)
       .locator('.ticket-item-stage')
@@ -100,7 +97,6 @@ for (const [cards, width] of [
     const linked = row(page, 'Show saved carts');
     const mark = linked.getByRole('img', { name: 'On GLaDOS' });
 
-    // The key slot holds keys only: a chat there has none, and the instance isn't one.
     await expect(linked.locator('.ticket-item-top > .mono')).toHaveCount(0);
     await expect(mark).toHaveAttribute('title', 'GLaDOS');
 

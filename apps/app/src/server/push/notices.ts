@@ -50,16 +50,12 @@ const needNotice = (need: CalendarNeed): PushNotice => ({
 const calendarNow = (dashboard: Dashboard, now: number) =>
   calendarInput(dashboard, { now, timeZone: localTimeZone() });
 
-/** When the next event or todo comes due for a notice, so a poll with nothing new reads again then. */
 export const nextNotice = (dashboard: Dashboard, now: number) =>
   nextCalendarNeed(calendarNow(dashboard, now));
 
 export const heldReminderIds = (dashboard: Dashboard, now: number) =>
   heldNow(calendarNow(dashboard, now), dashboard.reminderNotices).map((need) => need.id);
 
-// Events and todos already notified, so one that leaves and comes back, as when Home Assistant
-// can't be read for a moment, isn't news again. Synced ones a linked instance holds for the leader
-// wait in the queue.
 const createReminderWatch = () => {
   const reminded = new Set<string>();
   const queue = createReminderQueue();
@@ -78,8 +74,6 @@ const createReminderWatch = () => {
   };
 };
 
-// Something that ran on the default model, or stopped, says so once for each model and reason; the
-// same fallback on every run after is old news.
 const fallbackTag = (id: string) => id.slice(0, 200);
 
 const createFallbackWatch = () => {

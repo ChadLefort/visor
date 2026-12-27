@@ -36,7 +36,6 @@ const CronRow: FC<{ cron: Cron; now: number }> = ({ cron, now }) => (
 
 export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
   const now = useNow();
-  // Rows are as tall as a title over its detail, which a chat's row may need.
   const rows = rowsThatFit(useHomeCardSize(), 'detail');
   const working = useWorking(dashboard);
   const next = nextCrons(dashboard.crons, now);
@@ -48,7 +47,6 @@ export const WorkingCard: FC<{ dashboard: Dashboard }> = ({ dashboard }) => {
     <HomeCard
       title={title}
       icon={icon}
-      // What's running and doesn't fit is counted, so a short card never reads as idle.
       link={
         working.length > running.length && (
           <span className="home-card-count">{working.length} running</span>

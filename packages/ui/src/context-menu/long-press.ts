@@ -57,7 +57,6 @@ export const listenForLongPress = (document: Document) => {
   const hold = createHold((touch) => {
     if (!target) return;
 
-    // The press under the finger ends here, so letting go doesn't also open the item.
     target.dispatchEvent(
       new PointerEvent('pointercancel', {
         bubbles: true,
@@ -80,7 +79,6 @@ export const listenForLongPress = (document: Document) => {
   });
 
   const down = (event: PointerEvent) => {
-    // The held touch's click comes before any next touch, so a later tap's click goes through.
     if (heldId === undefined) swallowUntil = 0;
 
     const marked =

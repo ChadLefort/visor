@@ -152,7 +152,6 @@ export const runChat = async (
     return { chat: fresh, day };
   }
 
-  // Today's chat goes on after a clean run archived it, but not once the owner deleted it.
   const state = await chatState(last.chat);
   const follow = today ? state !== undefined : state === 'open';
 
@@ -162,7 +161,6 @@ export const runChat = async (
 export const recordRun = (cron: StoredCron, run: Cron['runs'][number], day?: string) => {
   cron.runs = [run, ...cron.runs].slice(0, MAX_RUNS);
 
-  // The next run can continue the chat this one started, which keeps the day it started on.
   if (day && run.status === 'started' && run.chat && cron.last?.chat !== run.chat) {
     cron.last = { day, chat: run.chat };
   }

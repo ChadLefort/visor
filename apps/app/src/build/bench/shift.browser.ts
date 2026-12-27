@@ -1,4 +1,3 @@
-// In a real browser: the shift group holds a page's data, then follows each part to where it lands.
 import { expect, test } from '@playwright/test';
 
 import { closeBrowser } from './browser';

@@ -73,7 +73,6 @@ const SCENARIOS = [
 
 const VISIT_LAUNCHES = 3;
 
-// Two chats side by side, saved as the panes to open again.
 const SAVED_PANES = 2;
 
 type Scenario = (typeof SCENARIOS)[number];
@@ -416,7 +415,6 @@ const requireEverySuite = (launched: unknown) => {
   }
 };
 
-// Leaves the app on a page, then opens it there again, with nothing of it kept for the launches after.
 const relaunch = async (kind: Relaunched, context: Launch, identity: Identity) => {
   const { leave, open } = RELAUNCHES[kind](context.run);
 

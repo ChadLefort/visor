@@ -51,7 +51,6 @@ type KeyActionDefinition = {
   page?: 'code' | 'lists' | 'runs' | 'outside-code' | 'composer' | 'forms';
   runs?: ShortcutAction;
   chain?: LeaderChain;
-  /** The app answers it even inside the Code editor it hosts; see `hostedEditorOwner`. */
   hosted?: 'app';
 };
 
@@ -123,7 +122,6 @@ const GO_ACTIONS = GoActionSchema.parse(
   ),
 );
 
-// Elsewhere Space w goes to an area of the screen, where Code has its splits.
 const goToArea = (label: string, key: string): KeyActionDefinition => ({
   group: 'leader',
   label: `Go to ${label}`,
@@ -346,7 +344,6 @@ const KEY_ACTIONS = {
     keys: ['Space e'],
     runs: 'app.sidebar',
   },
-  // Code has `Space t` as its test keys and `Space f t` for its terminal.
   'leader.terminal': {
     group: 'leader',
     label: 'Toggle terminal',
@@ -853,11 +850,6 @@ const leads = (key: string) => {
   return Boolean(first && (first.key === ' ' || held(first)));
 };
 
-/**
- * Who answers a key pressed inside the Code editor when the Mac app hosts it. The app keeps its own
- * keys, its palette and finders, panes, history and Space leader keys, so the editor never opens
- * its own versions of them; the editor keeps typing, Vim and a page's own keys, like ⌘S, ⌘F and ⌘Z.
- */
 export const hostedEditorOwner = (action: KeyAction): 'app' | 'editor' => {
   const { group, page, keys, hosted } = definition(action);
 
@@ -874,7 +866,6 @@ export type Chord = { mod: boolean; ctrl: boolean; alt: boolean; shift: boolean;
 
 const FLAGS = { Mod: 'mod', Ctrl: 'ctrl', Alt: 'alt', Shift: 'shift' } as const;
 
-// Names for the keys that would read badly or split a binding.
 const SPELLED: Record<string, string> = { Space: ' ', Plus: '+' };
 
 const NAMED_KEYS = new Set([
@@ -919,7 +910,6 @@ const parseChord = (text: string): Chord | undefined => {
 
   if (key.length > 1) return chord;
 
-  // A letter held with ⌘, Ctrl or Alt is lowercase, Shift spelled out; a plain one carries Shift.
   if (held(chord)) return key === key.toLowerCase() ? chord : undefined;
 
   return chord.shift ? undefined : chord;

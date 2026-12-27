@@ -31,7 +31,6 @@ import { noteCopilotStatus } from './status';
 
 const ASK_DELAY_MS = 150;
 
-// An automatic ask, as opposed to one the owner made.
 const AUTOMATIC = 2;
 
 type FileArg = { client: LSPClient; uri: string; path: string };
@@ -42,7 +41,6 @@ const languageIdOf = (view: EditorView, path: string) =>
   /\.(\w+)$/.exec(path)?.[1] ??
   'plaintext';
 
-// Just the command and its id, without its title, which is all the backend lets through.
 const takenOf = ({ command }: CopilotSuggestion) => {
   const taken = CopilotTakenSchema.safeParse(
     command && { command: command.command, arguments: command.arguments },
@@ -224,7 +222,6 @@ const ghostKeys = Prec.highest(
 
         dismiss(view);
 
-        // Vim's own Escape still leaves insert mode. Without Vim, that's all it does.
         if (getCM(view)) return false;
 
         event.stopPropagation();

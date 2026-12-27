@@ -46,10 +46,6 @@ type Mount = {
   platform?: 'ios' | 'android';
   state?: string;
   holdStart?: boolean;
-  /**
-   * How soon the hub stops once nothing holds it. A test waiting for that gets a moment; the rest
-   * keep the app's minute, so a hub can't stop and start afresh between a test's requests.
-   */
   hubIdleStop?: number;
 };
 

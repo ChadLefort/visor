@@ -149,7 +149,6 @@ test('a flood of sightings silences the host instead of letting a later view go 
   panes.navigating(8, check(nonce(dropped + 1)));
   expect(reports).toHaveLength(kept);
 
-  // The flood's nonces have expired, but the last dropped sighting keeps the host quiet a while.
   panes.navigating(8, check(nonce(dropped)));
   expect(reports).toHaveLength(kept);
 

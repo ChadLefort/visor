@@ -37,7 +37,6 @@ const noServices = (request: Request) =>
     ? Response.json({ error: 'No live services.' }, { status: 404 })
     : undefined;
 
-// How the links fit the page at phone and desktop widths is in GithubLinks.browser.ts.
 it('GitHub resource links keep their labels and external indicators, alone and in the menu', async () => {
   const { aria } = await renderWebComponent(
     <main>

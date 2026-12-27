@@ -59,7 +59,6 @@ export default defineConfig({
     actionTimeout: 10_000,
     launchOptions: {
       ...shared.use.launchOptions,
-      // Fixtures only: no host but loopback resolves, so nothing reaches the network.
       args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1, EXCLUDE localhost'],
     },
   },

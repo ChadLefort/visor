@@ -217,7 +217,6 @@ class SensorDetail(
     ranges.choose(range.name)
     renderStats(series?.points ?: emptyList(), unit, now)
     val points = series?.points ?: emptyList()
-    // The minute, so Now moves on as the stats' today does.
     chart.set(points, range, unit, now - now % 60_000, color)
     chart.shown(points.size >= 2)
     val loading = range != SensorRange.DAY && failed != key() && fetched?.first != key()

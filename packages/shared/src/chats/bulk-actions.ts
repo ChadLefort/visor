@@ -25,7 +25,6 @@ export const pickedItems = (
 
     if (!ticket) return [];
 
-    // As from a ticket's own menu, a local task goes with its task, not only its run.
     return [
       {
         ticket,

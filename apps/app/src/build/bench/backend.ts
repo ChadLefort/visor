@@ -31,11 +31,6 @@ const answering = async (profile: string, deadline: number) => {
   throw new Error('The backend did not answer in time.');
 };
 
-/**
- * One start of the backend daemon on the production build, as the Mac app starts it once its
- * environment is the owner's: the time until its control socket answers, which is when the app
- * opens its window, and then the window's first page.
- */
 const start = async (scratch: string, port: number) => {
   const home = join(scratch, 'home');
   // The home's own profile, as the app's is: only that one starts the control socket it waits on.
@@ -109,10 +104,6 @@ const startsInNewHome = async (port: number, later: number) => {
   }
 };
 
-/**
- * The backend's cold start: first starts in new homes and later starts in one of them. The fastest
- * of each counts, since other work only slows a start.
- */
 export const measureBackend = async (): Promise<Metric[]> => {
   const port = freePort();
   const first: Start[] = [];

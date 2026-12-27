@@ -14,7 +14,6 @@ import type { PiForkActions } from './actions';
 const PATH = `${TICKET}/pi-fork` as const;
 const SIGN_IN = 'Sign in to export a Pi session.';
 
-// Exports are downloads, so they keep a stricter policy than ordinary app responses.
 const exportHeaders = defineMiddleware(async (c, next) => {
   await next();
 

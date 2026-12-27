@@ -30,7 +30,6 @@ type TodoLinksProps = TodoDraftProps & {
   onOpen?: (key: string) => void;
 };
 
-// Each kind's chip names its kind, so a ticket key and a chat key can't be taken for each other.
 const kindOf = (id: string) => {
   const colon = id.indexOf(':');
 

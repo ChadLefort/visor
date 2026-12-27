@@ -19,7 +19,6 @@ const HISTORY_KEY = [...USAGE_KEY, 'history'] as const;
 export const usageQuery = queryOptions({
   queryKey: USAGE_KEY,
   queryFn: ({ signal }) => call(models.usage.$get(undefined, { init: { signal } })),
-  // The backend caches each provider for minutes, so polling only picks up finished reads.
   refetchInterval: (query) =>
     query.state.data?.some((item) => item.state === 'loading')
       ? USAGE_LOADING_POLL_MS

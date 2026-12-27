@@ -269,7 +269,6 @@ object Markdown {
 
   private fun tokenize(source: String, depth: Int, links: Boolean): List<Token> {
     val tokens = Tokens()
-    // Backtick runs with no closing run after them: none closes a later one either.
     val unclosedTicks = HashSet<Int>()
     var at = 0
     while (at < source.length) {

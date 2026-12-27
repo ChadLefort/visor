@@ -35,7 +35,6 @@ const stage = async (place: BackupPlace, directory: string, part: BackupPart, as
 
   checkInside(place.home, staging);
 
-  // One a restore that stopped half way left: kept with what this one replaces, never deleted.
   if (await exists(staging)) await moveEntry(staging, join(aside, 'unfinished', part.at));
 
   const entries = await entriesOf(join(directory, part.at), part);

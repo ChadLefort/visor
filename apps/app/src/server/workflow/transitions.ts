@@ -179,12 +179,6 @@ const workflowChoiceNote = (
 
 type SplitFields = Pick<StoredItem, 'kind' | 'stage' | 'lane' | 'runOf' | 'sandboxed'>;
 
-/**
- * Whether the work may take its workflow's split lane at its first report: only with Orchestrator
- * on, which gives the workflow one, and only for work that isn't a run already or sandboxed, which
- * can't prepare the worktrees runs need. Work with no repository splits only when no stage of the
- * lane changes files.
- */
 const canSplit = (item: Partial<SplitFields>, workflow: WorkflowConfig) => {
   const split = splitStage(workflow);
 
@@ -303,15 +297,12 @@ export type StageReport = {
   split?: boolean;
 };
 
-// The first report of a coding item's work plans it; other kinds never go past their first stage.
-// Work on the split lane was planned when it took the lane.
 const plansNow = (item: StoredItem) => !item.lane && (!hasPlanningStep(item) || !item.stagePlan);
 
 const planOf = (item: StoredItem, workflow: WorkflowConfig) =>
   item.stagePlan ?? enabledStages(workflow).map((stage) => stage.id);
 
 const planStages = (item: StoredItem, report: StageReport, workflow: WorkflowConfig) => {
-  // Split work goes the split lane's way; the stages runs do for it aren't its own to leave out.
   if (report.split && !report.noChangeNeeded && canSplit(item, workflow)) {
     const outline = stageOutline(workflow, item.stage, 'split');
 
@@ -385,7 +376,6 @@ const advanceStage = (
   if (report.noChangeNeeded) endHere(item);
 
   const plan = item.stagePlan ?? [];
-  // The next stage in the item's own plan, so a reordered workflow never scrambles work in flight.
   const next = plan.slice(plan.indexOf(item.stage) + 1).find((stage) => findStage(workflow, stage));
 
   passStages(item, next, now);
@@ -546,8 +536,6 @@ const placeRefusal = (item: StoredItem, args: ReturnArgs, workflow: WorkflowConf
 
   if (before(plan)) return undefined;
 
-  // A ticket keeps the stages planned when its first stage finished, as its forward moves do, so
-  // a change to the workflow's stages applies from the next ticket's plan.
   return before(order) && !plan.includes(args.stage)
     ? `This ticket's plan skips ${args.stage}.`
     : `Go back to a stage before ${item.stage}.`;
@@ -558,7 +546,6 @@ const nextPartRefusal = (item: StoredItem, args: ReturnArgs, start: Stage | unde
 
   if (!item.pullRequest) return 'Publish this part as a pull request before starting the next.';
 
-  // The ticket's branches carry its key, which the diff view checks for.
   if (!args.nextBranch?.startsWith(`${item.key}-`)) {
     return `Name the next part's branch ${item.key}-<description>.`;
   }
@@ -575,8 +562,6 @@ export const returnStageRefusal = (
 ) => {
   if (!hasStages(item)) return 'Chats have no stages to go back to.';
 
-  // A finished ticket can go back too, like to start the next part of a stack once one is through
-  // its last stage, and so can one paused for approval, whose next stage hasn't started.
   if (!canReturnStage(item)) return `The ticket is ${item.status}; there is no stage to leave.`;
 
   const place = placeRefusal(item, args, workflow);
@@ -596,8 +581,6 @@ export const returnStageRefusal = (
   return args.nextBranch ? nextPartRefusal(item, args, targets[0]) : undefined;
 };
 
-// A next part takes over the item's branch, and its pull request replaces the finished part's
-// once published; the finished part stays in the results, where the heartbeat still watches it.
 export const returnToStage = (
   item: StoredItem,
   args: ReturnArgs,

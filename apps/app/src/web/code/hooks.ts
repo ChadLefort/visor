@@ -12,7 +12,6 @@ import { useDashboard } from '~/web/data/dashboard';
 import type { DashboardSearch } from '~/web/router/search';
 import { useDashboardView, useSelectedTicket, workLanding } from '~/web/router/workspace-state';
 
-// Where the owner was before Code, so closing it goes back there rather than to the last file.
 const outsideCode = new WeakMap<RouterHistory, string>();
 
 const useTrackOutsideCode = () => {

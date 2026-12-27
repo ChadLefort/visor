@@ -127,7 +127,6 @@ const expectRestoredSessions = async (f: LocalFixture, headers: Headers, local: 
     const restored = await openProfileAuthentication(store, f.origin, { device: f.device });
 
     expect((await restored.session(headers))?.authSource).toBe('password');
-    // This authority remains because revocation explicitly refused, never reported success.
     expect((await restored.session(local))?.authSource).toBe('trusted-local');
     restored.close();
   } finally {

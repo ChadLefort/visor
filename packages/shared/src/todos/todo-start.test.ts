@@ -86,7 +86,6 @@ it('counts a todo as started while the work Start made works or waits on the own
 
   const task = { ...todo, workflow: TASK, started: [{ key: TASK, at: AT }] };
 
-  // Only what Start made counts, not a chat or ticket linked by hand.
   expect(todoProgress(chat, [row('PROJ-1', 'running'), row('chat-2', 'running')])).toEqual({
     state: 'not-started',
   });
@@ -95,7 +94,6 @@ it('counts a todo as started while the work Start made works or waits on the own
     state: 'not-started',
   });
   expect(todoProgress(task, [row(TASK, 'running')])).toEqual({ state: 'in-progress', key: TASK });
-  // An idle chat is still going, an earlier run as much as the last; one that waits says so.
   expect(todoProgress(chat, [row('chat-1', 'waiting', { kind: 'chat' })])).toEqual({
     state: 'in-progress',
     key: 'chat-1',

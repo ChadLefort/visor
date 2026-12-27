@@ -11,8 +11,6 @@ const remoteSplits = (now: LinkedNow) =>
     splits.map((item): RemoteItem => ({ ...item, instance })),
   );
 
-// One empty answer however the read stands, so the sidebar's lists aren't worked out again when it
-// lands with no instance linked.
 const NOTHING_LINKED: LinkedNow = [];
 
 const useAnsweredNow = () => {

@@ -26,10 +26,6 @@ export const useSetPin = () => {
   });
 };
 
-/**
- * Pins or unpins several items at once. The backend commits them one after another, but each answer
- * holds the pins as of its own write, so the dashboard reloads to show them all, or what did change.
- */
 export const useSetPins = () => {
   const client = useQueryClient();
 

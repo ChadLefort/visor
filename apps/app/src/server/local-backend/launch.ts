@@ -116,11 +116,6 @@ export const backendEnvironment = (
   };
 };
 
-/**
- * The owner's environment as the backend's first process would read it through the login shell,
- * so the launcher can read it while its window opens and start the backend with it. It stays in
- * memory and goes only to the backend's process.
- */
 export const readBackendEnvironment = async (
   options: Pick<BackendLaunchOptions, 'resourcesPath'>,
   account: () => Promise<OwnerAccount> = resolveOwnerAccount,
@@ -147,11 +142,6 @@ const rereadBackendEnvironment = async () => {
   });
 };
 
-/**
- * Reads the login shell again and sets what changed on this process, so what it starts next sees a
- * token or PATH the owner added since it launched, as a restart would, without one. Only the count
- * leaves; values stay in this process. A variable the shell no longer sets stays until a restart.
- */
 export const refreshBackendEnvironment = async (
   read: () => Promise<NodeJS.ProcessEnv> = rereadBackendEnvironment,
   env: NodeJS.ProcessEnv = process.env,
@@ -168,8 +158,6 @@ export const refreshBackendEnvironment = async (
   return changed;
 };
 
-// The environment the launcher read for it, or none when it couldn't: then the backend's first
-// process reads it, and says in the backend's log if the login shell fails.
 const ownerEnvironment = async (environment: DaemonStart['environment']) => {
   try {
     return await environment;

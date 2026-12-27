@@ -143,10 +143,8 @@ export const anyBody = defineMiddleware(async (c, next) => {
   await next();
 });
 
-// A lookup that fails, as when the request goes away, isn't a session either.
 const signedIn = (c: Context<ApiEnv>) => c.var.authorized().catch(() => false);
 
-/** Checks the session again after slow work like reading the body, so a sign-out meanwhile wins. */
 export const stillSignedIn = (message: string) =>
   defineMiddleware<ApiEnv>(async (c, next) => {
     if (!(await signedIn(c))) return json(401, { error: message });

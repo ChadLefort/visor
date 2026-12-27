@@ -3,9 +3,6 @@ import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixtu
 
 import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
 
-// Stays in a browser: it types into the CodeMirror composer and checks computed colors and phone
-// layout.
-
 const open = async (
   page: Page,
   openFixture: (entry: URL, options?: { search?: string }) => Promise<void>,
@@ -67,7 +64,6 @@ test.describe('at 1024px', () => {
     await expect(ring).not.toHaveCSS('outline-style', 'none');
     await expect(ring).toHaveCSS('outline-color', purple);
     await expect(badge(page)).toHaveCSS('color', purple);
-    // Escape belongs to Vim's normal mode, so the command and the mode stay.
     await page.keyboard.press('Escape');
     await expect(badge(page)).toHaveText('bash');
     await expect(content(page)).toHaveText('printf "$HOME" # hello');

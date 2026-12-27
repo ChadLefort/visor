@@ -283,7 +283,6 @@ test('rejects unauthenticated stalled bodies before reading and bounds pairing r
     }),
   );
 
-  // The body never ends, so an answer at all shows it wasn't read.
   expect((await pending).status).toBe(401);
   await cancelled.promise;
   expect((await f.client('/redeem', { code: 'x'.repeat(16_384) })).status).toBe(400);

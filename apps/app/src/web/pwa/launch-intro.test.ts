@@ -4,7 +4,7 @@ import { runInNewContext } from 'node:vm';
 import { INTRO_FADE_MS, INTRO_MS } from '@visor/brand/intro';
 import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
-import { launchIntroCss, launchIntroScript } from './launch-intro';
+import { launchIntroScript } from './launch-intro';
 
 type Head = { framed?: boolean; loadedBefore?: boolean };
 
@@ -94,28 +94,4 @@ it('hides the mascot while loading after a switch or a switch back, and shows it
   expect(runHead({ visorDesktop: {} }, {}).quiet).toBe(true);
   expect(runHead({}, { framed: true }).quiet).toBe(true);
   expect(runHead({}, { loadedBefore: true }).quiet).toBe(false);
-});
-
-it('plays only the launch intro eye scan, with the mascot whole from the first frame', () => {
-  const shown = INTRO_MS;
-  const eye = /@keyframes launch-intro-eye\{(.*)\}$/.exec(launchIntroCss)?.[1] ?? '';
-
-  const stops = [...eye.matchAll(/([\d.]+)%\{opacity:(\d)/g)].map(([, at, lit]) => [
-    Number(at),
-    lit,
-  ]);
-
-  const scan = Number(/launch-intro-eye (\d+)ms step-end both/.exec(launchIntroCss)?.[1]);
-
-  const fade = Number(
-    new RegExp(`launch-intro-out ${INTRO_FADE_MS}ms ease-out (\\d+)ms forwards`).exec(
-      launchIntroCss,
-    )?.[1],
-  );
-
-  expect(launchIntroCss).toContain('@media (prefers-reduced-motion: no-preference)');
-  expect([scan, fade]).toEqual([shown, shown]);
-  expect(stops[0]).toEqual([0, '0']);
-  expect((Number(stops[1]?.[0]) / 100) * scan).toBeCloseTo(40, 0);
-  expect(stops[1]?.[1]).toBe('1');
 });

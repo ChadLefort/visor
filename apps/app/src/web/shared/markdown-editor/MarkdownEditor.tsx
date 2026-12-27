@@ -285,7 +285,6 @@ const mentionKeyDown = (event: KeyboardEvent, list: Mentions) => {
   }
 
   if (event.key === 'Escape') {
-    // Used, so it closes just the list and not focus mode around it.
     event.preventDefault();
     list.close();
 
@@ -410,7 +409,6 @@ const EditorBar: FC<EditorBarProps> = ({ label, labelId, mode, focus, save, chil
   </>
 );
 
-// While the text is hidden, a pane key lands on Preview rather than the text, where `i` writes.
 const landing = (previewing: boolean) => (previewing ? { [VIM.paneFocus]: true } : {});
 
 const EditorTabs: FC<{ label: string; previewing: boolean }> = ({ label, previewing }) => (
@@ -523,8 +521,6 @@ type EditorLayoutProps = Omit<EditorBarProps, 'children'> & {
   defaultPreview: boolean;
 };
 
-// Enter, or Vim's `i` with Vim on, on a previewed editor's tabs or the preview itself, so a link, a
-// table or a disclosure in the text keeps its keys.
 const startsWriting = (event: KeyboardEvent, vim: boolean) =>
   !event.defaultPrevented &&
   !event.ctrlKey &&

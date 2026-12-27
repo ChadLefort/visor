@@ -6,7 +6,6 @@ import { CouncilSchema, memberLabel, memberTitle } from './council';
 import {
   changedWorkers,
   councilRoles,
-  councilWorking,
   landedWords,
   memberMeta,
   roleLine,
@@ -75,9 +74,4 @@ test('offers only workers that changed something', () => {
   ].map(parsedMember);
 
   expect(changedWorkers({ members }).map(({ number }) => number)).toEqual([1]);
-});
-
-test('only a council on its way is working', () => {
-  expect(councilWorking({ phase: 'decide' })).toBe(true);
-  expect(councilWorking({ phase: 'done' })).toBe(false);
 });

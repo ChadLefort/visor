@@ -82,7 +82,6 @@ export type DesktopBrowserBridge = {
   notify: (notification: DesktopNotification) => boolean;
   dismissNotification: (id: string) => void;
   requestNotificationPermission: () => Promise<DesktopNotificationPermission>;
-  /** Read-only OS status; never prompts or changes the notification preference. */
   notificationPermission?: () => Promise<DesktopNotificationPermission>;
   macPermission?: (action: MacPermissionAction) => Promise<void>;
   onNavigate: (listener: (target: DesktopNavigationTarget) => void) => () => void;

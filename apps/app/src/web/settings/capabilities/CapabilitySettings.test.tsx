@@ -35,7 +35,6 @@ const renderPart = (tab: ToolTab) => {
   );
 };
 
-// Each group head as a screen reader names it: its title, its count and what those on add up to.
 const heads = (html: string) =>
   [
     ...html.matchAll(
@@ -48,11 +47,9 @@ it('groups tools by when they load and skills by where they come from, with thei
 
   expect(html).toContain('Brave key found. Firecrawl key missing.');
   expect(heads(html)).toEqual([
-    // bash is off, so its 180 tokens aren't counted.
     'Sent with every chat, 4 tools, 3 on, 480 tokens',
     'Loaded on demand, 2 tools, all on, 200 tokens',
     'Bundled with Visor, 2 skills, all on, 172 tokens',
-    // bug-hunter's own settings keep it from agents, so it's off and costs nothing.
     'Your own, 2 skills, 1 on, 25 tokens',
   ]);
   expect(html).toContain('Run a command.');

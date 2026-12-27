@@ -158,14 +158,12 @@ const frameStream =
 
         const unsubscribe = frame.hub.subscribe((section, data) => events.send(section, data));
 
-        // Rings aren't a section: a frame hears only those after it connected, never a replay.
         const stopRings = frame.rings((ring) =>
           events.send(FRAME_RING_EVENT, JSON.stringify(ring)),
         );
 
         const offline = owner ? undefined : frame.presence.open(device, app);
 
-        // An update is for one frame: only its own streams hear it, and never the owner's browser.
         const stopUpdates = owner
           ? undefined
           : frame.appUpdates.updates.listen(device, (push) =>
@@ -413,7 +411,6 @@ const createFrameHomeRoutes = (frame: Frame, paired: MiddlewareHandler<FrameEnv>
         return new Response(art.bytes, {
           headers: {
             'content-type': art.type,
-            // Its URL names its version, so it never changes.
             'cache-control': 'private, max-age=86400, immutable',
             'x-content-type-options': 'nosniff',
           },

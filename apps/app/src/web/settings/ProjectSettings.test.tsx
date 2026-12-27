@@ -184,7 +184,6 @@ it('shows the directory clones go to, and unsets it once emptied', async () => {
   const field = screen.getByRole('textbox', { name: 'Clone directory' });
 
   expect(field).toHaveProperty('value', '/home/owner/clones');
-  // Emptied, it's unset, so this instance refuses work it would have to clone.
   await user.clear(field);
   expect(changes.at(-1)).toEqual({ cloneFolder: undefined });
 });

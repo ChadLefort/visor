@@ -28,10 +28,6 @@ type BoardColumnProps = {
   children: ReactNode;
 };
 
-/**
- * One of a board's columns. As a section with a heading each is a Vim pane, so Ctrl+H and Ctrl+L
- * move between them, and its lanes are data-vim-column lanes, so h and l move a card's row across.
- */
 export const BoardColumn: FC<BoardColumnProps> = ({
   label,
   heading,
@@ -60,7 +56,6 @@ type BoardCardListProps<Card extends object> = {
   children: (card: Card) => ReactNode;
 };
 
-/** A lane of cards: j and k step through them, Enter opens one and they drag between lanes. */
 export const BoardCardList = <Card extends object>({
   label,
   cards,

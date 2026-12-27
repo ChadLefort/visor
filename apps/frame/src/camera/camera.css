@@ -48,13 +48,11 @@
   color: #ffffff;
 }
 
-/* Not the frame's 1280 by 800 stage: the page fills its own window, as small as a card. */
 .camera-page #root {
   width: 100%;
   height: 100%;
 }
 
-/* Hosted by the native frame: see-through, so the video sits on the frame's theme background. */
 .camera-embed,
 .camera-embed body,
 .camera-embed #root,
@@ -63,10 +61,6 @@
   background: transparent;
 }
 
-/*
- * In a card the video covers it, cropped about its middle; in the doorbell's full-screen view
- * (`?embed=ring`) the whole picture shows. The native frame flips `data-fit` when it moves the view.
- */
 .camera.is-embed .camera-video {
   object-fit: cover;
   object-position: 50% 50%;
@@ -76,11 +70,6 @@
   object-fit: contain;
 }
 
-/*
- * In a card, the video and the loader's area round their corners as the frame's icon boxes and
- * cover buttons do, `--radius-md`; the container clips the video, so the native frame needs no
- * clipping of its own. The doorbell's full-screen view keeps square edges.
- */
 [data-fit='cover'] .camera.is-embed {
   overflow: hidden;
   border-radius: var(--radius-md);

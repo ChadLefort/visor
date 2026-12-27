@@ -19,8 +19,6 @@ const root = document.getElementById('root');
 
 if (!root) throw new Error('The frame page has no #root.');
 
-// Visor's theme and the owner's scale, live: one write of custom properties on :root, outside
-// React, so nothing re-renders for them.
 const applyLook = () =>
   applyRoot(
     store.get('theme'),
@@ -56,7 +54,6 @@ const startFrame = (element: HTMLElement) => {
   void connect();
 };
 
-// A camera's live view is a page of its own, with its code split from the frame's.
 if (location.pathname.startsWith(`${FRAME_PAGE_PATH}camera/`)) {
   void import('./camera/show').then(({ showCamera }) => showCamera(root));
 } else startFrame(root);

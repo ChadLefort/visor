@@ -32,7 +32,6 @@
   font-size: var(--text-xs);
 }
 
-/* Past the editor's own rule for the cursor's line, which would hide it there. */
 .file-editor .cm-line.cm-review-line {
   background-color: color-mix(in srgb, var(--git-added) 14%, transparent);
 }

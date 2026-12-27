@@ -168,7 +168,6 @@ class VacuumMapView(
     val t = ui.tokens
     canvas.drawBitmap(image, null, box, cellsPaint)
     seam.color = t["border"]
-    // In cells, as the map is drawn: 0.6 of one, never under a pixel.
     seam.strokeWidth = maxOf(0.6f, 1f / scale)
     canvas.save()
     canvas.translate(box.left, box.top)

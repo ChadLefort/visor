@@ -7,8 +7,6 @@ import { AI_USAGE_DEFAULTS } from '../features/ai-usage/config';
 import { genericProvider } from '../managed/generic-provider';
 import { runVisor } from './visor';
 
-// A visor built outside this repository, as its entry composes one from the packages alone: a
-// provider for the repositories it claims, a command of its own, deploys and one more capability.
 await runVisor({
   id: 'outside',
   name: 'Acme',

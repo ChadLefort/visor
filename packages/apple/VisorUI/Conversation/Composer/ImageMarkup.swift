@@ -165,8 +165,6 @@ struct ImageMarkupView: View {
   }
 }
 
-/// The picture fitted to the screen with its marks over it, drawn through the same Core Graphics
-/// renderer `markedUp` uses so the preview and the sent picture match pixel for pixel.
 private struct MarkupCanvas: View {
   let picture: CGImage
   let marks: [MarkupShape]

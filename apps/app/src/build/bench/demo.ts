@@ -129,8 +129,6 @@ export const startDemo = async (log: string[], options: DemoOptions = {}) => {
   const port = benchPort();
   const origin = `http://127.0.0.1:${port}`;
 
-  // The demo and the bench's pages run on one clock, from DEMO_NOW as the demo starts, so what's
-  // due, the calendar and each "In 10 min" read the same whenever the bench runs.
   movePageClock(Date.parse(DEMO_NOW) - Date.now());
 
   const child = spawnDemo(port, options);

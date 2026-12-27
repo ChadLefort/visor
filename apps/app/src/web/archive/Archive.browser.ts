@@ -2,7 +2,6 @@ import { animationsDone, keepScreen } from '@visor/testing/browser/browser.fixtu
 
 import { expect, openNavigation, sidebarRoot, test } from '~/web/shell/sidebar-routes-page.fixture';
 
-// Row heights need layout at desktop and phone widths; the rest is in Archive.test.tsx.
 for (const width of [1100, 390]) {
   test(`keeps archived and snoozed rows, with their trailing buttons, as tall as other rows at ${width}px`, async ({
     page,

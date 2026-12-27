@@ -40,11 +40,6 @@ const refused = (what: string) => (error: unknown) => {
 
 type Phase = 'waiting' | 'working' | 'held' | 'over';
 
-/**
- * Runs `work` on Home Assistant's live connection once its states are in, keeping the connection
- * open until the returned `release`. When that connection ends first, `ended` runs. A later
- * connection never runs `work` again: what it set up went with the old one.
- */
 const holdConnection = <T>(
   live: HomeAssistantLive,
   work: (socket: HomeSocket) => Promise<T>,

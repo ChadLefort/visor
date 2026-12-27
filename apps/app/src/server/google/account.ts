@@ -16,7 +16,6 @@ type AccountOptions = {
 };
 
 export type GoogleAccount = {
-  /** A short-lived access token for `gws`, minted from the saved login and reused until it nears expiry. */
   token: (signal?: AbortSignal) => Promise<string>;
   check: () => Promise<GoogleStatus | undefined>;
   reset: () => void;
@@ -46,7 +45,6 @@ export const createGoogleAccount = ({
   now = Date.now,
 }: AccountOptions): GoogleAccount => {
   let cached: { value: string; until: number } | undefined;
-  // Moves on reset, so a token minted for the old login is never cached or handed out.
   let generation = 0;
 
   const mint = async (signal?: AbortSignal) => {
@@ -70,9 +68,7 @@ export const createGoogleAccount = ({
     });
 
     const body = TokenSchema.parse(
-      await readBoundedJson(response.body, { limit: ANSWER_BYTES }).catch(
-        () => /* A non-JSON token response follows the missing-token error path below. */ ({}),
-      ),
+      await readBoundedJson(response.body, { limit: ANSWER_BYTES }).catch(() => ({})),
     );
 
     if (!response.ok || body.access_token === undefined) {
@@ -85,7 +81,6 @@ export const createGoogleAccount = ({
 
     const seconds = body.expires_in ?? 3600;
 
-    // A minute's margin, so a token never runs out partway through a command.
     cached = { value: body.access_token, until: now() + (seconds - 60) * 1000 };
 
     return body.access_token;
@@ -110,7 +105,6 @@ export const createGoogleAccount = ({
           await readBoundedJson(response.body, { limit: ANSWER_BYTES }).catch(() => ({})),
         );
 
-        // A token revoked since it was minted is turned down here, so the next one is minted fresh.
         if (!response.ok) {
           cached = undefined;
 

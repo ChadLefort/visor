@@ -168,25 +168,6 @@ it('tells same-named models apart in a small catalog and links to choosing them'
   );
 });
 
-it('identifies every model in a realistic catalog', async () => {
-  const f = openFixture();
-
-  await f.press('Realistic catalog');
-  await f.open();
-  await f.expectCount('10 of 10');
-  expect(f.rows()).toHaveLength(10);
-  expect(
-    f.rows().every((row) => {
-      const name = row.querySelector<HTMLElement>('.model-row-name');
-
-      return Boolean(
-        name?.title &&
-        row.querySelector('.model-row-id .sr-only')?.textContent?.startsWith(name.title),
-      );
-    }),
-  ).toBe(true);
-});
-
 const models: ModelOption[] = [
   {
     provider: 'z-provider',

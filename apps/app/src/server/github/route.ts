@@ -224,7 +224,6 @@ const createGithubWriteRoutes = ({ github }: Panels) =>
 
       return c.json(ok);
     })
-    // A description can be emptied, but a request without one changes nothing.
     .post(`${PULL}/description`, pull, jsonBody(GithubDescriptionInputSchema), async (c) => {
       const { repository, number } = c.req.valid('param');
 

@@ -58,13 +58,10 @@ const denied = async (): Promise<never> => {
   throw new Error('Pi discovery cannot modify credentials or catalogs.');
 };
 
-// When auth.json last changed, so a sign-in made after the backend started counts.
 const changedAt = (path: string) => {
   try {
     return statSync(path).mtimeMs;
   } catch {
-    // An absent auth file has no revision and can be rediscovered after sign-in.
-
     return undefined;
   }
 };

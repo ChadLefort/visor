@@ -50,7 +50,6 @@ export const pushWords = (args: string[]) =>
 
 export const pushRefspecs = (args: string[]) => pushWords(args).slice(1);
 
-// Variables that point git at another repository or another git.
 const GIT_LOCATION = /^GIT_(?:DIR|WORK_TREE|COMMON_DIR|NAMESPACE|EXEC_PATH)=/;
 
 const CHECKED_OUT = new Set(['HEAD', '@']);
@@ -65,19 +64,14 @@ const pushesCheckedOut = (args: string[]) => {
   return refspecs.some((spec) => CHECKED_OUT.has(pushTarget(spec)));
 };
 
-// Merges straight at the API, by REST or GraphQL.
 export const API_MERGES = /\/merges?\b|\b(?:mergePullRequest|enablePullRequestAutoMerge)\b/;
 
 const GH_VALUES = new Set(['-R', '--repo']);
 
 const BUN_VALUES = new Set(['--cwd']);
 
-// The deploy capability's commands: `deploy-json`, which a visor that deploys answers for Visor, and
-// `deploy`, the command such a visor offers people.
 const VISOR_DEPLOYS = new Set(['deploy', 'deploy-json']);
 
-// visor by name or path, or the checkout's launcher or entry, in `apps/cli` or `cli/visor` before
-// the apps/ move.
 const VISOR_ENTRIES = ['visor', 'visor.ts', 'visor/src/index.ts', 'apps/cli/src/index.ts'];
 
 // A Mac's volumes ignore letter case unless formatted otherwise, so names compare that way there.
@@ -109,17 +103,12 @@ const ownVisor = (name: string, named = process.env.VISOR_CLI_PATH) => {
   return Boolean(file) && realFile(file ?? '') === own;
 };
 
-// visor's entry points: the command, the checkout's `bin/visor.ts` and `src/index.ts` (in
-// `apps/cli`, or `cli/visor` before the apps/ move), and the `dev` script.
 const VISOR_SCRIPT = /(?:^|\/)(?:visor(?:\.ts)?|dev|(?:visor|apps\/cli)\/src\/index\.ts)$/;
 
-// A JavaScript or TypeScript file, which a visor of your own run from its source is, whatever its
-// entry is called.
 const SCRIPT_FILE = /\.[cm]?[jt]sx?$/;
 
 const SCRIPT_RUNNERS = ['bun', 'bunx', 'npx', 'node', 'tsx'];
 
-// Words before the script itself: a package runner's subcommand, or the runner it starts.
 const RUNNER_WORDS = new Set(['run', 'x', 'exec', 'tsx', 'node', 'bun', 'ts-node']);
 
 const deploys = (sub: string | undefined) => VISOR_DEPLOYS.has(sub ?? '');
@@ -153,7 +142,6 @@ export const visorDeploys = (script: string) => {
   return direct || throughRunner;
 };
 
-// Straight at the API, through gh's `api` or a plain HTTP client.
 export const API_DEPLOYS = /\/dispatches\b/;
 
 // Any re-run path at all, however its repository and id are written: on the command's whole text,
@@ -173,10 +161,6 @@ export const apiCalls = (script: string) =>
     ...invocations(script, 'wget'),
   ].map((words) => words.join(' '));
 
-/**
- * A run or job an agent's command re-runs, and the repository when the command names one.
- * `unknown` marks one whose repository can't be read, like a shell variable, so it can't be checked.
- */
 export type RerunTarget = { run?: string; job?: string; repo?: string; unknown?: true };
 
 export const rerunTargets = (script: string): RerunTarget[] => {
@@ -255,7 +239,6 @@ export const scriptPushes = (script: string, cwd: string) => {
   return pushes;
 };
 
-// gh's own subcommand, its first two words, so a title or body that says them doesn't count.
 export const ghSubcommands = (script: string) =>
   invocations(script, 'gh').map(([, ...args]) => plainWords(args, GH_VALUES).slice(0, 2).join(' '));
 
@@ -300,7 +283,6 @@ const gitUnreadable = (args: string[]) => {
   return subcommand === 'push' && args.some(dynamic) ? PUSH_UNREAD : undefined;
 };
 
-// visor's deploys through bun: both the script name and its subcommand must be readable.
 const bunUnreadable = (args: string[]) => {
   const [first = '', second = '', third = ''] = plainWords(args, BUN_VALUES);
   const [entry, sub] = first === 'run' ? [second, third] : [first, second];
@@ -367,8 +349,6 @@ const unreadableCommand = (words: string[]) => {
   return Object.hasOwn(TOOL_CHECKS, tool) ? TOOL_CHECKS[tool]?.(args) : undefined;
 };
 
-// Why the guard can't tell what a script runs: syntax the parser won't trust, or a command
-// whose name or deciding words are only known when it runs.
 export const unreadable = (script: string) => {
   for (const { words, unsupported } of parsed(script)) {
     const problem = unsupported[0] ?? unreadableCommand(words);
@@ -384,7 +364,6 @@ const JIRA_VALUES = new Set(['-p', '--project', '-c', '--config']);
 
 export type JiraCommand = { group: string; verb: string; words: string[] };
 
-// The group and verb of a jira command, past its options, with `issues` read as `issue`.
 export const jiraCommand = (words: string[]): JiraCommand => {
   const plain: string[] = [];
 
@@ -419,10 +398,6 @@ export const jiraWrites = (script: string) =>
 
 const STACK_PUSHES = new Set(['push', 'submit', 'sync']);
 
-/**
- * Any `git push`, or a `gh stack` push, for a conversation whose fix waits on the owner's review.
- * A script the guard can't read could push.
- */
 export const pushesCode = (script: string) =>
   unreadable(script) !== undefined ||
   invocations(script, 'git').some((words) => gitCommand(words).subcommand === 'push') ||
@@ -452,7 +427,6 @@ export const graphqlUnread = (script: string) =>
       ),
   );
 
-// A push the script points at another repository or git through the environment, like `GIT_DIR`.
 export const pushLocated = (script: string) =>
   !invocations(script, 'git').some((words) => gitCommand(words).subcommand === 'push') ||
   !commands(script).some((words) => words.some((word) => GIT_LOCATION.test(word)));

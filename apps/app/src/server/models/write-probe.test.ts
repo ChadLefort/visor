@@ -22,7 +22,6 @@ const probe = (home: string, body: string) =>
     { HOME: home, PATH: '/usr/bin:/bin', TZ: 'UTC' },
   );
 
-// The tests that lean on it assert nothing changed, so it has to be able to say something did.
 it('names what was added, rewritten or removed, and nothing when the directory was only read', async () => {
   const home = await childHome('visor-write-probe-');
 

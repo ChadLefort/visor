@@ -115,8 +115,6 @@ export const openCountedApplication = async ({ config, storage, ...options }: Co
   const settings = createMemorySettings(config);
   let settingsReads = 0;
 
-  // The application's owner is the one who signs in, as in a profile, so what the dashboard reads
-  // for its owner, like todos, is what the session's requests made.
   const owner = await createAuthFixture(config.origin);
 
   const app = await openFixtureApplication({

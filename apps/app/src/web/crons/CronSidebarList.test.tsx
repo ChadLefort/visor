@@ -8,7 +8,6 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { cronSidebarData, CronSidebarFixture, cronSidebarRoutes } from './CronSidebarList.fixture';
 
-// Every conversation in the fixture was updated at the same moment, so they go by key.
 const SHARED = [
   'Finished cron response',
   'Blocked cron response',
@@ -34,7 +33,6 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
 
   const trigger = () => screen.getByRole('button', { name: /^Filter cron conversations/ });
 
-  // The search can put a new trigger in place, so each use finds the one showing.
   const filters = () =>
     view.aria.createTester('Menu', { root: trigger(), interactionType: 'mouse' });
 
@@ -90,7 +88,6 @@ const openSidebar = async (density: 'comfortable' | 'compact') => {
   const row = (text: string) => shared().find((item) => item.textContent?.includes(text));
 
   await expectRows(3, 3);
-  // Needs you settles once the linked instances' read answers, which can come after the rows.
   await waitFor(() =>
     expect(screen.queryByRole('status', { name: 'Loading Needs you' })).toBeNull(),
   );

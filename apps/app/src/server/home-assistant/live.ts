@@ -20,10 +20,6 @@ type Registries = {
   entityAreas: Map<string, string>;
 };
 
-/**
- * Work on one connection, like a subscription of its own: started once the connection's first
- * states arrive, and given back what ends it.
- */
 type LiveSession = (socket: HomeSocket) => Promise<() => void>;
 
 type Attached = { session: LiveSession; end: () => void };
@@ -32,7 +28,6 @@ export type LiveOptions = {
   config: () => Promise<HomeAssistantConfig>;
   backoff?: { first: number; max: number };
   idleMs?: number;
-  /** How often Visor pings Home Assistant; a ping still unanswered at the next one drops it. */
   heartbeatMs?: number;
   commandMs?: number;
 };
@@ -184,7 +179,6 @@ const runSession = (session: LiveSession, socket: HomeSocket) => {
   };
 };
 
-/** What Visor knows of the home, kept while Home Assistant is away so the frame shows it stale. */
 const createHomeState = () => {
   const listeners = new Set<(change: LiveChange) => void>();
   const sessions = new Set<Attached>();
@@ -256,7 +250,6 @@ const follow = async (socket: HomeSocket, home: HomeState) => {
   home.unit = text(config.unit_system.temperature);
   await loadRegistries(socket, home);
 
-  // Registry edits come in bursts while the owner rearranges the home.
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const reread = () => {

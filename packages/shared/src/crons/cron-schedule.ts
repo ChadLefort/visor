@@ -46,11 +46,6 @@ const firstAfter = (dates: CalendarDate[], times: string[], timeZone: string, af
   return undefined;
 };
 
-/**
- * The first run strictly after `after`, or none for a one-off that has passed. Intervals count
- * from `anchor`, the run they follow, so a late wake-up doesn't shift the whole series. A time
- * skipped by a DST change runs at the first valid time after it, and a repeated one runs once.
- */
 export const nextRun = (
   schedule: CronSchedule,
   timeZone: string,

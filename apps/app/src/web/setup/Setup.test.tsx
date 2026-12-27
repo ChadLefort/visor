@@ -42,7 +42,6 @@ const setupBackend = (profileStatus: number) => {
       );
     }
 
-    // Answered, so the rename's session refresh needn't wait out a failed fetch's retry.
     if (pathname === '/api/session') {
       return Response.json({
         authenticated: true,

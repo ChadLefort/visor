@@ -58,7 +58,6 @@ type Endpoint = {
   after?: () => Promise<unknown>;
 };
 
-// The clock moves past every window a read may reuse an earlier one in.
 const agingClock = () => {
   const now = Date.now;
   let ahead = 0;
@@ -117,7 +116,6 @@ const seed = async (counted: CountedApplication) => {
 
 let highlights = 0;
 
-// A thousand lines of TypeScript, new each time so the server colors it rather than reusing it.
 const chamberFile = () => ({
   path: 'src/chamber.ts',
   text: `// Sample ${(highlights += 1)}\n${"export const chamber = async (subject: string) => ['Test', subject].join(' ');\n".repeat(1000)}`,
@@ -207,7 +205,6 @@ const followEndpoints = async (
   },
 ];
 
-// Nothing running, as the dashboard reads it, so a message's reply is over before the next sample.
 const idle = async ({ app }: CountedApplication) => {
   for (;;) {
     const { tickets, chats = [] } = await app.dashboard();
@@ -316,7 +313,6 @@ const endpoints = (
     { name: 'code folders', run: get('/api/code/folders') },
     { name: 'code highlight (1,000 lines)', run: post('/api/code/highlight', chamberFile) },
     { name: 'model list', run: get('/api/models/available') },
-    // Each sample finds the last check too old, so it checks again: the away one never answers.
     { name: 'instances (one away)', before: async () => age(), run: get('/api/instances/status') },
     { name: 'settings', run: get('/api/settings') },
   ];
@@ -336,7 +332,6 @@ const sample = async ({ name, before, run, after }: Endpoint) => {
   return elapsed;
 };
 
-// Each request in rounds, pooled, so a stall on the machine during one round doesn't decide it.
 const time = async (all: Endpoint[]) => {
   const samples = new Map<string, number[]>(all.map(({ name }) => [name, []]));
 
@@ -355,8 +350,6 @@ const time = async (all: Endpoint[]) => {
 
 const directory = await mkdtemp(join(tmpdir(), 'visor-bench-endpoints-profile-'));
 
-// Another instance that's away: it takes the connection and never answers, as one past a dropped
-// network does until the check gives up on it.
 const away = Bun.listen({ hostname: '127.0.0.1', port: 0, socket: { data: () => {} } });
 
 const config: Config = {
@@ -367,7 +360,6 @@ const config: Config = {
   database: resolveDatabase(join(directory, 'profile', PROFILE_DATABASE)),
 };
 
-// The profile's own kind of storage, so a read costs what it does in the app.
 const counted = await openCountedApplication({
   config,
   storage: await openNodeSqliteStorage(join(directory, 'durable.sqlite')),
@@ -391,5 +383,4 @@ try {
   await rm(directory, { recursive: true, force: true });
 }
 
-// Timers the application left behind don't hold the bench.
 process.exit(0);

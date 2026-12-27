@@ -21,7 +21,6 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
 });
 
-// Bot, Connectors on its own, with Servers there for Beszel's link to reach.
 const root = createRootRoute();
 
 const routes = [

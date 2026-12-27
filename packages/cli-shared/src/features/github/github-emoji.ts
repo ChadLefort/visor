@@ -65,11 +65,6 @@ const GITHUB_EMOJI_MAP: Record<string, string> = {
   put_litter_in_its_place: icons.trash,
 };
 
-/**
- * Matches `:shortcode:` sequences where the shortcode starts with a letter and
- * contains letters, digits, `_`, `+`, or `-`. Starting with a letter prevents
- * matching things like `12:30:15` or `1:2:3`.
- */
 const SHORTCODE_PATTERN = /:([a-z][a-z0-9_+-]*):/g;
 
 export const replaceGithubEmojis = (text: string): string => {

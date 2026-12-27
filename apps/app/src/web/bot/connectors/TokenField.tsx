@@ -7,7 +7,6 @@ type TokenDraft = { token: string; removeToken: boolean };
 type TokenFieldProps = {
   label: string;
   description: string;
-  /** Whether a token is stored; it's never sent back, so the field starts empty. */
   saved: boolean;
   value: TokenDraft;
   onChange: (patch: Partial<TokenDraft>) => void;

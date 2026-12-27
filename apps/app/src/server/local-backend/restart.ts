@@ -45,7 +45,6 @@ export const createBackendRestart = (options: {
     try {
       options.replace();
     } catch (error) {
-      // The drain closed every listener, so a process that can't replace itself has nothing left to do.
       logger.fatal('Backend drained but could not replace itself: {reason}', {
         reason: error instanceof Error ? error.message : 'unknown error',
       });

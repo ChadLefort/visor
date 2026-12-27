@@ -34,7 +34,6 @@ import okhttp3.OkHttpClient
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** Contact sheets go to `/sdcard/Download/visor-contact-sheets`, which `tools/device-test.sh` pulls into `build/contact-sheets`. */
 class ContactSheetTest {
   private val context = InstrumentationRegistry.getInstrumentation().targetContext
   private val widths = listOf(3, 4, 5, 6, 7, 8, 10, 12, 16)
@@ -126,7 +125,6 @@ class ContactSheetTest {
           walk(view.view, 0, 0, emptyList(), parts)
           val row = parts.firstOrNull { it.view.getTag(com.visor.frame.R.id.card_header) == true } ?: return null
           val name = parts.first { row.view in it.ancestors && (it.view as? TextView)?.isName == true }
-          // A card without a status centres its title on the box: no baseline to share with the light's.
           val words = parts.count { row.view in it.ancestors && (it.view as? TextView)?.text?.isNotEmpty() == true }
           if (words < 2) {
             val box = parts.first { it.ancestors.lastOrNull() === row.view }.rect

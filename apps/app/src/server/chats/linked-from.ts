@@ -66,7 +66,6 @@ type LinkedFromOptions = {
   context: Context;
 };
 
-// One message for each time the asking instance sends it, however often a lost answer retries it.
 export const requestIdOf = (caller: LinkMember, { origin, idempotencyKey }: LinkedChatRequest) =>
   idempotencyKey
     ? `linked-continue:${createHash('sha256')

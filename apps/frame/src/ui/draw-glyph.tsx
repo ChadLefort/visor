@@ -2,7 +2,6 @@ import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
 import type { FrameGlyphParts } from '@visor/frame-shared/weather/glyphs';
 import { createElement } from 'react';
 
-// The shapes are fixed and never reorder, so their place is their key.
 const draw = (node: readonly FrameIconElement[], from = 0) =>
   node.map(([tag, attributes], index) => createElement(tag, { key: from + index, ...attributes }));
 

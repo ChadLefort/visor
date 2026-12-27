@@ -142,7 +142,6 @@ class DialArea(
     val width = MeasureSpec.getSize(widthMeasureSpec)
     val height = MeasureSpec.getSize(heightMeasureSpec)
     plan = Dial.planFor(width.toFloat(), height.toFloat(), scale)
-    // As the web, whose dial's font size is the diameter, floored.
     val diameter = plan.diameter.toInt().coerceAtLeast(0)
     sizeWords(diameter)
     val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)

@@ -5,7 +5,6 @@ import { startsSoon, todaysEvents } from './agenda';
 import { dayLine, nextUp } from './day-line';
 import { dueLineText } from './due-line';
 
-// Nine in the morning, local, so the fixture's day stays on one date.
 const now = new Date(2026, 10, 11, 9).getTime();
 const today = fixtureToday(now);
 const HOUR = 3_600_000;

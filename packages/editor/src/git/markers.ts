@@ -29,7 +29,6 @@ const MARKS = {
   removed: new ChangeMark('cm-git-removed'),
 };
 
-// Nothing above the first line to sit under, so it goes along the line's top.
 const REMOVED_AT_TOP = new ChangeMark('cm-git-removed-top');
 
 const markOf = ({ kind, first }: GitChange) =>

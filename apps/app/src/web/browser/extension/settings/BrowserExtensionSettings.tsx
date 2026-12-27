@@ -61,7 +61,6 @@ const ConnectedExtension: FC<ExtensionProps> = ({ pairing }) => {
   );
 };
 
-// The extensions while they load, as many as last time: none, usually, which is a line saying so.
 const ExtensionBones: FC = () => {
   const count = useRememberedCount('extensions', 0);
 

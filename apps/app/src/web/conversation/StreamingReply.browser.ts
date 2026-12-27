@@ -206,7 +206,6 @@ test('types a letter at a time, stopping partway through words on the way', asyn
   await streams(page, more);
   await expect(partial(page)).toHaveText(more.trimEnd());
 
-  // However slowly the page draws, some of what it showed ended inside a word.
   const shown = (await shownLengths(page, FIRST.length + 1)).map((length) => more.slice(0, length));
 
   expect(shown.some((text) => /\S$/.test(text) && /\S/.test(more[text.length] ?? ''))).toBe(true);

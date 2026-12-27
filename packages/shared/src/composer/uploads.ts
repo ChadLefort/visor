@@ -34,7 +34,6 @@ export const formatSize = (bytes: number) => {
 
 export const UPLOAD_ID = /^[a-f0-9]{32}$/;
 
-// One line per file, which Visor reads to find it and the app turns back into a chip.
 const FILE_LINE = new RegExp(
   `^📎 .+ \\((\\d+(?:\\.\\d)? [KM]?B)\\) (\\/.*\\/uploads\\/(${UPLOAD_ID.source.slice(1, -1)})\\/([^/\\n]+))$`,
   'u',

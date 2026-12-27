@@ -176,7 +176,6 @@ it('serializes auth and settings/favorite writes behind a held SDK transaction w
     completed++;
   });
 
-  // Each is waiting its turn behind the held transaction.
   await eventually(() => admissions.mock.calls.length >= 3);
   // oxlint-disable-next-line visor/test-sleeps -- gives the queued writes a turn to finish early, which no event can show they did not
   await Bun.sleep(0);

@@ -1,4 +1,3 @@
-// In a real browser: the comment box, with its own Vim keys, and where what's written goes.
 import type { Page } from '@playwright/test';
 import {
   line,
@@ -420,7 +419,6 @@ test.describe('by touch', () => {
 
     await expect(boxLabel(page)).toContainText('src/app.ts:2-5');
     await expect(touched).toHaveCount(0);
-    // The numbers held the finger, so the code didn't scroll under it.
     expect(await scrolled()).toBe(0);
   });
 

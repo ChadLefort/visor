@@ -7,7 +7,6 @@ type MatchMode = 'literal' | 'words' | 'handle';
 
 const handle = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '');
 
-/** Slash commands keep literal names; the picker takes words and mentions take handles. */
 export const modelMatches = (model: SearchModel, query: string, mode: MatchMode) => {
   const fields = [model.name, model.id];
 

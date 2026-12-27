@@ -18,7 +18,6 @@ export const runEditorCommand: EditorRunner = async ({ binary, args }) => {
     throw new Error(`Could not launch ${binary}. Check that it is installed on this computer.`);
   });
 
-  // Past the output limit it's stopped too, and that's a failed open rather than a slow one.
   if (result.signal !== null && !result.overLimit) {
     throw new Error(
       'The editor launcher timed out. Check the editor or SSH connection and try again.',

@@ -240,8 +240,6 @@
   gap: var(--space-1);
 }
 
-/* Git decorations follow the theme, as in the file tree and finder; deletions use the
-   theme's red so they stay readable on the popover. */
 .status-change[data-kind='added'],
 .status-change[data-kind='untracked'],
 .status-change[data-kind='renamed'] {
@@ -481,7 +479,6 @@
   }
 }
 
-/* Narrower still, the context meter goes first, then the fast toggle unless it's on. */
 @container (max-width: 640px) {
   .runtime-statusline {
     overflow-x: clip;

@@ -189,7 +189,6 @@ export const whenLabel = (draft: Pick<EventDraft, 'allDay' | 'start' | 'end'>) =
 
 const GOOGLE_KEY = 'google:';
 
-/** A new event for a Google calendar instead, which keeps no links; its reminder stays in Visor. */
 export const googleInput = (draft: EventDraft): GoogleEventInput | undefined => {
   const input = draft.calendar.startsWith(GOOGLE_KEY) ? eventInput(draft) : undefined;
 

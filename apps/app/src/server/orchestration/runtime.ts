@@ -75,7 +75,6 @@ type OrchestrationOptions = {
   temp: string;
 };
 
-// A run, or null once it's gone. The owner's shell commands aren't the run's own turns.
 const runReader =
   (late: OrchestrationOptions['late']) =>
   async (key: string): Promise<RunRead | null> => {

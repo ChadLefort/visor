@@ -103,7 +103,6 @@ test('creates only on request, copies once shown, and forgets the code when sett
   pending.resolve(Response.json({ code, expiresAt: Date.now() + 300_000 }));
   await waitForCode();
   await visible('Expires');
-  // user-event's clipboard stands in for the system's.
   await press(settings, 'Copy');
   await visible('Copied');
   expect(await navigator.clipboard.readText()).toBe(code);
@@ -136,8 +135,6 @@ test('says in a toast when a code fails, rejects a non-JSON response, and hides 
   await toasted('The server returned an unexpected response.');
   expect(readCode()).toBeNull();
 
-  // Short enough to expire within a wait. The clock stops, so the code shows first however slow
-  // the render, and its timer still runs.
   setSystemTime(new Date());
   fixture.respond = (request) =>
     Response.json(

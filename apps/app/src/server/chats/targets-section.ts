@@ -60,7 +60,6 @@ export const targetsSection = (targets: Targets) =>
     const { instances, vms, models } = await targets(item?.sourceRepo);
     const own = agent.model && modelReference(agent.model.provider, agent.model.modelId);
 
-    // The conversation's own model first, so the cap never hides it.
     const listed = [...models].sort(
       (first, second) => Number(second.model === own) - Number(first.model === own),
     );

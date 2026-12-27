@@ -1,8 +1,6 @@
 import Foundation
 import Testing
 
-/// The fixtures the TypeScript tests read too, listed in `packages/shared/shared-fixtures.json` so a
-/// change to one runs these tests.
 private let sharedFixtureList = "packages/shared/shared-fixtures.json"
 
 private enum SharedFixtureError: Error, CustomStringConvertible {

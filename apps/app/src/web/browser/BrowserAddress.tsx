@@ -77,13 +77,10 @@ type BrowserAddressProps = NavigationProps & {
 const useAddressDraft = (url: string, onNavigate: BrowserAddressProps['onNavigate']) => {
   const engine = useSearchEngine();
 
-  // BrowserPane keys this by url, so a new url remounts with a fresh draft.
   const [draft, setDraft] = useState(url);
-  // Read once per address: the list only changes as pages are visited, which remounts this.
   const [visits] = useState(addressHistory);
   const suggestions = matchingVisits(visits, draft === url ? '' : draft, url);
 
-  // The pane keeps the page it lands on, so a typed address that redirects isn't remembered.
   const go = (value: string) => {
     if (value.trim()) onNavigate(typedDestination(value, engine));
   };

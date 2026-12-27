@@ -24,10 +24,6 @@ export const random = (seed: number) => {
 export const words = (todo: Pick<Todo, 'title' | 'notes'>) =>
   `${todo.title.replaceAll(/\s+/g, ' ').trim()}\n${todo.notes.replaceAll(/\s+/g, ' ').trim()}`;
 
-/**
- * The conversations still going on an instance, as its dashboard shows them: not archived and not
- * finished. A finished run the owner hasn't looked at yet waits on them, but it's done.
- */
 export const goingOn = async (app: Application) => {
   const dashboard = await app.dashboard();
 

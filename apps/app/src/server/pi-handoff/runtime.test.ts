@@ -42,7 +42,6 @@ it('keeps Pi fork storage out of projects and their worktree directories, as the
     await app.projects.editProject({ ...look(site), worktreeFolder: join(root, 'forks') });
     await expect(app.piFork()).rejects.toThrow('Pi fork storage must be outside checkouts');
 
-    // Moving the worktrees elsewhere lets forks go on, with no restart.
     await app.projects.editProject({ ...look(site), worktreeFolder: join(root, 'worktrees') });
     await app.piFork();
   } finally {

@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 import { MachineStateSchema } from './conditions/machine-state';
 
-// Version 2 pools server rounds and requires validated browser loads and demo settling.
 export const CONTRACT_VERSION = 2;
 
 export const GROUPS = {
@@ -102,7 +101,6 @@ const KINDS = {
   'mac worst': { unit: 'ms', relative: 0.3, absolute: 16 },
   // Main-thread stretches past a 60 Hz frame in a step.
   'mac hangs': { unit: 'count', relative: 0.5, absolute: 2 },
-  // A step's time from acting to the frame that shows it.
   'mac step': { unit: 'ms', relative: 0.25, absolute: 16 },
   'lighthouse score': { unit: 'score', relative: 0, absolute: 0.055, higherIsBetter: true },
   'lighthouse timing': { unit: 'ms', relative: 0.2, absolute: 100 },
@@ -127,13 +125,11 @@ const MetricSchema = z
     value: z.number(),
     unit: z.enum(['B', 'ms', 'µs', 'count', '/s', 'score', 'ms/s']),
     optional: z.optional(z.boolean()),
-    /** The most the metric may be, whatever it was before; past it, a comparison fails. */
     budget: z.optional(z.number()),
     target: z.optional(z.number()),
     // oxlint-disable-next-line visor/comments -- a prediction interval from the baseline's own runs
     /** In a baseline, how far 99 of 100 further runs of the same code stay under past the value. */
     noise: z.optional(z.number()),
-    /** Too noisy from run to run to compare: a comparison shows it, and fails only past its budget. */
     informational: z.optional(z.boolean()),
   })
   .check(
@@ -161,9 +157,7 @@ export const ResultSchema = z.object({
     state: z.optional(MachineStateSchema),
   }),
   durationMs: z.number(),
-  /** How many `bun run bench` runs each value is the median of: 1, or more for a baseline. */
   runs: z.number(),
-  /** Set when `--only` measured some groups; baselines take only full runs. */
   focused: z.optional(z.boolean()),
   metrics: z.array(MetricSchema).check(
     z.minLength(1),
@@ -247,7 +241,6 @@ export const table = (rows: string[][]) => {
     .join('\n');
 };
 
-/** Hostnames and OS patch releases do not identify a bench environment. */
 export const environmentDifferences = (before: Result['machine'], after: Result['machine']) => {
   const fields = ['platform', 'arch', 'cpu', 'cores', 'bun'] as const;
 

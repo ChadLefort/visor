@@ -81,8 +81,6 @@ beforeEach(() => vi.useFakeTimers());
 
 afterEach(() => vi.useRealTimers());
 
-// Runs the hub's timers that are due by then; each read publishes once its source has answered,
-// a few microtasks later.
 const settle = async (ms = 0) => {
   vi.advanceTimersByTime(ms);
 

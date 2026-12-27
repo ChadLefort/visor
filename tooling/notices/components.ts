@@ -242,7 +242,6 @@ const pets = (root: string) =>
     ],
   });
 
-/** Other companies' logos, which every app draws. Nothing records them, so they're named here. */
 export const logos = (root: string) => [
   declare(root, {
     name: 'Brand marks',
@@ -267,7 +266,6 @@ export const logos = (root: string) => [
   }),
 ];
 
-/** Art and marks of other owners that the desktop app and the terminal download draw. */
 export const marks = (root: string) => [pets(root), ...logos(root)];
 
 const ANDROID_GRADLE = 'apps/frame/android/build.gradle.kts';

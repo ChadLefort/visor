@@ -39,8 +39,6 @@ export type PrSnapshot = {
   status: 'observed' | 'stale';
 };
 
-// Branch and check names are the repository's own: emoji joiners are fine, control characters and
-// bidirectional overrides aren't.
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
 const wrongShape = (error: z.core.$ZodError) =>
@@ -243,10 +241,6 @@ const readObserved = async (gh: GhReader, repo: string, before: PrView) => {
   };
 };
 
-/**
- * Reads a pull request the worktree doesn't hold, like an earlier stacked part or one in another
- * repository, from GitHub alone. It's stale if it moved on GitHub during the read.
- */
 export const captureRemotePullRequest = async (
   env: ExecutionEnv,
   input: PrInput,

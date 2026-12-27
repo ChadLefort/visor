@@ -39,7 +39,6 @@ export type MentionSources = {
   instances: readonly MentionInstance[];
   conversations?: readonly MentionConversation[];
   models: readonly ModelOption[];
-  /** Models the pickers leave out: a mention naming one exactly still finds it, the menu doesn't. */
   hidden?: readonly ModelOption[];
   agents?: readonly StageAgentProgress[];
   definitions?: readonly MentionAgentDefinition[];
@@ -369,7 +368,6 @@ const handOffOf = (
 const handsOff = (mention: Mention) =>
   mention.kind === 'instance' || mention.kind === 'conversation';
 
-// A mention as words, so the agent there reads what the owner meant without acting on it again.
 const plainMention = (mention: Mention) => {
   if (mention.kind === 'instance') return mention.instance.name;
 

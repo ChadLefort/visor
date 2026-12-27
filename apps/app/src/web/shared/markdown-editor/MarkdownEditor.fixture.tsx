@@ -19,7 +19,6 @@ import { MarkdownEditor } from './MarkdownEditor';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
-// Grace is left out once an a follows the @, so the list shows when it has caught up with the typing.
 const PEOPLE = [
   { id: 'ada', label: 'Ada', markdown: '@ada' },
   { id: 'alan', label: 'Alan', markdown: '@alan' },
@@ -73,7 +72,6 @@ const useHostSave = (value: string) => {
   };
 };
 
-// In a dialog of the app's own, like the todo dialog, which focus mode must cover and come back to.
 const HostDialog = ({ children }: { children: ReactNode }) => (
   <ModalOverlay className="form-modal-overlay" isOpen>
     <Modal className="form-modal">

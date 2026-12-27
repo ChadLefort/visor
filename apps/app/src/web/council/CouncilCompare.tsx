@@ -66,7 +66,6 @@ const WorkersTable: FC<WorkersTableProps> = ({ workers }) => (
 
 type PickProps = { ticketKey: string; run: CouncilRun; branch: string };
 
-// The owner's pick of what lands while the run waits for one, with why the last pick didn't.
 const Pick: FC<PickProps> = ({ ticketKey, run, branch }) => {
   const apply = useApplyCouncil(ticketKey);
   const workers = changedWorkers(run);

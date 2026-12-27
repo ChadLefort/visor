@@ -69,7 +69,6 @@ it('heads the replies with the question they answer', async () => {
   expect(within(card()).getByRole('heading', { level: 3 }).textContent).toBe(
     'Tests or a pull request next?',
   );
-  // A screen reader hears the question with the replies, which keep their own name.
   expect(document.getElementById(card().getAttribute('aria-describedby') ?? '')?.textContent).toBe(
     'Tests or a pull request next?',
   );

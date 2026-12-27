@@ -23,7 +23,6 @@ export type CommitCounts = {
   conversations: Map<ConversationId, number>;
   changedAt: Map<ConversationId, number>;
   settledConversations: Map<ConversationId, number>;
-  /** The conversation each subagent works for, so its usage and progress count there too. */
   owners: Map<ConversationId, ConversationId>;
 };
 
@@ -39,8 +38,6 @@ const changedConversation = (change: CommitChange) => {
   }
 };
 
-// The parts of a conversation's live state that change while a reply streams; whether it's running
-// at all (`run`) is what the board reads.
 const STREAMING = new Set<unknown>(['generation', 'tools', 'nestedTools']);
 
 const streaming = (change: CommitChange) =>

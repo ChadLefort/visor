@@ -110,8 +110,6 @@ enum Notifications {
 
   private static let deviceKey = "apnsDevice"
 
-  /// This phone's APNs device token, kept across launches, which Live Activity tokens are sent with
-  /// so unregistering the phone forgets them too.
   private static var device = UserDefaults.standard.string(forKey: deviceKey)
   private static var waitingForDevice: [CheckedContinuation<String, Never>] = []
 
@@ -140,8 +138,6 @@ enum Notifications {
     }
   }
 
-  // Quiet on failure, like `tell`: without the key, alerts can't be read until the next launch.
-  // A Visor with no relay sends this phone nothing, which Settings says too.
   private static func registerWithVisor(_ hex: String, on client: VisorClient) async -> Bool {
     guard let origin = try? await client.pushRelay(),
       let registered = try? await client.registerPush(
@@ -158,8 +154,6 @@ enum Notifications {
     return true
   }
 
-  /// Asks `client`'s Visor to forget this phone's token. A Visor that can't be reached keeps it until
-  /// Apple tells it the phone is gone.
   static func unregister(from client: VisorClient?) async {
     if let client, let device { try? await client.unregisterPush(device) }
   }

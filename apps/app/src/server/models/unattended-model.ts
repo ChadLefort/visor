@@ -27,8 +27,6 @@ const named = (state: ApplicationModelState, model: ModelRef) => ({
   name: state.models.getModel(model.provider, model.modelId)?.name ?? model.modelId,
 });
 
-// A model runs when its provider lists it here and no run since has been refused. A thinking level
-// it doesn't have becomes the nearest one it does.
 const check = async (
   state: ApplicationModelState,
   marks: readonly ModelMark[],
@@ -55,10 +53,6 @@ const check = async (
   return { ok: true, settings: { ...model, thinkingLevel } };
 };
 
-/**
- * Stops a chat the owner is in from sending to a model that can't run, with why, rather than
- * failing partway through. Chats never fall back; the owner picks another model.
- */
 export const requireRunnable = async (
   state: ApplicationModelState,
   availability: Pick<ModelAvailabilityStore, 'read'>,
@@ -81,8 +75,6 @@ const checkDefault = async (
   marks: readonly ModelMark[],
   model: ModelRef | undefined,
 ): Promise<Checked> => {
-  // Only a default that's missing or unset counts; a credential store that can't be read now fails
-  // the run as it is, without marking anything.
   const settings = await state.initialAgentSettings().catch((error: unknown) => {
     if (error instanceof RequestError && error.code === 'unavailable') return undefined;
 
@@ -138,7 +130,6 @@ const runOnDefault = async ({
     return { agent: { ...fallback.settings, fast }, note: fallbackNote(unavailable, ranOn) };
   }
 
-  // With no default set there's nothing to run on; a model of its own that can't run still says so.
   if (!model) {
     if (unavailable) await availability.fellBack({ ...source, ...unavailable, since });
 
@@ -173,7 +164,6 @@ export const createUnattendedAgent =
 
     if (!chosen) return runOnDefault({ state, availability, source, marks, fast });
 
-    // A missing model isn't marked: the catalog knows, and says otherwise the moment it's back.
     const unavailable = { model: named(state, model), kind: chosen.kind, reason: chosen.reason };
 
     return runOnDefault({ state, availability, source, marks, unavailable, fast });

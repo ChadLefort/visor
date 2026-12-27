@@ -22,7 +22,6 @@ const STREAMS: Record<string, Record<string, z.ZodMiniType>> = {
   'needs.sse': { [NEEDS_EVENT]: NeedsSchema },
 };
 
-// Capturing needs a demo running, so this checks what's committed still matches the server's schemas.
 test.each(Object.entries(CAPTURES))('%s is what the server sends', async (name, { schema }) => {
   expect(z.safeParse(schema, await Bun.file(join(FIXTURES, name)).json()).error).toBeUndefined();
 });

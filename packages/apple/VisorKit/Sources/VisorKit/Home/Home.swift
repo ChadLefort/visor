@@ -104,9 +104,6 @@ public struct HomeCard: Sendable, Hashable, Identifiable {
   }
 }
 
-/// Home's grid, as `home-grid.ts` lays it: 12 columns, cards placed in boxes, and a phone stacking them
-/// in reading order. Customize Home edits the same boxes, so the desktop's layout follows the phone's
-/// order.
 public enum HomeGrid {
   struct Rules: Decodable, Sendable {
     let columns: Int
@@ -218,7 +215,6 @@ public enum HomeGrid {
     Contract.shared.home.views[card.kind.rawValue].map(off.contains) ?? false
   }
 
-  /// Every card placed, those Home shows first, so a card whose view is off leaves no hole.
   public static func placed(_ cards: [HomeCard], off: [String]) -> [HomeCard] {
     readingOrder(place(place(cards.filter { !hides($0, off: off) }) + cards.filter { hides($0, off: off) }))
   }

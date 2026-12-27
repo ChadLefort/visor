@@ -66,7 +66,6 @@ class SheetsTest {
   @Test
   fun aSwitchShowsItsPowerAndTogglesThere() {
     tapDescribed("Coffee Maker settings")
-    // The fake's entities changed as it started, so how long ago depends on when that was.
     waitFor("the switch's sheet") { text { it.startsWith("Kitchen, on for ") } != null && text("1.2 kW") != null }
     assertEquals(emptyList<String>(), targetsFit())
     capture("switch")

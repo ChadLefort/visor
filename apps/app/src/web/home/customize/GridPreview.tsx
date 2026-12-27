@@ -27,7 +27,6 @@ const MIN_ROWS = 12;
 const useHomeGridEdit = (props: GridPreviewProps) =>
   useGridEdit<PlacedCard>({
     columns: HOME_GRID.columns,
-    // The grid is drawn scaled, so a cell is the grid's width on screen over Home's widest.
     measure: (grid) => {
       const scale = grid.getBoundingClientRect().width / HOME_WIDEST || 1;
 
@@ -64,8 +63,6 @@ const cardLabel = ({ card, name, hidden }: Pick<CardProps, 'card' | 'name' | 'hi
     .filter(Boolean)
     .join(', ');
 
-// A card as Home draws it at its size, inert, so a press picks it rather than opening what it lists.
-// The button lies over the card rather than around it, since the cards hold buttons of their own.
 const PreviewCard: FC<CardProps> = (props) => {
   const { card, picked, dragging, hidden, edit, onPick, onRemove, onRest } = props;
   const editProps = useGridCard(card, edit, { onPick, onRemove });
@@ -182,7 +179,6 @@ const Grid: FC<GridPreviewProps> = (props) => {
   );
 };
 
-/** The grid in its own query cache, which holds sample readings until the owner's own arrive. */
 export const GridPreview: FC<GridPreviewProps> = (props) => {
   const client = usePreviewClient();
 

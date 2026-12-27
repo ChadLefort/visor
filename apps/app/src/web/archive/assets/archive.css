@@ -1,4 +1,3 @@
-/* Show more sits centred under the last archived row. */
 .archived-more {
   display: block;
   margin: var(--space-1) auto var(--space-3);

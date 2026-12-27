@@ -115,7 +115,6 @@ type Connection = { client: LSPClient; folder: string; close: () => Promise<unkn
 
 let server: Connection;
 
-// Through the client the editor uses, so `initialize` carries what its merge makes of them.
 const connect = async (): Promise<Connection> => {
   const directory = await makeProject();
 
@@ -168,7 +167,6 @@ beforeAll(async () => {
   server = await connect();
 });
 
-// Nothing to close if connecting failed, which the tests then report themselves.
 afterAll(() => (server as Connection | undefined)?.close());
 
 const fileAt = (path: string) => ({ uri: `file://${server.folder}/${path}` });
@@ -224,7 +222,6 @@ test('inlay hints come once the server’s been given its settings, in both lang
 
   const labels = (hints ?? []).map(hintLabel);
 
-  // A name only for a literal, as LazyVim has it, so `2` gets one and `[1]` doesn't.
   expect(labels).toContain('start:');
   expect(labels).not.toContain('values:');
   expect(labels).toContain(': number');

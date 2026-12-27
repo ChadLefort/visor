@@ -27,7 +27,6 @@ const StageAgentRecordSchema = z.object({
   role: z.enum(STAGE_AGENT_ROLES),
   assignment: z.string(),
   agentName: z.optional(z.string()),
-  /** From the agent's frontmatter: a One Dark color name and a Nerd Font glyph. */
   color: z.optional(z.enum(AGENT_COLORS)),
   icon: z.optional(z.string()),
   model: z.optional(z.string()),
@@ -35,7 +34,6 @@ const StageAgentRecordSchema = z.object({
   status: z.enum(['running', 'reported', 'blocked']),
   summary: z.optional(z.string()),
   background: z.optional(z.boolean()),
-  /** A member of this council run: the Council panel shows it, not Agents. */
   council: z.optional(z.string()),
   todo: z.optional(z.string()),
 });

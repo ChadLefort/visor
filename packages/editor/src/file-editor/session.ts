@@ -467,7 +467,6 @@ const saveAndClose = async (session: FileSession, overwrite: boolean) => {
 
   const { dirty, error, changedOnDisk } = session.status;
 
-  // The tab it closes is whichever is showing, so only if that's still this one.
   if (session.view && !dirty && !error && !changedOnDisk) quitPane();
 };
 
@@ -557,7 +556,6 @@ const nextReview = (
   const baseline = baselineOf(view.state, session.saved);
   const changes = reviewChanges(baseline.toJSON(), now.toJSON());
 
-  // The first change may beat a new file's own look back, and a reload should still see it.
   if (!shown.regions.length) void writeBaseline(session.key, baseline.toString());
 
   return setReview.of({
@@ -623,7 +621,6 @@ export const followDisk = (session: FileSession, file: TextFile) => {
 
   if (!view || session.status.saving) return;
 
-  // The first look is at what's cached, which says nothing about whether it's back.
   if (arriving && session.status.gone) fileIsBack(session, view);
 
   if (file.revision === session.revision) return;
@@ -727,7 +724,6 @@ export const setSessionVim = (session: FileSession, vim: boolean) => {
   return connectModes(session, session.view);
 };
 
-/** Edit files in Visor applies to a file already open, short of one the server refused to edit. */
 export const setSessionReadOnly = (session: FileSession, readOnly: boolean) => {
   const next = readOnly || Boolean(session.refused);
 
@@ -776,7 +772,6 @@ const reportUpdate = (session: FileSession, update: ViewUpdate, events: SessionE
   if (update.docChanged && !session.replacing) {
     followEdits(session, update);
 
-    // The pane it was typed in saves it, or both would, and the second would look like a conflict.
     if (!isFromTwin(update)) session.noteEdit?.();
   }
 
@@ -785,8 +780,6 @@ const reportUpdate = (session: FileSession, update: ViewUpdate, events: SessionE
   events.onCursor?.(next.line);
 };
 
-// Saving goes first, from the box too. A reflex Esc in Vim stays in the file, rather than reaching
-// the Code view, where it would leave.
 const watchKeys = (session: FileSession, view: EditorView) => {
   const onSaveKey = (event: KeyboardEvent) => {
     if (!matchesAction(event, 'editor.save')) return;
@@ -797,7 +790,6 @@ const watchKeys = (session: FileSession, view: EditorView) => {
   };
 
   const onEscape = (event: KeyboardEvent) => {
-    // The comment box's own Esc closes it, which needs to reach React.
     if (event.target instanceof Element && event.target.closest('[data-file-editor-comment]')) {
       return;
     }
@@ -914,7 +906,6 @@ const keepForLater = (session: FileSession, view: EditorView) => {
   const scroll = view.scrollSnapshot();
 
   viewHandlers.delete(view);
-  // A later visit connects again, to a server that may not be this one.
   view.dispatch({ effects: [lspFeatures([]), copilotFeatures([])] });
   view.dom.remove();
 
@@ -1021,7 +1012,6 @@ const watchWhileOpen = (session: FileSession, view: EditorView) => {
   const stopOptions = followViewOptions(view, session.path);
   const stopIndent = subscribeLanguageSettings(() => applyIndent(session, view));
 
-  // Git's copy is UTF-8 or too big to compare, so it'd say every line had changed.
   const stopHead =
     session.large || session.encoding ? () => {} : followHead(view, session.folder, session.path);
 

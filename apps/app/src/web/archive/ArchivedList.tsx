@@ -52,7 +52,6 @@ export const ArchivedList: FC<ArchivedListProps> = ({ count, fold, selected, onS
   const list = useInfiniteQuery({ ...archivedListOptions(), enabled: !collapsed && count > 0 });
   const items = list.data?.pages.flatMap((page) => page.items) ?? [];
 
-  // The first page failing leaves the section empty, so the toast says so and offers it again.
   const failed = list.isError && !list.data ? list.error : undefined;
   const { refetch } = list;
 

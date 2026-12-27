@@ -2,12 +2,6 @@ package com.visor.frame.net
 
 import com.visor.frame.generated.FrameWire
 
-/**
- * What the frame tells Visor it shows (`POST /api/frame/showing`): `idle` for the photos, `night`,
- * a tab's id, or `voice`. A change waits [WAIT_MS] for the screen to settle, so a run of swipes
- * through the tabs sends only where it stopped; the same screen twice sends once. Visor forgets
- * when the stream drops, so [resend] tells it again; a send that fails is tried at the next change.
- */
 class Showing(private val scheduler: Scheduler, private val send: (String, (Boolean) -> Unit) -> Unit) {
   private var wanted: String? = null
   private var sent: String? = null

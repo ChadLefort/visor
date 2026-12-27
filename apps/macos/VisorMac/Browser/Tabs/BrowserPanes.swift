@@ -59,8 +59,6 @@ final class BrowserPaneModel {
 
   func end() { session.closeAll() }
 
-  /// Closes the pages and keeps their addresses for when the pane is opened again. The agent's own tabs come back
-  /// from the server.
   func detach() {
     guard !session.tabs.isEmpty else { return }
 

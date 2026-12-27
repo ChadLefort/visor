@@ -94,7 +94,6 @@ const orchestrator: LinkedItem = {
       state: 'working',
       instance: { ...STUDIO, key: 'chat-on-studio', path: '/chat/chat-on-studio' },
     },
-    // Named by a buggy instance with an address that isn't linked here.
     {
       key: 'chat-split-elsewhere',
       title: 'Note from nowhere',

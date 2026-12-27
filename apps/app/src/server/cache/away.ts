@@ -7,11 +7,6 @@ type AwayOptions = {
 
 type Away = { reason: string; timer: ReturnType<typeof setTimeout>; asking?: boolean };
 
-/**
- * Who didn't answer, each asked again on a timer until it does. Polls answer for one that's away
- * from what's known, so they never wait on it, and the timer keeps what's known fresh whether
- * anyone polls or not, so the first poll after a quiet spell finds one that's back.
- */
 export const createAwayWatch = ({ ask, changed }: AwayOptions) => {
   const away = new Map<string, Away>();
 

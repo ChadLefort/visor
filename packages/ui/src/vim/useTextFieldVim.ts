@@ -7,8 +7,6 @@ import { MODAL, VIM_ATTRIBUTE, VIM_SELECTOR } from './dom';
 import { useVimPreference } from './preference';
 import { isPromptKey, promptKeyName, usePromptInput, writeValue } from './usePromptInput';
 
-// Where Esc already means something a field keeps: closing a dialog or popover or a combo box's
-// list, or a view that owns all its keys, like the code browser.
 const KEEPS_ESCAPE = `${MODAL}, [data-trigger], ${VIM_SELECTOR.scope}, [role="combobox"]`;
 
 // The kinds of input that keep a text selection, which draws the cursor in normal mode.
@@ -21,7 +19,6 @@ type LeaveReader = ReturnType<typeof createKeyReader<'insert.leave'>>;
 
 type PromptEdit = ReturnType<typeof usePromptInput>['edit'];
 
-// Vim types the first j of jj, so leaving takes back what the keys before the last typed.
 const tryLeaveInsert = (
   input: HTMLInputElement,
   event: KeyboardEvent<HTMLInputElement>,
@@ -60,8 +57,6 @@ const handleFieldKeyDown = (
   const input = event.currentTarget;
   const key = promptKeyName(event);
 
-  // An app shortcut on a Ctrl chord, like Ctrl+` for the terminal, runs rather than being nothing
-  // in normal mode.
   if (!key || (key.startsWith('<C-') && hasShortcut(event.nativeEvent))) return readLeave.reset();
 
   if (mode === 'insert' && tryLeaveInsert(input, event, readLeave, edit)) return;
@@ -72,14 +67,6 @@ const handleFieldKeyDown = (
   });
 };
 
-/**
- * The one-line Vim of a picker's prompt for a plain text field, so pane keys can leave it as they
- * leave the composer. It types in insert mode, Esc or the owner's keys out of insert mode, like
- * jj, go to normal mode, where the prompt's motions and operators edit the line and Ctrl+H/J/K/L
- * move between panes, and i, a, I and A type again. Arriving by a pane key starts in normal mode,
- * as the composer does; any other focus types. Enter submits, and Esc in normal mode goes on, so
- * a search field still clears. Fields where Esc closes something, like a dialog, keep their keys.
- */
 export const useTextFieldVim = (enabled = true) => {
   const vim = useVimPreference() && enabled;
   const [active, setActive] = useState(false);

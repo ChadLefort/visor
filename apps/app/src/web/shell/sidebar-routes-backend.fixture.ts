@@ -186,7 +186,6 @@ export const sidebarRoutesBackend = (query = '', { held, linkedHeld }: Held = {}
       );
     }
 
-    // Answers as loading until the page's own read lands, as the server does.
     const needs = await answerNeeds(request, () => ({
       dashboard: {
         ...(titles.size ? renamedDashboard(titles) : data),

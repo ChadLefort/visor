@@ -363,7 +363,6 @@ const openLink = (
 ) => {
   const link = classifyNavigation(payload, view.home);
 
-  // Only plain http(s) links to other sites, whatever the page sends.
   if (link === 'external' || (kind === 'new-window' && link !== 'reject')) {
     adapter.openExternal(String(payload));
   }

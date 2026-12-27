@@ -24,22 +24,16 @@ export type TodosSeed = {
   moreFails?: () => boolean;
   dashboard?: Partial<Dashboard>;
   unanswered?: boolean;
-  /** The dashboard's read answers only once this settles, to see the page while it loads. */
   held?: Promise<void>;
   settings?: Partial<SettingsValues>;
   link?: LinkView;
   repository?: InstanceAnswer[];
   work?: Record<string, TodoWork>;
-  /** Each planning read answers only once what this gives settles; a write's settling waits for it. */
   planningHeld?: () => Promise<void> | undefined;
-  /** Settings answer only once this settles, to see the page before a ticket has its project. */
   settingsHeld?: Promise<void>;
   progressFails?: () => boolean;
-  /** Each read of where the todos' work stands is answered only once what this gives settles. */
   progressHeld?: () => Promise<void> | undefined;
-  /** The other instances' answer comes only once this settles. */
   linkedHeld?: Promise<void>;
-  /** Start answers only once this settles, to press again while it's going. */
   startHeld?: Promise<void>;
   started?: { key: string; on?: string };
   refuse?: string;
@@ -173,7 +167,6 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (revision !== found.revision) return Response.json({ error: 'Stale' }, { status: 409 });
 
-      // As the server does, text whose words change is the owner's from then on.
       const ownerWrote = found.ownerWrote || !sameWords(found, input);
 
       return replace({
@@ -241,7 +234,6 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
       if (seed.progressFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
 
-      // Work on another instance is that instance's to say; here it reads as not started.
       return Response.json({
         items: Object.fromEntries(
           todos.map((item) => {

@@ -9,10 +9,6 @@ const instant = (value: string | undefined) => {
   return Number.isFinite(at) ? new Date(at).toISOString() : undefined;
 };
 
-/**
- * When another calendar's event happens. An end before its start becomes the start, or the next
- * day for an all-day event, whose end is exclusive. None without a start Visor can read.
- */
 export const sourceEventTime = (
   start: SourceTime | undefined,
   end: SourceTime | undefined,

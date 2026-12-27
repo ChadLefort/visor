@@ -10,7 +10,6 @@ public struct Owner: Decodable, Sendable, Hashable {
 public struct SessionState: Decodable, Sendable {
   public let authenticated: Bool
   public let owner: Owner?
-  /// The server's `SERVER_API_LEVEL`; one from before there was a level sends none.
   public let api: Int?
 }
 

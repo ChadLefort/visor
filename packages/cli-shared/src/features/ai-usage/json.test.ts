@@ -52,7 +52,6 @@ const { readUsageRequest } = await import('@visor/cli-shared/features/ai-usage/j
 
 const credentials = { accessToken: 'secret-access', refreshToken: 'secret-refresh', expiresAt: 1 };
 
-// An unexpired Claude Code file login, so reading it doesn't refresh (and lock) the missing file.
 const claudeCodeFile = { ...credentials, expiresAt: Date.now() + 3_600_000 };
 
 const signal = () => AbortSignal.timeout(2000);

@@ -93,8 +93,6 @@ const listCalendarEvents = async (
     });
 };
 
-// A link to a repeating todo names its series, so it follows the series to the occurrence open
-// now, even once the one picked is deleted.
 const seriesLinks = async <T extends { links?: CalendarEvent['links'] }>(
   tx: Tx,
   root: ConversationId,
@@ -235,7 +233,6 @@ export const linkEventConversation = async (
 export const createCalendarActions = (options: CalendarActionOptions) => ({
   listCalendarEvents: (range: CalendarRange, owner?: OwnerPrincipal, context = options.context) =>
     listCalendarEvents(options, range, owner, context),
-  // An event linked to any occurrence of a repeating todo belongs to every one.
   listTodoCalendarEvents: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
     const principal = ownerOf(options, OWNER_REQUIRED, owner);
     const reader = options.harness();

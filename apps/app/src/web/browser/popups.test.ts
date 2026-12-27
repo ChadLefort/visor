@@ -74,11 +74,9 @@ it("shows a popup's page its opener's frames, each only to a page of the frame's
   expect(frames).toHaveLength(3);
   expect({ ...frames[0]?.location }).toEqual({ href: FRAME, origin: AUTH });
 
-  // As a browser does for a frame of another origin.
   expect(() => frames[1]?.location).toThrow('Blocked a frame');
   expect(() => frames[2]?.location).toThrow('Blocked a frame');
 
-  // The sign-in provider's page, later in the same popup, sees none of them.
   const elsewhere = openHandler('https://accounts.test/signin').frames;
 
   expect(() => elsewhere[0]?.location).toThrow('Blocked a frame');
@@ -123,7 +121,6 @@ it("answers a frame message's port at once, relays the message, and hands the fr
 });
 
 it('speaks for no site from a page with an opaque origin, whatever its address says', () => {
-  // A page its server sandboxed: its location names the auth site, its real origin is "null".
   const { window, sent } = loadPage(HANDLER, openerFrames(HANDLER, [FRAME]), { origin: 'null' });
   const opener = window.opener as Pick<FrameProxy, 'postMessage'> & { frames: FrameList };
   const channel = new MessageChannel();
@@ -153,7 +150,6 @@ it('takes one message port to a frame and nothing else, and passes no port to th
 
   expect(() => opener.postMessage({}, AUTH, [first.port2])).toThrow('Visor passes only plain data');
 
-  // A frame of another origin takes nothing, as Visor can't deliver to it.
   other?.postMessage({}, 'https://elsewhere.test', [first.port2]);
   expect(sent).toHaveLength(before);
   first.port1.close();
@@ -168,7 +164,6 @@ it("snapshots the opener's frames when it opens a popup, by their elements where
   };
 
   const sameOrigin = { location: { href: 'https://app.test/inner' } };
-  // A frame just made shows a blank page until its own arrives.
   const loading = { location: { href: 'about:blank' } };
   const sent: unknown[] = [];
   const location = new URL('https://app.test/login');
@@ -211,7 +206,6 @@ it('a page opens a tab only while the owner is acting on it', () => {
   const location = new URL('https://app.test/login');
   const document = { querySelectorAll: () => [] };
 
-  // A page whose browser says whether the owner is acting, or can't say at all.
   const page = (navigator: object) => {
     const window: PageWindow = {
       origin: location.origin,
@@ -234,13 +228,10 @@ it('a page opens a tab only while the owner is acting on it', () => {
   const idle = page(navigatorWhen(() => false));
 
   idle.open(`${AUTH}/again`);
-  // The page's own scripts run after the pane's, so saying it's active now changes nothing.
   Object.defineProperty(idle.navigator, 'userActivation', { value: { isActive: true } });
   idle.open(`${AUTH}/claimed`);
-  // A browser that can't say is taken as not acting.
   page({}).open(`${AUTH}/unknown`);
 
-  // Left to Chromium, whose own blocker decides, and no tab is asked for.
   expect(native).toEqual([`${AUTH}/again`, `${AUTH}/claimed`, `${AUTH}/unknown`]);
   expect(sent.map(pageMessage).filter((message) => message?.type === 'visor:window-open')).toEqual(
     [],

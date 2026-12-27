@@ -35,7 +35,6 @@ public struct NearbyVisor: Sendable, Hashable, Identifiable {
     caHash = txt["ca"].flatMap { $0.wholeMatch(of: /[0-9a-f]{64}/) != nil ? $0 : nil }
   }
 
-  // An HTTPS origin and nothing more, written as a browser writes one, as the server's `isOwnAddress`.
   private static func ownAddress(_ address: String, host: String, port: Int?) -> Bool {
     port != 443 && address == "https://\(host.lowercased())\(port.map { ":\($0)" } ?? "")"
   }
@@ -202,8 +201,6 @@ public final class NearbyBrowser {
     self.browser = browser
   }
 
-  /// Looks again on coming back to the app when the browser had stopped short, as after Local
-  /// Network access is turned on in Settings.
   public func wake() {
     guard browser != nil, stuck else { return }
 

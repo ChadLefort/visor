@@ -12,7 +12,6 @@ export type Shot = {
   quality?: number;
 };
 
-// The page loads from a made-up origin so its relative URLs reach the repository files it names.
 const ORIGIN = 'https://brand.invalid/';
 
 /**

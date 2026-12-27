@@ -2,7 +2,6 @@ import SwiftUI
 import VisorKit
 
 extension View {
-  /// Connects the terminal again as soon as Visor may be back, rather than when its next try is due.
   func wakes(_ session: TerminalSession?) -> some View { modifier(TerminalWakes(session: session)) }
 }
 

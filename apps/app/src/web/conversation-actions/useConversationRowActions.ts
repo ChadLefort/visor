@@ -22,7 +22,6 @@ export const useConversationRowActions = (ticket: Ticket) => {
   const order = use(RowOrderContext);
   const pin = { kind: 'item', key: ticket.key } as const;
 
-  // Removing a local task also removes its run, so it cannot silently start over.
   const { data: row } = useDashboardPart((dashboard) => ({
     pinned: isPinned(dashboard, pin),
     task: taskForRemoval(ticket, dashboard.localTasks),

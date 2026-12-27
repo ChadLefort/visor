@@ -4,7 +4,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SafeRichText } from './SafeRichText';
 
-// React Aria's own attributes on its links aren't what these check.
 const markup = (element: React.ReactElement) =>
   renderToStaticMarkup(element).replaceAll(
     / (class="react-aria-Link"|data-rac=""|tabindex="0"|data-react-aria-pressable="true")/g,

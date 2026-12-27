@@ -10,7 +10,6 @@ import { useGridEdit } from './grid-edit';
 const FRAME: Required<GridShape> = { columns: 16, rows: 10 };
 const ENDLESS: GridShape = { columns: 12 };
 
-// Home's rules, as a caller passes them: inside the columns and below the top, however far down.
 const clampEndless = ({ x, y, w, h }: GridBox): GridBox => {
   const width = Math.min(Math.max(1, w), 12);
 

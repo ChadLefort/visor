@@ -407,7 +407,6 @@ private struct ConversationGroups: View {
 
   private var archivedPages: Pages<ArchivedPage> { app.queries[ChatsService.archivedPages()] }
 
-  /// Archived chats fold open in place under the other groups, as on the web, and load a page at a time.
   private func archivedGroup(_ dashboard: Dashboard?) -> SidebarGroup? {
     guard found == nil, scope.conversations, let count = dashboard?.archivedCount, count > 0 else { return nil }
 

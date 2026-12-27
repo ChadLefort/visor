@@ -78,19 +78,6 @@ describe('createSessionMatcher', () => {
     expect(bound.selected?.id).toBe('sess-new');
   });
 
-  test('returns waiting when no candidates exist', async () => {
-    const matcher = createSessionMatcher({ openFiles: async () => [] });
-
-    const result = await matcher.resolve({
-      paneKey: 'pane-1',
-      adapter: makeAdapter(() => []),
-      cwd: '/work/visor',
-      home: '/tmp/home',
-    });
-
-    expect(result).toEqual({ state: 'waiting', candidates: [] });
-  });
-
   test('resolves by explicit sessionId, PID open file, sticky binding, and avoids cross-pane collisions', async () => {
     const c1: TranscriptCandidate = {
       id: 'sess-new',

@@ -143,7 +143,6 @@ export const watchIndex = (
     }
   };
 
-  // Whoever asks hears the failure; nobody asking isn't an unhandled one.
   ready.promise.catch(() => {});
   start();
 
@@ -157,10 +156,6 @@ export const watchIndex = (
   };
 };
 
-/**
- * One watcher on an index, through its restarts, until it closes. A restart asked for while one runs
- * waits for that one rather than starting another, and a close mid-restart leaves nothing listening.
- */
 export const restartable = (
   finder: Pick<CodeIndex, 'reindex' | 'waitForScan'>,
   basePath: string,
@@ -205,7 +200,6 @@ export const openFinder: OpenCodeIndex = async (basePath) => {
   return unwrap(FileFinder.create({ basePath }));
 };
 
-// Every indexed file, so the finder's results past the tree's limit still open.
 export const indexedFiles = (finder: CodeIndex) => {
   const first = unwrap(finder.glob('**/*', { pageSize: MAX_TREE_FILES }));
 
@@ -262,7 +256,6 @@ export const waitUntilShown = async (
 
   await rescan(entry.finder);
 
-  // An index closed meanwhile has nothing left to show, and the next one opened lists it all anew.
   while (!entry.closed() && !shows(entry.finder, landed) && Date.now() < deadline) {
     // FFF ignores a scan until its own watcher is up, which on a busy machine can take longer than
     // anyone waits, so then the index starts over, which scans at once.

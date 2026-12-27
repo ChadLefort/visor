@@ -368,7 +368,6 @@ const answer = (
     return request.arrayBuffer().then((body) => {
       saved.push({ uploaded: body.byteLength });
 
-      // A ZIP starts with PK; anything else is refused as Visor refuses it.
       if (new TextDecoder().decode(body.slice(0, 2)) !== 'PK') {
         return Response.json(
           { error: 'That file isn’t an APK: it isn’t a ZIP archive.' },
@@ -450,6 +449,5 @@ const answer = (
     return new Response(PHOTO, { headers: { 'content-type': 'image/svg+xml' } });
   }
 
-  // Settings' own requests go on to its fixture backend.
   return undefined;
 };

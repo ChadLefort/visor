@@ -186,7 +186,6 @@ describe('services', () => {
       pid: bystander.pid,
     };
 
-    // As after a reboot: the PID was reused, so its start time no longer matches.
     await writeFile(
       join(gitDir, 'managed.json'),
       JSON.stringify({ services: [{ ...service, started: 'Thu Jan  1 00:00:00 1970' }] }),

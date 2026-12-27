@@ -171,22 +171,13 @@ export const LinkedItemSchema = z.object({
   question: z.optional(z.string()),
   remoteWaiting: z.optional(RemoteWaitingSchema),
   snoozedUntil: z.optional(z.string().check(z.refine(isDateString))),
-  /**
-   * A chat outside every project and sandbox, whose conversation another instance's wall frame may
-   * show read only. Older instances leave it out, and their chats don't open there.
-   */
   readable: z.optional(z.literal(true)),
   /**
    * What started the chat when the owner didn't. Older instances leave it out, and an origin this
    * one doesn't know reads as missing rather than losing the instance's whole list.
    */
   origin: z.catch(z.optional(z.enum(CHAT_ORIGINS)), undefined),
-  /** Its latest answer reached the owner where they asked; older instances leave it out. */
   repliedThere: z.optional(z.literal(true)),
-  /**
-   * Its runs, each with the instance it lives on, that one included, and its page there. Older
-   * instances leave it out, and a list this one can't read folds nothing rather than losing the rest.
-   */
   runs: z.catch(z.optional(z.array(RunRowSchema)), undefined),
   activity: z.catch(z.optional(LinkedActivitySchema), undefined),
   updatedAt: z.string(),
@@ -194,11 +185,6 @@ export const LinkedItemSchema = z.object({
 
 export type LinkedItem = z.infer<typeof LinkedItemSchema>;
 
-/**
- * What an instance has on now, and its idle orchestrators with runs on other instances, which fold
- * those runs under them there as they do here. Older instances leave splits out, and a list this
- * instance can't read folds nothing rather than dropping the rest.
- */
 export const LinkedItemsSchema = z.object({
   items: z.array(LinkedItemSchema),
   splits: z.catch(z.optional(z.array(LinkedItemSchema)), undefined),
@@ -248,8 +234,6 @@ export type LinkedBackend = z.infer<typeof LinkedBackendSchema>;
 
 export const LinkClaimSchema = z.object({ claim: z.string() });
 
-// The owner's link actions read a field that isn't text as missing, which each action refuses with
-// its own message.
 const text = z.catch(z.optional(z.string()), undefined);
 
 export const LinkInviteSchema = z.object({ origin: text });

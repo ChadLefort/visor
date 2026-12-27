@@ -264,7 +264,6 @@ final class TerminalCanvas: UIView, UIKeyInput {
     ticker = nil
   }
 
-  // A program on the whole screen, like Claude Code, scrolls itself, so the rows go to it.
   private func scroll(rows: Int) {
     guard let terminal else { return }
 

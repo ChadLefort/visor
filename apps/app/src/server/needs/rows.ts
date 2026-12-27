@@ -56,7 +56,6 @@ export type NeedsInput = {
 
 type OwnInput = Omit<NeedsInput, 'linked' | 'shared' | 'hiding'>;
 
-// Without Jira there's no board to wait for; with it, an unread board isn't an empty one.
 const needSources = ({ dashboard, clock, pulls, jira, issues, board }: OwnInput) => ({
   pulls,
   issues: jira ? issues : [],
@@ -75,7 +74,6 @@ export const sharedNeeds = (input: OwnInput) => {
   const shown = new Set(priorityItems(dashboard, clock.now).waiting.map(({ key }) => key));
   const own = ownNeeds(input, shown).toSorted(byUrgency);
 
-  // An agent's row covering one for now doesn't make it gone.
   const listed = new Set(
     ownNeeds(input, new Set()).flatMap((need) => [dismissKey(need), muteKey(need)]),
   );
@@ -151,11 +149,6 @@ type DismissalsInput = NeedsInput & {
   todos?: Pick<Todo, 'id'>[];
 };
 
-/**
- * The dismissals still hiding something, and those that no longer do, once every source has
- * answered here and on every linked instance; until then none count as stale, as a source still
- * loading hasn't changed its rows. One isn't stale while a linked instance lists or hides its row.
- */
 export const needDismissals = (input: DismissalsInput) => {
   const { dashboard, clock, loaded, todos } = input;
 
@@ -283,7 +276,6 @@ const needView = (source: NeedEntry, answers: string[], max: number): NeedView =
     title: clip(need.title, max),
     ref: clip(need.label, max),
     detail: clip([need.instance?.name, need.action, need.reason].filter(Boolean).join(' · '), max),
-    // A todo on another instance is done there; dismissing hides it here.
     actions:
       need.target.kind === 'todo' && !need.instance
         ? [{ id: NEED_ACTIONS.done, label: 'Done', primary: true }, DISMISS]

@@ -46,11 +46,6 @@ export const GoogleCalendarEventSchema = z.strictObject({
 
 export type GoogleCalendarEvent = z.infer<typeof GoogleCalendarEventSchema>;
 
-/**
- * Where calendars come from. `hideable` sources get one switch that hides all their calendars,
- * `styled` ones take the owner's color and icon per calendar, and `writes` says which of their
- * calendars Visor can add events to.
- */
 export const CALENDAR_SOURCES = [
   { id: 'pi', name: 'Visor', hideable: false, styled: false, writes: 'all' },
   { id: 'home-assistant', name: 'Home Assistant', hideable: true, styled: true, writes: 'none' },
@@ -59,17 +54,12 @@ export const CALENDAR_SOURCES = [
 
 export type CalendarSource = (typeof CALENDAR_SOURCES)[number]['id'];
 
-/**
- * A calendar's stable key in Settings: `pi`, or its source and own id, like `google:team@…`. A
- * whole source hides under its own name, like `google`, which covers calendars it adds later.
- */
 export const calendarKey = (source: CalendarSource, id?: string) =>
   source === 'pi' ? 'pi' : `${source}:${id ?? ''}`;
 
 export const calendarHidden = (hidden: ReadonlySet<string>, source: CalendarSource, id?: string) =>
   hidden.has(calendarKey(source, id)) || (source !== 'pi' && hidden.has(source));
 
-/** The theme colors a calendar can take; rose mixes red and purple, since red alone reads as an error. */
 export const CALENDAR_COLORS = [
   'orange',
   'green',
@@ -196,10 +186,6 @@ export const CalendarSourcesSchema = z.object({
   google: z.optional(z.array(GoogleCalendarEventSchema)),
   googleError: z.optional(z.string()),
   reminder: z.optional(ReminderSchema),
-  /**
-   * Home Assistant's or Google's first read is still going, so their events aren't in yet: a glance
-   * that didn't wait says so, so an empty list doesn't read as a free day.
-   */
   reading: z.optional(z.boolean()),
 });
 

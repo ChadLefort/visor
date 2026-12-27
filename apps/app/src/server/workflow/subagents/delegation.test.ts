@@ -69,8 +69,6 @@ const reply = (text: string) => fauxAssistantMessage(text);
 const call = (name: string, input: Parameters<typeof fauxToolCall>[1]) =>
   fauxAssistantMessage(fauxToolCall(name, input), { stopReason: 'toolUse' });
 
-// The reviewer answers once the test lets it, so the primary acts while it works. Like a real
-// model's stream, a request stops when the app aborts it, as closing does.
 const gate = () => {
   let open = () => {};
 
@@ -101,7 +99,6 @@ const openApp = async (route: Route) => {
 
   faux.setResponses(Array.from({ length: 60 }, () => route));
 
-  // Execution on from the start, as in the app, so work resumed after a restart has its models.
   const config = {
     ...loadConfig({}),
     jiraProjects: { PROJ: [root] },
@@ -223,8 +220,6 @@ test('a background subagent works while its stage waits, and its report finishes
     description: 'Fix it.',
   });
 
-  // The primary is quiet while the reviewer works, but the item isn't waiting on the owner.
-  // Once the primary's own turn is over, only the reviewer keeps the item running.
   await eventually(
     async () => {
       const snapshot = await app().conversations.snapshot('PROJ-1');

@@ -118,7 +118,6 @@ private func todo(_ fields: String) throws -> OwnerTodo {
       == Set(choices.map(\.id)).subtracting(["ticket:TEST-1"]).union(["ticket:TEST-9"]))
 }
 
-/// The cases `packages/shared/src/todos/planning-links.test.ts` runs too.
 struct PlanningLinks: Decodable {
   struct WithChat: Decodable {
     let name: String

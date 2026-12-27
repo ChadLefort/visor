@@ -169,7 +169,6 @@ const choiceOf = (interaction: ButtonInteraction): DiscordChoice => ({
 
 const start = (client: Client, token: string, handlers: DiscordHandlers) =>
   new Promise<string>((resolve, reject) => {
-    // A failed start takes its listeners with it, so a retry doesn't answer every message twice.
     const fail = (error: unknown) => {
       clearTimeout(timeout);
       client.removeAllListeners();
@@ -177,7 +176,6 @@ const start = (client: Client, token: string, handlers: DiscordHandlers) =>
       reject(error);
     };
 
-    // Saving Settings waits on this, so an unreachable Discord fails instead of hanging.
     const timeout = setTimeout(() => fail(new Error('Discord did not answer in time.')), 30_000);
 
     client.once(Events.ClientReady, (ready) => {
@@ -216,7 +214,6 @@ const send = async (
 ) => {
   if (!text && !files.length) return;
 
-  // Replies never ping anyone, whatever the model writes.
   await (
     await textChannel(client, channelId)
   ).send({

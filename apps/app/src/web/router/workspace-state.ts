@@ -35,8 +35,6 @@ import { dockedSidebar, workspaceMain } from '~/web/shell/workspace-elements';
 import { DashboardSearchSchema, viewFromPath, viewPath } from './search';
 import type { DashboardSearch } from './search';
 
-// A ticket continued as a chat, or a chat whose local task started, keeps its key, so the dashboard
-// decides what an item is, or for one it doesn't list, like an archived chat, the item `known`.
 export const isChatKey = (
   dashboard: Dashboard | undefined,
   key: string,
@@ -69,11 +67,6 @@ export const workLanding = (
     ? { key: dashboard?.tickets[0]?.key, pending: !dashboard }
     : { key: undefined, pending: false };
 
-/**
- * Where a listed conversation lives now when the view it's open in doesn't hold it, like a chat that
- * took on its split stages, staged work continued as a chat, or a project's chat opened under Chat
- * by a link from another instance; nothing while it fits.
- */
 export const movedItemView = (
   dashboard: Dashboard | undefined,
   key: string | undefined,
@@ -90,8 +83,6 @@ export const movedItemView = (
   return home === view ? undefined : home;
 };
 
-// Moving to another view or item keeps only the layout; one view's filters mean nothing, or
-// something else, in another.
 const layoutOnly = (previous: Record<string, unknown>): DashboardSearch => ({
   ...DashboardSearchSchema.parse(previous),
   project: undefined,
@@ -205,7 +196,6 @@ export const useFollowItem = (key: string | undefined, moved: ItemView | undefin
 
 export const useWorkspaceSearch = (): DashboardSearch => useSearch({ strict: false });
 
-// Phones focus the conversation by default; the search only records a choice that differs.
 export const useZenMode = (key: string | undefined, pending: boolean) => {
   const { zen } = useWorkspaceSearch();
   const navigate = useNavigate();
@@ -225,8 +215,6 @@ export const useZenMode = (key: string | undefined, pending: boolean) => {
         }),
       });
 
-    // The conversation grows over the page to fill the window, or shrinks back onto its place, as
-    // Markdown's focus mode does.
     if (enabled) growOver(workspaceMain(), go, dockedSidebar());
     else shrinkBack(workspaceMain, go);
   };

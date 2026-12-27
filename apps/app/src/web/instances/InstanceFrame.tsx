@@ -149,7 +149,6 @@ const useFrameSlotBridge = (
       const next = switchPage(event.data);
       const openHere = (here: string) => void router.navigate({ href: here });
 
-      // The framed page already said yes, so one that doesn't answer gets the recovery screen.
       void switchInstance(target, next === '/' ? undefined : next, undefined, openHere).then(
         (answered) => {
           if (!answered) resumeInstance(target, next);
@@ -167,7 +166,6 @@ const useFrameSlotBridge = (
   useEffect(() => {
     if (!visible) return;
 
-    // The keyboard zeroes the bottom inset, which changes the measuring box's size.
     const observer = new ResizeObserver(() => sendInsets());
 
     if (insetsRef.current) observer.observe(insetsRef.current, { box: 'border-box' });
@@ -254,8 +252,6 @@ export const InstanceFrame: FC = () => {
   const displayed = displayedFrameUrl(framedState);
   const covered = displayed !== null;
 
-  // A phone's sidebar is a modal above everything, the frame included, so it closes as the other
-  // instance shows; left open, the next tap would land on it instead.
   useEffect(() => {
     if (covered) closeOpenSheets();
   }, [covered, displayed]);

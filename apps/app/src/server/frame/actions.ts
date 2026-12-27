@@ -43,8 +43,6 @@ const setTodo = async (context: ActionContext, dashboard: Dashboard, id: string,
   await (done ? context.operations.completeTodo : context.operations.reopenTodo)(id, todo.revision);
 };
 
-// The frame sends the answer's place. The need's id names the answers as they were read just now,
-// so an answer the agent no longer offers has already failed as stale.
 const reply = async (context: ActionContext, source: NeedSource, action: string) => {
   const index = Number(action.slice('reply:'.length));
   const offered = source.kind === 'agent' ? source.answers[index] : undefined;
@@ -92,8 +90,6 @@ const runAction = async (
   throw stale();
 };
 
-// The conversation an agent need is about, when it asked a question, so only its messages are
-// read; a todo, event or approval reads none.
 const askingConversation = (dashboard: Dashboard, id: string) => {
   const key = agentNeedKey(id);
 

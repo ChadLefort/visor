@@ -121,7 +121,6 @@ extension OwnerTodo {
       body["timeZone"] = .string(timeZone ?? zone.identifier)
     }
 
-    // A repeating todo needs its date, so it keeps its schedule only while it has one.
     if let schedule, due != nil { body["repeat"] = schedule }
 
     if conversationKeys != nil || !links.conversationKeys.isEmpty {

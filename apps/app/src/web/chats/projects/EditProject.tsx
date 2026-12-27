@@ -67,8 +67,6 @@ type EditProjectProps = { project: Project };
 const problem = ({ error }: { error?: { issues: { message: string }[] } }) =>
   error?.issues[0]?.message ?? null;
 
-// The workflow as the project saves it: none for the default, and none for one since removed,
-// which its work follows the default for. Until the workflows are read, it keeps what it has.
 const savedWorkflow = (id: string, choices: WorkflowChoice[] | undefined) => {
   if (id === DEFAULT_WORKFLOW_ID) return {};
 
@@ -121,8 +119,6 @@ type WorkflowFieldProps = {
   disabled: boolean;
 };
 
-// The workflow the project's own work follows. A workflow since removed shows as the default,
-// which its work follows now.
 const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error, disabled }) => (
   <>
     <Select
@@ -135,7 +131,6 @@ const WorkflowField: FC<WorkflowFieldProps> = ({ value, onChange, choices, error
     >
       <Label>Workflow</Label>
       <Button className="select-trigger">
-        {/* A read that failed says so below, and leaves no bone standing in for it. */}
         {choices ? <SelectValue /> : !error && <Bone width="40%" />}
         <ChevronDown size={16} aria-hidden="true" />
       </Button>
@@ -237,7 +232,6 @@ const EditProjectHeading: FC<EditProjectProps> = ({ project }) => (
   </header>
 );
 
-// Its files have their own editor and their own Save, so they open there, outside this form.
 const ProjectFiles: FC<{ path: string }> = ({ path }) => (
   <p className="project-edit-files">
     <Link to="/settings/$section" params={{ section: 'instructions' }} search={{ project: path }}>

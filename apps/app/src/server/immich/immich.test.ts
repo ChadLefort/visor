@@ -182,7 +182,6 @@ test('a big album is capped at what the frame holds', async () => {
 
   const pages: unknown[] = [];
 
-  // An album with no order of its own, whose photos Immich gives newest first, a page at a time.
   const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const target =
       typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -222,7 +221,6 @@ test('a big album is capped at what the frame holds', async () => {
 test("recent photos are the library's newest on its timeline, and only so many", async () => {
   const bodies: unknown[] = [];
 
-  // Newest first, with a video, a trashed photo and photos Immich keeps off the timeline among them.
   const items = [
     { id: asset(1), type: 'VIDEO' },
     { id: asset(2), type: 'IMAGE', isTrashed: true },

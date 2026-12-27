@@ -277,7 +277,6 @@ for (const width of [1440, 390]) {
       page,
       openFixture,
     }) => {
-      // A first visit, which leaves each part's height for the bones of the next.
       await page.setViewportSize({ width, height: 900 });
       await open(page, openFixture, `/settings/${at}`);
       await expect(page.locator('.memory-settings:not([data-skeleton])')).toBeVisible();

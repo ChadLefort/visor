@@ -22,7 +22,6 @@ type RemoveSelectedProps = {
   onClose: () => void;
 };
 
-// A local task goes with its task at the revision its menu saw, as from its own confirm.
 const removeOne = async ({ ticket, task }: Picked, runs?: RunsChoice) => {
   if (task) return deleteLocalTask(task.id, { revision: task.revision });
 
@@ -60,7 +59,6 @@ const useRunsChoices = (items: readonly Picked[]) => {
   };
 };
 
-// All at once; those that fail stay selected and in the dialog, so a retry takes up only them.
 const useRemoveSelected = (choices: ReadonlyMap<string, RunsChoice>) => {
   const client = useQueryClient();
   const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());

@@ -73,7 +73,6 @@ const setWorkspaceRuntime = async (
   return snapshot(key, options);
 };
 
-// A coding item can switch repositories until its worktree exists.
 const setRepository = async (
   { harness, root, engine }: WorkspaceActionDependencies,
   snapshot: SnapshotReader,

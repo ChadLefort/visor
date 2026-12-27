@@ -41,7 +41,6 @@ const page = async ({ request }: CountedApplication, query: string) => {
 
 const keysOf = (read: ArchivedPage) => read.items.map((item) => item.key);
 
-// Each archived a second after the one before, so the newest is the last.
 const archiveInOrder = async (counted: CountedApplication, keys: string[]) => {
   const start = Date.parse('2026-11-01T09:00:00.000Z');
 

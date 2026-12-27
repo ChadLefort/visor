@@ -76,7 +76,6 @@ type Indexed = {
   finder: CodeIndex;
   files?: CodeTreeFile[];
   ignored?: Set<string>;
-  /** The listing's paths, for checking one on every read and language server message. */
   paths?: { files: CodeTreeFile[]; set: Set<string> };
   statusAt?: number;
   gitStamp?: string;
@@ -86,7 +85,6 @@ type Indexed = {
   walking?: Promise<string[]>;
   changes: ReturnType<typeof createChangeHub>;
   watching: () => Promise<void>;
-  /** Starts the index over, for when FFF won't scan the one it has. */
   restart: (timeout: number) => Promise<void>;
   closed: () => boolean;
   close: () => void;
@@ -171,15 +169,12 @@ const openIndex = async (
 
   const [identity, finder] = await Promise.all([directoryIdentity(basePath), open(basePath)]);
 
-  // A slow first scan still answers from what it has found so far.
   await finder.waitForScan(SCAN_TIMEOUT_MS);
 
   const initialGitStamp = await gitStatusStamp(basePath);
 
   let ready = Promise.resolve();
 
-  // The current watcher's readiness. A restart stops it and starts another, so a stop mid-restart
-  // waits for the next one; a closed index, or a restart that never got one, says so.
   const watchingNow = async (): Promise<void> => {
     const current = ready;
 
@@ -226,8 +221,6 @@ const openIndex = async (
     const started = watchIndex(finder, basePath, heard, timing);
 
     ready = started.ready;
-    // Pages listening would otherwise wait for changes that never come. The index goes, so the
-    // next ask starts afresh rather than hearing the same refusal.
     started.ready.catch((error: unknown) => {
       if (error instanceof WatchStopped) return;
 
@@ -284,8 +277,6 @@ const indexDirectory = (indexes: OpenIndexes, directory: string, options: IndexO
   return started;
 };
 
-// A walk starts when the last one's old, and only the first has to be waited for: a look at a large
-// repository shouldn't hold up every listing that comes after it.
 const emptyDirectories = (entry: Indexed, now: () => number, fresh = false): Promise<string[]> => {
   const { empties } = entry;
 
@@ -299,7 +290,6 @@ const emptyDirectories = (entry: Indexed, now: () => number, fresh = false): Pro
       entry.root,
       listing(entry).map(({ path }) => path),
     ).then((directories) => {
-      // A change since it started has dropped it, and it's already out of date.
       if (entry.walking === walking) {
         entry.empties = { at: now(), folders: directories };
         entry.walking = undefined;
@@ -359,7 +349,6 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
     return { files: files.slice(0, MAX_TREE_FILES), truncated: true };
   }
 
-  // A slow first scan answers with what it has so far, which isn't everything that's there.
   return {
     files,
     folders: await emptyDirectories(entry, now),
@@ -460,7 +449,6 @@ const holdsListed = (entry: Indexed, path: string) =>
 const requireEntry = async (entry: Indexed, path: string, now: () => number) => {
   if (holdsListed(entry, path)) return;
 
-  // Looked at again now rather than trusted from earlier, since what it says lets a move go ahead.
   const empties = await emptyDirectories(entry, now, true);
 
   if (empties.some((directory) => isOrHolds(directory, path))) return;
@@ -645,7 +633,6 @@ export const createCodeFinders = ({
 
         return entry.changes.watch;
       } catch (error) {
-        // An index closed while this waited, as one pushed out of the cache is, has been replaced.
         if (!(error instanceof WatchStopped) || closed) throw error;
 
         return finders.changes(directory);

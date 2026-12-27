@@ -109,7 +109,6 @@ class Reader {
     return slice;
   }
 
-  /** A block that starts with its own 32-bit length, as the signing block's fields do. */
   prefixed() {
     return new Reader(this.take(this.u32()));
   }

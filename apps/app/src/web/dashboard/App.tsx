@@ -15,8 +15,6 @@ import { WorkspaceLoading } from '~/web/shell/WorkspaceLoading';
 
 import { Workspace } from './Workspace';
 
-// The editor can't route, so the app shows the conversation a comment was just sent to. In the
-// iPhone app, its own sheets draw and write comments and its title lists the open files.
 const useEditorHost = () => {
   const navigate = useNavigate();
   const client = useQueryClient();

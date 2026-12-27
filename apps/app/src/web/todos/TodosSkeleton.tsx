@@ -5,10 +5,8 @@ import { useOutline } from './todos-outline';
 import type { OutlineLine } from './todos-outline';
 import './assets/todos.css';
 
-// A row this tall or taller has a line of chips under its title.
 const WITH_CHIPS = 66;
 
-// Today's heading is always there, so it can say so; the others are bones as wide as their names.
 const GROUP_NAMES = { today: 'Today', upcoming: '5.5em', someday: '5em' } as const;
 
 type Line = { line: OutlineLine; at: number };

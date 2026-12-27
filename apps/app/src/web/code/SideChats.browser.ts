@@ -1,5 +1,3 @@
-// In a real browser: the leader keys bring back the Code view's side chat. The toolbar and its menu
-// are in SideChats.test.tsx; the leader keys need trusted events.
 import type { Page } from '@playwright/test';
 import { expect, test, typeSequence } from '@visor/testing/browser/browser.fixture';
 
@@ -24,7 +22,6 @@ test('Space a s brings a closed side chat back, or the menu ready for Enter on t
   page,
   openFixture,
 }) => {
-  // Wide enough for Vim's keys, which phones go without, as the default viewport is.
   await openFixture(new URL('./SideChats.fixture.tsx', import.meta.url));
   await expect(page.locator('.code-toolbar')).toBeAttached();
 

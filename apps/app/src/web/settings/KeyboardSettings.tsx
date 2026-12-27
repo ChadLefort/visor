@@ -52,7 +52,6 @@ const useKeyRecorder = ({ action, onKey, onCancel }: RecorderProps) => {
   const mac = isMac();
   const { group } = definition(action);
   const sequences = KEY_GROUPS[group].kind === 'plain';
-  // Off macOS, Ctrl records as Mod where the defaults use Mod.
   const ctrlAsMod = group === 'app' || group === 'editing' || group === 'mac';
 
   const finish = (pressed: Chord[]) => {
@@ -208,7 +207,6 @@ const useKeyRow = ({ action, bindings, desktop, clashLabels, onChange }: KeyRowP
   const keys = keysOf(bindings, action, desktop);
   const mac = isMac();
   const add = useRef<HTMLButtonElement>(null);
-  // Removing a key or resetting takes away the button pressed, so focus moves to Add key.
   const refocus = useRef(false);
   const signature = keys.join('\n');
 
@@ -338,7 +336,6 @@ const updateBinding = (
   return next;
 };
 
-// Saves as it goes, apart from the Settings draft, and every device on this instance follows.
 type KeyGroupsOptions = MatchOptions & { hidden: ReadonlySet<string> };
 
 const keyGroups = ({ hidden, ...options }: KeyGroupsOptions) =>
@@ -397,7 +394,6 @@ export const KeyboardSettings: FC = () => {
   const mac = isMac();
   const { desktop } = useKeybindings();
   const vim = useStore(preferences, (state) => state.vim);
-  // The owner's own Vim mappings live here too, but in Settings, Editor, with their own controls.
   const { vimMappings, ...actionKeys } = bindings;
   const changed = Object.keys(actionKeys).length;
 

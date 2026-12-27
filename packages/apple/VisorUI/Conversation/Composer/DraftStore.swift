@@ -228,7 +228,6 @@ final class DraftStore {
     return parked
   }
 
-  /// Drops every draft, as signing out does: they're the owner's words, kept in the clear.
   func forget() {
     drafts = DraftCache(limit: 64)
     stashes = DraftCache(limit: 32)

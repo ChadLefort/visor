@@ -26,7 +26,6 @@ export const PUSH_ROUTES = {
   presence: '/push/presence',
 } as const;
 
-/** Default stateless APNs relay for instances without their own Apple Push signing key. */
 export const DEFAULT_APNS_RELAY_URL = SITE_ORIGIN;
 
 export const APNS_RELAY_PUSH_PATH = '/push';

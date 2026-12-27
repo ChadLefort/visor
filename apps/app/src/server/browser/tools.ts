@@ -447,16 +447,13 @@ export const createBrowserTools = (
   patienceMs = PATIENCE_MS,
 ): ToolRegistration[] => {
   const privateValues = new Set<string>();
-  // One counter for every scope, so a number from one never names an element in another.
   const counter = { next: 1 };
-  // Devices are the machine's, not a scope's, so every scope points into the same screenshots.
   const shown = new Map<string, ShownSize>();
 
   const shared = { privateValues, counter, patienceMs, confinement, devices, shown };
 
   const tools: ToolRegistration[] = createScopedBrowserTools({}, { ...shared, ...newPageMemory() });
 
-  // Snapshot handles only work in the scope that observed them; filled secrets stay redacted everywhere.
   const scopes = new LRUCache<string, PageMemory>({ max: 32 });
 
   return tools.map((tool): ToolRegistration => ({

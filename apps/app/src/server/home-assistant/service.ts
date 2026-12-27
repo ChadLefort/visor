@@ -23,7 +23,6 @@ import type { Voice } from './voice';
 
 export type LanAddress = { url: string; fingerprint: string };
 
-// Pairing sends `check` to confirm Visor is reachable and knows the key, without starting a chat.
 const parseVoiceRequest = (input: unknown) => {
   const request = parseRequest(VoiceRequestSchema, input, 'Send what was said as `text`.');
 
@@ -124,10 +123,6 @@ const createVoiceSetup = async (options: ServiceOptions): Promise<VoiceSetup> =>
   return { setupCode: Buffer.from(JSON.stringify(setup)).toString('base64url') };
 };
 
-/**
- * What answers a voice request with this key, or undefined when the key is wrong, so the route
- * answers 401 without saying more. The key is checked before the request's body is read.
- */
 const voiceAnswerer = async (options: ServiceOptions, authorization: string | null) => {
   if (!bearerMatches(authorization, (await options.config.read()).voiceKeyHash)) return undefined;
 

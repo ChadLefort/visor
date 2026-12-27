@@ -68,7 +68,6 @@ test('a tool link checks the tools again on the next read', async () => {
 
   const once = runs.length;
 
-  // A checkout carries no visor to link, so the link fails; what it tried may still have changed.
   await expect(setup.linkTool('visor')).rejects.toThrow("This app doesn't offer visor");
   await setup.tools();
   expect(runs).toHaveLength(once * 2);

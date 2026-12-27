@@ -23,7 +23,6 @@ const useFocusOverflowOnClose = (
   const previousDialogOpen = useRef(false);
 
   useEffect(() => {
-    // The outgoing menu is gone when a confirmation restores focus.
     if (previousDialogOpen.current && !dialogOpen) {
       overflowRef.current
         ?.querySelector<HTMLButtonElement>('button')

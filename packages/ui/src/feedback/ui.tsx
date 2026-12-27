@@ -10,7 +10,6 @@ import { LoadingRing } from './LoadingRing';
 import { Bone, lineWidth, range, skeleton, wave } from './Skeleton';
 import { TICKET_STATUS } from './status-presentation';
 
-// A pet's frames come with its module, so they load once a pet first shows, not with the first page.
 const WorkingPet = lazy(() =>
   import('../pets/WorkingPet').then((module) => ({ default: module.WorkingPet })),
 );
@@ -68,9 +67,6 @@ export const Loading = ({ label, rows = 4 }: { label: string; rows?: number }) =
   </div>
 );
 
-// Every startup screen keeps time with the first one, so when one replaces another, like the route's
-// pending screen handing over to the session check, the scan carries on instead of starting over. The
-// first starts at its first frame, the launch image's centred eye.
 let startedAt: CSSNumberish | null | undefined;
 
 const keepTime = (screen: HTMLDivElement | null) => {

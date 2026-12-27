@@ -58,8 +58,6 @@ const Archiver = () => {
 const rows = (client: ReturnType<typeof testQueryClient>) =>
   client.getQueryData<Dashboard>(DASHBOARD_KEY)?.chats ?? [];
 
-// Archived here, a chat with its browser open keeps its row, as the backend keeps it, so its tabs
-// keep their pages rather than being freed and started again.
 it('keeps a chat with a browser open on the dashboard when archived, alone or with others', async () => {
   const queryClient = testQueryClient();
 

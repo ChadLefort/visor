@@ -2,9 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// A ticket or a chat opening with its reads held: the skeleton holds every part where it lands, so
-// letting the reads through moves nothing.
-
 const ENTRY = new URL('./ConversationLoad.fixture.tsx', import.meta.url);
 
 const PARTS = [
@@ -56,7 +53,6 @@ const expectSameBoxes = (loading: Boxes, loaded: Boxes, parts = PARTS) => {
 type OpenOptions = { search?: string };
 
 const open = async (page: Page, openFixture: OpenFixture, { search = '' }: OpenOptions) => {
-  // The conversation's own read never answers; the fixture's `release` hands the page its data.
   await fakeBackend(page, (request) =>
     new URL(request.url).pathname.startsWith('/api/tickets/')
       ? new Promise<Response>(() => {})
@@ -109,13 +105,10 @@ test('a ticket with no checklist or agents keeps its composer and timeline top w
 
   const loading = await open(page, openFixture, { search: '?item=ticket&bare' });
 
-  // It can't know there are none, so it holds the usual banner and sections.
   expect(loading['.conversation-progress']).toHaveLength(1);
 
   const loaded = await release(page);
 
-  // The bones held the usual sections' room; without them the transcript takes it, and nothing
-  // above it or the composer under it moves.
   expect(loaded['.conversation-progress']).toHaveLength(0);
   expectSameBoxes(loading, loaded, [
     '.run-header h1',
@@ -136,7 +129,6 @@ test("the owner's messages take their side in the skeleton, as Appearance puts t
 
   const loading = await open(page, openFixture, { search: '?item=chat&sides' });
 
-  // The dashboard carries the choice, so the skeleton waiting on the conversation follows it.
   await page.evaluate('window.releaseDashboard()');
 
   const skeleton = page.locator('[data-conversation-skeleton] [data-message-sides]');

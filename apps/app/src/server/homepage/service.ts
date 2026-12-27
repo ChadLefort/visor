@@ -27,8 +27,6 @@ const viewOf = (keySet: boolean) => ({
 
 const keyHash = async (row: SecretRow) => StoredKeySchema.safeParse(await row.read()).data?.keyHash;
 
-// What's working and what needs the owner count open work, as Needs you does. Today's chats count
-// every chat started today, including a cron run that archived itself once it finished.
 const homepageStatus = (
   { items, started }: { items: StateItem[]; started: StartedItem[] },
   now: Date,

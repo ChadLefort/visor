@@ -107,8 +107,6 @@ const resolveInitialAgentSettings = async (
 
 type LoadedModels = Awaited<ReturnType<typeof createApplicationModels>>;
 
-// Pi's runtime and defaults loaded, though the default model may be gone. Starting work checks
-// that model again, so the pickers still offer every other model with a working login.
 const runtimeLoaded = (loaded: LoadedModels) => Boolean(loaded.globalDefaults);
 
 const reloadModels = async (
@@ -246,7 +244,6 @@ export const createApplicationModelState = (
   readSettings: () => Promise<SettingsValues>,
   after: Promise<unknown> = Promise.resolve(),
 ) => {
-  // Replaced whole as Pi's models reload, so nothing from the last load lingers.
   const current: Current = { loaded: unloaded(), initialized: false };
   const { ready, whenLoaded, reload } = modelLoading(config, modelOptions, current, after);
 

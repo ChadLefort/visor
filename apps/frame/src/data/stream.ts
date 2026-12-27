@@ -141,7 +141,6 @@ export const startStream = (store: FrameStore, deps: StreamDeps) => {
 
     close();
 
-    // A revoked frame stays on the pair screen through its retries rather than flashing the photos.
     const unpaired = store.get('connection').state === 'unpaired';
 
     if (!unpaired) store.set('connection', { state: 'offline', since });

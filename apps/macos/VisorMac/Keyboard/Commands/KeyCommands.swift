@@ -173,8 +173,6 @@ struct KeyCommands {
     }
   }
 
-  /// In Code, H and L step the editor's tabs as the page does, from the tree or the tab strip too; elsewhere they step
-  /// the window's tabs, or go back and forward.
   private func tabStep(_ by: Int) -> KeyCommand {
     if onCode, CodeSession.focused.editor.tabs.count > 1 { return code(by > 0 ? .nextTab : .previousTab) }
 

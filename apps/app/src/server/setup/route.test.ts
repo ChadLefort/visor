@@ -55,7 +55,6 @@ test('model sign-in takes a provider id and a way to sign in, and answers of up 
   expect(await status('/api/setup/models/logout', { provider: 'openrouter' })).toBe(200);
   expect(started).toEqual(['groq api_key', 'out openrouter']);
 
-  // Blank is an answer too, like github.com for Copilot's Enterprise question.
   expect(await status('/api/setup/models/answer', { value: '' })).toBe(200);
   expect(await status('/api/setup/models/answer', { value: 'x'.repeat(4097) })).toBe(400);
 });

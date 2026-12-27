@@ -8,7 +8,6 @@ import { drawGlyph } from './draw-glyph';
 import { Glyph } from './Glyph';
 import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from './glyphs';
 
-// Lucide's shapes as data, drawn inline, so no icon library reaches the bundle.
 const SHAPES = { ...FRAME_WEATHER_GLYPHS, ...FRAME_GLYPHS };
 
 export type IconName = keyof typeof SHAPES;

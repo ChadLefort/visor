@@ -167,7 +167,6 @@ struct AttachmentPickers: ViewModifier {
       .onChange(of: picking) { _, items in
         guard !items.isEmpty else { return }
 
-        // Emptied so the picker opens with nothing chosen, and a second pick doesn't bring the first back.
         picking = []
 
         Task { await picked(items, app) }

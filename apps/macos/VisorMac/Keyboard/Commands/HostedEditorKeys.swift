@@ -2,7 +2,6 @@ import AppKit
 import VisorKit
 
 extension KeyMonitor {
-  /// Runs a key the app owns that the Code editor's page read, as only the page knows the editor's Vim mode.
   func run(_ action: String) {
     guard KeyMap.action(action)?.appOwnsInEditor == true, let command = commands?.command(action), command.enabled,
       case .run = command.doing

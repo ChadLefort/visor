@@ -52,7 +52,6 @@ final class RecentChats {
     return chat
   }
 
-  /// Signing out calls this while a chat can still be on screen, which then goes away without being kept.
   func forget() {
     signIn += 1
     chats = []

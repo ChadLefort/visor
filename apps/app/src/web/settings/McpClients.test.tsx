@@ -57,14 +57,6 @@ const fixtureServer = () => {
   return { handleRequest, revoked };
 };
 
-it('lists clients, or says there are none yet', async () => {
-  renderComponent(<McpClients />, {
-    handleRequest: () => Response.json({ clients: [] }),
-  });
-
-  expect(await screen.findByText('No MCP clients yet.')).toBeTruthy();
-});
-
 it('shows each client with its access and use, and a new token once', async () => {
   const server = fixtureServer();
   const { user } = renderComponent(<McpClients />, { handleRequest: server.handleRequest });

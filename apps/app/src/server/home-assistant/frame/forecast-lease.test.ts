@@ -104,7 +104,6 @@ test('asks keep it followed, and it lets go of only its own follow five minutes 
   expect(followers.size).toBe(1);
 });
 
-// Timed from the ask, which waits at most three seconds for the forecasts.
 const timedRead = async (lease: ReturnType<typeof fixture>['lease']) => {
   const started = performance.now();
   const answer = await lease.read();

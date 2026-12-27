@@ -19,7 +19,6 @@ export const post = async (origin: string, path: string, body: unknown): Promise
   return response.json();
 };
 
-// Agent-only refreshes, like a new provider limit observation, belong to idle traffic.
 const isRefresh = (data: string) => {
   const patch = SnapshotPatchSchema.safeParse(JSON.parse(data));
 
@@ -34,7 +33,6 @@ const isRefresh = (data: string) => {
 
 const NO_EVENTS = { events: 0, patches: 0, bytes: 0, refreshes: 0, refreshBytes: 0 };
 
-// `sizes` holds each event's size but the pings', like each whole dashboard sent.
 type Counts = typeof NO_EVENTS & { lastAt: number; sizes: number[] };
 
 const count = (counts: Counts, block: string) => {
@@ -175,11 +173,6 @@ export const measureServer = async (origin: string): Promise<Metric[]> => {
   ]);
 };
 
-/**
- * Each main page's server render: the median time to its first byte and to the whole HTML. The
- * demo runs in the environment the app's backend launcher gives its server, so this measures the
- * React build the app ships with.
- */
 export const measureRender = async (origin: string): Promise<Metric[]> => {
   const pages = Object.entries(PAGES);
 
@@ -244,7 +237,6 @@ export const measureIdle = async (origin: string): Promise<Metric[]> => {
     conversation: recordEvents(origin, '/api/tickets/TEST-436/events'),
   };
 
-  // Each stream opens with a full snapshot, which isn't idle traffic.
   await Promise.all(Object.values(streams).map((stream) => stream.quiet(0)));
 
   for (const stream of Object.values(streams)) stream.reset();

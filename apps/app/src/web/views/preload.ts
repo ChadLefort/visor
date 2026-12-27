@@ -7,9 +7,6 @@ import { availableModelCatalogOptions, chatAgentOptions } from '~/web/runs/model
 
 import { Conversation, EvidencePanel } from './run-views';
 
-// A conversation, its details and a new chat bring the composer's editor and the Markdown
-// renderer, which the board, Code and the other panels never show. Each view's route brings what it
-// needs before the workspace shows, and the rest follow once it has painted.
 export const ActiveRun = preloadable(() =>
   import('~/web/runs/ActiveRun').then((module) => module.ActiveRun),
 );
@@ -28,11 +25,6 @@ export const preloadNewChat = async () => {
 
 type RouteLoad = { context: { queryClient: QueryClient } };
 
-/**
- * The new chat's route: its code, and the reads its status line shows, start with the route. A
- * phone's resting composer opens for a limit warning, so it knows from its first paint rather than
- * growing up the page when the warning lands.
- */
 export const preloadNewChatRoute = ({ context }: RouteLoad) => {
   void context.queryClient.query(availableModelCatalogOptions).catch(noop);
   void context.queryClient.query(chatAgentOptions()).catch(noop);
@@ -42,10 +34,6 @@ export const preloadNewChatRoute = ({ context }: RouteLoad) => {
 
 type ItemLoad = RouteLoad & { params: { key: string } };
 
-/**
- * A chat's or ticket's route: its conversation's code, and its read, start with the route, before
- * the workspace mounts it, and on a link's hover.
- */
 export const preloadItem = ({ context, params }: ItemLoad) => {
   void context.queryClient.query(snapshotOptions(params.key)).catch(noop);
 

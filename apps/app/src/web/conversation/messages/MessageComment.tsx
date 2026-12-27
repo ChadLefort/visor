@@ -51,8 +51,6 @@ const useTouchSelection = (element: RefObject<HTMLDivElement | null>) => {
 
 type MessageCommentProps = { children: ReactNode };
 
-// Right-click selected message text to quote it in the composer. Phones have no right-click, so a
-// Comment button shows under text selected there, below iOS's own Copy bar.
 export const MessageComment: FC<MessageCommentProps> = ({ children }) => {
   const quote = useMessageQuote();
   const openMenu = useContextMenu();

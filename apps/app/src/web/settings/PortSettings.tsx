@@ -70,7 +70,6 @@ const typedPort = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text) : 
 const portsText = (count: number) =>
   `${count.toLocaleString('en-US')} ${count === 1 ? 'port' : 'ports'}`;
 
-// The count follows what's typed; the problem waits for a field to take its value, on blur or Enter.
 const PortRangeFields: FC<SettingsGroupProps> = (group) => {
   const saved = group.value.managedPortRange;
 

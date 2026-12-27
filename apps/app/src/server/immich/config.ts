@@ -4,7 +4,6 @@ import * as z from 'zod';
 
 import { createConnectorConfig } from '~/server/connectors/config-store';
 
-/** Where Immich is and the API key Visor reads albums with. The key never reaches a page. */
 export type ImmichConfig = { url?: string; key?: string };
 
 const storedText = z.string().min(1).optional();

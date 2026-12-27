@@ -1542,7 +1542,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
 
   await f.auth.setPassword(local.headers, PASSWORD);
 
-  // Local loopback HTTP sign-in stays on plain visor.* cookies.
   const localSignIn = await dispatch(
     new Request(`${f.origin}/api/auth/sign-in`, {
       method: 'POST',
@@ -1566,7 +1565,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
 
   expect(((await localSession.json()) as { authenticated: boolean }).authenticated).toBe(true);
 
-  // Sign in and link OIDC over the HTTPS sharing origin.
   const sharedSignIn = await sharing.send('/api/auth/sign-in', {
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: sharing.origin },
@@ -1634,7 +1632,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
 
   expect(linked.headers.get('location')).toBe(`${sharing.origin}/settings/account?oidc=linked`);
 
-  // Approve a loopback Mac SSO flow over the HTTPS sharing origin.
   const pkce = createPkcePair();
   const loopback = 'http://127.0.0.1:54326/app/sso';
 
@@ -1660,7 +1657,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
   const secureStateJar = mergeCookies('', approved);
   const unprefixedStateJar = secureStateJar.replaceAll('__Secure-', '');
 
-  // An unprefixed state cookie (as if planted over plain HTTP) is rejected on the sharing origin.
   const rejectedCode = idp.issueCode(authUrl);
 
   const rejected = await sharing.send(
@@ -1678,7 +1674,6 @@ it('requires __Secure- state cookies on the HTTPS sharing origin while leaving l
 
   expect(new URL(rejected.headers.get('location')!).searchParams.get('claim')).toBeNull();
 
-  // The real __Secure- state cookie completes the approved flow and yields a single-use claim.
   const validCode = idp.issueCode(authUrl);
 
   const finished = await sharing.send(

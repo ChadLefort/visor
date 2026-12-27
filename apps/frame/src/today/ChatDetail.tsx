@@ -220,7 +220,6 @@ const ChatFoot = ({
     return <p className="chat-bar chat-gone">{FRAME_COPY.chatGoneDetail}</p>;
   }
 
-  // Voice answers only this Visor's chats, so one on a linked instance is only read here.
   if (chat?.on) {
     return (
       <div className="chat-bar">

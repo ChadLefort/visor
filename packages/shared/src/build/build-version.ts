@@ -2,11 +2,6 @@ import * as z from 'zod/mini';
 
 export const RELEASE_VERSION = /^\d+(?:\.\d+){0,2}$/;
 
-/**
- * The commit a build came from, as macOS shows it beside the version in the About window: its
- * short hash, with `-dirty` when the checkout had uncommitted changes, or `no-commit` when it was
- * built without git, as from a source archive.
- */
 export const BUILD_COMMIT_PATTERN = '(?:[0-9a-f]{7,40}(?:-dirty)?|no-commit)';
 
 export const BUILD_COMMIT = new RegExp(`^${BUILD_COMMIT_PATTERN}$`);

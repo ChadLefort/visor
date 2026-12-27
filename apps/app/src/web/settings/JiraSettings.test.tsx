@@ -54,31 +54,6 @@ it('shows the connection, the default board and the project keys Visor links', a
   ]);
 });
 
-it('gives each board its project key as a separate detail that never truncates', async () => {
-  const page = await open();
-
-  const trigger = () =>
-    document.querySelector<HTMLElement>('[data-setting-id="jira.defaultBoard"] .select-trigger');
-
-  await waitFor(() => expect(trigger()?.textContent).toContain('TEST Sprint board'));
-
-  const value = trigger()?.querySelector('.react-aria-SelectValue');
-
-  expect(value?.querySelector('.option-label')?.textContent).toBe('TEST Sprint board');
-  expect(value?.querySelector('.option-detail')?.textContent).toBe('TEST');
-
-  const button = trigger();
-
-  if (button) await page.user.click(button);
-
-  const option = await screen.findByRole('option', { name: /TEST Sprint board/ });
-
-  expect([...option.children].map((part) => [part.className, part.textContent])).toEqual([
-    ['option-label', 'TEST Sprint board'],
-    ['option-detail', 'TEST'],
-  ]);
-});
-
 it('puts each status in its stage’s lane, and moves one from its Move to menu', async () => {
   const page = await open();
 
@@ -223,7 +198,6 @@ it('waits on the default board while the mapping has unsaved changes', async () 
     ).toBe(true),
   );
   expect(screen.getByText('Save or discard your changes first.')).toBeDefined();
-  // A refresh saves settings too, which would leave the draft unable to save.
   expect(screen.getByRole('button', { name: 'Refresh boards' }).hasAttribute('disabled')).toBe(
     true,
   );

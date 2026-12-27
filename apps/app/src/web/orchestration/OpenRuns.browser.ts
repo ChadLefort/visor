@@ -2,11 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// A split's run and its orchestrator open each other from the sidebar and the Runs panel whatever
-// is open now, through the real workspace. Where one is a chat and the other staged work, a press
-// crosses from Projects to Development or back; the open page's key read under the next page's
-// view once sent it back where it came from.
-
 const FIXTURE = new URL('./OpenRuns.fixture.tsx', import.meta.url);
 
 const CHAT = 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f';

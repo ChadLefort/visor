@@ -81,7 +81,6 @@ const launchHub = async ({
   );
 
   const timeout = AbortSignal.timeout(READY_TIMEOUT);
-  // The hub outlives nothing: when Visor exits, even without closing, so does the hub.
   const orphaned = () => child.kill();
 
   process.once('exit', orphaned);

@@ -235,7 +235,6 @@ final class PaneCanvasView: NSView {
 
   func forgetKeys(of pane: PaneID) { hosts[pane]?.lastResponder = nil }
 
-  /// Lets go of a pane's page for the window its pane moves to.
   func handOver(_ pane: PaneID) -> PaneHandedPage? {
     guard window != nil, let host = hosts[pane], host.model === store.models[pane] else { return nil }
 

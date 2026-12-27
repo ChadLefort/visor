@@ -28,7 +28,6 @@ export const SwitchNote: FC<SwitchNoteProps> = ({
     (item) => item.provider === provider && item.id === modelId,
   );
 
-  // One signed out since keeps its id, so the note still says what it was.
   const model = known ?? {
     provider,
     id: modelId,
@@ -78,7 +77,6 @@ const FailedHandOff: FC<FailedHandOffProps> = ({ ticketKey, handOff }) => {
   const retry = useRetryHandOff(ticketKey);
   const { model, id } = handOff;
   const member = useMentionSources().instances.find((item) => item.url === handOff.instance.url);
-  // The link names the instance even when the backend that tried couldn't reach it.
   const instance = { ...handOff.instance, name: member?.name ?? handOff.instance.name };
 
   return (

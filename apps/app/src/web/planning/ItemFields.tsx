@@ -36,8 +36,6 @@ export const ItemTitle: FC<ItemTitleProps> = ({
       maxLength={maxLength}
       autoFocus={isNew}
     >
-      {/* As many lines as the title takes, never cut off; it's still one line of text, so Enter
-          saves as an input's would and a pasted line break reads as a space. */}
       <TextArea
         placeholder={placeholder}
         rows={1}

@@ -46,8 +46,6 @@ const useQuickCapture = (ticketIn: TicketIn) => {
       setSaved(`Added ${value.title.trim()}.`);
       setLinks(NO_LINKS);
       resetDraft(form);
-      // The field stays focusable while it saves, so the next one can be typed straight away, in
-      // insert mode as the composer is after sending.
       input.current?.focus();
       vim.insert(input.current);
     },
@@ -63,7 +61,6 @@ const useQuickCapture = (ticketIn: TicketIn) => {
 type QuickCaptureProps = {
   inset?: boolean;
   ticketIn?: TicketIn;
-  /** A page passes its own, so the others don't load the Link menu. */
   Links?: FC<CaptureLinksProps>;
 };
 

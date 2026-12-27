@@ -9,10 +9,6 @@ import { openSettings } from '~/web/settings/settings-layout.fixture';
 
 import { expect, test } from './sidebar-routes-page.fixture';
 
-// In Chrome: an outline follows its element's corners, so this reads the corners and outline each
-// keyboard-focused thing actually draws, links and the rail's logo among them.
-
-// Fixture pages leave out the app's React Aria sheet, which draws the ring, so take it from there.
 const addAppRing = async (page: Page) => {
   const sheet = await Bun.file(new URL('../assets/styles/react-aria.css', import.meta.url)).text();
   const ring = /\[data-focus-visible\] \{[^}]+\}/.exec(sheet)?.[0];
@@ -81,16 +77,12 @@ test('every keyboard focus ring has rounded corners', async ({
   });
   await expect(page.locator('.memory-review-chats a').first()).toBeVisible();
   await addAppRing(page);
-  // The app's root marks Tab navigation (useTabFocus), which a text field needs to ring; only Tab
-  // moves focus from here.
   await page.evaluate(() => document.documentElement.toggleAttribute('data-tab-focus', true));
 
   const search = page.getByRole('searchbox', { name: 'Search settings' });
 
-  // The search field rings as a whole, around its icon and its input.
   expectRounded(await tabbedRing(page, search, page.locator('.search-field')));
 
-  // A row is a link in a list item, yet keeps its ring inside, not outside as running text's.
   const row = await tabbedRing(page, page.locator('.settings-rows a').first());
 
   expectRounded(row);
@@ -108,7 +100,6 @@ test('a calendar day, a ringed search strip and a card link on Home round their 
     search: '?view=month',
   });
 
-  // A day has no corners of its own, so only base.css rounds its ring.
   await expect(page.locator('.calendar-month-cell').first()).toBeVisible();
 
   for (let presses = 0; presses < 40; presses++) {
@@ -132,8 +123,6 @@ test('a calendar day, a ringed search strip and a card link on Home round their 
   await expect(field).toHaveAttribute('data-focus-visible');
   expect((await ringOf(field)).radius).toBe(0);
 
-  // The fixture has no app root to mark Tab navigation, which the strip needs to ring. It rings
-  // as one, and its square bottom corners round with it.
   await page.evaluate(() => document.documentElement.toggleAttribute('data-tab-focus', true));
 
   const ring = await ringOf(strip);
@@ -146,7 +135,6 @@ test('a calendar day, a ringed search strip and a card link on Home round their 
   await openFixture(new URL('../home/Home.fixture.tsx', import.meta.url));
   await expect(page.locator('.home-card')).toHaveCount(3);
 
-  // Its box is just its words, so the ring sits outside them.
   const link = await tabbedRing(page, page.getByRole('link', { name: 'Calendar' }));
 
   expectRounded(link);

@@ -118,7 +118,6 @@ export const mcpCallTask = defineTask<
 
       const record = {
         ...task.input,
-        // The picture itself went to the client; the chat keeps that there was one.
         content: shown.content.flatMap((item): JsonObject[] => {
           if (item.type === 'image') return [{ type: 'image', mimeType: item.mimeType }];
 
@@ -134,7 +133,6 @@ export const mcpCallTask = defineTask<
       }, context);
     },
   },
-  // The tool call it owns is stopped first, as Pi Durable stops a tool call's own nested calls.
   abort: async (task, runtime, context) => {
     const owned = await runtime.ownedTasks(context);
 

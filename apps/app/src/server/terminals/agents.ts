@@ -21,11 +21,6 @@ type AgentOptions = {
 
 export type AgentLaunch = { line: string; folder?: string };
 
-/**
- * Which agent CLIs this machine has, and how a new shell starts one: in a Visor shell, or in a Rex
- * tab. Either way the agent's command is typed into the shell at once, which buffers it until it's
- * ready, and the shell stays when the agent ends.
- */
 export const createAgentLauncher = ({
   projects,
   directoryOf,

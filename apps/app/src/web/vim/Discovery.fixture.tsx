@@ -43,7 +43,6 @@ const Page = () => {
         <section id="right">
           <h2>Right</h2>
           <ul>
-            {/* A card's header is part of the section, not a pane. */}
             <li>
               <header>
                 <Button id="card-button">Card button</Button>

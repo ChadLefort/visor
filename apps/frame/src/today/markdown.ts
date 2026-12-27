@@ -34,10 +34,6 @@ const MAX_INLINE = 6;
 const MAX_LABEL = 500;
 const MAX_URL = 1000;
 
-/**
- * A table wider than this shows as text; one with more cells, the header's included, ends there and
- * goes on as text. Each cell is a view on the native frame.
- */
 const MAX_COLUMNS = 12;
 const MAX_CELLS = 200;
 

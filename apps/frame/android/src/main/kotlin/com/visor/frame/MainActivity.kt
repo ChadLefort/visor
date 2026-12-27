@@ -204,7 +204,6 @@ class MainActivity : Activity() {
     }
     if (home != null) setHome(home)
     if (owner == false) stopOwning()
-    // Before pairing, so a setup code in the same launch pairs the version it opens.
     if (useWeb != null) useWeb(useWeb)
     if (code != null) pair(code) else if (url != null) moveTo(url)
   }
@@ -309,7 +308,6 @@ class MainActivity : Activity() {
   fun useWeb(on: Boolean) {
     if (prefs.web == on) return
     Log.i(TAG, if (on) "Switching to the web version" else "Switching to the native version")
-    // The web version hands its cookie back as it closes, so close it before the native one opens.
     closeMode()
     prefs.web = on
     openMode()
@@ -333,7 +331,6 @@ class MainActivity : Activity() {
   }
 
   private fun forget() {
-    // The web version clears its own; the native one clears the WebView's too, which loads Chromium once.
     web?.forget() ?: WebFrame.clearWebData()
     cookies.clear()
     prefs.forget()
@@ -367,7 +364,6 @@ class MainActivity : Activity() {
 
   override fun dispatchTouchEvent(e: MotionEvent): Boolean {
     when (e.actionMasked) {
-      // A new first finger: clear any touch the page still thinks is down (see cancelPageTouches).
       MotionEvent.ACTION_DOWN -> {
         web?.cancelPageTouches()
         native?.touched()
@@ -376,7 +372,6 @@ class MainActivity : Activity() {
       MotionEvent.ACTION_MOVE -> if (menuArmed && movedTooFar(e)) cancelMenu()
       MotionEvent.ACTION_UP -> {
         cancelMenu()
-        // Before the screens see it: the screen a tap brings is timed from its lift.
         native?.tapped(e.eventTime)
       }
       MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_CANCEL -> cancelMenu()
@@ -411,7 +406,7 @@ class MainActivity : Activity() {
 
   override fun onWindowFocusChanged(hasFocus: Boolean) {
     super.onWindowFocusChanged(hasFocus)
-    if (hasFocus) hideSystemUi() else web?.cancelPageTouches() // a dialog or another app took over mid-touch
+    if (hasFocus) hideSystemUi() else web?.cancelPageTouches()
   }
 
   @Suppress("DEPRECATION")

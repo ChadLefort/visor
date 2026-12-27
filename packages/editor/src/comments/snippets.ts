@@ -72,7 +72,6 @@ export const usePendingSnippets = (directory: string | undefined) =>
 export const useSentComments = (directory: string | undefined) =>
   useStore(snippets, (state) => sentIn(state, directory));
 
-// A comment was written on purpose and a yank may not have been, so yanks make room first.
 const withRoom = (items: CodeComment[]) => {
   if (items.length < MAX_SNIPPETS) return items;
 
@@ -101,8 +100,6 @@ export const addSnippet = (directory: string, added: NewSnippet) => {
 
   if (!snippet) return;
 
-  // Editing keeps its id. A plain yank of the same lines is the same thing again, but a comment
-  // says something of its own, so nothing replaces one but editing it.
   const others = pendingSnippets(directory).filter(
     (item) =>
       item.id !== snippet.id &&
@@ -130,7 +127,6 @@ export const removeSnippets = (directory: string | undefined, gone: CodeComment[
 export const markSent = (directory: string | undefined, carried: CodeComment[], to: SentTo) => {
   if (!directory || !carried.length) return;
 
-  // One edited while this was sending isn't what went, so it keeps waiting.
   const went = (item: CodeComment) =>
     carried.some(
       ({ id, note, text }) => id === item.id && note === item.note && text === item.text,
@@ -145,10 +141,6 @@ export const markSent = (directory: string | undefined, carried: CodeComment[], 
 export const dismissSent = (directory: string, id: string) =>
   change(directory, { sent: withoutSent(sentComments(directory), id) });
 
-/**
- * The lines comments are on now, after edits above them. At once, since one command can make several
- * edits in a row, each starting from here. Only the telling waits, since it runs mid-update.
- */
 export const moveComments = (directory: string, lines: ReadonlyMap<string, number>) => {
   const moved = <T extends CodeComment>(item: T) => {
     const line = lines.get(item.id);

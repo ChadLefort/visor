@@ -39,7 +39,6 @@ export const CopilotStatusSchema = z.object({
 
 export type CopilotStatus = z.infer<typeof CopilotStatusSchema>;
 
-// `unsupported` is a platform GitHub builds no server for.
 export const CopilotServerStatusSchema = z.object({
   state: z.enum(['ready', 'missing', 'downloading', 'unsupported']),
   error: z.optional(z.string()),

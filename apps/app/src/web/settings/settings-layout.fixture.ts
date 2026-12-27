@@ -9,10 +9,6 @@ import { settingsFixture } from './fixtures.test-utils';
 
 type HandleRequest = Parameters<typeof fakeBackend>[1];
 
-/**
- * Keeps the heights the owner's Mac app saved from dragging the Instructions and stage prompt
- * editors before they filled their room, as if dragged before the page opens.
- */
 export const keepDraggedHeights = (page: Page) =>
   page.addInitScript(() => {
     localStorage.setItem(
@@ -33,7 +29,6 @@ export const openSettings = async (
 ) => {
   await fakeBackend(page, handleRequest);
 
-  // The layout checks read the saved appearance from outside `/api/`.
   if (layout) await fakeBackend(page, handleRequest, '**/fixture-appearance');
 
   await openFixture(new URL('./Settings.fixture.tsx', import.meta.url), {
@@ -177,7 +172,6 @@ export const openHeldSection = async (
   return release;
 };
 
-// Once the fonts are in and two frames have drawn, so what's measured is what shows.
 const settle = (page: Page) =>
   page.evaluate(() =>
     document.fonts.ready.then(

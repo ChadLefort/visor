@@ -9,7 +9,6 @@ import fixture from './sites.fixtures.json';
 // The iPhone app decodes the same answer in SitesTests.swift, so it has to stay what the server sends.
 fixture satisfies SiteList;
 
-// The iPhone app reads the same cases in SitesTests.swift, to know a site it opened by its address.
 test.each(rules.ids)('$address is the site $id', ({ address, id }) => {
   expect(siteId(address)).toBe(id);
 });

@@ -108,7 +108,6 @@ export const setSkillSlashOnly = async (root: string, name: string, slashOnly: b
     });
   });
 
-  // Read back the way agents' lists are. A file the change didn't take in goes back as it was.
   if (
     (await readSkills(root)).find((item) => item.name === name)?.disableModelInvocation ===
     slashOnly
@@ -124,7 +123,6 @@ export const setSkillSlashOnly = async (root: string, name: string, slashOnly: b
   );
 };
 
-// Rendered each turn, so turning a skill on or off in Settings applies to the next reply.
 export const createSkillsExtension = (settings: () => Promise<SettingsValues>) =>
   defineExtension({
     name: 'durable.skills',

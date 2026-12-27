@@ -108,7 +108,6 @@ it('speeds up smoothly to keep a faster stream no more than its deadline behind'
   expect(Math.max(...paces)).toBeGreaterThan(30);
   expect(Math.max(...paces)).toBeLessThanOrEqual(MAX_PACE);
 
-  // No frame moves the pace more than a tenth of the way from the base to the most.
   for (const [index, pace] of paces.entries()) {
     expect(Math.abs(pace - (paces[index - 1] ?? BASE_PACE))).toBeLessThan(
       (MAX_PACE - BASE_PACE) / 10,
@@ -193,7 +192,6 @@ it('reads a replaced reply from its start again', () => {
   }
 });
 
-// The phone's port steps through the same frames, so a reply types alike on both.
 it.each(fixtures.reveals)('types as the phone does: $name', ({ text, shown, ended, steps }) => {
   let reveal = startReveal(text, shown, ended);
 
@@ -218,12 +216,10 @@ it('types onto a line without parsing it again only while what types is plain wo
   const to = (part: string) => text.indexOf(part) + part.length;
 
   expect(lengthensLine(text, from(' cake'), to('a lie.'))).toBe(true);
-  // A new line, Markdown or a heading's closing mark changes what the text before it is.
   expect(lengthensLine(text, from(' lie'), to('Run'))).toBe(false);
   expect(lengthensLine(text, from(' **'), to('**it'))).toBe(false);
   expect(lengthensLine('## Issue 4', 8, 10)).toBe(true);
   expect(lengthensLine('## Issue #4', 8, 10)).toBe(false);
-  // A web address turns into a link as it grows, so none of its letters, or what follows it, can.
   expect(lengthensLine(text, from(' https'), to('https'))).toBe(true);
   expect(lengthensLine(text, to('https://'), to('https://ex'))).toBe(false);
   expect(lengthensLine(text, to('example.com'), to('now'))).toBe(false);

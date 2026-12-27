@@ -120,7 +120,6 @@ type Admission = {
   branch?: string;
   plainFolder?: true;
   agent?: AgentSettings;
-  /** A chat that waits for its first message, not answering its description. */
   quiet?: true;
   linkedTicket?: Ticket['linkedTicket'];
   linkedTickets?: Ticket['linkedTickets'];
@@ -138,7 +137,6 @@ type Admission = {
   readOnly?: string[];
 };
 
-/** Runs inside the commit that creates a new item, so whatever it records exists only with it. */
 export type AdmissionLink = (tx: Tx, key: string) => Promise<void>;
 
 const whereToEdit = (mode: Ticket['workspaceMode'], plainDirectory?: true) => {
@@ -244,8 +242,6 @@ const beginStage = async (
 
 type Tickets = Readonly<Record<string, ConversationId>>;
 
-// The board's keys, followed as they change rather than read whole on every lookup: streams, chat
-// turns and actions look a conversation up by key many times a second.
 const followBoard = (options: EngineOptions) => {
   let tickets: Tickets | undefined;
   let following: Promise<unknown> | undefined;
@@ -351,7 +347,6 @@ const send = async (
   );
 };
 
-// Stage instructions the app sends show as workflow cards, not as the owner's messages.
 const instruct = async (
   options: EngineOptions,
   conversation: Conversation,
@@ -423,7 +418,6 @@ const newItem = (
     owner: owner.principal,
     mode,
     status: 'running',
-    // Chats have no stages, but every item names one: where staged work would start.
     stage: owner.stage,
     results: [],
     createdAt: now,
@@ -457,7 +451,6 @@ const createItem = async (
     const board = await tx.doc(BoardDoc, root.id);
     const existing = board.tickets[input.key];
 
-    // Checked again inside the commit: two quick starts of one key make one item.
     if (existing && (await tx.doc(ItemDoc, existing)).item) return existing;
 
     await link?.(tx, input.key);
@@ -541,8 +534,6 @@ const kickoff = async (
   }
 };
 
-// `kickoffNote` runs once the item exists and before its first message, for work elsewhere that
-// links back to it, like hand-offs to other instances.
 const admit = async (
   options: EngineOptions,
   input: Admission,
@@ -580,8 +571,6 @@ const admit = async (
   return harness.commit((tx) => readTicket(tx, id, workflowOf), context);
 };
 
-// What the model reads after the owner's message about the state it's sent in, after the sender's
-// own asides. They go in the send note so the transcript shows only what the owner typed.
 const withEngineAsides = (
   note: SendNote | undefined,
   ticket: Pick<Ticket, 'status' | 'stage'>,
@@ -670,11 +659,9 @@ const messageConversation = async (
       delete item.blocker;
     }
 
-    // The stored status: an idle running item shows as waiting, and a reply resumes it too.
     running = item.status === 'running';
     noteSentComments(item, content);
 
-    // Marked before it goes in, so the agent never reads the owner's words before they count.
     if (!(await tx.submissionByRequest(conversation.id, requestId))) {
       await hearWord(tx, item, requestId, said);
     }
@@ -753,9 +740,6 @@ const answerPermission = async (
   );
 };
 
-// Feedback the heartbeat hands over: pushes wait for the owner before the conversation sees it. A
-// conversation that moved to waiting on the owner while the heartbeat read its pull request is
-// left alone, so the feedback doesn't undo their blocker or approval; it comes once it runs again.
 const handOff = async (
   options: EngineOptions,
   starts: ServiceStarts,
@@ -767,7 +751,6 @@ const handOff = async (
   const conversation = await conversationFor(options, key);
 
   const held = await conversation.commit(async (tx) => {
-    // Handed over already, before a restart: the hold and the conversation have moved on since.
     if (await tx.submissionByRequest(conversation.id, requestId)) return 'sent';
 
     const item = await requireItem(tx, conversation.id);
@@ -785,8 +768,6 @@ const handOff = async (
   return held !== 'refused';
 };
 
-// The owner's reply is their review, so the conversation may push again if it says to. The hold is
-// kept with the reply's request, in case the owner withdraws it before it's read.
 const releasePushes = async (
   options: EngineOptions,
   conversation: Conversation,
@@ -807,8 +788,6 @@ const releasePushes = async (
   }, options.context);
 };
 
-// The instruction goes in before the item runs again, under a request for this approval, so a
-// retry after a failure between them sends it once.
 const approve = async (options: EngineOptions, key: string, shown?: string) => {
   const conversation = await conversationFor(options, key);
   const item = (await options.harness().snapshot(ItemDoc, conversation.id, options.context))?.item;
@@ -822,7 +801,6 @@ const approve = async (options: EngineOptions, key: string, shown?: string) => {
   }
 
   const { stage } = item;
-  // Every move into approval records a result, so its time names this approval.
   const since = item.results.at(-1)?.recordedAt ?? item.updatedAt;
   const workflow = itemWorkflow(await options.workflows(), item);
   const split = await options.harness().snapshot(SplitDoc, conversation.id, options.context);
@@ -879,8 +857,6 @@ const compact = async (options: EngineOptions, key: string, instructions?: strin
   const conversation = await conversationFor(options, key);
   const agent = await options.harness().snapshot(AgentDoc, conversation.id, options.context);
 
-  // A provider that is the agent summarizes its own session when asked, so it's asked to, and
-  // Visor writes no prompt.
   if (providerTraits(agent?.model?.provider).turnTool) {
     await send(
       options,
@@ -994,7 +970,6 @@ const remove = async (options: EngineOptions, starts: ServiceStarts, key: string
 
   await conversation.abort(context, { background: true });
   await removeCouncilWorktrees(options, conversation);
-  // A start from its page opening holds the worktree's lock, so Remove waits for it to finish.
   await starts.underway(conversation.id);
   await options.workspaces().remove(conversation.id, context);
   await conversation.commit((tx) => removeArtifacts(tx, conversation.id), context);

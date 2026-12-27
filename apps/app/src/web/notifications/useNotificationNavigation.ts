@@ -19,7 +19,6 @@ const openInstancePage = (href: string, instances: InstanceChoice[]) => {
 
   if (!target || !instances.some((instance) => instance.url === target.origin)) return;
 
-  // Through the timer that gives up on it, so an unreachable one reaches the recovery screen.
   if (framesInstance(target.origin)) {
     resumeInstance(target.origin, `${target.pathname}${target.search}`);
   } else window.location.assign(target.href);
@@ -59,7 +58,6 @@ export const useOpenNotification = () => {
   };
 };
 
-// At the root, so a tap works from Settings too, where the workspace isn't mounted.
 export const NotificationListener = () => {
   const open = useOpenNotification();
   const instances = useListedInstances();
@@ -69,8 +67,6 @@ export const NotificationListener = () => {
 
   useNoticeStream(open);
 
-  // The service worker opens the app with `?instance=` when a notice from another instance is
-  // tapped while the app isn't running; it's shown once the instance list has loaded.
   const launched = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {

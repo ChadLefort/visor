@@ -33,10 +33,6 @@ type CalendarGroupProps = SettingsGroupProps & {
   calendars: CalendarInfo[];
 };
 
-// Each calendar's Show switch, on until the owner hides it, and one for the whole source when it
-// can be hidden at once. A source switched off keeps each calendar's own choice for when it's back.
-// Visor's one calendar can't be hidden as a source, so it goes without a heading that only repeats it.
-// The switches save as they flip; colors and icons wait for Save with the rest of the page.
 const CalendarGroup: FC<CalendarGroupProps> = ({
   source,
   calendars,

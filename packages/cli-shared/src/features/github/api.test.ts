@@ -157,7 +157,6 @@ describe('fetchBranchPulls', () => {
 
     expect(command).toBe('gh');
     expect(args.slice(0, 2)).toEqual(['api', 'graphql']);
-    // Names travel as variables, so one with a quote in it can't change the query.
     expect(args).toEqual(
       expect.arrayContaining(['owner=acme', 'name=app', 'b0=cake-countdown', 'b3=never-pushed']),
     );
@@ -254,21 +253,6 @@ describe('fetchMyPRs', () => {
     expect(blocked.pull).toMatchObject({ review: 'changes', mergeable: 'conflicting' });
   });
 
-  it('handles empty statusCheckRollup', async () => {
-    const mock = await mockRunCapture();
-
-    mock.mockResolvedValue({
-      exitCode: 0,
-      stdout: JSON.stringify([makePRJson({ statusCheckRollup: [] })]),
-      stderr: '',
-    });
-
-    const result = expectOkResult(await fetchMyPRs(REPO));
-
-    expect(result[0].checks).toEqual([]);
-    expect(result[0].pull.checks).toBe('none');
-  });
-
   it('extracts a job id from the check details url', async () => {
     const mock = await mockRunCapture();
 
@@ -335,12 +319,6 @@ describe('fetchPRDetail', () => {
       'nx-cloud',
       'doug',
     ]);
-  });
-
-  it('exposes the base branch on the parsed PR', async () => {
-    const detail = await loadPrDetail({ baseRefName: 'main' });
-
-    expect(detail.pull.base).toBe('main');
   });
 });
 

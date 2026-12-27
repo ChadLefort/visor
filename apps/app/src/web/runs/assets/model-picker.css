@@ -1,4 +1,3 @@
-/* The picker also opens from settings, without the status line's runtime surface. */
 @import '@visor/ui/assets/styles/media.css';
 .model-picker-popover.model-picker-popover {
   z-index: 100;
@@ -212,7 +211,6 @@
   vertical-align: -2px;
 }
 
-/* Keeps its height as filters narrow it, so the picker and its chips don't jump under the pointer. */
 .model-list {
   flex: 1;
   min-height: min(360px, 45dvh);
@@ -459,7 +457,6 @@
     padding: 0 0 var(--space-3);
   }
 
-  /* Touch has no hover, so rows sit flush with the sheet's edge. */
   .bottom-sheet-content .model-list,
   .bottom-sheet-content .model-picker-footer,
   .bottom-sheet-content .model-picker-feedback {
@@ -493,8 +490,6 @@
   }
 }
 
-/* A model that can't run says so in the trigger and the list; the tag keeps its size beside a
-   long name. */
 .settings-model-trigger > .badge.model-unavailable-tag,
 .runtime-control > .badge.model-unavailable-tag,
 .model-row-text > .badge.model-unavailable-tag,

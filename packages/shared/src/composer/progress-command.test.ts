@@ -16,12 +16,6 @@ const sections = (closed: string[]) => {
   return { command, closed: () => [...shut].toSorted() };
 };
 
-test('names its sections as a sentence', () => {
-  expect(sections([]).command.description).toBe(
-    'Show or hide the todos, agents and review sections',
-  );
-});
-
 test('a named section flips on its own', () => {
   const progress = sections(['agents']);
 

@@ -64,7 +64,6 @@ export const calendarRoutes = (root: AnyRootRoute) => {
   return [workspace.addChildren([calendar, destination])];
 };
 
-/** A query client holding the dashboard, with or without crons, which it never reads again. */
 export const calendarClient = (crons: boolean) => {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },

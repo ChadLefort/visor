@@ -154,8 +154,6 @@ const checkGeometry = async (page: Page) => {
   });
 };
 
-// Pinned or not, a provider's title stays solid and leaves the list's right edge to the scroll bar,
-// which a phone draws over the list rather than beside it.
 const checkTitlesClearScrollBar = async (page: Page) => {
   await page.locator('.model-list').evaluate((list) => {
     const section = list.querySelectorAll('.model-section')[1];
@@ -174,7 +172,6 @@ const checkTitlesClearScrollBar = async (page: Page) => {
         const titles = [...list.querySelectorAll('.model-section-title')];
 
         return {
-          // Across the top of the list's view, where a virtualized list pins it a little high.
           pinned: titles.some((title) => {
             const { top, bottom } = title.getBoundingClientRect();
 

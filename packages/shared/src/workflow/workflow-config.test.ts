@@ -98,7 +98,6 @@ test('the default workflow is valid, is what settings start with, and is the fix
 test('a stage id is a slug, and names stay short and on one line', () => {
   const at = (change: Partial<WorkflowStage>) => problem(changed({ review: change }));
 
-  // Publish goes back to review by id, so a valid new id on review fails there instead of on id.
   for (const id of ['code-review', 'r2', 'a'.repeat(40)]) {
     expect(at({ id })?.path, id).toEqual(['stages', 6, 'returnsTo']);
   }
@@ -294,7 +293,6 @@ test('work starts at the first stage that runs, and goes on through the ones aft
     'publish',
     'babysit',
   ]);
-  // Work in a stage the workflow no longer runs goes on into every stage it does.
   expect(stageOutline(branchFirst, 'research')).toEqual([
     'research',
     ...ids(enabledStages(branchFirst)),
@@ -333,7 +331,6 @@ test('the shipped workflows sit beside the default until the owner changes them'
     { id: 'default', name: 'Default' },
     { id: 'hotfix', name: 'Hotfix' },
   ]);
-  // Removing every one of them is a change too.
   expect(workflowChoices({ workflow: DEFAULT_WORKFLOW, workflows: [] })).toEqual([
     { id: 'default', name: 'Default' },
   ]);
@@ -366,7 +363,6 @@ test('a Jira ticket follows its key’s workflow whatever its project says, and 
   expect(startingWorkflow(settings, { jiraProjectKey: 'TEST', projectWorkflow: 'other' })).toBe(
     'hotfix',
   );
-  // A key that picks none follows the default, even in a project with its own.
   expect(
     startingWorkflow(settings, { jiraProjectKey: 'GEL', projectWorkflow: 'hotfix' }),
   ).toBeUndefined();
@@ -478,7 +474,6 @@ test('work goes one way through the fork: itself, or split, with the same stages
     'publish',
     'babysit',
   ]);
-  // The worktree comes with Combine when the work is split, since the runs make their own.
   expect(ids(worktreeStages(split, 'split'))).toEqual(['combine']);
   expect(ids(worktreeStages(split))).toEqual(['reproduce', 'implement']);
 });
@@ -534,7 +529,6 @@ test('with Orchestrator off there is no split lane, even in a workflow that has 
   expect(workflowLookup({ workflow: DEFAULT_WORKFLOW })()).toBe(DEFAULT_WORKFLOW);
   expect(ids(effectiveStages(own, {}))).toEqual(DEFAULT_IDS);
   expect(splitStage({ ...DEFAULT_WORKFLOW, stages: effectiveStages(own, {}) })).toBeUndefined();
-  // A workflow keeps the split lane it has, changed or not, when Orchestrator is on.
   expect(withSplitLane(own)).toBe(own);
 });
 
@@ -635,7 +629,6 @@ test('a run never publishes: it hands back before any stage that opens a pull re
 
 test('any stage can name a council by its file name, except the split lane’s own', () => {
   expect(parse(changed({ review: { council: 'co-review' } })).success).toBe(true);
-  // A read-only stage too: whether its council makes changes is known only once it begins.
   expect(parse(changed({ research: { council: 'co/plan' } })).success).toBe(false);
   expect(parse(changed({ research: { council: 'co-plan' } })).success).toBe(true);
 

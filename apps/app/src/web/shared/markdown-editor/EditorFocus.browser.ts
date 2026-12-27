@@ -44,12 +44,9 @@ const vimOn = async (page: Page) => {
   await mode(page, 'insert');
 };
 
-// The text's own element, marked, so a remount would show as a new one without the mark.
 const markText = (page: Page) =>
   text(page).evaluate((element) => element.setAttribute('data-same', 'yes'));
 
-// Whether the key's default, the browser's Save Page, was prevented. A stopped key never reaches
-// the window, so it's read once the whole press is over.
 const watchDefault = (page: Page) =>
   page.evaluate(() => {
     document.body.dataset.prevented = '';

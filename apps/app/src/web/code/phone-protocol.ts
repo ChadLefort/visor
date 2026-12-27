@@ -4,7 +4,6 @@ import { DiffScopeSchema } from '@visor/shared/git/diff-scopes';
 import type { GIT_SIDES } from '@visor/shared/git/git';
 import * as z from 'zod/mini';
 
-// VisorKit decodes `phone-protocol.fixtures.json` to stay in step.
 const ConversationSchema = z.object({ key: z.string(), summary: z.string() });
 
 const ReplySchema = z.object({
@@ -134,7 +133,6 @@ export const PhoneMessageSchema = z.discriminatedUnion('type', [
     forward: z.boolean(),
   }),
   z.object({ type: z.literal('log'), text: z.string() }),
-  // A key the app owns, read by the page because only it knows the editor's Vim mode.
   z.object({ type: z.literal('key'), action: z.string() }),
 ]);
 

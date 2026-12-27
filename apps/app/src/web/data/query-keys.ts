@@ -2,7 +2,6 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 
 declare module '@tanstack/react-query' {
   interface Register {
-    /** The settings a query reads, so saving a change to any of them reads the query again. */
     queryMeta: {
       settings?: readonly (keyof SettingsValues)[];
       links?: true;

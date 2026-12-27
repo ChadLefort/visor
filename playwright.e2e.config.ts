@@ -9,7 +9,6 @@ import { sharedConfig } from './tooling/test-lanes/playwright-shared';
 
 const shared = sharedConfig('e2e');
 
-// Git-ignored, apart from the bench's build so the two never write over each other.
 const build = resolve('apps/app/e2e/.build');
 
 export default defineConfig({

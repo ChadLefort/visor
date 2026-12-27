@@ -9,7 +9,6 @@ export const desktopBridge = (): DesktopBrowserBridge | undefined =>
 
 export const inDesktopApp = () => desktopBridge() !== undefined;
 
-// Every version of the app gives the backend controls to this computer's own pages only.
 const hasBackendControls = (bridge: DesktopBrowserBridge | undefined) =>
   Boolean(bridge?.restartBackend);
 
@@ -27,7 +26,6 @@ const onBridgeReady = (changed: () => void) => {
   return () => window.removeEventListener(BRIDGE_READY, changed);
 };
 
-/** The server render and hydration have no bridge, so the page renders the same until it has taken over. */
 export const useDesktopBridge = () =>
   useSyncExternalStore(onBridgeReady, desktopBridge, () => undefined);
 

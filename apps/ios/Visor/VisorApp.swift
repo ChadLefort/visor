@@ -51,7 +51,6 @@ struct VisorApp: App {
             Task { await ErrorReporting.ask(app.homeClient) }
           }
         }
-        // Keyed on the home Visor too, so switching to another one registers this phone there.
         .task(id: app.signedOut ? nil : app.homeClient?.server.origin) {
           guard !app.signedOut else { return ErrorReporting.stop() }
 

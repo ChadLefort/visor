@@ -26,7 +26,6 @@ struct AddProjectButton: View {
     open = true
   }
 
-  /// A backend on this Mac takes a directory from the system's own panel; one elsewhere has its path typed.
   private func choose(scan: Bool) {
     guard app.client?.server.isLoopback == true else {
       step = .type(scan: scan)

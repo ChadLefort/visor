@@ -99,10 +99,6 @@ const runAgent = (transcript: TranscriptContext, asks?: string) => {
     : fauxAssistantMessage('Done.');
 };
 
-// The conversation that splits: it reports its first stage with split, proposes the lines, and in
-// the Run stage tries to report it whenever a run's report wakes it. The owner's "Tell <run>:
-// <message>" goes to that run.
-// With `loop`, it goes on past Combine and, at Review, sends the API part back once.
 const loopAgent = (transcript: TranscriptContext, stage: string | undefined, loaded: boolean) => {
   const lastText = textOf(
     transcript.messages.at(-1) ?? { role: 'user', content: '', timestamp: 0 },
@@ -563,7 +559,6 @@ test('a project chat and a chat with no project start runs and stay chats, with 
     stagePlan: ['research'],
   });
 
-  // A chat's generated key would make long branch names, so its runs' start from its title.
   const [run] = (await app.split.startSplit(project.key))?.runs ?? [];
   const stem = `split-this-${project.key.slice(5, 9)}`;
 
@@ -719,7 +714,6 @@ test('the orchestrator hears what its runs handed back, sends a part back from R
   await app.jira.createTicket({ key: 'PROJ-1', summary: 'Two parts', description: '' });
   await settle(app, 'PROJ-1');
 
-  // Going back needs a worktree, which the scripted agent never prepares.
   const id = await app.conversations.conversationId('PROJ-1');
 
   await app.harness.commit(async (tx) => {
@@ -975,7 +969,6 @@ test("Combine stacks a chat's runs that handed back in one more run, in the orde
 
   await handedBack(app, key);
 
-  // The scripted runs make no branches; these stand in for theirs.
   const id = await app.conversations.conversationId(key);
 
   const seed = (project?: string) =>

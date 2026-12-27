@@ -256,7 +256,6 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
     return;
   }
 
-  // A nested script reports its own errors, and what can't be parsed can't be checked.
   if (node.type === 'Script' && node.errors?.length) owner.unsupported.push('a syntax error');
 
   if (assigns && (node.type === 'Script' || node.type === 'CompoundList')) {
@@ -287,13 +286,6 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
   forEachChild(node, (child) => next(child));
 };
 
-/**
- * A script's commands as bash reads them, parsed by unbash. Without `loops`, a loop's variable is
- * as unknown as any other, as for a script handed on by one that sets IFS. With `assigns`, a plain
- * `name=value` statement binds its variable for the statements after it, as a loop does. Comments
- * and quoted heredoc bodies aren't commands; the syntax a compound statement holds itself, like a
- * redirect after a loop, comes as a command with no words.
- */
 export const shellCommands = (script: string, loops = true, assigns = false) => {
   const root = emptyCommand();
 

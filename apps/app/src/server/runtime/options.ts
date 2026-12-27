@@ -59,7 +59,6 @@ export type ApplicationOptions = {
   keptUsage?: KeptUsageRows;
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;
-  /** Pi's models load once this settles, or when first asked for; without it, at once. */
   modelsAfter?: Promise<unknown>;
   managedCli?: (sourceRepo: string) => ManagedCli;
   signal?: AbortSignal;
@@ -85,7 +84,6 @@ export type ApplicationOptions = {
   integrationCommands?: {
     gh?: GhCommand;
     jiraRest?: JiraRest;
-    /** Whether Jira's REST API can be asked now; without it, always. */
     jiraReady?: () => boolean;
     github?: GithubFetch;
     deploy?: DeployJson;
@@ -124,6 +122,5 @@ export type ApplicationOptions = {
   trash?: (paths: readonly string[]) => Promise<void>;
   siteHost?: () => SiteHost | undefined;
   releases?: ReleaseSource;
-  /** Stateless APNs relay URL for iPhone push notifications; empty disables the relay. */
   apnsRelayUrl?: string;
 };

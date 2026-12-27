@@ -43,7 +43,6 @@ export const Takeover = ({
   const { feed, retry } = useCameraFeed(camera, true);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  // Modal, so it sits above everything else on the page, night included, and holds the focus.
   useEffect(() => {
     const opened = dialog.current;
 

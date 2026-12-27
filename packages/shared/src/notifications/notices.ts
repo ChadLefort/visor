@@ -18,8 +18,6 @@ export type TaskNotice = {
   status: Ticket['status'];
 };
 
-// A ticket leads with its key. A local task or chat has only a generated id, so it leads with its
-// summary, and the state takes the detail line that would have repeated it.
 const wording = (ticket: TicketState, state: string, detail = ticket.summary) => {
   if (isTicketKey(ticket.key)) return { title: `${ticket.key} · ${state}`, detail };
 
@@ -29,7 +27,6 @@ const wording = (ticket: TicketState, state: string, detail = ticket.summary) =>
   };
 };
 
-// The id changes whenever the ticket needs the owner again, so each new need notifies once.
 const notice = (ticket: TicketState, stage: string): TaskNotice | undefined => {
   const base = { target: { ticket: ticket.key }, status: ticket.status };
   const step = `${ticket.stage}:${ticket.results.length}`;
@@ -84,7 +81,6 @@ const pending = <Item extends TicketState>(
   now: number,
 ) =>
   tickets.flatMap((ticket) => {
-    // A run reports to the conversation that started it, which stands in for it.
     const item =
       isSnoozed(ticket, now) || ticket.archivedAt || ticket.runOf
         ? undefined
@@ -122,7 +118,6 @@ export const newNotices = (seen: Set<string>, notices: TaskNotice[]) => {
 
   for (const item of notices) seen.add(item.id);
 
-  // Keep reconnect deduplication bounded during long-running desktop sessions.
   while (seen.size > 500) {
     const oldest = seen.values().next().value;
 

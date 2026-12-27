@@ -86,7 +86,6 @@ final class ConversationModel {
     didSet { if let ticket { markSeen(ticket) } }
   }
 
-  /// The dashboard already has this chat's ticket, so the title and stages are there while its messages load.
   func learn(from app: AppModel) {
     guard instance == nil, let known = app.conversation(key) else { return }
 
@@ -400,7 +399,6 @@ final class ConversationModel {
     }
   #endif
 
-  /// `call` with what it has printed so far, which the transcript's items leave out.
   func current(_ call: ToolCall) -> ToolCall {
     guard let live = call.live else { return call }
 
@@ -456,7 +454,6 @@ final class ConversationModel {
     }
   }
 
-  // Matches web useConversationSeen: the server owns seen state (and older servers omit unseenCompletion on snapshots).
   private func markSeen(_ ticket: Ticket) {
     guard inView, let completion = ticket.completion?.id, let client, let app else { return }
 

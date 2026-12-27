@@ -39,7 +39,6 @@ const callbackCode = (input: string, state: string) => {
 
 type Callback = { server: Server; code: Promise<string> };
 
-// Waits for the sign-in page to send the browser back. Nothing from the address is shown again.
 const listenForCallback = (state: string, port: number) =>
   new Promise<Callback>((resolve, reject) => {
     let settle: (code: string) => void = () => {};
@@ -99,10 +98,6 @@ const stopping = (signal: AbortSignal) =>
 
 type LoginOptions = { port?: number };
 
-/**
- * ChatGPT's sign-in for images. The page sends the browser back to this machine, so on a machine
- * across the network the owner pastes the address it ended up on instead.
- */
 export const imageLogin = async (
   interaction: ProviderAuthInteraction,
   { port = CALLBACK_PORT }: LoginOptions = {},
@@ -111,10 +106,7 @@ export const imageLogin = async (
   const state = randomBytes(32).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');
 
-  const callback = await listenForCallback(state, port).catch(
-    () =>
-      /* When the loopback callback cannot bind, the login can still use pasted input. */ undefined,
-  );
+  const callback = await listenForCallback(state, port).catch(() => undefined);
 
   try {
     interaction.notify({ type: 'auth_url', url: signInPage(state, verifier) });

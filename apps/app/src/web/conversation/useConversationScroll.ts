@@ -48,9 +48,7 @@ type Follow = {
   changedAt: number;
   pull: number;
   nudgedAt: number;
-  /** A pointer is down in the transcript, so what it focuses is the click's to decide. */
   pressing: boolean;
-  /** Where a finger started, and its highest point since, as dragging down from there is up. */
   touch?: { x: number; y: number };
 };
 
@@ -75,8 +73,6 @@ export const fromEnd = (element: HTMLElement) =>
 
 const atEnd = (element: HTMLElement) => fromEnd(element) < 1;
 
-// Whether moving up from `target` scrolls the transcript, rather than something inside it that can
-// still go up or keeps its scrolling to itself, or a transcript already at its top.
 const scrollsUp = (target: EventTarget | null, viewport: HTMLElement) => {
   for (
     let element = target instanceof Element ? target : null;
@@ -145,8 +141,6 @@ const pin = (
   synchronize(element, follow, setLocation);
 };
 
-// Opening something earlier keeps it in view; opening the latest output keeps following it, and
-// closing anything leaves following as it was. Decided before it opens and the observer pins.
 const holdEarlierOpen = (
   element: HTMLDivElement,
   target: EventTarget | null,
@@ -236,7 +230,6 @@ const useFollowOnResize = (
 
     if (element.firstElementChild) observer.observe(element.firstElementChild);
 
-    // What comes and goes around the transcript, like the composer's buttons, resizes its box.
     const changes = new MutationObserver(() => {
       follow.current.changedAt = performance.now();
     });
@@ -277,7 +270,6 @@ const useOwnerScroll = (viewport: RefObject<HTMLDivElement | null>, follow: RefO
 
     if (!scrollsUp(event.target, element)) return;
 
-    // Each nudge is pinned back, so one doesn't add to the next.
     if (event.timeStamp - state.nudgedAt > NUDGE_MS) state.pull = 0;
 
     state.pull +=

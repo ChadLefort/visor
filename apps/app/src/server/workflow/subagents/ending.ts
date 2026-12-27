@@ -54,7 +54,6 @@ const readTurn = async (tx: Tx, child: ConversationId, from: EntryId) => {
     );
 
     for (const entry of page.items) {
-      // Bookkeeping entries carry nothing the model saw, so the turn ended on the newest that does.
       if (!entry.model) continue;
 
       if (last) ended = lastCall(entry);

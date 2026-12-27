@@ -7,7 +7,6 @@ import { readOperation } from '../status';
 
 export type Kind<K extends GitAction['kind']> = Extract<GitAction, { kind: K }>;
 
-// Keeps Git's default messages during rebase, revert, cherry-pick and continue without opening an editor.
 export const NO_EDITOR = { GIT_EDITOR: 'true' };
 
 export const DIRTY = 'Commit or discard the changes to tracked files first.';

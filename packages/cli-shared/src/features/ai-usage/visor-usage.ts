@@ -12,7 +12,6 @@ import * as z from 'zod/mini';
 import { switchedOff } from './providers';
 import type { ProviderResult } from './types';
 
-// The TUI lists Claude Code's login under Anthropic.
 const resultOf = ({ providerId, account, state }: ProviderUsageSnapshot): ProviderResult[] => {
   const family = providerId ? providerUsageFamily(providerId) : null;
 
@@ -39,7 +38,6 @@ const resultOf = ({ providerId, account, state }: ProviderUsageSnapshot): Provid
       ...(account.readings ? { readings: account.readings } : {}),
       ...(account.banked ? { banked: account.banked } : {}),
       ...(account.errorReason ? { errorReason: account.errorReason } : {}),
-      // A re-check in flight marks the account stale until it lands; only a failed one counts.
       ...(account.stale && state !== 'loading' ? { staleObservedAt: account.observedAt } : {}),
       ...(account.errorCode === 'SIGN_IN_REQUIRED' ? { signInRequired: true } : {}),
       ...(account.accountName ? { accountName: account.accountName } : {}),
@@ -67,7 +65,6 @@ export const readVisorUsage = async (
   try {
     stdout = await readDurableCli(['usage']);
   } catch {
-    // Visor isn't installed or running, or is older than this command.
     return undefined;
   }
 

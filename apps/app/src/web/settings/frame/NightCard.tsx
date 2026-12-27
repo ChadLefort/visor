@@ -33,7 +33,6 @@ type TimeProps = {
   onCommit: (value: string) => void;
 };
 
-// A time that saves once it's whole and the owner leaves the field, never half-typed.
 const TimeBox: FC<TimeProps> = ({ label, value, onCommit }) => {
   const [draft, setDraft] = useState<Time | null>();
 
@@ -157,7 +156,6 @@ const NowMark: FC = () => {
   return (
     <>
       <span className="sp-now" style={{ left: share(minutes) }} aria-hidden="true" />
-      {/* Past the middle of the day the label reads to the left of the line, so it stays in the card. */}
       <span
         className="sp-now-label"
         data-flip={minutes > DAY / 2 ? '' : undefined}

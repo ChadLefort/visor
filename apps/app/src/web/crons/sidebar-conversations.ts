@@ -43,7 +43,6 @@ const cronConversations = (dashboard: Dashboard | undefined, archived: readonly 
 
   const linked = new Set(recorded.map(({ chat }) => chat.key));
 
-  // Active chats can precede their run record, and history only retains the last 20 runs.
   const unrecorded = [...chats.values()]
     .filter((chat) => chat.origin === 'cron' && !linked.has(chat.key))
     .map((chat): CronConversation => ({ chat, name: chat.summary }));

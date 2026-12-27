@@ -8,7 +8,6 @@ export type RegistryEntity = {
   device?: string;
   area?: string;
   platform?: string;
-  /** Its name in the registry, set by the owner, and the name its integration gave it. */
   name?: string;
   originalName?: string;
   /** Whether its name is its own under its device's, like "Battery" on "Front door lock". */
@@ -23,12 +22,10 @@ export type RegistryEntity = {
 
 export type RegistryDevice = {
   id: string;
-  /** The owner's name for it, else its own. */
   name?: string;
   area?: string;
   manufacturer?: string;
   model?: string;
-  /** Its identifiers, each as JSON, to compare with another device's. */
   identifiers: string[];
 };
 

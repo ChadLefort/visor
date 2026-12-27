@@ -1,7 +1,5 @@
 import Foundation
 
-/// Someone on a Jira issue. Their photo is an https address the server fetches through
-/// `/api/jira/avatar`, since the phone can't sign in to Jira itself.
 public struct JiraPerson: Decodable, Sendable, Hashable, Identifiable {
   public let accountId: String
   public let name: String
@@ -49,8 +47,6 @@ public struct JiraIssue: Decodable, Sendable, Hashable, Identifiable {
   public var id: String { key }
   public var updatedDate: Date { ISO8601.date(updated) ?? .distantPast }
 
-  /// The issue as it shows while a move to `status` is on its way to Jira: by the new status's name,
-  /// as the web's card does, since its id isn't known until Jira answers.
   public func moved(to status: String, category: String?) -> JiraIssue {
     var next = self
 
@@ -97,7 +93,6 @@ public struct JiraIssueDetail: Decodable, Sendable, Hashable {
       comments
   }
 
-  // The issue's own fields sit beside the rest, as the server spreads them.
   public init(from decoder: any Decoder) throws {
     let container = try decoder.container(keyedBy: CodingKeys.self)
 
@@ -234,7 +229,6 @@ public struct JiraBoard: Decodable, Sendable, Hashable {
 
   private var building: [String] { lanes.filter { $0.stage == "building" }.map(\.name) }
 
-  /// Whether a status maps to Building, so there's somewhere for a ticket to start.
   public var startsWork: Bool { !building.isEmpty }
 
   public var assignedEmpty: String {

@@ -151,7 +151,6 @@ const isWebview = (element: HTMLElement): element is WebviewElement => 'loadURL'
 const LOAD_CHECK_MS = 1000;
 const LOAD_TRIES = 5;
 
-// Views whose page has loaded once, which a view Chrome never gave a browser never joins.
 const loadedViews = new WeakSet<WebviewElement>();
 const veils = new WeakMap<WebviewElement, ReturnType<typeof setTimeout>>();
 
@@ -282,7 +281,6 @@ type Check = { element: WebviewElement; deliver: () => void; timer: ReturnType<t
 
 const checks = new Map<string, Check>();
 
-// A page that posts and then closes, as a sign-in popup does, keeps its tab until it has confirmed.
 const closing = new Map<WebviewElement, () => void>();
 
 const CHECK_MS = 2000;
@@ -364,7 +362,6 @@ const sending = new Set<WebviewElement>();
 // Firebase's handler resends 3 s after the preload's acknowledgement, so cancel just before.
 const FRAME_MS = 2800;
 
-// The backend checks both origins again with Chrome before it delivers.
 const toFrame = (key: string, slot: Slot, message: FrameMessage, handlers: ViewHandlers) => {
   const { link, tab, element } = slot;
   const frame = link?.frames[message.frame];
@@ -597,7 +594,6 @@ const popupFrames = (ticket: TicketViews, frames: OpenerFrame[]) => {
   return free || popups < MAX_POPUP_VIEWS ? frames : [];
 };
 
-// A closed browser keeps its profile, so the next one in these views is still signed in.
 const free = (key: string, ticket: TicketViews, browser: Ticket['browser']) => {
   const ids = new Set(browser?.tabs.map((tab) => tab.id) ?? []);
 
@@ -622,7 +618,6 @@ const free = (key: string, ticket: TicketViews, browser: Ticket['browser']) => {
   if (!browser) Object.assign(ticket, { active: undefined, browserId: undefined });
 };
 
-// At home no ticket's own profile may pass for a linked one.
 const viewProfile = (ticket: Ticket, directories: ReadonlySet<string>, elsewhere: boolean) => {
   if (!drawsHere(ticket.browser, elsewhere)) return undefined;
 
@@ -792,7 +787,6 @@ const shownRect = (slot?: HTMLElement) => {
   return rect.width > 0 && rect.height > 0 ? rect : undefined;
 };
 
-// The pane says which tab it shows, so a stale refresh can't swap the view under it.
 const placeDesktopBrowser = (key: string, slot?: HTMLElement, tab?: string) => {
   const active = tab
     ? views.get(key)?.slots.find((candidate) => candidate.tab === tab)

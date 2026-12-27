@@ -2,7 +2,6 @@ import Testing
 
 @testable import VisorKit
 
-/// The addresses `packages/shared/src/images/github-images.test.ts` checks too.
 private struct GitHubImageCases: Decodable {
   struct Allowed: Decodable {
     let source: String

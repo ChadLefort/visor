@@ -80,7 +80,6 @@ public struct UploadedFile: Codable, Sendable, Hashable, Identifiable {
 }
 
 extension VisorClient {
-  /// A terminal's upload belongs to no conversation, so Visor keeps it apart for Settings to clear.
   public func upload(_ file: URL, name: String, terminal: Bool = false) async throws -> UploadedFile {
     try await post(
       Self.path("/api/uploads", [(key: "name", value: name)] + (terminal ? [(key: "terminal", value: "1")] : [])),

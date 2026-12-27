@@ -122,7 +122,6 @@ const useComposerCommands = ({
       compact: (instructions) => action.mutate({ action: 'compact', instructions }),
       addTodo: (subject) => todo.mutate(subject),
       btw: (question) => btw.mutate(question),
-      // A command's message is sent once, so it needs no retry id.
       send: (text) => {
         if (text && authenticated && !send.isPending) {
           send.mutate({ content: text, requestId: crypto.randomUUID(), images, fileMentions });
@@ -179,8 +178,6 @@ const stopControl = (
   };
 };
 
-// The conversation's model can't run, so a message to it opens the picker instead; one that
-// leads with another model switches to that first, and a subagent has its own.
 const useModelBlock = ({ ticket, agent }: ComposerProps) => {
   const opener = useModelPickerOpener();
   const runnable = useModelCatalog(ticket.key).data?.runnable;
@@ -209,8 +206,6 @@ const useMentionSubmit = ({ ticket, agent, draft }: ComposerProps, block: ModelB
 
     event.preventDefault();
 
-    // A picker that can't open just now, like one waiting on its catalog, lets the send go, and
-    // the server says why it won't run.
     if (block.blocked && !intent.steer && !intent.switchTo && block.openPicker()) return;
 
     if (!intent.steer) {
@@ -236,7 +231,6 @@ const useMentionSubmit = ({ ticket, agent, draft }: ComposerProps, block: ModelB
 
 const useComposer = (props: ComposerProps) => {
   const { ticket, onNewChat, draft, runningShell } = props;
-  // Picks still on their way show here too; a message's own switch still goes from what Pi has.
   const agent = useAgentPicks(ticket.key).show(props.agent);
   const action = useTicketAction(ticket.key);
   const stopShell = useStopShell(ticket.key);

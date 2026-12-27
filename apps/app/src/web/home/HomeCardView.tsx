@@ -18,7 +18,6 @@ import { weatherCondition } from './weather';
 import { NoWeather, WeatherCard } from './WeatherCard';
 import { WorkingCard } from './WorkingCard';
 
-// The cards Home doesn't start with load with the first one of their kind.
 const ServerCard = lazy(() =>
   import('./ServerCard').then((module) => ({ default: module.ServerCard })),
 );

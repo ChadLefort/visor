@@ -217,10 +217,6 @@ export type TestProject = {
   readText: (path: string) => Promise<string | undefined>;
 };
 
-/**
- * The command for one test, or the whole file with no names. Nothing if this project doesn't say
- * how it runs tests: guessing could run something else, or fetch a runner it doesn't use.
- */
 export const testCommand = async (
   { files, path, readText }: TestProject,
   names?: readonly TestName[],

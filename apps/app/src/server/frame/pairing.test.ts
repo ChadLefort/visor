@@ -119,7 +119,6 @@ describe('frame pairing', () => {
     expect(await pairings.authorize(undefined)).toBeUndefined();
     expect(await pairings.authorize('short')).toBeUndefined();
 
-    // One character off: a token already ending in A ends in B instead.
     const off = paired.token.endsWith('A') ? 'B' : 'A';
 
     expect(await pairings.authorize(`${paired.token.slice(0, -1)}${off}`)).toBeUndefined();

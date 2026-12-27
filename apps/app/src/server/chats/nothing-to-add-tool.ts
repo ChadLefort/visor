@@ -12,7 +12,6 @@ export const nothingToAddTool = defineTool({
   callers: ['model'],
   replay: 'safe',
   execute: async (_args, api, context) => {
-    // A subagent's turn ends in its report, which its primary is waiting on.
     if ((await readOwner(api, api.conversationId, context)) !== api.conversationId) {
       throw new Error(
         'Only the main conversation ends a turn this way. End yours with your report.',

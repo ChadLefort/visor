@@ -45,7 +45,6 @@ class EntitySheet(
     val state = actions.pending.state(entity.id, entity.state, now)
     val place = store.home?.areas?.firstOrNull { it.id == entity.area }?.name
     val lasted = Entities.lastedSince(entity, state, now, formats)
-    // Built again only when what it shows changes, so a tap's press isn't lost to a redraw.
     val key = listOf(entity, state, lasted, code, ui.tokens)
     if (key == shown) return
     shown = key
@@ -64,8 +63,6 @@ class EntitySheet(
       EntityKind.ALARM -> Entities.stateText(entity)
       else -> lasted
     }
-    // The state's word in lower case after the room ("Kitchen, on for 12 m"); a person's place is
-    // a name, so it keeps its case.
     val after = if (place != null && entity.kind != EntityKind.PERSON) line?.replaceFirstChar { it.lowercaseChar() } else line
     modal.subtitle.say(listOfNotNull(place, after).joinToString(", "))
   }

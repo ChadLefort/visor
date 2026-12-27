@@ -49,8 +49,6 @@ class ItemModal(
   private val openChat = ui.button("Open conversation", primary = true, height = 60f, size = 19f)
   private var kind: DetailKind? = null
   private var id: String? = null
-  // The item as Today last listed it, so the card doesn't empty when an event ends or a ticked
-  // to-do leaves the list.
   private var lastEvent: Event? = null
   private var lastTodo: Todo? = null
   private var calendarItem: CalendarItem? = null
@@ -344,8 +342,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
   override val view: FrameLayout = ui.layer()
   private val screen = ui.column()
   private val linkCard = LinkCard(ui)
-  // Each message's row, made once from its words (a reply's from its markdown, parsed once): a
-  // poll that brings a new message makes its row, and the rest go back as they were.
   private val rows = HashMap<String, Pair<ChatMessage, View>>()
   private val header = DetailHeader(ui, onBack, "Back to Today")
   private val on = ui.layer()
@@ -530,7 +526,6 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
 
   private fun renderBar(ready: Boolean) {
     val satellite = listening?.first
-    // Voice answers only this Visor's chats, so one on a linked instance is only read here.
     val on = chat?.on
     lock.shown(satellite == null)
     ring.shown(satellite != null)
@@ -681,7 +676,6 @@ class LinkCard(private val ui: Ui) {
     if (known == null) encode(href)
   }
 
-  // A long address's code takes a moment on the frame: never on the main thread.
   private fun encode(text: String) {
     Thread {
       val code = Qr.encode(text)

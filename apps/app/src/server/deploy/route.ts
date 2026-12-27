@@ -15,8 +15,6 @@ const encoder = new TextEncoder();
 const LOST_PARTWAY =
   'Visor lost touch with visor partway through, so more workflows may have started. Recent deploys shows what did.';
 
-// Each workflow reaches the page as visor starts it. A page that goes away stops hearing about
-// the rest, but the deploy carries on.
 const streamDispatch = (app: Deploys, selection: DeploySelection) => {
   let open = true;
   let started = false;
@@ -38,7 +36,6 @@ const streamDispatch = (app: Deploys, selection: DeploySelection) => {
       void app.deploy
         .dispatch(selection, send)
         .catch((error: unknown) => {
-          // Once a workflow has gone out, a failure can't promise the rest didn't.
           if (started) return send({ type: 'error', message: LOST_PARTWAY });
 
           send({
@@ -82,7 +79,6 @@ export const createDeployRoutes = (app: Deploys) =>
       c.json(await app.deploy.plan(c.req.valid('json'), c.req.raw.signal)),
     )
     .post('/deploy/dispatch', jsonBody(DeploySelectionSchema), (c) => {
-      // Refused before anything streams, so the page knows nothing new started.
       if (app.deploy.busy()) return c.json({ error: DEPLOY_BUSY }, 409);
 
       return streamDispatch(app, c.req.valid('json'));

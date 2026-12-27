@@ -30,7 +30,6 @@ import { extensionPick, extensionTicket as ticket } from './extension-draft.fixt
 import { ExtensionReceiver } from './ExtensionReceiver';
 import { BrowserExtensionSettings } from './settings/BrowserExtensionSettings';
 
-// Fixture pages leave out tokens.css, so the touch target their rules read is set here.
 document.documentElement.style.setProperty('--touch-target', '44px');
 
 export const extensionDraftDesktop = () =>
@@ -202,7 +201,6 @@ export const ExtensionDraftWindow = ({ signedOut }: { signedOut: boolean }) => {
       <Button data-close-desktop onPress={() => setMounted(false)}>
         Close desktop
       </Button>
-      {/* A sign-in page has no workspace, only the receiver every page mounts. */}
       {mounted && !signedOut && <Outlet />}
     </>
   );

@@ -77,7 +77,6 @@ export const TerminalChatQuestionItemSchema = z.strictObject({
 
 export type TerminalChatQuestionItem = z.infer<typeof TerminalChatQuestionItemSchema>;
 
-/** `tui-menu` for Claude Code, Pi and Codex menus, `tui-form` for OpenCode's form, `prompt` as a message. */
 export const TerminalChatQuestionSubmitModeSchema = z.enum(['tui-menu', 'tui-form', 'prompt']);
 
 export type TerminalChatQuestionSubmitMode = z.infer<typeof TerminalChatQuestionSubmitModeSchema>;
@@ -85,7 +84,6 @@ export type TerminalChatQuestionSubmitMode = z.infer<typeof TerminalChatQuestion
 export const TerminalChatQuestionSchema = z.strictObject({
   id: z.string(),
   submitMode: TerminalChatQuestionSubmitModeSchema,
-  /** Whether a review follows the last answer; unset, after several questions or a form's multi-select. */
   confirm: z.optional(z.boolean()),
   questions: z.array(TerminalChatQuestionItemSchema).check(z.minLength(1)),
 });
@@ -162,10 +160,6 @@ export type TerminalChatHarnessCommands = {
   directModelSwitch: boolean;
   resumePicker: string;
   directResume: boolean;
-  /**
-   * The command that picks how hard the agent thinks, and the levels it takes after a space. With
-   * no levels it only opens the agent's own picker. Left out where the agent has no such command.
-   */
   thinking?: { command: string; levels: readonly ThinkingLevel[] };
   menu: readonly AgentCommand[];
 };
@@ -449,10 +443,6 @@ export const TerminalChatSnapshotSchema = z.strictObject({
   mark: z.string(),
   name: z.string(),
   interrupt: TerminalChatInterruptSchema,
-  /**
-   * What the agent shown is doing: Rex reports a session's, and a subagent's transcript says its own.
-   * A Visor shell's session has none.
-   */
   status: z.optional(RexStatusSchema),
   promptId: z.optional(RexPromptIdSchema),
   error: z.optional(z.string()),

@@ -50,7 +50,6 @@ const REQUESTS: Request[] = [
   ['GET', '/api/tests/today', 200, 16],
 ];
 
-// Already there when somebody looks, and the pause before each one after.
 const EARLIER = 4;
 const PAUSES_MS = [480, 590, 430, 560, 520];
 
@@ -68,7 +67,6 @@ const RESTARTED = [
   `${GREEN}Cake delivered to chamber 09${RESET}\r\n`,
 ];
 
-/** A terminal that keeps what was printed, for whoever opens it later. */
 const playedScreen = (greeting: string[] = []) => {
   const listeners = new Set<(text: string) => void>();
   let screen = greeting.map((line) => `${line}\r\n`).join('');
@@ -91,7 +89,6 @@ const playedScreen = (greeting: string[] = []) => {
 
 const hooks = () => ({ streams: new Set<() => void>(), authorized: async () => true });
 
-/** Just the Rex part of another machine's Visor, for an app that shows its sessions. */
 const serveRex = (socket: string) =>
   Bun.serve({
     hostname: '127.0.0.1',
@@ -123,7 +120,6 @@ const playApi = () => {
   let cakeMissing = true;
   let at = 0;
 
-  // Every third line is about the cake, and nothing once there is one.
   const nextLine = () => {
     at += 1;
 
@@ -137,7 +133,6 @@ const playApi = () => {
   const earlier = Array.from({ length: EARLIER }, nextLine).filter((line) => line !== undefined);
   const api = playedScreen([...BACK_END, ...earlier]);
 
-  // Requests only come in while somebody looks, so the pane never fills up before.
   const serve = () => {
     const line = api.watched() ? nextLine() : undefined;
 
@@ -191,10 +186,6 @@ const playedRex = async (home: string, { btop, api, shell, typing }: Played) => 
   });
 };
 
-/**
- * Another machine's Rex with one session: btop, the site's API and a shell, all three played. An oven
- * is stuck and chamber 09 gets no cake, until somebody restarts the oven in the shell.
- */
 export const startDemoDevServers = async (
   home: string,
   appearance: Appearances,

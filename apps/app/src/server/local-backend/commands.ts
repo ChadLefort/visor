@@ -115,7 +115,6 @@ export const shareBackend = async (
   const privateKeyFile = overrides.privateKeyFile ?? tls.privateKey;
   const given = overrides.certificateFile !== undefined || overrides.privateKeyFile !== undefined;
 
-  // Without the owner's own files, the backend shares with the certificate Visor issues itself.
   const files = await Promise.all(
     [certificateFile, privateKeyFile].map((path) => access(path)),
   ).then(

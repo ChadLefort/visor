@@ -57,10 +57,6 @@ export const subagentFilesOptions = (project?: string) =>
       ),
   });
 
-/**
- * After a definition changes: which one wins can change in every project's list, and the `@` menu
- * offers what's there now.
- */
 export const refreshSubagents = (client: QueryClient) =>
   Promise.all([
     client.invalidateQueries({ queryKey: [...INSTRUCTIONS_KEY, 'subagents'] }),

@@ -57,7 +57,6 @@ import {
 import { createGithubFetch } from './rest';
 import type { GithubFetch } from './rest';
 
-// The pulls and runs views poll together, so they share one read of the owner's pull requests.
 const AUTHORED_FRESH = 15_000;
 
 const DIFF_KEPT = 10 * 60_000;
@@ -77,7 +76,6 @@ const HIDDEN: Record<GithubRepositories, string> = {
   organizations: "This instance shows only your organizations' repositories.",
 };
 
-// Whether a repository's owner is the signed-in account, which GitHub compares without case.
 const own = (login: string, repository: string) =>
   Boolean(login) && splitRepository(repository).owner.toLowerCase() === login.toLowerCase();
 
@@ -328,7 +326,6 @@ export const createGithubPanel = (
           return images.get(original);
         };
 
-        // A pull with ten images asks ten times as it opens, which shouldn't run gh ten times.
         const target =
           imageSources.get(`${repository}#${number}`)?.get(original) ?? (await resolve());
 

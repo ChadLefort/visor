@@ -16,10 +16,6 @@ type ForkState = {
   latest?: string;
 };
 
-/**
- * The fork to ask for: after a failure the same request and checkpoint, so a session the server
- * already made comes back; the first fork; and a new one once the conversation has moved on.
- */
 export const nextFork = ({ failed, idle, outdated, requestId, latest }: ForkState) => {
   if (failed) return failed;
 

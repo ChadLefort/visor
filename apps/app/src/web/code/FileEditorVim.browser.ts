@@ -4,7 +4,6 @@ import {
   whichKey,
 } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 
-// In a real browser: Vim's yanks, gs and :ask hand lines to the agent from the Code view.
 import {
   boxLabel,
   chips,
@@ -65,12 +64,10 @@ test('gs picks out a line, a selection or a text object, for the agent alone', a
   await expect(chips(page)).toHaveCount(3);
   await expect(chips(page).nth(2)).toHaveText('src/app.ts:3');
 
-  // An `a` text object works too, which an operator ending in `a` couldn't do.
   await keys(page, 'gsag');
   await expect(chips(page)).toHaveCount(4);
   await expect(chips(page).nth(3)).toHaveText('src/app.ts:1-3');
 
-  // It takes the agent's copy without touching what `p` would paste, or the clipboard.
   expect(await clipboard()).toBe('');
   await keys(page, 'p');
   await drawn(page);

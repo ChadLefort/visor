@@ -13,7 +13,6 @@ type Clock = { downSince?: number; visibleSince: number };
 const connectionHealth = ({ downSince, visibleSince }: Clock, now: number): ConnectionHealth => {
   if (downSince === undefined) return 'live';
 
-  // Time put away doesn't count: the app was off screen, not waiting.
   const down = now - Math.max(downSince, visibleSince);
 
   if (down < QUIET_MS) return 'live';

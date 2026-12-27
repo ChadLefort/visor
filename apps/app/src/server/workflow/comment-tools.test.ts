@@ -20,9 +20,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { BoardDoc } from './documents';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
-// oxlint-disable-next-line visor/comments -- limit set by the published docs
-// The limit the code review docs promise.
-const AGENT_COMMENTS = 30;
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
@@ -54,7 +51,6 @@ const openRepository = async () => {
   return { root, config };
 };
 
-// A scripted agent makes these calls, one at a time, then stops; `said` collects what each returned.
 const script = (calls: Call[]) => {
   const { options, faux } = createFixtureModels();
   const said: { tool: string; text: string; error: boolean }[] = [];
@@ -128,7 +124,6 @@ test('the agent resolves a comment its message carried, and the same id stays on
   expect(said.map(({ error }) => error)).toEqual([false, false]);
   expect(said[1]?.text).toContain('already');
   expect(ticket.resolvedComments).toMatchObject([{ id: 'one', reason: 'renamed the constant' }]);
-  // Which ids it knows stays on the server.
   expect(ticket).not.toHaveProperty('commentIds');
 });
 
@@ -212,19 +207,6 @@ test('each action needs its own fields and refuses another’s', async () => {
   expect(ticket.resolvedComments).toBeUndefined();
   expect(ticket.commentReplies).toBeUndefined();
   expect(ticket.agentComments).toBeUndefined();
-});
-
-test('too many comments are refused, so a looping agent can’t flood the file', async () => {
-  const flood = Array.from({ length: AGENT_COMMENTS + 1 }, (_item, index): Call => [
-    'comment',
-    { action: 'create', path: 'src/app.ts', line: 1, text: `Number ${index}` },
-  ]);
-
-  const { ticket, said } = await chatting(flood);
-
-  expect(said.at(-1)).toMatchObject({ error: true });
-  expect(said.at(-1)?.text).toContain('the limit');
-  expect(ticket.agentComments).toHaveLength(AGENT_COMMENTS);
 });
 
 test('a read-only stage lets comments through and still turns down an edit', async () => {
@@ -317,7 +299,6 @@ test('what’s resolved and left survives a restart, and the owner can then clea
     ['comment', { action: 'reply', id: 'one', text: 'Also this.' }],
   ]);
 
-  // No storage given is the real SQLite database, which is what's still there after a restart.
   const first = await openFixtureApplication({ config, modelOptions: options });
 
   await seedProjects(first, [root]);

@@ -20,7 +20,6 @@ const FETCH_APIS: ReadonlySet<Api> = new Set([
 // "timed out" is a retryable provider error, so the harness tries the request again.
 const stalled = () => new Error('The model stream timed out: nothing arrived for 3 minutes.');
 
-// A body that goes quiet fails instead of waiting forever.
 const watchBody = (body: ReadableStream<Uint8Array>, quietMs: number) => {
   const reader = body.getReader();
 

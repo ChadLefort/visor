@@ -23,7 +23,6 @@ export const projectRuntime = async (
   return vm === folder ? { workspaceRuntime: 'vm' } : { workspaceRuntime: 'vm', vm };
 };
 
-/** Where work that `item` starts here in `project` runs: in a VM too when `item` runs in one. */
 export const inheritedRuntime = (
   { workspaceRuntime, vm }: Pick<StoredItem, 'workspaceRuntime' | 'vm'>,
   project: string | undefined,

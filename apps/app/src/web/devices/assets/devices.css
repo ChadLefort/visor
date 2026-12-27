@@ -12,7 +12,6 @@
   min-width: 0;
 }
 
-/* A narrow panel cuts the name short rather than running it under the tools. */
 .device-picker .select-trigger {
   min-width: 0;
 }
@@ -24,7 +23,6 @@
   white-space: nowrap;
 }
 
-/* The trigger shows the name; the version and state are for the list. */
 .device-picker .react-aria-SelectValue .device-option-detail {
   display: none;
 }
@@ -63,10 +61,6 @@
   overflow: hidden;
 }
 
-/*
- * The phone: as large as the stage lets it be at its screen's shape, with corners in proportion,
- * so a screen that loads, boots or shows takes the same box. A touch's place is read off its box.
- */
 .device-shell {
   --shell-width: min(100cqw, 100cqh * var(--screen-shape));
 
@@ -107,7 +101,6 @@
   display: none;
 }
 
-/* A stream that dropped keeps its last picture, dimmed, while it comes back. */
 .device-shell[data-painted]:is([data-status='connecting'], [data-status='waiting'])
   canvas.device-screen {
   display: block;
@@ -119,7 +112,6 @@
   z-index: 1;
 }
 
-/* Over a picture, the words need a ground of their own. */
 .device-shell[data-painted] .device-message-title {
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);

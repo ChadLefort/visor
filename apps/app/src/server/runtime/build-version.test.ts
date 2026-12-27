@@ -34,7 +34,6 @@ const git = (directory: string, ...args: string[]) =>
     .stdout.toString()
     .trim();
 
-// The app's resources, with Electrobun's build.json beside them as the app lays it out.
 const resources = async (build?: unknown) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-build-version-'));
   const app = join(root, 'Resources/app');

@@ -58,7 +58,6 @@ type GhEnded = { code: number; signal: unknown; overLimit: boolean; stderr: stri
 
 /** Why gh failed, from its exit and stderr. gh exits 4 when it has no login at all. */
 export const ghFailure = ({ code, signal, overLimit, stderr }: GhEnded, options?: ErrorOptions) => {
-  // Visor stops gh only when it runs too long or prints too much.
   if (signal) return new GithubFailure(overLimit ? 'other' : 'slow', undefined, options);
 
   if (code === 4) return new GithubFailure('signed-out', undefined, options);

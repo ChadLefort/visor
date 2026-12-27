@@ -7,7 +7,6 @@ const dashboardSearch = (search: Record<string, unknown>) => DashboardSearchSche
 it('keeps the shareable layout', () => {
   expect(dashboardSearch({ zen: true })).toEqual({ zen: true });
   expect(dashboardSearch({ terminal: 'full' })).toEqual({ terminal: 'full' });
-  // Phones default to focus, so turning it off has to survive the search too.
   expect(dashboardSearch({ zen: false })).toEqual({ zen: false });
 });
 

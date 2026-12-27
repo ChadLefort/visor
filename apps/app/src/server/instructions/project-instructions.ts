@@ -174,7 +174,6 @@ const render = async (
     )
   ).flatMap((text) => (text ? [text] : []));
 
-  // As many as fit, so a deep tree's files can't crowd out the conversation itself.
   const fitting = texts.filter(
     (_, index) =>
       texts.slice(0, index + 1).reduce((sum, text) => sum + text.length, 0) <= limit * 2,
@@ -228,7 +227,6 @@ type FileUse = Pick<ToolExecutionApi, 'conversationId' | 'snapshot' | 'commit'>;
 
 export const createDirectoryInstructionsNote =
   (places: Places) => async (directory: string, path: string, api: FileUse, context: Context) => {
-    // The tool has done its work by now, so a failure here is logged, never the tool's.
     try {
       const known =
         (await api.snapshot(ProjectInstructionsDoc, api.conversationId, context))?.nested ?? [];

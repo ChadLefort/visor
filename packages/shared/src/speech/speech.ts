@@ -13,7 +13,6 @@ export const VoiceInfoSchema = z.object({
   name: z.string(),
   description: z.string(),
   sample: z.string(),
-  /** Downloaded already; otherwise it downloads the first time Visor speaks. */
   installed: z.boolean(),
 });
 

@@ -50,7 +50,6 @@ it('offers a new chat its skills, thinking and Vim, and where a project chat edi
 
   expect(project.map((command) => command.name)).toEqual(['worktree', 'folder', 'thinking', 'vim']);
 
-  // Narrow screens leave Vim out, so toggling there can't change the saved desktop choice.
   const { toggleVim: _toggleVim, ...narrow } = actions;
 
   expect(newChatCommands(undefined, undefined, narrow).map((command) => command.name)).toEqual([
@@ -237,7 +236,6 @@ it('/progress brings back a section its X closed, or every one, or hides them al
   expect(closed()).toEqual({ review: false });
   progress?.run('Agents');
   expect(closed().agents).toBe(true);
-  // One's closed, so none named brings them all back.
   progress?.run('');
   expect(closed()).toEqual({ todos: false, agents: false, review: false });
   progress?.run('');

@@ -20,7 +20,6 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.stop(true);
 });
 
-// What the backend logs at debug level, as VISOR_LOG_LEVEL=debug shows it.
 const { lines: logged, logAt } = captureLogs();
 
 beforeEach(async () => {
@@ -56,7 +55,6 @@ type FakePage = {
   expression?: string;
 };
 
-// A page tells its origin when asked; anything else it runs is a frame's self-post, answered.
 const evaluated = ({ url, opaque, expression }: FakePage) =>
   expression === 'self.origin'
     ? { type: 'string', value: opaque ? 'null' : URL.parse(url ?? '')?.origin }
@@ -77,18 +75,12 @@ const cefResults = (page: FakePage): Record<string, unknown> => ({
   },
 });
 
-// What a frame from another site answers on its own session, as Firebase's hidden frame would.
 const frameResults = (url: string): Record<string, unknown> => ({
   'Page.getFrameTree': { frameTree: { frame: { id: 'auth-frame', url } } },
   'Page.createIsolatedWorld': { executionContextId: 7 },
   'Runtime.evaluate': { result: { type: 'string', value: '{"status":"done"}' } },
 });
 
-// A fake CEF: pages appear in /json/list only after a few polls, like a tag that is still mounting.
-// Each page holds `frames` from other sites, attached as targets of their own when asked, and
-// `children` from its own. A page whose address is in `opaque` has an opaque origin. `slow` holds
-// each DevTools answer from then on, as a busy Chrome does. `commit` is how long a navigation takes
-// to answer, as when the page's server takes that long to start responding.
 const fakeCef = ({
   frames = [],
   children = [],
@@ -230,8 +222,6 @@ const fakeCef = ({
   };
 };
 
-// The backend publishes the browser once it has looked at CEF's pages, which takes longer on a busy
-// machine; the window mounts the marker page when it sees the id.
 const published = async (browsers: ReturnType<typeof createDesktopBrowsers>, owner: string) =>
   (await eventually(() => browsers.get(owner))).id;
 
@@ -355,7 +345,6 @@ test('a navigation that fails leaves the pane listed, so the agent can try again
     { screen: `page:${target}`, kind: 'page', url: `${site}/login` },
   ]);
 
-  // The warning names the step and how long it took, never the address or its query.
   const warning = logged.find((line) => line.includes('navigating the browser pane'));
 
   expect(warning).toMatch(/failed after \d+ ms/);
@@ -408,7 +397,6 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   cef.mount(second);
   await adding;
 
-  // The app may hand the tab a view a closed tab left, whose back history must not come along.
   expect(cef.commands.filter((command) => command.target === `target-${second}`)).toEqual([
     { target: `target-${second}`, method: 'Page.resetNavigationHistory' },
   ]);
@@ -555,7 +543,6 @@ test("a popup's message reaches its opener's frame only from the popup's own ori
 
   expect(await send({ frame: `${auth}/elsewhere` })).toBeUndefined();
 
-  // The debug log names the step each stopped at, never what the message carried.
   expect(popupLog()).toEqual([
     'origin mismatch',
     'origin mismatch',

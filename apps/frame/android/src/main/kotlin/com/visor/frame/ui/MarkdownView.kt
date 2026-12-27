@@ -134,7 +134,6 @@ class ReplyView(
   }
 
   private fun span(what: Any, start: Int) {
-    // An empty paragraph has nothing to hold its spans.
     if (text.length == start) text.append(' ')
     text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
   }
@@ -149,7 +148,6 @@ class ReplyView(
         }
         MdInline.Break -> text.append('\n')
         is MdInline.Code -> {
-          // A space that never breaks either side of it, on its ground, as the web frame's padding.
           text.append(CODE_PAD)
           val words = text.length
           text.append(inline.text)

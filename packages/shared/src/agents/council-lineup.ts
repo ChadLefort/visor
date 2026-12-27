@@ -50,7 +50,6 @@ export const removeSlot = (lineup: CouncilLineup, role: Part, id: string): Counc
 
 export type SlotChange = Partial<Omit<CouncilSlot, 'id'>>;
 
-// Unset is an absent key, as the server keeps it, so a cleared agent, model or focus reads as unset.
 const withoutUnset = ({ agent, model, focus, task, ...slot }: CouncilSlot): CouncilSlot => ({
   ...slot,
   ...(agent ? { agent } : {}),

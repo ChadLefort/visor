@@ -11,7 +11,6 @@ import { ConversationKeysSchema, WebUrlsSchema } from './planning-links';
 export const TODO_ID = /^todo-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export const RevisionSchema = z.int().check(z.gte(0));
-/** One press of Start, the same on every retry of it. */
 export const AttemptSchema = z.string().check(z.regex(/^[a-z0-9-]{1,40}$/));
 const InstantSchema = z.iso.datetime({ offset: true }).check(z.maxLength(40));
 const TodoRepeatSchema = CronScheduleSchema.check(z.refine((schedule) => schedule.kind !== 'once'));
@@ -27,9 +26,7 @@ const StartedSchema = z.strictObject({
 export const MAX_STARTS = 50;
 
 const TodoStartSchema = z.strictObject({
-  /** A plain chat, whatever the todo links. */
   chat: z.optional(z.literal(true)),
-  /** The workflow its staged work follows; unset is the one its ticket or project picks. */
   workflow: z.optional(WorkflowIdSchema),
   model: z.optional(ModelChoiceSchema),
   instance: z.optional(InstanceUrlSchema),
@@ -101,15 +98,7 @@ export const TodoSchema = z
     completedAt: z.optional(InstantSchema),
     workflow: z.optional(z.string().check(z.regex(LOCAL_TASK_ID))),
     workflowOn: z.optional(InstanceUrlSchema),
-    /**
-     * The runs Start made for it on this instance, oldest first. Each instance answers for its own
-     * runs, so sync never carries it; a repeating todo's next occurrence starts without it.
-     */
     started: z.optional(z.array(StartedSchema).check(z.maxLength(MAX_STARTS))),
-    /**
-     * The linked instances this one asked to start it, which may hold a run for it. This
-     * instance's own, like `started`.
-     */
     asked: z.optional(z.array(InstanceUrlSchema).check(z.maxLength(20))),
     /**
      * The owner wrote its title and notes in this instance's app, so Start here sends them as the
@@ -130,19 +119,11 @@ export const todoProject = (
   jiraProjects: Readonly<Record<string, readonly string[]>> | undefined,
 ) => todo.project ?? (todo.ticket ? jiraProjects?.[ticketProjectKey(todo.ticket)]?.[0] : undefined);
 
-/**
- * Where a todo's agent work stands, and the conversation that says so. `finished` is work that
- * ended, in the conversation a press now opens, or for a chat, follows on from with another.
- */
 export type TodoProgress =
   | { state: 'not-started' }
   | { state: 'in-progress' | 'needs-you'; key: string }
   | { state: 'finished'; key: string };
 
-/**
- * Where a todo's agent work stands on any linked instance: here, or `on` the one it's going on or
- * finished on. An instance that doesn't answer leaves it unknown there rather than not started.
- */
 export const TodoWorkSchema = z.union([
   z.object({ state: z.literal('not-started') }),
   z.object({
@@ -172,18 +153,8 @@ export const preferredWork = (
   return here?.state === 'finished' ? here : (there ?? here ?? { state: 'not-started' });
 };
 
-/**
- * A todo's series: a repeating one's first occurrence, which every later one names, or else its
- * own id. Schedules and links match a todo by it, so they follow a repeating one to its next
- * occurrence.
- */
 export const todoSeries = (todo: Pick<Todo, 'id' | 'series'>) => todo.series ?? todo.id;
 
-/**
- * The todo a schedule or link naming `id` means now: that todo while it's open, or else the open
- * occurrence of its series, found even once the one named is completed or deleted. The server
- * resolves its references the same way.
- */
 export const linkedTodo = <T extends Pick<Todo, 'id' | 'series' | 'completedAt'>>(
   todos: readonly T[],
   id: string,

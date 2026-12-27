@@ -122,7 +122,6 @@ export const metadata = async (
     signal: AbortSignal.any([signal, AbortSignal.timeout(CDP_TIMEOUT_MS)]),
     redirect: 'error',
   }).catch((error: unknown) => {
-    // A cancelled call and a redirect say so themselves; anything else found no browser answering.
     if (signal.aborted || isRedirect(error)) throw error;
 
     throw new BrowserUnreachable(endpoint, { cause: error });
@@ -251,7 +250,6 @@ const sendCommand = (
   fail: () => void,
 ) =>
   new Promise<unknown>((resolve, reject) => {
-    // The command that ran out of time says so; any others on the connection close with it.
     const timer = setTimeout(() => {
       pending.delete(id);
       reject(new CommandTimedOut(command.method));
@@ -304,7 +302,6 @@ export const createCdpClient = (
   ) => Promise<unknown>,
 ) => ({
   close,
-  /** One listener per event; a later one replaces it. */
   on: (event: CdpEvent, listener: CdpEventListener) => {
     listeners.set(event, listener);
   },
@@ -328,7 +325,6 @@ const attachSocketHandlers = (
   socket.addEventListener('message', (event) => {
     bytes += typeof event.data === 'string' ? Buffer.byteLength(event.data) : 0;
 
-    // Past the limit the commands waiting hear why, not that the connection closed.
     if (bytes > maxBytes) {
       fail(new ResponseTooLarge());
 

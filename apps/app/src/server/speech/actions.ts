@@ -15,10 +15,8 @@ export const RECORDING_TOO_LARGE = `Send a recording up to ${MAX_RECORDING_BYTES
 
 export const NOTHING_TO_SPEAK = 'Send some text to read aloud.';
 
-/** Listening in the app reads more than a voice note would. */
 const LISTEN_LIMIT = 4000;
 
-// Missing tools and models are the owner's to set up, so they read as unavailable, not as a bug.
 const unavailable = (error: unknown): never => {
   throw new RequestError(
     'unavailable',

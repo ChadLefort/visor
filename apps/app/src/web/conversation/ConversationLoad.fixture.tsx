@@ -37,7 +37,6 @@ import { AppKeys } from '~/web/vim/AppKeys';
 
 import { activitySnapshot } from './activity-data.fixture';
 
-// Reads stay unanswered until the test calls `release`, so the skeleton shows first.
 const params = new URLSearchParams(location.search);
 const chat = params.get('item') === 'chat';
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });

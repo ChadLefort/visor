@@ -4,10 +4,6 @@ import { LAUNCH_BACKGROUND } from '@visor/brand/palette';
 
 import { LAUNCH_HANDLED, LAUNCH_SHOWN, LOADED_KEY, QUIET_START } from './launch-protocol';
 
-// The intro is CSS, so it plays from the first paint, before the app's scripts run. Its keyframes come
-// from the timeline the CLI plays: a step wherever a frame differs from the one before. The mascot
-// shows whole from the first frame, and the eye lights and scans.
-// Fine enough to land on every step of the eye's look.
 const SAMPLE_MS = 5;
 
 const frames = Array.from({ length: Math.floor(INTRO_MS / SAMPLE_MS) + 1 }, (_, step) => ({

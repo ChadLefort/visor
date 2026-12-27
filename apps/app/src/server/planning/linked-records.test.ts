@@ -263,7 +263,6 @@ test("a copy whose words differ takes the owner's marker away; one that only res
   expect(after).not.toHaveProperty('ownerWrote');
 });
 
-// The deploy risk: a copy without the fields, edited later, is the newest edit and wins whole.
 test('an edit made later on a copy without the new fields drops them everywhere', async () => {
   const { macbook, imac } = await pair();
   const plain = { title: 'Fix the login', notes: '' };
@@ -272,7 +271,6 @@ test('an edit made later on a copy without the new fields drops them everywhere'
   await copy(macbook, imac);
   macbook.later();
   await macbook.todos.editTodo(made.id, { ...plain, ...startFields, revision: 0 });
-  // An older iMac refuses that version, so it edits the copy it has.
   imac.later(120_000);
   await imac.todos.editTodo(made.id, { ...plain, title: 'Fix the login page', revision: 0 });
   await copy(imac, macbook);
@@ -283,7 +281,6 @@ test('an edit made later on a copy without the new fields drops them everywhere'
   expect(after).not.toContainAnyKeys(['ticket', 'project', 'start']);
 });
 
-// What a build without these fields does: it refuses that one record and keeps the rest.
 test('a record with a field this build does not know is refused alone', async () => {
   const { macbook, imac } = await pair();
   const known = await macbook.todos.createTodo({ title: 'Water the plants', notes: '' });
@@ -432,7 +429,6 @@ const overdueDaily = async () => {
 const open = async (side: Instance) =>
   (await side.todos.listTodos()).filter((todo) => !todo.completedAt);
 
-// By id, since the list holds open todos and this one may be completed.
 const revision = async (side: Instance, id: string) => ({
   revision: (await side.todos.findTodos([id])).items[0]?.revision ?? -1,
 });
@@ -449,7 +445,6 @@ test('instances completing an overdue repeating todo days apart make one next oc
   for (const side of [macbook, imac]) {
     const next = await open(side);
 
-    // The date after the one completed, not the first one still ahead.
     expect(next).toHaveLength(1);
     expect(next[0]).toMatchObject({ series: made.id, dueAt: '2026-02-02T09:00:00.000Z' });
   }

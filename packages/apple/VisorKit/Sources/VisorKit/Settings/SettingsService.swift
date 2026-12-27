@@ -11,7 +11,6 @@ public enum SettingsService {
     show { settings in values.reduce(into: settings) { $0[$1.key] = $1.value } }
   }
 
-  /// Puts one item in a list, or takes it out, and leaves the rest of the list as it's saved now.
   public static func change(_ key: SettingKey, _ item: String, included: Bool) -> Mutation<SettingsSnapshot> {
     show { settings in
       let others = (settings[key.rawValue]?.array ?? []).filter { $0.string != item }
@@ -32,7 +31,6 @@ public enum SettingsService {
     }
   }
 
-  /// Puts the change on what is saved now. If another save lands in between, it goes onto those settings instead, once.
   public static func change(
     _ edit: @escaping @Sendable ([String: JSONValue]) -> [String: JSONValue]
   ) -> Mutation<SettingsSnapshot> {

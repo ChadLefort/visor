@@ -75,7 +75,6 @@ export type MatchRequest = {
   pid?: number;
   requestedSessionId?: string;
   readScreen?: ScreenTextReader;
-  /** False for a one-off look, as a notification takes, which must not hold the session. */
   claim?: boolean;
 };
 

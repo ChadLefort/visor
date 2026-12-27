@@ -211,7 +211,6 @@ export const pickMessage = ({ kind, url, title, element }: BrowserPick) => {
     ? elementLines(element)
     : ['A screenshot of the page as it looks in the browser pane.'];
 
-  // A page can't end the block early.
   const safe = body.join('\n').replaceAll(`</${TAG}>`, `<\\/${TAG}>`);
 
   return `<${TAG} kind="${kind}" page="${attribute(url)}" title="${attribute(title)}">\n${safe}\n</${TAG}>`;
@@ -301,7 +300,6 @@ export const parsePickDetails = (details: string): ParsedPickDetails => {
   };
 };
 
-// A pick's screenshot is sent after the owner's own images, so the last ones are the picks'.
 export const splitMessagePicks = <T>(
   text: string,
   images: readonly T[],

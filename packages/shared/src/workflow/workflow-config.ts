@@ -1,6 +1,3 @@
-// How coding work runs through its stages: the ordered stages, what the agent is told in each, the
-// rules Visor enforces there, when Jira tickets move and how pull requests open. The owner edits it
-// in Settings; Visor's own safety rules stay in workflow-policy.ts and the guard.
 import * as z from 'zod/mini';
 
 import { DEFINITION_NAME } from '../agents/definition-name';
@@ -30,7 +27,6 @@ export const STAGE_COMMANDS_MAX = 20;
 
 export const STAGE_CANVAS_LIMIT = 100_000;
 
-// Prompt text: lines and tabs, but no other control characters.
 const InstructionsSchema = z.string().check(
   z.maxLength(STAGE_INSTRUCTIONS_LIMIT, `Write up to ${STAGE_INSTRUCTIONS_LIMIT} characters.`),
   z.refine((value) => !/[^\P{Cc}\n\t]/u.test(value), 'Remove control characters.'),
@@ -54,19 +50,10 @@ const CommandSchema = z.string().check(
 
 const CanvasSchema = z.int().check(z.gte(-STAGE_CANVAS_LIMIT), z.lte(STAGE_CANVAS_LIMIT));
 
-/**
- * What a stage does when it isn't the work itself: `split` waits for the owner to start a split,
- * and `runs` starts a conversation for each part and waits for all of them to hand back.
- */
 export const STAGE_KINDS = ['split', 'runs'] as const;
 
 export type StageKind = (typeof STAGE_KINDS)[number];
 
-/**
- * The two ways through a workflow's fork. `split` hands the work to runs, and its stages are
- * marked. `here` does the work in the conversation itself: the stages between the first one and
- * the split lane. Every other stage runs both ways.
- */
 export const STAGE_LANES = ['here', 'split'] as const;
 
 export type StageLane = (typeof STAGE_LANES)[number];
@@ -79,24 +66,16 @@ export const WorkflowStageSchema = z.strictObject({
     .array(CommandSchema)
     .check(z.maxLength(STAGE_COMMANDS_MAX, `List up to ${STAGE_COMMANDS_MAX} commands.`)),
   enabled: z.boolean(),
-  /** No file edits, mutating commands, workspace preparation or starting chats. */
   readOnly: z.boolean(),
-  /** The first stage can leave it out for work that doesn't need it. */
   skippable: z.boolean(),
   requiresPullRequest: z.boolean(),
-  /** Pauses for the owner's approval before starting this stage, even in Auto mode. */
   requiresApproval: z.optional(z.boolean()),
   movesJira: z.boolean(),
   returnsTo: z.array(StageIdSchema),
-  /** Where the stage sits on the canvas editor; absent means laid out automatically. */
   position: z.optional(z.strictObject({ x: CanvasSchema, y: CanvasSchema })),
   kind: z.optional(z.enum(STAGE_KINDS)),
   lane: z.optional(z.literal('split')),
   handsBackAfter: z.optional(StageIdSchema),
-  /**
-   * The council Visor proposes when work reaches the stage, by name. Councils are files that can
-   * change, so a name with no council is found out when the stage begins.
-   */
   council: z.optional(
     z.string().check(z.regex(DEFINITION_NAME, 'Name a council by its file name.')),
   ),
@@ -122,10 +101,6 @@ const uniqueOf = <Item extends string>(values: readonly Item[]) =>
 
 type StageIssue = { index: number; field: keyof WorkflowStage; message: string };
 
-/**
- * Whether a later stage can go back to this one: one that changes files, or the one that starts
- * runs, since going back to it sends a part back to its run.
- */
 export const reachable = (stage: Pick<WorkflowStage, 'readOnly' | 'kind'>) =>
   !stage.readOnly || stage.kind === 'runs';
 
@@ -151,7 +126,6 @@ const stageProblem = (
     };
   }
 
-  // The guard refuses a Jira move in a read-only stage, so the workflow can't promise one there.
   if (stage.movesJira && stage.readOnly) {
     return { field: 'movesJira', message: 'A read-only stage can’t move Jira tickets.' };
   }
@@ -196,7 +170,6 @@ const kindProblem = (
       };
     }
 
-    // A run's part goes back to the conversation that split the work, which publishes it once.
     if (
       stages.slice(0, stages.indexOf(after) + 1).some((other) => !other.lane && publishes(other))
     ) {
@@ -252,7 +225,6 @@ const laneProblem = (
     : undefined;
 };
 
-// The split lane's own stages wait for the owner or start runs, so there's no work for a council.
 const councilProblem = (stage: WorkflowStage): Omit<StageIssue, 'index'> | undefined =>
   stage.council !== undefined && stage.kind
     ? {
@@ -636,10 +608,6 @@ export const stageNeedsApproval = (
   stage: Pick<WorkflowStage, 'requiresApproval'> | undefined,
 ) => mode === 'manual' || stage?.requiresApproval === true;
 
-/**
- * The lane each stage runs in: the split lane's own stages are marked, the stages between the
- * first one and the split lane are the ones it stands in for, and the rest run both ways.
- */
 export const stageLanes = (
   stages: readonly { enabled: boolean; lane?: 'split' }[],
 ): (StageLane | undefined)[] => {
@@ -670,11 +638,6 @@ export const firstStage = (workflow: WorkflowConfig): WorkflowStage => {
   return first;
 };
 
-/**
- * The stages work in `current` runs through, in order: the enabled ones from `current` on, the
- * way `lane` goes through the fork. Work in a stage the workflow no longer runs, like one removed
- * while the work was in it, goes on into every enabled stage.
- */
 export const stageOutline = (
   workflow: WorkflowConfig,
   current: string,
@@ -722,8 +685,6 @@ export const runStages = (workflow: WorkflowConfig): WorkflowStage[] => {
     : work.slice(0, end + 1);
 };
 
-// A lane's stages under ids and names no stage of the workflow has, so a workflow with a Run
-// stage of its own keeps it.
 const fitted = (lane: readonly WorkflowStage[], stages: readonly WorkflowStage[]) =>
   lane.map((stage) => {
     let { id, name } = stage;
@@ -740,13 +701,6 @@ const fitted = (lane: readonly WorkflowStage[], stages: readonly WorkflowStage[]
     return { ...stage, id, name };
   });
 
-/**
- * The stages with Visor's split lane put in, for a workflow that has none. One that changes files
- * gets it before the first stage that goes back to an earlier one, which is where checking the
- * finished change starts: runs hand back after that stage, and the stages from there on can go
- * back to the runs and to Combine. One that changes no files gets it at the end, and its runs do
- * the first stage.
- */
 export const withSplitLane = (stages: WorkflowStage[]): WorkflowStage[] => {
   if (stages.some((stage) => stage.lane)) return stages;
 
@@ -757,7 +711,6 @@ export const withSplitLane = (stages: WorkflowStage[]): WorkflowStage[] => {
   const checks = stages.findIndex((stage, index) => index > 0 && stage.returnsTo.length > 0);
   const at = checks === -1 ? stages.length : checks;
   const next = stages[at];
-  // A run never publishes: when the stage after the lane does, runs hand back before it.
   const lane = fitted(changeLane(next && !publishes(next) ? next.id : undefined), stages);
   const back = lane.filter((stage) => stage.kind !== 'split').map((stage) => stage.id);
 

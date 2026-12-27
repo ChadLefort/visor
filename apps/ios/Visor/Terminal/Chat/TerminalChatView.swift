@@ -71,7 +71,6 @@ struct TerminalChatView: View {
         }
         .transition(.move(edge: .bottom).combined(with: .opacity))
       } else if model.snapshot?.agentId == nil {
-        // A subagent's transcript is only read; the session's draft waits for it.
         if let snapshot = model.snapshot, snapshot.status == .blocked {
           TerminalChatBlockedBar(
             approval: snapshot.approval, tool: snapshot.tools.last, answer: actions.answerBlocked,

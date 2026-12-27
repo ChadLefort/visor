@@ -17,7 +17,6 @@ const snoozeOne = (input: SnoozeRequest) => call(api.conversations.snooze.$post(
 
 type SnoozeAnswer = Awaited<ReturnType<typeof snoozeOne>>;
 
-// Each answer goes straight into its row, so the list moves without reading the dashboard again.
 const showSnoozed = (client: QueryClient, { key, snoozedUntil }: SnoozeAnswer) =>
   updateConversation(client, key, ({ snoozedUntil: _snoozedUntil, ...item }): Ticket =>
     snoozedUntil ? { ...item, snoozedUntil } : item,

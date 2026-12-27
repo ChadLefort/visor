@@ -13,8 +13,6 @@ import { checksApi } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';
 import { ChecksButton } from './ChecksDialog';
 
-// Phones, touch, the log editor and how the checks lay out stay in ChecksActions.browser.ts;
-// these are the desktop checks' requests, menus and navigation.
 type View = 'conversation' | 'pr';
 
 const Checks = ({ view }: { view: View }) =>

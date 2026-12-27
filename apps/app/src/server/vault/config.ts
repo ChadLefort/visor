@@ -6,10 +6,6 @@ import * as z from 'zod';
 import { connectorStore, secretsAtOrigin } from '~/server/connectors/secrets';
 import type { SecretRow } from '~/server/database/secret-rows';
 
-/**
- * The agent's own Vaultwarden account: where it is, its API key and master password, and the
- * collection it shares with the owner. The secrets are never sent to the page or the model.
- */
 export type VaultConfig = {
   url?: string;
   clientId?: string;

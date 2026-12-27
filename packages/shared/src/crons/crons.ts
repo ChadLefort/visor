@@ -16,7 +16,6 @@ export const DAY_NAMES = [
   'Saturday',
 ];
 
-// Monday first, as a week reads; days count from Sunday, like `Date.getDay()`.
 export const WEEK_DAYS = [1, 2, 3, 4, 5, 6, 0].map((day) => ({ day, name: DAY_NAMES[day] ?? '' }));
 
 export const EVERY_DAY = DAY_NAMES.map((_, day) => day);
@@ -53,7 +52,6 @@ const DaysSchema = z
   .array(z.int().check(z.gte(0), z.lte(6)))
   .check(z.minLength(1), z.refine(unique), z.describe('Days of the week, 0 for Sunday.'));
 
-// Rejects dates like Feb 30 that the pattern lets through.
 const realDate = (value: string) => {
   const date = new Date(`${value}:00Z`);
 
@@ -169,10 +167,6 @@ const CRON_FIELDS = {
   inVm: z.optional(z.boolean()),
   context: z.optional(CronContextSchema),
   keepFinishedRuns: z.optional(z.boolean()),
-  /**
-   * Where each run goes instead of a new chat: `today` continues the cron's chat for the day, and
-   * `unresolved` its latest chat while that's still open, from any day, until it archives.
-   */
   reuseChat: z.optional(z.enum(CRON_REUSE)),
   enabled: z.boolean(),
 };
@@ -225,10 +219,6 @@ export type CronEnabled = z.infer<typeof CronEnabledSchema>;
 
 const CronRunSchema = z.object({
   at: z.string(),
-  /**
-   * `skipped` when sources are unavailable, a script prints nothing, a scheduled run overlaps, or
-   * automatic runs are paused or over the day's spend cap.
-   */
   status: z.enum(['started', 'skipped', 'missed', 'failed']),
   chat: z.optional(z.string()),
   error: z.optional(z.string()),
@@ -244,7 +234,6 @@ export const CRON_RUN_LABELS: Record<CronRun['status'], string> = {
   failed: 'Failed',
 };
 
-/** A skip with a reason, like paused automatic runs, isn't a script with nothing to say. */
 export const SKIPPED_WITH_REASON = 'Skipped';
 
 export const cronRunLabel = ({ status, error }: CronRun) =>

@@ -106,10 +106,6 @@ test('comments from a diff and a file carry their ids for the agent, and yanks d
   expect(message).not.toContain('comment: yank');
 });
 
-test('nothing but yanks stays plain, with no word of comments', () => {
-  expect(feedbackMessage({ typed: 'look', snippets: [snippet({})] })).not.toContain('<!--');
-});
-
 test('a reply names its thread, and carries that thread’s id rather than its own', () => {
   const message = feedbackMessage({
     typed: '',

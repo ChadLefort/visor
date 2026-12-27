@@ -20,8 +20,6 @@ public enum TypingProgress: String, Sendable, Decodable {
   case ended
 }
 
-/// The web's `typing-units.ts` and the parts of `streaming-markdown.ts` and `stream-cursor.ts` it
-/// needs, on UTF-16 offsets and the same regular expressions, so `typing.fixtures.json` holds both.
 public enum TypingUnits {
   struct Fence: Sendable, Equatable {
     let marker: String
@@ -100,7 +98,6 @@ public enum TypingUnits {
       if let open = fence {
         if closes(line, open) { fence = nil }
       } else if trimmed(line).isEmpty {
-        // The last line is still arriving, so it only counts once its newline has.
         if end <= length { blank = end }
       } else {
         if let blank, !startsWithSpace(line) { split = blank }
@@ -184,8 +181,6 @@ public enum TypingUnits {
     let place: Place
   }
 
-  /// Given what it returned for a text this one starts with, it reads on from there, so each word is
-  /// read once as a reply grows.
   static func units(_ text: String, _ progress: TypingProgress, after typed: Typed? = nil) -> Typed {
     let from = typed?.place ?? Place()
     var scan = Scan(

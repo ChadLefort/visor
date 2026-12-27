@@ -12,8 +12,6 @@ import { recordLine, startRecorded } from './split';
 import type { SplitDependencies } from './split';
 import { combineGuidance } from './stages';
 
-// The same picks in the same order make the same line, so a retried Combine records and starts
-// its run once.
 const combineId = (runs: readonly StoredRun[]) =>
   `combine-${createHash('sha256')
     .update(runs.map((run) => run.key).join('\n'))

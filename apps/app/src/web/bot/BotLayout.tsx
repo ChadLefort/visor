@@ -21,7 +21,6 @@ const discordState = (discord: Dashboard['discord']) => {
   return { state: 'on', label: `On Discord as ${discord.bot}` };
 };
 
-// Only shown once it's set up; most days the home is just there.
 const homeState = (home: Dashboard['homeAssistant']) => {
   if (!home) return undefined;
 
@@ -57,12 +56,10 @@ const BotHeader: FC<{ summary: BotSummary }> = ({ summary }) => (
       Visor
     </h1>
     <ul className="bot-facts" aria-label="Visor at a glance">
-      {/* Until the dashboard loads, "not set up" and "no crons" would be wrong, so they hold their place. */}
       <li data-state={summary.discord.state}>
         <DiscordIcon size={16} />
         {summary.loaded ? summary.discord.label : <Bone width={113} />}
       </li>
-      {/* Until the dashboard says, Home Assistant counts as set up, as an owner who has it has it. */}
       {!summary.loaded && (
         <li>
           <HomeAssistantIcon size={16} />
@@ -107,7 +104,6 @@ const BotTabs: FC<{ summary: BotSummary }> = ({ summary }) => {
         <Link
           key={tab.to}
           to={tab.to}
-          // The crons filter stays with the crons.
           search={({ show: _show, ...previous }: DashboardSearch & { show?: string | string[] }) =>
             previous
           }

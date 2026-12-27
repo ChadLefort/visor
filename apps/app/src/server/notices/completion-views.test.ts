@@ -233,7 +233,6 @@ test('a tool round is not a finished response while the primary continues workin
   const asked = Promise.withResolvers<void>();
   const answer = Promise.withResolvers<void>();
 
-  // The model's request after the tool round waits until the test lets it answer.
   models.faux.setResponses([
     fauxAssistantMessage([fauxToolCall('bash', { command: 'true' })], { stopReason: 'toolUse' }),
     async () => {

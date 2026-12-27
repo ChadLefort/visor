@@ -87,7 +87,6 @@ const ctrl = (page: Page, key: string) => page.keyboard.press(`Control+${key}`);
 
 const focusedText = (page: Page) => page.locator(':focus').textContent();
 
-// Cards repeat their buttons' names, like each one's New chat, so rows tell apart by position.
 const position = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll('button, input')].indexOf(document.activeElement as Element),
@@ -96,7 +95,6 @@ const position = (page: Page) =>
 const router = (page: Page, expression: string) =>
   expect.poll(() => page.evaluate(`window.pagesRouter.state.location.${expression}`));
 
-// A loading board's skeleton cards share the row class but take no focus, so wait for real ones.
 const loadedCard = (page: Page) =>
   expect(page.locator('.board-card-row[role=row]').first()).toBeAttached();
 
@@ -129,8 +127,6 @@ test('the Jira board’s header, toolbar and columns are panes, and cards open',
 
   await ctrl(page, 'h');
   await focusInside(page, '.board-column[aria-label="QA"]');
-  // QA is one stack for In QA and QA Passed, so j runs from one's card to the other's, and l goes
-  // on to the next column's cards.
   await focusOn(page, '.board-column[aria-label="QA"] [role="row"]');
   await page.keyboard.press('j');
   await expect(page.locator(':focus')).toContainText('QA Passed');
@@ -197,7 +193,6 @@ test('the pull request’s tabs, conversation and details are panes, and H and L
   await expect(page.locator('.diff-review-preview')).toBeAttached();
   await focusOn(page, '.diff-toolbar button');
   await ctrl(page, 'j');
-  // The file tree lives in a shadow root; focus lands on its open file there.
   await expect
     .poll(() =>
       page.evaluate(

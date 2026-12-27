@@ -102,7 +102,6 @@ it('waits while a line is inside inline syntax, and types on once it closes', ()
   ]);
 });
 
-// The phone's port reads the same cases, so the two split a reply alike.
 it.each(fixtures.units)('splits as the phone does: $name', ({ text, progress, units }) => {
   const typed = typingUnits(text, progress as Progress);
 

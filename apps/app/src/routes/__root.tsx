@@ -129,7 +129,6 @@ const RootPage = () => {
               <ErrorReportsGate />
               <ContextMenuProvider desktop={desktop}>
                 <MacHostContext value={mac}>
-                  {/* At the root so Settings, outside the workspace, walks history the same way. */}
                   <DesktopHistory />
                   <InstanceLinks>
                     <PhoneHostContext value={phone}>

@@ -83,8 +83,6 @@ export const newChatCouncil = async (
         },
       );
 
-      // Read from the same councils, only a council already working could refuse it, which a
-      // chat that just started has none of.
       if (proposed !== 'proposed') {
         logger.warning("A new chat's council card was not shown: {proposed}", { proposed });
       }

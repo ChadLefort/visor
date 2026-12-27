@@ -360,14 +360,12 @@ const take = async (browser: Browser, demo: Demo, shot: Shot) => {
   try {
     await page.goto(shot.path(demo));
 
-    // The frame's page is its own small app, which never hydrates.
     if (shot.demo !== 'frame') {
       await hydrated(page);
     }
 
     await shot.prepare?.(page, demo);
     await page.waitForFunction(() => !document.querySelector('.startup-mark, .launch-intro'));
-    // Skeletons hold the place of what's still loading, like a chip's Jira status.
     await page.waitForFunction(
       () => ![...document.querySelectorAll('.bone')].some((bone) => bone.checkVisibility()),
     );

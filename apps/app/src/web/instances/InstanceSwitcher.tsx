@@ -18,8 +18,6 @@ import './assets/instances.css';
 
 type Availability = ReturnType<typeof useInstanceAvailability>;
 
-// One that answers but couldn't say what it has on shows the same red as one that's offline,
-// without the word, since it can still be opened.
 const statusOf = (instance: InstanceChoice, availability: Availability, error?: string) => {
   if (availability.checking && !instance.current && !instance.local) return 'checking';
 
@@ -55,8 +53,6 @@ type InstanceOptionProps = {
   activity?: InstanceActivity;
 };
 
-// The reason is for those who look for it, on the dot and to a screen reader, so the row stays one
-// short line.
 const InstanceOption: FC<InstanceOptionProps> = ({ instance, availability, error, activity }) => {
   const status = statusOf(instance, availability, error);
   const summary = status === 'online' ? activitySummary(activity) : undefined;

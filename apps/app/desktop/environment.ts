@@ -102,7 +102,6 @@ export const launchEnvironment = (options: LaunchEnvironmentOptions) => {
     return environment;
   });
 
-  // Awaited below; without a copy the backend's first process reads the shell again itself.
   void shell.catch(() => {});
 
   const read: Promise<CopyRead> = options.store
@@ -126,11 +125,6 @@ export const launchEnvironment = (options: LaunchEnvironmentOptions) => {
   return { environment, settled };
 };
 
-/**
- * The launcher's one store, decided when first needed: none for a demo's throwaway profile or when
- * the owner turned the copy off, so then the launcher never opens the Keychain, whether it launches
- * or stops its backend.
- */
 export const launcherStore = (
   skip: () => Promise<boolean>,
   open: () => SecretStore | undefined,
@@ -171,7 +165,6 @@ export const forgetOnStop = <Application extends { stopBackend: () => Promise<vo
 
     const result = await forget();
 
-    // The launcher has no log of its own; a copy left behind is used by the next launch.
     if (result && !result.forgotten) {
       warn(
         `Visor couldn't forget its copy of the login environment in the Keychain${result.code ? ` (${result.code})` : ''}.`,

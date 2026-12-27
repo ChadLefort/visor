@@ -6,7 +6,6 @@ import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights'
 
 import { useRememberedCount } from './remembered-counts';
 
-/** The projects while the dashboard loads, a row for each one there was last time, as tall. */
 export const ProjectRowBones: FC<{ editable: boolean }> = ({ editable }) => {
   const count = useRememberedCount('projects', 1);
   const heights = useRememberedHeights('settings:projects');
@@ -37,7 +36,6 @@ export const ProjectRowBones: FC<{ editable: boolean }> = ({ editable }) => {
   );
 };
 
-/** The Visor CLI in use while it's read: its name and version, where it's from and what it offers. */
 export const VisorInUseBones: FC = () => (
   <section className="settings-panel" {...skeleton('Reading the Visor CLI')}>
     <div className="settings-panel-toolbar">

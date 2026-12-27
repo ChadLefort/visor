@@ -135,7 +135,6 @@ it('a turn-off the server never confirmed still shows what it did, beside the fa
   await waitFor(async () => expect(await signInDetail('Device sign-in')).toBe('Off'));
 });
 
-// The server forgets every device as the password changes, so this browser has to sign up again.
 const allowPush = () => {
   const subscription = {
     options: { applicationServerKey: new Uint8Array([1, 2, 3]).buffer },

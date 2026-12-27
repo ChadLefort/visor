@@ -19,7 +19,6 @@ export const startsInside = (x: number, viewport: number) => x > EDGE && x < vie
 export const classify = (dx: number, dy: number, onTopbar: boolean) => {
   if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return undefined;
 
-  // Clearly sideways, so a scroll that drifts a little doesn't pull a sheet out.
   if (Math.abs(dx) > Math.abs(dy) * 2) return dx > 0 ? 'left' : 'right';
 
   return onTopbar && dy > Math.abs(dx) * 2 ? 'palette' : 'none';

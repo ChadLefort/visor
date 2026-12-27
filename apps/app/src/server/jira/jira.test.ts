@@ -262,7 +262,6 @@ describe('read-only Jira intake', () => {
 
     for (const body of [
       `echo "401 Unauthorized for ${SECRET}" >&2; exit 1`,
-      // The no-result line counts only on its own, from exit 1 with nothing on stdout.
       NO_RESULT.replace('exit 1', 'exit 2'),
       `echo "token ${SECRET}" >&2; ${NO_RESULT}`,
       `printf '{"issues":' ; ${NO_RESULT.replace(String.raw`printf '\n'; `, '')}`,

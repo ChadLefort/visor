@@ -175,7 +175,6 @@ const bindDesktopLifetime = (
   return lifecycle;
 };
 
-// The page sends its theme's colors on every load, so only a change is written.
 const launchColorsOf = (setup: DesktopWindowSetup) => {
   let kept = setup.launchColors ?? autoLaunchColors('dark');
 

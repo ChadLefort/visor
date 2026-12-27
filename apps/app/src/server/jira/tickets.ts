@@ -20,7 +20,6 @@ export const createTicketFinder = ({ keys, exists }: TicketFinderOptions) => {
       try {
         return await exists(key);
       } catch {
-        // Jira didn't answer, so the key waits rather than linking a ticket that may not be there.
         options.ttl = FAILED_MS;
 
         return false;
@@ -43,7 +42,6 @@ export const createTicketFinder = ({ keys, exists }: TicketFinderOptions) => {
     ];
 
     for (const key of candidates) {
-      // One at a time, so a branch's real key settles it before the title's is asked about.
       if (await check(key)) return key;
     }
 

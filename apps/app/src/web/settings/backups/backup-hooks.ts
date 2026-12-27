@@ -56,7 +56,6 @@ export const useAskRestart = () => {
         if (error instanceof ApiError) throw error;
       }
     },
-    // A refusal can mean the page is out of date, like another start since it read.
     onError: () => client.invalidateQueries({ queryKey: BACKUPS_KEY }),
   });
 };

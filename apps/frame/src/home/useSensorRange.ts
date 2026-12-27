@@ -10,10 +10,6 @@ export type RangeRead =
   | { status: 'loading' }
   | { status: 'failed' };
 
-/**
- * A sensor's readings over `range`: its last day from the stream, else 7 or 30 days fetched for it,
- * fetched again by `retry`. The view keeps the last day's whatever the fetch does.
- */
 export const useSensorRange = (id: string, range: SensorRange) => {
   const day = useFrame('history')?.[id];
 

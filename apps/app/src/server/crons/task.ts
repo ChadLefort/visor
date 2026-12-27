@@ -11,14 +11,6 @@ import { abortTask } from '~/server/runtime/harness';
 import { CronsDoc, recordRun, runChat } from './documents';
 import type { ChatState, StoredCron } from './documents';
 
-/**
- * Starts a run's chat under the given key; the key stays the same if the run is retried. `at` is
- * when the run was due, `manual` marks Run now, and `follow` sends the run to the chat the cron
- * continues, today's or one open until resolved, which already exists under the key. A run is
- * `skipped` when its script had nothing to say, its linked sources cannot run or the continued
- * chat is still on the last one or waiting on the owner's answer, and `started` with an error
- * when its Discord reply couldn't be set up.
- */
 export type StartCronChat = (
   cron: StoredCron,
   chat: string,

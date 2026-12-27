@@ -126,7 +126,6 @@ test("reads a board's columns with each status's name and category, and its proj
   ]);
 });
 
-// A board with two To do columns, as Jira's agile API answers for it with `features`.
 const backlogPages = (type: string, features: (signal?: AbortSignal) => unknown) =>
   pages((path, api, signal) => {
     if (api !== 'agile') {
@@ -343,7 +342,6 @@ test('the list is read once until a refresh, which reads every saved board again
 
   const saved = (await settings.snapshot()).settings.jiraBoard;
 
-  // Jira's name and columns come back; the mapping stays, so new statuses stay unmapped.
   expect(saved.name).toBe('TEST Sprint board');
   expect(saved.stages).toEqual({ 3: 'building' });
 });

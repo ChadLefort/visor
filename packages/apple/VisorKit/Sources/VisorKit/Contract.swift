@@ -203,8 +203,6 @@ struct Contract: Decodable, Sendable {
   let earlierMessages: EarlierMessagesRules
   let memoryBudgets: MemoryBudgetRules
 
-  // It ships inside the app, so one that doesn't read is a broken build, not something to carry on
-  // without.
   static let shared: Contract = {
     do {
       guard let url = Bundle.module.url(forResource: "contract", withExtension: "json") else {

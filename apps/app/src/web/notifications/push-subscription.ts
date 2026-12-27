@@ -9,10 +9,6 @@ import { inDesktopApp } from '~/web/shared/desktop-bridge';
 
 const api = hc<PushApp>('/api');
 
-/**
- * Phones and browsers get notices from the server, even closed; the desktop app has its own, and
- * an instance shown inside another's app sends them through that one.
- */
 export const pushSupport = () =>
   typeof window !== 'undefined' &&
   !inDesktopApp() &&
@@ -56,14 +52,12 @@ export const subscribePush = async () => {
     applicationServerKey: key,
   });
 
-  // The browser types its subscription looser than the server checks it, so it goes as it is.
   return post(`/api${PUSH_ROUTES.subscribe}`, PushSettingsViewSchema, {
     subscription: subscription.toJSON(),
     origin: location.origin,
   });
 };
 
-/** Signs this browser up again where the owner has notifications on, after the server let it go. */
 export const keepSubscribed = async () => {
   if (
     !preferences.getState().notifications ||

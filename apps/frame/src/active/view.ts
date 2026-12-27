@@ -23,10 +23,6 @@ export type View =
 
 const views = new Map<string, View>();
 
-/**
- * The view of a tab's page, its first unless said, one object per tab and page, so the hidden
- * dashboard rendered with it needs no new render when a tap shows it.
- */
 export const tabView = (id: string, page = 0): View => {
   const key = `${id}\n${page}`;
   const known = views.get(key);

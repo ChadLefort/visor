@@ -4,11 +4,6 @@ import type { SettingsValues } from '@visor/shared/settings/settings';
 const linkedPaths = (settings: SettingsValues) =>
   new Set(Object.values(settings.jiraProjects ?? {}).flat());
 
-/**
- * What a settings save may change about projects: Jira tickets start only in projects. A path
- * already linked isn't checked again, so an unrelated save still goes through after its project
- * is removed.
- */
 export const checkProjectSettings =
   (projects: () => Promise<string[]>) =>
   async (next: SettingsValues, current: SettingsValues): Promise<SettingsValues> => {

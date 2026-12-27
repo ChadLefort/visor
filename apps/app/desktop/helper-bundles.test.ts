@@ -291,7 +291,6 @@ test.each([
   { CFBundleIdentifier: '../escape' },
   { CFBundleVersion: 'bad' },
   { CFBundleShortVersionString: false },
-  // A commit as the bundle version needs the release version beside it.
   { CFBundleVersion: 'abc123def' },
   { CFBundleShortVersionString: 'abc123def', CFBundleVersion: 'abc123def' },
 ])('rejects incomplete or malformed parent metadata %j', async (override) => {

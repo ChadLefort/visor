@@ -22,8 +22,6 @@ const paneRefused = (error: unknown): never => {
 };
 
 export const createChatPanes = (own: DesktopBrowsers, linked: RelayedPanes) => {
-  // A chat's pane goes to another computer when it's already there, or when this instance has no
-  // window of its own.
   const hostOf = (conversation: string) =>
     own.available() && !linked.placed(conversation) ? undefined : linked.placement(conversation);
 

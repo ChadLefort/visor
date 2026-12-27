@@ -1,4 +1,3 @@
-/* The app shell gives Code the whole window (see code-mode in focus.css). */
 @import '@visor/ui/assets/styles/media.css';
 .code-browser {
   display: flex;
@@ -222,7 +221,6 @@
   white-space: nowrap;
 }
 
-/* As wide as what's visible, past the gutter, however long the file's lines make the content. */
 .file-editor .cm-scroller {
   container-type: inline-size;
 }
@@ -561,7 +559,6 @@
     flex: 1;
   }
 
-  /* The status line and the tree's last rows stay above the home indicator. */
   .code-status {
     padding-bottom: var(--safe-bottom);
   }
@@ -598,7 +595,6 @@
   white-space: nowrap;
 }
 
-/* The project's tree, kept while a view's files show in its place, so it comes back as it was. */
 .code-project-tree {
   display: contents;
 }

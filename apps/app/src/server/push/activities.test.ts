@@ -55,7 +55,6 @@ const inputOf = (item: (typeof cases)[number]) => {
   };
 };
 
-// The iPhone app's `RunsActivity` tests run the same cases.
 for (const item of cases) {
   it(item.name, () => {
     const input = inputOf(item);

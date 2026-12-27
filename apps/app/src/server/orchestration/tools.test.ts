@@ -87,7 +87,6 @@ test("a run, a sandboxed conversation or a read-only review can't propose a spli
     "A sandboxed conversation can't split its work",
   );
 
-  // A read-only chat outside the sandbox still only reads: its runs would change the project.
   await expect(propose({ origin: 'memory', readOnly: ['/fixture/site'] })).rejects.toThrow(
     "A memory review only reads, so it can't split its work.",
   );

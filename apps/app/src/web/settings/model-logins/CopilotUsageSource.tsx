@@ -15,7 +15,6 @@ const organizationNote = (readable: boolean) =>
     ? 'Uses your GitHub CLI login'
     : 'Needs a GitHub CLI login as its owner or billing manager';
 
-// Why no organization is listed, when the GitHub CLI couldn't say.
 const GITHUB_NOTES: Record<Exclude<CopilotUsageSources['github'], 'ready'>, string> = {
   'signed-out': 'Run gh auth login to read an organization’s credits',
   unavailable: 'Couldn’t list them with your GitHub CLI login',
@@ -23,7 +22,6 @@ const GITHUB_NOTES: Record<Exclude<CopilotUsageSources['github'], 'ready'>, stri
 
 type Row = { login: string; readable: boolean };
 
-// The chosen organization stays listed while GitHub can't confirm it, so it shows as chosen.
 const organizationRows = (sources?: CopilotUsageSources): Row[] => {
   const listed = sources?.organizations ?? [];
   const chosen = sources?.organization;

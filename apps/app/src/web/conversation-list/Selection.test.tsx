@@ -6,7 +6,6 @@ import { screen, waitFor } from '@testing-library/react';
 import { renderSidebar } from './SidebarWorkspace.fixture';
 import { clearSelection } from './store';
 
-// The picks live in a module store the preload doesn't reset.
 afterEach(clearSelection);
 
 // React Aria reads Cmd on a Mac and Ctrl elsewhere.

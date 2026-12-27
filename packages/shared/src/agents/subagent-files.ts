@@ -64,12 +64,10 @@ export type SubagentDirectory = {
 export type SubagentFile = Pick<SubagentDirectory, 'scope' | 'folder'> & {
   name: string;
   path: string;
-  /** Where the file links to, when it's a symbolic link. Saving writes there. */
   target?: string;
   writable: boolean;
   text: string;
   look?: SubagentLook;
-  /** Why Visor can't read it, which stops every definition from loading until it's fixed. */
   error?: string;
   replaced?: true;
   replaces?: true;

@@ -138,7 +138,6 @@ struct PanelTile: View {
 
 extension View {
   func keyCap(_ shape: some Shape, on: Bool = false) -> some View {
-    // A wash of the text's own colour, so it stands off the panel in a light theme as in a dark one.
     background(on ? Palette.accentSoft : Palette.text.opacity(0.09), in: shape)
   }
 }

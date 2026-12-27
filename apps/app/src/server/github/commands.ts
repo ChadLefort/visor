@@ -43,7 +43,6 @@ export type GhCommand = (
   options?: { signal?: AbortSignal; input?: string },
 ) => Promise<string>;
 
-// Enough for a large pull request's diff.
 const GH_STDOUT_LIMIT = 16 * 1024 * 1024;
 
 /**

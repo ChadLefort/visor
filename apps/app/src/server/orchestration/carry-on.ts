@@ -18,8 +18,6 @@ import type { SplitDependencies } from './split';
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
-// Only a chat's run on a workflow here that handed back carries on, or one whose Carry on to the
-// same stage stopped partway, which a retry finishes.
 const carryOnRefusal = (run: StoredRun, stage: string) => {
   if (run.instance) {
     return `"${run.title}" runs on ${run.instance.name}, which carries runs on only from there.`;
@@ -97,7 +95,6 @@ export const carryOnRun = async (
 
   const next = run.carrying?.next ?? nextStage(workflow, run, stoppedAfter(run) ?? '', stage);
 
-  // Noted first, so a retry after any step below goes on from the same stage.
   await changeRun(dependencies, conversation, run.key, (stored) => {
     stored.carrying = { stage, next };
   });

@@ -9,7 +9,6 @@ import './assets/sidebar-toggle.css';
 type SidebarToggleProps = {
   contentId?: string;
   layout: ReturnType<typeof useSidebarLayout>;
-  /** What it collapses, which Code's file tree takes the sidebar's place for. */
   name?: string;
 };
 

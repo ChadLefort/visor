@@ -208,7 +208,6 @@ it('asks every caller for a token, on this machine as anywhere else', async () =
     expect((await post(app, { address, token: chat })).status).toBe(200);
   }
 
-  // Only POST is answered, the same with a token or without, so no client is asked for one there.
   for (const authorization of [`Bearer ${token}`, undefined]) {
     expect(
       (

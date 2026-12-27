@@ -93,10 +93,6 @@ const withTicket = (item: TicketLinks, ticket: LinkedTicket): TicketLinks => {
 const withoutTicket = (item: TicketLinks, key: string): TicketLinks =>
   ticketFields(chatTickets(item).filter((ticket) => ticket.key !== key));
 
-/**
- * A primary ticket set the way older instances set their only one: it replaces the primary, and
- * null takes the primary off.
- */
 export const withPrimaryTicket = (item: TicketLinks, ticket: LinkedTicket | null): TicketLinks => {
   const [, ...others] = chatTickets(item);
 
@@ -248,16 +244,11 @@ export const parseChatLink = (link?: string): ChatLink | undefined => {
 
 export const RemoveConversationSchema = z.strictObject({
   runs: z.optional(z.boolean()),
-  /** The runs the owner was shown, by key: Remove refuses when they've changed since. */
   seen: z.optional(z.array(z.string().check(z.maxLength(300))).check(z.maxLength(200))),
 });
 
 export type RemoveConversation = z.infer<typeof RemoveConversationSchema>;
 
-/**
- * The runs Remove would take with a conversation that split: every run of its split, a move's new
- * run included, bar a run here that's archived, which stays in the archive.
- */
 export const RemovableRunsSchema = z.object({
   runs: z.array(
     z.object({

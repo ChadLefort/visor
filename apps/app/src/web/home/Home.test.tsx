@@ -169,7 +169,6 @@ it('shows what needs the owner, the rest of today and open todos, and checks one
 it('reads the weather once Home Assistant is connected', async () => {
   const page = await open({ homeAssistant: true });
 
-  // The loading skeleton holds the weather's place with the same class, so wait for the real line.
   await waitFor(() =>
     expect(document.querySelector('.home-weather:not([data-skeleton])')).not.toBeNull(),
   );
@@ -272,7 +271,6 @@ it('says all clear once every source Needs you reads has answered with nothing',
 });
 
 it('says all clear when a linked instance read fails rather than waiting on it', async () => {
-  // Without a link the fixture answers the linked read with an error.
   await open({ quiet: true });
 
   expect(screen.queryByText(EMPTY.needs)).not.toBeNull();

@@ -46,7 +46,6 @@ export const createIntegrations = (
   const commands = options.integrationCommands;
   const jiraRest = commands?.jiraRest;
 
-  // A fixture command stands in for its CLI, so the demo shows every view on any machine.
   const ghInstalled = () => Boolean(commands?.gh ?? which('gh'));
 
   const offeredBy = (offered: CliCapabilities) =>

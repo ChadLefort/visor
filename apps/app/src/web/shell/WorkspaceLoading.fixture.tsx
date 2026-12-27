@@ -17,8 +17,6 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// The workspace loading on Projects, after a switch when the page's search says so, as the head
-// script marks the page.
 const container = document.getElementById('root');
 
 if (new URLSearchParams(location.search).has('switched')) markSwitched();

@@ -27,11 +27,6 @@ export type AiUsageProviderDefinition = {
 
 type UsageReader = {
   load: () => Promise<ProviderResult>;
-  /**
-   * How JSON mode reads it. Pi refreshes and saves its own sign-ins, and Claude Code's file login
-   * is refreshed and written back the way Claude Code would, as the usage protocol describes; the
-   * macOS Keychain is only ever read. Null when the account has no sign-in.
-   */
   read: (options: UsageRequestOptions & { signal: AbortSignal }) => Promise<ProviderResult | null>;
 };
 
@@ -60,8 +55,6 @@ const piUsageReader = (family: PiUsageFamily): UsageReader => ({
   read: ({ signal }) => readPiUsage(family, signal),
 });
 
-// Copilot's own seat through pi-usage, or the organization pool the owner chose in Visor, which
-// only the GitHub CLI's login can read.
 const copilotReader = (): UsageReader => {
   const own = piUsageReader('github-copilot');
 

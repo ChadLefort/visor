@@ -73,7 +73,6 @@
   }
 }
 
-/* Keep a readable line length while the scrollbar stays at the window edge. */
 .zen-mode .conversation-panel .timeline-region .timeline,
 .zen-mode .conversation-bottom {
   padding-inline: max(var(--space-4), calc((100% - 1200px) / 2));

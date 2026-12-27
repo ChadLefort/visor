@@ -640,7 +640,6 @@ test.each([
 
   const other = runtime === 'host' ? 'vm' : 'host';
 
-  // A prepare that failed made no worktree, so the next try may choose the other runtime.
   if (fails) {
     expect(modes).toEqual([runtime, other]);
     expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(other);

@@ -22,7 +22,6 @@ export const withCompletionView = (
 ): Ticket => {
   const completion = ticket.completion;
 
-  // A chat another instance asked for reports there instead, so it's never unread here.
   if (
     ticket.linkedFrom ||
     ticket.runOf ||

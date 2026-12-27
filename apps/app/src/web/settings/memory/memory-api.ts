@@ -75,7 +75,6 @@ export const useMemorySwitches = (overview: MemoryOverview) => {
   return { overview: applySwitches(overview, pending), turn: push };
 };
 
-// The server finds an entry by its text, so one changed since this page read it can't be found.
 const isStale = (error: unknown) => error instanceof ApiError && error.code === 'stale';
 
 export const changeFailed = (failed: string) => (error: unknown) =>
@@ -89,7 +88,6 @@ const useOverviewChange = <Input>(send: (input: Input) => Promise<MemoryOverview
   return useMutation({
     retry: false,
     mutationFn: send,
-    // A look already on its way may predate the change, so it's dropped first.
     onSuccess: async (overview) => {
       await client.cancelQueries({ queryKey: OVERVIEW_KEY });
       client.setQueryData(OVERVIEW_KEY, overview);

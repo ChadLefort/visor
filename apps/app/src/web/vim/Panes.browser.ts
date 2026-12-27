@@ -18,8 +18,6 @@ const mode = (page: Page, value: string) =>
 
 const timeline = (page: Page) => page.locator('#timeline');
 
-// The fixture lays itself out without its stylesheets, so the dim's own is added, with its
-// breakpoint spelled out as the build does and without the import that names it.
 const VIM_CSS = expandMedia(
   readFileSync(
     fileURLToPath(new URL('../../../../../packages/ui/src/vim/assets/vim.css', import.meta.url)),
@@ -262,7 +260,6 @@ test('Ctrl+L leaves a dialog’s tree inside a shadow root for the pane beside i
   await expect(page.getByRole('button', { name: 'Tree row' })).toBeFocused();
   await page.keyboard.press('Control+l');
   await expect(page.getByRole('dialog').getByRole('button', { name: 'Diff' })).toBeFocused();
-  // Opening it lifted the dim, and moving between its panes doesn't bring it back.
   await spotlit(page, [...AREAS, '[role="dialog"] [aria-label="Files"]'], []);
 });
 
@@ -387,7 +384,6 @@ test('the areas around where a pane key lands dim, and another pane key moves th
     ['#conversation', '#rail', '#topbar', '#composer'],
   );
 
-  // Control on its own doesn't lift it, so holding it between moves doesn't flicker.
   await page.keyboard.down('Control');
   await spotlit(page, ['#toolbar'], ['#conversation']);
   await page.keyboard.press('k');

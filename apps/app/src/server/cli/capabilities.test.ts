@@ -34,7 +34,6 @@ const scratch = async () => {
   return directory;
 };
 
-// A stand-in visor at a path of its own, so the real CLI is never asked.
 const fakeCli = async (script: string, mode = 0o755) => {
   const command = join(await scratch(), 'visor');
 

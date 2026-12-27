@@ -314,7 +314,6 @@ test('each minute reads only the newest records, and the hour moves on', async (
     .filter((request) => request.path.includes('/system_stats/'))
     .map((request) => new URL(request.path, credentials.url).searchParams.get('filter'));
 
-  // The second read starts a minute before the newest record it already had.
   const newest = new Date((first.at(-1)?.[0] ?? 0) - 60_000).toISOString().replace('T', ' ');
 
   expect(stats.at(-1)).toContain(`created>='${newest}'`);

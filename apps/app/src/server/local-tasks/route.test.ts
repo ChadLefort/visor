@@ -82,7 +82,6 @@ it('deletes a local task only for a signed-in owner, from this origin, at its cu
   expect((await request(`${deleting}?status=done`, cookie, { revision: 0 })).status).toBe(400);
   expect((await request(deleting, cookie, { revision: 0, force: true })).status).toBe(400);
   expect((await request(deleting, cookie, { revision: 1 })).status).toBe(409);
-  // Starting, editing and making tasks happen in the app, never over HTTP.
   expect((await request(`/api/local-tasks/${task.id}/start`, cookie, { revision: 0 })).status).toBe(
     404,
   );

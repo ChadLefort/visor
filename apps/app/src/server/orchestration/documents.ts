@@ -58,10 +58,6 @@ export const SplitDoc = defineDoc<{
   proposal?: { lines: SplitLine[] };
   runs: StoredRun[];
   used: string[];
-  /**
-   * What its branches' names start with, set once when its first runs start, so a rename doesn't
-   * change them. A split started before it had one names them by its key.
-   */
   stem?: string;
   mode?: 'chat';
 }>({
@@ -209,9 +205,5 @@ export const noteRuns = (item: StoredItem, runs: readonly StoredRun[]) => {
 export const unsettledRuns = async (tx: Tx, id: ConversationId) =>
   (await tx.doc(SplitDoc, id)).runs.filter((run) => UNSETTLED_STATES.has(run.state));
 
-/**
- * The key a line's run has, the same on every Start, shaped like the keys the app makes so it
- * opens where they do: `task-` for staged work and `chat-` for a chat.
- */
 export const runKey = (orchestrator: string, line: string, chat: boolean) =>
   stableKey(chat ? 'chat' : 'task', [orchestrator, line]);

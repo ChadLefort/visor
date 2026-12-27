@@ -39,8 +39,6 @@ export const openImmich = ({ row, folder: directory, fetch }: ImmichOptions) => 
 
   let searchRefused = false;
 
-  // The photos, each with where to keep it when it's cropped: its faces when Immich found any, else
-  // its subject. A key that can't search is remembered, to say so in Settings.
   const withFocus = async (listing: Promise<ImmichPhoto[]>) => {
     const listed = await listing.catch((error: unknown) => {
       searchRefused = error instanceof ImmichSearchRefusedError;
@@ -58,7 +56,6 @@ export const openImmich = ({ row, folder: directory, fetch }: ImmichOptions) => 
     });
   };
 
-  // Whether the key may say where faces are, tried on one photo so Settings can say so at once.
   const probeFaces = async () => {
     const photo = await client.sample().catch(() => undefined);
 
@@ -97,7 +94,6 @@ export const openImmich = ({ row, folder: directory, fetch }: ImmichOptions) => 
 
   return {
     configured: client.configured,
-    /** Tries the saved key each time, since Immich may have come and gone. */
     settings: async () => view(await check()),
     save: async (input: ImmichUpdate) => {
       const current = await config.read();
@@ -116,7 +112,6 @@ export const openImmich = ({ row, folder: directory, fetch }: ImmichOptions) => 
     albums: client.albums,
     facesRefused: faces.refused,
     settled: faces.settled,
-    /** Whether Immich last refused to search the library, for want of `asset.read`. */
     searchRefused: () => searchRefused,
     assets: (albumId: string, signal?: AbortSignal) => withFocus(client.assets(albumId, signal)),
     recent: (signal?: AbortSignal) => withFocus(client.recent(signal)),

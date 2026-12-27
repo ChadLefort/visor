@@ -8,7 +8,6 @@ type States = ReadonlyMap<string, FilterState>;
 
 export type WorkState = TodoProgress['state'];
 
-/** What narrows the list: General and project picks are alternatives, General winning a tie. */
 export type TodoFilters = {
   state?: WorkState;
   show?: 'general';
@@ -49,10 +48,6 @@ export const filterTodos = <T extends Filterable>(
       matchesState(todo, states, filters.state),
   );
 
-/**
- * How many open todos are in each state; one whose answer hasn't come, or whose instance doesn't
- * answer, counts in none.
- */
 export const stateCounts = (todos: readonly Filterable[], states: States) => {
   const counts: Record<WorkState, number> = {
     'not-started': 0,

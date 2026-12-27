@@ -61,7 +61,6 @@ const createMemoryAppearance = (): SettingsRepository['appearance'] => {
   };
 };
 
-/** Settings held in memory for tests that don't need the profile's settings file. */
 export const createMemorySettings = ({
   database: _database,
   ...initial

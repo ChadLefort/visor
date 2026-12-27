@@ -182,7 +182,6 @@ test('a branch another listed item has checked out is refused until that item is
   expect((await prepare()).workspace).toBe(directory);
   expect(calls).toEqual(['prepare PROJ-1-fix-header']);
 
-  // Its pushes go through Visor's pre-push hook, and the source checkout keeps its own hooks.
   expect(git(directory, 'config', '--worktree', 'core.hooksPath').stdout.toString()).toContain(
     'visor-hooks',
   );
@@ -849,7 +848,6 @@ test('closing during VM preparation waits, and a failed one removes what it star
   expect(await failed).toEqual(new Error('install failed'));
   await closing;
   expect(calls).toEqual([`remove ${directory}`]);
-  // Nothing stays claimed, so the runtime can change before the next try.
   expect(await app.harness.snapshot(WorkspaceDoc, owner, BACKGROUND_CONTEXT)).not.toHaveProperty(
     'workspace',
   );
@@ -1001,7 +999,6 @@ test('phone records each host client once and clears URLs when services stop or 
   expect((await app.conversations.snapshot('PROJ-1')).ticket.phone).toBeUndefined();
 });
 
-// A worktree of a repository that was then moved or removed, so its `.git` points at nothing.
 const orphanedWorktree = async (parent: string, change: 'moved' | 'removed') => {
   const source = await repository(`source-${change}`, parent);
   const directory = join(parent, 'worktrees', change);
@@ -1083,7 +1080,6 @@ test.each([
       ? await brokenVisor(parent, script, reply)
       : join(parent, 'missing-visor');
 
-    // Only the hanging one is let go early; the others answer however long they take.
     const timeout = name === 'hanging' ? { stopTimeout: 200 } : {};
     const { app, ticket } = await openApp(parent, managedCli(executable, timeout));
     const directory = await repository('site', parent);

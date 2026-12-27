@@ -6,7 +6,6 @@ import { createRoot } from 'react-dom/client';
 
 import { ImageGallery } from './ImageAttachments';
 
-// A PNG and a JPEG of the same 40 by 30 picture, so copying shows a JPEG becomes a PNG.
 const picture = async (type: 'image/png' | 'image/jpeg'): Promise<ImageAttachment> => {
   const canvas = new OffscreenCanvas(40, 30);
   const context = canvas.getContext('2d');

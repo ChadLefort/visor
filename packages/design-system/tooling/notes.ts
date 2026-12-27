@@ -129,7 +129,6 @@ export const SHADOW_NOTES = {
     'Popovers, menus, tooltips, which-key and the settings save bar. Never dialogs or the palette.',
 };
 
-// fontSize is a tokens.css size variable, or px where a component sets its own.
 export const TYPE_GROUPS = [
   {
     name: 'Interface',

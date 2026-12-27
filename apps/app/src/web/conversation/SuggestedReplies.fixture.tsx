@@ -160,7 +160,6 @@ export const suggestedRepliesBackend = (hold = false) => {
 
     sent.push(content);
 
-    // `?hold` keeps each send going until `release` lets it through.
     if (hold) {
       await new Promise<void>((resolve) => {
         held.push(resolve);

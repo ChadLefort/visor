@@ -40,7 +40,6 @@ const fixture = async () => {
   await writeFile(join(local, 'Project.md'), '---\ndescription: Project checks\n---\nCheck.');
   await writeFile(join(local, 'Reviewer.md'), '---\ndescription: Project review\n---\nReview.');
 
-  // A profile of the test's own, so a definition written there reaches no other test.
   const config = loadConfig({
     JIRA_WORKSPACE: project,
     AGENTS_ROOT: global,
@@ -104,7 +103,6 @@ const writeProfileAgent = async (root: string, name: string, description: string
   );
 };
 
-// Read what the model actually receives, including an input waiting at the next boundary.
 const modelText = async (app: Application, key: string) =>
   app.harness.commit(async (tx) => {
     const id = (await tx.doc(BoardDoc, app.root.id)).tickets[key];

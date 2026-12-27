@@ -41,7 +41,6 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } },
 });
 
-// Copies, so what the fixture's backend changes shows only once the page reads it again.
 client.setQueryData(DASHBOARD_KEY, structuredClone(data));
 client.setQueryData(issueOptions(issue.key).queryKey, structuredClone(issue));
 

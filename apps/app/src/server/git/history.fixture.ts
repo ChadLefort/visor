@@ -1,4 +1,3 @@
-/** Writes made-up history through git fast-import, fast enough for 100,000 commits. The same sizes always give the same repository. */
 export type HistoryShape = {
   commits: number;
   lines: number;

@@ -41,11 +41,6 @@ class VisorTrust(private val pin: String, private val trusted: () -> Trusted) : 
 
 fun Throwable.isPinMismatch(): Boolean = generateSequence(this) { it.cause }.take(10).any { it is PinMismatch }
 
-/**
- * What the app says of itself on every request, for Visor's Settings, Frame: its version, its
- * Android version code, and the SHA-256 of the certificate it's signed with, which Visor compares
- * with an APK's before it offers it as an update.
- */
 data class AppBuild(val version: String?, val code: Int? = null, val signer: String? = null)
 
 /**

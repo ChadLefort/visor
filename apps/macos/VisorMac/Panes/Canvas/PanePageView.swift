@@ -2,7 +2,6 @@ import AppKit
 import SwiftUI
 import VisorKit
 
-/// One pane's page. It moves with its pane between the canvas and a window of its own, so neither builds it again.
 typealias PanePageView = NSHostingView<ModifiedContent<PaneRoot, PaneEnvironment>>
 
 // oxlint-disable-next-line visor/comments -- SwiftUI draws a change a pass after AppKit has moved the view

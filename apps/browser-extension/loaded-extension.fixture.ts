@@ -20,7 +20,6 @@ export const buildLoadedExtension = async (directory: string, grantFixtureHost: 
   const path = join(directory, 'manifest.json');
   const manifest: unknown = await Bun.file(path).json();
 
-  // Granted beside the optional hosts it asks for as it ships, which a changed manifest may not.
   if (
     !manifest ||
     typeof manifest !== 'object' ||

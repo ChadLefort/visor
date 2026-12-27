@@ -5,10 +5,6 @@ export type StatusChip = { name: string; onBoard: boolean };
 // Jira and the guard read status names without regard to case.
 const same = (one: string, other: string) => one.toLowerCase() === other.toLowerCase();
 
-/**
- * The statuses of a board read from Jira, in board order, each once. The built-in board isn't
- * read from Jira, so its statuses are only placeholders and it offers none.
- */
 export const boardStatusNames = (board: JiraBoard) =>
   board.id === undefined
     ? []

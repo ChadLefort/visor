@@ -15,8 +15,6 @@ type SettingsOptions = {
 
 export const createSettingsRoutes = ({ actions, auth }: SettingsOptions) =>
   new Hono<ApiEnv>()
-    // Read again each time the dashboard's stream opens, so the page's tag answers 304 when nothing
-    // changed and it keeps the snapshot it already checked.
     .get('/settings', async (c) => c.json(await actions.snapshot()))
     .get('/settings/file', async (c) => c.json(await actions.file()))
     .put('/settings', parsedBody(parseSettingsUpdate), async (c) => {

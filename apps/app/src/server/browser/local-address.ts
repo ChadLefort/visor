@@ -106,7 +106,6 @@ const urlHost = (address: string) => {
   return new URL(`http://${isIP(bare) === 6 ? `[${bare}]` : bare}`).hostname;
 };
 
-/** A URL hostname with every address it resolves to, so a name can't hide where it leads. */
 export const reachedHosts = async (hostname: string, resolve: ResolveHost) => {
   if (isIP(hostname.replaceAll(/^\[|\]$/g, ''))) return [hostname];
 

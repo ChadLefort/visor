@@ -61,7 +61,6 @@ export const setSidebarWidth = (side: SidebarSide, width: number, commit = true)
 
 export const syncSidebarWidths = (saved: SidebarWidths) => {
   for (const side of ['navigation', 'details'] as const) {
-    // A dashboard refresh must not snap a resize back while its save is still in flight.
     if (pending[side] !== undefined) continue;
 
     update(side, saved[side]);

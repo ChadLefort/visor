@@ -1,4 +1,3 @@
-// Server and CLI only: reads a file this user owns, for files that can hold credentials.
 import { closeSync, constants, fstatSync, openSync, readSync } from 'node:fs';
 
 import { isMissing } from '../fs-errors';

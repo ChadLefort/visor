@@ -180,8 +180,6 @@ const cachedEntry = (
 const hasReadings = (account: ProviderUsageAccount | null | undefined) =>
   Boolean(account?.limits.length || account?.readings?.length);
 
-// A failed read keeps the last good limits, marked stale, until a read works. A sign-in that has
-// to be renewed isn't a stale reading, so it says so plainly instead.
 const keepLastGood = (current: Entry, account: ProviderUsageAccount | null, elapsed: number) => {
   const previous = current.snapshot.account;
 

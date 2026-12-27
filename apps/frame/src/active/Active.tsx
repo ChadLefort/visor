@@ -34,7 +34,6 @@ import './active.css';
 // rather than in a chunk of their own, sharing its styles.
 export { Widgets } from '../idle/Widgets';
 
-// And so do the voice screens, whose docked panel draws as those cards' panels do.
 export { VoiceOverlay } from '../voice/VoiceOverlay';
 
 const loadQuick = () => import('../quick/QuickControls');

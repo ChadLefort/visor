@@ -48,7 +48,6 @@ snapshot.messages = Array.from({ length: 30 }, (_, index) => ({
   text: `Message ${index}\n\n${'A paragraph of fixture conversation. '.repeat(12)}`,
 }));
 
-// With ?progress, a checklist and agents sit between the transcript and the composer.
 if (new URLSearchParams(location.search).has('progress')) {
   snapshot.todos = Array.from({ length: 10 }, (_, index) => ({
     id: `todo-${index}`,

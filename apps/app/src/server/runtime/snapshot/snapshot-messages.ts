@@ -75,7 +75,6 @@ const assistantMessages = (
     return [];
   });
 
-// Image data is returned separately, so tool output text only notes that an image was there.
 const messageText = (message: Exclude<ModelMessage, { role: 'system' | 'assistant' }>) => {
   if (message.role === 'toolResult') {
     return JSON.stringify(
@@ -160,7 +159,6 @@ export const TRANSCRIPT_PAGE = 200;
 // Snapshots go to every open page, so a patch bigger than this falls back to the call's own text.
 const MAX_PATCH_LENGTH = 100_000;
 
-// The edit tool records the real patch, which the call's own snippets can't give line numbers for.
 const ToolEditSchema = z.object({
   patch: z.string().check(z.maxLength(MAX_PATCH_LENGTH)),
   firstChangedLine: z.catch(z.optional(z.number()), undefined),
@@ -191,8 +189,6 @@ const AgentReportDataSchema = z.object({
   agent: z.optional(z.unknown()),
 });
 
-// A report from a chat on a linked instance names that chat by its address there, which starts
-// with the instance's own; a subagent's names it by its id.
 const instanceOf = (agent: unknown) => {
   if (typeof agent !== 'string' || !/^(https?:\/\/|\/in-vm\/)/.test(agent)) return {};
 

@@ -82,8 +82,6 @@ export const addLocalTask = async (
   return publicLocalTask(task);
 };
 
-// A task follows the workflow chosen for it, else its project's; one without a project follows the
-// default.
 const taskWorkflow = async (
   options: LocalTaskActionOptions,
   repository: string | undefined,
@@ -92,7 +90,6 @@ const taskWorkflow = async (
   const settings = await options.readSettings();
 
   return workflowStart(settings, {
-    // The default's id, which no workflow stores, is the default itself.
     projectWorkflow:
       chosen ??
       (repository
@@ -121,7 +118,6 @@ const startLocalTask = async (
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
   const workflow = await taskWorkflow(options, task.repository, start.workflow);
 
-  // Starting again gives the run already going.
   const ticket = await options.engine().admit(
     {
       key: task.ticketKey ?? id,
@@ -166,7 +162,6 @@ const deleteLocalTask = async (
 
   const key = task.ticketKey ?? id;
 
-  // The conversation goes first, so a failure leaves the task to delete again.
   if (await exists(options, key, context)) await options.engine().remove(key);
 
   await options.root().commit(async (tx) => {

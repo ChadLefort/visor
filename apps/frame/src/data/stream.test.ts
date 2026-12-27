@@ -231,7 +231,6 @@ it('hands each doorbell ring to the store with when it was heard, even the same 
   source()?.send('ring', ring);
   expect(store.get('ring')).toEqual({ ...ring, heard: 1000 });
 
-  // Unlike a section, a ring that matches the last one is still a new press.
   tick(40_000);
   source()?.send('ring', ring);
   expect(store.get('ring')).toEqual({ ...ring, heard: 41_000 });

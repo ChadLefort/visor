@@ -1,5 +1,3 @@
-/* A pane beside the conversation, like its browser or device. The workspace sets its grid column,
-   and the pane its own flex basis for the layouts that are a row, like focus mode's. */
 .side-pane {
   position: relative;
   display: flex;

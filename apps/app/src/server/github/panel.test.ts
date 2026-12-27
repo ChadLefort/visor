@@ -591,7 +591,6 @@ const pullDetail = () => ({
               viewerCanResolve: true,
               viewerCanReply: true,
             },
-            // A push moved the commented line, so GitHub keeps only where it was left.
             {
               id: 'PRRT_b',
               path: 'src/b.ts',
@@ -835,7 +834,6 @@ test('a pull request detail orders the conversation and leaves out empty reviews
   const detail = await panel.readPull('example/site', 4);
 
   expect(calls[0]).toContain('number=4');
-  // Merge commits are off here, so the usual MERGE falls back to the first allowed method.
   expect(detail.merge).toEqual({
     methods: ['SQUASH', 'REBASE'],
     preferred: 'SQUASH',
@@ -906,7 +904,6 @@ test('a pull request detail orders the conversation and leaves out empty reviews
     ['github-actions[bot]', undefined, undefined, undefined, true],
     ['github-actions', undefined, undefined, undefined, undefined],
   ]);
-  // Sam was asked again after commenting, so the open request wins; avatars only from GitHub's host.
   expect(detail.reviewers).toEqual([
     {
       login: 'sam',
@@ -1049,7 +1046,6 @@ test('a merge that skips requirements asks GitHub to bypass its rules', async ()
   expect(JSON.parse(calls[0]?.input ?? '{}')).toMatchObject({ bypass_rules: true });
 });
 
-// GitHub checks its rules only once the merge runs, so a refusal shows up in the result.
 test('a merge GitHub fails once it runs shows its reason', async () => {
   const { panel } = asyncMerge(PENDING, {
     status: 'failed',
@@ -1359,7 +1355,6 @@ test('the job log reads one job through the REST API, grouped by step, without c
   );
 
   expect(await panel.readJobLog('example/site', 7)).toEqual({
-    // The step's first line carries gh's step marker, which the log view splits on and hides.
     text: 'verify\tTest\t\uFEFF2026-10-20T10:00:04.1000000Z Expected 3',
     truncated: false,
     sections: [{ step: 'Test', lines: ['2026-10-20T10:00:04.1000000Z Expected 3'] }],
@@ -2269,7 +2264,6 @@ test('people to ask come with GitHub’s suggestions first, and a search leaves 
     { login: 'sam', name: 'Sam', suggested: false },
   ]);
   expect(calls.at(-1)).toContain('search=sa');
-  // gh reads its own `query` field as the GraphQL document, so the search can't use that name.
   expect(calls.at(-1)?.filter((arg) => arg.startsWith('query='))).toHaveLength(1);
 });
 

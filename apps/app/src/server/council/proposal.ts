@@ -137,7 +137,6 @@ export const proposeCouncil = async (
   return conversation.commit(async (tx) => {
     const doc = await tx.doc(CouncilDoc, id);
 
-    // A stage that begins again on a replay finds its card, or the run it started, already there.
     if (doc.proposal?.id === proposal.id || doc.runs.some((run) => run.id === proposal.id)) {
       return 'proposed';
     }
@@ -180,7 +179,6 @@ export const editCouncil = async (
   return readCouncil(dependencies, conversation.id);
 };
 
-// A stage's card held the stage, so the agent hears it's gone and does the stage itself.
 const tellDismissed = async (
   dependencies: CouncilDependencies,
   conversation: Conversation,
@@ -289,7 +287,6 @@ const refuseStart = (
 
   if (!isDeepStrictEqual(lineupCopy(proposal.lineup), lineupCopy(sent.lineup))) throw stale();
 
-  // Checked again now, as a model or subagent can go after the last edit.
   const [problem] = [...proposal.problems, ...problems];
 
   if (problem) {
@@ -304,10 +301,6 @@ const refuseStart = (
 export const START_REFUSED =
   "Only the owner starts a council, and they haven't written since this work or its last council started. Propose it instead: they start it from its card, or by telling you to.";
 
-/**
- * Starts the council the owner looked at: records its run, drops the card and starts its
- * coordinator, all in one commit. A second press finds the run already started and starts nothing.
- */
 export const startCouncil = async <S extends { phase: string }, R, H extends object>(
   dependencies: CouncilDependencies,
   coordinator: Task<CoordinatorInput, S, R, H>,
@@ -385,7 +378,6 @@ export const stopCouncil = async (
     if (stored && councilWorking(stored)) markStopped(stored, Date.now());
   }, dependencies.context);
 
-  // A run waiting on the owner's pick has no task left to clean up after it.
   await removeRunWorktrees(run);
 
   return readCouncil(dependencies, conversation.id);

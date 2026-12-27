@@ -10,7 +10,6 @@ export const SHORT_SESSION_LIFETIME_SECONDS = 24 * 60 * 60;
 
 export type LocalOwnerName = { username: string; name: string };
 
-// OS account names can contain characters Visor usernames do not allow.
 export const localUsername = (osName: string) =>
   osName
     .replaceAll(/[^a-zA-Z0-9_.]/g, '_')

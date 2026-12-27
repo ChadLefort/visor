@@ -136,7 +136,6 @@ test('a description saved from its page reads back, and one Jira changed meanwhi
   expect((await read()).description).toBe('Ship it **today**');
   expect((await save({ body: 'Mine', base: before.description })).status).toBe(409);
   expect((await save({ body: 'x'.repeat(32_001), base: 'Ship it **today**' })).status).toBe(400);
-  // The demo keeps its issues in memory, so this one goes back as it was.
   expect((await save({ body: before.description, base: 'Ship it **today**' })).status).toBe(200);
 });
 

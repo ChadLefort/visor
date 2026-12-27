@@ -66,10 +66,6 @@ export type VoiceSetup = z.infer<typeof VoiceSetupSchema>;
 
 export const MIN_HOME_ASSISTANT_TOKEN = 20;
 
-/**
- * What Connectors saves. Leaving the token out keeps the saved one, `removeToken` disconnects Visor
- * from the home, and a `null` model goes back to Pi's default.
- */
 export const HomeAssistantUpdateSchema = z.strictObject({
   url: WebUrlSchema,
   token: z.optional(

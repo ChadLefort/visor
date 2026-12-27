@@ -25,7 +25,6 @@ const TITLE_BYTES = 65_536;
 const servesPage = (response: Response) =>
   (response.headers.get('content-type') ?? '').includes('html');
 
-// A server that answers with an error, or without a page, still runs; it just has no title to show.
 const describePage = async (response: Response, url: string, signal: AbortSignal) => {
   const page = response.ok && servesPage(response);
   const html = page ? (await response.text()).slice(0, TITLE_BYTES) : '';
@@ -77,10 +76,6 @@ const askProxy = (host: string, path: string, signal: AbortSignal) =>
     headers: { host, accept: 'text/html' },
   });
 
-/**
- * The managed proxy's dashboard while the proxy runs. The proxy holds port 80, below the ports
- * discovery lists, so this is the only entry for it.
- */
 const proxyDashboard = async (signal: AbortSignal): Promise<DevServer | undefined> => {
   try {
     const response = await askProxy(PROXY_DASHBOARD_HOST, '/dashboard/', signal);

@@ -85,7 +85,6 @@ class Prefs(context: Context) {
     private var jar: FrameCookies? = null
     private var read: Triple<String?, String?, Trusted> = Triple(null, null, Trusted(emptyList(), null))
 
-    /** Parsed once for each text, since every TLS handshake reads them. */
     @Synchronized
     private fun parsed(pem: String?, keys: String?): Trusted {
       if (read.first != pem || read.second != keys) read = Triple(pem, keys, Trusted(Trust.authorities(pem), Trust.keys(keys)))

@@ -14,7 +14,6 @@
       guard store.shown.panes.count >= 2 else { throw BenchFailure("Visor didn't split the pane.") }
     }
 
-    /// Drives one of `PaneMotionProbe`'s pane motions with two panes open, and times its frames.
     func paneMotion(_ command: String) async throws -> BenchSample {
       try await splitOnce()
 

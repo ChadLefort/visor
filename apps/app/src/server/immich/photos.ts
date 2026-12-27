@@ -17,7 +17,6 @@ const QUALITY = 80;
 const MAX_PIXELS = 64_000_000;
 const CACHE_BYTES = 400 * 1024 * 1024;
 
-/** A photo's address never changes what it shows, so the frame's WebView keeps it for good. */
 const PHOTO_CACHE_CONTROL = 'max-age=31536000, immutable';
 
 const photoTag = (assetId: string) => `"${assetId}-${SIZE}-q${QUALITY}"`;
@@ -41,7 +40,6 @@ type PhotoCacheOptions = {
 const stale = (name: string) => name.endsWith('.jpg') && !name.endsWith(SUFFIX);
 
 const prune = async (directory: string, keep: string) => {
-  // The faces file is tiny and kept for every photo, shown or not.
   const names = (await readdir(directory).catch(() => [])).filter((name) => name !== FACES_FILE);
 
   const files = await Promise.all(

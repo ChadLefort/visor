@@ -85,7 +85,6 @@ export const createFrameVoice = ({ live }: { live: HomeAssistantLive }) => {
 
   const snapshot = () => voiceSnapshot(live, exchange, at);
 
-  // When the phase or words last changed is part of what's sent, so it isn't compared.
   const announce = () => {
     if (!watch.moved()) return;
 

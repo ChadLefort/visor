@@ -45,7 +45,6 @@ export const RunToolbar: FC<RunToolbarProps> = ({
   const toolbarRef = useRef<HTMLDivElement>(null);
   const visible = useToolbarVisibility(toolbarRef);
   const overflowRef = useRef<HTMLDivElement>(null);
-  // The mode menu closes before the change lands, so the toast says when it fails.
   const action = useTicketAction(ticket.key, { toastFailures: true });
   const move = useFlowMove(ticket);
 
@@ -197,7 +196,6 @@ type OverflowMenuItemsProps = Omit<OverflowActionsProps, 'overflowRef'> & {
   isMobile: boolean;
 };
 
-// A phone's conversation heading stands in for the top bar, so search lives here.
 const SearchMenuItem = () => (
   <>
     <MenuItem id="palette" textValue="Search" onAction={openPaletteForTouch}>

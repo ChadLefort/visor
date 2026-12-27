@@ -51,7 +51,6 @@ extension PaneStore {
     return next.map { [$0] }
   }
 
-  /// A pane dragged here from another tab. Its own tab keeps at least one pane.
   private func brought(_ pane: PaneID, to target: PaneDropTarget) -> [PaneWorkspace]? {
     guard var home = workspaces.first(where: { $0.panes.contains(pane) }) else { return nil }
 

@@ -32,8 +32,6 @@ const MenuClose: FC = () => (
   </svg>
 );
 
-// On a phone the heading is hidden, so its close button doesn't take focus; the dialog does. The
-// navigation sliding in from the left goes without saying, so its title is only for screen readers.
 type SideSheetHeadingProps = { title: string; focusClose: boolean; quiet: boolean };
 
 const SideSheetHeading: FC<SideSheetHeadingProps> = ({ title, focusClose, quiet }) => (
@@ -96,8 +94,6 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
     });
   }, [isMobile, side, title, report]);
 
-  // Going anywhere, back and forward included, closes it, so it never sits over another page.
-  // That counts steps that only change the search, like focus mode or the terminal going back.
   useEffect(
     () =>
       router.subscribe('onBeforeNavigate', ({ hrefChanged }) => {
@@ -120,7 +116,6 @@ const useSheetOpen = ({ side, title, isOpen, onOpenChange, isMobile }: SheetOpen
     [side, report],
   );
 
-  // A later opening by the parent, like a menu item or shortcut, slides in from off screen again.
   if (!shown && from !== undefined) setFrom(undefined);
 
   return { shown, from, setOpen, swipeRef, openFromTrigger: () => setFrom(undefined) };

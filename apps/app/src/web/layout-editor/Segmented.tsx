@@ -6,11 +6,9 @@ type Option<T extends string> = { id: T; label: string };
 type SegmentedProps<T extends string> = {
   label: string;
   options: readonly Option<T>[];
-  /** None when the current value is none of the options. */
   value: T | undefined;
   onChange: (value: T) => void;
   disabled: boolean;
-  /** In a row beside other controls, named for screen readers only. */
   inline?: boolean;
 };
 

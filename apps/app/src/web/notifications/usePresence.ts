@@ -31,7 +31,6 @@ export const usePresence = (enabled: boolean) => {
 
   const covered = usePaneCovered();
 
-  // Behind another instance's frame, the conversation here isn't what's being looked at.
   const framed = useFramedInstance() !== null;
   const conversation = framed || covered ? undefined : key;
 

@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
-// The desktop popovers do the same in process, in FilterMenu.test.tsx; phones get sheets.
 test.use({ viewport: { width: 390, height: 740 }, reducedMotion: 'reduce' });
 
 test.beforeEach(async ({ page, openFixture }) => {

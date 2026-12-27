@@ -270,7 +270,6 @@ const slideTrack = (urls: readonly string[], order: PhotoOrder) => {
   };
 };
 
-// A retry past a photo that failed runs paused too, or the screen would stay empty.
 const createAdvance = (
   clock: ReturnType<typeof timerSet>,
   multi: boolean,

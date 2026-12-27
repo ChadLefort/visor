@@ -1,7 +1,3 @@
-/**
- * What a frame says of its app on its stream: the version, its build and signer, and the SHA-256 of
- * the certificate authorities it trusts.
- */
 export type FrameAppReport = {
   app?: string;
   build?: number;
@@ -18,10 +14,6 @@ const appOf = ({ app, build, signer, authorities }: FrameAppReport): FrameAppRep
   ...(authorities ? { authorities } : {}),
 });
 
-/**
- * Which paired frames are online, kept in memory: a frame is online while it has a stream open,
- * and says which screen it shows as that changes. Nothing here outlives Visor.
- */
 export const createFramePresence = () => {
   const frames = new Map<string, Presence>();
 

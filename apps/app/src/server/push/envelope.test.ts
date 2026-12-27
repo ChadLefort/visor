@@ -18,7 +18,6 @@ import { createPushKey, sealAlert, signRuns } from './envelope';
 import { envelopeKey, openEnvelope } from './envelope.fixture';
 import { relayedContent } from './relay.fixture';
 
-// The iPhone app's `PushEnvelope` tests open the same cases.
 const encKey = Buffer.from(vectors.encKey, 'base64url');
 
 const AlertSchema: z.ZodMiniType<ApnsAlertContent> = z.strictObject({

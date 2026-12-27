@@ -94,8 +94,6 @@ let landing: EventTarget | undefined;
 
 export const isPaneLanding = (target: EventTarget) => target === landing;
 
-// A list whose rows only take virtual focus (e.g. palette results) is reached via its controlling
-// input; while that input keeps focus, pane moves start from the list.
 let drivenFrom: { field: HTMLElement; list: HTMLElement } | undefined;
 
 const driverOf = (elements: readonly HTMLElement[]) =>
@@ -193,7 +191,6 @@ const paneDistance = (from: Box, to: Box, direction: PaneDirection, { nested, le
 
   if (gap >= -1) return Math.max(0, gap);
 
-  // A details sidebar may live inside main-content rather than beside it in the DOM.
   if (!nested) return;
 
   const along = (to[start] + to[end] - from[start] - from[end]) / 2;
@@ -346,7 +343,6 @@ const moveCandidates = (move: Move) => {
     .map(({ pane }) => pane);
 };
 
-// Focus may move to a descendant (e.g. a grid forwarding focus to its active row).
 const landIn = (pane: Pane, panes: readonly Pane[]) => {
   const held = panes.flatMap((other) =>
     other !== pane && holds(pane, other) ? other.elements : [],

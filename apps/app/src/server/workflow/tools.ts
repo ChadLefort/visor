@@ -41,11 +41,6 @@ const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
 export const stageId = str({ minLength: 1, maxLength: STAGE_ID_LIMIT, pattern: STAGE_ID.source });
 
-/**
- * Why the work can't leave its stage yet: a council of it still works or waits, or, for a report,
- * the split the stage waits on. Going back doesn't wait for the split, as Settings lets a split
- * stage go back.
- */
 export const stageWait = async (
   tx: Tx,
   id: ConversationId,
@@ -259,7 +254,6 @@ const workspaceReport = (
   ].join('\n');
 };
 
-// The owner asked for a runtime in words rather than in the app; it's theirs until a worktree exists.
 const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context: Context) =>
   api.commit(async (tx) => {
     const item = await requireItem(tx, api.conversationId);

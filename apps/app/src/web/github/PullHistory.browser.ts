@@ -53,8 +53,6 @@ const icons = (page: Page) =>
       elements.map((icon) => [icon.getAttribute('aria-label'), getComputedStyle(icon).color]),
     );
 
-// Reading, combining and clearing states, links and failures are in PullHistory.test.tsx; this is the
-// phone's bottom sheet and the desktop popover, whether their states fit, and the icons' colors.
 for (const width of [390, 1280]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile: width < 760 });

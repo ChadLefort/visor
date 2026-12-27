@@ -109,8 +109,6 @@ public final class VisorClient: Sendable {
     self.cookie = cookie
     self.serverFailed = serverFailed
 
-    // Off the network, a request fails at once and says so, rather than waiting for one. The app
-    // reads again when the network comes back.
     configuration.httpCookieStorage = nil
     configuration.httpShouldSetCookies = false
     configuration.timeoutIntervalForRequest = 30

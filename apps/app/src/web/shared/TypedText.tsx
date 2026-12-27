@@ -9,7 +9,6 @@ type TypedTextProps = {
   as?: 'h1' | 'p';
   id?: string;
   className?: string;
-  /** Keep the caret blinking after the last letter, so a centred line stays centred on it. */
   keepCaret?: boolean;
   still?: boolean;
 };

@@ -341,7 +341,6 @@ it('rejects forged or replayed launch claims without queuing SQLite work behind 
   await acquired.promise;
 
   try {
-    // The store stays held until both answer, so queued behind it they never would.
     const response = await Promise.all([
       f.auth.redeemPrivateClaim('x'.repeat(64)),
       f.auth.redeemPrivateClaim(claim.claim),

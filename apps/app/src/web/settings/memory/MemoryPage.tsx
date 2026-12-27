@@ -39,7 +39,6 @@ const ToList: FC<{ className?: string; children: ReactNode }> = ({ className, ch
   </Link>
 );
 
-// Memory as a whole is off, which the list shows; here it's said once, with the way there.
 const MemoryOffNote: FC = () => (
   <p className="settings-section-description memory-off-note">
     Memory is off, so nothing reads or saves this. <ToList>Back to Memory</ToList>
@@ -112,8 +111,6 @@ export const MemoryPage: FC<MemoryPageProps> = ({
   const [editing, setEditing] = useState<Editing>();
   const [filteredBy, setFilteredBy] = useState(flaggedOnly);
 
-  // The filter is off while an entry is edited, but the address can still change it, as Back does
-  // once the owner has let the edit go: then the editor closes with it.
   if (filteredBy !== flaggedOnly) {
     setFilteredBy(flaggedOnly);
     setEditing(undefined);

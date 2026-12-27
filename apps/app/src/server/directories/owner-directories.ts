@@ -134,7 +134,6 @@ export const checkOwnerTarget = async (path: string, rules: DirectoryRules) => {
   let existing = resolve(expand(path, rules.home));
   let real = await realpath(existing).catch(() => undefined);
 
-  // The root always exists, so this ends.
   while (real === undefined) {
     missing.unshift(basename(existing));
     existing = dirname(existing);

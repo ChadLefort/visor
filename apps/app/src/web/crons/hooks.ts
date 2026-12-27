@@ -36,10 +36,6 @@ const EnabledChangeSchema = z.object({ id: z.string(), name: z.string(), enabled
 
 type EnabledChange = z.infer<typeof EnabledChangeSchema>;
 
-/**
- * The switch until the backend answers. Off shows as off at once; when it runs next is the backend's
- * to say, so turned on it reads as the backend last said until it answers.
- */
 const showEnabled = (cron: Cron, { enabled }: EnabledChange): Cron => {
   const next = { ...cron, enabled };
 

@@ -1,6 +1,5 @@
 const queues = new Map<string, Promise<unknown>>();
 
-// Work under one key runs one at a time, so a read-modify-write can't drop a change made meanwhile.
 export const serialize = <T>(key: string, work: () => Promise<T>) => {
   const run = (queues.get(key) ?? Promise.resolve()).then(work, work);
 

@@ -1,9 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-// Opening an idle chat, or switching to one, shows its latest message however its content arrives,
-// on the chat's page and in the side chat drawer, with the router putting back what scrolled.
-
 const main = (page: Page) => page.locator('main .conversation-panel');
 
 const side = (page: Page) => page.locator('.side-chat .conversation-panel');
@@ -26,7 +23,6 @@ const open = (page: Page, name: string) => page.getByRole('button', { name, exac
 const call = (page: Page, hook: string, argument = '') =>
   page.evaluate(`window.${hook}(${JSON.stringify(argument)})`);
 
-// The route stays loading until the test lets it go, after the chat has grown under it.
 const navigateWhileMessagesArrive = async (page: Page) => {
   await call(page, 'holdNavigation');
   await call(page, 'changeSearch');
@@ -145,10 +141,8 @@ test('opening a chat with older messages asks for none of them until the reader 
   await timeline.hover(GUTTER);
   await page.mouse.wheel(0, -200);
   await expect(main(page).getByRole('button', { name: 'Jump to latest' })).toBeVisible();
-  // Reading back a little is still a long way from the top.
   expect(asked).toBe(0);
 
-  // Within a couple of screens of the top they're asked for, before the shapes come into view.
   await page.mouse.wheel(0, 1200 - (await timeline.evaluate((element) => element.scrollTop)));
   await expect(main(page).getByText('older message 0', { exact: true })).toBeAttached();
   expect(asked).toBe(1);
@@ -193,8 +187,6 @@ test('older messages land above without moving what the reader is looking at', a
     .toBeLessThan(1);
 });
 
-// The outline marks the turn being read: at the latest, the last one, however long its reply. A
-// phone hides the outline, and 900px is the transcript narrowed by a pane beside it.
 const markedTurn = (page: Page) => main(page).locator('.outline-mark[aria-current="location"]');
 
 for (const width of [390, 900, 1280]) {

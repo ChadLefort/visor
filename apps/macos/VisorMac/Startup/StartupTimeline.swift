@@ -92,7 +92,6 @@ enum StartupTimeline {
     return try await work()
   }
 
-  /// The longest main-thread stretch between the window's first frame and the last piece mounted.
   static var longestPass: Double? {
     guard let shown = marks["firstFrame"], let mounted = marks["allMounted"] else { return nil }
 

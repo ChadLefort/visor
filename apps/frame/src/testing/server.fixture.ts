@@ -46,8 +46,6 @@ const event = (name: string, data: unknown) =>
 
 const ART = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440"><rect width="440" height="440" fill="#3b4a5c"/><circle cx="305" cy="125" r="55" fill="#e5c07b"/><rect y="260" width="440" height="60" fill="#55657a"/><rect y="320" width="440" height="120" fill="#2e3a48"/></svg>`;
 
-// A photo the WebView decodes like a JPEG, without shipping images in the repository: 1280 by 800,
-// or 600 by 800 for an id starting `portrait`, a 3:4 photo as Visor fits it inside 1280 by 800.
 const photo = (id: string) => {
   const hue = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0) * 37, 0) % 360;
   const [width, height] = id.startsWith('portrait') ? [600, 800] : [1280, 800];

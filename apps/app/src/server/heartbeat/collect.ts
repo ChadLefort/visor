@@ -16,7 +16,6 @@ import type { Collected } from './task';
 const MINUTE = 60_000;
 
 export type HeartbeatSources = Omit<FeedbackSources, 'items'> & {
-  /** Named as the workflow names their stages, since the heartbeat's report says them. */
   items: () => Promise<Ticket[]>;
   pulls: () => Promise<GithubPulls>;
   calendar: (start: Date, end: Date) => Promise<CalendarEvent[]>;
@@ -29,10 +28,6 @@ const PREFIXES: Record<HeartbeatSource, string[]> = {
   calendar: ['calendar:'],
 };
 
-/**
- * Reads what the owner chose to watch. A meeting counts as news on the check before it starts, so
- * the calendar looks a beat ahead, plus a few minutes for a late check.
- */
 export const createCollector =
   (sources: HeartbeatSources) =>
   async (settings: HeartbeatSettings, now: number): Promise<Collected> => {
@@ -56,7 +51,6 @@ export const createCollector =
 
     const results = await Promise.allSettled(settings.sources.map((source) => reads[source]()));
 
-    // Sources switched off keep what they'd seen too, so switching one back on isn't all news.
     const unwatched = HEARTBEAT_SOURCES.filter((source) => !settings.sources.includes(source));
 
     return {
@@ -68,11 +62,6 @@ export const createCollector =
     };
   };
 
-/**
- * Every Home Assistant calendar's timed events in a stretch, like the morning briefing's work and
- * personal ones, from the calendar sources read the Calendar uses. Visor's own events stay out, and a
- * calendar that can't be read fails the source so its news keeps.
- */
 export const homeCalendar =
   (sources: Pick<CalendarSourcesReader, 'readAll'>) =>
   async (start: Date, end: Date): Promise<CalendarEvent[]> => {

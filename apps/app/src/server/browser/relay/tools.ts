@@ -28,7 +28,6 @@ export const told = (relay: PaneRelay, operation: PageOperation | 'open') => (er
   throw error;
 };
 
-/** Credentials stay on this computer, so a chat whose pane is on another one fills none. */
 export const credentialsRefused = (relay: PaneRelay) =>
   new Error(
     `This chat's browser is the pane on ${relay.host.name}, and Visor never fills credentials on another computer. Close that pane, or ask the owner to sign in there.`,
@@ -73,7 +72,6 @@ export const relayedText = async <O extends TextOperation>(
   return textOutput(text);
 };
 
-// A JPEG, which the other computer's shrinker can fall back to, gets the PNG's size bound.
 const shownImage = async (image: string, mimeType: string, source: string) => {
   if (mimeType !== 'image/jpeg') return (await sizedScreenshot(image, source)).result;
 

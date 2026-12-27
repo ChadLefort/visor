@@ -175,7 +175,6 @@ test('a second server card starts on a system no server card shows yet', () => {
   ).toBeUndefined();
 });
 
-// A seeded random number from 0 up to 1, so a failing layout comes back the same every run.
 const seeded = (seed: number) => () => {
   seed = (seed + 0x6d_2b_79_f5) | 0;
 
@@ -188,8 +187,6 @@ const seeded = (seed: number) => () => {
 
 const KINDS = HOME_CARD_KINDS;
 
-// A valid saved layout: up to 24 cards that don't overlap, each with its own fields kept, some
-// with a box and some packed, as Home saved them before the grid.
 const layout = (random: () => number): PlacedCard[] => {
   const cards: HomeCard[] = [];
   const count = Math.floor(random() * (HOME_CARDS_MAX + 1));
@@ -233,7 +230,6 @@ const expectValid = (next: readonly PlacedCard[], from: readonly HomeCard[]) => 
 
     const was = from.find((item) => item.id === card.id);
 
-    // The fields an edit doesn't touch: one a newer build added, a server's and a weather card's.
     for (const field of ['note', 'system', 'shows'] as const) {
       if (was?.[field] !== undefined) expect(card[field]).toBe(was[field]);
     }

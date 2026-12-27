@@ -51,7 +51,6 @@ const AgentPickSchema = z.object({
 
 type AgentPick = z.infer<typeof AgentPickSchema>;
 
-/** The chat's choice over what it runs on; other providers' limits go until the chat reports its own. */
 const withChoice = (
   { providerUsage, ...agent }: AgentStatus,
   { model, thinkingLevel, fast }: Pick<AgentPick, 'model' | 'thinkingLevel' | 'fast'>,
@@ -75,7 +74,6 @@ const pickFailure = ({ kind, model, thinkingLevel, fast }: AgentPick) => {
   return `turn fast mode ${fast ? 'on' : 'off'}`;
 };
 
-/** `show` lays pending picks over what the chat reported so live updates can't undo them. */
 export const useAgentPicks = (key: string) => {
   const { pending, push } = useOptimisticChanges({
     mutationKey: ['agent-settings', key],
@@ -178,7 +176,6 @@ const writeFavorites = async (client: QueryClient, favorites: readonly string[])
         : [];
     });
 
-  // A read already on its way may predate the star, so those go first.
   await Promise.all(lists.map(({ queryKey }) => client.cancelQueries({ queryKey, exact: true })));
 
   for (const { queryKey, catalog, preferences } of lists) {

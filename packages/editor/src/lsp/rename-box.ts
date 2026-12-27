@@ -57,7 +57,6 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
       return;
     }
 
-    // Neither should reach Vim or the Code view, where Esc would leave.
     event.preventDefault();
     event.stopPropagation();
 
@@ -71,7 +70,6 @@ export const openRenameBox = (view: EditorView, { name, pos, onRename }: RenameB
     }
   });
 
-  // After the update that moved focus, and only if this box is still the one open.
   input.addEventListener('blur', () => {
     queueMicrotask(() => {
       if (open && view.dom.isConnected) {

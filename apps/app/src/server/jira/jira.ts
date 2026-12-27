@@ -33,7 +33,6 @@ export const JiraDoc = defineDoc<JiraWatch>({
   initial: () => ({ baseline: false, seen: [] }),
 });
 
-/** The most issues one Jira read returns; a read that fills it may have missed some. */
 export const JIRA_PAGE_LIMIT = 100;
 
 const jiraArgs = (jql: string) => [
@@ -209,10 +208,6 @@ type WatchState = { phase: 'poll'; at: number };
 
 type WatchRuntime = TaskRuntime<Record<string, never>, WatchState, string, object>;
 
-/**
- * Starts the issues new since the last poll. One whose Jira project links no project yet waits,
- * unseen, to start once one is linked, and the issues after it start anyway.
- */
 const startNew = async (
   issues: CreateTicket[],
   seen: readonly string[],

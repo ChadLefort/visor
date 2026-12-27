@@ -7,10 +7,6 @@ import { fileEditorState, fromTwin } from './setup';
 export const isFromTwin = (update: ViewUpdate) =>
   update.transactions.some((transaction) => transaction.annotation(fromTwin));
 
-/**
- * Left out of the other's undo, which only takes back what was done in that pane. The edit filters
- * already had their say here, so they don't run again on the copy, nor does read-only stop it.
- */
 export const passToTwin = ({ twin }: FileSession, update: ViewUpdate) => {
   if (!update.docChanged || isFromTwin(update)) return;
 

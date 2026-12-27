@@ -26,8 +26,6 @@ const clearNotice = async (counted: CountedApplication, key: string) => {
   );
 };
 
-// Which notices still exist comes from the dashboard read, which reuses the tickets that haven't
-// changed since, so the bell's button doesn't slow with every chat ever made.
 it('clears a notice with the same reads however many chats there are', async () => {
   const counted = await open();
   const [key] = await seedChats(counted, 2);

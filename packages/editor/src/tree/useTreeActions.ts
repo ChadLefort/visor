@@ -97,8 +97,7 @@ const itemCount = (count: number) => (count === 1 ? '1 item' : `${count} items`)
 const trashedNotice = (count: number, undo?: () => void) =>
   undo
     ? { text: `Moved ${itemCount(count)} to the Trash`, undo }
-    : // The Mac's has no way back from here, which it's better to say than to leave to be found out.
-      {
+    : {
         text: `Moved ${itemCount(count)} to the Trash. Get ${count === 1 ? 'it' : 'them'} back from there.`,
       };
 
@@ -141,10 +140,8 @@ const prepareMove = async (
   const unsaved = edits.filter(({ path }) => others.isDirty(path));
   const writable = edits.filter(({ path }) => !others.isDirty(path));
 
-  // Now, so anything that changes them during the move stops their edit rather than garbling it.
   const { prepared, problems: unreadable } = await prepareFileEdits(others, writable);
 
-  // The server may have taken a while, and typing could have started since.
   const typedSince = firstUnsaved(directory, movedFiles);
 
   if (typedSince) {
@@ -162,7 +159,6 @@ const prepareMove = async (
   };
 };
 
-// As one, so files that import each other end up with the right paths to where they all went.
 const moveEntries = async (context: MoveContext, moves: readonly Move[]) => {
   const { directory, paths, showing, others } = context;
   const movedFiles = moves.flatMap(({ from }) => filesIn(paths, from));
@@ -258,8 +254,6 @@ const useTreeNotice = () => {
   return [notice, setNotice] as const;
 };
 
-// Whatever the tree changes, it shows the server's version before anything follows on, even when
-// one of several went wrong.
 const useTreeMutation = <TData, TVariables>(
   directory: string,
   {
@@ -330,8 +324,6 @@ const useMoves = ({ options, setDialog, setNotice }: TreeMutationContext) => {
     },
   });
 
-  // From the tree, whose rows moved before the server had said yes. It doesn't touch a dialog
-  // that's been opened while it worked.
   const treeMove = useTreeMutation(directory, {
     mutationFn: (moves: readonly Move[]) => moveEntries({ ...options, others }, moves),
     onSuccess: afterMove,

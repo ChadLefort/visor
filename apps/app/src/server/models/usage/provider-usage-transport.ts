@@ -42,7 +42,6 @@ const runUsageCommand = async (
 
   if (signal.aborted || result.overLimit) throw unavailable();
 
-  // An older visor turns this version's request down, or answers in its own version.
   if (isOutdatedAnswer(result.stdout)) throw new OutdatedCliError(executable);
 
   if (!result.ok) throw unavailable();

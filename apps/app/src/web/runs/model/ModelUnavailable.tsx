@@ -31,7 +31,6 @@ export const RetryModel: FC<RetryModelProps> = ({ model, unavailable }) => {
 type ModelUnavailableProps = {
   model: ChosenModel & { name: string };
   unavailable: Unavailable;
-  /** What happens meanwhile, like "Runs use your default model until it works again." */
   meanwhile?: string;
 };
 

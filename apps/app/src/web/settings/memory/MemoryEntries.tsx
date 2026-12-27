@@ -102,8 +102,6 @@ const buttonFor = (list: HTMLElement | null, target: Exclude<FocusTarget, 'add'>
   );
 };
 
-// As in Keyboard, a button that goes away hands focus on. Where to is set when the owner acts, and
-// each render after looks for it, until the change has landed and the actions are back on.
 const useEntryFocus = () => {
   const want = useRef<FocusTarget>(undefined);
   const list = useRef<HTMLUListElement>(null);
@@ -140,14 +138,12 @@ type MemoryEntriesProps = {
   onEditingChange: (on: boolean) => void;
 };
 
-// What comes after an entry that's about to leave the list, or Add entry when nothing does.
 const after = (shown: readonly MemoryEntry[], entry: MemoryEntry): FocusTarget => {
   const next = shown[shown.indexOf(entry) + 1];
 
   return next ? { first: next.text } : 'add';
 };
 
-// Each change names one entry by its text as this page read it, so nothing it hasn't read is lost.
 const useEntryChanges = (memory: MemorySummary, aim: Aim) => {
   const change = useChangeEntry();
   const keep = useKeepEntry();
@@ -237,7 +233,6 @@ export const MemoryEntries: FC<MemoryEntriesProps> = ({
     onRemove: (entry) => remove(shown, entry),
   };
 
-  // Save lands on the entry's Edit as it now reads; Cancel on the one it was, or Add entry.
   const done = (original: string | undefined) => (saved?: string) => {
     const text = saved ?? original;
 

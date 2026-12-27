@@ -1,6 +1,4 @@
 public enum TranscriptTrim {
-  /// The built rows a transcript nobody sees can do without: all but those near where it's scrolled to, which it
-  /// shows again first, and those holding the focus or a selection. The farthest go first.
   public static func unneeded(
     _ built: [String], at index: [String: Int], near: Range<Int>, holding: Set<String>
   )

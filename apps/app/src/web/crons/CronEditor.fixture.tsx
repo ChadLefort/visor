@@ -18,7 +18,6 @@ import '@visor/ui/assets/styles/components.css';
 import { CronEditor } from './CronEditor';
 import { cronModelFixture } from './CronEditorModel.fixture';
 
-// The editor on its own, with only the styles its own imports bring, as a lazy chunk loads it.
 const element = document.getElementById('root');
 
 if (element) {

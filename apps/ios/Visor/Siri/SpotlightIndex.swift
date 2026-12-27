@@ -24,8 +24,6 @@ nonisolated private struct SpotlightWriter: SearchIndexWriter {
   }
 }
 
-/// What Spotlight holds, kept for the next launch to compare with. Another build may index the same
-/// items differently, so it doesn't count there.
 nonisolated struct IndexedFile: Sendable {
   nonisolated private struct Contents: Codable {
     let build: String
@@ -51,8 +49,6 @@ nonisolated struct IndexedFile: Sendable {
   func remove() { try? FileManager.default.removeItem(at: url) }
 }
 
-/// Keeps Spotlight's copy of Visor's conversations, pull requests and todos in step with the
-/// dashboard, telling it only what changed.
 final class SpotlightIndex {
   static let shared = SpotlightIndex(
     writer: SpotlightWriter(), kept: IndexedFile(url: .cachesDirectory.appending(path: "spotlight.json")))

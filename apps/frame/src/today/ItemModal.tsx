@@ -182,7 +182,6 @@ const EventModal = ({ id, onClose }: { id: string; onClose: () => void }) => {
 
 type TodoLink = NonNullable<FrameToday['todos'][number]['links']>[number];
 
-// Lucide's link and message-square, drawn here rather than in the shared icons the idle page loads.
 const LINK_GLYPHS = {
   web: (
     <>

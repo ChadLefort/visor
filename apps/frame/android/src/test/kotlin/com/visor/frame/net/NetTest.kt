@@ -150,7 +150,6 @@ class NetTest {
 
   @Test
   fun sendsVisorsOriginWithEveryRequest() {
-    // Visor's LAN sharing refuses a write without an Origin: pairing got a 403 on the real frame.
     server.enqueue(MockResponse().setBody("""{"id":"frame-1","name":"Frame"}"""))
     server.enqueue(MockResponse().setBody("""{"status":"done"}"""))
     val api = VisorApi(origin(), client())

@@ -84,7 +84,6 @@ test('an accepted sync writes the group’s view only, leaving the backends list
   const backends = ['link', 'backends'];
 
   await waitFor(() => expect(queryClient.getQueryData(backends)).toEqual([]));
-  // A second answer under the same prefix, which the backends' poll would hold.
   queryClient.setQueryData([...backends, 'https://visor-tower.example.com'], { held: true });
 
   await user.click(todos);

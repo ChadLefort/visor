@@ -1,5 +1,3 @@
-// In a real browser, with TypeScript's own server: the symbol panel, breadcrumbs, calls and the
-// selection that grows by what the server knows.
 import type { Page } from '@playwright/test';
 import {
   backendCaughtUp,
@@ -36,7 +34,6 @@ console.log(handler(1));
 
 const OTHER = `export function helper(n: number) {\n  return n;\n}\nexport function secret() {\n  return 1;\n}\nexport const useOuter = () => outerCaller();\nimport { outer } from './app';\nfunction outerCaller() {\n  return outer(2);\n}\n`;
 
-// In the program but not in the Code view's list, as anything Git ignores would be.
 const UNLISTED = `import { outer } from './app';\nexport function hidden() {\n  return outer(3);\n}\n`;
 
 type Project = Awaited<ReturnType<typeof lspProject>>;
@@ -200,7 +197,6 @@ test('the list has its own keys: j, k, Enter, a filter, and Esc back to the code
   await page.keyboard.press('Enter');
   await expect(cursorLine(page)).toHaveText(/^export function outer/);
 
-  // Its row catches up with the cursor a moment later, and that's the one focus goes to.
   await listIs(page, '.symbol-panel [data-active] .symbol-name', ['outer']);
   await page.keyboard.press('Control+l');
   await expect.poll(focusedRow).toBe('outer');
@@ -299,10 +295,8 @@ test('with breadcrumbs off and the panel shut, nothing asks for symbols', async 
 }) => {
   const { sent } = await openNavigation();
 
-  // The first page's own ask is in before it goes, so nothing it sent counts after.
   await expect.poll(() => sent).toContain('textDocument/documentSymbol');
   await chooseSetting(page, 'breadcrumbs', false);
-  // The page's clock from the reload on, so the pause before an ask can be run out at once.
   await page.clock.install();
   await reload(page);
 
@@ -326,7 +320,6 @@ test('with editing off nothing starts until the panel opens, which works read-on
   page,
   openNavigation,
 }) => {
-  // The page's clock, so the pause before anything starts can be run out at once.
   await page.clock.install();
 
   const { sessions, sent } = await openNavigation({ readOnly: true });

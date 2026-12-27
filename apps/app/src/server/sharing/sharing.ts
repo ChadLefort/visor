@@ -222,11 +222,8 @@ const responseHeaders = (source: Headers, privateOrigin: string, publicOrigin: s
   return headers;
 };
 
-// Home Assistant's voice integration, Homepage's widget and other instances are servers with
-// their own keys, not browsers with cookies.
 const isKeyed = (request: Request, url: URL) => KEYED_PATHS.get(url.pathname) === request.method;
 
-// A diagram artifact's opaque origin loads the vendored Mermaid script cross-site.
 const isMermaidScript = (request: Request, url: URL) =>
   request.method === 'GET' && url.pathname === MERMAID_SCRIPT_PATH;
 
@@ -277,7 +274,6 @@ const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, clie
   headers.set('host', new URL(privateOrigin).host);
   headers.set('origin', privateOrigin);
   headers.set('sec-fetch-site', 'same-origin');
-  // Loopback gains nothing from compression; the proxy compresses for the phone instead.
   headers.set('accept-encoding', 'identity');
 
   for (const [name, value] of Object.entries(sharingClientHeader(client))) headers.set(name, value);
@@ -467,8 +463,6 @@ const closeSharing = (session: SharingSession, listener: Listener): Promise<void
   })();
 
   void session.closing.catch(() => {
-    // The caller receives the close failure; another close may retry cleanup.
-
     session.closing = undefined;
   });
 

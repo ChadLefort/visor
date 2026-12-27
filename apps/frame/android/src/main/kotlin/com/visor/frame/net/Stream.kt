@@ -36,7 +36,6 @@ class FrameStream<T>(
   private val onSection: (Section, T) -> Unit,
   private val onConnection: (Connection) -> Unit,
   private val random: () -> Double = Math::random,
-  /** A doorbell press, `ring`: an event rather than a section, so it's never skipped as a repeat. */
   private val onRing: (String) -> Unit = {},
   private val onUpdate: (String) -> Unit = {},
 ) {
@@ -95,7 +94,6 @@ class FrameStream<T>(
     if (current !== source) return
     attempt = 0
     unpaired = false
-    // Open: from here only a Visor that has pinged is held to the silence watchdog.
     scheduler.cancel(silence)
     heard()
     onConnection(Connection.Live(since))
@@ -123,7 +121,6 @@ class FrameStream<T>(
     heard()
     if (last[section] == data) return
     last[section] = data
-    // Read here only when the stream's thread took it for a repeat that no longer is.
     onSection(section, if (read != null) read.value else parse(section, data))
   }
 
@@ -138,7 +135,6 @@ class FrameStream<T>(
     close()
     when {
       error?.isPinMismatch() == true -> {
-        // Retrying won't change Visor's certificate; wait for restart().
         stopped = true
         onConnection(Connection.CertificateChanged)
         return
@@ -148,7 +144,6 @@ class FrameStream<T>(
         unpaired = true
         onConnection(Connection.Unpaired)
       }
-      // A revoked frame stays on the pair screen through its retries rather than flashing the photos.
       !unpaired -> onConnection(Connection.Offline(since))
     }
     scheduler.postDelayed(retry, retryDelay(attempt++, random))

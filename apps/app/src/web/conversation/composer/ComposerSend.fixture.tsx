@@ -88,7 +88,6 @@ setVimMode(params.get('vim') !== 'off');
 
 if (params.has('voice')) choose('voices', ticket.key, true);
 
-// `?model=unavailable` signs the conversation's provider out, so its model can't run.
 const catalog: ModelCatalog = {
   models: [agent.model, { ...agent.model, provider: 'other', id: 'other', name: 'Other' }],
   runnable:
@@ -127,7 +126,6 @@ const FixtureComposer = () => {
   return (
     <>
       <output aria-label="Send status">{draft.send.status}</output>
-      {/* Sends as a suggested reply or a voice note does, past the box, while one may be going. */}
       <button
         type="button"
         onClick={() =>

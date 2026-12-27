@@ -36,8 +36,6 @@ type BrowserActionsOptions = {
 };
 
 const sharedDevServers = (list = listDevServers) => {
-  // The ports are looked at again after DEV_SERVERS_REUSE_MS; servers start and stop on their own
-  // time, as no request here does it, so nothing drops the answer sooner.
   const look = memoPromise(() => list(AbortSignal.timeout(DEV_SERVERS_TIMEOUT_MS)), {
     ttlMs: DEV_SERVERS_REUSE_MS,
   });

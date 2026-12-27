@@ -1,7 +1,6 @@
 import { PRESENCE_EVERY_MS } from '@visor/shared/notifications/push';
 import type { PushPresence } from '@visor/shared/notifications/push';
 
-// A page that closed or crashed stops counting once it misses two reports.
 const FRESH_MS = PRESENCE_EVERY_MS * 2 + 5000;
 // oxlint-disable-next-line visor/comments -- how browsers treat hidden pages
 // Browsers slow a hidden page's timers to once a minute, and it still shows notifications.

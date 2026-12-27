@@ -11,7 +11,6 @@ data class PhotoSource(val album: String?) {
   companion object {
     val RECENT = PhotoSource(null)
 
-    /** `FramePhotoSourceSchema`, or null for anything else. */
     fun parse(j: JsonFields): PhotoSource? = when (j.stringOrNull("kind")) {
       FrameWire.PHOTO_SOURCE_RECENT -> RECENT
       FrameWire.PHOTO_SOURCE_ALBUM -> j.stringOrNull("id")?.let(::PhotoSource)
@@ -22,10 +21,8 @@ data class PhotoSource(val album: String?) {
 
 data class Album(val id: String, val name: String, val count: Int)
 
-/** `GET /api/frame/photo-source`. */
 data class PhotoChoices(val connected: Boolean, val source: PhotoSource?, val order: String, val albums: List<Album>) {
   companion object {
-    /** `FramePhotoChoicesSchema`'s answer, or null when it doesn't match. */
     fun parse(data: String): PhotoChoices? = try {
       val j = JsonFields.parse(data)
       val order = j.string("order").takeIf { it in ORDERS } ?: throw BadSection("unknown order")

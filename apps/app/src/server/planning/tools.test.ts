@@ -51,7 +51,6 @@ test('planning context is read-only, runtime-scoped and shared with the owning s
   expect(tool).toMatchObject({ name: 'planning_context', deferred: true, replay: 'safe' });
   await tool.execute({}, apiFor(false, true), BACKGROUND_CONTEXT);
   expect(forAgent).toHaveBeenCalledWith('chat-current', owner, BACKGROUND_CONTEXT);
-  // The harness checks arguments against this, so no other conversation can be named.
   expect(tool.parameters).toMatchObject({ additionalProperties: false });
   expect(forAgent).toHaveBeenCalledTimes(1);
 });

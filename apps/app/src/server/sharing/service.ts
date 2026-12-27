@@ -236,11 +236,6 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
   };
 };
 
-/**
- * Sharing asked for by the desktop app at launch or by `backend share`. The owner's own
- * certificate files share as they always have, unless the owner turned sharing off; without them,
- * a launch leaves it to `resume` and a share command turns Visor's own sharing on.
- */
 const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, launch: boolean) => {
   const saved = await parts.prefs.read();
   const files = Boolean(requested.certificateFile && requested.privateKeyFile);
@@ -255,7 +250,6 @@ const fromControl = async (parts: Parts, requested: Partial<SharingOptions>, lau
       address: requested.address ?? (await parts.listener.address()),
     });
 
-    // Remembered, so sharing stays on with Visor's own certificate once the files are moved away.
     if (!launch || saved.enabled === undefined) await parts.prefs.save({ enabled: true });
 
     return shared;
@@ -291,7 +285,6 @@ const advertFor = async (parts: Parts, saved: Prefs) => {
     txt: {
       v: ADVERT_VERSION,
       url: reached,
-      // Behind the owner's own address, linking with a code still reaches it by its network name.
       ...(reached === url ? {} : { local: url }),
       ...(own.name ? { name: own.name } : {}),
       color: instanceColor({ name, color: own.color }),
@@ -331,11 +324,6 @@ const keepGroupCertificate = async (parts: Parts) => {
   if (parts.linked()) await parts.group.keep();
 };
 
-/**
- * A group reaches this instance at the address it joined by. One that isn't its network name, like
- * a reverse proxy's, is the owner's own, so it's saved as that: leaving the group, or a group that
- * ends, then never sends phones, Nearby and sign-in back to the `.local` name.
- */
 const keepLinkedAddress = async (parts: Parts) => {
   const saved = await parts.prefs.read();
   const linked = parts.linkedAddress();
@@ -394,7 +382,6 @@ const createNearby = (parts: Parts, members: () => string[]) => {
     nearby: async (): Promise<Nearby[]> => {
       const linked = new Set(members());
 
-      // A member the group knows by its network name may advertise its owner's own address.
       return (await browse()).map((item) => ({
         ...item,
         linked: linked.has(item.url) || linked.has(item.local ?? ''),
@@ -443,7 +430,6 @@ const createMacTrust = (parts: Parts, security: Security) => ({
   untrust: async (saved: Prefs) => {
     const held = await parts.certificates.held();
 
-    // One trusted before each was remembered is found by the fingerprint that was.
     const known = [(await parts.certificates.existing())?.certificate, held?.authority].flatMap(
       (certificate) =>
         certificate && certificateFingerprint(certificate) === saved.macTrusted
@@ -567,13 +553,6 @@ const describeSharing = async (parts: Parts) => {
 const createIssuing = (parts: Parts) => ({
   issuingAuthority: async () => (await parts.group.issuing())?.certificate,
   holdAuthority: async () => (await parts.certificates.authority(await parts.label())).certificate,
-  /**
-   * What a wall frame trusts beside the certificate it pinned. The authorities, the one behind
-   * Visor's certificate first: the group's while linked, which the holder makes even while the
-   * owner's own certificate files serve, and this instance's own, made now if there's none yet.
-   * And the key every certificate Visor serves this origin with is for, made now too, so a frame
-   * paired to the owner's files keeps working once Visor issues the certificate.
-   */
   frameAuthorities: async (): Promise<FrameAuthorities> => {
     const own = await parts.certificates.authority(await parts.label());
 

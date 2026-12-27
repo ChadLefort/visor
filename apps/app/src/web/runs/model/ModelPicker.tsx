@@ -18,7 +18,6 @@ import '../assets/model-picker.css';
 type ModelPickerProps = {
   ticketKey?: string;
   models: ModelOption[];
-  /** The models the owner left out of the pickers, so the selected one shows if it's among them. */
   hidden?: ModelOption[];
   selected?: Pick<ModelOption, 'provider' | 'id' | 'name'>;
   context?: 'conversation' | 'defaults';
@@ -29,7 +28,6 @@ type ModelPickerProps = {
   preferences?: ModelPickerPreferences;
   unavailable?: Unavailable;
   marks?: readonly ModelMark[];
-  /** Replaces the Visor settings link in the footer, e.g. opening a terminal harness's `/model`. */
   footerAction?: { label: string; onPress: () => void };
   isDisabled: boolean;
   onChange: (model: ModelOption) => void;

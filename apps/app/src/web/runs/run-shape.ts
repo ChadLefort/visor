@@ -53,8 +53,6 @@ export const useRunShape = (chat: boolean | undefined) => {
 
 const height = (element: Element | null | undefined) => (element ? sizeOf(element) : 0);
 
-// A section a person folded or opened shows as it first does on the next visit, so a run whose
-// sections aren't as they opened keeps the details it had.
 const detailsOf = (panel: Element) => {
   const sections: DetailsSection[] = [];
 

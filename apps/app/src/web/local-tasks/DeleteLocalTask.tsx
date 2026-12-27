@@ -29,7 +29,6 @@ const useDeleteDialog = ({
   const visible = isOpen ?? open;
   const [wasVisible, setWasVisible] = useState(visible);
 
-  // A parent can open the dialog directly, so it reads the task's revision on every open.
   if (visible !== wasVisible) {
     setWasVisible(visible);
 

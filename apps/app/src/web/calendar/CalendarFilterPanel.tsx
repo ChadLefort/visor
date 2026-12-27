@@ -89,7 +89,6 @@ const CalendarOption: FC<{ calendar: CalendarInfo }> = ({ calendar }) => {
   );
 };
 
-// A source hidden as a whole, as an older filter or Settings does, shows all its calendars off.
 const SourceGroup: FC<SourceGroupProps> = ({ source, title, calendars }) => {
   const hidden = useHidden();
   const keys = calendars.map((calendar) => calendar.key);
@@ -172,7 +171,6 @@ export const CalendarFilterPanel: FC<CalendarFilterPanelProps> = ({
 }) => {
   const panel = useRef<HTMLDivElement>(null);
 
-  // Show all goes once nothing's hidden, so focus stays in the panel.
   const reset = () => {
     panel.current?.querySelector('input')?.focus();
     showAll();

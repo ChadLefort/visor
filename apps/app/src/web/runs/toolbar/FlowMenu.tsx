@@ -26,7 +26,6 @@ const MOVE_FAILURES: Record<FlowMove['action'], string> = {
   'mark-done': "Couldn't mark it done",
 };
 
-// Chat → Project, and Development back to a chat. Each keeps its conversation.
 export const useFlowMove = (ticket: Ticket) => {
   const client = useQueryClient();
   const [, select] = useSelectedTicket();
@@ -50,7 +49,6 @@ export const useFlowMove = (ticket: Ticket) => {
 
       select(ticket.key);
     },
-    // The menu has closed by now, so the toast says what didn't move.
     onError: (error, { action }) => toast.error(MOVE_FAILURES[action], { error }),
   });
 };

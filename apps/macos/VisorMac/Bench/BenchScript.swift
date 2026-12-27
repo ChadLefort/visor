@@ -211,7 +211,6 @@
       return sample
     }
 
-    /// The message box of the chat the step uses, the largest transcript's, focused.
     func composer() throws -> NSTextView {
       guard let list = BenchWindow.transcripts(in: window).max(by: { $0.frame.height < $1.frame.height }),
         let box = BenchWindow.editor(below: list, in: window), window.makeFirstResponder(box),

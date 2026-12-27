@@ -119,7 +119,6 @@ class CameraWebHost(
       javaScriptEnabled = true
       domStorageEnabled = true
       mediaPlaybackRequiresUserGesture = false
-      // The page lays out at the view's own size, never a wide desktop viewport zoomed out.
       useWideViewPort = false
       loadWithOverviewMode = false
       textZoom = 100
@@ -133,7 +132,6 @@ class CameraWebHost(
     }
     CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
     if (Build.VERSION.SDK_INT >= 26) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
-    // The camera page has nothing to tap that the frame needs; the card and the doorbell view take touches.
     view.isFocusable = false
     view.webViewClient = Client()
     web = view
@@ -201,7 +199,6 @@ class CameraWebHost(
       if (failed == null) retryMs = FIRST_RETRY_MS
     }
 
-    // A page that didn't load shows nothing rather than WebView's error page, and loads again soon.
     override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
       if (!request.isForMainFrame || view !== web) return
       failed = loaded ?: failed

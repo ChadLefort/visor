@@ -6,7 +6,6 @@
   container: browser-pane / inline-size;
 }
 
-/* The open tab covers the line along the bottom; a border would sit under it, outside the scroll. */
 .browser-tabs {
   display: flex;
   align-items: flex-end;

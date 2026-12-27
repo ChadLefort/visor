@@ -90,7 +90,6 @@ export const parseAgentDefinition = (name: string, content: string): AgentDefini
   }
 
   const thinking = THINKING_LEVELS.find((level) => level === fields.thinking);
-  // Looks only: an unknown color or a long icon is ignored rather than disabling the agent.
   const color = AGENT_COLORS.find((item) => item === fields.color);
 
   const icon =
@@ -132,7 +131,6 @@ const readDirectory = async (directory: string): Promise<AgentDefinition[] | und
     root = await realpath(directory);
   } catch (error) {
     if (isMissing(error)) {
-      // A dangling configured symlink is broken configuration, not an absent project catalog.
       if (
         await lstat(directory).then(
           () => true,
@@ -251,10 +249,6 @@ export const resolveAgentModel = async (
   return { model, thinkingLevel };
 };
 
-/**
- * A model the owner asked for by name, as `provider/model` or `provider/model:level`. It wins over
- * an agent's own model; without a level it keeps the inherited one when the model has it.
- */
 export const resolveRequestedModel = async (
   api: Pick<ToolExecutionApi, 'models'>,
   requested: string,

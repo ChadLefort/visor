@@ -15,7 +15,6 @@ export type VaultStatus = z.infer<typeof VaultStatusSchema>;
 export const VaultSettingsViewSchema = z.object({
   url: z.optional(z.string()),
   clientId: z.optional(z.string()),
-  /** The collection new logins go to, so the owner sees them; unset keeps them in the agent's vault. */
   collection: z.optional(z.string()),
   secretSet: z.boolean(),
   passwordSet: z.boolean(),

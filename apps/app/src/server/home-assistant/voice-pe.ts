@@ -360,7 +360,6 @@ const shouldSyncAfterChange = (
 ) => {
   const moved = registries || entities.size === 0 ? [] : watch.moved(entities);
 
-  // A Voice PE that restarted may have lost its color.
   for (const id of moved) ledger.forget(id);
 
   return registries || entities.size === 0 || moved.length > 0;

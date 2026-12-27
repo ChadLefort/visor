@@ -16,7 +16,6 @@
   image-rendering: pixelated;
 }
 
-/* The Codex buddy is painted art with soft edges rather than pixel art, so it scales smoothly. */
 .working-pet[data-family='codex'] img {
   image-rendering: auto;
 }

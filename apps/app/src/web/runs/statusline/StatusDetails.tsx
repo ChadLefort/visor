@@ -16,7 +16,6 @@ type StatusDetailsProps = {
   text: string;
   color?: string;
   children: ReactNode;
-  /** Opened from elsewhere too, like a slash command; left out, the button alone opens it. */
   isOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
 };
@@ -47,7 +46,6 @@ export const StatusDetails = ({
   </div>
 );
 
-// The diff parser behind the branch's changes is large, so it loads when the popover opens.
 export const BranchDetails = lazy(() =>
   import('./BranchDetails').then((module) => ({ default: module.BranchDetails })),
 );
@@ -61,7 +59,6 @@ export const ContextDetails = ({ context }: { context: AgentStatus['context'] })
     <>
       <dl className="status-details">
         <DetailRow icon={Gauge} label="Context window" color={color}>
-          {/* The same figure as the status line, which can pass 100% after a switch to a smaller window. */}
           <span style={{ color }}>
             {percent === null ? 'Unknown' : `${contextText(context)} used`}
           </span>

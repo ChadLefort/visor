@@ -67,7 +67,6 @@ export const ResolveThreadButton: FC<ResolveThreadButtonProps> = ({
     </Button>
   ) : null;
 
-// Outdated threads point at lines that moved, so only current ones sit on the diff.
 const diffThreads = (
   threads: GithubThread[],
   pull: ThreadCommentsProps['pull'],
@@ -96,7 +95,6 @@ const diffThreads = (
 const PullFilesHint: FC = () => (
   <span className="pull-files-hint">
     <MessageSquarePlus size={16} aria-hidden="true" />
-    {/* A phone has room for the gist on the toolbar's one row. */}
     <span className="pull-files-hint-long">
       Select lines to comment. Comments wait until you submit the review.
     </span>

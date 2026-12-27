@@ -52,7 +52,6 @@ const activitySender =
       },
     });
 
-    // In another environment than its phone's, the credential can't have been for it.
     if (activity.environment === phone.environment && (result === 'refused' || result === 'sent')) {
       verdicts.set(phone.token, {
         credential: phone.relayCredential,
@@ -63,7 +62,6 @@ const activitySender =
     return result === 'refused' ? 'failed' : result;
   };
 
-// Tokens registered while the pushes were out stay.
 const dropEnded = async (
   state: PushState,
   before: PushConfig,
@@ -90,7 +88,6 @@ export const syncActivities = async (
 ) => {
   const relay = apnsRelayOf(state);
 
-  // It looks even with no activity yet, to know when each run began for one registered later.
   if (!relay) return;
 
   const before = state.config;

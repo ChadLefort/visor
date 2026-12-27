@@ -7,7 +7,6 @@ import { lazyOsIdentity } from '../os-identity';
 import { prepareLocalProfile } from './prepared-profile';
 import { prepareSharedProfile, sharedDeviceCredential } from './shared-profile';
 
-// Explicit database overrides must already be initialized; copied profiles are never enrolled.
 export const prepareWebLocalProfile = async (input: {
   database?: string;
   onCompromised?: () => void;

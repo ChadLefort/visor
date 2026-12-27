@@ -205,8 +205,6 @@ const StageCommands: FC<StagePartProps> = ({ form, at, index, disabled }) => {
             isDisabled={disabled}
             isInvalid={Boolean(error)}
             describedBy={error ? `${hintId} ${errorId}` : hintId}
-            // Typing past the limits shows the workflow's own error under the field, as the
-            // textarea did; this only bounds a paste.
             maxLength={COMMANDS_LENGTH_BOUND}
           />
         )}
@@ -321,7 +319,6 @@ const StageReturns: FC<StagePartProps> = ({ form, at, index, disabled }) => {
               selectedKeys={field.state.value}
               isDisabled={disabled}
               onSelectionChange={(keys) =>
-                // In the order the stages run, whatever order they were picked in.
                 field.handleChange(choices.map((choice) => choice.id).filter((id) => keys.has(id)))
               }
             >
@@ -384,7 +381,6 @@ export const StageForm: FC<StageFormProps> = ({ onPick, inSheet = false, ...prop
       <div className="stage-form-columns">
         <div className="stage-form-text">
           <StageName {...props} />
-          {/* A stage of its own starts the editor over, with its own undo history. */}
           <StageInstructions key={stage.id} {...props} />
           <StageCommands key={`${stage.id}-commands`} {...props} />
         </div>

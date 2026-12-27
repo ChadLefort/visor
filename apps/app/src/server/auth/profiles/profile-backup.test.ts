@@ -95,7 +95,6 @@ it('a backup that fails part way leaves no copy and releases the profile', async
       beforeInitialize: async (profile) => {
         let checks = 0;
 
-        // Ownership is lost once the copy is written, so the copy must not survive.
         const losing = {
           ...profile,
           assertCurrent: async () => {

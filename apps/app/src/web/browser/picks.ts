@@ -8,7 +8,6 @@ export type Mark = { tool: 'arrow' | 'box' | 'pen'; points: Point[] };
 
 export type PendingPick = { id: string; pick: BrowserPick; marks: Mark[] };
 
-// The browser pane and the composer sit side by side, so picks wait here for the next message.
 const picks = createStore<Partial<Record<string, PendingPick[]>>>()(() => ({}));
 const NONE: PendingPick[] = [];
 

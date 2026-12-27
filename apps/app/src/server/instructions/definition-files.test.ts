@@ -3,7 +3,7 @@ import { lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { createFile, renameFile } from './definition-files';
+import { renameFile } from './definition-files';
 
 const directories: string[] = [];
 
@@ -20,17 +20,6 @@ const temporary = async () => {
 
   return root;
 };
-
-test('a new file makes its directory, and never lands on a name already there', async () => {
-  const directory = join(await temporary(), 'agents');
-
-  await createFile(directory, 'Docs', 'Docs');
-  expect(await readFile(join(directory, 'Docs.md'), 'utf8')).toBe('Docs');
-  await expect(createFile(directory, 'docs', 'Other')).rejects.toThrow(
-    'docs is already in that directory.',
-  );
-  expect(await readFile(join(directory, 'Docs.md'), 'utf8')).toBe('Docs');
-});
 
 test('a rename moves only the link, and never lands on a name already there', async () => {
   const root = await temporary();

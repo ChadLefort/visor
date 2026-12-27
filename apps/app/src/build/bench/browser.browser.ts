@@ -1,4 +1,3 @@
-// In a real browser: the bench opens a page only once the app has rendered and gone quiet.
 import { expect, test } from '@playwright/test';
 
 import { openSettled, timed } from './browser';

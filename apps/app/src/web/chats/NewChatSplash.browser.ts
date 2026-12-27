@@ -1,6 +1,5 @@
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-// A 1 px PNG, which the image shows at 16 px as a project's favicon.
 const FAVICON = Uint8Array.from(
   atob(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',

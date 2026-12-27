@@ -13,7 +13,6 @@ const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long',
 const clockText = (at: Date) => ({ time: time.format(at), day: day.format(at) });
 
 export const ClockCard: FC = () => {
-  // Read each second so the minute turns when the clock's does; the minute alone redraws it.
   const now = new Date(Math.floor(useNow(1000) / MINUTE) * MINUTE);
   const text = clockText(now);
   const { title, icon } = HOME_CARD_INFO.clock;

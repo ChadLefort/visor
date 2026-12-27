@@ -87,7 +87,6 @@ export const chatPath = async (request: APIRequestContext, summary: string) => {
   return `/chat/${chat.key}`;
 };
 
-// When a cron runs next is on the server's real clock.
 export const nextRun = (page: Page) => page.getByText(/^Next [A-Z][a-z]{2} \d/);
 
 export const LOGIN_CHAT =
@@ -118,10 +117,6 @@ const saveTheme = async (request: APIRequestContext, theme: string) => {
   });
 };
 
-/**
- * A new page draws in the theme it cached last, One Dark in a fresh browser, until the dashboard
- * says which is saved, so a capture waits until the page has drawn the saved one.
- */
 const themeDrawn = async (page: Page) => {
   const { scheme } = resolveTheme(await savedAppearance(page.request));
 
@@ -130,10 +125,6 @@ const themeDrawn = async (page: Page) => {
     .toBe(scheme);
 };
 
-/**
- * Adds the tests `define` describes once in each theme, each baseline named for its theme.
- * Every test shares one demo, so the light theme is saved for its own tests and put back after them.
- */
 export const inEachTheme = (define: (shot: (name: string) => string) => void) => {
   for (const theme of THEMES) {
     test.describe(theme, () => {

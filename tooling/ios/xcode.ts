@@ -15,7 +15,6 @@ export const APPLE = 'packages/apple';
 
 export const VISORKIT = `${APPLE}/VisorKit`;
 
-// The terminal's package links libghostty-vt, which `bun run ios:ghostty` builds and git ignores.
 export const GHOSTTY_PACKAGE = `${APPLE}/GhosttyVT`;
 
 export const WHISPER_PACKAGE = `${APPLE}/WhisperCore`;
@@ -45,7 +44,6 @@ export const xcodeEnv = () => ({
   ...(!process.env.DEVELOPER_DIR && existsSync(XCODE) ? { DEVELOPER_DIR: XCODE } : {}),
 });
 
-/** The phone the simulator runs share, so their timings and images match from run to run. */
 const SIMULATOR_DEVICE = 'com.apple.CoreSimulator.SimDeviceType.iPhone-17';
 
 const SIMULATOR_RUNTIME_VERSION = '27.2';

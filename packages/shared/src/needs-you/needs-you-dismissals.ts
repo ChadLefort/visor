@@ -1,7 +1,3 @@
-// Needs you rows the owner put aside. Dismiss hides a row until it should come back: an event's
-// occurrence for its day, a todo until tomorrow, anything else until what it says changes. Don't
-// suggest hides an item's action for good: a ticket's or PR's next action still shows, and an event
-// series or todo never does. Either lasts until the owner restores it or what it hid is gone.
 import * as z from 'zod/mini';
 
 import { pullId, pullTicket } from '../github/github';
@@ -61,7 +57,6 @@ export const DismissedNeedSchema = z.extend(NeedDismissalSchema, {
 export type DismissedNeed = z.infer<typeof DismissedNeedSchema>;
 
 export const dismissedNeed = (dismissal: NeedDismissal): DismissedNeed => {
-  // A calendar row's action, like In 10 min, was only true when it was dismissed.
   const timely = isTimely(dismissal);
 
   const status =
@@ -180,10 +175,6 @@ export const undismissedNeeds = (
 };
 
 export type NeedSources = {
-  /**
-   * What Needs you's rows are read from, without the agents' rows, so a row one of them covers for
-   * now still counts as there.
-   */
   needs: Omit<NeedsYouInput, 'shown'>;
   pulls?: GithubPulls;
   issues?: JiraIssue[];
@@ -198,8 +189,6 @@ const openGroup = (pulls: GithubPull[] | undefined, name: string, board: JiraBoa
       (pullTicket(pull, board.projectKeys) === name || pullId(pull) === name),
   );
 
-// Whether a subject's item is still there, or undefined when that can't be told: its source isn't
-// read, or it's an event series, which a few days of calendar can't rule out.
 const subjectExists = (subject: string, { needs, pulls, issues, todos }: NeedSources) => {
   const split = subject.indexOf(':');
   const kind = subject.slice(0, split);
@@ -228,7 +217,6 @@ export const staleDismissals = (
     .filter((dismissal) => {
       if (dismissal.until) return Date.parse(dismissal.until) <= now;
 
-      // Linked instances read their own todos, and GitHub and Jira by their own settings.
       if ((dismissal.instance ?? sources.self) !== sources.self) return false;
 
       if (now - Date.parse(dismissal.at) < SETTLE_MS) return false;

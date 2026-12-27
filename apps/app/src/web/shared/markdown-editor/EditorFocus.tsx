@@ -50,11 +50,6 @@ const useEditorFocus = () => {
 
 export type EditorFocus = ReturnType<typeof useEditorFocus>;
 
-/**
- * Esc leaves focus mode, unless the editor used it first: Vim's insert mode, a half-typed command
- * or the people list. So with Vim, Esc goes to normal mode and a second Esc leaves, as it closes a
- * dialog around the editor. It never reaches the host, like a dialog that would close as well.
- */
 const onFocusEscape = (event: KeyboardEvent, focus: EditorFocus, editorKeeps: boolean) => {
   if (!focus.open || event.key !== 'Escape') return;
 
@@ -85,7 +80,6 @@ const useMove = (
 
     if (!host || !target || host.parentElement === target) return;
 
-    // The first placement, as the editor mounts, leaves focus where the page put it.
     const placed = Boolean(host.parentElement);
     const active = host.ownerDocument.activeElement;
 
@@ -110,12 +104,9 @@ type EditorFocusFrameProps = {
   children: ReactNode;
 };
 
-// The editor in its place, and the layer it fills in focus mode: a dialog over the whole window,
-// above any dialog the editor is in, that keeps focus inside and the rest of the app inert.
 const EditorFocusFrame: FC<EditorFocusFrameProps> = ({ focus, label, children }) => {
   const place = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
-  // The server, and the first render in the page it drew, keep the editor where it is.
   const inPlace = useIsSSR();
 
   useMove(focus, place, layer);

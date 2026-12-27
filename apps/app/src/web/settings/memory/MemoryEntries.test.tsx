@@ -20,7 +20,6 @@ type Options = {
   refuse?: string;
   off?: boolean;
   at?: string;
-  /** An entry that's gone from the server once the page has read it, as the agent can do. */
   forget?: string;
 };
 
@@ -147,7 +146,6 @@ it('shows a flagged entry with the review’s reason as plain text', async () =>
   const flagged = entry('staging deploy');
 
   expect(flagged.dataset.flagged).toBe('true');
-  // The entry is Markdown; the reason, the model's own words, never is.
   expect(flagged.querySelector('.memory-entry-text strong')?.textContent).toBe('noon');
   expect(flagged.querySelector('.memory-entry-status')?.textContent).toBe(
     'Outdated. The deploy cron runs at <b>09:00</b> now.',

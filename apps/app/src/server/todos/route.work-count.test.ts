@@ -68,7 +68,6 @@ it('carries no more in the dashboard for more done todos than their count', asyn
 
   const many = await counted.request('GET', '/api/dashboard');
 
-  // A count of done todos may grow by a digit; a todo is a few hundred bytes.
   expect(many.bytes - few.bytes).toBeLessThan(100);
 });
 

@@ -45,8 +45,6 @@ const unitText = (unit: Unit, value: number, locale: string) => {
 
 type UnitWordProps = { id: string; unit: Unit; value: number };
 
-// Every form of the unit shares one cell, so the box keeps the longest one's width and the + stepper
-// stays put as the value moves between one and many. Only the form showing is read.
 const UnitWord: FC<UnitWordProps> = ({ id, unit, value }) => {
   const { locale } = useLocale();
   const shown = unitText(unit, value, locale);

@@ -86,7 +86,6 @@ test('a line ending looks once its keys settle, and other keys never do', async 
   expect(detect).toHaveBeenCalledTimes(1);
   expect(heard).toEqual(['claude']);
 
-  // Ctrl-C ends an agent without a line ending.
   run('zsh');
   watch.input('\u0003');
   await wait(1000);

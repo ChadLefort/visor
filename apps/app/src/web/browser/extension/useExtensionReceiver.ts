@@ -72,7 +72,6 @@ export const useExtensionReceiver = () => {
   const authenticated = useAuthenticated();
   const desktop = inDesktopApp();
 
-  // Every window would otherwise ask the backend every couple of seconds for nothing.
   const paired = useExtensionPaired(authenticated && desktop);
   const enabled = authenticated && desktop && paired;
   const [selected] = useSelectedTicket();

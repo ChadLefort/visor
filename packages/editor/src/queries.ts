@@ -29,7 +29,6 @@ const params = (values: Record<string, string>) => new URLSearchParams(values).t
 export const codeKeys = {
   folders: ['code', 'folders'],
   tree: (directory: string) => ['code', 'tree', directory],
-  /** The tree as the tabs look at it, apart so their look doesn't refresh the tree. */
   tabs: (directory: string) => ['code', 'tree', directory, 'tabs'],
   files: (directory: string) => ['code', 'file', directory],
   searches: (directory: string) => ['code', 'search', directory],
@@ -92,7 +91,6 @@ const readCodeFile = (directory: string, path: string, signal: AbortSignal, them
     { signal },
   );
 
-/** A file as a background read takes it, without colors, which would only cost the server time. */
 export const codeFileOptions = (directory: string, path: string) =>
   queryOptions({
     queryKey: [...codeKeys.files(directory), path],
@@ -179,7 +177,6 @@ export const duplicateCodeFile = (directory: string, path: string) =>
 export const moveCodeEntry = (directory: string, from: string, to: string) =>
   post(editorApiPath('move'), CodeDoneSchema, { folder: directory, from, to });
 
-/** To the Trash. `restore` comes back if this system's Trash has a way to undo it. */
 export const trashCodeEntry = (directory: string, path: string) =>
   post(editorApiPath('trash'), CodeDoneSchema, { folder: directory, path });
 

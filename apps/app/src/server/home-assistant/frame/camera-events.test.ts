@@ -19,8 +19,6 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const OLD_RING = iso(NOW - 3_600_000);
 const OLD_MOTION = iso(NOW - 600_000);
 
-// A Nest doorbell: a camera and its two event entities on one device, and a garage
-// camera on another, with a chime of its own.
 const HOME = {
   areas: [
     { area_id: 'porch', name: 'Porch' },
@@ -106,7 +104,6 @@ test('rings once for a fresh press, then not again for 30 seconds', async () => 
 
   f.listen();
   await f.ready();
-  // The chime's state already there when Visor connected is history, not a ring.
   expect(f.rings).toEqual([]);
 
   f.home.change('event.front_gate_doorbell_chime', iso(NOW - 1000));
@@ -133,7 +130,6 @@ test("doesn't ring for a card that turned it off, an old press, or a reconnect",
   f.home.change('event.front_gate_doorbell_chime', iso(NOW - 120_000));
   await late;
 
-  // Home Assistant restarts and sends every state again.
   const connections = f.home.connections();
 
   f.home.drop();
@@ -171,7 +167,6 @@ test('quiets a doorbell for an hour, and says so in the cameras section', async 
   f.events.quiet('camera.front_gate_doorbell', true);
   expect((await f.events.snapshot())[0]?.quiet).toBe(iso(NOW + 3_600_000));
 
-  // The press is checked against the quiet hour as it's heard, before this resolves.
   const quieted = changeHeard(f.live, 'event.front_gate_doorbell_chime');
 
   f.home.change('event.front_gate_doorbell_chime', iso(NOW - 1000));
@@ -206,7 +201,6 @@ test("reads today's rings and motion from the event entities' history, newest fi
 
   const f = fixture({
     'event.front_gate_doorbell_chime': [
-      // Fired yesterday, so not today's; then twice today, the second written twice.
       { s: iso(since - 60_000), lu: (since - 60_000) / 1000 },
       { s: iso(NOW - 7_200_000), lu: (NOW - 7_200_000) / 1000 },
       { s: iso(NOW - 600_000), lu: (NOW - 600_000) / 1000 },

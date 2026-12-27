@@ -12,7 +12,6 @@ const settle = new Debouncer(
 const moved = () => settle.maybeExecute();
 
 export const watchSelection = (settled: () => void) => {
-  // Scrolling moves the text under a button that stays put, so it finds its place again.
   if (!watchers.size) {
     document.addEventListener('selectionchange', moved);
     document.addEventListener('scroll', moved, true);

@@ -8,7 +8,6 @@ type TimelineItem =
   | { type: 'message'; message: Message; liveTool?: LiveTool; index: number }
   | { type: 'batch'; key: string; calls: ToolCall[] };
 
-// Live tools start before their call reaches the transcript, so they need a message of their own.
 const liveMessage = (tool: LiveTool): Message => ({
   id: tool.id,
   role: 'tool',
@@ -46,7 +45,6 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
   const items: TimelineItem[] = [];
 
   for (const [index, message] of [...messages, ...started].entries()) {
-    // Its replies show as buttons above the composer instead; a refused call shows like any failure.
     if (hiddenCall(message.toolName ?? '', message.toolArguments) && !message.error) continue;
 
     const liveTool = message.toolPhase === 'call' ? live.get(message.toolCallId ?? '') : undefined;
@@ -59,7 +57,6 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
     else {
       items.push({
         type: 'batch',
-        // A live tool's id is its call's, so the batch survives the call reaching the transcript.
         key: message.toolCallId ?? message.id,
         calls: [{ message, liveTool }],
       });
@@ -71,10 +68,6 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
 
 type BatchTurn = { last: boolean; running: boolean; streaming: boolean };
 
-/**
- * Only the batch Visor is working in stays open by itself, along with a turn's last batch when it
- * ended on a failure, since that's probably why Visor stopped.
- */
 export const batchState = (calls: ToolCall[], { last, running, streaming }: BatchTurn) => ({
   working: last && (calls.some((call) => call.liveTool) || (running && !streaming)),
   stoppedOnFailure: last && !running && !streaming && Boolean(calls.at(-1)?.message.error),
@@ -102,7 +95,6 @@ const groupOf = (name: string) => {
   return server ? `used ${server}` : (toolInfo(name)?.batch ?? 'tool');
 };
 
-/** A finished batch in a line, like "Searched the web · read 2 files". */
 export const batchSummary = (calls: ToolCall[]) => {
   const totals = new Map<string, number>();
 
@@ -121,7 +113,6 @@ export const batchKinds = (calls: ToolCall[]) => [
   ...new Set(calls.map(({ message }) => toolKind(message.toolName ?? ''))),
 ];
 
-/** What the batch shows while Visor is in it, like "Working · 3 done". */
 export const workingSummary = (calls: ToolCall[]) => {
   const done = calls.filter(
     ({ message, liveTool }) => !liveTool && message.toolPhase !== 'call',

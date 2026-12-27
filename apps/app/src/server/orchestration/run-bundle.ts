@@ -40,8 +40,6 @@ const sweepStale = async (root: string) => {
   }
 };
 
-// The file goes once its last byte is read, or the reader gives up, so a cut transfer leaves
-// nothing behind and the reply never points at a file already gone.
 const streamThenRemove = (directory: string, path: string) => {
   const reader = Bun.file(path).stream().getReader();
   const remove = () => rm(directory, { recursive: true, force: true });
@@ -117,9 +115,6 @@ export const bundleReply = async (repository: string, ref: string, full: boolean
 
 type Landing = { landed: string } | { refused: string } | { thin: true };
 
-// Where the bundle may land: a new branch that passes the branch rules and isn't the default. One
-// already at the bundle's tip is this same landing done before, as by a rerun after a restart;
-// any other branch by that name is refused.
 const destination = async (
   repository: string,
   local: string,

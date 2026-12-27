@@ -2,8 +2,6 @@ import AppIntents
 import Foundation
 import VisorKit
 
-/// What the intents that run in the app's process do there. The app registers it at launch; the
-/// widget extension, which builds the same intents for its buttons, has none.
 @MainActor
 protocol VisorIntentHandler {
   func talk()

@@ -66,7 +66,6 @@ object Dial {
 
   enum class Steps { GAP, SIDES, BELOW }
 
-  /** The dial's box is this tall for its width (the web's 200 by 181 view box). */
   const val RATIO = 181f / 200f
 
   const val RING = 0.4f
@@ -74,7 +73,6 @@ object Dial {
   const val KNOB = 0.04f
   const val KNOB_STROKE = 0.015f
 
-  /** A dial card's parts in px at scale 1, as the web's `DIAL_PARTS`. */
   const val PAD_TOP = 14f
   const val PAD_SIDE = 18f
   const val PAD_BOTTOM = 12f
@@ -188,7 +186,6 @@ object SensorText {
     tangent[0] = slope[0]
     tangent[n - 1] = slope[n - 2]
     for (i in 1 until n - 1) tangent[i] = if (slope[i - 1] * slope[i] <= 0f) 0f else (slope[i - 1] + slope[i]) / 2
-    // Tangents held where they'd make a segment overshoot.
     for (i in 0 until n - 1) {
       if (slope[i] == 0f) {
         tangent[i] = 0f

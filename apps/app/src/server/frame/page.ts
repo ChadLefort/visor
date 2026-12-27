@@ -21,11 +21,6 @@ const text = (status: number, body: string) =>
 export const isFramePagePath = (path: string) =>
   path === FRAME_PAGE_PATH.slice(0, -1) || path.startsWith(FRAME_PAGE_PATH);
 
-/**
- * The frame's built page from `root` (apps/frame/dist): `index.html` revalidated on every load, so
- * a new build reaches the frame at its next reload, and its content-hashed files cached for good.
- * Answers undefined for any other path.
- */
 export const framePageResponse = async (request: Request, root: string) => {
   const path = new URL(request.url).pathname;
 

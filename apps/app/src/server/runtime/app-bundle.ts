@@ -18,7 +18,6 @@ export const runningBundle = (env = process.env): AppBundle => ({
 });
 
 export const appBundle = (resourcesPath: string): AppBundle => {
-  // Release builds carry these in the app's resources; a checkout has none of them.
   const present = (name: string) => {
     const path = join(resourcesPath, name);
 

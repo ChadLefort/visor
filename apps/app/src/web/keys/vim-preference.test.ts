@@ -28,8 +28,6 @@ it('follows the server once it has a choice, without saving one back', () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-// Each save waits until the test answers it, so answers can come in any order. `answer` resolves
-// once Visor has read the reply, so what it does with it has happened by then.
 const pendingSaves = (count: number) => {
   const answers: ((response: Response) => void)[] = [];
   const fetch = spyOn(globalThis, 'fetch');

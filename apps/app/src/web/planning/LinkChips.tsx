@@ -19,7 +19,6 @@ export type LinkChip = {
   label: string;
   icon: ReactNode;
   detail?: ReactNode;
-  /** What a screen reader hears for it, when its kind and state say more than the label. */
   name?: string;
   onOpen?: () => void;
   href?: string;

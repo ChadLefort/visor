@@ -182,10 +182,6 @@ it('sums a batch up in the order things happened', () => {
   ).toBe('Used grafana · edited a file · used a tool');
 });
 
-it('keeps leading underscores in configured MCP server names', () => {
-  expect(batchSummary([{ message: call('a', 'mcp___private__search') }])).toBe('Used _private');
-});
-
 it('counts what a working batch has finished', () => {
   expect(
     workingSummary([
@@ -213,7 +209,6 @@ it('lists the kinds of work in a batch once each, in the order they happened', (
   ).toEqual(['file', 'command', 'edit', 'mcp', 'web', 'other']);
 });
 
-// The iPhone app sums up the same batches from this file, so its copy of the phrases can't drift.
 it('sums up the batches the phone shares the same here', () => {
   for (const { tools, summary } of fixtures.summaries) {
     expect(

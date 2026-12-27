@@ -18,7 +18,6 @@
 
 .markdown-editor-label {
   min-width: 0;
-  /* A long path breaks where it has to rather than push Write and Preview off a phone. */
   overflow-wrap: anywhere;
   font-size: var(--text-sm);
   font-weight: 500;
@@ -112,10 +111,6 @@
   --panel-ring: var(--warning);
 }
 
-/*
- * Dragged, the box is as tall as the owner left it, whatever its place sizes it to: a feature's
- * own minimum or cap on the text gives way, and the text fills the box.
- */
 .markdown-editor[data-resized] .markdown-editor-panel {
   flex: none;
   height: var(--markdown-editor-height);
@@ -179,8 +174,6 @@
   min-height: 0;
 }
 
-/* Fills the box and scrolls, like the textarea it replaced, rather than growing with the text.
-   Nerd Font icons, like a subagent's, come from the glyphs' own face, which has nothing else. */
 .markdown-editor-field .cm-editor {
   flex: 1 1 0px;
   min-height: 280px;
@@ -194,7 +187,6 @@
   outline: none;
 }
 
-/* Fills the box, so a click below the last line still lands in the text. */
 .markdown-editor-field .cm-scroller {
   flex: 1;
   min-height: 0;
@@ -222,7 +214,6 @@
   background: color-mix(in srgb, var(--blue) 30%, transparent);
 }
 
-/* The page's own type, with Nerd Font icons from the glyphs' face as the text does. */
 .markdown-editor-preview {
   padding: var(--space-4) var(--space-5);
   overflow: auto;
@@ -385,10 +376,6 @@
   background: var(--yellow);
 }
 
-/*
- * The editor's own element and its place in the page take no box of their own, so it sizes in its
- * host as it always has. While focus mode has it, the place keeps its height so the page stays put.
- */
 .markdown-editor-host,
 .markdown-editor-keys,
 .markdown-editor-place {

@@ -7,7 +7,6 @@ import type { KeyboardEvent } from 'react';
 
 import { plainPath, topMost } from './paths';
 
-/** How the tree lays out its rows, which the iPhone's `FileTree` follows from `file-tree.fixtures.json`. */
 export const TREE_ROWS = {
   flattenEmptyDirectories: true,
   fileTreeSearchMode: 'hide-non-matches',

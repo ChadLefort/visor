@@ -1,17 +1,12 @@
 import type { Message } from '../chats/transcript';
 import { parseVoiceMessage } from './speech';
 
-/**
- * How each of Visor's replies offers its voice: the turn's last reply to a voice message speaks on
- * its own once the turn is done, like a voice note back on Discord; any other reply has Listen.
- */
 export const voiceRoles = (messages: Message[], settled: boolean) => {
   const roles = new Map<string, 'reply' | 'listen'>();
   let spoken = false;
   let last: string | undefined;
 
   for (const message of messages) {
-    // A background subagent's report lands mid-turn; the owner's voice message still owns the turn.
     if (message.source === 'agent') continue;
 
     if (message.role === 'user') {

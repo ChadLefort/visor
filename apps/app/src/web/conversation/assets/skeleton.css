@@ -6,13 +6,10 @@
   margin-block: 0;
 }
 
-/* The title's bone has no words to sit on the row's baseline, so the row centres it on the links
-   instead, which is where the words' line lands. */
 .run-header-skeleton .run-heading-row {
   align-items: center;
 }
 
-/* Holds the row a stage's badge takes, without saying which stage has one or widening its stage. */
 .stage-state-reserved {
   width: 0;
   padding-inline: 0;

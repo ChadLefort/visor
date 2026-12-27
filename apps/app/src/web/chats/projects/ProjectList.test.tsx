@@ -70,7 +70,6 @@ it('folds the whole list from its heading and each project from its name', async
   expect(html).toMatch(
     new RegExp(`id="${chats}" class="conversation-list project-chats"[^>]*>.*Fix the header`),
   );
-  // Vim's j and k stop on the project too, so Enter folds it.
   expect(html).toMatch(/<button data-vim-item="true" class="project-toggle/);
 });
 

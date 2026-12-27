@@ -1,5 +1,3 @@
-/// The rail as Settings, Sidebar arranges it, ported from `packages/shared/src/navigation/views.ts`;
-/// `rail.fixtures.json` holds both to the same cases.
 public enum Rail {
   struct View: Decodable, Sendable {
     let id: String

@@ -117,7 +117,6 @@ const WORKER_TASK = [
   'You are a worker of that council. Do this work yourself now and answer with what you did or found.',
 ].join('\n');
 
-/** A worker starts fresh, so it gets the conversation's digest before its task. */
 export const workerAssignment = (
   task: string,
   slot: CouncilSlot,

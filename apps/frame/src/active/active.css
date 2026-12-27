@@ -242,8 +242,6 @@
   }
 }
 
-/* A tab's pages as small dots above the cards: in the gap under the header, or centered in the
-   24 px between the chips and the cards. */
 .page-dots {
   position: absolute;
   top: 5rem;

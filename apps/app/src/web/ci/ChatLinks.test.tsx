@@ -45,7 +45,6 @@ const todo = (id: string, title: string, keys: string[] = []): Todo => ({
   updatedAt: '2026-01-01T00:00:00.000Z',
 });
 
-// Tomorrow at this hour, so it's among the events the picker offers whatever day the test runs.
 const soon = new Date(Date.now() + 86_400_000);
 
 const event: CalendarEvent = {

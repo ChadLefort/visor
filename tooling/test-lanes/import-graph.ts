@@ -24,7 +24,6 @@ export const namedBeside = (source: string) => [
   ...Array.from(source.matchAll(IN_DIRECTORY), (match) => `./${match[1] ?? match[2]}`),
 ];
 
-// A page's stand-ins for what only Vite knows sit beside it, and are built into it.
 const standIns = (file: string) =>
   /\.fixture\.tsx?$/.test(file)
     ? file.replace(/\.fixture\.tsx?$/, '.plugins.fixture.ts')
@@ -43,7 +42,6 @@ export const specifiers = (file: string, source: string) => {
       ...namedBeside(source),
     ];
   } catch {
-    // A file Bun can't read as code names nothing this can follow.
     return [];
   }
 };

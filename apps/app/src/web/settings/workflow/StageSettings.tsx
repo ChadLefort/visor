@@ -44,7 +44,6 @@ import { WorkflowSaveContext } from './workflow-save';
 import { WorkflowPicker } from './WorkflowPicker';
 import './assets/stage-settings.css';
 
-// The canvas and React Flow load only with this page, and the canvas's place is kept until they have.
 const StageCanvas = lazy(() =>
   import('./StageCanvas').then((module) => ({ default: module.StageCanvas })),
 );
@@ -68,8 +67,6 @@ type ResetProps = Pick<WorkflowFormState, 'fill'> & {
   onReset: () => void;
 };
 
-// The default goes back to the workflow Visor ships, and a shipped one to its own stages. One the
-// owner made has nothing to go back to.
 const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, disabled, onReset }) => {
   const shipped = at === undefined ? undefined : shippedWorkflow(id);
 
@@ -82,7 +79,6 @@ const ResetWorkflow: FC<ResetProps> = ({ fill, at, id, disabled, onReset }) => {
       onPress={() => {
         onReset();
 
-        // A workflow beside the default takes only the stages, under the default's rules.
         fill(shipped ? { ...DEFAULT_WORKFLOW, stages: shipped.stages } : DEFAULT_WORKFLOW, at);
       }}
     >
@@ -157,7 +153,6 @@ type PipelineProps = {
   form: WorkflowForm;
   at: WorkflowSlot;
   setStages: SetStages;
-  /** The stage picked in this workflow, kept above the tab panel, which the tabs mount again. */
   picked: string | undefined;
   onPick: (id: string) => void;
   disabled: boolean;
@@ -168,9 +163,6 @@ type StageFrameProps = ComponentProps<typeof StageList> & {
   onFail: () => void;
 };
 
-// The canvas where there's room for six stages to a row, else the rail. Too narrow for the canvas,
-// the rail is the same one whether React Flow has loaded or not, so a stage pressed while it loads
-// isn't swapped out from under the pointer.
 const StageFrame: FC<StageFrameProps> = ({ setStages, onFail, ...view }) => {
   const [{ width }, frame] = useElementSize();
 

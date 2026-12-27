@@ -26,7 +26,6 @@ it('signs the owner in once with a linked claim, and only with a password set', 
   const f = await fixture();
   const local = await f.login();
 
-  // Without a password a linked sign-in would open what only this computer may.
   const early = await handleLinkedSignIn(open(f.origin, f.auth.issueLinkedClaim()), f.auth);
 
   expect(early.headers.getSetCookie()).toEqual([]);

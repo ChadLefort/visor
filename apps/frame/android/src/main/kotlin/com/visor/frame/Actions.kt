@@ -25,7 +25,6 @@ class Actions(
   val pending = Pending()
   var onPending: () -> Unit = {}
 
-  // Counts the times the dashboard went back to the photos, so an answer to a call made before can tell.
   private var visits = 0
   var calling = 0
     private set

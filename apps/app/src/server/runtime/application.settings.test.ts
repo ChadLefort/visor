@@ -79,7 +79,6 @@ const openWaitingFixture = async () => {
   return app;
 };
 
-// Keep real catalog metadata, but replace every request path before opening the application.
 const scriptOpenai = (
   real: ReturnType<typeof openai.openaiProvider>,
   faux: ReturnType<typeof fauxProvider>,

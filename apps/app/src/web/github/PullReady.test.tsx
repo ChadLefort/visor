@@ -184,9 +184,6 @@ const openPull = async (data = detail()) => {
   return { ...view, ...github, data, status, aside, sidebar, merge, choose, invalidated };
 };
 
-// How the menu and sidebar button fit, the phone sheets and where keyboard focus lands in the menu
-// are in PullReady.browser.ts.
-
 const refused = (title: string, detail: string) =>
   waitFor(() => {
     const found = Object.values(toastViews.getState()).find((view) => view.title === title);
@@ -206,7 +203,6 @@ it('marks ready at once, while the merge waits for GitHub to say it can', async 
   expect(f.status(OPEN)?.disabled).toBe(false);
   expect(f.sidebar()).toBeNull();
   expect(f.writes).toEqual(['/api/github/pulls/fixture/ready/1/ready']);
-  // GitHub decides whether it can merge, so the merge button doesn't come on with the badge.
   expect(f.aside().textContent).toContain('Checking whether it can merge');
   expect(f.merge()?.disabled).toBe(true);
 

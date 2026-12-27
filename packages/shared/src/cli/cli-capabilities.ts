@@ -54,21 +54,15 @@ const CliNameSchema = z
   .string()
   .check(z.maxLength(32), z.regex(/^[\p{L}\p{N}\p{P}\p{S}](?: ?[\p{L}\p{N}\p{P}\p{S}])*$/u));
 
-/** Only the version, which every contract version keeps, so a newer reply of any shape is known. */
 const VersionedSchema = z.looseObject({ version: VERSION });
 
 export const CliCapabilitiesSchema = z.object({
   version: VERSION,
-  /**
-   * Which visor answered, by its id, and its package version, with the name it goes by when it
-   * gives one. A name that isn't one is dropped rather than losing the rest of the answer.
-   */
   cli: z.object({
     id: ID,
     version: z.string().check(z.maxLength(64)),
     name: z.catch(z.optional(CliNameSchema), undefined),
   }),
-  /** Capability ids; ones this build doesn't know are a newer CLI's, which it only lists. */
   capabilities: z.array(z.string().check(z.maxLength(64))).check(z.maxLength(64)),
 });
 
@@ -82,7 +76,6 @@ export type CliCapabilities =
       others: string[];
     }
   | { status: 'unsupported'; version: number }
-  /** No CLI, or one from before the probe, which offers nothing beyond what every visor did. */
   | { status: 'missing' };
 
 const isCapability = (id: string): id is CliCapability =>

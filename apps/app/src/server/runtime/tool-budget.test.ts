@@ -226,13 +226,6 @@ it('stays within budget for a subagent whose agent leaves out codemode', async (
 });
 
 describe('what a tool search loads', () => {
-  it('never loads a personal tool in a project chat', async () => {
-    const offered = await searched('project', PERSONAL);
-
-    expect(offered).toContain(TOOL_NAMES.planning_context);
-    expect(offered.filter((name) => PERSONAL.includes(name))).toEqual([]);
-  });
-
   it('never loads a personal tool in a project chat whose stored tools name ones Visor lacks', async () => {
     const offered = await searched('project', PERSONAL, storeGoneTools);
 

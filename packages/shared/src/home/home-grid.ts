@@ -88,7 +88,6 @@ export const findSpot = (cards: readonly HomeBox[], size: Size, from: Spot = { x
 export const inReadingOrder = <Card extends HomeBox>(cards: readonly Card[]) =>
   cards.toSorted((a, b) => a.y - b.y || a.x - b.x);
 
-// A card without a box: a third of the grid wide, at its medium height.
 const packedSize = (card: StoredHomeCard): Size => ({
   w: HOME_GRID.columns / 3,
   h: homeCardPresets(card).medium.h,
@@ -134,7 +133,6 @@ export const placeHomeCards = <Card extends StoredHomeCard>(
   });
 };
 
-/** Places the cards Home shows and closes up the rows only its hidden cards would fill. */
 export const shownHomeCards = <Card extends StoredHomeCard>(
   shown: readonly Card[],
   hidden: readonly StoredHomeCard[],

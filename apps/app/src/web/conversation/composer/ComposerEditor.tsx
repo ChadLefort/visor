@@ -92,7 +92,6 @@ type ComposerEditorProps = {
 
 type EditorSettings = Record<'mentions' | 'language', Compartment>;
 
-// Keep spelling hints without replacing developer terms as the message is typed.
 const attributesFor = (label: string, menu: ComposerEditorProps['menu']) => ({
   'aria-label': label,
   spellcheck: 'true',

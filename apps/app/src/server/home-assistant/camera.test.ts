@@ -67,7 +67,6 @@ test('relays an offer: answer and candidates, queued until the session is named'
   ]);
 
   await offer.candidate(LOCAL);
-  // The end of gathering isn't sent on.
   await offer.candidate({ candidate: '', sdpMid: '0', sdpMLineIndex: 0 });
   expect(cameras.candidates).toEqual([{ session: 'S1', candidate: LOCAL }]);
 

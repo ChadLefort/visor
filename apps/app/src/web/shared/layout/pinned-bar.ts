@@ -3,10 +3,6 @@ import { COARSE_POINTER } from '@visor/ui/responsive/media-query';
 
 import './assets/pinned-bars.css';
 
-/**
- * Marks a bar pinned to the bottom of a phone, like the composer or a save bar, which steps aside
- * while the on-screen keyboard is up for a field outside it.
- */
 export const PINNED_BAR = { 'data-pinned-bar': true } as const;
 
 const TOUCH_PHONE = `${PHONE_QUERY} and ${COARSE_POINTER}`;

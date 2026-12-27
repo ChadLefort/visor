@@ -5,7 +5,6 @@ import { codeFileOptions } from '../queries';
 import { taskCommands, taskFiles } from './project-tasks';
 import type { TerminalTyping } from './terminal-typing';
 
-// A connection that's down has its own notice, and the shell shows whatever it's sent.
 const ignoreFailure = () => {};
 
 export const useRunTask = (

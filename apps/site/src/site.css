@@ -54,7 +54,6 @@ a {
   text-decoration: none;
 }
 
-/* The static sections' links are plain anchors, so they take the shared buttons' hover by :hover. */
 a.button:hover {
   background: var(--surface-hover);
 }
@@ -198,7 +197,6 @@ a.button-quiet:hover {
   border-radius: var(--radius-xs);
 }
 
-/* A link inside prose or footer meta is underlined, not told apart by color alone. */
 .footer-meta a,
 .policy a {
   text-decoration: underline;
@@ -232,7 +230,6 @@ a.button-quiet:hover {
     min-height: 44px;
   }
 
-  /* The picker shows only its swatch here, to leave room for Docs. Its name stays for screen readers. */
   .nav .theme-picker .react-aria-SelectValue > span:not(.theme-swatch) {
     position: absolute;
     width: 1px;

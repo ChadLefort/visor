@@ -34,7 +34,6 @@ const input = (key = 'PROJ-1') => ({
   description: '',
 });
 
-// The ticket's first turn ends with it waiting on the owner.
 const settled = async (app: Application, key = 'PROJ-1') => {
   await settleChat(app, key);
   expect((await app.conversations.snapshot(key)).ticket.status).toBe('waiting');
@@ -269,7 +268,6 @@ test('saved model repairs an unavailable startup default without restarting', as
 
   await app.localTasks.startLocalTask(task.id, { revision: task.revision });
   await eventually(() => scripted.state.callCount === 1);
-  // A runtime that loaded with a broken default is kept.
   expect(runtime.initialized).toBe(before);
 
   const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);

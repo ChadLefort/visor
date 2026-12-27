@@ -330,7 +330,6 @@ test('a client calls its API on another origin through the mirrors, signed in on
   expect(open.headers.get('access-control-allow-credentials')).toBe('true');
   expect(open.headers.get('vary')).toBe('Origin');
 
-  // Anyone may read it, but not with the site's own sign-in, which it never let other origins use.
   const signedOpen = await fetch(`${apiMirror}/open`, {
     headers: { ...fromClient, cookie: `${cookie}; ${session}` },
   });

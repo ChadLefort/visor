@@ -7,7 +7,6 @@ type History = 'closed' | 'recent';
 
 const LIMIT = 50;
 
-// Read again first, so a change here can't drop one another window just made.
 const listIn = (history: History, directory: string) => latest(workspace)[history][directory] ?? [];
 
 const keep = (history: History, directory: string, paths: string[]) =>

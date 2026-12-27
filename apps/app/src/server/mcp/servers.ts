@@ -55,7 +55,6 @@ const strings = (value: Record<string, unknown> | undefined) =>
     Object.entries(value).flatMap(([key, item]) => (typeof item === 'string' ? [[key, item]] : [])),
   );
 
-// Pi's own file, read leniently: a field that isn't what it should be is left out.
 const ObjectSchema = z.record(z.string(), z.unknown());
 
 const McpFileSchema = z.object({ mcpServers: ObjectSchema }).catch({ mcpServers: {} });
@@ -212,7 +211,6 @@ const mcpToolRegistration = (
 
   if (exposed === 'hidden') return undefined;
 
-  // Without code mode, its tools wait for tool_search like deferred ones.
   const scriptsOnly = exposed === 'codemode' && codemode;
 
   const parameters: Schema<Record<string, unknown>> = {

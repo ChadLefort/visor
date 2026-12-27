@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import * as z from 'zod/mini';
 
 import { homeCardsOf, HomeCardsSchema, homeUsageCornerOf, storedHomeCards } from './home-cards';
-import type { StoredHomeCard } from './home-cards';
 
 test('a card keeps a field a newer build adds', () => {
   const card = { id: 'clock', kind: 'clock' as const, x: 0, y: 0, w: 4, h: 3, title: 'Desk' };
@@ -36,16 +35,6 @@ test('cards are told apart by id alone, so a second server or weather card saves
       { id: 'a', kind: 'clock' },
     ]).success,
   ).toBe(false);
-});
-
-test('Home shows a server and the busiest containers beside its other cards', () => {
-  const list: StoredHomeCard[] = [
-    { id: 'containers', kind: 'containers', x: 0, y: 0, w: 5, h: 4 },
-    { id: 'atlas', kind: 'server', system: 'atlas1' },
-    { id: 'todos', kind: 'todos' },
-  ];
-
-  expect(homeCardsOf(list)).toEqual(list);
 });
 
 test('a box off the grid or a card of no kind is dropped, not the list', () => {

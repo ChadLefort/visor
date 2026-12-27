@@ -85,7 +85,6 @@ public struct InAppEditorSettings: Codable, Equatable, Sendable {
     self = (try? JSONValue.object(merged).decode(Self.self)) ?? .defaults
   }
 
-  /// What the server keeps under `editor`: every setting but the languages this device has opened.
   public var saved: JSONValue {
     var object = (try? JSONValue.parse(JSONEncoder().encode(self)))?.object ?? [:]
 

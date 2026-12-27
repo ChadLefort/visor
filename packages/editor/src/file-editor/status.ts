@@ -29,7 +29,6 @@ export const selectionText = ({ doc, selection }: EditorState) => {
   for (const { from, to, empty } of selection.ranges) {
     if (empty) continue;
 
-    // A line it only ends at the start of isn't selected, and two on a line count that line once.
     const last = doc.lineAt(doc.lineAt(to).from === to ? to - 1 : to).number;
 
     lines += Math.max(last - Math.max(doc.lineAt(from).number, lastLine + 1) + 1, 0);

@@ -83,7 +83,6 @@ export const CiCheckSchema = z.strictObject({
   logs: z.literal('unavailable'),
 });
 
-// These are observations only. The owned durable CI watch remains the acceptance authority.
 export const CiViewSchema = z
   .strictObject({
     identity: CiIdentitySchema,

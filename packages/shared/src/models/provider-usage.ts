@@ -5,10 +5,6 @@ import { isDateString } from '../wire';
 import { ProviderIdSchema } from './model-preferences';
 import { limitResetText } from './usage-labels';
 
-/**
- * The Pi providers whose usage visor reads through the pi-usage extension, by their Pi ids. Each one
- * is a family of its own.
- */
 export const PI_USAGE_FAMILIES = [
   'openai-codex',
   'openai',
@@ -25,10 +21,6 @@ export const OWN_USAGE_FAMILIES = ['anthropic', 'claude-code'] as const;
 export const isOwnUsageFamily = (family: string): family is (typeof OWN_USAGE_FAMILIES)[number] =>
   (OWN_USAGE_FAMILIES as readonly string[]).includes(family);
 
-/**
- * The accounts only the app reads, in its own process: their sign-in belongs to the app, so visor,
- * which runs on its own, has no way to read them.
- */
 export const APP_USAGE_FAMILIES = ['antigravity'] as const;
 
 export type AppUsageFamily = (typeof APP_USAGE_FAMILIES)[number];
@@ -172,10 +164,6 @@ const LimitSchema = z.object({
   label: TextSchema,
   kind: z.enum(PROVIDER_USAGE_LIMIT_KINDS),
   model: z.optional(TextSchema),
-  /**
-   * The model families, and tiers of one, that share the limit, in lower case, from a provider that
-   * splits its limits that way. Without it the limit is the whole account's.
-   */
   covers: z.optional(z.array(TextSchema).check(z.maxLength(8))),
   windowMinutes: z.optional(WindowMinutesSchema),
   percentage: z.nullable(z.number().check(z.gte(0))),
@@ -185,10 +173,6 @@ const LimitSchema = z.object({
   amount: z.optional(LimitAmountSchema),
 });
 
-/**
- * Something an account reports beside its limits, such as a prepaid balance, spend so far or the
- * plan it's on. Each keeps its own label, unit and currency, and none is ever a share of a limit.
- */
 const ReadingSchema = z.object({
   label: TextSchema,
   value: z.union([AmountSchema, TextSchema]),
@@ -265,10 +249,6 @@ export const usageAccountsPath = (env: Record<string, string | undefined>, home:
 
 const GithubLoginSchema = z.string().check(z.regex(GITHUB_LOGIN));
 
-/**
- * Whose usage an account shows when it can be another's: Copilot's own seat when unset, or the
- * included credits an organization pools for its seats. Keys a build doesn't know stay unread.
- */
 export const UsageAccountsSchema = z.looseObject({
   'github-copilot': z.optional(z.object({ organization: GithubLoginSchema })),
 });

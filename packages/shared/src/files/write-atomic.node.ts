@@ -31,7 +31,6 @@ export const writeFileAtomic = async (
   }
 };
 
-/** The same, for a caller whose writes must land in the order it makes them. */
 export const writeFileAtomicSync = (path: string, contents: string | Uint8Array, mode = 0o600) => {
   const temporary = `${path}.${randomUUID()}.tmp`;
 

@@ -81,7 +81,6 @@ it('dismisses a row from its right-click menu, with Undo, and counts it out', as
   await waitFor(() => expect(toast()).toContain('Dismissed'));
   expect(toast()).toContain('Dentist');
 
-  // Undo is the toast's, so it works though the row it came from has gone.
   await sidebar.user.click(screen.getByRole('button', { name: 'Undo' }));
   await waitFor(() => expect(row('Dentist')).toBeDefined());
   expect(count()).toBe(before);
@@ -137,7 +136,6 @@ it('says when Undo fails, and offers to try again', async () => {
   expect(row('Dentist')).toBeUndefined();
 });
 
-// Opening the menu from the keyboard, with Vim's j and k, stays in NeedsDismiss.browser.ts.
 it("mutes a row, and Show dismissed restores what's hidden, keeping keyboard focus", async () => {
   const sidebar = await renderNeedsSidebar({ calendar: true });
   const { user } = sidebar;

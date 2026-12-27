@@ -23,7 +23,6 @@ export const useSendReview = ({ ticketKey, folder: directory, summary }: ReviewT
   const client = useQueryClient();
 
   return useMutation({
-    // What's sent is passed along, so a comment added while it goes isn't taken for sent.
     mutationFn: (sent: SentReview) =>
       call(
         conversation.messages.$post({

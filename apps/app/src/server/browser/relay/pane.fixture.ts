@@ -139,7 +139,6 @@ const offline = (async () => {
   throw new TypeError('That instance is offline.');
 }) as unknown as typeof fetch;
 
-/** Calls are signed and checked as real ones are; only the network is missing. */
 export const fakeLink = async () => {
   const links = savedLinks(
     [MAC, CAKE, STUDIO].map((url) => ({ url, name: new URL(url).hostname })),
@@ -174,6 +173,5 @@ export const fakeLink = async () => {
 
 export const REBOUND = 'rebound.example';
 
-// Lent panes check the names they open against DNS; in tests only REBOUND resolves, to loopback.
 export const fixtureResolve = async (hostname: string) =>
   hostname === REBOUND ? ['127.0.0.1'] : [];

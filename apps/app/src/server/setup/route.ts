@@ -15,7 +15,6 @@ import { anyBody, jsonBody, parsedBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { createSetup } from '~/server/setup/setup';
 
-// What went wrong, like a sign-in the provider refused, is the owner's to read and fix.
 const attempt = async <T extends object>(c: Context<ApiEnv>, action: () => Promise<T>) => {
   try {
     return c.json(await action(), 200);

@@ -104,7 +104,6 @@ export const ItemDoc = defineDoc<{ item: StoredItem | null }>({
 
     if (item?.skipReproduce) item.stagePlan = FIXED_STAGES.filter((stage) => stage !== 'reproduce');
 
-    // A plan from the fixed stages left the others out, which still show as skipped.
     if (from < 3 && item?.kind === 'coding' && item.stagePlan) item.stageOutline = FIXED_STAGES;
 
     if (!item) return { item: null };
@@ -146,7 +145,6 @@ export const WorkspaceDoc = defineDoc<{
   version: 3,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({}),
-  // Version 1 kept the old managed protocol's spec and receipts.
   migrate: (value, from) => {
     if (from > 1) {
       const { mode, ...kept } = value;
@@ -237,8 +235,6 @@ export const TodosDoc = defineDoc<{
   initial: () => ({ items: [] }),
 });
 
-// Artifacts belong to the item's conversation. Summaries ride along in every snapshot, so the
-// content, which can be large, lives in its own document, one per `id@version`.
 export const ArtifactsDoc = defineDoc<{ items: ArtifactSummary[] }>({
   kind: 'durable.artifacts',
   version: 1,

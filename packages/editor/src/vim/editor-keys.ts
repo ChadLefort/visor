@@ -5,7 +5,6 @@ import { ownVimKey } from './own-keys';
 
 export type EditorKey = { keys: string; label: string; look?: EditorLookGroup; visual?: boolean };
 
-/** The keys added to Vim's own in the file editor. They aren't in the keymap, since Vim reads them. */
 export const EDITOR_KEYS: readonly EditorKey[] = EDITOR_BINDINGS.map(
   ([keys, label, look, , , visual]) => ({
     keys: keys

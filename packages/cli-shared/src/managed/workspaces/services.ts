@@ -232,7 +232,6 @@ const withWorkspaceLock = async <T>(
 
 const saveState = (files: WorkspaceFiles, state: State) => writeJsonFile(files.state, state);
 
-// A port remains free until its server listens, so concurrent CLIs need shared reservations.
 const reservationsPath = () => sharedStatePath('managed-ports.json');
 
 const readReservations = async (path: string): Promise<Reservation[]> => {

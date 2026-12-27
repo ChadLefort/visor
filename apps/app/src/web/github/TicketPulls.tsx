@@ -8,7 +8,6 @@ import { ticketPullsOptions } from './queries';
 import { pullRoute } from './route-params';
 import './assets/github.css';
 
-// The pull requests named after a Jira ticket, opened in the app.
 export const TicketPulls: FC<{ ticket: string }> = ({ ticket }) => {
   const pulls = useQuery(ticketPullsOptions(ticket));
 

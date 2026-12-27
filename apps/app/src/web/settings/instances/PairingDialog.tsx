@@ -101,8 +101,6 @@ export const PairingDialog: FC<PairingDialogProps> = ({ side, asked, pending, on
   const deny = useDenyPairing();
   const title = side ? pairingMessage(side, asked).title : PAIRING_WORDS.title;
 
-  // Closing ends it: the side that asked cancels, and the side asked denies a request it hasn't
-  // answered. One it answered is forgotten, or every page this instance loads would show it again.
   const close = () => {
     if (side && !asked && side.state === 'confirm') deny.mutate(side.id);
     else if (side) cancel.mutate(side.id);

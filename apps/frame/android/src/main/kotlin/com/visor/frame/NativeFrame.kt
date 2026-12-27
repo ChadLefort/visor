@@ -67,7 +67,6 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
 
-/** [backlight] sets the screen's level in whole percent (1..100), or null for the system default. */
 class NativeFrame(
   private val activity: Activity,
   private val origin: String?,
@@ -138,7 +137,6 @@ class NativeFrame(
       onSection = ::receive,
       onConnection = {
         store.set(Key.CONNECTION, it)
-        // Visor keeps what a frame shows only while its stream is open: say it again on each.
         if (it is Connection.Live) showing?.resend()
       },
       onRing = ::ringHeard,
@@ -264,7 +262,6 @@ class NativeFrame(
   private fun subscribe() {
     store.subscribe(Key.TODAY) { renderClocks(System.currentTimeMillis()) }
     store.subscribe(Key.HOME) {
-      // Until Visor sends a layout, Home's cards are the pinned entities, so they follow the section.
       if (!store.layout.sent) active?.relayout(System.currentTimeMillis())
       renderCards()
     }
@@ -283,8 +280,6 @@ class NativeFrame(
     store.subscribe(Key.PREVIEW) { applyBacklight() }
     store.subscribe(Key.AWAKE) {
       prefs.awake = store.awake
-      // Stay awake holds off the photos; once it ends the owner's wait starts again from now, at
-      // night too, rather than the night clock at once.
       touched()
       renderNight()
       renderQuick()
@@ -437,7 +432,6 @@ class NativeFrame(
     }
   }
 
-  /** Rebuild views on scale change because sizes are baked at view creation rather than bitmap-scaled. */
   private fun relayout() {
     val now = System.currentTimeMillis()
     val layout = store.layout
@@ -513,13 +507,11 @@ class NativeFrame(
       it.onShown = ::reportShowing
       // Hidden but laid out, as the photos are under the dashboard, so a tap finds it ready.
       it.view.visibility = View.INVISIBLE
-      // Under the photos as they come back, where it casts no shadow.
       it.view.outlineProvider = null
       root.addView(it.view, 1, FrameLayout.LayoutParams(-1, -1))
     }
   }
 
-  /** Pre-build dashboard tabs one per main-loop turn while idle so the first tap is instant. */
   private fun buildNextTab() {
     if (!started || showingActive) return
     if (active?.buildAhead(System.currentTimeMillis()) == true) main.post(buildAhead)
@@ -646,7 +638,6 @@ class NativeFrame(
     renderClocks(now)
     if (now >= nextReload) {
       nextReload = Schedule.nextReload(now, formats)
-      // Once a day, a fresh connection: every section again, whatever a week of retries missed.
       if (store.connection is Connection.Live) stream?.restart()
     }
     main.removeCallbacks(minute)
@@ -696,8 +687,6 @@ class NativeFrame(
     nightHours = hours
     val dark = Quick.nightClock(hours, store.awake, store.nightNow)
     if (idle.setDark(dark)) {
-      // Night hours win over the owner's choice, Never too: the night clock comes as they begin, but
-      // not as Stay awake ends in them.
       if (IdleAfter.nightWins(showingActive, dark && began)) sleep()
       if (dark) slideshow.stop() else if (started && !showingActive && !ringScreen.shown) slideshow.start()
       idle.render(now)

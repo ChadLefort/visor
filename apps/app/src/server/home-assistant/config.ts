@@ -14,10 +14,6 @@ import { createBearerKey } from '~/server/auth/key-hash';
 import { connectorStore, secretsAtOrigin } from '~/server/connectors/secrets';
 import type { SecretRow } from '~/server/database/secret-rows';
 
-/**
- * Where Home Assistant is and the long-lived token Visor uses with it. The voice key is the one Home
- * Assistant presents back; only its hash is kept. `model` and `fast` are what its chats start on.
- */
 export type HomeAssistantConfig = {
   url?: string;
   token?: string;
@@ -53,7 +49,6 @@ export const parseHomeAssistantUpdate = (input: unknown) =>
     'Provide the Home Assistant address and a long-lived access token from your Home Assistant profile.',
   );
 
-/** Leaving the token out keeps the saved one; `removeToken` disconnects Visor from the home. */
 export const applyHomeAssistantUpdate = (
   current: HomeAssistantConfig,
   input: HomeAssistantUpdate,

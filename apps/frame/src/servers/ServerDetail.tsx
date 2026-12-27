@@ -48,7 +48,6 @@ const line = (values: readonly number[], max: number) => {
 const area = (values: readonly number[], max: number) =>
   values.length > 1 ? `${line(values, max)} ${WIDTH},${HEIGHT} 0,${HEIGHT}` : '';
 
-// The two series' colors, which the theme works out (theme/derived.ts).
 const SERIES = { first: 'var(--series-first)', second: 'var(--series-second)' } as const;
 
 const THERMAL_FILLS: Record<ThermalTone, string> = {

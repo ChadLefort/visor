@@ -107,8 +107,6 @@ const inside = (inner: DOMRect, outer: DOMRect) =>
   inner.right <= outer.right &&
   inner.bottom <= outer.bottom;
 
-// A menu or dialog filling a rounded popover would cover its corners again, so only what reaches
-// past its overlay, like an arrow, is cut out too.
 const outermost = (measured: Measured[]) =>
   measured.filter(
     ({ overlay, box }) =>

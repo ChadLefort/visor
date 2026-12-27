@@ -42,10 +42,6 @@ export const useKeymapSync = () => {
   }, [signature]);
 };
 
-/**
- * Saves a change to the owner's keys; every device on this instance picks it up. Changes run one at
- * a time, each on the keys the one before saved, so quick edits in a row all stay.
- */
 export const useSaveKeybindings = () => {
   const client = useQueryClient();
 

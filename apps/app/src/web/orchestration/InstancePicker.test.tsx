@@ -64,7 +64,6 @@ it("doesn't show while this instance isn't linked", async () => {
       new URL(request.url).pathname === '/api/link' ? Response.json({ linked: false }) : undefined,
   });
 
-  // Once the link is read, there's nothing to pick from.
   await waitFor(() => expect(queryClient.getQueryState(['link'])?.status).toBe('success'));
   expect(screen.queryByRole('button', { name: /Instance/ })).toBeNull();
 });

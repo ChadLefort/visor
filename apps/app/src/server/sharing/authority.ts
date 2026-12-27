@@ -296,7 +296,6 @@ export const issueLeaf = (
 
   if (!subject || !authoritySpki) throw new Error('Unreadable certificate authority.');
 
-  // Parsed once, so a key that isn't one fails here and not in a browser.
   const spki = spkiOf(
     createPublicKey({ key: Buffer.from(publicKey), format: 'der', type: 'spki' }),
   );
@@ -332,7 +331,6 @@ export const issueLeaf = (
 export const publicKeyOf = (privateKey: string) =>
   spkiOf(createPublicKey(createPrivateKey(privateKey)));
 
-/** SHA-256 of a server key's SPKI DER, lowercase hex: what a wall frame pins across renewals. */
 export const keyFingerprint = (privateKey: string) =>
   createHash('sha256').update(publicKeyOf(privateKey)).digest('hex');
 

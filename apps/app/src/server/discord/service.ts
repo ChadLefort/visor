@@ -50,7 +50,6 @@ export const createDiscordService = (options: ServiceOptions) => {
   let config: DiscordConfig = {};
   let connector: DiscordConnector | undefined;
 
-  // Saves and the boot connect take turns, so two quick saves can't leave two bots logged in.
   const serial = createSerial();
 
   const reconnect = async () => {
@@ -72,7 +71,6 @@ export const createDiscordService = (options: ServiceOptions) => {
 
   return {
     start: () => serial(reconnect),
-    // Only a connected bot can post; a reply waits while it reconnects.
     gateway: () => (connector?.status().connected ? connector.gateway : undefined),
     status: () => connector?.status(),
     settings,

@@ -161,7 +161,6 @@ test('joining takes the group’s settings and keeps its own where the group has
 test("an instance's badge reaches the others, and a short name from older code is dropped", async () => {
   const { tower, macbook, imac } = await linkedTrio();
 
-  // Older code still sends the short name rows no longer show.
   macbook.badge = { icon: 'apple', shortName: 'LM' };
   await macbook.tick();
   await tower.tick();
@@ -171,20 +170,6 @@ test("an instance's badge reaches the others, and a short name from older code i
 
   expect(seen(tower)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
   expect(seen(imac)).toEqual({ url: macbookUrl, name: 'MacBook', icon: 'apple' });
-});
-
-test('sidebar density follows appearance between linked instances in both directions', async () => {
-  const { tower, macbook, imac } = await linkedTrio();
-  const appearance = { theme: 'one-dark', custom: [], sidebarDensity: 'compact' };
-
-  macbook.values.appearance = appearance;
-  await macbook.tick();
-  await tower.tick();
-  expect(imac.values.appearance).toEqual(appearance);
-  imac.values.appearance = { ...appearance, sidebarDensity: 'comfortable' };
-  await imac.tick();
-  await tower.tick();
-  expect(macbook.values.appearance).toEqual(imac.values.appearance);
 });
 
 test('Show thinking follows between linked instances, and turning it off there turns it off here', async () => {

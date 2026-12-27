@@ -9,9 +9,6 @@ import { TombstonesDoc } from '~/server/planning/tombstones';
 import { bumpRevision } from './documents';
 import type { StoredTodo, TodoList } from './documents';
 
-// The repeat's date after the completed occurrence's, from that occurrence alone, so every linked
-// instance that completes it makes the same next one however late. One completed overdue brings
-// the next date it missed rather than skipping ahead to today.
 const nextDueAt = (todo: StoredTodo) => {
   if (!todo.repeat) return undefined;
 
@@ -79,10 +76,6 @@ const addNext = async ({ tx, root, doc }: CompletionDocs, todo: StoredTodo, dueA
   doc.order.splice(at < 0 ? doc.order.length : at, 0, id);
 };
 
-/**
- * Completing a todo marks it done. A repeating one also adds its next occurrence, due on the
- * repeat's date after this one's. Call inside the commit that checked the todo's revision.
- */
 export const changeCompletion = async (
   docs: CompletionDocs,
   todo: StoredTodo,

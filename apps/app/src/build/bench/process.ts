@@ -2,7 +2,6 @@ import { signalGroup } from '~/lib/processes/process-termination.server';
 
 const owned = new Set<() => Promise<void>>();
 
-// Each owned child starts detached, so its descendants share a private process group.
 export const ownChild = (child: Bun.Subprocess, grace = 15_000) => {
   let stopping: Promise<void> | undefined;
 
@@ -55,7 +54,6 @@ export const ownCleanup = (close: () => Promise<void>) => {
   return () => owned.delete(close);
 };
 
-/** Signal handlers stay installed until all cleanup finishes, including repeated signals. */
 export const withSignalCleanup = async (run: () => Promise<void>) => {
   let cleaning: Promise<unknown> | undefined;
 

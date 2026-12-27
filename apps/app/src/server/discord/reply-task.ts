@@ -24,7 +24,6 @@ const TYPING_MS = 8000;
 
 export type DiscordReplyInput = {
   chat: string;
-  /** Where the reply goes. A cron's has none until Discord is up to open its DM or thread. */
   channel?: string;
   home?: DiscordHome;
   after?: string;
@@ -54,8 +53,6 @@ type ReplyDependencies = {
 
 type Part = { text: string; files?: string[]; buttons?: DiscordButton[] } | { voice: string };
 
-// The text, then Visor's voice notes, then the question's buttons. It's worked out once the turn
-// ends, so a restart posts the same reply even after the chat moves on.
 const replyParts = ({ chat, after, voice }: DiscordReplyInput, turn: ChatTurn): Part[] => {
   const messages = turnMessages(turn, after);
   const question = pendingQuestion(turn.messages);
@@ -102,10 +99,7 @@ const postPart = async (
     return discord.send(channel, part.text, part.buttons ?? [], files);
   }
 
-  const note = await speak(part.voice).catch(
-    () =>
-      /* Text delivery remains authoritative when optional speech generation fails. */ undefined,
-  );
+  const note = await speak(part.voice).catch(() => undefined);
 
   if (note) {
     await discord.sendVoice(channel, note).catch(() => {
@@ -203,7 +197,6 @@ const postNext = async (
     return finish({ discord, replied }, input, progress, runtime, context);
   }
 
-  // Discord may be reconnecting, as after saving Settings, so the reply waits for it.
   if (!discord) return runtime.sleepUntil(runtime.now() + RECONNECT_POLL_MS, progress, context);
 
   let channel = progress.channel ?? input.channel;

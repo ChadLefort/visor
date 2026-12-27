@@ -56,7 +56,6 @@ const useDrafts = (onEditingChange: SectionProps['onEditingChange']) => {
 
 const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
 
-// A tab holding an unsaved edit says so, since its files aren't in the list while another shows.
 const Unsaved: FC<{ shown: boolean }> = ({ shown }) =>
   shown && <span className="instructions-unsaved" role="img" aria-label="Unsaved edits" />;
 
@@ -100,7 +99,6 @@ const useScope = () => {
   const path = useSearch({ strict: false, select: (search) => search.project });
   const projects = useDashboardPart((dashboard) => dashboard.projects);
   const project = projects.data?.find((it) => it.path === path);
-  // A named project waits for the list, so every project's files aren't read in its place.
   const known = !path || !projects.isPending;
   const instructions = useQuery({ ...instructionsOptions(project?.path), enabled: known });
   const subagents = useQuery({ ...subagentFilesOptions(project?.path), enabled: known });
@@ -188,7 +186,6 @@ const Files: FC<FilesProps> = ({
 }) => {
   const navigate = useNavigate();
   const [adding, setAdding] = useState<'subagent' | 'council'>();
-  // The definition New just made, which opens on Write rather than Preview until it's saved.
   const [created, setCreated] = useState<string>();
   const opened = useOpened(project, { instructions, subagents, councils });
   const key = draftKey(project?.path, opened.id);
@@ -295,9 +292,6 @@ export const InstructionsSettings: FC<SectionProps> = ({
     </ErrorNotice>
   );
 
-  // A setting like any other, saved with the page's Save bar, so it's every project's alone. While
-  // the files load it's a stand-in of the same shape, which a settings search waits past, since
-  // the field that loads takes its place.
   const directory = (standIn: boolean) =>
     !project && (
       <Form className="instructions-folder" onSubmit={draft?.submit} inert={standIn}>
@@ -316,7 +310,6 @@ export const InstructionsSettings: FC<SectionProps> = ({
         />
         <ProjectInstructionsLimit settings={value} disabled={disabled} />
       </div>
-      {/* A failed background refetch keeps the editor and its unsaved text. */}
       {instructions.data && subagents.data && councils.data ? (
         <Files
           project={project}

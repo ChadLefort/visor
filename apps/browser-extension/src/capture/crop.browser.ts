@@ -17,7 +17,6 @@ const ResultSchema = z.union([
 
 let worker: Promise<string> | undefined;
 
-// The capture runs in a worker, as it does in the extension's, where there's no document.
 const workerScript = () =>
   (worker ??= Bun.build({
     entrypoints: [new URL('./crop.browser.fixture.ts', import.meta.url).pathname],

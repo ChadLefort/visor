@@ -50,7 +50,6 @@ const installPiper = async () => {
 // apt has no whisper.cpp, and installs pipx where Homebrew would install uv.
 const APT_PACKAGES: Record<string, string[]> = { ffmpeg: ['ffmpeg'], uv: ['pipx'] };
 
-// Homebrew installs the same tools on macOS and Linux; apt is the fallback on Linux without it.
 const installVoice = async () => {
   const missing = [
     has('ffmpeg') ? undefined : 'ffmpeg',

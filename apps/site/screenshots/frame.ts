@@ -1,7 +1,3 @@
-// The wall frame's screenshots, for its docs and the site's bento. The frame's own shots come from the
-// frame's stand-in Visor (apps/frame/shots.ts) with the Enrichment Center's made-up sections; Settings,
-// Frame and its Screens editor come from the seeded demo, answered with the same sections, so both
-// show one frame full of things without anyone's real home, photos or servers.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -22,7 +18,6 @@ import type { Demo, Shot } from './shot';
 
 const FRAME = join(import.meta.dirname, '../../frame');
 
-/** The frame's screen, at twice its pixels so the WebP stays sharp at 1600 wide. */
 export const FRAME_VIEW = {
   viewport: { width: 1280, height: 800 },
   deviceScaleFactor: 2,
@@ -111,10 +106,6 @@ const portalMap = async (route: Route) => {
   });
 };
 
-/**
- * The browser's peer connection, faked as the frame's camera tests fake it: it connects at once and
- * plays Test Chamber 19's picture as the camera's video, so the camera card shows one.
- */
 const chamberCamera = (photo: string) => {
   class ChamberPeer extends EventTarget {
     connectionState = 'new';
@@ -211,7 +202,6 @@ const tabShot = (name: string, tab: string, ready: string, file?: string) =>
     file,
   );
 
-// Settings, Frame reads these routes and the frame's stream; the seeded demo has no frame to show.
 const answerSettings = async (page: Page, { origin, data }: FrameShots) => {
   const events = Object.entries(data.sections)
     .map(([name, value]) => `event: ${name}\ndata: ${JSON.stringify(value)}\n\n`)

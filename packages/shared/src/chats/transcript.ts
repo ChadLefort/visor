@@ -16,11 +16,6 @@ export const LiveToolSchema = z.object({
 
 export type LiveTool = z.infer<typeof LiveToolSchema>;
 
-/**
- * What a workflow the message names did: `switched` moved staged work to it from its first stage,
- * `started` gave a chat its stages, `kept` found the work past its first stage, and `needs-project`
- * found a chat with no project, which can't take stages that change files.
- */
 export const WORKFLOW_OUTCOMES = ['switched', 'started', 'kept', 'needs-project'] as const;
 
 export const WorkflowNoteSchema = z.object({
@@ -63,7 +58,6 @@ export const MessageSchema = z.object({
   toolPhase: z.optional(z.enum(['call', 'result'])),
   toolArguments: z.optional(z.string()),
   toolEdit: z.optional(z.object({ patch: z.string(), line: z.optional(z.number()) })),
-  /** `workflow`: the app's stage instructions. `agent`: a background subagent's report. */
   source: z.optional(z.enum(['workflow', 'agent'])),
   workflow: z.optional(WorkflowContextSchema),
   agent: z.optional(z.string()),
@@ -78,7 +72,6 @@ export const MessageSchema = z.object({
 
 export type Message = z.infer<typeof MessageSchema>;
 
-/** `followUp` waits for the turn to end, as messages from Discord or the heartbeat do. */
 export const PendingMessageSchema = z.object({
   id: z.string(),
   sendOutcome: z.optional(SendOutcomeSchema),

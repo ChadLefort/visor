@@ -39,10 +39,6 @@ type EventStreamOptions<T> = {
 
 type StreamNotice = { event: string; key: readonly unknown[] };
 
-/**
- * An event that sets one query of a family the stream owns, the one `key` names from its value.
- * Each connection sends them all again, so opening clears what the last one left.
- */
 export type StreamEntries<T> = {
   event: string;
   schema: z.core.$ZodType<T>;
@@ -71,8 +67,6 @@ type Show = (value: unknown) => boolean;
 
 type Publish = (value: unknown) => void;
 
-// A fetch started before an event must not overwrite the newer value, and of two events in quick
-// succession the later one stays.
 const publishing = <T>(
   { path, key, client, setState }: EventStreamOptions<T>,
   closed: () => boolean,
@@ -139,8 +133,6 @@ const isLivePartialGrowth = (previous: Record<string, unknown>, patch: SnapshotP
   typeof previous.partial === 'string' &&
   previous.partial.length > 0;
 
-// Rebuilds the value from the stream's last whole one and the patches since, so other writes to
-// the query, like a mutation's, don't throw it off. Each connection starts with a whole value.
 const splitListeners = <T>(
   options: EventStreamOptions<T>,
   { split, schema }: { split: string; schema: z.core.$ZodObject },
@@ -226,7 +218,6 @@ const watchStream = (
     if (document.visibilityState === 'visible' && dead()) reopen();
   };
 
-  // A closed stream already retries with backoff; this only catches one that looks open.
   const watchdog = setInterval(() => {
     if (document.visibilityState === 'visible' && stale()) reopen();
   }, staleMs / 3);
@@ -457,8 +448,6 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
         streaming.add(id);
         setState({ path, status: 'connected' });
       },
-      // Dropped: the query polls again until the stream is back. Only the first drop of a
-      // connected stream refetches; each retry while the backend restarts leaves it to polling.
       onDrop: () => {
         const wasConnected = streaming.delete(id);
 
@@ -481,7 +470,6 @@ export const openEventStream = <T>(input: EventStreamOptions<T>) => {
   };
 };
 
-// Keys reach the effect as JSON, so a new array each render doesn't open the stream again.
 const parseKey = (json: string) => {
   const key: unknown = JSON.parse(json);
 

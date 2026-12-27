@@ -130,7 +130,6 @@
   width: 440px;
 }
 
-/* The artwork is media, so it keeps its own surface. */
 .media-art {
   display: grid;
   place-items: center;

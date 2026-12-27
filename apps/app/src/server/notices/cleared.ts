@@ -36,7 +36,6 @@ export const ClearedNoticesDoc = defineDoc<{
   initial: () => ({ ids: [] }),
 });
 
-// Start before recovery resumes, so old answers stay out and recovered completions still appear.
 export const startNoticeTracking = async (tx: Tx, root: ConversationId) => {
   (await tx.doc(ClearedNoticesDoc, root)).trackingSince ??= new Date().toISOString();
 };
@@ -74,10 +73,8 @@ export const markCompletionViewed = async (
     const ticket = await readTicketState(tx, id);
     const doc = await tx.doc(ClearedNoticesDoc, conversation.id);
 
-    // A delayed view of an older answer must never acknowledge its replacement.
     if (ticket.completion?.id !== view.completion) return { ...view, viewed: false };
 
-    // Seen here, so a reply that never reached the owner on Discord or a speaker is read too.
     await clearMissed(tx, conversation.id, view.key);
 
     if (doc.viewed?.[String(id)] === view.completion) return { ...view, viewed: true };
@@ -140,7 +137,6 @@ export const snoozeConversation = async (
   }, context);
 };
 
-// Prune broken snoozes as part of reading the board, so resolved attention cannot hide them again.
 export const readSnoozedTickets = async <Item extends TicketState>(
   tx: Tx,
   root: ConversationId,
@@ -199,10 +195,6 @@ const ClearNoticesSchema = z.object({ ids: z.array(z.string().max(300)).max(1000
 export const parseClearNotices = (input: unknown) =>
   parseRequest(ClearNoticesSchema, input, 'Provide the notices to clear.');
 
-/**
- * Clears notices on every device and returns the cleared ids. Only notices that still exist are
- * kept, like pins, so the list stays as short as the notices there are.
- */
 export const clearNotices = async (
   options: FeatureContext & { live: () => Promise<ReadonlySet<string>> },
   { ids }: { ids: string[] },

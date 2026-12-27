@@ -67,8 +67,6 @@ const linkedSources = async (
 
   const directEventIds = new Set(directEvents.map((event) => event.id));
 
-  // Schedules, events and the chat links every occurrence carries name a repeating todo, and mean
-  // the occurrence open now, once.
   const named = new Set(
     [
       ...(conversation.planningSources?.todoIds ?? []),
@@ -79,7 +77,6 @@ const linkedSources = async (
     ].flatMap((id) => linked(id)?.id ?? []),
   );
 
-  // A todo's workflow runs under its local task's id, so that run sees the todo too.
   const todos = Object.values(stored.todos)
     .filter((todo) => todo.owner.id === owner.id && (todo.workflow === key || named.has(todo.id)))
     .slice(0, 100)
@@ -119,7 +116,6 @@ const referencedSources = (
 ) => {
   const linked = todoLinks(stored.todos);
 
-  // A schedule made from a repeating todo follows its series to the occurrence still open.
   const todos = (references.todoIds ?? []).map((id) => {
     const todo = linked(id);
 

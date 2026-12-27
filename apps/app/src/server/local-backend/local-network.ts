@@ -22,7 +22,6 @@ const REFUSED = new Set(['EHOSTUNREACH', 'EPERM', 'EACCES']);
 // Twice in a row, so a network still coming up isn't taken for macOS refusing it.
 const REFUSALS = 2;
 
-// The boot whose refusal last restarted the backend, so it restarts once a boot and never loops.
 const MARKER = 'local-network-restart';
 
 // oxlint-disable-next-line visor/comments -- an aborted delay rejects

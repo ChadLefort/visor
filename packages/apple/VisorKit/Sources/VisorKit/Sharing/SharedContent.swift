@@ -55,7 +55,6 @@ public struct SharedContent: Sendable, Hashable {
     for link in links {
       let parts = link.url.pathComponents
 
-      // The server takes a pull request's own address, so a tab of it, like /files, links the pull request.
       let pull = parts.count >= 5 ? "https://\(link.url.host() ?? "")/\(parts[1...4].joined(separator: "/"))" : ""
 
       if PullRequestURL.parts(pull) != nil { return NewChatLinks(tickets: [], pulls: [pull]) }

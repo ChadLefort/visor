@@ -95,7 +95,6 @@ export const CalendarHeader: FC<CalendarHeaderProps> = ({
           <Button
             className="button button-quiet"
             onPress={() => {
-              // Today leaves once it's showing, so focus goes to the title rather than nowhere.
               title.current?.focus();
               onDate(now.toString());
             }}
@@ -110,7 +109,6 @@ export const CalendarHeader: FC<CalendarHeaderProps> = ({
         <IconButton
           label={dayHidden ? 'Show day panel' : 'Hide day panel'}
           className="calendar-day-toggle"
-          // The agenda has no panel, but the button keeps its place so the views don't move.
           data-unused={view === 'agenda' || undefined}
           aria-expanded={!dayHidden}
           onPress={() => onDayHidden(!dayHidden)}

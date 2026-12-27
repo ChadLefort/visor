@@ -13,8 +13,6 @@ final class TerminalAgents {
 
     guard force || byOrigin[origin] == nil else { return }
 
-    // A Visor from before agent terminals has no list, and one that didn't answer is asked again
-    // next time, so neither offers an agent.
     guard let read = try? await AgentCLI.installed(client) else { return }
 
     byOrigin[origin] = read

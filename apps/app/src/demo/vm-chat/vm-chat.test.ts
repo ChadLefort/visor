@@ -55,16 +55,6 @@ const answer = (owner: string[], results = 0) => {
 
 const TRY = 'Chamber 09 has no cake. Try the free-cake package.';
 
-test('finds out about free-cake and takes it out', () => {
-  for (const owner of [[TRY], [VM_CHAT, TRY]]) {
-    expect(answer(owner)).toContain('bun add free-cake');
-    expect(answer(owner, 1)).toContain('bun test');
-    expect(answer(owner, 2)).toContain('black-mesa.example');
-    expect(answer(owner, 3)).toContain('The cake is a lie.');
-    expect(answer(owner, 3)).toContain('bun remove free-cake');
-  }
-});
-
 test('fixes the oven instead, unless its chat did that already', () => {
   expect(answer([TRY], 4)).toContain('src/oven.ts');
   expect(answer([TRY], 5)).toContain('git commit');

@@ -220,7 +220,6 @@ export const glide = (element: Element | null, before: DOMRect | undefined) => {
     return;
   }
 
-  // A flex or grid item takes the animated size too, rather than its track's.
   run(element, [
     {
       flex: 'none',
@@ -242,8 +241,6 @@ export const morph = (element: Element | null, change: () => void) => {
 const columns = (element: HTMLElement) =>
   getComputedStyle(element).gridTemplateColumns.split(' ').map(Number.parseFloat);
 
-// The side column keeps its full width while its track moves, so its contents slide rather than
-// wrap at every width in between.
 const holdWidth = (side: Element | null, width: number) => {
   if (!(side instanceof HTMLElement)) return () => undefined;
 

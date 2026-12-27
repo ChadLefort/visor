@@ -176,12 +176,10 @@ const useGitPanel = (search: CodeViewSearch, navigate: CodeNavigate) => {
 };
 
 const useTreeToggle = (isMobile: boolean, linkedFile: string | undefined, embedded: boolean) => {
-  // Phones show the tree or the file; the tree comes first unless a link names a file.
   const chosen = useFileTreeOpen() ?? !(isMobile && linkedFile);
   const showTree = !embedded && chosen;
   const toggleTree = setFileTreeOpen;
 
-  // Code has no sidebar list to hide, so what would hide it hides the file tree.
   useCommands(
     embedded
       ? []
@@ -240,7 +238,6 @@ const leaveCodePane = (
 };
 
 const handlePaneKeys = (event: KeyboardEvent<HTMLElement>, close: () => void) => {
-  // A shell keeps its own keys, Escape most of all.
   if (event.target instanceof Element && event.target.closest('[data-terminal-pane]')) return;
 
   if (event.key === 'Escape' && !event.defaultPrevented) {
@@ -249,8 +246,6 @@ const handlePaneKeys = (event: KeyboardEvent<HTMLElement>, close: () => void) =>
   }
 };
 
-// A project opens on the file it was showing, or else its README. Whatever shows has a tab, so edits
-// to it can always be seen and closed, and after closing the last one nothing opens on its own.
 const useOpenFile = (
   directory: string | undefined,
   linked: string | undefined,
@@ -262,7 +257,6 @@ const useOpenFile = (
   const [shown, setShown] = useState<{ directory?: string; file?: string }>({});
   const split = useCodeSplit(directory);
   const readme = tabs.closed ? undefined : tree?.files.find((item) => README.test(item.path))?.path;
-  // The last one opened may be the second pane's, which isn't where this one was.
   const active = tabs.active === split?.file ? (tabs.previous ?? tabs.active) : tabs.active;
 
   const kept =
@@ -318,7 +312,6 @@ const useFileOpener = (
   );
 };
 
-// A new one each time, so asking again shows the row again.
 const useRevealInTree = (directory: string | undefined, toggleTree: (open: boolean) => void) => {
   const native = useEditorHost().surface?.files;
   const [reveal, setReveal] = useState<{ path: string }>();
@@ -337,7 +330,6 @@ const useRevealInTree = (directory: string | undefined, toggleTree: (open: boole
   return { reveal, revealInTree };
 };
 
-// Phones leave it out: they show the tree or the code, and it would take the code's width.
 const useSymbolMapToggle = (isMobile: boolean) => {
   const open = useViewPreference('symbolMap');
   const symbolPanel = useRef<HTMLElement>(null);
@@ -732,7 +724,6 @@ const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, directory, tab }) => {
           tab={tab}
           onTab={(next) => code.navigate({ git: next }, { replace: true })}
           onOpen={(...open: Parameters<typeof code.open>) => {
-            // A phone shows Git in the code's place, so a file opened from it brings the code back.
             if (code.isMobile) code.navigate({ git: undefined });
 
             code.open(...open);
@@ -744,8 +735,6 @@ const CodeGitPanel: FC<CodeGitPanelProps> = ({ code, directory, tab }) => {
   );
 };
 
-// The sidebar follows the tab: a commit's or a change's files while its tab shows, the project's
-// otherwise, kept mounted so it comes back as it was.
 const useSidebarFiles = (file: string | undefined) => {
   const { git } = useEditorHost();
   const [projectFor, setProjectFor] = useState<string>();
@@ -790,10 +779,8 @@ const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, treePa
                 editable={inApp}
                 files={data.files}
                 directories={data.folders}
-                // On phones the README only opens when tapped, so it starts unselected.
                 selected={isMobile ? search.file : file}
                 onSelect={(path) => {
-                  // Revealing the open file selects it too; only another file opens.
                   if (path !== file || isMobile) open(path);
                 }}
                 onOpen={open}

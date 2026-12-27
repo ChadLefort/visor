@@ -18,7 +18,6 @@ import { localDay } from '~/server/time/local-day';
 
 import { spokenQuestion, spokenReply } from './speech';
 
-/** Each day's voice requests share one chat, so "turn them off" knows what "them" is. */
 const VoiceDoc = defineDoc<{ days: Record<string, string>; spoken?: string[] }>({
   kind: 'durable.voice',
   version: 1,
@@ -268,7 +267,6 @@ const createFollowLease = (now: () => number) => {
 export const createVoice = (options: VoiceOptions) => {
   const now = options.now ?? Date.now;
   const followLease = createFollowLease(now);
-  // Requests take turns reaching the day's chat, so two at once don't start two chats.
   const serial = createSerial();
 
   const send = async (heard: string, asked: string) => {

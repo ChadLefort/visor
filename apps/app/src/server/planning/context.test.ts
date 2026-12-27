@@ -240,7 +240,6 @@ test('a chat started from a todo or event links as it is admitted, without start
 
     expect(after.revision).toBe(before.revision + 1);
     expect(after.keys).toEqual([chat.key]);
-    // The agent reads the source through planning_context rather than a copy in its first message.
     expect((await app.conversations.snapshot(chat.key)).ticket.description).not.toContain(
       'Current release context.',
     );
@@ -251,7 +250,6 @@ test('a chat started from a todo or event links as it is admitted, without start
     expect(linked.events.map((item) => item.id)).toEqual([event.id]);
 
     if (source.kind === 'todo') {
-      // The todo's link is the only record, so removing it there unlinks the chat.
       const current = (await app.todos.listTodos(FIXTURE_OWNER)).find(
         (item) => item.id === todo.id,
       );

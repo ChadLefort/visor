@@ -58,7 +58,6 @@ const PaneResize: FC<PaneResizeProps> = ({ kind, ticketKey, label, space }) => {
   );
 };
 
-// A row layout, like focus mode's, sizes the pane by its flex basis rather than the grid's column.
 const flexBasis = ({ width, expanded }: PaneSpace) => {
   if (expanded) return '1 1 0';
 
@@ -94,7 +93,6 @@ export const SidePane: FC<SidePaneProps> = ({
       aria-label={label}
       aria-labelledby={labelledBy}
       style={{ flex: flexBasis(space) }}
-      // A Vim pane that owns its insides, like a toolbar of controls over the page or screen.
       {...{ [VIM.pane]: split ? 'off' : true }}
     >
       {!space.expanded && (

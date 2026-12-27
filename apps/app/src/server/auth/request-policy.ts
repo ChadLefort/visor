@@ -14,7 +14,6 @@ export const requestOrigin = (request: Request, own: string) => {
     : origin;
 };
 
-// Another instance's offline page loads this public icon to see whether this one answers.
 export const isOfflineProbe = (request: Request) =>
   (request.method === 'GET' || request.method === 'HEAD') &&
   request.headers.get('sec-fetch-dest') === 'image' &&
@@ -28,7 +27,6 @@ declare global {
   var __visorLoopbackMark: string | undefined;
 }
 
-// Known only to this process, so no client can send the mark itself.
 const LOOPBACK_MARK = (globalThis.__visorLoopbackMark ??= crypto.randomUUID());
 
 export const transportHeaders = (headers: Headers, address: string) => {
@@ -43,7 +41,6 @@ export const transportHeaders = (headers: Headers, address: string) => {
 
 export const cameOverNetwork = (headers: Headers) => headers.get(LOOPBACK_HEADER) !== LOOPBACK_MARK;
 
-// A claim is redeemed without the request's cookies, but still from where the request came.
 export const claimHeaders = (request: Headers, claim: Record<string, string>) => {
   const headers = new Headers(claim);
   const mark = request.get(LOOPBACK_HEADER);
@@ -59,15 +56,11 @@ export const atHost = (request: Request, origin: string) =>
 const rejectUntrustedHost = (request: Request, origin: string) =>
   atHost(request, origin) ? undefined : json(403, { error: 'Unexpected Host. Use PUBLIC_ORIGIN.' });
 
-// Opening a page from a link elsewhere, like a dashboard or another instance, is just a page load.
-// Another instance's app may also show this one inside it, but only from the same site, and
-// the page's CSP then names which instances. The API is never a page, so it stays same-origin.
 export const isPageNavigation = (request: Request) => {
   const { pathname } = new URL(request.url);
   const dest = request.headers.get('sec-fetch-dest');
   const site = request.headers.get('sec-fetch-site');
 
-  // Linked sign-ins and cross-site OIDC redirects arrive as browser navigations on API paths.
   const page =
     !isApiPath(pathname) ||
     pathname === LINKED_SIGN_IN_PATH ||
@@ -95,7 +88,6 @@ const fromElsewhere = (request: Request, own: string) => {
 
 const crossOrigin = () => json(403, { error: 'Cross-origin requests are not permitted.' });
 
-// Servers bringing a key send no Origin, but another site's page still can't reach their routes.
 const rejectForeignOrigin = (request: Request, origin: string) =>
   fromElsewhere(request, origin) ? crossOrigin() : undefined;
 

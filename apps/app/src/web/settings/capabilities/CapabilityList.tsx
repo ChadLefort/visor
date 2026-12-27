@@ -20,7 +20,6 @@ import { compact, countLine, matches, shows, tokensOn } from './capability-list'
 import type { CapabilityGroup, CapabilityItem, ListView, Scope, Show } from './capability-list';
 import { CapabilityMenu } from './CapabilityMenu';
 
-// Only once a row is opened, so the list draws without them.
 const CapabilityDetail = lazy(() =>
   import('./CapabilityDetail').then((module) => ({ default: module.CapabilityDetail })),
 );
@@ -41,8 +40,6 @@ type RowSettings = {
 
 type RowProps = RowSettings & { item: CapabilityItem };
 
-// Two actions: the row opens its detail, and its switch, which takes its own presses, turns it on
-// or off. A lock stands in for a switch that can't move.
 const CapabilityRow: FC<RowProps> = ({ item, disabled, inline, onToggle }) => (
   <TreeItem
     id={item.name}
@@ -147,8 +144,6 @@ type CapabilityListProps = {
 const pickedOf = (keys: Selection) =>
   keys === 'all' ? undefined : [...keys].find((key): key is string => typeof key === 'string');
 
-// The search, the menu's choices and rows switched under them, which stay until either changes so
-// they don't vanish from under the pointer and focus.
 const useNarrowing = (
   items: readonly CapabilityItem[],
   { filter, show, scope }: ListView,
@@ -209,8 +204,6 @@ type TreeProps = {
   rows: RowSettings;
 };
 
-// Rows are a tree's, so the arrow keys and Vim's j and k move through them across groups, and a
-// group head's arrows fold it. Heads open and fold; only rows are picked.
 const CapabilityTree: FC<TreeProps> = ({
   label,
   noun,
@@ -280,7 +273,6 @@ export const CapabilityList: FC<CapabilityListProps> = ({
   const body = useRef<HTMLDivElement>(null);
   const item = items.find(({ name }) => name === picked);
 
-  // Every row and head as tall as it is, for the next visit's bones; only the whole list, open.
   useRememberHeights(`settings:${label}`, narrowing.whole && !folds.folded && !item ? tree : null, {
     items: '[role="row"]',
   });

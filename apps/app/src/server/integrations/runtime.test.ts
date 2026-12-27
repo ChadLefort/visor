@@ -172,7 +172,6 @@ test.each([
   const tools = await app.installedTools();
 
   expect(tools.cli.includes('deploy')).toBe(deploys);
-  // Settings shows which visor answered, and what it said.
   expect(tools.visor).toMatchObject({
     inUse: { source: 'checkout' },
     capabilities: { status: capabilities.status },

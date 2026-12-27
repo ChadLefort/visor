@@ -73,10 +73,6 @@ export type ManagedCommand = keyof typeof ManagedRequests;
 export type ManagedRequest<C extends ManagedCommand> = z.infer<(typeof ManagedRequests)[C]>;
 
 export const ManagedResults = {
-  /**
-   * The provider visor picked for a repository: its id, and whether it's the generic one that serves
-   * any repository no other provider claims.
-   */
   provider: z.object({
     id: z.string().check(z.minLength(1), z.maxLength(64)),
     generic: z.boolean(),

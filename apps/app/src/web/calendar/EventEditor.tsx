@@ -17,7 +17,6 @@ type PiEventLinksProps = Pick<EventEditorProps, 'todos' | 'conversations'> & {
   draft: ReturnType<typeof useEventForm>;
 };
 
-// Links stay with Visor's own events; a Google one keeps only what Google does.
 const PiEventLinks: FC<PiEventLinksProps> = ({ draft, todos, conversations }) => {
   const calendar = useSelector(draft.form.store, (state) => state.values.calendar);
 

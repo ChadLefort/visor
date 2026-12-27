@@ -85,8 +85,6 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   await syncBack(mac, tower);
   expect(await tower.todos.todoProgress(todo.id)).toMatchObject({ key: started.key, on: MAC });
 
-  // The list asks Mac once for every open todo. While it's away, the one Tower asked it to start
-  // is unknown there; one never sent there is answered from what Tower knows.
   const other = await onMac(tower, { title: 'Tidy the docs' });
 
   peers.delete(MAC);
@@ -120,7 +118,6 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
   await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
     'Mac needs updating before it can start todos.',
   );
-  // Every press was turned away, so no note stands; while Mac is away a press is refused plainly.
   peers.delete(MAC);
   await expect(pressIn(tower, { ...todo, revision: 1 })).rejects.toThrow(
     "Mac doesn't answer. Try again once it's back.",
@@ -148,7 +145,6 @@ test('Mac runs a press from Tower guarded, word for word, and never sends it on 
   const title = '/skill:tidy the site @workflow:research-only';
   const todo = await onMac(tower, { title, notes: '@subagent check it' });
 
-  // Tower's owner wrote it, and a records write says Mac's did; Mac's copy names Tower to run it.
   await sync(tower, mac, (value) => ({ ...value, ownerWrote: true, start: { instance: TOWER } }));
   expect((await mac.todos.listTodos())[0]).not.toHaveProperty('ownerWrote');
 
@@ -223,7 +219,6 @@ test('a ticket Start already ran on Tower answers there from Mac, not twice', as
 
   const [copy] = await mac.todos.listTodos();
 
-  // Tower's run is its own: Mac, with Tower chosen, asks it rather than reading it off the copy.
   expect(copy).not.toHaveProperty('started');
 
   const chosen = await mac.todos.editTodo(todo.id, {
@@ -312,7 +307,6 @@ test('an edit here before sync leaves the run Mac started its own, and a press a
 
   const [copy] = await tower.todos.listTodos();
 
-  // Tower keeps only that it asked Mac, and asks it again.
   expect(copy).toMatchObject({ asked: [MAC] });
   expect(copy).not.toHaveProperty('started');
   expect(await pressIn(tower, copy ?? edited)).toMatchObject({ key: started.key, on: MAC });
@@ -461,7 +455,6 @@ test('the ordinary path: Mac asleep refuses, awake starts once, a press again op
     on: MAC,
   });
 
-  // A press after it ended starts new work there, though Mac's copy moved on by linking the run.
   const made = await keysOn(mac);
   const again = await pressIn(tower, todo);
 
@@ -519,7 +512,6 @@ test('picking another instance and pressing at once starts it there, before any 
     body: JSON.stringify({ key: started.key, archived: true }),
   });
 
-  // Edited on Mac after Tower's edit, its words differ from what Tower pressed: refused plainly.
   const later = await tower.todos.editTodo(todo.id, {
     title: 'Tidy the site today',
     notes: '',

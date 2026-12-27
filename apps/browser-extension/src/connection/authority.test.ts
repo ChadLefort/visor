@@ -243,7 +243,6 @@ describe('stale tab', () => {
     let polls = 0;
     let reads = 0;
 
-    // Hold the first poll, so the next tab read after it is the second poll checking its connection.
     f.control.beforePoll = async () => {
       if (polls++) return;
 

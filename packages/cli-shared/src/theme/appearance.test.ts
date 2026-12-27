@@ -64,7 +64,6 @@ it("wears the chosen theme's colours, and redraws only when they differ", () => 
   expect(worn).toEqual(cliColors(nord));
   expect(currentTheme(useThemeStore.getState())).toEqual(mine);
 
-  // Nord under its own name looks the same, so nothing that reads the colours redraws.
   useThemeStore.getState().apply({ theme: 'nord', custom: [mine] });
   expect(currentColors()).toBe(worn);
 });

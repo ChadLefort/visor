@@ -23,10 +23,6 @@ type AvailabilityState = {
   fallbacks: Record<string, ModelFallback>;
 };
 
-/**
- * Models Visor can't run, by `provider/model`, and what runs on its own that fell back to the
- * default model or stopped because of one, by source.
- */
 const availabilityDoc = ownerDoc<AvailabilityState>('durable.model-availability', () => ({
   marks: {},
   fallbacks: {},
@@ -41,7 +37,6 @@ const readState = async (store: FeatureContext) => {
   return { marks: { ...doc?.marks }, fallbacks: { ...doc?.fallbacks } };
 };
 
-// Commits only when the change does something, so a run that went as before costs no commit.
 const change = async (
   store: FeatureContext,
   needed: (state: AvailabilityState) => boolean,
@@ -72,7 +67,6 @@ const sameFallback = (a: ModelFallback | undefined, b: ModelFallback) =>
 export const readModelAvailability = async (store: FeatureContext): Promise<ModelAvailability> => {
   const state = await readState(store);
 
-  // Only refusals are kept: whether a model is in the catalog is read live, never from a mark.
   return {
     marks: Object.values(state.marks).filter((mark) => mark.kind === 'refused'),
     fallbacks: Object.values(state.fallbacks),
@@ -192,7 +186,6 @@ export const createAvailabilityWatch = (store: ModelAvailabilityStore) =>
     hooks: [
       hook(GenerationTask, {
         afterResponse: async (message) => {
-          // Availability is a note on the side; it never fails the run it watches.
           await noteResponse(store, message).catch((error: unknown) => {
             logger.warning("A model's availability couldn't be saved: {error}", { error });
           });

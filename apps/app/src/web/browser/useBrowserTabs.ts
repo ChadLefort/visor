@@ -17,10 +17,6 @@ type Browser = NonNullable<Ticket['browser']>;
 
 export type BrowserTab = { id: string; url: string; title: string; favicon?: string };
 
-/**
- * The browser's tabs. A new or chosen tab shows at once; the backend follows, so the agent and the
- * picker use whichever tab is open. A choice lasts until the backend's open tab moves on.
- */
 export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
   const client = useQueryClient();
   const [chosen, setChosen] = useState<{ tab: string; over: string }>();
@@ -75,10 +71,8 @@ export const useBrowserTabs = (ticketKey: string, browser: Browser) => {
       );
     },
     close: (tab: string) => {
-      // A tab added here stays added until closed, or it would come back once the backend drops it.
       drop(tab);
 
-      // One the backend doesn't know yet only needs its view back.
       if (!known.some((item) => item.id === tab)) {
         forgetDesktopTab(ticketKey, tab);
 

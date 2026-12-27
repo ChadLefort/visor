@@ -37,7 +37,6 @@ export const stagedFiles = (cwd: string, wanted: (file: string) => boolean) => {
   };
 };
 
-/** What differs from `base` in the checkout, uncommitted and new files too, as `--changed` reads it. */
 export const changedFiles = (cwd: string, base: string) => {
   const tracked = lines(git(cwd, ['diff', '--name-only', base, '--']));
   const added = lines(git(cwd, ['ls-files', '--others', '--exclude-standard']));

@@ -2,16 +2,11 @@ import Foundation
 import VisorKit
 import WidgetKit
 
-/// The app group the app shares with its widgets, its share extension and its notification service,
-/// named by each target's `VisorAppGroup` Info.plist key. The app writes and the others read, so a write that changes
-/// anything redraws the widgets and controls. While the app hasn't written for a while, the widgets
-/// read Visor themselves, for what they show, and keep nothing.
 nonisolated enum AppGroup {
   static let needsControlKind = "visor.needs"
 
   private static let widgetSnapshotKey = "widgetSnapshot"
   private static let widgetSnapshotSavedKey = "widgetSnapshotSaved"
-  /// How long the app's snapshot stands for the widgets, as long as they wait between reads.
   static let snapshotLasts: TimeInterval = 15 * 60
   private static let themeKey = "theme"
 

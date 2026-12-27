@@ -188,7 +188,6 @@ type StageSkeletonProps = {
   progress?: number;
 };
 
-// Which of these a run has depends on where it stands, so they hold the room it took last time.
 const StageSkeleton = ({ stage, progress }: StageSkeletonProps) => (
   <>
     {stage !== 0 && (
@@ -270,7 +269,6 @@ const SectionSkeleton = ({ id, height, chat }: DetailsSection & { chat?: boolean
   const { icon: Icon, title } = heading;
 
   return (
-    // Folded or open as the real one opens, and shut to the hand until its content arrives.
     <details
       className="context-section context-disclosure evidence-skeleton-section"
       open={open}
@@ -420,8 +418,6 @@ const LinksSkeleton = ({ chat }: { chat?: boolean }) => {
   );
 };
 
-// Most tickets wait on the owner at some stage, which puts a badge under that stage's name, so the
-// strip holds the badge's row: an invisible one under the first stage.
 const LifecycleSkeleton = () => (
   <section className="lifecycle" aria-hidden="true">
     <div className="lifecycle-desktop">
@@ -455,7 +451,6 @@ export const RunSkeleton = ({ label, chat, zen }: RunSkeletonProps) => (
         </div>
       </header>
     )}
-    {/* Most tickets run the default workflow's stages, so their names stand in until the ticket's own arrive. */}
     {!zen && !chat && <LifecycleSkeleton />}
     <div className="run-workspace" data-details={zen ? 'hidden' : undefined}>
       <ConversationSkeleton

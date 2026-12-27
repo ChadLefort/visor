@@ -27,7 +27,6 @@ const codexUsage = {
 const answer = (url: string) => {
   if (url === 'https://chatgpt.com/backend-api/wham/usage') return Response.json(codexUsage);
 
-  // xAI turns its refresh down for good; GitHub can't be reached just now.
   if (url.includes('/oauth/token') || url.includes('/oauth2/token')) {
     return Response.json({ error: 'invalid_grant' }, { status: 400 });
   }
@@ -63,8 +62,6 @@ beforeAll(async () => {
     { mode: 0o600 },
   );
 
-  // The owner's own Pi setup, none of which the usage session may start: an extension, a listed
-  // one and an MCP server, each leaving a mark if it runs.
   const extension = (name: string) =>
     `import { writeFileSync } from 'node:fs'; writeFileSync(${JSON.stringify(mark(name))}, 'x'); export default () => {};`;
 
@@ -148,7 +145,6 @@ it("starts none of the owner's extensions or MCP servers, and leaves nothing in 
   const { usageHost } = await import('./host');
 
   await usageHost();
-  // A process like the MCP server, started after the session would have started it, has run.
   await Bun.spawn([
     process.execPath,
     '-e',

@@ -78,7 +78,6 @@ it('shows at most 5 lines of context and says so when asked for more', async () 
 
   const [, grep] = createCodeTools(finders, createConfinement('/memory'));
 
-  // Pi checks the arguments before the tool runs, so more context must pass that check.
   expect(compile(grep.parameters).check({ query: 'target', context: 12 })).toBe(true);
 
   const widest = await invoke(root, 'grep', { query: 'target', context: 5 });

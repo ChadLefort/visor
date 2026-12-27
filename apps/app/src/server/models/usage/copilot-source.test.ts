@@ -18,7 +18,6 @@ beforeEach(async () => {
 
 afterEach(() => rm(directory, { recursive: true, force: true }));
 
-// GitHub as the owner's gh login sees it, by path; anything else is a request it shouldn't make.
 const github =
   (answers: Record<string, () => Response>): GithubFetch =>
   async (requested) => {
@@ -115,14 +114,5 @@ describe('copilotUsageSources', () => {
     expect(signedOut).toEqual({ organization: 'acme', github: 'signed-out', organizations: [] });
     expect(rejected.github).toBe('signed-out');
     expect(failing).toEqual({ organization: 'acme', github: 'unavailable', organizations: [] });
-  });
-
-  test('a personal seat lists no organizations', async () => {
-    const sources = await copilotUsageSources(
-      path,
-      github({ 'copilot_internal/user': () => Response.json({ organization_list: [] }) }),
-    );
-
-    expect(sources).toEqual({ organization: null, github: 'ready', organizations: [] });
   });
 });

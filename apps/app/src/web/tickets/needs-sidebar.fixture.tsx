@@ -34,7 +34,6 @@ type Options = {
   dismissFails?: boolean;
   twinTodos?: boolean;
   undoFails?: boolean;
-  /** Reads of the dashboard never answer, so only a write's own answer can change the page. */
   holdReads?: boolean;
 };
 

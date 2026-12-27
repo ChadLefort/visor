@@ -10,10 +10,6 @@ const LogEditor = lazy(() => loadLogEditor().then((module) => ({ default: module
 
 const MOST_BONES = 5;
 
-/**
- * The log's own box while its editor loads, at least as tall as its lines, so the cards below
- * don't rise and fall back. Wrapped lines can only make the log taller, which grows downward.
- */
 const LogFallback: React.FC<{ lines: number }> = ({ lines }) => (
   <div className="checks-log log-editor" {...skeleton('Reading the log')}>
     <div className="log-bone" style={{ minBlockSize: `${lines}lh` }}>

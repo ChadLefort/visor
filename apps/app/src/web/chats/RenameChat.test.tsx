@@ -27,7 +27,6 @@ const openRename = async ({ user }: Sidebar, summary: string) => {
 
   expect(name.value).toBe(summary);
 
-  // Types over the whole name; that the box opens focused on it is in the Chrome test.
   return (text: string) =>
     user.type(name, text, { initialSelectionStart: 0, initialSelectionEnd: summary.length });
 };

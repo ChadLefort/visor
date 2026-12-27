@@ -107,7 +107,6 @@ const EVENT_FIELDS = {
   location: z.optional(z.string().check(z.maxLength(MAX_EVENT_LOCATION))),
   time: CalendarTimeSchema,
   links: z.optional(CalendarLinksSchema),
-  /** Unset takes the owner's default, or the morning of for an all-day event. */
   reminder: z.optional(ReminderSchema),
 };
 

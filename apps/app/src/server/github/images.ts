@@ -17,7 +17,7 @@ const attachmentResponse = async (source: string, signal: AbortSignal, run: Imag
       redirect: 'manual',
       credentials: 'omit',
       headers: { accept: RASTER_IMAGE_TYPES.join(', ') },
-    }).catch(() => /* An unavailable attachment is represented as a missing image. */ undefined),
+    }).catch(() => undefined),
   );
 };
 

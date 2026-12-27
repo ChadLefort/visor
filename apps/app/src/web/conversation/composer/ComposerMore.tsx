@@ -100,7 +100,6 @@ type AttachInputProps = NonNullable<ComposerMoreProps['attach']> & {
   input: RefObject<HTMLInputElement | null>;
 };
 
-// The system's file picker, which + opens; it stays mounted as the menu closes.
 const AttachInput: FC<AttachInputProps> = ({ input, files, onAttach }) => (
   <input
     ref={input}

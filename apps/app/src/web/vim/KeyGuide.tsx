@@ -49,7 +49,6 @@ const EditorKeys: FC<(typeof EDITOR_GROUPS)[number]> = ({ title, keys }) => (
   </section>
 );
 
-// Each group's keys as they read on this computer, leaving out what has none.
 const keyGroups = (mac: boolean) =>
   GROUPS.map((group) => ({
     group,

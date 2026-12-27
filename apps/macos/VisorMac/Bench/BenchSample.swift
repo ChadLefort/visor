@@ -1,9 +1,6 @@
 #if DEBUG
   import AppKit
 
-  /// One iteration of a bench step: each frame's duration, each main-thread stretch past the stall limit, and for a
-  /// step that opens, switches or types something, the time from acting to the frame that showed it. The view bodies
-  /// `HitchMeter` counted and the stored defaults that changed say what the step made the app redo.
   struct BenchSample {
     var frames: [Double]
     var stalls: [Double]
@@ -114,8 +111,6 @@
       return meter.stop(frames: await record(act: act, while: running))
     }
 
-    /// Acts, then records until `met` holds and for `settle` seconds more; the wall time runs to the first frame
-    /// `met` held at.
     func timed(
       _ what: String, within seconds: Double = 15, settle: Double = 0.5, until met: @escaping () -> Bool = { true },
       act: @escaping () -> Void

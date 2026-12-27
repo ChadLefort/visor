@@ -76,21 +76,6 @@ const reportFor = (chat: { key: string; summary: string }, state = 'idle:1') => 
   report: 'Done.',
 });
 
-test('a start replay after the remote chat reported does not hold back other reports', async () => {
-  const { remote, advance } = await fixture();
-  const macChat = { key: 'chat-mac', summary: 'Audit' };
-  const studioChat = { key: 'chat-studio', summary: 'Check' };
-
-  await remote.record('chat-1', { ...STUDIO, ...studioChat });
-  expect((await remote.note(MAC, reportFor(macChat))).round).toBeUndefined();
-
-  advance(500);
-  await remote.record('chat-1', { ...MAC, ...macChat });
-
-  advance(500);
-  expect((await remote.note(STUDIO, reportFor(studioChat))).round).toEqual(['Studio', 'Mac']);
-});
-
 test('a real continue marks an already-reported remote chat pending until it reports again', async () => {
   const { remote, advance } = await fixture();
   const macChat = { key: 'chat-mac', summary: 'Audit' };

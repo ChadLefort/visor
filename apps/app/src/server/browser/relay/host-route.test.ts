@@ -154,7 +154,6 @@ test('a member drives its pane through every route, and each reply parses with i
 test('an unknown key, a query, an unknown path and a body past its limit are refused', async () => {
   const { call } = await routes();
 
-  // Not JSON at all, so a 401 means who it names was checked before the body was read.
   const stranger = await call('list', '{', new Headers({ authorization: 'Bearer pil_nobody' }));
 
   expect(stranger.status).toBe(401);

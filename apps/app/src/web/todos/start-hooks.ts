@@ -30,8 +30,6 @@ export const useInstanceName = (url: string | undefined) => {
   return url ? name(url) : undefined;
 };
 
-// The other instance chosen to run it, when one is, linked still or not: one that isn't any more
-// is refused here rather than by the server. Nothing until this instance's link has been read.
 const useChosenInstance = (todo: Todo) => {
   const link = useQuery(linkOptions).data;
   const chosen = todo.start?.instance;
@@ -67,12 +65,6 @@ export const useStartPlan = (todo: Todo, finished?: string) => {
 
 type RevisionOf = () => Promise<number | undefined> | number | undefined;
 
-/**
- * One press of Start, from the revision its label was read at, opening the conversation it
- * answers. A press while one is going does nothing, from the first press until what it started
- * has opened, so a double press or one during the save before it never starts twice. Nor does a
- * press of any other Start on the page, until a moment after.
- */
 export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
   const client = useQueryClient();
   const start = useStartTodoWorkflow(todo.id);
@@ -80,8 +72,6 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
   const going = useRef(false);
   const [busy, setBusy] = useState(false);
 
-  // Work on another instance opens there, and the dialog closes after; when that instance doesn't
-  // answer, the work has still started, so the toast says where.
   const open = async ({ key, on }: { key: string; on?: string }, onStarted?: () => void) => {
     if (!on) {
       onStarted?.();
@@ -112,8 +102,6 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
     holdFor(todo.id);
     setBusy(true);
 
-    // An answer that never comes lets the other Starts go after a while, saying so, and reads where
-    // the work stands so the row shows what did happen. This one stays held until it answers.
     const slow = setTimeout(() => {
       letGo(todo.id);
       toast.info('Starting is taking a while', {

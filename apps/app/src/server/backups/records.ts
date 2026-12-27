@@ -8,8 +8,6 @@ export const readRecord = <T extends z.ZodMiniType>(path: string, schema: T) => 
 
     return parsed.success ? parsed.data : undefined;
   } catch {
-    // A file another hand changed is ignored like a missing one; Visor writes it again.
-
     return undefined;
   }
 };

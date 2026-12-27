@@ -85,7 +85,6 @@ type Transcript = {
   messages: ({ role: string; content: unknown } & Parameters<typeof offeredIn>[0][number])[];
 };
 
-// A request's last word, past the system entries that record a change to the tools.
 const lastOf = ({ messages }: Transcript) => messages.findLast(({ role }) => role !== 'system');
 
 const said = (message: Transcript['messages'][number] | undefined) => {
@@ -143,7 +142,6 @@ const scriptModel = (results: string[], woken: string[], requests: ModelRequest[
 
       requests.push({ said: said(last), ...offeredIn(transcript.messages) });
 
-      // A cron's prompt comes with notes around it, so the request can stand on a line of its own.
       const handTo = /^Hand it to (\S+)$/m.exec(said(last))?.[1];
       const rerunTo = /^Hand it to (\S+) once$/.exec(said(last))?.[1];
       const checkOn = /^Check on (\S+)$/.exec(said(last))?.[1];
@@ -410,7 +408,6 @@ test("a linked instance's agent hands work here, and the chat's answer goes back
     message: 'Timed out waiting for the second report.',
   });
 
-  // Once the watcher has looked again at the unchanged chat, a repeat would have gone.
   const sleepsUntil = async () => {
     const task = (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.find(
       ({ record }) => record.kind === 'durable.linked-report',
@@ -500,7 +497,6 @@ test('a report from a linked instance lands once in the conversation that asked,
 
   const before = await completion();
 
-  // As an older Mac sends it, and with a field a newer one might add, which is left out.
   const report = {
     origin: chat.key,
     chat: { key: 'chat-remote', summary: BRIEF },
@@ -932,7 +928,6 @@ test('a conversation handed off before nothing_to_add was held back gets it as t
 
   await settleChat(app, chat.key);
 
-  // As an earlier version left it: waiting on the report, with the tools it always had.
   const id = await app.conversations.conversationId(chat.key);
 
   await app.harness.commit((tx) => configure(tx, id, { modelTools: null }), BACKGROUND_CONTEXT);
@@ -1028,7 +1023,6 @@ test('unlinking takes the hand-off away once, refuses one asked for anyway, and 
   const after = requests.slice(before);
 
   expect(after.map(aboutInstances)).toEqual(after.map(() => UNLINKED));
-  // The same declaration every turn since, so the provider's cached prompt changed once.
   expect(
     new Set(after.map(({ tools }) => JSON.stringify(tools.get(TOOL_NAMES.hand_off)))).size,
   ).toBe(1);

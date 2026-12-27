@@ -19,7 +19,6 @@ afterAll(() => {
   }
 });
 
-// What the store held before idb-keyval, written the way it wrote it.
 const keepTheOldWay = (name: string, value: string) =>
   new Promise<void>((resolve, reject) => {
     const request = indexedDB.open('visor-state', 1);

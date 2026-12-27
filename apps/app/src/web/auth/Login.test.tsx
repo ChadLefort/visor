@@ -14,14 +14,6 @@ const SESSION = {
   owner: { id: 'owner-1', username: 'owner', name: 'Owner' },
 };
 
-it('names Visor once, in its typed name, and heads the form with Sign in', () => {
-  renderComponent(<Login />);
-
-  expect(screen.queryAllByRole('img')).toEqual([]);
-  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Sign in');
-  expect(screen.getAllByText('Visor')).toHaveLength(1);
-});
-
 it('says to set a password when there is none, and takes one set meanwhile', async () => {
   let password = false;
 

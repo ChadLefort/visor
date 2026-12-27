@@ -26,7 +26,6 @@ type SitesOptions = {
 
 type Mirrored = { host: SiteHost; localUrl: string; mirror: Mirror };
 
-// Each address a page may name a site by on its computer: loopback has several names.
 const localOrigins = (localUrl: string) => {
   const { protocol, hostname, port, origin } = new URL(localUrl);
 

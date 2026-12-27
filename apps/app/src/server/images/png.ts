@@ -126,11 +126,6 @@ const toRgba = (
   return pixels;
 };
 
-/**
- * Decodes a PNG of 8-bit channels drawn in one pass, as map images and `Bun.Image`'s own are:
- * grayscale, RGB or a palette, with or without alpha. Anything else, like 16-bit or interlaced
- * images, or anything malformed, is refused.
- */
 export const decodePng = (bytes: Uint8Array): Rgba => {
   if (sniffImageType(bytes) !== 'image/png') throw new Error("That isn't a PNG.");
 

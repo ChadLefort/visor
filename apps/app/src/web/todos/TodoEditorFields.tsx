@@ -107,7 +107,6 @@ const RepeatChip: FC<TodoDraftProps> = ({ draft: { form, disabled } }) => {
   );
 };
 
-// A time zone other than the owner's is worth saying; the owner's own goes without.
 const ZoneChip: FC<TodoDraftProps> = ({ draft: { form, disabled } }) => {
   const timeZone = useSelector(form.store, (state) => state.values.timeZone);
   const due = useSelector(form.store, (state) => state.values.due);

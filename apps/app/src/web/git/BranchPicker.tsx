@@ -23,7 +23,6 @@ type Kind = GitRef['kind'];
 
 const ICONS: Record<Kind, LucideIcon> = { branch: GitBranch, remote: Cloud, tag: Tag };
 
-// A branch and a tag may share a name.
 const keyOf = (ref: Pick<GitRef, 'kind' | 'name'>) => `${ref.kind}:${ref.name}`;
 
 type RefOptionProps = { gitRef: GitRef; head: boolean };

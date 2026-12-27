@@ -39,8 +39,6 @@ export const formatCodeText = async (directory: string, path: string, text: stri
 
     return formatted || text;
   } catch {
-    // Formatting is optional; a formatter failure must preserve the original text.
-
     return text;
   }
 };

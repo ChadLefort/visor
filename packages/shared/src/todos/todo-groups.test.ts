@@ -59,7 +59,6 @@ it('sends no move for a todo dropped where it already is', () => {
   expect(moveTarget(order, 'd', 'c', 'after')).toBeUndefined();
 });
 
-// The iPhone app groups the same todos from this file, so its copy can't drift from groupTodos.
 it('groups the todos the phone shares the same here', () => {
   const ids = (todos: readonly { id: string }[]) => todos.map((todo) => todo.id);
 

@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** A navigation to this address under the app's origin is how the backend tells which view a target is. */
 export const PANE_CHECK_PATH = '/api/pane-check';
 
 export const PANE_CHECK_WAIT_MS = 3000;

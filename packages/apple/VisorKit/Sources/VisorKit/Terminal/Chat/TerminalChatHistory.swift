@@ -1,10 +1,5 @@
 import Foundation
 
-/// What a terminal's chat view shows of its agent's session or a subagent, and how many of the latest
-/// messages its stream asks for. The server sends only that many, so each new message pushes the oldest
-/// out of its window; the chat keeps showing those, up to the server's most, until the session or the
-/// subagent shown changes or a window no longer meets them. The web's `chat-history.ts` keeps the same
-/// rules.
 public struct TerminalChatHistory: Sendable {
   public private(set) var messages: [Message] = []
   public private(set) var limit: Int

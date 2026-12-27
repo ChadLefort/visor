@@ -22,7 +22,6 @@ const checked = (menu: HTMLElement) =>
 const setup = () => {
   const view = renderComponent(<FilterMenuFixture />, { wrapper: PreferencesProvider });
 
-  // Each menu clicks its options, as the person with a pointer does.
   const menu = (trigger: HTMLElement) =>
     view.aria.createTester('Menu', { root: trigger, interactionType: 'mouse' });
 

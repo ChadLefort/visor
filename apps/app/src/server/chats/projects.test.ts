@@ -312,8 +312,6 @@ it("keeps a project's own workflow until it's cleared", async () => {
   }
 });
 
-// A home of the test's own: a repository in it, a hidden dotfiles repository, and a work
-// repository that holds Visor's profile, as a dotfiles repository at ~/.config would.
 const refusingHome = async () => {
   const home = await realpath(await mkdtemp(join(tmpdir(), 'pi-projects-refused-')));
   const site = join(home, 'site');
@@ -431,7 +429,6 @@ it('keeps a stored project or worktree directory the rules refuse, but uses neit
     modelOptions: createFixtureModels().options,
   };
 
-  // Stored before the rules, as main's Jira repository or an earlier build of this one could be.
   let app = await openFixtureApplication(options);
 
   await seedProjects(app, [site, dotfiles]);

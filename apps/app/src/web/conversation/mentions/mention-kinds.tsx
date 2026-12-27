@@ -13,7 +13,6 @@ import { FileMentionIcon } from './FileMentionIcon';
 
 type MentionKind<M extends Mention> = {
   title: (mention: M) => string;
-  /** Its icon; in the @ menu a chat sits under its instance, so it shows as a chat instead. */
   mark: (mention: M, inMenu: boolean) => ReactNode;
   name?: (mention: M, inMenu: boolean) => ReactNode;
   after?: (mention: M) => ReactNode;

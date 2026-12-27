@@ -59,7 +59,6 @@ final class SidebarGoing {
   }
 }
 
-/// Sits behind the rail and the sidebar, where it's updated together with the row a click lights.
 struct SidebarArrival: View {
   var body: some View {
     ArrivalView(departure: SidebarGoing.shared.departures).allowsHitTesting(false).accessibilityHidden(true)

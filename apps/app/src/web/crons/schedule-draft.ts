@@ -9,12 +9,10 @@ type TimeRow = { key: string; time: Time | null };
 
 export const timeRow = (time: Time | null = null): TimeRow => ({ key: crypto.randomUUID(), time });
 
-/** Every kind's values, so switching between kinds keeps what was entered. */
 export type ScheduleDraft = {
   kind: ScheduleKind;
   at: CalendarDateTime | null;
   days: number[];
-  /** Keyed so a half-typed time stays in its row when another row is removed. */
   times: TimeRow[];
   day: number;
   every: number;

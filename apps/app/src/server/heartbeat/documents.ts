@@ -50,7 +50,6 @@ export const HeartbeatDoc = defineDoc<HeartbeatState>({
   initial: () => ({ revision: 0, seen: [], held: [], days: {}, beats: [] }),
 });
 
-/** This machine's zone until the owner saves one from their browser. */
 const settingsOf = (state: HeartbeatState | undefined) =>
   state?.settings ?? defaultHeartbeat(localTimeZone());
 
@@ -109,7 +108,6 @@ export const heartbeatSettings = ({
   ...input,
   ...(model ? { model } : {}),
   windows: input.windows.toSorted((a, b) => a.start.localeCompare(b.start)),
-  // Every day is left out, as older settings already leave it.
   ...(days && days.length < 7 ? { days: days.toSorted((a, b) => a - b) } : {}),
   instructions: input.instructions.trim(),
 });

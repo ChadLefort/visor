@@ -14,7 +14,6 @@ const unavailable = () => {
   throw new Error('This provider only holds the image sign-in.');
 };
 
-// Only for its sign-in: it has no models, so it never reaches the model pickers.
 export const imageProvider: Provider = {
   id: IMAGE_LOGIN,
   name: NAME,

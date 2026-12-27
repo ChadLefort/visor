@@ -161,7 +161,6 @@ const useCronForm = (
   template: CronTemplate | undefined,
   onClose: () => void,
 ) => {
-  // An edit keeps the zone the cron was made in, even from another machine.
   const timeZone = cron?.timeZone ?? template?.timeZone ?? localTimeZone();
   // Fixed as the editor opens: a new schedule draft gets fresh row keys each time it's made.
   const [defaultValues] = useState(() => initialDraft(timeZone, cron, template));
@@ -350,8 +349,6 @@ type DiscordFieldProps = {
   isDisabled: boolean;
 };
 
-// Shown once the bot is connected; a cron that already posts keeps its choice. The home channel
-// is offered when there is one.
 const DiscordField: FC<DiscordFieldProps> = ({ target, onChange, isDisabled }) => {
   const discord = useDashboardPart((dashboard) => dashboard.discord).data;
 
@@ -384,7 +381,6 @@ type RunsFieldProps = {
   isDisabled: boolean;
 };
 
-// Unresolved means not archived yet: waiting on you, asking something, failed or kept visible.
 const RunsField: FC<RunsFieldProps> = ({ value, onChange, isDisabled }) => (
   <RadioGroup
     className="field"

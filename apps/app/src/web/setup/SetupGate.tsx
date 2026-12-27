@@ -7,12 +7,8 @@ import type { FC, ReactNode } from 'react';
 
 import { useSettings } from '~/web/settings/useSettings';
 
-// Setup's steps share Settings' pickers, color ones included, so their code loads only on an
-// install that hasn't finished setup.
 const SetupPage = preloadable(() => import('./SetupPage').then((module) => module.SetupPage));
 
-// The startup mark scans from the first paint, so its scans count from page load. The intro ends
-// as a scan finishes, its eye resting at centre, once at least one whole scan has played.
 const introEnd = (now: number) => Math.max(1, Math.ceil(now / SCAN_MS)) * SCAN_MS;
 
 const playsIntro = (rerun: boolean) => !rerun && !prefersReducedMotion();
@@ -54,7 +50,6 @@ export const SetupGate: FC<SetupGateProps> = ({ children, pending }) => {
 
   if (settings.isPending) return pending ?? <StartupLoading label="Connecting to Visor" />;
 
-  // Setup's page shows the error when the settings can't be read.
   if (!settings.data) return <Setup />;
 
   if (unfinished) return intro ? <StartupLoading label="Starting Visor" /> : <Setup />;

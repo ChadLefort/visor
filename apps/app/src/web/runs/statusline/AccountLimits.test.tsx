@@ -63,7 +63,6 @@ const unreported: ProviderUsageAccount = {
   ],
 };
 
-// Twelve minutes after the fixture's readings.
 const atTwelveMinutes = () => {
   setSystemTime(new Date('2026-10-16T12:12:30.000Z'));
 };

@@ -18,7 +18,6 @@ type SnoozeCustomFormProps = {
 const useSnoozeForm = ({ initialDate, onSubmit }: SnoozeCustomFormProps) => {
   const input = useRef<HTMLInputElement>(null);
 
-  // A date that doesn't parse shows its error once submitted, until the next edit.
   const form = useForm({
     defaultValues: { at: localDateTime(initialDate) },
     validators: {

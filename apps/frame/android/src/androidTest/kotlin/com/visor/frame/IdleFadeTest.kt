@@ -159,8 +159,6 @@ class IdleFadeTest {
       IntArray(2).also(view::getLocationOnScreen).let { it[0] + view.width / 2f to it[1] + view.height / 2f }
     }
     tapDescribed("Back to photos")
-    // Mid fade, a tap where Back to photos was: the photos coming in take it, and wake the dashboard.
-    // Were the dashboard still tappable under them, the same tap would send it back to the photos.
     val end = SystemClock.uptimeMillis() + 5000
     while (onMain { opacity(idleView()) }.let { it <= 0.05f || it >= 0.8f } && SystemClock.uptimeMillis() < end) SystemClock.sleep(5)
     val mid = onMain { opacity(idleView()) }

@@ -28,7 +28,6 @@ const runIosBench = (args: string[], device: string | undefined) =>
     { cwd: root, env: process.env },
   );
 
-/** The UI tests and a Release app, on a simulator or the phone `device` names. */
 export const buildIos = async (device?: string) => {
   await runIosBench(['build'], device);
 };

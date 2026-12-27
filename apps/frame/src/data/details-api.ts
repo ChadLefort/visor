@@ -12,8 +12,6 @@ import type { FrameChat } from '@visor/frame-shared/wire/frame';
 import { jsonBody, requestJson, sendJson } from './api';
 import { read } from './read';
 
-// What only the dashboard asks for, kept out of `api.ts`, which the idle page loads first.
-
 export const fetchVacuumMap = (id: string, signal: AbortSignal) =>
   read<FrameVacuumMap>(framePath('vacuumMap', { id }), FrameVacuumMapSchema, signal);
 

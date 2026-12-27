@@ -9,7 +9,6 @@ type Options = {
   beforeBreadcrumb: () => null;
 } & Record<string, unknown>;
 
-// The module as it is, for the tests in other files that need the real one.
 const real = await import('@sentry/browser');
 
 afterAll(async () => {

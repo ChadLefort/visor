@@ -6,10 +6,6 @@ import { Glyph } from './Glyph';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 
-/**
- * An icon the owner picked for a tab or card in Settings, from the shared set, drawn as `Icon`
- * draws the frame's own. Its code loads with the dashboard, never with the photos.
- */
 export const OwnerIcon = ({ name, size = 24 }: { name: FrameIconName; size?: number }) => (
   <Glyph size={size}>{drawGlyph(FRAME_ICONS[name].node)}</Glyph>
 );

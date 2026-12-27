@@ -4,9 +4,6 @@ import * as z from 'zod';
 
 import { devicesBackend, phone, tools, UDID } from './devices-backend.fixture';
 
-// What the pane says without a screen is in DevicePane.test.tsx; this is the streamed screen, which
-// needs WebCodecs, and where the pane and its taps land.
-
 type Setup = Parameters<typeof devicesBackend>[0] & {
   noWebCodecs?: boolean;
   stored?: object;
@@ -121,7 +118,6 @@ test('says why the screen failed and waits for Try again rather than asking agai
 
   await expect(shell(page)).toHaveAttribute('data-status', 'error');
   await expect(shell(page)).toContainText('The simulator is off. Boot it to see its screen.');
-  // Past the stream's 1 s retry, which an error never starts.
   await page.clock.runFor(1500);
   await backendCaughtUp(page);
   expect(backend.videos).toHaveLength(1);
@@ -176,7 +172,6 @@ test('resizes by drag and arrow keys, keeps the width and still taps where the p
   page,
   openFixture,
 }) => {
-  // Wide enough that the window's room for the conversation doesn't cap the drag.
   await page.setViewportSize({ width: 1200, height: 800 });
 
   const backend = await open(page, openFixture, { list: LIST });

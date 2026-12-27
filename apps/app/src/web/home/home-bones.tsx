@@ -13,7 +13,6 @@ type CardBonesProps = {
   kind: HomeRowKind;
   lead: ReactNode;
   rows?: number;
-  /** On its own in a card that's loaded, so it waits a beat before showing, as a skeleton does. */
   alone?: boolean;
 };
 

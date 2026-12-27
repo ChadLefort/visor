@@ -1,6 +1,5 @@
 type WorktreeArgs = { scope: 'local' | 'origin'; ref: string; name: string };
 
-/** `<ref>`, `<ref> <name>`, `local|origin <ref>` or `local|origin <ref> <name>`. */
 export const parseWorktreeArgs = (positionals: string[]): WorktreeArgs | string => {
   const isScope = (value: string | undefined): value is WorktreeArgs['scope'] =>
     value === 'local' || value === 'origin';

@@ -17,7 +17,6 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
   private val context = context.applicationContext
   private val main = Handler(Looper.getMainLooper())
 
-  // Its own thread, so a download never holds up the frame's requests.
   private val io = Executors.newSingleThreadExecutor()
 
   /** Main thread only. */
@@ -74,7 +73,6 @@ class Updater(context: Context, private val api: VisorApi, private val show: (Up
         report(update, FrameWire.UPDATE_STATE_INSTALLING)
         Installer.install(context, apk)
       }
-      // The install screen shows once the session asks for it; then the card says to tap.
       InstallPath.TAP -> Installer.install(context, apk)
     }
   }

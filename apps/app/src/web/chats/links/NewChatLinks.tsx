@@ -59,7 +59,6 @@ const sourceChip = (source: PlanningSource, title: string | undefined): LinkChip
     ),
 });
 
-// Says the worktree's pull request is still being looked for; sending doesn't wait on it.
 const FindingPull = () => (
   <span className="filter-chip new-chat-finding" role="status">
     <LoadingRing size={15} />

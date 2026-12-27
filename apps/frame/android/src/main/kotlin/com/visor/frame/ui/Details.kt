@@ -73,11 +73,6 @@ class Throttle<T>(private val ms: Long = 250, private val send: (T) -> Unit) {
   }
 }
 
-/**
- * A light's brightness sent to Home Assistant one call at a time: a level set while one is on its
- * way waits and only the newest goes after it, so two can't land out of order and leave the light
- * at the older. The level shows at once and goes back if Home Assistant refuses it; 0 turns it off.
- */
 class LightLevel(private val actions: com.visor.frame.Actions) {
   private var sending = false
   private var queued: Pair<Entity, Int>? = null

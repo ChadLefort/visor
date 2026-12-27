@@ -28,7 +28,6 @@ export const createCouncilListRoutes = (app: Pick<Application, 'council'>) =>
     },
   );
 
-/** Starting again starts nothing twice. */
 export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
   new Hono<ApiEnv>()
     .get(`${TICKET}/councils`, async (c) =>
@@ -39,7 +38,6 @@ export const createCouncilRoutes = (app: Pick<Application, 'council'>) =>
       jsonBody(EditCouncilSchema, { message: 'Say what the council works on, and its lineup.' }),
       async (c) => c.json(await app.council.edit(c.req.param('key'), c.req.valid('json'))),
     )
-    // Start names what the owner saw, so a proposal changed since then isn't started unseen.
     .post(
       `${TICKET}/council/start`,
       jsonBody(EditCouncilSchema, { message: 'Send the council you are starting.' }),

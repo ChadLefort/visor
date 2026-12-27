@@ -33,10 +33,6 @@ export const seedProjects = (app: Application, paths: readonly string[]) =>
 
 const FIXTURE_HOME = realpathSync(tmpdir());
 
-/**
- * A fixture's Jira repository is one of its projects, as Settings offers only projects for it, so
- * tests that set one can work there without adding it.
- */
 export const openFixtureApplication = async ({
   modelOptions,
   ...input
@@ -46,17 +42,14 @@ export const openFixtureApplication = async ({
     owner: FIXTURE_OWNER,
     settings: createMemorySettings(input.config),
     secrets: createMemorySecretRows(),
-    // No tools, so tests never run this machine's Whisper or Piper or download a voice.
     speech: (choices) =>
       createSpeech({
         folder: join(dirname(input.config.database), 'voice'),
         tools: {},
         ...choices,
       }),
-    // FFF's indexes with a stand-in watcher, so no test holds a native one.
     codeFinders: { open: fakeCodeIndexes().open },
     home: FIXTURE_HOME,
-    // A CLI from before the probe, so no test asks this checkout's visor.
     cliCapabilities: async () => ({ status: 'missing' }),
     cliInUse: async () => ({ source: 'checkout' }),
     cloneRepository: async () => {
@@ -65,10 +58,8 @@ export const openFixtureApplication = async ({
     runCommand: async () => {
       throw new Error('Tests run owner-allowed commands only with a runner of their own.');
     },
-    // A CLI that can't say, so no test asks this checkout's visor about a repository.
     repositoryProvider: async () => undefined,
     vmVisors: { vms: async () => [], watch: () => ({ start: () => {}, close: () => {} }) },
-    // Keep fixture apps off the live push relay.
     apnsRelayUrl: '',
     ...input,
     modelOptions: {

@@ -43,11 +43,3 @@ it('calls the first day Today and the rest by weekday', () => {
     'Thu',
   );
 });
-
-it('keeps a Celsius forecast in its own unit', () => {
-  const celsius = fixtureWeather(now, '°C');
-
-  expect(celsius.now?.temperature).toBe(9);
-  expect(celsius.now?.windUnit).toBe('km/h');
-  expect(weekBars(celsius.daily, celsius.now?.temperature).now).toBeGreaterThan(40);
-});

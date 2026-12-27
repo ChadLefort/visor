@@ -15,7 +15,6 @@ export type VisorCli<Config extends CliConfig> = {
   id: string;
   name?: string;
   version: string;
-  /** Its views bring the TUI, so only a command loads it, and Visor's requests and `--version` start quickly. */
   definition: () => Promise<AppDefinition>;
   loadConfig: () => Config;
   status: (config: Config, root: string) => { agentDirs: string[]; envFiles: EnvCheckGroup[] };
@@ -47,7 +46,6 @@ export const runVisor = async <Config extends CliConfig>(cli: VisorCli<Config>) 
   const args = process.argv.slice(2);
   const [command = ''] = args;
 
-  // Machine interfaces for Visor keep their own argument handling and JSON output.
   if (args.length === 1 && (command === '--version' || command === '-v')) {
     process.stdout.write(`${cli.version}\n`);
   } else if (command === 'capabilities' && args.length === 1) {

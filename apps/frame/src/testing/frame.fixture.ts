@@ -17,7 +17,6 @@ export const test = base.extend<{
   frame: async ({ page, now, timezoneId }, use) => {
     const dist = appBuild('frame');
 
-    // The harness answers /api/ with 404s for fixture pages; this stand-in answers the frame's.
     await page.unroute('**/api/**');
 
     if (now !== undefined) await page.clock.setFixedTime(now);

@@ -189,7 +189,6 @@ const watchVideo = (onVideo: () => void) => {
   });
 };
 
-// Each packet goes out behind its length, so the browser can tell where one ends.
 const androidVideo = (session: DeviceSession, signal: AbortSignal, release: () => void) => {
   let stop = () => {};
 
@@ -216,7 +215,6 @@ const androidVideo = (session: DeviceSession, signal: AbortSignal, release: () =
   return { type: 'application/octet-stream', body };
 };
 
-// The hub's stream, which lets go of the hub however it ends: drained, failed or cancelled.
 const releasing = (body: ReadableStream<Uint8Array>, release: () => void) => {
   const reader = body.getReader();
 

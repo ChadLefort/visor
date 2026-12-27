@@ -119,7 +119,6 @@ const FilterOptions = <Id extends string>({
     selectionMode="multiple"
     shouldCloseOnSelect={false}
     selectedKeys={value}
-    // Only options it shows come back, so a choice gone from the list lets go on the next change.
     onSelectionChange={(keys) =>
       onChange(options.flatMap(({ id }) => (keys === 'all' || keys.has(id) ? [id] : [])))
     }

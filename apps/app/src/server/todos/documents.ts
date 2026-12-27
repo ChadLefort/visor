@@ -48,12 +48,6 @@ const finishedAmong = async (
   }
 };
 
-/**
- * Keeps what Start did here for a todo being deleted, so its runs still answer for it: to another
- * instance's look, and when a newer copy brings it back, and a press then doesn't start another
- * beside one going. A record whose run here may still be going is never dropped, and nothing here
- * fails the delete.
- */
 export const keepStarts = async (
   tx: Tx,
   root: ConversationId,
@@ -212,8 +206,6 @@ export const publicTodo = ({
 const TODO_ERROR =
   'Provide a title (1 to 300 characters) and notes (up to 30000 characters). Dates must be ISO instants; repeat needs a due date and time zone. Links must be valid conversation keys or HTTP(S) URLs, a ticket a Jira key and a project a directory path.';
 
-// Empty optional fields are the same as none sent, so an edit clears them; a start with nothing
-// chosen is none, so a plain todo stores and syncs the same as before.
 const normalized = (todo: TodoInput): TodoInput => ({
   title: todo.title,
   notes: todo.notes.replaceAll(/\r\n?/g, '\n'),
@@ -239,7 +231,6 @@ export const parseTodoEdit = (input: unknown) => {
 export const parseTodoRevision = (input: unknown) =>
   parseRequest(TodoRevisionSchema, input, 'Provide the current todo revision.');
 
-// An older page sends only the revision, for a press that meant something else then.
 export const parseTodoStart = (input: unknown) =>
   parseRequest(
     TodoStartInputSchema,

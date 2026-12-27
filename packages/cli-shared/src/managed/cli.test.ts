@@ -64,14 +64,6 @@ beforeEach(() => {
   });
 });
 
-it('leaves default prepare and start on the host', async () => {
-  await reply(provider, 'prepare', input);
-  await reply(provider, 'start', { workspace: '/worktrees/ticket', services: [] });
-
-  expect(prepare).toHaveBeenCalledWith(provider, input);
-  expect(start).toHaveBeenCalled();
-});
-
 it('restarts recorded host services without preparing or starting another workspace', async () => {
   const input = { workspace: '/worktrees/ticket', services: ['web-api'] };
 

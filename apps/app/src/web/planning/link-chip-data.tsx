@@ -21,7 +21,6 @@ export const conversationChip = (
   };
 };
 
-// A link to a repeating todo names its series, and opens the occurrence open now.
 export const todoChip = (
   id: string,
   todos: Pick<Todo, 'id' | 'title' | 'series' | 'completedAt'>[],

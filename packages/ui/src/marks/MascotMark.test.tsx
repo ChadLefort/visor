@@ -22,7 +22,6 @@ it('names the mark when it stands alone and hides it beside a label', () => {
 it('keeps the pupil inside the lens wherever it looks', () => {
   const { container } = renderComponent(<MascotMark size={128} look={{ x: -2, y: 3 }} />);
   const mark = container.querySelector('svg');
-  // `.mascot-pupil` is the mark's public hook: CSS and `look` move it.
   const pupil = mark?.querySelector<SVGGElement>('.mascot-pupil');
 
   expect(mark?.getAttribute('width')).toBe('128');

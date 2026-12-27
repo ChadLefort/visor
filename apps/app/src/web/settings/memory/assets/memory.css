@@ -10,12 +10,10 @@
   margin: 0;
 }
 
-/* The bones keep the height the card had, and nothing they hold reaches past it. */
 .memory-settings[data-skeleton] > .memory-card {
   overflow: hidden;
 }
 
-/* With memory off as a whole, what depends on it rests, though it still works. */
 .memory-card[data-off] > * {
   opacity: 0.6;
 }
@@ -74,7 +72,6 @@
   gap: var(--space-2);
 }
 
-/* Settings' own heading size, on a wide screen, is for a card's title, not a group's. */
 .settings-page-body .memory-groups .memory-group > h2 {
   margin: 0;
   color: var(--muted);
@@ -169,7 +166,6 @@
   margin-left: calc(var(--space-3) * -1);
 }
 
-/* A card of its own rather than a settings section, so its parts keep a gap without rows' rules. */
 .memory-page {
   display: flex;
   flex-direction: column;
@@ -201,7 +197,6 @@
   opacity: 0.6;
 }
 
-/* With memory off as a whole, its switch and actions rest as the list's do, though they still work. */
 .memory-page[data-memory-off] :is(.memory-page-header .switch, .memory-entry-actions, .memory-add) {
   opacity: 0.6;
 }

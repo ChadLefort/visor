@@ -10,7 +10,6 @@ import { inlineReading, roomIn, useHomeCardSize } from './home-card-size';
 import { HomeCard, HomeEmpty } from './HomeCard';
 import { degrees, useHomeWeather, weatherCondition } from './weather';
 
-// The readings under a full card come with the forecast, which loads only for it.
 const WeatherReadings = lazy(() =>
   import('./WeatherReadings').then((module) => ({ default: module.WeatherReadings })),
 );

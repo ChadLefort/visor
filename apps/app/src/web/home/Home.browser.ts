@@ -7,8 +7,6 @@ import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/br
 
 import { homeBackend, MINUTE, noonZone, SERVERS } from './home-backend.fixture';
 
-// What Home shows and does is in Home.test.tsx; this is its layout at each width, a load without a
-// shift, and where focus goes from the keyboard and Vim.
 test.use({ timezoneId: noonZone() });
 
 type HomeOptions = Omit<NonNullable<Parameters<typeof homeBackend>[0]>, 'todos'> & {
@@ -136,8 +134,6 @@ for (const width of [1280, 390]) {
 
     const rows = await needsYouRows(page);
 
-    // GLaDOS's long titles leave no room beside them, so each detail takes a line of its own, keys
-    // and all. GLaDOS itself is each row's mark, at its end on the title's line.
     expect(rows.map(({ detail }) => detail).sort()).toEqual([
       'Waiting for approval · TEST-412',
       'Wheatley asks a question',
@@ -184,8 +180,6 @@ for (const width of [1280, 390]) {
       rows.filter((row) => !(row.whole && row.aligned && row.centred && row.endWhole)),
     ).toEqual([]);
 
-    // One rule for every row: the detail wraps exactly when the whole title and the detail don't
-    // fit together, and a title is cut short only when it's wider than its line on its own.
     expect(rows.filter((row) => row.wrapped !== row.tooWide)).toEqual([]);
     expect(rows.filter((row) => row.truncated && !row.wrapped)).toEqual([]);
     expect(rows.filter((row) => row.truncated !== row.titleTooWide)).toEqual([]);
@@ -254,7 +248,6 @@ for (const width of [1440, 390, 320]) {
     expect(addInsideField).toBe(true);
 
     if (width === 1440) {
-      // Past the composer's 960px, so each card has more room than a third of it.
       expect(widths.every((cardWidth) => cardWidth > 340)).toBe(true);
       expect(new Set(heights).size).toBe(1);
     }
@@ -279,7 +272,6 @@ const boxes = (page: Page): Promise<Boxes> =>
     };
   });
 
-// The lines are centred text as wide as their words, so only their height and place down the page count.
 const vertical = (box?: number[]) => box?.slice(1).filter((_, index) => index !== 1);
 
 const expectNoShift = (loading: Boxes, loaded: Boxes) => {
@@ -749,7 +741,6 @@ const placed = (page: Page) =>
     };
   });
 
-// Where a box of cells lands on a grid this wide: 12 columns and rows of 46px, 16px apart.
 const cellsAt = (width: number, [x, y, w, h]: readonly number[]) => {
   const column = (width - 11 * 16) / 12;
 
@@ -816,8 +807,6 @@ test('Tab and Vim go through the cards in reading order, not the order they were
 
   expect(seen).toEqual(['Needs you', 'Todos', 'Today']);
 
-  // Vim: down from Needs you is Today, back up is Needs you, and right of it Todos. A move lands
-  // on a card's first row, not the link in its header, which Tab still reaches.
   await page.evaluate('window.vimMode(true)');
   await page.locator('.home-card .home-row').first().focus();
 

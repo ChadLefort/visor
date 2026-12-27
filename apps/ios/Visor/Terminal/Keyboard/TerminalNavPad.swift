@@ -79,7 +79,6 @@ private struct DPad: View {
     let arm = TerminalNavPad.arm
 
     ZStack {
-      // Solid, so the arrows read over whatever the terminal shows behind the pad's glass.
       Cross(arm: arm).fill(Palette.panelLight)
       Cross(arm: arm).stroke(Palette.border, lineWidth: 1)
       Circle().fill(Palette.bg.opacity(0.35)).frame(width: arm * 0.5, height: arm * 0.5)

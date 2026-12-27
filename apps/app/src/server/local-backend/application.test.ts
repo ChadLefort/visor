@@ -191,7 +191,6 @@ test('native startup transfers one owned safe profile, serves resources, gates a
   expect((await request('/assets/%2e%2e%2f%2e%2e%2fsecret')).status).toBe(404);
   expect(await (await request('/')).text()).toBe('production handler');
 
-  // The API checks its own Host, keys and Origin, so a linked instance's sync reaches it.
   const sync = await request(LINK_SYNC_PATH, { method: 'POST', body: '{}' });
 
   expect(await sync.text()).toBe('production handler');

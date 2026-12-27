@@ -27,7 +27,6 @@ export const createFrameReader = (
       const length = Number(CONTENT_LENGTH.exec(pending.toString('latin1', 0, headerEnd))?.[1]);
       const start = headerEnd + HEADER_END.length;
 
-      // A header without a length can't be followed, so what came with it goes too.
       if (!Number.isInteger(length)) {
         pending = pending.subarray(start);
 

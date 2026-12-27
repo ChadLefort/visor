@@ -113,8 +113,6 @@ export const captureView = async (target: CdpTargetHandle, signal: AbortSignal) 
 
 type Picked = { backendNodeId: number } | 'cancelled';
 
-// Chrome reports the click, or the owner pressing Escape in the page; leaving cancels too, even
-// before the picker was on, and so does losing the connection.
 const untilPicked = (cdp: Cdp, signal: AbortSignal) =>
   new Promise<Picked>((resolve) => {
     const done = (picked: Picked) => {

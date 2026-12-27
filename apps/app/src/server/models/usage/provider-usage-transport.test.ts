@@ -177,7 +177,6 @@ const dtoTests = () => {
 };
 
 const outdatedTests = () => {
-  // A visor from before this protocol turns the request down, exit 1, as visor does.
   const older = () =>
     fixture(
       `process.stdout.write(${JSON.stringify(JSON.stringify({ protocolVersion: 2, ok: false, error: { code: 'INVALID_REQUEST', message: 'Invalid usage JSON request.' } }))}); process.exit(1);`,

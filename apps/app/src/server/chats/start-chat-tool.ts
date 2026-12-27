@@ -29,10 +29,6 @@ export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true }
 
 export type StartedUnder = ChatLimits & Partial<ItemRuntime>;
 
-/**
- * Starts a chat as the app's owner would, marked as started by Visor, on a chosen model if any.
- * `asides` are for the model after the first message, which the page shows without them.
- */
 export type StartChat = (
   input: Record<string, unknown> & { asides?: string[]; said?: SaidBy },
   under: StartedUnder,
@@ -45,22 +41,17 @@ export type StartChatOn = (
   request: LinkedChatRequest,
 ) => Promise<LinkedChat & { instance: LinkMember }>;
 
-// A ticket's split-off chat works in its own worktree under the ticket's hard rules, and only once
-// the ticket may change code; a task without a repository has nothing to hand off.
 const ticketRefusal = (item: StoredItem, workflow: WorkflowConfig) => {
   if (!supportsRepository(item)) return 'A task without a repository cannot start chats.';
 
   return stageRefusal(item, 'startChat', workflow);
 };
 
-// Whether this primary conversation may start a chat now: only one a person started, with no push
-// held for the owner, and a ticket only once its stage may change code.
 const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
   if (item.origin === 'agent') {
     return 'A chat Visor started cannot start more; ask the owner instead.';
   }
 
-  // A chat it started would work in the project without the review's limits.
   if (item.readOnly) return 'A memory review only reads, so it cannot start chats.';
 
   // Worktrees share branches, so a new chat could push the fix that's waiting on the owner.
@@ -70,14 +61,11 @@ const startRefusal = async (item: StoredItem, readWorkflows: ReadWorkflows) => {
   );
 };
 
-// The Jira ticket the new chat is about: this item's own, or the one it's linked to.
 const ticketOf = (item: StoredItem) =>
   item.source === 'jira' && !isChat(item)
     ? { key: item.key, summary: item.summary }
     : item.linkedTicket;
 
-// A ticket's rules and a sandbox stay with the chat wherever it starts, another linked instance
-// included. Whether an automatic run is behind it stays here: each instance pauses and caps its own.
 export const limitsOf = (item: StoredItem): ChatLimits => ({
   ...(hasStages(item) || item.guarded ? { guarded: true as const } : {}),
   ...(item.sandboxed ? { sandboxed: true as const } : {}),
@@ -105,7 +93,6 @@ export const repositoryOf = async (directory?: string) => {
   return repository ? { repository } : {};
 };
 
-// Where the conversation is on this instance, for a chat on another to link back to.
 export const originOf = (item: StoredItem) => ({
   key: item.key,
   summary: item.summary.slice(0, MAX_ORIGIN_SUMMARY),
@@ -130,7 +117,6 @@ export type ChatArgs = {
 
 export type StartChatDependencies = {
   start: StartChat;
-  /** Missing while this instance isn't linked to another. */
   startOn: StartChatOn | undefined;
   readWorkflows: ReadWorkflows;
 };
@@ -187,7 +173,6 @@ export const startChatFor =
     const item = await primaryItem(api, readWorkflows, context);
     const model = modelNamed(args.model);
 
-    // A call the model made while this instance was still linked to another.
     if ((args.chat || args.instance) && !startOn) throw new Error(NOT_LINKED);
 
     // oxlint-disable-next-line visor/comments

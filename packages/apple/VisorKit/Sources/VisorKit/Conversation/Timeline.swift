@@ -175,9 +175,6 @@ public enum Timeline {
     return items
   }
 
-  // A generated image already shows with its call, so a reply that embeds the same file would show
-  // it twice, as `withoutShownImages` in the web app's presentation has it. One the chat couldn't
-  // carry has no copy on its call, so the reply's stays.
   static func withoutShownImages(_ messages: [Message]) -> [Message] {
     let saved = Contract.regex(Contract.shared.savedImage)
     let shown = Set(

@@ -49,7 +49,6 @@ export type CouncilFile = Pick<
 > & {
   file: string;
   look?: CouncilLook;
-  /** Why conversations can't start it. Unlike a subagent's, it never stops the others. */
   error?: string;
 };
 

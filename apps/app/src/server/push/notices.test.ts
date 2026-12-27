@@ -188,7 +188,6 @@ const plants = {
 
 type Switches = NonNullable<Dashboard['reminderNotices']>;
 
-// What a fresh watch notifies at noon, with the standup, haircut and plants all due.
 const remindersWith = (reminderNotices: Switches, off: string[] = []) => {
   const now = Date.parse('2026-11-01T12:00:00.000Z');
   const watch = createNoticeWatch();
@@ -287,7 +286,6 @@ it('tells about a fallback once for each model and reason, and again only when t
   expect(watch(withFallbacks([plan]), new Set())).toHaveLength(1);
   expect(watch(withFallbacks([plan]), new Set())).toEqual([]);
 
-  // The default couldn't run either, so it stopped: that's news too.
   const { ranOn: _ran, ...stopped } = plan;
   const [notice] = watch(withFallbacks([stopped]), new Set());
 
@@ -317,7 +315,6 @@ it('stays quiet for a reply that reached the owner where they asked, and speaks 
     [
       { ...chat('chat-voice', status), origin: 'voice', ...(delivered ? there : {}) },
       { ...chat('chat-discord', status), origin: 'discord', ...(delivered ? there : {}) },
-      // The heartbeat's chat isn't linked to Discord yet, so it pushes as it does today.
       { ...chat('chat-heartbeat', status), origin: 'heartbeat' },
     ] satisfies Ticket[];
 
@@ -327,7 +324,6 @@ it('stays quiet for a reply that reached the owner where they asked, and speaks 
     'chat-heartbeat',
   ]);
 
-  // Discord couldn't post the reply, or Home Assistant gave up waiting: now it's news.
   expect(watch(dashboard([], chats('waiting', false)), new Set()).map(({ tag }) => tag)).toEqual([
     'chat-voice',
     'chat-discord',
@@ -336,7 +332,6 @@ it('stays quiet for a reply that reached the owner where they asked, and speaks 
 });
 
 it("leaves a cron's report Discord has to Discord while it's connected, and pushes it otherwise, as before", () => {
-  // His reply in the report's DM continues the cron's chat, which stays a cron's.
   const report = (status: Ticket['status']) => ({
     ...chat('chat-cron', status),
     origin: 'cron' as const,
@@ -344,7 +339,6 @@ it("leaves a cron's report Discord has to Discord while it's connected, and push
   });
 
   const cases: [ReadonlySet<string>, string[]][] = [
-    // Connected, the connector lists the chat its DM or thread talks to.
     [new Set(['chat-cron']), []],
     [new Set(), ['chat-cron']],
   ];

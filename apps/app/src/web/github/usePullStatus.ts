@@ -30,7 +30,6 @@ type StatusChange = z.infer<typeof StatusChangeSchema>;
 
 const STATUS_CHANGES = ['github', 'status'];
 
-// Reopening keeps a draft a draft, as GitHub does.
 const CHANGED: Record<PullStatusAction, Partial<Pick<GithubPull, 'draft' | 'state'>>> = {
   ready: { draft: false },
   draft: { draft: true },

@@ -35,7 +35,6 @@ export const workflowsForRuns = (
     }): RunStops | undefined => {
       const after = stoppedAfter(run);
 
-      // Another instance follows its own plan, so a run there shows no stop of this one's.
       return after && !run.instance
         ? { workflow: name(run.workflow), after: stopName(of(run.workflow), after) }
         : undefined;

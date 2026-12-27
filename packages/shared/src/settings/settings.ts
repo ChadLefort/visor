@@ -142,10 +142,6 @@ export const SETTINGS = {
   workflowDefaultMode: { schema: z.enum(['manual', 'auto']), default: 'manual', restart: 'live' },
   workflow: { schema: WorkflowConfigSchema, default: DEFAULT_WORKFLOW, restart: 'live' },
   workflows: { schema: z.optional(WorkflowsSchema), restart: 'live' },
-  /**
-   * Lets a conversation split its work into runs and bring it back together. Off, every workflow
-   * runs without its split lane, and Settings doesn't show it.
-   */
   orchestrator: { schema: z.optional(z.boolean()), restart: 'live' },
   host: {
     schema: TextSchema.check(
@@ -165,10 +161,6 @@ export const SETTINGS = {
     default: `http://127.0.0.1:${BACKEND_PORT}`,
     restart: 'required',
   },
-  /**
-   * The projects each Jira project key's tickets work in. A ticket starts in the first, and its
-   * agent may move it to another before its worktree exists. A key with none starts no tickets.
-   */
   jiraProjects: {
     schema: z.optional(
       z.record(
@@ -178,21 +170,12 @@ export const SETTINGS = {
     ),
     restart: 'live',
   },
-  /**
-   * The workflow each Jira project key's tickets follow, whatever their project's own says. A key
-   * with none follows the default.
-   */
   jiraWorkflows: {
     schema: z.optional(z.record(JiraProjectKeySchema, WorkflowIdSchema)),
     restart: 'live',
   },
   skillsRoot: { schema: SettingPathSchema, restart: 'live' },
-  /**
-   * Where this instance may clone a repository it hasn't got, for a run another linked instance
-   * starts here. Unset, it clones nothing. Only this instance's owner sets it; it isn't shared.
-   */
   cloneFolder: { schema: z.optional(SettingPathSchema), restart: 'live' },
-  /** Lets a linked instance's chat, open in this computer's desktop window, use its browser pane. */
   linkedBrowserPane: { schema: z.optional(z.boolean()), restart: 'live' },
   vmsUseInstances: { schema: z.optional(z.boolean()), restart: 'live' },
   agentsRoot: { schema: SettingPathSchema, restart: 'live' },
@@ -200,13 +183,10 @@ export const SETTINGS = {
   model: { schema: z.optional(identifier(MAX_MODEL_ID_LENGTH)), restart: 'live' },
   thinkingLevel: { schema: z.optional(ThinkingLevelSchema), restart: 'live' },
   fastMode: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** How long a conversation's prompt stays cached between turns; unset keeps it an hour. */
   promptCache: { schema: z.optional(z.enum(PROMPT_CACHES)), restart: 'live' },
   summarizeEarly: { schema: z.optional(z.boolean()), restart: 'live' },
   gitCommitModel: { schema: z.optional(ModelReferenceSchema), restart: 'live' },
-  /** False on a fresh install until its owner finishes setup. */
   setupComplete: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** Set while the owner reruns setup from Settings, which keeps their choice about model work. */
   setupRerun: { schema: z.optional(z.boolean()), restart: 'live' },
   jiraEnabled: { schema: z.boolean(), default: false, restart: 'required' },
   jiraIntervalMs: {
@@ -215,7 +195,6 @@ export const SETTINGS = {
     restart: 'required',
   },
   jiraBoard: { schema: JiraBoardSchema, default: DEFAULT_JIRA_BOARD, restart: 'live' },
-  /** Other boards opened on a device, with their mappings; their projects link tickets too. */
   jiraBoards: {
     schema: z.optional(z.array(JiraBoardSchema).check(z.maxLength(20))),
     restart: 'live',
@@ -232,9 +211,7 @@ export const SETTINGS = {
     default: 30,
     restart: 'live',
   },
-  /** Scheduled cron runs and heartbeat checks skip while set; Run now and Check now still run. */
   automaticRunsPaused: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** US dollars that a day's cron and heartbeat chats may spend before scheduled runs skip. */
   automaticSpendCap: {
     schema: z.optional(
       z
@@ -264,38 +241,27 @@ export const SETTINGS = {
     default: { min: 45_000, max: 45_999 },
     restart: 'live',
   },
-  /** Tools the agent is not offered. Required workflow tools stay on. */
   disabledTools: { schema: z.optional(NamesSchema), restart: 'live' },
   disabledSkills: { schema: z.optional(NamesSchema), restart: 'live' },
-  /** Skills the app carries that the owner unchecked in setup, so setup doesn't install them. */
   declinedSkills: { schema: z.optional(NamesSchema), restart: 'live' },
-  /** MCP servers from Pi's `mcp.json` that stay disconnected. */
   disabledMcpServers: { schema: z.optional(NamesSchema), restart: 'live' },
-  /** Which service `web_search` uses; unset tries Brave, then Firecrawl. */
   webSearchProvider: { schema: z.optional(z.enum(WEB_SEARCH_PROVIDERS)), restart: 'live' },
-  /** How `web_fetch` reads pages; unset tries Firecrawl, then a direct fetch. */
   webFetchProvider: { schema: z.optional(z.enum(WEB_FETCH_PROVIDERS)), restart: 'live' },
   instanceName: { schema: z.optional(InstanceNameSchema), restart: 'live' },
-  /** Its badge color in the switcher; unset picks one from the name. */
   instanceColor: { schema: z.optional(InstanceColorSchema), restart: 'live' },
-  /** Its badge picture in the switcher; unset shows the name's first letter. */
   instanceIcon: { schema: z.optional(InstanceIconSchema), restart: 'live' },
   instances: {
     schema: z.optional(z.array(InstanceSchema).check(z.maxLength(MAX_INSTANCES))),
     restart: 'live',
   },
-  /** Whose repositories the GitHub page shows: the owner's own or their organizations'. Unset shows both. */
   githubRepositories: { schema: z.optional(z.enum(GITHUB_REPOSITORIES)), restart: 'live' },
   managedSetupFiles: {
     schema: z.optional(uniqueList(z.enum(SETUP_FILES), SETUP_FILES.length)),
     default: [],
     restart: 'live',
   },
-  /** How long before an event Visor reminds the owner, unless the event says; unset is 15 minutes. */
   eventReminder: { schema: z.optional(ReminderSchema), restart: 'live' },
-  /** False stops notifications for calendar events on every device; Needs you still lists them. */
   eventNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** False stops notifications for due todos on every device; Needs you still lists them. */
   todoNotifications: { schema: z.optional(z.boolean()), restart: 'live' },
   /** Calendars kept out of Calendar, Needs you and reminders, by key, like `google:team@…`. */
   hiddenCalendars: {
@@ -304,7 +270,6 @@ export const SETTINGS = {
     ),
     restart: 'live',
   },
-  /** Each calendar's own color and icon, by key; unset ones are picked from the calendar. */
   calendarStyles: { schema: z.optional(CalendarStylesSchema), restart: 'live' },
   /** Where new events go: `pi`, unset, or a writable Google calendar's key. */
   newEventCalendar: {
@@ -321,9 +286,7 @@ export const SETTINGS = {
   newTabSections: { schema: z.optional(NewTabSectionsSchema), restart: 'live' },
   browserFavorites: { schema: z.optional(FavoritesSchema), restart: 'live' },
   showThinking: { schema: z.optional(z.boolean()), restart: 'live' },
-  /** The in-app Code editor's settings, for every device and every editor already open. */
   editor: { schema: z.optional(SharedEditorSettingsSchema), restart: 'live' },
-  /** Sends crash and error reports to Sentry. Unset is off, and it's this machine's choice alone. */
   errorReports: { schema: z.optional(z.boolean()), restart: 'live' },
   releaseCheck: { schema: z.optional(z.boolean()), restart: 'live' },
   [MEMORY_BUDGET_SETTINGS.memory]: memoryBudget,
@@ -335,7 +298,6 @@ export const SETTINGS = {
     schema: z.optional(ProjectInstructionsLimitSchema),
     restart: 'live',
   },
-  /** Views turned off: out of the rail, palette, Mac menu and Needs you. */
   sidebarOff: {
     schema: z.optional(uniqueList(ViewIdSchema, VIEWS.length)),
     restart: 'live',

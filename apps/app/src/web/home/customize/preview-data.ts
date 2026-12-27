@@ -70,8 +70,6 @@ const samples = (now: number) =>
     [HOME_FORECAST_KEY, { forecast: SAMPLE_FORECAST(now) }],
   ] as const;
 
-// What the app has read so far, and samples where it hasn't. A sample counts as stale, so a card
-// asking for it reads the real one, and keeps the sample only when that can't be read.
 const previewClient = (app: QueryClient) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 

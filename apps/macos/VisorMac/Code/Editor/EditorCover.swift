@@ -3,8 +3,6 @@
   import WebKit
 
   extension WKWebView {
-    /// What the Code dump says covers or hides the page: the view a click in its middle reaches, the views between
-    /// it and its window that hide or fade it, and whether a history swipe's stage shows over it.
     var cover: String {
       let center = convert(CGPoint(x: bounds.midX, y: bounds.midY), to: nil)
       let hit = window?.contentView?.superview?.hitTest(center)

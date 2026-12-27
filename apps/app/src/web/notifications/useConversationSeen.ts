@@ -38,7 +38,6 @@ const visible = (panel: HTMLElement) => {
 const observePaintedPanel = (run: HTMLElement, acknowledge: () => void) => {
   let frame = 0;
 
-  // Wait for a painted conversation; focus or visibility can change before that frame.
   const schedule = () => {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
@@ -48,7 +47,6 @@ const observePaintedPanel = (run: HTMLElement, acknowledge: () => void) => {
 
   const resize = new ResizeObserver(schedule);
   const intersection = new IntersectionObserver(schedule);
-  // The conversation can replace its skeleton, and fades in, after the run is on screen.
   const mutation = new MutationObserver(schedule);
 
   resize.observe(run);

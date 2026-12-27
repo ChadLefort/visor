@@ -59,7 +59,6 @@ it('validates repeats, links, zones and real wall times before saving', () => {
   const when = 'Choose a valid date, time and time zone.';
 
   expect(todoDraftProblem({ ...draft, title: '   ' })).toBe('Give the todo a title.');
-  // The title field stops at 300 characters, so this one never reaches a person.
   expect(todoDraftProblem({ ...draft, title: 'x'.repeat(301) })).toBeString();
   expect(
     todoDraftProblem({ ...draft, repeat: { kind: 'weekly', days: [1], times: ['09:00'] } }),

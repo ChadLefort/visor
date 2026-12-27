@@ -14,8 +14,6 @@ afterEach(() => {
   preferences.setState({ closed: {}, progress: {} });
 });
 
-// Each todo is a list item whose row is named by its subject and status, as a screen reader reads
-// it: a group, or a button when it has more to say.
 const rows = () =>
   screen
     .queryAllByRole('listitem')

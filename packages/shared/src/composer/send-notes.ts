@@ -231,7 +231,6 @@ export const agentMentionNote = (
   note: SendNote,
   sources: Pick<MentionSources, 'instances' | 'files'> = { instances: [] },
 ) => {
-  // The models the page found, so a model leading a subagent's mention still leads it here.
   const intent = messageIntent(text, {
     ...sources,
     models: modelOptionsOf(note.models ?? []),

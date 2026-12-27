@@ -28,7 +28,6 @@ if (!parts) {
 const version = parts[0];
 
 const [major, minor, patch] = parts.slice(1).map(Number);
-// Each release's code is above the last's, and above 1, which a frame built by hand has.
 const versionCode = (major ?? 0) * 10_000 + (minor ?? 0) * 100 + (patch ?? 0);
 
 const keystore = process.env.VISOR_FRAME_KEYSTORE;

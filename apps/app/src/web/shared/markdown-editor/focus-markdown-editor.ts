@@ -32,7 +32,6 @@ export const focusWhenMounted = (view: EditorView, { atEnd = false } = {}) => {
     focus();
   });
 
-  // A view that never shows, like one unmounted first, mustn't take focus much later.
   const giveUp = setTimeout(stop, FOCUS_WAIT_MS);
 
   observer.observe(view.dom.ownerDocument, {
@@ -49,7 +48,6 @@ export const focusMarkdownEditor = (root: HTMLElement | null) => {
 
   if (!content) return;
 
-  // Preview leaves the text inert, so go back to Write, the first tab, before focusing it.
   const write = root?.querySelector<HTMLElement>('.markdown-editor-tabs > :first-child');
 
   if (write && !write.hasAttribute('data-selected')) write.click();

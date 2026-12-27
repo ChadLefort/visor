@@ -1,6 +1,3 @@
-// The app's pages only load images from the backend, so it fetches the few outside ones it shows,
-// like the desktop browser's tab icons and GitHub avatars, and serves them itself.
-
 import { readBounded } from '@visor/shared/bounded-body';
 
 import { publicUrl, resolveHost } from '~/server/browser/local-address';

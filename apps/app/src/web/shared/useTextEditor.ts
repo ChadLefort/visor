@@ -122,7 +122,6 @@ const extensionsFor = (settings: Settings, latest: Latest, reportedRef: RefObjec
   }),
 ];
 
-// A delayed React echo isn't an outside edit. Real outside values land with the caret at the end.
 const useOutsideValue = (
   view: RefObject<EditorView | null>,
   value: string,

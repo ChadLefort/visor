@@ -247,7 +247,6 @@ test('an event goes on the Visor calendar at the time asked', async () => {
       title: 'Dentist',
       body: '',
       location: 'Main Street',
-      // Kept as UTC instants, in the zone it was asked in.
       time: {
         kind: 'timed',
         start: '2026-11-17T21:00:00.000Z',

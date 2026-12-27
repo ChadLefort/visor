@@ -35,7 +35,6 @@ export const CapabilityDetail: FC<DetailProps> = ({ item, disabled, onToggle, on
     <section
       className="capability-detail"
       aria-labelledby={title}
-      // Settings' page is an article, whose sections aren't panes by their structure.
       {...{ [VIM.pane]: true }}
       onKeyDown={(event) => {
         if (event.key === 'Escape' && !event.defaultPrevented) onClose();

@@ -69,7 +69,6 @@ export const view = ({ config, options, relayUrl, startError }: PushState): Push
   };
 };
 
-// The web has no page for a Rex pane, so a browser's notice about one would open nothing.
 export const sendToDevices = async (state: PushState, payload: DevicePayload, path: string) => {
   const keys = state.config.vapid;
   const devices = state.config.devices;
@@ -134,7 +133,6 @@ export const unsubscribe = async (state: PushState, { endpoint }: { endpoint?: s
   return view(state);
 };
 
-// Something new to send to, so the next poll reads the dashboard even with no commit since.
 const readAgain = async (state: PushState, next: PushConfig) => {
   await takeStock(state).catch(() => {
     // A new token can still be saved when the initial dashboard read fails.
@@ -143,9 +141,6 @@ const readAgain = async (state: PushState, next: PushConfig) => {
   state.read = undefined;
 };
 
-// The app registers each time it opens, with the credential the relay gave it. Its key stays the
-// same across those, so the notices already on its screen keep working. A credential the relay
-// refused, as after its secret changed, has the app attest again and register with the new one.
 export const registerPhone = async (
   state: PushState,
   input: ApnsRegister,
@@ -179,7 +174,6 @@ export const registerPhone = async (
 export const unregisterPhone = (state: PushState, token: string) =>
   save(state, withoutPhones(state.config, new Set([token.toLowerCase()])));
 
-// The app sends activity tokens without an environment; they share their own phone's.
 const environmentOf = ({ config }: PushState, device: string, environment?: ApnsEnvironment) =>
   environment ??
   config.apnsDevices.find((phone) => phone.token === device)?.environment ??

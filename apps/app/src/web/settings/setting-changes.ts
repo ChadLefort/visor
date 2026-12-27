@@ -97,8 +97,6 @@ export const changesTo = (key: SettingId) => (change: unknown) =>
 
 export const turnFailure = (on: boolean, what: string) => `turn ${on ? 'on' : 'off'} ${what}`;
 
-// One setting goes onto what's saved now, never onto a draft: if another save landed since the
-// app last read them, it reads them again and puts the change on those instead.
 const sendSettingChange = async (client: QueryClient, change: SettingChange) => {
   const put = ({ revision, settings }: SettingsSnapshot) =>
     putSettings({ revision, settings: applySettingChange(settings, change) });

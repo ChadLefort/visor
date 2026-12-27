@@ -29,7 +29,6 @@ import '@visor/ui/assets/styles/components.css';
 import { RunToolbar } from './RunToolbar';
 import type { ToolbarVisibility } from './toolbar-state';
 
-// The editor actions only show in the desktop app.
 window.visorEditor = {} as NonNullable<typeof window.visorEditor>;
 
 const client = new QueryClient({ defaultOptions: { queries: { enabled: false, retry: false } } });
@@ -190,8 +189,6 @@ const FixtureConversation = ({
           )}
           dashboard={{
             ...dashboard,
-            // Like the server, the dashboard leaves an archived conversation out, and its own
-            // ticket says it's archived.
             tickets: [],
             projects: hasProjects ? projects : undefined,
           }}

@@ -39,7 +39,6 @@ const worktreeFirstLine = (name: string) =>
 const namedCouncil = (councils: ConversationSources['councils'], name: string) =>
   councils.find((council) => council.name.toLowerCase() === name.toLowerCase());
 
-// What keeps the stage's council from running here, read from its file before any card goes up.
 const councilProblem = (
   stage: WorkflowStage,
   item: StoredItem,
@@ -62,7 +61,6 @@ const councilProblem = (
     : 'it makes changes, and this work can have no worktree to make them in';
 };
 
-// The same each time this stage begins at this point of the work, so a replay finds its own card.
 const proposalId = (conversation: ConversationId, stage: WorkflowStage, item: StoredItem) =>
   `stage-${createHash('sha256')
     .update(
@@ -71,7 +69,6 @@ const proposalId = (conversation: ConversationId, stage: WorkflowStage, item: St
     .digest('hex')
     .slice(0, 32)}`;
 
-// In Auto the card starts by itself, as the owner's Start would, unless something on it can't run.
 const startInAuto = async (
   dependencies: CouncilDependencies,
   start: StartCouncil,

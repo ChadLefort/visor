@@ -51,7 +51,6 @@ type PartialReplyProps = {
   run: React.ContextType<typeof StreamRun>;
 };
 
-// The head keeps its text as the reply grows, so only the tail renders again.
 const PartialReply: React.FC<PartialReplyProps> = ({ shown, cursor, done, run }) => {
   const { head, tail } = splitStreaming(shown);
   const marked = cursor ? withCursor(tail) : tail;

@@ -7,7 +7,6 @@ export const PAGES = {
     routes: ['_workspace.tsx', '_workspace.work.$key.tsx'],
   },
   '/calendar': { url: '/calendar', routes: ['_workspace.tsx', '_workspace.calendar.tsx'] },
-  // Desktop visits the index before redirecting to the first section.
   '/settings': {
     url: '/settings',
     routes: ['settings.tsx', 'settings.index.tsx', 'settings.$section.tsx'],
@@ -15,7 +14,6 @@ export const PAGES = {
   '/code': { url: '/code', routes: ['_workspace.tsx', '_workspace.code.tsx'] },
 };
 
-/** Pages only cold loads measure, beside `PAGES`, so each screen the Mac bench visits has its web page to compare. */
 export const LOADED_PAGES = {
   '/': '/',
   '/todos': '/todos',

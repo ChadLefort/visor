@@ -166,7 +166,6 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
 
   private fun move(value: Int) {
     val entity = entity() ?: return
-    // A garage door asks first, so it shows only what Home Assistant says.
     val mark = if (entity.sensitive) null else actions.pending.holdNumber(key(entity), value.toDouble(), entity.position, System.currentTimeMillis())
     render(System.currentTimeMillis())
     actions.home(HomeCall(entity.id, "set_cover_position", position = value.toDouble()), entity.name) { ok ->

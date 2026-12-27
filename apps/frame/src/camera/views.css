@@ -1,10 +1,3 @@
-/*
- * A camera's live views. A card's video covers the card, cropped top and bottom about its
- * middle, since the doorbell's picture is portrait. Until its first frame nothing in the card is
- * filled, so the loader draws on the card's own surface. The doorbell filling the frame keeps the
- * whole picture on the theme's background.
- */
-
 .camera-live {
   position: relative;
   flex: 1;

@@ -61,7 +61,6 @@ export const typedKey = (term: string) => {
   return JIRA_KEY.test(key) ? key : '';
 };
 
-// A key or a pull request URL pasted whole links as it is, even when search can't find it.
 const typedTicket = (term: string, tickets: TicketResult[]): TicketResult[] =>
   JIRA_KEY.test(term) && !tickets.some(({ key }) => key === term)
     ? [{ key: term, summary: '' }]
@@ -86,8 +85,6 @@ const typedUrl = (term: string) => (z.safeParse(WebUrlsSchema, [term]).success ?
 
 const folded = (text: string) => text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 
-// The groups with rows, a link pasted whole first, as it's what was meant: a pull request's own row
-// before the plain link to it.
 const leading = (groups: LinkGroup[], pulls: PullResult[], term: string) => {
   const lead = pulls.some(({ url }) => url === term) ? ['Pull requests', 'Web link'] : ['Web link'];
   const rank = ({ name }: LinkGroup) => (lead.includes(name) ? lead.indexOf(name) : lead.length);

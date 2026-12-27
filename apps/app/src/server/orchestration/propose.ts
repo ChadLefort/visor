@@ -20,10 +20,6 @@ import { checkStops } from './split';
 const MODEL_FORMAT =
   'Name a model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
 
-// Who may split: not a run or anything Visor started, which would split without the owner, and not
-// a sandboxed conversation, which can't prepare the worktrees runs need. A chat starts runs
-// whenever the owner asks; staged work, with Orchestrator on, proposes in the stage that waits for
-// Start, or adds runs in the one that started them.
 const proposalRefusal = (
   item: StoredItem,
   workflow: WorkflowConfig,
@@ -37,7 +33,6 @@ const proposalRefusal = (
     return "A sandboxed conversation can't split its work: each run needs a worktree of its own.";
   }
 
-  // Its runs would work in the project without the review's limits.
   if (item.readOnly) return "A memory review only reads, so it can't split its work.";
 
   if (isChat(item)) return undefined;
@@ -116,10 +111,6 @@ const readyToPropose = async (
 const proposedText = (lines: readonly SplitLine[], chat: boolean) =>
   `Proposed ${lines.length} ${chat ? 'run' : 'part'}${lines.length === 1 ? '' : 's'}: ${lines.map((line) => `"${line.title}"`).join(', ')}. Nothing starts until the owner presses Start, and they may change ${chat ? 'the runs' : 'the parts'} first. Stop here.`;
 
-/**
- * Proposes how the work comes apart. Nothing starts: the owner edits the lines and presses Start,
- * so the turn ends here, as a question to the owner does.
- */
 export const proposeSplit = async (
   dependencies: MoveDependencies,
   api: ToolExecutionApi,

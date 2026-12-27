@@ -21,8 +21,6 @@ export const EditorSection: FC<SectionProps> = ({ local, disabled }) => (
   <EditorSettings editor={local} saving={disabled} />
 );
 
-// One of the tools, skills and MCP servers at a time, under tabs. MCP clients have a form of their
-// own, so they sit after the settings form rather than in it.
 export const ToolSettings: FC<SectionProps> = (props) => {
   const tab = useToolTab();
   const draft = use(SettingsDraftContext);

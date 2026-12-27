@@ -25,7 +25,6 @@ extension VisorEvent.Links {
   public mutating func change(_ choice: LinkChoice, set: Bool, todos: [OwnerTodo]) {
     switch choice {
     case .todo(let todo):
-      // A repeating todo is linked by any of its occurrences, so taking it off takes off every one.
       let series = { (id: String) in todos.first { $0.id == id }?.seriesID ?? id }
       let kept = (todoIds ?? []).filter { series($0) != series(todo.id) }
 

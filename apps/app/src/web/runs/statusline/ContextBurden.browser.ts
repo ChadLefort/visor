@@ -44,7 +44,6 @@ test('every count stays clear of the list’s scrollbar, and the last part shows
   const layout = await list.evaluate((scroller, overlay) => {
     const box = scroller.getBoundingClientRect();
 
-    // A classic scrollbar's own width, or an overlay one's where it takes no room.
     const scrollbar = Math.max(overlay, box.width - 2 * scroller.clientLeft - scroller.clientWidth);
 
     const counts = [...scroller.querySelectorAll('.burden-tokens')].map(
@@ -75,7 +74,6 @@ test('every count stays clear of the list’s scrollbar, and the last part shows
 
   for (const right of layout.sections) expect(right).toBeCloseTo(layout.counts[0] ?? 0, 0);
 
-  // At the end of the list, and of the popover, the last part sits whole above Show fewer.
   await list.evaluate((scroller) => {
     scroller.scrollTop = scroller.scrollHeight;
   });

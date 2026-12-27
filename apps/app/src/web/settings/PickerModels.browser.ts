@@ -10,9 +10,6 @@ import { settingsFixture } from './fixtures.test-utils';
 import { openSettings } from './settings-layout.fixture';
 import { fakeSettings } from './settings-server.fixture';
 
-// Settings, Models in the picker: a provider offers all of its models or only the chosen ones, and
-// the pickers follow, keeping the model in use in its list.
-
 const model = (provider: string, id: string, name: string): ModelOption => ({
   provider,
   id,
@@ -72,7 +69,6 @@ const pickerBackend = () => {
 const openModels = async (page: Page, openFixture: OpenFixture) => {
   const backend = pickerBackend();
 
-  // The default model is Opus, which the test then leaves out of the pickers.
   const settings = fakeSettings({
     ...settingsFixture,
     settings: { ...settingsFixture.settings, provider: 'anthropic', model: 'claude-opus-5-5' },

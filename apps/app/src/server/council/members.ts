@@ -266,10 +266,6 @@ const PHASES: Record<Role, CouncilPhase> = {
   apply: 'apply',
 };
 
-/**
- * Starts the members of one role, all at once, and waits for every one to settle before the next
- * phase. One that can't start fails on its own; the rest still start.
- */
 export const startRole = async (
   dependencies: CouncilDependencies,
   runtime: Runtime,

@@ -15,7 +15,6 @@ public struct PaneLayoutText: Equatable, Sendable {
     focused = parser.focused
   }
 
-  /// Each tab's layout, with nothing for a tab that names none.
   public static func tabs(_ text: String) -> [PaneLayoutText?] {
     text.split(separator: ";", omittingEmptySubsequences: false).map { PaneLayoutText(String($0)) }
   }

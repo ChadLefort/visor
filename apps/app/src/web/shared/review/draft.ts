@@ -10,8 +10,6 @@ const EMPTY: ReviewDraft = { note: '', comments: [] };
 
 export const reviewDraftOf = (ticketKey: string) => review.getState().drafts[ticketKey] ?? EMPTY;
 
-// Read again first, so a change here can't drop one another window just made. An emptied draft
-// goes, so a sent one leaves nothing kept.
 const changeDraft = (ticketKey: string, change: (current: ReviewDraft) => ReviewDraft) => {
   const { [ticketKey]: current = EMPTY, ...rest } = latest(review).drafts;
   const draft = change(current);

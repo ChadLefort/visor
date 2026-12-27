@@ -66,7 +66,6 @@ export const runStatementSpacing = async (
   );
 
   await using api = new API({ cwd: root });
-  // The parser runs in its own process, so files are spaced together rather than one at a time.
   const spaced = await Promise.all(files.map((file) => spaceFile(api, file, mode)));
 
   return files.filter((_, index) => spaced[index]).map((file) => relative(root, file));

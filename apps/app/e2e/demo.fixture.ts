@@ -28,7 +28,6 @@ export const readDashboard = async (request: APIRequestContext) =>
 export const readSettings = async (request: APIRequestContext) =>
   SettingsSnapshotSchema.parse(await readJson(request, '/api/settings'));
 
-// Writes need the app's own origin.
 export const demoWrite = async (
   request: APIRequestContext,
   method: 'POST' | 'PUT',

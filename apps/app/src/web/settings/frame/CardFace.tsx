@@ -177,7 +177,6 @@ const Dial: FC<FaceProps> = (props) => {
   );
 };
 
-// A sample day for a sensor without history yet, so the card still shows its shape.
 const SAMPLE_DAY = [44, 42, 41, 41, 43, 47, 52, 56, 58, 57, 54, 50, 47, 45].map(
   (value, index): [number, number] => [index, value],
 );
@@ -232,9 +231,6 @@ const Graph: FC<{ points?: [number, number][] }> = ({ points }) => {
 
 type HeaderProps = { chip: ReactNode; name: string; status?: string; chevron?: boolean };
 
-// Every card's header: the 48 px icon box, the title level with its top and the chevron on the
-// title's line, and the status left under the title, both lines inside the box's height. Without
-// a status, the title is centered on the box.
 const Header: FC<HeaderProps> = ({ chip, name, status, chevron = false }) => (
   <span className="fc-light-head">
     {chip}
@@ -409,7 +405,6 @@ const LightBar: FC<FaceProps> = (props) => {
   );
 };
 
-// Whether a light dims, as the frame tells it; before the stream names it, as though it does.
 const dims = (props: FaceProps) => {
   const entity = entityOf(props);
 

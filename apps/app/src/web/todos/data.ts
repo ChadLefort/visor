@@ -15,7 +15,6 @@ import { updateDashboard } from '~/web/data/update-dashboard';
 
 const todos = hc<TodosApp>('/api').todos;
 
-/** Every todo read beside the dashboard, its completed pages and look-ups, sits under this. */
 export const TODOS_KEY = ['todos'] as const;
 
 const TODOS_DONE_KEY = ['todos', 'done'] as const;
@@ -30,11 +29,6 @@ export const doneTodosOptions = infiniteQueryOptions({
   getNextPageParam: (page: TodoPage) => page.next,
 });
 
-/**
- * The todos among `ids` the dashboard doesn't carry, read by id a few dozen at a time, open or
- * completed; one the answer leaves out was deleted. `settled` says every part has answered, so a
- * caller that forgets something for a todo that's gone can tell gone from not asked yet.
- */
 export const useTodoLookup = (
   carried: readonly Pick<Todo, 'id'>[] | undefined,
   ids: readonly string[],
@@ -73,8 +67,6 @@ export const cachedTodo = (client: QueryClient, dashboard: Dashboard | undefined
     ?.pages.flatMap((page) => page.items)
     .find((todo) => todo.id === id);
 
-// Every page loses the todo, or the page that lists it takes the new copy; one no page lists yet
-// goes first on the first page while it's completed.
 const intoPages = (pages: DonePages, todo: Todo | undefined, id: string): DonePages => {
   const listed = pages.pages.some((page) => page.items.some((item) => item.id === id));
 
@@ -100,7 +92,6 @@ export const placeTodo = (client: QueryClient, placed: PlacedTodo) => {
     TODOS_DONE_KEY,
     (pages) => pages && intoPages(pages, placed.todo, placed.id),
   );
-  // Look-ups by id are read again rather than written, so one opened by its address is current.
   void client.invalidateQueries({ queryKey: [...TODOS_KEY, 'lookup'] });
 };
 

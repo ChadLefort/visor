@@ -27,8 +27,6 @@ export const createBackground = () => {
 
   let notice: EnvironmentNotice | undefined;
 
-  // The profile the Mac app's launcher reads the environment switch from, beside its window's look.
-  // Only the Mac app keeps a copy of the environment, so only its backend offers the switch.
   const launcherProfile =
     process.platform === 'darwin' && launch && !unpackedDownload(dirname(launch.daemon))
       ? launch.root

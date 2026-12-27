@@ -153,7 +153,6 @@ export const restartServerHere = async (session: FileSession) => {
   forgetKnownSymbols();
   await languageServerReady(session);
 
-  // A start already under way finishes with no server when this stops it, so it takes another.
   if (!serverAttached(view)) await languageServerReady(session);
 
   if (!view.dom.isConnected) return;

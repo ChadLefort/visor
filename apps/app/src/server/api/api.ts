@@ -377,7 +377,6 @@ const codeRoutes = (app: Application, hooks: Hooks) =>
 const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   const { app, auth, config } = context;
 
-  // This capability route has its own exact Host/Origin/body checks, inside admission/drain.
   const launch = defineMiddleware(async (c, next) => {
     const response = await handleLocalLaunch(c.req.raw, auth, config.origin);
 
@@ -398,7 +397,6 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
   api.all(LOCAL_LAUNCH_COMPLETE_PATH, launch);
 
   api.use(gate(requestPolicy.host, config));
-  // Extension requests need their own Origin and capability checks before the page's Origin gate.
   api.route(EXTENSION_CLIENT_PATH, createExtensionClientRoutes(app.browserExtension));
   // A pane sent here is a cross-site navigation, which the gates below would answer with a page.
   api.route('/', createPaneCheckRoutes());
@@ -416,7 +414,6 @@ const mountPublic = (api: Hono<ApiEnv>, context: ApiContext) => {
     })),
   );
   api.use(gate(requestPolicy.crossOrigin, config));
-  // A paired frame's cookie reaches only its own routes; the owner's browser opens them by session.
   api.route(
     '/',
     createFrameClientRoutes(

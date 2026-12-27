@@ -103,7 +103,6 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
   );
 };
 
-// The empty states' marks, drawn here rather than in the shared icons, which the idle page loads first.
 const MARKS = {
   calendarCheck: (
     <>

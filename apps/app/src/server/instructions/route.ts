@@ -31,7 +31,6 @@ import { PROJECT_INSTRUCTION_NAMES } from './project-instructions';
 import { checkSubagent, SUBAGENT_REQUEST_ERROR } from './subagent-files';
 import type { SubagentFileActions } from './subagent-files';
 
-// Room for the longest instructions, escaped as JSON.
 const BODY_LIMIT = 512 * 1024;
 
 const ok = { ok: true } as const;
@@ -52,7 +51,6 @@ const ProjectQuery = z.object({ project: z.string().min(1).max(4096) });
 const parseProjectInstructions = (input: unknown) =>
   parseRequest(ProjectInstructionsSchema, input, "Name the project and its AGENTS.md's text.");
 
-// A project with only a CLAUDE.md has that loaded, until an AGENTS.md saved here takes its place.
 const readProjectFile = async (project: string) => {
   const file = await createInstructions(project).read('AGENTS.md');
   const [, loaded] = PROJECT_INSTRUCTION_NAMES;

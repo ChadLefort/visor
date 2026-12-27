@@ -59,8 +59,6 @@ class ClockCardTest {
       layOut()
       clock.bind(at(21, 59))
       layOut()
-      // Each minute the frame binds the card; only a requested layout measures it again. Without
-      // one, the clock's box kept the width "9:59" had and the frame showed "10:…".
       clock.bind(at(22, 0))
       assertTrue("10:00 didn't ask for a new layout", grid.isLayoutRequested)
       layOut()

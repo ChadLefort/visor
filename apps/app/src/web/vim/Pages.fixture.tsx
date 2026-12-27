@@ -38,7 +38,6 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false, staleTime: Infinity } },
 });
 
-// No crons yet, so the Crons view suggests some.
 client.setQueryData(DASHBOARD_KEY, { ...dashboard, crons: [] });
 client.setQueryData(SETTINGS_KEY, {
   ...settingsFixture,

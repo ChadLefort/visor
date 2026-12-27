@@ -15,7 +15,6 @@ const DEPLOY_OPTIONS_KEY = ['deploy', 'options'] as const;
 const DEPLOY_RUNS_KEY = ['deploy', 'runs'] as const;
 const deployPlanKey = (selection: DeploySelection) => ['deploy', 'plan', selection] as const;
 
-// visor reads the newest tags from GitHub, which change a few times a day.
 export const deployOptions = queryOptions({
   queryKey: DEPLOY_OPTIONS_KEY,
   queryFn: ({ signal }) => call(api.deploy.options.$get(undefined, { init: { signal } })),

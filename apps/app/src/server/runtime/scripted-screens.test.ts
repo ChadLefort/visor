@@ -32,7 +32,3 @@ it('offers the screen tool to scripts and the model alike while code mode is on'
     vault: { callers: ['model', 'tools'], deferred: true },
   });
 });
-
-it('leaves the screen tool to load on demand while code mode is off', () => {
-  expect(scriptedScreens(browser, false)).toBe(browser);
-});

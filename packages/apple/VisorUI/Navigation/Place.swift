@@ -88,8 +88,6 @@ enum Place: String, CaseIterable, Codable, Identifiable {
     }
   }
 
-  /// The rail's view this place shows, so one turned off in Visor's settings stays off here too. Terminal
-  /// and Browser are the phone's own entries in the rail.
   var view: String? {
     switch self {
     case .work: "work"

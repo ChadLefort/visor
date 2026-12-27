@@ -16,7 +16,6 @@
   font-size: var(--text-sm);
 }
 
-/* A rule either side of its name, as the rail draws its own dividers. */
 .rail-row-divider {
   display: flex;
   flex: 1;

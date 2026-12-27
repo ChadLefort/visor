@@ -44,7 +44,6 @@ const pairQuotes = (text: string, quote: string, offset: number) => {
   return spans;
 };
 
-// A stray apostrophe shouldn't pair with one lines away, but a template string can span lines.
 const quoteSpans = (text: string, quote: string) => {
   if (quote === '`') return pairQuotes(text, quote, 0);
 

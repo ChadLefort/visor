@@ -3,10 +3,6 @@ import type { SettingId, SettingsValues } from '@visor/shared/settings/settings'
 
 import { defaultSettings } from './settings';
 
-/**
- * Where each setting lives. Portable ones go in config.json, which owners keep in their dotfiles and
- * stow onto each machine; local ones only make sense on this machine, so they stay in local.json.
- */
 const SCOPES = {
   workflowDefaultMode: 'portable',
   workflow: 'portable',

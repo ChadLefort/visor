@@ -57,7 +57,6 @@ const NOTICED_SHOWN = 2;
 
 const minutes = (value: number) => (value < 60 ? `${value} min` : `${value / 60} hr`);
 
-/** Kept above the editor, which starts over with each new revision, so their status outlasts it. */
 type Actions = {
   save: ReturnType<typeof useSaveHeartbeat>;
   check: ReturnType<typeof useCheckHeartbeat>;
@@ -376,7 +375,6 @@ type EditorProps = Actions & {
   onSaved: (revision: number) => void;
 };
 
-// Each setting is a field of its own, so one left out, like the model, matches one set to nothing.
 const useHeartbeatForm = (saved: HeartbeatView) => {
   const form = useForm({ defaultValues: saved.settings });
   const draft = useSelector(form.store, (state) => state.values);
@@ -392,7 +390,6 @@ const HeartbeatEditor: FC<EditorProps> = ({ saved, save, check, defaultPreview, 
   const busy = save.isPending || check.isPending;
   const fields = { draft, form, disabled: busy };
 
-  // The editor stays as it is, focus mode included, with the saved settings as its new start.
   const saving = heartbeatSave({
     save,
     check,
@@ -494,7 +491,6 @@ const PACE = ['Check every', 'At most one message every'];
 
 const WhenSkeleton: FC = () => (
   <section className="heartbeat-section">
-    {/* The time zone joins the title's line when it loads. */}
     <h3>When</h3>
     <div className="field">
       <span className="field-label">Days</span>
@@ -505,7 +501,6 @@ const WhenSkeleton: FC = () => (
       </div>
     </div>
     <div className="heartbeat-windows">
-      {/* A window's own box around a bone, so it's as tall as its time fields wherever it opens. */}
       {[205, 195].map((width) => (
         <span key={width} className="heartbeat-window">
           <span className="date-input">
@@ -570,10 +565,7 @@ export const HeartbeatPanel: FC = () => {
   const heartbeat = useHeartbeat();
   const save = useSaveHeartbeat();
   const check = useCheckHeartbeat();
-  // The instructions the page opened with show on Preview, and empty ones on Write. After a save the
-  // editor starts over on Write, so it stays where the owner was typing.
   const [opened, setOpened] = useState<number>();
-  // A change from anywhere but the editor's own save, like the switch, starts it over.
   const { key, keep } = useKeptKey(heartbeat.data?.revision);
 
   if (heartbeat.data && opened === undefined) setOpened(heartbeat.data.revision);

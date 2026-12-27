@@ -117,7 +117,6 @@ const providersWith = (configured: ReadonlySet<string>): ModelProvider[] =>
     ...provider,
     configured: configured.has(provider.id),
     ...(configured.has(provider.id) ? { signOut: true } : {}),
-    // The demo's scripted model answers as Claude whichever provider signs in.
     ...(configured.has(provider.id) ? { defaultModel: DEMO_MODEL } : {}),
   }));
 

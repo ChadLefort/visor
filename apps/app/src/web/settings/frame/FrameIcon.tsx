@@ -10,7 +10,6 @@ import { backdropFor, backdropParts } from '@visor/frame-shared/weather/weather'
 import { createElement } from 'react';
 import type { FC } from 'react';
 
-// SVG's attribute names as React spells them: `stroke-width` is `strokeWidth`.
 const reactProps = (attributes: Readonly<Record<string, string>>) =>
   Object.fromEntries(
     Object.entries(attributes).map(([name, value]) => [
@@ -71,11 +70,6 @@ export const WeatherIcon: FC<{ condition: string; size?: number }> = ({ conditio
 
 type BackdropProps = { condition: string; night: boolean; width: number };
 
-/**
- * The sky behind the weather's big temperature, as the frame draws it: the ground across the band
- * and the other shapes at its right, `width` frame pixels across, so the number always reads. After
- * dark a clear or partly cloudy sky is the night one.
- */
 export const WeatherBackdrop: FC<BackdropProps> = ({ condition, night, width }) => {
   const art = backdropFor(condition, night);
   const { shapes, ground } = backdropParts(art);

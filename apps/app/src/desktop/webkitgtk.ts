@@ -13,7 +13,6 @@ export const webkitGtkPageScripts = (ids: { window: number; view: number }, prel
     throw new Error('Window and webview ids are positive integers.');
   }
 
-  // Visor's page scripts are each their own function, so they nest here and run once per page.
   return `(() => {
     if (window.__durablePageScripts) return;
     Object.defineProperty(window, '__durablePageScripts', { value: true });

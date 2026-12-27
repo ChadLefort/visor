@@ -48,8 +48,6 @@ it('saves only a complete draft, once at a time, and keeps a failed save to itse
   form.setFieldValue('name', 'Visor');
   submitDraft(form);
   await eventually(() => saves === 1);
-  // A second submit while the first is saving doesn't start another; one that did would take
-  // `fail`, leaving the first saving for good.
   submitDraft(form);
   expect(form.state.isSubmitting).toBe(true);
   fail(new Error('Offline'));

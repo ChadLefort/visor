@@ -32,8 +32,6 @@
     }
   }
 
-  /// The busy layout `tooling/ios/mac-bench.ts` opens with `-openPanes`: two chats, the sample terminal and Code in
-  /// one tab, with a second tab, and `-VisorBenchStreamKey` the chat that streams beside the one the steps use.
   extension BenchScript {
     private var store: PaneStore { .shared }
 
@@ -51,7 +49,6 @@
       }.map(CodeSession.of)
     }
 
-    /// Whether every pane of the busy tab shows its content: both transcripts, Code's editor and a live terminal.
     var busyShown: Bool {
       store.shown.panes.count >= 4 && BenchWindow.transcripts(in: window).count >= 2 && code?.editor.ready == true
         && terminal?.status == .live
@@ -67,8 +64,6 @@
       return pump
     }
 
-    /// Stops any reply in the streaming chat and starts the demo's longest scripted one, which streams at the
-    /// demo's steady rate for longer than a step takes, so each sample starts with the same stream half a second in.
     func restartStream(_ key: String, asking: String = "Explain every chamber.") async throws {
       guard let client = app.client else { throw BenchFailure("Not connected to the demo.") }
 
@@ -89,7 +84,6 @@
       app.conversation(key)?.status == .running
     }
 
-    /// The step's transcript: the focused chat's, the busy tab's largest.
     func busyTranscript() throws -> NSScrollView {
       guard let list = BenchWindow.transcripts(in: window).max(by: { $0.frame.height < $1.frame.height }) else {
         throw BenchFailure("The busy layout shows no transcript.")
@@ -118,7 +112,6 @@
       return sample
     }
 
-    /// Fills the second tab with Jira beside GitHub once, then switches to it and back.
     func switchBusyTabs() async throws -> BenchSample {
       if store.workspaces.count >= 2, store.workspaces[1].panes.count < 2 {
         store.showTab(2)

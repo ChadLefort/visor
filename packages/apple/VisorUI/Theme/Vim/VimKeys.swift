@@ -3,7 +3,6 @@
   import SwiftUI
   import VisorKit
 
-  /// What the Mac app's Vim keys tell the shared controls, and what the controls tell them.
   protocol VimKeys: AnyObject {
     var on: Bool { get }
     var map: KeyMap { get }

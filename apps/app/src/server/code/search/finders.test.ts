@@ -15,7 +15,6 @@ import { createCodeFinders } from './finders';
 
 const cleanups: (() => void)[] = [];
 
-// Real indexes with watchers that are up at once and hear only what a test sends.
 const { open } = fakeCodeIndexes();
 
 afterEach(() => {
@@ -52,7 +51,6 @@ const repository = async () => {
 
 it('lists and reads only indexed files, and reports matches by character', async () => {
   const root = await repository();
-  // A clock that stands still, so the second tree below always falls within the refresh window.
   const finders = createCodeFinders({ open, now: () => 1_000_000 });
 
   cleanups.push(finders.close);
@@ -64,8 +62,6 @@ it('lists and reads only indexed files, and reports matches by character', async
   expect(tree.files.map((file) => file.path)).not.toContain('.env');
   expect(tree.files.map((file) => file.path)).not.toContain('src/link.txt');
 
-  // A tree asked for again within seconds reuses the listing instead of refreshing Git status, by
-  // the finders' clock however long the machine took in between.
   setSystemTime(new Date(Date.now() + 60_000));
 
   try {
@@ -616,7 +612,6 @@ const scanProgress = (isScanning: boolean) => ({
   value: { scannedFilesCount: 1, isScanning, isWatcherReady: !isScanning, isWarmupComplete: true },
 });
 
-// A finder whose watcher comes up only once the test lets it, and whose scan runs until it says.
 const comingUp = () => {
   const state = { up: false, scanning: false, asked: 0 };
 
@@ -761,8 +756,6 @@ it('answers a wait that a restart cuts short once the restarted watcher is up', 
   const asked = finders.changes(root);
   const { reindex, glob } = finder;
 
-  // The new file stays unlisted, and the watcher stays down, until the index starts over, which is
-  // what a save does when FFF won't show what it wrote.
   finder.reindex = (path) => {
     state.reindexed = true;
     indexes.letUp();

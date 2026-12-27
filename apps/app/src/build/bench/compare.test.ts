@@ -44,7 +44,6 @@ it('allows stream bytes 10%', () => {
 it('allows timings 20% or their floor, whichever is larger', () => {
   expect(regressed('lcp', 600, 720)).toBe(false);
   expect(regressed('lcp', 600, 721)).toBe(true);
-  // A 1 ms read doubling stays inside the server's 2 ms floor.
   expect(regressed('server', 1, 2)).toBe(false);
 });
 

@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Visor decides whether reports can run, since a missing DSN or environment variable overrides the toggle.
 struct ErrorReportsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore

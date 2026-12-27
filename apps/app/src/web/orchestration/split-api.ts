@@ -8,8 +8,6 @@ import { isStale, showInSnapshot } from '~/web/data/snapshots';
 
 import { REPOSITORY_INSTANCES_KEY } from './instances';
 
-// Each answer is the split as it stands, none once nothing's left of it, which the open
-// conversation shows at once.
 const useShowSplit = (key: string) => {
   const client = useQueryClient();
 
@@ -24,10 +22,6 @@ export const useSaveSplit = (key: string) =>
     onSuccess: useShowSplit(key),
   });
 
-/**
- * Starts the lines the owner sees, each a conversation of its own. When the agent proposed again
- * meanwhile, the server refuses, and the card reads the split afresh.
- */
 export const useStartSplit = (key: string) => {
   const client = useQueryClient();
 
@@ -38,7 +32,6 @@ export const useStartSplit = (key: string) => {
     onSuccess: useShowSplit(key),
     onError: (error) => {
       if (isStale(error)) void client.invalidateQueries({ queryKey: snapshotKey(key) });
-      // A part's instance may have stopped answering, or lost the repository, since the card asked.
       else void client.invalidateQueries({ queryKey: REPOSITORY_INSTANCES_KEY });
     },
   });

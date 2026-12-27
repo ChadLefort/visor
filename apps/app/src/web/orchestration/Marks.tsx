@@ -17,10 +17,6 @@ export const OrchestratorBadge: FC = () => (
   </span>
 );
 
-/**
- * Where a run came from; pressing it opens the conversation that started it, on its own instance
- * when that isn't this one.
- */
 export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }) => {
   const [, select] = useSelectedTicket();
   const elsewhere = useOpenOnInstance();
@@ -34,7 +30,6 @@ export const RunOfLink: FC<{ runOf: NonNullable<Ticket['runOf']> }> = ({ runOf }
       return;
     }
 
-    // One started before instances named their page falls back to the staged route.
     const path = instance.path ?? conversationPage('work', runOf.key);
 
     void elsewhere.open(instance.name, () => switchInstance(instance.url, path, instance.name));

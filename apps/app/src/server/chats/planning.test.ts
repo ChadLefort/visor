@@ -35,7 +35,6 @@ const fixture = async () => {
     await rm(directory, { recursive: true, force: true });
   });
 
-  // Like the engine: the link runs in the commit that would create the item.
   const admit = mock(
     async (input: Parameters<Engine['admit']>[0], _owner: OwnerPrincipal, link?: AdmissionLink) => {
       await f.root.commit(async (tx) => {

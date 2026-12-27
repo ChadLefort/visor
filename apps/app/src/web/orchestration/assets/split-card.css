@@ -1,5 +1,3 @@
-/* The split above the composer: a card like the suggested replies, its parts split by hairlines.
-   Beside the runs and the composer it keeps to a share of the height and scrolls. */
 @import '@visor/ui/assets/styles/media.css';
 .split-card {
   display: grid;
@@ -172,7 +170,6 @@
   }
 }
 
-/* Under a line that runs elsewhere: its workflow and model are only what this instance suggests. */
 .split-line-hint {
   flex-basis: 100%;
   margin: 0;

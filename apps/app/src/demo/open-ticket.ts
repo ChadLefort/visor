@@ -19,14 +19,12 @@ import { git } from './workspace';
 export const OPEN_TICKET = 'TEST-436';
 export const OPEN_TICKET_PULL = 135;
 
-/** The demo's board with Done on it and without the column before, so a window shows all of it. */
 export const OPEN_TICKET_BOARD: JiraBoard = {
   ...DEMO_JIRA_BOARD,
   stages: { ...DEMO_JIRA_BOARD.stages, '10006': 'merged' },
   columns: DEMO_JIRA_BOARD.columns.filter(({ name }) => name !== 'Ready to Release'),
 };
 
-/** What else is on it, so no column looks empty. */
 export const OPEN_TICKET_CARDS: DemoCard[] = [
   ['TEST-456', 'Label the emergency exits in every chamber', 'To Do', 'greg'],
   ['TEST-457', 'Show how long a test subject has waited', 'To Do', 'caroline'],
@@ -43,7 +41,6 @@ export const OPEN_TICKET_CARDS: DemoCard[] = [
   ['TEST-468', 'Fix the clock in the observation room', 'Done', 'greg'],
 ];
 
-/** The board's code as the ticket finds it, in the demo's repository from its first commit. */
 export const OPEN_TICKET_FILES = {
   'src/chambers.ts': `export type Chamber = {
   id: string;
@@ -229,7 +226,6 @@ export const BOARD_HOST = 'chamber-board.localhost';
 const boardAddress = (siteOrigin: string) =>
   `http://${BOARD_HOST}:${new URL(siteOrigin).port}/chambers`;
 
-/** The work on the ticket once it is started: short, and seen on its page from the first edit. */
 export const openTicketWork = (siteOrigin: string, openedPulls: OpenedPulls) => ({
   steps: {
     research: [],
@@ -328,7 +324,6 @@ const WITH_CAKE = { id: '09', state: 'ready', note: 'Cake delivered' };
 
 const BoardModuleSchema = z.object({ renderBoard: z.custom<(chambers: unknown) => string>() });
 
-/** What the board's own code draws, or nothing while one of its files is half written. */
 const drawBoard = async (root: string, chambers: unknown) => {
   const built = await Bun.build({ entrypoints: [join(root, 'src/board.ts')], throw: false });
   const code = await built.outputs[0]?.text();
@@ -370,7 +365,6 @@ new EventSource('/chambers/live').onmessage = ({ data }) => {
   });
 };`;
 
-/** The files its pull request changes, in the order they are worth reading. */
 const CHANGED = ['src/board.ts', 'styles/site.css'];
 
 const stylesIn = (root: string) => readFile(join(root, 'styles/site.css'), 'utf8');
@@ -422,10 +416,6 @@ const boardChanges = (
     { headers: { 'Content-Type': 'text/event-stream' } },
   );
 
-/**
- * The board as its own files have it: the repository's until the ticket has a worktree, and that
- * worktree's from then on, as a dev server started in it would serve them.
- */
 export const createBoardPreview = (repository: string) => {
   let root = repository;
   let watchers: FSWatcher[] = [];
@@ -460,7 +450,6 @@ export const createBoardPreview = (repository: string) => {
     prepared: (branch: string, workspace: string) => {
       if (branch === BRANCH) follow(workspace);
     },
-    /** The ticket's worktree, once its work has begun. */
     worktree: () => (root === repository ? undefined : { folder: root, branch: BRANCH }),
     page: () => boardPage(root, draw()),
     changes: (signal: AbortSignal) =>

@@ -14,7 +14,6 @@ test("hands off the default board's tickets whichever board this device follows"
     link: { linkedNow: async () => [], sharedChanged: () => {}, view: () => ({ linked: false }) },
     panels: {
       github: { readPulls: async () => pulls([]) },
-      // A board this device follows has nothing to hand off; only the default board does.
       jira: () => ({
         board: async (id?: number) => {
           asked.push(id);

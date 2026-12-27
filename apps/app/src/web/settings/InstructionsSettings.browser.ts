@@ -68,9 +68,6 @@ const check = (name: string, text: string): SubagentCheck => {
 
 type Sent = { path: string; body: Record<string, unknown> };
 
-// These type into CodeMirror, which needs Chrome; a file Visor can't write and a project's list
-// are in InstructionsSettings.test.tsx.
-
 test.use({ viewport: { width: 1280, height: 1000 } });
 
 type Backend = { instructions: InstructionsFile[]; subagents?: SubagentFile[] };
@@ -163,7 +160,6 @@ const open = async (page: Page, openFixture: OpenFixture, initial: Backend, at =
   const files = fakeFiles(initial);
 
   await openSettings(page, openFixture, `/settings/instructions${at}`, files.handleRequest);
-  // The editor itself, not the stand-in drawn while its code loads.
   await expect(page.locator('.cm-content[contenteditable]')).toBeAttached();
 
   return files;
@@ -177,7 +173,6 @@ const editor = (page: Page) => page.locator('.cm-content');
 const row = (page: Page, name: string) =>
   page.locator('a.instructions-row').filter({ hasText: name }).first();
 
-// A saved file opens on Preview, so typing goes to Write first.
 const type = async (page: Page, text: string) => {
   await page.getByRole('tab', { name: 'Write' }).click();
   await editor(page).focus();
@@ -438,7 +433,6 @@ test('Vim reaches the list, the open file and its actions, and steps through the
   openFixture,
 }) => {
   await open(page, openFixture, { instructions: [LINKED], subagents: [REVIEWER] });
-  // An edit, so the file's actions are there to land on.
   await type(page, 'Prefer short replies. ');
   await page.evaluate('setVimMode(true)');
   await page.locator('.settings-nav a.active').focus();
@@ -589,7 +583,6 @@ const fill = (page: Page) =>
     const main = document.querySelector('.settings-main');
     const card = document.querySelector('.instructions-panes');
 
-    // The editor sits in its place, a wrapper with no box, so focus mode can take it.
     const next = document.querySelector(
       '.instructions-editor > .markdown-editor-place',
     )?.nextElementSibling;

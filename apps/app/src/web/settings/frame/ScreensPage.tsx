@@ -142,7 +142,6 @@ const Center: FC<CenterProps> = (props) => {
           )
         }
         onDrop={onDrop}
-        // A room's cards show as the frame packs them, so they're placed there, not here.
         disabled={Boolean(packed)}
       />
       {packed && (

@@ -23,7 +23,6 @@ export const noticeConversation = (dashboard: Dashboard, path: string) =>
   dashboard.tickets.find((ticket) => notificationUrl({ ticket: ticket.key }) === path) ??
   dashboard.chats?.find((chat) => chatNoticePath(chat.key) === path);
 
-/** A wait in one of a conversation's runs omits actions, since they would target the conversation and not the run. */
 const categoryOf = (ticket: Ticket): ApnsCategory | undefined => {
   if (ticket.runsWaiting?.length && !needsOwnerDecision(ticket)) return undefined;
 
@@ -56,10 +55,6 @@ export const alertMessage = (notice: PushNotice, conversation?: Ticket): Alert =
   };
 };
 
-/**
- * Conversation notices omit actions because their keys belong to that instance, while notices carrying
- * an explicit category (such as blocked Rex panes) keep it so the phone can act directly on it.
- */
 export const relayedMessage = (notice: PushNotice, url: string, tag: string): Alert => ({
   collapseId: tag,
   content: {

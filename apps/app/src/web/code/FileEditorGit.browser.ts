@@ -1,4 +1,3 @@
-// In a real browser: what Git's HEAD has, beside the Code view's editor and under Space g.
 import type { Page } from '@playwright/test';
 import { line, status } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 
@@ -132,7 +131,6 @@ test('Space g B blames the line HEAD has, and what a commit says stays text', as
 
   await marksAre(page, CHANGED);
 
-  // The last line now is line 5 in HEAD, past the removed line above it.
   await keys(page, 'G gB');
   await expect.poll(() => popupText(page)).toContain('Fix the thing');
   expect(blames).toEqual(['5']);

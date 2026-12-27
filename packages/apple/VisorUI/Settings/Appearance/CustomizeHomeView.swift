@@ -3,7 +3,6 @@ import VisorKit
 
 struct CustomizeHomeView: View {
   @Environment(AppModel.self) private var app
-  // Cards turned off here, kept as rows until the page closes so a switch turns one back on.
   @State private var off: [HomeCard] = []
 
   private struct Row: Identifiable {

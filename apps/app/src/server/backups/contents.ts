@@ -26,7 +26,6 @@ const PI_ENTRIES = new Set([
   'prompts',
 ]);
 
-// The log, locks and sockets belong to the running backend, not to what it knows.
 const PROFILE_SKIPS = (entry: string) =>
   entry === 'backend.log' ||
   entry.startsWith('backend.log.') ||

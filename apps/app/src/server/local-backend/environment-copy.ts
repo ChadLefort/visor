@@ -169,10 +169,6 @@ export const readEnvironmentCopy = async (
   };
 };
 
-/**
- * Keeps `saved` for the next launch in place of `previous`, the item as the launch read it. When
- * it's changed since, as signing out or stopping the backend changes it, nothing is saved.
- */
 export const saveEnvironmentCopy = async (
   store: SecretStore,
   home: string,

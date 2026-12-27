@@ -26,7 +26,6 @@ const barsOf = (bar: Element) => {
     : [bar];
 };
 
-// Text fields keep typing, so h and l step past them; Tab still reaches them.
 const controlsOf = (bars: readonly Element[]) =>
   bars
     .flatMap((bar) => [...bar.querySelectorAll<HTMLElement>(CONTROL)])
@@ -38,7 +37,6 @@ const controlsOf = (bars: readonly Element[]) =>
         !control.parentElement?.closest(CONTROL),
     );
 
-// Reading order: rows from the top, each from the left. A control starts a row below the others'.
 const visualRows = (controls: readonly HTMLElement[]) => {
   const placed = controls
     .map((control) => ({ control, rect: control.getBoundingClientRect() }))

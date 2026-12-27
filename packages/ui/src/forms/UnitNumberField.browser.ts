@@ -68,7 +68,6 @@ test('keeps the + stepper still as the unit turns singular and plural', async ({
     await expect(chats.locator('.unit-number-unit [data-shown="true"]')).toHaveText(unit);
   };
 
-  // The fonts load after the first layout and change the width of the text beside the stepper.
   await page.evaluate(() => document.fonts.ready.then(() => document.fonts.status));
   await settled('0', 'days');
 

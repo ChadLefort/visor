@@ -11,7 +11,6 @@ const TABS: readonly { id: ToolTab; label: string }[] = [
   { id: 'mcp', label: 'MCP' },
 ];
 
-// Only the link to exactly this part is the router's active one; each names its own state.
 const ACTIVE = { exact: true, includeSearch: true, explicitUndefined: true };
 
 export const ToolTabs: FC<{ current: ToolTab }> = ({ current }) => (

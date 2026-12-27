@@ -31,8 +31,6 @@ const one = <T extends Element = HTMLElement>(selector: string) => {
 const textOf = (selector: string) =>
   [...document.querySelectorAll(selector)].map((item) => item.textContent ?? '');
 
-// The finder keeps the last search's rows up while the next loads, which can look the same, so
-// anything read from the rows or the count waits for the search to have finished.
 const settled = () => Boolean(document.querySelector('.finder-results:not([aria-busy])'));
 
 const replaceCount = () => (settled() ? textOf('.finder-prompt .finder-count').at(-1) : undefined);
@@ -122,7 +120,6 @@ const openIn = async (project: Project, { editingOff = false }: Options) => {
     });
   };
 
-  // Rows and the count may still be the last query's, so Enter waits for the button.
   const pressReplace = async () => {
     await waitFor(() =>
       expect(one<HTMLButtonElement>('.finder-prompt .button-primary').disabled).toBe(false),

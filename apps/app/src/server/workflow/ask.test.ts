@@ -144,7 +144,6 @@ test('repeated replies are refused and the agent carries on', async () => {
   expect(result?.error).toBe(true);
 });
 
-// As the live model did: the answer to the owner went in thinking, which nobody sees.
 const unwritten = () =>
   fauxAssistantMessage(
     [

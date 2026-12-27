@@ -13,7 +13,6 @@ export const temporaryHome = async () => {
   return { path, [Symbol.asyncDispose]: () => rm(path, { recursive: true, force: true }) };
 };
 
-/** A place on `home` whose clock moves a second every time it's read. */
 export const pretendPlace = (home: string): BackupPlace => {
   let seconds = 0;
 

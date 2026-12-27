@@ -6,7 +6,6 @@ import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture
 import { fixtureHistory, fixtureHome } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
-// Mid-afternoon in the page's zone: a week back from it marks seven midnights before Now.
 const NOW = Date.parse('2026-11-11T15:00:00Z');
 
 test.use({ ...FRAME_SCREEN, now: NOW });

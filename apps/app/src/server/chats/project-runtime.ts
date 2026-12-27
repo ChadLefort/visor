@@ -10,10 +10,7 @@ import { createProjectIcons } from './project-icon';
 export const createProjectActionsView = (projects: ProfileProjects) => {
   const projectIcons = createProjectIcons();
 
-  const optional = <Icon>(icon: Promise<Icon>) =>
-    icon.catch(
-      () => /* The project still opens when its optional icon cannot be read. */ undefined,
-    );
+  const optional = <Icon>(icon: Promise<Icon>) => icon.catch(() => undefined);
 
   return {
     ...projects,

@@ -15,11 +15,6 @@ type Field = keyof NonNullable<FrameHomeCall['data']>;
 
 type Call = { takes?: readonly Field[]; feature?: number };
 
-/**
- * One Home Assistant domain as the frame has it: what a card draws it as, and every service a frame
- * may call on it. A card offers a control only when its call is here and the entity's
- * `supported_features` include the call's bit, which is also what the server checks.
- */
 type Domain = {
   kind: FrameEntityOption['kind'];
   calls: Partial<Record<Service, Call>>;
@@ -104,7 +99,6 @@ const DOMAINS: Partial<Record<string, Domain>> = {
   scene: { kind: 'scene', calls: { turn_on: {} } },
   sensor: { kind: 'sensor', calls: {} },
   binary_sensor: { kind: 'binary_sensor', calls: {}, timed: true },
-  // A vacuum's calls reach its device's buttons, selects, switches and numbers through `part`.
   vacuum: {
     kind: 'vacuum',
     calls: {

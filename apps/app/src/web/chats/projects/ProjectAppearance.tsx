@@ -13,7 +13,6 @@ import * as z from 'zod/mini';
 
 import { projectStyle } from './project-style';
 import { ProjectIcon } from './ProjectIcon';
-// The preview is the sidebar's project row, drawn by its own rules.
 import '../assets/chat.css';
 
 type ProjectAppearanceProps = {

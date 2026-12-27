@@ -15,7 +15,6 @@ const logger = getLogger(['visor', 'council', 'worktrees']);
 
 const GIT_TIMEOUT = 120_000;
 
-// A fresh install can take a while on a large project.
 const INSTALL_TIMEOUT = 20 * 60_000;
 
 const exists = (path: string) =>
@@ -124,7 +123,6 @@ export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
   return (await git(['-C', path, 'rev-parse', 'HEAD'])).trim();
 };
 
-// Ported from the CLI's worktree preparation: the first lockfile found picks the installer.
 const INSTALLERS = [
   ['bun.lock', 'bun', ['install', '--frozen-lockfile']],
   ['bun.lockb', 'bun', ['install', '--frozen-lockfile']],
@@ -211,10 +209,6 @@ export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles
 
 const removed = new Set<string>();
 
-/**
- * Removes the worktrees of a run that ended without its coordinator cleaning up, as one that
- * faulted does, once in this process and in the background: it's found while reading.
- */
 export const removeOnce = (run: RunFiles & { id: string }) => {
   if (removed.has(run.id)) return;
 

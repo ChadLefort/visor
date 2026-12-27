@@ -53,7 +53,6 @@ import { tabMenu } from './tab-menu';
 import { useTabFileCommands } from './useTabFileCommands';
 import { isViewTab } from './view-tabs';
 
-// Agents commit and move files without telling the view, so tabs look again this often.
 const CHECK_MS = 15_000;
 const SCANNING_CHECK_MS = 2000;
 
@@ -68,8 +67,6 @@ type EditorTabsProps = {
   onReveal: (path: string) => void;
 };
 
-// The server reads a file it hasn't listed yet once it's on disk, so a refusal means it's gone. A
-// request that didn't get that far says nothing either way.
 const goneFiles = async (client: QueryClient, directory: string, paths: string[]) => {
   const read = await Promise.all(
     paths.map((path) =>
@@ -91,9 +88,6 @@ const useTabsTree = (directory: string) => {
 
   const treeKey = codeTreeOptions(directory).queryKey;
 
-  // The watch hears removals, but not a commit, which moves HEAD without touching a file; open
-  // editors read HEAD moves from this list's Git status. A list taken mid-scan can't close
-  // anything, and a scan ending sends no change, so it asks sooner then.
   const check = useQuery({
     ...codeTabsTreeOptions(directory),
     enabled: paths.length > 0,
@@ -127,7 +121,6 @@ const useRemovedFiles = ({ directory, file, onClosed }: EditorTabsProps) => {
   });
 
   useEffect(() => {
-    // Files missing from a partial list may still be there.
     if (!data || data.truncated || data.scanning) return;
 
     const missing = missingTabs(
@@ -319,7 +312,6 @@ const DiscardChanges: FC<DiscardProps> = ({ path, onCancel, onDiscard }) => (
 
 const useTabClosing = ({ directory, file, onClosed }: EditorTabsProps) => {
   const dirty = useDirtyDrafts();
-  // The tabs with unsaved changes still to ask about, the first one showing.
   const [asking, setAsking] = useState<string[]>([]);
   const isSaved = (path: string) => !isDraftDirty(draftKey(directory, path));
 
@@ -506,7 +498,6 @@ const useNativeTabs = ({
   );
 
   useEffect(() => {
-    // The app's list has files only; Git's views stay on the web.
     const files = paths.filter((path) => !isViewTab(path));
     const labels = tabLabels(files);
 
@@ -554,7 +545,6 @@ export const EditorTabs: FC<EditorTabsProps> = (props) => {
     closeAll,
   });
 
-  // A hidden scrollbar means nothing else shows where the open file is.
   useEffect(() => {
     bar.current
       ?.querySelector('[data-active]')

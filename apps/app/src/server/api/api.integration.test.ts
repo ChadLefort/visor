@@ -1171,7 +1171,6 @@ const proxyRateLimitTests = () => {
     expect((await attempt('10.0.5.41', credentials.password)).status).toBe(200);
     expect((await attempt('10.0.5.42', 'wrong', '10.0.5.40')).status).toBe(429);
 
-    // A program on this machine sending its own name, without the proxy's secret, is just loopback.
     const unsigned = (client: string) =>
       request(
         '/api/auth/sign-in',

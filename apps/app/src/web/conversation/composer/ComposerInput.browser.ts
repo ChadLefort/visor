@@ -2,9 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
-// Stays in a browser: it types into the CodeMirror composer and checks its sizes, scrolling and
-// native selection.
-
 const stateSchema = z.object({ text: z.string(), from: z.number(), to: z.number() });
 
 const state = async (page: Page) =>
@@ -31,7 +28,6 @@ test('a draft already over its limit can be cut down key by key but not grown', 
   const length = async () => (await text(page)).length;
 
   await expect.poll(() => page.evaluate('Boolean(window.setComposerContent)')).toBe(true);
-  // 20,010 characters against the composer's 20,000, as a restored draft can be.
   await page.evaluate(`window.setComposerContent('ab\\n' + 'x'.repeat(20007))`);
   await expect.poll(length).toBe(20_010);
   await content(page).focus();
@@ -167,7 +163,6 @@ test('typing, Markdown continuation, native selection and clipboard paste still 
   await paste(page, 'pnpm tsconfig\n**keep Markdown**');
   await expect.poll(() => text(page)).toBe('pnpm tsconfig\n**keep Markdown**');
 
-  // Neither the context menu nor a touch is cancelled, so the system's selection handles work.
   expect(
     await content(page).evaluate((element) => ({
       contextMenu: element.dispatchEvent(

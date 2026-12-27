@@ -15,7 +15,6 @@ import { RemoteChatsDoc } from './remote-chats';
 import { limitsOf, originOf, repositoryOf } from './start-chat-tool';
 import type { StartChatOn } from './start-chat-tool';
 
-/** The prompt stays for a retry; the page sees the rest. */
 type StoredHandOff = HandOff & { prompt: string; word?: OwnersMessage };
 
 export const HandOffsDoc = defineDoc<{ items: Record<string, StoredHandOff> }>({
@@ -62,7 +61,6 @@ type Attempt = {
   chat?: LinkedChat;
 };
 
-// Asks the instance to start the chat, or carry one on, keeping how it went either way.
 const attemptWith =
   ({ startOn, instance }: Pick<HandOffsOptions, 'startOn' | 'instance'>) =>
   async ({
@@ -152,8 +150,6 @@ const recordsWith = ({
   },
 });
 
-// Each instance a message mentions, then each chat on one it carries on, keeping any that already
-// started for this request. A chat carried on keeps the summary it had when it was started.
 const attemptAllWith =
   (attempt: ReturnType<typeof attemptWith>) =>
   (
@@ -193,11 +189,6 @@ const attemptAllWith =
 const shown = (handOffs: StoredHandOff[]) =>
   visibleHandOffs(Object.fromEntries(handOffs.map((handOff) => [handOff.id, handOff])));
 
-/**
- * Starting a message's chats on the linked instances it mentions, as the owner sends it. Each is
- * kept with how it went, so a chat that started isn't started again when the same message is
- * sent again, and one that didn't can be retried from its card.
- */
 export const createHandOffs = (options: HandOffsOptions) => {
   const attempt = attemptWith(options);
   const attemptAll = attemptAllWith(attempt);

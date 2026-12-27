@@ -3,10 +3,6 @@ import SwiftUI
 import VisorKit
 import WidgetKit
 
-// Home and Lock Screen widget views live here so VisorWidgets and VisorSnapshotTests render the
-// exact same views. VisorWidgets reloads ThemeStore before drawing so VisorSnapshotTests can hold
-// the theme it applies.
-
 struct NeedsYouWidgetView: View {
   let snapshot: WidgetSnapshot
   let family: WidgetFamily

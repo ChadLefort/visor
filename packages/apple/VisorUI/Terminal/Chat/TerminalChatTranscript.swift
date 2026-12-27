@@ -64,7 +64,6 @@ struct TerminalChatTranscript: View {
       .padding(.top, model.snapshot?.hasAgents == true ? 52 : 12)
       .padding(.bottom, Self.bottom)
       .background { EarlierPageKeeper(pages: model.earlierPages) }
-      // A page lands still, even when its snapshot also changes something the chat animates.
       .transaction(value: model.earlierPages) { $0.animation = nil }
     }
     .id(model.snapshot == nil)
@@ -123,7 +122,6 @@ struct TerminalChatTranscript: View {
       .padding(.top, 40)
     } else if let snapshot = model.snapshot {
       if model.canLoadEarlier || model.loadingEarlier {
-        // As tall loading or not, so the rows under it stay put as a page starts and stops loading.
         Color.clear
           .frame(height: 20)
           .overlay {

@@ -18,7 +18,6 @@ const ATTRIBUTES_LIMIT = 4000;
 const WHAT = 'Home Assistant tools';
 const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
-// The same services Hermes refused: each one runs code or reaches past the home itself.
 const BLOCKED_DOMAINS = new Set([
   'shell_command',
   'command_line',
@@ -44,7 +43,6 @@ const matches = (entity: EntityState, domain?: string, query?: string) => {
     .every((word) => text.includes(word));
 };
 
-// Without a filter the whole home is too long to read, so it's counted by domain instead.
 const listing = (states: EntityState[], units: HomeUnits, domain?: string, query?: string) => {
   const found = states.filter((entity) => matches(entity, domain, query));
 
@@ -97,7 +95,6 @@ type Args = Static<typeof PARAMETERS>;
 
 type Action = Args['action'];
 
-// What each action takes, so a field meant for another one is refused rather than ignored.
 const FIELDS: Record<Action, ReadonlySet<string>> = {
   list: new Set(['domain', 'query']),
   get_state: new Set(['entity_id']),

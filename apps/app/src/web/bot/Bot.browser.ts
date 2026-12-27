@@ -205,7 +205,6 @@ const open = async (
   return release;
 };
 
-// Box by box, to within a pixel, as text a digit wider or a subpixel edge can move a part that much.
 const expectSame = (loaded: Box[], loading: Box[]) => {
   expect(loaded).toHaveLength(loading.length);
   loaded.forEach((box, index) =>

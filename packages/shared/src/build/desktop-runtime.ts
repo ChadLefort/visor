@@ -1,4 +1,3 @@
-// launcher.c keeps native copies of the bundle identifier (desktop/identity.test.ts checks them).
 export const APP_NAME = 'Visor';
 export const MAC_APP = `${APP_NAME}.app`;
 export const WEB_APP_NAME = 'Visor Web';
@@ -52,7 +51,6 @@ export const DESKTOP_RUNTIME = {
     agentDesktop: 'agent-desktop',
     agentDesktopMac: 'agent-desktop-macos-helper',
   },
-  /** Tells the daemon its environment is already the one to run with, so it skips the login shell. */
   ownerEnvironmentReady: '--owner-environment-ready',
 } as const;
 

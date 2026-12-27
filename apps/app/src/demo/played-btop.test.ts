@@ -6,7 +6,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createPlayedBtop } from './played-btop';
 
-// Each line starts by going to its place.
 const LINE_START = new RegExp(`${String.fromCharCode(27)}\\[\\d+;1H`);
 
 const stops: (() => void)[] = [];
@@ -63,7 +62,6 @@ it.each(BUILT_IN_THEMES.map(({ id }) => id))(
     const { raw } = playing(97, 52, theme);
     const backgrounds = new Set(raw().match(/48;2;\d+;\d+;\d+/g));
 
-    // Only the selected process has one.
     expect(backgrounds.size).toBe(1);
   },
 );

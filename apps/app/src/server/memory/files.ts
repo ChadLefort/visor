@@ -131,7 +131,6 @@ export const createMemoryFiles = (directory: string, readLimits: () => Promise<M
 
   const read = (file: string) => readText(file).catch(() => '');
 
-  // One change at a time per file, so chats saving at once never drop each other's entries.
   const queues = new Map<string, Promise<unknown>>();
 
   const update = (file: string, change: (text: string) => string) => {

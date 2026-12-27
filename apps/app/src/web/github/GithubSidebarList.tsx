@@ -27,14 +27,12 @@ const useGithubSidebar = (handoffs: NeedsYouItem[]) => {
   const pulls = useQuery(pullsOptions);
   const covered = new Set(handoffs.flatMap((item) => item.pulls));
 
-  // The open page owns detail reads; this observer only keeps its cached PR in navigation.
   const current = useQuery({
     ...pullOptions(repository, Number(params.number) || 0),
     enabled: false,
   });
 
   const { query, setQuery, filter, setFilter } = useSidebarSearchState('github');
-  // A pull request just marked ready, turned back into a draft, closed or reopened shows so here too.
   const pending = usePendingStatus();
 
   const lists = githubSidebar(
@@ -134,7 +132,6 @@ const GithubListSkeleton: FC = () => {
   if (!sections) return <SidebarListSkeleton label="Reading GitHub" search={false} />;
 
   return (
-    // Laid out as the real sections are, straight in the list, so their margins fold the same.
     <div {...skeleton('Reading GitHub')}>
       {sections.map(({ rows, height }, index) => (
         // oxlint-disable-next-line react-doctor/no-array-index-as-key -- The remembered order is fixed.

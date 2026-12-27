@@ -48,7 +48,6 @@ const ScreensFoot: FC<{ layout: FrameLayout; change: CardProps['change'] }> = ({
       Edit screens
     </Link>
     <div className="sp-row sp-wrap sp-screens-controls">
-      {/* Each label and its choices stay on one row, together. */}
       <span className="sp-row sp-size">
         <span className="sp-label">Size</span>
         <Segmented

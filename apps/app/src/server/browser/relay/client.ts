@@ -57,8 +57,6 @@ const paneWindows = (member: Panes['member']) => {
   };
 };
 
-// A pane the host no longer has is dropped here too, so the chat can open one elsewhere. This is
-// the one place a host's pane-missing becomes a PaneMissing.
 const request = async <O extends PaneOperation>(
   { link, placed }: Panes,
   host: string,
@@ -116,7 +114,6 @@ const refreshHost = async (
     for (const conversation of batch) {
       const entry = asked.get(conversation);
 
-      // A pane still opening isn't in the host's answer yet.
       if (entry && (browsers[conversation] || entry.browser)) {
         remember(placed, conversation, entry, browsers[conversation] ?? null);
       }

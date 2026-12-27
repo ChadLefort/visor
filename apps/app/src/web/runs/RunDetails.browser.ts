@@ -114,8 +114,6 @@ const fitsWidth = (page: Page) =>
 
 const evidence = (page: Page) => page.locator('.evidence-panel');
 
-// A menu takes clicks and keys once focus is inside it: a popover's at once, a phone's sheet once
-// it has slid in.
 const menuSettled = async (page: Page) => {
   await expect(page.getByRole('menu')).toBeVisible();
 

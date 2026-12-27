@@ -5,7 +5,6 @@ import * as tabCommands from '@visor/editor/tab-commands';
 import { PhoneInputs, PhoneMessageSchema } from './phone-protocol';
 import fixtures from './phone-protocol.fixtures.json';
 
-// VisorKit's tests decode the same file into the app's own types.
 test('the fixture has every message the page posts, in the shape the app reads', () => {
   const types = fixtures.messages.map((message) => PhoneMessageSchema.parse(message).type);
 

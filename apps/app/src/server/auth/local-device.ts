@@ -76,7 +76,6 @@ export const verifyLocalDevice = async (
   options: DeviceOptions,
 ) => {
   try {
-    // Missing external proof must fail before consulting a platform identity provider.
     const uid = process.getuid?.();
 
     if (uid === undefined) return null;
@@ -98,13 +97,10 @@ export const verifyLocalDevice = async (
 
     return binding.id;
   } catch {
-    // An unreadable or invalid device binding never proves local ownership.
-
     return null;
   }
 };
 
-// The credential on disk must match a binding this owner holds before it may be removed.
 const requireOwnedBinding = (
   store: OwnedStore,
   ownerId: string,

@@ -9,7 +9,6 @@ export const ERROR_STATUS = {
   'incorrect-password': 400,
   'authentication-required': 401,
   'settings-conflict': 400,
-  // config.json doesn't read, so nothing may be saved over it until the owner fixes it.
   'settings-file-invalid': 422,
   'not-found': 404,
   'body-timeout': 408,
@@ -22,7 +21,6 @@ export const ERROR_STATUS = {
 
 export type ErrorCode = keyof typeof ERROR_STATUS;
 
-/** An expected request failure. Its wording never determines its status or identity. */
 export class RequestError extends Error {
   readonly status;
 

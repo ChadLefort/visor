@@ -90,8 +90,6 @@ const LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
 const production = (targets: Targets, env: string) => targets.production.includes(env) || undefined;
 
-// The newest tag until the owner picks another, so a fresh form only needs apps and places.
-// A deploy already sent from this page comes back as it was, so the plan beside it still matches.
 const useDeployForm = (options: DeployOptions, sent?: DeploySelection) => {
   const newest = options.tags[0] ?? '';
   const [envs, setEnvs] = useState<string[]>(() => sent?.envs ?? []);
@@ -102,7 +100,6 @@ const useDeployForm = (options: DeployOptions, sent?: DeploySelection) => {
 
   const groups = edited ?? [{ id: 1, tag: newest, apps: [] }];
 
-  // In one order, so the same choice always reads the same plan, columns and all.
   const chosenEnvs = new Set(envs);
 
   const selection: DeploySelection = {
@@ -403,7 +400,6 @@ const DispatchRow: FC<{
   );
 };
 
-// The plan by environment, in visor's order; original indexes keep streamed workflow results in place.
 const byEnvironment = (dispatches: DeployDispatch[]) => {
   const groups = new Map<string, { dispatch: DeployDispatch; index: number }[]>();
 
@@ -597,7 +593,6 @@ const PlanHeading: FC<PlanHeadingProps> = ({
 
 const Plan: FC<PlanProps> = ({ options, form, sent, dispatching, running, onDeploy, onAgain }) => {
   const plan = useQuery(deployPlanOptions(form.selection, form.complete));
-  // A deploy that went out shows the plan it was sent with, even once this one is gone or fails.
   const data = sent ?? (form.complete ? plan.data : undefined);
   const ready = Boolean(data?.dispatches.length) && !plan.isPlaceholderData && !plan.isFetching;
   const finished = Boolean(dispatching) && !running;
@@ -724,7 +719,6 @@ const DeployForm: FC<{ options: DeployOptions }> = ({ options }) => {
   const form = useDeployForm(options, deploy.selection);
   const [confirming, setConfirming] = useState(false);
   const plan = useQuery(deployPlanOptions(form.selection, form.complete)).data;
-  // Once a deploy goes out, its choice stays as it was until the owner plans another.
   const locked = deploy.running || Boolean(deploy.selection);
 
   return (

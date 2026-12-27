@@ -3,7 +3,6 @@ import { describe, expect, test } from 'bun:test';
 import type { Point } from '../cards/graph';
 import { plotAt, sensorDomain, sensorMarks, sensorStats } from './sensor';
 
-// 7:42 PM local, with readings every half hour back to 8 PM yesterday.
 const NOW = new Date(2026, 10, 12, 19, 42);
 
 const at = (hours: number, minutes = 0) => new Date(2026, 10, 12, hours, minutes).getTime() / 1000;

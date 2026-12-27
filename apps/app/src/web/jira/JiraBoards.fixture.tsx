@@ -34,8 +34,6 @@ const Root = () => {
 
 if (new URLSearchParams(location.search).has('vim')) setVimMode(true);
 
-// `?mapping` loads the workflow mapping and its styles first, as visiting Settings, Jira does: the
-// app never unloads a stylesheet, so the board has to look the same after it.
 if (new URLSearchParams(location.search).has('mapping')) await import('./WorkflowMapping');
 
 const root = createRootRoute({ component: Root });

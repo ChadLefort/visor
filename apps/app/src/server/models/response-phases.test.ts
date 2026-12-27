@@ -13,7 +13,6 @@ import { logResponsePhases } from './response-phases';
 
 type Phases = Parameters<NonNullable<Parameters<typeof logResponsePhases>[1]>['report']>[0];
 
-// A clock that moves 10 ms each time it's read, so every phase has a length to report.
 const ticking = () => {
   let now = 0;
 

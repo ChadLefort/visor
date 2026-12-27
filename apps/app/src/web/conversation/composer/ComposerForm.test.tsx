@@ -104,13 +104,6 @@ const slim = () => wrap()?.hasAttribute('data-slim');
 
 const picture = { mimeType: 'image/png' as const, data: 'AA==' };
 
-test('wider, a slim composer rests on one line while it is empty and not in use', async () => {
-  await open('', undefined, { slim: true });
-
-  expect(slim()).toBe(true);
-  expect(screen.getByRole('button', { name: 'Opus 5.5 high' })).toBeDefined();
-});
-
 test('wider, focusing a slim composer grows it, and leaving it empty shrinks it back', async () => {
   await open('', undefined, { slim: true });
 

@@ -70,7 +70,6 @@ if (!(await reuseWebBackend({ open: options.open }))) {
       // Streams send their own heartbeats; a run may take longer than Bun's default timeout.
       idleTimeout: 0,
       async fetch(request, server) {
-        // The API checks its own Host, keys and Origin, and pages and assets are checked here.
         if (isApiPath(new URL(request.url).pathname)) {
           return entry.fetch(request, {
             context: { clientAddress: server.requestIP(request)?.address },

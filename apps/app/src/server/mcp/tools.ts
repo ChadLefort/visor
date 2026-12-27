@@ -11,7 +11,6 @@ type Described = {
   sequential: boolean;
 };
 
-// Built once for each registration, which lives until Settings or a server change installs anew.
 const described = new WeakMap<ToolRegistration, Described>();
 
 const describe = (registration: ToolRegistration) => {

@@ -79,7 +79,6 @@ const screenRecords = async () => {
   ]);
 };
 
-// One still frame, then the stream stays open as a quiet simulator's does.
 const stillStream = (chunk: Uint8Array) =>
   new ReadableStream<Uint8Array>({ start: (controller) => controller.enqueue(chunk) });
 

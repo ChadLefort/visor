@@ -580,7 +580,6 @@
     padding: var(--space-4);
   }
 
-  /* The top bar already says Bot, so the page opens on what's useful. */
   .bot-panel:has(> .filter-bar) > .bot-panel-heading h2,
   .bot-panel:has(> .filter-bar) .bot-new-label {
     position: absolute;

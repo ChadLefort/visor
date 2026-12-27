@@ -253,7 +253,6 @@ type ResolvedModel = NonNullable<Awaited<ReturnType<typeof resolveAgentModel>>>;
 const SUBAGENT =
   'You are a subagent: the conversation that delegated to you reads your final answer. Only the primary conversation reports or changes the stage, prepares the workspace and its services, asks the owner and starts chats, so put anything for those in your answer.';
 
-// Where the primary prepared the work, since a subagent can't prepare it.
 const workplace = (item: StoredItem | null | undefined) => {
   if (!item?.workspace) return undefined;
 

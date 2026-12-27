@@ -250,7 +250,6 @@
     border-radius: 0;
   }
 
-  /* Full screen in the iPhone app, the close button stays clear of the status bar. */
   .checks-heading {
     align-items: flex-start;
     gap: var(--space-2);
@@ -415,8 +414,6 @@
   font: var(--text-xs) var(--mono);
 }
 
-/* A step's log opens to its full length and the step list scrolls, as GitHub's job view does: a
-   second scrollbar inside would sit under the list's own. */
 .step-log-panel .checks-log {
   flex: none;
   overflow: visible;

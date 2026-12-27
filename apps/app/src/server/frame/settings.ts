@@ -103,7 +103,6 @@ const applyFrameSettings = (current: FrameSettings, update: FrameSettingsUpdate)
   };
 };
 
-/** The layout with each of a camera's cards ringing or not; ringing is the default, so unset. */
 const withCameraRing = (layout: FrameLayout, camera: string, ring: boolean): FrameLayout => ({
   ...layout,
   tabs: layout.tabs.map((tab) => ({
@@ -122,10 +121,6 @@ const withCameraRing = (layout: FrameLayout, camera: string, ring: boolean): Fra
   })),
 });
 
-/**
- * The frame's settings, a small record beside the pairings in the profile's secrets store, like
- * the connectors' own. Listeners hear each saved change so open frames update at once.
- */
 export const createFrameSettings = (row: SecretRow) => {
   let cached: FrameSettings | undefined;
   const serial = createSerial();
@@ -159,7 +154,6 @@ export const createFrameSettings = (row: SecretRow) => {
     save: (update: FrameSettingsUpdate) => change(() => update),
     cameraRing: (camera: string, ring: boolean) =>
       change(({ layout }) => ({ layout: withCameraRing(layout, camera, ring) })),
-    /** The entity cards' entities as last read, for Home Assistant's frame snapshot to read synchronously. */
     pinned: () => (cached ? pinnedEntities(cached.layout) : []),
     areaIcons: (): Readonly<Record<string, FrameIconName>> => cached?.layout.areaIcons ?? {},
     cameras: () =>

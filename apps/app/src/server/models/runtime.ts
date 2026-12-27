@@ -70,7 +70,6 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
     // it can't be used meanwhile.
     executable: () => cliExecutable(),
     fallback: {
-      // The visor the app ships, when VISOR_CLI_PATH names one too old to read usage.
       fallback: () => {
         const { tools } = runningBundle();
 
@@ -194,7 +193,6 @@ const checkConversationModel = async (
   { harness, engine, modelState, modelAvailability }: ModelReadDependencies,
   key: string,
 ) => {
-  // One that isn't there is the send's to report.
   const conversation = await engine.conversationFor(key).catch(() => undefined);
 
   if (!conversation) return;

@@ -97,10 +97,6 @@ public final class LiveStream: Sendable {
     reconnect()
   }
 
-  /// Retries now, without waiting out the backoff, as on coming to the front or a network change,
-  /// and asks again for a stream Visor refused. A try that hasn't connected yet starts over, since
-  /// the network it started on may be gone. An open stream that has gone quiet is dropped once it
-  /// has been quiet too long.
   public func reconnect() {
     if wasRefused.value { return restart() }
 

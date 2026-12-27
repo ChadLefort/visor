@@ -82,7 +82,6 @@ test("a worker's worktree copies HEAD and the primary's uncommitted and untracke
   const { root, repo } = await fixtureRepo();
   const { path, base } = await makeWorker(root, repo, 1);
 
-  // Named after the end of the run's id, which differs per run where its start may not.
   expect(path).toBe(join(root, 'repo.worktrees', 'repo-council-abcdef-1'));
   expect(await readFile(join(path, 'a.txt'), 'utf8')).toBe('one\ntwo\n');
   expect(await readFile(join(path, 'untracked.txt'), 'utf8')).toBe('new\n');

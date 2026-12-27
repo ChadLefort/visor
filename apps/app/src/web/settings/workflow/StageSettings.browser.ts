@@ -9,9 +9,6 @@ import { serveSyntaxWorker } from '~/web/testing/syntax-worker.fixture';
 import { settingsFixture } from '../fixtures.test-utils';
 import { keepDraggedHeights, openSettings, openSettingsLayout } from '../settings-layout.fixture';
 
-// Stays in Chrome: Vim keys, the phone sheet and layout need a real page. Saving, importing and the
-// stage actions are in StageSettings.test.tsx, and the canvas's own drags in StageCanvas.browser.ts.
-
 const focused = (page: Page) => page.locator(':focus');
 
 const stageItem = (page: Page, name: string) =>
@@ -27,7 +24,6 @@ const workflowTab = (page: Page, name: string) =>
 const told = (page: Page) =>
   stageForm(page).locator('.stage-form-instructions .cm-content[contenteditable]');
 
-// A stage with instructions opens them on Preview, so these go to Write to type or measure the text.
 const write = (page: Page) => stageForm(page).getByRole('tab', { name: 'Write' }).click();
 
 const selected = (page: Page, name: string) =>
@@ -584,7 +580,6 @@ for (const [width, viewHeight] of [
     await expect(chip('Shipped not on the board')).toHaveAttribute('aria-pressed', 'true');
     await expect(chip('In QA')).toHaveAttribute('aria-pressed', 'false');
 
-    // Room for a finger on a phone, as Can go back to has.
     if (width < 760) expect(await height(chip('In QA'))).toBeGreaterThanOrEqual(44);
 
     await keepScreen(page, `statuses-board-${width}`);

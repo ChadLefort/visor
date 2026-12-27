@@ -10,7 +10,6 @@ export const handleLinkedSignIn = async (
 ) => {
   const search = new URL(request.url).searchParams;
   const claim = search.get('claim') ?? '';
-  // Only a page of this app, like a chat; anything else opens it at home.
   const next = search.get('next') ?? '';
 
   const headers = new Headers({

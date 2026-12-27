@@ -48,7 +48,6 @@ final class KeptPages {
   }
 }
 
-/// Tells a kept page whether it can be seen, so it stops animating and reading while another page is shown.
 struct PageSeen: ViewModifier {
   let shown: Bool
   @Environment(\.windowVisibility) private var window

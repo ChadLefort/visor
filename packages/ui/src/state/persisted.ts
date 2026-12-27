@@ -78,7 +78,6 @@ const broadcasting = (base: StateStorage): StateStorage => ({
   },
 });
 
-// Structural sharing keeps unchanged branches referentially equal so Zustand selectors don't re-render.
 const sharedWith = (before: unknown, after: unknown): boolean => {
   if (Object.is(before, after)) return true;
 
@@ -133,7 +132,6 @@ export const persistedStore = <T extends object>({
 
   const kept = storage === 'indexeddb' ? broadcasting(indexedDbStorage) : local;
 
-  // Guard against stale async IndexedDB rehydrations overwriting newer local edits.
   let edits = 0;
   let readFrom = 0;
   const stale = () => storage === 'indexeddb' && edits !== readFrom;
@@ -154,7 +152,6 @@ export const persistedStore = <T extends object>({
     }),
   );
 
-  // localStorage rehydration is synchronous, so another window's write is merged before the next setState.
   const catchUp = () => {
     if (storage === 'local' && localValue(key) !== seen) void store.persist.rehydrate();
   };

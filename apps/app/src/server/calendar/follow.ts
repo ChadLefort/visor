@@ -1,11 +1,6 @@
 import { parseDate, parseDateTime, toCalendarDateTime, toZoned } from '@internationalized/date';
 import type { CalendarEvent } from '@visor/shared/calendar/calendar';
 
-/**
- * Where a run scheduled once beside an event goes when the event moves, so "30 minutes before"
- * stays 30 minutes before. `at` is wall-clock time in the run's zone. Nothing moves when the event
- * keeps its start or changes between all-day and timed.
- */
 export const movedRun = (
   at: string,
   timeZone: string,

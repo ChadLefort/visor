@@ -211,7 +211,6 @@ test('an inline listbox keeps pane keys while Space still selects its options', 
 test('nested details panes are reachable on a long page that scrolls the document', async ({
   page,
 }) => {
-  // Like a pull request page: main-content runs far past the screen and its aside stays in view.
   await page.evaluate(() => {
     const main = document.querySelector<HTMLElement>('#main-content');
     const details = document.querySelector<HTMLElement>('#upper');
@@ -263,7 +262,6 @@ test('a self-scrolling region elsewhere does not take the active page’s motion
 });
 
 test('j scrolls a page body that is its own pane, but not from a side pane', async ({ page }) => {
-  // A pull request's feed: a pane inside main-content, which scrolls.
   await page.locator('#feed').evaluate((feed) => {
     feed.dataset.vimPane = '';
   });
@@ -276,7 +274,6 @@ test('j scrolls a page body that is its own pane, but not from a side pane', asy
   await typeSequence(page, 'gg');
   await expect.poll(() => scrollTop(page)).toBe(0);
 
-  // Chat details: an aside inside main-content keeps the page still.
   await page.evaluate(() => {
     const upper = document.querySelector('#upper');
 
@@ -289,7 +286,6 @@ test('j scrolls a page body that is its own pane, but not from a side pane', asy
   await typeSequence(page, 'jG');
   expect(await scrollTop(page)).toBe(held);
 
-  // Settings: the page is a pane, with no main-content around it, and the document scrolls.
   await page.locator('#main-content').evaluate((main) => {
     main.removeAttribute('id');
     main.style.height = '4000px';

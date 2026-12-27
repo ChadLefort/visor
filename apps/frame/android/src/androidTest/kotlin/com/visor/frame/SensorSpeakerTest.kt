@@ -81,7 +81,6 @@ class SensorSpeakerTest {
     val expected = listOf("shuffle_set{\"shuffle\":true}", "repeat_set{\"mode\":\"one\"}", "media_play_pause")
     runCatching { Device.waitOff("the three calls") { calls().size >= expected.size } }
     assertEquals(expected, calls())
-    // The fixture's home has no other speaker that groups, so Play on stays away.
     assertEquals(null, onMain { Device.text("Play on")?.takeIf { it.isShown } })
   }
 }

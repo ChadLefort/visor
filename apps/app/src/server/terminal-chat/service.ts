@@ -627,7 +627,6 @@ const emitSelectedSnapshot = async (
   );
 
   const parsed = model ? { ...enriched, model, messages } : { ...enriched, messages };
-  // A subagent's transcript is only read: what the pane asks is the session's to answer.
   const prompt = agent ? undefined : await blockedPrompt(state, parsed);
 
   if (isClosed()) return;
@@ -827,7 +826,6 @@ const startPaneFollower = (context: FollowerContext) => {
     status = nextStatus;
     screenReplies.follow(status);
 
-    // A blocked pane's prompt id comes from its transcript or screen, so the status alone won't do.
     if (!closed) void refresh();
   });
 
@@ -918,7 +916,6 @@ const peekTranscript = async (
 
   if (!read) return { harness, name: info.name, tools: [] };
 
-  // The chat view reads the same enriched transcript, so both see the same prompt.
   const parsed = adapter.enrich
     ? await adapter.enrich(read.parsed, {
         sessionId: match.selected.id,

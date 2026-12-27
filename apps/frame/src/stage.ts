@@ -30,10 +30,6 @@ const stageFit = (width: number, height: number) => {
   };
 };
 
-/**
- * Keeps the stage fitted to the window, for the page in a browser of any size. On the frame,
- * exactly 1280 by 800, it does nothing, so the WebView never composites a transform.
- */
 export const fitStage = (element: HTMLElement) => {
   const fit = () => {
     const { scale, x, y } = stageFit(window.innerWidth, window.innerHeight);

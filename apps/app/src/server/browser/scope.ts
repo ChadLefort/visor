@@ -14,11 +14,6 @@ import type { BrowserScopeResolver } from './tools';
 
 type ChromeScope = BrowserConfig & { owned: OwnedPages };
 
-/**
- * Opens with a pane, and in configured Chrome instead when the pane never appeared. A Chrome that
- * isn't running leaves the next call to try the pane again, and the agent hears that neither
- * browser was there, not only the one it never asked for.
- */
 const orChrome =
   (
     open: (url: string, signal?: AbortSignal) => Promise<string>,
@@ -89,14 +84,6 @@ const desktopScope = (
   };
 };
 
-/**
- * The browser a conversation's tools drive: the desktop app's pane, a pane on another linked
- * computer whose window shows this instance, or configured Chrome. Any site is open to every
- * conversation; general chats browse in Chrome's own profile, keeping sign-ins, with the agent's
- * vault logins, while others get a private context each. A conversation whose pane never
- * appeared, as when it isn't open in the window, uses configured Chrome until it has one, once
- * that Chrome has opened a page for it.
- */
 export const resolveBrowserScope = (
   desktopBrowsers: DesktopBrowsers,
   panes: ChatPanes,
@@ -119,7 +106,6 @@ export const resolveBrowserScope = (
 
     const endpoint = settings.chromeEndpoint;
 
-    // Configured Chrome, in Chrome's own profile for a general chat.
     const chrome = endpoint
       ? configuredChrome(endpoint, scope, api, toolContext, general)
       : undefined;

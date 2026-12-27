@@ -92,7 +92,6 @@ it('puts the workers side by side and the reviewers below, as Markdown', async (
   ).toEqual(['+42 -8, 3 files', '+0 -0, 0 files']);
   expect(within(table).getByText("Its dependencies didn't install.")).toBeTruthy();
   expect(screen.getByText('refusal').tagName).toBe('STRONG');
-  // No findings to tick on a council that made changes; the owner picks what lands instead.
   expect(screen.queryByRole('checkbox')).toBeNull();
 
   await user.click(screen.getByRole('tab', { name: 'Reviewer 2' }));

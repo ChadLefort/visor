@@ -52,7 +52,6 @@ const provider = (
     auth: {
       ...(oauth ? { oauth: { name, loginLabel: oauth } } : {}),
       ...(apiKey ? { apiKey: { name: `${name} API key`, login: () => {} } } : {}),
-      // Like Claude Code's: found where its own tool keeps it, so Pi has no login to run.
       ...(ambient ? { apiKey: { name: `${name} login` } } : {}),
     },
     getModels: () =>
@@ -80,9 +79,7 @@ const PROVIDERS = [
     models: [],
   }),
   provider('fireworks', 'Fireworks', { apiKey: true, models: ['fireworks-model'] }),
-  // A provider Visor can't read usage for, offered only while it's signed in.
   provider('groq', 'Groq', { apiKey: true, models: ['openai/gpt-oss-120b'] }),
-  // A custom provider from models.json, with an id setup's routes don't take.
   provider('LM_Studio', 'LM Studio', { apiKey: true, models: ['local'] }),
 ];
 
@@ -235,8 +232,6 @@ test('a second start while the first is still loading replaces it, and the answe
   const second = Promise.withResolvers<void>();
   let calls = 0;
 
-  // The first start's runtime comes only once the second has asked for one, so the second begins
-  // before the first has a flow.
   const login = createModelLogin({
     runtime: async () => {
       calls += 1;

@@ -53,7 +53,6 @@ const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: 
   const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
   const content = contentOf(sync, previous);
 
-  // An ended activity takes no more pushes; a failed end is tried again next time.
   if (!content) {
     return (
       (await input.send(
@@ -135,8 +134,6 @@ const startActivities = async (
 
   const { pending } = sync;
 
-  // A phone's activity token arrived, or what its start showed is over, so a phone whose start
-  // never came back can have the next one.
   for (const [device, sent] of pending) {
     if (input.activities.some((activity) => activity.device === device) || !contentOf(sync, sent)) {
       pending.delete(device);
@@ -218,7 +215,6 @@ const takeStock = (
     if (status !== 'running') {
       stock.since.delete(id);
     } else if (stock.statuses.get(id) !== 'running') {
-      // Already running at the first look: the last update is the best guess at when it began.
       stock.since.set(id, first ? Date.parse(updatedAt) || input.now : input.now);
 
       if (!first) began.add(id);

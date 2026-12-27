@@ -15,17 +15,12 @@ export type Visit = z.infer<typeof VisitSchema>;
 
 const HistorySchema = z.object({ visits: z.array(VisitSchema) });
 
-/**
- * The pages the pane has shown. It stays in localStorage rather than IndexedDB, since the address
- * bar reads it as it opens, and it's capped at a hundred visits.
- */
 const browserHistory = persistedStore<z.infer<typeof HistorySchema>>({
   key: BROWSER_HISTORY_KEY,
   defaults: { visits: [] },
   schema: HistorySchema,
 });
 
-// One address per page, so `localhost:3000` and `localhost:3000/` are the same visit.
 const normalized = (url: string) => URL.parse(url)?.href ?? url;
 
 export const addressHistory = (): Visit[] => {
@@ -42,7 +37,6 @@ export const addressHistory = (): Visit[] => {
   });
 };
 
-/** A page the pane showed; what was typed isn't kept, since it may only redirect here. */
 export const rememberAddress = (address: string, title = '', favicon?: string) => {
   if (!/^https?:/.test(address)) return;
 

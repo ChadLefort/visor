@@ -45,7 +45,6 @@ private struct BacklogCase: Decodable {
   let issues: [JiraIssue] = try fixture("jira-board.json")
   let subtasks: [JiraIssue] = try fixture("jira-subtasks.json")
 
-  // TEST-452 is Ready for QA, in Code Review with its parent, so it counts on the parent's card.
   #expect(board.subtaskCards(issues: issues, subtasks: subtasks).map(\.key) == ["TEST-453", "TEST-454", "TEST-455"])
   #expect(subtasks.first?.parent?.key == "TEST-450")
 }
@@ -140,7 +139,6 @@ private struct BacklogCase: Decodable {
   #expect(highlight.foreground == "#abb2bf")
   #expect(first.first == CodeHighlight.Token(text: "import", color: "#C678DD", style: 0))
   #expect(first.map(\.text).joined() == "import { readCart } from './cart';")
-  // The emoji is two UTF-16 units, as the server counted it, so the runs still land on the text.
   #expect(commented.map(\.text).joined() == comment)
   #expect(commented.last { $0.text.contains("Expired") }?.italic == true)
   #expect(highlight.tokens(line: 1, text: "added later") == [.init(text: "added later", color: "#abb2bf", style: 0)])

@@ -73,7 +73,6 @@ test("one face's center is the focus, as shares of the photo", async () => {
 });
 
 test('a big face counts more than a small one far behind it', async () => {
-  // A 400 by 400 face on the left and a 40 by 40 one on the right: 100 times the area.
   const focus = await focusOf(
     [face([100, 300, 500, 700]), face([1300, 300, 1340, 340])],
     LANDSCAPE,
@@ -95,7 +94,6 @@ test('a face found before the photo was turned upright is turned with it', async
   const portrait = { id: asset(2), width: 3000, height: 4000 };
   const found = [face([300, 450, 500, 650], 4000, 3000)];
 
-  // Near the top left of the stored image, so near the top right once turned clockwise.
   expect(await focusOf(found, portrait, 6)).toEqual([0.817, 0.1]);
   expect(await focusOf(found, portrait, 8)).toEqual([0.183, 0.9]);
 
@@ -232,7 +230,6 @@ test("recent photos carry their faces' focus as album photos do", async () => {
 });
 
 test('a key without face.read still lists the photos, and stops asking after the first refusal', async () => {
-  // More photos than are asked about at once, so asking on after the refusal would show.
   const fake = fakeImmich({ facesStatus: 403, photos: 12 });
   const immich = open(await directory(), fake);
 
@@ -277,11 +274,9 @@ test('one photo failing to answer is skipped, not the rest, and asked again less
   await cache.focus(photos);
   await cache.settled();
   expect(cache.refused()).toBe(false);
-  // The photo after them still has its answer: no faces and no subject, so the default.
   expect(await cache.focus(photos)).toEqual(new Map([[asset(3), [0.5, 0.4]]]));
   expect(askedOf(asset(1))).toBe(1);
 
-  // An hour on they're asked again, then two hours after that, never sooner.
   for (const [wait, times] of [
     [30, 1],
     [30, 2],
@@ -321,14 +316,12 @@ test("a photo without faces is cropped around its subject, worked out once for t
   await cache.settled();
   expect(await cache.focus([photo])).toEqual(new Map([[asset(3), [0.3, 0.7]]]));
 
-  // Asked about faces again a day on, the subject is kept.
   time.pass(24 * 60 * 60_000);
   await cache.focus([photo]);
   await cache.settled();
   expect(asked(fake.requests)).toHaveLength(2);
   expect(looked).toEqual([asset(3)]);
 
-  // Edited, its thumbnail changes, so its subject is worked out again.
   const edited = { ...photo, thumbhash: 'edited' };
 
   await cache.focus([edited]);

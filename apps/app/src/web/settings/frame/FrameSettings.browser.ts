@@ -587,8 +587,6 @@ const unpaired: typeof frameView = {
   immich: { configured: false, searchRefused: false, facesRefused: false },
 };
 
-// On a phone the cards' sentences wrap by the fixture's own words, so only the bench, on the demo's
-// usual frame, checks that width.
 for (const [width, height] of [[1440, 900]] as const) {
   test(`Settings, Frame keeps the wall, where it shows and each card in place while it loads, at ${width}px`, async ({
     page,

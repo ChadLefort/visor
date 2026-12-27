@@ -189,7 +189,6 @@ const GithubHeader: FC<GithubHeaderProps> = ({
       {login && <span className="page-title-detail">@{login}</span>}
       {!login && readingLogin !== undefined && <LoginBone login={readingLogin} />}
     </div>
-    {/* Deploy reads visor, with nothing to filter or refresh here. */}
     {tab !== 'deploy' && (
       <div className="page-actions">
         <PageSearch
@@ -483,7 +482,6 @@ type GithubFiltersProps = {
   onChange: (changes: Partial<GithubSearch>) => void;
 };
 
-// A state only another tab has, still in the address, isn't one of this tab's choices.
 const known = (show: GithubSearch['show'], options: readonly MenuOption[]) =>
   listOf(show).filter((id) => options.some((option) => option.id === id));
 
@@ -641,7 +639,6 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploy
   return (
     <>
       {query.error && <QueryErrorNotice query={query} />}
-      {/* Known from the address, so it holds its line while the lists load. */}
       {history.length > 0 && !query.error && (
         <p className="panel-muted">
           The {tab === 'all' ? EVERY_PULL_LIMIT : AUTHORED_PULLS_LIMIT} most recently updated{' '}
@@ -651,7 +648,6 @@ const GithubLists: FC<GithubListsProps> = ({ tab, lists, filtered, shape, deploy
       {query.isPending && shape && (
         <ListSkeleton label="Reading GitHub" shape={shape} pull={tab !== 'actions'} />
       )}
-      {/* Rows wait for every chosen list, so history that failed never leaves open work alone. */}
       {tab === 'actions' ? (
         <RunGroups
           runs={query.loaded ? lists.shownRuns : []}
@@ -693,7 +689,6 @@ const useRememberShapes = ({ tab, lists, filters, deploys }: Remembered) => {
       ? { mine, review, all }
       : undefined;
 
-  // After every render, as the lists change with filters as well as reads; only a change is stored.
   useEffect(() => {
     rememberShapes({ tab, login, counts: known, deploys, list });
   });

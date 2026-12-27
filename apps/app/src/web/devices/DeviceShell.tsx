@@ -32,11 +32,6 @@ export const DeviceShell: FC<ShellProps> = ({
   </div>
 );
 
-/**
- * A home screen's worth of bones while the screen loads: the island, a grid of app icons and the
- * dock, breathing in a wave from the top. `delay` waits a beat before showing them, as other
- * skeletons do, for a wait that's usually too quick to see.
- */
 export const ScreenBones: FC<{ children?: ReactNode; delay?: boolean }> = ({ children, delay }) => (
   <div className="device-bones" data-skeleton={delay ? '' : undefined}>
     <span className="bone device-bone-island" aria-hidden="true" />

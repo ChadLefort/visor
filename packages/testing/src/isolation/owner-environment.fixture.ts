@@ -1,8 +1,6 @@
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 
-// Started by isolation.test.ts with a made-up owner's environment: what this test process and
-// the children it starts each way see, for that test to look through.
 test('reports the environment it and its children start with', async () => {
   const report = {
     process: Object.entries(process.env).map(([name, value]) => `${name}=${value}`),

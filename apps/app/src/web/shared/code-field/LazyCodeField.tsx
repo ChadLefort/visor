@@ -7,8 +7,6 @@ import './assets/code-field.css';
 
 const Field = preloadable(() => import('./CodeField').then((module) => module.CodeField));
 
-// The field's own shape while its code loads, a number for each line beside the text, so nothing
-// around it moves when it arrives.
 const FieldStandIn = ({ label, language, value, placeholder, isInvalid }: CodeFieldProps) => {
   const numbers = Array.from({ length: value.split('\n').length }, (_, at) => at + 1);
 

@@ -17,10 +17,6 @@ import type { Devices } from './service';
 const DeviceParam = z.object({ id: DeviceIdSchema });
 const VideoQuery = z.object({ format: VideoFormatSchema });
 
-/**
- * The screen lasts as long as the session that opened it, and holds its request open until it
- * ends, so a page going away still cancels it.
- */
 const ownerStream = (body: ReadableStream<Uint8Array>, request: Request, hooks: StreamHooks) => {
   const reader = body.getReader();
   let owned: ReturnType<typeof ownStream> | undefined;

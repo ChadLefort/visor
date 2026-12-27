@@ -37,7 +37,6 @@ class FrameSetupTest {
     assertEquals("https://192.0.2.20:8443/frame/#pair=$pairing", setup.pairUrl())
     assertEquals("https://192.0.2.20:8443/frame/", FrameSetup.pageUrl(setup.origin))
 
-    // Padding, whitespace and escapes are all valid base64url JSON.
     val padded = Base64.getUrlEncoder().encodeToString(
       "{ \"v\": 2, \"url\": \"https:\\/\\/192.0.2.2\", \"fingerprint\": \"$pin\", \"code\": \"a b\\u0063+0123456789abc\" }".toByteArray(),
     )

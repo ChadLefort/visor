@@ -36,9 +36,6 @@ const judged = (phone: ApnsDevice, verdict: CredentialVerdict | undefined): Apns
   return accepted;
 };
 
-// What the relay said of each phone's credential, by its token: a refusal marks it so the phone
-// attests again, and a delivery clears a mark, as after a wrong secret is deployed and then put
-// back. A credential the phone has replaced since the push went out stays as it is.
 export const noteCredentials = async (
   state: PushState,
   verdicts: ReadonlyMap<string, CredentialVerdict>,

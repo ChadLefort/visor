@@ -22,8 +22,6 @@ const moved = (range: Range, tr: Transaction) => ({
 const holdsCursor = ({ open, close }: TagPair, head: number) =>
   (open.from <= head && head <= open.to) || (close.from <= head && head <= close.to);
 
-// Held across the edit so that a name taken down to nothing, as `ciw` does, still has its partner,
-// and until the cursor leaves it.
 const activePair = StateField.define<TagPair | null>({
   create: () => null,
   update: (value, tr) => {

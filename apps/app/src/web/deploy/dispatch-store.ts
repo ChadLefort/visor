@@ -56,10 +56,8 @@ export const startDispatch = async (
       dispatchStore.setState(({ dispatching }) => ({ dispatching: withEvent(dispatching, event) }));
     });
 
-    // The stream ended without visor's summary, so some workflows may not have reported.
     if (!finished) failed(LOST);
   } catch (error) {
-    // Refused before it streamed, nothing started; a stream that broke may have started some.
     if (error instanceof ApiError) failed(errorText(error));
     else if (!finished) failed(LOST);
     else failed(errorText(error));

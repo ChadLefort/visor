@@ -2,8 +2,6 @@ import AppIntents
 import SwiftUI
 import VisorKit
 
-// These run in the app, where the session is. The widget extension doesn't build them.
-
 struct NeedsYouIntent: AppIntent {
   static let title: LocalizedStringResource = "What Needs You"
   static let description: IntentDescription? = IntentDescription(

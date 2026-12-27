@@ -122,7 +122,6 @@ const ChatChip: FC<ChatChipProps> = ({ conversation, onSelect }) => (
 
 type ProjectChipProps = { path: string; projects: readonly Project[] };
 
-// The project in its own icon and colour, tinted as a coloured project's chats are.
 const ProjectChip: FC<ProjectChipProps> = ({ path, projects }) => {
   const project = projects.find((item) => item.path === path);
 
@@ -173,12 +172,10 @@ export const TodoRowChips: FC<TodoRowChipsProps> = ({
   const repeat = repeatLabel(todo.repeat);
   const work = state?.work;
   const working = work && 'key' in work ? work.key : undefined;
-  // The conversation Start made shows as its progress beside the row, not twice.
   const keys = new Set(todo.conversationKeys?.filter((key) => key !== working));
   const linked = conversations.filter((item) => keys.has(item.key));
   const series = todoSeries(todo);
 
-  // A repeating todo's schedules show on the occurrence still open, not on those completed.
   const runs =
     todo.completedAt && todo.repeat
       ? []

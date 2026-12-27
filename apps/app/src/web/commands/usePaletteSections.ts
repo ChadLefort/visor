@@ -201,8 +201,6 @@ export const usePaletteSections = (category: PaletteCategory, query: string) => 
     },
   ];
 
-  // Typing looks for a conversation first; with nothing typed, what can be done comes sooner. Jira
-  // and GitHub answer last, so they go below and the rows above don't move when they arrive.
   const sections = query.trim()
     ? [chats, tickets, ...archived, projects, ...actions, ...search.sections]
     : [chats, ...actions, tickets, projects];

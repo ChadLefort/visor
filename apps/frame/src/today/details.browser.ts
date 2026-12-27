@@ -35,7 +35,6 @@ test('an event opens as a card over Today, closed by its button or a tap outside
 
   await expect(card).toBeVisible();
   await expect(
-    // Four hours on, which is tomorrow late in the evening.
     card.getByText(/^(Today|Tomorrow), \d{1,2}:\d{2}(\s[AP]M)? to \d{1,2}:\d{2}\s[AP]M$/),
   ).toBeVisible();
   await expect(card.getByText(/^In \d/)).toBeVisible();

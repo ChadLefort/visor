@@ -127,7 +127,6 @@ export const startFixtureServer = () => {
   const server: Server<undefined> = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,
-    // An open stream stays open as long as the test keeps it.
     idleTimeout: 0,
     fetch: async (request) => {
       const { pathname } = new URL(request.url);

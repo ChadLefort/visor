@@ -10,7 +10,6 @@
     box-shadow 120ms;
 }
 
-/* A ring after Tab; with Vim on it always shows, in the mode's color. */
 :root[data-tab-focus] .composer:focus-within,
 .composer[data-vim]:focus-within {
   outline: var(--focus-ring);
@@ -308,7 +307,6 @@
   bottom: calc(100% + 6px);
   left: 0;
   z-index: 20;
-  /* The room above the composer that's on screen; the menu scrolls inside rather than the page. */
   max-height: min(320px, var(--menu-room, 320px));
   margin: 0;
   padding: var(--space-1);
@@ -363,7 +361,6 @@
     display: none;
   }
 
-  /* A row fits the menu: the name shortens last, and the description gives way first. */
   .slash-menu,
   .mention-menu [role='listbox'] {
     overflow-x: hidden;
@@ -470,7 +467,6 @@
   color: var(--purple);
 }
 
-/* Shell mode always shows its ring, in magenta, so a command never looks like a message. */
 .composer:has(.composer-editor[data-bash]):focus-within {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);
@@ -552,7 +548,6 @@
     padding: 10px var(--space-2) 10px var(--space-1);
   }
 
-  /* With no + before it, the text keeps clear of the pill's round end. */
   .composer-row > .composer-editor:first-child .cm-content {
     padding-left: var(--space-4);
   }

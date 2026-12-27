@@ -94,7 +94,6 @@ class WebFrame(
 
   fun destroy() {
     handler.removeCallbacksAndMessages(null)
-    // The native screens take over with the page's cookie, in case the page paired the frame.
     origin()?.let(::takeWebCookie)
     destroyWeb()
   }

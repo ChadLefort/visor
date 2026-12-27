@@ -10,10 +10,6 @@ import type { PeerRunDependencies } from './peer-runs';
 import type { Peer } from './peer-starts';
 import { bundleReply } from './run-bundle';
 
-/**
- * The branch a moved run carries its work on with, for the instance it moves to: only that
- * instance may fetch it, and only the branch the move recorded, from this instance's repository.
- */
 export const movingBundle = async (
   dependencies: PeerRunDependencies,
   caller: Peer,

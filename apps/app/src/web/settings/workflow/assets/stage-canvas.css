@@ -189,7 +189,6 @@
 }
 
 .stage-node-tag {
-  /* A tag reads as one, like Waits for Start, even where it's wider than its stage. */
   padding: 1px 6px;
   white-space: nowrap;
   border: 1px solid var(--border-strong);
@@ -240,7 +239,6 @@
   opacity: 0.5;
 }
 
-/* Lines anchor to these; nobody sees or presses them. */
 .stage-node .react-flow__handle.stage-node-anchor {
   width: 1px;
   min-width: 0;

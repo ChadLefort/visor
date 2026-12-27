@@ -32,15 +32,12 @@ import '@xyflow/react/dist/base.css';
 const NODE_TYPES = { stage: StageNode, add: AddNode };
 const EDGE_TYPES = { line: StageLine };
 
-// Room above for the arcs over the first row, and never larger than the stages are drawn.
 const FIT: FitViewOptions = {
   padding: { top: '132px', right: '24px', bottom: '24px', left: '24px' },
   maxZoom: 1,
   minZoom: 0.3,
 };
 
-// On load and after Tidy up the stages show at full size: the canvas grows with its rows rather
-// than shrinking the text. Fit to view, pressed by hand, may zoom out.
 const FIT_FULL_SIZE: FitViewOptions = { ...FIT, minZoom: 1 };
 
 const ARIA_LABELS: Partial<AriaLabelConfig> = {
@@ -56,9 +53,6 @@ const MOVABLE_ARIA_LABELS: Partial<AriaLabelConfig> = {
     'Press Enter to pick this stage. Once it is picked, the arrow keys move it.',
 };
 
-// How the canvas takes the pointer and keys. Plain wheel and trackpad scrolling scroll the page;
-// pinch, or Ctrl and the wheel, zoom. Keys that would fight Vim's or delete a stage are off: Remove
-// stays in the form.
 const VIEWPORT = {
   preventScrolling: false,
   zoomOnScroll: false,
@@ -268,8 +262,6 @@ const CanvasSection: FC<SectionProps> = ({ width, error, ...props }) => {
       aria-label="Pipeline"
       aria-describedby={hintId}
       data-setting-id="stages.list"
-      // A pane of its own, so Ctrl+J and Ctrl+K step between the file actions, the stages and the
-      // picked stage's form, whose Markdown editor would otherwise keep every key.
       data-vim-pane
     >
       <CanvasBar

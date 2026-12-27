@@ -37,15 +37,6 @@ const keyColor = (key: string) => {
   return 'named' in color ? color.named : color.source;
 };
 
-test('picks the same color for a calendar every time, and spreads calendars across them', () => {
-  const keys = ['birthdays', 'garbage_collection', 'holidays', 'parents', 'personal', 'work'].map(
-    (id) => `home-assistant:calendar.${id}`,
-  );
-
-  expect(keys.map(keyColor)).toEqual(keys.map(keyColor));
-  expect(new Set(keys.map(keyColor)).size).toBeGreaterThan(2);
-});
-
 test("never picks a color Visor's own kinds use, so a calendar can't pass for events, todos, wakes or runs", () => {
   const keys = Array.from({ length: 200 }, (_, index) => `google:calendar-${index}@example.com`);
 

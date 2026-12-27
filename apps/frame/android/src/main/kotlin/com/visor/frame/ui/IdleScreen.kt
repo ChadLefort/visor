@@ -46,7 +46,6 @@ class IdleScreen(
     private set
 
   init {
-    // No ground behind the photos, which cover the screen; the photo view paints one until the first.
     ui.bind(view) {
       view.background = if (dark) ColorDrawable(it["night"]) else null
       photos.emptyColor = it["bg"]
@@ -149,7 +148,6 @@ class IdleScreen(
     if (panel.width == 0) return null
     val from = IntArray(2).also(view::getLocationInWindow)
     val at = IntArray(2).also(panel::getLocationInWindow)
-    // Its slide in isn't over yet: where it comes to rest.
     val x = (at[0] - from[0]).toFloat()
     val y = (at[1] - from[1]).toFloat() - panel.translationY
     val w = panel.width.toFloat()

@@ -1,4 +1,3 @@
-/// The file a diff's list marks: the one last picked until the reader scrolls, then the topmost one on screen.
 public struct MarkedFile: Sendable {
   public private(set) var path: String?
   private var shown: Set<String> = []

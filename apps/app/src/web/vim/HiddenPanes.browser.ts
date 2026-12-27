@@ -1,5 +1,3 @@
-// In the app's shell: a pane hidden and shown again, like the collapsed sidebar, sits between the
-// panes around it again, however focus moved while it was gone.
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '~/web/shell/sidebar-routes-page.fixture';
@@ -21,7 +19,6 @@ const landedIn = async (page: Page, selector: string) => {
   }
 };
 
-// The sidebar folds and unfolds with a short animation, which the press waits out.
 const sidebarToggle = (page: Page, name: string) => ({
   click: async () => {
     await page.locator(RAIL).getByRole('button', { name, exact: true }).click();
@@ -33,7 +30,6 @@ const sidebarToggle = (page: Page, name: string) => ({
 
 test('the sidebar shown again is between the rail and the page', async ({ page, openSidebar }) => {
   await openSidebar('?vim', { width: 1280, height: 900 });
-  // The fixture's routes draw nothing, so the page gets something to focus.
   await page.locator('main').evaluate((main) => {
     main.insertAdjacentHTML('beforeend', '<button id="in-page">In the page</button>');
   });

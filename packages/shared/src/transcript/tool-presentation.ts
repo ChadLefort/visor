@@ -30,7 +30,6 @@ const parse = (text: string): unknown => {
   }
 };
 
-// A summary only needs the start, so a long running output isn't scanned whole on every update.
 const short = (text: string) => {
   const line = withoutTerminalEscapes(text.slice(0, 2000)).replaceAll(/\s+/g, ' ').trim();
 
@@ -167,7 +166,6 @@ const fileView = ({ roles, path, fields, edit, changes, error }: FileViewOptions
   const onFile = roles.reading || roles.writing || roles.editing;
 
   return {
-    // Lines count from the file's own start: a read from where it began.
     startLine: roles.reading ? (offset ?? 1) : undefined,
     file: onFile ? { path, line: edit?.line ?? offset } : undefined,
     edits: changes.length ? { path, changes, applied: !error, patch: edit?.patch } : undefined,

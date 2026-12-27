@@ -222,7 +222,6 @@ const IssueFeed: FC<IssueFeedProps> = ({ issue, reply }) => (
         onReply={() => reply.quote(replyDraft(comment))}
       />
     ))}
-    {/* The owner's comment, written in Markdown with @mentions that Jira notifies. */}
     <FeedComposer
       reply={reply}
       post={(body) =>

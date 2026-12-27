@@ -178,12 +178,9 @@ const intoDashboard = (dashboard: Dashboard, item: Ticket, archived: boolean): D
   const without = (rows: Ticket[]) => rows.filter((row) => row.key !== item.key);
   const browser = before?.browser;
 
-  // A row the dashboard lists says whether it was archived; one it doesn't list was.
   const changed = (before ? isArchived(before) : true) !== archived;
   const step = changed ? (archived ? 1 : -1) : 0;
 
-  // As the backend keeps it, a conversation with its browser open stays, marked archived, so its
-  // tabs keep their pages.
   const shown = archived && !browser ? [] : [browser ? { ...item, browser } : item];
 
   const placed = (rows: Ticket[]) =>
@@ -218,11 +215,6 @@ const moveConversation = (client: QueryClient, item: Ticket) => {
 
 const archiveOne = (input: ArchiveRequest) => call(archiveApi.archive.$post({ json: input }));
 
-/**
- * Archives or brings back one conversation or several. Each answer moves its row between the
- * dashboard and the archived list; a failure reads the dashboard again, since the others may have
- * landed.
- */
 export const useArchiveConversations = () => {
   const client = useQueryClient();
 

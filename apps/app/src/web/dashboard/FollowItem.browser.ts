@@ -2,10 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// A conversation that changes kind under the owner, like a chat taking on stages through an
-// @workflow mention, moves to its new address in place: the same page, draft and focus, with no
-// list shown on the way. Runs a chat proposed stay a chat's runs whatever the chat becomes.
-
 const FIXTURE = new URL('./FollowItem.fixture.tsx', import.meta.url);
 
 type Where = { path: string; entries: number };

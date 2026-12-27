@@ -81,8 +81,6 @@
       }
     }
 
-    /// With the file open, turns Edit files in Visor off, as another device would, and types: the open editor must
-    /// keep the file as it is. Then turns it on and types and saves, all without the page loading again.
     func editLive(_ path: String) async throws {
       guard let web = session.shownWebView else { throw BenchFailure("Code has no web view.") }
 
@@ -150,8 +148,6 @@
       guard await page(loads) == "1" else { throw BenchFailure("The editor page loaded again to take the setting.") }
     }
 
-    /// Shift+H and Shift+L in Vim's normal mode step through the editor's tabs and wrap at the ends, as on the web:
-    /// the app leaves them to the editor, unlike Ctrl+H and Ctrl+L.
     func tabKeys() async throws {
       let tabs = session.editor.tabs.map(\.path)
 
@@ -162,7 +158,6 @@
       session.open(first)
       try await frames.until("Code didn't show \(first).", within: 5) { self.session.editor.active == first }
 
-      // The keys step the editor's tabs with the keys in the editor and in the tree alike.
       for (key, expected, inTree) in [
         ("h", last, false), ("l", first, true), ("l", tabs[1], false), ("h", first, true),
       ] {
@@ -458,7 +453,6 @@
         .max { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
     }
 
-    /// Whether a click in the middle of what `view` shows lands on it, which a place kept behind the shown one fails.
     private func reaches(_ view: NSView) -> Bool {
       let shown = view.convert(view.visibleRect, to: nil)
 

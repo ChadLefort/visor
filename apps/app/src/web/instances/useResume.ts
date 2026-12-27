@@ -8,8 +8,6 @@ import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { framedNavigate, inInstanceFrame, installedApp, tellFramePage } from './frame';
 import { openedAtHome, readResume, rememberPage } from './recovery';
 
-// Opened at home, the app goes back to its last page. Opened at a page, like a chat from a notice,
-// it keeps that one, since a first load brings no route change.
 const startAt = (router: ReturnType<typeof useRouter>) => {
   const here = `${location.pathname}${location.search}`;
   const { page } = readResume();
@@ -25,10 +23,6 @@ const startAt = (router: ReturnType<typeof useRouter>) => {
   if (!new URLSearchParams(location.search).has(INSTANCE_QUERY)) rememberPage(here);
 };
 
-/**
- * The installed app keeps track of its page and opens there again. Framed by another instance's
- * app, this one tells that app instead, which keeps it with the instance.
- */
 export const useResume = () => {
   const router = useRouter();
   // oxlint-disable-next-line visor/comments -- its history has the window's address, whichever pane that page is in

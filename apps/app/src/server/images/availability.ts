@@ -11,8 +11,6 @@ export const hasImageLogin = async () => {
 
     return logins.some(({ providerId, type }) => providerId === IMAGE_LOGIN && type === 'oauth');
   } catch {
-    // Unreadable credentials must not advertise image generation as available.
-
     return false;
   }
 };

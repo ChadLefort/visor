@@ -15,7 +15,6 @@ export const rowOf = (state: EditorState, line: number) => {
   const folds = foldedRanges(state);
   let { from, to } = doc.line(line);
 
-  // Folds can follow each other along a row, as `} else {` has them.
   for (let grew = folds.size > 0; grew;) {
     grew = false;
     folds.between(from, to, (foldFrom, foldTo) => {
@@ -66,10 +65,6 @@ export const rowsBetween = (state: EditorState, one: number, other: number) => {
   return last - first - hidden;
 };
 
-/**
- * The line a comment on this line sits under. Folded, that's the fold's last, so a comment stays in
- * sight just below its fold, and a box that's being written never goes away.
- */
 export const lineBelowFold = (state: EditorState, line: number) =>
   line < 1 ? line : rowOf(state, Math.min(line, state.doc.lines)).last;
 
@@ -137,10 +132,6 @@ const foldTheme = EditorView.theme({
   },
 });
 
-/**
- * Folding, with its own column left of the line numbers: the plus on a number reaches past their
- * right side, where a fold's marker would sit under it.
- */
 export const folding: Extension = [
   foldGutter({
     markerDOM: foldMarker,

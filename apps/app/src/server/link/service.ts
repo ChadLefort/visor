@@ -323,7 +323,6 @@ const changeGroup = async (state: LinkState, asked: Change) => {
   return current;
 };
 
-// Anything missing or malformed reads as not sent, so a bad invite answers as a used-up one.
 const AcceptSchema = z
   .object({ token: z.string().optional().catch(undefined), member: z.unknown() })
   .catch({ member: undefined });
@@ -334,7 +333,6 @@ const accept = (state: LinkState, input: unknown) =>
     const { token, member } = AcceptSchema.parse(input);
     const joining = parseJoining(member);
 
-    // Checked first, so a bad address doesn't use up the invite.
     if (current && (!joining || joining.url === current.self)) {
       throw new RequestError('invalid-request', 'Send the joining instance’s address.');
     }
@@ -465,7 +463,6 @@ const remove = async (state: LinkState, url: string | undefined) => {
       return;
     }
 
-    // Leaving never waits on the leader: it's told, and this instance forgets the group either way.
     if (removed === current.self) {
       await askLeader(state, current, { change: 'remove', url: removed }).catch(
         (error: unknown) => {

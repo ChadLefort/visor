@@ -111,7 +111,6 @@ test('refuses a PNG too big to draw before allocating it', () => {
   expect(() => decodePng(png(4097, 1, 6, [[0, 0, 0, 0, 0]]))).toThrow('1 to 4096 pixels a side');
   expect(() => decodePng(png(0, 1, 6, [[0]]))).toThrow('1 to 4096 pixels a side');
 
-  // A header that undersells its rows can't inflate past what it said.
   const bomb = png(1, 1, 6, [Array.from({ length: 1_000_000 }, () => 0)]);
 
   expect(() => decodePng(bomb)).toThrow();

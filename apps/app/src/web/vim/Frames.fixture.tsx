@@ -20,9 +20,6 @@ const at = (left: number, top: number, width: number, height: number): CSSProper
 
 const fill: CSSProperties = { display: 'block', width: '100%', height: 40 };
 
-// The workspace with a page narrower than the top bar: the top bar holds its overview, so moves from
-// it start at the focused control, and main-content holds the page's header and list. With
-// `?details`, a details pane sits in main-content below the top bar's far end, far down.
 const App = () => {
   useVimNavigation();
 

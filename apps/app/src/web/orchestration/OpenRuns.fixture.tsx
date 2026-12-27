@@ -31,17 +31,9 @@ import '@visor/ui/assets/styles/typography.css';
 import '@visor/ui/assets/styles/tokens.css';
 import '@visor/ui/assets/styles/components.css';
 
-// The whole workspace, sidebar, conversation and Runs panel, on a split with a run here and one on
-// Tower, as the server lists them, open at `?at=`. `?split=` picks whose split it is and its run's
-// kind, from SPLITS.
 const container = document.getElementById('root');
 const params = new URLSearchParams(location.search);
 
-/**
- * `chat`: a project chat, which stays a chat while its runs are staged work. `staged`: a chat that
- * took on stages, with a run that's a plain chat. `ticket`: a ticket's split with a staged run.
- * `ticket-chat`: a ticket's split with a run that's a plain chat.
- */
 const OPEN_RUN_SPLITS = {
   chat: { orchestrator: 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f', chat: true, runChat: false },
   staged: { orchestrator: 'chat-5b0d6f1e-2c3a-4d8e-9f10-1a2b3c4d5e6f', chat: false, runChat: true },
@@ -170,7 +162,6 @@ if (container) {
     history: createMemoryHistory({ initialEntries: [at] }),
   });
 
-  // Every page the router set out for, so a test sees a press go once and nowhere after.
   const visited: string[] = [];
 
   router.subscribe('onBeforeNavigate', ({ toLocation }) => visited.push(toLocation.pathname));

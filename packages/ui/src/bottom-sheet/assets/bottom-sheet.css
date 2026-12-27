@@ -10,7 +10,6 @@
   backdrop-filter: var(--overlay-blur);
 }
 
-/* The sheet slides on React Aria's oversized scroller, which must never show a scrollbar. */
 .bottom-sheet-overlay [data-sheet-scroll]::-webkit-scrollbar {
   display: none;
 }

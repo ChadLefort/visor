@@ -47,13 +47,11 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     draftProblem(state, todoDraftProblem(state.values)),
   );
 
-  // Completing or starting from the dialog saves a new revision, and a repeat moves the due date.
   const follow = (updated: Todo) => {
     setRevision(updated.revision);
     form.setFieldValue('due', todoDateTime(updated.dueAt, form.state.values.timeZone));
   };
 
-  // Start sends the todo as saved, so changes made here save first, keeping the dialog open.
   const save = async () => {
     const saved = await actions.mutateAsync({
       action: 'edit',

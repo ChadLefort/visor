@@ -228,7 +228,6 @@ const ModelSearch: React.FC<ModelSearchProps> = ({ onDismiss }) => {
   const keys = usePickerKeys({ onClose: () => onDismiss?.() });
 
   return (
-    // Phones skip focusing it, so the keyboard doesn't cover the list on open.
     <SearchField
       className="model-search-field"
       aria-label="Search models"

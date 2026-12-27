@@ -16,7 +16,6 @@ export type ProviderResult = {
   name: string;
   status: 'success' | 'error' | 'not-configured';
   limits: UsageLimit[];
-  /** Balances, spend and the like, which are never a share of a limit. */
   readings?: ProviderUsageReading[];
   errorMessage?: string;
   detail?: string;
@@ -25,7 +24,6 @@ export type ProviderResult = {
   retryAfterSeconds?: number;
   signInRequired?: boolean;
   errorReason?: ProviderUsageErrorReason;
-  /** Set when a re-check failed: when the limits kept from the last good read were read. */
   staleObservedAt?: string;
   accountName?: string;
 };

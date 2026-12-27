@@ -3,8 +3,6 @@
   color: var(--stage-text);
 }
 
-/* Compact sidebar rows show a Jira icon in the status's color in front of the key, as the pull
-   request list does; full cards show the badge instead. The row is reversed, so it comes last. */
 .jira-ticket-mark {
   display: none;
 }

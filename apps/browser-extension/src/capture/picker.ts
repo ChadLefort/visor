@@ -6,7 +6,6 @@ export const installPicker = (
   policy: {
     maxHtml: number;
     expiresAt: number;
-    // EXTENSION_PICK_LIMITS, passed in since the page gets no imports.
     limits: { text: number; selector: number; styleValue: number };
   },
 ) => {

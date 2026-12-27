@@ -12,7 +12,6 @@ export const ModelOptionSchema = z.object({
   name: z.string(),
   contextWindow: z.nullable(z.number().check(z.gt(0))),
   thinkingLevels: z.array(ThinkingLevelSchema),
-  /** Whether the model has a fast mode: quicker answers for about twice the usage. */
   fast: z.optional(z.boolean()),
 });
 
@@ -27,7 +26,6 @@ export const AgentSettingsSchema = z.object({
 
 export type AgentSettings = z.infer<typeof AgentSettingsSchema>;
 
-/** A model to use; without a thinking level, the instance running it picks one the model has. */
 export const ModelChoiceSchema = z.object({
   provider: AgentSettingsSchema.shape.provider,
   modelId: AgentSettingsSchema.shape.modelId,

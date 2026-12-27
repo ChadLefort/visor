@@ -84,8 +84,6 @@ type SaveAll = {
 };
 
 export const saveAllFiles = async ({ folder: directory, paths, file, onSaved }: SaveAll) => {
-  // A second go now would send the same edits from a revision about to go out of date, and that
-  // reads as a change on disk.
   if (saving.has(directory)) return undefined;
 
   const outcomes = await saveInTurn(directory, paths, onSaved);

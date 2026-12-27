@@ -19,7 +19,6 @@ import type { StoredItem } from './documents';
 
 const MAX_LINES = 100;
 
-// From the call, so running it again after a restart finds what it already left.
 const callKey = (api: Pick<ToolExecutionApi, 'callId' | 'conversationId'>) =>
   `c-${createHash('sha256').update(`${api.conversationId}:${api.callId}`).digest('hex').slice(0, 16)}`;
 
@@ -153,7 +152,6 @@ const createAction = async (
   return `Left comment ${id} on ${lines.path}:${lines.line}.`;
 };
 
-/** None of it touches a file, so stages don't limit it. */
 export const createCommentTool = (finders: CodeFinders, confinement: Confinement) =>
   defineTool({
     ...toolRegistration('comment'),

@@ -164,7 +164,6 @@ test("a chat's checks come from the worktree its agent made for the linked ticke
   expect(await checkoutFor({ ...chat, linkedTicket: { key: 'PROJ-8' } })).toBe(repo);
 });
 
-// The first command a CI read for `pull` would run, stopped there.
 const firstCommand = async (item: Record<string, unknown>, pull?: string) => {
   const commands: string[][] = [];
 
@@ -202,7 +201,6 @@ test('another linked pull request’s checks read its head from GitHub, and one 
     linkedPulls: [{ number: 3, url: functions }],
   };
 
-  // The current one reads the worktree's own branch first.
   expect((await firstCommand(item)).command?.[0]).toBe('git');
 
   expect((await firstCommand(item, functions)).command).toEqual([

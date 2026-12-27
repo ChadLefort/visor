@@ -51,7 +51,6 @@ export const relinkGeneralChats = async (
   }, context);
 };
 
-// One pruner per profile, started once and kept by Pi Durable from then on.
 export const ensureChatPruner = async (
   harness: Harness,
   root: Conversation,

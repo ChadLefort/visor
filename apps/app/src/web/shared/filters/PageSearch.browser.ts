@@ -253,7 +253,6 @@ test.describe('on a desktop', () => {
     });
   }
 
-  // The rest is in PageSearch.test.tsx; this taps the desktop status menu's items where they show.
   test('Jira status items take a tap where they show, and the menu stays open for more at 1280px', async ({
     page,
     openFixture,

@@ -84,7 +84,6 @@ const DEPLOYS = WORKFLOW_RESTRICTIONS.deploy;
 
 const MERGES = WORKFLOW_RESTRICTIONS.merge;
 
-// Re-running a deploy sends it again, so a re-run goes ahead only once GitHub says what started it.
 const RERUN_DEPLOY =
   'That run is a deploy, which agents never re-run. The owner deploys from the Deploy tab.';
 
@@ -97,10 +96,6 @@ const DEPLOY_EVENTS = new Set(['workflow_dispatch', 'repository_dispatch']);
 const apiProblem = (script: string) =>
   apiCalls(script).some((call) => API_DEPLOYS.test(call)) ? DEPLOYS : undefined;
 
-/**
- * Agents re-run CI, like a flaky check, but never a deploy: each run the command re-runs is looked
- * up first, and one GitHub can't vouch for isn't re-run.
- */
 export const rerunBlock = async (
   script: string,
   cwd: string | undefined,
@@ -119,10 +114,6 @@ export const rerunBlock = async (
   return undefined;
 };
 
-/**
- * A push that names no branch, or only HEAD, sends the one checked out, so that branch is looked
- * up first, and a push whose branch can't be read doesn't go.
- */
 export const pushBlock = async (
   script: string,
   cwd: string | undefined,
@@ -140,7 +131,6 @@ export const pushBlock = async (
 
     if (branch && DEFAULT_BRANCHES.has(branch)) return DEFAULT_PUSH;
 
-    // A repository's default can have any name, like `develop`.
     const remote = await defaultBranch(push.dir);
 
     if (remote && (branch === remote || push.targets.includes(remote))) return DEFAULT_PUSH;
@@ -256,12 +246,10 @@ export const forbiddenCommand = (
   jiraWritable: boolean,
   workflow: WorkflowConfig,
 ) => {
-  // Every rule below reads the script's commands, so one it can't read could break any of them.
   const problem = unreadable(script);
 
   if (problem) return unreadableBlock(problem);
 
-  // There's one desktop, and work runs side by side in worktrees, so driving its apps stays in chats.
   if (invocations(script, 'agent-desktop').length) return COMPUTER_USE;
 
   if (

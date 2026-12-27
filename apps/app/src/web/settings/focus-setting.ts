@@ -25,12 +25,10 @@ export const focusSetting = (root: HTMLElement, id: string) => {
 
   const target = focusable(found) ?? found.querySelector<HTMLElement>(FOCUSABLE);
 
-  // A control that's off while its data loads gets focus once it's on.
   if (!found.checkVisibility() || (!target && found.matches(':disabled, :has(:disabled)'))) {
     return false;
   }
 
-  // Shown is done, even with nothing to focus, so a later change can't take focus away.
   found.scrollIntoView({ block: 'center' });
   target?.focus({ preventScroll: true });
 

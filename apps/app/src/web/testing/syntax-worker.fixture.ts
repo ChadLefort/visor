@@ -9,10 +9,6 @@ const worker = Bun.build({
   target: 'browser',
 });
 
-/**
- * Serves the syntax worker a page asks for beside its script, which only Vite would have built, so
- * code fields and the shell composer color what's typed.
- */
 export const serveSyntaxWorker = async (page: Page) => {
   const built = await worker;
   const script = built.outputs.find((output) => output.path.endsWith('.js'));

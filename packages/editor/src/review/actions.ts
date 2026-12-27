@@ -183,8 +183,6 @@ type Rejecting = {
   changes: readonly ReviewChange[];
 };
 
-// Unsaved typing stays unsaved, and any change it reached into stays as typed, unlike the file.
-// Each change is where it's got to since the write began, which typing may have moved.
 const landOnEdits = (
   session: FileSession,
   view: EditorView,
@@ -275,7 +273,6 @@ const writeRejected = async (
       path: session.path,
       text: rejectedLines(saved, rejecting.changes).join(session.crlf ? '\r\n' : '\n'),
       revision: await revisionToSaveOver(session),
-      // Back exactly as they were, without a formatter's opinion.
       format: false,
     });
 
@@ -361,8 +358,6 @@ const lookBack = async (session: FileSession, view: EditorView) => {
   const text = session.saved.toString();
   const stored = await readBaseline(session.key);
 
-  // Anything that's happened since has its own say, a write that's landed meanwhile included: it
-  // records what's been seen itself, which this text would now be older than.
   if (session.view !== view || session.revision !== revision) return;
 
   if (stored === undefined) void writeBaseline(session.key, text);
@@ -389,7 +384,6 @@ const lookBack = async (session: FileSession, view: EditorView) => {
 export const lookBackOnOpen = (session: FileSession) => {
   const { view } = session;
 
-  // Anything from the first look is about what's cached, so a deleted file checks for itself.
   if (session.status.gone) void refreshFromDisk(session);
 
   if (!view || readDraft(session.key)) return () => {};

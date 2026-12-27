@@ -47,7 +47,6 @@ it("lists what the chat's own tools and the token's tier both allow, and nothing
     named('todos'),
     named('hand_off'),
     named('vault'),
-    // A harness has its own, a workflow's mean nothing outside it, and one unknown to the catalog stays in.
     named('bash'),
     named('checklist'),
     named('generate_image'),

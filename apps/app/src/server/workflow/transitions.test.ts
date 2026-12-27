@@ -80,8 +80,6 @@ test('the default workflow names no particular project, ticket key or command', 
   expect(prompts).not.toMatch(/d[e]ssa|\ba[p]-\d|visor verify|visor-cli/i);
 });
 
-// Stage prompts tell the agent to read skills by name, so the default's have to ship with the
-// release, from the repository's generic skills, so the default stands on its own.
 test('every skill the default stage prompts name ships with every release', async () => {
   const release: { skills: string[] } = await Bun.file(
     join(import.meta.dir, '../../../desktop/release.json'),

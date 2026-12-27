@@ -26,12 +26,9 @@ export type SectionShape = z.infer<typeof SectionShapeSchema>;
 type SidebarShape = {
   needs: NeedsShape;
   lists: Record<string, SectionShape[]>;
-  /** Whether the top bar's project opened a menu of the others, which there are two or more for. */
   projectMenu: boolean;
 };
 
-// Until it's seen once, Needs you is full, the usual case, no view has lists to remember and
-// there's one project, as when the first is added.
 const shape = persistedStore<SidebarShape>({
   key: 'visor:sidebar:shape',
   defaults: {
@@ -77,7 +74,6 @@ export const useRememberNeeds = (settled: NeedsShape | undefined) => {
   }, [rows, more, dismissed]);
 };
 
-// A hidden element, like a folded list or a sidebar a phone doesn't show, takes no room.
 const shown = (element: Element) => element.getClientRects().length > 0;
 
 const room = (element: Element) => {
@@ -92,7 +88,6 @@ const room = (element: Element) => {
   );
 };
 
-// The heading's own words, without the count beside them, which can change by the next load.
 const headed = (element: Element): SectionShape => {
   const toggle = element.querySelector('[data-list-toggle]') ?? element;
 
@@ -133,12 +128,6 @@ const readSections = (content: Element) => {
   return sections;
 };
 
-/**
- * A list of `section`s that each open on their own heading, like GitHub's repositories: the room and
- * rows under each heading, whose words are the list's data rather than fixed, so they aren't kept.
- * The room runs from under the heading's margin to the section's end, where the last row's margin
- * folds into the next heading's.
- */
 export const readHeadedSections = (list: Element) =>
   [...list.querySelectorAll(':scope > section')].map((section): SectionShape => {
     const heading = section.querySelector(':scope > [data-list-heading]');

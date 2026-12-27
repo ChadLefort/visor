@@ -12,7 +12,6 @@ import type { Todo } from '../todos/todo-list';
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const GRACE = 5 * MINUTE;
-// A todo notifies only when it comes due, not when it's made or found already overdue.
 const DUE_NOTICE = 10 * MINUTE;
 
 export const CalendarNeedTargetSchema = z.discriminatedUnion('kind', [
@@ -392,10 +391,6 @@ export const nextCalendarNeed = (input: CalendarNeedsInput) => {
   );
 };
 
-/**
- * Synced todos' and Visor events' reminders a linked instance leaves to the leader, which alone
- * fires them. `away` says the leader isn't answering, so what's held now waits here.
- */
 export type HeldReminders = { todos: boolean; events: boolean; away: boolean };
 
 export type ReminderSwitches = {
@@ -423,14 +418,6 @@ export const heldNow = (input: CalendarNeedsInput, switches?: ReminderSwitches) 
     (need) => need.notify && switchedTo(need, switches) && isHeld(need, switches?.held),
   );
 
-/**
- * The needs to notify about now, for one place that sends reminders over time: those that notify,
- * as the owner's switches allow (all, without switches), less those held for the leader. One held
- * while the leader is away waits past its usual moment until this instance no longer holds it, as
- * when it's made lead, then notifies late for as long as it's still in Needs you: a todo until
- * it's completed, an event until five minutes after it starts. One a leader answers for again is
- * that leader's, so it stops waiting here.
- */
 export const createReminderQueue = () => {
   const waiting = new Set<string>();
 

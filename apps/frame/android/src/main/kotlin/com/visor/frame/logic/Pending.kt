@@ -14,7 +14,6 @@ class Pending(private val settleMs: Long = FrameWire.HOME_SETTLE_MS) {
     return if (held.from == actual && now < held.until) held.value else actual
   }
 
-  /** With [untilMatch] (e.g. a slider whose earlier updates are still arriving), only a matching value replaces the held one. */
   fun number(key: String, actual: Double?, now: Long, untilMatch: Boolean = false): Double? {
     val held = numbers[key] ?: return actual
     if (now >= held.until) return actual

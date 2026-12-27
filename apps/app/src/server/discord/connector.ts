@@ -28,7 +28,6 @@ import type { DiscordHome, DiscordReplyInput, DiscordReplyTask } from './reply-t
 
 const logger = getLogger(['visor', 'discord']);
 
-/** Which chat each DM or thread talks to; a DM moves on to a new chat after `/new`. */
 const discordDoc = ownerDoc<{ channels: Record<string, string> }>('durable.discord', () => ({
   channels: {},
 }));
@@ -73,7 +72,6 @@ const gatewayAbort = (error: unknown) =>
 type Connector = {
   options: ConnectorOptions;
   status: DiscordStatus;
-  /** Messages take turns choosing their chat, so two first DMs at once don't start two chats. */
   conversing: Promise<unknown>;
   owner?: Promise<string | undefined>;
   seen: Set<string>;
@@ -139,20 +137,16 @@ const isOwner = async (connector: Connector, author: string) => {
   return false;
 };
 
-// A chat removed in the app can't be read anymore, so the channel starts a new one.
 const continueChat = async (
   connector: Connector,
   chat: string,
   message: DiscordInbound,
   channel: string,
 ) => {
-  const turn = await connector.options
-    .readTurn(chat)
-    .catch(() => /* A deleted Discord chat needs a replacement conversation. */ undefined);
+  const turn = await connector.options.readTurn(chat).catch(() => undefined);
 
   if (!turn) return false;
 
-  // What the owner writes here gets its reply here, so Needs you leaves it to Discord.
   await askOnSurface(connector.options, chat, message.id, async () => {
     await connector.options.message(chat, message.content, `discord:${message.id}`, message.images);
     await reply(connector, {
@@ -171,7 +165,6 @@ const continueChat = async (
 const talk = async (connector: Connector, message: DiscordInbound, channel: string) => {
   const existing = await chatFor(connector, channel);
 
-  // 👀 until the reply goes out, like Hermes.
   await connector.options.gateway.react(message.channelId, message.id, '👀', true).catch(() => {
     /* An optional reaction must not prevent the message reaching Visor. */
   });
@@ -206,9 +199,6 @@ const converse = (connector: Connector, message: DiscordInbound, channel: string
   return talking;
 };
 
-// DMs always reach Visor. In a server, an @mention opens a thread for the chat, and messages in
-// that thread continue it without another mention, the way Hermes works.
-// A voice message reads as what was said, marked so Visor knows it was spoken.
 const heard = async (options: ConnectorOptions, message: DiscordInbound) => {
   if (!message.audio) return message;
 
@@ -224,7 +214,6 @@ const heard = async (options: ConnectorOptions, message: DiscordInbound) => {
   };
 };
 
-// Only messages Visor takes part in are heard, so a voice note elsewhere is never transcribed.
 const route = async (connector: Connector, inbound: DiscordInbound) => {
   const { gateway } = connector.options;
 
@@ -259,13 +248,10 @@ const choose = async (connector: Connector, choice: DiscordChoice) => {
 
   if (!chat || !(await isOwner(connector, choice.authorId))) return choice.ignore();
 
-  const turn = await connector.options
-    .readTurn(chat)
-    .catch(() => /* A deleted or unreadable chat cannot accept an old answer button. */ undefined);
+  const turn = await connector.options.readTurn(chat).catch(() => undefined);
 
   const question = turn && pendingQuestion(turn.messages);
 
-  // A button from an earlier question only turns off, whatever Visor is asking now.
   const option =
     question && questionTag(question.id) === tag ? question.options[Number(index)] : undefined;
 
@@ -289,7 +275,6 @@ const ownerDm = async (connector: Connector) => {
   return owner ? connector.options.gateway.openDm(owner) : undefined;
 };
 
-// A server channel gets a thread per run; a home channel that's a DM takes it directly.
 const homeThread = async ({ options }: Connector, title: string) => {
   const home = options.homeChannel;
 
@@ -378,7 +363,6 @@ const handlers = (connector: Connector): DiscordHandlers => ({
   },
 });
 
-// The reply task opens the channel once Discord is up, so a run during a reconnect still posts.
 const openHome = async (connector: Connector, chat: string, { title, dm }: DiscordHome) => {
   const channel = dm ? await ownerDm(connector) : await homeThread(connector, title);
 
@@ -387,21 +371,13 @@ const openHome = async (connector: Connector, chat: string, { title, dm }: Disco
   return channel;
 };
 
-/**
- * Posts a cron run's reply to the owner's DMs, or to the home channel. Connected, the thread
- * opens now, so it shows the run typing and push knows Discord has it; otherwise the reply
- * task opens it once Discord is back. `after` is a continued chat's last message before the run.
- */
 const deliver = async (
   connector: Connector,
   chat: string,
   { title, dm, after }: DiscordHome & { after?: string },
 ) => {
   const channel = connector.status.connected
-    ? await openHome(connector, chat, { title, dm }).catch(
-        () =>
-          /* The durable reply task retries opening the destination when Discord returns. */ undefined,
-      )
+    ? await openHome(connector, chat, { title, dm }).catch(() => undefined)
     : undefined;
 
   return reply(connector, {
@@ -422,7 +398,6 @@ const notify = async (connector: Connector, chat: string, text: string) => {
     await connector.options.gateway.send(channel, piece);
   }
 
-  // Only once it's out, so a failed send leaves the DM with the chat it was talking to.
   await link(connector, channel, chat);
 };
 
@@ -441,8 +416,6 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
   let closed = false;
   let stop = () => {};
 
-  // A first connect that fails, like at boot before the network is up, tries again with backoff.
-  // A rejected token won't get better by waiting, so that waits for Settings instead.
   const start = () => {
     const first = Promise.withResolvers<void>();
 

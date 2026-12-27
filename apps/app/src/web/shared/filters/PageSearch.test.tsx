@@ -9,9 +9,6 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { pageSearchClient, PageSearchFixture, pageSearchRoutes } from './PageSearch.fixture';
 
-// The desktop page, as the fixture page shows it at 1280px. Phone widths, the sheets, and how the
-// field opens stay in PageSearch.browser.ts.
-
 const shortcuts = (event: KeyboardEvent) => {
   if (runShortcut(event)) event.preventDefault();
 };

@@ -23,13 +23,11 @@ import type { CronRunChats, NextCronRun } from './run-chats';
 import { AWAITING_ANSWER, OVERLAP } from './task';
 import type { StartCronChat } from './task';
 
-// Nobody watches a scheduled run live, so the chat says where it came from and how to finish.
 const runNote = (name: string, follow?: boolean) =>
   `${follow ? `The "${name}" cron sent this message` : `This chat was started by the "${name}" cron`}. Nobody is watching it live, so finish with the result as your final reply.`;
 
 type ScriptRun = Awaited<ReturnType<Scripts['run']>>;
 
-// Like a Hermes pre-run script: its output comes first, and a failure is the model's to report.
 const scriptContext = (name: string, result: ScriptRun, timeoutMinutes?: number) => {
   if (result.exitCode === 0 && !result.timedOut) {
     return `${name} ran just before this chat. Its output is current; use it before reaching for tools.\n\n${fenced(result.stdout)}`;
@@ -50,11 +48,9 @@ const runScript = (
     .run(name, {
       timeoutMs: timeoutMinutes === undefined ? undefined : timeoutMinutes * 60_000,
       signal,
-      // A script that gates its own runs can let Run now through.
       env: { VISOR_CRON_AT: at, ...(manual ? { VISOR_CRON_MANUAL: '1' } : {}) },
     })
     .catch((error: unknown): ScriptRun => {
-      // A cron switched off, edited or deleted mid-script cancels the run, not just the script.
       if (signal?.aborted) throw error;
 
       return {
@@ -150,7 +146,6 @@ const prepareCronChat = async (
 
   signal?.throwIfAborted();
 
-  // A script that prints nothing is saying there's nothing to do this time.
   if (script?.exitCode === 0 && !script.timedOut && !script.stdout.trim()) {
     return { status: 'skipped' as const };
   }
@@ -168,7 +163,6 @@ const prepareCronChat = async (
     ...(linked.text ? [linkedSourceNote(linked.text)] : []),
   ];
 
-  // The run note is the model's alone; the chat shows the prompt and what it ran with.
   return {
     status: 'ready' as const,
     description: parts.join('\n\n'),
@@ -184,8 +178,6 @@ type Target = { cron: StoredCron; chat: string; run: Parameters<StartCronChat>[2
 const ownersPrompt = (cron: StoredCron) =>
   cron.unaskedPrompt ? {} : { ownersPrompt: true as const };
 
-// The chat the cron continues takes the run as its next turn, on the model it already has. One
-// that was asking the owner something stays out, so the question isn't archived away.
 const continueChat = async (
   options: CronChatOptions,
   { cron, chat, run }: Target,
@@ -252,7 +244,6 @@ const deliver = async (
 ): ReturnType<StartCronChat> => {
   if (!cron.discord) return { status: 'started' };
 
-  // A run still counts when Discord can't take its reply; the chat has it either way.
   try {
     await options.deliver(chat, {
       title: cron.name,
@@ -285,7 +276,6 @@ export const createCronChatStarter =
       return deliver(options, target);
     }
 
-    // A scheduled run waits its turn the way overlapping scripts do; Run now queues behind it.
     const turn = run.follow ? await options.readTurn(chat) : undefined;
 
     const asking = Boolean(turn && (pendingQuestion(turn.messages) ?? turn.waits));

@@ -19,8 +19,6 @@ afterEach(() => {
   Reflect.deleteProperty(window, 'visorEditor');
 });
 
-// The desktop editor bridge, whose save only works inside the submit's own user gesture, beside
-// Settings' editor draft and an instance setting that saves through the backend.
 const fixture = () => {
   const requests: string[] = [];
   let failInstance = false;

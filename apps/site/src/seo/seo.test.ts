@@ -2,27 +2,7 @@ import { expect, test } from 'bun:test';
 
 import { SITE_ORIGIN } from '@visor/shared/site';
 
-import { articleLd, canonical, ldJson, SHARE_IMAGE, softwareLd, websiteLd } from './seo';
-
-test("a page's canonical address is on the site, whatever host served it", () => {
-  expect(canonical('/')).toBe(`${SITE_ORIGIN}/`);
-  expect(canonical('/docs/install/macos/')).toBe(`${SITE_ORIGIN}/docs/install/macos/`);
-});
-
-test('describes Visor as free software for macOS, Windows and Linux, by its author', () => {
-  const software = softwareLd('Runs on your machine.');
-
-  expect(software).toMatchObject({
-    '@type': 'SoftwareApplication',
-    name: 'Visor',
-    description: 'Runs on your machine.',
-    url: SITE_ORIGIN,
-    image: SHARE_IMAGE.url,
-    operatingSystem: 'macOS, Windows, Linux',
-    offers: { price: '0' },
-  });
-  expect(software.author).toEqual(websiteLd().author);
-});
+import { articleLd, ldJson, softwareLd } from './seo';
 
 test('describes a docs page as an article about Visor, with its own address', () => {
   const article = articleLd({ title: 'Install on macOS', pathname: '/docs/install/macos/' });

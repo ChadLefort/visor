@@ -212,7 +212,6 @@ it('answers once a slow watcher comes up, so nothing after the answer goes unhea
   const { repository, request, cookie, indexes, heard } = await fixture({ up: false });
   const asked = request(changesPath(repository), cookie);
 
-  // It's tried the watcher while it was down, so the answer waited on it coming up.
   await eventually(() => indexes.opened.some((fake) => fake.refused > 0));
   indexes.letUp();
 

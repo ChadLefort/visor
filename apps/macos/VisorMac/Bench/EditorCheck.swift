@@ -118,7 +118,6 @@
       await check("Edit files in Visor applies to the open editor", showing: "web/NOTES.md") {
         try await self.editLive("web/NOTES.md")
       }
-      // Another tab is also called README.md, so the tab strip is told apart by AGENTS.md.
       await check("switch tabs", showing: "AGENTS.md") { try await self.switchTabs(["web/src/App.tsx", "AGENTS.md"]) }
       await keyChecks()
       await check("Shift+H and Shift+L step through tabs", showing: nil) { try await self.tabKeys() }
@@ -184,7 +183,6 @@
       await check("Space Space finds files in Vim normal mode", showing: nil) { try await self.leader() }
     }
 
-    /// Runs `act`, then checks the editor shows `path` and that clicks reach the tree and the rail.
     private func check(_ name: String, showing expected: String?, _ act: () async throws -> Void) async {
       let started = ContinuousClock.now
       var entry: [String: Any] = ["name": name]
@@ -209,7 +207,6 @@
       checks.append(entry)
     }
 
-    /// Back on Code with no dialog open, so one failed step doesn't fail every one after it.
     private func recover() async throws {
       await pageEscape()
       app.paletteOpen = false

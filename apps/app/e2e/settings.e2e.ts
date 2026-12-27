@@ -7,7 +7,6 @@ test('Settings saves the default mode for new tasks the moment it is picked', as
   await visit(page, '/settings');
   await page
     .getByRole('navigation', { name: 'Settings sections' })
-    // Its name carries the default mode after it, and Workflow stages starts the same way.
     .getByRole('link', { name: /^Workflow(?! stages)/ })
     .click();
 

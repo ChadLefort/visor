@@ -247,8 +247,6 @@ const logger = getLogger(['visor', 'runtime', 'application']);
 
 const context = BACKGROUND_CONTEXT;
 
-// What opens after the parts that reach it: tasks and tools register before the Harness opens, and
-// the link and connected tabs start after the dashboard and tools that use them.
 type LateParts = {
   runtime: Runtime;
   discord: DiscordService;
@@ -790,8 +788,6 @@ const prepareServices = async (
 
 type PreparedServices = Awaited<ReturnType<typeof prepareServices>>;
 
-// Notice tracking starts before recovery resumes, and the archive exists before the first board
-// read, so neither read commits it.
 const setUpProfile: ProfileSetup = async (tx, root) => {
   await startNoticeTracking(tx, root);
   await createArchive(tx, root);
@@ -1013,8 +1009,6 @@ const openApplicationCore = async (
 
 type ApplicationCore = Awaited<ReturnType<typeof openApplicationCore>>;
 
-// Sharing and linking each need the other: linked instances pin the authority sharing uses, and
-// a linked instance keeps its network name and takes the group's certificate.
 const createSharingParts = (
   core: ApplicationCore,
   link: ReturnType<typeof createApplicationLink>,
@@ -1145,7 +1139,6 @@ const linkedDismissals = (late: LateServices) =>
     send: (url, trade) => late.link().tradeDismissals(url, trade),
   });
 
-// Linked instances' certificates may come from an authority pinned on linking.
 const linkedInstanceStatus = (
   core: ApplicationCore,
   link: ReturnType<typeof createApplicationLink>,
@@ -1490,7 +1483,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     logger.warning('Couldn’t read the runs passed into VMs: {error}', { error });
   });
 
-  // The link starts with the services that read the dashboard, so it's asked for once it's there.
   const dashboardReader = createDashboardReader(core, projects, commits.counts, vmVisors, () => ({
     follows: Boolean(late.link().forward()),
     held: late.link().heldReminders(),
@@ -1891,7 +1883,6 @@ const createApplicationActions = (
   jira: ReturnType<typeof createJiraFeature>,
   stopJiraSync: () => void,
 ) => {
-  // What closes the servers a provider keeps running, which hold the account that was signed in.
   const agentServers: Readonly<Record<string, () => Promise<void>>> = {
     [antigravityProvider.id]: core.antigravity.close,
   };
@@ -2008,7 +1999,6 @@ const startApplicationServices = async (
 
   await core.insideVm?.given.load();
 
-  // Before Home Assistant can ask again, as no wait survives a restart.
   await abandonVoiceWaits(core.late);
   void core.modelState.ready
     .then(() => core.harness.resume())
@@ -2108,7 +2098,6 @@ const assembleApplication = (
     archive: (reasons) => autoArchive(core.late, reasons),
   });
 
-  // A VM's chats keep the VM around, so only the owner archives them.
   if (!core.insideVm) shipped.start();
 
   void core.newRelease.start();

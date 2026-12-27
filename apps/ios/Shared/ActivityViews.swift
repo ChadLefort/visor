@@ -14,7 +14,6 @@ extension RunsActivity {
 }
 
 extension RunsActivity.Run {
-  /// "TEST-428 · Implement", or a chat's "Working", since its generated key means nothing to read.
   var line: String { placed(isChat ? stage : "\(key) · \(stage)") }
 
   var hasLine: Bool { !isChat || instance != nil }

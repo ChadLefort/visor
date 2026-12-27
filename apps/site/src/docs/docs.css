@@ -1,6 +1,3 @@
-/* Starlight in Visor's look: the app's palette (the picked theme, One Dark until it paints), its
-   tokens, Roboto for reading and JetBrains Mono for code and headings, as on the marketing site. */
-
 /* The app's controls, for the site's theme picker in the header, layered under Starlight's own so
    they don't restyle its cards. Starlight loads this sheet first, so this sets the layer order. */
 @layer visor, starlight;
@@ -259,7 +256,6 @@ h1#_top[data-part] {
   border-radius: var(--radius-md);
 }
 
-/* A phone's picture is tall and has its own rounded corners. */
 .sl-markdown-content img[src*='needs-one-dark'] {
   width: auto;
   max-height: 36rem;

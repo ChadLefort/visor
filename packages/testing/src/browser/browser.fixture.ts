@@ -78,7 +78,6 @@ export const test = base.extend<{
     // Branded Chrome no longer accepts --load-extension; force Playwright's Chromium over the project's channel.
     const loaded = await launchPersistentBrowser({
       executablePath: chromium.executablePath(),
-      // After the project's own, so loopback stays the only host that resolves.
       args: [
         ...(launchOptions.args ?? []),
         `--disable-extensions-except=${extension}`,

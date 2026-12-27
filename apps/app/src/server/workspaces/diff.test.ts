@@ -315,7 +315,6 @@ test('the working diff reads every kind of file, in the checkout or a worktree, 
     ]);
   }
 
-  // A detached chat checkout reads as no branch, as `git branch --show-current` has it.
   git(worktree, 'checkout', '-q', '--detach');
 
   const detached = await workingDiff({ ...ticket(await realpath(worktree)), ...chat });

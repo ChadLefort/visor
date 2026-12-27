@@ -73,8 +73,6 @@
   cursor: pointer;
 }
 
-/* A count in the button's corner, as a filter's is, so the icon keeps its place. The button's label
-   says it to a screen reader, past the 99 it shows at most. */
 .sidebar .workspace-nav:has(> .workspace-nav-count) {
   position: relative;
 }
@@ -377,7 +375,6 @@
   flex-direction: row-reverse;
 }
 
-/* In a narrow compact row, a key, an instance mark and a runs pill leave the title no room, so the mark keeps only its badge. */
 :is(.sidebar[data-cards='compact'], .project-card-chats)
   .ticket-item:has(.ticket-item-top > .mono):has(.run-fold-pill) {
   container: keyed-run-row / inline-size;
@@ -518,7 +515,6 @@
   grid-column: 1;
 }
 
-/* It takes no height, so its button overhangs the row's padding instead of growing the row. */
 .sidebar .ticket-item[data-trailing] > [role='gridcell'] > .row-trailing {
   grid-column: 2;
   grid-row: 1 / span 3;
@@ -612,7 +608,6 @@
 .side-sheet-overlay .sidebar-work-list {
   padding-top: calc(var(--safe-top) + var(--space-1));
   padding-bottom: max(var(--space-3), var(--safe-bottom));
-  /* Rows fit the column themselves; this only keeps a sheet from panning sideways if one doesn't. */
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;

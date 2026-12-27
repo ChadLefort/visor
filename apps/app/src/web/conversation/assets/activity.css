@@ -1,4 +1,3 @@
-/* Each kind of work has its own color on its icon; red and teal stay for failed and running. */
 @import '@visor/ui/assets/styles/media.css';
 [data-kind='command'] {
   --tool-kind: var(--info);
@@ -111,7 +110,6 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-/* While Visor works only the latest few show, plus any the owner has open. */
 .tool-activity[data-earlier]:not(:has(> details[open])) {
   display: none;
 }
@@ -125,7 +123,6 @@
   list-style: none;
 }
 
-/* An open path can wrap, so everything beside it stays on its first line. */
 .activity-disclosure[open] > summary {
   align-items: start;
 }

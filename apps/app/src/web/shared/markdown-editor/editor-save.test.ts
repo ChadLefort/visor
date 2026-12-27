@@ -8,7 +8,6 @@ import type { EditorSave } from './editor-save';
 
 afterEach(() => setKeybindings({}));
 
-// A React key event with only what the save key reads, and spies for what it does with it.
 const press = (key: string, held: { ctrlKey?: boolean; shiftKey?: boolean } = {}) => {
   const event = {
     key,
@@ -86,7 +85,6 @@ test('other keys pass through untouched', () => {
   expect(event.preventDefault).not.toHaveBeenCalled();
 });
 
-// A draft form with only what Save reads, and a spy for its submit.
 const draftForm = (canSubmit = true) => ({
   state: { canSubmit },
   handleSubmit: mock(() => Promise.resolve()),

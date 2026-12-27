@@ -99,7 +99,6 @@ type JiraCandidatesProps = {
 export const JiraCandidates = ({ dashboard, onSelect, onNavigate }: JiraCandidatesProps) => {
   const { assigned, candidates, read, refresh } = useAssigned(dashboard);
   const { collapsed, listId, onToggle } = useSectionFold('assignedCollapsed');
-  // Intake reads the default board's building lanes, whichever board this device has open.
   const board = useDefaultJiraBoard();
   const building = orList(boardStatuses(board, 'building'));
 

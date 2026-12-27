@@ -28,7 +28,6 @@ final class DiffColors {
     return file
   }
 
-  /// What a file's colors are made from, so a view colors it again when any of it changes.
   static func look(of file: PatchFile) -> Look { Look(theme: ThemeStore.shared.theme.syntax, hunks: file.hunks) }
 
   func keep(for files: [PatchFile], after old: [PatchFile]) {

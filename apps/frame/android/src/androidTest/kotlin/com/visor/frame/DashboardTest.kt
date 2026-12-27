@@ -58,7 +58,6 @@ class DashboardTest {
   @Test
   fun swipesBetweenPhotosAndTapsOpenTheDashboard() {
     photos("one", "two", "three")
-    // The new album, not the fixture's, whose first photo is "one" too.
     waitFor("the new album's first photo") { frame?.store?.photos?.ids == listOf("one", "two", "three") && frame?.photo?.first == 0 }
     photoIn()
     Device.swipe(1000f, 300f)
@@ -185,7 +184,6 @@ class DashboardTest {
     val (cx, cy, r) = onMain {
       val dial = Device.views(Device.rootView()).filterIsInstance<com.visor.frame.ui.DialView>().first { it.isShown }
       val at = IntArray(2).also { dial.getLocationOnScreen(it) }
-      // The ring round the box's top centre, 0.4 of its width out, as the web's dial.
       Triple(at[0] + dial.width / 2f, at[1] + dial.width / 2f, dial.width * 0.4f)
     }
     val down = android.os.SystemClock.uptimeMillis()
@@ -240,7 +238,6 @@ class DashboardTest {
     inst.sendPointerSync(android.view.MotionEvent.obtain(down, down, android.view.MotionEvent.ACTION_DOWN, x, y, 0))
     inst.sendPointerSync(android.view.MotionEvent.obtain(down, down + 60, android.view.MotionEvent.ACTION_UP, x, y, 0))
     Device.waitOff("a brightness call") { brightnesses().size > before }
-    // A second level would go once the first is answered: none is waiting once every call is.
     waitFor("the light's calls answered") { frame?.homeCalls == 0 }
     assertEquals(listOf(30), brightnesses().drop(before))
   }

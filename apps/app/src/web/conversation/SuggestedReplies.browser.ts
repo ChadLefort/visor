@@ -3,9 +3,6 @@ import { expect, scrollEnd, test } from '@visor/testing/browser/browser.fixture'
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { z } from 'zod';
 
-// Sizes, CodeMirror typing, native Tab focus and the Vim pane engine's geometry need a browser;
-// SuggestedReplies.test.tsx covers which replies show and what a click sends.
-
 const LATEST = ['Add a test first', 'Open the pull request', 'Stop here'];
 
 const sentSchema = z.array(z.string());
@@ -40,7 +37,6 @@ test.describe('at 390px', () => {
       .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
 
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(44);
-    // Where it shows on the phone, so nothing over the chip can take the tap.
     await page.locator('.suggested-replies button:nth-child(2)').click();
     await expect(replies(page)).toHaveCount(0);
     await expect.poll(() => sent(page)).toEqual(['Open the pull request']);

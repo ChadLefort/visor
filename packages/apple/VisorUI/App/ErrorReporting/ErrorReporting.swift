@@ -23,7 +23,6 @@ enum ErrorReporting {
     }
   }
 
-  /// Connects VisorKit's Diagnostics hooks to Sentry (no-op unless opted in and active).
   static func install() {
     Diagnostics.configure { failure in
       guard SentrySDK.isEnabled else { return }
@@ -44,7 +43,6 @@ enum ErrorReporting {
     }
   }
 
-  /// Reports run only while Visor says they're on, so one it can't reach stops them too.
   static func ask(_ client: VisorClient?) async {
     guard let client, let status = try? await client.errorReports() else { return stop() }
 

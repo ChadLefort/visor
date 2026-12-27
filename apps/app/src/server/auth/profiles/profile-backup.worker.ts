@@ -1,4 +1,3 @@
-// Runs the profile copy off the main thread, so the profile lock keeps refreshing while it runs.
 import { Database } from 'bun:sqlite';
 
 declare const self: Worker;

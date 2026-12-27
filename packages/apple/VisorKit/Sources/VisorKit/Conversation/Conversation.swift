@@ -279,7 +279,6 @@ public struct AgentStatus: Decodable, Sendable, Hashable {
   public struct Context: Decodable, Sendable, Hashable {
     public let tokens: Double?
     public let window: Double?
-    /// Counted from the messages rather than reported by the provider.
     public let estimated: Bool?
     public let reason: String?
 

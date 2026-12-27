@@ -5,7 +5,6 @@ import type { WorkspaceRuntime } from './ticket';
 export type RuntimeWords = { label: string; description: string };
 
 type StartRuntimeWords = RuntimeWords & {
-  /** Offered only where devvm is installed. */
   needsVm?: true;
 };
 
@@ -21,7 +20,6 @@ export const START_RUNTIME_WORDS = {
 
 export type StartRuntime = keyof typeof START_RUNTIME_WORDS;
 
-/** The runtimes to offer, given whether VMs can run here, or undefined while that isn't known. */
 export const offeredRuntimes = (vm: boolean | undefined): StartRuntime[] =>
   objectKeys(START_RUNTIME_WORDS).filter(
     (id) => vm !== false || !('needsVm' in START_RUNTIME_WORDS[id]),

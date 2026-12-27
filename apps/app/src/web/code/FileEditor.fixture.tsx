@@ -73,7 +73,6 @@ const setConversations = (tickets: unknown[]) =>
   client.setQueryData(DASHBOARD_KEY, { tickets, chats: [] });
 
 setConversations([conversation('DEMO-1', 'Fix the thing')]);
-// No language server here: one that never answers, so nothing clears what a test marks.
 window.EventSource = class {
   addEventListener() {}
   removeEventListener() {}
@@ -113,7 +112,6 @@ Object.assign(window, {
     ]),
 });
 
-// As the app has, so `f f` is on offer alongside Vim's own f.
 const FindFiles = () => {
   useCommands([
     {
@@ -128,8 +126,6 @@ const FindFiles = () => {
   return null;
 };
 
-// The leader keys only take Space once the editor's commands are on offer, a moment after it
-// shows, so tests wait for this before typing.
 const CommandsReady = () => {
   const ready = useRegisteredCommands().some(({ id }) => id !== 'find-files');
 

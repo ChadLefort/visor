@@ -71,7 +71,6 @@ test('restore finishes a stash that stopped half way', async () => {
   const config = join(home.path, '.config/visor');
   const pi = join(home.path, '.pi');
 
-  // The profile was moved, and Pi's line was written but its move never happened.
   await put(join(stashed, 'item-01/config.json'));
   await put(join(pi, 'agent/auth.json'));
   await writeFile(join(stashed, 'scenario'), 'no-pi\n');

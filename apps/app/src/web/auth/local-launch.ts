@@ -1,6 +1,5 @@
 declare global {
   interface Window {
-    /** Set by the desktop window before the page starts; `waited` tells it the page held off. */
     __durableLocalLaunch?: { ready: Promise<void>; waited?: boolean };
   }
 }

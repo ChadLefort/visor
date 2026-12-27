@@ -15,7 +15,6 @@ const RUN = {
   jobs: [{ id: 9, name: 'Unit tests', state: 'failed', steps: [] }],
 };
 
-// What the links show and where they go is in GithubLinks.test.tsx; this is only how they fit.
 for (const width of [390, 1280]) {
   test.describe(`at ${width}px`, () => {
     test.use({ viewport: { width, height: 900 }, isMobile: width < 760 });

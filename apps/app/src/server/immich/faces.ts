@@ -19,7 +19,6 @@ export const FACES_FILE = 'faces.json';
 
 // Faces are found after a photo is added, so a photo without any is asked about again a day on.
 const RECHECK_MS = 24 * 60 * 60_000;
-// A photo whose faces couldn't be read is asked again an hour later, then twice as long each time.
 const RETRY_MS = 60 * 60_000;
 const KEPT = 2000;
 const CONCURRENCY = 4;
@@ -100,11 +99,9 @@ const faceFocus = (
 const FocusSchema = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 
 const EntrySchema = z.object({
-  /** Where the faces are, when Immich found any. */
   focus: FocusSchema.optional(),
   /** When Immich was last asked about faces, or last failed to answer. */
   at: z.number(),
-  /** How many times in a row asking about faces failed, other than for want of permission. */
   failed: z.number().int().min(1).optional(),
   /**
    * The center of the photo's subject, worked out from its pixels once Immich found no faces:
@@ -121,7 +118,6 @@ const EntrySchema = z.object({
     .optional(),
 });
 
-// Version 1 had only `focus` and `at`, which still read the same.
 const StoredSchema = z.object({ v: z.literal(1), faces: z.record(z.string(), EntrySchema) });
 
 type Entry = z.infer<typeof EntrySchema>;
@@ -148,8 +144,6 @@ const facesDue = (entry: Entry | undefined, now: number) => {
   return !entry.focus && now - entry.at >= RECHECK_MS;
 };
 
-// Faces answered and none found, and no subject yet for the photo as it is now. One that couldn't
-// be read is tried again a day later.
 const subjectDue = (entry: Entry | undefined, photo: ImmichPhoto, now: number) => {
   if (!entry || entry.focus || entry.failed) return false;
 
@@ -204,11 +198,6 @@ type Asking = {
   subject: SubjectFinder;
 };
 
-/**
- * Asks Immich about each photo's faces, a few at a time. A refusal, from a key without `face.read`,
- * stops the rest; any other failure skips the photo until it's due again. Answers whether Immich
- * refused, or undefined when no photo said either way.
- */
 const askFaces = async ({ client }: Asking, held: Map<string, Entry>, due: ImmichPhoto[]) => {
   const failures: string[] = [];
   let stopped = false;

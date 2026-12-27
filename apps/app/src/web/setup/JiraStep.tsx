@@ -37,7 +37,6 @@ const Parts: FC<{ part: number }> = ({ part }) => (
   </ol>
 );
 
-// Check again reads the login shell first, so a JIRA_API_TOKEN added since Visor started counts.
 const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
   const data = jira.connection.data;
   const refresh = useRefreshBackend();
@@ -111,7 +110,6 @@ const PickBoard: FC<{ jira: JiraSetup }> = ({ jira }) => {
   );
 };
 
-// Its own notes cover a key with no projects, so nothing here blocks Continue.
 const KeyProjects: FC<StepProps> = ({ value, onChange, disabled }) => (
   <div className="setup-jira-mapping">
     <p className="setup-muted">{JIRA_SETUP_COPY.projects}</p>

@@ -2,11 +2,6 @@ import { BACKEND_RESTART, bootState } from '@visor/shared/link/backend-restart';
 import type { Boot } from '@visor/shared/link/backend-restart';
 import { ApiError, errorText } from '@visor/ui/api';
 
-/**
- * Reads a backend until it answers from a new boot, for up to `withinMs`. A read that fails is the
- * restart in progress; a refused sign-in is a new start too, one whose sign-ins changed. The last
- * failure goes in `timeout`'s message if it never comes back.
- */
 export const waitForNewBoot = async (
   read: () => Promise<Boot | null | undefined>,
   before: string,

@@ -71,7 +71,6 @@ const answerShot = async (out: string) => {
   rmSync(`${out}.shot`);
 };
 
-/** Answers the check's requests until `exited` settles. */
 export const serveEditorCheck = async (helper: string, out: string, exited: Promise<unknown>) => {
   let running = true;
 
@@ -136,10 +135,8 @@ if (import.meta.main) {
       '-a',
       values.app,
       '--args',
-      // Without one, the app signs in to the backend its payload launches, as it does when installed.
       ...(values.server ? ['-VisorServer', values.server] : []),
       '-VisorBench',
-      // Opening files in one folder only, as on a backend that must stay as it is.
       ...(values.folder && values.files
         ? ['editor-look', '-VisorBenchFolder', values.folder, '-VisorBenchFiles', values.files]
         : ['editor']),

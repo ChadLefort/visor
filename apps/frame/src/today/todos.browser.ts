@@ -7,7 +7,6 @@ import type { FrameServer } from '../testing/server.fixture';
 
 test.use(FRAME_SCREEN);
 
-// A Wednesday at noon in the page's zone, UTC, so each due day has a known label.
 const NOW = new Date('2026-11-11T12:00:00Z');
 
 const TODOS: FrameToday['todos'] = [

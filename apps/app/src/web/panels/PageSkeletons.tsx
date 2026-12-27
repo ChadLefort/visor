@@ -96,7 +96,6 @@ export const FeedCardBone: FC<FeedCardBoneProps> = ({
       )}
     </header>
     {lines > 0 && (
-      // Inside Markdown's own box, so the lines take its size and its spacing between blocks.
       <div className="feed-card-body markdown-body">
         <div className={paragraphs ? 'bone-lines bone-paragraphs' : 'bone-lines'}>
           <Lines count={lines} offset={index * 2} />

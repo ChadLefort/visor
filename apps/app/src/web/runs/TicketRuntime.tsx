@@ -32,7 +32,6 @@ const RuntimeChoice: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
         ),
       ),
     onSuccess: (snapshot) => client.setQueryData(snapshotKey(ticket.key), snapshot),
-    // The choice shows the runtime the chat still has, ready for another pick.
     onError: (error) => toast.error(VM_WORDS.runtimeFailed, { error }),
     onSettled: () => refreshDashboard(client, { streamed: true }),
   });

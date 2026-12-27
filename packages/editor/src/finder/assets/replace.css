@@ -98,13 +98,11 @@
   font-size: var(--text-sm);
 }
 
-/* A replace can list a thousand rows, and only those in view need drawing. */
 .finder-row:has(.finder-pick) {
   content-visibility: auto;
   contain-intrinsic-size: auto 36px;
 }
 
-/* Portaled after the finder, and a confirmation goes on top of what it's asking about. */
 .finder-overlay ~ .confirm-overlay {
   z-index: 131;
 }

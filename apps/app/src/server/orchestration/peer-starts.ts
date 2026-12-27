@@ -98,7 +98,6 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
     return `Cloning failed: ${plainReason(error, [cloneDirectory])}`;
   }
 
-  // Called off while it cloned: nothing lands and nothing starts.
   if (calledOff(await store.read(key), request.attempt)) return undefined;
 
   const carried = project && (await carryBranch(dependencies, caller, request, project));
@@ -111,7 +110,6 @@ const prepareThenStart = async (preparing: Preparing, { key, caller, request }: 
     refused: `The run didn't start: ${plainReason(error, [project])}`,
   }));
 
-  // Stopped while it started: it stops at once rather than run with nothing watching it.
   if (calledOff(await store.read(key), request.attempt)) await starter.stop(key);
 
   return 'refused' in started ? started.refused : undefined;
@@ -157,12 +155,10 @@ const startTask = (preparing: Preparing) =>
           : await prepareThenStart(preparing, input);
 
         await store.note(input.key, (clones) => {
-          // A try that was called off, or replaced, leaves the record to what came after it.
           if (calledOff(clones[input.key], attempt)) return;
 
           const pending = clones[input.key];
 
-          // It keeps its try, so the same try asked again hears it failed.
           if (failed && pending) clones[input.key] = { ...pending, failed };
           else delete clones[input.key];
         });
@@ -201,13 +197,11 @@ export const createPeerStarts = (
         ? { refused }
         : { key, look: pendingLook(request, cloning) };
 
-      // Read and decided in one commit, so a stop landing meanwhile is never written over.
       await root().commit(async (tx) => {
         const { clones } = await tx.doc(PeerStartsDoc, root().id);
         const earlier = clones[key];
         const again = earlier?.attempt === request.attempt;
 
-        // The same try asked again after it failed or was called off says so. A new try starts over.
         if (earlier && again && (earlier.failed || earlier.cancelled)) {
           reply = pendingReply(key, earlier);
 
@@ -216,7 +210,6 @@ export const createPeerStarts = (
 
         if (refused) return;
 
-        // A new try gets a task of its own; the earlier one's sees it was replaced and stops.
         const current = again ? earlier?.task : undefined;
         const started = await ensureTask(tx, current, task, { key, caller, request });
         const running = started ?? current;
@@ -248,15 +241,12 @@ export const createPeerStarts = (
       await note(key, (clones) => {
         const pending = clones[key];
 
-        // A late stop meant for an earlier try leaves a newer one be.
         if (pending && pending.attempt !== attempt) {
           known = true;
 
           return;
         }
 
-        // A stop that arrives before its start leaves the try called off, so the start that
-        // follows is refused. A sender that names no try is answered as before.
         if (!pending && !attempt) return;
 
         known = true;

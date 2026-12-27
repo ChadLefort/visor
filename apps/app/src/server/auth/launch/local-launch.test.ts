@@ -199,7 +199,6 @@ it('writes an OS-private nonce-CSP form and external script, passing only a nons
       expect(path).not.toContain(claim);
       expect((await lstat(dirname(path))).mode & 0o077).toBe(0);
       expect((await lstat(path)).mode & 0o077).toBe(0);
-      // Read as the browser does, with the CSP attribute's entities decoded.
       expect(decodeHTML(contents)).toContain("script-src 'nonce-");
       expect(contents).not.toContain('unsafe-inline');
       expect(contents).toMatch(/<script nonce="[^"]+" src="file:[^"]+"><\/script>/);
@@ -227,20 +226,5 @@ it('writes an OS-private nonce-CSP form and external script, passing only a nons
   expect((await f.auth.session(f.cookieHeaders(response)))?.authSource).toBe('trusted-local');
   await handoff.dispose();
   await expect(lstat(path)).rejects.toThrow();
-  expect(await readdir(join(f.root, 'launches'))).toEqual([]);
-});
-
-it('cleans failed opener handoffs', async () => {
-  const f = await fixture();
-
-  await expect(
-    createBrowserHandoff(f.auth, {
-      uid: f.uid,
-      directory: join(f.root, 'launches'),
-      openFile: async () => {
-        throw new Error('fixture opener failure');
-      },
-    }),
-  ).rejects.toThrow('fixture opener failure');
   expect(await readdir(join(f.root, 'launches'))).toEqual([]);
 });

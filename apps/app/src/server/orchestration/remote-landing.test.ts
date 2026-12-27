@@ -87,7 +87,6 @@ const look = (head: string): RunLook => ({
 test('a whole branch that arrives empty fails the hand-back rather than counting as no work', async () => {
   const { run, home, head, temp } = await repositories();
 
-  // The thin bundle needs a base this repository hasn't got; the full one then sends nothing.
   const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
     if (request.full) return false;
 

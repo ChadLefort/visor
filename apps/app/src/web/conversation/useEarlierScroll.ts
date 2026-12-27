@@ -10,7 +10,6 @@ const near = (element: HTMLElement) =>
   element.scrollTop <
   Math.max(element.clientHeight * EARLIER_SCROLL.nearScreens, EARLIER_SCROLL.nearPixels);
 
-// The placeholders say more is coming, so once any of them shows, it is.
 const placeholderShows = (element: HTMLElement) =>
   element.scrollTop <
   (element.querySelector<HTMLElement>(`[${EARLIER_PLACEHOLDER}]`)?.offsetHeight ?? 0);

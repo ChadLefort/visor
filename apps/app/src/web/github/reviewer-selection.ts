@@ -9,8 +9,6 @@ export const ReviewerPickSchema = z.object({
 
 export type ReviewerPick = z.infer<typeof ReviewerPickSchema>;
 
-// The reviewers as they'll be once a change lands. Asking again puts someone back to owing a review
-// where they stand in the list; taking a request back drops them, as GitHub's own list does.
 const applyPick = (reviewers: GithubReviewer[], { change, avatar }: ReviewerPick) => {
   const { action, login, team } = change;
   const found = reviewers.some((reviewer) => reviewer.login === login);

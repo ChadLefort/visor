@@ -25,7 +25,6 @@ type MarkdownFieldProps = {
   vim?: Extension;
 };
 
-// Enter carries a list or quote on, and ends it on an empty item, as the textarea did.
 const fieldKeys = (keys: readonly KeyBinding[]): readonly KeyBinding[] => [
   {
     key: 'Enter',

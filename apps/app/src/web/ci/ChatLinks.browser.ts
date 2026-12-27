@@ -2,8 +2,6 @@ import type { Locator, Page } from '@playwright/test';
 import { planningEvent } from '@visor/shared/todos/planning';
 import { expect, fakeBackend, sheetSettled, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: hover and touch, where the picker opens, and real keys in its search.
-
 const KEY = 'chat-12345678-1234-4234-8234-123456789abc';
 const ENTRY = new URL('./ChatLinks.fixture.tsx', import.meta.url);
 

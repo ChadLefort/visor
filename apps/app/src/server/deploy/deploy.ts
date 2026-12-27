@@ -105,7 +105,6 @@ const SELECTION = (selection: DeploySelection) => ({
   envs: selection.envs,
 });
 
-// Lines Visor can't read, like a status newer than this build knows, are left out rather than guessed.
 const eventOf = (value: unknown): DeployEvent | undefined => {
   const parsed = DeployJsonEventSchema.safeParse(value);
 
@@ -122,8 +121,6 @@ export const DEPLOY_BUSY =
   'A deploy is already going out, from this page or another. Recent deploys shows it once it’s done.';
 
 export const createDeploy = (run: DeployJson, available: () => Promise<boolean>) => {
-  // One deploy at a time for the whole backend, so a reload or a second device can't send the
-  // same plan again while visor is still starting its workflows.
   let dispatching = false;
 
   return {

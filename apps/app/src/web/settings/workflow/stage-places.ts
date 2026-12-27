@@ -9,22 +9,14 @@ import type { XYPosition } from '@xyflow/react';
 import { stageFork, stageSteps } from './stage-lanes';
 import type { StageDraft } from './workflow-draft';
 
-// Where the canvas puts its stages and how tall it is, apart from React Flow's code, so the
-// stages' page can keep the canvas's place while that code loads.
-
 const ROW = 320;
 
 const MARGIN = 24;
 
 const ROW_HEIGHT = 310;
 
-/**
- * The narrowest the canvas is drawn at: six stages to a row at full size. Narrower, the rail wraps
- * into a tangle, so the stages show as a list instead.
- */
 export const CANVAS_MIN_WIDTH = 6 * SLOT + 2 * MARGIN;
 
-/** The Add stage circle, which sits after the last stage. It can't be a stage's id. */
 export const ADD_NODE = ':add';
 
 const overlaps = (a: XYPosition, b: XYPosition) =>
@@ -40,11 +32,6 @@ const nextSlot = (previous: XYPosition | undefined, last: number): XYPosition =>
 
 type Slot = { id: string; column: number; low: boolean };
 
-// Each stage's column on a forked rail, its step less one, and whether it's in the split lane,
-// which runs a little below the rest. The stages done in the conversation itself keep one even step
-// from the first to the last, then Add stage, and the lane runs under the stages it stands in for.
-// A lane longer than them would run past the stage they rejoin at, so that stage, and the ones
-// after it, wait until the lane ends, as their steps do.
 const forkSlots = (stages: readonly StageDraft[]): Slot[] => {
   const steps = stageSteps(stages);
 
@@ -109,8 +96,6 @@ const columnRun = (
   return places;
 };
 
-// The columns' places; when the last, Add stage, would have a row to itself, the stage before it
-// starts that row too.
 const columnPlaces = (count: number, before: ReadonlySet<number>, limit: number) => {
   const run = { limit, gutter: gutterFor(count, before, limit) };
   const places = columnRun(count, before, run);

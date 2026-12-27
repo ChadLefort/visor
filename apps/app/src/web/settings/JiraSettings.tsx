@@ -289,7 +289,6 @@ const WorkflowSection: FC<WorkflowSectionProps> = ({
   picked,
   onPick,
 }) => {
-  // A board change saves settings under the mapping, so the mapping waits for it.
   const changing = useIsMutating({ mutationKey: BOARD_CHANGE_KEY }) > 0;
   const phone = useIsMobile();
   const mapped = savedBoard(value, picked) ?? value.jiraBoard;

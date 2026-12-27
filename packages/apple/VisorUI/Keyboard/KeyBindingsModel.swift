@@ -69,7 +69,6 @@ final class KeyBindingsModel {
     return "Takes over \(described.joined(separator: "; "))."
   }
 
-  /// A mapping that takes over a shortcut is added only once its warning, `seen`, was shown.
   func add(_ mapping: VimMapping, seen: String?, app: AppModel) -> AddedMapping {
     switch VimMappingValidator.check(mapping) {
     case .problem(let message): return .refused(message)

@@ -368,7 +368,6 @@
   }
 
   extension View {
-    /// The app's popover: a click on its anchor while it shows closes it, like a toggle.
     func anchoredPopover<Content: View>(
       isPresented: Binding<Bool>, attachmentAnchor: PopoverAttachmentAnchor = .rect(.bounds), arrowEdge: Edge? = nil,
       @ViewBuilder content: @escaping () -> Content

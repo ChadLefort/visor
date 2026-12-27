@@ -43,12 +43,7 @@ export const recordRuntime = async (directory: string, runtime: Runtime) => {
 };
 
 export const recordedRuntime = async (directory: string) => {
-  const record = RecordSchema.safeParse(
-    await readBuild(directory).catch(
-      () =>
-        /* The schema below turns unreadable build metadata into an integrity failure. */ undefined,
-    ),
-  );
+  const record = RecordSchema.safeParse(await readBuild(directory).catch(() => undefined));
 
   if (!record.success) throw new Error("Visor's build doesn't record its Bun runtime.");
 

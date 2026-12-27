@@ -152,7 +152,6 @@ it("clears the field however its line is spaced, and puts back a file it can't c
   await setSkillSlashOnly(root, 'docs-cli', false);
   expect(await readFile(file, 'utf8')).toBe(`${head}${rest}`);
 
-  // Quoted as a key, the field isn't a line this edits, so the file is left exactly as it was.
   const quoted = `${head}"disable-model-invocation": true\n${rest}`;
 
   await writeFile(file, quoted);

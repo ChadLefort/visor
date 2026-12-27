@@ -2,13 +2,11 @@ import type { AssistantMessage } from '@earendil-works/pi-ai';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
 import type { AssistantMessageEventStream } from '@earendil-works/pi-ai/utils/event-stream';
 
-/** Before each reply, and between the end of its words and the tool it calls. */
 const THINKING_MS = 300;
 const STANDING_MS = 500;
 const CHARACTERS_A_TOKEN = 4;
 const CHUNK = 8;
 
-/** Writes a finished answer the way a model does: its words at a steady pace, then its tool at once. */
 const writeSteadily = async (
   out: AssistantMessageEventStream,
   message: AssistantMessage,

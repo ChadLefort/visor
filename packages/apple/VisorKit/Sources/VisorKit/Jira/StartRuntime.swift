@@ -21,7 +21,6 @@ public enum StartRuntime: Hashable, Sendable, CaseIterable {
   public var detail: String { words?.description ?? "" }
   public var symbol: String { chosen?.symbol ?? "folder" }
 
-  /// The runtimes to offer, given what's installed, or nil while that isn't known.
   public static func offered(_ tools: VmTools?) -> [Self] {
     allCases.filter { tools?.vm != false || $0.words?.needsVm != true }
   }

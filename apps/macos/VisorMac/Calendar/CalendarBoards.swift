@@ -131,7 +131,6 @@ struct MonthBoard: View {
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 
-  // The day panel lists the whole day; without it the count opens that list itself.
   private func more(_ entries: [Occurrence], on date: Date, hidden: Int) -> some View {
     Button {
       day = date

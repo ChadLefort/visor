@@ -248,8 +248,6 @@ const itemTicket = async (tx: Tx, id: ConversationId, item: StoredItem, messages
 
   if (!provider) return ticket;
 
-  // A provider that is the agent asks the owner in the middle of its turn, which the chat shows as
-  // waiting on them.
   const asking =
     providerTraits(provider).turnTool && ticket.status === 'running'
       ? readPending(
@@ -298,8 +296,6 @@ export const readTicketStates = async (tx: Tx, entries: Record<string, Conversat
   return tickets;
 };
 
-// `reuse` holds tickets whose conversations haven't changed since they were read; their stages
-// take their workflow's names again, which may have changed meanwhile.
 export const readTickets = async (
   tx: Tx,
   entries: Record<string, ConversationId>,

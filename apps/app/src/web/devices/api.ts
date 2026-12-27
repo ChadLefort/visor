@@ -25,7 +25,6 @@ const DEVICES_KEY = ['devices'] as const;
 export const devicesQuery = queryOptions({
   queryKey: DEVICES_KEY,
   queryFn: ({ signal }) => call(devicesApi.devices.$get(undefined, { init: { signal } })),
-  // Booting and shutting down from elsewhere, like Xcode, shows up while the panel is open.
   refetchInterval: 10_000,
 });
 

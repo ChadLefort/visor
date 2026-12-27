@@ -34,7 +34,6 @@ export const followReplyPace = (
 
   return {
     live: (next: number) => {
-      // Shorter is a new reply, or none.
       if (next < length) {
         end();
         length = 0;

@@ -62,8 +62,6 @@ public final class Cached<Value: Sendable>: StoredQuery {
     return store.now().timeIntervalSince(updated) >= query.fresh.seconds
   }
 
-  /// Holds the answer and reads it again on its interval. A read that comes due waits for `seen`, so a page nobody can
-  /// see keeps its answer without asking the server for another.
   public func watch(seen: @MainActor () async -> Void = {}) async {
     watchers += 1
     lastUsed = store?.now() ?? lastUsed
@@ -219,7 +217,6 @@ public final class Cached<Value: Sendable>: StoredQuery {
     confirm()
   }
 
-  /// The answer it holds is still the server's, so nothing that reads `value` has to draw again.
   private func confirm() {
     updated = store?.now()
     problem = nil
@@ -255,7 +252,6 @@ public final class Cached<Value: Sendable>: StoredQuery {
     Task { await join() }
   }
 
-  /// Waits for the read under way, and for the one that replaces it when the answer is asked again meanwhile.
   private func join() async {
     let waiter = Waiter()
 

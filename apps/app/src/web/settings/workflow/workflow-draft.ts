@@ -53,10 +53,6 @@ const stageDraft = ({ commands, returnsTo, position, ...stage }: WorkflowStage):
 
 export const stagesDraft = (stages: readonly WorkflowStage[]) => stages.map(stageDraft);
 
-/**
- * The workflows as the form starts from them, with their stages as work follows them, so turning
- * Orchestrator on or off doesn't count as an edit.
- */
 export const workflowDraft = (settings: WorkflowSettings): WorkflowDraft => ({
   stages: stagesDraft(effectiveStages(settings.workflow.stages, settings)),
   moveTo: [...settings.workflow.jira.moveTo],
@@ -116,12 +112,6 @@ const keptJiraWorkflows = (
   return keys.length ? { jiraWorkflows: Object.fromEntries(keys) } : {};
 };
 
-/**
- * The settings with the draft's workflows in them. The ones beside the default stay unset, so a
- * profile keeps following the ones Visor ships, until the draft changes one of them or which there
- * are. A Jira key whose workflow the draft removed goes back to the default. A split lane
- * Orchestrator off hides is put back, so turning it off and saving keeps the owner's lane.
- */
 export const withWorkflows = (
   settings: SettingsValues,
   saving: z.infer<typeof DraftSchema>,
@@ -383,11 +373,9 @@ export const duplicateStage = (stages: readonly StageDraft[], id: string) => {
   const at = stages.findIndex((stage) => stage.id === id);
   const original = stages[at];
 
-  // The split lane has one of each of its stages, so they aren't copied.
   if (!original || original.lane) return { stages: [...stages], id };
 
   const name = freeName(`${original.name.trim()} copy`, stageNames(stages));
-  // Without a place of its own, the canvas puts the copy beside the original, not on top of it.
   const { position: _position, ...rest } = original;
 
   const copy: StageDraft = {
@@ -408,7 +396,6 @@ const keepReturns = (stages: readonly StageDraft[]) =>
     return returnsTo.length === stage.returnsTo.length ? stage : { ...stage, returnsTo };
   });
 
-/** The split lane's stages stay: turning its Split stage off is how a workflow stops splitting. */
 export const removeStage = (stages: readonly StageDraft[], id: string) => {
   if (stages.some((stage) => stage.id === id && stage.lane)) return [...stages];
 
@@ -435,7 +422,6 @@ const moveTarget = (stages: readonly StageDraft[], from: number, by: -1 | 1) => 
 
   const lane = stages.flatMap((stage, index) => (stage.lane && index !== from ? [index] : []));
 
-  // Taken out from before the lane, every lane stage sits a place earlier.
   return by === 1 ? (lane.at(-1) ?? into) : (lane[0] ?? into);
 };
 
@@ -625,7 +611,6 @@ export const stageLabel = (stage: StageDraft) => stage.name.trim() || fallbackSt
 export const firstPicked = (stages: readonly StageDraft[]) =>
   (stages.find((stage) => stage.enabled) ?? stages[0] ?? DEFAULT_WORKFLOW.stages[0])?.id;
 
-// Room after the name for a hyphen and the random part.
 const RANDOM_ROOM = 9;
 
 /**

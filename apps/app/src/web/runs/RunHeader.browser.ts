@@ -1,8 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in Chrome: truncation is layout.
-
 const FIXTURE = new URL('./RunHeader.fixture.tsx', import.meta.url);
 
 const truncated = (link: Locator) =>

@@ -19,15 +19,9 @@ import { PhoneEditor } from './PhoneEditor';
 import { TopBar } from './TopBar';
 import { cardName, useHomeEdits } from './use-home-edits';
 
-/**
- * Narrower than this, the grid can't be shown at a size to work on, so the phone's list shows. The
- * page fills the window, so the window's width is the page's: read before the first render, so a
- * phone never loads the grid's code, and from the width alone, not the kind of device.
- */
 const PHONE_WIDTH = '(max-width: 719px)';
 
 const usePicked = () => {
-  // Loose, since the Settings fixture mounts the page at the same path outside the app's routes.
   const search = z.parse(CustomizeHomeSearchSchema, useSearch({ strict: false }));
   const navigate = useNavigate({ from: '/settings/home' });
 
@@ -58,7 +52,6 @@ const useEditor = () => {
     remove: () => edits.remove(card.id),
   });
 
-  // Picking another card saves what the keys left on the last one.
   const pick = (id: string | undefined) => {
     if (id !== picked) edits.flush();
 

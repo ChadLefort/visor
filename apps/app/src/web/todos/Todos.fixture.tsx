@@ -53,7 +53,6 @@ export const TodosShell = ({ frame = false }: { frame?: boolean }) => {
       <div className="workspace-main" ref={holdWorkspaceMain}>
         {frame && (
           <header className="topbar">
-            {/* A pane of its own, so the top bar is a frame and moves start from its focus. */}
             <section aria-label="Overview">
               <Link to="/work">2 need you</Link>
             </section>

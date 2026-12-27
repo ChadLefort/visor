@@ -38,7 +38,6 @@ type LinkProps = {
   onLink: (tool: ToolCheck['tool']) => void;
 };
 
-// Visor runs the app's copy on its own; a link puts it in the owner's terminal too.
 const LinkTool: FC<LinkProps> = ({ tool, busy, onLink }) => (
   <div className="setup-command">
     <Button className="button" isDisabled={busy} onPress={() => onLink(tool)}>
@@ -49,7 +48,6 @@ const LinkTool: FC<LinkProps> = ({ tool, busy, onLink }) => (
   </div>
 );
 
-// The row loses its button once linked, so what happened shows above the list.
 const Linked: FC<{ linked: LinkedTool }> = ({ linked }) => (
   <div className="setup-login" role="status">
     <p className="setup-success">
@@ -141,7 +139,6 @@ export const ToolsStep: FC = () => {
   const checkAgain = useCheckToolsAgain();
   const link = useLinkTool();
 
-  // Linking again only replaces the link, so a failed one offers Try again.
   const linkTool = (tool: ToolCheck['tool']) =>
     mutateWithRetry(
       link.mutate,

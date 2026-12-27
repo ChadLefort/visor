@@ -1,7 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Reads its own history, so the History tab's search and filters stay as they were.
 struct CommitPickerSheet: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss

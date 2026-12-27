@@ -135,7 +135,6 @@ test('hidden calendars stay out of the read, but the heartbeat’s read and the 
       { key: `google:${AGENT.id}`, source: 'google', name: 'Agent', writable: true, hidden: false },
       { key: `google:${OWNER.id}`, source: 'google', name: 'Chell', writable: false, hidden: true },
     ],
-    // The owner's read-only calendar can't take new events, so they go to Visor.
     newEvents: 'pi',
     errors: [],
   });

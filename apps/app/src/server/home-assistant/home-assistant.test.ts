@@ -105,7 +105,6 @@ const CHECKS: Parameters<typeof fauxToolCall>[] = [
   ['home_assistant', { action: 'list', domain: 'climate' }],
   ['home_assistant', { action: 'get_state', entity_id: 'light.kitchen' }],
   ['home_assistant', { action: 'list_services', domain: 'light' }],
-  // Home Assistant finds a service whatever its case, so the block has to as well.
   ['home_assistant', { action: 'call_service', domain: 'Shell_Command', service: 'Run' }],
   ['home_assistant', { action: 'get_state', entity_id: 'light.kitchen', query: 'x' }],
   ['home_assistant', { action: 'list_services' }],
@@ -227,7 +226,6 @@ describe('home assistant config', () => {
 
     expect(key).toStartWith('vsv_');
     expect(bearerMatches(`Bearer ${key}`, hash)).toBe(true);
-    // Checked by hash alone, so a key Home Assistant saved before the prefix changed still works.
     expect(bearerMatches('Bearer pdv_saved-key', hashKey('pdv_saved-key'))).toBe(true);
     expect(bearerMatches(`Bearer ${key}x`, hash)).toBe(false);
     expect(hash).not.toContain(key);
@@ -293,7 +291,6 @@ describe('home assistant chats', () => {
       listen: false,
     });
 
-    // A reply that's a question keeps the mic open for the answer, without the wake word.
     expect(await voice(app, `Bearer ${key}`, { text: 'How tall is the imparting?' })).toEqual({
       speech: 'What do you mean by “the imparting”?',
       listen: true,
@@ -402,7 +399,6 @@ describe('home assistant chats', () => {
     expect(prompts[0]).toContain('use as few as you can');
   });
 
-  // The day index forgets chats after two weeks; the chat's own origin doesn't.
   test('a voice chat keeps speaking short without the day index', async () => {
     const { app, prompts } = await openHomeApp();
 

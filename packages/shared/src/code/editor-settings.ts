@@ -82,10 +82,6 @@ const SHARED_EDITOR_SETTINGS = {
   languages: z.record(z.string(), LanguageSettingSchema),
 };
 
-/**
- * The editor settings the server keeps, the same on every device. The languages a device has opened
- * stay on that device, since opening a file mustn't save settings.
- */
 export const SharedEditorSettingsSchema = z.partial(z.object(SHARED_EDITOR_SETTINGS));
 
 export type SharedEditorSettings = z.infer<typeof SharedEditorSettingsSchema>;

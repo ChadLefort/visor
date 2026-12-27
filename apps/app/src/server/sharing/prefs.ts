@@ -8,7 +8,6 @@ import type { SecretRow } from '~/server/database/secret-rows';
 
 const PrefsSchema = z.object({
   id: z.string().regex(/^[0-9a-f]{16}$/),
-  /** Unset until the owner first chooses, so a profile with its own certificate shares as before. */
   enabled: z.boolean().optional().catch(undefined),
   name: z.string().regex(SHORT_NAME).optional().catch(undefined),
   ownAddress: z.string().optional().catch(undefined),
@@ -21,7 +20,6 @@ const PrefsSchema = z.object({
 export type Prefs = z.infer<typeof PrefsSchema>;
 
 export const createPrefs = (row: SecretRow) => {
-  // Reads that find nothing at once share one new id, rather than each saving its own.
   let making: Promise<Prefs> | undefined;
 
   const make = async (saved: unknown) => {

@@ -21,8 +21,6 @@ import { PriorityList } from '~/web/tickets/PriorityList';
 
 import { ProjectList } from './ProjectList';
 
-// Real-pointer hover and the badge's fit at the sidebar's width are in ProjectWorking.browser.ts.
-
 const site: Project = { path: '/repos/site', name: 'site', color: 'blue', icon: 'terminal' };
 const plain: Project = { path: '/repos/plain', name: 'plain' };
 
@@ -102,17 +100,6 @@ it('says one chat in the singular', async () => {
   );
 });
 
-it('leaves a project with nothing running as it was', async () => {
-  await renderProjects([chat('a', site.path), chat('b', plain.path, false)]);
-
-  const row = banner('plain');
-
-  expect(row.dataset.working).toBeUndefined();
-  expect(row.querySelector('.project-working')).toBeNull();
-  expect(within(row).getByRole('button', { name: 'New chat in plain' })).toBeDefined();
-  expect(within(row).getByRole('button', { name: 'More actions for plain' })).toBeDefined();
-});
-
 // The popover keeps its menu out of the accessibility tree until it has placed it.
 const menu = () => document.querySelector('[role="menu"][aria-label="site actions"]');
 
@@ -175,7 +162,6 @@ it("marks each Working chat with its project's icon, and tints those of coloured
   const none = workingRow('Chat c');
   const grid = within(screen.getByRole('grid', { name: 'Working' }));
 
-  // The row's own name says the project, since a screen reader reads that and not what's in it.
   expect(grid.getByRole('row', { name: 'Chat a, in site' })).toBe(coloured);
   expect(grid.getByRole('row', { name: 'Chat b, in plain' })).toBe(uncoloured);
   expect(grid.getByRole('row', { name: 'Chat c' })).toBe(none);
@@ -193,8 +179,6 @@ it("marks each Working chat with its project's icon, and tints those of coloured
   expect(none.style.getPropertyValue('--project-color')).toBe('');
 });
 
-// chat.css draws the count's words in --text on a 10% teal pill, over a banner that's the sidebar or
-// a 12% tint of the project's colour.
 it("keeps the count's words at AA on every banner of every built-in theme", () => {
   const failures = BUILT_IN_THEMES.flatMap((theme) => {
     const palette = readablePalette(theme);

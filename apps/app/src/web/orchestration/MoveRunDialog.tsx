@@ -19,7 +19,6 @@ type MoveRunDialogProps = {
 
 type TargetsProps = { run: Run; self: string; choices: InstanceChoice[] };
 
-// Every instance it could go to but the one it's on; this one too, for a run elsewhere.
 const Targets: FC<TargetsProps> = ({ run, self, choices }) => (
   <>
     {run.instance && (

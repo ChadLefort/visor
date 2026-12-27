@@ -7,7 +7,6 @@ import { Header, Menu, MenuItem, MenuSection, MenuTrigger, Text } from 'react-ar
 
 import type { useTicketAction } from '../ticket-actions';
 
-// The toolbar owns the change, so its toast shows once the menu closes.
 type WorkflowModeProps = { ticket: Ticket; action: ReturnType<typeof useTicketAction> };
 
 const LABELS = { manual: 'Manual', auto: 'Auto' } as const;

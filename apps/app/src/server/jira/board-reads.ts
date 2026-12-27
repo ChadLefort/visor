@@ -187,7 +187,6 @@ const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known
     ...(kanban && backlogOn === undefined ? { backlogUnread: true } : {}),
   };
 
-  // What Visor can't key or quote into JQL, like a status name with a quote, can't be mapped.
   const valid = JiraBoardSchema.safeParse({ ...board, stages: {} });
 
   if (!valid.success) {
@@ -233,7 +232,6 @@ export const createJiraView = (rest: JiraRest, board: ReadJiraBoard) => ({
   ...createJiraPanel(rest, board),
   boards: (signal?: AbortSignal) => failed(readBoards(rest, signal)),
   searchBoards: (query: string, signal?: AbortSignal) => failed(searchBoards(rest, query, signal)),
-  /** Reads a board; `statuses`, read once for several boards, saves reading them for each. */
   readBoard: (id: number, signal?: AbortSignal, statuses?: Statuses) =>
     failed(readBoard(rest, id, signal, statuses)),
   statuses: (signal?: AbortSignal) => failed(readStatuses(rest, signal)),

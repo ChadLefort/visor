@@ -67,7 +67,6 @@ export const useFrameAlbums = (enabled: boolean) =>
     staleTime: 60_000,
   });
 
-// The APK goes as the request's body, which Visor streams to disk, as a build machine's curl sends it.
 export const useUploadFrameApp = () => {
   const client = useQueryClient();
 

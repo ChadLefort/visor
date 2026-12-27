@@ -48,7 +48,6 @@ export const parsePrompt = (content: string): ParsedPrompt => {
 
   if (read.kind === 'missing') return { kind: 'other' };
 
-  // Front matter that doesn't parse is a council's only when it says so.
   if (read.kind === 'malformed') {
     return /^bestOfN\s*:/m.test(read.yaml)
       ? { kind: 'problem', problem: "Its front matter isn't valid YAML." }

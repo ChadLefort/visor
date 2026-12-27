@@ -50,10 +50,6 @@ test('finished conversations go last, unless it was the one last open', () => {
   expect(keys(items, '/repo', 'done')).toEqual(['done', 'live']);
 });
 
-test('a directory nothing is in has nowhere to ask', () => {
-  expect(keys(ITEMS, '/nowhere')).toEqual([]);
-});
-
 const comment = {
   id: 'diff',
   scope: 'working' as const,

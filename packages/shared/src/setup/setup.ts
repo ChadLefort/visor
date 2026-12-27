@@ -10,7 +10,6 @@ import {
 
 export type ModelLoginProvider = z.infer<typeof ProviderIdSchema>;
 
-/** The ChatGPT sign-in that makes images, offered in Settings rather than with the model logins. */
 export const IMAGE_LOGIN = 'codex-images';
 
 export const LoginMethodSchema = z.enum(['oauth', 'api_key']);
@@ -97,7 +96,6 @@ export type ModelLogin = {
   signOut: (provider: ModelLoginProvider) => Promise<void>;
 };
 
-// visor is Visor's own; setup lists it only where a release offers it for the terminal.
 export const SETUP_TOOLS = ['git', 'gh', 'jira', 'visor'] as const;
 
 export type SetupTool = (typeof SETUP_TOOLS)[number];
@@ -109,9 +107,7 @@ export const ToolCheckSchema = z.object({
   version: z.optional(z.string()),
   fix: z.optional(z.string()),
   note: z.optional(z.string()),
-  /** The desktop app carries its own copy, which Visor falls back to after the owner's. */
   bundled: z.optional(z.boolean()),
-  /** The release offers the app's copy for the owner's terminal, which doesn't have it yet. */
   linkable: z.optional(z.boolean()),
 });
 

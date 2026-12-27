@@ -22,10 +22,6 @@ export const useHeld = <T>(
 
   const release = (mark: Held<T>) => setHeld((current) => (current === mark ? undefined : current));
 
-  /**
-   * Shows `value` now. Answers what to call with whether Home Assistant took the change, which
-   * passes that answer on; a newer hold makes it do nothing else.
-   */
   const hold = (value: T) => {
     const mark = { value, from: reported };
 

@@ -14,8 +14,6 @@ export type CaptureOptions = {
   onError?: (line: string) => void;
 };
 
-// A stopped command gets this long after SIGTERM before SIGKILL, and once a command exits,
-// whatever it started that still holds its pipes gets this long before they're let go.
 const KILL_GRACE = 1000;
 const DRAIN_LIMIT = 1000;
 
@@ -77,7 +75,6 @@ const controlProcess = (child: Child, timeout?: number, signal?: AbortSignal) =>
   const timers: ReturnType<typeof setTimeout>[] = [];
   let stopped = false;
 
-  // Kept apart from how it exits, so a command that was stopped is never `ok`, whatever it says.
   const stop = () => {
     if (stopped) return;
 

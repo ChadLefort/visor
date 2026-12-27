@@ -244,11 +244,6 @@
   }
 }
 
-/*
- * The command palette drops in from above and settles, like Spotlight, with nothing dimmed behind
- * it. A pull down on a phone hands over where the finger let go, through --palette-from-y,
- * --palette-from-scale and --palette-from-opacity.
- */
 .command-palette-overlay[data-entering]::before {
   animation: palette-backdrop-in var(--motion) var(--ease-out);
 }

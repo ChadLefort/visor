@@ -35,8 +35,6 @@ export const createHeartbeat = (
       pull: (repository, number) => github.readPull(repository, number),
       calendar: homeCalendar(dependencies.calendarSources),
     }),
-    // Each day's checks share one chat without a project, so it has the persona, memory and the day.
-    // A model it can no longer run falls back to the default, and the day's chat says so.
     startChat: async (chat, day, content, settings, owner) => {
       const chosen = await agent(
         { source: 'heartbeat', label: 'Heartbeat', view: 'heartbeat' },
@@ -64,7 +62,6 @@ export const createHeartbeat = (
     readTurn,
     waitForIdle: idleChatWait(late),
     gate,
-    // Discord is the only channel so far; the settings name it so others can join.
     send: (chat, text) => late.discord().notify(chat, text),
   });
 };

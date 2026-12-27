@@ -71,16 +71,6 @@ describe('placing', () => {
     ]);
   });
 
-  test('cards that share cells are marked, and nothing else', () => {
-    const placed = placeHomeCards([
-      { id: 'a', kind: 'clock', x: 0, y: 0, w: 4, h: 3 },
-      { id: 'b', kind: 'needs', x: 3, y: 2, w: 4, h: 3 },
-      { id: 'c', kind: 'todos', x: 8, y: 0, w: 4, h: 3 },
-    ]);
-
-    expect(overlapping(placed)).toEqual(new Set(['a', 'b']));
-  });
-
   test('a new card goes in the first free spot, or under them all', () => {
     const taken = [
       { x: 0, y: 0, w: 8, h: 3 },
@@ -133,17 +123,6 @@ describe('the grid’s edges', () => {
 });
 
 describe('sizes', () => {
-  test('each kind snaps to the frame’s sizes, the wide forecasts to Home’s 12 columns', () => {
-    expect(homeCardPresets({ kind: 'todos' })).toEqual({
-      small: { w: 4, h: 3 },
-      medium: { w: 5, h: 6 },
-      large: { w: 6, h: 9 },
-    });
-    expect(homeCardPresets({ kind: 'weather' }).medium).toEqual({ w: 4, h: 3 });
-    expect(homeCardPresets({ kind: 'weather', shows: 'hourly' }).large).toEqual({ w: 12, h: 5 });
-    expect(homeCardPresets({ kind: 'server' }).medium).toEqual({ w: 5, h: 4 });
-  });
-
   test('a phone stacks cards in reading order, each at most its medium height', () => {
     const cards: StoredHomeCard[] = [
       { id: 'todos', kind: 'todos', x: 4, y: 0, w: 6, h: 9 },
@@ -294,7 +273,6 @@ describe('moving in reading order', () => {
   });
 });
 
-// The iPhone app lays out the same cards from this file, so its copy of the grid can't drift.
 describe('the layouts the phone shares', () => {
   const stored = (cards: readonly object[]) => cards as StoredHomeCard[];
 

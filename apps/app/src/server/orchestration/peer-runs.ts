@@ -69,18 +69,11 @@ export type PeerRunDependencies = {
 
 const refused = (reason: string): LinkedRunReply => ({ refused: reason });
 
-/**
- * A run's key here, from who asked, the conversation there that split and the run's key there, so
- * the same start always finds the same run and no caller can name another's.
- */
 export const peerRunKey = (
   caller: Peer,
   request: Pick<LinkedRunRequest, 'origin' | 'run' | 'chat'>,
 ) => runKey(`${caller.url} ${request.origin}`, request.run, Boolean(request.chat));
 
-// The workflow a run follows here: the caller's hint when this instance has a workflow by that
-// id, or else the one the project picks. Its plan comes with Visor's split lane in place, since a
-// run's stages end where its lane hands back, whatever this instance's own switch says.
 const runPlan = async (
   dependencies: PeerRunDependencies,
   request: Extract<LinkedRunRequest, { action: 'start' }>,
@@ -185,7 +178,6 @@ const startPlain = async (
 
   const conversation = await dependencies.engine().conversationFor(key);
 
-  // A chat takes its first line for a title, which for a run is its brief; it goes by its part's.
   await conversation.commit(async (tx) => {
     const started = await requireItem(tx, conversation.id);
 
@@ -196,9 +188,6 @@ const startPlain = async (
   return { key };
 };
 
-// A run in a repository works in this instance's checkout of it. One whose checkout has to be
-// cloned first, or that moved here and brings its branch, starts in the background: either can
-// take longer than the call that asked.
 const start = async (
   dependencies: PeerRunDependencies,
   starts: PeerStarts,
@@ -222,14 +211,11 @@ const start = async (
     return starts.begin(peerRunKey(caller, request), caller, request, cloning);
   }
 
-  // Stopped before it got here, or failed before: that try never starts after all.
   const replay = await starts.replay(peerRunKey(caller, request), request.attempt);
 
   return replay ?? startNow(dependencies, caller, request, project || undefined);
 };
 
-// A run this instance won't take, like one with a model it can't use, is refused with the reason,
-// rather than answered as a request it didn't understand.
 const startNow = (
   dependencies: PeerRunDependencies,
   caller: Peer,

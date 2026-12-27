@@ -5,9 +5,6 @@ import type { HomeAssistantConfigStore } from '~/server/home-assistant/config';
 
 import { createScripts } from './scripts';
 
-// The owner's scripts live beside the database too, and reach Home Assistant and the agent's
-// Google account through Connectors. A lapsed Google login leaves the token out instead of
-// stopping scripts that don't need it.
 export const createProfileScripts = (
   directory: string,
   homeConfig: HomeAssistantConfigStore,

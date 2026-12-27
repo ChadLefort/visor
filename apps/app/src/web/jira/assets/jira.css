@@ -65,8 +65,6 @@
   padding: 0;
 }
 
-/* Phones drop the main content's padding, so the board keeps its own gutter. This file's padding
-   above outweighs the phone layout's, whatever order the styles load in, so it's dropped here too. */
 @media (--phone) {
   :is(:root, .pane)[data-layout='jira-board'] .main-content {
     padding: 0;
@@ -253,7 +251,6 @@
   font-size: var(--text-xs);
 }
 
-/* The assignee's name wraps instead, so the priority stays one word. */
 .jira-priority {
   flex-shrink: 0;
   color: var(--muted);

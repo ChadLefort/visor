@@ -156,7 +156,6 @@ final class LiveDashboard {
     return stream
   }
 
-  // A session that ended is the dashboard's stream to report, so this one doesn't sign out twice.
   private func followNeeds(_ client: VisorClient) -> LiveStream {
     let stream = client.needsStream()
 

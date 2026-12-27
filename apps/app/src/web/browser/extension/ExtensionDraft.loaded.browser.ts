@@ -90,7 +90,6 @@ const connect = async ({ draft, popup }: Loaded, connectionCode?: string) => {
 
   await expect(conversation).toBeAttached();
   await expect(popup.locator('[aria-label="Capture destination"]')).toContainText('Fixture Visor');
-  // The radio itself is hidden under its row, which takes the click.
   await popup.locator('.conversation-choice', { has: conversation }).click();
   await clickButton(popup, 'Use conversation');
   await expect(popup.locator('[aria-label="Connected conversation"]')).toBeAttached();
@@ -169,7 +168,6 @@ const pick = async (
     await source.keyboard.press('Tab');
     await source.keyboard.press('Enter');
   } else {
-    // The picker's overlay takes the pointer over the whole page, so this clicks where it shows.
     const box = await source.locator('#pick-me').boundingBox();
 
     if (!box) throw new Error('The source button has no box.');
@@ -480,7 +478,6 @@ test.describe('with loopback granted', () => {
       await expect(control.execute(key, { type: 'snapshot' })).rejects.toThrow(
         'Enable Allow agent control',
       );
-      // The switch's input is hidden under the control, which takes the click.
       await loaded.popup.locator('.switch').click();
       await expect.poll(async () => (await control.list(key)).grants.length).toBe(1);
       expect(await control.list('chat-next')).toEqual({ grants: [] });

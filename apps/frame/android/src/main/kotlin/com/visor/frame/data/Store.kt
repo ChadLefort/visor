@@ -85,7 +85,6 @@ class Store {
   val paused: Boolean get() = read(Key.PAUSED) ?: false
   val preview: Int? get() = read(Key.PREVIEW)
 
-  /** The brightness as Visor last streamed it, for reverting when Visor refuses a change. */
   var streamedBrightness: Brightness? = null
 
   fun set(key: Key, value: Any?) {

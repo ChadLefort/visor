@@ -113,8 +113,6 @@ const saveFavorite = async (
 const listedIn = (models: readonly { provider: string; id: string }[], input: ModelFavorite) =>
   models.some((model) => model.provider === input.provider && model.id === input.modelId);
 
-// Every model Pi knows, whether or not it can run here, and the ones the pickers leave out. Before
-// Pi's runtime loads, only Visor's own choice can say which.
 const settingsModelMetadata = async (
   options: Catalog,
   cache: SettingsMetadataCache,
@@ -147,7 +145,6 @@ const modelsForSettings = async (
 ): Promise<ModelCatalog> => {
   const { models, chosen } = await settingsModelMetadata(options, cache);
 
-  // Every model Pi knows is too many to send the hidden ones too.
   const { hidden: _hidden, ...catalog } = pickerCatalog(
     models,
     await options.favoriteRepository.read(),
@@ -165,7 +162,6 @@ const modelsForSettings = async (
   };
 };
 
-// The answer is the favorites themselves, which the page writes into the lists it shows.
 const setSettingsModelFavorite = async (
   options: Catalog,
   cache: SettingsMetadataCache,
@@ -180,7 +176,6 @@ const setSettingsModelFavorite = async (
     });
   });
 
-// Only models with a working login here, unlike the Settings catalog, so a choice can start.
 const availableCatalog = async (
   options: Catalog,
 ): Promise<Pick<ModelCatalog, 'models' | 'preferences' | 'runnable'>> => {
@@ -212,8 +207,6 @@ const modelVisibility = async (options: Catalog): Promise<ModelVisibility> => {
   };
 };
 
-// One provider's choice laid over the rest. The first one made keeps what the pickers offered
-// before it, Pi's `enabledModels` included, for every other provider, signed in yet or not.
 const setProviderModels = (options: Catalog, input: ProviderModelsChoice) =>
   options.serialize('model-visibility', async () => {
     const { chosen } = await choiceOf(options);

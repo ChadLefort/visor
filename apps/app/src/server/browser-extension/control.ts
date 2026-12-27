@@ -33,7 +33,6 @@ type Grant = {
   answerHeld?: (asking: boolean) => void;
 };
 
-/** Settles false when the caller left or asked again, so only its latest poll takes a command. */
 const hold = (grant: Grant, signal: AbortSignal) =>
   new Promise<boolean>((resolve) => {
     const answer = (asking: boolean) => {
@@ -99,7 +98,6 @@ export const createExtensionControl = ({
 
   let timer: ReturnType<typeof setInterval> | undefined;
 
-  // Lapsed grants go, and their conversation hears so, while there are any to watch.
   const sweep = () => {
     for (const grant of grants.values()) {
       if (!live(grant)) remove(grant);
@@ -189,7 +187,6 @@ export const createExtensionControl = ({
 
       const pending = grant.pending;
 
-      // A renewal arrives while the extension is busy, so it must never take the next command.
       if (renew || !pending || pending.dispatched) {
         return { expiresAt: grant.expiresAt, command: null };
       }

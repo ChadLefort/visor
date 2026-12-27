@@ -107,8 +107,6 @@ type SavedModels = {
   settings: Pick<SettingsValues, 'provider' | 'model'>;
 };
 
-// The model each source would run on now: its own, else the owner's default when Settings names
-// one. A cron that's gone is null, so its fallback goes with it.
 const savedModel = (
   { crons, heartbeat, voice, memory, settings }: SavedModels,
   source: string,
@@ -160,7 +158,6 @@ const modelAvailability = async (
     fallback.source === 'voice' && !home ? undefined : savedModel(models, fallback.source),
   );
 
-  // A cron that's gone, or a source on another model now, is fixed, so its record goes too.
   const fixed = availability.fallbacks.filter((fallback) => !fallbacks.includes(fallback));
 
   if (fixed.length) {
@@ -172,8 +169,6 @@ const modelAvailability = async (
     : {};
 };
 
-// The Jira watch as the dashboard shows it. A ticket continued as a chat is still Visor's, so it
-// isn't offered again.
 const jiraStatus = (
   core: DashboardSources,
   jira:
@@ -200,7 +195,6 @@ type DashboardReads = {
   refreshBrowsers: () => Promise<void>;
 };
 
-// The board's rows, an archived one kept while the desktop app has a browser open for it.
 const readBoardRows = async (core: DashboardSources, reuse: DashboardReuse) => {
   const workflowOf = workflowLookup(await core.readSettings());
   const { panes } = core.tools;
@@ -292,7 +286,6 @@ const readDashboard = async (
     elsewhere: listedElsewhere.open,
   });
 
-  // Pins and Jira's candidates go by every conversation on the board, archived ones included.
   const keys = new Set(Object.keys(board?.tickets ?? {}));
 
   for (const { key } of Object.values(listedElsewhere).flat()) keys.add(key);

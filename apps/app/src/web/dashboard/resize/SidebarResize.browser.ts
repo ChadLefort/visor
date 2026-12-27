@@ -70,8 +70,6 @@ test('resizes both dividers by pointer and the live keymap', async ({ page, resi
   expect(await width(page, 'navigation')).toBe(220);
   await page.keyboard.press('l');
   await waitWidth(page, 'navigation', 244);
-  // A sequence that focus leaves halfway is gone, and its second key alone does nothing. Each pair
-  // is stamped 10 ms apart, so only focus, never a busy machine's gap, can split it.
   let keys = await stampedKeys(page);
 
   await keys.type('g');

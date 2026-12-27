@@ -42,8 +42,6 @@ const holdsFunction = (doc: Text, { kind, selectionRange, range }: DocumentSymbo
 
 const FUNCTIONS = new Set([METHOD, CONSTRUCTOR, FUNCTION]);
 
-// The kind to show it as, if it's one to show. Keys in an object made inside a function are that
-// function's locals as much as any variable is, unless they're functions themselves.
 const shownKind = (doc: Text, symbol: DocumentSymbol, place: TreePlace) => {
   if (holdsFunction(doc, symbol)) return FUNCTION;
 
@@ -62,7 +60,6 @@ const startOf = (doc: Text, from: number) => {
   return DECLARES.test(doc.sliceString(line.from, from)) ? line.from : from;
 };
 
-// Told apart by name, not place, so what's open stays open as lines come and go above it.
 const idsAmong = (parent: string) => {
   const seen = new Map<string, number>();
 

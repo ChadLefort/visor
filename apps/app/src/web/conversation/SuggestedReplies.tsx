@@ -40,7 +40,6 @@ const ReplyChips: React.FC<ReplyChipsProps> = ({
   suggestions,
   draft: { send, authenticated },
 }) => {
-  // One id for the set, so a retried pick is delivered once.
   const [requestId] = useState(() => crypto.randomUUID());
   const dismiss = useDismissReplies(ticketKey);
   const heading = useId();
@@ -105,7 +104,6 @@ export const SuggestedReplies: React.FC<SuggestedRepliesProps> = ({
   draft,
 }) => {
   const suggestions =
-    // A message going out takes the box's text with it, so they wait for what it starts.
     asking ||
     draft.shellMode ||
     ticket.status === 'running' ||

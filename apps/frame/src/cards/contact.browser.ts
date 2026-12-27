@@ -172,8 +172,6 @@ const problems = (page: Page, selector: string, names: string, sizes: string[]) 
         Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
         Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
 
-      // Scrolled lists may hide what's below their fold; that's scrolling, not clipping. Over the
-      // photos a list shows the rows that fit whole and wraps the rest past its edge.
       const scroller = (element: Element) => {
         for (let at = element.parentElement; at; at = at.parentElement) {
           const { overflowY } = getComputedStyle(at);

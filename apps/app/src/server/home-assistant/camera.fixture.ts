@@ -13,11 +13,6 @@ export const FAKE_REMOTE_CANDIDATE = {
   sdpMLineIndex: 0,
 };
 
-/**
- * Home Assistant's WebRTC camera commands for `startFakeHome({ commands })`: each offer is named
- * a session and answered with `FAKE_ANSWER` and one candidate, unless `answer` is false. With
- * `nameLater`, the session is named only when `name()` is called.
- */
 export const fakeCameras = ({
   cameras = ['camera.front_door'],
   answer = true,

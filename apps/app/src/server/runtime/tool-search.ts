@@ -10,13 +10,11 @@ import { fitsConversation } from '~/server/chats/scope';
 
 const SearchDetailsSchema = z.object({ loaded: z.array(z.unknown()) });
 
-// Visor's own deferred tools wait for the moment they apply, so a search never brings one early.
 const matchesOf = (details: unknown) =>
   (SearchDetailsSchema.safeParse(details).data?.loaded ?? [])
     .filter((name): name is string => typeof name === 'string' && !offeredByVisor(name))
     .filter((name, at) => at === 0 || !toolInfo(name)?.connectedTab);
 
-// Searches that found nothing were mostly for what lives in the shell or the workspace.
 const notFound = (offered: readonly string[]) =>
   [
     'No matching tools found.',

@@ -72,7 +72,6 @@ it('works outside a repository, where nothing is ignored', async () => {
   expect(await findEmptyDirectories(root, ['file.txt'])).toEqual(['empty']);
 });
 
-// Frozen time, so the walk's 1.5 second budget is the test's to spend rather than the machine's.
 const countingReads = (onRead: (reads: number) => void = () => {}) => {
   const original = native.nativeEntries;
   const counted = { reads: 0 };

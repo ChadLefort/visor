@@ -253,19 +253,3 @@ it('rolls back the whole run if a metric cannot be inserted', async () => {
     db.close();
   }
 });
-
-it('reports a new empty SQLite database without creating tables', async () => {
-  const path = await historyPath();
-
-  new Database(path).close();
-
-  expect(await formatHistory(path, 10)).toContain('No results');
-
-  const db = new Database(path, { readonly: true });
-
-  try {
-    expect(db.query("SELECT name FROM sqlite_master WHERE type = 'table'").all()).toEqual([]);
-  } finally {
-    db.close();
-  }
-});

@@ -43,18 +43,12 @@ export const registerDesktopTab = async (key: string, tab: string, url?: string)
 
 const MAX_PAGE_TABS = 8;
 
-// A tab change a page asked for has no button to show its failure beside, so each ticket's browser
-// pane shows its last one with its own tab errors.
 const pageFailures = createStore<Record<string, unknown>>()(() => ({}));
 
 export const usePageTabFailure = (key: string) => useStore(pageFailures, (state) => state[key]);
 
 export const clearPageTabFailure = (key: string) => pageFailures.setState({ [key]: undefined });
 
-/**
- * A link asking for a new window opens a tab, in any ticket's browser, shown or hidden, and that
- * tab's page can close it again. A page's `window.open` opens one as its popup.
- */
 export const viewHandlers = (client: QueryClient): ViewHandlers => {
   const settle = (key: string, request: Promise<unknown>) => {
     clearPageTabFailure(key);
@@ -69,7 +63,6 @@ export const viewHandlers = (client: QueryClient): ViewHandlers => {
 
       if (!browserId) return;
 
-      // Each one holds a browser view, so a page can't keep opening them.
       if (pageOpenedTabs(key) >= MAX_PAGE_TABS) {
         pageFailures.setState({ [key]: new Error('That page has opened too many tabs.') });
 

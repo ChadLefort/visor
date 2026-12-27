@@ -28,8 +28,6 @@ export type ChatPruneDependencies = FeatureContext & {
   retained: () => Promise<ReadonlySet<string>>;
 };
 
-// What keeps a chat however old it is, as each owner says: pinned, snoozed, or linked from a
-// todo, event or cron. None of them touches its timestamp.
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
   const [pinned, snoozed, linked] = await Promise.all([
     readPinnedKeys(dependencies),
@@ -49,7 +47,6 @@ const removeUnchanged = async (
   now: number,
   unchanged: (chat: StoredItem) => Promise<boolean>,
 ) => {
-  // Read once more, in case one was linked, snoozed or pinned meanwhile.
   const kept = await readKept(dependencies, now);
 
   for (const chat of candidates) {
@@ -98,8 +95,6 @@ const pruneChats = async (dependencies: ChatPruneDependencies, now: number) => {
   for (const key of Object.keys(board)) {
     const chat = await item(key);
 
-    // One whose chat on another instance waits on the owner keeps that question in Needs you, and a
-    // run stays while the conversation that started it does.
     if (
       !chat ||
       !isChat(chat) ||
@@ -116,7 +111,6 @@ const pruneChats = async (dependencies: ChatPruneDependencies, now: number) => {
     if (!chat.workspace || !(await uncommittedChanges(chat.workspace))) candidates.push(chat);
   }
 
-  // Checked again just before, since a message may have come in meanwhile, like a Discord DM.
   const unchanged = async (chat: StoredItem) => {
     const now = await item(chat.key);
 
@@ -146,7 +140,6 @@ export const createChatPruner = (dependencies: ChatPruneDependencies) =>
           return runtime.sleepUntil(checkpoint.at, checkpoint, context);
         }
 
-        // A failed pass tries again next time; pruning never interrupts the app.
         await pruneChats(dependencies, runtime.now()).catch((error: unknown) => {
           if (context.abortSignal?.aborted) throw error;
 

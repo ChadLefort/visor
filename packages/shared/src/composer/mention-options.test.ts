@@ -202,11 +202,9 @@ test('under each instance come the chats this one started there, and `@tower:` l
     mentionOptions(query, withChats).options.map(({ insert }) => insert);
 
   expect(rows('tower')).toEqual(['@tower ', '@tower:2 ', '@tower:1 ']);
-  // A title finds its chat under its instance, though the instance doesn't match.
   expect(rows('login')).toEqual(['@tower ', '@tower:2 ']);
   expect(rows('tower:')).toEqual(['@tower:2 ', '@tower:1 ']);
   expect(rows('imac:1')).toEqual(['@imac:1 ']);
-  // An instance without chats still reads a colon as a model's thinking level.
   expect(rows('claude:hi')).toEqual([
     '@anthropic/claude-opus-5-5:high ',
     '@anthropic/claude-sonnet-5:high ',

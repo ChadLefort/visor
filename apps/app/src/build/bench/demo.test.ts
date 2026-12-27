@@ -45,10 +45,8 @@ it.each([false, true])(
         expect(log).toContain('last startup fragment');
       }
 
-      // Jira intake would poll through the idle measurement and resend the dashboard each time.
       expect(spawned).toContain('--no-jira');
       expect(spawned.includes('--sealed')).toBe(!exits);
-      // On a clock of its own, so what's due and what's next read the same on every run.
       expect(spawned[spawned.indexOf('--clock') + 1]).toBe(DEMO_NOW);
       expect(log).toContain('startup 0');
       expect(log).toContain('startup 99');

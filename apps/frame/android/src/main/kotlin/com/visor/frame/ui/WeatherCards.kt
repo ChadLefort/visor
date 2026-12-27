@@ -132,7 +132,6 @@ class WeatherNowCard(private val deps: CardDeps, card: LayoutCard, private val i
       top.addView(temp)
       panel.addView(top)
     } else {
-      // On the sky the words are the board's light ones, whatever the theme: every sky is dark.
       for ((text, color) in listOf(label to SKY_MUTED, temp to SKY_TEXT, condition to SKY_TEXT, rain to SKY_RAIN, feels to SKY_MUTED, range to SKY_MUTED)) {
         text.setTag(com.visor.frame.R.id.theme_binding, null)
         text.setTextColor(color)

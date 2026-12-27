@@ -14,10 +14,6 @@ const REVIEW_ONLY =
 const REVIEWER =
   "You review a council's workers, which only reads: run nothing that changes files or Git state, nor tests, builds or scripts, and put what should change in your answer.";
 
-/**
- * What a member may change: nothing, and why; its own worktree, for a worker of a council that
- * makes changes; or what any subagent may, for the Apply agent.
- */
 export type MemberRule = { block: string } | { worktree: string } | undefined;
 
 type Member = Pick<StoredMember, 'role' | 'worktree'> | undefined;
@@ -87,7 +83,6 @@ export const councilMemberRule = async (
   const runs = (await read.snapshot(CouncilDoc, owner, context))?.runs ?? [];
   const run = runs.find((each) => each.id === record.council);
 
-  // A run that's gone holds its members to reading.
   return memberRule(
     run?.mode ?? 'review',
     run?.members.find((each) => each.agent === id),

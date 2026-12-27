@@ -17,7 +17,6 @@ import { useJiraBoard } from './useJiraBoard';
 
 const CARD_TYPE = 'application/x-visor-jira-card';
 
-// A router link that takes its own press, so following it inside a card doesn't open the card.
 const CardLink = createLink(AriaLink);
 
 export type JiraBoardColumn = { title: string; lanes: JiraLane[] };
@@ -97,8 +96,6 @@ const CardMoves: FC<CardMovesProps> = ({ issue, pending, onMove }) => {
   );
 };
 
-// Reads a card's transitions as a hand reaches for it, pressing on the card or focusing its drag
-// handle or Move menu, so a drag usually opens with the zones it can reach rather than every one.
 const usePrefetchMoves = (issues: JiraIssue[]) => {
   const client = useQueryClient();
 

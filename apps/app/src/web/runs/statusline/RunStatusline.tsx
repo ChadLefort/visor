@@ -33,7 +33,6 @@ type Picks = ReturnType<typeof useAgentPicks>;
 
 type Agent = ConversationSnapshot['agent'];
 
-// The catalog doesn't poll, so a worktree or branch the snapshot reports reads it again.
 const useCurrentCatalog = (ticket: ConversationSnapshot['ticket']) => {
   const catalog = useModelCatalog(ticket.key);
   const workspace = catalog.data?.workspace;
@@ -64,8 +63,6 @@ export const RunStatusline = ({ ticket, agent: reported }: RunStatuslineProps) =
 
   const disabled = catalog.isPending || !!catalog.error;
 
-  // Chats don't fall back: the chip says the model is unavailable, its picker says why, and the
-  // composer opens the picker rather than send.
   const availability = useUnavailable(
     { provider: agent.model.provider, modelId: agent.model.id },
     catalog.data?.runnable,
@@ -83,7 +80,6 @@ export const RunStatusline = ({ ticket, agent: reported }: RunStatuslineProps) =
           disabled={disabled}
           {...availability}
         />
-        {/* The status line is one row, so the disabled pickers show the wait and this says it. */}
         {catalog.isPending && !retryingCatalog && (
           <div className="sr-only" role="status">
             Loading registered models…
@@ -126,7 +122,6 @@ const WorkspaceGroup = ({ ticket, path, branch }: WorkspaceGroupProps) => {
         title={isChat(ticket) ? state : `${state} · Stage: ${stageNameOf(ticket, ticket.stage)}`}
       >
         <span className={`runtime-state-dot runtime-state-${state}`} />
-        {/* The stepper and lists say it already; the dot's color carries it here. */}
         <span className="sr-only">{state}</span>
       </span>
       {path && (

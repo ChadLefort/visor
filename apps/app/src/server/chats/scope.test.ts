@@ -15,7 +15,6 @@ const EXTENSIONS = [
   extension('durable.owner-planning', ['todos', 'calendar']),
 ];
 
-// A scope change is a full list or a `remove` list; these tests only make the second kind.
 const removed = (change: unknown) =>
   (change as { remove?: readonly { name: string }[] } | null)?.remove?.map((item) => item.name);
 

@@ -11,7 +11,6 @@ type EventPromptParts = {
   notes?: string;
 };
 
-/** What a new chat about someone else's calendar event starts with. */
 export const eventPrompt = ({ calendar, title, when, location, notes }: EventPromptParts) =>
   [
     EVENT_PROMPT.ask.replace('{calendar}', () => calendar),

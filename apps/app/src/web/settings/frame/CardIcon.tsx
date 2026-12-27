@@ -30,12 +30,10 @@ const CARD_ICONS: Partial<Record<FrameCardKind, LucideIcon>> = {
 type CardIconProps = {
   card: Pick<FrameCard, 'kind' | 'icon'>;
   kind?: FrameEntityOption['kind'];
-  /** The weather's condition now, which a weather card's icon shows in its color. */
   condition?: string;
   size?: number;
 };
 
-/** A card's icon: the owner's choice, else its entity's kind, the weather, or what it shows. */
 export const CardIcon: FC<CardIconProps> = ({ card, kind, condition, size = 14 }) => {
   if (card.icon) return <FrameIcon name={card.icon} size={size} />;
 

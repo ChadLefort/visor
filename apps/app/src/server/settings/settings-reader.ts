@@ -181,7 +181,6 @@ const syncRow = ({ store }: SettingsPlace, values: Values) =>
 
     const saved = savedValues(row.value);
 
-    // Only a settings change bumps revision; appearance edits shouldn't cause save conflicts.
     const revision =
       saved && !Bun.deepEquals(saved.settings, values.settings) ? row.revision + 1 : row.revision;
 

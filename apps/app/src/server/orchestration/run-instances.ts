@@ -17,10 +17,6 @@ type Member = { url: string; name: string };
 
 type AskRepository = (url: string, repository: string) => Promise<unknown>;
 
-/**
- * One instance's answer: offline when it doesn't answer, unknown when it turns the question away,
- * as one from before runs does.
- */
 export const askInstance = async (
   ask: AskRepository,
   member: Member,
@@ -104,7 +100,6 @@ export const createRunInstances = (
     return { repository, instances: answered.map((item) => withVerdicts(item, repository)) };
   };
 
-  // Start asks the instances afresh, so what's kept for its repositories is older than it knows.
   const forget = (repository: string) => {
     for (const key of answers.keys()) {
       if (key.startsWith(`${repository} `)) answers.delete(key);

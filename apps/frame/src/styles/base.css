@@ -34,10 +34,6 @@ body {
   overflow: hidden;
 }
 
-/*
- * The stage: always the frame's 1280 by 800. In a browser of another size, `stage.ts` scales it
- * whole into the window, letterboxed on the theme's ground.
- */
 #root {
   position: absolute;
   top: 0;
@@ -96,7 +92,6 @@ p {
   margin: 0;
 }
 
-/* Always in place, so showing it changes no layout. */
 .active-host {
   position: absolute;
   top: 0;
@@ -267,10 +262,6 @@ p {
   transform: translateX(-50%);
 }
 
-/*
- * Weather icons in the theme's colors, each read at 3:1 on the page and its cards. Partly cloudy
- * strokes its sun and its cloud apart.
- */
 .wx-sun {
   color: var(--wx-sun);
 }

@@ -28,10 +28,6 @@ export const JiraCandidateSchema = z.object({ key: z.string(), summary: z.string
  */
 const UncheckedSchema = z.record(z.string(), z.unknown());
 
-/**
- * Open work: tickets and chats not archived, and archived ones only while they run. Archived
- * conversations are counted here and read a page at a time from `/api/conversations/archived`.
- */
 export const DashboardSchema = z.object({
   tickets: z.array(TicketSchema),
   chats: z.optional(z.array(TicketSchema)),
@@ -46,21 +42,12 @@ export const DashboardSchema = z.object({
   vim: z.optional(z.boolean()),
   appearance: z.optional(UncheckedSchema),
   localTasks: z.optional(z.array(LocalTaskSchema)),
-  /**
-   * The owner's open todos in list order, and ones completed in the last week. Older completed
-   * ones are read a page at a time from `/api/todos/done`.
-   */
   todos: z.optional(z.array(TodoSchema)),
   doneTodos: z.number(),
   crons: z.optional(z.array(CronSchema)),
   modelAvailability: z.optional(ModelAvailabilitySchema),
   servers: z.optional(z.array(ServerAlertSchema)),
   upcoming: z.optional(CalendarSourcesSchema),
-  /**
-   * Which reminders notify: events and todos as the owner chose in Settings, and Home Assistant's
-   * and Google's only from the instance that leads, since linked instances can share them. `held`
-   * is what a linked instance leaves to the leader while the group syncs todos or the calendar.
-   */
   reminderNotices: z.optional(
     z.object({
       events: z.boolean(),

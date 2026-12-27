@@ -20,7 +20,6 @@ afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
 
-// The daemon's output, opened for appending as the desktop app, launchd and systemd open it.
 const daemonOutput = async (name = 'backend.log') => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-log-')));
 

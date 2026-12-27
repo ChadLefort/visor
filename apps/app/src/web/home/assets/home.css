@@ -1,7 +1,6 @@
 @import '@visor/ui/assets/styles/media.css';
 .home-weather,
 .home-summary {
-  /* A fixed width rather than the words', so a line's box is the same loading or loaded. */
   width: min(100%, 52ch);
   margin: 0;
   text-align: center;
@@ -27,20 +26,17 @@
   margin-inline: auto;
 }
 
-/* A column, so its two lines' bones keep each line's height rather than sharing a margin. */
 .home-summary:has(> .bone) {
   display: flex;
   flex-direction: column;
 }
 
-/* Inline rather than flex, so on a phone the icon leads the first line when the line wraps. */
 .home-summary > svg {
   margin-inline-end: var(--space-2);
   color: var(--warning);
   vertical-align: -3px;
 }
 
-/* Counted in home-card-size.ts; below 752px the cards stack. */
 .home-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -65,7 +61,6 @@
   font-size: var(--text-sm);
 }
 
-/* Stacked, what fills a card on the grid takes its own height instead, so the card fits it. */
 .home-cards[data-layout='stack'] .home-card > * {
   flex-basis: auto;
 }
@@ -74,8 +69,6 @@
   flex: 0 1 136px;
 }
 
-/* One row tall: a list keeps its header and link; a reading takes the header's line, its name read
-   only by screen readers. */
 .home-card[data-rows='1'] {
   padding-block: var(--space-2);
 }
@@ -194,7 +187,6 @@
   white-space: nowrap;
 }
 
-/* Its words stay on one line, so a narrow card shortens its title rather than its link. */
 .home-card-link {
   flex-shrink: 0;
   white-space: nowrap;
@@ -212,7 +204,6 @@
   color: var(--accent-hover);
 }
 
-/* Its box is just its words, so the ring sits outside them, as a text button's does. */
 .home-card-link:is([data-focus-visible], :focus-visible) {
   border-radius: var(--radius-xs);
   outline-offset: 2px;
@@ -542,8 +533,6 @@
   min-width: 0;
 }
 
-/* The title's basis is its whole width, so the detail wraps when the untruncated title and the detail
-   don't fit together, before the title shrinks. Alone on its line, it shrinks only past the line. */
 .needs-you-row-body > .home-row-text {
   flex: 1 1 auto;
   max-width: 100%;
@@ -595,8 +584,6 @@
   font-size: var(--text-xs);
 }
 
-/* On a phone a row with an action of its own puts its detail under the title, so the title keeps
-   the room the action takes. */
 @media (--phone) {
   .home-rows li:has(> .home-start) .home-row {
     display: grid;

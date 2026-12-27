@@ -1,7 +1,6 @@
 import { formatValue, table } from '../metrics';
 import type { Metric } from '../metrics';
 
-/** Each screen the visits script opens, beside the web page `measureLoads` loads for it, if any. */
 const SCREENS = {
   home: '/',
   chats: '/chat',
@@ -20,12 +19,6 @@ const valueOf = (metrics: Metric[], name: string) =>
 const shown = (value: number | undefined, unit: 'ms' | 'count') =>
   value === undefined ? '-' : formatValue(value, unit);
 
-/**
- * Each screen the Mac bench visits beside the web page its cold loads measure, and a flag where the
- * Mac's data arrives later than the web's largest paint or it makes more API requests. A web cold
- * load starts the whole app, so its requests include the app's own; a Mac visit switches to the
- * screen in an app already running.
- */
 export const formatMacVersusWeb = (mac: Metric[], web: Metric[]) =>
   table([
     [

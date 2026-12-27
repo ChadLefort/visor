@@ -44,7 +44,6 @@ export const useChatPlanningLinks = (key: string) => {
   const client = useQueryClient();
   const linked = useQuery(planningOptions(key));
 
-  // A todo goes back whole from the revision the dashboard has, which the last change confirmed.
   const send = async (change: PlanningLinkChange): Promise<Todo | undefined> => {
     if (change.kind === 'event') {
       await linkEventChat(change.item.id, key, change.set);
@@ -52,7 +51,6 @@ export const useChatPlanningLinks = (key: string) => {
       return undefined;
     }
 
-    // One completed long ago isn't in the dashboard, so it's read by id.
     const todo = await currentTodo(client, change.item.id);
 
     if (!todo) throw new Error('That todo is no longer listed.');
@@ -86,7 +84,6 @@ export const useChatPlanningLinks = (key: string) => {
       ]),
   });
 
-  // Until the chat's own read lands, what's being linked still shows.
   const planning = linked.data ?? (pending.length ? NOTHING : undefined);
 
   return { planning: planning && pending.reduce(replanned, planning), change: push };

@@ -88,7 +88,6 @@ const BoardRow: FC<BoardRowProps> = ({
 
 type BoardListProps = { onPicked: () => void; onClose: () => void };
 
-// Every board while the list is all of them; past Jira's first pages, a search asks Jira.
 const useBoardSearch = (query: string) => {
   const list = useBoardList();
   const [typed] = useDebouncedValue(query.trim(), { wait: 200 });

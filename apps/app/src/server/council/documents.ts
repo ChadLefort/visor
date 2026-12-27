@@ -14,7 +14,6 @@ export type StoredMember = CouncilMember & {
 
 type Source = { body: string; path: string };
 
-/** `stage` is set on the card a stage put up as it began, which holds that stage until it goes. */
 export type StoredProposal = CouncilProposal & Pick<Source, 'body'> & { stage?: string };
 
 export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
@@ -22,7 +21,6 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
     members: StoredMember[];
     lineup: CouncilProposal['lineup'];
     coordinator?: string;
-    /** `changes` only: the conversation's worktree, which the workers' copies come from. */
     primary?: string;
     patches?: string;
     decideAt?: number;

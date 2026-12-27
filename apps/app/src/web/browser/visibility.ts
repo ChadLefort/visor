@@ -16,7 +16,6 @@ const visibilityLabel = (open: boolean, shown: boolean) => {
 
 export const hideBrowser = (ticketKey: string) => setSidePaneOpen('browser', ticketKey, false);
 
-/** Hiding keeps the page and sign-ins, since the view lives offscreen; only Close starts fresh. */
 export const useBrowserVisibility = (
   ticketKey: string,
   browser?: { id: string },

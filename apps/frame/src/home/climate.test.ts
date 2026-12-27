@@ -25,7 +25,6 @@ it('lays out choices in one row only when every name fits whole', () => {
     kind: 'chips',
     columns: 3,
   });
-  // The row shares its width evenly: one word widens its segment, but several words wrap.
   expect(choiceLayout(['Quiet', 'Balanced', 'Turbo', 'Max', 'Max+'], 456)).toEqual({
     kind: 'segments',
   });

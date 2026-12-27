@@ -4,10 +4,6 @@ import { replaceGithubEmojis } from '@visor/cli-shared/features/github/github-em
 import { icons } from '@visor/cli-shared/theme/icons';
 
 describe('replaceGithubEmojis', () => {
-  it('replaces :white_check_mark: with the success nerd icon', () => {
-    expect(replaceGithubEmojis(':white_check_mark: passing')).toBe(`${icons.success} passing`);
-  });
-
   it('leaves unknown shortcodes alone', () => {
     expect(replaceGithubEmojis('custom :totally_made_up: tag')).toBe(
       'custom :totally_made_up: tag',

@@ -88,7 +88,6 @@ type GitFilesProps = GitViewProps & {
   onBack: () => void;
 };
 
-/** Git views use paths starting with `/`. */
 export type EditorGit = {
   Panel: ComponentType<GitPanelProps>;
   View: ComponentType<GitViewProps>;

@@ -26,7 +26,6 @@ export const PULL_REVIEWS = {
 const openReview = (review: GithubPull['review'] = 'none'): { label: string; stage: WorkStage } =>
   review === 'none' ? { label: PULL_STATE_LABELS.open, stage: 'review' } : PULL_REVIEWS[review];
 
-// As GitHub draws them: a draft gray, a merge purple, a pull request closed unmerged red.
 const STATE_STAGES = { draft: 'new', merged: 'merged', closed: 'stopped' } as const;
 
 export const pullStatusLabel = (pull: PullLike) => {
@@ -69,7 +68,6 @@ export const pullStanding = (pull: StandingFacts): GithubPull['standing'] => {
     : 'waiting';
 };
 
-// A review request is worth opening once its checks pass and it merges cleanly.
 const reviewStanding = (pull: StandingFacts): GithubPull['reviewStanding'] => {
   if (pull.state !== 'open') return 'closed';
 

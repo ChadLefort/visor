@@ -1,4 +1,3 @@
-// Pierre's diff renders its files with a worker and a shadow root.
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
 const PATCH = [

@@ -217,8 +217,6 @@ test('a mutation queued in a paused renderer cannot execute after its command de
     await expect.poll(() => worker.evaluate('globalThis.fixtureQueued === true')).toBe(true);
     await session.send('Debugger.pause');
     await worker.evaluate('globalThis.fixturePaused()');
-    // The broker gives the click up at its deadline, nine seconds after it was sent, while the
-    // paused renderer still holds it.
     expect(await click.outcome).toEqual({ type: 'error', code: 'uncertain' });
     await session.send('Debugger.resume');
     await f.broker.arrived('control-result', 2);

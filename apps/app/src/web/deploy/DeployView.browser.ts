@@ -267,7 +267,6 @@ for (const width of [390, 1280]) {
     }) => {
       const rows = await openRecentDeploys(page, openFixture);
 
-      // The button fills its row, so the focus ring, hover and divider line up with no gap below.
       const fits = () =>
         rows.evaluateAll((elements) =>
           elements.map((row) => {

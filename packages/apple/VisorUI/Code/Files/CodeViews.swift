@@ -69,7 +69,6 @@ struct FileView: View {
 
   private struct Contents {
     let text: String?
-    /// A save names the copy it read, so one made over a newer copy on disk is refused rather than lost.
     let revision: String?
   }
 
@@ -275,7 +274,6 @@ struct CodeLine: View {
   }
 }
 
-/// Icons come from `file-icons.json`, which `tooling/ios/ios-icons.ts` writes.
 struct FileTypeIcon: View {
   let path: String
   var size: CGFloat = 18

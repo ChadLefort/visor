@@ -110,7 +110,6 @@ const refreshBody = {
 
 describe("Claude Code's file login refresh", () => {
   beforeAll(() => {
-    // Claude Code's real login would otherwise be found through an inherited config directory.
     process.env.CLAUDE_CONFIG_DIR = claudeHome;
     usePlatform();
   });

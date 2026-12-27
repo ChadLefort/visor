@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// A chat on its way: its own rows with bones for words, ending where the latest message ends. It breathes as
-/// one, so a tall window doesn't animate dozens of bones on their own.
 struct TranscriptGhost: View {
   var label = "Loading the conversation"
   var gap = TranscriptRoom.gap
@@ -27,7 +25,6 @@ struct TranscriptGhost: View {
   }
 }
 
-/// A row of the sample chat, counted back from the latest.
 private struct GhostTurn: View {
   let back: Int
   let named: Bool

@@ -137,9 +137,6 @@
 }
 
 @media (--phone) {
-  /* Phones hide page titles, as the top bar already names the page, but the board chip lives in
-     Jira's. Keep the title's row for the chip and hide only the mark and heading. The id outweighs
-     the phone rule's. */
   .app-shell .page-header .page-title:has(#jira-title) {
     position: static;
     width: auto;

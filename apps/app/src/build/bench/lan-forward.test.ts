@@ -27,7 +27,6 @@ const demo = Bun.serve({
   },
 });
 
-// Another server on this Mac, which nothing through the gate may reach.
 const other: Request[] = [];
 
 const elsewhere = Bun.serve({

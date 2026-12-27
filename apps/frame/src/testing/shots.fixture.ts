@@ -20,9 +20,6 @@ import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import { fixtureServer, fixtureVoice, fixtureWeather } from './sections.fixture';
 import type { ServerSample } from './sections.fixture';
 
-// The site's and docs' screenshots of the frame: the Aperture Science Enrichment Center's frame,
-// made up from end to end, dated from the demo's instant. Nothing here is anyone's real home.
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const MIB = 1024 ** 2;

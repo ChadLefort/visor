@@ -55,8 +55,6 @@ public enum ActivityStatus: OpenEnum, Encodable, Sendable, Hashable {
   var finished: Bool { self == .completed || self == .done }
 }
 
-/// Mirrors `LiveActivityContent` (`packages/shared/src/notifications/push.ts`), built by
-/// `apps/app/src/server/push/activities.ts` and verified against `activities.fixtures.json`.
 public struct RunsActivity: Codable, Sendable, Hashable {
   public struct Run: Codable, Sendable, Hashable, Identifiable {
     public var key: String
@@ -215,7 +213,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
 
       guard let standing, !ended.status.finished else { return nil }
 
-      // Its stage is what it was doing, which would still say "Working".
       ended.stage = standing.line ?? run.stage
 
       return ended
@@ -253,7 +250,6 @@ public struct RunsActivity: Codable, Sendable, Hashable {
       chat: activity.chat, instance: Run.Instance(url: member.url, name: clip(member.name, limits.instance)))
   }
 
-  // A split's runs show under the conversation that started them.
   private static func shows(_ ticket: Ticket, now: Date) -> Bool {
     let snoozed = ticket.snoozedUntil.flatMap(ISO8601.date).map { $0 > now } ?? false
     let inBackground = ticket.isChat && ticket.origin.map(Contract.shared.liveActivity.hiddenOrigins.contains) == true

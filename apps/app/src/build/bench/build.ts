@@ -11,7 +11,6 @@ import type { Sizes } from './pages';
 import { runChild } from './process';
 
 export const root = resolve(import.meta.dir, '../../..');
-/** Git-ignored, so a bench never leaves output in tracked paths or the checkout's own dist. */
 export const BUILD = join(root, 'perf/build');
 export const VISOR = join(BUILD, 'visor');
 

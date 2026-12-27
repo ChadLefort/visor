@@ -31,7 +31,6 @@ export type CameraEventsOptions = {
 
 /** A ring older than this when Visor hears of it is history, like one replayed after a restart. */
 const FRESH_MS = 60_000;
-/** One ring per camera in this long, however often the button is pressed. */
 const RING_GAP_MS = 30_000;
 
 type Kind = 'ring' | 'motion';
@@ -116,10 +115,6 @@ const readCameras = (
 
 const TODAY_MOST = 50;
 
-/**
- * Each time an event entity fired since `since`, from Home Assistant's history: its states are the
- * times it fired, so each new one is a ring or motion.
- */
 const readToday = async (
   live: CameraLive,
   found: Partial<Record<Kind, string>>,
@@ -167,11 +162,6 @@ const readToday = async (
   };
 };
 
-/**
- * The doorbells' presses: a doorbell entity's state moving on to a fresh time rings its camera,
- * when its card wants that and it didn't ring in the last 30 seconds. A state seen first is only
- * remembered.
- */
 const createDoorbells = (
   cards: CameraEventsOptions['cards'],
   now: () => number,
@@ -222,7 +212,6 @@ const createDoorbells = (
   };
 };
 
-/** Until when each camera's doorbell stays quiet, as a camera view asked: an hour from then. */
 const createQuiet = (now: () => number) => {
   const quiet = new Map<string, number>();
 
@@ -239,11 +228,6 @@ const createQuiet = (now: () => number) => {
   };
 };
 
-/**
- * The layout's cameras for the frame: their names and when each last rang and saw motion, and
- * each doorbell press as it happens. A press counts only when Home Assistant reports it fresh,
- * so a reconnect or a restart never rings the frame again.
- */
 export const createCameraEvents = ({ live, cards, now = Date.now }: CameraEventsOptions) => {
   const listeners = new Set<() => void>();
   const ringers = new Set<(ring: FrameRing) => void>();

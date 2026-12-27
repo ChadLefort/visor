@@ -1,5 +1,3 @@
-// One contract for the app's control broker and the extension tests' fake backends, which answer
-// with it, so a fake can't drift from what Visor does with the extension's polls and results.
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 
 import { createExtensionControl } from '@visor/app/src/server/browser-extension/control';
@@ -95,7 +93,6 @@ const routes = (
     ExtensionControlGrantedSchema.parse(
       await (await post('control-grant', { origin, key, approve: true })).json(),
     ).grantId,
-  // A fake's agent sends to the grant it made last, which is the only one here.
   send: (_grantId, action) => queue(action),
   poll: async (grantId, renew = false) => {
     const response = await post('control-poll', renew ? { grantId, renew } : { grantId });

@@ -121,7 +121,6 @@ test('a stream that breaks midway says some workflows may have started, keeping 
   const running = startDispatch(selection, plan, () => {});
 
   stream.write({ type: 'result', index: 0, dispatch, status: 'dispatched', runId: 7 });
-  // The break comes after Visor has read the first result.
   await eventually(() => read().dispatching?.results.length);
   stream.fail();
   await running;

@@ -62,11 +62,6 @@ const save = async (options: MemoryReviewServiceOptions, input: MemoryReviewInpu
   }, options.context);
 };
 
-/**
- * One review now, of every memory whether it changed or not, even before the settings are saved.
- * Its revision retires the waiting task, so the two never review at once, and the schedule carries
- * on after it while the review is on.
- */
 const run = async (options: MemoryReviewServiceOptions) => {
   const owner = ownerOf(options, OWNER_REQUIRED);
   const root = options.root();
@@ -77,7 +72,6 @@ const run = async (options: MemoryReviewServiceOptions) => {
     review.settings ??= defaultMemoryReview(localTimeZone());
     review.revision++;
     review.owner = { ...owner };
-    // Running from the press, so Settings says so before the task wakes.
     review.running = review.revision;
     review.task = await startBackgroundTask(tx, options.task, {
       revision: review.revision,

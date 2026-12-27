@@ -75,7 +75,6 @@ const tagPairs = (text: string) => {
       continue;
     }
 
-    // A tag that's never closed, like <br>, is passed over.
     const at = open.findLastIndex((tag) => tag.name === name);
     const opener = open[at];
 

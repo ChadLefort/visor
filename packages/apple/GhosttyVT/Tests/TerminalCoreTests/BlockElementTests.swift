@@ -14,7 +14,6 @@ private func rects(_ text: String) -> [CGRect]? { BlockElement.parts(of: text)?.
   #expect(BlockElement.parts(of: "▒")?.map(\.opacity) == [0.5])
 }
 
-// Claude Code's logo is drawn in these: `▐▛███▜▌`, `▝▜█████▛▘`, `▘▘ ▝▝`.
 @Test func quadrantsFillTheQuartersTheyName() {
   let topLeft = CGRect(x: 0, y: 0, width: 0.5, height: 0.5)
   let topRight = CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5)

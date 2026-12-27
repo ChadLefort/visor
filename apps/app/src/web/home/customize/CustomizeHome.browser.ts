@@ -67,7 +67,6 @@ const boxes = (settings: Settings) =>
 const card = (grid: Locator, name: string) =>
   grid.getByRole('button', { name: new RegExp(`^${name}`) });
 
-// One cell's pitch on screen: Home's 1200 px grid of 12 columns and 62 px rows, scaled to fit.
 const cellOf = async (grid: Locator) => {
   const { width } = (await grid.boundingBox()) ?? { width: 0 };
   const scale = width / 1200;
@@ -220,7 +219,6 @@ test.describe('at 1280', () => {
 
     await expect(clock).toBeFocused();
 
-    // Keys pressed without a pause each step from the last, and save together once they rest.
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Shift+ArrowRight');
@@ -264,7 +262,6 @@ test.describe('at 1280', () => {
     await expect(needs).toHaveAccessibleName(/at column 1, row 2/);
     await expect(needs).toBeFocused();
 
-    // Focus didn't fall to the page, so the next key still moves it.
     await page.keyboard.press('ArrowDown');
     await expect(needs).toHaveAccessibleName(/at column 1, row 3/);
     await expect(needs).toBeFocused();
@@ -282,7 +279,6 @@ test.describe('at 1280', () => {
   }) => {
     const { grid } = await openCustomize(page, openFixture);
 
-    // The fixture has no Home Assistant.
     await expect(page.getByRole('row', { name: /^Weather/ })).toHaveCount(0);
     await expect(page.getByRole('listitem').filter({ hasText: 'Weather' })).toContainText(
       'Needs Home Assistant. Connect it under Bot, Connectors.',
@@ -378,7 +374,6 @@ test.describe('at 390', () => {
       true,
     );
 
-    // A pointer drags the row; its handle is how a keyboard or screen reader starts the drag.
     await rows(page)
       .filter({ hasText: 'Todos' })
       .dragTo(rows(page).first(), { targetPosition: { x: 120, y: 4 } });
@@ -394,7 +389,6 @@ test.describe('at 390', () => {
   test("a row's switch takes its card off Home and puts it back", async ({ page, openFixture }) => {
     const { settings } = await openCustomize(page, openFixture, { width: 390 });
     const weather = page.getByRole('switch', { name: 'Show Weather, now on Home' });
-    // Its input is hidden behind the track, which takes the press.
     const toggle = rows(page).filter({ hasText: 'Weather' }).locator('.switch');
 
     await toggle.click();

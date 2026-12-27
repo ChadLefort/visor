@@ -12,7 +12,6 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { parseBeszelUpdate } from './config';
 import type { Beszel } from './service';
 
-/** Connectors' Beszel, and the Servers page's readings. Only numbers leave; never the token. */
 export const createBeszelRoutes = (beszel: Beszel) =>
   new Hono<ApiEnv>()
     .get('/beszel', async (c) => c.json(await beszel.settings()))

@@ -65,8 +65,6 @@ type FinderFieldProps = FinderFieldShared & {
   children?: ReactNode;
 };
 
-// A field beside the search one. Its keys are the picker's, with its own Vim mode, and it isn't the
-// search box Autocomplete would otherwise take any field in it to be.
 export const FinderField: FC<FinderFieldProps> = ({
   className,
   label,
@@ -86,7 +84,6 @@ export const FinderField: FC<FinderFieldProps> = ({
         className={className}
         {...{ [VIM.mode]: mode }}
         onKeyDownCapture={(event) => {
-          // Before Vim's keys, which would take it for sending a message.
           if (event.key === 'Enter' && onEnter && !event.metaKey && !event.ctrlKey) {
             event.preventDefault();
             event.stopPropagation();

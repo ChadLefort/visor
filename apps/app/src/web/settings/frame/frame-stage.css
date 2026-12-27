@@ -106,10 +106,8 @@
   color: var(--accent);
 }
 
-/* A tab's area chips, under the header as the frame draws them: 48 px chips, 8 px below. */
 .frame-stage-chips {
   position: absolute;
-  /* Over the grid, whose row 0 runs under the chips. */
   z-index: 1;
   top: 80px;
   right: 16px;
@@ -146,7 +144,6 @@
   color: var(--accent);
 }
 
-/* The grid over the stage: 16 by 10 cells, row 0 under the header. */
 .frame-grid {
   position: absolute;
   inset: 0;
@@ -183,7 +180,6 @@
   border-bottom: 1px dashed var(--border-subtle);
 }
 
-/* A card fills its cells less 8 px each side, as on the frame. */
 .frame-grid-card,
 .frame-wall-card {
   position: absolute;
@@ -202,7 +198,6 @@
 .frame-grid-card {
   cursor: grab;
   outline: none;
-  /* A finger on a card drags it; anywhere else the page scrolls. */
   touch-action: none;
 }
 
@@ -423,10 +418,6 @@
   left: 32px;
 }
 
-/*
- * Every card with the shared header: the same 48 px icon box at the same offset and the title
- * beside it, whatever the card's size; its controls start 12 px under it, with 12 px or more below.
- */
 .fc-light {
   justify-content: flex-start;
   gap: 12px;
@@ -443,7 +434,6 @@
   min-width: 0;
 }
 
-/* The title level with the icon box's top, the status under it; both inside its 48 px. */
 .fc-head-text {
   display: flex;
   flex: 1 1 auto;

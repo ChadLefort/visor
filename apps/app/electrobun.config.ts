@@ -11,7 +11,6 @@ import { ARTIFACTS, BUILD, STAGED } from './desktop/stage-layout';
 import { runtimePackages, STAGE_RESOURCES } from './desktop/stage-manifest';
 import packageJson from './package.json';
 
-// The inline browser pane is driven over CDP on loopback, like a configured Chrome.
 const CHROMIUM_FLAGS = {
   'remote-debugging-address': '127.0.0.1',
   'remote-debugging-port': String(DESKTOP_DEBUG_PORT),

@@ -49,7 +49,6 @@ export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
       const id = hashKey(claim);
       const entry = claims.get(id);
 
-      // Any redemption attempt spends the claim, like an OAuth authorization code.
       claims.delete(id);
 
       if (!entry || entry.endsAt <= performance.now() || (verify && !verify(entry.payload))) {

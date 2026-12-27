@@ -31,7 +31,6 @@ type PiProvider = ReturnType<LoginRuntime['getProviders']>[number];
 
 const logger = getLogger(['visor', 'setup', 'model-login']);
 
-// The model new tasks start on, for providers whose first listed model isn't the one to use.
 const DEFAULT_MODELS: Record<string, string> = {
   anthropic: 'claude-opus-5-6',
   openai: 'gpt-6.2-sol',
@@ -107,8 +106,6 @@ const interaction = (session: Session, signal: AbortSignal): AuthInteraction => 
         update(session, { prompt: undefined });
         resolve(value);
       };
-      // A flow that no longer needs the answer, like a sign-in the browser finished by itself,
-      // takes the question back, unless it was answered, and the panel shows another by now.
       cancelled.addEventListener(
         'abort',
         () => {
@@ -360,7 +357,6 @@ export const createModelLogin = ({
       }
 
       await models.logout(provider);
-      // What Pi doesn't hold: a provider's own login, which would otherwise outlive this sign-out.
       await PROVIDER_SIGN_OUTS[provider]?.();
     },
   };

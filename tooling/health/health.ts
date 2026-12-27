@@ -132,7 +132,6 @@ const checkScore = () => {
   const { score: value } = score.data.health_score;
   const margin = Math.round((value - FLOOR) * 10) / 10;
 
-  // A score that sits just above its floor fails on the next small change, so it says so first.
   if (margin < 0) console.error(`${HEALTH_SCORE}${value} is under the floor of ${FLOOR}.`);
   else if (margin < 1) console.log(`${HEALTH_SCORE}${value}, ${margin} ${NEAR_FLOOR} of ${FLOOR}.`);
   else console.log(`${HEALTH_SCORE}${value}, floor ${FLOOR}.`);

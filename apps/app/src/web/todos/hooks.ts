@@ -67,7 +67,6 @@ export const linkTodoChat = (todo: Todo, key: string, set: boolean): Promise<Tod
 const useSettled = () => {
   const client = useQueryClient();
 
-  // A todo's links and instance say where its work is, so every change reads that again too.
   return () => {
     void refreshDashboard(client, { streamed: true });
     void refreshTodoProgress(client);
@@ -195,7 +194,6 @@ export const useMoveTodo = () => {
       if (list) reordered(reorder(list, id, beforeId));
     },
     onSuccess: reordered,
-    // Reading the list again puts the todo back where it was.
     onError: (error) => toast.error("Couldn't move the todo", { error }),
     onSettled: settled,
   });

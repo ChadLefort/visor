@@ -60,7 +60,6 @@ export const startAssignedTicket = async <T>(
     throw new JiraIntakeError(`Select an assigned ${boardProjects(board)} ticket.`);
   }
 
-  // A saved baseline is not authority to start a ticket whose assignment or status changed.
   const ticket = readOne
     ? await readSafely(signal, () => readOne(key, board, signal))
     : (await readAssignedTickets(signal, read)).find((candidate) => candidate.key === key);

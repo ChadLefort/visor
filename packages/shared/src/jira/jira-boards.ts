@@ -53,7 +53,6 @@ export const groupBoards = (boards: JiraBoardSummary[]) => {
 
 export const JiraBoardListSchema = z.object({
   boards: z.array(JiraBoardSummarySchema),
-  /** False when Jira has more boards than one read lists, so finding one searches Jira. */
   complete: z.boolean(),
   readAt: z.string(),
   failed: z.optional(z.array(z.string())),
@@ -151,7 +150,6 @@ export const statusStage = (status: string, board: JiraBoard, category?: JiraSta
   );
 };
 
-// Done and Stopped both end a ticket, so neither comes after the other.
 const stageRank = (stage: JiraStage) =>
   Math.min(JIRA_STAGES.indexOf(stage), JIRA_STAGES.indexOf('done'));
 
@@ -274,7 +272,6 @@ export const boardWarnings = (board: JiraBoard): BoardWarning[] => {
     (present.has(id) ? covered : lost).add(place);
   }
 
-  // Intake starts tickets from a building lane, so the board always needs one.
   const needed = new Set<JiraStage>([
     'building',
     ...JIRA_STAGES.filter((stage) => lost.has(stage)),

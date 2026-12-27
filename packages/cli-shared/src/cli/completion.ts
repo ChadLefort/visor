@@ -3,9 +3,6 @@ import type { ArgDef, ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
 import { resolveValue } from './resolve';
 
-// Builds the zsh completion script from the command tree, so it can't drift from the commands.
-// A positional whose valueHint lists choices (`dev|build|test`) completes those choices.
-
 // Characters `_arguments` and `_describe` treat as syntax inside descriptions.
 const describe = (value = '') => value.replaceAll(/[[\]:]/g, (character) => `\\${character}`);
 

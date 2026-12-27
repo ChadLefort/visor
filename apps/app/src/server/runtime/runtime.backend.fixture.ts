@@ -151,7 +151,6 @@ if (phase === 'bind-failure') {
     await assert.rejects(entry.closeRuntime());
     assert.equal(await endsWithin(200), false, 'A failed drain ended the runtime.');
     await closeApp();
-    // This is fixture teardown, not a successful runtime shutdown.
     await runtime.profile.close();
   } else if (phase === 'private-stop') {
     await client.shutdown();
@@ -169,5 +168,4 @@ if (phase === 'bind-failure') {
 
 console.log(`runtime-backend-${phase}-ok`);
 
-// A failed drain deliberately retains the control listener until process exit.
 if (phase === 'failed-drain') process.exit(0);

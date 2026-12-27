@@ -31,7 +31,6 @@ const PullItem: FC<{ pull: PullRequest; all: PullRequest[] }> = ({ pull, all }) 
 
   return (
     <>
-      {/* One GitHub hasn't described yet still gets a pull request mark in the icon column. */}
       {detail ? (
         <PullStateIcon pull={detail} size={16} />
       ) : (

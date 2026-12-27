@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// How much of a laid-out text draws as a reply types, and the cursor after it: lit, dark or none.
 struct TextReveal: Equatable {
   let drawn: Int
   let cursor: Bool?
@@ -66,7 +65,6 @@ private struct Revealed: ViewModifier {
   }
 }
 
-/// Where each line of a laid-out text sits and where each of its characters ends, read once per layout.
 private struct RevealGeometry: Equatable {
   struct Line: Equatable {
     let start: Int
@@ -78,14 +76,11 @@ private struct RevealGeometry: Equatable {
     let edges: [Edge]
   }
 
-  /// The characters before `end` have drawn by `x`.
   struct Edge: Equatable {
     let end: Int
     let x: CGFloat
   }
 
-  /// The line typing is on: the band it shows in, how far along it typing is, and where the text's height
-  /// stops, nil on its last line.
   struct Spot {
     let top: CGFloat
     let bottom: CGFloat

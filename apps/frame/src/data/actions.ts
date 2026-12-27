@@ -9,11 +9,6 @@ import { visit } from './visits';
 const callHome = (call: FrameHomeCall) =>
   requestJson(framePath('homeCall'), FrameCallResultSchema, jsonBody(call));
 
-/**
- * Sends a Home Assistant call. A sensitive one answers `confirm` first, which puts the question up
- * for the owner; `confirmCall` sends it again with the token on yes. Answers whether the call went
- * through or is waiting on the owner, false when it failed, after saying so.
- */
 export const runHomeCall = async (call: FrameHomeCall, name: string) => {
   const sent = visit();
 

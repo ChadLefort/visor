@@ -1,4 +1,3 @@
-// These check the diff's geometry, native scrolling and the tree's computed styles.
 import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 

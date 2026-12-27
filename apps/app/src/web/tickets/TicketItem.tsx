@@ -44,7 +44,6 @@ export const TicketItem = ({
       ticket={ticket}
       selected={selected}
       onSelect={onSelect}
-      // A screen reader still hears that a local task is one, though its row shows no key.
       textValue={[
         key ?? (ticket.source === 'local' ? 'Local task' : undefined),
         ticket.summary,

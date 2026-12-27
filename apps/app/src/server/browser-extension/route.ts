@@ -68,7 +68,6 @@ export const createExtensionClientRoutes = (service: BrowserExtensionService) =>
 
   const admitted = defineMiddleware<ClientEnv>(async (c, next) => {
     const bearer = c.req.header('authorization')?.match(/^Bearer (.*)$/s)?.[1];
-    // Only a well-formed token is looked up; anything else is a request without one.
     const token = bearer && EXTENSION_SECRET.test(bearer) ? bearer : undefined;
 
     const id = token

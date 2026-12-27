@@ -148,7 +148,6 @@ const listing = (
 test('a Jira with no boards says so, rather than that nothing matches', async () => {
   const picker = await open(listing(jiraBackend(), [], true));
 
-  // No Boards grid renders, so wait on the note rather than the list.
   await picker.user.click(picker.chip());
   await screen.findByText(/Jira has no boards you can see/);
   expect(screen.queryByRole('grid', { name: 'Boards' })).toBeNull();
@@ -167,7 +166,6 @@ test('past the boards one read lists, finding a board asks Jira', async () => {
 
   await picker.openList();
   await picker.user.type(screen.getByRole('searchbox', { name: 'Find a board' }), 'core');
-  // The list leaves while Jira answers, so read it fresh.
   await waitFor(() =>
     expect(rows(screen.getByRole('grid', { name: 'Boards' }))).toEqual(['Core Ops']),
   );

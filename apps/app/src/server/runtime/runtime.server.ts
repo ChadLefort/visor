@@ -73,7 +73,6 @@ type RuntimeState = {
   database?: string;
   profile?: PreparedLocalProfile;
   browserLaunch?: Promise<Awaited<ReturnType<typeof createBrowserHandoff>> | undefined>;
-  // A startup whose cleanup failed, so it still owns the profile.
   startupRetained?: unknown;
   restart: RestartState;
   listening?: ReturnType<typeof Promise.withResolvers<void>>;
@@ -187,12 +186,6 @@ const endIfNotRestarting = () => {
   }
 };
 
-/**
- * Settles once the runtime has drained and its control has closed, by a signal or `backend:stop`,
- * so the daemon can end the process: Discord's, Home Assistant's and other open sockets would
- * otherwise keep it alive. A restart replaces the process instead, and a drain that fails keeps
- * ownership, so neither settles it.
- */
 export const runtimeEnded = () => state.restart.ended.promise;
 
 export const closeRuntime = (): Promise<void> =>
@@ -249,7 +242,6 @@ const backendRestart = createBackendRestart({
   },
 });
 
-// Only production launchers opt in; Vite and demo processes must not replace themselves.
 export const enableRuntimeRestart = () => {
   state.restart.enabled = true;
 };
@@ -350,8 +342,6 @@ const openRuntimeApplication = async (
       watch: auth.watchLinkedFields,
     },
     backendRestart,
-    // Pi's models load once the listener and control socket are up, so they never hold up the
-    // window; anything that asks for them sooner gets them sooner.
     modelsAfter: listening().promise,
     lanAddress: () => state.sharing?.address(),
     frameLan: () => state.sharing?.address(),
@@ -361,7 +351,6 @@ const openRuntimeApplication = async (
       { build: startupBuild(), inVm: vmFolder() !== undefined },
       listening().promise,
     ),
-    // Only a backend has a LAN listener, made once its control socket starts.
     ...(state.backendRoot
       ? {
           sharing: {
@@ -406,7 +395,6 @@ const abandonStartup = async (
 
   const failure = new AggregateError(errors, 'Visor startup failed.', { cause: error });
 
-  // Cleanup that failed keeps ownership, so a later drain can't report this startup closed.
   if (errors.length > 1) {
     state.startupRetained = failure;
   }
@@ -631,7 +619,6 @@ const startControl = async (runtime: Runtime, root: string) => {
     paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
     mcpClients: runtime.app.mcpTokens.clients,
     newRelease: runtime.app.newRelease.current,
-    // The control transport drains itself after its shutdown response has flushed.
     shutdown: drainRuntime,
     closed: endIfNotRestarting,
   });
@@ -655,7 +642,6 @@ const startControl = async (runtime: Runtime, root: string) => {
   void runtime.app.sharing.resume();
 };
 
-// Only bind after the real profile/auth is ready. A collision is terminal, never adoption.
 const closeAfterBindFailure = async (bindError: unknown) => {
   try {
     await closeRuntime();

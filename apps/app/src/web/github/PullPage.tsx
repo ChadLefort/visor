@@ -270,7 +270,6 @@ const usePullPage = () => {
     void refreshPullCode(client, repository, pullNumber);
   };
 
-  // Read now for this page, then left stale so coming back from GitHub reads what changed there.
   const openGithub = () => {
     void refreshPull(client, repository, pullNumber).then(() =>
       client.invalidateQueries({
@@ -285,7 +284,6 @@ const usePullPage = () => {
 
   const code = head === undefined ? undefined : { head, base: detail.data?.pull.base ?? '' };
 
-  // Read behind the conversation, so Files opens at once and its tab shows the count.
   const files = useQuery(pullDiffOptions(repository, pullNumber, code));
 
   useQuery({
@@ -491,7 +489,6 @@ const PullHeader: FC<PullHeaderProps> = ({
           <span className="pull-number">#{pull.number}</span> {pull.title}
         </h1>
         <div ref={meta} className="pull-header-meta">
-          {/* Phones put refresh beside the status, where the title leaves room, so the actions fit. */}
           <div className="pull-status-row">
             <PullStatusMenu data={{ pull }} status={status} />
             <span className="pull-refresh-phone">
@@ -594,7 +591,6 @@ const PullTabs: FC<PullTabsProps> = ({ route, tab, data, files }) => {
       data-stuck={stuck || undefined}
       {...{ [VIM.tabs]: true }}
     >
-      {/* Pinned on a wide screen, the tabs take the title along once the header scrolls away. */}
       {data && (
         <span className="pull-tabs-title" aria-hidden="true">
           <PullStateIcon pull={data.pull} size={16} />

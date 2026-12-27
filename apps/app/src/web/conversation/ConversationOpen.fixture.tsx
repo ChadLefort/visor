@@ -141,8 +141,6 @@ class QuietSource extends EventTarget {
   close() {}
 }
 
-// The side chat drawer is modal, so the page behind it is driven through these. `holdNavigation`
-// keeps the next navigation loading until `releaseNavigation`, as a route's data can.
 let held: Promise<void> | undefined;
 let release = () => {};
 

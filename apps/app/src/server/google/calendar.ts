@@ -42,7 +42,6 @@ const GoogleEventSchema = z.object({
 
 const EventListSchema = z.object({ items: z.optional(z.array(GoogleEventSchema)) });
 
-/** One of the agent account's calendars: its own, or one shared with it, like the owner's. */
 export type GoogleCalendar = { id: string; name: string; writable: boolean; color?: string };
 
 const json = (output: string) => {
@@ -99,7 +98,6 @@ export const createGoogleCalendar = (gws: GwsRunner) => ({
       id: item.id,
       name: item.summaryOverride?.trim() || item.summary?.trim() || item.id,
       writable: item.accessRole === 'owner' || item.accessRole === 'writer',
-      // Google's color for it, kept only as #rrggbb.
       ...(item.backgroundColor && /^#[0-9a-f]{6}$/i.test(item.backgroundColor)
         ? { color: item.backgroundColor.toLowerCase() }
         : {}),

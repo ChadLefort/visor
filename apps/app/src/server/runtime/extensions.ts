@@ -266,9 +266,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
   const places = { home: homeDirectory(), profile: profilePaths(config.database).root };
 
   const extensions: Extension[] = [
-    // First, so everything more specific comes after it.
     createInstructionsExtension(dependencies.instructions),
-    // The project's own, after the owner's, so the more specific ones read last.
     createProjectInstructionsExtension({
       ...places,
       globalFile: join(places.profile, 'AGENTS.md'),
@@ -332,7 +330,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     toolOrderExtension,
   ];
 
-  // After the list, which holds the extension that asks it.
   const toolName = ownToolNames(extensions);
 
   return steadyRunSections(extensions);

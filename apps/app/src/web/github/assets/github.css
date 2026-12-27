@@ -147,9 +147,6 @@
   }
 }
 
-/* Phones hide page titles, as the top bar already names the page, which would leave search and
-   refresh alone on their row. Keep the mark and the account the list reads as beside them, as
-   Jira keeps its board chip; only the heading hides. The id outweighs the phone rule's. */
 @media (--phone) {
   .app-shell .page-header .page-title:has(#github-title) {
     position: static;
@@ -501,7 +498,6 @@
   color: var(--accent);
 }
 
-/* Outranks the shared menu row for room to fit the avatar. */
 .run-actions-menu.reviewer-picker .reviewer-option {
   grid-template-columns: 24px minmax(0, 1fr) 16px;
   min-height: var(--touch-target);
@@ -558,7 +554,6 @@
 }
 
 .feed-card-action {
-  /* Overhangs the heading's padding, so the card's heading keeps the height of the others. */
   margin-block: calc(var(--space-2) * -1 - 2px);
   margin-left: auto;
 }
@@ -594,8 +589,6 @@
     top: calc(var(--topbar-height, 0px) + var(--space-2));
     z-index: 10;
     align-items: center;
-    /* A little wider than the page, so pinned tabs and the title have room at the ends without
-       shifting when the strip sticks. */
     margin-inline: calc(-1 * var(--space-3));
     padding-inline: var(--space-3);
   }

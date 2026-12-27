@@ -52,7 +52,6 @@ export const createCalendarServices = ({
   const setting = async <K extends (typeof CALENDAR_SETTING_KEYS)[number]>(key: K) =>
     (await readSettings())[key];
 
-  // Visor's events need its owner; without one there are only the other calendars'.
   const calendarSources = createCalendarSources({
     events: async (range, reader = owner, readContext) =>
       reader ? piEvents.listCalendarEvents(range, reader, readContext) : [],

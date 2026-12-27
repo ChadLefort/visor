@@ -73,7 +73,6 @@ it("lights up while the other instance's agent drives the pane", async () => {
 
   const host = screen.getByRole('button', { name: 'Browser pane used by Cake' });
 
-  // Whatever the board said before this page loaded is no news of a tool running now.
   expect(host.dataset.driving).toBeUndefined();
 
   vi.useFakeTimers();

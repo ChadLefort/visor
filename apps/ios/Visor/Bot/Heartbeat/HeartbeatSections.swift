@@ -149,7 +149,6 @@ private struct HeartbeatWatchSection: View {
     .listRowBackground(Palette.panel)
   }
 
-  // Kept in the web's order, so turning one off and on again isn't a change.
   private func set(_ id: String, _ on: Bool) {
     let chosen = HeartbeatLimits.server.sources.map(\.id).filter { $0 == id ? on : store.sources.contains($0) }
 

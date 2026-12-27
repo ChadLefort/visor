@@ -313,7 +313,6 @@ const bundleImports = async (context: BundleContext, entries: string[]) => {
   return externals;
 };
 
-// Workers and scripts start by path, so each goes alone and keeps its name.
 const bundleScript = async (context: BundleContext, script: string) => {
   const externals = await bundle(context, [join(context.modules, script)], context.modules, false);
 
@@ -428,8 +427,6 @@ const closureOf = async (
 
     const dependency = await resolvePackage(name, directory, dirname(context.modules));
 
-    // Seen, so a module that loads it by name says it ships, but not followed, since it ships on
-    // its own.
     if (dependency && external.includes(name)) directories.add(dependency);
     else if (dependency) await closureOf(context, dependency, directories);
   }
@@ -513,7 +510,6 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
     (path) => !SCRIPT.test(path) && !path.endsWith('.map') && !path.endsWith('/package.json'),
   );
 
-  // Another package's manifest goes beside the files of it that ship, so they resolve by name.
   const manifests = reached.filter(
     (path) =>
       path.endsWith('/package.json') &&
@@ -630,7 +626,6 @@ const bundleShared = async (
     try {
       const result = await bundlePass({ modules, imports, destination: pass, shared });
 
-      // One two bundles fold in ships whole instead, so there's one copy of it, as before bundling.
       const twice = [...result.folded].filter(([, by]) => by.size > 1).map(([name]) => name);
 
       if (!twice.length) {

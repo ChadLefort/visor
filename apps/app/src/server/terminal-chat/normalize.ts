@@ -415,7 +415,6 @@ export const parseJsonLines = <S extends z.core.$ZodType>(raw: string, schema: S
   return entries;
 };
 
-/** Lines arriving a piece at a time, each read once. The last one is read again until its newline comes. */
 export const createJsonLines = <S extends z.core.$ZodType>(schema: S) => {
   const whole: z.output<S>[] = [];
   let arriving = '';

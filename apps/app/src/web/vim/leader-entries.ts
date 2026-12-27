@@ -10,7 +10,6 @@ import { LEADER, leaderCommand, offered } from './useLeaderKeys';
 
 type Entry = { action: KeyAction; key: string; label: string; look?: KeyLook; leads?: boolean };
 
-// A key's own command has an icon, and it takes the color of the keys it sits among.
 const entryLook = (action: KeyAction, commands: readonly Command[]): KeyLook | undefined => {
   const chain = chainLook(definition(action).chain);
   const icon = leaderCommand(action, commands)?.icon;

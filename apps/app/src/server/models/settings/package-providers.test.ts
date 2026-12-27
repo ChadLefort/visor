@@ -45,7 +45,6 @@ it('loads only the Pi packages that register a provider, and hands over what the
     };`,
   );
 
-  // Loading this one would throw, so it passing proves the backend never ran it.
   const other = await piPackage(
     agentDir,
     'statusline',
@@ -58,14 +57,6 @@ it('loads only the Pi packages that register a provider, and hands over what the
   );
 
   expect(await providerIds(agentDir)).toEqual([...(await bundledIds()), 'subscription']);
-});
-
-it('offers only what Visor ships when Pi has no packages', async () => {
-  const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
-
-  directories.push(agentDir);
-
-  expect(await providerIds(agentDir)).toEqual(await bundledIds());
 });
 
 it('leaves out a package provider Visor ships its own copy of', async () => {

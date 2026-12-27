@@ -47,7 +47,6 @@ const render = async (dashboard = data) => {
   client.setQueryData(boardIssuesOptions().queryKey, issues);
   client.setQueryData(pullsOptions.queryKey, pulls);
   client.setQueryData(SETTINGS_KEY, deliverySettingsFixture);
-  // Needs you as the server would list it, since a static render can't wait for its read.
   await seedNeeds(client, cachedNeedsSources(client));
 
   const root = createRootRoute({ component: Outlet });

@@ -32,7 +32,6 @@ const checkedNonce = (home: string, detail: unknown) => {
   return navigation.success ? paneCheckNonce(navigation.data.url, home) : undefined;
 };
 
-// The nonces seen in the last PANE_SEEN_KEEP_MS. One is never forgotten early to make room.
 const createBurned = (now: () => number) => {
   const seen = new Map<string, number>();
 

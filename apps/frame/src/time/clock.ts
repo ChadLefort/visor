@@ -20,14 +20,12 @@ const tick = () => {
   schedule();
 };
 
-// Just past each minute's turn, so one timer a minute repaints every clock on the page at once.
 const schedule = () => {
   if (timer !== undefined) clearTimeout(timer);
 
   timer = listeners.size ? setTimeout(tick, MINUTE - (Date.now() % MINUTE) + 50) : undefined;
 };
 
-// A frame that slept, or whose clock was set at boot, catches up when it shows the page again.
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && listeners.size) tick();

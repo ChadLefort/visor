@@ -22,10 +22,6 @@ const isFiltered = ({ state, show, q, projects }: TodoFilters) =>
 
 export type ProjectGroup<T> = { project?: string; name: string; todos: T[] };
 
-/**
- * The todos a section per project, by name, those under none last. Within a section they keep
- * the order given, which is the owner's.
- */
 export const groupByProject = <T extends Filterable>(
   todos: readonly T[],
   states: States,
@@ -55,10 +51,6 @@ export type Answers = { progress: 'ready' | 'failed' | 'waiting'; projects: bool
 
 export type Membership = { key: string; kept: ReadonlySet<string>; seen: ReadonlySet<string> };
 
-/**
- * What decides membership: the filters, and whether the answers they read have come. Settings
- * count only where a ticket's project matters, grouped by project or with projects picked.
- */
 export const membershipKey = (
   { state, show, q, projects }: TodoFilters,
   answers: Answers,
@@ -90,7 +82,6 @@ export const admit = <T extends Filterable>(
   states: States,
   filters: TodoFilters,
 ): Membership => {
-  // Under a state filter, one whose state isn't known yet waits to be seen until it is.
   const fresh = open.filter(
     (todo) => !members.seen.has(todo.id) && (!filters.state || states.get(todo.id)?.work),
   );
@@ -109,8 +100,6 @@ export const admit = <T extends Filterable>(
 const steady = <T extends Filterable>(open: readonly T[], members: Membership) =>
   open.filter((todo) => members.kept.has(todo.id));
 
-// A state filter waits for where the work stands, and projects wait for the settings that put a
-// ticket under one, so nothing shows only to move once they come.
 const isWaiting = (filters: TodoFilters, byProject: boolean, answers: Answers) =>
   (Boolean(filters.state) && answers.progress === 'waiting') ||
   ((byProject || filters.projects.length > 0) && !answers.projects);
@@ -126,11 +115,6 @@ type ViewInput<T> = {
   nameOf: (path: string) => string;
 };
 
-/**
- * What the filters leave of the open todos and the completed ones read, how many open ones they
- * hide, and the bar's counts, each over every open todo. The state filter leaves Completed alone,
- * since only open todos have a state.
- */
 export const filterView = <T extends Filterable>({
   open,
   completed,

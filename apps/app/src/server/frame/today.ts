@@ -63,7 +63,6 @@ export const linkedChatOf = <T extends { url: string }>(value: string, instances
 
 type Linked = { item: RemoteItem; on: string; badge: FrameInstance; chat?: string };
 
-// One waiting on the owner on a third instance is named by that one, and doesn't open.
 const linkedAs = (item: RemoteItem, members: readonly LinkMember[]): Linked => {
   const where = linkedPlace(item);
 
@@ -77,7 +76,6 @@ const linkedAs = (item: RemoteItem, members: readonly LinkMember[]): Linked => {
   };
 };
 
-// The linked instances' conversations Today lists, as the sidebar does: none archived or snoozed.
 const linkedOf = (linked: LinkedNow, now: number): Linked[] => {
   const members = linked.map(({ instance }) => instance);
 
@@ -107,7 +105,6 @@ const frameNeed = ({ entry, offered, view }: View, members: readonly LinkMember[
     };
   }
 
-  // The frame answers a linked instance's conversation there, so it offers nothing to tap here.
   if (entry.kind === 'linked') {
     const linked = linkedAs(entry.item, members);
 
@@ -158,8 +155,6 @@ export const frameNeeds = (
 
 type Occurrence = { key: string; title: string; start: string; end: string };
 
-// Every calendar's timed events as Visor reads them, from yesterday through tomorrow, by the same
-// `<source>:<id>` key `todayEvents` gives them; none while Calendar is off in the sidebar.
 const timedEvents = (dashboard: Dashboard): Occurrence[] => {
   const sources = dashboard.upcoming;
 
@@ -205,7 +200,6 @@ export const notesText = (text: string | undefined, format: RichTextFormat) => {
   return plain ? { notes: clip(plain, FRAME_LIMITS.notes) } : {};
 };
 
-/** Today's events, all day first, then what hasn't ended, soonest first, timed ones with their end. */
 const events = (dashboard: Dashboard, clock: Clock): FrameToday['events'] =>
   todayEvents(calendarInput(dashboard, clock))
     .slice(0, FRAME_LIMITS.events)
@@ -270,8 +264,6 @@ const todoLinks = (todo: Todo, dashboard: Dashboard, archived: readonly Ticket[]
     label: clip(linkText(url).replace(/ link$/, ''), TITLE),
   }));
 
-  // Two pages on one site, or two chats with one title the frame can't open, read the same, so
-  // each shows once.
   const seen = new Set<string>();
 
   const links = [...conversations, ...pages]
@@ -300,10 +292,6 @@ export const todoDetails = (
   ...todoLinks(todo, dashboard, archived, now),
 });
 
-/**
- * Every open todo: overdue, oldest first; then due today and upcoming, soonest first; then the
- * undated ones in the owner's list order. A todo's day is in its own time zone, else the owner's.
- */
 const todos = (
   dashboard: Dashboard,
   { now, timeZone }: Clock,
@@ -345,10 +333,6 @@ const todos = (
 
 const shown = (item: Ticket, now: number) => !isArchived(item) && !isSnoozed(item, now);
 
-/**
- * The chat whose conversation the frame may show: one outside every project that Today lists,
- * as Working while it runs or in Needs you once it waits on the owner.
- */
 export const frameChat = (dashboard: Dashboard, now: number, key: string) =>
   conversationsOf(dashboard).find(
     (item) =>

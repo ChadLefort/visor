@@ -128,7 +128,6 @@ const editItems = ({ selected, readOnly, restore, selectAll }: Editable): Contex
   ...clipboardItems({
     selected: Boolean(selected),
     copy: () => copy(selected),
-    // Like paste, wait until the menu has closed and released focus back to the field.
     cut: readOnly ? undefined : () => cutText(selected, restore),
     paste: readOnly ? undefined : () => pasteText(restore),
   }),

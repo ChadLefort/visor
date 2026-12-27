@@ -32,11 +32,6 @@ export const linkedRows = ({ waiting, working, snoozed }: ListedLinked) => [
   ...snoozed,
 ];
 
-/**
- * The runs here that fold under an orchestrator's row from another instance, which names each one
- * by its key here, so they have no rows of their own while that row shows. One it doesn't name
- * yet, or a row from an instance that sends no runs, keeps its own.
- */
 export const runsUnderLinked = (
   items: readonly ListedItem[],
   linked: readonly LinkedOrchestratorRow[],

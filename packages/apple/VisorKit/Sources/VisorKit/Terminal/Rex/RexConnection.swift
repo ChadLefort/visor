@@ -456,7 +456,6 @@ public struct RexConnection: TerminalTransport {
     try await client.send(path("chat/send-now"))
   }
 
-  /// Asks for the terminal at the phone's size while the phone reads it; the Mac gets it back after.
   public func resize(_ size: TerminalSize) async throws {
     try await client.send(path("fit"), size)
   }

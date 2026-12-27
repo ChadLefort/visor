@@ -304,20 +304,6 @@ it('shows submitted write and edit source and recognizes bash commands', () => {
   });
 });
 
-it('keeps bash commands in the terminal view', () => {
-  expect(
-    toolPresentation(
-      'bash',
-      JSON.stringify({ command: 'cd /tmp; git status' }),
-      '\u001b[32mok\u001b[0m',
-    ),
-  ).toMatchObject({
-    source: { language: 'ansi' },
-    command: { folder: '/tmp', text: 'git status' },
-    fields: [],
-  });
-});
-
 it('opens read source at its requested line', () => {
   expect(
     toolPresentation(

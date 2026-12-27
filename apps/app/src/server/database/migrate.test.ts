@@ -203,7 +203,6 @@ it('rolls back a migration that breaks a reference, and refuses it again on the 
   expect(() => migrateDatabase(db, [...migrations, dangling])).toThrow('broken references');
   expect(connection.query('PRAGMA foreign_keys').get()).toEqual({ foreign_keys: 1 });
 
-  // Nothing of it stayed: no row and no record, so the next open tries it again rather than trusting it.
   expect(connection.query('SELECT count(*) AS count FROM durable_session_context').get()).toEqual({
     count: 0,
   });

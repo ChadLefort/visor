@@ -98,7 +98,6 @@ test('every built-in theme draws text that reads at AA on each surface, accent b
   expect(readablePalette(oneDark)).toEqual(oneDark.palette);
 });
 
-// The iPhone app's `onAccent` and `BadgeInk` read the same cases.
 test.each(ink.onAccent)('text on the accent: $name', ({ palette, ink: expected }) => {
   expect(onAccent({ ...BUILT_IN_THEMES[0].palette, ...palette })).toBe(expected);
 });

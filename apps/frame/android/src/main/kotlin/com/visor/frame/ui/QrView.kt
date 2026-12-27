@@ -55,7 +55,6 @@ class QrView(private val ui: Ui) : View(ui.context) {
   }
 
   private companion object {
-    /** The code's side, quiet zone included, at scale 1, as the web frame's. */
     const val SIDE = 360f
     /** The card's other rows and the screen's margin, which the code leaves room for. */
     const val AROUND = 330f

@@ -37,7 +37,6 @@ final class EventDraft {
     EventReminder.choices(allDay: times.allDay, fallback: fallback)
   }
 
-  /// Only a new event picks its calendar. The list can arrive after the sheet opens, so it is read as it stands.
   func calendars(_ app: AppModel) -> [CalendarInfo] {
     event == nil ? app.queries[CalendarService.calendars].value?.writable ?? [] : []
   }

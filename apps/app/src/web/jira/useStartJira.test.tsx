@@ -74,7 +74,6 @@ it('waits on a start already running elsewhere instead of starting the issue twi
     expect(start.pending).toBe(true);
     expect(other.pending).toBe(false);
     start.start();
-    // Another issue's start goes through after it, so a second start of PROJ-7 would have too.
     other.start();
     await eventually(() => started.length > 0 && client.isMutating() === 1);
     expect(started).toEqual(['PROJ-8']);

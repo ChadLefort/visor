@@ -1,4 +1,3 @@
-/** Past this, a voice reply ends early and points at the chat. */
 export const SPOKEN_LIMIT = 600;
 
 const plainLine = (line: string) =>

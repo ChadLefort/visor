@@ -20,7 +20,6 @@ import { DEMO_USAGE, demoArguments } from './demo/arguments';
 import { moveClock } from './demo/clock';
 import { demoIdle, demoUntil } from './demo/idle';
 
-// Parsed before anything starts, so help or a mistyped flag never takes the demo's port.
 const options = (() => {
   try {
     return demoArguments(process.argv.slice(2));
@@ -138,7 +137,6 @@ try {
     ...bundleEnvironment({ skills: join(root, 'bundled-skills') }),
   });
 
-  // The demo's own fixture servers, the only ones a sealed demo reaches, added as each starts.
   const fixtureServers = new Set<number | string>(fixtureRex ? [fixtureRex.socket] : []);
 
   if (linked) fixtureServers.add(PORT);
@@ -352,7 +350,6 @@ try {
     ? await createPartMachines(repository, root, (machine) => tellChanged(machine, origin))
     : undefined;
 
-  // The canonical profile path for the demo HOME, so the backend publishes its control descriptor.
   const database = sharedProfilePaths(home).database;
 
   await mkdir(dirname(database), { recursive: true, mode: 0o700 });
@@ -383,9 +380,6 @@ try {
       origin,
       provider: 'anthropic',
       model: DEMO_MODEL,
-      // Intake watches the fixture Jira at its shortest poll, so one of Chell's tickets moved to In
-      // Progress starts soon after. A fresh demo leaves it off, like a new install, and so does the
-      // bench, whose idle measurement each poll would disturb.
       jiraEnabled: jira && !fresh,
       jiraIntervalMs: 15_000,
       jiraBoard: DEMO_JIRA_BOARD,
@@ -660,7 +654,6 @@ try {
         mode: 'folder',
       }),
     );
-    // It links the ticket partway through its turn, which stamps it, so it ends before the next.
     await demoIdle(app);
     await app.chats.createChat(
       parseNewChat({
@@ -685,8 +678,6 @@ try {
 
   let mockupShared = Promise.resolve();
 
-  // Needs you lists the longest waiting first, so each ticket finishes its scripted work before the
-  // next starts, and every run stamps them in the same order.
   const seedTickets = async () => {
     for (const mode of ['manual', 'auto'] as const) {
       await setDefaultMode(mode);

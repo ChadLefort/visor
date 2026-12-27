@@ -70,7 +70,6 @@ export const BoardFilterBones: FC<{ shape: BoardShape }> = ({ shape }) => (
     <span className="jira-filters-divider" aria-hidden="true" />
     {shape.people.map((name, index) => (
       <span key={index} className="filter-chip filter-chip-person" aria-hidden="true">
-        {/* Someone unassigned has a smaller icon in place of a photo. */}
         {name === 'Unassigned' ? (
           <Bone width={20} height={20} className="bone-round" />
         ) : (

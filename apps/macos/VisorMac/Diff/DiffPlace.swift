@@ -2,7 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// Where a diff is being read: the file its list marks, and the file or change the keys go on from.
 @Observable
 final class DiffPlace {
   enum Jump: Equatable {

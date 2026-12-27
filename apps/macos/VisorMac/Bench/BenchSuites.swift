@@ -45,8 +45,6 @@
     }
   }
 
-  /// The bench's one catalog of steps, by suite: `MacBench` runs a suite's steps in one process, in order, and
-  /// `HitchSurvey` runs every suite the launch arguments allow.
   enum BenchSuites {
     static let all = [
       "frames", "shaped", "places", "lists", "panes", "code", "busy", "sidebars", "chats", "layout", "glass", "menus",
@@ -234,8 +232,6 @@
       }
     }
 
-    /// Steps in the busy layout, each while its other chat streams the same reply from the same point and its
-    /// terminal prints.
     private static func busy(_ script: BenchScript, stream key: String) -> [BenchStep] {
       let live = { (step: @escaping () async throws -> BenchSample) in
         { () async throws -> BenchSample in
@@ -269,7 +265,6 @@
       ]
     }
 
-    /// Shows `routes`, and lets the place settle.
     static func showing(_ script: BenchScript, _ routes: [Route]) -> () async throws -> Void {
       {
         try await script.show(routes)
@@ -277,7 +272,6 @@
       }
     }
 
-    /// Opens the chat `title` unless it shows.
     static func opening(_ script: BenchScript, _ title: String) -> () async throws -> Void {
       { _ = try await script.opened(title) }
     }

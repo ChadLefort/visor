@@ -564,10 +564,6 @@ type Nudge = {
   step?: number;
 };
 
-/**
- * A hex color nudged toward black on a light theme or white on a dark one until it reads at WCAG
- * AA (4.5:1) on every surface, keeping its hue. One that already reads is left as it is.
- */
 export const nudgeColor = (
   color: string,
   { scheme, surfaces, floor = READABLE_CONTRAST, step = 0.05 }: Nudge,

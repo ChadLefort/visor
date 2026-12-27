@@ -18,8 +18,6 @@ const PASSING = [
   /context (?:length|window)|too long|too many tokens/i,
 ];
 
-// What a provider says when a plan, subscription or permission keeps a listed model from running,
-// with the word the owner sees for it. The first that matches names it.
 const REFUSALS: [RegExp, string][] = [
   // Codex on a ChatGPT account that no longer includes the model.
   [/not supported when using codex with a chatgpt account/i, 'subscription'],
@@ -44,7 +42,6 @@ export const signInRefused = (message: string) => SIGN_IN.test(message);
 // A status the provider put first, as `403 {...}`, `403: ...` or `Provider (403): ...`.
 const STATUS = /^(?:[\w .-]{0,40}\()?(4\d\d)\b/;
 
-// 403 and 404 are about the model only when the message says so.
 const byStatus = (message: string) => {
   const status = STATUS.exec(message)?.[1];
 

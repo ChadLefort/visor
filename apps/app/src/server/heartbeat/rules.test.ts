@@ -20,7 +20,6 @@ const hours = {
   everyMinutes: 30 as const,
 };
 
-// Wall-clock times in Chicago on a day without a DST change.
 const chicago = (time: string) => new Date(`2026-10-20T${time}:00-05:00`).getTime();
 
 test('it may message inside the windows and waits out the gaps', () => {

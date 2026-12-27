@@ -108,7 +108,6 @@ test('fails clearly without returning shell output for exit, malformed transfer,
     await expect(read).rejects.toThrow(
       'Owner shell environment could not be loaded. Check login shell configuration.',
     );
-    // The reason, for the log and Settings, never what the shell printed.
     expect(shellProblem(await read.catch((error: unknown) => error))).toBe(problem);
   }
 

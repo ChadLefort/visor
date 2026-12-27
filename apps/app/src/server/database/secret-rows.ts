@@ -3,7 +3,6 @@ import { eq } from 'drizzle-orm';
 import type { OwnedStore } from './owned-store';
 import { secrets } from './schema';
 
-/** One JSON value in the profile's secrets table, read and written whole. */
 export type SecretRow = { read: () => Promise<unknown>; write: (value: unknown) => Promise<void> };
 
 export type SecretRows = (name: string) => SecretRow;
@@ -19,7 +18,6 @@ export const createSecretRows =
       }),
     write: (value) =>
       access.run(() => {
-        // Nothing to keep has no JSON to store, so the row goes.
         if (value === undefined) {
           db.delete(secrets).where(eq(secrets.name, name)).run();
 
@@ -35,7 +33,6 @@ export const createSecretRows =
       }),
   });
 
-/** Secrets for tests and the demo, gone when the process ends. */
 export const createMemorySecretRows = (initial: Record<string, unknown> = {}): SecretRows => {
   const values = structuredClone(initial);
 

@@ -49,7 +49,6 @@ export const RouteError: FC<ErrorComponentProps> = ({ error, reset }) => {
         <Button
           className="button button-primary"
           onPress={() => {
-            // A file of an older build is gone, so only the page reloaded brings it.
             if (isChunkLoadError(error)) {
               window.location.reload();
 

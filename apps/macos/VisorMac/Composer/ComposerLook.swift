@@ -222,7 +222,6 @@ private struct HoldsComposer: ViewModifier {
 
   func body(content: Content) -> some View {
     content.onChange(of: shown) { _, shown in
-      // A popover closed by a click elsewhere leaves the focus where that click put it.
       if shown { hold.take() } else { hold.release(!PopoverClick.closedPopover) }
     }
     .onDisappear { if shown { hold.release(false) } }

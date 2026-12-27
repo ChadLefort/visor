@@ -9,10 +9,6 @@ export type ListedItem = {
   runOf?: { key: string; instance?: { url: string } };
 };
 
-/**
- * The runs that fold under an orchestrator's row where `shown` has one, and so have no row of
- * their own there. A run whose orchestrator has no row in that list, or is archived, keeps its own.
- */
 export const runsUnder = (items: readonly ListedItem[], shown: ReadonlySet<string>) =>
   new Set(
     items.flatMap((item) =>

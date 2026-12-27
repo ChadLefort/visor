@@ -146,7 +146,6 @@ test('a long job log keeps its end from a whole line, within the browser bound',
 
   expect(boundJobLog(fits)).toEqual({ text: fits, truncated: false });
 
-  // The cut lands inside a two-byte character of the first line, which is dropped whole.
   const long = boundJobLog(`${'é'.repeat(CI_LOG_MAX_BYTES / 2)}\nfailed 😀\n`);
 
   expect(long).toEqual({ text: 'failed 😀\n', truncated: true });

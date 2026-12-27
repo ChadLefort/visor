@@ -1,6 +1,5 @@
 import * as z from 'zod/mini';
 
-/** The sizes a terminal takes, in cells, which the iPhone app keeps to as well. */
 export const TERMINAL_LIMITS = { cols: { min: 2, max: 1000 }, rows: { min: 2, max: 500 } };
 
 const within = ({ min, max }: { min: number; max: number }) =>

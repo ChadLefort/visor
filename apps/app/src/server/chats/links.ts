@@ -4,7 +4,6 @@ import { chatTickets } from '@visor/shared/chats/chats';
 import type { ItemLinks } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
-/** A note for the agent that a ticket was linked after the chat began, which the transcript hides. */
 export const TICKET_CONTEXT_ENTRY = 'visor.ticket-context';
 
 export const ticketContext = ({ key, summary }: NonNullable<Ticket['linkedTicket']>) =>

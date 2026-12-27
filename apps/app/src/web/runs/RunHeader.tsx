@@ -14,8 +14,6 @@ import { RunsInTag } from '~/web/vms/RunsInTag';
 import { Lifecycle } from './Lifecycle';
 import './assets/header.css';
 
-// A chat shows the key of the ticket its agent linked, or nothing, since the top bar already says
-// Chat; a ticket shows its own key.
 const headerKey = (ticket: Ticket) => {
   if (isChat(ticket)) return ticket.linkedTicket?.key;
 

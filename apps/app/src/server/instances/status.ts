@@ -40,7 +40,6 @@ export const createInstanceStatus = (
     return listed;
   };
 
-  // Checked again on its own: one that's back is shown by the next poll, not after the cache.
   const recheck = async (url: string) => {
     if (!(await read()).some((instance) => instance.url === url)) return undefined;
 

@@ -5,7 +5,6 @@ import { SkillCheckSchema } from '../setup/setup';
 export const ToolInfoSchema = z.object({
   name: z.string(),
   description: z.string(),
-  /** Stages or other tools depend on it, so it stays on. */
   required: z.boolean(),
   deferred: z.boolean(),
   tokens: z.number(),
@@ -17,7 +16,6 @@ export const SkillInfoSchema = z.object({
   name: z.string(),
   description: z.string(),
   path: z.string(),
-  /** The skill's own frontmatter keeps it out of the agent's list. */
   manualOnly: z.boolean(),
   bundled: z.boolean(),
   tokens: z.number(),
@@ -60,7 +58,6 @@ export const CapabilitiesSchema = z.object({
   skills: z.array(SkillInfoSchema),
   bundledSkills: z.optional(z.array(SkillCheckSchema)),
   mcpServers: z.array(McpServerInfoSchema),
-  /** Which web keys the backend's environment has, never their values. */
   webKeys: z.object({ brave: z.boolean(), firecrawl: z.boolean() }),
 });
 

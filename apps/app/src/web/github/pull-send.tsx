@@ -55,7 +55,6 @@ const sendPullComment = async (
 export const usePullSendNow = (pull: Pull) => {
   const client = useQueryClient();
   const dashboard = useDashboard().data;
-  // An archived chat on the pull request takes the comment too, which brings it back.
   const conversations = useLinkedConversations(dashboard, { kind: 'pull', ...pull });
   const [chosen, setChosen] = useState<string>();
 

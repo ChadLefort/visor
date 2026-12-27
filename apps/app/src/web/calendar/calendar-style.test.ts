@@ -94,7 +94,6 @@ it("keeps chip text readable on every calendar color's tint in every built-in th
       '#000000',
     ];
 
-    // Chips and week blocks tint 12% over the page and the panels, with text in --text.
     return colors.flatMap((color) =>
       (['bg', 'panel'] as const).flatMap((surface) => {
         const ratio = contrast(palette.text, mix(palette[surface], color, 0.12));

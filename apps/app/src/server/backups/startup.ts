@@ -158,7 +158,6 @@ const attempt = async (
   }
 };
 
-// Taken off disk before anything acts on it, so a request that fails can't run at every start.
 const takePending = async ({ home, now }: StartupBackups) => {
   const pending = readPending(home, now());
 
@@ -315,8 +314,6 @@ const runAll = async (
   return { entries, format, missedUpgradeBackup, pinnedUpgrade, stagedPrunes };
 };
 
-// Another backend still holds the profile: the request waits for the next start, and so does the
-// build, so the backup before this update is tried again then.
 const putOff = async (options: StartupBackups, pending: Pending | undefined) => {
   if (pending) await writePending(options.home, pending);
 

@@ -14,10 +14,6 @@ import { expectVimRing } from '~/web/vim/vim-ring.fixture';
 
 import { jiraBackend } from './jira-backend.fixture';
 
-// The picker and the mapping over the demo's Jira through the real routes. What they save and how
-// they filter is in BoardPicker.test.tsx and JiraSettings.test.tsx; these need Chrome's layout,
-// hover and a reload.
-
 const openJira = async (
   page: Page,
   openFixture: OpenFixture,
@@ -190,9 +186,6 @@ test.describe('the board picker with Vim on', () => {
     await expect(page.locator('.jira-board-popover')).toHaveCount(0);
   });
 
-  // The mode's ring is drawn on Find a board, across the popover's top, so the field takes the
-  // popover's curve inside its border or the ring's square corners stick out of the round ones.
-  // Where it meets the boards it takes the small corners every ring has.
   test('Find a board rings in the popover’s top corners, with small ones at the boards', async ({
     page,
     openFixture,
@@ -235,7 +228,6 @@ test.describe('the board picker with Vim on', () => {
   });
 });
 
-// Settings, Jira loads the mapping's styles, and they stay loaded when the board opens after it.
 test.describe('the board after the workflow mapping', () => {
   test.use({ viewport: { width: 1600, height: 900 } });
 
@@ -389,10 +381,6 @@ test.describe('the backlog on a phone', () => {
   });
 });
 
-/**
- * The demo's Jira, keeping each move it's asked for rather than making it, so no test moves a card
- * under another in the same worker.
- */
 const movingBackend = () => {
   const moves: { key: string; id?: string }[] = [];
   const demo = createDemoJira().rest;
@@ -438,7 +426,6 @@ const transitionsRead = async (page: Page, key: string, reach: () => Promise<voi
   await (await read).finished();
 };
 
-// Presses on a card and drags it a little with the mouse, so Chrome starts a native drag.
 const pickUp = async (page: Page, key: string) => {
   const box = await boardCard(page, key).locator('.jira-card-title').boundingBox();
 

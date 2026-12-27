@@ -2,7 +2,6 @@ import type { MemoryOverview, MemorySummary } from '@visor/shared/agents/memory'
 
 const DIRECTORY = '/home/chell/.config/visor/memory';
 
-// In UTC, the zone the browser tests read in.
 const at = (now: Date, days: number, hours: number) => {
   const time = new Date(now);
 

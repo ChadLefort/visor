@@ -4,14 +4,9 @@ import { useStore } from 'zustand';
 
 import { COUNTED_TABS, LIST_TABS } from './tabs';
 
-// What the GitHub lists looked like the last time they loaded on this device, so the next visit's
-// skeleton has the same cards, rows, stacks and filters, and the lists land without moving.
-
 const RowShapeSchema = z.object({
   labels: z.boolean(),
-  /** A review or conflicts badge at the side, which sets the side's height on a phone. */
   badge: z.boolean(),
-  /** The meta line's words, which set where it wraps on a phone. */
   meta: z.optional(z.array(z.string())),
 });
 
@@ -54,8 +49,6 @@ type ListShapes = z.infer<typeof ListShapesSchema>;
 const labelled = { labels: true, badge: true };
 const plain = { labels: false, badge: false };
 
-// Before a list has ever loaded here: the usual lists, a stack of three under one repository and
-// a pull request each in a couple more, so the first visit is close and every later one exact.
 const STACK: StackShape = {
   stack: [labelled, labelled, { ...plain, badge: true }],
   open: true,

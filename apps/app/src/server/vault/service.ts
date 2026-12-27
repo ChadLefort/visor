@@ -8,7 +8,6 @@ import type { VaultConfigStore } from './config';
 
 type VaultServiceOptions = { config: VaultConfigStore; vault: Vault };
 
-// Each check runs the CLI several times, so Connectors shows the last one and refreshes it behind.
 const STALE_AFTER = 5 * 60_000;
 
 const connectionOf = (view: Omit<VaultSettingsView, 'connection' | 'facts'>) => {

@@ -130,7 +130,6 @@ test.describe('with reduced motion', () => {
         Math.round(((await dismissed.boundingBox())?.y ?? 0) + (newest?.height ?? 0)),
       )
       .toBe(388);
-    // Action button meets the 44px touch target minimum.
     expect(
       (await saved(page).getByRole('button', { name: 'Try again' }).boundingBox())?.height,
     ).toBe(44);
@@ -159,7 +158,6 @@ test('clicks land while toasts come and go', async ({ page, openFixture }) => {
 
   await expect(page.locator('output')).toHaveText('6');
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
-  // Nothing on the page takes part in a view transition (the root always names itself).
   expect(
     await page.evaluate(() =>
       [...document.body.querySelectorAll('*')].some(

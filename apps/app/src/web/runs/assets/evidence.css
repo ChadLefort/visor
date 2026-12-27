@@ -137,7 +137,6 @@
   transition: transform var(--motion-fast, 120ms) var(--ease-out, ease-out);
 }
 
-/* A count already pushes to the right edge, so the chevron follows it instead of splitting the space. */
 .context-disclosure > summary > .subtle-count + svg:last-child {
   margin-left: 0;
 }
@@ -308,7 +307,6 @@
   }
 }
 
-/* The card clips its rounded corners, so the summary's ring draws inside. */
 .result-card > summary:focus-visible {
   outline: var(--focus-ring);
   outline-offset: var(--focus-ring-offset);

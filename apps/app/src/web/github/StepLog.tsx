@@ -62,7 +62,6 @@ const useStepRows = (steps: Step[], text: string | undefined, onOpen: (() => voi
 type StepLogProps = {
   steps: Step[];
   text?: string;
-  /** Only the log's end arrived, so the first steps can come up empty. */
   truncated?: boolean;
   pending?: React.ReactNode;
   onOpen?: () => void;
@@ -126,7 +125,6 @@ const StepBody: React.FC<{
   pending: React.ReactNode;
   wrap?: boolean;
 }> = ({ lines, loaded, pending, wrap }) => {
-  // An open step's log is on its way, so its editor loads alongside rather than after.
   useEffect(() => {
     if (!loaded) void loadLogEditor();
   }, [loaded]);

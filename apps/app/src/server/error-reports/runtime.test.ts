@@ -22,7 +22,6 @@ test('the environment is read once, as the backend starts', async () => {
   expect((await reports.status()).state).toBe('on');
   expect(reports.origin).toBe('https://o1.ingest.sentry.io');
 
-  // Setup refreshing the shell's environment adds this to `process.env` while the backend runs.
   env.DO_NOT_TRACK = '1';
   env.VISOR_SENTRY_DSN_WEB = 'https://other@o9.ingest.sentry.io/9';
 

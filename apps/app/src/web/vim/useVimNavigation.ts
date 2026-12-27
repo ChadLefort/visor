@@ -74,7 +74,6 @@ const claimer = (event: KeyboardEvent) => () => {
   event.stopPropagation();
 };
 
-// A picker's prompt keeps Ctrl+J and Ctrl+K for its results, unless it's a pane of its own like the palette's search field.
 const resultKey = (event: KeyboardEvent, target: Element) => {
   const prompt = target.closest(VIM_SELECTOR.mode);
 
@@ -210,7 +209,6 @@ const pressTarget = (event: KeyboardEvent) => {
     : undefined;
 };
 
-// Editors with their own Vim keys opt out, even from inside a shadow root, unless the nearest scope is marked off.
 const inVimScope = (event: KeyboardEvent) => {
   const scope = event
     .composedPath()
@@ -221,8 +219,6 @@ const inVimScope = (event: KeyboardEvent) => {
   return Boolean(scope && scope.getAttribute(VIM_ATTRIBUTE.scope) !== 'off');
 };
 
-// A view that owns its keys keeps them, apart from the pane keys out of a screen that takes every
-// other key, like a device's, and H and L outside an editor's fields, which pick a tab or go back.
 const scopeKey = (event: KeyboardEvent, target: Element, readers: Readers) =>
   target.matches(VIM_SELECTOR.scope)
     ? paneKey(event, target, readers)
@@ -233,8 +229,6 @@ const readKey = (event: KeyboardEvent, target: Element, readers: Readers) => {
 
   if (target.closest(VIM_SELECTOR.terminal)) return shellKey(event, target);
 
-  // A Vim box in normal mode, like the composer, moves between panes as a Neovim window does. Only
-  // a picker's prompt, above its own tabs, picks one; elsewhere H and L are Vim's.
   if (isEditable(target)) {
     return Boolean(
       target.closest(VIM_NORMAL) &&
@@ -273,7 +267,6 @@ export const useVimNavigation = () => {
 
     if (!readKey(event, target, readers)) reset();
 
-    // Any other key, typed or acting in the pane, lifts the dim; a pane key moves it.
     if (paneKeyed !== event && !isModifierOnly(event)) liftPane();
   });
 
@@ -287,7 +280,6 @@ export const useVimNavigation = () => {
     window.addEventListener('pointerdown', reset, true);
     window.addEventListener('blur', reset);
 
-    // Only Vim's pane keys dim, so only then is there a dim to lift.
     if (enabled) {
       window.addEventListener('focusin', lift);
       window.addEventListener('pointerdown', lift, true);

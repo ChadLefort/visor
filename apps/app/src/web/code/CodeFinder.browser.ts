@@ -1,5 +1,3 @@
-// What a person does with the picker's own keys, which need trusted events, the leader keys, real
-// clicks and open editors stays here. CodeFinder.test.tsx covers the rest in-process.
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -44,8 +42,6 @@ test.use({ viewport: { width: 1280, height: 800 } });
 
 const texts = (page: Page, selector: string) => page.locator(selector).allTextContents();
 
-// The finder keeps the last search's rows up while the next loads, which can look the same, so
-// anything read from the rows or the count waits for the search to have finished.
 const settled = async (page: Page) =>
   (await page.locator('.finder-results:not([aria-busy])').count()) > 0;
 
@@ -207,8 +203,6 @@ test.describe('with the file open', () => {
     const shows = (text: string) =>
       expect.poll(async () => (await texts(page, '.cm-content'))[0]).toContain(text);
 
-    // A change to review is decided in the same editor update that shows the new text, and marks
-    // its lines there, so once the text shows, no marks means there's nothing to review.
     const reviewing = page.locator('.file-review-bar, .cm-review-line');
 
     await startReplace(page, 'name: bob', 'name: carol');

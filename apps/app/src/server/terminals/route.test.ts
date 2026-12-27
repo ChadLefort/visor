@@ -35,7 +35,6 @@ test('a terminal stream nobody reads ends instead of piling up output', async ()
 
   const response = await homeEvents(terminals, { streams, authorized: async () => true });
 
-  // Like `yes` on a phone that has stopped reading: far more than the stream holds.
   for (let count = 0; count < 40; count++) write('y\n'.repeat(32 * 1024));
 
   const ended = await response.body?.getReader().closed.then(

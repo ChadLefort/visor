@@ -7,9 +7,6 @@ import type { RemoteImage } from '~/server/images/remote-image';
 
 const SECRET = 'demo-avatar-secret';
 
-// GitHub accounts with made-up ids: Chell and Doug have pictures and Cave has none, so the Git
-// panel shows both a picture and a monogram. Commits keep their emails so the history's ids stay
-// what the web's and the iPhone's tests name.
 const ACCOUNTS = {
   'chell.johnson@aperture.example': 'u5001',
   'doug.rattmann@aperture.example': 'u5002',

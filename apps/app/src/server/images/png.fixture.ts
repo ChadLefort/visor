@@ -95,7 +95,6 @@ export const paint = (
 export const gradientPng = (width: number, height: number) =>
   Buffer.from(encodePng(paint(width, height, (x) => [x % 256, 0, 0]))).toString('base64');
 
-/** A PNG of noise, which no PNG shrinks well, as a busy page's screenshot doesn't, in base64. */
 export const noisyPng = (size: number) => {
   const rows = new Uint8Array(size * (size * 3 + 1));
   let seed = 7;

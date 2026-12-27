@@ -151,7 +151,6 @@ export const extensionDraftBackend = (
     token = ExtensionCapabilitySchema.parse(await response.json()).token;
   };
 
-  // Desktop windows listen once an extension's paired.
   const ready = async () => {
     if (!token) await pair();
 

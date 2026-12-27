@@ -143,11 +143,6 @@ export const standingsIn = (
 const onNow = (item: Ticket) =>
   Boolean(item.snoozedUntil || needsOwner(item) || item.status === 'running');
 
-/**
- * What another linked instance's sidebar shows from here: what needs the owner or is working, and
- * nothing archived. A chat its wall frame may show says so. Splits are idle orchestrators with runs
- * on other instances, so those instances can fold the runs under them.
- */
 export const linkedItems = (
   dashboard: Dashboard,
   self?: Self,

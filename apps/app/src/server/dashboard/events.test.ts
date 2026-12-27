@@ -43,7 +43,6 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-// One conversation's stream on a fake clock, its agent reading usage from `transport` each time.
 const openUsageStream = async (ttlMs: number, transport: () => Promise<ProviderUsageAccount>) => {
   let now = Date.now();
   const usage = createProviderUsage({ now: () => now, ttlMs, transport });
@@ -219,7 +218,6 @@ test('usage read again to the same limits sends nothing, and a change, a failure
     expect(stream.chunks.every((chunk) => chunk === PING)).toBe(true);
     stream.chunks.length = 0;
 
-    // The next read stays in flight while the model's fast mode changes.
     const gate = Promise.withResolvers<void>();
 
     reading.gate = gate.promise;
@@ -255,9 +253,6 @@ test('usage read again to the same limits sends nothing, and a change, a failure
   }
 });
 
-// The fixture application's streams on fake timers, so each tick runs when the test says. Tickets
-// named by `keys` have their first reply in and their documents created by a first read first, so
-// nothing more commits to them on its own.
 const openStreams = async (keys: string[] = []) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-events-'));
 
@@ -458,7 +453,6 @@ test('a stream that falls behind gets nothing new until it catches up, and ends 
   expect(readDashboard).toHaveBeenCalledTimes(1);
   expect(await Promise.race([closed, Promise.resolve('open')])).toBe('open');
 
-  // One that stays behind for half a minute is.
   await poll();
 
   for (let step = 0; step < 42; step++) await tick(750);
@@ -641,7 +635,6 @@ test('the dashboard stream tells a page once the instance list changes, as linki
       instances: [{ name: 'Mac M1', url: 'https://visor-m1.local:3141' }],
     },
   });
-  // Any saved setting tells the page to read them again; a changed instance list says so as well.
   expect([await stream.next(), await stream.next()].toSorted()).toEqual([
     `event: ${INSTANCES_EVENT}\ndata: {}\n\n`,
     `event: ${SSE_EVENTS.settingsChanged}\ndata: {}\n\n`,

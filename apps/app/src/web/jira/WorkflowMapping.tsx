@@ -53,8 +53,6 @@ export const WorkflowMapping: FC<WorkflowMappingProps> = ({
   );
 
   const container = useRef<HTMLDivElement>(null);
-  // A card moved from its menu leaves its lane, and its menu's button with it, so focus would fall
-  // to the page; once the card shows in its new lane, it takes focus there.
   const refocus = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -71,7 +69,6 @@ export const WorkflowMapping: FC<WorkflowMappingProps> = ({
     return () => cancelAnimationFrame(frame);
   }, [board]);
 
-  // A status dropped back where it was, or one off the board, changes nothing.
   const move = (id: string, place: JiraMapping, fromMenu = false) => {
     const card = cards.find((each) => each.id === id);
 

@@ -242,8 +242,6 @@ for (const width of [390, 1280]) {
       await expect(page.getByRole('button', { name: 'Jump to latest' })).toBeVisible();
     });
 
-    // Each sends its own event, then scrolls the transcript up as it would, while more output lands
-    // in the same frame, before the scroll is seen.
     for (const [name, gesture] of [
       ['a wheel a line at a time', 'lines'],
       ['a wheel a page at a time', 'pages'],

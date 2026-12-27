@@ -1,7 +1,6 @@
 @import './base.css';
 @import './media.css';
 
-/* Agent icons are Nerd Font glyphs; this subset only downloads when one is on screen. */
 @font-face {
   font-family: 'Nerd Glyphs';
   src:
@@ -11,9 +10,6 @@
   font-display: swap;
 }
 
-/* The Mac app's see-through window (Settings, Mac app window): the page's surfaces let the blurred
-   desktop show through by the chosen opacity, and panels over the background come out a little
-   denser. Floating layers keep solid colors so what's in them reads. */
 :root[data-window-translucent] {
   --bg: color-mix(in srgb, var(--bg-solid) var(--window-opacity), transparent);
   --sidebar: color-mix(in srgb, var(--sidebar-solid) var(--window-opacity), transparent);

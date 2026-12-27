@@ -30,8 +30,6 @@ type ChatItemProps = {
   project?: Project;
 };
 
-// A chat waits on no one until someone writes back, so it marks only work, a chat it started on
-// another instance waiting on the owner there, a question the agent ended on and an unseen answer.
 const ChatMarks: FC<{ chat: Ticket }> = ({ chat }) => {
   if (chat.status === 'running') return <RowMarks item={chat} status="running" label="Working" />;
 

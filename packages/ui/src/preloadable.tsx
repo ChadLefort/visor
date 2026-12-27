@@ -3,7 +3,6 @@ import type { ComponentType } from 'react';
 
 type Preloadable<Props> = ComponentType<Props> & { preload: () => Promise<ComponentType<Props>> };
 
-/** Like React.lazy, but skips suspending on first render if already preloaded. */
 export const preloadable = <Props extends object>(
   load: () => Promise<ComponentType<Props>>,
 ): Preloadable<Props> => {

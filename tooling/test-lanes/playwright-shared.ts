@@ -25,7 +25,6 @@ export const sharedConfig = (name: 'browser' | 'e2e') => {
       colorScheme: 'dark',
       trace: 'retain-on-failure',
       screenshot: 'only-on-failure',
-      // Chrome on a Mac; the Linux container brings Playwright's own Chromium.
       launchOptions: { executablePath: chromeExecutable() },
     },
   } satisfies PlaywrightTestConfig;

@@ -23,7 +23,6 @@ const listed = (attributes: Record<string, unknown>, key: string, value: string 
 const limit = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 
-// Within what the thermostat itself accepts, in the home's own unit.
 const targetTemperature = (
   temperature: number | undefined,
   attributes: Record<string, unknown>,
@@ -40,7 +39,6 @@ const targetTemperature = (
   return temperature;
 };
 
-// Each climate service takes one value, and a mode must be one the thermostat offers.
 const climateData = (service: Service, data: Data, attributes: Record<string, unknown>) => {
   switch (service) {
     case 'set_temperature':
@@ -64,8 +62,6 @@ const climateData = (service: Service, data: Data, attributes: Record<string, un
   }
 };
 
-// A cover moves only where it says it can, and a fan changes only what it says it has.
-// A cover moves to a whole percent; the contract's `position` also carries a speaker's seconds.
 const coverPosition = (position: number | undefined, what: string) => {
   if (position === undefined) throw invalid(`Send the ${what} to move to.`);
 
@@ -114,7 +110,6 @@ const fanData = (service: Service, data: Data, attributes: Record<string, unknow
   }
 };
 
-// An alarm takes a code only when it has a keypad's.
 const alarmData = (data: Data, attributes: Record<string, unknown>) => {
   if (data.code !== undefined && attributes.code_format !== 'number') {
     throw invalid("It doesn't take a code from the keypad.");
@@ -174,7 +169,6 @@ type Pending = { binding: string; expires: number };
 const KEPT = 32;
 const CONFIRM_MS = 30_000;
 
-// Sorted, so the same request binds the same way however its fields were ordered.
 const bindingOf = ({ entity, service, data = {} }: FrameHomeCall) =>
   JSON.stringify([entity, service, Object.entries(data).sort(([a], [b]) => a.localeCompare(b))]);
 
@@ -184,7 +178,6 @@ export const createConfirmations = (now: () => number = Date.now) => {
   const prune = () => {
     for (const [token, { expires }] of pending) if (expires <= now()) pending.delete(token);
 
-    // A frame tapping over and over keeps only its latest few.
     while (pending.size >= KEPT) pending.delete(pending.keys().next().value ?? '');
   };
 

@@ -24,8 +24,6 @@ export type LineChecks = {
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
-// A line for another instance names one, and a repository that instance can find by its origin
-// remote. Its workflow and model are that instance's to know.
 const remoteProblem = async (line: SplitLine, { peers, repository }: LineChecks) => {
   if (!line.instance) return undefined;
 
@@ -50,7 +48,6 @@ const hereProblem = async (line: SplitLine, checks: LineChecks) => {
     return `There is no workflow called ${line.workflow}. Choose one of: ${choices.map((choice) => choice.id).join(', ')}.`;
   }
 
-  // With no project there's nothing to change, so its workflow has to change no files.
   const workflow =
     line.workflow &&
     !line.chat &&
@@ -66,11 +63,6 @@ const hereProblem = async (line: SplitLine, checks: LineChecks) => {
   return undefined;
 };
 
-/**
- * Refuses a line that names a project the owner doesn't have, a workflow there isn't, a model
- * this instance can't run, an instance that isn't linked, or a repository another instance can't
- * find, and one that takes an id a run of this split already has.
- */
 export const checkLines = async (
   lines: readonly SplitLine[],
   checks: LineChecks,

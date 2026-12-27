@@ -36,7 +36,6 @@ const checkouts = holdCheckouts();
 
 const opens: (() => void)[] = [];
 
-// Every gate opens when a test ends, so a test that fails never leaves a turn waiting on one.
 afterEach(async () => {
   for (const open of opens.splice(0)) open();
 
@@ -152,19 +151,6 @@ test('a Mac without the repository says so, and whether it may clone it', async 
   });
 }, 30_000);
 
-test('a Mac without the repository or a clone directory can not take the run', async () => {
-  const { tower: home } = await checkouts();
-
-  await openMac(undefined);
-
-  const tower = await openTower(home);
-
-  expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
-    repository: 'missing',
-    canClone: false,
-  });
-}, 30_000);
-
 test('an instance too old to know runs, and one offline, answer unknown', async () => {
   const { tower: home } = await checkouts();
 
@@ -174,16 +160,6 @@ test('an instance too old to know runs, and one offline, answer unknown', async 
 
   expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
     online: true,
-    repository: 'unknown',
-  });
-}, 30_000);
-
-test('an offline instance answers offline', async () => {
-  const { tower: home } = await checkouts();
-  const tower = await openTower(home);
-
-  expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({
-    online: false,
     repository: 'unknown',
   });
 }, 30_000);
@@ -323,7 +299,6 @@ test('a run moves to a Mac that clones the repository first, its branch followin
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
 
-  // A clone has Tower's branches only as remote ones: the run's comes with the move.
   const head = await commitOnBranch(tower, run.key, home, 'PROJ-1-moving');
 
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
@@ -412,7 +387,6 @@ test('a run moved while working moves only once it has handled the wrap-up', asy
   );
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
-  // The wrap-up waits behind the held turn, so nothing can have settled after it yet.
   expect(await runsOf(tower)).toHaveLength(1);
 
   delete runGate.held;

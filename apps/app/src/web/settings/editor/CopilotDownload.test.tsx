@@ -73,7 +73,6 @@ test('says why a download failed and offers it again', async () => {
   expect(server.downloads()).toBe(2);
 });
 
-// The download's own request answers only when it's done, so the bar reads the status meanwhile.
 const downloading = (status: CopilotServerStatus) => ({
   handleRequest: async () => Response.json(status),
 });

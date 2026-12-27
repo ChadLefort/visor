@@ -52,7 +52,6 @@ export const textImports = (): Plugin => ({
 
       const path = id.slice(PREFIX.length, -SUFFIX.length);
 
-      // Rebuilds and the dev server pick up an edit to the file.
       this.addWatchFile(path);
 
       const text = await readFile(path, 'utf8');

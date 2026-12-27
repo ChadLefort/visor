@@ -1,5 +1,3 @@
-// What the todo routes take besides a todo itself, apart from `todo-list.ts` so the app's pages,
-// which only read todos, don't load them.
 import * as z from 'zod/mini';
 
 import {
@@ -21,10 +19,6 @@ export const TodoRevisionSchema = z.strictObject({ revision: RevisionSchema });
 
 export type TodoRevision = z.infer<typeof TodoRevisionSchema>;
 
-/**
- * Start names the revision pressed and `run`, which starts the todo's work at once. An older page
- * sends the revision alone, for the "Start as workflow" it meant then, and is refused.
- */
 export const TodoStartInputSchema = z.strictObject({
   revision: RevisionSchema,
   action: z.literal('run'),
@@ -47,10 +41,6 @@ export type TodoDoneQuery = z.infer<typeof TodoDoneQuerySchema>;
 
 const TodoIdSchema = z.string().check(z.regex(TODO_ID));
 
-/**
- * Todos by id, open or completed, for a page that names one the dashboard doesn't carry. One the
- * answer leaves out was deleted; a completed one is still there.
- */
 export const TodoLookupQuerySchema = z.object({
   ids: z.pipe(
     z.pipe(

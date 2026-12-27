@@ -6,7 +6,6 @@ import { expect, FRAME_SCREEN, photoShown, test } from '../testing/frame.fixture
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';
 import type { FrameServer } from '../testing/server.fixture';
 
-// Mid-afternoon in the page's zone, so what changed hours ago still changed today.
 const NOW = Date.parse('2026-11-11T15:00:00Z');
 
 test.use({ ...FRAME_SCREEN, now: NOW });

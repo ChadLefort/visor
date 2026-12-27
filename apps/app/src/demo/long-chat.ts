@@ -14,12 +14,10 @@ export type DemoMessage = TranscriptContext['messages'][number];
 
 type ToolResult = Extract<DemoMessage, { role: 'toolResult' }>;
 
-/** The long chat's first message and so its title, which the iPhone bench finds it by. */
 export const LONG_CHAT_TITLE = 'Walk me through every test chamber';
 
 export const LONG_CHAT_TURNS = 300;
 
-/** What the long chat's last reply starts with, so a reader knows its latest turn has drawn. */
 export const longChatReply = (turn: number) => `Chamber ${turn} is ready for testing.`;
 
 const notesOf = (turn: number) => `chambers/${turn}.md`;

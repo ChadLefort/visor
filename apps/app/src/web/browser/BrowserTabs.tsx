@@ -12,10 +12,6 @@ type BrowserTabsProps = ComponentPropsWithRef<'div'> & {
   tabs: ReturnType<typeof useBrowserTabs>;
 };
 
-/**
- * The pane's tabs and one to open another. Only the tabs are in the group, so arrow keys move
- * between them; each close button follows its tab by CSS order alone.
- */
 export const BrowserTabs: FC<BrowserTabsProps> = ({ tabs, ...bar }) => (
   <div {...bar} className="browser-tabs">
     <ToggleButtonGroup

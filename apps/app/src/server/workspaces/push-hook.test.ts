@@ -118,7 +118,6 @@ test('a worktree never pushes the default branch, whichever ref git says it land
   expect(git(worktree, 'push', '-q', 'origin', 'PROJ-1-fix').ok).toBe(true);
   expect(git(worktree, 'push', '-q', 'origin', 'HEAD:PROJ-1-other').ok).toBe(true);
 
-  // The owner's own checkout keeps its hooks and pushes as before.
   expect(git(source, 'push', '-q', 'origin', 'main').ok).toBe(true);
 });
 

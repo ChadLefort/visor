@@ -47,10 +47,6 @@ export const ArchivedQuerySchema = z.object({
 
 export type ArchivedQuery = z.infer<typeof ArchivedQuerySchema>;
 
-/**
- * Asks which of some conversations are still on the board, open or archived. Only this says a
- * conversation is gone, for clearing what it leaves behind on a device, like a browser's sign-ins.
- */
 export const ExistQuerySchema = z.object({
   keys: z.pipe(
     KeysSchema,

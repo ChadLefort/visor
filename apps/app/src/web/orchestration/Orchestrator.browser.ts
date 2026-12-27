@@ -4,9 +4,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { answeredBy } from './instances-data.fixture';
 
-// Where the card and the panel sit, what fits a phone and Vim's panes need a browser;
-// SplitCard.test.tsx and RunsPanel.test.tsx cover what they send.
-
 const card = (page: Page) => page.getByRole('region', { name: /Split into|More runs/ });
 
 const notHere = () => Response.json({ error: 'Not in this fixture.' }, { status: 404 });

@@ -115,7 +115,6 @@ it('shows a thinking level the moment it is picked, and keeps it through a live 
 
   expect(thinking().textContent).toContain('high');
 
-  // The live connection reports the conversation before the change lands; the pick stays.
   act(() => {
     queryClient.setQueryData(snapshotKey(KEY), { ...initial, partial: 'Working' });
   });

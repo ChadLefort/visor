@@ -145,7 +145,6 @@ public struct SearchIndexChanges: Sendable, Equatable {
     self.init(from: old.map(\.key), to: new) { before[$0.key] != $0 }
   }
 
-  /// From what an earlier launch indexed, as `fingerprints` kept it.
   public init(from old: [SearchItem.Key: String], to new: [SearchItem]) {
     self.init(from: Array(old.keys), to: new) { old[$0.key] != $0.fingerprint }
   }
@@ -201,7 +200,6 @@ extension Needs {
 
 extension NeedRow {
   public var spoken: String {
-    // A chat's title is often its whole first message, so a chat goes by "a chat".
     let name = ref.flatMap { JiraKey.matches($0) ? $0 : nil } ?? (conversation == nil ? Spoken.clip(title) : "a chat")
 
     switch need {

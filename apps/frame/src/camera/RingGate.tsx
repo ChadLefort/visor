@@ -6,7 +6,6 @@ import { useFrame } from '../data/store';
 import { useCameraViews } from './lazy';
 import { cameraLabel } from './ring';
 
-/** A voice satellite in use comes first; the doorbell shows again if it's still ringing when the satellite is done. */
 export const RingGate = () => {
   const ring = useFrame('ring');
   const voice = useFrame('voice');
@@ -26,7 +25,6 @@ export const RingGate = () => {
     return () => clearTimeout(timer);
   }, [ring]);
 
-  // Each ring is known by when this frame heard it, so a new one shows after one was tapped away.
   const showing = ring !== undefined && dismissed !== ring.heard && expired !== ring.heard;
   const listening = voice !== undefined && voice.phase !== 'idle';
   const views = useCameraViews(showing);

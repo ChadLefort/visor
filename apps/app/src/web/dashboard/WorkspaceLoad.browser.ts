@@ -31,7 +31,6 @@ const settled = async (page: Page) => {
 const seen = async (page: Page, openFixture: OpenFixture, options: Visit) => {
   await visit(page, openFixture, options);
   await settled(page);
-  // The sidebar remembers its lists a frame after they land.
   await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -87,7 +86,6 @@ const rows = (page: Page) =>
 
 const gate = () => Promise.withResolvers<void>();
 
-// The same parts in the same places, to within a pixel of rounding, as the bench allows.
 const expectSame = (actual: Boxes, expected: Boxes) => {
   expect(Object.keys(actual)).toEqual(Object.keys(expected));
 
@@ -166,7 +164,6 @@ for (const first of ['dashboard', 'linked'] as const) {
       if (first === 'dashboard') {
         await expect(page.locator('.sidebar-priority [role="row"]').first()).toBeAttached();
       } else {
-        // The linked instances alone land no rows; two frames give the page time to draw them.
         await page.evaluate(
           () =>
             new Promise((resolve) => {

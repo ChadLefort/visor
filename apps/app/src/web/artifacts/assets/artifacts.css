@@ -226,8 +226,6 @@
     font-size: var(--text-sm);
   }
 
-  /* The title and close share the first row, and the actions wrap onto their own under it, so the
-     title has the width to read. */
   .artifact-toolbar {
     flex-wrap: wrap;
     row-gap: var(--space-1);

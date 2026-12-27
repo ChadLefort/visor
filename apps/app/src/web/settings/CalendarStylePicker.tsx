@@ -25,7 +25,6 @@ import type { CalendarLook } from '~/web/calendar/calendar-style';
 import { CalendarItemIcon } from '~/web/calendar/CalendarItemIcon';
 import { useReadable } from '~/web/calendar/useReadable';
 
-// The radio groups need a value for the calendar's own pick, which the setting leaves unset.
 const DEFAULT = 'default';
 
 const colorName = (color: CalendarColor) => color.charAt(0).toUpperCase() + color.slice(1);

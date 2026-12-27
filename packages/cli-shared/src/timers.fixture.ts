@@ -1,7 +1,6 @@
 import { vi } from 'bun:test';
 import { setImmediate } from 'node:timers';
 
-// Yield between clock ticks so async polling can schedule its next timer before time advances again.
 export const advanceTime = async (milliseconds: number) => {
   await new Promise<void>((resolve) => {
     setImmediate(resolve);

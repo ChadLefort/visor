@@ -31,7 +31,6 @@ const addLineRuns = (
   const { from, to } = doc.line(lineIndex + 1);
   let at = from;
 
-  // Runs that don't fit the line, like a Windows line's \r, stop at its end.
   for (const [length, color] of runs) {
     const end = Math.min(at + length, to);
 

@@ -21,7 +21,6 @@ const fontSize = (value: string) => {
 
   if (size) return `max(${Math.min(Number(size), 16)}px, calc(${size}px * var(--scale)))`;
 
-  // A size that follows the card, like `clamp(18px, 7cqmin, 28px)`, keeps its smallest at 16 px too.
   const smallest = Math.min(...[...value.matchAll(LENGTH)].map(([, , number]) => Number(number)));
 
   return `max(${Math.min(smallest, 16)}px, ${scaled(value)})`;

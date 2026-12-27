@@ -14,8 +14,6 @@ const context = BACKGROUND_CONTEXT;
 
 type ChatAccess = { engine: () => Pick<Engine, 'conversationFor'>; harness: () => Harness };
 
-// What a Discord reply waits on: whether the chat is still working, and its latest messages. The
-// owner's shell commands are neither the agent's turns nor the owner answering it.
 export const createChatTurnReader =
   (late: ChatAccess) =>
   async (chat: string): Promise<ChatTurn> => {

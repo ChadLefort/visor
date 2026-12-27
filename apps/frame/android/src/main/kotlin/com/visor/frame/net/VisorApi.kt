@@ -24,11 +24,6 @@ sealed class CallResult {
   data class Confirm(val token: String, val title: String, val body: String, val label: String) : CallResult()
 }
 
-/**
- * The frame's side of Visor's frame routes, under `/api/frame/`, on one Visor origin. Every call
- * blocks, so callers run them off the main thread. Bodies are JSON; nothing here logs a code, a
- * cookie or a body.
- */
 class VisorApi(private val origin: String, private val client: OkHttpClient) {
   private val json = "application/json".toMediaType()
 
@@ -140,10 +135,6 @@ class VisorApi(private val origin: String, private val client: OkHttpClient) {
 
   fun photo(id: String): ByteArray = bytes(origin + FramePaths.photo(id))
 
-  /**
-   * The APK Visor holds, for this frame's pairing only. The caller reads the body as a stream and
-   * closes it; nothing caches it on the way (Visor answers `no-store`).
-   */
   fun updateApk(): okhttp3.ResponseBody = send(Request.Builder().url(origin + FramePaths.updateApk()).build())
 
   fun reportUpdate(versionCode: Int, state: String, reason: String? = null) {

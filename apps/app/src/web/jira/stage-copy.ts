@@ -3,7 +3,6 @@ import type { JiraMapping } from '@visor/shared/jira/jira-panel';
 type StageCopy = {
   name: string;
   meaning: string;
-  /** A board can do without it, so an empty one reads as not used. */
   optional?: boolean;
 };
 

@@ -15,10 +15,6 @@
   background: transparent;
 }
 
-/*
- * The gutter gives the code what width a phone has. Folds stay on Vim's keys, the change bar thins,
- * and the plus a finger shows covers its line's number, which is where the drag starts.
- */
 :root[data-phone-host]:not([data-mac-host]) .cm-editor .cm-foldGutter {
   display: none;
 }

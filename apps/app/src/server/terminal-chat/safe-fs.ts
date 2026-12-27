@@ -43,7 +43,6 @@ const LETTER_BYTES = [
   { from: 0xc0, bytes: 2 },
 ];
 
-/** How many of `bytes` make whole letters, short of a last one whose other bytes aren't written yet. */
 const wholeLetters = (bytes: Uint8Array) => {
   const lead = bytes.findLastIndex((byte) => (byte & 0xc0) !== 0x80);
   const needed = LETTER_BYTES.find(({ from }) => (bytes[lead] ?? 0) >= from)?.bytes ?? 1;

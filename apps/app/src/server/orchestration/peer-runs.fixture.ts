@@ -120,11 +120,6 @@ const isRun = (transcript: Transcript) =>
     (message) => message.role === 'user' && said(message).includes('one part of'),
   );
 
-/**
- * While `held` is set, every run's turn waits for it, so a test can act while a run is working.
- * With `askOnMove`, a run answers the message asking it to wrap up with a question, so it settles
- * waiting rather than handing back.
- */
 export const runGate: { held?: Promise<void>; askOnMove?: true } = {};
 
 const askedToMove = (transcript: Transcript) => {

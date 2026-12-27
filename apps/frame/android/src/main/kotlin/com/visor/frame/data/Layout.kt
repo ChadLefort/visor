@@ -9,7 +9,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
 
-/** 16 × 10 grid of 80 px cells on the 1280 × 800 frame (`FRAME_GRID`). */
 object Grid {
   const val COLUMNS = FrameLayoutContract.COLUMNS
   const val ROWS = FrameLayoutContract.ROWS

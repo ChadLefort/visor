@@ -83,7 +83,6 @@ const CHUNK_GROUPS = [
     test: /\/node_modules\/(?:react-(?:aria|stately)\/dist\/private\/(?:intl\/)?(?:calendar|datepicker)|react-aria-components\/dist\/(?:private|exports)\/(?:Calendar|DateField|DatePicker|HiddenDateInput)\.)/,
     includeDependenciesRecursively: false,
   },
-  // The color picker code, which only Settings uses, splits off the same way.
   {
     name: 'react-aria-colors',
     test: /\/node_modules\/(?:react-(?:aria|stately)\/dist\/private\/(?:intl\/)?color|react-aria-components\/dist\/(?:private|exports)\/Color)/,
@@ -104,7 +103,6 @@ const CHUNK_GROUPS = [
     name: 'react-aria',
     test: /\/node_modules\/(?:@react-aria|@react-stately|@react-types|react-aria|react-stately)\//,
   },
-  // Forms only, so a page without one never loads the form library with the router.
   {
     name: 'tanstack-form',
     // Pacer's devtools client goes with the rest, as timing code on every page uses it.

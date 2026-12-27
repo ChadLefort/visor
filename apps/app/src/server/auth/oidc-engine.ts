@@ -308,7 +308,6 @@ const beforeOidcAccountCreate =
 
     if (await runDb(() => input.oidcStore.isLinked())) throw new APIError('CONFLICT');
 
-    // Visor never calls the provider again after sign-in, so its tokens are not kept.
     return { data: { ...account, ...WITHOUT_TOKENS } };
   };
 
@@ -442,7 +441,6 @@ const finalizeMobileCallback = async (
   const { createdSessionId } = state;
 
   if (createdSessionId) {
-    // Discard the browser session created during callback; the phone mints its own via /mobile/redeem.
     const claim = await runDb(() => {
       const discarded = input.store.db
         .delete(sessionTable)
@@ -497,7 +495,6 @@ const finalizeCallbackResponse = async (
   publicOrigin: string,
   runDb: RunDb,
 ) => {
-  // A refusal with no redirect would leave the browser on a blank page.
   const response =
     answered.status < 400
       ? answered

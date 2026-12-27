@@ -10,10 +10,6 @@ const DOWNLOAD_KEY = [...KEY, 'download'] as const;
 
 const copilotServer = hc<CopilotServerApp>('/api')['copilot-server'];
 
-/**
- * The server's status, downloading from the moment this page asks for it. The download's request
- * answers only when it's done, so the status is asked for twice a second meanwhile.
- */
 export const useCopilotServer = () => {
   const asked = useIsMutating({ mutationKey: DOWNLOAD_KEY }) > 0;
 

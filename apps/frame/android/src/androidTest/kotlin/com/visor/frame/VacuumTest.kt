@@ -91,7 +91,6 @@ class VacuumTest {
     tapDescribed("Scooter settings")
     waitFor("Scooter's map") { Device.find<VacuumMapView>()?.let { onMain { it.nameAt("Kitchen") } } != null }
     tapText("Draw an area")
-    // The hint shown and the screen laid out again around it, so the map is where it'll be dragged.
     waitFor("the hint, laid out") {
       Device.text("Drag across the map to mark an area")?.isShown == true &&
         onMain { Device.rootView()?.isLayoutRequested == false }

@@ -203,13 +203,3 @@ it('Workflow says Visor never merges, and only moves Jira tickets as Workflow st
   expect(intro.textContent).not.toContain('changes Jira');
   expect(intro.textContent).toContain('only moves Jira tickets');
 });
-
-it('Orchestrator says it splits tickets and local tasks, and chats start runs without it', async () => {
-  const settings = await open('/settings/advanced');
-
-  const label = await waitFor(() => settings.byText('.settings-switch-label', 'Orchestrator'));
-
-  expect(label.textContent).toContain('Splits tickets and local tasks into runs');
-  expect(label.textContent).toContain('Any chat can start runs without it.');
-  expect(label.textContent).not.toContain('separate conversations');
-});

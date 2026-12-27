@@ -185,8 +185,6 @@ type Followed = {
   missed: () => void;
 };
 
-// Asks the `weather.get_forecasts` service, again whenever the entity changes and every half hour,
-// for a Home Assistant or an entity that can't be followed.
 const askForecast = (live: HomeAssistantLive, socket: HomeSocket, forecast: Followed) => {
   let asking = false;
 
@@ -232,7 +230,6 @@ const askForecast = (live: HomeAssistantLive, socket: HomeSocket, forecast: Foll
   };
 };
 
-// Follows one forecast type, or asks for it when following isn't supported or fails.
 const followForecast = async (live: HomeAssistantLive, socket: HomeSocket, forecast: Followed) => {
   try {
     return await socket.subscribe(
@@ -319,7 +316,6 @@ const createForecastFeed = (live: HomeAssistantLive, heard: () => void) => {
     },
     stop: () => {
       unfollow();
-      // No one follows it now, so no answer is coming.
       settle();
     },
   };

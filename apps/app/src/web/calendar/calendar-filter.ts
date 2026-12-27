@@ -5,7 +5,6 @@ import { useStore } from 'zustand';
 
 import type { CalendarItem } from './calendar-items';
 
-/** The kinds the filter offers; Home Assistant and Google events go by their own calendars. */
 export const FILTER_KINDS = ['event', 'todo', 'snoozed', 'run'] as const;
 
 export type FilterKind = (typeof FILTER_KINDS)[number];
@@ -43,7 +42,6 @@ export const isShown =
     !calendarOut(calendars, item) &&
     !(item.kind === 'run' && crons.has(item.cron));
 
-// What a list doesn't offer, like a cron outside the range on screen, stays as it was.
 const hiddenAfter = <T extends string>(hidden: T[], offered: T[], shown: string[]) => {
   const offers = new Set<string>(offered);
   const keeps = new Set(shown);
@@ -54,7 +52,6 @@ const hiddenAfter = <T extends string>(hidden: T[], offered: T[], shown: string[
 export const showKinds = (offered: FilterKind[], shown: string[]) =>
   calendarFilter.setState({ kinds: hiddenAfter(latest(calendarFilter).kinds, offered, shown) });
 
-/** Shows these of a source's calendars; any change to them ends hiding the source as a whole. */
 export const showCalendars = (source: string, offered: string[], shown: string[]) =>
   calendarFilter.setState({
     calendars: hiddenAfter(

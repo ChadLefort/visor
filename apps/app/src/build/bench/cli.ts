@@ -264,7 +264,6 @@ const measureIosGroup = async (
 
   const real = realChat && (await readRealChat(realChat)).name;
 
-  // A phone reaches the demo over the LAN, so for one it's sealed.
   const demo = await step('demo start', () =>
     startDemo(demoLog, {
       chats: ['--long-chat', '--heavy-chat', '--shaped-chats'],
@@ -285,7 +284,6 @@ const measureIosGroup = async (
   }
 };
 
-// The newest run here that cold-loaded the web pages, or the web baseline, to set the Mac's screens beside.
 const webLoads = async () => {
   const runs = await Promise.all((await resultFiles()).map(readResult));
 
@@ -351,7 +349,6 @@ const measureMacGroup = async (
 
   await step('load settling', watch.nextPart);
 
-  // The list steps run against a demo of their own, so their rows don't change what the others see.
   const { destination, metrics, failed } = macMetrics(
     main,
     await measured('mac lists', ['--long-lists'], ['lists', 'sidebars', 'servers', 'diffs']),
@@ -364,8 +361,6 @@ const measureMacGroup = async (
   result.metrics.push(...metrics, ...(web ?? []));
   result.machine = { ...result.machine, os: `${destination.os} in ${destination.name}` };
 
-  // The editor check passes or fails rather than measures, against the web client --code-files
-  // adds, so a failure is reported without losing what the Mac measured.
   const skipped = await attempt('The Mac editor check', async () =>
     editorSkipped(await measured('mac editor', ['--code-files'], ['editor'])),
   );
@@ -452,8 +447,6 @@ const measureDemoGroups = async (
       await measureSeededDemo(demo, metrics, wants, step);
     }
 
-    // A chat that finishes mid-stream would add its own updates to the streaming numbers, and a
-    // reply still arriving would move its conversation while the shift group watches it.
     if (demo && wants('shift', 'stream', 'idle', 'interactions', 'lighthouse')) {
       await step('demo settling', () => settle(demo.origin));
       await measureSettledDemo(demo, metrics, wants, step, reports);
@@ -781,7 +774,6 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
     result.metrics = result.metrics.filter((metric) => Number.isFinite(metric.value));
   }
 
-  // After measuring, since an iPhone run learns where it ran as it measures.
   if (target) {
     compareOutcome(outcome, target.result, flags.only);
   }

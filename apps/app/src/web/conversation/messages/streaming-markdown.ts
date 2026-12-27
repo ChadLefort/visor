@@ -40,7 +40,6 @@ export const splitStreaming = (text: string) => {
     if (fence) {
       if (closes(line, fence)) fence = undefined;
     } else if (!line.trim()) {
-      // The last line is still arriving, so it only counts once its newline has.
       if (end <= text.length) blank = end;
     } else {
       if (blank !== undefined && !/^\s/.test(line)) split = blank;

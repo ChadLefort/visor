@@ -158,7 +158,6 @@
   color: var(--oidc-ink, #ffffff);
 }
 
-/* Keep the preset mark crisp white inside select triggers where .select-trigger svg sets --dim. */
 .select-trigger .oidc-preset-swatch svg,
 .oidc-preset-swatch svg {
   color: var(--oidc-ink, #ffffff);

@@ -41,7 +41,6 @@ class FakeWebview extends HTMLElement {
   on(event: string, listener: (event: CustomEvent) => void) {
     this.listeners.set(event, listener);
 
-    // A started view's first page has loaded by the time anything asks.
     if (event === 'dom-ready' && this.started) {
       listener(new CustomEvent('dom-ready', { detail: 'views://internal/index.html' }));
     }

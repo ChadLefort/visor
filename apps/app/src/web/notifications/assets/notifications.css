@@ -2,7 +2,6 @@
   position: relative;
 }
 
-/* Over the bell's corner rather than beside it, so a count arriving never widens the top bar. */
 .notification-count {
   position: absolute;
   top: 0;

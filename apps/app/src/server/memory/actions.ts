@@ -49,7 +49,6 @@ const invalid = (error: unknown, fallback: string) =>
 
 const defaultReview = () => defaultMemoryReview(localTimeZone());
 
-// This machine's zone until the owner saves one from their browser.
 const reviewSettings = (state: MemoryState | undefined) => {
   if (!state?.review.settings) return defaultReview();
 

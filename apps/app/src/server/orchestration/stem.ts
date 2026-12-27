@@ -23,11 +23,6 @@ const titleSlug = (title: string) => {
   return slug || 'split';
 };
 
-/**
- * What a split's branches start with: a ticket's key as it is, or for a generated key, like a
- * chat's, a short slug of the title and the first four hex characters of the key, like
- * `test-split-runs-f8ff`.
- */
 export const branchStem = ({ key, summary }: { key: string; summary: string }) => {
   if (isTicketKey(key)) return key;
 

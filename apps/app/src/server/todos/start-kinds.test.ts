@@ -1,7 +1,3 @@
-// Start's three kinds, a chat, staged work in a project and a ticket's run, interleaved at random on
-// one instance from a seed with edits, deletes, synced copies bringing a todo back and starts that
-// fail partway, with what must always hold checked after every step. A failure names the seed and
-// the steps.
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

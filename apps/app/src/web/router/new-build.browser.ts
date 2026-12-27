@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { backendCaughtUp, expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in Chrome: it proves the reload mark survives a real reload of the page.
-
 const documentLoads = (page: Page) => {
   const loads = { count: 0 };
 

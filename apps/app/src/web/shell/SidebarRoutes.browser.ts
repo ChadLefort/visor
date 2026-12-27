@@ -13,9 +13,6 @@ import {
   test,
 } from './sidebar-routes-page.fixture';
 
-// What the sidebar shows and opens is in SidebarRoutes.test.tsx; this is where it sits on each page,
-// how it fits phone sheets, and that its collapse outlasts a reload.
-
 const NEEDS_YOU = '[role="grid"][aria-label="Needs you"]';
 
 const assertRoutes = async (page: Page) => {
@@ -241,7 +238,6 @@ test.describe('on a phone', () => {
 
       await expect(lantern).toBeVisible();
       await expect(lantern.getByText('12 chats working')).toBeAttached();
-      // On a phone the count drops its word; screen readers still hear all of it.
       expect(
         await lantern.evaluate((pill: HTMLElement) =>
           [...pill.querySelectorAll<HTMLElement>(':scope > [aria-hidden]')]

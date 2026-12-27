@@ -146,8 +146,6 @@ const ModeSelect: FC<ModeSelectProps> = ({ mode, onChange }) => (
 const AddMapping: FC<AddProps> = (props) => {
   const { mode, setMode, from, setFrom, to, setTo, problem, warned, add } = useMappingForm(props);
 
-  // Enter would otherwise submit the whole Settings form. The fields take Vim's keys as typed, so
-  // jj in Keys stays jj rather than leaving insert mode.
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter') return;
 

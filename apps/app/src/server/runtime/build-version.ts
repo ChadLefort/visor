@@ -21,11 +21,6 @@ const checkoutCommit = async (directory: string) => {
   return result?.ok ? knownCommit(result.stdout.trim()) : undefined;
 };
 
-/**
- * Which build this backend runs, as the app's `build.json` beside its resources records it: its
- * version and commit, like `0.1.0 (abc123def)`. Run from a checkout there's no record, and the
- * checkout's commit names it, so a service that moves to a new commit counts as an update.
- */
 export const builtFrom = async (resourcesPath: string) => {
   const file = Bun.file(join(resourcesPath, '..', 'build.json'));
 

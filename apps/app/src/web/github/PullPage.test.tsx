@@ -181,8 +181,6 @@ it('the header copies the pull request number and link', async () => {
   );
 });
 
-// Quote replies and posting comments type into the CodeMirror composer, so they stay in
-// PullPage.browser.ts.
 it('the GitHub link opens a new page and refreshes local PR data', async () => {
   const github = githubPanel();
   const queryClient = pullReadyClient();

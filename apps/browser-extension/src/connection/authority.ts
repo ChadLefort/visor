@@ -4,7 +4,6 @@ export type Revocation = { scope: 'pairing' } | { scope: 'tab' | 'control'; tabI
 
 export type Lease = { current: () => boolean };
 
-// Decides which tab may still act. Every revocation kills its leases before any listener runs.
 export const createAuthority = () => {
   let pairing = 0;
   const connections = new Map<number, number>();
@@ -47,7 +46,6 @@ export const createAuthority = () => {
       bump(controls, tabId);
       void emit({ scope: 'control', tabId }).catch(logFailure('could not finish revoking control'));
     },
-    // Any tab update makes in-flight connection work stale without disconnecting it.
     tabChanged: (tabId: number) => {
       bump(connections, tabId);
     },

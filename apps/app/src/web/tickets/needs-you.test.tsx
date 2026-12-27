@@ -87,9 +87,7 @@ type Backend = {
   hold: boolean;
   fail: boolean;
   linked: LinkedNeedsNow | Promise<LinkedNeedsNow>;
-  /** Holds every answer, and the stream's, until this settles. */
   gate?: Promise<void>;
-  /** Holds each read's answer, made from the dashboard when it was asked, until this settles. */
   slowRead?: Promise<void>;
 };
 

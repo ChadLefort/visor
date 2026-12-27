@@ -40,7 +40,6 @@ const renderPalette = async (
   > = {},
 ) => {
   setCommandPaletteKeys();
-  // The fixture's commands mark the body, which outlasts a render.
   delete document.body.dataset.action;
 
   const view = await renderWebComponent(<CommandPaletteFixture />, {

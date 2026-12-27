@@ -53,7 +53,6 @@ it('uses the normalized auth endpoint and clears owner-scoped client caches with
 
   preferences.setState({ notifications: true });
   rememberDirectory('/home/owner/notes', '~/notes');
-  // Kept by a part of the app this page never opened, so there is no store here to clear it.
   saved.set('visor:browser:history', JSON.stringify({ state: { visited: ['a'] }, version: 1 }));
   saved.set(
     'visor:comments:snippets',

@@ -32,7 +32,6 @@ const luna = {
   thinkingLevels: ['off', 'high'],
 };
 
-// The new chat's default is Luna, whose provider isn't signed in here.
 const unavailableModel = (path: string) => {
   if (path === '/api/models/available') {
     return Response.json({
@@ -608,7 +607,6 @@ it('drops a pull request with its ×, and leaving the worktree takes its ticket 
     await screen.findByRole('button', { name: /^Remove link to Pull request bookshop#1329/ }),
   );
   expect(screen.queryByRole('link', { name: /^Pull request/ })).toBeNull();
-  // A removed pull request stays off, though GitHub still knows it.
   expect(screen.queryByText('finding PR…')).toBeNull();
 
   await page.pick('PROJ-5334-settings-update', 'In the directory');
@@ -736,7 +734,6 @@ const openPicker = async (page: Awaited<ReturnType<typeof open>>) => {
   await page.user.click(add);
 };
 
-// A new chat starts from one todo or event, so todos pick as radios.
 const todoItem = (title: string) => screen.findByRole('menuitemradio', { name: new RegExp(title) });
 
 it('shows a todo the chat was started from as a chip in the Link row, marked in + Link', async () => {

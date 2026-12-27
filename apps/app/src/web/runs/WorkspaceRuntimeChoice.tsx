@@ -8,7 +8,6 @@ import type { RuntimeOption } from './workspace-runtimes';
 
 type WorkspaceRuntimeChoiceProps<K extends string> = {
   options: Record<K, RuntimeOption>;
-  /** Which of them the menu lists; all without it. */
   offered?: readonly K[];
   value: K;
   onChange: (value: K) => void;

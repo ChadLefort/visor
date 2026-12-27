@@ -34,8 +34,6 @@ final class PlaceStore {
     }.map(\.element)
   }
 
-  /// The slide-out: the places that can be reached and aren't tabs. Needs you isn't listed: the count
-  /// above the list opens it.
   func slideOut(_ rail: Dashboard.Sidebar?, reachable: (Place) -> Bool) -> [Place] {
     arranged(rail) { Place(view: $0).map(reachable) ?? false }
   }

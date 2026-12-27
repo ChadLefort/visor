@@ -20,10 +20,6 @@ type ArchiveMark = { at: string; state: string };
 const ArchivedDoc = defineDoc<{
   archived: Record<string, ArchiveMark>;
   reasons: Record<string, string>;
-  /**
-   * Cron runs that archive once they finish with nothing for the owner. A run continuing a chat
-   * holds the chat's response before it, which doesn't count.
-   */
   runs: Record<string, true | string>;
 }>({
   kind: 'durable.archived',
@@ -32,7 +28,6 @@ const ArchivedDoc = defineDoc<{
   initial: () => ({ archived: {}, reasons: {}, runs: {} }),
 });
 
-// A new answer, an error, an approval or a blocker changes this, which brings the chat back.
 const ownerState = (ticket: TicketState) =>
   [
     ticket.completion?.id ?? '',
@@ -68,7 +63,6 @@ const asksOwner = async (tx: Tx, id: ConversationId) => {
   return Boolean(pendingQuestion(messages.filter((message) => !message.shell)));
 };
 
-// A cron run archives once it answers with no error, approval, blocker or question, unless pinned.
 const finishRun = async (
   tx: Tx,
   doc: Doc,
@@ -150,10 +144,6 @@ export const isArchived = (
 export const readArchiveMarks = async (tx: Tx, root: ConversationId) =>
   (await readDoc(tx, root)).archived;
 
-/**
- * One conversation's ticket with `archivedAt` while its mark holds, for a read of that conversation
- * alone. A mark it has outgrown stays for the next board read to drop.
- */
 export const withArchiveMark = async <Item extends TicketState>(
   tx: Tx,
   root: ConversationId,
@@ -197,10 +187,6 @@ export const setArchived = async (
   }, context);
 };
 
-/**
- * A conversation whose work shipped, with what says so, like its Jira ticket's status. A reason
- * archives a conversation once, so one the owner brings back stays until a new reason comes.
- */
 export type ArchiveReason = { key: string; reason: string };
 
 export const autoArchive = async (

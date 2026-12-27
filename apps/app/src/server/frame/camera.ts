@@ -141,10 +141,6 @@ const openSession = (device: string, onEnd: (id: string) => void) => {
 
       await offer.candidate(candidate);
     },
-    /**
-     * Sends what came so far and what comes next. The returned stop ends the session, since nobody
-     * hears it any more; a second follower takes over without ending it.
-     */
     follow: (next: FrameCameraSink) => {
       if (ended) {
         next.send({ event: 'closed', data: { reason: 'closed' } });
@@ -176,7 +172,6 @@ type Session = ReturnType<typeof openSession>;
 export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => {
   const sessions = new Map<string, Session>();
 
-  // The frame's own session, or not found: a frame never reaches another's.
   const find = (device: string, id: string) => {
     const session = sessions.get(id);
 
@@ -199,7 +194,6 @@ export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => 
     return source;
   };
 
-  // A frame holds a couple of sessions at most; a new one ends its oldest.
   const makeRoom = (device: string) => {
     const own = [...sessions.values()].filter((session) => session.device === device);
 
@@ -221,7 +215,6 @@ export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => 
 
   return {
     config: async (entity: string) => (await check(entity)).config(entity),
-    /** Starts a session with the frame's offer; its id is Visor's, not Home Assistant's. */
     start: async (device: string, entity: string, sdp: string) => {
       const camera = await check(entity);
 
@@ -238,7 +231,6 @@ export const createFrameCameras = ({ source, allowed }: FrameCamerasOptions) => 
         throw error;
       }
 
-      // Closed while Home Assistant was answering.
       if (session.ended()) {
         throw unknownSession();
       }

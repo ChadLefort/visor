@@ -95,7 +95,6 @@ export const renderWebComponent = async (
     location.href = address;
   });
 
-  // Before the router loads, as the page has both before it runs.
   if (desktop) setDesktopBridge(desktop);
 
   if (timeZone) setTestTimeZone(timeZone);

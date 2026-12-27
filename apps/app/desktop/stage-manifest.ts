@@ -20,7 +20,6 @@ export const STAGE_RESOURCES = {
   [STAGED.visorBundle]: DESKTOP_RUNTIME.visorBundle,
 };
 
-// The Electrobun host loads these packages outside the backend bundle.
 export const HOST_PACKAGES = [
   'better-auth',
   'drizzle-orm',
@@ -122,7 +121,6 @@ export const runtimePackages = async (repository: string) => {
     Object.assign(declarations, data.dependencies, data.optionalDependencies);
   }
 
-  // Copilot's language server is downloaded on request instead; see lsp/copilot.ts.
   const names = [...RESOURCE_PACKAGES, ...HOST_PACKAGES];
 
   for (const name of names) {

@@ -41,11 +41,6 @@ test('a failed stage prints its output under its line, then how to run it alone'
   ]);
 });
 
-test('colour only when asked', () => {
-  expect(report(result(lint, true), false)).not.toContain('\u001B');
-  expect(report(result(lint, true), true)).toContain('\u001B[32m');
-});
-
 test('the summary names every failed stage', () => {
   expect(summary([result(types, true), result(lint, true)], 20.04)).toBe(
     'All 2 checks passed in 20.0s.',

@@ -60,7 +60,6 @@ const startsInVm = async (options: CronActionOptions, { inVm, project }: CronInp
   (project !== undefined &&
     (await projectVmOf(options.harness(), options.root(), options.context, project)) !== undefined);
 
-// Each change gets a fresh task for its revision; the one it replaces is aborted after commit.
 const schedule = async (options: CronActionOptions, tx: Tx, cron: StoredCron) => {
   const replaced = cron.task;
 
@@ -202,8 +201,6 @@ const runCron = async (options: CronActionOptions, id: string, caller?: CronCall
 
   const { name } = publicCron(cron);
 
-  // Run now is the owner's to press. From a chat nobody started, it is one more automatic run, so
-  // the pause switch and the spend cap hold it like any other.
   const held = caller?.unattended ? await options.gate?.(`the ${name} cron`) : undefined;
 
   if (held) throw new RequestError('unavailable', held);
@@ -259,7 +256,6 @@ const listCrons = async (options: CronActionOptions) =>
     ),
   ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
-// A run scheduled once from an event follows it when it moves; `move` says where, or nowhere.
 const followEvent = async (
   options: CronActionOptions,
   tx: Tx,

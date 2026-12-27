@@ -87,7 +87,6 @@ const App = () => {
   );
 };
 
-// `?phone` hosts the editor as the iPhone app does, with what the page tells the app kept here.
 const { told: toPhone, win, host: phoneHost } = recordingPhone();
 const phone = new URLSearchParams(location.search).has('phone');
 const hosted = phoneEditor(client, () => {}, phoneHost);

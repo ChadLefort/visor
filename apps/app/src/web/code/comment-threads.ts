@@ -19,10 +19,8 @@ export type AgentCommentChange = z.infer<typeof AgentCommentChangeSchema>;
 
 const AGENT_COMMENT_CHANGES = ['agent-comment'];
 
-/** Each conversation's comment changes wait on each other, and on nothing else. */
 export const agentCommentChanges = (key: string) => [...AGENT_COMMENT_CHANGES, key];
 
-// Changes still on their way show over what the dashboard last said, so its stream can't undo them.
 export const useDirectoryComments = (directory: string | undefined) => {
   const pending = usePendingChanges(AGENT_COMMENT_CHANGES, AgentCommentChangeSchema);
 

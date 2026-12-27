@@ -296,8 +296,6 @@ div.progress-row:focus-visible,
   }
 }
 
-/* Phones fit the folded headings on one line, with just their counts, packed together with a short
-   divider between each; an open one takes the full width. */
 @media (--phone) {
   .conversation-progress {
     display: flex;
@@ -311,7 +309,6 @@ div.progress-row:focus-visible,
     display: none;
   }
 
-  /* Folded headings share one line, so a section's X shows once it's open. */
   .progress-group:not([data-expanded]) .progress-close {
     display: none;
   }

@@ -53,7 +53,6 @@ const settleDecision = async (
   }, context);
 };
 
-// The pick didn't land: the run waits in `decide` again, saying why, for the owner to pick again.
 const failDecision = async (
   runtime: Runtime,
   run: StoredCouncilRun,
@@ -104,7 +103,6 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
     );
   }
 
-  // Gone before the run says done, so nothing finds a finished run's worktrees still there.
   await removeRunWorktrees(run);
 
   return settleDecision(
@@ -175,7 +173,6 @@ export const land = async (
 
 const refused = (message: string) => new RequestError('invalid-request', message);
 
-// A pick lands only on a run that waits for one, and only a worker that changed something.
 const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
   if (!run) throw refused('That council run is not part of this conversation.');
 
@@ -192,10 +189,6 @@ const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
   return run;
 };
 
-/**
- * Lands the owner's pick on a run that waits in `decide`: records it and starts the task that
- * carries it out, in one commit. A second press while that task works starts nothing.
- */
 export const applyCouncil = async <S extends { phase: string }, R, H extends object>(
   dependencies: CouncilDependencies,
   coordinator: Task<CoordinatorInput, S, R, H>,

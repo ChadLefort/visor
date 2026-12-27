@@ -54,7 +54,6 @@ export const SidebarListSkeleton: FC<SidebarListSkeletonProps> = ({
 }) => (
   <div className="sidebar-list-skeleton" {...skeleton(label)}>
     {heading && (
-      // The heading as SectionToggle draws it, so the real one lands on it exactly.
       <div className="ticket-heading" data-list-heading>
         <span
           className="nav-heading ticket-heading-toggle"

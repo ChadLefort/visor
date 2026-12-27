@@ -10,8 +10,6 @@ const api = hc<BeszelApp>('/api');
 
 export const SERVERS_KEY = ['servers'] as const;
 
-// Visor reads Beszel once a minute, so the page asks no more often; a new range keeps the last
-// one's cards until its own answer comes.
 export const serversOptions = (range: ServerRange) =>
   queryOptions({
     queryKey: [...SERVERS_KEY, 'overview', range],

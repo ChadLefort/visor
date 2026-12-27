@@ -1,5 +1,3 @@
-// In a real browser: a dismissed row lines up with Needs you's own; what it does is in
-// NeedsDismiss.test.tsx.
 import type { Locator, Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 
@@ -13,11 +11,6 @@ const row = (page: Page, list: string, key: string) =>
     .getByRole('row')
     .filter({ has: page.locator('.ticket-item-top > .mono', { hasText: new RegExp(`^${key}$`) }) });
 
-/**
- * Where each column starts in both rows, and how tall each row and its lines are. Read together
- * once the fonts have loaded, so a font arriving between two readings can't move one and not the
- * other.
- */
 const columns = async (page: Page, row: Locator, other: Locator) => {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 

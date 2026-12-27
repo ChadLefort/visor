@@ -63,7 +63,6 @@ const isDirectory = (directory: string, uri: unknown) => {
 
 const NestedSchema = z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]);
 
-// Every URI anywhere in a suggestion's data, which each server shapes its own way.
 const urisIn = (value: unknown): string[] => {
   if (typeof value === 'string') return value.startsWith('file:') ? [value] : [];
 

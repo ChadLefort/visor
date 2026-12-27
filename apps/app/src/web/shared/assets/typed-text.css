@@ -1,8 +1,3 @@
-/*
- * Callers set the size and may set --tracking; the video's titles track at 0.04em. The line takes its
- * whole width from the start and the letters are uncovered in place, with the caret slid along by a
- * transform, so typing never moves the line or what's beside it.
- */
 .typed-text {
   --tracking: 0.04em;
   --typing: calc(var(--letters) * var(--letter-ms));
@@ -20,7 +15,6 @@
   animation: typed-letters var(--typing) steps(var(--letters)) both;
 }
 
-/* The greeting's block caret, which a streaming reply's cursor shares (markdown.css). */
 .typed-text::after,
 .stream-cursor {
   content: '';
@@ -33,21 +27,17 @@
 }
 
 .typed-text::after {
-  /* It follows the letters, then blinks twice after the last and goes, so a finished line keeps
-     no caret. */
   animation:
     typed-caret-along var(--typing) steps(var(--letters)) both,
     typed-caret 1.6s step-end var(--typing) forwards;
 }
 
-/* A kept caret goes on blinking at the same beat, so a centred line stays centred on it. */
 .typed-text-kept::after {
   animation:
     typed-caret-along var(--typing) steps(var(--letters)) both,
     typed-caret-blink 0.8s step-end var(--typing) infinite;
 }
 
-/* A line that has already typed out once since the page loaded shows whole, with no caret. */
 .typed-text-still .typed-letters {
   animation: none;
 }
@@ -107,7 +97,6 @@
     display: none;
   }
 
-  /* Kept, it holds still after the letters. */
   .typed-text-kept::after {
     display: inline-block;
     animation: none;

@@ -48,7 +48,6 @@ export const listBackups = async (profile: Profile) => {
 };
 
 export const restoreBackup = async (profile: Profile, name: string) => {
-  // Checked before Visor stops, so a wrong name or a trial changes nothing.
   await backupDirectory(profile.home, name);
   await refuseDuringTrial(profile.home);
 

@@ -232,7 +232,6 @@ struct GitPillView: View {
   let pill: GitPill
 
   var body: some View {
-    // Its whole name when it fits, else cut from the middle, so a branch keeps its ticket and its end.
     ViewThatFits(in: .horizontal) {
       label
       label.frame(maxWidth: 150)

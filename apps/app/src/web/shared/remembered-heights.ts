@@ -78,7 +78,6 @@ export const useRememberHeights = (
 
     const resized = new ResizeObserver(keep);
 
-    // Rows can arrive after the list does, as a collection's do, so each new one is watched too.
     const watch = () => {
       observeEach(resized, measured());
       keep();

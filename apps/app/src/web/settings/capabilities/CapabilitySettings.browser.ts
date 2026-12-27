@@ -13,8 +13,6 @@ import {
 import { fakeSettings } from '../settings-server.fixture';
 import { capabilitiesFixture } from './capabilities.fixture';
 
-// The groups, menu, picking and switches are in CapabilitySettings.test.tsx; these need a layout.
-// Settings are kept as the backend keeps them, with bash off, so a switch's save holds.
 const openTools = async (
   page: Page,
   openFixture: Parameters<typeof openSettings>[1],
@@ -48,7 +46,6 @@ const focusedRow = (page: Page) =>
   );
 
 test.describe('on a wide screen', () => {
-  // Vim is off on narrow screens.
   test.use({ viewport: { width: 1280, height: 1400 } });
 
   test('the arrow keys move through rows across groups, and the switch is its own stop', async ({
@@ -392,7 +389,6 @@ test('an unsaved skills directory keeps its edit across the tabs, and only leavi
   await tab(page, 'Skills').click();
   await expect(directory).toHaveValue('/elsewhere/skills');
 
-  // Still unsaved, so leaving Settings asks, as it did before the tabs.
   await page.evaluate("void router.navigate({ to: '/chat' })");
   await expect(page.locator('.settings-leave-modal h2')).toHaveText('Leave Settings?');
 });

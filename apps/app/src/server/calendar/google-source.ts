@@ -14,7 +14,6 @@ export type GoogleSource = {
   client: Pick<GoogleCalendarClient, 'calendars' | 'events'>;
 };
 
-// Every calendar the agent's account sees; one that fails leaves the others showing and says why.
 export const readGoogle = async (
   client: GoogleSource['client'],
   calendars: GoogleCalendar[],

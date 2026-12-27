@@ -6,11 +6,6 @@ import type {
 
 type Listener = (push: FrameUpdatePush) => void;
 
-/**
- * Updates of the frame's app on their way to each paired frame, kept in memory: who hears an
- * update (each of a frame's open streams), and where the last one sent to it stands, from its own
- * reports. Nothing here outlives Visor; a frame that was mid-update reconnects and says its build.
- */
 export const createFrameUpdates = (now: () => number) => {
   const listeners = new Map<string, Set<Listener>>();
   const statuses = new Map<string, FrameUpdateStatus>();
@@ -69,10 +64,6 @@ export const createFrameUpdates = (now: () => number) => {
         at: at(),
       });
     },
-    /**
-     * The frame connected with this build. It's installed once the frame runs a newer build than it
-     * did, or, for a reinstall of the same, when it comes back after Android's install began.
-     */
     built: (device: string, build: number) => {
       const current = statuses.get(device);
       const before = from.get(device);

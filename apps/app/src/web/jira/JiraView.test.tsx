@@ -164,7 +164,6 @@ test('sub-tasks that left their parent’s column are cards there, marked with t
 
   await waitFor(() => expect(card('TEST-453')).not.toBeNull());
 
-  // TEST-450 is in Code Review. Ready for QA shares that column, so TEST-452 stays on its card.
   expect(columnOf('TEST-450')).toBe('Code Review');
   expect(card('TEST-452')).toBeNull();
   expect(columnOf('TEST-453')).toBe('In Progress');

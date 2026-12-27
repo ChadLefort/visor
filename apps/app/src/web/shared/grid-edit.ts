@@ -29,8 +29,6 @@ const snapBox = <Box extends GridBox>(
   clamp: (box: Box) => Box,
 ) => clamp(stepBox(box, { dx: Math.round(dx), dy: Math.round(dy) }, mode, grid));
 
-// A cell's size on screen: the grid's box divided into its rows unless measured, which a grid
-// whose rows have no end needs, since its height can't say.
 type GridMeasure =
   | { rows: number; measure?: (grid: HTMLElement) => CellSize }
   | { rows?: undefined; measure: (grid: HTMLElement) => CellSize };
@@ -38,10 +36,6 @@ type GridMeasure =
 type GridEditOptions<Card extends GridBox> = GridMeasure & {
   columns: number;
   clamp: (card: Card) => Card;
-  /**
-   * Where a dragged card goes from how far the pointer moved in cells, fractions included;
-   * `snapBox` by default. The arrow keys always step whole cells through `clamp`.
-   */
   place?: (card: Card, delta: CellDelta, mode: GridEditMode) => Card;
   onChange: (card: Card) => void;
   drop?: { type: string; onDrop: (text: string, cell: { x: number; y: number }) => void };
@@ -76,19 +70,12 @@ const useGridDrop = <Card extends GridBox>(
 
       if (!drop || item?.kind !== 'text' || !item.types.has(drop.type)) return;
 
-      // Measured as the drop lands, before the card's text is read.
       const cell = cellAt({ x, y }, measureCell(grid.current, options));
 
       void item.getText(drop.type).then((text) => drop.onDrop(text, cell));
     },
   });
 
-/**
- * A grid of cards edited by whole cells. A pointer drag moves or resizes a card, measured from where
- * the drag started; `dragged` is the card as the drag would leave it, to draw while it moves. An
- * arrow key moves a card a cell and Shift with it resizes. Spread `dropProps` and `grid` on the
- * grid's element, and give each card `useGridCard`.
- */
 export const useGridEdit = <Card extends GridBox>(options: GridEditOptions<Card>) => {
   const grid = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<Drag<Card>>();
@@ -119,8 +106,6 @@ export const useGridEdit = <Card extends GridBox>(options: GridEditOptions<Card>
 
 type GridHandlers<Card extends GridBox> = ReturnType<typeof useGridEdit<Card>>['handlers'];
 
-// A drag of the card, or of its corner, with the pointer or the arrow keys. A pointer drag measures
-// from the card as it was when the drag started, since the card shown follows the drag.
 const useCardMove = <Card extends GridBox>(
   card: Card,
   mode: GridEditMode,
@@ -151,11 +136,6 @@ const useCardMove = <Card extends GridBox>(
   }).moveProps;
 };
 
-/**
- * One card's part in `useGridEdit`: the pointer down that drags it and the one that drags its resize
- * corner, which also pick it, and keys that move or resize it, with Delete or Backspace removing it.
- * A key it handles is default prevented; let any other through.
- */
 export const useGridCard = <Card extends GridBox>(
   card: Card,
   edit: GridHandlers<Card>,

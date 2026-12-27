@@ -73,7 +73,6 @@ export const usePicker = (ticketKey: string, tab?: string) => {
       });
   };
 
-  // Escape in the app cancels too; in the page, Chrome's picker handles it.
   useEffect(() => {
     if (mode !== 'element' || covered) return;
 

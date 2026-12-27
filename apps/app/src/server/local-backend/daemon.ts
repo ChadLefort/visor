@@ -92,7 +92,6 @@ const prepareDaemonStorage = async (
 
   const startedAt = Date.now();
 
-  // Backups and restores happen here, before anything has the profile open.
   const backedUp = shared
     ? await modules.backUpAtStart({
         home,

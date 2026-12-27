@@ -28,7 +28,6 @@ export const readBuildCommit = async (repository: string, home?: string, run: Ru
 
   const status = await git(['status', '--porcelain']);
 
-  // A status that can't be read can't vouch for the checkout either.
   return status?.ok && !status.stdout.trim() ? hash : `${hash}-dirty`;
 };
 

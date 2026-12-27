@@ -21,13 +21,10 @@ test.beforeEach(async ({ page, openFixture }) => {
   await fakeBackend(page, async (request) => {
     const path = new URL(request.url).pathname;
 
-    // backendCaughtUp's own request, which the 404 answers.
     if (path === '/api/caught-up') return undefined;
 
     requests.push(`${request.method} ${path}`);
 
-    // A read, like the diff's of the conversation, gets the harness's 404: the answer below would
-    // reach it as a conversation with no ticket, which the page can't show.
     if (request.method !== 'POST') return undefined;
 
     payloads.push(await request.json());
@@ -225,7 +222,6 @@ test.describe('on a touch screen', () => {
     await focusedKey(page, '/fixture/project-59');
     await page.keyboard.press('Enter');
     await expect(page.locator('.bottom-sheet')).toHaveCount(0);
-    // The request is counted as it arrives and its body a moment later.
     await expect.poll(() => payloads.at(-1)).toEqual({ folder: '/fixture/project-59' });
     expect(requests.some((request) => request.endsWith('/move-to-project'))).toBe(true);
   });

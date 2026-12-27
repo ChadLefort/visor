@@ -217,7 +217,6 @@ const AlarmSheet = ({ entity, place, onClose }: SheetProps) => {
   const armed = isArmed(entity);
   const wanted = codeFor(entity, !armed);
   const keypad = wanted === 'number';
-  // A text code is one the frame can't type, so the call can't go.
   const ready = wanted === undefined || (keypad && code.length > 0);
   const off = unavailable(entity);
 

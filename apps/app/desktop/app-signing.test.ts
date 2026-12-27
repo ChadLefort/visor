@@ -76,7 +76,6 @@ test('with an identity every part the build signed is signed with it, inside out
     verified(join(binaries, 'notifier')),
     signed(join(binaries, 'Visor')),
     verified(join(binaries, 'Visor')),
-    // The outer bundle takes its identifier from its Info.plist, as it does ad hoc.
     ['--force', '--sign', identity.hash, '--keychain', identity.keychain, app],
     verified(app, true),
   ]);
@@ -93,7 +92,6 @@ test.each([
 
   await expect(signing).rejects.toThrow(`Signing with Visor Local Signing failed because ${cause}`);
   await expect(signing).rejects.toThrow('bun run desktop:signing remove');
-  // Nothing falls back to ad hoc.
   expect(calls.flat()).not.toContain('-');
 });
 

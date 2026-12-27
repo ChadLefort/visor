@@ -35,7 +35,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// A second of a 22 kHz tone, loud enough to show on the waveform.
 const tone = () => {
   const samples = new Int16Array(22_050).map((_, index) =>
     Math.round(Math.sin(index / 8) * 16_000),
@@ -70,7 +69,6 @@ const script = async (path: string, body: string) => {
   return path;
 };
 
-// Stand-ins for ffmpeg, whisper-cli and piper that log their arguments and copy audio through.
 const fakeSpeech = async (voiceSources = VOICE_SOURCES, download?: typeof fetch) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-speech-test-'));
   const directory = join(root, 'voice');

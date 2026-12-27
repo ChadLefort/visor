@@ -113,7 +113,6 @@ private func seenJSON() throws -> [String: JSONValue] {
 
     let client = try stubbed("https://glados.aperture.example")
 
-    // From before servers sent a level.
     StubProtocol.answer = (200, [:], #"{"authenticated":true,"requiresAuth":true,"owner":null}"#)
     await #expect(throws: VisorError.serverOutdated) { try await client.session() }
 

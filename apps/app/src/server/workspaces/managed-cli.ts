@@ -165,7 +165,6 @@ export const managedCli = (
 export const publishVm = (workspace: string, portRange: PortRange) =>
   call(cliExecutable(), 'publish', { workspace, portRange });
 
-/** The provider visor picks for a repository, which visor decides rather than Visor. */
 export const managedProvider = (
   sourceRepo: string,
   executable = cliExecutable(),

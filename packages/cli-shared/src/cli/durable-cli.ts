@@ -138,7 +138,6 @@ export const startDurable = async (places: Places = {}) => {
   return true;
 };
 
-// The backend answers its control socket in a few seconds or not at all.
 const READ_TIMEOUT_MS = 10_000;
 
 export const readDurableCli = async (args: string[], places: Places = {}) => {

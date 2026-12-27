@@ -343,10 +343,8 @@ const OpenList: FC<TodoGroupsProps> = ({ page }) => {
 
   if (view.waiting) return null;
 
-  // Without where the work stands, a state filter matches nothing, which is no reason to clear it.
   const unknown = view.failed && Boolean(page.controls.filters.state);
 
-  // The failure says so under the rows, so its going away when an answer comes moves none of them.
   return (
     <>
       {(view.shown.length > 0 || !view.filtered) &&
@@ -357,8 +355,6 @@ const OpenList: FC<TodoGroupsProps> = ({ page }) => {
   );
 };
 
-// The search and the project or General pick narrow the completed rows read, and then the count,
-// which counts unread ones too, goes; the state filter leaves them, since only open ones have one.
 const CompletedGroup: FC<TodoGroupsProps> = ({ page: { completed, rows, view } }) => {
   const list = useId();
 
@@ -437,7 +433,6 @@ export const TodosPage: FC = () => {
       {page.loaded ? (
         <div
           className="todos-list"
-          // The skeleton draws the plain view, so only that is remembered.
           ref={page.view.filtered || page.byProject ? undefined : rememberOutline}
           {...{ [VIM.pane]: 'todos' }}
         >

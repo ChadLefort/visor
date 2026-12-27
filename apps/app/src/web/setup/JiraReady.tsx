@@ -9,7 +9,6 @@ import { SettingSwitch } from '~/web/settings/SettingSwitch';
 
 import type { StepProps } from './step-props';
 
-// Unlike Settings' switch, this one only edits setup's draft, which saves with the step.
 const IntakeSwitch: FC<StepProps & { about: string }> = ({ value, onChange, disabled, about }) => (
   <SettingSwitch
     label={JIRA_SETUP_COPY.intake}

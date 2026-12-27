@@ -10,11 +10,6 @@ import { conversation, keyed } from '~/web/data/conversations';
 
 const earlierKey = (key: string, before: string | undefined) => ['earlier', key, before] as const;
 
-/**
- * The snapshot with older messages before its own, a page more each time `show` runs. Older pages
- * are read once per ask, not again as each new message moves the latest page along, so the
- * messages that page lets go of meanwhile are kept here.
- */
 export const useEarlierMessages = (snapshot: ConversationSnapshot) => {
   const key = snapshot.ticket.key;
   const [kept, setKept] = useState<KeptMessages>({ latest: snapshot.messages, slid: [] });

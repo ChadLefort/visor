@@ -48,8 +48,6 @@ import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 
 import { PANE_LINK_PATH, PANE_OPERATIONS } from '~/server/browser/relay/pane-relay';
 
-// Each keyed route with the one method it answers. keyed-routes.test.ts checks this against
-// `createKeyedRoutes` and the MCP route, which checks its bearer token before the API's Host gate.
 export const KEYED_PATHS = new Map([
   [AGENT_MCP_PATH, 'POST'],
   [HOME_ASSISTANT_VOICE_PATH, 'POST'],

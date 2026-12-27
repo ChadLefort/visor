@@ -93,7 +93,6 @@ describe('reading an APK', () => {
         bytes[seed % bytes.length] = seed & 0xff;
       }
 
-      // Either it still reads (the damage missed what it reads) or it says why it can't.
       const result = await readApk(new Blob([bytes])).catch((error: unknown) => error);
 
       if (result instanceof Error) expect(result).toBeInstanceOf(ApkError);

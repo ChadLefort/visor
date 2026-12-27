@@ -36,7 +36,6 @@ const open = async (
 
 const readDashboard = ({ request }: CountedApplication) => request('GET', '/api/dashboard');
 
-// Past every window a read may reuse an earlier one in, as the stream's periodic reread finds it.
 const fullReread = async (counted: CountedApplication) => {
   setSystemTime(new Date(Date.now() + 60_000));
 

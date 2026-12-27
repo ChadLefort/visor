@@ -42,10 +42,6 @@ export const coordinatorAlive = async (tx: Tx, run: Pick<StoredCouncilRun, 'coor
   return found !== undefined && found.state.status !== 'terminal';
 };
 
-/**
- * Whether a run still works: its record says so and its coordinator is alive. A coordinator that
- * faulted leaves its record behind, which then holds nothing up.
- */
 const runWorking = async (tx: Tx, run: Pick<StoredCouncilRun, 'phase' | 'coordinator'>) =>
   worksOnItsOwn(run) && (await coordinatorAlive(tx, run));
 
@@ -135,10 +131,6 @@ export const orphanedRuns = async (tx: Tx, runs: readonly StoredCouncilRun[]) =>
   return orphaned;
 };
 
-/**
- * A plain copy of the councils for the owner, without what only the server reads. The schema
- * drops the server's fields and copies the rest, out of the commit it was read in.
- */
 const publicCouncil = (council: {
   proposal?: StoredProposal;
   runs: readonly StoredCouncilRun[];
@@ -150,11 +142,6 @@ const publicCouncil = (council: {
 
 const APPLY_STOPPED = 'Applying stopped before it finished. Pick again.';
 
-/**
- * The councils as the owner sees them, given the runs whose coordinator ended without closing
- * them: such a run shows as failed rather than working for ever, and such a pick shows as failed,
- * for the owner to pick again.
- */
 export const readPublicCouncil = (
   stored: Parameters<typeof publicCouncil>[0],
   orphaned: ReadonlySet<string>,

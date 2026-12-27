@@ -50,7 +50,6 @@ export const scopeCommit = (scope: DiffScope) =>
 export const isNamedScope = (scope: DiffScope): scope is NamedDiffScope =>
   (DIFF_SCOPES as readonly string[]).includes(scope);
 
-/** A scope DiffScopeSchema read, typed as one: its schema checks the pattern, not the type. */
 export const isDiffScope = (value: string): value is DiffScope => DIFF_SCOPE.test(value);
 
 export const scopeOptions = (scope: DiffScope): DiffScope[] =>

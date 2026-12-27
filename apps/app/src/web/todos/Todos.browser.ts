@@ -20,7 +20,6 @@ const open = async (
   await expect(page.locator('.todo-row').first()).toBeAttached();
 };
 
-// Rows that just appeared, or moved, hold every Start for a moment; a press waits it out.
 const settled = (page: Page) => expect(page.locator('.todos-page[data-settling]')).toHaveCount(0);
 
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search todos' });
@@ -240,7 +239,6 @@ for (const [width, isMobile] of [
 
       const focused = await fills(844);
 
-      // Their column runs to the details' 320px column, inside its 24px padding.
       expect(focused.width).toBeCloseTo(width - 320 - 2 * 24, 0);
       expect(focused.height).toBeGreaterThan(write.height);
       await page.setViewportSize({ width, height: 700 });
@@ -296,7 +294,6 @@ for (const [width, isMobile] of [
       const rows = page.locator('.todo-row');
 
       await expect(rows).toHaveCount(spread.length);
-      // The section clips what's outside it while it grows open.
       await page.waitForFunction(() =>
         document.getAnimations().every((animation) => animation.playState !== 'running'),
       );
@@ -367,7 +364,6 @@ const ringOutside = (row: Locator) =>
     };
   });
 
-// Under the 300 letters a title holds.
 const long = Array.from({ length: 9 }, () => 'Water the companion cube').join(' and ');
 
 test("a long title stays on one line as wide as its column, its details go under it, and its date sits in the row's middle", async ({
@@ -1065,7 +1061,6 @@ const listBoxes = (page: Page) =>
     ),
   );
 
-// Within a pixel, as a row's remembered height is rounded.
 const expectSameBoxes = (loaded: number[][][], loading: number[][][]) => {
   expect(loaded.map((boxes) => boxes.length)).toEqual(loading.map((boxes) => boxes.length));
 
@@ -1229,7 +1224,6 @@ test("the open search types at the sidebar search's size", async ({ page, openFi
       return [style.fontSize, style.lineHeight];
     });
 
-  // The sidebar isn't in this fixture; its field reads the same base rule, at --text-md.
   expect(await text('.todo-filters .search-field input')).toEqual(['16px', '24px']);
 });
 

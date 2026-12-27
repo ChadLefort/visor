@@ -72,8 +72,6 @@ export const createJiraBoards = ({ view, settings, now = () => new Date() }: Boa
     return opened;
   };
 
-  // Each saved board's columns again, a few at a time with Jira's statuses read once. A board Jira
-  // can't read keeps what was saved, and the refresh names it.
   const refreshSaved = async (signal?: AbortSignal) => {
     const { settings: values } = await settings.snapshot();
     const saved = [values.jiraBoard, ...(values.jiraBoards ?? [])].filter(({ id }) => id);
@@ -82,7 +80,6 @@ export const createJiraBoards = ({ view, settings, now = () => new Date() }: Boa
     const failed: string[] = [];
 
     for (let start = 0; start < saved.length; start += AT_ONCE) {
-      // Each batch waits for the one before, so a big list doesn't flood Jira.
       const batch = await Promise.allSettled(
         saved
           .slice(start, start + AT_ONCE)

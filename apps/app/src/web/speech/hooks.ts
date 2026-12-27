@@ -81,10 +81,6 @@ export const useVoiceClip = (id: string) =>
     staleTime: Infinity,
   });
 
-/**
- * Visor reading `text` aloud in `voice`, or else the chosen one; the server makes each wording once
- * per voice and keeps it, so a switch never replays the other voice.
- */
 export const useSpokenClip = (text: string, voice?: VoiceId) => {
   const chosen = useSpeechReady()?.voice;
   const speaker = voice ?? chosen;

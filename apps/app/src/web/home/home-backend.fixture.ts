@@ -17,7 +17,6 @@ import { answerNeeds } from '~/web/tickets/needs-backend.fixture';
 
 export const MINUTE = 60_000;
 
-// A zone where it's about noon, so today's events never cross midnight mid-test.
 export const noonZone = () => {
   const offset = 12 - new Date().getUTCHours();
 

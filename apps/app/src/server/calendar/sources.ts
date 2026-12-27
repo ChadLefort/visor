@@ -24,12 +24,10 @@ const TTL_MS = 2 * 60_000;
 // Reads kept at once: each source's list, the dashboard's range, a month or two the Calendar
 // shows, and some to spare.
 const CACHED_READS = 12;
-// The dashboard waits this long on a range's first read before showing Visor's events alone.
 const FIRST_READ_MS = 2000;
 
 const NOTHING_HIDDEN: readonly string[] = [];
 
-// The owner's own reminders, on events from another calendar they can't change there.
 const withReminders = <T extends { id: string }>(
   events: T[],
   reminders: Record<string, Reminder>,
@@ -57,10 +55,6 @@ type CalendarSourcesOptions = {
   firstReadMs?: number;
 };
 
-/**
- * What Visor read once for everyone asking in the next couple of minutes, and the last answer for a
- * glance to show while it's read again. A failed reread keeps the answer before it.
- */
 const createReads = <T>(now: () => number, firstReadMs: number) => {
   const cache = createPromiseCache<string, T>({
     ttlMs: TTL_MS,
@@ -72,7 +66,6 @@ const createReads = <T>(now: () => number, firstReadMs: number) => {
 
   return {
     remember: (key: string, read: () => Promise<T>) => cache.read(key, read),
-    /** The last answer at once while a stale one's read again; a first read waits only briefly. */
     glance: (key: string, read: () => Promise<T>, missing: T) => {
       const current = cache.read(key, read);
       const last = cache.last(key);
@@ -252,7 +245,6 @@ const listCalendars = async (
     };
   });
 
-  // A choice that's gone, can't be written or whose source is hidden falls back to Visor's own.
   const newEvents =
     chosen &&
     calendars.some((item) => item.key === chosen && item.writable && !hiddenKeys.has(item.source))
@@ -266,12 +258,6 @@ const listCalendars = async (
   };
 };
 
-/**
- * The one read of every calendar Visor shows: its own events, fresh each time, and Home Assistant's
- * and Google's, read once per range for a couple of minutes however many callers ask at once.
- * Without either it's Visor's events alone, one failing never hides the others, and calendars the
- * owner hid stay out.
- */
 export const createCalendarSources = (options: CalendarSourcesOptions) => {
   const cache = createReadCache(options.now ?? Date.now, options.firstReadMs ?? FIRST_READ_MS);
   const waiting: Remember = (reads, key, read) => reads.remember(key, read);
@@ -309,10 +295,6 @@ export const createCalendarSources = (options: CalendarSourcesOptions) => {
 
 export type CalendarSourcesReader = ReturnType<typeof createCalendarSources>;
 
-/**
- * Yesterday through the next two days where Visor runs, which the dashboard and the heartbeat both
- * read, so a reminder up to a day ahead is in it before it's due.
- */
 export const aroundToday = (at: number): CalendarRange => {
   const timeZone = localTimeZone();
   const today = toCalendarDate(fromAbsolute(at, timeZone));

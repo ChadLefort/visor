@@ -83,7 +83,6 @@ const stale = () =>
     'The owned ticket, PR, head, run or job changed. Refresh its authoritative binding.',
   );
 
-// Job and step names are the repository's own, like the checks': emoji joiners are fine, overrides aren't.
 const NameSchema = shownText(300, UNSAFE_NAME_CHARACTERS);
 
 const wrongShape = (error: z.core.$ZodError) =>
@@ -134,7 +133,6 @@ const scopeKey = (scope: CiScope) =>
     ...scope.binding,
   });
 
-// A log can run to 8 MiB, so the cache keeps about 64 MiB of text, not just 64 logs.
 const LOG_CACHE_BUDGET = {
   maxSize: 64 * 1024 * 1024,
   sizeOf: (view: CiLogView) => Math.max(1, view.state === 'available' ? view.text.length : 0),
@@ -317,7 +315,6 @@ const captureSnapshot = async (service: CiService, scope: CiScope, signal: Abort
   let captured: PrSnapshot;
 
   try {
-    // One the worktree doesn't hold is read from GitHub alone; the current one against the worktree.
     const capture = scope.binding.remote ? captureRemotePullRequest : capturePullRequest;
 
     captured = await capture(scope.env, scope.binding, ctx, service.run);
@@ -490,8 +487,6 @@ const readJobs = async (
     throw stale();
   }
 
-  // The run list gives the attempt, so the jobs read alongside the run and PR checks; each job
-  // names its run, attempt and head, which parseJob holds to the observed ones.
   const known = observed.attempt;
 
   const [attempt, data] = await Promise.all([
@@ -551,8 +546,6 @@ const readLogText = async (
   try {
     return cleanJobLog(await abortable(service.readLog(scope.binding.repo, jobId, signal), signal));
   } catch {
-    // Unavailable or expired logs produce the fixed unavailable view below.
-
     signal.throwIfAborted();
   }
 };
@@ -565,7 +558,6 @@ const readLogView = async (
   signal: AbortSignal,
 ): Promise<CiLogView> => {
   const readContext = withAbortSignal(signal, BACKGROUND_CONTEXT);
-  // The jobs the dialog just listed; the read after the log catches any drift.
   const before = await readCachedJobs(service, scope, runId, readContext);
   const job = before.jobs.find((item) => item.id === jobId);
 

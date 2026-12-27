@@ -4,7 +4,6 @@ import type { ApnsRelayRequest } from '@visor/shared/notifications/push';
 
 import { unreachableReason } from '~/server/link/peer-call';
 
-/** `refused`: the relay took no credential for the phone, as after its secret changed. */
 export type ApnsResult = 'sent' | 'gone' | 'failed' | 'refused';
 
 const logger = getLogger(['visor', 'push', 'apns']);

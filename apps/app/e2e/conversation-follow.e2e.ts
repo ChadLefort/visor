@@ -3,10 +3,6 @@ import * as z from 'zod/mini';
 
 import { demoWrite, expect, test, visit } from './demo.fixture';
 
-// A chat follows its reply to the bottom as it streams, through everything that grows under it,
-// until the owner scrolls back to read. Each test starts a chat of its own on the demo, whose
-// scripted model streams "Explain it at length" as a reply of about 5 KB in seventeen steps.
-
 const LONG = 'Explain it at length.';
 
 const ChatSchema = z.object({ key: z.string() });
@@ -106,7 +102,6 @@ const openChat = async (
   await expect(transcript(page)).toBeVisible();
 };
 
-// The owner's fingers resting on a trackpad nudge it a pixel or two, as they lift after a scroll.
 const nudge = async (page: Page) => {
   await transcript(page).hover();
   await page.mouse.wheel(0, -2);
@@ -138,7 +133,6 @@ for (const phone of [false, true]) {
       await send(page, LONG);
       await step(page, 3);
       await nudge(page);
-      // A draft of several lines grows the composer, which shrinks the transcript, as it streams.
       await composer(page).pressSequentially('One');
 
       for (const line of ['two', 'three', 'four']) {
@@ -181,7 +175,6 @@ for (const phone of [false, true]) {
       if (!box) throw new Error('The transcript has no box.');
 
       if (phone) {
-        // A finger drags the transcript down the screen, which scrolls it up.
         const session = await page.context().newCDPSession(page);
 
         const x = box.x + box.width / 2;

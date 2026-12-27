@@ -89,7 +89,6 @@ const calendarsOptions = {
 
 export const useCalendars = () => useQuery(calendarsOptions);
 
-// Writes an event back whole, as it reads now, with one chat or todo linked to it or taken off.
 const linkEvent = async (
   id: string,
   field: 'conversationKeys' | 'todoIds',

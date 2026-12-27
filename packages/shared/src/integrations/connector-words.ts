@@ -1,6 +1,5 @@
 const KEPT = 'Visor keeps it in its database and never shows it again.';
 
-/** What Settings says about each connector, by its route, and about its fields, by the key each is saved under. */
 export const CONNECTOR_WORDS = {
   beszel: {
     about:

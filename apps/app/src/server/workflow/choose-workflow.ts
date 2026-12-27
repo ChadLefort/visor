@@ -85,7 +85,6 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () 
           );
         }
 
-        // The ticket's text and other senders can ask for anything; only the owner's word moves it.
         if (!(await readWords(tx, item)).owner) {
           throw new Error(
             'Only the owner chooses another workflow, and they have not written since this work started. Ask them which workflow to use, and call this once they answer.',

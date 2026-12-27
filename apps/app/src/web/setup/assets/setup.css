@@ -698,7 +698,6 @@ button.setup-step[data-focus-visible] {
     grid-column: 2;
   }
 
-  /* Big enough for a finger, though it reads as a word. */
   .setup-summary-row > .text-button {
     grid-column: 3;
     grid-row: 1 / span 2;
@@ -734,7 +733,6 @@ button.setup-step[data-focus-visible] {
   }
 }
 
-/* Work reuses Settings' sections, flattened so they don't nest a card in the card. */
 .setup-body :is(.settings-section, .provider-group) {
   margin: 0;
   padding: 0;

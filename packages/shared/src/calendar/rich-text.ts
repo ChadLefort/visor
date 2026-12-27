@@ -37,7 +37,6 @@ const hasTag = (text: string) => {
   return opens >= 0 && text.includes('>', opens);
 };
 
-/** Absolute web and mail links only: relative, javascript:, data: and the rest stay text. */
 export const linkTarget = (href: unknown) => {
   if (typeof href !== 'string') return undefined;
 
@@ -50,7 +49,6 @@ export const linkTarget = (href: unknown) => {
   }
 };
 
-// Only what a reader sees: text inside dropped tags, like a link's hidden <style>, never counts.
 export const textOf = (node: RichNode): string => {
   if (node.type === 'text') return node.value;
 

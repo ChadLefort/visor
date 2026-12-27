@@ -22,8 +22,6 @@ const render = async (view: EditDiffModule.EditDiffView) => {
     .prerenderedHTML;
 };
 
-// Recent answers, so a conversation opened again, or on another device, isn't colored twice.
-// Bounded by how much HTML they hold, since one long edit outweighs many short ones.
 const recent = new LRUCache<string, string[]>({
   maxSize: 8 * 1024 * 1024,
   sizeCalculation: (html) => html.reduce((sum, part) => sum + part.length * 2, 1),

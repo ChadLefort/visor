@@ -14,7 +14,6 @@ type CapabilityMenuProps = {
   noun: string;
   items: readonly CapabilityItem[];
   show: Show;
-  /** Only a list whose items reach some conversations and not others offers Applies to. */
   scoped: boolean;
   scope: Scope | undefined;
   onShow: (show: Show) => void;
@@ -36,7 +35,6 @@ type ChoiceSectionProps<Id extends string> = {
   title: string;
   options: { id: Id; label: string; count: number }[];
   value: Id | undefined;
-  /** Show always has a choice; Applies to can have none. */
   required: boolean;
   onChange: (value: Id | undefined) => void;
 };

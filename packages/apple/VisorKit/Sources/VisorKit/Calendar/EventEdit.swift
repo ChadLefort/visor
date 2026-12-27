@@ -47,8 +47,6 @@ extension VisorEvent {
     return .object(event)
   }
 
-  /// An all-day event's days, its end the day after its last as the server counts them, or a timed
-  /// one's instants in the zone it belongs to.
   static func time(allDay: Bool, start: Date, end: Date, zone: String) -> JSONValue {
     if allDay {
       let calendar = Calendar.current

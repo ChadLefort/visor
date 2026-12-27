@@ -17,17 +17,14 @@ export type Change = {
   regressed: boolean;
   overBudget?: number;
   notComparable?: boolean;
-  /** Past its tolerance, as a regression would be, on a metric that gates nothing. */
   noted?: boolean;
   tolerancePct?: number;
   deltaPct?: number;
 };
 
-// A budget is a ceiling of its own: a new metric, or one no worse than before, still fails past it.
 const overBudget = ({ budget, value }: Metric) =>
   budget !== undefined && value > budget ? { overBudget: budget } : {};
 
-// An informational metric is shown with what its tolerance would have said, but only its budget fails.
 const changeOf = (before: Metric | undefined, after: Metric): Change => {
   const change = gatedChangeOf(before, after);
 

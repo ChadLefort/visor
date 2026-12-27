@@ -13,7 +13,6 @@ import { formatNightly, formatWarning } from './nightly-report';
 
 const directories: string[] = [];
 
-// The commit dates are fixed and the preload gives Git no config, so the history is the test's own.
 const git = (cwd: string, ...args: string[]) => {
   const run = Bun.spawnSync(['git', ...args], {
     cwd,

@@ -79,7 +79,6 @@ export const pickerCatalog = (
   return {
     models,
     hidden,
-    // A hidden favorite too, so the model in use shows its star.
     preferences: {
       favorites: [
         ...new Set([...models, ...hidden].map(reference).filter((key) => starred.has(key))),

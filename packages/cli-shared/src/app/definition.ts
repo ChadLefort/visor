@@ -23,7 +23,6 @@ export type ViewSpec<Name extends ViewName> = {
   fullScreen?: true;
 };
 
-/** A build's views. Section menus list their entries in this order. */
 export type ViewTable = { [Name in ViewName]?: ViewSpec<Name> };
 
 export type Section = {
@@ -38,11 +37,9 @@ export type Section = {
 };
 
 export type AppDefinition = {
-  /** What Status checks and Fresh or a new worktree rebuilds in a workspace. */
   maintenance?: (workspace: string) => Promise<ManagedProvider['maintenance']>;
   sections: Section[][];
   views: ViewTable;
-  /** A fixed repository skips the GitHub repository picker. */
   githubRepo?: string;
   jira?: {
     issues: () => Promise<Result<JiraIssue[]>>;

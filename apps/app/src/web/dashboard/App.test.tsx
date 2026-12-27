@@ -70,7 +70,6 @@ const renderApp = async (path: string, ticket?: Ticket, sidebar?: Dashboard['sid
     ...(sidebar ? { sidebar } : {}),
   });
   client.setQueryData(SETTINGS_KEY, settingsFixture);
-  // The lists wait for Needs you, which a static render can't wait for.
   await seedNeeds(client, cachedNeedsSources(client));
 
   if (ticket) client.setQueryData(snapshotKey(ticket.key), { ...snapshot, ticket });

@@ -73,7 +73,6 @@ test('the dashboard says which synced reminders this instance holds, and that th
 });
 
 test("a chat's pane on the computer whose window shows it is on the board at once, even while that computer hangs", async () => {
-  // Never answers, and ignores the abort: a read that waited on it would never end.
   const hanging = Promise.withResolvers<Response>();
   const id = '0b5e8f4e-3c1a-4d2b-9f6e-7a8b9c0d1e2f';
   const partition = 'persist:visor-linked-0123456789abcdef-0123456789abcdef';

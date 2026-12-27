@@ -58,7 +58,6 @@ const Fixture = () => (
         }}
       />
     ) : (
-      // Framed as on the pull request page, which sets how its checks scroll.
       <div className="pull-panel-frame pull-checks-frame">
         <PullChecks
           repository="example/fixture"

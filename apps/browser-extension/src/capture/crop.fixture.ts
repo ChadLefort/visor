@@ -1,4 +1,3 @@
-/** A PNG header claiming `width` by `height` pixels, which the mocked graphics decode to. */
 export const screenshotFixture = (width = 1600, height = 1200) => {
   const bytes = new Uint8Array(24);
 

@@ -197,7 +197,6 @@ if (element) {
 
   client.setQueryData<Dashboard>(DASHBOARD_KEY, settingsDashboard);
 
-  // The layout checks run in the Mac app's frameless window.
   const frame = new URLSearchParams(location.search).has('layout');
 
   if (frame) {

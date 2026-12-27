@@ -45,7 +45,6 @@ export const StackGroup: FC<StackGroupProps> = ({
             {rows[index]}
           </li>
         ))}
-        {/* With its first part in view, the line ends at the branch the stack targets. */}
         {stack.pulls.at(-1)?.stack?.position === 1 && (
           <li className="pull-stack-base">
             <span className="pull-stack-step">

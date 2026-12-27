@@ -19,7 +19,6 @@ export const useComposerVim = ({
   onScroll,
   onLeave,
 }: ComposerVimOptions) => {
-  // Normal mode's keys that act on the composer and the conversation rather than the text.
   const vim = useFieldVim(enabled, {
     '<CR>': onSubmit,
     '<C-d>': () => onScroll?.('scroll-half-down'),

@@ -72,7 +72,6 @@ export const StageActivity: React.FC<StageActivityProps> = ({ ticket }) => {
 
   if (!showsStageActivity(ticket)) return failure ?? null;
 
-  // A failed response isn't working or waiting on a reply, but an approval or blocker still is.
   if (failure && (ticket.status === 'running' || ticket.status === 'waiting')) return failure;
 
   return (

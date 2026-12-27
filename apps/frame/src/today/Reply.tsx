@@ -83,7 +83,6 @@ const CELL_WORDS: CSSProperties = {
   overflowWrap: 'anywhere',
 };
 
-// Taller to a finger than it looks: the padding doesn't move the lines.
 const LINK: CSSProperties = {
   margin: '-0.4em 0',
   padding: '0.4em 0',

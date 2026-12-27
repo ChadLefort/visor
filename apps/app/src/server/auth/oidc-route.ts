@@ -367,10 +367,6 @@ const handleMobileStart = async (
   return redirectResponse(url, copySetCookies(response), 302);
 };
 
-/**
- * Cross-site OIDC routes mounted before the foreign-origin check because IdP redirects arrive with
- * `sec-fetch-site: cross-site`.
- */
 export const createOidcCrossSiteRoutes = (route: OidcRoute) =>
   new Hono<PublicEnv>()
     .get(OIDC_CALLBACK_PATH, async (c) => {

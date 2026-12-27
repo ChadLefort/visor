@@ -95,7 +95,6 @@ export const ASSETS: Asset[] = [
       }),
     })),
   ),
-  // The DMG window's background at 1x and 2x, which desktop/mac-release.ts puts in one TIFF.
   ...[1, 2].map((scale) => ({
     path: `apps/app/desktop/dmg-background${scale === 2 ? '@2x' : ''}.png`,
     shot: () => ({
@@ -113,7 +112,6 @@ export const ASSETS: Asset[] = [
   { path: 'packages/design-system/assets/Logos/mascot-icon.svg', contents: mascotIconSvg },
   { path: `${HOME_ASSISTANT}/icon.png`, contents: () => mascotIconPng(256) },
   { path: `${HOME_ASSISTANT}/icon@2x.png`, contents: () => mascotIconPng(512) },
-  // The frame kiosk's launcher icon at each Android density, 48 dp square.
   ...Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }).map(
     ([density, size]) => ({
       path: `apps/frame/android/res/mipmap-${density}/ic_launcher.png`,

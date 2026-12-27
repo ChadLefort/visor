@@ -90,7 +90,6 @@ test('staged work moves to a workflow the owner names until its first stage repo
 
   expect(moved.item).toMatchObject({ workflow: 'research-only', stage: 'research' });
 
-  // Once its first stage planned the work, naming another changes nothing.
   await app.harness.commit(async (tx) => {
     (await requireItem(tx, moved.id)).stagePlan = ['research'];
   }, context);

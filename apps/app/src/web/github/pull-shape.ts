@@ -56,7 +56,6 @@ export const useRememberPull = (
     const keep = () => {
       const height = heightOf(shown);
 
-      // Hidden behind another tab, it keeps the shape it last showed.
       if (!height) return;
 
       pullShapes.remember(
@@ -70,7 +69,6 @@ export const useRememberPull = (
 
     const resized = new ResizeObserver(keep);
 
-    // Sections and comments can arrive after the rest, so each new one is watched too.
     const watch = () => observeEach(resized, [shown, ...shown.children]);
 
     const changed = new MutationObserver(watch);

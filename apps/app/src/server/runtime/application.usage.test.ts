@@ -46,7 +46,6 @@ const account = (family: string, percentage: number): ProviderUsageAccount => ({
   ],
 });
 
-// The fixture protocol never accesses a credential source or a model provider.
 const executable = async (path: string, percentage: number) => {
   await writeFile(
     path,

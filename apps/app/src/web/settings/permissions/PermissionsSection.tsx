@@ -8,7 +8,6 @@ import { useMacPermissionChecks, useMacPermissions } from './permissions';
 
 import './assets/permissions.css';
 
-/** Settings, macOS permissions. Setup leaves them out: macOS asks when a feature first needs one. */
 export const PermissionsSection: FC = () => {
   const available = useMacPermissions();
   const permissions = useMacPermissionChecks();

@@ -16,7 +16,6 @@ import './assets/replace.css';
 
 type RowChoices = Pick<Replace, 'excluded' | 'isDirty' | 'toggle'>;
 
-// The rows stay the same objects while choices change, so ticking one doesn't redraw thousands.
 const Choices = createContext<RowChoices | undefined>(undefined);
 
 export const ReplaceChoices: FC<{ replace: Replace; children: ReactNode }> = ({
@@ -26,8 +25,6 @@ export const ReplaceChoices: FC<{ replace: Replace; children: ReactNode }> = ({
 
 type PickProps = { label: string; isSelected: boolean; isDisabled?: boolean; onChange: () => void };
 
-// The row would take the press too and open the file, so it stops here. Focus stays in the field
-// being typed in, and the keys cover this from there.
 const Pick: FC<PickProps> = ({ label, isSelected, isDisabled, onChange }) => (
   <span
     className="finder-pick-box"

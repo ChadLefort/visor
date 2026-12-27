@@ -229,8 +229,6 @@ export const commandStart = (words: string[]) => {
   return at;
 };
 
-// The words xargs adds from its input, and find and fd from the files they find, which can't be
-// read here.
 const XARGS_INPUT = '$(xargs input)';
 
 const FOUND = '$(found)';
@@ -305,12 +303,9 @@ const expanded =
     ...handedScripts(command.words).flatMap((script) => parsed(script, loops, assigns)),
   ];
 
-// The guard and routing ask about one bash call many times over, so the last script is kept.
 let last:
   { script: string; loops: boolean; assigns: boolean; commands: ShellCommand[] } | undefined;
 
-// What a script hands on inherits its IFS, so loop values stop where one sets it. `assigns` binds
-// plain assignments too, which only the read-only check asks for.
 export const parsed = (script: string, loops = true, assigns = false): ShellCommand[] => {
   if (last?.script === script && last.loops === loops && last.assigns === assigns) {
     return last.commands;
@@ -327,15 +322,11 @@ export const parsed = (script: string, loops = true, assigns = false): ShellComm
 
 export const commands = (script: string): string[][] => parsed(script).map(({ words }) => words);
 
-// Execution routing uses the same command expansion, without changing the guard's decision.
 export const shellCommandWords = (script: string) =>
   commands(script)
     .map(commandWords)
     .filter((words) => words.length > 0);
 
-// Each run of a tool by name, also as a path like /usr/bin/git or nested in a subshell, `sh -c '…'`
-// or `eval`. Only the command's name counts, so `rg jira src` or a commit message that mentions git
-// push isn't one.
 export const invocations = (script: string, tool: string) =>
   commands(script).flatMap((words) => {
     const [name = '', ...args] = commandWords(words);

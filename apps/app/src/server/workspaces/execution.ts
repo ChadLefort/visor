@@ -61,7 +61,6 @@ export const prepareWorkspaceExecution = async (
   const owner = await readOwner(api, api.conversationId, context);
   const workspace = await api.snapshot(WorkspaceDoc, owner, context);
 
-  // The owner's own visor can have any name, and its managed commands run on the host too.
   const pid = cliExecutable();
   const managed = new Set(['visor', pid]);
 

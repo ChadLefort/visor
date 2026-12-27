@@ -9,7 +9,6 @@ import type { SharingOptions, SharingStatus } from './sharing-schemas';
 
 const logger = getLogger(['visor', 'sharing', 'listener']);
 
-/** The backend's LAN listener, which only a real backend has; development servers have none. */
 export type SharingControl = {
   share: (options: SharingOptions) => Promise<SharingStatus>;
   unshare: () => Promise<SharingStatus>;
@@ -40,7 +39,6 @@ export const createListener = (options: ListenerOptions) => {
 
   const address = () => (options.discoverAddress ?? discoverLanAddress)();
 
-  // The owner's own certificate names the host it was made for; Visor's names the network name.
   const wanted = async (hostname: string, at: string): Promise<SharingOptions> => {
     if (!(await ownFiles())) return { address: at, hostname };
 

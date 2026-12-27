@@ -12,7 +12,6 @@ export const useVacuumMap = (entity: FrameEntity) => {
 
     const abort = new AbortController();
 
-    // A map that fails keeps the last one; the room buttons still pick without it.
     void fetchVacuumMap(entity.id, abort.signal).then(setMap, () => undefined);
 
     return () => abort.abort();

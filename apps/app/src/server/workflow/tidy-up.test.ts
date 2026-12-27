@@ -21,8 +21,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// The first turn just answers; the second loads tidy_up and tidies. Loading it adds a system
-// message after the search's result.
 const tidyAgent = (results: string[]) => (transcript: TranscriptContext) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
 

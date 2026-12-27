@@ -62,7 +62,6 @@ export const NewMcpClientSchema = z.extend(CreateMcpClientSchema, {
   password: CurrentPasswordSchema,
 });
 
-/** The one time a client's token leaves Visor. */
 export const CreatedMcpClientSchema = z.object({ client: McpClientSchema, token: z.string() });
 
 export type CreatedMcpClient = z.infer<typeof CreatedMcpClientSchema>;

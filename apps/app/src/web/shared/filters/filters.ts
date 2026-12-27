@@ -5,7 +5,6 @@ export type FilterDef<T, Id extends string = string> = {
   id: Id;
   label: string;
   icon?: ComponentType<{ size?: number }>;
-  /** Filters in one group widen each other, and separate groups narrow, like Working Jira tickets. */
   group?: string;
   test: (item: T) => boolean;
 };

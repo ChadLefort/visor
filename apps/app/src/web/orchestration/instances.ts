@@ -23,8 +23,6 @@ export const repositoryInstancesOptions = (project: string | undefined) =>
         ),
       ),
     enabled: Boolean(project),
-    // An instance that answers again, or gets the repository, frees a line it held up. The server
-    // keeps each answer 10 seconds.
     ...INSTANCE_ANSWERS,
     retry: false,
   });

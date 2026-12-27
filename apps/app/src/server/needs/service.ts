@@ -215,8 +215,6 @@ const ownRows = async (
   return { ...shared, complete: loaded && dashboard.upcoming?.reading !== true };
 };
 
-// Undefined when they can't be read in time, so the instance asking still hears what this one has
-// on now.
 const sharedRows = (dependencies: NeedsDependencies, reads: OwnReads, now: number) =>
   within(
     ownRows(dependencies, reads, now).catch((error: unknown) => {

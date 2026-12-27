@@ -28,7 +28,6 @@ import type { TodoStartActions } from './start';
 
 const notFound = () => json(404, { error: 'Todo endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
-// Checked before the action, not after: a change that already happened isn't reported as refused.
 const signedIn = stillSignedIn(OWNER_REQUIRED);
 const revision = parsedBody<TodoRevision>(parseTodoRevision);
 

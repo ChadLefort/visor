@@ -145,7 +145,6 @@ export const secrets = sqliteTable('durable_secret', {
   value: text('value').notNull(),
 });
 
-/** The models the owner starred in a picker, as `provider/modelId`. */
 export const favorites = sqliteTable('durable_model_favorite', {
   reference: text('reference').primaryKey(),
 });
@@ -163,7 +162,6 @@ export const chosenModels = sqliteTable(
   () => [check('durable_model_visibility_singleton', sql`singleton = 1`)],
 );
 
-/** Whose picture a commit's author email has on GitHub, found once and kept for a while. Only the email's hash is stored, never the email. */
 export const gitAvatars = sqliteTable('durable_git_avatar', {
   emailHash: text('email_hash').primaryKey(),
   key: text('key'),
@@ -207,10 +205,6 @@ export const sessionContext = sqliteTable(
   ],
 );
 
-/**
- * The MCP clients the owner let in. Only the SHA-256 of a client's token is kept, and its chat is
- * made the first time it calls.
- */
 export const mcpClients = sqliteTable(
   'durable_mcp_client',
   {

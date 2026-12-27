@@ -43,7 +43,6 @@ class Ui(
 
   fun textSize(size: Float): Float = maxOf(size * scale, minOf(size, BODY_MIN))
 
-  /** Bundled TTFs in assets/fonts/ are subset to Latin at build time. */
   fun font(weight: Int = 400, mono: Boolean = false): Typeface {
     val name = if (mono) "jetbrains-mono-${if (weight >= 500) 500 else 400}" else "roboto-${weight.coerceIn(300, 600) / 100 * 100}"
     return faces.getOrPut(name) {

@@ -67,7 +67,6 @@ export const useDismissNeed = () => {
   const client = useQueryClient();
   const write = useWriteDismissals();
 
-  // Each row's news shares its key, so a failure takes the place of that row's toast, not a second.
   const dismiss = (item: NeedsYouItem, mode: NeedDismissalMode) => {
     const dismissal = needDismissal(item, mode, { now: Date.now(), timeZone: localTimeZone() });
 

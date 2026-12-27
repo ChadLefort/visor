@@ -22,7 +22,6 @@ import { createSerial } from '~/server/runtime/serialize';
 
 export type FrameLan = { url: string; fingerprint: string };
 
-// A device's last visit is written at most this often, so a reconnecting frame doesn't write each time.
 const SEEN_EVERY = 60 * 60_000;
 
 const FRAME_KIOSK_ACTIVITY = 'com.visor.frame/.Setup';
@@ -114,8 +113,6 @@ type Store = ReturnType<typeof createStore>;
 
 type PairAs = { name?: string | undefined; device?: string | undefined };
 
-// A new setup code, kept as its hash; the oldest unused code makes way so the owner can always
-// make another.
 const createSetup = async (
   { read, write }: Store,
   lan: FrameLan,

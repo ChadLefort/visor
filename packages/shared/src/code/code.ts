@@ -81,7 +81,6 @@ export type CodeGrepOptions = {
   wholeWord?: boolean;
   /** Which files, like `src/**, !*.test.ts`. */
   paths?: string;
-  /** A bigger page, for replacing what's found rather than looking through it. */
   many?: boolean;
 };
 
@@ -94,10 +93,6 @@ export type CodeEdit = z.infer<typeof CodeEditSchema>;
 const inOrder = (edits: readonly CodeEdit[]) =>
   edits.every((edit, index) => index === 0 || (edits[index - 1]?.to ?? 0) <= edit.from);
 
-/**
- * What a replace changes in one file, and the revision those offsets are about. A revision is
- * required, so it can never land on a change it didn't see.
- */
 export const CodeReplaceFileSchema = z.object({
   path: z.string(),
   revision: z.string().check(z.minLength(1)),
@@ -106,7 +101,6 @@ export const CodeReplaceFileSchema = z.object({
 
 export type CodeReplaceFile = z.infer<typeof CodeReplaceFileSchema>;
 
-/** Each file stands alone, so one that changed on disk doesn't stop the others. */
 export const CodeReplaceResultSchema = z.discriminatedUnion('ok', [
   z.object({ path: z.string(), ok: z.literal(true), revision: z.string(), size: z.number() }),
   z.object({
@@ -128,7 +122,6 @@ export const CodeTextFileSchema = z.object({
   revision: z.string(),
   encoding: z.optional(z.string()),
   refused: z.optional(z.string()),
-  /** Too big to edit, so it shows without colors, Git marks or a language server. */
   large: z.optional(z.literal(true)),
   highlight: z.optional(CodeHighlightSchema),
 });
@@ -139,14 +132,12 @@ export const CodeFileSchema = z.union([
     path: z.string(),
     size: z.number(),
     unavailable: z.string(),
-    /** Over the limit to edit but not to show: what the editor asks for the rest of it by. */
     largeStamp: z.optional(z.string()),
   }),
 ]);
 
 export type CodeFile = z.infer<typeof CodeFileSchema>;
 
-/** Which listed files changed on disk, or `rescan` when there's no saying and it's time to look. */
 export const CodeChangesSchema = z.object({
   changed: z.array(z.string()),
   removed: z.array(z.string()),
@@ -187,7 +178,6 @@ export const CodeBlameSchema = z.object({
 
 export type CodeBlame = z.infer<typeof CodeBlameSchema>;
 
-/** A change to the tree that's done. `restore` comes back if this system's Trash can undo it. */
 export const CodeDoneSchema = z.object({ ok: z.literal(true), restore: z.optional(z.string()) });
 
 export const CodeCopySchema = z.object({ path: z.string() });

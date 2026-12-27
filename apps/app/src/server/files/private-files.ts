@@ -5,7 +5,6 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 export type PrivateKind = 'directory' | 'file' | 'socket';
 
-/** Owned by `uid`, closed to group and others, and a real directory or a singly linked file. */
 export const isPrivate = (stat: Stats | BigIntStats, kind: PrivateKind, uid: number) => {
   if (Number(stat.uid) !== uid || (Number(stat.mode) & 0o077) !== 0) return false;
 

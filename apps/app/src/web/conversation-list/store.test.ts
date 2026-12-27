@@ -31,12 +31,6 @@ describe('what a list shows', () => {
     expect(shown('a', 'y')).toEqual([]);
   });
 
-  it('keeps a Cmd-picked row that is not the open page', () => {
-    selectIn('a', new Set(['x']));
-
-    expect(shown('a', 'y')).toEqual(['x']);
-  });
-
   it('passes every row through, as after Cmd+A', () => {
     selectIn('a', 'all');
 

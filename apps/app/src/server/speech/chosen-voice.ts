@@ -10,7 +10,6 @@ const voiceChoice = ownerDoc<{ voice: VoiceId }>('durable.voice-choice', () => (
   voice: DEFAULT_VOICE,
 }));
 
-// A voice a later version drops falls back to the default rather than leaving Visor silent.
 export const readVoice = async (store: FeatureContext) => {
   const voice = z.safeParse(VoiceIdSchema, (await voiceChoice.read(store))?.voice);
 

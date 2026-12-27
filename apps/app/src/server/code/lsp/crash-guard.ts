@@ -2,10 +2,6 @@ const SOON_MS = 60_000;
 const WITHIN_MS = 5 * 60_000;
 const TIMES = 3;
 
-/**
- * Remembers servers that keep dying, so each window coming back to one doesn't start it again for
- * nothing. It clears up by itself, so a fixed toolchain works without restarting Visor.
- */
 export const createCrashGuard = () => {
   const exits = new Map<string, number[]>();
 

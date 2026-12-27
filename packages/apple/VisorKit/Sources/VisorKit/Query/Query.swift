@@ -107,7 +107,6 @@ public struct Mutation<Result: Sendable>: Sendable {
     return next
   }
 
-  /// Shows the change over whatever Visor answers until it's saved, and takes only this change back if it fails.
   public func showing<Value>(_ query: Query<Value>, _ change: @escaping @Sendable (Value) -> Value) -> Mutation {
     var next = self
 
@@ -116,7 +115,6 @@ public struct Mutation<Result: Sendable>: Sendable {
     return next
   }
 
-  /// Runs after every change asked for before it under the same key, so Visor ends on the last choice.
   public func inTurn(_ line: QueryKey) -> Mutation {
     var next = self
 

@@ -10,15 +10,12 @@ export const lastAssistantText = (messages: readonly Message[]) =>
 export const pendingQuestion = (messages: readonly Message[]) => {
   const question = openQuestion(messages);
 
-  // The id tells this question from a later one with the same options.
   return question && { ...outsidePrompt(question), id: question.id };
 };
 
-// Like the buttons under the answer, any message after them, a subagent's report too, ends the offer.
 const offeredReplies = (messages: Message[], dismissed?: string) => {
   const offer = suggestedReplies(messages, dismissed);
 
-  // A call without a question lists the replies instead.
   return offer && (offer.question ?? `Suggested replies: ${offer.replies.join(' · ')}`);
 };
 

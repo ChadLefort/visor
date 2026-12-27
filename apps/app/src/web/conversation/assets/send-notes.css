@@ -1,5 +1,3 @@
-/* What a message did as it was sent: the model it switched to, and the chats it started. The one
-   column keeps to the message's width, so a long title gives way instead of the message. */
 .send-notes {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

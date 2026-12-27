@@ -17,7 +17,6 @@ export const HomeCardKindSchema = z.enum(HOME_CARD_KINDS);
 
 export type HomeCardKind = z.infer<typeof HomeCardKindSchema>;
 
-/** The view a card shows a part of. With that view off, Home leaves the card out. */
 export const HOME_CARD_VIEWS: Partial<Record<HomeCardKind, ViewId>> = {
   today: 'calendar',
   todos: 'todos',
@@ -90,12 +89,6 @@ export type HomeCard = z.infer<typeof HomeCardSchema>;
 
 export type StoredHomeCard = HomeCard;
 
-/**
- * Home's cards. Their boxes place them on the grid; cards without one keep the reading order of the
- * list. Ids are their only identity: a kind may show more than once, like a server per system or
- * weather per what it shows, and two alike are allowed, so a card added before it's set up, or
- * copied before it's changed, saves at once.
- */
 export const HomeCardsSchema = z.array(HomeCardSchema).check(
   z.maxLength(HOME_CARDS_MAX),
   z.refine(

@@ -270,7 +270,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val actio
         else -> "Not connected to Visor on ${host.visorHost}"
       },
     )
-    // A live stream receives a ping from Visor every 30 s; an offline one reports when it last heard.
     val since = (connection as? Connection.Offline)?.since
     val heard = if (live) "Updated just now" else since?.let { "Updated ${Formats.ago(now - it)}" }
     infoNote.say(listOfNotNull(host.appVersion?.let { "App $it" }, heard).joinToString(" · "))
@@ -343,10 +342,6 @@ class QuickSheet(private val ui: Ui, private val store: Store, private val actio
     photoRow.addView(order.view, index)
   }
 
-  /**
-   * Takes a choice here at once. Once Visor refuses one, the choices are read again when no other
-   * choice is on its way, rather than guessing what to go back to.
-   */
   private fun choose(source: PhotoSource?, order: String?) {
     val before = choices ?: return
     choices = before.copy(source = source ?: before.source, order = order ?: before.order)

@@ -9,7 +9,6 @@ const api = hc<InstalledToolsApp>('/api');
 
 const INSTALLED_TOOLS_KEY = ['tools'] as const;
 
-// Installing a CLI is rare, so it's read again only every few minutes or on a reload.
 export const installedToolsOptions = queryOptions({
   queryKey: INSTALLED_TOOLS_KEY,
   queryFn: ({ signal }) => call(api.tools.$get(undefined, { init: { signal } })),

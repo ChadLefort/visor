@@ -132,7 +132,6 @@ test('whatever goes wrong just shows no results', async () => {
       'await new Promise(() => setInterval(() => {}, 1000));\nexport default [];\n',
   });
 
-  // A time limit that didn't hold would leave this waiting until the test itself timed out.
   expect(await lintCodeText(stuck, 'src/deep/a.js', MESSY, 300)).toEqual([]);
 });
 

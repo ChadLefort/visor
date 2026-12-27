@@ -55,9 +55,7 @@ const endpoints = (services: ManagedEndpoint[], catalog: ManagedService[]): Tick
   });
 
 const gitOutput = async (cwd: string, args: string[]) => {
-  const result = await captureGit(args, { cwd, timeout: 5000 }).catch(
-    () => /* Missing Git metadata is represented as an unknown workspace fact. */ undefined,
-  );
+  const result = await captureGit(args, { cwd, timeout: 5000 }).catch(() => undefined);
 
   return result?.ok ? result.stdout.trim() : undefined;
 };
@@ -107,7 +105,6 @@ type ManagedState = {
   options: WorkspaceOptions;
   started: Set<ConversationId>;
   starting: Set<Promise<unknown>>;
-  /** Items whose Remove was refused because their services wouldn't stop; the next one goes ahead. */
   unstopped: Set<ConversationId>;
 };
 
@@ -147,7 +144,6 @@ const unclaim = (options: WorkspaceOptions, owner: ConversationId) =>
     delete doc.mode;
   });
 
-// Starting is idempotent in the CLI, so resuming a ticket just asks again.
 const startServices = async (state: ManagedState, owner: ConversationId, context: Context) => {
   const { options } = state;
   const doc = await options.harness().snapshot(WorkspaceDoc, owner, context);
@@ -226,10 +222,7 @@ const phone = async (
 };
 
 // Symlinked directories, like macOS's /tmp, name one worktree two ways.
-const canonical = (path: string) =>
-  realpath(path).catch(() =>
-    /* A removed worktree still needs a stable lexical path for ownership checks. */ resolve(path),
-  );
+const canonical = (path: string) => realpath(path).catch(() => resolve(path));
 
 const worktreeHolder = async (
   options: WorkspaceOptions,
@@ -485,7 +478,6 @@ const prepare = async (
     return createWorktree(state, owner, request, progress, context, checkedOut);
   }
 
-  // A worktree made before Visor had its hook gets it the next time it's prepared.
   await installPushHook(live, profilePaths(state.options.config.database).pushPasses);
 
   if (request.services.length) {
@@ -537,8 +529,6 @@ const stopFailure = (workspace: string, mode: WorkspaceRuntime, error: unknown) 
   return `Visor couldn't ${what} ${workspace}. ${stopReason(error)} ${next} Try again to remove it anyway.`;
 };
 
-// Stopping is cleanup on the way out, so Remove refuses once, saying what may still run, and the
-// next Remove goes ahead whether or not the services stop then.
 const stopServices = async (
   state: ManagedState,
   owner: ConversationId,
@@ -597,7 +587,6 @@ const stop = async (
   await setServices(options, owner, []);
 };
 
-// Close waits for work still starting, so it's tracked until it settles.
 const tracked = <T>(state: ManagedState, starting: Promise<T>) => {
   state.starting.add(starting);
 

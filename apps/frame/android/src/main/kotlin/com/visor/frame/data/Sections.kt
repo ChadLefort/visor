@@ -140,7 +140,6 @@ data class Entity(
   val mediaPosition: Double? = null,
   val mediaPositionAt: Long? = null,
   val mediaSource: String? = null,
-  /** Artwork cache version for `/home/media-art/:id/:version`. */
   val mediaArt: String? = null,
   /** Volume percent. */
   val volume: Double? = null,
@@ -160,9 +159,7 @@ data class Entity(
   val oscillating: Boolean? = null,
   val direction: String? = null,
   val doorOpen: Boolean? = null,
-  /** Unsent by an older Visor. */
   val dimmable: Boolean? = null,
-  /** Unsent by an older Visor, which reads as false. */
   val canStop: Boolean? = null,
   val shortName: String? = null,
   val battery: Double? = null,
@@ -325,8 +322,6 @@ object Sections {
     null
   }
 
-  // A badge that doesn't read leaves the report as one of Visor's answers, and a row or a chat
-  // without one, rather than losing it.
   private fun linkedInstance(j: JsonFields): LinkedInstance? {
     val name = j.stringOrNull("name")?.takeIf { it.isNotBlank() } ?: return null
     val color = j.stringOrNull("color")?.let(Tokens::parse) ?: return null

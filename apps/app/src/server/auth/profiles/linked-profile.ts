@@ -66,9 +66,6 @@ export const linkedProfileFields = ({
   },
   password: {
     read: async () => store.access.run(async () => readLinkedPassword(store, principal.id)),
-    // Joining takes the group's password in place of this one's without signing anyone out, as does
-    // the same password again. Only a change the owner made elsewhere signs out here what it did
-    // there.
     write: async (value: unknown, replaced?: unknown) => {
       const password = LinkedPasswordSchema.safeParse(value);
 

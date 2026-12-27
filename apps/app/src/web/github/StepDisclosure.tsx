@@ -23,7 +23,6 @@ export const StepDisclosure: React.FC<StepDisclosureProps> = ({
   onToggle,
   children,
 }) => {
-  // Once opened, the log stays drawn so it shrinks away as it closes.
   const [opened, setOpened] = useState(open);
 
   if (open && !opened) setOpened(true);

@@ -63,8 +63,6 @@ export const startDesktopClient = async (
     attached = false;
   };
 
-  // Serve the app over LAN HTTPS too. Sharing needs an owner password and TLS files, so the
-  // window opens either way and a failure only means the app stays local.
   void share(backend).catch((error: unknown) => {
     console.error(
       `Visor LAN sharing is off. ${error instanceof Error ? error.message : 'Sharing failed.'}`,
@@ -94,7 +92,6 @@ export const startDesktopClient = async (
       return claim;
     },
     rejectNewRequests: detach,
-    // Visor leaves the backend running, so closing only detaches the window.
     close: async () => detach(),
     stopBackend: async () => {
       let shutdownError: unknown;

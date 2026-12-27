@@ -83,7 +83,6 @@ const useSubmitReview = ({
     onSuccess: () => {
       review.clear();
       onOpenChange(false);
-      // A review answers the request, so the list's Review requested section changes too.
       void invalidatePull(client, repository, number);
     },
   });
@@ -100,7 +99,6 @@ const useSubmitReview = ({
 
   const { body, event } = useSelector(form.store, (state) => state.values);
   const pending = useSelector(form.store, (state) => state.isSubmitting);
-  // The comments live outside the form, so this is worked out as it renders.
   const empty = !reviewAccepts({ event, body, comments: comments.length });
 
   return { form, comments, error: submit.error, pending, empty };

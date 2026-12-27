@@ -47,7 +47,6 @@ test('an unavailable default model keeps its label and id beside the picker, wit
   page,
   openFixture,
 }) => {
-  // The owner's default is Opus, which Anthropic has refused.
   const snapshot: SettingsSnapshot = {
     ...settingsFixture,
     restartRequired: false,
@@ -118,13 +117,9 @@ test('an unavailable default model keeps its label and id beside the picker, wit
   }
 });
 
-// The switch's input is hidden under its label, which is what a press lands on.
 const firstSwitch = (page: Page) => page.locator('label:has([role="switch"])').first();
 
 const pathname = (page: Page) => page.evaluate('router.state.location.pathname');
-
-// Where Settings goes and what it saves is in Settings.test.tsx; these need Chrome's layout, drag,
-// scrolling or a clock.
 
 test.use({ viewport: { width: 1280, height: 1400 } });
 
@@ -402,7 +397,6 @@ for (const width of [1214, 1920, 2560]) {
       };
     });
 
-    // Beside the nav it takes the page less its 40px gutters, up to 1200px on a wide screen.
     expect(layout.width).toBe(width < 1400 ? width - 320 - 2 * 40 : 1200);
     expect(Math.abs(layout.left - layout.right)).toBeLessThanOrEqual(1);
   });

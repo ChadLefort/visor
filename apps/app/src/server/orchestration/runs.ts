@@ -73,9 +73,6 @@ export const changeRun = (
     noteRuns(item, split.runs);
   }, dependencies.context);
 
-// A staged run that handed back goes back to its first stage that changes files, to fix its part
-// and hand back again; it's told that stage's instructions with the message, and what the council
-// that stage names adds.
 export const reopen = async (
   dependencies: Pick<SplitDependencies, 'engine' | 'readSettings' | 'context'>,
   key: string,
@@ -115,7 +112,6 @@ export const reopen = async (
   return reopened && engine.beginStage(conversation.id, reopened.stage, reopened.instructions);
 };
 
-// Its watcher may be resting until its next look; a new one watches from the message on.
 const restWatcher = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -147,7 +143,6 @@ const markWorking = (dependencies: SplitDependencies, conversation: Conversation
     delete stored.stoppedAt;
   });
 
-// Watched again only once the message is in, so it never reads the run as still settled.
 const watchAgain = (dependencies: SplitDependencies, conversation: Conversation, run: StoredRun) =>
   changeRun(dependencies, conversation, run.key, async (stored, tx, item) => {
     stored.watcher ??= await dependencies.watch(tx, undefined, watchInput(item, stored));
@@ -199,12 +194,6 @@ const sendThere = async (
   }
 };
 
-/**
- * Passes the owner's answer or a steer to a run. A staged run that handed back goes back to work
- * on its part, and every run counts as working again until it reports. One here counts as working
- * before the message goes in, so the stage that started runs can't be reported meanwhile; one on
- * another instance only once that instance took the message.
- */
 export const messageRun = async (
   dependencies: SplitDependencies,
   key: string,
@@ -218,7 +207,6 @@ export const messageRun = async (
     throw new RequestError('stale', `"${run.title}" never started.`);
   }
 
-  // Stopped is the owner's call: only their own message in its conversation brings it back.
   if (run.state === 'stopped') {
     throw new RequestError(
       'stale',
@@ -231,10 +219,6 @@ export const messageRun = async (
   return run;
 };
 
-/**
- * Sends a run a message wherever it runs, and watches it again from that message on. A message
- * here that a retry sends again names itself the same by `requestId`, so it goes in once.
- */
 export const sendToRun = async (
   dependencies: SplitDependencies,
   key: string,
@@ -258,12 +242,6 @@ export const sendToRun = async (
   await watchAgain(dependencies, conversation, run);
 };
 
-/**
- * The one way a move under way ends without the new run taking over: the move goes, along with
- * whatever else `change` does to the run, and the new run it started, if any, stops wherever it
- * is, so nothing runs that no one watches. Read inside the commit, so a new run noted meanwhile is
- * never missed.
- */
 export const dropMove = async (
   dependencies: SplitDependencies,
   conversation: Conversation,
@@ -286,7 +264,6 @@ export const dropMove = async (
 
   const unanswered = next && (await stopReplacement(dependencies, key, next));
 
-  // Away, its instance may start it yet; the run says so rather than look settled.
   if (unanswered) {
     await changeRun(dependencies, conversation, run, (stored) => {
       stored.note = stored.note ? `${stored.note} ${unanswered}` : unanswered;
@@ -324,7 +301,6 @@ export const stopHere = async (
   }, dependencies.context);
 };
 
-// Stops the run where it works; one on an instance that didn't answer may still run there.
 const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run: StoredRun) => {
   if (isRemote(run)) {
     const answer = await askRemote(dependencies.peers, key, run, { action: 'stop' });
@@ -333,7 +309,6 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
       return `${run.instance.name} didn't answer, so it may still be running there; it counts as stopped here.`;
     }
 
-    // A refusal isn't a stop: say why, though it counts as stopped here.
     return answer.kind === 'refused'
       ? `${run.instance.name} didn't stop it: ${answer.reason} It counts as stopped here.`
       : undefined;
@@ -357,7 +332,6 @@ export const stopRun = async (dependencies: SplitDependencies, key: string, name
 
   const unanswered = await stopWhereItRuns(dependencies, key, run);
 
-  // A move under way is called off with it, the run getting ready elsewhere included.
   await dropMove(dependencies, conversation, key, run.key, (stored) => {
     if (stored.state === 'working') delete stored.note;
 

@@ -9,10 +9,6 @@ const selection = createStore<ListSelection>()(() => NONE);
 
 const isOnly = (keys: Selection, key: Key) => keys !== 'all' && keys.size === 1 && keys.has(key);
 
-/**
- * What a list shows as selected: its own picks, or the row a plain press opened while that row is
- * still the open page. Once the page moves on some other way, the opened row is let go.
- */
 const shownSelection = (state: ListSelection, list: string, current: string): Selection => {
   if (state.list !== list) return EMPTY;
 

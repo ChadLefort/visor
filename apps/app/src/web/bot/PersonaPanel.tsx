@@ -110,7 +110,6 @@ export const PersonaPanel: FC = () => {
         </div>
       )}
       {memory.data && (
-        // Visor can rewrite the files, so a change on disk starts the editor over.
         <PersonaEditor
           key={key}
           saved={memory.data}

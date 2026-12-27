@@ -227,8 +227,6 @@ type Grammar = {
 
 type Arguments = { options: string[]; operands: string[] };
 
-// The options one word gives and how many words they take, or undefined for one the grammar
-// doesn't name, which could do anything.
 const longOption = (arg: string, { flags = [], values = [], attached = [] }: Grammar) => {
   const [name = ''] = arg.split('=');
   const valued = arg.includes('=');
@@ -258,8 +256,6 @@ const shortOptions = (arg: string, { flags = [], values = [], attached = [] }: G
   return { names, width: 1 };
 };
 
-// A tool's options and operands as its grammar reads them, or undefined at an option it doesn't
-// know. Prefixes of long options aren't read, so `--lis` counts as unknown.
 const readArgs = (args: string[], grammar: Grammar): Arguments | undefined => {
   const options: string[] = [];
   const operands: string[] = [];
@@ -521,7 +517,6 @@ const ghApiReads = (args: string[]) => {
 
 const DOCKER_VALUES = new Set(['-c', '--context', '--config', '-H', '--host', '-l', '--log-level']);
 
-// `docker ps` and its `container ls` spellings list containers and change nothing.
 const dockerReads = (args: string[]) => {
   const [command = '', sub = ''] = plainWords(args, DOCKER_VALUES);
 
@@ -801,8 +796,6 @@ const XARGS: Grammar = {
 
 const XARGS_INPUT = '$(xargs input)';
 
-// A command by its own name. env runs its command with the variables it sets, and xargs with the
-// words it reads, which are only known when it runs.
 const programRefusal = (command: ShellCommand): Refused | undefined => {
   const [name = '', ...args] = command.words;
 
@@ -836,7 +829,6 @@ const ASSIGNMENT = /^([A-Za-z_][A-Za-z0-9_]*)=/;
 // zsh's lowercase arrays that mirror PATH and its kin.
 const SHELL_PATHS = new Set(['path', 'cdpath', 'fpath', 'manpath', 'module_path', 'mailpath']);
 
-// Capitalised variables that only choose colours, a time zone or a database connection.
 const HARMLESS = new Set([
   'NO_COLOR',
   'FORCE_COLOR',
@@ -858,7 +850,6 @@ const HARMLESS = new Set([
 // A locale names files the system reads, so it's a plain name like `C` or `en_US.UTF-8`.
 const LOCALES = new Set(['LANG', 'LC_ALL', 'LC_CTYPE', 'LC_COLLATE', 'LC_MESSAGES', 'LC_TIME']);
 
-// A pager of `cat`, or none, pages nothing.
 const PAGERS = new Set(['PAGER', 'GIT_PAGER']);
 
 // Programs read their settings from capitalised variables like PATH, HOME, GIT_DIR, PAGER or
@@ -902,8 +893,6 @@ const writesFile = (target: string) =>
 
 const REDIRECT = 'writes a file through a redirect outside the temporary directory';
 
-// The first word of a refused command, and of the tools that take one, the words that say what
-// it does, like `bun install` or `git stash`; never what comes after, which could be anything.
 const SUBCOMMAND_TOOLS: Record<string, number> = {
   brew: 1,
   bun: 1,
@@ -951,12 +940,6 @@ const sentence = ({ words, reason }: Refused) => {
 const EVALUATES =
   'Visor refused the command, which uses arithmetic, a subscript or an indirect expansion, where bash can run a command hidden in a value.';
 
-/**
- * Why a read-only stage counts a script as a change, naming the first command it can't trust and
- * why; undefined when every command only reads. It names a program and the words that say what it
- * does, and an option as Visor spells it, but never an argument, which could be a file's contents or
- * a secret. A `$(…)` is a command like any other, so it's fine when it reads too.
- */
 export const readOnlyRefusal = (script: string) => {
   const problem = unreadable(script);
 

@@ -64,10 +64,6 @@ const failureTitle = (command: TicketAction) => {
 
 export const removeConversation = (key: string) => call(send(key, { action: 'remove' }));
 
-/**
- * `toastFailures` raises a failed action as a toast, for a caller whose control may be gone by the
- * time it fails, like a menu that closed or a list that emptied. The rest say so themselves.
- */
 export const useTicketAction = (key: string, { toastFailures = false } = {}) => {
   const client = useQueryClient();
 

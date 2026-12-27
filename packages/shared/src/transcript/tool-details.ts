@@ -39,7 +39,6 @@ export const pathParts = (path: string): SubjectParts => {
 
 const LEADING_CD = /^\s*cd\s+("[^"]+"|'[^']+'|[^\s;&]+)\s*(?:&&|;|\n)\s*/;
 
-/** A command without its leading `cd`, which would make every row in a run read the same. */
 export const splitCommand = (command: string) => {
   const match = LEADING_CD.exec(command);
   const rest = match ? command.slice(match[0].length).trim() : '';
@@ -51,7 +50,6 @@ export const splitCommand = (command: string) => {
 
 const DIAGNOSTICS = /\s*<harness>\n([\s\S]*?)\n<\/harness>\s*$/;
 
-/** A tool's output without the block the harness adds for the model, like "Showing lines 1-50". */
 export const splitDiagnostics = (text: string) => {
   const match = DIAGNOSTICS.exec(text);
 

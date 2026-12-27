@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 
 const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 const FRAME_MS = 80;
-// Ticks to fade from full to dim, and as many back.
 const PULSE_STEPS = 15;
 
 type SpinnerProps = {
@@ -13,7 +12,7 @@ type SpinnerProps = {
 const pulseAt = (tick: number) => {
   const step = Math.abs((tick % (PULSE_STEPS * 2)) - PULSE_STEPS);
   const t = step / PULSE_STEPS;
-  const eased = t * (2 - t); // outQuad
+  const eased = t * (2 - t);
 
   return 0.4 + 0.6 * eased;
 };

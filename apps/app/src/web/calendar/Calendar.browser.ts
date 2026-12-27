@@ -1,5 +1,3 @@
-// What the calendar does is in Calendar.test.tsx; this is its layout, phone widths, native focus and
-// selection, what survives a reload, CodeMirror's prompt and Vim.
 import type { Page } from '@playwright/test';
 import {
   expect,
@@ -64,11 +62,9 @@ const openDetails = async (page: Page) => {
   await expect(titleField(page)).toHaveValue('Design review');
 };
 
-// A plain menu's item, or a link picker's row, which stays open once picked.
 const choose = (page: Page, text: string) =>
   page.locator('[role^="menuitem"]').filter({ hasText: text }).click();
 
-// Closes the link picker, which stays open to link more: Esc clears its search, then closes it.
 const closePicker = async (page: Page) => {
   await page.locator('.picker-search input').fill('');
   await page.keyboard.press('Escape');
@@ -180,7 +176,6 @@ test('busy days stay the same size and retain all items in the selected-day pane
   openCalendar,
 }) => {
   await openCalendar({ busy: true });
-  // How many more depends on the cell's height, which CalendarMonth.browser.ts checks.
   await expect(page.locator('.calendar-more').first()).toBeAttached();
   expect(
     await page.locator('.calendar-month-cell').evaluateAll((cells) => {
@@ -453,7 +448,6 @@ const dayBoxes = (page: Page) =>
     }),
   );
 
-// Row by row, to within a pixel, as a subpixel edge can round either way.
 const expectRowsAt = (rows: number[][], expected: number[][]) => {
   expect(rows).toHaveLength(expected.length);
   rows.forEach((row, index) =>
@@ -506,7 +500,6 @@ const AxTreeSchema = z.object({
   ),
 });
 
-// What a screen reader would announce in a role, by name, from Chrome's accessibility tree.
 const announced = async (page: Page, role: string) => {
   const session = await page.context().newCDPSession(page);
 

@@ -43,10 +43,6 @@ export const switchPull = (item: Pulls, pull: PullRequest) => {
   item.pullRequest = pull;
 };
 
-/**
- * The owner linked `pull`. It becomes the current one only when there's none, so a part in another
- * repository never becomes what Publish pushes to.
- */
 export const addPull = (item: Pulls, pull: PullRequest) => {
   if (pullRequestsOf(item).some((known) => known.url === pull.url)) return;
 
@@ -54,10 +50,6 @@ export const addPull = (item: Pulls, pull: PullRequest) => {
   else item.linkedPulls = [...(item.linkedPulls ?? []), pull];
 };
 
-/**
- * Takes a linked pull request off. Removing the current one makes the last linked one current;
- * a finished stacked part stays, since it's part of the history.
- */
 export const removePull = (item: Pulls, url: string) => {
   if (item.pullRequest?.url !== url) {
     withoutLinked(item, url);

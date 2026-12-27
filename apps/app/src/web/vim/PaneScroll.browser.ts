@@ -95,7 +95,6 @@ test.describe('the transcript', () => {
 
     const before = await frame(page);
 
-    // Observe unclaimed keys after the capture handler, including a pane edge with no destination.
     await page.evaluate(() => {
       const unclaimed: string[] = [];
 

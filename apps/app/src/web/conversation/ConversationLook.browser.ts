@@ -58,8 +58,6 @@ test("with messages on opposite sides, the owner's are on the right and replies 
   expect(reply.x).toBe(row.x);
 });
 
-// Where the newest reply's mark and heading sit in the timeline, which keeps to its end as the reply
-// grows, so the window's own position would move with it.
 const replyPlace = (page: Page) =>
   page.evaluate(() => {
     const reply = [...document.querySelectorAll('main .message-assistant')].at(-1);

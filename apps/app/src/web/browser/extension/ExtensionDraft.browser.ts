@@ -2,7 +2,6 @@ import { backendCaughtUp } from '@visor/testing/browser/browser.fixture';
 
 import { expect, test } from './extension-draft-page.fixture';
 
-// A framed page is a page runtime of its own, which only a real browser has.
 test('ordinary web pages and linked PWA frames never register as desktop receivers', async ({
   page,
   openExtensionDraft,

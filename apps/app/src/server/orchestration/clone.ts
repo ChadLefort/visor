@@ -48,7 +48,6 @@ const ran = async (command: string[], env: Record<string, string>) => {
  * alone, with no prompt. The address comes only from the identity, never from a caller.
  */
 export const cloneRepository: CloneRepository = async ({ host, path }, directory) => {
-  // gh clones the way the owner set it up, SSH included.
   if (host === 'github.com' && path.length === 2) {
     return ran(
       ['gh', 'repo', 'clone', path.join('/'), directory, '--', '--quiet'],

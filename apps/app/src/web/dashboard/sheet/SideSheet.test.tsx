@@ -11,7 +11,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 import { SideSheet } from './SideSheet';
 
-// Sheets close when the route changes, so they render inside a router.
 const render = async (sheet: ReactNode) => {
   const router = createRouter({
     routeTree: createRootRoute({ component: () => sheet }),

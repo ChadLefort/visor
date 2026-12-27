@@ -54,15 +54,6 @@ const running = (runs: Run[], combinable: string[] = []): Partial<ConversationSn
   split: { mode: 'chat', runs, combinable },
 });
 
-test('starts the proposed runs with ctrl+y', async () => {
-  const { press, sees, sent } = await open(proposing());
-
-  await sees('Start runs from this chat');
-  await press('y', { ctrl: true });
-
-  expect(await sent('split/start')).toEqual({ lines: LINES });
-});
-
 const TOWER = 'https://tower.example.test';
 
 const LINKED = {

@@ -7,10 +7,6 @@ import { TimeZoneSchema } from './crons';
 
 const HEARTBEAT_CHANNELS = ['discord'] as const;
 
-/**
- * What the heartbeat watches between checks. `feedback` hands review comments and failing checks on
- * a linked pull request to its conversation, which fixes them for the owner to review.
- */
 export const HEARTBEAT_SOURCES = ['tickets', 'pulls', 'feedback', 'calendar'] as const;
 
 export type HeartbeatSource = (typeof HEARTBEAT_SOURCES)[number];
@@ -56,7 +52,6 @@ const HEARTBEAT_FIELDS = {
   enabled: z.boolean(),
   channel: z.enum(HEARTBEAT_CHANNELS),
   fast: z.boolean(),
-  /** No hours means it never checks, like switching it off. */
   windows: z.array(HeartbeatWindowSchema).check(z.maxLength(MAX_HEARTBEAT_WINDOWS)),
   /** The days it checks, counted from Sunday like `Date.getDay()`; left out for every day. */
   days: z.optional(z.array(z.int().check(z.gte(0), z.lte(6))).check(z.refine(unique))),

@@ -100,7 +100,6 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
 
     const { instance } = notice;
 
-    // Only the desktop app can switch to the instance a linked notice came from.
     if (kind === 'browser' && (instance || !inBackground())) return;
 
     const id = instance ? `${instance.url} ${notice.tag}` : notice.tag;

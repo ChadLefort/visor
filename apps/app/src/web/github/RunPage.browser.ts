@@ -99,7 +99,6 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
 
     try {
-      // The editor's code waits, as it can on a slow connection, after the run and its log land.
       await page.route('**/LogEditor.tsx*', async (route) => {
         await editor.promise;
         await route.continue();

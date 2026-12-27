@@ -23,8 +23,6 @@ const STOP = [
 
 export const ROW_TARGET = `${STOP}, ${VIM_SELECTOR.list}`;
 
-// Dialogs and menus keep their keys, a board's lanes step their own way, and views that scroll
-// themselves or own all their keys aren't rows.
 const APART = `${KEY_OVERLAY}, ${VIM_SELECTOR.columns}, ${VIM_SELECTOR.scroll}, ${VIM_SELECTOR.scope}`;
 
 const GROUP = `section, details, [role="group"], ${VIM_SELECTOR.list}, ${COLLECTION}`;
@@ -137,7 +135,6 @@ export const moveThroughPane = (target: Element, motion: RowMotion) => {
   const stops = stopsIn(pane);
   const at = stops.findIndex((stop) => stop.contains(target));
 
-  // A widget's own controls, like a list page's tabs, keep the widget's keys.
   if (
     !stops.length ||
     (at < 0 && (!target.closest(VIM_SELECTOR.list) || target.closest(COLLECTION)))

@@ -7,8 +7,6 @@ import { PullStateIcon } from './parts';
 
 type PullStackProps = { stack: GithubStack; owner: string; repo: string; current: number };
 
-// Like GitHub's merge box: the top of the stack first, down to the branch it targets, on a
-// timeline with each part's place in the stack.
 export const PullStack: FC<PullStackProps> = ({ stack, owner, repo, current }) => (
   <section className="page-aside-section">
     <h2>Stack #{stack.number}</h2>

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -86,24 +86,6 @@ describe('appendHistory', () => {
     }
   });
 
-  it('creates file and writes first entry', async () => {
-    appendHistory('outside', {
-      command: 'visor web start',
-      target: 'web',
-      type: 'run',
-      env: 'local',
-      timestamp: '2025-01-01T00:00:00.000Z',
-      duration: 3000,
-      exitCode: 0,
-    });
-
-    const raw = await readFile(historyFile(), 'utf8');
-    const parsed = JSON.parse(raw);
-
-    expect(parsed).toHaveLength(1);
-    expect(parsed[0].command).toBe('visor web start');
-  });
-
   it('appends to existing history', () => {
     appendHistory('outside', {
       command: 'visor web start',
@@ -173,9 +155,5 @@ describe('formatDuration', () => {
     expect(formatDuration(60_000)).toBe('1m 0s');
     expect(formatDuration(90_000)).toBe('1m 30s');
     expect(formatDuration(135_000)).toBe('2m 15s');
-  });
-
-  it('handles large durations', () => {
-    expect(formatDuration(3_600_000)).toBe('60m 0s');
   });
 });

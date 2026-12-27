@@ -37,7 +37,6 @@ const poke = defineTool({
   execute: async () => ({ output: [{ type: 'text', text: 'Poked.' }] }),
 });
 
-// Refuses every poke not marked allowed, like a guard the model keeps running into.
 const refuse = hook(ToolTask, {
   beforeTool: (call) => (call.arguments.allow === true ? undefined : { block: 'Not now.' }),
 });
@@ -45,7 +44,6 @@ const refuse = hook(ToolTask, {
 const call = (allow = false) =>
   fauxAssistantMessage(fauxToolCall('poke', { allow }), { stopReason: 'toolUse' });
 
-// Answers each request with the next step of `script`, counting the requests.
 const open = async (script: (ReturnType<typeof call> | undefined)[]) => {
   const faux = fauxProvider({ provider: 'fixture', models: [{ id: 'fixture' }] });
   const models = createModels();
@@ -107,7 +105,6 @@ test("a call that goes through, or the owner's next message, starts the count ag
     call(),
     call(),
     call(),
-    // The next turn: one refusal, then an answer.
     call(),
   ]);
 
@@ -117,7 +114,6 @@ test("a call that goes through, or the owner's next message, starts the count ag
 
   await ask(root, 'Try once more.');
 
-  // Without the reset its first refusal would have ended the turn, before the answer.
   expect(requests.count).toBe(8);
 });
 

@@ -62,7 +62,6 @@ const HOME = {
     'sensor.scooter_main_brush_time_left': state('212', 'Main brush time left', {
       unit_of_measurement: 'h',
     }),
-    // Some integrations count in seconds, some only in percent.
     'sensor.scooter_side_brush_time_left': state(String(98 * 3600), 'Side brush time left', {
       unit_of_measurement: 's',
     }),

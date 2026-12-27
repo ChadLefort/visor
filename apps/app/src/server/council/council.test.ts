@@ -438,8 +438,6 @@ test('a council runs its workers, then its reviewer on their answers, and report
   expect(run.members[0]?.endedAt).toBeGreaterThanOrEqual(run.members[0]?.startedAt ?? Infinity);
   expect(run.reviews).toEqual([{ number: 1, text: REVIEW }]);
 
-  // Workers get the digest and their own focus; the reviewer gets every worker's answer.
-  // The two run side by side, so either can ask first.
   const workers = seen.filter((text) => text.includes('Review request: uncommitted'));
 
   expect(workers[0]).toMatch(
@@ -484,7 +482,6 @@ test('a council runs its workers, then its reviewer on their answers, and report
 
     const names = Array.isArray(tools) ? tools : (tools?.remove ?? []);
 
-    // Nor can they start a helper of their own, which wouldn't keep to the council's rules.
     if (Array.isArray(tools)) {
       expect(names.filter((name) => name === 'edit' || name === 'hand_off')).toEqual([]);
     } else {
@@ -1594,7 +1591,6 @@ test("a stage whose council can't run says so and puts no card up", async () => 
     ),
   );
 
-  // Whether a council makes changes is known only from its file, so a read-only stage finds out.
   await nameCouncil(app, 'research', 'stage-change');
   await startTicket(app, 'PROJ-2');
 

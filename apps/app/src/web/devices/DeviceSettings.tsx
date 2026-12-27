@@ -10,14 +10,12 @@ import { TextBones } from '~/web/settings/SettingsBones';
 import { devicesQuery } from './api';
 import './assets/devices.css';
 
-// Where each tool usually is, for its bone while it's looked for.
 const USUAL_TOOLS = [
   ['Xcode', '/Applications/Xcode.app/Contents/Developer'],
   ['Android SDK', '/Users/you/Library/Android/sdk'],
   ['Device hub', 'expo-device-hub 0.0.0'],
 ] as const;
 
-/** What the device panel found on this machine; nothing here to change. */
 export const DeviceSettings: FC = () => {
   const devices = useQuery({ ...devicesQuery, refetchInterval: false });
   const tools = devices.data?.tools;

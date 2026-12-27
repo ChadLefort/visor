@@ -67,7 +67,6 @@ const openCopilotMenu = async (
 
     return undefined;
   });
-  // Setup's steps show beside the page only on a wide screen, so Models opens there first.
   await page.setViewportSize({ width: 1280, height: 900 });
   await openFixture(new URL('../../setup/SetupPage.fixture.tsx', import.meta.url));
   await page.locator('.setup-steps button').filter({ hasText: 'Models' }).click();

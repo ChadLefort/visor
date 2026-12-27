@@ -48,7 +48,6 @@ const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
 
   const peak = limit.percentage;
   const style = providerStyle(result.family);
-  // The reset is in the provider's own row too, so a narrow pane leaves it out here.
   const head = `Limit to watch    ${result.name} · ${windowLabel(limit.label)}  100%`;
   const reset = head.length + resetLabel(limit).length + 2 <= width ? resetLabel(limit) : '';
 

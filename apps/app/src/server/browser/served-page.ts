@@ -58,10 +58,6 @@ const VisorManifestSchema = z.object({
   short_name: z.literal(VISOR_TITLE),
 });
 
-/**
- * Another Visor here, like an agent's demo, isn't a site of the owner's. It serves Visor's app
- * manifest before sign-in, which tells it apart; a title alone could be anyone's.
- */
 export const isVisor = async (
   { url, title }: { url: string; title: string },
   ask: (path: string) => Promise<Response>,

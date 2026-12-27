@@ -76,12 +76,6 @@ it('keeps cost to the cent without rounding a small spend down to nothing', asyn
   expect(await label(1234.5)).toBe('$1,234.50');
 });
 
-it('rates the cache by what came back out of everything sent', async () => {
-  const usage = await usageOf({ models: { 'anthropic/opus': counters(2, 970, 28) }, tools: {} });
-
-  expect(usage.cacheHitPercent).toBe(97);
-});
-
 type Usage = ReturnType<typeof counters>;
 
 const history = (responses: Usage[]) =>

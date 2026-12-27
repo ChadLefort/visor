@@ -11,10 +11,6 @@ export type HomeSocketOptions = {
   heartbeatMs: number;
   commandMs: number;
   onReady: () => void;
-  /**
-   * Called once, when the socket closes, fails, isn't let in within `heartbeatMs`, or misses a pong.
-   * The caller may connect again at once; this socket is already being torn down.
-   */
   onClose: (rejected: boolean) => void;
 };
 
@@ -40,7 +36,6 @@ const parse = (data: unknown): Record<string, unknown>[] => {
 
     return z.parse(z.array(ObjectOrEmptySchema), Array.isArray(parsed) ? parsed : [parsed]);
   } catch {
-    // Home Assistant only sends JSON; anything else is ignored rather than ending the connection.
     return [];
   }
 };
@@ -129,7 +124,6 @@ export const openHomeSocket = (options: HomeSocketOptions) => {
     }
   };
 
-  // A server that accepts the connection but never lets Visor in is as gone as one that's down.
   const admission = setTimeout(end, options.heartbeatMs);
 
   const startHeartbeat = () => {
@@ -172,10 +166,6 @@ export const openHomeSocket = (options: HomeSocketOptions) => {
 
   return {
     command: (message: Record<string, unknown>) => commands.command(message),
-    /**
-     * Listens before asking, so the first event can't arrive unheard. Resolves to what stops it,
-     * which tells Home Assistant too while the connection lasts.
-     */
     subscribe: async (
       message: Record<string, unknown>,
       listener: (event: Record<string, unknown>) => void,

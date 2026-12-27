@@ -24,7 +24,6 @@ const OPENER_MESSAGE = 'visor:opener-message';
 const CONFIRM = 'visor:confirm';
 const FRAME_MESSAGE = 'visor:frame-message';
 
-/** The pane can't share live objects between tabs, and a page sends nothing this large. */
 const MAX_MESSAGE = 1_000_000;
 
 const MAX_FRAMES = 50;
@@ -157,8 +156,6 @@ const PAGE_BRIDGE = `
 
 export type OpenerFrame = { href: string; origin: string } | null;
 
-// A popup's page gets a window.opener, its own top, with the opener's frames. A frame of another
-// origin than the page's throws on its location, as in a browser, and takes no messages.
 const openerScript = (entries: readonly OpenerFrame[]) => `
   const ports = new Map();
   const MessagePortClass = MessagePort;
@@ -231,11 +228,6 @@ const PANE_API = `
   });
 `;
 
-/**
- * The preload for a view's pages, run before their own scripts. A popup's view, given its opener's
- * frames, also gives its pages a `window.opener`; it serves only popups with those frames, so no
- * other tab's pages see one.
- */
 export const viewPreload = (frames?: readonly OpenerFrame[]) =>
   `(() => {${PAGE_BRIDGE}${frames ? openerScript(frames) : ''}${PANE_API}})();`;
 
@@ -359,7 +351,6 @@ export const confirmScript = (message: RelayedMessage, token: string) =>
 
 const json = (data: unknown) => JSON.stringify(data) ?? 'undefined';
 
-// Each delivery names its target origin, which the preload holds to the page's real origin.
 export const fromPopupScript = (handle: string, message: RelayedMessage) =>
   `window.__visorPopups?.fromPopup(${literal(handle)}, ${json(message.data)}, ${literal(message.origin)}, ${literal(message.targetOrigin)})`;
 

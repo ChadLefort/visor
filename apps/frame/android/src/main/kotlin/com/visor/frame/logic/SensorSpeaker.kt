@@ -45,7 +45,6 @@ object SensorView {
   fun domain(points: List<Pair<Long, Double>>, range: SensorRange, now: Long): Domain {
     val lowest = points.minOf { it.second }
     val highest = points.maxOf { it.second }
-    // A flat reading gets a band around it, so it draws across the middle.
     val pad = if (lowest == highest) max(abs(lowest) * 0.04, 1.0) / 2 else 0.0
     val low = lowest - pad
     val high = highest + pad

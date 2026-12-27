@@ -27,7 +27,6 @@ export const markViewed = (command: GhCommand, id: string, path: string, viewed:
     `path=${path}`,
   ]);
 
-// The owner's own comments, descriptions, reviews, merges and re-runs; the agent never calls these.
 const write = async (command: GhCommand, args: string[], input?: string) => {
   try {
     await command(args, { input });

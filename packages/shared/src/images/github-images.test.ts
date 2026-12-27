@@ -3,7 +3,6 @@ import { expect, test } from 'bun:test';
 import { githubImageUrl } from './github-images';
 import cases from './github-images.fixtures.json';
 
-// The iPhone app's `ImagePolicy` runs the same cases.
 test('recognizes current and legacy GitHub attachments and its signed image proxy', () => {
   for (const { source, expected } of cases.allowed) expect(githubImageUrl(source)).toBe(expected);
 });

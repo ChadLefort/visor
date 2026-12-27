@@ -66,14 +66,8 @@ export const SplitLineSchema = z.strictObject({
     ),
   project: z.optional(z.string().check(z.minLength(1), z.maxLength(4096))),
   chat: z.optional(z.literal(true)),
-  /** The workflow it follows; unset is the one its project picks, or the default. */
   workflow: z.optional(WorkflowIdSchema),
-  /** The model and thinking level it starts on; unset is the splitting conversation's own. */
   model: z.optional(ModelChoiceSchema),
-  /**
-   * The linked instance it runs on, by its address; unset is this one. There, `workflow` is only a
-   * hint, since each instance has its own workflows.
-   */
   instance: z.optional(z.string().check(z.minLength(1), z.maxLength(2048))),
   stopsAfter: z.optional(StageIdSchema),
 });
@@ -110,7 +104,6 @@ const RunSchema = z.object({
   note: z.optional(z.string()),
   movedTo: z.optional(z.object({ url: z.string(), name: z.string() })),
   stopsAfter: z.optional(z.string()),
-  /** The stage it last handed back after, by id, while it stays handed back. */
   stoppedAt: z.optional(z.string()),
   carryOn: z.optional(z.array(z.object({ id: z.string(), name: z.string() }))),
 });
@@ -118,10 +111,6 @@ const RunSchema = z.object({
 export type Run = z.infer<typeof RunSchema>;
 
 export const SplitSchema = z.object({
-  /**
-   * `chat`: a chat starts runs and stays a chat, each run stopping where its line says.
-   * `orchestrator`: staged work goes through its workflow's split lane.
-   */
   mode: z.enum(['chat', 'orchestrator']),
   proposal: z.optional(z.object({ lines: z.array(SplitLineSchema) })),
   runs: z.array(RunSchema),
@@ -174,13 +163,11 @@ export const ADD_RUN = 'Add a run: ';
 
 export const UNASKED_INSTANCE: InstanceVerdict = { status: "Can't tell", pickable: true };
 
-/** Every instance's for a run, which another instance finds its checkout for by the origin remote. */
 export const NO_ORIGIN: InstanceVerdict = { status: 'Needs an origin remote', pickable: false };
 
 export type InstanceStart = { state: 'blocked' | 'clones'; text: string };
 
 export type RunInstances = {
-  /** The repository by its origin remote, like github.com/acme/site; none for a project without one. */
   repository?: string;
   instances: (InstanceAnswer & {
     run: InstanceVerdict;
@@ -204,10 +191,6 @@ export const CombineRunsSchema = z.strictObject({
 
 export type CombineRuns = z.infer<typeof CombineRunsSchema>;
 
-/**
- * The workflows a chat's runs follow: each with Visor's split lane put in when it has none, so a
- * run stops by default where a split's run hands back, whether Orchestrator is on or not.
- */
 export const chatRunWorkflows = (settings: WorkflowSettings) =>
   workflowLookup({ ...settings, orchestrator: true });
 

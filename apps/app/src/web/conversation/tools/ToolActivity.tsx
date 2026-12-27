@@ -109,7 +109,6 @@ const Subject = ({ presentation: { command, subject, subjectParts } }: SubjectPr
   </span>
 );
 
-// Output is the normal case, and a failure says so in its own line, so only these say anything.
 const STATE_LABELS: Record<ToolState, string> = {
   requested: 'requested',
   running: 'running',

@@ -4,7 +4,6 @@ import type { ViewId } from '@visor/shared/navigation/views';
 import { param, searchSchema } from '@visor/ui/search-params';
 import * as z from 'zod/mini';
 
-// Layout state every workspace view keeps; the path says which view and item are open.
 export const DashboardSearchSchema = searchSchema({
   zen: param(z.boolean()),
   terminal: param(z.enum(['open', 'full'])),

@@ -56,7 +56,6 @@ private func startsLikeTypeScript(_ item: StartableCase) {
   let moves: [JiraTransition] = try fixture("jira-transitions.json")
   let issue = try #require(issues.first { $0.key == "TEST-415" })
 
-  // Code Review's other status, Ready for QA, has no transition in, so the one that does is taken.
   #expect(
     board.drop(issue, on: "Code Review", transitions: moves) == .move(try #require(moves.first { $0.id == "14" })))
   #expect(board.drop(issue, on: "QA", transitions: moves).choices?.map(\.status) == ["In QA", "QA Passed"])

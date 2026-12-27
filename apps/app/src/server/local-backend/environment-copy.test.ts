@@ -88,7 +88,6 @@ test("a damaged copy isn't used, and a name can't reach an object's prototype", 
       environment: [['NOT A NAME', 'x']],
       moving: [],
     }),
-    // The shell parser splits on NUL, so no value of its has one.
     JSON.stringify({
       version: 1,
       home: expected.home,
@@ -141,7 +140,6 @@ test('a Keychain that refuses says only its code, never its message', async () =
   expect(await read(odd.store, expected)).toEqual({ problem: 'unreadable' });
 });
 
-// A stalled securityd falls back to the login shell rather than holding the launch.
 test("a Keychain that doesn't answer in time counts as unreadable", async () => {
   const stalled = memoryStore();
 
@@ -190,7 +188,6 @@ test("only the app's own backend, run by its own Bun, forgets the copy", async (
   expect(await forgets({ tools }, '/repo/apps/app/dist/server/visor-backend')).toBe(false);
 });
 
-// A stalled securityd can't hold up a stop.
 test("a forget the Keychain doesn't answer in time gives up with a code", async () => {
   const stalled = memoryStore();
   const set = stalled.store.set;

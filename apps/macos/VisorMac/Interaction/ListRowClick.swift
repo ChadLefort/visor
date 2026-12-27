@@ -43,8 +43,6 @@ enum ListRowClick {
     }
   }
 
-  /// Runs `open` from a row `.onTapGesture`, cancelling any armed selection open and ignoring modified clicks or
-  /// long-press previews.
   static func handleTap(_ open: @MainActor () -> Void) {
     cancel()
 

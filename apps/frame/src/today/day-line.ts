@@ -4,9 +4,6 @@ import type { FrameToday } from '@visor/frame-shared/wire/frame';
 import { hourText } from '../weather/forecast';
 import { todaysEvents } from './agenda';
 
-// Kept out of `agenda.ts`, which the idle page's widgets load first, so the forecast's helpers stay
-// in the dashboard's chunk.
-
 type Event = FrameToday['events'][number];
 
 const HOUR = 3_600_000;

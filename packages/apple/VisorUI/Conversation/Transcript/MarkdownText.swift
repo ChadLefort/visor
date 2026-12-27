@@ -88,8 +88,6 @@ struct MarkdownText: View {
     read.mentions.isEmpty ? [:] : links?.ids ?? [:]
   }
 
-  // The web's margins: 1em under a block, 1.2em over a heading and 0.5em under it. A list or quote
-  // split in two, as a typing reply's settled head and tail split one, sits as its items or lines do.
   static func gap(after previous: MarkdownBlock, before block: MarkdownBlock) -> CGFloat {
     MarkdownProse.gap(after: previous, before: block)
   }
@@ -190,7 +188,6 @@ struct MarkdownText: View {
     return text
   }
 
-  /// How many UTF-16 units of `line` draw once its Markdown is read.
   nonisolated static func drawnLength(_ line: String) -> Int {
     isPlainInline(line) ? line.utf16.count : String(InlineMarkdown.read(line).characters).utf16.count
   }

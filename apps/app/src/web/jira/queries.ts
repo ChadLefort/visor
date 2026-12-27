@@ -33,10 +33,6 @@ export const boardIssuesOptions = (board?: number | null) =>
     refetchInterval: 120_000,
   });
 
-/**
- * A board's sub-tasks, each with its parent. Under the board's own key, so a move or a change to
- * its issues reaches them too.
- */
 export const boardSubtasksOptions = (board?: number | null) =>
   queryOptions({
     queryKey: [...boardIssuesOptions(board).queryKey, 'subtasks'],

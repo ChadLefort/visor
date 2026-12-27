@@ -123,7 +123,6 @@ const visit = async (
   }
 };
 
-// A batch at a time, letting everything else run in between, so a big walk doesn't hold it up.
 const readAll = async (root: Handle, directories: readonly string[], walk: Walk) => {
   const read = new Map<string, Contents>();
 

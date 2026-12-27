@@ -13,7 +13,6 @@ type Open = (entry: URL, options?: { search?: string }) => Promise<void>;
 
 const { credentials, tokenExpiring } = createDemoBeszel();
 
-// The real routes over the demo's Beszel; nothing reaches a real hub.
 const openServers = async (
   page: Page,
   openFixture: Open,

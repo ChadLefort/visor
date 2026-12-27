@@ -94,7 +94,6 @@ test('a conversation whose pane never appears tries the pane again while configu
   } as unknown as DesktopBrowsers;
 
   const api = apiFor({ kind: 'chat' });
-  // Nothing listens on port 1, so the Chrome open fails without reaching a real browser.
   const chrome = { chromeEndpoint: 'http://127.0.0.1:1' };
   const { panes } = relayedPanesFixture();
   const resolver = resolverFor(desktopBrowsers, panes, async () => chrome, vault);
@@ -186,7 +185,6 @@ test("a linked computer's pane that never appears falls back to Chrome as this o
   const resolver = resolverFor(
     noWindow,
     panes,
-    // Nothing listens on port 1, so the Chrome open fails without reaching a real browser.
     async () => ({ chromeEndpoint: 'http://127.0.0.1:1' }),
     vault,
   );

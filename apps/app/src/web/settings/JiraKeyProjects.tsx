@@ -40,9 +40,6 @@ type KeyWorkflowProps = {
   onChange: (id: string) => void;
 };
 
-// The workflow a key's tickets follow. The Jira page's own Workflow card maps statuses, so the
-// picker's name says it's this key's tickets'; a workflow since removed shows as the default, which
-// its tickets follow.
 const KeyWorkflow: FC<KeyWorkflowProps> = ({ projectKey, choices, picked, disabled, onChange }) => (
   <Select
     className="jira-key-workflow"

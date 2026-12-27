@@ -20,8 +20,6 @@ export const AuthGate: FC<AuthGateProps> = ({ children, pending }) => {
 
   if (session.isPending) return pending ?? <StartupLoading label="Connecting to Visor" />;
 
-  // A failed check after signing in is the network or a restarting backend, not a sign-out, so the
-  // app stays up and its streams keep reconnecting.
   if (session.error && !session.data) {
     return (
       <main className="connection-error">

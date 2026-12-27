@@ -27,7 +27,6 @@ type PagesProps = {
   onLayout: (layout: FrameLayout, text: string) => void;
 };
 
-// Each page by its place, which is all a page is, and whether its tab centers it.
 const items = (tab: FrameScreen) =>
   tab.pages.map((page, at) => ({ id: String(at), at, cards: page.cards, center: tab.center }));
 

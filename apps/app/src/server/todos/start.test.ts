@@ -429,14 +429,11 @@ it("Start reads a skill in text the owner wrote, and sends an agent's text word 
     }),
   );
 
-  // The owner's names the skill and the workflow; the agent's names neither, only says them.
   expect(owned?.description).toContain('Tidy every file you touch.');
   expect(owned?.workflow).toBe('research-only');
   expect(literal?.description).toBe(`${text.title}\n\n${text.notes}`);
   expect(literal).not.toHaveProperty('workflow');
 
-  // Writing it back whole, as linking a chat does, keeps the text the agent's; rewriting it in the
-  // app makes it the owner's.
   const current = (await app.todos.findTodos([agents.id], owner)).items[0];
 
   const write = (title: string) =>
@@ -697,7 +694,6 @@ it("a todo in main's stored shape reads, edits, answers its progress and starts"
   const board = 'todo-12345678-1234-4234-8234-123456789abd';
   const at = '2026-11-01T09:00:00.000Z';
 
-  // Main's shape: no `started` or `ownerWrote`; one local task on another instance.
   await app.root.commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, app.root.id);
 
@@ -929,8 +925,6 @@ it('a full record of deleted todos makes room from finished runs, never one stil
   expect(gone).not.toContain(fake(1));
   expect(gone.at(-1)).toBe(last.todo.id);
 
-  // With the few oldest all still going, nothing goes: they move back, and the next delete looks
-  // at others.
   await app.root.commit(async (tx) => {
     const doc = await tx.doc(TodoListDoc, app.root.id);
 

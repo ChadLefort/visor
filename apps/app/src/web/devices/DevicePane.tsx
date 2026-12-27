@@ -165,8 +165,6 @@ const BootPrompt: FC<{ device: Device }> = ({ device }) => {
   );
 };
 
-// An input that didn't reach the device says so in a toast. Every one it raised goes once later
-// input gets there, or when the pane moves to another device or closes.
 const inputReport = (device: Device) => {
   const shown = new Set<string>();
 
@@ -232,7 +230,6 @@ const DeviceBody: FC<BodyProps> = ({ devices, device, send }) => {
   if (!list) {
     return (
       <DeviceShell shape={shape}>
-        {/* Waits a beat like other skeletons, since the list is usually quick. */}
         <ScreenBones delay>
           <DeviceMessage title="Finding devices…" />
         </ScreenBones>

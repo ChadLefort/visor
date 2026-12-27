@@ -21,7 +21,6 @@ afterEach(removeRepos);
 const LINES = Array.from({ length: 30 }, (_, at) => `line ${at + 1}`);
 const text = (lines: string[]) => `${lines.join('\n')}\n`;
 
-// A tracked file changed in two places far enough apart to make two hunks.
 const twoHunks = async () => {
   const { root, path } = await makeRepo({ 'notes.txt': text(LINES), '.gitignore': 'secret.env\n' });
 

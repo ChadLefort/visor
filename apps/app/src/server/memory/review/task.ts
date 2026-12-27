@@ -48,10 +48,6 @@ export type MemoryReviewDependencies = {
   gate: AutomaticRunGate;
 };
 
-/**
- * `force` is Review now: its first review skips the gate and checks memories that haven't changed,
- * and the schedule carries on after it while the review is on.
- */
 type ReviewInput = { revision: number; at: number; force?: boolean };
 
 type Pending = ReviewMemory & { chat: string; giveUp: number };
@@ -104,7 +100,6 @@ const finish = ({ runtime, context, input }: Run, run: MemoryReviewRun) =>
 
     recordRun(state, run);
 
-    // A review that replaced this one mid-run is still checking entries.
     if (state.review.running === input.revision) delete state.review.running;
 
     const settings = currentSettings(state.review, input);
@@ -203,7 +198,6 @@ const startNext = async (run: Run, review: Review) => {
   const state = await read(run);
   const settings = state?.review.settings;
 
-  // A save or Review now replaced this review: the next one checks what's left.
   if (state?.review.revision !== run.input.revision) return endRun(run, review);
 
   if (!state?.review.owner || !settings) {
@@ -245,7 +239,6 @@ const turnOf = async (dependencies: MemoryReviewDependencies, chat: string) => {
   }
 };
 
-// Records the memory's verdicts against its entries as sent, never the file as it is now.
 const record = (
   { runtime, context }: Run,
   { pending, ...review }: Review & { pending: Pending },
@@ -281,7 +274,6 @@ const collect = async (run: Run, review: Review & { pending: Pending }) => {
   if (turn === 'gone') return passOver(run, review, `The review chat for ${pending.name} is gone.`);
 
   if (!turn || !turnFinished(turn)) {
-    // Waits for the chat to settle without committing meanwhile, then looks again shortly.
     if (runtime.now() < pending.giveUp) {
       const idle = await dependencies.waitForIdle(
         pending.chat,

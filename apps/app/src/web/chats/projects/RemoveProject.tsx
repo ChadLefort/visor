@@ -34,6 +34,5 @@ const ConfirmRemove: FC<{ project: Project; onClose: () => void }> = ({ project,
   );
 };
 
-// Mounted per removal, so a failed one's error doesn't greet the next.
 export const RemoveProject: FC<RemoveProjectProps> = ({ project, onClose }) =>
   project && <ConfirmRemove project={project} onClose={onClose} />;

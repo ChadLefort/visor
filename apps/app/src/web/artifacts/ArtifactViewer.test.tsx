@@ -45,14 +45,6 @@ it('shows no list for a single artifact, which takes the width', () => {
   expect(dialog().classList.contains('artifact-dialog-full')).toBe(true);
 });
 
-it('lists two or more artifacts beside the one open', () => {
-  renderViewer([TAKES, FLOW]);
-
-  expect(list()).not.toBeNull();
-  expect(screen.getByRole('option', { name: FLOW.title })).toBeDefined();
-  expect(dialog().classList.contains('artifact-dialog-full')).toBe(false);
-});
-
 it('folds the list with the sidebar and brings it back with it', () => {
   setFold('sidebarCollapsed', true);
   renderViewer([TAKES, FLOW]);

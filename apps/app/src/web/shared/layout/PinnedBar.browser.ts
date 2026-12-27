@@ -137,7 +137,6 @@ test("Settings' save bar steps aside for a field while the keyboard is up, and c
   await address.fill('http://visor.example:5400');
   await expect(bar).toBeVisible();
 
-  // The Settings fixture doesn't follow the visual viewport, so the keyboard is marked by hand.
   await page.setViewportSize({ width: 390, height: 420 });
   await page.evaluate(() => {
     document.documentElement.dataset.keyboard = '';

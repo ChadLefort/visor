@@ -25,10 +25,6 @@ export const linkOptions = queryOptions({
   staleTime: 60_000,
 });
 
-/**
- * Whether an address is this instance's or another member of its link. Visor opens nothing else,
- * whatever another instance names.
- */
 export const useIsLinked = () => {
   const view = useQuery(linkOptions).data;
 
@@ -73,7 +69,6 @@ export const useRestartLinkedBackends = (self: string) => {
   return { ...restart, progress };
 };
 
-// The group decides the instance list, so Settings reads again after any change to it.
 const useLinkChange = <Input, Output>(send: (input: Input) => Promise<Output>) => {
   const client = useQueryClient();
 

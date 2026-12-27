@@ -35,7 +35,6 @@ export const useFieldVim = (enabled: boolean, keys: FieldKeys) => {
 
         setVim(module.fieldVim({ mode: setMode, pending: setPending, keys: latestKeys(latest) }));
       })
-      // An app update can take the old chunk away, and the box works without Vim until a reload.
       .catch(() => {});
 
     return () => {

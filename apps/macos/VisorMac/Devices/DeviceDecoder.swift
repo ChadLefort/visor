@@ -2,7 +2,6 @@ import CoreMedia
 import VideoToolbox
 import VisorKit
 
-/// Turns a device's records into pictures away from the main thread, in the order they came.
 actor DeviceDecoder {
   enum Output: Sendable {
     case size(CGSize)

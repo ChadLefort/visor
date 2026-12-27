@@ -53,7 +53,6 @@ export const requestUsage = (
 
       if (accepted) offered = true;
 
-      // A late or second offer is turned down, but its rejection is still caught.
       void Promise.resolve(result).then(
         (value) => accepted && finish(value),
         () => accepted && finish(unavailable('protocol-error')),

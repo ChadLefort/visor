@@ -2,7 +2,6 @@ import * as z from 'zod/mini';
 
 export const FRAME_APP_PACKAGE = 'com.visor.frame';
 
-/** The largest APK Visor takes. The frame's is about 2 MB. */
 export const FRAME_APK_MAX_BYTES = 64 * 1024 * 1024;
 
 export const FRAME_UPDATE_EVENT = 'update';

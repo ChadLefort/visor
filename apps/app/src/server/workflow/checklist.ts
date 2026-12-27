@@ -80,7 +80,6 @@ export const checklistTool = defineTool({
   }),
   replay: 'safe',
   execute: async (args, api, context) => {
-    // A subagent's list is its own, so its primary's, which the owner's panel shows, stays whole.
     const subagent = (await readOwner(api, api.conversationId, context)) !== api.conversationId;
 
     const kept = await api.commit(async (tx) => {

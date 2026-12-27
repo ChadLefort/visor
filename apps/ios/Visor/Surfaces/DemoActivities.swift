@@ -42,7 +42,6 @@
         for activity in Activity<VisorActivityAttributes>.activities {
           await activity.end(nil, dismissalPolicy: .immediate)
         }
-        // An Ask Visor demo another tour left would take the island.
         for activity in Activity<VoiceActivityAttributes>.activities {
           await activity.end(nil, dismissalPolicy: .immediate)
         }

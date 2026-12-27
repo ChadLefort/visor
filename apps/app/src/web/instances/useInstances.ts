@@ -118,7 +118,6 @@ const choice = (instance: Instance, here: string) => ({
   local: isLoopbackHost(new URL(instance.url).hostname),
 });
 
-// The server checks the others, since this page may only reach its own.
 const useOnline = (enabled: boolean) =>
   useQuery({
     queryKey: INSTANCE_STATUS_KEY,
@@ -218,7 +217,6 @@ export const useInstanceAvailability = () => {
   };
 };
 
-// Re-check before switching in case it went down; the host frame checks for framed pages.
 const answers = async (url: string) => {
   if (url === window.location.origin || isLoopbackHost(new URL(url).hostname)) return true;
 
@@ -284,7 +282,6 @@ const resolveOpening = async (
 
 const homeOf = <T>(instances: readonly T[]) => instances[0];
 
-/** The window reaches this Mac on loopback while the others know it by its shared address, so it goes by its name. */
 const desktopInstanceUrl = (
   instances: readonly Pick<Instance, 'name' | 'url'>[],
   url: string,

@@ -38,8 +38,6 @@ struct LinkedChats: View {
 
   private enum Through { case link, fixed }
 
-  // A Jira run is its ticket, and a finished stacked part's pull request is its history, so neither
-  // can come off; anything else points at it through a link.
   private static func through(_ item: Ticket, _ target: Target) -> Through? {
     switch target {
     case .pull(let url):

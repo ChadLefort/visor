@@ -19,7 +19,6 @@ export type ComposerFiles = {
   onChange: Dispatch<SetStateAction<UploadedFile[]>>;
 };
 
-// Pictures go with the message for Visor to see; other files are saved for it to read from disk.
 const splitFiles = (list: File[], images?: ComposerImages, files?: ComposerFiles) => {
   const picture = (file: File) => Boolean(images) && IMAGE_TYPES.some((type) => type === file.type);
 
@@ -44,7 +43,6 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
     try {
       const read = await Promise.all(files.slice(0, room).map(readImage));
 
-      // Another attach may have finished during the reads, so this adds to the latest list.
       images.onChange((current) => [...current, ...read].slice(0, MAX_IMAGES));
 
       if (files.length > room) fail(IMAGE_PROBLEMS.count);
@@ -54,7 +52,6 @@ const useImageAttach = (images: ComposerImages | undefined, fail: (message: stri
   };
 };
 
-// A saved file keeps the key its chip had while uploading, so the chip doesn't mount again.
 const chipKeys = new WeakMap<UploadedFile, string>();
 
 const useFileUpload = (files: ComposerFiles | undefined, fail: (message: string) => void) => {

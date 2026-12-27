@@ -42,7 +42,6 @@ export const configureLogging = memoPromise(
   { cacheErrors: true },
 );
 
-/** A command's failure: the cause goes to the redacted log, the person reads `message`. */
 export const reportCommandFailure = async (command: string, message: string, error: unknown) => {
   await configureLogging();
   getLogger(['visor', 'command', command]).error('{error}', { error });

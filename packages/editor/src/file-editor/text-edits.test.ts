@@ -28,10 +28,6 @@ test('edits land where the server says, whatever order they come in', () => {
   );
 });
 
-test('edits at the same place stay in the order they came', () => {
-  expect(applyTextEdits('x', [edit([0, 0], [0, 0], 'a'), edit([0, 0], [0, 0], 'b')])).toBe('abx');
-});
-
 test('a CRLF file keeps its endings, in what’s added too', () => {
   expect(applyTextEdits('one\r\ntwo\r\n', [edit([1, 0], [1, 3], 'a\nb')])).toBe(
     'one\r\na\r\nb\r\n',

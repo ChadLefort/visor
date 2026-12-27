@@ -10,7 +10,6 @@ export const useDesktopMenu = () => {
   const bridge = useDesktopBridge();
 
   useEffect(() => {
-    // The menus take every ⌘ key, so key hints show them as the menus do.
     setDesktopKeys(Boolean(bridge));
 
     return bridge?.onMenu((action) => {

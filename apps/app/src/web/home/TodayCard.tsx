@@ -35,8 +35,6 @@ type TodayCardProps = {
 };
 
 export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }) => {
-  // The crons that ran keep up to two rows and events fill the rest, but what's still to come keeps
-  // a row when there's any, however short the card.
   const rows = rowsThatFit(useHomeCardSize(), 'line');
   const ran = crons.slice(0, Math.min(CRONS, events.length ? rows - 1 : rows));
   const waiting = loading && !events.length;
@@ -66,7 +64,6 @@ export const TodayCard: FC<TodayCardProps> = ({ events, crons, loading = false }
           </li>
         ))}
       </ul>
-      {/* Crons that already ran stay above it; it fills what's left of the card. */}
       {!events.length && !waiting && (
         <HomeEmpty
           icon={CalendarCheck}

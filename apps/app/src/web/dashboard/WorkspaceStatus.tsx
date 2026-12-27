@@ -25,7 +25,6 @@ const DOWN_LABELS = { reconnecting: 'Reconnecting...', offline: 'Offline, retryi
 
 type ConnectionStateProps = { connection: ReturnType<typeof useEventStream> };
 
-// Says nothing new for a moment's drop; the page polls meanwhile, so nothing is lost.
 const connectionLabel = (
   health: ConnectionHealth,
   connection: ConnectionStateProps['connection'],
@@ -46,7 +45,6 @@ const ConnectionState: FC<ConnectionStateProps> = ({ connection }) => {
   );
 };
 
-/** Phones have no room in the top bar, so a drop that lasts floats over it instead of moving the page. */
 export const ConnectionPill: FC = () => {
   const health = useConnectionHealth();
 
@@ -79,7 +77,6 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
   return (
     <div className="topbar-actions" data-topbar-actions>
       <ConnectionState connection={connection} />
-      {/* Phones have no ⌘P, so the palette gets a button, and a pull down the top bar. */}
       <IconButton
         label="Command palette"
         className="mobile-palette-trigger"
@@ -102,7 +99,6 @@ export const WorkspaceActions: FC<WorkspaceActionsProps> = ({
 type SummaryBadgeProps = {
   icon: LucideIcon;
   label: string;
-  /** The label's plural ending, kept in place but unseen for one, so the chip never changes width. */
   plural?: string;
   loaded: boolean;
 } & ({ title: string; items: AttentionItem[] } | { needs: Need[] });
@@ -113,7 +109,6 @@ const SummaryBadge: FC<SummaryBadgeProps> = ({ icon: Icon, label, plural, loaded
   const content = (
     <>
       <Icon size={17} />
-      {/* Until the first load, a count would read as a real zero, so it holds its place. */}
       <strong>{loaded ? count : <Bone width="1ch" />}</strong>
       <span>
         {label}
@@ -161,7 +156,6 @@ export const DevelopmentOverview = ({ dashboard }: { dashboard?: Dashboard }) =>
         items={working}
       />
       <SummaryBadge icon={ShieldCheck} label="need you" loaded={Boolean(dashboard)} needs={needs} />
-      {/* Only a server that watches Jira says so; one that doesn't has nothing to show. */}
       {jira?.enabled && (
         <div className="jira-summary">
           <GitBranch size={17} />

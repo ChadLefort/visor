@@ -17,7 +17,6 @@ import type { CalendarItem } from './calendar-items';
 import { useCalendarEvent, useCalendarEvents, useCalendars, usePlannedItems } from './hooks';
 import { useReadable } from './useReadable';
 
-// Phones show the agenda unless asked for the month; they have no week view.
 const calendarView = (view: CalendarView | undefined, mobile: boolean): CalendarView =>
   mobile ? (view === 'month' ? 'month' : 'agenda') : (view ?? 'month');
 

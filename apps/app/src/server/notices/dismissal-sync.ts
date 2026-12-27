@@ -264,7 +264,6 @@ export const createDismissalSync = (
 ) => {
   const refused = new Map<string, string>();
 
-  // Stamp pre-link dismissals with this instance's address before sharing them with peers.
   const claim = async () => {
     const self = peers.self();
 

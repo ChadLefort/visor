@@ -6,7 +6,6 @@ type DemoStep = { name: string; conclusion: string; lines: string[] };
 
 export type DemoJob = { name: string; steps: DemoStep[] };
 
-// Each step gets its own ten seconds, so the real log reader puts every line under its step.
 const at = (step: number, second: number) =>
   new Date(Date.UTC(2026, 9, 20, 10, 0, step * 10 + second)).toISOString();
 

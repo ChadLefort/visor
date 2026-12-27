@@ -31,8 +31,6 @@ export const allCouncilsOptions = () =>
     staleTime: 60_000,
   });
 
-// Each answer is the conversation's councils as they stand, which the open conversation shows at
-// once.
 const useShowCouncil = (key: string) => {
   const client = useQueryClient();
 

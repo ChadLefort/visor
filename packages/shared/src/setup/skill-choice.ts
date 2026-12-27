@@ -1,6 +1,5 @@
 import type { SkillCheck } from './setup';
 
-// A skill's description opens with what it does; the rest tells agents when to use it.
 export const skillSummary = (description: string) =>
   /^.+?[.!?](?=\s|$)/s.exec(description)?.[0] ?? description;
 

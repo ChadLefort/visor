@@ -12,7 +12,6 @@ import { watchDirectoryChanges } from './directory-changes';
 import { OpenInPi } from './OpenInPi';
 import { SideChats } from './SideChats';
 
-// Comments and previews bring the Markdown renderer, so the Code route preloads them.
 const CommentEditor = preloadable(() =>
   import('./EditorHostParts').then((module) => module.CommentEditor),
 );

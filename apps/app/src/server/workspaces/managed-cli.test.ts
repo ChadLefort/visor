@@ -15,7 +15,6 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-// A stand-in CLI that records its arguments and stdin, then prints the given reply.
 const fakeCli = async (reply: string) => {
   const path = join(directory, 'cli');
 
@@ -77,7 +76,6 @@ test('asks visor which provider serves a repository, since visor decides', async
   expect(await Bun.file(join(directory, 'args')).text()).toBe('managed provider\n');
   expect(await Bun.file(join(directory, 'stdin')).json()).toEqual({ sourceRepo: '/repo' });
 
-  // An older visor without the command refuses it.
   const older = await fakeCli('{"ok":false,"error":"Usage: managed <services|prepare>"}');
 
   await expect(managedProvider('/repo', older)).rejects.toThrow(ManagedError);

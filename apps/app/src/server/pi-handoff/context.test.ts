@@ -248,7 +248,6 @@ it('discloses existing compaction scope and rejects credential-shaped, oversized
       ).toContain('Pi fork');
     }
 
-    // A real token that starts with a word and a dot still blocks.
     for (const content of [
       'MAPBOX_ACCESS_TOKEN=sk.eyJ1IjoiZml4dHVyZSJ9.fixture',
       'Cookie: connect.sid=s%3Afixture-session-value',

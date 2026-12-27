@@ -134,7 +134,6 @@ export const createHomeAssistantClient = (
 
       return Boolean(url && token);
     },
-    // The Connectors page waits on this, so a home that's down fails fast.
     info: cachedHomeInfo(config, () =>
       call('/api/config', HomeInfoSchema, { signal: AbortSignal.timeout(5000) }),
     ),

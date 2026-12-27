@@ -3,7 +3,6 @@ import { readable } from './check-output';
 import { report, STAGES, summary } from './check-stages';
 import type { Result, Stage } from './check-stages';
 
-// Stdout and stderr share one pipe so their lines keep the order the stage wrote them in.
 const run = async (stage: Stage): Promise<Result> => {
   const started = performance.now();
 

@@ -11,9 +11,6 @@ import { modelCatalogKey } from '~/web/data/query-keys';
 
 import { useModelCatalog, useModelFavorites } from './queries';
 
-// The star itself sits in the picker's grid, which happy-dom can't focus into, so the picker's own
-// star is pressed in ModelPicker.browser.ts and this drives the same hook from a plain button.
-
 const glados: ModelOption = {
   provider: 'aperture',
   id: 'glados',
@@ -128,7 +125,6 @@ it('stars at once, and once saved writes the favorites into each list by its own
   expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('PROJ-2'))).toEqual(
     catalog([wheatley], []),
   );
-  // One that leaves it out, though a chat there still uses it, keeps its star.
   expect(queryClient.getQueryData<ModelCatalog>(modelCatalogKey('PROJ-3'))).toEqual({
     ...catalog([wheatley], ['aperture/glados']),
     hidden: [glados],

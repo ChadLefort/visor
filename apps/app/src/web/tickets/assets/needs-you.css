@@ -14,7 +14,6 @@
   color: var(--blue);
 }
 
-/* Show dismissed lists what's hidden under Needs you as its own rows, muted, mark and all. */
 .dismissed-need,
 .dismissed-need .needs-you-mark {
   color: var(--muted);

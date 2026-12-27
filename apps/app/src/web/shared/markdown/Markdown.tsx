@@ -27,12 +27,9 @@ export type MentionChipProps = { token?: string; file?: string; children?: React
 type MarkdownProps = {
   text: string;
   highlightCode?: boolean;
-  /** GitHub comments mix in HTML tables and details; it renders through GitHub's sanitizer schema. */
   html?: boolean;
-  /** GitHub attachments resolve through that pull request's authenticated API read. */
   imagePolicy?: React.ComponentProps<typeof MarkdownImageProvider>['policy'];
   breaks?: boolean;
-  /** Still arriving: an empty heading, quote or list item stays hidden and the cursor's mark draws as the cursor. */
   streaming?: boolean;
   mentions?: { files: readonly string[]; Chip: React.FC<MentionChipProps> };
   className?: string;
@@ -67,8 +64,6 @@ const codeText = (children: React.ReactNode) =>
     .map((child) => (typeof child === 'string' || typeof child === 'number' ? String(child) : ''))
     .join('');
 
-// Fenced code uses the same highlighter and theme as tool output; GitHub HTML's unlabelled `<pre>`
-// is the block that spans lines without a language class.
 const HIGHLIGHTED_CODE = {
   pre: ({ children }: React.ComponentProps<'pre'>) => <>{children}</>,
   code: ({ className, children }: CodeProps) => {
@@ -146,7 +141,6 @@ const STREAMING_CURSOR = {
   a: ({ href, children }: React.ComponentProps<'a'>) => (
     <MarkdownLink href={href && withoutCursor(href)}>{marked(children)}</MarkdownLink>
   ),
-  // The cursor goes after the code, so what's in it stays as written.
   code: ({ className, children }: CodeProps) => {
     const text = codeText(children);
 

@@ -194,7 +194,6 @@ const PaletteContent: FC<PaletteContentProps> = ({ close, autoFocus }) => {
   const { contains } = useFilter({ sensitivity: 'base' });
   const keys = usePickerKeys({ onClose: close });
 
-  // Jira and GitHub already matched the query, perhaps on text the row doesn't show.
   const allEntries = sections.flatMap((section) => section.entries);
 
   const entries = query

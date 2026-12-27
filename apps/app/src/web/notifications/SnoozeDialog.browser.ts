@@ -10,7 +10,6 @@ test.use({
 
 const DATE = 'input[type="datetime-local"]';
 
-// A sheet that has finished sliding in, sits on the screen's bottom edge and takes input.
 const sheetReady = async (page: Page) => {
   await expect(
     page.locator('.bottom-sheet-overlay[data-expanded]:not([data-entering]) .bottom-sheet-content'),

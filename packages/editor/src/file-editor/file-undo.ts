@@ -26,7 +26,6 @@ export const undoFileEdits = async (session: FileSession) => {
   if (view.state.doc.eq(undo.after) && !undo.after.eq(undo.before)) {
     view.dispatch({ changes: lineChanges(undo.after, undo.before) });
 
-    // Exactly as it was, so without the formatter this time.
     if (undo.wasSaved) await saveFile(session, false, false);
   }
 

@@ -4,11 +4,6 @@ import type { FrameCard, FrameEntity, FrameScreen } from '@visor/frame-shared/wi
 
 import { cardArea } from '../data/layout';
 
-/**
- * A tab's pages as the frame shows them: the owner's as designed, or with a room picked its entity
- * and camera cards from every page, packed in order from the top left, onto more pages if they
- * spill. Weather, lists and the clock wait for All.
- */
 export const shownPages = (
   screen: Pick<FrameScreen, 'pages'>,
   area: string | undefined,
@@ -24,10 +19,6 @@ export const shownPages = (
 
 type Place = { tab: number; page: number };
 
-/**
- * Where a swipe goes: the next or previous page; past a tab's last page, the next tab's first;
- * before its first, the previous tab's last. Nothing past the first or last tab.
- */
 export const swipeTo = (counts: readonly number[], at: Place, direction: 1 | -1) => {
   const page = at.page + direction;
 

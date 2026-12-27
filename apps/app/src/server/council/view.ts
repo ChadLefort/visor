@@ -1,6 +1,3 @@
-// The councils as the owner sees them, read in a commit. A run whose coordinator ended without
-// closing it, as one that faulted does, also loses its workers' worktrees here: nothing of that run
-// runs any more to remove them.
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 
 import { orphanedRuns, readPublicCouncil, worksOnItsOwn } from './coordinator';

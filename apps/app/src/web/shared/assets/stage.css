@@ -39,8 +39,6 @@
   --stage: var(--stage-stopped);
 }
 
-/* A status in its stage's color, a dot before its name, inline or as a soft badge: a Jira ticket's
-   lane and a pull request's state are drawn the same way, so either reads beside the other. */
 .status-label {
   display: inline-flex;
   align-items: center;

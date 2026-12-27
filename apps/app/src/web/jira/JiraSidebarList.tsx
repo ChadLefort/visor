@@ -64,11 +64,9 @@ const useJiraSidebar = (handoffs: NeedsYouItem[]) => {
     (a, b) => statusOrder(lanes, a.id) - statusOrder(lanes, b.id),
   );
 
-  // A status none of your issues has any more lets go, so the list never sticks empty.
   const chosen = status.filter((id) => statuses.some((option) => option.id === id));
   const wanted = new Set(chosen);
 
-  // Unsearched, My tickets is what's still active and not already under Needs you.
   const active = (issue: JiraIssue) => !actions.has(issue.key) && isActiveIssue(issue, lanes);
 
   const visible = typed.filter((issue) =>
@@ -104,8 +102,6 @@ const TicketRow: FC<TicketRowProps> = ({ issue, selected, waiting, onNavigate })
         header={
           <>
             <span className="mono">{issue.key}</span>
-            {/* Compact rows have no room for the badge, so a Jira icon in the status's color stands
-        in front of the key, like a pull request's; the name is in the tooltip. */}
             <span
               className="jira-ticket-mark"
               data-stage={statusStage(issue.status, board, issue.statusCategory)}

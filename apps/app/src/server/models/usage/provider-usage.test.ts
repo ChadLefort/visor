@@ -235,7 +235,6 @@ const restartTests = () => {
     const dir = await usageDirectory();
     const cacheFile = join(dir, 'provider-usage.json');
 
-    // How readings were saved while a provider could have several accounts.
     await writeFile(
       cacheFile,
       JSON.stringify({
@@ -534,7 +533,6 @@ const expectFamilyLabel = (provider: string, ready: ProviderUsageSnapshot) => {
   if (provider === 'anthropic') {
     expect(ready.account?.label).toBe('Anthropic');
 
-    // Claude Code's login is its own family, never an Anthropic account.
     const claudeCode = ready.account && { ...ready.account, label: 'Claude Code' };
 
     expect(validSnapshot({ ...ready, account: claudeCode })).toBe(false);

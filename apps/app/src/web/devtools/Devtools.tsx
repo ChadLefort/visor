@@ -7,7 +7,6 @@ import type { FC } from 'react';
 
 export const Devtools: FC = () => (
   <TanStackDevtools
-    // Its button sits over the composer's corner, so it stays hidden until the pointer finds it.
     config={{ hideUntilHover: true }}
     plugins={[
       { name: 'TanStack Query', render: <ReactQueryDevtoolsPanel /> },

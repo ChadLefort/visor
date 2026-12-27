@@ -13,7 +13,6 @@ import type { Descriptor, Group } from './group-document';
 import { SigningKeysSchema } from './signing';
 import type { SigningKeys } from './signing';
 
-/** `sync` lives only in the link config and has no separate FieldStore. */
 export const FIELDS = [
   'name',
   'photo',

@@ -115,7 +115,6 @@ const TAP_MS = 50;
 
 const SWIPE_STEPS = 12;
 
-// A finger moves over time, so a swipe's points go a frame apart rather than all at once.
 const SWIPE_STEP_MS = 16;
 
 const swipeMoves = (from: ScreenPoint, to: ScreenPoint): DeviceInput[] =>

@@ -11,8 +11,6 @@ public struct SearchRules: Decodable, Sendable {
   public static var mentionPause: Duration { .milliseconds(Contract.shared.search.mentionWaitMs) }
 }
 
-/// What the link picker asks the server for, as the web's `useLinkSearch` does. Each search costs a
-/// Jira request or a gh process, so it waits for a pause and a few letters, as the palette's does.
 public enum LinkSearch {
   public static var pause: Duration { .milliseconds(Contract.shared.search.waitMs) }
   static var least: Int { Contract.shared.search.min }

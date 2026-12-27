@@ -60,7 +60,6 @@ const signedOut = async (response: Response) => {
   return body.success && body.data.error?.toLowerCase() === 'invalid_grant';
 };
 
-// Compare and save: when Claude Code changed its login meanwhile, the one on disk wins.
 const saveRefresh = (
   path: string,
   used: Credentials,
@@ -111,7 +110,6 @@ const refreshUnderLock = async (
 
   if (!stored) return 'sign-in-required';
 
-  // Claude Code or another reader got here first.
   if (stored.claudeAiOauth.accessToken !== usedToken) return toLogin(stored);
 
   const refreshToken = stored.claudeAiOauth.refreshToken;
@@ -155,11 +153,6 @@ const running = new Map<string, Promise<ClaudeCodeRefresh>>();
 export const claudeCodeLoginExpiresSoon = (expiresAt: number, now = Date.now()) =>
   expiresAt > 0 && expiresAt <= now + REFRESH_WINDOW_MS;
 
-/**
- * Refreshes Claude Code's credentials file and writes the rotated tokens back in its own shape.
- * Gives the login to use, `'sign-in-required'` when it's gone for good, or null when the refresh
- * failed and may work later. Never touches the macOS Keychain.
- */
 export const refreshClaudeCodeLogin = (usedToken: string, options: UsageRequestOptions = {}) => {
   const path = claudeCodeCredentialsPath();
   const pending = running.get(path);

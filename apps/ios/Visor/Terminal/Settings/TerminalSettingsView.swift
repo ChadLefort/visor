@@ -79,7 +79,6 @@ struct TerminalSettingsView: View {
     .pageTitle("Terminal")
   }
 
-  // A Visor without the count leaves it blank rather than raising an error over a settings page.
   private func loadUploads() async {
     uploads = try? await app.client?.terminalUploads()
   }

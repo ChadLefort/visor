@@ -36,7 +36,6 @@ const chatPull = (item: Ticket) => {
   return pull && `${pull.owner}/${pull.repo}#${pull.number}`;
 };
 
-// Only what's done with the owner for now; `autoArchive` checks again.
 const candidates = (items: readonly Ticket[]) =>
   items.filter(
     (item) =>
@@ -80,8 +79,6 @@ const shippedReasons = (
     const [key, ...others] = jiraKeys(item);
     const issue = key ? keyed.get(key) : undefined;
 
-    // A chat about several tickets waits until each the board lists has shipped. One it doesn't
-    // list, like a sub-task or another project's ticket, can't hold it back for good.
     const done = (ticket: JiraIssue | undefined) => ticket !== undefined && shipped(board, ticket);
     const unlisted = (other: string) => !keyed.has(other);
 
@@ -110,9 +107,7 @@ const failed = (error: unknown) => {
   return undefined;
 };
 
-/** Archives conversations whose ticket or pull request shipped, with no app open. */
 export const createShippedArchive = ({ dashboard, work, merged, archive }: ShippedSources) => {
-  // Kept per set of pull requests that left the open list, so a new one is looked up at once.
   const settled = createPromiseCache<string, GithubPulls>({
     ttlMs: QUERY_TIMING.githubClosedPulls.fresh,
   });

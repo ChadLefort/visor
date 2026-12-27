@@ -36,7 +36,6 @@ export const useDesktopBrowserSync = (
   dashboard?: Dashboard,
 ) => {
   const client = useQueryClient();
-  // The dashboard lists only open work, so only the backend's board can say a conversation is gone.
   const profileKeys = useOwnProfileKeys();
   const gone = useGoneConversations(desktop ? profileKeys : []);
 
@@ -46,7 +45,6 @@ export const useDesktopBrowserSync = (
     syncDesktopBrowsers(
       conversationsOf(dashboard),
       viewHandlers(client),
-      // A refused project keeps its sign-ins until the owner removes it.
       [...(dashboard.projects ?? []), ...(dashboard.refusedProjects ?? [])].map(({ path }) => path),
       gone,
       elsewhere,

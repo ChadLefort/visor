@@ -75,7 +75,6 @@ import Testing
   #expect(RexKeys.display(["ctrl+b", "shift++"]) == "ctrl b, +")
 }
 
-/// The bodies `packages/shared/src/rex/rex.test.ts` checks the server keeps whole.
 private struct RexBodies: Decodable {
   let block: String
   let sent: [JSONValue]
@@ -139,7 +138,6 @@ private func action(_ body: JSONValue) throws -> RexAction {
 
   #expect(RexDropSide(nearest: CGPoint(x: 20, y: 30), in: row) == .left)
   #expect(RexDropSide(nearest: CGPoint(x: 340, y: 30), in: row) == .right)
-  // Measured as fractions, so a wide row's top and bottom halves aren't lost to its sides.
   #expect(RexDropSide(nearest: CGPoint(x: 180, y: 5), in: row) == .top)
   #expect(RexDropSide(nearest: CGPoint(x: 180, y: 55), in: row) == .bottom)
   #expect(RexDropSide(nearest: CGPoint(x: 100, y: 30), in: .zero) == .left)

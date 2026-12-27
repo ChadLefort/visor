@@ -37,6 +37,5 @@ test('one status reads plainly in a link, several as a list, and both come back'
   expect(jiraSearch(defaultParseSearch(several))).toEqual({
     status: ['In Progress', 'In Review'],
   });
-  // Older links wrote even one person as a list, and still open.
   expect(jiraSearch(defaultParseSearch('?people=%5B%22owner%22%5D'))).toEqual({ people: 'owner' });
 });

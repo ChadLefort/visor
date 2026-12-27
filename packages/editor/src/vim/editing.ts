@@ -26,7 +26,6 @@ const toggleComments: VimOperator = (cm, _args, _ranges, oldAnchor) => {
   return { ...oldAnchor, ch: Math.min(oldAnchor.ch, last) };
 };
 
-// All at once, so a count is one step to undo. A count can run out of file partway.
 const moveLines = (view: EditorView, down: boolean, count: number) => {
   const move = down ? moveLineDown : moveLineUp;
   let { state } = view;

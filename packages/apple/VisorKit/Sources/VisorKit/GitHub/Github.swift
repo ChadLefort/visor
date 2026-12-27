@@ -13,7 +13,6 @@ public enum GithubCheckState: String, OpenEnum, Sendable, CaseIterable {
 
   private var words: Words? { Contract.shared.checkStates[rawValue] }
 
-  /// Failing first, then running, so a summary never hides a problem.
   public var order: Int { words?.order ?? 0 }
 
   public var label: String { words?.label ?? rawValue }

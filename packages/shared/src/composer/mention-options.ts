@@ -31,14 +31,12 @@ export type MentionOption =
       insert: string;
       levelsNext?: true;
     })
-  /** Leaves the subagent before it on the model it runs on anyway, which `model` names. */
   | { kind: 'own-model'; model: string; insert: string };
 
 export type MentionItem = MentionOption | Extract<Mention, { kind: 'file' }>;
 
 const MAX_MODELS = 8;
 
-// Letters and digits only, so `opus-5.5` finds Claude Opus 5.5 by its name or its id.
 const squash = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]+/gu, '');
 
 const pathOf = (model: ModelOption) => modelReference(model.provider, model.id);
@@ -57,7 +55,6 @@ const levelRows = (model: ModelOption, prefix?: string) => [
     .map((level) => modelRow(model, level)),
 ];
 
-// Each squashed apart, so a query can't run from one into the next.
 const searchText = (...texts: string[]) => texts.map(squash).join(' ');
 
 const modelOptions = (models: readonly ModelOption[], wanted: string, level?: string) => {

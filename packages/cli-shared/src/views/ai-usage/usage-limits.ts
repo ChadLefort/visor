@@ -34,7 +34,6 @@ const usageNote = (result: ProviderResult): UsageNote | undefined => {
     : undefined;
 };
 
-/** The lines under a provider's windows: that its limits are stale, then any other note. */
 export const usageNotes = (result: ProviderResult, now = Date.now()): UsageNote[] => {
   const note = usageNote(result);
 

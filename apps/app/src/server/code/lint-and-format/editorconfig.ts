@@ -78,8 +78,6 @@ const readConfig = async (root: string, dir: string) => {
 
     return { stamp, contents };
   } catch {
-    // Missing or unreadable EditorConfig leaves the editor's defaults in effect.
-
     return { stamp: '-', contents: undefined };
   }
 };

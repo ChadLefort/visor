@@ -101,7 +101,6 @@ class FitColumn(context: Context, ui: Ui, gap: Float, private val spread: Boolea
 interface CardView {
   val view: View
 
-  /** Over the photos, the view the owner's panel is the ground of, which the blur goes under. */
   val ground: View get() = view
 
   fun bind(now: Long)

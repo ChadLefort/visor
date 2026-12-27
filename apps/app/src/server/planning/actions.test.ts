@@ -68,7 +68,6 @@ test('an admitted chat links once, inside its own commit', async () => {
     conversationKeys: [key],
   });
 
-  // A commit that fails after linking leaves nothing behind.
   await expect(
     f.root.commit(async (tx) => {
       await f.planning.linkAdmittedChat(source)(tx, chatKey());

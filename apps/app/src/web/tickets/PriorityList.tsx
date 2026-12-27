@@ -41,7 +41,6 @@ type PriorityListProps = {
   selected: string;
   onSelect: (key: string) => void;
   onNavigate?: () => void;
-  /** Needs you as it last settled, held while a read it lists from is still coming, so bones keep the rows and buttons in place. */
   pending?: NeedsShape;
 };
 

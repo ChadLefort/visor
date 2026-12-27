@@ -1,4 +1,3 @@
-// In a real browser: the Code view's editor keeps its agent keys and the leader alongside Vim's.
 import type { Page } from '@playwright/test';
 import { line } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 

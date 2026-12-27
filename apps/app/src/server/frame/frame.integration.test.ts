@@ -241,7 +241,6 @@ describe('the frame API', () => {
   test('answers every path in FRAME_ROUTES, and no other', async () => {
     const f = await start();
 
-    // Only listed, never requested, so nothing streams or asks for a session.
     const { routes } = createFrameClientRoutes(
       f.app.frame,
       () => {
@@ -1072,7 +1071,6 @@ describe('the frame API', () => {
 });
 
 describe('updating the frame app', () => {
-  // A real APK, com.visor.frame 7, and another app signed with the same key (see apk.test.ts).
   const FIXTURES = join(import.meta.dir, 'apk-fixtures');
   const SIGNER = '430f70e2730376c12640cc5db50c0e199fde7f728f9a35214f17b0a8d722050b';
 

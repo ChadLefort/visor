@@ -110,7 +110,6 @@ public final class Terminal {
   /// program, unless something else already answers, as Rex's own terminal does.
   public var reply: (([UInt8]) -> Void)?
   public var titleChanged: ((String) -> Void)?
-  // The canvas knows the cell's size in pixels, which a resize from the Mac doesn't say.
   private var cellSize = (width: 8, height: 16)
 
   public convenience init(columns: Int, rows: Int) throws {

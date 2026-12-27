@@ -11,8 +11,6 @@
       "m": 46, " ": 49,
     ]
 
-    /// Presses each key of `text` (lowercase letters and spaces) once the frame after the last one showed; each
-    /// key's time runs from pressing it to that frame.
     func press(_ text: some StringProtocol) async throws -> BenchSample {
       guard let field = window.firstResponder as? NSTextView else {
         throw BenchFailure(

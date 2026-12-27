@@ -1,10 +1,6 @@
 import { readEnvironmentCopy } from './environment-copy';
 import type { SecretStore } from './environment-copy';
 
-/**
- * An in-memory stand-in for the Keychain item, so no test opens the Keychain. `failure` makes every
- * call refuse with that code, and `hold` keeps reads waiting until `release`.
- */
 export const memoryStore = (failure?: string) => {
   let value: string | null = null;
   let writes = 0;

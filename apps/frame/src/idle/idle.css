@@ -22,11 +22,6 @@
   height: 100%;
 }
 
-/*
- * Two stacked slides: only their opacity changes, so a swap is a composite, not a repaint. A photo
- * covers the screen when that crops little, else shows whole on the theme's ground; two portrait
- * photos share a slide, a half each with a 16 px gap.
- */
 .photos {
   position: absolute;
   top: 0;
@@ -50,7 +45,6 @@
   opacity: 1;
 }
 
-/* A layer about to take a new photo goes at once, even mid-fade, so no photo changes on screen. */
 .slide.is-gone {
   opacity: 0;
   transition: none;
@@ -92,12 +86,10 @@
   left: calc(50% + 0.5rem);
 }
 
-/* The owner's cards over the photos, a `.frame-grid` as the tabs are. */
 .widgets {
   transition: opacity 0.2s ease-out;
 }
 
-/* The docked voice panel sits where the widgets do, over the photo alone. */
 .voice.is-docked ~ .idle .widgets {
   opacity: 0;
 }

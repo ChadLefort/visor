@@ -142,8 +142,6 @@ export const Removable: FC<RemovableProps> = ({ target, onRemove, children }) =>
   );
 };
 
-// A todo or event chip comes off only where it names this chat itself; one linked through another,
-// like an event's todo, is listed without an ×.
 const PlanningChip: FC<{ target: HeaderLinkTarget; removable: boolean; onRemove: () => void }> = ({
   target,
   removable,
@@ -221,8 +219,6 @@ const changeLink = ({ links, planning }: ChatLinkPicker, choice: LinkChoice, set
   else if (choice.kind === 'todo' || choice.kind === 'event') planning.change({ ...choice, set });
 };
 
-// What the chat has that it can't take off itself: a finished stacked part's pull request, and a
-// todo or event linked through another one rather than naming this chat.
 const useLocked = (
   { ticket, planning }: ChatLinkPicker,
   todos: { id: string; conversationKeys?: string[] }[],

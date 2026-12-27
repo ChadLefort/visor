@@ -4,8 +4,6 @@ import SwiftUI
   import AppKit
 #endif
 
-/// A shape that turns around its middle for as long as it can be seen, such as a loading ring's arc. With reduced
-/// motion it fades to `pulse` and back instead, or stands still without one.
 struct TurningShape<Outline: Shape>: View {
   struct Pulse: Equatable {
     let opacity: Double

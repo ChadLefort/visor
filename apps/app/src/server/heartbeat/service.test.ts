@@ -22,7 +22,6 @@ afterEach(async () => {
 const taskOf = async (app: Application) =>
   (await app.harness.snapshot(HeartbeatDoc, app.root.id, BACKGROUND_CONTEXT))?.task;
 
-// Cut off before this start, or by it: a task left running at the limit ends once resumed.
 for (const [when, cut] of [
   ['before', cutOffTask],
   ['during', crashTask],

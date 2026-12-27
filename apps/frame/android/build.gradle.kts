@@ -65,7 +65,6 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
   outputDir.set(layout.buildDirectory.dir("generated/visor"))
 }
 
-/** The release keystore from the environment; without one, the debug key signs. */
 val keystore: String? = System.getenv("VISOR_FRAME_KEYSTORE")
 
 android {
@@ -78,7 +77,6 @@ android {
     // below 28; 30 and up would need package visibility changes the frame doesn't want.
     minSdk = 23
     targetSdk = 28
-    // A release passes Visor's version and its code (build/release-apk.ts); a frame built by hand is 1, "dev".
     versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
     versionName = System.getenv("VERSION_NAME") ?: "dev"
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -173,7 +171,6 @@ dependencies {
   androidTestImplementation("junit:junit:4.13.2")
 }
 
-/** The signed release APK at the path the README names. */
 val copyApk = tasks.register("copyApk") {
   val from = layout.buildDirectory.dir("outputs/apk/release")
   val to = layout.buildDirectory.file("visor-frame.apk")

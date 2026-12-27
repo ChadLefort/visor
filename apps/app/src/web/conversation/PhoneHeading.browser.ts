@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, scrollEnd, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: a phone's conversation heading moves with real scrolling and layout.
 test.use({
   viewport: { width: 390, height: 844 },
   isMobile: true,
@@ -108,9 +107,6 @@ test('the bar stays pinned at the top while scrolling the transcript, without sh
   });
 });
 
-// Another instance's app frames this one and hands it its insets, as it does after a switch: the
-// status bar's inset and the strip iOS blurs under it. The bar sits right under them, and the strip
-// is the bar's colour, as the framing app colours the status bar.
 test('framed by another instance, the bar sits right under the inset it hands over', async ({
   page,
   openFixture,

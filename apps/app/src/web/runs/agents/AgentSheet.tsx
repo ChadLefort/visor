@@ -205,7 +205,6 @@ const AgentLog = ({ transcript, running }: AgentLogProps) => {
       onTouchMoveCapture={onTouchMove}
       onKeyDownCapture={onKeyDown}
     >
-      {/* One box, which the scroll follows as it grows, whatever's first in it. */}
       <div className="agent-sheet-items">
         {transcript.error && <ErrorNotice>{errorText(transcript.error)}</ErrorNotice>}
         {transcript.isPending && <MessagesSkeleton label="Loading the conversation" />}

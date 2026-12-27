@@ -605,7 +605,6 @@ test('an instance on an older version only releases its run, and the removal say
 
   if (!serve) throw new Error('Mac is not open.');
 
-  // Mac reads the release as an older version does: without the remove it doesn't know.
   peers.set(MAC, async (request) => {
     const body: unknown = request.method === 'POST' ? await request.clone().json() : undefined;
 

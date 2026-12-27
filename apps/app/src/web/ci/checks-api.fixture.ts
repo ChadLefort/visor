@@ -17,7 +17,6 @@ export type ChecksApiOptions = {
   running?: boolean;
   failLog?: boolean;
   failPost?: boolean;
-  /** A 30,000-line step between two short ones, instead of one short step. */
   longLog?: boolean;
   truncated?: boolean;
   jobName?: string;

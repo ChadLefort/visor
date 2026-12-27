@@ -50,7 +50,6 @@
       let fill = Palette.text.opacity(pressed ? 0.1 : active ? 0.08 : hovering ? 0.04 : 0)
 
       if aside {
-        // Rows in an aside section sit flush with its heading, so their highlight reaches past the text.
         let loose = RoundedRectangle(cornerRadius: Space.rowRadius, style: .continuous)
 
         content

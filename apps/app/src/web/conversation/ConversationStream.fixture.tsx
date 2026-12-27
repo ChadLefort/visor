@@ -30,11 +30,6 @@ class FixtureSource extends EventTarget {
   }
 }
 
-/**
- * Opens the conversation's event stream on a source the fixture drives, holding `client`'s
- * settings and models. `streamReply` sends the reply so far, settled or not, as the backend does,
- * and `reconnectReply` drops what the backend last sent, as a reconnect does.
- */
 export const openFixtureStream = (client: QueryClient) => {
   const { EventSource } = window;
 

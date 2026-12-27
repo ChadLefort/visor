@@ -19,7 +19,6 @@ const openReplies = (activity: readonly Message[], partial: string): LiveReplies
   first: activity[0]?.id,
   known: new Set(activity.filter(isReply).map((message) => message.id)),
   stored: new Map(),
-  // Streaming before the page opened, so what's there already shows whole.
   ...(partial ? { partial: { key: 'reply-0', fresh: false }, newest: 'reply-0' } : {}),
   count: 1,
 });

@@ -1,5 +1,3 @@
-// Tower and Mac holding the same todos, as the peer tests see them: each instance's records, and
-// a sync round copying one's to the other.
 import type { Todo } from '@visor/shared/todos/todo-list';
 
 import { context, MAC, openMac, openTower, TOWER } from '~/server/orchestration/peer-runs.fixture';
@@ -10,7 +8,6 @@ import type { Application } from '~/server/runtime/application';
 import { TodoListDoc } from './documents';
 import { OWNER_PRESS } from './todos.fixture';
 
-// The owner an instance makes synced todos theirs, as its sync does.
 const ownerOf = async (app: Application) => {
   const made = await app.todos.createTodo({ title: 'Owner', notes: '' });
   const stored = (await app.harness.snapshot(TodoListDoc, app.root.id, context))?.todos[made.id];

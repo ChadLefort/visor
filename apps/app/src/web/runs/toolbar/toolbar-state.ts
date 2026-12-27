@@ -51,7 +51,6 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const [renameOpen, setRenameOpen] = useState(false);
   const titleRef = useRef<Element | null>(null);
   const chat = isChat(ticket);
-  // A chat in a repository has a checkout to diff even before it has a worktree.
   const coding = hasRepository(ticket);
   const canFork = canForkToPi(ticket);
   const openCode = useOpenCode();
@@ -59,7 +58,6 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
   const task = dashboard?.localTasks?.find((candidate) => candidate.id === ticket.key);
   const archive = useArchiveConversations();
   const panel = use(RunPanelContext);
-  // The dashboard's row, or for an archived conversation it doesn't list, the snapshot's ticket.
   const row = conversationsOf(dashboard).find((item) => item.key === ticket.key) ?? ticket;
   const archived = isArchived(row);
 

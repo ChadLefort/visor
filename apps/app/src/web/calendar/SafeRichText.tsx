@@ -17,7 +17,6 @@ import './assets/rich-text.css';
 
 const BARE_URL = /\bhttps?:\/\/[^\s<>"']+/g;
 
-// A malformed escape, like `mailto:%`, keeps its raw form rather than failing the whole page.
 const decoded = (value: string) => {
   try {
     return decodeURIComponent(value);

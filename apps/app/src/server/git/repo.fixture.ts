@@ -85,7 +85,6 @@ export const gitPanel = (
   complete: CommitMessageComplete = async () => 'Update staged changes',
 ) => {
   const asked: { path: string; prompt: string }[] = [];
-  // A stand-in for the system's Trash beside the passes, which a test must never reach.
   const trash = join(dirname(passes), 'trash');
   const trashed: string[] = [];
 

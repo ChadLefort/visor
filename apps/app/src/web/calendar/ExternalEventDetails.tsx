@@ -55,7 +55,6 @@ const promptFor = (event: ExternalEvent, when: string | undefined, source: Sourc
 
 type ExternalReminderProps = { event: ExternalEvent; fallback: Reminder };
 
-// Visor keeps the reminder, since the event itself is Home Assistant's or Google's.
 const ExternalReminderChip: FC<ExternalReminderProps> = ({ event, fallback }) => {
   const save = useExternalReminder();
   const { time } = event;

@@ -274,8 +274,6 @@ final class PerformanceTests: DemoTestCase {
     }
   }
 
-  /// What the app holds after a walk through Home, the chat list and the long chat, and its peak on
-  /// the way, walking again in the same process each time.
   func testMemoryAfterBrowsing() {
     app.launch()
     XCTAssertTrue(homeRow.waitForExistence(timeout: 15), "Home showed no demo data")

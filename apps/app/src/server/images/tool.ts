@@ -31,8 +31,6 @@ export type ImageDependencies = {
   send: Send;
 };
 
-// The chat keeps every image in its transcript, so what it shows is a copy small enough to carry.
-// The file on disk stays the original.
 const chatCopy = async (bytes: Buffer, mimeType: string) => {
   const data = bytes.toString('base64');
 
@@ -126,10 +124,7 @@ const generateImageTool = ({ directory: imagesDirectory, confinement, send }: Im
       await mkdir(directory, { recursive: true });
       await writeFile(path, bytes, { mode: 0o600 });
 
-      const shown = await chatCopy(bytes, FORMATS[format]).catch(
-        () =>
-          /* The generated image stays saved even if preparing its inline preview fails. */ undefined,
-      );
+      const shown = await chatCopy(bytes, FORMATS[format]).catch(() => undefined);
 
       return {
         output: [

@@ -95,8 +95,6 @@ type ConnectorBones = {
   button?: number;
 };
 
-// In alphabetical order, as the form shows them, each as it usually lands: connected where a home
-// lab has it. Each one's name and mark are fixed, so they show for real above bones for the rest.
 const CONNECTORS: ConnectorBones[] = [
   {
     name: 'Beszel',

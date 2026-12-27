@@ -45,7 +45,6 @@ const combinedEntry = (messages: Exclude<InboxItem, { mode: 'write' }>[]) => ({
   },
 });
 
-// The message and cancellation target survive a restart between stopping and sending.
 const createInterruptTask = (harness: () => Harness) =>
   defineTask<InterruptInput, { phase: 'interrupt' } | { phase: 'send' }, null>({
     name: 'durable.send-now',
@@ -155,10 +154,6 @@ const sendNow = async (
   await waitForDelivery(harness, task, context);
 };
 
-/**
- * Sends queued messages now, through a task the tool registry installs with the rest; the Harness
- * it interrupts opens after that.
- */
 export const createSendNow = (harness: () => Harness) => {
   const interrupt = createInterruptTask(harness);
 

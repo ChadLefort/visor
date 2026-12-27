@@ -1,7 +1,5 @@
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: it measures where the folded sections sit at phone width and their dividers'
-// computed styles.
 test.use({ viewport: { width: 390, height: 800 } });
 
 test('on a phone, folded sections sit together on one line with a divider between each', async ({

@@ -225,7 +225,6 @@ const cacheAsset = (key: string, bytes: Uint8Array<ArrayBuffer>) => {
 
 const encodingAssets = new Map<string, Promise<Uint8Array<ArrayBuffer>>>();
 
-/** A hashed build asset. Its name changes with its content, so each is compressed once per encoding. */
 export const assetResponse = async (
   request: Request,
   file: BunFile,

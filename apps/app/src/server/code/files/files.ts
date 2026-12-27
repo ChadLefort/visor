@@ -165,7 +165,6 @@ export const writeCodeFile = async (root: string, save: CodeFileSave, format = f
         file.write(bytes, info.mode);
       }
 
-      // It looks once more just before the rename, which leaves only a moment's gap.
       await checkSave(directory.open(name, 'r+'), save);
       directory.move(temporary, directory, name, 'replace');
       fileCache.delete(join(directory.path, name));

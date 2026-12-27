@@ -19,7 +19,6 @@ describe('getUsageColor', () => {
 });
 
 describe('resetOf', () => {
-  // Reset times print in local time, so each one is made in local time too.
   const evening = new Date(2024, 0, 15, 21, 30);
 
   it('reads Unix milliseconds and ISO strings alike, as a label and a timestamp', () => {

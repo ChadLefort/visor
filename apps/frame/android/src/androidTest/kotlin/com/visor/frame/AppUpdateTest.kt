@@ -18,7 +18,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Tests never install over the app under test; `tools/update-test.sh` runs a real install on the emulator. */
 @RunWith(AndroidJUnit4::class)
 class AppUpdateTest {
   private var unknownSources: String = "0"
@@ -63,7 +62,6 @@ class AppUpdateTest {
 
   @Test
   fun refusesAnApkSignedByAnotherKey() {
-    // Visor's test APK is com.visor.frame, but signed by a key that isn't this build's.
     Fake.update("frame", 7)
     failedWith("isn't signed with the same key")
     assertEquals(listOf("downloading", "failed"), states())

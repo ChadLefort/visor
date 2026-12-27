@@ -43,7 +43,6 @@ export const ExternalLinkSchema = z.discriminatedUnion('state', [
 
 export type ExternalLink = z.infer<typeof ExternalLinkSchema>;
 
-/** One explicit OWNER/REPO, with no part that reads as an option or a relative path. */
 export const isGithubRepository = (repository: string) =>
   repository.length <= 160 &&
   /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository) &&

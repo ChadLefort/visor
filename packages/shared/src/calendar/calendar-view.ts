@@ -81,7 +81,6 @@ export const dayWindows = (days: readonly CalendarDate[], timeZone: string): Day
   });
 };
 
-// Every day an event covers, so one that runs past midnight or over days shows on each.
 export const eventDays = (time: EventTime, windows: readonly DayWindow[]) =>
   windows.filter((window) =>
     time.kind === 'all-day'
@@ -89,7 +88,6 @@ export const eventDays = (time: EventTime, windows: readonly DayWindow[]) =>
       : window.start < time.end && window.end > time.start,
   );
 
-// An all-day event's default is the morning of, so any reminder of its own is worth showing.
 export const shownReminder = (
   time: EventTime,
   reminder: Reminder | undefined,

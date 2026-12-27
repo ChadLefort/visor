@@ -58,7 +58,6 @@ export const UNTRACEABLE: Partial<Record<(typeof RESOURCE_PACKAGES)[number], Unt
     files: ['@earendil-works/pi-images/{package.json,pi-images.wasm}'],
   },
   'expo-device-hub': {
-    // Visor starts the hub by path.
     scripts: [`${HUB}/dist/server/cli.mjs`],
     // oxlint-disable-next-line visor/comments -- serve-sim starts its helpers by paths it computes
     // The simulator server starts its helpers by computed paths.

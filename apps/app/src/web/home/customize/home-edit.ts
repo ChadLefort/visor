@@ -15,10 +15,6 @@ export const HOME_CARD_DRAG = 'application/x-visor-home-card';
 
 export type PlacedCard = PlacedHomeCard;
 
-/**
- * Every card with a box, in reading order: what each edit starts from and what it saves, so the
- * first edit of a layout saved without boxes writes them all and Home stops packing it.
- */
 export const placedCards = (cards: readonly HomeCard[]): PlacedCard[] =>
   inReadingOrder(placeHomeCards(cards));
 
@@ -64,10 +60,6 @@ export const sizeCard = (cards: readonly HomeCard[], id: string, preset: HomeCar
   return card ? withBox(cards, { ...card, ...homeCardPresets(card)[preset] }) : placedCards(cards);
 };
 
-/**
- * What a weather card shows. A card at one of its sizes takes the same size of the new one, since
- * the hours and the days need more room than the weather now; a size of its own stays.
- */
 export const showCard = (cards: readonly HomeCard[], id: string, shows: HomeWeatherShows) => {
   const card = placedCards(cards).find((item) => item.id === id);
 

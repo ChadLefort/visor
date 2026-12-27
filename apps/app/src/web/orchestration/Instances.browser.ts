@@ -4,9 +4,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
 import { answerInstances } from './instances-data.fixture';
 
-// What fits, what a tap lands on and where the popover and dialog sit need a browser;
-// InstancePicker.test.tsx and MoveRunDialog.test.tsx cover what they offer and send.
-
 const open = async (page: Page, openFixture: OpenFixture, search: string) => {
   await fakeBackend(page, async (request) => {
     if (new URL(request.url).pathname.endsWith('/move')) {

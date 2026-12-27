@@ -20,7 +20,6 @@ type SwitchProps = Pick<SettingsGroupProps, 'value' | 'disabled'>;
 
 const JIRA_INTAKE = 'Start assigned Jira tickets automatically';
 
-// Agents start work on their own once it's on, so turning it on asks first; off saves at once.
 const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
   const [asking, setAsking] = useState(false);
@@ -60,8 +59,6 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
 };
 
 export const WorkflowSettings: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => {
-  // Like the Jira view, only once a Jira token is set; a switch already on stays to turn off. Until
-  // the dashboard says, it's there if it was last time.
   const jira = useJiraSet() || value.jiraEnabled;
 
   const changes = useSettingChanges();

@@ -95,7 +95,6 @@ export const sensorMarks = (domain: GraphDomain, range: SensorRange) => {
   const { every, text } = MARKS[range];
   const first = new Date(domain.start * 1000);
 
-  // From the first local midnight in the range, which a time zone's offset keeps off the UTC day.
   const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + 1).getTime() / 1000;
   const marks: { x: number; text: string }[] = [];
 

@@ -5,7 +5,6 @@ import { itemPage } from '@visor/shared/navigation/web-shell';
 
 const RECENT = 12;
 const MESSAGE_LIMIT = 2000;
-// Well inside a message's limit, with room for the lines around it.
 const RECENT_LIMIT = 12_000;
 
 const spoken = ({ role, shell, source, text }: Message) =>

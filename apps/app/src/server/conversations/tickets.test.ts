@@ -112,7 +112,6 @@ it('strips private ticket fields at every depth and detaches nested drafts', asy
       commentReplies: [{ id: 'reply-1', to: 'comment-2', text: 'Checked', at }],
     } satisfies Partial<StoredItem>;
 
-    // Simulate future private fields at every object depth, not just the ticket's top level.
     const privateNested = (value: unknown): unknown => {
       if (Array.isArray(value)) {
         return value.map(privateNested);
@@ -422,7 +421,6 @@ it('names each ticket’s stages from its own workflow, and the default’s once
     const workflowOf = workflowLookup({ workflow: DEFAULT_WORKFLOW, workflows: [spike] });
     const entries: Record<string, ConversationId> = {};
 
-    // An item from before workflows had names stores none; one may name a workflow since removed.
     const items = [
       { key: 'SPIKE-1', stage: 'explore', workflow: 'spike' },
       { key: 'OLD-1', stage: 'research' },

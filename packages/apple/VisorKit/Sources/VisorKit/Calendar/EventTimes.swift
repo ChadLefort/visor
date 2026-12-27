@@ -13,7 +13,6 @@ public struct EventTimes: Sendable, Hashable {
     }
   }
 
-  /// Moving the start takes the end along, so the event keeps its length.
   public var start: Date {
     get { first }
     set {
@@ -28,7 +27,6 @@ public struct EventTimes: Sendable, Hashable {
   private var first: Date
   private let calendar: Calendar
 
-  /// A new event on a day: the next full hour today, 9:00 on any other day.
   public init(on day: Date, now: Date = .now, calendar: Calendar = .current) {
     self.calendar = calendar
     days = false

@@ -5,11 +5,6 @@ import type { CSSProperties } from 'react';
 
 import { useLayout } from '../data/layout';
 
-/**
- * The owner's panels over the photos, as the idle cards and the docked voice panel draw them: how
- * see-through (`--panel-opacity` and `--panel-strong`, for `widgets.css`'s ground under a panel)
- * and the blur behind, set only when the owner chose one, since a blur costs every paint under it.
- */
 export const usePanelLook = () => {
   const layout = useLayout();
 

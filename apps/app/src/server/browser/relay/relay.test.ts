@@ -189,7 +189,6 @@ const setup = async ({ on = true, chrome = false }: { on?: boolean; chrome?: boo
   let seen = (_report: PaneSeen) => {};
   const panes: Pane[] = [];
 
-  // The host watches for checks at the Mac's own origin, not its link address.
   const mac = await openInstance(MAC, { linkedBrowserPane: on }, (origin) => {
     const made = fakePane(origin, (report) => seen(report));
 

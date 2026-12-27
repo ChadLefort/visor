@@ -135,7 +135,6 @@
 
 .sp-now-row {
   display: grid;
-  /* The wall takes the larger share, up to 860 px; the list keeps at least 380 px. */
   grid-template-columns: minmax(420px, 860px) minmax(380px, 1fr);
   align-items: start;
   gap: 20px;
@@ -460,7 +459,6 @@
   gap: 12px;
 }
 
-/* Big enough to match Photos beside it: two across in a narrow card, four in a wide one. */
 @container (width < 440px) {
   .sp-screens {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -711,16 +709,11 @@
   font-weight: 200;
 }
 
-/*
- * Narrow pages, a phone's 360 to 430 px: the Night card's times under its title, either side by
- * side or stacked, the photo strip scrolling inside its card, and rows that wrap.
- */
 @container (width < 560px) {
   .sp-night .sp-h2 {
     flex-wrap: wrap;
   }
 
-  /* The two times side by side, each with its word above it. */
   .sp-times {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

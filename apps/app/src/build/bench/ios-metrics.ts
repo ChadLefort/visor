@@ -52,7 +52,6 @@ type Reading = {
   optional?: true;
 };
 
-/** Each metric the bench keeps from PerformanceTests, and the test that measures it. */
 const IOS_READINGS: Reading[] = [
   { test: 'testColdLaunch', matches: LAUNCH, name: 'cold launch', kind: 'ios timing' },
   { test: 'testLaunchToContent', matches: CLOCK, name: 'launch to content', kind: 'ios timing' },
@@ -171,7 +170,6 @@ const chatReadings = (
   ];
 };
 
-/** XCTest's units, as the bench's: what each becomes and what to multiply by. */
 const unitOf = (unit: string) => {
   if (unit === 's') return { unit: 'ms', scale: 1000 };
 

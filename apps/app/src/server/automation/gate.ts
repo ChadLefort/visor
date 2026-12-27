@@ -52,8 +52,6 @@ export const noteContinuedRun = async (
   }, context);
 };
 
-// What unattended chats have cost since local midnight, subagents included. A chat from an earlier
-// day counts what it spent after a cron continued it today.
 const spentToday = async ({ harness, root, context, now }: GateOptions) => {
   const midnight = localMidnight(now());
 

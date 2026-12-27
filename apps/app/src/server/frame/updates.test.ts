@@ -35,7 +35,6 @@ describe('frame updates', () => {
     updates.report('a', { versionCode: 8, state: 'failed' });
     expect(updates.of('a')).toMatchObject({ state: 'downloading' });
 
-    // A reconnect on the old build is no install.
     updates.built('a', 5);
     expect(updates.of('a')).toMatchObject({ state: 'downloading' });
     updates.built('a', 7);

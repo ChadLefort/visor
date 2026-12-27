@@ -33,7 +33,6 @@ const FAILURE: StartupFailure = {
     'The private profile may already be in use or unavailable, the local port may be occupied, or application files may be missing. Quit, close the other Visor instance or resolve the port conflict without stopping unrelated services, then try again. Reinstall Visor if application files are missing.',
 };
 
-// The most the window waits for the backend's spawn, which normally goes out well within this.
 const WINDOW_HOLD_MS = 300;
 
 const openWindow = async <Setup extends DesktopWindowSetup>(
@@ -76,7 +75,6 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
   let application: Promise<DesktopApplication> | undefined;
   const loadingNative = dependencies.loadNative();
 
-  // A failed load is retried below, for the dialog; this only keeps it from going unhandled.
   void loadingNative.then(() => dependencies.onNativeLoaded?.()).catch(() => {});
 
   try {
@@ -100,7 +98,6 @@ export const startDesktop = async <Setup extends DesktopWindowSetup>(
 
     return true;
   } catch (error) {
-    // The dialog only says Visor couldn't start; the reason goes to stderr, or the journal on Linux.
     console.error('Visor could not start:', error instanceof Error ? error.message : error);
 
     try {

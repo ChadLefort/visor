@@ -87,7 +87,6 @@ const createPanes = (
     registry,
     relayed: { relayed: true, resolve } as const,
     memories: new LRUCache<string, PageMemory>({ max: 64 }),
-    // One counter for every pane, so a number from one never names an element in another.
     counter: { next: 1 },
   };
 };
@@ -173,7 +172,6 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
     panes.owners.set(owner.key, owner);
 
     const screen = await panes.registry.open(owner.key, href, signal).catch((error: unknown) => {
-      // A pane that never appeared leaves no browser, and so no owner to check targets for.
       if (!panes.registry.get(owner.key)) panes.owners.delete(owner.key);
 
       throw error;
@@ -222,7 +220,6 @@ const WORK: { [O in PaneOperation]: Work<O> } = {
   type: onPage(typeScreen),
 };
 
-// A member that left loses its panes on the next call, since the link has no hook to say so.
 const sweep = (link: Options['link'], panes: Panes) => {
   const view = link.view();
   const members = new Set(view.linked ? view.members.map((member) => member.url) : []);

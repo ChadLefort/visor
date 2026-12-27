@@ -27,7 +27,6 @@ class PartBar(context: Context, private val ui: Ui) : View(context) {
   var due = false
 
   init {
-    // The words beside it say what's left.
     importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     ui.bind(this) { invalidate() }
   }

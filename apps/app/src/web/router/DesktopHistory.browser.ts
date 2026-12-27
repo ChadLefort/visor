@@ -1,7 +1,5 @@
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in Chrome: it needs the window's own history across a full page load, and real wheels.
-
 test('a two-finger swipe goes back past a full page load, like switching instances', async ({
   page,
   openFixture,

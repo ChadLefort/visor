@@ -1,7 +1,5 @@
 import Foundation
 
-/// A value the server may grow new cases for, which reads as a fallback, or keeps what it was,
-/// rather than failing the whole decode.
 public protocol OpenEnum: RawRepresentable, Decodable where RawValue == String {
   init(unknown: String)
 }

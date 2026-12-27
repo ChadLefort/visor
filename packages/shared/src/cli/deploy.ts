@@ -8,7 +8,6 @@ export const DEPLOY_LIMITS = {
   line: 256 * 1024,
 } as const;
 
-// Names as visor spells them; visor itself decides which apps, environments and tags exist.
 const NAME = /^[a-z][a-z0-9-]{0,40}$/;
 
 const names = (limit: number, what: string) => {
@@ -50,7 +49,6 @@ export type DeploySelection = z.infer<typeof DeploySelectionSchema>;
 
 const REQUEST = { version: z.literal(1) };
 
-/** What the app asks `visor deploy-json`; dispatching starts real workflows, so it says so. */
 export const DeployJsonRequestSchema = z.discriminatedUnion('action', [
   z.strictObject({ ...REQUEST, action: z.literal('options') }),
   z.strictObject({ ...REQUEST, action: z.literal('runs') }),

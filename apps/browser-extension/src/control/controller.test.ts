@@ -454,7 +454,6 @@ test('one renewal runs at a time, and renewals stop with control', async () => {
   await f.request(false);
   await advance(4 * CONTROL_POLL_MS);
   stall.resolve();
-  // A renewal still running for the old grant would reach the broker before the new grant's poll.
   await f.request(true);
   await advance(0);
   await advance(CONTROL_POLL_MS);

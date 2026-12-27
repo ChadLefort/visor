@@ -86,7 +86,6 @@ it('passes on a refusal, and checks the theme id and the appearance that comes b
   await expect(client.chooseTheme('broken')).rejects.toThrow('invalid appearance');
   await expect(client.chooseTheme('x'.repeat(65))).rejects.toThrow('Pick a theme there is.');
 
-  // Only choose-theme takes a theme; the plain read refuses one.
   const descriptor: { instanceId: string; token: string } = JSON.parse(
     await readFile(join(root, 'runtime/backend.json'), 'utf8'),
   );

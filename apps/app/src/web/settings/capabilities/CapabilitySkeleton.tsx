@@ -8,11 +8,8 @@ import { heightOf, useRememberedHeights } from '~/web/shared/remembered-heights'
 import { useRememberedCount } from '../remembered-counts';
 import { InlineBone } from '../SettingsBones';
 
-// How many each list usually has: Visor's own tools, a few skills and no MCP servers.
 const USUAL = { tools: 63, skills: 13, mcpServers: 0 };
 
-// How many of them fall in the first group: the tools loaded on demand, which come second, and the
-// skills Visor carries, which come first. MCP servers aren't grouped.
 const SPLIT = {
   tools: { key: 'tools:onDemand', usual: 39, first: false },
   skills: { key: 'skills:bundled', usual: 6, first: true },

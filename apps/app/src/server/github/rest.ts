@@ -167,7 +167,6 @@ export const boundJobLog = (text: string) => {
 
   if (bytes.length <= CI_LOG_MAX_BYTES) return { text, truncated: false };
 
-  // Cutting after a newline drops the partial first line, and never splits a character.
   const cut = bytes.indexOf('\n', bytes.length - CI_LOG_MAX_BYTES);
 
   return { text: cut < 0 ? '' : bytes.toString('utf8', cut + 1), truncated: true };

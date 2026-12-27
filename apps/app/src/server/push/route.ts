@@ -92,7 +92,6 @@ export const createPushRoutes = (
       return c.json({ ok: true } as const);
     })
     .get(PUSH_ROUTES.dismissed, (c) => c.json({ ids: push.cleared() }))
-    // What an open page is showing, said often, so it's small and answers only how often to say it.
     .post(PUSH_ROUTES.presence, jsonBody(PushPresenceSchema, { limit: 1024 }), (c) => {
       push.presence(c.req.valid('json'));
 

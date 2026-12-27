@@ -33,7 +33,6 @@ const context = BACKGROUND_CONTEXT;
 
 type VoiceAgent = () => Promise<{ agent: AgentSettings; note?: string }>;
 
-// Voice is chosen ahead like a cron's model, so one that can't run falls back the same way.
 const createVoiceAgent =
   (config: HomeAssistantConfigStore, agent: UnattendedAgent): VoiceAgent =>
   async () => {
@@ -69,11 +68,7 @@ const applyVoiceAgent = async (
   engine: Engine,
   voiceAgent: VoiceAgent,
 ) => {
-  const conversation =
-    chat &&
-    (await engine
-      .conversationFor(chat)
-      .catch(() => /* A deleted voice chat has no agent settings to update. */ undefined));
+  const conversation = chat && (await engine.conversationFor(chat).catch(() => undefined));
 
   if (!conversation) return;
 
@@ -88,7 +83,6 @@ const applyVoiceAgent = async (
   }, context);
 };
 
-// Voice PE light rings follow the active theme while the owner has it on under Connectors.
 const openVoicePe = (
   appearance: SettingsRepository['appearance'],
   live: HomeAssistantLive,
@@ -103,7 +97,6 @@ const openVoicePe = (
     watchTheme: appearance.watch,
   });
 
-// Home Assistant's chats come one a day, on the model chosen for them under Connectors.
 export const openHomeAssistant = (
   dependencies: FeatureContext & {
     engine: Engine;
@@ -165,7 +158,6 @@ export const openHomeAssistant = (
     save: async (input: HomeAssistantUpdate) => {
       const { url } = await config.read();
 
-      // Only a new address or token starts the websocket over, so the frame's Home tab stays up.
       const reconnect =
         url !== input.url || input.token !== undefined || input.removeToken === true;
 

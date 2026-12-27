@@ -25,10 +25,6 @@ import { HomeCard, HomeEmpty } from './HomeCard';
 
 import './assets/home-server.css';
 
-/**
- * What a server card has room for, as the frame's: on Home's rows, 62 px apart against the frame's
- * 80, a card has the room of a frame card a row shorter. Two rows or fewer read as one line.
- */
 const partsOf = ({ w, h }: HomeCardSize) => ({
   line: h <= 2,
   narrow: w < 4,

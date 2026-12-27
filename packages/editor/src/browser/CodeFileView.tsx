@@ -62,8 +62,6 @@ const CodeSurface: FC<CodeSurfaceProps> = ({
     version,
   };
 
-  // One view shows every file in turn, so a file opened without a line starts at its top rather than
-  // where the last one was left.
   useEffect(() => {
     if (line) view.current?.scrollTo({ type: 'line', id: path, lineNumber: line, align: 'center' });
     else view.current?.scrollTo({ type: 'item', id: path, align: 'start' });

@@ -14,8 +14,6 @@ import './assets/link-picker.css';
 // Aria writes the room as the popover's own max-height, so a cap in CSS alone would lose to it.
 const MENU_HEIGHT = 400;
 
-// The search and what it reads load when the picker first opens, which keeps them out of the
-// first page load.
 const LinkSearch = lazy(() =>
   import('./LinkSearch').then((module) => ({ default: module.LinkSearch })),
 );

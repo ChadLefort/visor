@@ -33,7 +33,6 @@ const one = <T extends HTMLElement = HTMLElement>(
 
 const path = () => one('output').textContent;
 
-// Needs you as the desktop sidebar shows it; where it sits and how it looks is the Chrome test's.
 const attention = () => {
   const nav = one(NEEDS_YOU);
 
@@ -204,8 +203,6 @@ const githubRows = () =>
 const expectGithubRows = (rows: string[]) =>
   waitFor(() => expect(githubRows()).toEqual([['example/storefront', rows]]));
 
-// GitHub's sidebar leaves PRs to the Needs you rows that show them, but keeps the open one, and a
-// search or filter looks through them all again.
 const assertGithubSidebar = async (sidebar: Sidebar) => {
   await sidebar.navigate('GitHub', '/github');
   await expectGithubRows(['#22']);

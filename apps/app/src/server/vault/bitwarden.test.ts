@@ -146,7 +146,6 @@ test('signs in with the API key, unlocks and lists only web logins, without pass
   const { vault, state } = await setup();
   const logins = await vault.logins();
 
-  // Addresses saved without a scheme, as Bitwarden allows, still count.
   expect(logins).toEqual([
     { id: GITHUB, name: 'GitHub', username: 'pi-agent', sites: ['github.com'], code: true },
     {
@@ -163,7 +162,6 @@ test('signs in with the API key, unlocks and lists only web logins, without pass
 
   expect(server).toBe('https://vault.example.com');
   expect(calls.find((call) => call.args[0] === 'login')?.clientId).toBe('user.agent');
-  // Secrets only ever travel through the environment or stdin.
   expect(calls.flatMap((call) => call.args).join(' ')).not.toMatch(/correct horse|client-secret/);
 });
 

@@ -29,7 +29,6 @@ type BackupServiceOptions = {
   build: () => string | undefined;
 };
 
-// A trial has the real files set aside, one request at a time, and only for the page's backend.
 const refuseRestart = async (home: string, status: BackendStatus, bootId: string, now: Date) => {
   await refuseDuringTrial(home).catch((error: unknown) => {
     throw new RequestError(
@@ -120,7 +119,6 @@ export const createBackupService = ({ home, profile, restart, build }: BackupSer
     }
   };
 
-  // The note goes first, so the start after the restart finds it; a refused restart takes it back.
   const restartFor = async (pending: Pending, bootId: string) => {
     checkAvailable();
     await refuseRestart(home, status(), bootId, new Date());

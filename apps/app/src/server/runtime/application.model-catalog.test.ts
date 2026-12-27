@@ -153,7 +153,6 @@ it('leaves out the models the owner left out and retries failed metadata reads w
   try {
     await expect(app.models.modelsForSettings()).rejects.toThrow('Metadata unavailable');
     expect((await app.models.modelsForSettings()).models.map(({ id }) => id)).toEqual(['other']);
-    // A hidden model can still be starred, for when it shows again.
     expect(
       await app.models.setSettingsModelFavorite({
         provider: 'fixture',
@@ -307,8 +306,6 @@ it("starts the pickers from Pi's enabledModels until the owner chooses in Visor"
       source: 'pi',
     });
 
-    // The first choice keeps what Pi's list chose for the other providers, even one not signed in
-    // yet, so it starts narrowed once it is.
     expect(await app.models.setProviderModels({ provider: 'first', chosen: null })).toMatchObject({
       chosen: { second: [], third: ['c'] },
       source: 'visor',
@@ -326,7 +323,6 @@ it("starts the pickers from Pi's enabledModels until the owner chooses in Visor"
     expect(catalog.models.map(({ id }) => id)).toEqual(['b']);
     expect(catalog.hidden?.map(({ id }) => id)).toEqual(['a']);
     expect(catalog.preferences).toEqual({ favorites: ['second/b'] });
-    // A model left out can still run; the pickers only leave it out.
     expect(catalog.runnable).toEqual(['first/a', 'second/b']);
   } finally {
     await app.close();

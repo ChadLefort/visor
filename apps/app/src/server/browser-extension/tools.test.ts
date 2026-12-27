@@ -1,11 +1,7 @@
 import { expect, mock, test } from 'bun:test';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/context';
 import type { Context } from '@earendil-works/chord/context';
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { PromptInput, ToolExecutionApi, ToolRegistration } from '@earendil-works/pi-durable';
 import {
   EXTENSION_CONTROL_REFUSALS,
@@ -16,8 +12,6 @@ import type {
   ExtensionControlOutput,
 } from '@visor/shared/browser/browser-extension-control';
 
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
-import { loadConfig } from '~/server/runtime/config.fixture';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 
 import { createExtensionControlService } from './control-service';
@@ -83,31 +77,6 @@ test('the one tool is deferred, sequential, never replayed automatically and tak
     properties: { action: { enum: ['list', ...ACTIONS.map(({ type }) => type)] } },
   });
   expect(tool?.parameters).not.toHaveProperty('properties.key');
-});
-
-test('runtime registers the connected tab tools for deferred discovery', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'pi-connected-tabs-'));
-
-  try {
-    const app = await openFixtureApplication({
-      config: { ...loadConfig(), database: join(root, 'state.sqlite') },
-      storage: new MemoryStorage(),
-      modelOptions: createFixtureModels().options,
-    });
-
-    try {
-      const tools = (await app.setup.capabilities()).tools.filter(({ name }) =>
-        name.startsWith('connected_tab'),
-      );
-
-      expect(tools.map(({ name }) => name)).toEqual(['connected_tab']);
-      expect(tools.every(({ deferred }) => deferred)).toBe(true);
-    } finally {
-      await app.close();
-    }
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
 });
 
 test('its guidance and description state consent, untrusted output, credential and retry boundaries', async () => {

@@ -2,8 +2,6 @@ import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-// Stays in Chrome: it proves the visual viewport's sizes and the page's real scroll positions.
-
 test.use({ viewport: { width: 390, height: 844 } });
 
 const settle = (page: Page) =>

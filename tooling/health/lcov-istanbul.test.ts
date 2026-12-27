@@ -26,7 +26,6 @@ it('turns Bun line hits into the statements and functions Fallow scores', async 
     ['ran', 1],
     ['skipped', 5],
   ]);
-  // `skipped` was declared, so line 5 ran, but its body never did.
   expect(file?.f).toEqual({ '0': 3, '1': 0 });
   expect(file?.s).toEqual({ '1': 3, '2': 3, '5': 1, '6': 0 });
   expect(file?.statementMap['2']).toEqual({

@@ -19,8 +19,6 @@ private struct Selection: Codable, Equatable {
   }
 }
 
-/// The page the window last showed, opened again unless something else was opened first: a link, a linked Visor or
-/// panes.
 enum SavedPage {
   /// Whether there's nothing left to open. A place that can't be reached yet may come later.
   @discardableResult

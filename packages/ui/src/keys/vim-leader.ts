@@ -37,7 +37,6 @@ export const handMappedLeaderTo = (run: MappedLeaderRun) => {
 
 const vimKey = ({ key }: KeyPress) => (key === ' ' ? '<Space>' : key);
 
-// A plain text field's one-line Vim has none of the owner's mappings, which are CodeMirror's.
 const editorMode = (target: Element) => {
   if (target instanceof HTMLInputElement) return undefined;
 

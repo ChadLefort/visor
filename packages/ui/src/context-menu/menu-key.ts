@@ -18,7 +18,6 @@ export const listenForMenuKey = (document: Document) => {
     const [focused] = event.composedPath();
     const target = focused instanceof Element ? focused : marked;
 
-    // At the focused item's corner, since a shadow root's row reaches the page as its host.
     const { left, bottom } = target.getBoundingClientRect();
 
     const opened = !target.dispatchEvent(

@@ -90,7 +90,6 @@ type ActiveRunProps = {
   ticketsOpen: boolean;
   onTicketsOpenChange: (open: boolean) => void;
   onLocalTaskDeleted: (id: string) => void;
-  /** Hidden behind a framed instance, so its stream stays closed. */
   paused: boolean;
 };
 
@@ -99,7 +98,6 @@ type RunCommandsOptions = {
   onZenChange: (enabled: boolean) => void;
   offersBrowser: boolean;
   browserVisibility: SidePaneVisibility;
-  /** Left out on phones, which don't offer the device panel. */
   deviceVisibility?: SidePaneVisibility;
   toggle: (tab: RunPanelTab) => void;
 };
@@ -494,7 +492,6 @@ export const ActiveRun = (props: ActiveRunProps) => {
   const { observe, workspace, width, narrow } = useRunSpace();
   const run = useActiveRun({ ...props, workspace, width, narrow });
   const { snapshot } = run;
-  // Behind another instance's frame nobody's reading it, so it waits until the frame closes.
   const seenRoot = useConversationSeen(useFramedInstance() !== null ? undefined : snapshot.data);
   const ticket = snapshot.data?.ticket ?? run.listed;
 

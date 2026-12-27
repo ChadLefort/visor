@@ -18,9 +18,6 @@ import {
   mentionAgentDefinitions,
 } from '~/server/workflow/subagents/agent-catalog';
 
-// Stays in a browser: mentions complete inside the CodeMirror composer, with touch scrolling,
-// geometry and computed colors.
-
 const REVIEWER_ICON = '\uf002';
 
 const AGENTS = [
@@ -177,8 +174,6 @@ const pickChips = async (page: Page) => {
   await expect(menu(page)).toHaveCount(0);
 };
 
-// The next message, once the last one has left the composer. The box empties as a message goes,
-// so wait for the send itself to finish.
 const next = async (page: Page, text: string) => {
   await expect(page.locator('[aria-label="Sending message"]')).toHaveCount(0);
   await expect(page.locator('.cm-content [data-mention]')).toHaveCount(0);
@@ -517,7 +512,6 @@ const menuBox = async (page: Page, menuOf: Menu) => {
 
     if (!box) throw new Error('The menu has no box.');
 
-    // The @ menu's list scrolls inside it, under its hint; the / menu scrolls whole.
     const list = getComputedStyle(element).overflowY === 'auto' ? element : box;
     const { top, bottom } = box.getBoundingClientRect();
 
@@ -549,8 +543,6 @@ const rowPoint = (page: Page, menuOf: Menu, text?: string) =>
       return { x: Math.round(box.left + 40), y: Math.round(box.top + box.height / 2) };
     });
 
-// A finger's fling keeps the menu scrolling after it lifts: this waits for it to hold still over a
-// few frames, so a tap lands on the row that was measured.
 const scrollSettled = (page: Page, menuOf: Menu) =>
   expect
     .poll(() =>
@@ -645,12 +637,10 @@ test.describe('on a phone', () => {
       expect((await menuBox(page, menuOf)).scrolls).toBe(true);
       await dragUp(page, await rowPoint(page, menuOf));
       await expect.poll(async () => (await menuBox(page, menuOf)).scrollTop).toBeGreaterThan(0);
-      // A pick would land as the finger lifts; a frame on, the text is still only the trigger.
       await nextFrame(page);
       await expect(content(page)).toHaveText(menuOf.trigger);
       await expect(page.locator(menuOf.menu)).toHaveCount(1);
 
-      // Putting the keyboard away blurs the composer, which leaves the menu as it was.
       await content(page).blur();
       await expect(content(page)).not.toBeFocused();
       await nextFrame(page);
@@ -683,7 +673,6 @@ for (const menuOf of MENUS) {
       }) => {
         await openMentions();
 
-        // As on a phone: the page under the header clips what's in it, composer at the bottom.
         const panel: Box = await page.locator('.mentions-fixture').evaluate((fixture) => {
           if (!(fixture instanceof HTMLElement)) throw new Error('No fixture.');
 

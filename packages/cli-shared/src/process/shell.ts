@@ -41,7 +41,6 @@ const toExecResult = (result: {
   stderr: result.stderr ?? '',
 });
 
-// Inherited stdio is only suitable outside the TUI.
 export const runForeground = async (
   command: string,
   args: string[],

@@ -110,7 +110,6 @@ struct EventDrawer: View {
     app.newChat(request)
   }
 
-  // Visor keeps this reminder, since the event itself is Home Assistant's or Google's.
   private func remind(_ next: EventReminder?, of external: ExternalEvent) {
     let before = chosen
 

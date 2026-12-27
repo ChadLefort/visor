@@ -39,7 +39,6 @@
   gap: 4px;
 }
 
-/* A long name ellipsizes rather than pushing the window's buttons off a phone's screen. */
 .diff-heading > div:first-child {
   min-width: 0;
 }
@@ -93,7 +92,6 @@
 .diff-toolbar {
   flex-wrap: wrap;
   justify-content: flex-start;
-  /* The bar's height, as the Git panel's tabs beside it have; only a wrapped toolbar grows. */
   min-height: var(--bar-height);
   padding-block: 0;
 }
@@ -363,8 +361,6 @@ diffs-container.themed-diff {
 }
 
 @media (--phone) {
-  /* Side by side has no room on a phone, so the diff stays unified. Each file says whether it's
-     viewed. */
   .diff-layout-buttons,
   .diff-viewed-count {
     display: none;
@@ -387,8 +383,6 @@ diffs-container.themed-diff {
     padding: max(10px, var(--safe-top)) 12px 10px;
   }
 
-  /* One row of icons and short scope labels, so the code keeps the screen. The heading names the
-     ticket, so the branch row goes too. */
   .diff-toolbar {
     flex-wrap: nowrap;
     gap: 6px;
@@ -432,7 +426,6 @@ diffs-container.themed-diff {
     padding: 10px 12px;
   }
 
-  /* Whichever row ends the dialog stays above the home indicator. */
   .diff-dialog > :last-child {
     padding-bottom: max(10px, var(--safe-bottom));
   }

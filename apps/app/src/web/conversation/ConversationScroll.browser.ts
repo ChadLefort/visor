@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: it checks the timeline's scroll position as content grows, folds and the
-// reader scrolls.
-
 const viewport = (page: Page) => page.locator('#viewport');
 
 const atBottom = (page: Page) =>
@@ -24,8 +21,6 @@ const growWhileReading = async (page: Page) => {
   await expect.poll(() => scrollHeight(page)).toBe(before + 800);
 };
 
-// A touch drag, a short wheel or an arrow key while output streams. Each is the scroll's own event,
-// sent in the same frame as the scroll it comes with.
 const READING_STARTS = ['touch', 'wheel', 'arrow'] as const;
 
 const readEarlier = (page: Page, start: (typeof READING_STARTS)[number]) =>

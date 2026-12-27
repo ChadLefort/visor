@@ -9,11 +9,6 @@ import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import type { StoredRun } from './documents';
 
-/**
- * Where a chat's run on `workflow` stops: its line's stage, or the workflow's default. One with no
- * project stops after the first stage, the only one work with no repository does. Refuses a stage
- * the workflow doesn't run.
- */
 export const stopsAfterOf = (
   workflow: WorkflowConfig,
   line: Pick<SplitLine, 'title' | 'stopsAfter'>,

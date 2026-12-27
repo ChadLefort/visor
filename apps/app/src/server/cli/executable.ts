@@ -47,10 +47,6 @@ export const buildableCheckout = (from = runningFrom()) =>
 
 type CliPlaces = { from?: string; bundled?: string; named?: string };
 
-/**
- * Visor's own CLI: the one the owner names with `VISOR_CLI_PATH`, else the app's bundled copy, else
- * the one this checkout built. Never one on PATH.
- */
 export const cliExecutable = ({
   from = runningFrom(),
   bundled = runningBundle().tools,
@@ -75,10 +71,6 @@ export const cliExecutable = ({
   return join(checkout, 'apps', 'cli', 'dist', 'visor');
 };
 
-/**
- * Visor's CLI with a key for this build of it, which a rebuild or an app update changes, so what
- * it answered can be kept until then. Undefined when there's no CLI, or it was never built.
- */
 export const cliBuild = async (find: () => string = () => cliExecutable()) => {
   let executable: string;
 
@@ -88,9 +80,7 @@ export const cliBuild = async (find: () => string = () => cliExecutable()) => {
     return undefined;
   }
 
-  const file = await stat(executable).catch(
-    () => /* An unbuilt CLI has nothing to ask. */ undefined,
-  );
+  const file = await stat(executable).catch(() => undefined);
 
   if (!file?.isFile()) return undefined;
 

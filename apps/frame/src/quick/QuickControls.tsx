@@ -16,7 +16,6 @@ const FrameInfo = () => {
   const minute = useMinute();
   const host = location.host;
   const live = connection.state === 'live';
-  // A live stream hears Visor at least every 25 s; a lost one says when it last did.
   const since = 'since' in connection && !live ? connection.since : undefined;
   const ago = live ? 0 : since === undefined ? undefined : Math.max(0, minute - since);
 
@@ -36,7 +35,6 @@ const FrameInfo = () => {
         {status}
         <span className="quick-note">{['Web version', heard].filter(Boolean).join(' · ')}</span>
       </span>
-      {/* Reloading the page connects again, with whatever Visor serves now. */}
       <button type="button" className="button" onClick={() => location.reload()}>
         Reload
       </button>

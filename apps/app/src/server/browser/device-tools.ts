@@ -11,14 +11,12 @@ import type { Scope } from './page';
 
 export type DeviceScope = Scope & { devices: () => DeviceScreens; confinement: Confinement };
 
-// Simulators run outside the sandbox, so only a conversation outside it drives them.
 export const devicesOf = ({ devices, config }: DeviceScope) => {
   if (config.sandboxed) throw new Error('A sandboxed conversation has no devices.');
 
   return devices();
 };
 
-// The devices to list beside the pages: none where there are none, or the tools to find them fail.
 export const listedDevices = async (scope: DeviceScope) => {
   if (scope.config.sandboxed) return [];
 
@@ -79,7 +77,6 @@ export const shownPoint = (
   return { x: x / size.width, y: y / size.height };
 };
 
-// The tools only a device has. Each names its screen, so a page given by mistake says so.
 const deviceOnly = (scope: DeviceScope, screen: string) => {
   if (!isDeviceScreen(screen)) {
     throw new Error('That screen is a browser page, and this action works on devices.');

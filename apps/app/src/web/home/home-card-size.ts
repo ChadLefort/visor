@@ -26,7 +26,6 @@ const CHROME = 42 + LINE + 12;
 
 export const roomIn = (size: Pick<CardSize, 'h'>) => Math.max(0, cardHeight(size) - CHROME);
 
-// Touch rows are at least 44 px tall (home.css).
 const TOUCH = coarsePointer() ? 44 : 0;
 
 const ROWS = { line: 12 + LINE, detail: 12 + LINE + SMALL_LINE, todo: 38 };

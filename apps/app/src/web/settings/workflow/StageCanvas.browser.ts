@@ -10,8 +10,6 @@ import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 import { settingsFixture } from '../fixtures.test-utils';
 import { openSettings } from '../settings-layout.fixture';
 
-// The canvas needs a real page: layout, pointer drags, focus and wheel scrolling.
-
 type Backend = { saved: SettingsSnapshot['settings'][] };
 
 const openStages = async (
@@ -292,7 +290,6 @@ const forkedWorkflow = (
 const returnsOf = (workflow: WorkflowConfig | undefined, id: string) =>
   workflow?.stages.find((stage) => stage.id === id)?.returnsTo;
 
-// 1100 leaves the canvas about 700px, just over the six stages a row needs.
 for (const [width, height] of [
   [1440, 900],
   [1100, 900],
@@ -506,7 +503,6 @@ test('Delete removes a focused way back, and the main line stays', async ({
   await expect(node(page, 'publish')).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(way).toBeFocused();
-  // Its focus band is the focus color at full strength, for contrast on light themes too.
   await expect(way.locator('.react-flow__edge-interaction')).toHaveCSS('stroke-opacity', '1');
   await page.keyboard.press('Delete');
   await expect(way).toHaveCount(0);
@@ -644,7 +640,6 @@ test.describe('on a touch screen', () => {
     page,
     openFixture,
   }) => {
-    // Tall enough that the canvas, under the row of workflows, sits clear of the bottom edge.
     await openStages(page, openFixture, { width: 1440, height: 800 });
     await fittedZoom(page);
 
@@ -986,7 +981,6 @@ test('with Orchestrator on, a lane under stages placed by hand lines up under th
 }) => {
   let column = 0;
 
-  // Placed with Orchestrator off, a step apart: the lane wasn't there to make room for.
   const workflow: WorkflowConfig = {
     ...DEFAULT_WORKFLOW,
     stages: withSplitLane(DEFAULT_WORKFLOW.stages).map((stage) =>

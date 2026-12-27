@@ -4,7 +4,6 @@ import * as z from 'zod';
 
 import { createConnectorConfig } from '~/server/connectors/config-store';
 
-/** Beszel's hub and the API token Visor reads it with. The token never reaches a page. */
 export type BeszelConfig = { url?: string; token?: string };
 
 const storedText = z.string().min(1).optional();

@@ -3,9 +3,6 @@ import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-// What each Jira board looked like the last time it loaded on this device, so the next visit's
-// skeleton has as many cards in each column and the same filters, and the board lands still.
-
 const BoardShapeSchema = z.object({
   columns: z.record(z.string(), z.number()),
   people: z.array(z.string()),
@@ -40,7 +37,6 @@ export const useBoardShape = (board: string): BoardShape | undefined =>
 
 export const rememberBoard = (board: string, loaded: BoardShape) => {
   const { boards } = boardShapes.getState();
-  // The cards' heights come from the board as it draws, after the rest is known.
   const shape = { ...loaded, heights: loaded.heights ?? boards[board]?.heights };
 
   if (JSON.stringify(boards[board]) === JSON.stringify(shape)) return;
@@ -52,7 +48,6 @@ export const rememberBoard = (board: string, loaded: BoardShape) => {
   });
 };
 
-// The built-in board isn't from Jira, so it has no id of its own.
 export const boardKey = (board: JiraBoard) =>
   board.id === undefined ? 'built-in' : String(board.id);
 

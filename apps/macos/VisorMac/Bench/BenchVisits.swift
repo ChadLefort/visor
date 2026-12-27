@@ -2,7 +2,6 @@
   import AppKit
   import VisorKit
 
-  /// A screen the bench visits, with the web page `apps/app/src/build/bench/mac/web.ts` sets it beside.
   struct BenchScreen {
     let name: String
     let show: @MainActor (BenchScript) -> Void
@@ -27,8 +26,6 @@
       ]
     }
 
-    /// Shows a screen and records until its requests are done and none starts for 0.4 s: the time to its first frame,
-    /// to the end of its last request, and how many it made.
     func visit(_ screen: BenchScreen) async throws -> [String: Any] {
       let made = RequestTally.made
       var started = CACurrentMediaTime()
@@ -68,7 +65,6 @@
       return report
     }
 
-    /// Each screen first, then five times again with another screen between, as going back to it is.
     func visits(heavy: String) async throws -> [String: Any] {
       var visited: [String: Any] = [:]
 

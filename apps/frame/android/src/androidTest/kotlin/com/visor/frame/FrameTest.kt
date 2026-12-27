@@ -176,7 +176,6 @@ class FrameTest {
 
   @Test
   fun fitsFewerHoursOnTheNarrowerCellsUnderAreaChips() {
-    // A 7-wide hourly card fits 9 hours on 80 px cells but 8 on the 79 px cells under the chips.
     val cards = org.json.JSONArray()
       .put(JSONObject("{\"id\":\"hours\",\"kind\":\"weather-hourly\",\"x\":0,\"y\":1,\"w\":7,\"h\":4}"))
       .put(JSONObject("{\"id\":\"porch\",\"kind\":\"entity\",\"entity\":\"light.porch\",\"x\":7,\"y\":1,\"w\":3,\"h\":2}"))
@@ -202,7 +201,6 @@ class FrameTest {
     val tab = JSONObject().put("id", "servers").put("title", "Servers").put("areaChips", false)
       .put("pages", org.json.JSONArray().put(JSONObject().put("cards", cards)))
     Fake.layout(JSONObject().put("scale", "standard").put("photoFit", "fit").put("idle", org.json.JSONArray()).put("tabs", org.json.JSONArray().put(tab)))
-    // Its own tab rather than Today, which wake() waits for.
     waitFor("the photos") { described("Show today") != null }
     tapDescribed("Show today")
     waitFor("the server cards") { described("atlas, Up 12 days") != null && described("Core-Zero, Down") != null }

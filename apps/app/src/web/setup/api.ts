@@ -20,7 +20,6 @@ export const useToolChecks = () =>
     staleTime: 0,
   });
 
-/** Checks the tools again, and whether to show what needs one, like the GitHub page. */
 export const useCheckToolsAgain = () => {
   const client = useQueryClient();
 
@@ -48,7 +47,6 @@ const skillChecksOptions = queryOptions({
 export const useSkillChecks = () => useQuery(skillChecksOptions);
 
 export const chosenSkills = async (client: QueryClient, declined: readonly string[] = []) => {
-  // Skills that can't be checked can't be installed either; the step already shows why.
   const checks = await client
     .query({ ...skillChecksOptions, staleTime: 'static' })
     .catch(() => undefined);

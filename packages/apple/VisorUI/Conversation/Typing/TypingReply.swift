@@ -2,8 +2,6 @@ import Observation
 import SwiftUI
 import VisorKit
 
-/// One reply's typing, which the conversation keeps under the reply's live key, so it carries on
-/// from the streaming text into the stored message rather than drawing it again.
 @Observable
 final class ReplyTyping {
   @ObservationIgnored private let fresh: Bool
@@ -71,7 +69,6 @@ final class ReplyTyping {
     let length: Int
     let parts: [Part]
 
-    /// What settled at once, which reads the same however much settles after it.
     struct Part: Equatable {
       let text: String
       let first: MarkdownBlock
@@ -95,9 +92,6 @@ final class ReplyTyping {
     let blocks: [MarkdownBlock]
   }
 
-  /// `shown`'s settled head, and the rest as the blocks `text` has received for it, cut to what has typed.
-  /// What has arrived is laid out again only once typing reaches the end of what was, or the head moves on,
-  /// so a reply arriving in many small pieces doesn't lay its text out again for each one.
   func typed(_ shown: String, of text: String) -> (head: Settled, tail: String, blocks: [TypedBlock]) {
     let parts = split(shown)
 
@@ -225,8 +219,6 @@ private struct SettledReplyPart: View, Equatable {
   }
 }
 
-// The reply so far beside Visor's mark, as `AssistantMessage` lays it out. Its head, the blocks before
-// its last blank line, stays the same as the reply grows, so each part of it is read once. The rest lays out as received and draws as typed.
 private struct TypedReply: View {
   let text: String
   let shown: String

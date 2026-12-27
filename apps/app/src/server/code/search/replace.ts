@@ -23,7 +23,6 @@ const replaceOne = async (
 
   if (!('text' in file)) return refused(path, 'failed', file.unavailable);
 
-  // The offsets are about that revision, so anything else isn't the text they were worked out on.
   if (file.revision !== revision) {
     return refused(path, 'changed', 'This file changed on disk since it was read.');
   }

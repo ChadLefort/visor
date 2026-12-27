@@ -260,7 +260,6 @@ export const createInstall = (root: string) => {
         if (!skipped.has(name)) queue.push({ name, from: directory, optional: false });
       }
 
-      // Platform builds are added for every package by platformBuilds.
       for (const name of Object.keys(data.optionalDependencies)) {
         if (!restricted(lock.packages[name]?.meta)) {
           queue.push({ name, from: directory, optional: true });

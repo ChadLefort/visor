@@ -24,8 +24,6 @@
   white-space: nowrap;
 }
 
-/* A chat another instance asked for opens the chat that asked, on that instance. The button lays
-   out its icon and text, so the text truncates inside it. */
 .linked-from {
   min-width: 0;
   max-width: 100%;
@@ -67,7 +65,6 @@
   color: var(--accent);
 }
 
-/* The Jira button beside it already shows the key. */
 .run-heading-row:has(.ticket-links a[href^='/jira/']) .ticket-key {
   display: none;
 }
@@ -89,7 +86,6 @@
   padding: 0;
 }
 
-/* A phone has no room for these above the conversation; the details panel holds them. */
 @media (--phone) {
   .active-run > :is(.run-header, .lifecycle) {
     display: none;
@@ -181,8 +177,6 @@
   flex: none;
 }
 
-/* A phone's title, which opens the navigation sheet to switch chats. Its button covers the whole
-   title, and the links in its second line sit above it. */
 .run-title[data-switch] {
   position: relative;
   flex: 1;
@@ -216,7 +210,6 @@
   cursor: pointer;
 }
 
-/* Takes a tap anywhere on the title. */
 .run-title-switch::after {
   position: absolute;
   inset: 0;
@@ -249,7 +242,6 @@
   content: ' · ';
 }
 
-/* A chat with no key or stage starts its line with the count. */
 .run-title-meta > .mono:empty:first-child + .run-title-unseen::before {
   content: none;
 }

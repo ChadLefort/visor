@@ -24,7 +24,6 @@ const ExternalRemindersDoc = defineDoc<{
   initial: () => ({ reminders: {} }),
 });
 
-// Reminders for events this long gone are dropped the next time one is set.
 const KEEP_MS = 3 * 86_400_000;
 
 type ExternalRemindersOptions = FeatureContext & {

@@ -1,7 +1,6 @@
 import { exitWith } from '@visor/cli-shared/cli/program';
 import { defineCommand } from 'citty';
 
-// `bun run notices` writes it; the build compiles it into the binary.
 import notices from './THIRD-PARTY-NOTICES.md' with { type: 'text' };
 
 export const licensesCommand = defineCommand({

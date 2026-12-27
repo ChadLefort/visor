@@ -36,7 +36,6 @@ const certificate = Object.assign(new Error('self signed'), {
   code: 'DEPTH_ZERO_SELF_SIGNED_CERT',
 });
 
-// A JSON body padded past 1024 bytes but under 4096, which only one cap lets through.
 const padded = (value: unknown, status: number) =>
   new Response(`${JSON.stringify(value)}${' '.repeat(2000)}`, {
     status,

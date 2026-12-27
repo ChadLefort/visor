@@ -18,11 +18,6 @@ const logger = getLogger(['visor', 'models', 'package-providers']);
 
 let cachedBundled: Promise<readonly Provider[]> | undefined;
 
-/**
- * Providers Visor ships, so a Claude subscription needs only Claude Code signed in, and Antigravity
- * only a Google account, not Pi or a package of its own. A Pi package that adds one of these is
- * left out.
- */
 export const bundledProviders = (): Promise<readonly Provider[]> => {
   cachedBundled ??= import('@earendil-works/pi-claude-code/src/provider.ts')
     .then(({ createClaudeCodeProvider }): readonly Provider[] => [
@@ -38,7 +33,6 @@ export const bundledProviders = (): Promise<readonly Provider[]> => {
   return cachedBundled;
 };
 
-// A provider that hangs while loading shouldn't hold the backend's start.
 const LOAD_TIMEOUT_MS = 5000;
 
 const registersProvider = async (path: string) =>
@@ -102,7 +96,6 @@ const load = async (agentDir: string) => {
     settingsManager: SettingsManager.inMemory({ packages: configured }),
   });
 
-  // A package Pi hasn't installed yet is left for Pi to install.
   const paths = await providerPaths((await packages.resolve(async () => 'skip')).extensions);
 
   if (!paths.length) return [];
@@ -141,8 +134,6 @@ export const piPackages = (agentDir = piAgentDir()) => {
   }
 };
 
-// The model runtime and the settings catalog both ask, so each Pi setup loads once until its
-// packages change. A load that failed or ran out of time isn't kept, so the next ask tries again.
 const loaded = new Map<string, { packages?: string; providers: Promise<Provider[]> }>();
 
 const LATE = Symbol('late');

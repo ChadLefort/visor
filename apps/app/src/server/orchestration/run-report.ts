@@ -90,8 +90,6 @@ const stateOf = (
 
   if (ticket.status === 'running' || busy) return { state: 'working' };
 
-  // Staged work hands back once its last stage is reported; a quiet one waits on the owner. A chat
-  // hands back when its turn ends without a question.
   if (!hasStages(ticket) || ticket.status === 'completed') return { state: 'handed-back' };
 
   return messages.length ? { state: 'waiting', waiting: 'question' } : { state: 'working' };
@@ -135,7 +133,6 @@ const answerOf = ({ ticket, messages }: RunRead) => {
 export const lookOf = (read: RunRead, workflowOf: WorkflowOf): RunLook => {
   const { ticket, messages, busy } = read;
   const waits = ticket.status === 'running' || busy ? undefined : read.waits;
-  // Suggested replies end a chat's turn without asking, so only a question holds it.
   const question = pendingQuestion(messages)?.question ?? waits;
   const { state, waiting } = stateOf(read, question);
   const answer = answerOf(read);
@@ -173,7 +170,6 @@ const CHAT_SETTLED =
 
 type Wake = { waits: boolean; last: boolean; chat?: boolean };
 
-// The first paragraph is for the model; the transcript shows the rest under the run's title.
 const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
   const words =
     look.state === 'waiting' && look.waiting
@@ -204,8 +200,6 @@ const reportContent = (run: StoredRun, look: RunLook, wake: Wake) => {
   return `${lead}\n\n${clip(body || `It ${words}.`, MAX_MESSAGE_LENGTH)}`;
 };
 
-// A run is watched while it can still say something its orchestrator is waiting to hear: staged
-// work while it's on its split lane, or a chat that started runs, whatever the chat goes on to be.
 const watching = (item: StoredItem, run: StoredRun, chat: boolean) =>
   (chat || (item.status !== 'completed' && Boolean(item.lane))) &&
   run.state !== 'stopped' &&
@@ -227,7 +221,6 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   run.state = look.state;
 
-  // Each new thing it waits on starts a new wait, which the owner hears about once.
   if (look.waiting && fresh) run.waitingSince = new Date().toISOString();
   else if (!look.waiting) delete run.waitingSince;
 
@@ -245,13 +238,11 @@ const record = async (tx: Tx, orchestrator: Conversation, key: string, look: Run
 
   if (look.landed) run.landed = look.landed;
 
-  // A chat's run here stops where its line says, until it carries on.
   if (canCarryOn(run)) run.stoppedAt = run.stopsAfter;
   else delete run.stoppedAt;
 
   noteRuns(item, split.runs);
 
-  // The run that settles last, however it got there, wakes the agent to look over what came back.
   const last =
     !working &&
     (before === 'working' || before === 'waiting') &&
@@ -279,7 +270,6 @@ const reportMessage = (run: StoredRun, look: RunLook, wake: Wake) => ({
   },
 });
 
-// Only a report that wakes the agent starts a turn; the rest join its context for later.
 const deliver = async (
   orchestrator: Conversation,
   run: StoredRun,
@@ -321,7 +311,6 @@ const lookAt = async (
 
   if (!orchestrator) return { orchestrator };
 
-  // A run on another instance is never gone for not answering: that's only no news.
   if (input.instance) {
     const at = (await dependencies.stored(orchestrator, input.run)).run?.instance?.key;
     const news = at ? await dependencies.newsOf(input.instance, at) : undefined;
@@ -343,8 +332,6 @@ const lookAt = async (
   };
 };
 
-// Notes that the report for this state went in, once it has: a stop between the two sends it again,
-// and its request id keeps the conversation from reading it twice.
 const markReported = (orchestrator: Conversation, key: string, mark: string, context: Context) =>
   orchestrator.commit(async (tx) => {
     const run = (await tx.doc(SplitDoc, orchestrator.id)).runs.find((each) => each.key === key);
@@ -377,13 +364,9 @@ const settled = async ({ dependencies, input, orchestrator, look, context }: Wat
     await dependencies.noteRunState(input.run, look.state);
   }
 
-  // Handed back, it has nothing more to say until it's sent more work, which watches it again.
   return look.state !== 'handed-back' && look.mark !== GONE.mark;
 };
 
-// A run asked to wrap up for a move goes on elsewhere once it settled after handling that message;
-// a settle from a turn that began before it doesn't count. Kept where it is, it reports once as it
-// stands, with why it didn't move.
 const moveStep = async (
   dependencies: RunReportDependencies,
   input: RunWatchInput,
@@ -399,7 +382,6 @@ const moveStep = async (
 
   if (!pending.next && !over && !told) return 'waiting';
 
-  // Whatever goes wrong keeps the run where it is, never leaving a move nothing finishes.
   const moved = await dependencies
     .finishMove(input, run, look)
     .catch((error: unknown): MoveOutcome => {
@@ -413,8 +395,6 @@ const moveStep = async (
 
   if (moved === 'moved' || moved === 'waiting') return moved;
 
-  // Its branch wasn't landed while the move was under way; kept here, it lands now, so the run
-  // never reads as handing back a branch that isn't here.
   const landed = await dependencies.landRemote(input, look);
 
   return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
@@ -484,7 +464,6 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
 
         if (seen === 'moved') return finish('moved');
 
-        // Nothing new: a run that handed back already said so, and its watch is over.
         if (stored.run.reported === seen.mark) {
           return seen.state === 'handed-back' ? finish('settled') : rest();
         }

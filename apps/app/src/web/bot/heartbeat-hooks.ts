@@ -9,7 +9,6 @@ const api = hc<HeartbeatApp>('/api');
 
 const HEARTBEAT_KEY = ['heartbeat'] as const;
 
-/** Checks run in the background, so the page looks again now and then for the latest. */
 export const useHeartbeat = () =>
   useQuery({
     queryKey: HEARTBEAT_KEY,

@@ -24,7 +24,6 @@ const Reply = ({ text }: { text: string }) => {
     <p className="voice-said" aria-label={text}>
       {words.map((word, index) => (
         <span
-          // Words repeat, and a reply's words never reorder.
           key={index}
           className="voice-word"
           aria-hidden="true"

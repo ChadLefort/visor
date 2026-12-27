@@ -319,8 +319,6 @@ const HISTORY: (
   },
 ];
 
-// A web client of the storefront, with a file of every kind the editor opens, which `--code-files`
-// adds for the Mac editor check.
 const CODE_FILES: Record<string, string> = {
   'web/package.json': `${JSON.stringify(
     {
@@ -526,7 +524,6 @@ export const demoManagedCli = (prepared?: Prepared, madeVms?: Vm[]): ManagedCli 
     if (!existsSync(workspace)) {
       await mkdir(root, { recursive: true });
 
-      // TEST-431's branch is already under way in the demo's history, so its worktree takes it as is.
       const made = await git(sourceRepo, 'branch', '--list', branch);
 
       await git(

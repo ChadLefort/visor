@@ -8,7 +8,6 @@ import { LATEST_DOC_OPTIONS } from './document-options';
 // Pi Durable doesn't export the type of a document open in a transaction.
 type Resolved<P> = P extends Promise<infer V> ? V : never;
 
-/** `watch` hears each change `write` saves, so every write goes through it. */
 export const ownerDoc = <T extends JsonObject>(kind: string, initial: () => T) => {
   const Doc = defineDoc<T>({ kind, version: 1, ...LATEST_DOC_OPTIONS, initial });
   const watchers = new Map<ConversationId, Set<() => void>>();

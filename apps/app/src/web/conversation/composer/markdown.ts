@@ -10,11 +10,6 @@ import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import type { SyntaxNodeRef } from '@lezer/common';
 import { tags } from '@lezer/highlight';
 
-/**
- * The composer shows Slack's formatting as you type: bold, italic, strikethrough, inline code,
- * code blocks, quotes, lists and links. The text stays Markdown, since that's what gets sent, and
- * the markers hide until the cursor is inside what they format.
- */
 const DARK_PLUS = HighlightStyle.define([
   { tag: [tags.controlKeyword, tags.moduleKeyword], color: 'var(--purple)' },
   {
@@ -75,7 +70,6 @@ class Bullet extends WidgetType {
 
 const bullet = Decoration.replace({ widget: new Bullet() });
 
-// Typing right after a closing marker counts as done, so `code` hides its backticks at once.
 const inside = (state: EditorState, from: number, to: number) =>
   state.selection.ranges.some((range) => range.from < to && range.to > from);
 
@@ -132,7 +126,6 @@ const linkNode: Decorate = (state, node, add) => {
 const fencedCode: Decorate = (state, node, add) => {
   const first = state.doc.lineAt(node.from).number;
   const last = state.doc.lineAt(node.to).number;
-  // While the block is being written, its fences and language stay visible.
   const editing = touching(state, node.from, node.to);
 
   for (let number = first; number <= last; number++) {

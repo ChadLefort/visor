@@ -63,7 +63,6 @@ type MemberRowProps = {
   onOpen: (agent: StageAgentProgress) => void;
 };
 
-// Only a member at work keeps a clock, so a finished council stops ticking.
 const LiveMeta: FC<{ member: CouncilMember }> = ({ member }) => {
   const now = useNow(1000);
 

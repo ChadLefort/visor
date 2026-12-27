@@ -46,7 +46,6 @@ const startGesture = (event: TouchEvent): Gesture | undefined => {
     x: touch.clientX,
     y: touch.clientY,
     at: event.timeStamp,
-    // In a conversation, a phone shows its heading in place of the top bar.
     onTopbar: Boolean(target.closest('[data-topbar], [data-panel-heading]')),
     path: event.composedPath(),
     pulled: 0,
@@ -61,7 +60,6 @@ const nextFrame = () =>
     requestAnimationFrame(resolve);
   });
 
-// Each preview's slide back, so a new pull that takes it over keeps it from hiding when that ends.
 const returning = new WeakMap<HTMLElement, object>();
 
 const takeOver = (element: HTMLElement) => {
@@ -110,8 +108,6 @@ const hidePull = (preview: HTMLDivElement, animate: boolean) => {
   );
 };
 
-// The palette's search bar during a pull: it drops in from above, growing and fading in with the
-// finger. The palette opens from the same place, so the bar seems to become it.
 const pullFrame = (dy: number) => {
   const progress = pullProgress(dy);
 
@@ -175,8 +171,6 @@ const openFromPull = (bar: HTMLDivElement, dy: number) => {
   requestAnimationFrame(handOver);
 };
 
-// The closing sheets' slide, once React has drawn them exiting, plus a frame for the page to paint
-// without them.
 const sheetsLeave = async () => {
   await nextFrame();
   await nextFrame();
@@ -265,7 +259,6 @@ const releaseSheet = (
     releaseOpens(ended.pulled, width, releaseVelocity(ended, event))
   ) {
     openSheet(side, side === 'left' ? ended.pulled - width : width - ended.pulled);
-    // The sheet takes over on its next frame, from where this panel is.
     requestAnimationFrame(() => requestAnimationFrame(() => hidePull(panel, false)));
 
     return;
@@ -325,11 +318,6 @@ const usePageGestures = (
     });
   }, [preview, paletteBar]);
 
-/**
- * Phone gestures on the page: swipe right for the Tickets sheet and left for Run details, the sheet
- * following the finger, and pull down the top bar for the command palette, which drops in with the
- * finger like Spotlight. The outer edges stay with iOS's own back and forward swipe.
- */
 export const SheetSwipe = () => {
   const preview = useRef<HTMLDivElement>(null);
 

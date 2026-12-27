@@ -103,8 +103,6 @@ const unlanded = (look: RunLook, note: string): RunLook => ({
   mark: `${look.mark}:unlanded`,
 });
 
-// A branch that can never come, like one too large or from another repository, fails the hand-back
-// with the reason, rather than be fetched again on every look.
 const refusedLook = (look: RunLook, reason: string): RunLook => ({
   ...look,
   state: 'failed',
@@ -152,7 +150,6 @@ export const landRemote = async (
       ? { ...look, branch: landing.landed, landed: look.head }
       : refusedLook(look, landing.refused);
   } catch (error) {
-    // The other instance refused it, as one too large to take, rather than being slow or away.
     if (error instanceof RequestError && error.code === 'invalid-request') {
       return refusedLook(look, error.message);
     }

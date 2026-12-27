@@ -1,5 +1,3 @@
-// A stand-in for Copilot's language server, run as its own process the way the real one is: it
-// only starts as Visor, and suggests a call after whatever's typed on the line.
 type Message = {
   id?: number;
   method?: string;

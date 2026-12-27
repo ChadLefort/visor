@@ -1,5 +1,3 @@
-// It proves where detail pages scroll and what keeps focus, on phones and desktop, around
-// CodeMirror's comment box.
 import type { Page } from '@playwright/test';
 import { expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
@@ -154,7 +152,6 @@ for (const width of [390, 1280]) {
           expect(await focusedLabel(page)).toBe('Keep my focus');
           expect(await page.evaluate('window.commentInserting()')).toBe(false);
 
-          // The preference's lazy Vim extension can also arrive after reading has started.
           await page.evaluate(`${scroll} = 900; window.setVimMode(true)`);
 
           if (width > 760) await until(page, 'window.commentInserting()');
@@ -183,7 +180,6 @@ for (const width of [390, 1280]) {
           await frames(page);
           expect(await scrollTop()).toBe(900);
 
-          // An intentional focus and edit must still reveal the comment caret.
           await page
             .locator(composer)
             .evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));

@@ -15,7 +15,6 @@
   cursor: pointer;
 }
 
-/* Searching needs the row, and the badge alone still says which system this is. */
 .sidebar-instance:has(.sidebar-search[data-expanded]) .instance-switcher {
   padding: 0 var(--space-1);
 }
@@ -254,7 +253,6 @@
   border: 0;
 }
 
-/* Hidden until its page has loaded, so its blank first page never flashes white. */
 .instance-frame iframe:not([data-loaded]) {
   visibility: hidden;
 }

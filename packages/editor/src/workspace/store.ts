@@ -7,7 +7,6 @@ export type DirectoryTabs = {
   paths: string[];
   active?: string;
   previous?: string;
-  /** The last one was closed, so the project shows nothing rather than its README again. */
   closed?: true;
 };
 

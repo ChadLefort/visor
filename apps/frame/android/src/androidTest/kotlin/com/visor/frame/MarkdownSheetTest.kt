@@ -57,7 +57,6 @@ class MarkdownSheetTest {
     for (scale in listOf(0.85f, 1f, 1.2f)) {
       val cards = links.map { (href, words) ->
         val card = Device.onMain { LinkCard(Ui(context).scaled(scale)).also { it.show(href, words) } }
-        // The code is made off the main thread; the card shows without one past version 40.
         Device.waitFor("the code for $words at $scale") {
           val image = Device.views(card.view).filterIsInstance<QrView>().first()
           image.code != null || image.visibility == View.GONE

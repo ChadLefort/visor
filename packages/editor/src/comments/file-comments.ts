@@ -240,7 +240,6 @@ export const closeComment = (session: FileSession) => {
   session.view?.focus();
 };
 
-// The button that was pressed goes with its card, so focus goes back for Vim's keys.
 export const deleteComment = (session: FileSession, snippet: CodeComment) => {
   removeSnippets(session.folder, [snippet]);
   session.view?.focus();
@@ -269,7 +268,6 @@ export const addLines = (session: FileSession, lines: AddedLines) => {
   if (snippet) addToMessage(session, snippet);
 };
 
-// These go out with the question being asked, so they wait in the page.
 const holdLines = (session: FileSession, lines: AddedLines) => {
   const snippet = snippetOf(session, lines);
 
@@ -322,14 +320,12 @@ export const sendComment = (session: FileSession, note: string, key?: string) =>
   void announceAsk(session, () => session.agent.sendComments(key));
 };
 
-// A chat is named after its first message, so here what's written goes first, as `:ask`'s does.
 export const startChatFromComment = (session: FileSession, note: string) => {
   const lines = fromBox(session);
 
   if (!lines) return;
 
   const box = fromBox(session, note);
-  // Now, since the file may have been left by the time this fails.
   const written = box && snippetOf(session, box);
 
   closeComment(session);

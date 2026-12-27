@@ -74,8 +74,6 @@ public struct MarkupStyle: Sendable {
 
   public static var red: CGColor { CGColor(srgbRed: 1, green: 0.231, blue: 0.188, alpha: 1) }
 
-  /// Draws `marks` into a top-left-origin context sized in the picture's own pixels, shared by the
-  /// live editor canvas and the saved JPEG so they match pixel for pixel.
   public static func draw(_ marks: [MarkupShape], in context: CGContext, size: CGSize) {
     let style = MarkupStyle(size: size)
 

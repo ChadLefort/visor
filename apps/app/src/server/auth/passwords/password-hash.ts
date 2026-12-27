@@ -7,8 +7,6 @@ import { account, secrets } from '~/server/database/schema';
 
 import { endPasswordTrust } from '../local-sessions';
 
-// When the owner last changed the password, here or on a linked instance, as linked instances
-// compare it. A password set for the first time has none.
 const CHANGED = 'password-changed';
 
 type Store = Pick<OwnedStore, 'db'>;

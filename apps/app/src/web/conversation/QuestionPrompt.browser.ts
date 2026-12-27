@@ -2,8 +2,6 @@ import type { Page } from '@playwright/test';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 import { expect, test } from '@visor/testing/browser/browser.fixture';
 
-// Stays in a browser: it checks layout against the phone's visual viewport, touch scrolling and
-// native focus.
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
 const customAnswer = (page: Page) => page.locator('.question-custom input');
@@ -79,7 +77,6 @@ test('keeps an empty custom answer visible as the keyboard opens and allows scro
 
   expect(navigation?.y).toBeGreaterThanOrEqual(0);
   expect((navigation?.y ?? 0) + (navigation?.height ?? 0)).toBeLessThanOrEqual(layout.top);
-  // A click lands only where nothing covers the button.
   await latest.click();
   await expect(page.getByText('Jumped to latest')).toBeVisible();
 });

@@ -181,7 +181,6 @@ test('a profile still held after the wait puts the request back for the next sta
   await writeState(home.path, { build: '0.1.0 (aaaaaaa)' });
   await writePending(home.path, request);
 
-  // The store's own lock, as a live backend holds it, read through the real check.
   const release = await lockfile.lock(database, { realpath: false });
 
   try {
@@ -192,7 +191,6 @@ test('a profile still held after the wait puts the request back for the next sta
 
   expect(await read(database)).toBe('now');
   expect(readPending(home.path, new Date(2026, 10, 20, 9, 0))).toEqual(request);
-  // The build waits too, so the backup before this update is tried again.
   expect(readState(home.path)).toMatchObject({
     build: '0.1.0 (aaaaaaa)',
     last: { action: 'restore', outcome: 'skipped' },
@@ -212,7 +210,6 @@ test('a new known build backs up first and keeps only the newest automatic backu
     ['0.1.0 (aaaaaaa)', '0.1.0 (aaaaaaa)'],
     ['from source', '0.1.0 (aaaaaaa)'],
     ['0.1.0 (aaaaaaa)', 'unrecorded'],
-    // The same commit, described another way, is the same build.
     ['0.1.0 (aaaaaaa)', 'aaaaaaa'],
   ]) {
     await writeState(home.path, last ? { build: last } : {});
@@ -225,7 +222,6 @@ test('a new known build backs up first and keeps only the newest automatic backu
 
   let minute = 0;
 
-  // A checkout's bare commit counts as a build too.
   for (const build of ['0.2.0 (bbbbbbb)', 'ccccccccc']) {
     minute += 1;
     await backUpAtStart(

@@ -69,8 +69,6 @@ const errorMessage = (error: unknown, status: number) => {
   return 'Ticket CI observation is unavailable.';
 };
 
-// `pull` picks which of the conversation's pull requests the checks are for, and `refresh=1`
-// skips the observation cache after an owner re-runs a workflow. Nothing else, and each once.
 const readQuery = (params: URLSearchParams, ci: boolean): CiQuery => {
   const names = [...params.keys()];
   const pull = params.get('pull') ?? undefined;
@@ -102,10 +100,7 @@ const observe = async (
     BACKGROUND_CONTEXT,
   );
 
-  const signedIn = () =>
-    abortable(authorized(), context.abortSignal).catch(
-      () => /* A failed session check cannot authorize a CI read. */ false,
-    );
+  const signedIn = () => abortable(authorized(), context.abortSignal).catch(() => false);
 
   const unauthorized = { status: 401, body: { error: 'Sign in to read this ticket.' } };
 
@@ -128,7 +123,6 @@ const observe = async (
 
     const status = errorStatus(error);
 
-    // The answer stays fixed; why the read failed, like gh missing or offline, goes to the log.
     if (status >= 500) {
       const expected = error instanceof CiViewError && !error.unexpected;
 

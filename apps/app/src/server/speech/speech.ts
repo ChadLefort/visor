@@ -190,7 +190,6 @@ type SpeechOptions = {
   voiceSources?: Partial<Record<VoiceId, VoiceSource>>;
 };
 
-// Concurrent requests for one voice share its download; different voices download apart.
 const createVoiceInstaller = (
   directory: string,
   download: typeof fetch,

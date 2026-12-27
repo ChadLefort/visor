@@ -33,7 +33,6 @@ export const createHarnessWatch = <Found extends { program: string }>(
   let outputAt = -Infinity;
   let followUntil = -Infinity;
   let pinned = false;
-  // Only the newest detection answers, so a slow older one can't overwrite it.
   let started = 0;
 
   const change = (status: TerminalChatStatus) => {

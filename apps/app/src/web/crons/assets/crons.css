@@ -97,7 +97,6 @@
   gap: var(--space-1);
 }
 
-/* The prompt is a two-line preview; Edit shows all of it. */
 .cron-card-preview {
   display: -webkit-box;
   max-width: 100ch;

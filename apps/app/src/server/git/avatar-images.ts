@@ -36,7 +36,6 @@ const saveImage = async (directory: string, key: string, { bytes, type }: Remote
   await mkdir(directory, { recursive: true, mode: 0o700 });
   await writeFileAtomic(path, new Uint8Array(bytes));
 
-  // Remove old extensions so a content-type change doesn't serve a stale file first.
   await Promise.all(
     Object.values(EXTENSIONS)
       .filter((other) => other !== extension)

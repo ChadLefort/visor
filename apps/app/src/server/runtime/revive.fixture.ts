@@ -37,7 +37,6 @@ export const cutOffTask = (database: string, task: TaskId | undefined) =>
     },
   }));
 
-// Leaves the task running, cut off once short of the limit, so the next start is the last straw.
 export const crashTask = (database: string, task: TaskId | undefined) =>
   rewriteTask(database, task, (record) => {
     const { checkpoint } = record.state;

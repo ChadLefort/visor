@@ -11,7 +11,6 @@ import type { GrepMode, Picker } from './FinderParts';
 import type { GrepChoices } from './GrepFilters';
 
 type CodeFinderProps = {
-  /** `FinderDialog`, given where the owner is. It only mounts, and asks, once the finder opens. */
   Finder: ComponentType<FinderControlProps>;
 };
 

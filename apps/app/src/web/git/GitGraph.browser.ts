@@ -55,7 +55,6 @@ for (const variant of ['panel', 'table']) {
     expect(backend.graphPages.length).toBeLessThan(HUGE_COMMITS / 200);
     expect(await rows(page).count()).toBeLessThan(60);
 
-    // Reported, not gated: timings here depend on the machine.
     test
       .info()
       .annotations.push(
@@ -109,7 +108,6 @@ const posted = (backend: ReturnType<typeof gitBackend>, path: string) =>
 const graphQueries = (backend: ReturnType<typeof gitBackend>) =>
   backend.graphPages.map((search) => new URLSearchParams(search));
 
-// An outline draws outside the label's box; a border or inset shadow stays inside it.
 const clippedRing = (pill: Locator) =>
   pill.evaluate((element) => {
     const style = getComputedStyle(element);

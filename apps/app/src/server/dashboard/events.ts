@@ -35,8 +35,6 @@ type EventsContext = ViewStreams & {
 
 type ProviderUsage = AgentStatus['providerUsage'];
 
-// A read in flight keeps the readings in hand as they were shown, since it mostly lands on the
-// same limits.
 const settledUsage = (usage: ProviderUsage, shown: ProviderUsage): ProviderUsage =>
   usage?.state === 'loading' &&
   usage.account &&
@@ -166,8 +164,6 @@ const followLive = (app: Application, conversationId: ConversationId, pace: Repl
   };
 };
 
-// A conversation's stream rereads after a commit to it or its subagents, or to the board that
-// finds it by key, not while another conversation streams its reply.
 const snapshotStream =
   (context: EventsContext) => (request: Request, key: string, conversationId: ConversationId) => {
     const { app, authenticated, finish } = context;
@@ -202,7 +198,6 @@ const snapshotStream =
         followed.release();
         finished?.();
       },
-      // Streaming text and tool output change many times a second; the messages far less often.
       split: 'messages',
       // Each message comes from a stored entry, which never changes, but for a shell command's,
       // which shows how it ended once it has; its output streams in `shells` meanwhile.
@@ -219,8 +214,6 @@ export const createEvents = (context: EventsContext) => {
   const { app, authenticated, finish } = context;
 
   const dashboard = (request: Request, window?: DashboardWindow) => {
-    // A desktop window's stream doubles as its signal that the inline browser pane is available.
-    // Another computer's window names that computer instead, and its pane is never this one's.
     const release = window && app.browser.connectWindow(window);
 
     const finished = finish(request);
@@ -230,7 +223,6 @@ export const createEvents = (context: EventsContext) => {
       value: app.sharedDashboard.read,
       authorized: () => authenticated(request),
       gapMs: 750,
-      // A reply's streaming text shows only in its conversation, so it doesn't wake the dashboard.
       commits: () => app.commits.settled,
       wake: app.watchCommits,
       watch: app.sharedDashboard.watch,

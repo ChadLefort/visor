@@ -28,7 +28,6 @@ const NONE: ReadonlySet<string> = new Set();
 const useAccess = (directory: string) => {
   const client = useQueryClient();
 
-  // As a save does, which is how an open tab with no edits takes the new text, as Visor's own.
   return fileAccess(client, directory, (file) => {
     const { queryKey } = codeFileOptions(directory, file.path);
 
@@ -103,7 +102,6 @@ const useReplacePlan = ({
     clearExcluded: () => setExcluded(NONE),
     isDirty,
     chosen,
-    // One with unsaved edits stays chosen, so applying can name it as left out.
     picks: chosen.filter(({ path }) => !isDirty(path)),
     total: rows.filter((row) => row.kind === 'match').length,
     toggle: (id: string) => {
@@ -131,7 +129,6 @@ export const useReplace = (options: ReplaceOptions) => {
 
   const matches = countMatches(plan.picks);
   const invalid = search?.mode === 'grep' && Boolean(search.error);
-  // Old rows stay up while new ones load, and Replace mustn't go ahead on those.
   const ready = matches > 0 && !searching && !invalid && !run.pending;
 
   const go = () => {

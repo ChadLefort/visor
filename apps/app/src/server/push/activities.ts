@@ -57,8 +57,6 @@ const unreadReply = (ticket: Ticket) =>
 
 const activityLine = (ticket: Ticket) => (unreadReply(ticket) ? 'New reply' : statusLine(ticket));
 
-// What it needs from the owner, or what it's doing, as `Ticket.activityDetail` in the iPhone app:
-// an approval says what its last stage found.
 const detailOf = (ticket: Ticket) =>
   shown(
     ticket.blocker ??
@@ -204,7 +202,6 @@ export const activityContent = ({
 
   const running = rows.filter(({ run }) => run.status === 'running').toSorted(byStart);
 
-  // An unread reply waits for the owner to open it, though quietly, so it never leads.
   const waiting = rows
     .filter(({ id, run }) => before.has(id) && (needsOwner(run.status) || run.status === 'reply'))
     .toSorted(byStart);
@@ -263,7 +260,6 @@ export const endedContent = (
 
     if (!run.chat) return [{ ...run, status }];
 
-    // Its stage is what it was doing, which would still say "Working".
     return standing && !finished(status)
       ? [{ ...run, status, stage: standing.line ?? run.stage }]
       : [];

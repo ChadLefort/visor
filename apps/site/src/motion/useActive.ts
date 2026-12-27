@@ -9,7 +9,6 @@ export const useActive = (ref: RefObject<Element | null>) => {
 
     if (!element) return;
 
-    // The band across the middle third of the viewport; a scene is active while it crosses it.
     const observer = new IntersectionObserver(
       (entries) => setActive(Boolean(entries.at(-1)?.isIntersecting)),
       {

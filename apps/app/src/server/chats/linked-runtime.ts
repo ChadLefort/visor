@@ -75,7 +75,6 @@ const createLinkedReports = (
   return { linkedReportTask, track };
 };
 
-// Only a report that wakes the agent starts a turn; the rest join its context for later.
 const deliverIn =
   (late: LinkedChatDependencies): LinkedChatsOptions['deliver'] =>
   async (key, { content, requestId, entry, wake }) => {

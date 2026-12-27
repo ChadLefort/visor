@@ -123,8 +123,6 @@
       return report
     }
 
-    /// `StartupTimeline`'s marks for the launch, in milliseconds since the kernel started the process, and its longest
-    /// main-thread stretch, once the dashboard has the demo's rows and every piece is mounted.
     private static func launch(_ frames: BenchFrames, _ openedAtSize: Bool) async throws -> [String: Any] {
       let app = AppModel.shared
 
@@ -149,7 +147,6 @@
       return (marks as [String: Any]).merging(["longestPassMs": longest, "openedAtSize": openedAtSize]) { $1 }
     }
 
-    /// When a launch showed the chats the last one was left on, none of which Home stands in for.
     private static func relaunched(
       _ scenario: String, _ chats: Int, _ window: NSWindow, _ frames: BenchFrames
     ) async throws -> Double {
@@ -208,7 +205,6 @@
       throw BenchFailure("Something left the window at \(frame) twice, on a screen with \(screen).")
     }
 
-    /// When the busy layout showed every pane, then its CPU time and footprint at rest with all of it open.
     private static func busyLaunch(_ script: BenchScript) async throws -> [String: Any] {
       try await script.frames.until("The busy layout didn't show all its panes.", within: 60) { script.busyShown }
 

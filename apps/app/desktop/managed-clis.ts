@@ -4,7 +4,6 @@ import { join, relative } from 'node:path';
 import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { DesktopPlatform } from '@visor/shared/build/desktop-runtime';
 
-// Builds straight into the app, so a release's visor never replaces the checkout's own.
 const build = async (source: string, outdir: string, env: NodeJS.ProcessEnv) => {
   const child = Bun.spawn([process.execPath, 'apps/cli/tooling/build.ts', '--bundle', outdir], {
     cwd: source,

@@ -150,7 +150,6 @@ public struct PaneWorkspace: Codable, Identifiable, Equatable, Sendable {
     return placing(pane, in: rest.normalized().inserting(pane, along: side), bounds)
   }
 
-  /// Fits a new pane into the first of the given places with room for it, or else beside the largest pane that has it.
   public func fitting(
     _ new: PaneID, first places: [(pane: PaneID, side: PaneSide)], in bounds: CGRect
   ) -> PaneWorkspace? {

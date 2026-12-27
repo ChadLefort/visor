@@ -10,10 +10,6 @@ import type { StoredRun } from './documents';
 const SPLIT_WAITS =
   "Not recorded: this stage ends when the owner presses Start on the split you proposed by calling `run` with `start`, and Visor moves the work on then. If you haven't proposed it yet, do that; otherwise end your turn.";
 
-/**
- * Why the stage can't be reported yet: the stage that waits for Start ends only when the owner
- * starts the split, and the one that started runs only once none of them works or waits.
- */
 export const splitWait = async (
   tx: Tx,
   id: ConversationId,

@@ -32,10 +32,6 @@ export type AxNode = z.output<typeof AxNodeSchema>;
 
 type Scrub = (value: string) => string;
 
-/**
- * A page's element numbers, kept while its document lives so `e12` means the same element in every
- * snapshot. They come from one counter for every page and scope, so a number never names two elements.
- */
 export type Numbering = {
   document: string;
   counter: { next: number };
@@ -233,7 +229,6 @@ class Writer {
   readonly #whole: boolean;
   truncated = false;
   #size = 0;
-  // The text line just written, which text split across inline elements joins up to a line's worth.
   #text: { depth: number; value: string } | undefined;
 
   constructor(whole: boolean) {

@@ -12,10 +12,8 @@ const OPTIONS = {
   disableFileHeader: true,
 } as const;
 
-// The file itself isn't here to expand from, so the gap between two changes is only a gap.
 const PATCH_OPTIONS = { ...OPTIONS, hunkSeparators: 'simple' } as const;
 
-// A call's own text has no place in the file to number its lines from.
 const SNIPPET_OPTIONS = { ...OPTIONS, expandUnchanged: true, disableLineNumbers: true } as const;
 
 const readablePatch = (patch: string | undefined) => {

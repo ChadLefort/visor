@@ -79,7 +79,6 @@ export const StageNode: FC<NodeProps<StageNodeType>> = ({ id, data, selected, is
       data-landing={landing}
       data-connecting={connecting ? '' : undefined}
     >
-      {/* The way through the fork this stage starts; its accessible name says so already. */}
       {data.lane && (
         <span className="stage-node-lane" aria-hidden="true">
           {data.lane}
@@ -99,7 +98,6 @@ export const StageNode: FC<NodeProps<StageNodeType>> = ({ id, data, selected, is
           ))}
         </span>
       )}
-      {/* Last, so it's on top while a line is drawn. */}
       <Handle
         type="target"
         id={HANDLE.drop}

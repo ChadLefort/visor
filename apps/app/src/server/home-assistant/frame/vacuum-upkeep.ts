@@ -86,7 +86,6 @@ const part = (found: Found, home: UpkeepHome): FrameVacuumPart[] => {
   }
 
   const unit = unitOf(entity);
-  // "Main brush time left" says "Main brush": the bar and the hours beside it say the rest.
   const name = label(found, home);
 
   const base = {
@@ -150,7 +149,6 @@ const humanize = (state: string) => {
 
 const isError = ({ id, key }: Found) => domainOf(id) === 'sensor' && /(?:^|_)error$/.test(key);
 
-/** Its error sensors' errors now, in their words: empty when none, unset when it has no such sensor. */
 const errorsOf = (found: Found[], home: UpkeepHome) => {
   const sensors = found.filter(isError);
 
@@ -234,13 +232,8 @@ const totalsOf = (found: Found[]) => {
 
 type Sample = { state: string; at: number };
 
-// The working states one clean runs through; any other ends it.
 const RUN = new Set(['cleaning', 'paused', 'returning']);
 
-/**
- * The cleans in a vacuum's state history, newest first: each run of cleaning, pausing and heading
- * home that started cleaning, timed by its minutes in `cleaning`. One still going counts to now.
- */
 const cleansOf = (samples: readonly Sample[], now: number) => {
   const cleans: { at: number; ms: number }[] = [];
   let current: { at: number; ms: number } | undefined;
@@ -318,7 +311,6 @@ export const readVacuumUpkeep = async (
     cleans,
   };
 
-  // Unset fields are left out, and so are empty lists, but for errors, where empty means none.
   return Object.fromEntries(
     Object.entries(fields).filter(
       ([field, value]) =>

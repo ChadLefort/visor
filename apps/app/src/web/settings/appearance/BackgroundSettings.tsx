@@ -38,11 +38,6 @@ const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
   );
 };
 
-/**
- * Starting the backend at login, so crons, Discord and other devices reach this computer before
- * the app opens. Quitting the app leaves it running either way; only this computer's page in the
- * app shows it, and the change applies from the next login.
- */
 export const BackgroundSettings: FC = () => {
   const background = useBackground();
   const save = useSetBackground();

@@ -41,9 +41,6 @@ const textOf = (message: TranscriptContext['messages'][number]) =>
 const call = (name: string, args: JsonObject) =>
   fauxAssistantMessage(fauxToolCall(name, args), { stopReason: 'toolUse' });
 
-// Tries to move to Spike on the ticket's word alone and waits for the owner. Once they write, asks
-// for a workflow there isn't, moves to Spike by its name, reports its first stage, then tries to
-// move back to the default.
 const choosingAgent = (heard: string[], results: string[]) => (transcript: TranscriptContext) => {
   const last = transcript.messages.findLast((message) => message.role !== 'system');
 

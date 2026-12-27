@@ -33,7 +33,6 @@ const answersOf = (run: StoredCouncilRun, role: Role): Answer[] =>
 const uncheckedAnswers = (run: StoredCouncilRun) =>
   run.mode === 'changes' ? [] : answersOf(run, 'worker');
 
-// The first paragraph is for the model; the transcript shows what follows it.
 const reportLead = (run: StoredCouncilRun, item: StoredItem | undefined, error?: string) => {
   const name = run.council;
 

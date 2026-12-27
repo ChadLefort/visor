@@ -50,7 +50,6 @@ it("ships no CSS or JS the frame can't use", async () => {
   }
 });
 
-// The runner's NODE_ENV is `test`; the page is still the one a release ships.
 it('builds for production under a test runner, with no development JSX or paths from this machine', async () => {
   for (const path of measured.scripts) {
     const script = await Bun.file(join(outDir, path)).text();

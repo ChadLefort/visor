@@ -181,7 +181,6 @@ final class TerminalChatModel {
 
     answeringQuestion = question.id
 
-    // Held after sending until the agent moves on, so a second tap can't answer twice.
     Task {
       let sent = await session.send(steps: steps)
 
@@ -225,7 +224,6 @@ final class TerminalChatModel {
 
           if status == .connected { self.dropReplacing() }
 
-          // Avoid flashing the connection banner while silently re-opening SSE for pagination.
           if self.loadingEarlier && status == .connecting { return }
 
           self.status = status

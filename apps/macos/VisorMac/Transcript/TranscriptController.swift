@@ -550,7 +550,6 @@ extension TranscriptController {
     return true
   }
 
-  /// Once the frame without the transcript has left, lets go of the rows it won't need first when it's back.
   private func trimSoon() {
     let holding = Set(pool.built.filter { pool.view(for: $0).map(holdsAttention) == true })
 

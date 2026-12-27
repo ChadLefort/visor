@@ -116,7 +116,6 @@ export const ImagePreview: FC<ImagePreviewProps> = ({
   </DialogTrigger>
 );
 
-// Each image keeps one key while it's attached, so removing one doesn't remount the rest.
 const imageKeys = new WeakMap<ImageAttachment, string>();
 
 const imageKey = (image: ImageAttachment) => {

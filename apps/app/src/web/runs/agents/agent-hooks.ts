@@ -9,8 +9,6 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 
 const transcriptKey = (key: string, id: string) => ['agent-transcript', key, id] as const;
 
-// Polls while the subagent works; its conversation has no event stream of its own. It stays on
-// `request`, whose ETag cache answers an unchanged transcript without parsing it again.
 export const useAgentTranscript = (key: string, id: string, active = false) =>
   useQuery({
     queryKey: transcriptKey(key, id),

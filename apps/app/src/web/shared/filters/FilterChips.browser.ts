@@ -175,7 +175,6 @@ const filterGeometry = async (page: Page, width: number) => {
   await expect(page.locator('.bottom-sheet')).toHaveCount(mobile ? 1 : 0);
   await expect(page.locator('.filter-popover')).toHaveCount(mobile ? 0 : 1);
   expect(await rowGeometry(page, mobile)).toEqual(
-    // The fixture's empty Waiting filter stays out of the sidebar's menu.
     Array.from({ length: 3 }, () => ({
       aligned: true,
       target: true,
@@ -210,7 +209,6 @@ test('aligns mobile filter labels with sheet titles and keeps counts stable when
 
     const unselected = await filterGeometry(page, width);
 
-    // Escape reaches a sheet once it has taken focus, a moment after it finishes entering.
     await menuHasFocus(page);
     await closeMenu(page);
     await choose(page, SIDEBAR, 'Working', mobile);

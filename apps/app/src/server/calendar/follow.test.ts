@@ -28,7 +28,6 @@ test('a run keeps its place beside an event that moves, by days or by the minute
   const before = timed('2030-03-09T15:00:00.000Z', '2030-03-09T16:00:00.000Z');
   const after = timed('2030-03-10T14:00:00.000Z', '2030-03-10T15:00:00.000Z');
 
-  // Thirty minutes before the event, across the spring daylight-saving change.
   expect(movedRun('2030-03-09T08:30', 'America/Chicago', before, after)).toBe('2030-03-10T08:30');
   expect(movedRun('2030-03-09T08:30', 'America/Chicago', before, before)).toBeUndefined();
   expect(

@@ -114,10 +114,6 @@ const observe = (stream: AssistantMessageEventStream, { now, report }: PhaseCloc
   return stream;
 };
 
-/**
- * Logs each model response's phases at debug level: how long it waited for the model, how long the
- * model thought, and how its text arrived. Only numbers, never what it said.
- */
 export const logResponsePhases = (
   models: Models,
   clock: PhaseClock = { now: () => performance.now(), report: logPhases },

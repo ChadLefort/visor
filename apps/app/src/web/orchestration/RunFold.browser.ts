@@ -2,9 +2,6 @@ import type { Page } from '@playwright/test';
 
 import { expect, openNavigation, sidebarRoot, test } from '~/web/shell/sidebar-routes-page.fixture';
 
-// Real keys, the Vim pane engine and a phone's layout need a browser; RunFold.test.tsx covers which
-// rows fold where and what a press opens.
-
 const needsYou = (page: Page) => sidebarRoot(page).getByRole('grid', { name: 'Needs you' });
 
 const row = (page: Page, name: string | RegExp) => needsYou(page).getByRole('row', { name });
@@ -33,7 +30,6 @@ test('the arrow keys walk from an orchestrator through its runs like any rows', 
   await page.keyboard.press('ArrowUp');
   await expect(row(page, RUNS[2])).toBeFocused();
 
-  // Shift and the arrows pick rows, but the run on another instance isn't one to pick.
   await page.keyboard.press('Shift+ArrowDown');
   await expect(row(page, RUNS[3])).toBeFocused();
   await expect(row(page, RUNS[3])).not.toHaveAttribute('aria-selected', 'true');

@@ -96,7 +96,6 @@ export const createNativeToolsGate = () => {
     return undefined;
   };
 
-  // A compaction would send the conversation to the provider as a prompt, which it only takes from its owner.
   const close = async (api: HookApi, context: Context) => {
     const session = (await api.snapshot(ProviderDoc, api.conversationId, context))?.sessionId;
 

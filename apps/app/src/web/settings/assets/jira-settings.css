@@ -138,7 +138,6 @@
   font-size: var(--text-sm);
 }
 
-/* On a phone the chips need the width, so each key heads its own chips, with its workflow under. */
 @media (max-width: 600px) {
   .jira-key-projects {
     grid-template-columns: minmax(0, 1fr);

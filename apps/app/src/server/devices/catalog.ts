@@ -27,7 +27,6 @@ export const unavailable = (message: string) => new RequestError('unavailable', 
 
 type Tool = (command: string[]) => ReturnType<DeviceRunner>;
 
-// simctl writes the screenshot to a file, which is read and removed.
 const iosScreenshot = async (tool: Tool, developerDir: string, id: string) => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-device-'));
 
@@ -105,7 +104,6 @@ export const createDeviceCatalog = (
     list,
     toolchain: () => known,
     env,
-    // Input arrives a frame at a time, so the last listing answers unless the device is new to it.
     find: async (id: string) =>
       listed.find((candidate) => candidate.id === id) ?? (await refreshed(id)),
     refreshed,

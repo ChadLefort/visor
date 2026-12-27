@@ -29,7 +29,6 @@ export type TodoPeers = {
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
-// One press, the same on every retry of it: named from the todo and the version pressed.
 const attemptOf = (todo: Todo) =>
   createHash('sha256').update(`${todo.id} ${todo.updatedAt}`).digest('hex').slice(0, 32);
 
@@ -40,7 +39,6 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
   try {
     return await peers.ask(url, request);
   } catch (error) {
-    // A refusal is an answer, so a request turned away means one too old to know the path.
     if (error instanceof RequestError && error.code === 'invalid-request') {
       throw invalid(`${name} needs updating before it can start todos.`);
     }
@@ -59,13 +57,8 @@ const repositoryOf = async (peers: TodoPeers, todo: Todo) => {
 
 const LOOK_MS = { progress: 1500, press: 3000 };
 
-/**
- * How long the screens take an instance that just didn't answer as silent rather than wait on it
- * again, longer than they take to ask again.
- */
 const QUIET_MS = 30_000;
 
-/** One instance's answer to a look; `old` when it turned the look away, too old to know it. */
 type Looked = { url: string; progress?: Record<string, TodoWork>; old?: true };
 
 type LookHow = { ms: number; alone?: boolean; quiet?: boolean; to?: readonly string[] };
@@ -104,12 +97,6 @@ const lookOn = async (peers: TodoPeers, url: string, ids: readonly string[], how
   }
 };
 
-/**
- * Whether a linked instance that doesn't answer leaves a todo's work unknown, and so stops a press.
- * Only one this instance asked to start the todo may hold a run for it, so only its silence does;
- * the rest are taken to hold none, and Start goes on without them. An instance no longer linked
- * stops nothing, whatever the note says.
- */
 const silenceStops = (todo: Pick<Todo, 'asked'>, url: string, members: readonly string[]) =>
   members.includes(url) && Boolean(todo.asked?.includes(url));
 
@@ -188,8 +175,6 @@ type Seen = {
   answers: LRUCache<string, { state: TodoWork['state']; asked: number }>;
 };
 
-// The instances a todo's note names that last said, since any press sent there settled, that
-// nothing of it is going: they hold no run that silence would hide, so the note can go.
 const settledNotes = ({ forwards, answers }: Seen, todo: Pick<Todo, 'id' | 'asked'>) =>
   (todo.asked ?? []).filter((url) => {
     const since = forwards.since(todo.id, url);
@@ -251,7 +236,6 @@ export const createLooks = (peers: TodoPeers, forwards: TodoForwards, now = Date
       const work = across([todo], looked)[todo.id];
       const silent = looked.flatMap(({ url, progress, old }) => (progress || old ? [] : [url]));
 
-      // The screens' next answer reads afresh, so what this press started or found shows at once.
       answers.clear();
 
       if (work?.state === 'unknown') {
@@ -303,11 +287,6 @@ const startRequest = async (peers: TodoPeers, todo: Todo) => {
   };
 };
 
-/**
- * The presses sent to other instances, by todo and instance, while they're on their way, and
- * whether one was taken. A refusal takes back the note only when no other press relies on it. Each
- * press and look gets a stamp in one count, so a look is known to have been asked after a press.
- */
 export const createForwards = () => {
   const forwards = new Map<string, { flying: number; taken: boolean }>();
   const settledAt = new LRUCache<string, number>({ max: 5000 });
@@ -348,12 +327,6 @@ type Forward = {
   note: (asked: boolean) => Promise<boolean>;
 };
 
-/**
- * Starts the todo on the linked instance `target`, once `note` has recorded here that it asked, so
- * a reply lost on the way still leaves the note. A refusal started nothing for this press, so it
- * takes back a note this press added, never one that stood before it or one another press sent
- * meanwhile relies on; its reason is one the owner can read.
- */
 export const startThere = async (
   { peers, silent, forwards, note }: Forward,
   todo: Todo,
@@ -373,7 +346,6 @@ export const startThere = async (
     added = await note(true);
     answer = await call(peers, target, name, await startRequest(peers, todo));
   } catch (error) {
-    // A request turned away started nothing; an answer lost on the way may have, as one taken did.
     const turnedAway = error instanceof RequestError && error.code === 'invalid-request';
 
     if (settle(!turnedAway) && added && turnedAway) await note(false);
@@ -431,7 +403,6 @@ const already = async (dependencies: PeerDependencies, todo: Todo, attempt: stri
     };
   }
 
-  // A run on a third instance is that instance's to answer; the asking one opens only runs here.
   if (isGoing(progress) && progress.on) {
     return { refused: `It's already going on ${dependencies.name(progress.on)}.` };
   }
@@ -440,7 +411,6 @@ const already = async (dependencies: PeerDependencies, todo: Todo, attempt: stri
     return { key: progress.key, state: progress.state };
   }
 
-  // A press after its run finished asks for new work, as a press here would.
   if (progress?.state === 'finished') return undefined;
 
   const retried = todo.started?.find((made) => made.attempt === attempt);
@@ -478,10 +448,8 @@ const startFor = async (
     const { key } = await dependencies.startHere(here, request.attempt);
     const now = (await dependencies.progress([todo.id], false))[todo.id];
 
-    // A ticket's finished run opens again rather than starting more, and says so.
     return { key, ...(now && 'key' in now && now.key === key ? { state: now.state } : {}) };
   } catch (error) {
-    // A press that lost to another at once answers the run the other made: it's this todo's.
     const now = await dependencies.read(todo.id);
     const made = now && (await already(dependencies, now, request.attempt));
 
@@ -526,7 +494,6 @@ export const parseLinkedTodo = (input: unknown) =>
 export const createTodoPeer =
   (dependencies: PeerDependencies) =>
   async (caller: LinkMember, request: LinkedTodoRequest): Promise<LinkedTodoReply> => {
-    // The screens look often, so only a start is worth noting.
     if (request.action === 'look') {
       logger.debug('{caller} asked after {count} todos.', {
         caller: caller.name,

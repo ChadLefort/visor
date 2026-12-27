@@ -6,7 +6,6 @@ const text = (max: number) => z.string().check(z.minLength(1), z.maxLength(max))
 export const JiraSearchSchema = searchSchema({
   tab: param(z.literal('search')),
   q: param(text(200)),
-  /** Assignees' account IDs; an empty one is Unassigned. */
   people: listParam(z.string().check(z.regex(/^[\w:-]{0,128}$/))),
   type: listParam(text(100)),
   search: param(text(200)),

@@ -36,8 +36,6 @@ const ownKey = (name: string) => {
   return key;
 };
 
-// Only in normal mode, and with nothing waiting but a count, so f and Enter or d and Ctrl-D stay
-// Vim's. Escape after a count drops the count instead.
 const takesKey = (cm: CodeMirror, name: string) => {
   const vim = cm.state.vim;
 
@@ -77,7 +75,6 @@ const typedOf = (cm: CodeMirror) => {
   return keyBuffer.length || operator ? vim.status : '';
 };
 
-// Leaves whatever's half typed or selected, so `i` starts typing rather than an object.
 const enterInsert = (view: EditorView) => {
   const cm = getCM(view);
 

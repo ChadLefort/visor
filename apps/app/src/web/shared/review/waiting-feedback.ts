@@ -8,7 +8,6 @@ type Feedback = {
   review?: { note: string; comments: CodeComment[] };
 };
 
-/** Snapshot what this message carries so edits made while sending keep waiting. */
 export const waitingFeedback = (directory: string | undefined, key?: string) => ({
   snippets: pendingSnippets(directory),
   review: key ? reviewDraftOf(key) : undefined,

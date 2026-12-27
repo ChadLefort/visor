@@ -108,7 +108,6 @@ const councilRow = (file: CouncilFiles['files'][number]): DefinitionRowData => (
 
 type DefinitionGroupProps = {
   project?: Project;
-  /** Its heading, which a settings search finds by this id. */
   title: string;
   settingId: string;
   rows: DefinitionRowData[];

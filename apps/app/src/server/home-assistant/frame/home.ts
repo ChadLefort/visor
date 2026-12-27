@@ -254,7 +254,6 @@ const createSensorRanges = (options: FrameHomeOptions) => {
     const range = readSensorRange(options.live, sensorId, days, now());
 
     kept.set(key, { at: now(), range });
-    // A failed read isn't kept, so the next tap asks again.
     range.catch(() => kept.delete(key));
 
     return range;
@@ -289,7 +288,6 @@ const readArt = async (
 
   const current = entity && frameEntity(speakerId, entity, undefined, undefined)?.mediaArt;
 
-  // Only the artwork it shows now, so an old version's URL can't keep fetching.
   if (!current || current !== version) {
     throw new RequestError('not-found', 'That artwork is no longer playing.');
   }

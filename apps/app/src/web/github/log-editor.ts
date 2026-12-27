@@ -62,7 +62,6 @@ const decorateLines = (doc: Text) => {
   return decorations;
 };
 
-// The editor only ever swaps its whole document, so each change decorates it afresh.
 export const logDecorations = StateField.define<DecorationSet>({
   create: (state) => Decoration.set(decorateLines(state.doc), true),
   update: (decorations, transaction) =>

@@ -104,7 +104,6 @@ const toReading = ({ label, value, unit, currency }: Metric): ProviderUsageReadi
   const name = usageText(label);
   const shown = typeof value === 'string' ? usageText(value) : value;
 
-  // A percentage reading isn't a limit, so it's left out rather than passed off as one.
   if (!name || shown === '' || unit === 'percent') return [];
 
   return [
@@ -201,8 +200,6 @@ export const toProviderResult = (
     return null;
   }
 
-  // Only a sign-in Pi's provider turned down has to be renewed; one Pi couldn't refresh just now
-  // keeps its last reading.
   if (data.reason === 'auth-unavailable' && signIn === 'oauth' && problem === 'sign-in') {
     return { ...createProviderErrorResult(provider, 'Sign in again'), signInRequired: true };
   }

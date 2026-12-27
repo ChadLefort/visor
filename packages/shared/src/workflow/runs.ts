@@ -67,7 +67,6 @@ export const runDetail = (run: Run, { project, place }: RunWhere, stops?: RunSto
 export const runRowStatus = (run: Ticket): { status: TicketStatus; label?: string } => {
   const state = run.runOf?.state;
 
-  // How it ended as a run says more than how its conversation went quiet.
   if (state === 'handed-back' || state === 'stopped' || state === 'failed') {
     return RUN_STATUS[state];
   }

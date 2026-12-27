@@ -39,7 +39,6 @@ export type AddNodeType = Node<{ onAdd: () => void; disabled: boolean }, 'add'>;
 
 export type CanvasNode = StageNodeType | AddNodeType;
 
-// Lets the Vim pane engine step through the stages with j and k, as it does a list's rows.
 const VIM_ROW: Record<string, string> = { 'data-vim-item': '' };
 
 type NodeOptions = {
@@ -328,8 +327,6 @@ export const readNodeChanges = (changes: Iterable<NodeChange<CanvasNode>>) => {
 
 type Drawn = Pick<Connection, 'source' | 'target'> & { sourceHandle?: string | null };
 
-// From the next handle, the stage it lands on moves to straight after, unless it's there already
-// or that would take it into or out of the split lane.
 const placedNext = (stages: readonly StageDraft[], from: number, target: string) => {
   const source = stages[from]?.id;
 
@@ -370,8 +367,6 @@ type Ends = { sourceX: number; sourceY: number; targetX: number; targetY: number
 
 const GAP = { start: 10, end: 7, head: 8 };
 
-// How far above the row it goes on to a line crosses back over, on a forked rail: below the split
-// lane's names and tags rather than through them.
 const WRAP_ABOVE = 96;
 
 const RUN = 16;

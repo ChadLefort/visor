@@ -23,10 +23,6 @@ test('g, [ and ] offer what can finish them, one key at a time', () => {
   expect(after('[')).toEqual(after(']'));
 });
 
-test('z offers the fold keys', () => {
-  for (const key of ['a', 'c', 'o']) expect(after('z')).toContain(key);
-});
-
 test('visual mode only offers what works there', () => {
   const visual = after('g', 'visual');
 

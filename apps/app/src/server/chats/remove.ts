@@ -31,7 +31,6 @@ type ChatRemovalOptions = {
   keepUsage: (key: string) => Promise<void>;
 };
 
-// Every message, not just the latest page, so uploads further back go too.
 const messagesOf = (harness: Harness, id: ConversationId) =>
   harness
     .commit(async (tx) => {
@@ -126,7 +125,6 @@ export const createRemovableRuns =
 const sameKeys = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((key) => b.includes(key));
 
-// Only runs that go need to be the ones the owner saw; left behind, they're only released.
 const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly StoredRun[]) => {
   if (
     seen &&

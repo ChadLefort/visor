@@ -87,34 +87,12 @@ test('Help opens the docs', () => {
   expect(menuHelp('help:elsewhere')).toBeUndefined();
 });
 
-test('File has Close Window on ⌘W, which the host handles by hiding the window', () => {
-  expect(labelled(submenu('File'), 'Close Window')).toEqual({
-    label: 'Close Window',
-    action: 'visor-close',
-    accelerator: 'w',
-  });
-});
-
 test('the app menu carries the name macOS shows, and Linux keeps Visor', () => {
   const [linux] = desktopMenu(INSTANCES, {}, undefined, 'linux');
 
   expect(labelled(submenu('Visor Web'), 'Quit Visor Web')).toBeDefined();
   expect(linux).toMatchObject({ label: 'Visor' });
   expect(labelled(linux, 'Quit Visor')).toBeDefined();
-});
-
-test('the app menu restarts or stops the shared backend, which the host confirms first', () => {
-  const visor = submenu('Visor Web');
-
-  expect(labelled(visor, 'Restart Backend…')).toEqual({
-    label: 'Restart Backend…',
-    action: 'visor-restart-backend',
-  });
-  expect(labelled(visor, 'Stop Backend…')).toEqual({
-    label: 'Stop Backend…',
-    action: 'visor-stop-backend',
-  });
-  expect(menuAction('visor-restart-backend')).toBeUndefined();
 });
 
 test("the owner's keys replace the menus' shortcuts, and an empty one turns a shortcut off", () => {

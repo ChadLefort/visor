@@ -131,7 +131,6 @@ const watchTyping = ViewPlugin.define((view) => ({
       update.transactions.some((transaction) => transaction.isUserEvent('input.type')) &&
       OPENS.test(update.state.sliceDoc(0, update.state.selection.main.head));
 
-    // After this update, since asking syncs the document.
     if (typed || (open && (update.docChanged || update.selectionSet))) {
       queueMicrotask(() => void askSignature(view));
     }

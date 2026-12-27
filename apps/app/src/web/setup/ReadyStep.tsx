@@ -40,7 +40,6 @@ const SummaryRow: FC<SummaryRowProps> = ({ step, label, ready, onEdit, children 
   </li>
 );
 
-// Jira is optional, so a skipped step is as ready as a picked board.
 const JiraSummary: FC<Pick<StepProps, 'value' | 'onEdit'>> = ({ value, onEdit }) => (
   <SummaryRow step="jira" label="Jira" ready onEdit={onEdit}>
     {jiraSummary(value)}

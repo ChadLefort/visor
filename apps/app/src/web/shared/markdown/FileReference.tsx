@@ -9,7 +9,6 @@ import { InsideLink } from './inside-link';
 import { ToolDirectory } from './tool-directory';
 
 const FileReference: FC<{ folder: string; text: string }> = ({ folder: directory, text }) => {
-  // Any message can name files, so this reuses what's there rather than asking for the tree again.
   const tree = useQuery({
     ...codeTreeOptions(directory),
     staleTime: 5 * 60_000,
@@ -34,7 +33,6 @@ export const InlineCode: FC<InlineCodeProps> = ({ className, children }) => {
   const insideLink = useContext(InsideLink);
   const text = typeof children === 'string' ? children : '';
 
-  // Inside a link already, like a backticked path that goes to GitHub, that link is the one to keep.
   if (!directory || className || insideLink || !REFERENCE.test(text)) {
     return <code className={className}>{children}</code>;
   }

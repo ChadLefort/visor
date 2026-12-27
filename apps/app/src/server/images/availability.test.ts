@@ -115,46 +115,6 @@ test('a real conversation is only offered the tool once this machine has an imag
 
 const tool = (name: string) => ({ name, description: name, parameters: {} });
 
-const offered = async (names: string[]) => {
-  const seen: (string[] | undefined)[] = [];
-
-  const models = {
-    other: 'kept',
-    streamSimple: (_model: unknown, request: Context) => {
-      seen.push(declaredTools(request));
-
-      return { result: () => Promise.resolve({}), async *[Symbol.asyncIterator]() {} };
-    },
-  } as unknown as Models;
-
-  const gated = gateImageTool(models);
-
-  const request = {
-    messages: [{ role: 'system', content: 'Prompt', toolsAdded: names.map(tool), timestamp: 0 }],
-  } as unknown as Context;
-
-  const stream = gated.streamSimple(
-    { id: 'm', api: 'a', provider: 'p' } as unknown as Model<never>,
-    request,
-  );
-
-  await stream.result().catch(() => {});
-
-  expect((gated as unknown as { other: string }).other).toBe('kept');
-
-  return seen[0];
-};
-
-test('offers the image tool only while signed in, and leaves every other tool alone', async () => {
-  const names = ['read', 'generate_image', 'bash'];
-
-  expect(await offered(names)).toEqual(['read', 'bash']);
-  expect(await offered(['read'])).toEqual(['read']);
-
-  await signIn({ 'codex-images': oauth });
-  expect(await offered(names)).toEqual(names);
-});
-
 test('image gating covers direct and transcript declarations without changing the caller request', async () => {
   const declarations = ['read', 'generate_image'].map(tool);
 

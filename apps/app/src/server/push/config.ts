@@ -99,8 +99,6 @@ const NoticeIdSchema = z.string().min(1).max(1000);
 
 const ClearedNoticeSchema = z.object({ id: NoticeIdSchema, at: z.number() });
 
-// A phone stored before the relay gave out credentials has none, so it's gone until its app
-// registers again, which it does each time it opens.
 const PhoneSchema = z.object({
   token: ApnsTokenSchema,
   environment: ApnsRegisterSchema.shape.environment,
@@ -116,7 +114,6 @@ const StartTokenSchema = z.object({
   device: ApnsTokenSchema,
 });
 
-// Each stored item on its own, so one that no longer reads doesn't lose the rest.
 const listOf = <T>(value: unknown, read: (item: unknown) => T | undefined, max: number) => {
   const list = z.array(z.unknown()).safeParse(value);
 

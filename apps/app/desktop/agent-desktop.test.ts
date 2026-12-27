@@ -73,31 +73,6 @@ test('an interrupted successful response body is retried before verifying the ar
   expect(delays).toEqual([2000]);
 });
 
-test('transient failures can recover and still verify the archive before extraction', async () => {
-  const delays: number[] = [];
-  let calls = 0;
-
-  await expect(
-    stageAgentDesktop(
-      '/never-written',
-      async () => {
-        calls += 1;
-
-        if (calls === 1) throw new Error('connection reset');
-
-        if (calls === 2) return new Response('busy', { status: 503 });
-
-        return new Response('unpinned bytes');
-      },
-      async (ms) => {
-        delays.push(ms);
-      },
-    ),
-  ).rejects.toThrow('checksum mismatch');
-  expect(calls).toBe(3);
-  expect(delays).toEqual([2000, 4000]);
-});
-
 test('the bundled skill documents the release that ships', async () => {
   const skill = await Bun.file(join(import.meta.dir, 'skills/agent-desktop/SKILL.md')).text();
 

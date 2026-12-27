@@ -166,7 +166,6 @@ const handlePiAssistant = (msg: PiMessage, id: string, state: TranscriptParseSta
   parseAssistantBlocks(msg.content, id, state, 'toolCall', 'arguments');
   recordThinkingLevel(state, msg.thinkingLevel);
 
-  // Keep `provider/model` intact so provider usage and switcher matching work after assistant turns.
   const qualified = qualifyProviderModel(msg.provider, msg.model);
 
   if (qualified) state.model = qualified;

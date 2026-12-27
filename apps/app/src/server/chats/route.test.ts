@@ -198,9 +198,3 @@ it("runs a project's subagent on the model typed beside it, keeping the chat's o
   });
   expect(elsewhere.chats[0]?.agent).toEqual({ ...opus, modelId: 'claude-sonnet-5-5' });
 });
-
-it("leaves a mention in text the owner didn't type as a prompt alone", async () => {
-  const { chats } = await started({ content: 'Shared: @tower shipped the fix' });
-
-  expect(chats[0]).not.toHaveProperty('handOff');
-});

@@ -21,7 +21,6 @@ type LocalProfileInput = {
   allowUpgrade?: boolean;
 };
 
-// A first run creates the profile, which needs the OS owner and where the device proof goes.
 const openLocalStore = async (input: LocalProfileInput) => {
   try {
     await lstat(input.database);

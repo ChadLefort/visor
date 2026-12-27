@@ -7,11 +7,6 @@ import org.json.JSONTokener
 
 class BadSection(message: String) : Exception(message)
 
-/**
- * Typed reads from one JSON object, for the stream's sections. Fields the contract doesn't name are
- * never read, so a newer Visor's extra fields change nothing. A required field that is missing or
- * of the wrong type throws [BadSection]; an optional one of the wrong type reads as absent.
- */
 class JsonFields(private val o: JSONObject) {
   private fun raw(key: String): Any? = o.opt(key).takeUnless { it == null || it == JSONObject.NULL }
 

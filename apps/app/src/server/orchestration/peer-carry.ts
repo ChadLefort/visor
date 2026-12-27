@@ -51,7 +51,6 @@ export const carryBranch = async (
 
     if ('refused' in landing) return landing.refused;
 
-    // No commits past the base is nothing to carry: the new run starts the branch afresh.
     return undefined;
   } catch (error) {
     return `${carry.branch} didn't arrive: ${plainReason(error)}`;

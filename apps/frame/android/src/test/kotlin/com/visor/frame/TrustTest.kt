@@ -50,7 +50,6 @@ class TrustTest {
     assertTrue(trust.accepts(der("own")))
     assertFalse(trust.accepts(der("reissued")))
     assertFalse("no keys", Trust(null, trusting(authority)).accepts(der("own")))
-    // Handed over before Visor named its keys: trusted as then, until the frame next asks.
     assertTrue(Trust(null, Trusted(authority, null)).accepts(der("reissued")))
   }
 

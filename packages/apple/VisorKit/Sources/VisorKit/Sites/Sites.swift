@@ -136,7 +136,6 @@ extension Site {
 
   private static let loopback = Set(Contract.shared.loopbackHosts)
 
-  // A typed address may leave out its scheme and so its port, and loopback has several names.
   private static func sameServer(_ one: URL, _ other: URL) -> Bool {
     func host(_ url: URL) -> String? {
       url.host().map { loopback.contains($0.lowercased()) ? "localhost" : $0.lowercased() }
@@ -153,7 +152,6 @@ extension Site {
 extension URL {
   public var hostAndPort: String { (host() ?? "") + (port.map { ":\($0)" } ?? "") }
 
-  /// Keeps this URL's query items first so a fresh ticket replaces an older one on `url`.
   public func page(of url: URL) -> URL {
     guard
       var parts = URLComponents(url: self, resolvingAgainstBaseURL: false),
@@ -189,7 +187,6 @@ public struct SiteList: Decodable, Sendable {
     origins = try container.decodeIfPresent([String: String].self, forKey: .origins) ?? [:]
   }
 
-  /// The hosts Visor serves its sites from, whose certificates its own CA signs.
   public var mirrorHosts: Set<String> {
     Set(
       (sites.compactMap(\.address) + origins.values.compactMap(URL.init(string:))).compactMap {
@@ -243,7 +240,6 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
     self.kind = kind
   }
 
-  // Saved beside the site's own fields.
   enum CodingKeys: String, CodingKey { case kind }
 
   public init(from decoder: any Decoder) throws {
@@ -259,7 +255,6 @@ public struct RecentSite: Codable, Sendable, Hashable, Identifiable {
     try container.encodeIfPresent(kind, forKey: .kind)
   }
 
-  // An API or another Visor stays hidden, even once Visor no longer knows it.
   fileprivate func known(as kind: SiteKind?) -> SiteKind? {
     self.kind == .api || self.kind == .visor ? self.kind : kind ?? self.kind
   }

@@ -36,7 +36,6 @@ const StandInPanel = ({ value, placeholder, canAttach, previewing }: StandInPane
     </div>
   );
 
-// The editor's own shape while its code loads, so nothing around it moves when it arrives.
 const EditorStandIn = ({
   label,
   value,
@@ -48,7 +47,6 @@ const EditorStandIn = ({
   defaultPreview,
   focusMode,
 }: MarkdownEditorProps) => {
-  // As tall as the owner dragged the editor here, so it doesn't jump when the editor loads.
   const [height] = useEditorHeight(resizeKey ?? label);
 
   return (
@@ -60,7 +58,6 @@ const EditorStandIn = ({
         canAttach={Boolean(onImagesChange)}
         previewing={Boolean(defaultPreview)}
       />
-      {/* The editor's image chips, remove buttons and all, which inert keeps from doing anything. */}
       {onImagesChange && (
         <ImageAttachments
           images={images}

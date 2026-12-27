@@ -72,10 +72,6 @@ export const photoUrl = (id: string) => framePath('photo', { id });
 
 const PAGE_MS = 10_000;
 
-/**
- * Whether Visor serves the frame's page right now, fresh from the network. The nightly reload waits
- * for this, so a Visor that is down never trades the night clock for the kiosk's error screen.
- */
 export const pageIsUp = async () => {
   try {
     const response = await fetch(FRAME_PAGE_PATH, {

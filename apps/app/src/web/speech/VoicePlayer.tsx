@@ -71,7 +71,6 @@ const usePlaying = (audio: RefObject<HTMLAudioElement | null>) => {
 
     const other = nowPlaying.getState().audio;
 
-    // Its own pause event tells that player it stopped.
     if (other !== audio.current) other?.pause();
 
     nowPlaying.setState({ audio: audio.current ?? undefined });

@@ -25,7 +25,6 @@ export const createGwsRunner =
 
     const token = await account.token(signal);
 
-    // Stopped while the token was minted: nothing may send mail or change files after that.
     signal?.throwIfAborted();
 
     const { code, stdout, stderr } = await capture([executable, ...args], {

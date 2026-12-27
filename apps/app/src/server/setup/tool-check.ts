@@ -25,8 +25,6 @@ const runIn = async (env: NodeJS.ProcessEnv, command: string, args: string[]) =>
 
     return { ok, output: ok ? `${stdout}${stderr}` : stdout };
   } catch {
-    // An unavailable tool is reported as a failed installation check.
-
     return { ok: false, output: '' };
   }
 };
@@ -46,7 +44,6 @@ type ToolSpec = {
   carried?: boolean;
 };
 
-// An unusable VISOR_CLI_PATH is what setup reports, rather than a visor it didn't name.
 const setupCli = ({ bundled, ownCli }: ToolSetup) => {
   try {
     return cliExecutable({ bundled, named: ownCli });
@@ -197,7 +194,6 @@ const inTerminal = async (tool: SetupTool) =>
 export const checkTools = ({ ownCli = namedCli(), ...setup }: ToolSetup = {}) =>
   Promise.all(objectKeys(TOOLS).map((tool) => check(tool, { ...setup, ownCli })));
 
-// Where to add ~/.local/bin when the shell doesn't have it.
 const profileFor = (shell = process.env.SHELL ?? '') => {
   if (shell.endsWith('/zsh')) return '~/.zshrc';
 
@@ -206,10 +202,6 @@ const profileFor = (shell = process.env.SHELL ?? '') => {
   return "your shell's profile";
 };
 
-/**
- * Links a bundled CLI into ~/.local/bin, so it works in the owner's terminal too. A command
- * already there is theirs and stays. When Terminal's PATH lacks ~/.local/bin, says what to add.
- */
 export const linkTool = async (tool: SetupTool, bundle: { tools?: string; manifest?: string }) => {
   const source = bundle.tools && join(bundle.tools, tool);
 
@@ -220,13 +212,7 @@ export const linkTool = async (tool: SetupTool, bundle: { tools?: string; manife
   const directory = userBinDirectory(homeDirectory());
   const target = join(directory, tool);
 
-  if (
-    existsSync(target) ||
-    (await lstat(target).catch(
-      () =>
-        /* An absent symlink is fine; creating the link still reports write failures. */ undefined,
-    ))
-  ) {
+  if (existsSync(target) || (await lstat(target).catch(() => undefined))) {
     throw new Error(`~/.local/bin/${tool} already exists.`);
   }
 

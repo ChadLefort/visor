@@ -87,7 +87,6 @@ const VoicePicker: FC<VoicePickerProps> = ({ voices, value, onChange, disabled }
 const VoiceCard: FC<{ status: SpeechStatus }> = ({ status }) => {
   const [previewing, setPreviewing] = useState(false);
   const save = useSaveVoice();
-  // The streamed dashboard, which every reply speaks from, so a change elsewhere shows here too.
   const chosen = useSpeechReady()?.voice ?? status.voice;
   const selected = save.isPending ? save.variables : chosen;
   const voice = status.voices.find((option) => option.id === selected);
@@ -309,7 +308,6 @@ export const VoicePanel: FC = () => {
       </header>
       {speech.error && <ErrorNotice>{errorText(speech.error)}</ErrorNotice>}
       {speech.isPending && <VoiceSkeleton />}
-      {/* What's still missing comes last, so whether it shows or not, nothing above it moves. */}
       {speech.data && (
         <>
           <VoiceCard status={speech.data} />

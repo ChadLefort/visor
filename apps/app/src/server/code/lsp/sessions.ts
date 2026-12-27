@@ -22,7 +22,6 @@ export type LanguageServer = {
   light?: boolean;
 };
 
-/** `exited` is a server that stopped on its own, rather than one that was closed. */
 type Listener = { message: (text: string) => void; ended: (exited?: boolean) => void };
 
 type Session = {
@@ -53,7 +52,6 @@ type Lane = 'heavy' | 'light' | 'copilot';
 const laneOf = ({ provider, light }: LanguageServer): Lane =>
   provider === 'copilot' ? 'copilot' : light ? 'light' : 'heavy';
 
-// One that ignores being asked to stop would keep all of that memory.
 const KILL_AFTER_MS = 3000;
 
 const OPEN_IDLE_MS = 10 * 60_000;

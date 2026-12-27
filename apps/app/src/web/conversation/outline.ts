@@ -52,11 +52,6 @@ export const conversationOutline = (
     label: `${lead}${turnPreview(kind === 'user' ? userLine(text) : text)}`,
   }));
 
-/**
- * The last anchor at or above `threshold`, or the first; at the latest output, the last anchor,
- * since the turn the reader is on can start below the threshold there. Anchors run down the page, so
- * they're measured from the bottom up: following the latest output, that's one or two of them.
- */
 export const outlineLocation = <Anchor extends { id: string }>(
   anchors: Anchor[],
   top: (anchor: Anchor) => number,

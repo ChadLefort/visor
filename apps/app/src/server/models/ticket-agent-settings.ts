@@ -50,10 +50,6 @@ export const requireAgentSettings = async (
   return settings;
 };
 
-/**
- * A chosen model's settings, with the default thinking level, or one it has, when none was chosen.
- * Another instance asks with a model of its own, so a model this one can't use says so plainly.
- */
 export const chosenAgentSettings = async (
   state: ApplicationModelState,
   { provider, modelId, thinkingLevel }: ModelChoice,

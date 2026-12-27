@@ -56,7 +56,6 @@ const App = () => {
 
   return (
     <>
-      {/* Needs you and the lists below are apart, as in the real sidebar, but one pane. */}
       <aside id="sidebar">
         <div {...{ [VIM.pane]: 'sidebar-lists' }}>
           <Heading label="Needs you" controls="needs" />

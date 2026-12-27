@@ -26,16 +26,13 @@ const testRun = (rounds: number, took: string) => [
 
 const TEST_RUNS: Record<string, string[]> = {
   'bun test': testRun(1, '31.00ms'),
-  // Keeps printing for about 40 seconds.
   'bun test --rerun-each 75': testRun(75, '40.62s'),
 };
 
 const STEP_MS = 90;
 
 type PlayedCommands = {
-  /** The worktree's branch, for a terminal that stands in one. */
   branch?: string;
-  /** What each command prints, a step at a time. */
   commands?: Record<string, string[]>;
   stepMs?: number;
   ran?: (command: string) => void;
@@ -45,7 +42,6 @@ export const createPlayedTerminal = (
   show: (text: string) => void,
   { branch, commands = TEST_RUNS, stepMs = STEP_MS, ran }: PlayedCommands = {},
 ) => {
-  // A worktree's folder is named for its branch, so the prompt names the repository there.
   const prompt = branch ? promptOf('test-chambers', branch) : promptOf(PLAYED_FOLDER, 'main');
   let line = '';
 

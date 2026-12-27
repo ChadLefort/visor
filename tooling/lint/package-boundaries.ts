@@ -13,10 +13,8 @@ const PACKAGE_ORDER = [
   'editor',
 ] as const;
 
-// The test harness sits above UI, which it renders with, yet UI's own tests use it too.
 const HARNESS = 'testing';
 
-// The design system is data every app and package may read; only its tooling imports, from packages.
 const DESIGN_SYSTEM = 'design-system';
 
 const IMPORT =
@@ -79,7 +77,6 @@ const layerViolations = (root: string) => {
     const directory = join(root, 'packages', name);
     const names = manifestNames(join(directory, 'package.json'));
     const declared = new Set(names.runtime);
-    // A package only its tests and fixtures use is a dev dependency, like a fake IndexedDB.
     const forTests = new Set(names.tests);
     const allowed = new Set(PACKAGE_ORDER.slice(0, rank));
 
@@ -146,7 +143,6 @@ export const packageViolations = (root: string) => [
   ...workspaceViolations(root),
 ];
 
-// Shared and brand code run in client bundles too, so only `*.node.ts` files may reach for Node or Bun.
 const RUNTIME_USE = /\b(?:Buffer|Bun)\./;
 
 const sharedRuntimeViolations = (root: string) =>
@@ -168,7 +164,6 @@ const sharedRuntimeViolations = (root: string) =>
     }),
   );
 
-/** The marketing site and its docs build on the design system and the packages it documents, never the app. */
 const SITE_PACKAGES = new Set([
   '@visor/design-system',
   '@visor/ui',
@@ -257,13 +252,11 @@ const frameViolations = (root: string) =>
     );
   });
 
-/** The editor's `testing/*` opens all of its source, so only tests and fixtures may use it. */
 const testAccessViolation = (file: string, specifier: string) =>
   specifier.startsWith('@visor/editor/testing/') && !TEST_FILE.test(file)
     ? `${file} imports the editor's test access: ${specifier}`
     : undefined;
 
-// Tests, fixtures and end-to-end suites by name, and the test setup and tooling that drive Chrome.
 const TEST_ONLY_NAME = /\.(?:test|browser|fixture|visual|e2e)\.tsx?$/;
 
 const TEST_TOOLING = [
@@ -300,7 +293,6 @@ const importTarget = (file: string, specifier: string, workspaces: Map<string, s
     return join(dirname(file), specifier);
   }
 
-  // Every workspace's `~/` is its own `src`.
   if (specifier.startsWith('~/')) {
     const workspace = workspaceOf(file);
 
@@ -319,11 +311,6 @@ const importTarget = (file: string, specifier: string, workspaces: Map<string, s
 const CLI_CODE = new Set(['apps/cli', 'packages/cli-shared']);
 const CLI_PACKAGES = new Set(['packages/shared', 'packages/brand', 'packages/cli-shared']);
 
-/**
- * Apps import packages, never other apps, and packages never import apps. The CLI's shared code is
- * for the CLI alone, and the CLI uses no other package but `@visor/shared` and `@visor/brand`, and in
- * its tests the harness, `@visor/testing`. Only tests and fixtures may reach another app.
- */
 const workspaceImportViolation = (file: string, specifier: string, target: string | undefined) => {
   const importer = workspaceOf(file);
   const workspace = target === undefined ? undefined : workspaceOf(target);
@@ -337,7 +324,6 @@ const workspaceImportViolation = (file: string, specifier: string, target: strin
       return `${file} imports an app: ${specifier}`;
     }
 
-    // A test may load another app as it ships, like the app's tests with the real extension.
     return TEST_FILE.test(file) ? undefined : `${file} imports another app: ${specifier}`;
   }
 

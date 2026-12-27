@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The native parser against the web frame's markdown cases, `today/markdown-cases.ts`. */
 class MarkdownTest {
   @Test
   fun showsEveryCaseAsTheWebFrameDoes() {

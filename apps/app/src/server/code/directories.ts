@@ -31,7 +31,6 @@ export const codeDirectories = (items: CodeItem[], projects: Project[]): CodeDir
     });
   };
 
-  // A worktree goes by its branch.
   for (const item of items) {
     add(item.workspace, `Worktree for ${item.key}`, item.key, item.branch, item.repository);
   }

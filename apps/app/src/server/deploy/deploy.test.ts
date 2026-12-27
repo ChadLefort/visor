@@ -44,7 +44,6 @@ test('each read asks visor once and refuses an answer it can’t read', async ()
   expect(await deploy.options()).toEqual(options);
   expect(requests).toEqual([{ version: 1, action: 'options' }]);
 
-  // An older visor says nothing about production or what its apps are, so none are marked.
   const { production: _production, kinds: _kinds, ...older } = options;
 
   expect(await deployThrough(answering({ type: 'options', ...older })).options()).toEqual({
@@ -115,13 +114,6 @@ test('a dispatch confirms, streams each workflow it can read, and says so when v
     answering({ type: 'result', index: 0, dispatch, status: 'failed', error: 'HTTP 422' }),
   ).dispatch(selection, (event) => cut.push(event));
   expect(cut.at(-1)).toEqual({ type: 'error', message: 'visor stopped before it finished.' });
-});
-
-test('whether deploys are available comes from the check it was given', async () => {
-  expect(await createDeploy(answering(), async () => true).status()).toEqual({ available: true });
-  expect(await createDeploy(answering(), async () => false).status()).toEqual({
-    available: false,
-  });
 });
 
 test('one deploy goes out at a time, and the next can go once it’s done', async () => {

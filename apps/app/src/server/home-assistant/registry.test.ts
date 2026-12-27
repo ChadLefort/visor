@@ -7,7 +7,6 @@ const REGISTRY = parseRegistry(
     { entity_id: 'lock.front', device_id: 'dev-lock' },
     { entity_id: 'sensor.front_battery', device_id: 'dev-lock' },
     { entity_id: 'binary_sensor.front_door', device_id: 'dev-lock' },
-    // Hidden or disabled, Home Assistant doesn't show it, so neither does the frame.
     { entity_id: 'sensor.front_signal', device_id: 'dev-lock', hidden_by: 'integration' },
     { entity_id: 'sensor.front_firmware', device_id: 'dev-lock', disabled_by: 'user' },
     { entity_id: 'button.front_reboot', device_id: 'dev-lock' },

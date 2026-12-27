@@ -59,7 +59,6 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   sandboxed?: boolean;
   owned?: OwnedPages;
   relayed?: true;
-  /** Resolves a lent pane's addresses on the computer lending it, so no name leads back to it. */
   resolve?: ResolveHost;
   vault?: Vault;
 };
@@ -73,7 +72,6 @@ export type PageMemory = { numbering: LRUCache<string, Numbering> };
 export const newPageMemory = (): PageMemory => ({ numbering: new LRUCache({ max: 16 }) });
 
 export type ScopeState = PageMemory & {
-  /** The size each device's last screenshot was shown at, which its clicks and swipes point into. */
   shown: Map<string, ShownSize>;
   privateValues: Set<string>;
   counter: Numbering['counter'];
@@ -169,7 +167,6 @@ const text = (value: unknown, schema = IdentifierSchema) =>
 
 const TooLongAddressSchema = z.string().check(z.minLength(MAX_ADDRESS + 1));
 
-// A page's own address, which a page can make as long as it likes.
 const address = (value: unknown) => {
   if (TooLongAddressSchema.safeParse(value).success) {
     throw new Error(
@@ -243,7 +240,6 @@ const MUTATE = `function(action, value, expectedUrl, sites) {
   return 'done';
 }`;
 
-// Why the page side refused, in Visor's words: the page only picks which, never what is said.
 export const REFUSALS = {
   detached:
     'That element is no longer on the page, so nothing happened. Take a fresh snapshot and use its number.',
@@ -315,7 +311,6 @@ const redactor = (privateValues: Set<string>, hiddenValues: string[] = []): Scru
 
 const logger = getLogger(['visor', 'browser', 'tools']);
 
-// The page's own error can echo what was typed, so private values are scrubbed before logging.
 export const logFailure = (privateValues: Set<string>, message: string, error: unknown) =>
   logger.warn(`${message}: {reason}`, {
     reason: redactor(privateValues)(error instanceof Error ? error.message : String(error)),
@@ -406,7 +401,6 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
   const result: Page[] = [];
 
-  // Other conversations' pages and parked views don't count toward the limit, only this one's.
   for (const entry of list) {
     if (result.length === 200) break;
 
@@ -421,7 +415,6 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
 
     const url = address(page.url);
 
-    // A page that isn't on the web, or whose debugger isn't this Chrome's, is left out.
     try {
       await webUrl(url, config);
       result.push({
@@ -517,7 +510,6 @@ const navigationError = (error: unknown, url: string) => {
   return error;
 };
 
-// A browser step that failed, with how long it took; the reason never holds the address.
 export const timedStep = async <T>(tool: string, work: () => Promise<T>, url: string) => {
   const started = performance.now();
 
@@ -662,8 +654,6 @@ const AxTreeSchema = z.object({
   nodes: z.catch(z.optional(z.array(z.unknown())), undefined),
 });
 
-// Numbers last as long as the document, and never repeat on a page, so an old number can't
-// name a new element.
 const pageNumbering = (
   { numbering, counter }: Pick<ScopeState, 'numbering' | 'counter'>,
   pageId: string,
@@ -977,7 +967,6 @@ const PAINTED = `new Promise((resolve) => {
   requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
 })`;
 
-// A page caught mid-load is a blank image, so the capture gives it this long to finish.
 const SETTLE_MS = 5000;
 
 const painted = async (cdp: Cdp, frameId: string) => {

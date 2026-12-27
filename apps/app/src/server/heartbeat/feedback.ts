@@ -12,12 +12,10 @@ import { fenced } from '~/server/scripts/scripts';
 import type { Handoff, Signal } from './signals';
 
 export type FeedbackSources = {
-  /** Every ticket and chat, since project chats link pull requests too. */
   items: () => Promise<TicketState[]>;
   pull: (repository: string, number: number) => Promise<GithubPullDetail>;
 };
 
-/** Enough of a long comment for the conversation to find it; it can read the rest with `gh`. */
 const MAX_COMMENT = 1200;
 
 const MAX_THREADS = 20;
@@ -87,7 +85,6 @@ const checksPart = (detail: GithubPullDetail) => {
     : undefined;
 };
 
-// The news says who's fixing it; the handoff carries what to fix.
 const handedOff = (
   id: string,
   item: TicketState,
@@ -116,9 +113,6 @@ export const feedbackPrompt = (pull: Handoff['pull'], parts: string[]) =>
     ].join(' '),
   ].join('\n\n');
 
-// An item's pull request, one of its finished stacked parts, which stays its own until merged, or
-// another it links, like a part in a different repository. A finished part's branch comes along:
-// the worktree has moved on to the next part.
 const links = (item: TicketState, url: string) => {
   if (item.pullRequest?.url === url) return { item };
 
@@ -139,8 +133,6 @@ const linkedPulls = (pulls: GithubPull[], items: TicketState[]) =>
     return linked && pull.state === 'open' && !pull.draft ? [{ pull, ...linked }] : [];
   });
 
-// In a stack, each part's feedback names its pull request, since one handoff can carry several
-// parts' feedback; an earlier part's fix goes on its own branch, not the one being worked on now.
 const stackNote = (pull: GithubPull, earlier: boolean, branch?: string) =>
   earlier
     ? `${pullName(pull)} is an earlier part of your stack${branch ? `, on branch ${branch}` : ''}. Fix it on that branch, not the one you are on: check it out with the \`gh-stack\` skill, commit the fix there and restack, then go back to your current branch.`
@@ -149,11 +141,6 @@ const stackNote = (pull: GithubPull, earlier: boolean, branch?: string) =>
 const otherNote = (pull: GithubPull) =>
   `${pullName(pull)} is linked to this conversation but isn't the one you're on, and may be in another repository (${pull.repository}). Fix it on its own branch if your worktree holds that repository; if it doesn't, tell me what it needs instead.`;
 
-/**
- * Review comments and failing checks on the owner's open pull requests that a ticket or chat
- * links, each handed to that conversation. A new comment, or checks failing again after passing,
- * is news again; a fix that's waiting on the owner isn't.
- */
 export const feedbackSignals = async (
   { login, authored }: GithubPulls,
   sources: FeedbackSources,

@@ -9,7 +9,6 @@ test("reads the capabilities a CLI offers, keeping a newer CLI's well-formed ids
     version: CLI_CAPABILITIES_VERSION,
     cli,
     capabilities: ['workspaces', 'deploy', 'teleport', 'Deploy!', 'deploy'],
-    // A newer CLI's extra field is an addition, not a new version.
     providers: ['outside'],
   });
 
@@ -87,6 +86,5 @@ test('reads the name a CLI goes by, and drops one that is not a short line of pl
   }
 
   expect(answer('a'.repeat(32))).toMatchObject({ cli: { name: 'a'.repeat(32) } });
-  // Markup is only text to it, and the app shows it as text.
   expect(answer('<b>Acme</b>')).toMatchObject({ cli: { name: '<b>Acme</b>' } });
 });

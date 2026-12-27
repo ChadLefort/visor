@@ -32,8 +32,6 @@ const rotateBackendLog = (root: string, { fd = 1, limit = LIMIT_BYTES }: Rotatio
   try {
     log = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   } catch {
-    // An unreadable log cannot be verified as safe to rotate.
-
     return;
   }
 

@@ -72,7 +72,6 @@ type MentionDependencies = {
   context: Context;
 };
 
-// Staged work moves to the workflow until its first stage reports; after that it keeps its own.
 const moveStaged = async (
   { engine, readSettings, context }: MentionDependencies,
   key: string,

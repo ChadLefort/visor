@@ -36,7 +36,6 @@ class CameraCard(private val deps: CardDeps, private val card: LayoutCard) : Car
     }
     panel.addView(header.view, ui.linear(ui.match(), ui.wrap()))
     if (live) {
-      // No fill of its own: until the first frame the page's loader draws on the card's surface.
       panel.addView(slot, LinearLayout.LayoutParams(ui.match(), 0, 1f).apply { topMargin = ui.px(12) })
     } else {
       panel.addView(View(ui.context), ui.linear(1, 0, 1f))

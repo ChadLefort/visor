@@ -145,7 +145,6 @@ const progressHere = (options: TodoStartOptions, todos: readonly Progressed[], c
 
     return Object.fromEntries(
       todos.map((todo): [string, TodoProgress] => {
-        // The ticket's run counts whoever started it, from the Jira board too.
         const run = runOf(todo, tasks);
         const progress = todoProgress(todo, rows, run ? [run] : []);
         const starting = options.starting.get(todo.id);
@@ -173,8 +172,6 @@ const workGoing = async (options: TodoStartOptions, todo: Todo, context: Context
 const involved = (options: TodoStartOptions, todo: Todo) =>
   Boolean(targetOf(options.peers, todo) || todo.asked?.length);
 
-// A start under way here answers as going until its run lands, so a look from another instance
-// meanwhile doesn't let a press there run beside it.
 const underWay = async <T>(
   options: TodoStartOptions,
   id: string,
@@ -218,9 +215,6 @@ const recordStart = async (
   ];
 };
 
-// A full record makes room by forgetting the oldest run that has finished, never one still going.
-// A press answers work going here first, so a record of nothing but going runs is refused only
-// when presses race.
 const withoutOldestFinished = async (
   tx: Tx,
   options: TodoStartOptions,
@@ -272,8 +266,6 @@ const withoutUnlinked = async (options: TodoStartOptions, run: Run, todo: Todo) 
   }, run.context);
 };
 
-// Notes toward instances that said, since any press sent there, that nothing of the todo is going
-// there go, so a todo whose work there finished is like any other.
 const forgetSettled = async (
   options: TodoStartOptions,
   owner: OwnerPrincipal,
@@ -298,8 +290,6 @@ const forgetSettled = async (
   }, context);
 };
 
-// The new conversation records the todo in the commit that makes it, and only from the revision
-// pressed, so a second press makes nothing.
 const linkFrom =
   (options: TodoStartOptions, press: Press): AdmissionLink =>
   async (tx, key) => {
@@ -367,9 +357,6 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
   }
 };
 
-// The local task lands with the todo's link to it, so a second press can't add another, and a
-// press after a failed start starts the task already made. Its run goes on the todo's record only
-// once it exists, so a start that failed before then leaves nothing that reads as having run.
 const addTodoTask = (
   options: TodoStartOptions,
   press: Pick<Press, 'todo' | 'owner' | 'revision' | 'context'>,
@@ -443,7 +430,6 @@ const chosenStart = async (options: TodoStartOptions, todo: Todo): Promise<TaskS
   };
 };
 
-// A local task deleted since Start made it leaves the todo to start again by its links.
 const withoutDeletedTask = async (options: TodoStartOptions, todo: Todo, run: Run) => {
   if (!todo.workflow || todo.workflowOn) return { todo, run };
 
@@ -493,7 +479,6 @@ const startTodo = async (
 
   await withoutUnlinked(options, pressed, todo);
 
-  // Work going anywhere answers, whichever instance is chosen now, so nothing runs twice.
   const { work: going, silent, settled } = await workGoing(options, todo, run.context);
 
   await forgetSettled(options, run.owner, settled, run.context);
@@ -513,7 +498,6 @@ const startTodo = async (
 
   const done = await startHere(options, todo, pressed);
 
-  // It started, so a read of where it stands that fails still answers it as going.
   const progress = await progressHere(options, [done.todo], run.context).then(
     (items) => items[id] ?? NOT_STARTED,
     (): TodoProgress => ({ state: 'in-progress', key: done.key }),
@@ -522,7 +506,6 @@ const startTodo = async (
   return { ...done, progress };
 };
 
-// A session that ends partway answers as signed out, whatever else went wrong, as Jira's Start does.
 const signedOutWins = async <T>(authorized: () => Promise<boolean>, start: () => Promise<T>) => {
   try {
     return await start();
@@ -599,7 +582,6 @@ const peerDependencies = (options: TodoStartOptions) => ({
       owner,
       revision: todo.revision,
       context: options.context,
-      // No session to lose: the owner pressed Start on the instance that asked.
       authorized: async () => true,
       attempt,
       peer: true,

@@ -1,4 +1,3 @@
-// In a real browser: the Code view names who changed a file, and reviews it over one stream.
 import type { Page } from '@playwright/test';
 import { status } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 import {

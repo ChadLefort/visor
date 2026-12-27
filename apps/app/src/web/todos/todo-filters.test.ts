@@ -91,7 +91,6 @@ it('membership keeps what matched when the filters were set, and admits a new to
   const fresh = { id: 'fresh', title: 'Book the dentist', notes: '' };
   const unknown = admit(members, [...todos, fresh], states, filters);
 
-  // Its state isn't known, so it isn't seen yet, and joins once it is.
   expect(unknown).toBe(members);
 
   const known = new Map(states).set('fresh', { work: { state: 'not-started' } });

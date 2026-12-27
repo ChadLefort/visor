@@ -10,7 +10,6 @@ type SourceTitle = { title?: string; error?: string; retry?: () => void };
 
 export const useSourceTitle = (source?: PlanningSource): SourceTitle => {
   const carried = useDashboardPart(({ todos }) => todos ?? []).data;
-  // One the dashboard doesn't carry, as one done long ago, is asked about by id.
   const found = useTodoLookup(carried, source?.kind === 'todo' ? [source.id] : []);
   const todos = carried && found.settled ? [...carried, ...found.items] : undefined;
   const event = useCalendarEvent(source?.kind === 'event' ? source.id : undefined);

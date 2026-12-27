@@ -31,8 +31,6 @@ type JobCardProps = {
 };
 
 const JobCard: FC<JobCardProps> = ({ job, repository, runId }) => {
-  // A failed job's log loads right away, even one that fails while the page is open; others load
-  // when a step is opened, or once the job finishes if one was opened while it ran.
   const [wanted, setWanted] = useState(false);
 
   const log = useQuery({

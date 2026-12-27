@@ -110,7 +110,6 @@
       throw BenchFailure("The page shows \(path) as \(answer) (visibility, lines, picture).")
     }
 
-    /// The share of the window's pixels in `rect` (window points) that differ from the commonest color there.
     func content(in rect: CGRect) async throws -> Double {
       let image = try await capture()
       let scale = CGFloat(image.width) / window.frame.width

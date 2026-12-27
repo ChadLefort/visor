@@ -1,4 +1,3 @@
-// It measures computed sizes on a phone viewport and pinch-zooms with touch.
 import type { Page } from '@playwright/test';
 import { moveTouches } from '@visor/testing/browser/browser-touch.fixture';
 import { expect, test } from '@visor/testing/browser/browser.fixture';

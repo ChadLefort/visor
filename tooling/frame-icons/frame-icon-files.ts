@@ -129,10 +129,6 @@ const GLYPHS: [string, string][] = [
 
 const FILLED = ['pause', 'play'];
 
-/**
- * The weather's icons, by Lucide name, apart from the rest so the photos' weather line loads only
- * these. A two-tone one says where its second part starts and each part's tone.
- */
 const WEATHER: [string, { at: number; tones: [string, string] }?][] = [
   ['sun'],
   ['moon'],

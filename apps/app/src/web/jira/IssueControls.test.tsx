@@ -287,7 +287,6 @@ it('keeps quick assignee picks in order, past a read that started before them', 
 it('a move picked while another is on its way goes by its status if Jira refused the first', async () => {
   const f = await openIssue();
 
-  // The moves from In Progress, read earlier, so they're there while the first move is pending.
   f.queryClient.setQueryData(
     transitionsOptions(KEY, 'In Progress').queryKey,
     WORKFLOW['In Progress'],

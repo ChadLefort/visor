@@ -487,7 +487,6 @@ export const runTurn = async (
       session.model = request.model;
     }
 
-    // Save before prompting so a stopped or failed turn still resumes its session next time.
     store.save({
       piSessionId: request.sessionKey,
       acpSessionId: session.sessionId,

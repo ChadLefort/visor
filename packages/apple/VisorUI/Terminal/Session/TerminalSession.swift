@@ -101,7 +101,6 @@ final class TerminalSession {
     start()
   }
 
-  /// Connects again at once when the connection is lost, or may be.
   func wake() {
     if status == .reconnecting || status == .live && hearing.quiet() { reconnect() }
   }
@@ -180,8 +179,6 @@ final class TerminalSession {
     opened()
   }
 
-  // A connection's first screen is up. The grid may have changed since it opened, and a Rex pane
-  // takes the phone's size only once its stream is open.
   private func opened() {
     status = .live
     problem = nil

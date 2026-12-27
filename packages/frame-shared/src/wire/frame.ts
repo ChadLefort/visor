@@ -56,7 +56,6 @@ export const framePath = <R extends FrameRoute>(
   ...[parts]: [FrameParts<R>] extends [never] ? [] : [Record<FrameParts<R>, string>]
 ) => `${FRAME_API_PATH}${filledRoute(FRAME_ROUTES[route], parts)}`;
 
-/** The cookie a paired frame carries. HttpOnly, Secure, SameSite=Strict. */
 export const FRAME_COOKIE = 'visor_frame';
 
 export const FRAME_LIMITS = {
@@ -116,10 +115,6 @@ export type FrameSetup = z.infer<typeof FrameSetupSchema>;
 export const FramePairSchema = z.strictObject({
   code: FrameSetupSchema.shape.code,
   name: z.optional(z.string().check(z.maxLength(FRAME_LIMITS.deviceName))),
-  /**
-   * The device's maker and model, like "YHK AEEZO", which Settings shows beside the frame's name.
-   * New frames are named "Wall frame" whatever the device says.
-   */
   device: z.optional(z.string().check(z.trim(), z.maxLength(FRAME_LIMITS.deviceName))),
 });
 
@@ -179,10 +174,6 @@ export const FrameNeedActionSchema = z.object({
 
 export type FrameNeedAction = z.infer<typeof FrameNeedActionSchema>;
 
-/**
- * The frame's icons a linked instance's badge may show: the machines', which are Lucide's. The
- * systems' logos aren't, so those badges show the name's first letter, as one without an icon does.
- */
 export const FRAME_INSTANCE_GLYPHS = ['laptop', 'monitor', 'server', 'house', 'cloud'] as const;
 
 // As instances' colors are; not imported from there, which would bring URL parsing the frame lacks.
@@ -414,7 +405,6 @@ const FrameHomeSchema = z.object({
 
 export type FrameHome = z.infer<typeof FrameHomeSchema>;
 
-/** The only services a frame may call, each checked against the entity's domain on the server. */
 export const FrameServiceSchema = z.enum([
   'turn_on',
   'turn_off',
@@ -1141,7 +1131,6 @@ export const FrameSettingsUpdateSchema = z.strictObject({
   brightness: z.optional(FrameBrightnessSchema),
   source: z.optional(z.nullable(FramePhotoSourceSchema)),
   photoOrder: z.optional(FramePhotoOrderSchema),
-  /** The whole layout, which the server checks and tidies; its entity cards are what's pinned. */
   layout: z.optional(FrameLayoutSchema),
 });
 
@@ -1209,7 +1198,6 @@ export const FrameDeviceSchema = z.object({
   name: text,
   model: z.optional(text),
   app: z.optional(text),
-  /** Its app's version code and signing certificate, from `FRAME_BUILD_HEADER` and `FRAME_SIGNER_HEADER`. */
   build: z.optional(z.int()),
   signer: z.optional(text),
   /**

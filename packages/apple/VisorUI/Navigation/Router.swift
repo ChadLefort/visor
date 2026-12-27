@@ -175,10 +175,7 @@ extension AppModel {
     return .handled
   }
 
-  /// External `visor://` links from widgets, notifications and intents refer to this phone's own
-  /// Visor, so screen links switch there; overlay actions (mascot, Go to, new chat, editor) stay on the Visor shown.
   func open(_ url: URL) {
-    // A link says where to go, so the app no longer comes back to the Visor it showed last.
     returnedToInstance = true
 
     if let pairing = PairingLink(url) { return pair(pairing) }

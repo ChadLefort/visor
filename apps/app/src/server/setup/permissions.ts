@@ -21,8 +21,6 @@ const hasFullDisk = async (home: string) => {
 
     return true;
   } catch {
-    // An unreadable privacy database means Full Disk Access is not confirmed.
-
     return false;
   }
 };
@@ -73,9 +71,7 @@ const NOT_ALLOWED = new Set(['EHOSTUNREACH', 'EPERM', 'EACCES']);
 // Knocks on the router: any answer, a refusal included, means macOS let the connection out. With
 // the permission off macOS fails it at once. The first check is what makes macOS ask, if it hasn't.
 const reachesLocalNetwork = async () => {
-  const gateway = await localGateway().catch(
-    () => /* Without a gateway the local-network permission check is inconclusive. */ undefined,
-  );
+  const gateway = await localGateway().catch(() => undefined);
 
   if (!gateway) return undefined;
 
@@ -119,8 +115,6 @@ const hasAccessibility = () => {
       library.close();
     }
   } catch {
-    // An unavailable platform accessibility API leaves permission unknown.
-
     return undefined;
   }
 };

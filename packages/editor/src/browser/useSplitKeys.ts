@@ -90,14 +90,11 @@ const moveToward = ({ split, moveTo }: SplitKeys, target: Element, move: PaneMov
   return Boolean(to);
 };
 
-// A move with nowhere to go in the split goes on to the tree and back, which Ctrl-H and Ctrl-L do on
-// their own further up. Ctrl-W's take the same trip here, since their letter would otherwise be Vim's.
 const moveOut = ({ focusTree, focusCode }: SplitKeys, move: PaneMove) => {
   if (move === 'left') focusTree();
   else if (move === 'right') focusCode();
 };
 
-// A shell keeps its keys unless they go somewhere: Ctrl-L still clears it with no pane to the right.
 const terminalKeys = (keys: SplitKeys, event: KeyboardEvent<HTMLElement>, target: Element) => {
   const action = objectKeys(MOVES).find((move) => matchesAction(event, move));
   const move = action && MOVES[action];

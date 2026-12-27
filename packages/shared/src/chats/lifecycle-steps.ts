@@ -8,7 +8,6 @@ type LifecycleStep = ReturnType<typeof stageProgress>[number] & {
   reason?: string;
 };
 
-// Runs that wait on the owner hold the stage that started them, so it says so.
 const currentLabel = (ticket: Ticket) =>
   runsNeedYou(ticket) ??
   (ticket.status === 'running' ? undefined : TICKET_STATUS_LABELS[ticket.status]);

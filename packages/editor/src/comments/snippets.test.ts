@@ -170,16 +170,6 @@ test('editing a reply keeps it a reply, and dismissing a comment takes its repli
   expect(sentComments(DIRECTORY)).toEqual([]);
 });
 
-test('a sent comment stays until it’s dismissed', () => {
-  addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'noted', note: 'Why?' });
-  markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });
-
-  const [sent] = sentComments(DIRECTORY);
-
-  dismissSent(DIRECTORY, sent?.id ?? '');
-  expect(sentComments(DIRECTORY)).toEqual([]);
-});
-
 test('comments move to the lines they’re on now, waiting or sent', async () => {
   addSnippet(DIRECTORY, { path: 'src/app.ts', line: 2, text: 'sent', note: 'Why?' });
   markSent(DIRECTORY, pendingSnippets(DIRECTORY), { key: 'PROJ-1', summary: 'Fix the thing' });

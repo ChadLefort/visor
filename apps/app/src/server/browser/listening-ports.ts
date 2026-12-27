@@ -5,10 +5,8 @@ import { capture } from '~/lib/processes/capture';
 
 const SKIPPED = new Set([BACKEND_PORT, DEMO_PORT, BOOTSTRAP_PORT, 9222, DESKTOP_DEBUG_PORT]);
 
-/** Apps pick random ports from here; dev servers use fixed ones below it. */
 const EPHEMERAL = 49_152;
 
-/** Things macOS and browsers listen with, which aren't anyone's dev server. */
 const SYSTEM = new Set(['ControlCenter', 'rapportd', 'sharingd', 'Google Chrome', 'Safari']);
 
 /** `host` is where to reach it: Vite on macOS listens on IPv6 loopback only. */

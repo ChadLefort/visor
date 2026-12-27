@@ -15,7 +15,6 @@ export const usePullChat = (pull: Pull | undefined) => {
   const client = useQueryClient();
   const dashboard = useDashboard().data;
 
-  // Archived ones count too, so a guided review that was archived opens again, not a new one.
   const linked = useLinkedConversations(
     dashboard,
     pull && { kind: 'pull', url: pull.url, repository: pull.repository },
@@ -39,7 +38,6 @@ export const usePullChat = (pull: Pull | undefined) => {
         links: guided ? { guidedReview: pull.url } : { pullRequest: pull.url },
       });
     },
-    // No Try again: starting is work, and the button is still there for another go.
     onError: (error, { guided }) =>
       toast.error(guided ? "Couldn't start the guided review" : "Couldn't start a chat", { error }),
   });

@@ -20,7 +20,6 @@ export type ViewedFileInput = {
   additionLines?: readonly string[];
 };
 
-// Like GitHub, a viewed mark belongs to one version of a file's change and clears when it changes.
 export const fileFingerprint = ({
   name,
   prevObjectId,

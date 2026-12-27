@@ -31,7 +31,6 @@ export const useOpenRun = () => {
 
     if (!linked(machine)) return;
 
-    // Runs started before instances named their page fall back to the staged route.
     const path = instance.path ?? (instance.key && conversationPage('work', instance.key));
 
     if (path) {

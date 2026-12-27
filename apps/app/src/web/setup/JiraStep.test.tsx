@@ -70,7 +70,6 @@ test('connects, picks a board, reviews the guessed mapping and saves it', async 
   await waitFor(() => expect(current()).toBe('3Mapping'));
   expect(setup.calls).toContain('POST /api/jira/boards/3/default');
 
-  // Selected for Development is a common name, so its guess is sure and sits in To do.
   expect(laneOf('Selected for Development')).toBe('new');
   expect(card('Selected for Development')?.textContent).not.toContain('not sure');
   await moveTo(setup, 'Selected for Development', /^Building/);
@@ -139,7 +138,6 @@ test('a guess from the Jira category alone is flagged not sure', async () => {
   await setup.next();
   await waitFor(() => expect(current()).toBe('3Mapping'));
 
-  // Triage isn't a common name, so its stage comes from its Jira category alone.
   expect(laneOf('Triage')).toBe('new');
   expect(card('Triage')?.textContent).toContain('not sure');
   expect(card('In Progress')?.textContent).not.toContain('not sure');

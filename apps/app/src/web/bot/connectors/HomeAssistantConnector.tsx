@@ -77,7 +77,6 @@ const VoiceSettings: FC<VoiceSettingsProps> = ({ saved, model, fast, onChange, d
           Visor. Set a password in Settings first.
         </p>
       )}
-      {/* Home Assistant waits on every answer, so its chats can run on a quicker model than the rest. */}
       <ModelField
         value={model}
         fast={fast}

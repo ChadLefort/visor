@@ -286,7 +286,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var pulls: [PullRequest] { pullRequests ?? [pullRequest].compactMap { $0 } }
 
-  /// The pull requests of its finished stacked parts, which are its history and can't be unlinked.
   public var partPulls: [String] { results.compactMap { $0.part?.pullRequest?.url } }
 
   public func isRun(of jiraKey: String) -> Bool { source == "jira" && key == jiraKey }
@@ -299,8 +298,6 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
 
   public var updated: Date { ISO8601.date(updatedAt) ?? .distantPast }
 
-  /// What it's doing or waiting on, in a few words, as `statusLine` in `packages/shared/src/needs-you/needs-you-words.ts`
-  /// words it, with the cases both run in `status-lines.fixtures.json`.
   public var statusLine: String {
     switch status {
     case .approval: results.last.map { "\(stageName($0.stage)) \($0.outcome)" } ?? "Waiting for approval"

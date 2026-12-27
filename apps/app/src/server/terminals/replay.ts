@@ -1,4 +1,3 @@
-// Enough scrollback to redraw a reopened panel without keeping a whole session in memory.
 const REPLAY_BYTES = 256 * 1024;
 
 const ESCAPE = '\u001b';
@@ -60,7 +59,6 @@ const createModes = () => {
   };
 };
 
-/** A terminal's latest output, led by the modes the program set in what no longer fits. */
 export const createReplay = () => {
   const pieces: string[] = [];
   const modes = createModes();

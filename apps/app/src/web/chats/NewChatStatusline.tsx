@@ -37,7 +37,6 @@ export const useNewChatAgent = (value: AgentSettings | undefined, inVm: boolean)
   const { models = [], hidden = [] } = catalog.data ?? {};
   const { marks, unavailable } = useUnavailable(settings, catalog.data?.runnable);
 
-  // The default can be a model the pickers leave out; a new chat still starts on it.
   const model = [...models, ...hidden].find(
     (option) => option.provider === settings?.provider && option.id === settings.modelId,
   );
@@ -63,7 +62,6 @@ export const NewChatStatusline: FC<NewChatStatuslineProps> = ({ value, inVm, onC
   const usage = defaults.data?.usage;
   const inChips = useInComposerChips();
 
-  // Its bones hold the toolbar's middle, so the buttons beside it don't jump across as it lands.
   if (catalog.isPending || (!settings && !defaults.isFetched)) return <StatuslineSkeleton />;
 
   if (signedOut(catalog.data)) {

@@ -1,9 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
-// Animations, computed colors and reduced motion need a real browser; Activity.test.tsx covers the
-// states.
-
 const selectScenario = (page: Page, scenario: string) =>
   page
     .getByRole('navigation', { name: 'Activity scenarios' })

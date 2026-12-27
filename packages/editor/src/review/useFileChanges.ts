@@ -27,7 +27,6 @@ export const useFileChanges = (session: FileSession, directory: string, path: st
 
     if (removed.includes(path)) fileRemoved(session);
 
-    // Back as it was, a read wouldn't look like news, and it's been said to be gone.
     if (rescan || (session.status.gone && changed.includes(path))) void refreshFromDisk(session);
 
     if (rescan) void client.invalidateQueries({ queryKey: codeKeys.files(directory) });

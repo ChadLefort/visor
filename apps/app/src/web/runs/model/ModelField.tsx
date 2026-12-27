@@ -75,7 +75,6 @@ const FastLabel: FC<{ without?: string }> = ({ without }) => (
 type ModelFastProps = {
   isSelected: boolean;
   onChange: (fast: boolean) => void;
-  /** The chosen model, when it has no fast mode to switch on. */
   without?: string;
   disabled: boolean;
 };

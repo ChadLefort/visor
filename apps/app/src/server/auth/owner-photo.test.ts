@@ -28,7 +28,6 @@ test('a photo is kept private beside the profile, and only real images are', asy
   expect(await photo.read()).toEqual({ bytes: PNG, type: 'image/png' });
   expect((await stat(join(root, 'owner-photo'))).mode & 0o777).toBe(0o600);
 
-  // An SVG could carry script, and a big file has no business as an avatar.
   await expect(photo.write(new TextEncoder().encode('<svg onload="x"/>'))).rejects.toThrow();
   await expect(photo.write(new Uint8Array(1_000_001).fill(0xff))).rejects.toThrow();
 

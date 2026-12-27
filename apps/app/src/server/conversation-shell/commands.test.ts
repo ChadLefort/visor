@@ -102,7 +102,6 @@ const waitShell = (
     { interval: 15, message: 'Shell command did not reach the expected state.' },
   );
 
-// A pipe the command reads from, so it goes on when the test says rather than after a nap.
 const gate = (root: string, name: string) => {
   const path = join(root, name);
 
@@ -268,7 +267,6 @@ test('output streams to linked viewers and stopping kills the command without st
 
   const shellPid = Number(await Bun.file(join(f.root, 'shell.pid')).text());
 
-  // Gone by its process, which asks nothing of the gate, and only then nothing reading the gate.
   await eventually(() => !alive(shellPid));
   await never.abandoned();
   expect(stopped.exitCode).toBeNull();

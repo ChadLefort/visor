@@ -32,7 +32,6 @@ const placeButtons = (spot: DesktopFrameButtons) => {
   document.documentElement.dataset.frameButtons = spot;
 };
 
-// The fixed rail leaves native buttons beside it; full-window views use the heading instead.
 export const useFrameButtons = (spot: DesktopFrameButtons) => {
   useEffect(() => {
     placeButtons(spot);

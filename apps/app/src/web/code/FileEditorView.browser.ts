@@ -1,4 +1,3 @@
-// In a real browser: folds, wrapping, numbers and guides in the Code view, past comments too.
 import type { Page } from '@playwright/test';
 import { status } from '@visor/editor/testing/file-editor/file-editor-page.fixture.ts';
 import * as z from 'zod';
@@ -38,7 +37,6 @@ const changeOnDisk = (page: Page, text: string) =>
 const showFoldable = async (page: Page) => {
   await changeOnDisk(page, FOLDABLE);
   await expect(page.locator(FOLD_MARKER)).toHaveCount(2);
-  // It's only here to bring the text, so there's nothing about it to review.
   await page.locator('.file-review-bar button').getByText('Accept all', { exact: true }).click();
   await expect(page.locator('.file-review-bar')).toHaveCount(0);
 };
@@ -120,7 +118,6 @@ test('a box being written stays open when its lines fold', async ({ page, openCo
   await expect(lineBeforeBox(page)).toHaveText('function one() {…}');
   expect(await boxText(page)).toBe('still here');
 
-  // Moved under the fold, it still tells the lines below when it changes size.
   await page.locator('.file-editor-comment').evaluate((box: HTMLElement) => {
     box.style.height = '300px';
   });

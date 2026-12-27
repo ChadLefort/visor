@@ -138,7 +138,6 @@ const createTodo = async (
 ) => {
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
 
-  // A tool's input is read as the route reads it, so no one stores text the app wouldn't.
   const parsed = parseTodo(input);
 
   return options.root().commit(async (tx) => {
@@ -202,7 +201,6 @@ const editTodo = (
   const { revision, ...fields } = input;
 
   return change(options, id, revision, owner, context, (todo, doc) => {
-    // Text the owner wrote stays theirs; an agent's stays its own until the owner changes its words.
     const ownerWrote = sameWords(fields, todo) ? todo.ownerWrote : ownerWrites;
 
     const edited: StoredTodo = {

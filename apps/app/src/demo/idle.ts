@@ -57,7 +57,6 @@ export const demoUntil = (app: Application, reached: () => Promise<boolean>, dea
       }
     };
 
-    // Watching before the first look, so a commit during it is looked at again.
     const observation = app.harness.observeCommits({ advance: () => void check(), end: () => {} });
 
     const timer =

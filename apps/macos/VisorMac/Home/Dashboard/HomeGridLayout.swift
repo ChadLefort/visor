@@ -68,7 +68,6 @@ struct HomeGridLayout: Layout {
 }
 
 extension HomeGrid {
-  /// The cards in a new order of those Home shows; the others stay where they are.
   static func arranged(_ cards: [HomeCard], as order: [String]) -> [HomeCard] {
     let shown = cards.filter { order.contains($0.id) }
     let hidden = cards.filter { !order.contains($0.id) }

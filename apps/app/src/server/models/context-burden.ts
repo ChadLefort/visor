@@ -16,7 +16,6 @@ const part = (label: string, items: BurdenItem[]): BurdenPart => {
   return { label, tokens: shown.reduce((sum, item) => sum + item.tokens, 0), items: shown };
 };
 
-// Prompt sections as the owner knows them. Any other reads as its own name in plain words.
 const SECTION_LABELS: Record<string, string> = {
   global_instructions: 'Global AGENTS.md',
   project_instructions: 'Project AGENTS.md',
@@ -69,7 +68,6 @@ type Conversation = {
   results: number;
 };
 
-// Each message also costs its role and a little framing, as the estimate counts it.
 const tally = (totals: Conversation, message: Message) => {
   const framing = message.role.length + 8;
 

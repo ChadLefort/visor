@@ -68,7 +68,6 @@ const SuggestedCronFooter: FC<SuggestedCronFooterProps> = ({ name, onCustomize }
 
 type SuggestedCronProps = { template: CronTemplate; onCustomize: () => void };
 
-// A starter looks like any other cron, switched off; switching it on creates it as is.
 const SuggestedCron: FC<SuggestedCronProps> = ({ template, onCustomize }) => {
   const actions = useCronAction();
   const discord = Boolean(useDashboardPart((dashboard) => dashboard.discord?.home).data);
@@ -176,7 +175,6 @@ const CronCardSkeleton: FC<{ index: number; height?: { blockSize: number } }> = 
   </li>
 );
 
-// The filter bar is there from the first paint, so a phone lays the panel out for it at once.
 const FilterBarSkeleton: FC = () => {
   const iconOnly = useIsMobile();
 

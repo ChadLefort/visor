@@ -1,14 +1,9 @@
 import CoreGraphics
 
-/// The part of a terminal a preview card shows: the terminal as this phone shows it, at the phone's
-/// columns and scaled to the card's width, ending at the latest output. A pane wider than the phone
-/// keeps its leftmost columns, where prompts and output start, rather than shrinking the whole grid.
 public struct TerminalPreview: Equatable, Sendable {
   public let columns: Int
   public let rows: Range<Int>
   public let scale: CGFloat
-  /// Where the first row starts, down the card: below zero when the top row is cut off to keep the
-  /// last one whole on the card's bottom edge.
   public let top: CGFloat
 
   public init?(card: CGSize, cell: CGSize, pane: (columns: Int, rows: Int), phoneColumns: Int?, lastRow: Int) {

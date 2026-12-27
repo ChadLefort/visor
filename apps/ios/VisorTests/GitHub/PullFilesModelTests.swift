@@ -4,7 +4,6 @@ import VisorKit
 
 @testable import Visor
 
-/// Answers a pull request's reads only once all three of them have been asked.
 private nonisolated final class PullStub: URLProtocol, @unchecked Sendable {
   private static let reads: Set = ["132", "diff", "viewed"]
   // oxlint-disable-next-line visor/comments -- URLSession starts every URLProtocol on one thread of its own

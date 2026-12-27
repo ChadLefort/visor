@@ -1,6 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
 
-// Fresh key per start so a restart retires every outstanding preview token.
 const KEY = crypto.getRandomValues(new Uint8Array(32));
 const LIFETIME_MS = 10 * 60_000;
 

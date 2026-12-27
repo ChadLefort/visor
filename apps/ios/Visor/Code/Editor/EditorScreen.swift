@@ -35,7 +35,6 @@ struct EditorScreen: View {
     }
     .bridgeProbes(editor)
     .overlay(alignment: .bottom) {
-      // A Visor without the phone host runs none of these, so they wait for it.
       if editor.selected && editor.ready {
         HStack(spacing: 4) {
           ForEach([EditorCommand.comment, .explain, .fix, .definition], id: \.self) { command in
@@ -110,7 +109,6 @@ struct EditorScreen: View {
 
   private var title: String { ((editor.active ?? path) as NSString).lastPathComponent }
 
-  // `phone` has the page leave out what the app's bar replaces from its first paint.
   private func url(_ client: VisorClient) -> URL? {
     client.codePage([
       .init(name: "folder", value: directory.path), .init(name: "file", value: path),

@@ -28,7 +28,6 @@ const opaque = (canvas: HTMLCanvasElement) => {
   return canvas;
 };
 
-// Large screenshots are scaled down to WebP, or JPEG where the browser can't encode WebP, so messages stay small.
 export const readImage = async (file: Blob): Promise<ImageAttachment> => {
   const type = IMAGE_TYPES.find((candidate) => candidate === file.type);
 

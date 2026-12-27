@@ -63,7 +63,6 @@ it('fails a body that goes quiet with a retryable timeout', async () => {
   const error = await response.text().catch((error: unknown) => error);
 
   expect(error).toBeInstanceOf(Error);
-  // The harness retries it like any other dropped connection.
   expect(
     isRetryableAssistantError({
       stopReason: 'error',
@@ -110,6 +109,5 @@ it("guards the APIs that send through a fetch and leaves Google's alone", () => 
 
   expect(typeof seen[0]).toBe('function');
   expect(seen[1]).toBeUndefined();
-  // The same fetch every time, so a provider can keep its client.
   expect(seen[2]).toBe(seen[0]);
 });

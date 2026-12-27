@@ -24,15 +24,10 @@ import type { createRenewals } from './renewal';
 export type PushOptions = {
   row: SecretRow;
   dashboard: () => Promise<Dashboard>;
-  /**
-   * How many commits could have changed the dashboard. A poll with the same count as the last, and
-   * no snooze ended since, has nothing new to tell.
-   */
   commits: () => number;
   quietChats: () => Promise<ReadonlySet<string>>;
   agentPanes: () => AgentPaneActivity[] | undefined;
   needs: () => Promise<Pick<Needs, 'rows' | 'loading'>>;
-  /** Whether Home Assistant's or Google's calendars are read, which change without a commit. */
   externalCalendars: () => Promise<boolean>;
   instances: () => Promise<Instance[]>;
   link: {

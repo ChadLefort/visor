@@ -710,7 +710,6 @@ const wireValues = () => ({
 const pattern = (regex: RegExp) =>
   `${regex.flags.includes('i') ? '(?i)' : ''}${regex.flags.includes('m') ? '(?m)' : ''}${regex.source}`;
 
-// Only how a call shows: what a conversation may use stays the server's business.
 const SHOWN = new Set([
   'label',
   'kind',

@@ -112,7 +112,6 @@
   min-width: 0;
 }
 
-/* The disabled input dims itself; its description still needs to read clearly. */
 .field[data-disabled] {
   opacity: 1;
 }
@@ -323,10 +322,6 @@
   color: var(--dim);
 }
 
-/*
- * Popovers, menus and list boxes. Every menu shares one row: icon, label, then any count and a
- * check on the right. What's chosen is the accent text and its check, never a filled row.
- */
 .popover {
   min-width: var(--trigger-width);
   max-height: min(400px, calc(100dvh - 120px));
@@ -372,11 +367,6 @@
   cursor: not-allowed;
 }
 
-/*
- * A detail after an option's name, like a board's project key: muted and never cut short, at the
- * row's end so a menu's details line up in one column, and just before a select's chevron. The
- * name takes the rest, wrapping in the menu and ending in an ellipsis in the select.
- */
 .popover [role='option']:has(> .option-detail),
 .select-trigger .react-aria-SelectValue:has(> .option-detail) {
   align-items: baseline;
@@ -460,14 +450,12 @@
   white-space: nowrap;
 }
 
-/* Keeps its width unselected, so the counts don't move as the choice changes. */
 .filter-option-check {
   display: flex;
   flex: 0 0 16px;
   color: var(--accent);
 }
 
-/* Holds no room until it's needed, so counts line up at the menu's edge and stay there. */
 .filter-option-check:empty {
   display: none;
 }
@@ -617,7 +605,6 @@ details[open] > .disclosure-summary::before {
   transform: translateX(16px);
 }
 
-/* The ring goes on the track, not around the whole row as the global rule would draw it. */
 .switch[data-focus-visible] {
   outline: none;
 }
@@ -852,8 +839,6 @@ details[open] > .disclosure-summary::before {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* Date and time fields (React Aria DateInput segments), alone or in a date picker's group, and a
-   combo box's input with its button. */
 .date-input,
 .date-group {
   font-variant-numeric: tabular-nums;
@@ -887,9 +872,6 @@ details[open] > .disclosure-summary::before {
   outline: none;
 }
 
-/* A field made of several parts rings as one, around its icon, count and Vim mode too: when Tab
-   brought focus there, or always with Vim on, where the ring shows the mode. Such fields opt in
-   with `field-ring`. */
 :root[data-tab-focus] :is(.search-field, .field-ring):has(input:focus),
 .field-ring[data-vim-mode]:has(input:focus),
 [data-vim-mode] > .field-ring:has(input:focus),
@@ -907,7 +889,6 @@ input[data-vim]:focus {
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The ring takes the Vim mode's color, as its badge does. */
 .field-ring[data-vim-mode='insert']:has(input:focus),
 [data-vim-mode='insert'] > .field-ring:has(input:focus),
 :is(.search-field, .field-ring):has(input[data-vim='insert']:focus),
@@ -926,8 +907,6 @@ input[data-vim]:not([data-vim='insert']) {
   caret-color: transparent;
 }
 
-/* A number with its unit (UnitNumberField): one box as tall as a field, only as wide as its
-   values, with the unit dim inside it and optional steppers at its ends. */
 .unit-number-group {
   gap: var(--space-2);
   justify-self: start;
@@ -940,7 +919,6 @@ input[data-vim]:not([data-vim='insert']) {
   padding: 0 var(--space-1);
 }
 
-/* The value takes the box's full height, so a press anywhere on it lands in the input. */
 .field .unit-number-group input {
   flex: none;
   align-self: stretch;
@@ -962,7 +940,6 @@ input[data-vim]:not([data-vim='insert']) {
   visibility: hidden;
 }
 
-/* Only a wrapper to name the error for screen readers; the error itself sits in the field's grid. */
 .unit-number-error {
   display: contents;
 }
@@ -1161,7 +1138,6 @@ input[data-vim]:not([data-vim='insert']) {
   position: fixed;
   z-index: 100001;
   top: var(--toast-inset-top, var(--space-4));
-  /* Clear of a landscape phone's notch, which is wider than the phone layout. */
   right: max(var(--space-6), var(--safe-right));
   display: flex;
   flex-direction: column;
@@ -1271,10 +1247,6 @@ input[data-vim]:not([data-vim='insert']) {
 /* oxlint-disable-next-line visor/comments -- the site's Vite build has no @custom-media support */
 /* PHONE_QUERY written out, since the site imports this file and doesn't expand @custom-media. */
 @media (max-width: 760px) {
-  /* As tall as the part of the screen the keyboard leaves, so a toast raised while typing sits
-     above the keyboard rather than behind it, and above the bar pinned to the foot, like the
-     composer, which the app measures as --toast-inset-bottom. The region lets taps through; only
-     toasts take them. */
   .toast-region {
     top: 0;
     right: 0;
@@ -1333,7 +1305,6 @@ input[data-vim]:not([data-vim='insert']) {
   }
 }
 
-/* A short rise and fade in. Leaving is instant, so a closing toast never holds its slot or a click. */
 @media (prefers-reduced-motion: no-preference) {
   .toast {
     animation: toast-in 150ms ease-out;

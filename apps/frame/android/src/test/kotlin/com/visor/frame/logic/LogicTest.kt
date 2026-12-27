@@ -155,7 +155,6 @@ class LogicTest {
     assertEquals(0xffff8000.toInt(), Entities.bulbColor(light.copy(rgb = listOf(255.0, 128.0, 0.0))))
     assertEquals("unlock", Entities.lockCall(entity(EntityKind.LOCK, "locked"))?.service)
     assertEquals("lock", Entities.lockCall(entity(EntityKind.LOCK, "unlocked"))?.service)
-    // A cover never picks its call from its state, which may be only a guess: its buttons do.
     assertNull(Entities.lockCall(entity(EntityKind.COVER, "open")))
     assertNull(Entities.lockCall(entity(EntityKind.COVER, "closed")))
     assertNull(Entities.lockCall(light))

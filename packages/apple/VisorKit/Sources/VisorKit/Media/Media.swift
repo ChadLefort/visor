@@ -30,9 +30,6 @@ extension ImageAttachment {
   public var bytes: Data? { data.flatMap { Data(base64Encoded: $0) } }
 }
 
-/// Where the server serves a picture a reply's Markdown points at on this machine, as
-/// `localImagePath` in `packages/shared/src/images/local-images.ts` reads it. Anything else, like a
-/// picture on another site, isn't loaded.
 public enum LocalImage {
   public static func source(_ src: String) -> String? {
     path(src).map { VisorClient.path(Contract.shared.imagePaths.local, ["path": $0]) }

@@ -85,7 +85,6 @@ class UpdateTest {
   @Test
   fun dropsAPartialFileWhenTheConnectionBreaksOrTheFrameStops() {
     val target = File(directory, "frame.apk")
-    // What a power cut leaves: a part file, which the next download replaces.
     File(directory, "frame.apk.part").writeText("half")
     val broken = object : InputStream() {
       var sent = 0

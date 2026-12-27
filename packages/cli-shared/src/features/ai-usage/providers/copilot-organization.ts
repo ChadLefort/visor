@@ -143,7 +143,6 @@ const githubGet = (fetcher: UsageFetch, token: string, path: string, signal: Abo
     },
   });
 
-// The seats are only for the pool's size; without them the credits used still show.
 const readSeats = async (response: Response) => {
   if (!response.ok) return null;
 

@@ -15,7 +15,6 @@ const val APK_MAX_BYTES = FrameWire.APK_MAX_BYTES
 
 private val SHA256 = Regex("^[0-9a-f]{64}$")
 
-/** Matches `FrameUpdatePushSchema`. [reinstall] permits installing the currently running `versionCode`. */
 data class UpdatePush(
   val versionCode: Int,
   val versionName: String,

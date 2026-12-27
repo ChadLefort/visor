@@ -17,7 +17,6 @@ type HotSpot = {
   reasons: string[];
 };
 
-// What a reviewer can't skim: changes to stored data and what other code relies on, then the rest.
 const RISKS = [
   { reason: 'migration', weight: 100, pattern: /(^|\/)migrations?\/|\.sql$/i },
   { reason: 'schema', weight: 60, pattern: /schema|\.(prisma|graphql|proto)$/i },
@@ -28,7 +27,6 @@ const RISKS = [
   },
 ];
 
-// Lockfiles, snapshots and generated code, which an agent can scan.
 const SCANNABLE =
   /(^|\/)(bun\.lockb?|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock)$|\.snap$|\.gen\.|(^|\/)(dist|vendor)\//;
 
@@ -81,8 +79,6 @@ const rankHotSpots = (files: FileStat[], churn: Map<string, number>): HotSpot[] 
     .slice(0, HOT_SPOTS)
     .map(({ file }) => file);
 
-// How often each file changed lately, in the owner's checkout of the repository. Without one, or
-// with git failing, nothing has churn.
 const readChurn = async (directory: string | undefined, paths: string[], signal?: AbortSignal) => {
   const counts = new Map<string, number>();
 
@@ -125,10 +121,6 @@ const GUIDE = [
   'Skip what an agent can scan, like renames and mechanical edits, or list them together at the end. Keep it short.',
 ].join(' ');
 
-/**
- * What Visor reads about the pull request with a chat's first message, which the page doesn't show:
- * the pull request, its riskiest files linked into its diff, and as much diff as fits.
- */
 const pullChatContext = (
   { pull, body }: Pick<GithubPullDetail, 'pull' | 'body'>,
   hotSpots: HotSpot[],

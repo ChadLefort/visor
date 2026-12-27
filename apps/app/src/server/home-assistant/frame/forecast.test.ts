@@ -17,7 +17,6 @@ afterEach(async () => {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const ZONE = 'America/Chicago';
-// 9:20 AM in Chicago.
 const NOW = Date.parse('2026-11-12T15:20:00Z');
 
 const HOURLY = Array.from({ length: 30 }, (_, index) => ({
@@ -28,7 +27,6 @@ const HOURLY = Array.from({ length: 30 }, (_, index) => ({
   wind_speed: 5 + index,
 }));
 
-// Nine days from yesterday, each at Chicago's midnight as Home Assistant's forecasts give them.
 const DAILY = Array.from({ length: 9 }, (_, index) => ({
   datetime: new Date(Date.parse('2026-11-11T06:00:00+00:00') + index * DAY).toISOString(),
   temperature: 50 + index,
@@ -78,7 +76,6 @@ const fixture = async (options: FakeHomeOptions = {}, { now = NOW, zone = ZONE }
     backoff: { first: 20, max: 100 },
   });
 
-  // Watched from before the forecast exists, so holding the connection on creation shows.
   const retain = spyOn(live, 'retain');
   const forecast = createFrameForecast({ live, now: () => now, timeZone: () => zone });
 
@@ -199,7 +196,6 @@ describe('frame forecast', () => {
     await eventually(() => forecast.snapshot().daily.length === 7);
     await eventually(() => forecast.snapshot().hourly.length === 24);
 
-    // Everything Home Assistant sent on connecting has been heard once this change is.
     const settled = changeHeard(live, 'light.porch');
 
     home.change('light.porch', 'on');
@@ -263,7 +259,6 @@ describe('forecast mapping', () => {
   };
 
   test("a forecast's time falls on the owner's own date", async () => {
-    // 9 PM on the 12th in Chicago is already the 13th in Berlin.
     const daily = [
       { datetime: '2026-11-13T03:00:00+00:00', temperature: 1, condition: 'sunny' },
       { datetime: '2026-11-14', temperature: 2, condition: 'sunny' },
@@ -278,7 +273,6 @@ describe('forecast mapping', () => {
   });
 
   test('today is the owner’s today, even when it is tomorrow in UTC', async () => {
-    // 10:30 PM on the 12th in Chicago, 4:30 AM on the 13th in UTC.
     const now = Date.parse('2026-11-13T04:30:00Z');
 
     const { daily } = await shown(

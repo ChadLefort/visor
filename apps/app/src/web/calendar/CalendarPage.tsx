@@ -12,7 +12,6 @@ import { CalendarView } from './CalendarView';
 import { useCalendarData } from './useCalendarData';
 import './assets/calendar.css';
 
-// The dialogs an item opens load when one first does, keeping the page's first load under budget.
 const TodoEditor = lazy(() =>
   import('~/web/todos/TodoEditor').then((module) => ({ default: module.TodoEditor })),
 );

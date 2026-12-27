@@ -14,7 +14,6 @@ struct ChatLinkPicker: View {
     .task(id: model.key) { await loadPlanning() }
   }
 
-  // A linked Visor's conversation keeps its todos and events there, which this phone doesn't list.
   private var own: Bool { model.instance == nil }
 
   private var todos: [OwnerTodo] { app.dashboard?.todos ?? [] }
@@ -28,7 +27,6 @@ struct ChatLinkPicker: View {
     let ticket = model.ticket
     let todoIDs = planning?.todos.map(\.id) ?? []
     let eventIDs = planning?.events.map(\.id) ?? []
-    // A todo or event linked through another one, rather than naming this chat, can't come off here.
     let lockedTodos = todoIDs.filter { id in !(todos.first { $0.id == id }?.conversationKeys ?? []).contains(key)
     }
     let lockedEvents = eventIDs.filter { id in

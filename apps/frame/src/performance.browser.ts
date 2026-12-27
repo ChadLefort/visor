@@ -101,7 +101,6 @@ test('swaps photos without touching anything outside the photo layer', async ({
   page,
   openFrame,
 }) => {
-  // At the start of a minute, so no clock tick lands among the swaps.
   await page.clock.install({ time: new Date('2026-11-11T12:00:01Z') });
   await openFrame();
   await photoShown(page);
@@ -174,8 +173,6 @@ test('keeps the JS heap flat over 500 photo swaps and 500 stream updates', async
       ),
     });
 
-  // Home's first render mounts its tiles, which isn't growth; the count starts after it. A light
-  // with a brightness draws its slider, so the porch's level shows beside its name.
   const porch = page.locator('.light-slider').filter({ hasText: 'Porch light' });
 
   for (let index = 0; index < 20; index++) update(index);

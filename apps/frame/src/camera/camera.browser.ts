@@ -140,7 +140,6 @@ test('a big camera card plays while its tab shows and lets go 10 s after it hide
   await expect(card.getByText('Connecting')).toHaveCount(0);
   expect(open(frame)).toHaveLength(1);
   expect(open(frame)[0]).toMatchObject({ camera: DOOR, candidates: 1 });
-  // The camera answered with H.264 alone; the browser is told VP8 too, which keeps its reports on.
   expect(await page.evaluate(() => String(Reflect.get(window, 'answered')))).toContain(
     'a=rtcp-fb:96 transport-cc',
   );
@@ -230,8 +229,6 @@ test('a ring fills the frame over the photos until a tap, and voice comes first'
   await expect(takeover).toHaveCount(0);
   await expect(page.locator('.slide.is-front')).toHaveCount(1);
 
-  // A satellite in use holds the doorbell back until it's done. The stream keeps its order, so once
-  // the thinking after the ring shows, the ring has landed.
   frame.push('voice', { phase: 'listening', at: new Date().toISOString() });
   frame.ring(DOOR);
   frame.push('voice', { phase: 'thinking', at: new Date().toISOString() });

@@ -3,7 +3,6 @@ import type { SyntaxTheme, Theme } from '@visor/shared/appearance/themes';
 import chalk from 'chalk';
 import { create } from 'zustand';
 
-// The terminal maps ANSI color names to its own palette.
 export const colors = {
   primary: chalk.blueBright,
   text: chalk.white,
@@ -15,16 +14,12 @@ export const colors = {
   border: chalk.blueBright,
 } as const;
 
-/**
- * The CLI's colour roles from a theme: its palette, with text colours made readable as the app
- * makes them. The TUI fills its background with the panel, so a light theme reads too.
- */
 export const cliColors = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const palette = readablePalette(theme);
 
   return {
     panel: palette.panel,
-    primary: palette.accent, // focus, selection and running
+    primary: palette.accent,
     text: palette.text,
     secondary: palette.muted,
     muted: palette.dim,
@@ -37,7 +32,7 @@ export const cliColors = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
     focusBg: palette.panelLight,
     purple: palette.purple,
     info: palette.cyan,
-    blue: palette.blue, // headings, links and keys
+    blue: palette.blue,
     orange: palette.orange,
     code: palette.string,
   };

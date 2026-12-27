@@ -100,7 +100,6 @@ const research = (summary: string, extra: Partial<Report> = {}): Report => ({
 
 const WEB = `https://github.com/${DEMO_REPO}`;
 
-// Linked like a real Publish does, which won't finish without its pull request.
 const publishSteps = (pull: number) => [
   step('Opened the pull request.', 'link', {
     kind: 'pull_request',
@@ -547,7 +546,6 @@ const ticketChatSteps = (key: string, summary: string): Step[] => [
   ]),
 ];
 
-// "Take your time" keeps a chat busy for a minute, to show the working indicator and Stop.
 const SLOW_CHAT = /take your time/i;
 
 const slowChatSteps: Step[] = [
@@ -560,15 +558,12 @@ const slowChatSteps: Step[] = [
   }),
 ];
 
-// "Explain it at length" gets a fixed reply of about 5 KB, which streams for a few seconds at the
-// demo's steady token rate. `bun run bench` measures what streaming an answer that size costs.
 const LONG_REPLY = /explain it at length/i;
 
 const LONGER_REPLY = /explain every chamber/i;
 
 const PARAGRAPHS_REPLY = /in long paragraphs/i;
 
-// About 40 KB over 20 seconds, for as long as a bench step takes.
 const NOISY_TESTS = /run the noisy tests/i;
 
 const NOISY_COMMAND =
@@ -765,7 +760,6 @@ const subagentReply = async (subagent: Subagent, assignment: string, messages: M
 
   const next = subagent.steps[results.length];
 
-  // A user message after the assignment is the owner steering this subagent.
   const steer =
     last?.role === 'user' && !textOf(last).includes(assignment) ? `Got it: "${quote(last)}". ` : '';
 
@@ -791,7 +785,6 @@ const followUpReply = (stage: string, last: Message, since: Message[]) => {
   });
 };
 
-// Asked while a stage is still at work, it is done in between and the stage goes on.
 const askedDuring = ({ steps, answer }: FollowUp, since: Message[]) => {
   const asked = since.findLastIndex((message) => message.role === 'user');
 

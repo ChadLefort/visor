@@ -10,7 +10,6 @@ import { pullHistoryClient, PullHistoryFixture, pullHistoryRoutes } from './Pull
 
 type Backend = ReturnType<typeof pullHistoryBackend>;
 
-// Each load is a new page, with a new cache, as opening the link is.
 const openPage = async (backend: Backend, route: string, last?: { unmount: () => void }) => {
   last?.unmount();
 

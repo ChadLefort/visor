@@ -32,7 +32,6 @@ const NO_MODEL: Model<'openai-completions'> = {
   maxTokens: 1,
 };
 
-// The usage endpoints pi-usage reads and the sign-in it refreshes, which may never redirect.
 const USAGE_HOSTS = new Set([
   'chatgpt.com',
   'auth.openai.com',
@@ -63,8 +62,6 @@ const hostOf = (input: Parameters<typeof fetch>[0]) => {
   }
 };
 
-// The usage session's own requests, pi-usage's and Pi's token refreshes for it, run inside this;
-// nothing else in the process does.
 const reading = new AsyncLocalStorage<true>();
 
 /**

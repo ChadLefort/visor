@@ -184,7 +184,6 @@ const createLocalIdentity = async (home: string, run: CommandRun) => {
       await rm(work, { recursive: true, force: true });
     }
   } catch (error) {
-    // Half an identity would fail every install, so a failed setup leaves none.
     await removeLocalIdentity(home, run).catch(() => undefined);
     throw error;
   }

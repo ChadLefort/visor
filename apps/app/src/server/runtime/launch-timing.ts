@@ -11,10 +11,6 @@ import { controlSocketReadyAt } from './startup-timing';
 
 const logger = getLogger(['visor', 'runtime']);
 
-/**
- * What the desktop launcher does before its window shows the app. Several run side by side, so
- * each is the time since the launcher started when it ended, not since the step before.
- */
 const LAUNCH_STEPS = [
   'app code',
   'window setup',
@@ -37,7 +33,6 @@ const LaunchEnvironmentSchema = z.strictObject({
   from: z.enum(['last launch', 'login shell']),
   changes: z.optional(EnvironmentChangesSchema),
   shell: z.optional(z.enum(SHELL_PROBLEMS)),
-  /** Why the copy couldn't be read or kept, like a Keychain that refused without asking. */
   copy: z.optional(
     z.strictObject({
       problem: z.enum(['unreadable', 'invalid', 'not saved', 'too large']),
@@ -55,17 +50,12 @@ export type LaunchEnvironment = z.infer<typeof LaunchEnvironmentSchema>;
 export const LaunchTimingSchema = z.strictObject({
   steps: z.array(z.tuple([z.enum(LAUNCH_STEPS), Milliseconds])).max(LAUNCH_STEPS.length),
   loginShell: Milliseconds.optional(),
-  /** When the launcher started, in milliseconds since the epoch, to line its times up with the backend's. */
   launchedAt: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   environment: LaunchEnvironmentSchema.optional(),
 });
 
 export type LaunchTiming = z.infer<typeof LaunchTimingSchema>;
 
-/**
- * How long after the backend's control socket answered the launcher saw it, where both are known:
- * the poll's delay, and whatever kept the launcher busy meanwhile.
- */
 const seenAfter = ({ steps, launchedAt }: LaunchTiming, readyAt: number | undefined) => {
   const seen = steps.find(([name]) => name === 'backend seen')?.[1];
 
@@ -76,7 +66,6 @@ const seenAfter = ({ steps, launchedAt }: LaunchTiming, readyAt: number | undefi
       ];
 };
 
-// The login shell, when the backend started from the last launch's copy, ran behind it.
 const loginShellPhase = ({ loginShell, environment }: LaunchTiming, at: number) => {
   const behind = environment?.from === 'last launch' ? ' behind the backend' : '';
   const took = loginShell === undefined ? '' : ` (took ${Math.round(loginShell)} ms)`;
@@ -91,7 +80,6 @@ const launchSummary = (timing: LaunchTiming, readyAt?: number) => {
     name === 'login shell' ? loginShellPhase(timing, at) : `${name} at ${Math.round(at)} ms`,
   );
 
-  // The launch ends with the app's page; a login shell read behind it can end later.
   const total =
     timing.steps.find(([name]) => name === 'page loaded')?.[1] ?? ordered.at(-1)?.[1] ?? 0;
 

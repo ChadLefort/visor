@@ -18,7 +18,6 @@ public enum ThinkingFold {
   }
 }
 
-/// What `/thinking` asks for in a Visor chat, as `readThinkingCommand` in `packages/shared` reads it.
 public enum ThinkingCommand: Equatable, Sendable {
   case toggle
   case show(Bool)

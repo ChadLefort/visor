@@ -15,8 +15,6 @@ export const has = (args: string[], ...options: string[]) =>
 export const hasShort = (args: string[], letter: string) =>
   args.some((arg) => /^-[a-zA-Z]+$/.test(arg) && arg.includes(letter));
 
-// Whether a short option is set, alone, bundled like `-uo` or with its value attached like
-// `-oout.txt`. What follows a letter in `values`, which takes a value, is that value.
 export const setsShort = (args: string[], letter: string, values: string) =>
   args.some((arg) => {
     if (!/^-[^-]/.test(arg)) return false;
@@ -39,7 +37,6 @@ export const optionValues = (args: string[], short: string, long: string) =>
     return arg.startsWith(short) && !arg.startsWith('--') ? [arg.slice(short.length)] : [];
   });
 
-// A tool's own words, past its options and their values, like gh's `-R owner/repo`, and `--`.
 export const plainWords = (args: string[], values: ReadonlySet<string> = new Set()) =>
   args.filter(
     (arg, index) => arg !== '--' && !arg.startsWith('-') && !values.has(args[index - 1] ?? ''),

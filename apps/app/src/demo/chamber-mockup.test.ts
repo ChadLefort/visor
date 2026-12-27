@@ -66,8 +66,6 @@ it("answers the owner's mockup after TEST-436's research, in the stage the ticke
 
   expect([paused.stage, paused.status]).toEqual(['branch', 'approval']);
 
-  // The rest of the seed comes between, like the todo that links TEST-436 and so changes what its
-  // agent is told about its schedule.
   await seedPlanning(app, repository, Date.now());
   await shareChamberMockup(app.conversations);
   await settleChat(app, 'TEST-436');

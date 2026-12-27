@@ -19,7 +19,6 @@
   min-width: 0;
 }
 
-/* The text lines up with the page's edge, not the button's. */
 .calendar-title {
   justify-content: flex-start;
   min-width: 0;
@@ -199,7 +198,6 @@
   --calendar-kind: var(--orange);
 }
 
-/* A rose between red and purple, which no other kind uses; red alone reads as an error. */
 [data-kind='google'] {
   --calendar-kind: color-mix(in srgb, var(--red) 55%, var(--purple));
 }
@@ -253,10 +251,6 @@
     flex-shrink: 0;
   }
 
-  /*
-   * Room for a title's few words to a line beside the month, which gives up the least it can. It
-   * follows the page's own width, so an open sidebar on a narrow window leaves the month its room.
-   */
   .calendar-content:not([data-view='agenda']) {
     grid-template-columns: minmax(0, 1fr) clamp(200px, 27cqi, 280px);
   }
@@ -336,7 +330,6 @@
   border-right: 1px solid var(--border-subtle);
 }
 
-/* Every cell keeps its border's width, so the columns stay equal. */
 .calendar-month td:last-child {
   border-right-color: transparent;
 }
@@ -379,7 +372,6 @@
   outline-offset: var(--focus-ring-offset);
 }
 
-/* The days in the grid's bottom corners follow its rounding, so their tint and rings stay inside. */
 .calendar-month:not(.calendar-week) tbody tr:last-child td:first-child > .calendar-month-cell {
   border-bottom-left-radius: calc(var(--radius-lg) - 1px);
 }

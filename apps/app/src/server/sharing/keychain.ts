@@ -21,7 +21,6 @@ export const runSecurity: Security = async (args) =>
 
 const LOGIN_KEYCHAIN = () => join(homedir(), 'Library/Keychains/login.keychain-db');
 
-// `security` reads the certificate from a file, which lives only as long as the command.
 const withCertificateFile = async <T>(der: Uint8Array, use: (path: string) => Promise<T>) => {
   const path = join(tmpdir(), `visor-authority-${randomUUID()}.cer`);
 

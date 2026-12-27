@@ -29,8 +29,6 @@ const MODES = { review: 'reviews', changes: 'makes changes' } as const;
 const councilLabel = ({ name, lineup }: Pick<CouncilDefinition, 'name' | 'lineup'>) =>
   `${name} (${lineup ? MODES[lineup.mode] : 'can’t run'})`;
 
-// None, every project's councils, and the stage's own when it isn't among them: missing once the
-// list has loaded, and by its name alone until then.
 const councilChoices = (
   councils: readonly CouncilDefinition[] | undefined,
   named: string | undefined,
@@ -50,12 +48,10 @@ type StageCouncilProps = {
   disabled: boolean;
 };
 
-/** The council Visor proposes when work reaches the stage. The split lane's own stages have none. */
 export const StageCouncil: FC<StageCouncilProps> = ({ form, setStages, at, index, disabled }) => {
   const stages = useSelector(form.store, ({ values }) => stagesOf(values, at));
   const stage = stages[index];
   const error = useFieldError(form, `${stagesBase(at)}[${index}].council`);
-  // Unset until the list loads, so a council isn't called missing before it could be found.
   const councils = useQuery(allCouncilsOptions()).data;
 
   if (!stage || stage.kind) return null;

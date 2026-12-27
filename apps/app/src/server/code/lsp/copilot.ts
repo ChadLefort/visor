@@ -32,8 +32,6 @@ const installedInCheckout = (platform: string) => {
       BINARY,
     );
   } catch {
-    // A release doesn't carry it.
-
     return undefined;
   }
 };
@@ -74,7 +72,6 @@ const unpackServer = async (bytes: Uint8Array, directory: string, downloaded: st
   }
 };
 
-// A release leaves the server out for its size, and downloads it only when the owner asks.
 export const createCopilotServer = ({
   folder: directory,
   download = fetch,

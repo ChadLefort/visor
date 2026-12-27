@@ -60,7 +60,6 @@ object Installer {
   fun archive(context: Context, apk: File): AppFacts? =
     facts(context.packageManager.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNATURES))
 
-  /** Abandons leftover sessions (e.g. after a power cut) before committing [apk] to [InstallReceiver]. */
   fun install(context: Context, apk: File) {
     val installer = context.packageManager.packageInstaller
     for (old in installer.mySessions) {

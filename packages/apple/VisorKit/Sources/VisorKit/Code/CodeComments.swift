@@ -48,7 +48,6 @@ public struct CodeThread: Decodable, Sendable, Hashable, Identifiable {
   public var isResolved: Bool { resolved != nil }
   public var count: Int { 1 + replies.count }
 
-  /// The agent's can be resolved; the owner's are the agent's to resolve.
   public var canResolve: Bool { fromAgent && !isResolved && conversation != nil }
 
   public var summary: String {

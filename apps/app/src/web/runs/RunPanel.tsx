@@ -52,7 +52,6 @@ export const RunPanel: FC<RunPanelProps> = ({ ticket, snapshot, dashboard }) => 
       {coding &&
         (['changes', 'history'] as const).map((id) => (
           <TabPanel key={id} id={id} className="run-panel-body git-panel-body">
-            {/* Git draws its own skeleton, so its bones stay out of every chat's first load. */}
             <Suspense fallback={null}>
               <ChatGit
                 ticketKey={ticket.key}

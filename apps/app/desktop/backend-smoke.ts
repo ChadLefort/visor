@@ -21,8 +21,6 @@ const STDERR_LIMIT = 64 * 1024;
 
 type Run = ReturnType<typeof capture>;
 
-// Asks until the backend answers, its process ends or the deadline passes; there's no event to
-// wait on across processes.
 export const firstAnswer = async (url: string, run: Run, deadline: number) => {
   let exited = false;
 

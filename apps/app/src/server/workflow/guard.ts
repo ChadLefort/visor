@@ -33,7 +33,6 @@ export const SANDBOXED_TABS =
 export const keepsToWorktree = (item: Pick<Ticket, 'kind'> & { guarded?: boolean }) =>
   hasStages(item) || (isChat(item) && item.guarded === true);
 
-// A subagent has no prepare_workspace, so it hands that to the conversation that delegated to it.
 const worktreeBlock = (workspace: string | undefined, subagent: boolean): string | undefined => {
   if (workspace) return undefined;
 
@@ -107,7 +106,6 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (connectedTab && item?.sandboxed) return { block: SANDBOXED_TABS };
 
-          // A council's members keep to what their council lets them change, whatever the stage.
           const council =
             subagent && mutating
               ? await councilMemberRule(api, owner, api.conversationId, context)
@@ -115,14 +113,12 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (council && 'block' in council) return { block: explained(council.block, refused) };
 
-          // Feedback the heartbeat handed over holds pushes until the owner replies, chats included.
           const heldPush = pushHoldRefusal(item, 'push');
 
           if (heldPush && command && pushesCode(command)) return { block: heldPush };
 
           if (!item) return undefined;
 
-          // A ticket's chats keep its hard rules and write to its Jira ticket once linked.
           const chat = isChat(item);
 
           if (!keepsToWorktree(item)) return undefined;
@@ -146,8 +142,6 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           if (forbidden) return { block: forbidden };
 
-          // A council's worker keeps the rules above, while its own worktree, which its council was
-          // let start for, isn't held by the stage.
           if (!mutating || council) return undefined;
 
           const block = stageMutationBlock(item, workflow, refused) || outside(item.workspace);

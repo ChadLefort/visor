@@ -50,7 +50,6 @@ export const lastEventText = (info: FrameCameras[number] | undefined, now: Date)
     : 'Nothing yet';
 };
 
-/** A small camera card's last event, in local times, which the native app says the same way. */
 export const FRAME_CAMERA_EVENT_CASES: readonly {
   ring?: string;
   motion?: string;

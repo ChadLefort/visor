@@ -73,10 +73,6 @@ export const ModelCatalogSchema = z
   .object({
     models: z.array(ModelOptionSchema),
     availability: z.optional(z.enum(['known', 'available'])),
-    /**
-     * Every model with a working login here as `provider/model`, before the picker's own filter, so
-     * a model left out of the list isn't taken for one that can't run.
-     */
     runnable: z.optional(z.array(z.string())),
     preferences: z.optional(ModelPickerPreferencesSchema),
     hidden: z.optional(z.array(ModelOptionSchema)),
@@ -172,7 +168,6 @@ export const TodoInputSchema = z.object({
   subject: z.string().check(z.maxLength(240), z.trim(), z.minLength(1)),
 });
 
-/** The stage the owner saw waiting when they approved, so a later one isn't started in its place. */
 export const ApproveInputSchema = z.object({
   stage: z.string().check(z.minLength(1), z.maxLength(100)),
 });
@@ -211,11 +206,6 @@ export type BrowserTabInput = z.infer<typeof BrowserTabInputSchema>;
 
 export const BROWSER_FRAME_BODY_BYTES = 65_536;
 
-/**
- * A message a popup tab's page posts to a frame of the page that opened it, from the frame's own
- * origin, for the backend to deliver with Chrome's DevTools. The pane has already checked the link
- * and the sender's origin; the backend checks the origins again.
- */
 export const BrowserFrameInputSchema = z.object({
   popup: z.string(),
   opener: z.string(),

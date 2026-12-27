@@ -80,7 +80,6 @@ private struct TerminalContent: View {
   @State private var barHeight: CGFloat = 0
   @State private var showingChat = false
   @State private var closing = false
-  // Kept with the terminal rather than the chat, so what the chat has loaded outlives it closing.
   @State private var chat = TerminalChatModel()
   @FocusState private var composerFocused: Bool
 
@@ -170,7 +169,6 @@ private struct TerminalContent: View {
     }
     .overlay {
       if let workspace, choosing {
-        // Opaque at once, so the terminal never shows through the cards as they come in.
         RexQuickSelect(workspace: workspace, member: host.member).transition(
           .asymmetric(insertion: .identity, removal: .opacity))
       }

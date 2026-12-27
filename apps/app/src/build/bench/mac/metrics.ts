@@ -178,7 +178,6 @@ const MeasurementsSchema = z.object({
   suites: SuitesSchema,
 });
 
-// The list steps run against a demo of their own, started with --long-lists.
 const ListsSchema = z.object({ suites: SuitesSchema });
 
 const EditorSchema = z.object({
@@ -496,7 +495,6 @@ const screenReadings = (launches: Measurements['visits']) =>
     ];
   });
 
-// A chat left a moment ago is the one click whose settling says something: whether its rows were still there.
 const RETURN = 'click back to the last chat';
 
 const clickReadings = (name: string, clicks: Click[], refreshMs: number, gates: boolean) =>
@@ -544,7 +542,6 @@ const failures = (suites: Suites) =>
     Object.entries(failed).map(([step, reason]) => `${suite}: ${step}: ${reason}`),
   );
 
-/** Readings from what the Mac bench wrote, and what it wrote for the list steps against their own demo. */
 export const macMetrics = (written: unknown, lists: unknown) => {
   const measurements = MeasurementsSchema.parse(written);
   const suites = { ...measurements.suites, ...ListsSchema.parse(lists).suites };

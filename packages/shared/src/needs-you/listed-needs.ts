@@ -35,7 +35,6 @@ export const needsNow = (dashboard: Dashboard, now: number): NeedsNow => {
   return { waiting, dismissals: dashboard.needDismissals, todos: dashboard.todos };
 };
 
-// A todo on a linked instance isn't among this one's todos.
 const openTodo = (todos: Todo[] | undefined) => (need: NeedsYouItem) => {
   if (!todos || need.target.kind !== 'todo' || need.instance) return true;
 

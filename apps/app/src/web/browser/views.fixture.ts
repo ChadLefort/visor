@@ -90,8 +90,6 @@ const sync = () =>
     false,
   );
 
-// Like tabs.ts with a backend that takes every tab: a page's new window opens a tab, and closing
-// one drops it from the browser, which frees its view.
 const handlers: ViewHandlers = {
   newWindow: (key, url, opener) => {
     const tab = openDesktopTab(key, 'tab', handlers, true, opener);

@@ -29,7 +29,6 @@ const button = (page: Page, name: string, scope = 'body') =>
 
 const body = (page: Page) => page.locator('body');
 
-// The fixture's desktop bridge and fetch read these, as the app would read macOS and the backend.
 const setFixture = (page: Page, values: Record<string, string>) =>
   page.evaluate((values) => Object.assign(document.body.dataset, values), values);
 
@@ -53,7 +52,6 @@ test('requests notification permission only on click and updates other consumers
   await button(page, 'Allow notifications').click();
   await expect(page.locator('output')).toHaveText('true');
   expect(await storedNotifications(page)).toBe(true);
-  // A reload waits for the new page's own load, and the new one has no mark.
   await page.reload();
   await expect(body(page)).toContainText('Allow notifications');
   await expect(body(page)).not.toHaveAttribute('data-requested');

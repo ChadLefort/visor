@@ -8,14 +8,11 @@ const FiltersSchema = z.object({
 
 const isText = (value: unknown) => typeof value === 'string' && value.length <= 200;
 
-// One choice or a list of them. An empty one can be a choice, like Unassigned among people.
 const validValue = (value: unknown) =>
   Array.isArray(value)
     ? value.length > 0 && value.length <= 50 && value.every(isText)
     : isText(value);
 
-// Storage is local to the instance's origin, including when it is opened in another instance's
-// frame.
 const filters = persistedStore<z.infer<typeof FiltersSchema>>({
   key: 'visor:router:filters',
   defaults: { lists: {} },
@@ -36,6 +33,5 @@ export const useFilterPreferences = (name: string, keys: readonly string[]) =>
     keys,
   );
 
-/** Without storage, as in private browsing, the choice still lasts for the page. */
 export const writeFilterPreferences = (name: string, values: Record<string, unknown>) =>
   filters.setState(({ lists }) => ({ lists: { ...lists, [name]: values } }));

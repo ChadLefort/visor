@@ -47,8 +47,6 @@ type Options = {
   onCursor?: (line: number) => void;
 };
 
-// A commit moves HEAD without touching the file, which only the tree's Git status shows. This reads
-// the listing the tabs already check every so often, without asking for it again.
 const useHeadMoves = (session: FileSession, directory: string, path: string) => {
   const { data: status } = useQuery({
     ...codeTabsTreeOptions(directory),
@@ -113,10 +111,8 @@ const useAttachedSession = (
   const fileKey = codeFileOptions(directory, file.path).queryKey;
 
   const onSaved = useEffectEvent((saved: TextFile) => {
-    // A read that began before the save would otherwise land after it, and look like a change.
     void client.cancelQueries({ queryKey: fileKey });
     client.setQueryData(fileKey, saved);
-    // Anything written just after the save would otherwise look like it's still what's there.
     void client.invalidateQueries({ queryKey: fileKey });
     void client.invalidateQueries({ queryKey: codeTreeOptions(directory).queryKey });
   });
@@ -176,7 +172,6 @@ export const useFileEditor = (options: Options) => {
     host,
     session,
     status,
-    // The status line's buttons go once they've done their job, so focus goes back for Vim's keys.
     save: () => {
       void saveFile(session);
       session.view?.focus();

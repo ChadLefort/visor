@@ -229,7 +229,6 @@ export const downloads = async (root: string): Promise<Download[]> => {
       entries: [
         ...androidLibraries(root),
         adaptedKiosk(),
-        // tools/generate.ts draws the app's icons from lucide-react's.
         ...reader.licensed(reader.named(['lucide-react'])),
         ...fonts(root, FRAME_FONTS),
       ],
@@ -240,7 +239,6 @@ export const downloads = async (root: string): Promise<Download[]> => {
       where: 'the app, under Settings, Open-source notices',
       entries: [
         ...iosLibraries(root),
-        // tooling/ios/ios-icon-sets.ts draws the apps' icons from these.
         ...logos(root),
         ...reader.licensed(reader.named(['lucide-react', '@pierre/trees'])),
         ...fonts(root, NERD_FONTS),

@@ -39,8 +39,6 @@ try {
     JSON.stringify(
       await installDesktop({
         artifact: async () => {
-          // Checked before the build, so a broken identity fails in seconds. VISOR_SIGN_IDENTITY
-          // is the release's alone; a checkout install never reads it.
           const identity = await installSigningIdentity(homedir(), (message) =>
             console.error(message),
           );

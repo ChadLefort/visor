@@ -15,7 +15,6 @@ export const entriesOf = (text: string) =>
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-// A blank line inside an entry would split it, so its lines close up instead.
 export const joinEntries = (entries: string[]) =>
   entries.map((entry) => entry.trim().replaceAll(/\n\s*\n/g, '\n')).join(ENTRY_SEPARATOR);
 
@@ -35,7 +34,6 @@ export const MemorySettingsSchema = z.object({
 
 export type MemorySettings = z.infer<typeof MemorySettingsSchema>;
 
-/** A save names only the files the owner edited, so it never writes over newer entries in the rest. */
 export const MemoryChangeSchema = z
   .partial(MemoryFilesSchema)
   .check(z.refine((change) => Object.keys(change).length > 0));
@@ -145,10 +143,8 @@ export const aboutTokens = (characters: number) => Math.round(characters / CHARA
 const MemoryEntrySchema = z.object({
   text: z.string(),
   verdict: z.optional(z.enum(MEMORY_VERDICTS)),
-  /** Why, in a sentence. Shown to the owner only, never put in a prompt. */
   reason: z.optional(z.string()),
   checkedAt: z.optional(z.string()),
-  /** The owner kept it after a review flagged it, so reviews pass over it until its text changes. */
   kept: z.optional(z.literal(true)),
   flagged: z.boolean(),
 });
@@ -253,7 +249,6 @@ export const MemoryReviewSettingsSchema = z.object({
 
 export type MemoryReviewSettings = z.infer<typeof MemoryReviewSettingsSchema>;
 
-/** What Settings saves: a `null` model is the default model. */
 export const MemoryReviewInputSchema = z.object({
   ...REVIEW_FIELDS,
   model: z.optional(
@@ -285,7 +280,6 @@ const MemoryReviewViewSchema = z.object({
   nextAt: z.optional(z.string()),
   running: z.boolean(),
   recheckMs: z.optional(z.number()),
-  /** Newest first. */
   runs: z.array(MemoryReviewRunSchema),
   status: z.array(z.string()),
 });

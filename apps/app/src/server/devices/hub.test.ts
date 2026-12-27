@@ -46,7 +46,6 @@ test('starts the hub once on loopback and reads its token from the startup link'
 });
 
 test('stops the hub after the last hold lets go and it sits idle', async () => {
-  // No idle at all: a stop counted from the ask would land while the hub is still starting.
   const hub = supervisor(0);
   const { origin } = await hub.ensure();
   const release = hub.hold();

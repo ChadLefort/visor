@@ -17,11 +17,9 @@ import * as z from 'zod/mini';
  */
 
 export const FRAME_CAMERA_LIMITS = {
-  /** A session ends this long after it started, whatever the frame does. */
   sessionMs: 10 * 60_000,
   /** A session whose events no one has followed by now ends. */
   followMs: 15_000,
-  /** Sessions one frame may hold at once; another ends the oldest. */
   perFrame: 2,
   sdp: 32 * 1024,
   candidate: 1024,
@@ -101,9 +99,7 @@ const instant = z.string().check(z.maxLength(40));
 
 export const FrameCameraInfoSchema = z.object({
   id: FrameCameraEntitySchema,
-  /** Home Assistant's name; a card's own title comes first. */
   name: z.string().check(z.maxLength(200)),
-  /** Home Assistant's area for it: the camera's own, else its device's, as for other entities. */
   area: z.optional(z.string().check(z.minLength(1), z.maxLength(200))),
   ring: z.optional(instant),
   motion: z.optional(instant),

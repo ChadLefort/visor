@@ -11,15 +11,12 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { QuietSource, sideChatsBackend, SideChatsFixture } from './SideChats.fixture';
 
-// Space a s, which needs trusted keys, stays in SideChats.browser.ts.
-
 const streams = Object.getOwnPropertyDescriptor(globalThis, 'EventSource');
 
 beforeEach(() => {
   Object.assign(globalThis, { EventSource: QuietSource });
 });
 
-// The side chat's store is a plain module one, so each test closes it.
 afterEach(() => {
   closeSideChat();
 

@@ -41,10 +41,8 @@ export const useJiraConnection = () => useQuery(connectionOptions);
 
 export const useBoardList = (enabled = true) => useQuery({ ...boardListOptions, enabled });
 
-// Read even where nothing watches settings, since the board picker only reads what's cached.
 const rereadSettings = (client: QueryClient) => client.query({ ...settingsOptions, staleTime: 0 });
 
-// Opening or defaulting a board saves its columns and mapping in settings.
 const useBoardChange = (
   send: (id: number) => Promise<JiraBoardOpened>,
   then?: (id: number) => void,
@@ -66,10 +64,6 @@ const param = (id: number) => ({ param: { id: String(id) } });
 export const useOpenBoard = () =>
   useBoardChange((id) => call(boards[':id'].open.$post(param(id))), pickBoard);
 
-/**
- * Reads the board's columns from Jira again when the view opens, keeping its mapping. Only the board
- * it opened with: one picked later was just read by the pick.
- */
 export const useRereadBoard = (id?: number) => {
   const { mutate } = useBoardChange((board) => call(boards[':id'].open.$post(param(board))));
   const read = useRef(false);

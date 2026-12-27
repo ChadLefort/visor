@@ -19,8 +19,6 @@ export const createLinkedFrameChats = (state: LinkState) => ({
 
     if (!member) return undefined;
 
-    // The other instance refusing it is no chat to show; not answering is a failure the frame tries
-    // again, rather than a chat that's gone.
     const answer = await call(state, member.url, LINK_FRAME_CHAT_PATH, { key }).catch(
       (error: unknown) => {
         if (error instanceof RequestError && error.code === 'invalid-request') return undefined;

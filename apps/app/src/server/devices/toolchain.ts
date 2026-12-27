@@ -5,7 +5,6 @@ import { capture } from '~/lib/processes/capture';
 import { homeDirectory } from '~/server/runtime/home';
 
 export type DeviceToolchain = {
-  /** The Xcode developer directory, even when `xcode-select` points at the Command Line Tools. */
   developerDir?: string;
   xcodeProblem?: string;
   sdk?: string;

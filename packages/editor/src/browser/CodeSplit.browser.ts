@@ -52,7 +52,6 @@ const codeBackend = () => {
   return { saves, handleRequest };
 };
 
-// A desktop's width, since a phone's hides the divider.
 test.use({ viewport: { width: 1200, height: 800 } });
 
 const openSplit = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
@@ -65,8 +64,6 @@ const openSplit = async (page: Page, openFixture: (entry: URL) => Promise<void>)
   return backend;
 };
 
-// Ready to type: the shared editor fixture focuses explicitly too, so only the test below rests on
-// autofocus.
 const openSplitFocused = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
   const backend = await openSplit(page, openFixture);
 
@@ -232,7 +229,6 @@ test('Vim’s mode is each pane’s own, and typing only goes to the one with fo
   await expect(modeOf(page, 'first')).toHaveAttribute('data-vim', 'insert');
   await expect(modeOf(page, 'second')).toHaveAttribute('data-vim', 'normal');
 
-  // Across by focus, as Ctrl-H is the first pane's backspace while it's inserting.
   await content(page, 'second').focus();
   await inPane(page, 'second');
   await expect(modeOf(page, 'first')).toHaveAttribute('data-vim', 'insert');

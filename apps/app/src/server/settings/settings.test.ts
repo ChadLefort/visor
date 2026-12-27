@@ -47,7 +47,6 @@ it('refuses unknown settings, relative paths, invalid endpoints and invalid stru
 
   for (const patch of [
     { secret: 'private' },
-    // Where the profile lives is never a setting.
     { database: '/tmp/forged' },
     { workspace: '../outside' },
     { managedPortRange: { min: 1, max: 3 } },

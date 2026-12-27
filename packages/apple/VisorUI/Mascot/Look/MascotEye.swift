@@ -1,8 +1,6 @@
 import SwiftUI
 import VisorKit
 
-/// Where the mascot's pupil looks, a whole mark pixel at a time, as the web's `mascot-eye` moves it:
-/// along typed text, and around while it listens and talks.
 @Observable
 final class MascotEye {
   private(set) var look: CGPoint = .zero

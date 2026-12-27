@@ -21,9 +21,7 @@ const RevisionSchema = z.int().check(z.gte(0));
 const TASK_FIELDS = {
   title: z.string().check(z.maxLength(300), z.trim(), z.minLength(1)),
   body: z.string().check(z.maxLength(30_000)),
-  /** Images the description refers to as [Image #1], [Image #2] and so on. */
   images: z.optional(ImageAttachmentsSchema),
-  /** The repository a coding task works in; without one the task is a plain conversation. */
   repository: z.optional(z.string().check(z.startsWith('/'), z.maxLength(4096))),
 };
 

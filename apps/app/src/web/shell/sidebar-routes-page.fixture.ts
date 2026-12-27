@@ -36,7 +36,6 @@ export const sidebarRoot = (page: Page) =>
   page.locator(phone(page) ? '.side-sheet-overlay' : '.desktop-ticket-sidebar');
 
 export const openNavigation = async (page: Page) => {
-  // Navigating closes the sheet, which stays in the page until its exit animation ends.
   await expect(page.locator('.side-sheet-overlay[data-exiting]')).toHaveCount(0);
 
   if (!phone(page) || (await page.locator('.side-sheet-overlay').count())) return;

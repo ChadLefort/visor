@@ -20,10 +20,6 @@ export const addLine = (
 export const removeLine = (lines: readonly SplitLine[], id: string): SplitLine[] =>
   canRemoveLine(lines) ? lines.filter((line) => line.id !== id) : [...lines];
 
-/**
- * One line changed. A field set to undefined goes back to what it was unset, this conversation's
- * project, its project's workflow or its model, and leaves the request as JSON drops it.
- */
 export const changeLine = (
   lines: readonly SplitLine[],
   id: string,

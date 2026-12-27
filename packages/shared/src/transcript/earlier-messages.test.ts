@@ -8,7 +8,6 @@ import fixtures from './earlier-messages.fixtures.json';
 const messages = (texts: string[] = []) =>
   texts.map((text): Message => ({ id: text.split(' ')[0] ?? '', role: 'assistant', text }));
 
-// The Mac and iPhone read the same cases, so every client pages back alike.
 it.each(fixtures)('$name', ({ latest, steps, shown }) => {
   let kept: KeptMessages = { latest: messages(latest), slid: [] };
   let pages: { messages: Message[]; before?: string }[] = [];

@@ -4,10 +4,6 @@ const TICKET_MS = 60_000;
 
 export const SITE_SESSION_MS = 12 * 60 * 60_000;
 
-/**
- * Lets a device into the mirrored sites without Visor's own session: a ticket in the address the site
- * list hands out, redeemed once at that site's mirror for a session cookie shared by every mirror.
- */
 export const createSiteTickets = (now = Date.now) => {
   let key = randomBytes(32);
   const redeemed = new Map<string, number>();

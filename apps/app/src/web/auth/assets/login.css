@@ -16,7 +16,6 @@ main.login-page {
   margin: 0;
 }
 
-/* The end card's wordmark: wide-tracked thin capitals, still read as the word. */
 .login-page .login-name {
   --tracking: 0.14em;
   margin: 0;

@@ -109,7 +109,6 @@ const grepReport = (
     text = `No exact matches. Closest fuzzy matches:\n\n${formatMatches(fuzzy)}`;
   }
 
-  // FFF stops at the limit or its time budget and hands back a cursor for the rest.
   if (found.nextCursor) {
     text = `${text}\n\nStopped before searching every file, so there may be more. Narrow the query or raise the limit.`;
   }

@@ -273,6 +273,5 @@ test('the timer waits while the page is hidden', () => {
   hide(false);
   pass(4000);
   expect(named('Dismissed PROJ-5')).toBeNull();
-  // happy-dom reads its own visibility again.
   Reflect.deleteProperty(document, 'visibilityState');
 });

@@ -290,7 +290,6 @@ const shellKey = (
 ) => {
   if (onStopShell && matchesAction(event, 'edit.stop-command')) {
     onStopShell();
-    // Escape stays for Vim's normal mode; deleting past the start leaves shell mode.
   } else if (shell?.mode && event.key === 'Backspace' && !content) {
     shell.onModeChange(null);
   } else return false;

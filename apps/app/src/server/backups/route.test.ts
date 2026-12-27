@@ -100,7 +100,6 @@ test('back up now leaves a note and restarts once; a second request waits its tu
     backups: [{ name, made: 'manual', size: expect.any(Number) }],
   });
 
-  // A page from an earlier start can't restart this one.
   expect((await send('/backups', 'POST', { bootId: 'earlier' })).status).toBe(409);
   expect(readPending(home.path, new Date())).toBeUndefined();
 

@@ -1,7 +1,3 @@
-/*
- * A tab is a `.frame-grid`, the header in row 0. Each card fills its cells less an 8 px margin, so
- * cards stand 16 px apart and 8 px in from the frame's edges.
- */
 .grid-cell {
   display: flex;
   min-width: 0;
@@ -10,7 +6,6 @@
   pointer-events: auto;
 }
 
-/* Each card is a size container, so its parts lay out from the card's own size in `cq` units. */
 .grid-cell > * {
   flex: 1 1 auto;
   min-width: 0;
@@ -111,7 +106,6 @@
 
 .climate-dial {
   align-items: stretch;
-  /* The small cards' padding, so its header sits where theirs does. */
   padding: 14px 18px var(--space-3);
   --dial-tone: var(--muted);
 }
@@ -160,7 +154,6 @@
   stroke-width: 12;
 }
 
-/* The arc and knob take the mode's color whatever the thermostat is doing; the words say that. */
 .dial-ring {
   --mode-tone: var(--muted);
 }
@@ -345,7 +338,6 @@
   --sensor-tone: var(--accent);
 }
 
-/* The graph fills the card's lower part, inside its padding so the line stays off the rounded edge. */
 .small-card.sensor-card {
   gap: var(--space-1);
 }
@@ -405,7 +397,6 @@
   bottom: 0;
   -webkit-mask-image: linear-gradient(to right, transparent, #000000 15%);
   mask-image: linear-gradient(to right, transparent, #000000 15%);
-  /* Drawn under the arrow, which a tap reaches through it. */
   pointer-events: none;
 }
 
@@ -456,7 +447,6 @@
   flex: 1 1 auto;
   flex-direction: column;
   align-self: flex-start;
-  /* Each line as wide as its text, so a graph can start past it. */
   align-items: flex-start;
   min-width: 0;
   max-height: 48px;
@@ -529,7 +519,6 @@
   height: 40px;
 }
 
-/* Each stretches to share the row, its 48 px touch reaching 4 px past the drawn button. */
 .cover-button {
   display: flex;
   flex: 1 1 0;

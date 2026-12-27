@@ -66,7 +66,6 @@ struct NewChatComposer: View {
           }
           .onDisappear { if leads, project == nil { NewChatDock.shared.shown -= 1 } }
       } else {
-        // Always here, though empty while it's put away, so the draft and the sheets outlive it.
         ComposerOverlay(shown: app.compose.map(answers) ?? false, dismiss: dismiss) { card }
       }
     }

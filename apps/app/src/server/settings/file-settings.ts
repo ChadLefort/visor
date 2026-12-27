@@ -56,7 +56,6 @@ export const createSettingsFiles = async (database: string, values: SettingsValu
   }
 };
 
-// Refuse saves while config.json has an error so the owner's in-progress edit isn't overwritten.
 const readable = ({ config }: SettingsPlace, current: Loaded) => {
   if (current.problem || !current.file) {
     throw new RequestError(

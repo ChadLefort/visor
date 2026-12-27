@@ -22,11 +22,9 @@ test('headers, navs, sections and footers are panes without marking', async ({ p
   await page.keyboard.press('Control+j');
   await focused(page, '#left-button');
   await page.keyboard.press('Control+l');
-  // The card's header inside the section isn't a pane of its own.
   await focused(page, '#card-button');
   await page.keyboard.press('Control+h');
   await focused(page, '#left-button');
-  // The folded toolbar isn't a pane, so the footer comes next.
   await page.keyboard.press('Control+j');
   await focused(page, '#open-dialog');
 });

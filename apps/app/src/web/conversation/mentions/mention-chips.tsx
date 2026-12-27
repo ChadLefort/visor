@@ -48,7 +48,6 @@ class MentionChip extends WidgetType {
   }
 }
 
-// Like Markdown's markers, a mention shows as typed while the caret is on it, so it can be edited.
 const chips = (view: EditorView, sources: MentionSources) => {
   const { state } = view;
 

@@ -75,7 +75,6 @@ test('keeps a photo up as the minute turns, and changes it when its time is up',
   frame,
   openFrame,
 }) => {
-  // Noon where the tests run, so the night clock stays away; the minute turns 55 s in.
   await page.clock.install({ time: new Date('2026-11-11T12:00:05') });
   frame.push('photos', fixturePhotos(90));
   await openFrame();

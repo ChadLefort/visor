@@ -17,7 +17,6 @@ type IssueDescriptionProps = {
   mentions: ComponentProps<typeof DescriptionEditor>['mentions'];
 };
 
-// Why Visor can't edit it, with Jira's own page to edit it on.
 const Locked: FC<{ reason: string; url?: string }> = ({ reason, url }) => (
   <p className="feed-card-body panel-muted" role="status">
     {reason}{' '}
@@ -29,11 +28,6 @@ const Locked: FC<{ reason: string; url?: string }> = ({ reason, url }) => (
   </p>
 );
 
-/**
- * The issue's description, which the owner edits as Markdown when Jira lets them and Markdown can
- * keep everything in it. Saving sends the description the editor started from, so a change made in
- * Jira meanwhile is refused rather than overwritten.
- */
 export const IssueDescription: FC<IssueDescriptionProps> = ({ issue, mentions }) => {
   const client = useQueryClient();
   const options = issueOptions(issue.key);

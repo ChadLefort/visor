@@ -1,6 +1,5 @@
 import VisorKit
 
-/// What each app shows outside its windows. Its `Surfaces` says only what it has.
 @MainActor
 protocol AppSurfaces {
   // swiftlint:disable:next unused_declaration - called on each app's own Surfaces, which the analyzer misses

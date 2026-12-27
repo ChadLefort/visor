@@ -201,7 +201,6 @@ a.link-chip-open:focus-visible {
   flex-basis: 100%;
 }
 
-/* A schedule's name gives way to its next run, which always shows. */
 .item-schedule {
   min-width: 0;
   max-width: 100%;

@@ -29,9 +29,6 @@ extension AppModel {
     perform("Couldn't approve") { try await self.approve(key, stage: stage, on: $0) }
   }
 
-  /// Starts the stage a conversation waits on, named as the owner saw it, so one that came after
-  /// isn't started in its place. Every Approve comes here: Needs you, the conversation, the Live
-  /// Activity, widgets, Siri and notifications.
   func approve(_ key: String, stage: String, on client: VisorClient) async throws {
     try await client.approve(key, stage: stage)
     Surfaces.approved()

@@ -80,10 +80,6 @@ export const conversationSources = async (
 
 export type ConversationSources = Awaited<ReturnType<typeof conversationSources>>;
 
-/**
- * The definition a slot names and the model it runs on, or what keeps it from running, in words
- * the card shows under its row.
- */
 export const resolveSlot = async (
   models: Models,
   slot: CouncilSlot,

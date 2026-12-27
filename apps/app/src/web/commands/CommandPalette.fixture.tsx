@@ -64,7 +64,6 @@ export const commandPaletteClient = () => {
   });
 
   client.setQueryData<Dashboard>(DASHBOARD_KEY, commandPaletteDashboard);
-  // What Jira and GitHub answer for "palette": neither result's row says the word.
   client.setQueryData<JiraIssue[]>(
     ['jira', 'search', 'palette'],
     [

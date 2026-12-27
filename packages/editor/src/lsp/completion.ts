@@ -33,7 +33,6 @@ const resolve = async (plugin: LSPPlugin, item: CompletionItem) =>
     ? requestResult<CompletionItem, CompletionItem>(plugin.client, 'completionItem/resolve', item)
     : { ok: true as const, value: item };
 
-// The import arrives after the name, so what's been typed since has to be mapped across.
 const addImports = (plugin: LSPPlugin, item: CompletionItem) => {
   plugin.client.sync();
 
@@ -56,7 +55,6 @@ const addImports = (plugin: LSPPlugin, item: CompletionItem) => {
         })),
       });
     })
-    // The name is already in; only its import is missing, which the server's own diagnostics show.
     .catch(() => {});
 };
 

@@ -58,7 +58,6 @@ test("the launcher's steps read in the order they ended, from its start", async 
   });
 });
 
-// It crosses the control socket from the launcher, so only known steps and numbers get through.
 test('launch times carry only known steps and plain numbers', () => {
   expect(LaunchTimingSchema.safeParse({ steps: [['window', 12]] }).success).toBe(true);
   expect(LaunchTimingSchema.safeParse({ steps: [['/Users/owner', 12]] }).success).toBe(false);

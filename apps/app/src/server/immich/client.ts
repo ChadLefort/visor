@@ -78,14 +78,12 @@ export class ImmichForbiddenError extends RequestError {
   }
 }
 
-/** Immich refused to search the library, which listing photos needs: the key lacks `asset.read`. */
 export class ImmichSearchRefusedError extends ImmichForbiddenError {
   constructor() {
     super('The Immich API key needs the asset.read permission to list photos.');
   }
 }
 
-/** Immich refused to say where a photo's faces are: the key lacks `face.read`. */
 class ImmichFacesRefusedError extends ImmichForbiddenError {
   constructor() {
     super('The Immich API key needs the face.read permission to find faces.');
