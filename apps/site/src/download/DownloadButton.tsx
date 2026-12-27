@@ -9,7 +9,7 @@ import { usePlatform } from './usePlatform';
 
 const LABEL: Record<Platform, string> = {
   mac: 'Download for macOS',
-  windows: 'Download for Windows',
+  windows: 'Download for Windows (WSL)',
   deb: 'Download for Ubuntu or Debian',
   rpm: 'Download for Fedora',
   arch: 'Download for Arch Linux',

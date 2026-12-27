@@ -120,7 +120,7 @@ test.describe('on Windows', () => {
     await openSite([file]);
     await hydrated(page, '.opening');
 
-    for (const name of ['Download for Windows', /^windows/]) {
+    for (const name of ['Download for Windows (WSL)', /^windows \(wsl\)/]) {
       await expect(page.getByRole('link', { name }).first()).toHaveAttribute(
         'href',
         `https://example.test/${file}`,
@@ -143,7 +143,7 @@ test.describe('on Windows', () => {
       'href',
       LATEST_RELEASE,
     );
-    await expect(page.getByRole('tab', { name: 'windows' })).toHaveCount(0);
+    await expect(page.getByRole('tab', { name: /^windows/ })).toHaveCount(0);
   });
 });
 

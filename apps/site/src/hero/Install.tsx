@@ -9,6 +9,8 @@ import type { Downloads } from '../download/release';
 import { usePlatform } from '../download/usePlatform';
 import { INSTALL_STEPS, TERMINAL_STEPS, WINDOWS_STEPS } from '../links';
 
+const WINDOWS = 'windows (wsl)';
+
 const Copied = ({ text }: { text: string }) => (
   <>
     <code>{text}</code>
@@ -46,7 +48,7 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
       <TabList aria-label="How to install">
         {['mac', ...windows, 'linux', 'terminal', 'agent'].map((id) => (
           <Tab key={id} id={id} className="install-tab">
-            {id}
+            {id === 'windows' ? WINDOWS : id}
           </Tab>
         ))}
       </TabList>
@@ -65,12 +67,12 @@ export const Install = ({ downloads }: { downloads: Downloads }) => {
           id="windows"
           note={
             <>
-              windows 11, or 10 2004 and newer, in wsl 2. unsigned.{' '}
+              windows 11, or 10 2004 and newer. unsigned.{' '}
               <Link href={WINDOWS_STEPS}>install steps ↗</Link>
             </>
           }
         >
-          <Link href={downloads.windows}>windows ↓</Link>
+          <Link href={downloads.windows}>{WINDOWS} ↓</Link>
         </Way>
       )}
       <Way id="linux" note="x86-64. ubuntu 24.04, fedora 42, arch and newer.">
