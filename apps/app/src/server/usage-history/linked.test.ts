@@ -8,6 +8,7 @@ import { countedOnce, linkedUsageOf, readLinkedUsage } from './linked';
 const HERE = 'https://visor-m1.local';
 const M3 = 'https://visor-m3.local';
 const CAKE = 'https://visor-cake.local';
+const ASK = { range: '30d', timeZone: 'America/Chicago' } as const;
 
 const chat = (key: string, extra: Partial<ChatSpend> = {}): ChatSpend => ({
   key,
@@ -32,7 +33,7 @@ const chat = (key: string, extra: Partial<ChatSpend> = {}): ChatSpend => ({
 const member = (url: string, name: string) => ({ url, name, color: 'blue', icon: 'computer' });
 
 const linkOf = (answers: Record<string, unknown>, away: string[] = []) => {
-  const asked: string[] = [];
+  const asked: { url: string; ask: object }[] = [];
 
   const view = {
     linked: true,
@@ -46,8 +47,8 @@ const linkOf = (answers: Record<string, unknown>, away: string[] = []) => {
     asked,
     view: () => view,
     isAway: (url: string) => away.includes(url),
-    askUsage: async (url: string) => {
-      asked.push(url);
+    askUsage: async (url: string, ask: object) => {
+      asked.push({ url, ask });
 
       if (!(url in answers)) throw new Error('No answer.');
 
@@ -62,7 +63,7 @@ it("adds what linked instances spent, keeping each chat's own identity and machi
     [CAKE]: linkedUsageOf([]),
   });
 
-  const { chats, note } = await readLinkedUsage(link, '30d');
+  const { chats, note } = await readLinkedUsage(link, ASK);
 
   expect(chats).toEqual([
     chat(`${M3}#TEST-1`, { title: 'Title of TEST-1', instance: 'Mac M3' }),
@@ -73,17 +74,17 @@ it("adds what linked instances spent, keeping each chat's own identity and machi
 
 it("names the instances it couldn't count, and doesn't wait on one that's away", async () => {
   const link = linkOf({ [M3]: { something: 'else' } }, [CAKE]);
-  const { chats, note } = await readLinkedUsage(link, '30d');
+  const { chats, note } = await readLinkedUsage(link, ASK);
 
   expect(chats).toEqual([]);
-  expect(link.asked).toEqual([M3]);
+  expect(link.asked).toEqual([{ url: M3, ask: ASK }]);
   expect(note).toBe("From Mac M1. Mac M3 and Cake couldn't be read, so their usage isn't counted.");
 });
 
 it('says nothing about instances when none are linked', async () => {
   const link = { ...linkOf({}), view: (): LinkView => ({ linked: false }) };
 
-  expect(await readLinkedUsage(link, '30d')).toEqual({ chats: [] });
+  expect(await readLinkedUsage(link, ASK)).toEqual({ chats: [] });
 });
 
 it('counts a session once when two instances read the same logs', () => {

@@ -1,7 +1,7 @@
 import { getLogger } from '@logtape/logtape';
 import { errorCode } from '@visor/shared/fs-errors';
 import { LinkedUsageRequestSchema, LinkedUsageSchema } from '@visor/shared/models/usage-history';
-import type { LinkedUsage, UsageRange } from '@visor/shared/models/usage-history';
+import type { LinkedUsage, LinkedUsageRequest } from '@visor/shared/models/usage-history';
 import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
@@ -44,11 +44,11 @@ const noteOf = (self: string, read: readonly Read[]) => {
 const readMember = async (
   link: Link,
   { url, name }: { url: string; name: string },
-  range: UsageRange,
+  ask: LinkedUsageRequest,
 ): Promise<Read> => {
   if (link.isAway(url)) return { name };
 
-  const answer = await link.askUsage(url, { range }).catch((error: unknown) => {
+  const answer = await link.askUsage(url, ask).catch((error: unknown) => {
     logger.info("A linked instance's usage couldn't be read: {code}", {
       code: errorCode(error) ?? 'no answer',
     });
@@ -63,7 +63,7 @@ const readMember = async (
 
 export const readLinkedUsage = async (
   link: Link,
-  range: UsageRange,
+  ask: LinkedUsageRequest,
 ): Promise<{ chats: ChatSpend[]; note?: string }> => {
   const view = link.view();
 
@@ -74,7 +74,7 @@ export const readLinkedUsage = async (
   const read = await Promise.all(
     view.members
       .filter(({ url }) => url !== view.self)
-      .map((member) => readMember(link, member, range)),
+      .map((member) => readMember(link, member, ask)),
   );
 
   return { chats: read.flatMap(({ chats }) => chats ?? []), note: noteOf(self, read) };

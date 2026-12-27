@@ -115,7 +115,7 @@ private struct UsagePlacesCard: View {
         .padding(.top, 18)
         .padding(.bottom, Space.xs)
 
-      ForEach(places) { place in
+      ForEach(Array(places.enumerated()), id: \.offset) { _, place in
         Button {
           if let key = place.key { app.showConversation(key) }
         } label: {

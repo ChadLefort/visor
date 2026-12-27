@@ -99,7 +99,7 @@ const ownerRoutes = (app: Pick<LinkedApp, 'link' | 'todos' | 'notices' | 'usageH
       async (c) => c.json(await app.notices.dismissals.receive(c.req.valid('json'))),
     )
     .post(LINK_USAGE_PATH, signedJson(app.link, parseLinkedUsageAsk), async (c) =>
-      c.json(await app.usageHistory.own(c.req.valid('json').range)),
+      c.json(await app.usageHistory.own(c.req.valid('json'))),
     );
 
 export const createLinkedServerRoutes = (

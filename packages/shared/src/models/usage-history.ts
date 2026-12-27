@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { TimeZoneSchema } from '../crons/crons';
+
 export const USAGE_RANGES = ['7d', '30d'] as const;
 
 export const UsageRangeSchema = z.enum(USAGE_RANGES);
@@ -96,7 +98,10 @@ const LinkedUsageRowSchema = z.object({
   cacheWrite: z.number(),
 });
 
-export const LinkedUsageRequestSchema = z.strictObject({ range: UsageRangeSchema });
+export const LinkedUsageRequestSchema = z.strictObject({
+  range: UsageRangeSchema,
+  timeZone: TimeZoneSchema,
+});
 
 export type LinkedUsageRequest = z.infer<typeof LinkedUsageRequestSchema>;
 

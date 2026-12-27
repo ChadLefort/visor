@@ -4,7 +4,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import { USAGE_RANGE_DAYS } from '@visor/shared/models/usage-history';
-import type { UsageRange } from '@visor/shared/models/usage-history';
+import type { LinkedUsageRequest, UsageRange } from '@visor/shared/models/usage-history';
 import { contains } from '@visor/shared/profile/paths.node';
 import type { Project } from '@visor/shared/projects/projects';
 import { localTimeZone } from '@visor/shared/time/time-zone';
@@ -157,26 +157,23 @@ export const createUsageHistory = ({
     return chats;
   };
 
-  const chatsHere = async (range: UsageRange, find: FindModel) => {
-    const timeZone = localTimeZone();
-
-    return [...(await readChats(range, timeZone)), ...(await outsideChats(timeZone, find))];
-  };
+  const chatsHere = async ({ range, timeZone }: LinkedUsageRequest, find: FindModel) => [
+    ...(await readChats(range, timeZone)),
+    ...(await outsideChats(timeZone, find)),
+  ];
 
   const windowFor = async (range: UsageRange) => {
     const find = await knownModel();
+    const ask = { range, timeZone: localTimeZone() };
 
-    const [here, linked] = await Promise.all([
-      chatsHere(range, find),
-      readLinkedUsage(link(), range),
-    ]);
+    const [here, linked] = await Promise.all([chatsHere(ask, find), readLinkedUsage(link(), ask)]);
 
     return {
       chats: countedOnce([...here, ...linked.chats]),
       note: linked.note ? { note: linked.note } : {},
       window: {
         range,
-        today: localDay(now(), localTimeZone()),
+        today: localDay(now(), ask.timeZone),
         names: namesOf(await models(), find),
       },
     };
@@ -198,8 +195,8 @@ export const createUsageHistory = ({
 
         await kept.keep(keptRowsOf(chat), oldest);
       }),
-    own: (range: UsageRange) =>
-      withoutDetails(async () => linkedUsageOf(await chatsHere(range, await knownModel()))),
+    own: (ask: LinkedUsageRequest) =>
+      withoutDetails(async () => linkedUsageOf(await chatsHere(ask, await knownModel()))),
     overview: (range: UsageRange) =>
       withoutDetails(async () => {
         const { chats, note, window } = await windowFor(range);

@@ -90,7 +90,7 @@ test('says nothing of what a linked instance answered or refused', async () => {
     },
   };
 
-  await readLinkedUsage(link, '30d');
+  await readLinkedUsage(link, { range: '30d', timeZone: 'America/Chicago' });
 
   expect(heard()).not.toContain(SECRET);
 });

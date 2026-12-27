@@ -160,9 +160,10 @@ const Places: FC<{ history: UsageProviderHistory }> = ({ history }) => {
     <section className="usage-panel" aria-labelledby="usage-places-title">
       <h2 id="usage-places-title">Where it went</h2>
       <ul className="usage-places" data-vim-list="controls">
-        {history.places.map((place) => (
+        {history.places.map((place, at) => (
           <li
-            key={`${place.kind}:${place.instance ?? ''}:${place.key ?? place.name}`}
+            // oxlint-disable-next-line react/no-array-index-key
+            key={at}
             className="usage-place"
           >
             {place.key ? (

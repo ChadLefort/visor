@@ -117,3 +117,20 @@ test("counts each chat's spend with its subagents', and keeps a removed chat's",
   expect(after.places).toEqual(before.places);
   expect((await app.usageHistory.overview('7d')).totals.cost).toBe(7);
 });
+
+test('counts days in the time zone a linked instance asks for', async () => {
+  const app = await openApp();
+  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
+
+  await settleChat(app, fix.key);
+  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+
+  const daysIn = async (timeZone: string) =>
+    new Set((await app.usageHistory.own({ range: '7d', timeZone })).own.map(({ day }) => day));
+
+  const east = await daysIn('Pacific/Kiritimati');
+  const west = await daysIn('Pacific/Niue');
+
+  expect([east.size, west.size]).toEqual([1, 1]);
+  expect(east).not.toEqual(west);
+});

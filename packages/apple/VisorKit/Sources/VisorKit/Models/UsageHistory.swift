@@ -27,7 +27,7 @@ public struct UsageTokens: Decodable, Sendable, Hashable {
 
 public struct UsageSpend: Decodable, Sendable, Hashable {
   public let cost: Double
-  public let outsideCost: Double
+  public let outsideCost: Double?
   public let previousCost: Double
   public let tokens: UsageTokens
   public let cacheHitPercent: Double?
@@ -80,7 +80,7 @@ public struct UsageHistory: Decodable, Sendable, Hashable {
   public let totals: UsageSpend
   public let topModel: UsageModel?
   public let providers: [Provider]
-  public let series: [Series]
+  public let series: [Series]?
   public let note: String?
 }
 
@@ -90,14 +90,13 @@ public struct UsageProviderHistory: Decodable, Sendable, Hashable {
     public let cost: Double
   }
 
-  public struct Place: Decodable, Sendable, Hashable, Identifiable {
+  public struct Place: Decodable, Sendable, Hashable {
     public let kind: String
     public let name: String
     public let key: String?
     public let instance: String?
     public let cost: Double
 
-    public var id: String { "\(kind):\(instance ?? ""):\(key ?? name)" }
     public var kindLabel: String {
       let label = kind == "project" ? "Project" : "Conversation"
 

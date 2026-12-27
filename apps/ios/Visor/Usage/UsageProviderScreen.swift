@@ -148,7 +148,7 @@ private struct UsagePlacesSection: View {
     let most = places.map(\.cost).max() ?? 0
 
     Section("Where it went") {
-      ForEach(places) { place in
+      ForEach(Array(places.enumerated()), id: \.offset) { _, place in
         Button {
           if let key = place.key { open(key) }
         } label: {

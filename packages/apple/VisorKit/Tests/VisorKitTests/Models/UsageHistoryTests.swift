@@ -20,8 +20,22 @@ import Testing
   #expect(history.totals.cacheHits == "89%")
   #expect(history.providers.first?.dailyCost == [50, 70])
   #expect(history.totals.outsideCost == 20)
-  #expect(history.series.first?.outside == true)
+  #expect(history.series?.first?.outside == true)
   #expect(UsageRange.standard.days == 30)
+}
+
+@Test func readsTheUsageHistoryOfAServerThatOnlyCountsItsOwn() throws {
+  let json = """
+    {"range":"30d","days":["2026-12-19"],
+     "totals":{"cost":70,"previousCost":100,"tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},
+     "providers":[{"provider":"anthropic","label":"Anthropic","spend":{"cost":70,"previousCost":100,
+       "tokens":{"input":1,"output":2,"cacheRead":3,"cacheWrite":4},"conversations":3},"dailyCost":[70]}]}
+    """
+  let history = try JSONDecoder().decode(UsageHistory.self, from: Data(json.utf8))
+
+  #expect(history.totals.cost == 70)
+  #expect(history.totals.outsideCost == nil)
+  #expect(history.series == nil)
 }
 
 private struct PaceCase: Decodable {
