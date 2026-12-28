@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { RequestError } from '@visor/shared/responses';
+import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { gitAt, makeRepo, removeRepos } from '~/server/git/repo.fixture';
@@ -116,10 +117,10 @@ it('closes the tunnel to a VM that it can’t sign in to', async () => {
 });
 
 const connected = async ({
-  busy = false,
+  busy = async () => false,
   start = JSON.stringify({ ok: true, result: shopVm }),
 }: {
-  busy?: boolean;
+  busy?: OpenOptions['busy'];
   start?: string;
 }) => {
   await command(
@@ -146,28 +147,42 @@ esac
 `,
   );
 
-  const guest = await openGuest(FOLDER, { ...options(), starts: false, busy: async () => busy });
+  const guest = await openGuest(FOLDER, { ...options(), starts: false, busy });
 
   guest.close();
-
-  return Bun.file(join(root, 'asked')).text();
 };
 
+const asked = () => Bun.file(join(root, 'asked')).text();
+
 it('launches a running VM and gives it your registry logins again when it connects', async () => {
-  expect(await connected({})).toContain('start\nlogins');
+  await connected({});
+  expect(await asked()).toContain('start\nlogins');
 });
 
 it('still connects when devvm won’t launch a VM', async () => {
-  const failing = '{"ok":false,"error":"devvm failed: its CA folder is a link."}';
-
-  expect(await connected({ start: failing })).toContain('start');
+  await connected({ start: '{"ok":false,"error":"devvm failed: its CA folder is a link."}' });
+  expect(await asked()).toContain('start');
 });
 
-it('leaves a VM where something works alone when it connects', async () => {
-  const asked = await connected({ busy: true });
+it('leaves a VM alone where something works', async () => {
+  await connected({ busy: async () => true });
+  expect(await asked()).not.toMatch(/start|logins/);
+});
 
-  expect(asked).not.toContain('start');
-  expect(asked).not.toContain('logins');
+it('says that devvm can’t read a chat’s VM, not that it was deleted, and makes no other', async () => {
+  const refusal = { ok: false, error: `${UNREADABLE_VM} devvm-shop. Fix the file.` };
+
+  await Bun.write(join(root, 'refusal'), JSON.stringify(refusal));
+  process.env.VISOR_CLI_PATH = await command(
+    'visor',
+    `#!/bin/sh
+grep -qF '"folders":["${FOLDER}"]' && cat '${root}/refusal' || echo '{"ok":true,"result":[]}'
+`,
+  );
+
+  for (const makes of [true, false]) {
+    await expect(openGuest(FOLDER, { ...options(), makes })).rejects.toThrow('Fix the file');
+  }
 });
 
 const startsForReal = () =>
@@ -280,6 +295,22 @@ case "$*" in *guest-serve.ts*) echo 'error: Cannot find module' >&2; exit 1 ;; e
   await expect(openGuest(FOLDER, options())).rejects.toThrow(
     'Starting Visor in the VM failed: error: Cannot find module. Run devvm stop in the VM’s folder, then try again.',
   );
+});
+
+it('stops a command whose output in the VM never ends', async () => {
+  await listing([shopVm]);
+  await command(
+    'ssh',
+    `#!/bin/sh
+case "$*" in *guest-serve.ts*) echo $$ > '${root}/pid'; exec yes ;; esac
+`,
+  );
+
+  await expect(openGuest(FOLDER, options())).rejects.toThrow('sent more than');
+
+  const pid = Number(await Bun.file(join(root, 'pid')).text());
+
+  await eventually(() => !alive(pid));
 });
 
 it('makes the VM that crons without a project share in a folder that is no repository', async () => {

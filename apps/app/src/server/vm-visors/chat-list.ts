@@ -8,6 +8,7 @@ import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 
+import { clip } from '~/server/chats/text';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 
 import { vmChatsPath } from './paths';
@@ -63,15 +64,41 @@ const createStartedBy = (chats: ReadonlyMap<string, Ticket>) => {
   };
 };
 
+const MOST_CHATS = 5000;
+
 const createRefusals = () => {
   const refused = new Set<string>();
 
   return (vm: string, key: string) => {
-    if (refused.has(key)) return;
+    if (refused.has(vm)) return;
 
-    refused.add(key);
-    logger.warning('The VM at {vm} listed {key}, which isn’t a chat of its own.', { vm, key });
+    refused.add(vm);
+    logger.warning(
+      'The VM at {vm} listed {key}, which isn’t a chat of its own or is one too many.',
+      { vm, key: clip(key, 100) },
+    );
   };
+};
+
+const ownTickets = (
+  listed: readonly Ticket[],
+  { elsewhere }: VmSide,
+  kept: readonly Ticket[],
+  refuse: (key: string) => void,
+) => {
+  const known = new Set(kept.map(({ key }) => key));
+
+  return listed.filter(({ key }) => {
+    if (isTaskKey(key) && !elsewhere(key) && (known.has(key) || known.size < MOST_CHATS)) {
+      known.add(key);
+
+      return true;
+    }
+
+    refuse(key);
+
+    return false;
+  });
 };
 
 const vmsOf = (chats: ReadonlyMap<string, Ticket>) => [
@@ -141,14 +168,11 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
     await ready();
 
     const here = side(vm, project);
-    const next: Ticket[] = [];
+    const listed = tickets.filter(({ key }) => !removed.has(key));
 
-    for (const ticket of tickets) {
-      if (removed.has(ticket.key)) continue;
-
-      if (isTaskKey(ticket.key) && !here.elsewhere(ticket.key)) next.push(placedHere(ticket, here));
-      else refuse(vm, ticket.key);
-    }
+    const next = ownTickets(listed, here, chatsIn(vm), (key) => refuse(vm, key)).map((ticket) =>
+      placedHere(ticket, here),
+    );
 
     if (next.every((ticket) => Bun.deepEquals(ticket, chats.get(ticket.key)))) return;
 

@@ -15,6 +15,7 @@ import type { Config } from '~/server/runtime/config';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { vmFolder } from '~/server/runtime/vm-folder';
 import type { ReadSettings } from '~/server/settings/repository';
+import type { listVms } from '~/server/vms/vm-cli';
 import { createEngine } from '~/server/workflow/engine';
 import type { RunCommand } from '~/server/workflow/owner-command';
 import type { SendNow } from '~/server/workflow/send-now';
@@ -60,6 +61,7 @@ export const createWorkflow = ({
   modelState,
   modelAvailability,
   managedCli,
+  vms,
   runCommand,
   sendNow,
   compactions,
@@ -79,6 +81,7 @@ export const createWorkflow = ({
   modelState: ApplicationModelState;
   modelAvailability: Pick<ModelAvailabilityStore, 'read'>;
   managedCli?: (sourceRepo: string) => ManagedCli;
+  vms: typeof listVms;
   runCommand: RunCommand;
   sendNow: Pick<SendNow, 'send'>;
   compactions: Pick<ManualCompactions, 'compact'>;
@@ -92,6 +95,7 @@ export const createWorkflow = ({
     root: late.root,
     cliFor: managedCli,
     vmFolder: vmFolder(),
+    vms,
   });
 
   const engine = createEngine({

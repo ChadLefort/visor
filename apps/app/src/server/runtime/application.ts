@@ -224,6 +224,7 @@ import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
 import {
+  agentForVm,
   modelsToGive,
   offeredModel,
   refusedForVm,
@@ -251,7 +252,7 @@ import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
-import { skipHooksInOwnVms, skipHooksOfVmTickets } from '~/server/workspaces/vm-worktrees';
+import { createHookSkipping, skipHooksOfVmTickets } from '~/server/workspaces/vm-worktrees';
 
 import { conversationCache, countCommits } from './commits';
 import type { CommitCounts } from './commits';
@@ -463,6 +464,7 @@ const createStartedChats = (
     passing: () => late.vmVisors().passing,
     fetchBundle: instanceRoute.fetchBundle,
     outside: () => forVms.outside,
+    requireModelForVm: (model) => requireModelForVm(modelState, model),
     temp,
     retryMs: options.orchestrationTimings?.vmRetryMs,
   });
@@ -610,6 +612,7 @@ const createBackgroundMonitors = (
       modelState,
       database: options.config.database,
       inVm: dependencies.modelsInVm !== undefined,
+      vms: vmsOf({ options }),
       install: options.councilInstall,
     }),
   };
@@ -866,6 +869,7 @@ const openRuntime = async (
     modelState,
     modelAvailability: services.modelAvailability,
     managedCli: options.managedCli,
+    vms: vmsOf({ options }),
     runCommand: options.runCommand ?? runCommand,
     sendNow: services.sendNow,
     compactions: services.compactions,
@@ -997,9 +1001,7 @@ const openApplicationCore = async (
 
   const modelState = createApplicationModelState(
     config,
-    modelsInVm
-      ? { ...options.modelOptions, givenProviders: modelsInVm.providers }
-      : options.modelOptions,
+    { ...modelsInVm?.modelOptions, ...options.modelOptions },
     readSettings,
     options.modelsAfter,
   );
@@ -1484,11 +1486,17 @@ type VmVisorsOptions = {
   vmsChanged: () => void;
 };
 
-const vmsOf = ({ options }: ApplicationCore) =>
+const vmsOf = ({ options }: { options: ApplicationOptions }) =>
   vmFolder() ? async () => [] : (options.vmVisors?.vms ?? options.vms?.list ?? listVms);
 
-const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOptions) =>
-  createVmVisors({
+const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOptions) => {
+  const skipHooks = createHookSkipping(
+    core.late,
+    vmsOf(core),
+    profilePaths(core.options.config.database).pushPasses,
+  );
+
+  return createVmVisors({
     ...core.options.vmVisors,
     vms: vmsOf(core),
     profile: profilePaths(core.options.config.database).root,
@@ -1540,8 +1548,12 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
         input,
       ),
     changed,
-    vmsChanged,
+    vmsChanged: () => {
+      vmsChanged();
+      skipHooks();
+    },
   });
+};
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
   const { harness, options, late } = core;
@@ -2042,7 +2054,7 @@ const createApplicationActions = (
 
         if (!vm) return startChat({ ...input, vm }, owner, origin, ...rest);
 
-        const agent = input.agent ?? (await core.modelState.initialAgentSettings());
+        const agent = input.agent ?? (await agentForVm(core.modelState));
 
         return parts.vmVisors.start({ ...input, agent, vm }, { owner, origin });
       },
@@ -2085,7 +2097,7 @@ const startApplicationServices = async (
   await timeStartupAsync('projects', () => checkProjects(parts));
 
   await skipHooksOfVmTickets(core.late, profilePaths(core.options.config.database).pushPasses);
-  void skipHooksInOwnVms(vmsOf(core));
+  void parts.vmVisors.linked.vms.load();
 
   await timeStartupAsync('link', () => parts.link.start());
 

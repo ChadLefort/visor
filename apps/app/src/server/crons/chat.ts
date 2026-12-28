@@ -71,8 +71,7 @@ export type ResolveCronContext = (
 type CronChatOptions = {
   here: CronRunChats;
   inVms: () => VmCronRuns;
-  defaultAgent: () => Promise<AgentSettings>;
-  refusedForVm: (model: AgentSettings) => string | undefined;
+  agentInVm: (model: AgentSettings | undefined) => Promise<AgentSettings | undefined>;
   projects: () => Promise<string[]>;
   scripts: Scripts;
   agent: UnattendedAgent;
@@ -104,13 +103,9 @@ const chooseAgent = async (options: CronChatOptions, cron: StoredCron, continuin
   if (continuing) return { agent: undefined, note: undefined };
 
   if (cron.inVm) {
-    const agent = cron.model ?? (await options.defaultAgent());
-    const itsOwn = !cron.model && options.refusedForVm(agent) !== undefined;
+    const agent = await options.agentInVm(cron.model);
 
-    return {
-      agent: itsOwn ? undefined : { ...agent, fast: cron.fast === true },
-      note: undefined,
-    };
+    return { agent: agent && { ...agent, fast: cron.fast === true }, note: undefined };
   }
 
   const { agent, note } = await options.agent(

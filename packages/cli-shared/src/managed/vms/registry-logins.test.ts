@@ -59,9 +59,9 @@ const fakeDevvm = () => {
     if (group !== 'secret') return answered();
 
     if (action === '--json') {
-      const listed = [...secrets].map(([id, { variable }]) => ({
+      const listed = [...secrets].map(([id, { variable, bound }]) => ({
         name: id,
-        used_by: [],
+        used_by: bound ? ['devvm-shop-1a'] : [],
         env: variable,
       }));
 
@@ -137,7 +137,7 @@ it('leaves a VM a placeholder for each login, which devvm fills in for its regis
     '//unnamed.example.com/:_authToken=npm_unnamed',
   );
 
-  await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), run);
+  await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), {}, run);
 
   const lines = await guestLines();
   const [bearer = '', basic = '', user, password = '', github = ''] = lines;
@@ -178,7 +178,7 @@ it('gives a changed login again in place of the old one, and keeps the rest of t
 
   for (const token of ['npm_old', 'npm_new']) {
     await ownerHas(`//npm.example.com/:_authToken=${token}`);
-    await giveRegistryLogins(join(root, 'repo'), await loginsOf(), run);
+    await giveRegistryLogins(join(root, 'repo'), await loginsOf(), {}, run);
   }
 
   expect((await guestLines()).map(real)).toEqual([
@@ -195,7 +195,7 @@ it('leaves a secret of the owner’s own in the variable it already fills', asyn
 
   secrets.set('my-packages', { ...theirs, bound: false });
   await repoNames(GITHUB);
-  await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), run);
+  await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), {}, run);
 
   expect((await guestLines()).map(real)).toEqual([`//${GITHUB}/:_authToken=ghp_token`]);
   expect([...secrets.values()].map(({ value, bound }) => [value, bound])).toEqual([
@@ -210,7 +210,7 @@ it('leaves out a login that devvm refuses, says so, and gives the others', async
   await repoNames('localhost:4873', 'npm.example.com');
   await ownerHas('//localhost:4873/:_authToken=npm_local', '//npm.example.com/:_authToken=npm_one');
 
-  expect(await giveRegistryLogins(join(root, 'repo'), await loginsOf(), run)).toEqual([
+  expect(await giveRegistryLogins(join(root, 'repo'), await loginsOf(), {}, run)).toEqual([
     'The VM has no login for localhost:4873. devvm failed: localhost is only ever internal.',
   ]);
   expect((await guestLines()).map(real)).toEqual(['//npm.example.com/:_authToken=npm_one']);
@@ -228,7 +228,7 @@ it('says when devvm refuses the token it gives beside a login', async () => {
   await repoNames(GITHUB);
 
   expect(
-    await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), refusing),
+    await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), {}, refusing),
   ).toEqual([`The VM has no NODE_AUTH_TOKEN for ${GITHUB}. devvm failed: That name is taken.`]);
 });
 
@@ -254,4 +254,35 @@ it('a repository that names no private registry gets no login, and gh is never a
     `npmScopes:\n  owner:\n    npmRegistryServer: "https://${GITHUB}"\n`,
   );
   expect((await loginsOf('gh-token')).lines.map(({ secret }) => secret)).toEqual(['home-token']);
+});
+
+it('renews the logins a VM has, and gives it no new one because a shared file names its registry', async () => {
+  const { run, secrets, real } = fakeDevvm();
+  const repo = join(root, 'repo');
+
+  await repoNames('npm.example.com');
+  await ownerHas('//npm.example.com/:_authToken=npm_old');
+  await giveRegistryLogins(repo, await loginsOf(), {}, run);
+
+  await repoNames('npm.example.com', 'private.example.com', GITHUB);
+  await ownerHas(
+    '//npm.example.com/:_authToken=npm_new',
+    '//private.example.com/:username=ada',
+    `//private.example.com/:_password=${base64('hunter2')}`,
+  );
+
+  const refused = await giveRegistryLogins(
+    repo,
+    await loginsOf('ghp_token'),
+    { renews: true },
+    run,
+  );
+
+  expect((await guestLines()).map(real)).toEqual(['//npm.example.com/:_authToken=npm_new']);
+  expect([...secrets.values()].map(({ value }) => value)).toEqual(['npm_new']);
+  expect(refused.join('\n')).toContain('no login for private.example.com');
+  expect(refused.join('\n')).toContain(`visor vm logins '{"folder":"${repo}"}'`);
+
+  await giveRegistryLogins(repo, await loginsOf('ghp_token'), {}, run);
+  expect([...secrets.values()].map(({ value }) => value)).toContain('hunter2');
 });

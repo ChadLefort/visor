@@ -15,7 +15,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { buildableCheckout } from '~/server/cli/executable';
 import { standingOf } from '~/server/orchestration/run-news';
 import { createNews } from '~/server/runtime/news';
-import type { ResponseUsed } from '~/server/usage-history/service';
+import type { ResponseUsed, VmWork } from '~/server/usage-history/service';
 import { createModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { ModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { OutsideWork } from '~/server/vm-outside/outside';
@@ -29,6 +29,7 @@ import { createVmDeletion } from './deletion';
 import { createVmFiles } from './files';
 import type { SentFiles } from './files';
 import { followVm } from './follow';
+import { ticketIn } from './forward';
 import { openGuest } from './guest';
 import type { Guest, OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
@@ -74,7 +75,7 @@ type Options = {
   vmsChanged: () => void;
   usage: ReadUsage;
   modelCalls: Omit<Parameters<typeof createModelCallAnswers>[0], 'count'> & {
-    count: (chat: Ticket | { vm: string }, used: ResponseUsed) => Promise<void>;
+    count: (chat: Ticket | VmWork, used: ResponseUsed) => Promise<void>;
   };
   outside: OutsideWork;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
@@ -306,13 +307,16 @@ const createListAgain = (listed: Pick<ReturnType<typeof createListedVms>, 'readA
   });
 };
 
-const answerModelCalls = (options: Options['modelCalls'], list: Pick<VmChatList, 'get'>) =>
+const answerModelCalls = (
+  options: Options['modelCalls'],
+  list: Pick<VmChatList, 'get' | 'projectOf'>,
+) =>
   createModelCallAnswers({
     ...options,
     count: async ({ vm, chat: key, ...used }) => {
       const chat = key === undefined ? undefined : await list.get(key);
 
-      await options.count(chat?.vm === vm ? chat : { vm }, used);
+      await options.count(chat?.vm === vm ? chat : { vm, project: list.projectOf(vm) }, used);
     },
   });
 
@@ -325,7 +329,7 @@ const refusingModels = (
   return {
     ...starts,
     start: async (input, context) => {
-      requireRunnable(input.agent);
+      await requireRunnable(input.agent);
 
       return starts.start(input, context);
     },
@@ -424,6 +428,9 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
   return { ...connections, files, list, listed, made, news, owner, removed, starts, undelivered };
 };
 
+const isMessage = ({ method, url }: Request) =>
+  method === 'POST' && ticketIn(new URL(url).pathname) !== undefined;
+
 export const createVmVisors = (given: Options & Partial<Outside>) => {
   const options = { ...OUTSIDE, ...given };
 
@@ -467,11 +474,19 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     forward: async (request: Request, key: string) => {
       await options.outside.heardIn(request, key);
 
+      const vm = isMessage(request) && (await list.get(key))?.vm;
+
+      if (vm) await parts.owner.beforeMessage(vm);
+
       return requests.forward(request, key);
     },
     placesChanged: parts.owner.placesChanged,
     ...turns,
-    linked: createVmLinkedChats({ ...parts, readAwake }),
+    linked: createVmLinkedChats({
+      ...parts,
+      readAwake,
+      requireRunnable: options.owner.models.requireRunnable,
+    }),
     standings: {
       news: parts.news,
       of: async (key: string) => {

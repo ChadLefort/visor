@@ -1,12 +1,13 @@
 import { afterEach, expect, test } from 'bun:test';
 import { chmod, mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { runKey, SplitDoc } from '~/server/orchestration/documents';
 import type { Application } from '~/server/runtime/application';
@@ -155,6 +156,7 @@ test('a branch another listed item has checked out is refused until that item is
   const second = await ticket('PROJ-2');
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -210,6 +212,7 @@ test('a worktree deleted from outside Visor is made again instead of reused', as
   const owner = await ticket('PROJ-1', { sourceRepo: site, workspace: gone, branch: 'PROJ-1-old' });
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -254,6 +257,7 @@ test('a worktree another chat holds is refused by the chat’s title', async () 
   const owner = await ticket('PROJ-2');
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -283,6 +287,7 @@ test('a conversation that started in a worktree stays there when it asks for a b
   git(site, 'worktree', 'add', '-q', '-b', 'start-the-stack-1a5b', started);
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -325,6 +330,7 @@ test('a worktree goes inside the copy in a VM that has one, and beside a folder 
   const { app, config, ticket } = await openApp(parent, cli);
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -387,6 +393,7 @@ test('a branch checked out in a worktree of another name moves the conversation 
   });
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -431,6 +438,7 @@ test("a project's own worktree directory takes the place of the default one", as
   });
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -478,6 +486,7 @@ test('names worktrees after their branch and never borrows another repository’
   }
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -590,6 +599,7 @@ test('a service the project no longer offers is left out, and nothing starts wit
   const { app, config, ticket } = await openApp(parent, cli);
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -628,6 +638,7 @@ test('a running service the project stops offering is still there to stop', asyn
   const { app, config, ticket } = await openApp(parent, cli);
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -683,6 +694,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   });
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => {
@@ -721,7 +733,10 @@ test('closing while dev servers start waits for them, then stops them', async ()
   expect(calls).toEqual([`stop ${directory}`]);
 });
 
-const modeFixture = async (mode: WorkspaceRuntime) => {
+const modeFixture = async (
+  mode: WorkspaceRuntime,
+  vms: Parameters<typeof createWorkspaces>[0]['vms'] = async () => [],
+) => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-workspace-mode-'));
   const site = await repository('site', parent);
   const { cli, calls } = fakeCli();
@@ -732,6 +747,7 @@ const modeFixture = async (mode: WorkspaceRuntime) => {
   const directory = join(defaultWorktreeDirectory(site), 'change');
 
   const workspaces = createWorkspaces({
+    vms,
     config,
     settings: async () => ({ ...config, managedPortRange: { min: 4000, max: 4100 } }),
     harness: () => app.harness,
@@ -822,6 +838,38 @@ test.each(['host', 'vm'] as const)(
   },
 );
 
+test('a worktree on this computer skips hooks while a VM shares it, or Visor can’t tell', async () => {
+  const listed: Vm[] = [];
+  let broken = false;
+
+  const { prepare, folder } = await modeFixture('host', async () => {
+    if (broken) throw new Error('devvm didn’t finish in 2 minutes.');
+
+    return listed;
+  });
+
+  const passesOn = async () => {
+    await prepare([]);
+
+    const directory = git(folder, 'config', 'core.hooksPath').stdout.toString().trim();
+
+    return (await Bun.file(join(directory, 'pre-commit')).text()).includes('own=');
+  };
+
+  expect(await passesOn()).toBe(true);
+
+  const vm = { name: 'vm', running: true, network: '', image: '', desktop: false };
+
+  listed.push({ ...vm, folder: dirname(await realpath(folder)), clone: false });
+  expect(await passesOn()).toBe(false);
+
+  listed.pop();
+  expect(await passesOn()).toBe(true);
+
+  broken = true;
+  expect(await passesOn()).toBe(false);
+});
+
 test("a worktree outside its chat's VM gets a VM of its own", async () => {
   const { app, owner, prepare, requests } = await modeFixture('vm');
 
@@ -899,6 +947,7 @@ test('closing during VM preparation waits, and a failed one removes what it star
   }, BACKGROUND_CONTEXT);
 
   const workspaces = createWorkspaces({
+    vms: async () => [],
     config,
     settings: async () => config,
     harness: () => app.harness,
@@ -956,6 +1005,7 @@ test.each([false, true])(
     const second = join(defaultWorktreeDirectory(site), 'second');
 
     const workspaces = createWorkspaces({
+      vms: async () => [],
       config,
       settings: async () => config,
       harness: () => app.harness,

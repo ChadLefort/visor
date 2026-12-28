@@ -8,6 +8,7 @@ public enum RfbError: Error, LocalizedError, Equatable, Sendable {
   case invalidPixelFormat
   case invalidServerMessage(UInt8)
   case unsupportedEncoding(Int32)
+  case clipboardTooLong
   case connectionClosed
   case connectionFailed(String)
 
@@ -27,6 +28,8 @@ public enum RfbError: Error, LocalizedError, Equatable, Sendable {
       "Unexpected VNC message type \(type)."
     case .unsupportedEncoding(let encoding):
       "Unsupported VNC rectangle encoding \(encoding)."
+    case .clipboardTooLong:
+      "The VNC server sent too much clipboard text."
     case .connectionClosed:
       "The VNC connection closed."
     case .connectionFailed(let message):
@@ -156,6 +159,7 @@ public enum RfbProtocol {
   public static let versionLength = 12
   public static let clientVersion = Data("RFB 003.008\n".utf8)
   public static let vncAuthSecurityType: UInt8 = 2
+  static let maxClipboardLength = 16 * 1024 * 1024
 
   public static func parseServerVersion(_ data: Data) throws -> (major: Int, minor: Int) {
     guard data.count == versionLength,
@@ -270,7 +274,7 @@ public enum RfbProtocol {
     case 2:
       return (.bell, 1)
     case 3:
-      return parseServerCutText(from: buffer)
+      return try parseServerCutText(from: buffer)
     default:
       throw RfbError.invalidServerMessage(type)
     }
@@ -334,10 +338,12 @@ public enum RfbProtocol {
     return (.setColourMapEntries, total)
   }
 
-  private static func parseServerCutText(from buffer: Data) -> (message: RfbServerMessage, consumed: Int)? {
+  private static func parseServerCutText(from buffer: Data) throws -> (message: RfbServerMessage, consumed: Int)? {
     guard buffer.count >= 8 else { return nil }
 
     let length = Int(buffer.readUInt32BigEndian(at: 4))
+    guard length <= maxClipboardLength else { throw RfbError.clipboardTooLong }
+
     let total = 8 + length
     guard buffer.count >= total else { return nil }
 

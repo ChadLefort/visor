@@ -20,6 +20,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { ensureTask } from '~/server/runtime/harness';
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import type { ReadSettings } from '~/server/settings/repository';
+import { requireModelForVm } from '~/server/vm-models/offers';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -236,6 +237,7 @@ export const createOrchestration = (options: OrchestrationOptions) => {
     projectDirectories: directories,
     forgetAnswers: instances.forget,
     checkModel: (model) => chosenAgentSettings(modelState, model),
+    requireModelForVm: (model) => requireModelForVm(modelState, model),
     agentFor: (model) => chosenAgentSettings(modelState, model),
     startChat,
     watch: (tx, stored, input) => ensureTask(tx, stored, runReportTask, input),

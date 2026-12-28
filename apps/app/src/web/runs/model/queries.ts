@@ -125,7 +125,8 @@ export const availableModelCatalogOptions = queryOptions({
   retry: false,
 });
 
-export const useAvailableModelCatalog = () => useQuery(availableModelCatalogOptions);
+export const useAvailableModelCatalog = (enabled = true) =>
+  useQuery({ ...availableModelCatalogOptions, enabled });
 
 const chatAgentKey = (provider?: string, model?: string) =>
   ['chat-agent', provider, model] as const;

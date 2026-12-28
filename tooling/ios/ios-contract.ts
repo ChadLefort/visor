@@ -628,7 +628,7 @@ import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
 import { inVm } from '@visor/shared/vms/in-vm';
-import { NOT_IN_VM, NOT_IN_VMS } from '@visor/shared/vms/vm-models';
+import { NOT_IN_VM, NOT_IN_VMS, PACKAGE_NOT_IN_VM } from '@visor/shared/vms/vm-models';
 import {
   NEW_VM,
   VM_ACTION_LIMITS_MS,
@@ -1755,6 +1755,7 @@ const vmsContract = () => ({
     setup: VM_SETUP_WORDS,
     refusedProviders: [...NOT_IN_VMS],
     refusedModel: NOT_IN_VM,
+    refusedPackageModel: PACKAGE_NOT_IN_VM,
     filesIn: inVm('/'),
     ownMachine: OWN_MACHINE,
     fresh: NEW_VM,

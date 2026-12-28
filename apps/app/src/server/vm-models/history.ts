@@ -8,6 +8,8 @@ import type {
 } from '@earendil-works/pi-ai';
 import * as z from 'zod/mini';
 
+import { areFew } from './limits';
+
 // oxlint-disable-next-line visor/comments -- where pi-claude-code keeps this
 /** Where pi-claude-code keeps the reply as Claude sent it, to replay it word for word. */
 const REPLAY_RECORD = 'claude-code.native-assistant.v1';
@@ -95,8 +97,10 @@ const ToolCallSchema = z.object({
   argumentsError: optionalText,
 });
 
+const toolName = z.string().check(z.maxLength(128));
+
 const ToolSchema = z.object({
-  name: z.string(),
+  name: toolName,
   description: z.string(),
   parameters: JsonObjectSchema,
   constrainedSampling: z.optional(
@@ -133,7 +137,7 @@ const MessageSchema = z.discriminatedUnion('role', [
     content: z.union([z.string(), z.array(TextSchema)]),
     sections: z.optional(z.record(z.string(), z.nullable(z.string()))),
     toolsAdded: z.optional(z.array(ToolSchema)),
-    toolsRemoved: z.optional(z.array(z.object({ name: z.string() }))),
+    toolsRemoved: z.optional(z.array(z.object({ name: toolName }))),
     timestamp: z.number(),
   }),
   z.object({ role: z.literal('user'), content: said, timestamp: z.number() }),
@@ -148,7 +152,9 @@ const MessageSchema = z.discriminatedUnion('role', [
   }),
 ]);
 
-export const HistorySchema = z.object({ messages: z.array(MessageSchema) });
+export const HistorySchema = z.object({
+  messages: z.array(MessageSchema).check(z.refine(areFew)),
+});
 
 type AskedMessage = z.infer<typeof MessageSchema>;
 

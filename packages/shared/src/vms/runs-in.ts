@@ -5,7 +5,7 @@ import type { Ticket, WorkspaceRuntime } from '../chats/ticket';
 import { START_RUNTIME_WORDS } from '../chats/workspace-runtimes';
 import type { RuntimeWords } from '../chats/workspace-runtimes';
 import { repositoryName } from '../projects/project-groups';
-import { vmHolds } from './vm-holds';
+import { vmsSharing } from './vm-holds';
 import { NEW_VM } from './vm-protocol';
 import type { Vm } from './vm-protocol';
 import { VM_WORDS } from './vm-words';
@@ -23,9 +23,6 @@ export const ticketRunsInLabel = ({
   workspaceRuntime,
 }: Pick<Ticket, 'vm' | 'workspaceRuntime'>) =>
   vm ? runsInLabel(vm) : runtimeLabel(workspaceRuntime);
-
-const vmsHolding = <T extends Listed>(vms: readonly T[], folder: string | undefined) =>
-  vms.filter((vm) => folder !== undefined && !vm.clone && vmHolds(vm.folder, folder));
 
 const madeChoice = ({ folder, clone }: Listed): VmChoice => ({
   folder,
@@ -50,9 +47,8 @@ export const vmChoices = (
 ) => {
   if (!folder || !vms) return [];
 
-  const usable = vms.filter(
-    (vm) => vm.folder === folder || (!vm.clone && vmHolds(vm.folder, folder)),
-  );
+  const sharing = vmsSharing(vms, folder);
+  const usable = vms.filter((vm) => vm.folder === folder || sharing.includes(vm));
 
   // oxlint-disable-next-line visor/comments -- devvm has one VM per folder, and won't copy a repo another VM mounts
   // So a directory with a VM gets no second one, while each new worktree of it can have its own.
@@ -80,7 +76,7 @@ export const ticketRunsInChoices = (
 ): TicketRunsIn[] => [
   { id: 'host', runtime: 'host', ...START_RUNTIME_WORDS.host },
   { id: 'vm', runtime: 'vm', ...VM_WORDS.own },
-  ...withVmInUse(vmsHolding(vms, repository).map(madeChoice), vm ?? null).map(
+  ...withVmInUse((repository ? vmsSharing(vms, repository) : []).map(madeChoice), vm ?? null).map(
     ({ folder, label, description }) => ({
       id: folder,
       runtime: 'vm' as const,

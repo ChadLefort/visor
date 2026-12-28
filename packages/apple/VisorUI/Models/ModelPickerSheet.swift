@@ -118,8 +118,10 @@ struct ModelPickerSheet: View {
 
           if let useDefault { defaultModelSection(useDefault) }
 
-          if VmModels.refuses(selectedReference?.provider, inVm: inVm) {
-            Text(VmModels.refusal).cardFooter()
+          if let refusal = VmModels.refusal(
+            selectedReference, listed: app.catalog.option(for: selectedReference), inVm: inVm)
+          {
+            Text(refusal).cardFooter()
           } else if let selectedReference, let mark = app.unavailable(selectedReference) {
             ModelUnavailableNote(model: selectedReference, mark: mark)
           }

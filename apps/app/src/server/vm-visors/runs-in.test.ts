@@ -7,6 +7,7 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { makeRepo, removeRepos } from '~/server/git/repo.fixture';
+import { unreadableVm } from '~/server/vms/unreadable-vm.fixture';
 
 import { createRunsIn } from './runs-in';
 
@@ -167,4 +168,20 @@ it('takes a picked VM along to the next place, or the nearest it offers', async 
 
   expect(pickedRunsIn(await there.read(inNewWorktree), PORTAL)).toBe(NEW_VM);
   expect(pickedRunsIn(await there.read(inFolder), NEW_VM)).toBe(SITE);
+});
+
+it('starts no chat on this computer because devvm can’t read the VM it belongs in', async () => {
+  const placeFor = (unreadable: string, vm?: string) =>
+    createRunsIn({
+      hasRepository: async () => true,
+      projects: async () => [{ path: SITE, ...(vm ? { vm } : {}) }],
+      vms: unreadableVm(unreadable),
+      vmHolding: async () => undefined,
+    });
+
+  await expect(placeFor('/work', '/work').usual(inFolder)).rejects.toThrow('Fix the file');
+  await expect(placeFor('/work', '/work').ofProject(SITE)).rejects.toThrow('Fix the file');
+  await expect(placeFor(PORTAL).usual(inWorktree(PORTAL))).rejects.toThrow('Fix the file');
+
+  expect(await placeFor('/work/other').usual(inWorktree(PORTAL))).toBeUndefined();
 });

@@ -1,13 +1,15 @@
-import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
 import {
-  PASS_ON,
+  LOCKED_HINT,
   PUSH_HOOKS,
   restoreProjectHooks,
   setHooksPath,
   skipProjectHooks,
+  VISOR_HOOKS,
 } from '@visor/shared/git/project-hooks.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
@@ -39,7 +41,21 @@ const HOOKS = [
 const OWNER_PUSH = 'VISOR_OWNER_PUSH';
 const PASS_SECONDS = 60;
 
-const hookScript = (passes: string, inVm: boolean) => `#!/bin/sh
+const PASS_ON = `
+own=$(git config --type=path --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
+[ -n "$own" ] || own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+[ "$(cd "$own" 2>/dev/null && pwd -P)" != "$here" ] && [ -x "$own/$name" ] || exit 0
+
+if [ "$name" != pre-push ]; then
+  exec "$own/$name" "$@"
+elif [ -n "$input" ]; then
+  printf '%s\\n' "$input" | "$own/$name" "$@"
+else
+  "$own/$name" "$@" < /dev/null
+fi
+`;
+
+const hookScript = (passes: string, passesOn: boolean) => `#!/bin/sh
 name=$(basename "$0")
 here=$(cd "$(dirname "$0")" && pwd -P)
 
@@ -76,14 +92,14 @@ if [ "$name" = pre-push ] && ! owner_push; then
     done
   done || exit 1
 fi
-${inVm ? '' : PASS_ON}`;
+${passesOn ? PASS_ON : ''}`;
 
 export const hookGit = (worktree: string) => async (args: string[]) => {
   const result = await captureGit(['-C', worktree, ...args], { timeout: 10_000 });
 
   if (!result.ok) {
     throw new ManagedError(
-      `Visor couldn't set up the Git hooks of ${worktree}: git ${args.join(' ')} failed. ${result.stderr.trim()}`,
+      `Visor couldn't set up the Git hooks of ${worktree}: git ${args.join(' ')} failed. ${result.stderr.trim()} ${LOCKED_HINT}`,
     );
   }
 
@@ -97,23 +113,27 @@ type HookOptions = {
   inVm: boolean;
 };
 
-export const installPushHook = async (worktree: string, { passes, inVm }: HookOptions) => {
-  const git = hookGit(worktree);
-
-  const directory = join(
-    await git(['rev-parse', '--path-format=absolute', '--git-dir']),
-    PUSH_HOOKS,
-  );
-
+const writeHooks = async (directory: string, script: string) => {
   await mkdir(directory, { recursive: true });
   await Promise.all(
     HOOKS.map(async (name) => {
-      await writeFile(join(directory, name), hookScript(passes, inVm));
-      await chmod(join(directory, name), 0o755);
+      const path = join(directory, name);
+
+      if ((await readFile(path, 'utf8').catch(() => undefined)) === script) return;
+
+      await writeFileAtomic(path, script, 0o755);
     }),
   );
-  await setHooksPath(git, directory);
+};
 
+export const installPushHook = async (worktree: string, { passes, inVm }: HookOptions) => {
+  const git = hookGit(worktree);
+
+  const directory = join(dirname(passes), PUSH_HOOKS);
+
+  await writeHooks(join(directory, VISOR_HOOKS.passing), hookScript(passes, true));
+  await writeHooks(join(directory, VISOR_HOOKS.skipping), hookScript(passes, false));
+  await setHooksPath(git, join(directory, inVm ? VISOR_HOOKS.skipping : VISOR_HOOKS.passing));
   await (inVm ? skipProjectHooks : restoreProjectHooks)(git);
 };
 

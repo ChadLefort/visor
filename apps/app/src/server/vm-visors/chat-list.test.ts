@@ -50,3 +50,24 @@ it('keeps a removed chat away when the VM listed it just before', async () => {
 
   expect(await list.all()).toMatchObject([{ key: KEPT, summary: 'Said more' }]);
 });
+
+it('keeps only so many chats of one VM, and still updates those', async () => {
+  const list = await open();
+
+  const listed = Array.from({ length: 5001 }, (_, index) => ({
+    ...generalTicket,
+    key: `chat-00000000-0000-4000-8000-${index.toString(16).padStart(12, '0')}`,
+    kind: 'chat' as const,
+  }));
+
+  await list.keep(VM, listed);
+  await list.keep(
+    VM,
+    listed.map((ticket) => ({ ...ticket, summary: 'Said more' })),
+  );
+
+  const kept = await list.all();
+
+  expect(kept).toHaveLength(5000);
+  expect(kept.every(({ summary }) => summary === 'Said more')).toBe(true);
+});

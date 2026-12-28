@@ -1,7 +1,7 @@
 import type { Api, Model, ModelCost, ModelInputLimits, Provider } from '@earendil-works/pi-ai';
-import type { ModelChoice } from '@visor/shared/models/model-options';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
-import { GEMINI_IN_VMS, NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
+import { GEMINI_IN_VMS, NOT_IN_VM, PACKAGE_NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import * as z from 'zod/mini';
 
 import type { ApplicationModelState } from '~/server/models/application-models';
@@ -46,8 +46,7 @@ export type GivenProvider = z.infer<typeof GivenProviderSchema>;
 
 type OfferState = Pick<ApplicationModelState, 'whenLoaded' | 'models' | 'fromPackage'>;
 
-const FROM_PACKAGE =
-  'VMs don’t get models from a Pi package, because it could run its own tools on your computer. Pick another model.';
+const FROM_PACKAGE = `${PACKAGE_NOT_IN_VM}, because it could run its own tools on your computer. Pick another model.`;
 
 const NOT_SET_UP = 'This model isn’t set up in Visor on your computer. Pick another model.';
 
@@ -64,15 +63,32 @@ export const refusedForVm = (
     : undefined;
 };
 
-export const requireModelForVm = (
-  state: Pick<OfferState, 'fromPackage'>,
+export const requireModelForVm = async (
+  state: Pick<OfferState, 'whenLoaded' | 'fromPackage'>,
   model: ModelChoice | undefined,
 ) => {
-  requireVmModel(model);
+  if (!model) return;
 
-  const refused = model && refusedForVm(state, model);
+  requireVmModel(model);
+  await state.whenLoaded();
+
+  const refused = refusedForVm(state, model);
 
   if (refused) throw new RequestError('invalid-request', refused);
+};
+
+// oxlint-disable-next-line visor/comments -- a VM given no model starts on the first one it was given
+export const agentForVm = async (
+  state: Pick<ApplicationModelState, 'whenLoaded' | 'initialAgentSettings' | 'fromPackage'>,
+  saved?: AgentSettings,
+): Promise<AgentSettings | undefined> => {
+  await state.whenLoaded();
+
+  if (saved && !refusedForVm(state, saved)) return saved;
+
+  const usual = await state.initialAgentSettings();
+
+  return refusedForVm(state, usual) ? undefined : usual;
 };
 
 type Offered = { unknown?: true; subscription: boolean; models: readonly Model<Api>[] };

@@ -183,7 +183,7 @@ export const ModelField: FC<ModelFieldProps> = ({
 }) => {
   const { catalog, registered, selected } = useCatalogModel(value ?? undefined);
   const marks = useModelMarks();
-  const refused = refusedInVm(value, inVm);
+  const refused = refusedInVm(registered ?? value, inVm);
   const levels = registered?.thinkingLevels ?? [];
 
   return (

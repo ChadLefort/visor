@@ -12,6 +12,8 @@ export const NOT_IN_VMS: readonly string[] = Object.keys(SAME_MODELS);
 
 export const NOT_IN_VM = 'Antigravity isn’t available in VMs yet';
 
+export const PACKAGE_NOT_IN_VM = 'VMs don’t get models from a Pi package';
+
 export const GEMINI_IN_VMS = 'Gemini works in VMs with a Google API key.';
 
 export const REPLACED_BY = {
@@ -22,8 +24,15 @@ export const REPLACED_BY = {
 export const leftOutOfVm = (member: string, modelId: string) =>
   `${member} on ${modelId} left out, because ${NOT_IN_VM}`;
 
-export const runsInVm = ({ provider, notInVm }: { provider: string; notInVm?: boolean }) =>
-  !notInVm && !NOT_IN_VMS.includes(provider);
+type Asked = { provider: string; notInVm?: boolean };
+
+export const refusalInVm = ({ provider, notInVm }: Asked) => {
+  if (NOT_IN_VMS.includes(provider)) return NOT_IN_VM;
+
+  return notInVm ? PACKAGE_NOT_IN_VM : undefined;
+};
+
+export const runsInVm = (model: Asked) => refusalInVm(model) === undefined;
 
 export const sameModelIn = ({ provider, modelId }: Pick<ModelChoice, 'provider' | 'modelId'>) => {
   const other = Object.hasOwn(SAME_MODELS, provider) ? SAME_MODELS[provider] : undefined;

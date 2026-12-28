@@ -5,10 +5,17 @@ import type {
   Api,
   AssistantMessage,
   AssistantMessageEvent,
+  Message,
   Model,
   Models,
   SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
+import { calculateCost } from '@earendil-works/pi-ai/models';
+import {
+  calculateContextTokens,
+  estimateContextTokens,
+  estimateMessageTokens,
+} from '@earendil-works/pi-ai/utils/estimate';
 import { getLogger } from '@logtape/logtape';
 import { maskSecrets } from '@visor/shared/secret-text';
 
@@ -60,8 +67,16 @@ const ADDRESSES = [
   /(?<=\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT) )\S+/g,
 ];
 
+const REASON_LENGTH = 2000;
+
+const cutAtWord = (text: string) =>
+  text.length > REASON_LENGTH ? `${text.slice(0, REASON_LENGTH).replace(/\S+$/, '')}…` : text;
+
 const withoutPrivate = (text: string) =>
-  ADDRESSES.reduce((left, address) => left.replace(address, '[address]'), maskSecrets(text));
+  ADDRESSES.reduce(
+    (left, address) => left.replace(address, '[address]'),
+    maskSecrets(cutAtWord(text)),
+  );
 
 // oxlint-disable-next-line visor/comments -- pi-ai puts stack traces and addresses in an error's diagnostics
 const finished = ({
@@ -140,6 +155,23 @@ const sentAs = (event: AssistantMessageEvent): Sent | undefined => {
   }
 };
 
+// oxlint-disable-next-line visor/comments -- OpenAI reports what a reply used only in its last event
+const usedBy = (
+  model: Model<Api>,
+  messages: Message[],
+  message: AssistantMessage,
+): AssistantMessage => {
+  if (calculateContextTokens(message.usage) || !message.content.length) return message;
+
+  const input = estimateContextTokens(messages).tokens;
+  const output = estimateMessageTokens(message);
+  const usage = { ...noUsage(), input, output, totalTokens: input + output };
+
+  calculateCost(model, usage);
+
+  return { ...message, usage };
+};
+
 export type RunCall = {
   models: Models;
   offered: (model: ModelCall['call']['model']) => Promise<Offer>;
@@ -162,6 +194,7 @@ export const runCall = (
   { models, offered, counted, signal, pingMs = PING_MS }: RunCall,
 ) => {
   const stop = new AbortController();
+  const over = AbortSignal.any([signal, stop.signal]);
   const { promise: ended, resolve: end } = Promise.withResolvers<void>();
 
   const run = async (send: (event: Sent) => void) => {
@@ -170,16 +203,13 @@ export const runCall = (
     if ('refused' in offer) return send(refusal(offer.refused));
 
     const { model } = offer;
+    const messages = historyFor(asked.call.context, model);
 
-    const events = models.streamSimple(
-      model,
-      { messages: historyFor(asked.call.context, model) },
-      optionsFor(vm, asked, model, AbortSignal.any([signal, stop.signal])),
-    );
+    const events = models.streamSimple(model, { messages }, optionsFor(vm, asked, model, over));
 
     for await (const event of events) {
       if (event.type === 'done') await counted(model, event.message);
-      else if (event.type === 'error') await counted(model, event.error);
+      else if (event.type === 'error') await counted(model, usedBy(model, messages, event.error));
 
       const sent = sentAs(event);
 
@@ -190,7 +220,7 @@ export const runCall = (
   const reply = new ReadableStream<Uint8Array>({
     start: (controller) => {
       const write = (text: string) => {
-        if (!stop.signal.aborted) controller.enqueue(encoder.encode(text));
+        if (!over.aborted) controller.enqueue(encoder.encode(text));
       };
 
       const send = (event: Sent) => write(`data: ${JSON.stringify(event)}\n\n`);

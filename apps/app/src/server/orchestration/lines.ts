@@ -10,28 +10,30 @@ import {
   workflowLookup,
 } from '@visor/shared/workflow/workflow-config';
 
-import { requireVmModel } from '~/server/vm-visors/require-model';
-
 import type { Peers } from './remote-runs';
 
 export type LineChecks = {
   settings: Pick<SettingsValues, 'workflow' | 'workflows' | 'orchestrator'>;
   projects: readonly string[];
   checkModel: (model: ModelChoice) => Promise<unknown>;
+  requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   peers: Pick<Peers, 'other' | 'identity'>;
   repository?: string;
 };
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
-const remoteProblem = async (line: SplitLine, { peers, repository }: LineChecks) => {
+const remoteProblem = async (
+  line: SplitLine,
+  { peers, repository, requireModelForVm }: LineChecks,
+) => {
   if (!line.instance) return undefined;
 
   if (!peers.other(line.instance)) {
     return `${line.instance} isn't another instance or VM you can use. Leave it out to run the part here.`;
   }
 
-  if (vmAt(line.instance)) requireVmModel(line.model);
+  if (vmAt(line.instance)) await requireModelForVm(line.model);
 
   const project = line.project ?? repository;
 

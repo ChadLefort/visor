@@ -48,7 +48,7 @@ export const useNewChatAgent = (value: AgentSettings | undefined, inVm: boolean)
     model,
     ...offeredModels(catalog.data, inVm),
     marks,
-    unavailable: refusedInVm(settings, inVm) ?? unavailable,
+    unavailable: refusedInVm(model ?? settings, inVm) ?? unavailable,
   };
 };
 

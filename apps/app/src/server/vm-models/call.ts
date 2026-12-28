@@ -2,6 +2,7 @@ import { CACHE_RETENTIONS, THINKING_LEVELS } from '@earendil-works/pi-ai/provide
 import * as z from 'zod/mini';
 
 import { HistorySchema } from './history';
+import { hasFewValues } from './limits';
 
 export const CALL_BYTES = 64 * 1024 * 1024;
 
@@ -11,7 +12,7 @@ export const PING = ': waiting\n\n';
 
 const budget = z.optional(z.int().check(z.positive()));
 
-export const ModelCallSchema = z.object({
+const CallSchema = z.object({
   chat: z.optional(z.string().check(z.maxLength(200))),
   fast: z.boolean(),
   call: z.object({
@@ -29,6 +30,8 @@ export const ModelCallSchema = z.object({
     }),
   }),
 });
+
+export const ModelCallSchema = z.pipe(z.unknown().check(z.refine(hasFewValues)), CallSchema);
 
 export type ModelCall = z.infer<typeof ModelCallSchema>;
 

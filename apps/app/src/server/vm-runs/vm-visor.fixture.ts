@@ -48,7 +48,11 @@ export const openVmVisor = async (
       address,
       { orchestrator: false, workflows: [MAC_FLOW] },
       agent,
-      { linked: false, storage, ...(relays ? {} : { givenModels: { providers: [] } }) },
+      {
+        linked: false,
+        storage,
+        ...(relays ? { modelOptions: {} } : { givenModels: { providers: [] } }),
+      },
     ).finally(() => {
       delete process.env.VISOR_VM_FOLDER;
     });
@@ -73,12 +77,8 @@ export const openVmVisor = async (
     if (path === GUEST_MODELS_PATH && !relays) return Response.json({ ok: true });
 
     const text = textOf(init?.body);
-    const streamed = init?.body instanceof ReadableStream ? init.body : undefined;
 
-    const body =
-      typeof text === 'string'
-        ? text.replaceAll(folder, inside)
-        : (streamed?.pipeThrough(new TransformStream(), { signal: tunnel.signal }) ?? init?.body);
+    const body = typeof text === 'string' ? text.replaceAll(folder, inside) : init?.body;
 
     sent.push({ path, text: typeof text === 'string' ? text : '' });
 
@@ -94,7 +94,7 @@ export const openVmVisor = async (
     if (type.includes('event-stream')) {
       return new Response(
         response.body
-          ?.pipeThrough(new TextDecoderStream())
+          ?.pipeThrough(new TextDecoderStream(), { signal: tunnel.signal })
           .pipeThrough(
             new TransformStream<string, string>({
               transform: (chunk, controller) => controller.enqueue(outward(chunk)),

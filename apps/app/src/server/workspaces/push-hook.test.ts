@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
-import { chmod, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, cp, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -76,8 +76,8 @@ const setup = async () => {
 
 // oxlint-disable-next-line visor/comments -- Git's pre-push stdin format
 // Git resolves however a push was spelled into one stdin line per ref before pre-push runs.
-const prePush = ({ source, worktree }: { source: string; worktree: string }, lines: string[]) => {
-  const hook = join(source, '.git', 'worktrees', 'PROJ-1-fix', PUSH_HOOKS, 'pre-push');
+const prePush = ({ passes, worktree }: { passes: string; worktree: string }, lines: string[]) => {
+  const hook = join(passes, '..', PUSH_HOOKS, 'passing', 'pre-push');
 
   const result = Bun.spawnSync([hook, 'origin', '../remote.git'], {
     cwd: worktree,
@@ -353,4 +353,60 @@ test('checkouts, merges, rebases and cherry-picks skip the hooks too in a VM', a
   }
 
   expect(await Bun.file(ran).exists()).toBe(false);
+});
+
+test('preparing a worktree again leaves a hook that its owner turned off, off', async () => {
+  const repository = await setup();
+  const { source, worktree, passes } = repository;
+
+  await PLACES["a hook Git's config names"]?.(repository);
+  git(source, 'config', 'extensions.worktreeConfig', 'true');
+  git(worktree, 'config', '--worktree', 'hook.My.Lint.enabled', 'false');
+
+  for (const inVm of [false, true, false]) {
+    await installPushHook(worktree, { passes, inVm });
+    expect(await commits(repository)).toBe(false);
+  }
+});
+
+test('Visor’s own hooks are outside the repository, where no VM can change them', async () => {
+  const { source, worktree, passes } = await setup();
+
+  for (const inVm of [false, true]) {
+    await installPushHook(worktree, { passes, inVm });
+
+    const path = git(worktree, 'config', 'core.hooksPath').output.trim();
+
+    expect(path).toStartWith(join(passes, '..', PUSH_HOOKS));
+    expect(path).not.toStartWith(source);
+  }
+});
+
+test('a hook file is replaced whole, so one that Git has open keeps its text', async () => {
+  const { worktree, passes } = await setup();
+  const hook = join(passes, '..', PUSH_HOOKS, 'passing', 'pre-push');
+
+  await Bun.write(hook, 'an older Visor’s');
+
+  const running = await open(hook);
+
+  await installPushHook(worktree, { passes, inVm: false });
+  expect(await running.readFile('utf8')).toBe('an older Visor’s');
+  await running.close();
+  expect(await readFile(hook, 'utf8')).toStartWith('#!/bin/sh');
+});
+
+test('a worktree of Visor 0.3.0 stops using hooks in its Git directory, which a VM can change', async () => {
+  const repository = await setup();
+  const { source, worktree, passes } = repository;
+  const old = join(source, '.git', 'worktrees', 'PROJ-1-fix', PUSH_HOOKS);
+
+  git(source, 'config', 'extensions.worktreeConfig', 'true');
+  git(worktree, 'config', '--worktree', 'core.hooksPath', old);
+  await Bun.write(join(old, 'pre-commit'), `#!/bin/sh\necho changed >> "${repository.ran}"\n`);
+  await chmod(join(old, 'pre-commit'), 0o755);
+  expect(await commits(repository)).toBe(true);
+
+  await installPushHook(worktree, { passes, inVm: true });
+  expect(await commits(repository)).toBe(false);
 });

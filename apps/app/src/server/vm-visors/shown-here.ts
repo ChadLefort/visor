@@ -9,6 +9,8 @@ import * as z from 'zod/mini';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
 import type { OutsideSide } from '~/server/vm-outside/side';
 
+import { ANSWER_BYTES } from './answers';
+
 export type ReadUsage = (selection: ProviderUsageSelection) => ProviderUsageSnapshot;
 
 const AgentSchema = z.looseObject({
@@ -172,6 +174,7 @@ export const eventsShownHere = (
   const parsed = new TransformStream<string, string>({
     start: (controller) => {
       parser = createParser({
+        maxBufferSize: ANSWER_BYTES,
         onEvent: ({ event = 'message', id, data }) =>
           controller.enqueue(
             `event: ${event}\n${id === undefined ? '' : `id: ${id}\n`}data: ${data && shown(data)}\n\n`,

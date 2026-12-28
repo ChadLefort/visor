@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
-import { DEVVM_MISSING, VmSchema } from '@visor/shared/vms/vm-protocol';
+import { DEVVM_MISSING, UNREADABLE_VM, VmSchema } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmDesktop, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
@@ -92,15 +92,17 @@ export const tellingWarnings =
     return ran;
   };
 
-const devvm = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
+const runWhole = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
   const { stdout, output, exitCode } = await run('devvm', args, { cwd, input });
 
   if (exitCode !== 0) {
     throw new VmError(`devvm failed: ${redact(messageIn(output), input ? [input.trim()] : [])}`);
   }
 
-  return stdout;
+  return { stdout, output };
 };
+
+const devvm = async (...asked: Parameters<typeof runWhole>) => (await runWhole(...asked)).stdout;
 
 const OLDEST = '0.2.2';
 
@@ -128,24 +130,63 @@ const DevvmListSchema = z.object({
   ),
 });
 
+const NAME_LENGTH = 20;
+
+// oxlint-disable-next-line visor/comments -- how devvm 0.2.2 names a VM: the folder's name, then the start of its path's SHA-1. One that moved keeps its name, and a path's second VM hashes a number too
+const looksLikeVmOf = (name: string, folder: string) => {
+  const [, named, hash] = /^devvm-(.+)-([0-9a-f]{14})$/.exec(name) ?? [];
+
+  const words = basename(folder)
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/g, '-')
+    .replace(/^-/, '');
+
+  return (
+    hash === createHash('sha1').update(folder).digest('hex').slice(0, 14) ||
+    named === words.slice(0, NAME_LENGTH).replace(/-$/, '')
+  );
+};
+
+// oxlint-disable-next-line visor/comments -- devvm warns of a state file it can't read, vms/<hash>/vm.json, and says nothing of a VM it didn't finish making
+const unreadableWarning = (name: string, output: string) => {
+  const file = `/${name.slice(name.lastIndexOf('-') + 1)}/vm.json`;
+
+  return messagesIn(output).find((message) => message.includes(file));
+};
+
+const realFolder = (folder: string) => realpath(folder).catch(() => folder);
+
+export type ListOptions = { whole?: boolean; folders?: readonly string[] };
+
 export const listVms = async (
   run: DevvmRun = runDevvm,
-  { whole = false }: { whole?: boolean } = {},
+  { whole = false, folders = [] }: ListOptions = {},
 ): Promise<Vm[]> => {
   await requireVersion(run);
 
-  const { vms } = DevvmListSchema.parse(JSON.parse(await devvm(['ls', '--json'], run)));
+  const { stdout, output } = await runWhole(['ls', '--json'], run);
+  const { vms } = DevvmListSchema.parse(JSON.parse(stdout));
 
   // oxlint-disable-next-line visor/comments -- devvm lists a VM it didn't finish making, or whose state it can't read, with its name and status alone
   // Without its folder, nothing in Visor can use such a VM.
-  const lost = vms.find(({ folder }) => folder === '');
+  const lost = vms.filter(({ folder }) => folder === '');
 
-  if (whole && lost) {
-    throw new VmError(`devvm doesn't say which folder ${lost.name} belongs to.`);
+  for (const folder of await Promise.all(folders.map(realFolder))) {
+    if (vms.some((vm) => vm.folder === folder)) continue;
+
+    for (const { name } of lost) {
+      const warning = looksLikeVmOf(name, folder) && unreadableWarning(name, output);
+
+      if (warning) {
+        throw new VmError(
+          `${UNREADABLE_VM} ${name}, which looks like the VM of ${folder}, so Visor leaves it alone. ${redact(warning)}`,
+        );
+      }
+    }
   }
 
   return vms
-    .filter(({ folder }) => folder !== '')
+    .filter(({ folder }) => whole || folder !== '')
     .map((vm) =>
       VmSchema.parse({
         name: vm.name,
@@ -163,9 +204,9 @@ export const listVms = async (
 // oxlint-disable-next-line visor/comments -- devvm records real paths
 // devvm records a folder's real path, so /tmp on macOS is /private/tmp.
 export const findVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  const real = await realpath(folder).catch(() => folder);
+  const real = await realFolder(folder);
 
-  return (await listVms(run)).find((vm) => vm.folder === real);
+  return (await listVms(run, { folders: [real] })).find((vm) => vm.folder === real);
 };
 
 export const requireVm = async (folder: string, run: DevvmRun = runDevvm) => {
@@ -402,19 +443,20 @@ const giveLogin = async (vm: Vm, { host, variable, value }: VmLogin, run: DevvmR
   const sentTo = ['--host', host, '--env', variable, '--method', 'GET,HEAD'];
   const set = ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'];
 
-  const refused = await devvm(set, run, undefined, `${value}\n`).then(
-    () => undefined,
-    (error: unknown) => {
-      if (error instanceof VmError) return error.message;
+  try {
+    await devvm(set, run, undefined, `${value}\n`);
+    await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
 
-      throw error;
-    },
-  );
+    return undefined;
+  } catch (error) {
+    if (error instanceof VmError) return error.message;
 
-  if (refused === undefined) await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
-
-  return refused;
+    throw error;
+  }
 };
+
+const giveItYourself = (folder: string) =>
+  `Its files can be changed from inside the VM, so Visor doesn't give it a new login by itself. If you want it to have this one, run visor vm logins ${singleQuote(JSON.stringify({ folder }))}`;
 
 const HELD = /^(\w+)=(devvm-proxy-managed-\S+)$/gm;
 
@@ -429,6 +471,7 @@ const HELD = /^(\w+)=(devvm-proxy-managed-\S+)$/gm;
 export const giveVmLogins = async (
   folder: string,
   logins: readonly VmLogin[],
+  { renews = false }: { renews?: boolean } = {},
   run: DevvmRun = runDevvm,
 ) => {
   const refused = new Map<string, string>();
@@ -438,10 +481,18 @@ export const giveVmLogins = async (
   const vm = await requireVm(folder, run);
   const saved = await secretsIn(run);
 
+  const uses = ({ name: user }: Vm, secret: string) =>
+    saved.some(({ name, used_by }) => name === secret && used_by.includes(user));
+
   for (const login of logins) {
     const { variable } = login;
 
     if (saved.some(({ name, env }) => env === variable && name !== loginName(variable))) continue;
+
+    if (renews && !uses(vm, loginName(variable))) {
+      refused.set(variable, giveItYourself(vm.folder));
+      continue;
+    }
 
     const why = await giveLogin(vm, login, run);
 
@@ -461,6 +512,18 @@ export const giveVmLogins = async (
 };
 
 const UNFETCHED = 'Run devvm clone fetch first';
+
+const UNCOMMITTED = 'loses the uncommitted changes';
+
+const whyKept = (error: unknown, folder: string) => {
+  if (String(error).includes(UNFETCHED)) {
+    return 'This VM has commits that aren’t on this computer yet. Bring them back first.';
+  }
+
+  return String(error).includes(UNCOMMITTED)
+    ? `This VM has changes that aren’t committed. Commit or discard them first, or run devvm rm in ${folder} to delete them with the VM.`
+    : undefined;
+};
 
 // oxlint-disable-next-line visor/comments -- what devvm rm does on its own
 /** devvm saves the history of a VM's coding agents here first, unless that's switched off. */
@@ -482,11 +545,9 @@ export const removeVm = async (
   const flags = ['--force', ...(savesHistory ? [] : ['--no-export'])];
 
   await onVm('rm', folder, run, flags).catch((error: unknown) => {
-    if (!String(error).includes(UNFETCHED)) throw error;
+    const kept = whyKept(error, vm.folder);
 
-    throw new VmError(
-      'This VM has commits that aren’t on this computer yet. Bring them back first.',
-    );
+    throw kept ? new VmError(kept) : error;
   });
 
   await forgetUnusedLogins(run).catch((error: unknown) => {

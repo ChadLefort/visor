@@ -113,6 +113,13 @@ struct RfbProtocolTests {
     #expect(parsedCut.consumed == cut.count)
   }
 
+  @Test("Refuses clipboard text that never ends instead of waiting for it")
+  func refusesLongClipboard() {
+    #expect(throws: RfbError.clipboardTooLong) {
+      try RfbProtocol.parseServerMessage(from: Data([3, 0, 0, 0, 0xff, 0xff, 0xff, 0xff]))
+    }
+  }
+
   @Test("Applies Raw and overlapping CopyRect updates to VncFramebuffer")
   func framebufferRawAndOverlappingCopyRect() {
     var fb = VncFramebuffer(width: 4, height: 3)

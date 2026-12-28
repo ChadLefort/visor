@@ -10,12 +10,18 @@ export const VENDOR_KEY =
  * plain template, with `$1` for the first group, so the iPhone app can run the same rules.
  */
 export const SECRET_PATTERNS: readonly { pattern: RegExp; replacement: string }[] = [
-  { pattern: new RegExp(JWT, 'g'), replacement: '[JWT REDACTED]' },
+  {
+    pattern: new RegExp(
+      String.raw`(?<![a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\.)([a-zA-Z0-9_-]*?)${JWT.source}`,
+      'g',
+    ),
+    replacement: '$1[JWT REDACTED]',
+  },
   { pattern: /\b(Bearer|Basic|token)\s+[\w.~+/=-]{8,}/gi, replacement: `$1 ${REDACTED}` },
   { pattern: new RegExp(VENDOR_KEY, 'g'), replacement: REDACTED },
   {
     pattern:
-      /\b([\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi,
+      /(?<![\w-])([\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi,
     replacement: `$1${REDACTED}`,
   },
 ];

@@ -11,6 +11,7 @@ import { leftOutOfVm, REPLACED_BY, runsInVm } from '@visor/shared/vms/vm-models'
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { replacedInVm } from '~/server/vm-models/replaced';
+import type { listVms } from '~/server/vms/vm-cli';
 import { definitionScope } from '~/server/workflow/definition-catalog';
 import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -32,6 +33,7 @@ export type CouncilDependencies = FeatureContext & {
   folders: CouncilDirectories;
   patches: string;
   pushPasses: string;
+  vms: typeof listVms;
   profileAgents: string;
   models: () => Promise<Models>;
   inVm: boolean;

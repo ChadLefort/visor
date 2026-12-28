@@ -7,7 +7,6 @@ import { vmAt } from '@visor/shared/link/vm-address';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { runsInVm } from '@visor/shared/vms/vm-models';
 import type { EditSplit, SplitLine } from '@visor/shared/workflow/orchestration';
 import { chatRunWorkflows } from '@visor/shared/workflow/orchestration';
 import {
@@ -57,6 +56,7 @@ export type SplitDependencies = FeatureContext & {
   readSettings: () => Promise<SettingsValues>;
   projectDirectories: () => Promise<string[]>;
   checkModel: (model: ModelChoice) => Promise<unknown>;
+  requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   agentFor: (model: ModelChoice) => Promise<AgentSettings>;
   startChat: StartChat;
   forgetAnswers?: (repository: string) => void;
@@ -109,6 +109,7 @@ const checkSplitLines = async (
       settings: await dependencies.readSettings(),
       projects: await dependencies.projectDirectories(),
       checkModel: dependencies.checkModel,
+      requireModelForVm: dependencies.requireModelForVm,
       peers: dependencies.peers,
       ...(item.sourceRepo ? { repository: item.sourceRepo } : {}),
     },
@@ -327,8 +328,17 @@ export const recordLine = async (dependencies: SplitDependencies, key: string, l
   }, dependencies.context);
 };
 
-const runsThere = ({ instance }: StoredRun, model: { provider: string }) =>
-  !instance || !vmAt(instance.url) || runsInVm(model);
+const runsThere = (
+  { requireModelForVm }: SplitDependencies,
+  { instance }: StoredRun,
+  model: ModelChoice,
+) =>
+  !instance ||
+  !vmAt(instance.url) ||
+  requireModelForVm(model).then(
+    () => true,
+    () => false,
+  );
 
 export const modelOf = async (
   dependencies: SplitDependencies,
@@ -341,7 +351,7 @@ export const modelOf = async (
     .harness()
     .snapshot(AgentDoc, conversation.id, dependencies.context);
 
-  if (!agent?.model || !runsThere(run, agent.model)) return undefined;
+  if (!agent?.model || !(await runsThere(dependencies, run, agent.model))) return undefined;
 
   return {
     provider: agent.model.provider,

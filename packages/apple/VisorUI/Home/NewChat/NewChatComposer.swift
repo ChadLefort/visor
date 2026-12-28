@@ -447,7 +447,7 @@ struct NewChatComposer: View {
       return
     }
 
-    if VmModels.refuses(agent?.provider, inVm: vm != nil) {
+    if VmModels.refusal(agent?.reference, listed: current, inVm: vm != nil) != nil {
       picking = true
 
       return

@@ -8,9 +8,8 @@ import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import { findGitDir } from '../managed/git-dir';
 import { removeRoutes } from '../managed/proxy/proxy';
 import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
-import { forgetLostSetup, markSetup, removeVmOf } from '../managed/vms/vm-workspace';
+import { createVmOf, forgetLostSetup, markSetup, removeVmOf } from '../managed/vms/vm-workspace';
 import {
-  createVm,
   fetchClone,
   listVms,
   openPortRange,
@@ -32,9 +31,23 @@ const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests
 
 const run = tellingWarnings(warn);
 
+const giveLogins = async (folder: string, renews = false) => {
+  const logins = await registryLoginsOf(folder);
+
+  for (const refused of await giveRegistryLogins(folder, logins, { renews }, run)) warn(refused);
+};
+
 const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
-  list: ({ whole }) => listVms(run, { whole }),
-  create: (input) => createVm(input, {}, run),
+  list: (asked) => listVms(run, asked),
+  create: async (input) => {
+    const made = await createVmOf(input, run);
+
+    await giveLogins(made.folder).catch((error: unknown) => {
+      warn(`Couldn't give the VM your registry logins: ${String(error)}`);
+    });
+
+    return made;
+  },
   start: ({ folder }) => startVm(folder, run),
   stop: ({ folder }) => stopVm(folder, run),
   restart: ({ folder }) => restartVm(folder, run),
@@ -43,7 +56,7 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
 
     if (!clone && !confirmed) {
       throw new VmError(
-        `${VM_WORDS.rebuild.goes} ${VM_WORDS.rebuild.stays} Add "confirmed":true to go ahead.`,
+        `${VM_WORDS.rebuild.goes} ${VM_WORDS.rebuild.stays} To go ahead, update the Visor app you pressed Rebuild in, then press it again. In a terminal, add "confirmed":true.`,
       );
     }
 
@@ -66,10 +79,8 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
   },
   fetch: ({ folder }) => fetchClone(folder, run),
   ports: ({ folder, portRange }) => openPortRange(folder, portRange, run),
-  logins: async ({ folder }) => {
-    for (const refused of await giveRegistryLogins(folder, await registryLoginsOf(folder), run)) {
-      warn(refused);
-    }
+  logins: async ({ folder, renews }) => {
+    await giveLogins(folder, renews && !(await requireVm(folder, run)).clone);
 
     return { given: true };
   },

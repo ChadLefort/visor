@@ -19,8 +19,8 @@ struct MacModelField: View {
         VStack(alignment: .leading, spacing: Space.xs) {
           label("Model")
           picker(option)
-          if VmModels.refuses(model?.provider, inVm: inVm) {
-            Text(VmModels.refusal).font(.desk(.caption)).foregroundStyle(Palette.red)
+          if let refusal = VmModels.refusal(model?.reference, listed: option, inVm: inVm) {
+            Text(refusal).font(.desk(.caption)).foregroundStyle(Palette.red)
           } else if let text = model == nil ? fallback : chosen {
             note(text)
           }

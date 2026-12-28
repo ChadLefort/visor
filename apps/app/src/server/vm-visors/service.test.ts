@@ -23,6 +23,7 @@ import type { Unsaved } from '~/server/repositories/unsaved';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
+import { refusedForVm, requireModelForVm } from '~/server/vm-models/offers';
 import type { GivenModels } from '~/server/vm-models/offers';
 import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 
@@ -167,6 +168,11 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     packaged?: string[];
   } = { models: GIVEN_MODELS };
 
+  const modelState = {
+    whenLoaded: async () => {},
+    fromPackage: (provider: string) => given.packaged?.includes(provider) === true,
+  };
+
   const openVisors = () =>
     createVmVisors({
       profile,
@@ -187,15 +193,8 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
 
             return given.usual;
           },
-          refused: ({ provider }) =>
-            given.packaged?.includes(provider)
-              ? 'VMs don’t get models from a Pi package.'
-              : undefined,
-          requireRunnable: (model) => {
-            if (model && given.packaged?.includes(model.provider)) {
-              throw new RequestError('invalid-request', 'VMs don’t get models from a Pi package.');
-            }
-          },
+          refused: (model) => refusedForVm(modelState, model),
+          requireRunnable: (model) => requireModelForVm(modelState, model),
           watch: (changed) => {
             modelsChanging.add(changed);
 
@@ -377,8 +376,11 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     for (const changed of modelsChanging) changed();
   };
 
+  const signsInElsewhere = (models: GivenModels) => Object.assign(given, { models });
+
   return {
     givesModels,
+    signsInElsewhere,
     startByHand,
     linked,
     own,
@@ -528,6 +530,22 @@ it('gives the VM this computer’s models and default before a chat, and again w
   expect(saved()[0]?.body).toMatchObject({
     settings: { provider: 'openai-codex', model: 'gpt-6-luna', thinkingLevel: 'high' },
   });
+});
+
+it('gives the models again before a message, after a sign-in this Visor didn’t see', async () => {
+  const { visors, sent, signsInElsewhere } = await setup();
+
+  await begin(visors, start('claude-opus-5-6'));
+  await eventually(() => sent.some(({ path }) => path === '/api/events'));
+  signsInElsewhere({ providers: [] });
+  await visors.forward(post(`/api/tickets/${KEY}/messages`, { content: 'Go on' }), KEY);
+
+  const paths = sent.map(({ path }) => path);
+
+  expect(sent.findLast(({ path }) => path === GUEST_MODELS_PATH)?.body).toEqual({ providers: [] });
+  expect(paths.lastIndexOf(GUEST_MODELS_PATH)).toBeLessThan(
+    paths.indexOf(`/api/tickets/${KEY}/messages`),
+  );
 });
 
 it('leaves the VM’s default model alone while this computer can’t tell its own', async () => {
@@ -1628,6 +1646,36 @@ it('copies the files sent with a message into the VM, and no other file', async 
 
   await visors.forward(removing(KEY), KEY);
   expect(uploads.file(COPY.id)).toBeUndefined();
+});
+
+it('knows a chat as soon as its VM has it, before the rest of its start', async () => {
+  const { visors, uploads } = await setup((path) =>
+    path.startsWith('/api/uploads')
+      ? Response.json({
+          id: 'b'.repeat(32),
+          name: 'notes.txt',
+          size: 5,
+          path: '/uploads/notes.txt',
+        })
+      : undefined,
+  );
+
+  const file = await uploads.save({ name: 'notes.txt', body: 'hello' });
+  const { rename } = uploads;
+  const known: (string | undefined)[] = [];
+
+  uploads.rename = async (...files) => {
+    known.push(await visors.vmOf(KEY));
+
+    return rename(...files);
+  };
+
+  const { vm } = await begin(visors, {
+    ...start('default'),
+    content: withFiles('Read it', [file]),
+  });
+
+  expect(known).toEqual([vm]);
 });
 
 it('copies the files of a linked chat’s messages too, and leaves the asking chat’s own', async () => {

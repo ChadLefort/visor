@@ -265,45 +265,57 @@ it('a chat runs where the server says unless another place is picked for it', as
   expect(untouched.bodies[0]).not.toHaveProperty('vm');
 });
 
-it("offers every model but Antigravity's for a chat in a VM, and won't send one on that", async () => {
-  const gemini = { ...luna, provider: 'antigravity', id: 'gemini-4', name: 'Gemini 4' };
+it.each([
+  ['Antigravity', { provider: 'antigravity' }, 'Antigravity isn’t available in VMs yet.'],
+  [
+    'a Pi package',
+    { provider: 'packaged', notInVm: true },
+    'VMs don’t get models from a Pi package.',
+  ],
+])(
+  "won't send a chat in a VM on a default model from %s, and doesn't offer it",
+  async (_, from, reason) => {
+    const gemini = { ...luna, ...from, id: 'gemini-4', name: 'Gemini 4' };
 
-  const models = (path: string) => {
-    if (path === '/api/models/available') {
-      return Response.json({
-        models: [gemini, luna],
-        runnable: ['antigravity/gemini-4', 'openai-codex/gpt-6-luna'],
-        availability: 'available',
-        workspace: { path: null, branch: null },
-      });
-    }
+    const models = (path: string) => {
+      if (path === '/api/models/available') {
+        return Response.json({
+          models: [gemini, luna],
+          runnable: [`${gemini.provider}/gemini-4`, 'openai-codex/gpt-6-luna'],
+          availability: 'available',
+          workspace: { path: null, branch: null },
+        });
+      }
 
-    return path === '/api/chat-agent'
-      ? Response.json({
-          settings: { provider: gemini.provider, modelId: gemini.id, thinkingLevel: 'high' },
-          usage: { state: 'unavailable', account: null },
-        })
-      : undefined;
-  };
+      return path === '/api/chat-agent'
+        ? Response.json({
+            settings: { provider: gemini.provider, modelId: gemini.id, thinkingLevel: 'high' },
+            usage: { state: 'unavailable', account: null },
+          })
+        : undefined;
+    };
 
-  const page = await open({ project: bookshop, answerModels: models, answerApi: inRepos });
+    const page = await open({ project: bookshop, answerModels: models, answerApi: inRepos });
 
-  await page.user.click(await screen.findByRole('button', { name: 'Pick another model to send' }));
+    await page.user.click(
+      await screen.findByRole('button', { name: 'Pick another model to send' }),
+    );
 
-  const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog');
 
-  expect(dialog.querySelector('.model-picker-alert')?.textContent).toContain(
-    'Gemini 4 is unavailableAntigravity isn’t available in VMs yet.',
-  );
-  expect(within(dialog).queryByRole('row', { name: /Gemini 4/ })).toBeNull();
-  await page.user.click(within(dialog).getByRole('row', { name: /GPT-6 Luna/ }));
-  await page.send();
-  expect(page.bodies).toEqual([
-    expect.objectContaining({
-      agent: expect.objectContaining({ provider: 'openai-codex', modelId: 'gpt-6-luna' }),
-    }),
-  ]);
-});
+    expect(dialog.querySelector('.model-picker-alert')?.textContent).toContain(
+      `Gemini 4 is unavailable${reason}`,
+    );
+    expect(within(dialog).queryByRole('row', { name: /Gemini 4/ })).toBeNull();
+    await page.user.click(within(dialog).getByRole('row', { name: /GPT-6 Luna/ }));
+    await page.send();
+    expect(page.bodies).toEqual([
+      expect.objectContaining({
+        agent: expect.objectContaining({ provider: 'openai-codex', modelId: 'gpt-6-luna' }),
+      }),
+    ]);
+  },
+);
 
 it('offers no place to run while there is only this computer', async () => {
   await open({ project: bookshop, answerApi: runsIn(() => ({ vm: null, choices: [] })) });

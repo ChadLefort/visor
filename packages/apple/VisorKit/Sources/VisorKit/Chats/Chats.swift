@@ -136,6 +136,8 @@ public struct AgentSettings: Codable, Sendable, Hashable {
     self.thinkingLevel = thinkingLevel
     self.fast = fast
   }
+
+  public var reference: ModelReference { ModelReference(provider: provider, modelId: modelId) }
 }
 
 private struct OutgoingMessage: Encodable {

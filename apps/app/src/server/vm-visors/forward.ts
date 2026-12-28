@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { parseBody, securityHeaders } from '~/lib/http/response.server';
 
+import { textOf } from './answers';
 import type { VmFiles } from './files';
 import type { Guest, GuestRequest } from './guest';
 import { asShownHere, eventsShownHere } from './shown-here';
@@ -130,7 +131,7 @@ export const passToVm = async (
 
   const body =
     type === 'application/json'
-      ? shown(await response.text())
+      ? shown(await textOf(response.body))
       : type === 'text/event-stream' && response.body
         ? eventsShownHere(response.body, shown)
         : response.body;

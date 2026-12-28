@@ -7,7 +7,7 @@ import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { ChatTurn } from '~/server/chats/turn';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { Scripts } from '~/server/scripts/scripts';
-import { refusedForVm } from '~/server/vm-models/offers';
+import { agentForVm } from '~/server/vm-models/offers';
 import type { VmCronRuns } from '~/server/vm-visors/cron-runs';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -80,8 +80,15 @@ const fixture = (
   };
 
   const start = createCronChatStarter({
-    refusedForVm: (model) =>
-      refusedForVm({ fromPackage: (provider) => provider === 'from-a-package' }, model),
+    agentInVm: (saved) =>
+      agentForVm(
+        {
+          whenLoaded: async () => {},
+          initialAgentSettings: async () => defaultAgent,
+          fromPackage: (provider) => provider === 'from-a-package',
+        },
+        saved,
+      ),
     here: createCronRunChats({
       engine: () => ({ admit, message }) as unknown as Engine,
       archiveWhenFinished,
@@ -93,7 +100,6 @@ const fixture = (
       untilQuit: async () => {},
       drop: async () => {},
     }),
-    defaultAgent: async () => defaultAgent,
     projects: async () => ['/fixture'],
     scripts: { run } as unknown as Scripts,
     agent,
@@ -566,3 +572,18 @@ test("a run's note on who sent it is for the model; the chat shows the prompt", 
   expect(agents.admit.mock.calls[0]?.[0]).not.toHaveProperty('said');
   expect(agents.message.mock.calls[0]?.at(-1)).toBeUndefined();
 });
+
+test.each(['antigravity', 'from-a-package'])(
+  'a cron in a VM uses the default when it still has a model from %s',
+  async (provider) => {
+    const agent = { provider: 'openai-codex', modelId: 'gpt', thinkingLevel: 'high' as const };
+    const { start, vms } = fixture(undefined, undefined, agent);
+    const model = { provider, modelId: 'some-model', thinkingLevel: 'low' as const };
+
+    await start({ ...cron, context: undefined, inVm: true, model }, 'chat-mail', {
+      at: cron.createdAt,
+    });
+
+    expect(vms.start.mock.lastCall?.[0]).toMatchObject({ agent });
+  },
+);

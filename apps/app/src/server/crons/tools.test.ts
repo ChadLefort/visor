@@ -79,7 +79,8 @@ const fixture = async (
   cleanup.push(() => harness.close(context));
 
   const actions = createCronActions({
-    requireModelForVm: (model) => requireModelForVm({ fromPackage: () => false }, model),
+    requireModelForVm: (model) =>
+      requireModelForVm({ whenLoaded: async () => {}, fromPackage: () => false }, model),
     harness: () => harness,
     root: () => root,
     task,

@@ -3,11 +3,13 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { QueryClient } from '@tanstack/react-query';
 import { act, screen, waitFor } from '@testing-library/react';
+import type { ModelCatalog } from '@visor/shared/chats/conversation';
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import type { ComponentProps } from 'react';
 
 import { installedToolsOptions } from '~/web/data/installed-tools';
+import { modelCatalogKey } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronEditor } from './CronEditor';
@@ -229,6 +231,20 @@ const openVmField = async (
     },
   });
 
+  queryClient.setQueryData(modelCatalogKey('available'), {
+    models: [
+      {
+        provider: 'packaged',
+        id: 'agent',
+        name: 'Agent',
+        contextWindow: null,
+        thinkingLevels: ['high'],
+        notInVm: true,
+      },
+    ],
+    workspace: { path: null, branch: null },
+  } satisfies ModelCatalog);
+
   const { user } = await renderWebComponent(<CronEditor {...props} onClose={() => undefined} />, {
     queryClient,
     dashboard: {
@@ -294,14 +310,20 @@ it('editing a cron keeps where it runs, whatever its project does', async () => 
   expect(await save()).toMatchObject({ inVm: true });
 });
 
-it('says so when a cron’s model can’t run in the VM it was moved to', async () => {
-  const model = { provider: 'antigravity', modelId: 'gemini-4', thinkingLevel: 'high' as const };
-  const { user, field } = await openVmField({ cron: { ...cronFixture, runs: [], model } });
+it.each([
+  ['antigravity', 'gemini-4', /Antigravity isn’t available in VMs yet/],
+  ['packaged', 'agent', /VMs don’t get models from a Pi package/],
+])(
+  'says so when a cron’s model from %s can’t run in the VM it was moved to',
+  async (provider, modelId, reason) => {
+    const model = { provider, modelId, thinkingLevel: 'high' as const };
+    const { user, field } = await openVmField({ cron: { ...cronFixture, runs: [], model } });
 
-  expect(screen.queryByText(/Antigravity isn’t available in VMs yet/)).toBeNull();
-  await user.click(await field());
-  expect(await screen.findByText(/Antigravity isn’t available in VMs yet/)).toBeTruthy();
-});
+    expect(screen.queryByText(reason)).toBeNull();
+    await user.click(await field());
+    expect(await screen.findByText(reason)).toBeTruthy();
+  },
+);
 
 it.each(['openai-codex', 'claude-code', 'google'])(
   'a cron on a model from %s keeps it in a VM',

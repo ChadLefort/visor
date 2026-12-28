@@ -7,6 +7,7 @@ import type { Provider } from '@earendil-works/pi-ai/models';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { createApplicationModels } from '~/server/models/model-runtime';
 import type { Guest, GuestRequest } from '~/server/vm-visors/guest';
 import { createGuestRoutes } from '~/server/vm-visors/guest-route';
 import type { ForHost } from '~/server/vm-visors/guest-route';
@@ -36,6 +37,7 @@ export const openRelay = async (
     packaged = [],
     gate = (_path, send) => send(),
     count,
+    retryMs = 5,
   }: {
     about?: Partial<SessionFacts>;
     waitMs?: number;
@@ -43,6 +45,7 @@ export const openRelay = async (
     packaged?: readonly string[];
     gate?: (path: string, send: () => Promise<Response>, init?: GuestRequest) => Promise<Response>;
     count?: (used: Used) => Promise<void>;
+    retryMs?: number;
   } = {},
 ) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-vm-models-'));
@@ -80,16 +83,14 @@ export const openRelay = async (
 
   if (offers) await given.keep(offers, async () => {});
 
-  const inVm = createModels();
-
-  for (const provider of await given.providers()) inVm.setProvider(provider);
+  const { models: inVm } = await createApplicationModels({}, given.modelOptions);
 
   const answers = createModelCallAnswers({
     models: here,
     offered: (model) => offeredModel(state, model),
     count: async (each) => void used.push(each),
     pingMs: 5,
-    retryMs: 5,
+    retryMs,
     ...(count ? { count } : {}),
   });
 
@@ -97,15 +98,7 @@ export const openRelay = async (
     const tunnel = new AbortController();
 
     const request: Guest['request'] = (path, init) =>
-      gate(
-        path,
-        () =>
-          fetch(`${server.url.origin}${path}`, {
-            ...init,
-            signal: AbortSignal.any([tunnel.signal, ...(init?.signal ? [init.signal] : [])]),
-          }),
-        init,
-      );
+      gate(path, () => fetch(`${server.url.origin}${path}`, init), init);
 
     const stop = calls.watch(() => answers.hear(vm, { request } as Guest, tunnel.signal));
 
@@ -122,5 +115,5 @@ export const openRelay = async (
     await rm(folder, { recursive: true, force: true });
   });
 
-  return { answers, calls, connect, given, givenText: () => Bun.file(file).text(), inVm, used };
+  return { answers, calls, connect, givenText: () => Bun.file(file).text(), inVm, used };
 };

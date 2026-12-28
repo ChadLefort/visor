@@ -87,7 +87,8 @@ struct CronRunOptions: View {
       return inVm ? VmWords.shared.cron.model : "Runs use your default model."
     }
 
-    return VmModels.refuses(model.provider, inVm: inVm) ? VmModels.refusal : "Each run starts on this model."
+    return VmModels.refusal(model.reference, listed: app.catalog.option(for: model.reference), inVm: inVm)
+      ?? "Each run starts on this model."
   }
 
   private var modelPicker: some View {

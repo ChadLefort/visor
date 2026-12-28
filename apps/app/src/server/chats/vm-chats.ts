@@ -5,7 +5,6 @@ import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { isRepository } from '~/server/repositories/repositories';
 import { VM_GONE } from '~/server/vm-visors/passing';
-import { requireVmModel } from '~/server/vm-visors/require-model';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { receivedWord } from '~/server/workflow/owners-word';
 
@@ -19,6 +18,7 @@ type VmChatsOptions = {
   vmVisors: () => Pick<VmVisors, 'linked' | 'start'>;
   projectFor: (repository: string) => Promise<string | undefined>;
   settingsFor: (model: ModelChoice) => Promise<AgentSettings>;
+  requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   track: (input: LinkedReportInput) => Promise<void>;
 };
 
@@ -41,10 +41,10 @@ const placeIn = async (
 };
 
 export const createVmChatFor = (options: VmChatsOptions) => {
-  const { vmVisors, settingsFor, track } = options;
+  const { vmVisors, settingsFor, requireModelForVm, track } = options;
 
   const agentFor = async (model: ModelChoice | undefined) => {
-    requireVmModel(model);
+    await requireModelForVm(model);
 
     return model && settingsFor(model);
   };

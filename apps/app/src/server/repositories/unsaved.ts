@@ -1,4 +1,5 @@
 import { stat } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 import { isMissing } from '@visor/shared/fs-errors';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
@@ -24,7 +25,7 @@ const hasLooseCommits = async (checkout: string) => {
 
   if ((await git.run(['symbolic-ref', '--quiet', 'HEAD'])).ok) return false;
 
-  const held = ['--not', '--branches', '--tags', '--remotes'];
+  const held = ['--not', '--branches', '--remotes'];
 
   return (await git.read(['rev-list', '--max-count=1', 'HEAD', ...held])).trim() !== '';
 };
@@ -47,6 +48,15 @@ const isThere = (path: string) =>
     },
   );
 
+const inRepository = async (path: string): Promise<boolean> =>
+  (await isRepository(path)) || (path !== dirname(path) && inRepository(dirname(path)));
+
+const checkoutHolding = async (path: string) => {
+  if (!(await isThere(path)) || !(await inRepository(path))) return undefined;
+
+  return (await gitIn(path).read(['rev-parse', '--show-toplevel'])).trim();
+};
+
 export const unsavedWork = async (folder: string, directories: readonly string[]) => {
   const repositories = (await isRepository(folder))
     ? [folder]
@@ -62,8 +72,8 @@ export const unsavedWork = async (folder: string, directories: readonly string[]
     checkouts.set(path, main);
   }
 
-  for (const path of directories) {
-    if (!checkouts.has(path) && (await isThere(path))) checkouts.set(path, false);
+  for (const checkout of await Promise.all(directories.map(checkoutHolding))) {
+    if (checkout && !checkouts.has(checkout)) checkouts.set(checkout, false);
   }
 
   const looked = await Promise.all(

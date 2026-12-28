@@ -21,6 +21,7 @@ import type { VmPlan } from '../provider';
 import { saveRouting } from '../proxy/proxy';
 import { savedMode } from '../workspaces/saved-mode';
 import {
+  finishVm,
   openPorts,
   prepareVm,
   removeOwnVm,
@@ -112,22 +113,43 @@ it.each([false, true])(
   },
 );
 
-it("Visor's own hooks stay when a VM is prepared, without the part that runs the project's", async () => {
-  const hooks = join(worktree, '.git', 'visor-hooks');
+it("Visor's own hooks stay in a VM's worktree, as the ones that don't run the project's", async () => {
+  const hooks = join(root, 'profile', 'visor-hooks');
+  const git = (...args: string[]) => execa('git', args, { cwd: worktree });
+  const used = async () => (await git('config', 'core.hooksPath')).stdout;
 
-  await execa('git', ['config', 'extensions.worktreeConfig', 'true'], { cwd: worktree });
-  await execa('git', ['config', '--worktree', 'core.hooksPath', hooks], { cwd: worktree });
-  await mkdir(hooks);
-  await writeFile(
-    join(hooks, 'pre-push'),
-    '#!/bin/sh\necho checked\n\nown=$(git config core.hooksPath)\nexec "$own/pre-push"\n',
-  );
+  await git('config', 'extensions.worktreeConfig', 'true');
+  await git('config', '--worktree', 'core.hooksPath', join(hooks, 'passing'));
   await prepareVm({}, worktree);
+  expect(await used()).toBe(join(hooks, 'skipping'));
 
-  const { stdout } = await execa('git', ['config', 'core.hooksPath'], { cwd: worktree });
+  await removeOwnVm(worktree);
+  expect(await used()).toBe(join(hooks, 'passing'));
+});
 
-  expect(stdout).toBe(hooks);
-  expect(await readFile(join(hooks, 'pre-push'), 'utf8')).toBe('#!/bin/sh\necho checked\n');
+it('a worktree in a chosen VM gets its hooks back once that VM is gone', async () => {
+  const shared = join(root, 'trees');
+
+  const used = () =>
+    execa('git', ['config', 'core.hooksPath'], { cwd: worktree, reject: false }).then(
+      ({ stdout }) => stdout,
+    );
+
+  await writeFile(join(root, 'vms'), `${shared}\n`);
+  await prepareVm({}, worktree, { vm: shared });
+  await removeOwnVm(worktree);
+  expect(await used()).toBe('/dev/null');
+
+  await writeFile(join(root, 'vms'), '');
+  await removeOwnVm(worktree);
+  expect(await used()).toBe('');
+});
+
+it('a repository that Git protection locks says to turn the protection on again', async () => {
+  const config = join(worktree, '.git', 'config');
+
+  await writeFile(`${config}.lock`, '');
+  await expect(prepareVm({}, worktree)).rejects.toThrow('Then run `devvm git-protect on` there');
 });
 
 it('a chosen VM is found through a symlink, kept when prepared again and left alone by Remove', async () => {
@@ -336,19 +358,25 @@ const leaveUnmarked = async () => {
 const timesSetUp = async () =>
   (await written('log')).filter((line) => line === 'set up shop').length;
 
-it('a VM that devvm made again is set up again by the next prepare, once the owner has confirmed', async () => {
+it('a VM that devvm made again is set up again before dev servers start, once the owner has confirmed', async () => {
   await inVm();
   await prepareVm(stack(), worktree);
   await leaveUnmarked();
   await updating(`rm -rf ${singleQuote(join(root, 'disk'))}`);
 
+  const said = spyOn(process.stdout, 'write').mockReturnValue(true);
+
   expect(await rebuild()).toBe(1);
+  expect(String(said.mock.lastCall?.[0])).toContain('update the Visor app');
+  said.mockRestore();
   expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
 
   expect(await rebuild(true)).toBe(0);
   expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: true });
 
-  await prepareVm(stack(), worktree);
+  await finishVm(stack(), worktree);
+  expect(await timesSetUp()).toBe(2);
+  await finishVm(stack(), worktree);
   await prepareVm(stack(), worktree);
   expect(await timesSetUp()).toBe(2);
 });
@@ -375,7 +403,7 @@ it('a VM made again outside Visor is set up again too, but not when Visor can’
   await rm(join(root, 'disk'), { recursive: true });
   await script('ssh', ['exit 255']);
 
-  await expect(prepareVm(stack(), worktree)).rejects.toThrow('still has its data');
+  await expect(prepareVm(stack(), worktree)).rejects.toThrow('Run devvm in that folder to see why');
   expect(await timesSetUp()).toBe(1);
 
   await inVm();
@@ -568,4 +596,65 @@ it('an unfinished clone is finished as a clone', async () => {
 
   expect(made).toHaveLength(2);
   expect(made[1]).toContain('--clone');
+});
+
+it('a VM that devvm can’t read keeps what Visor knows about it, and stays', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+
+  const vmFile = join(worktree, '.git', 'managed-vm.json');
+  const before = await readFile(vmFile, 'utf8');
+  const warning = `devvm: The VM state file /vms/0a1b2c3d4e5f60/vm.json can't be read.`;
+
+  await script('devvm', [
+    `echo "$*" >> ${singleQuote(join(root, 'calls'))}`,
+    '[ "$1" = ls ] || exit 0',
+    `echo "${warning}" >&2`,
+    `echo '{"vms":[{"name":"devvm-ticket-0a1b2c3d4e5f60","folder":"","status":"Running"}]}'`,
+  ]);
+
+  await expect(prepareVm(stack(), worktree)).rejects.toThrow('0a1b2c3d4e5f60/vm.json');
+  await expect(removeOwnVm(worktree)).rejects.toThrow('0a1b2c3d4e5f60/vm.json');
+
+  expect(await readFile(vmFile, 'utf8')).toBe(before);
+  expect((await written('calls')).some((call) => call.startsWith('rm'))).toBe(false);
+});
+
+it('a VM made by hand on a worktree turns its hooks off, and deleting it leaves the owner’s own choice', async () => {
+  const linked = join(root, 'linked');
+  const ran = join(root, 'ran');
+  const git = (...args: string[]) => execa('git', args, { cwd: linked });
+  const author = ['-c', 'user.name=Ada', '-c', 'user.email=a@b.c'];
+  const vm = (command: string) => runVm([command, JSON.stringify({ folder: linked })]);
+
+  const runs = async () => {
+    await rm(ran, { force: true });
+    await git(...author, 'commit', '--allow-empty', '-qm', 'A');
+
+    return readFile(ran, 'utf8').catch(() => '');
+  };
+
+  await execa('git', [...author, 'commit', '--allow-empty', '-qm', 'A'], { cwd: worktree });
+  await execa('git', ['worktree', 'add', '-q', linked], { cwd: worktree });
+  await git('config', 'extensions.worktreeConfig', 'true');
+
+  for (const name of ['lint', 'slow']) {
+    await git('config', `hook.${name}.command`, `echo ${name} >> ${singleQuote(ran)}; true`);
+    await git('config', `hook.${name}.event`, 'pre-commit');
+  }
+
+  await git('config', '--worktree', 'hook.slow.enabled', 'false');
+  expect(await runs()).toBe('lint\n');
+
+  expect(await vm('create')).toBe(0);
+  expect(await runs()).toBe('');
+  await git('config', '--worktree', '--add', 'hook.lint.enabled', 'false');
+
+  await writeFile(join(root, 'vms'), `${linked}\n${root}\n`);
+  expect(await vm('remove')).toBe(0);
+  expect(await runs()).toBe('');
+
+  await writeFile(join(root, 'vms'), '');
+  expect(await vm('remove')).toBe(0);
+  expect(await runs()).toBe('lint\n');
 });

@@ -115,7 +115,8 @@ const TOKEN = 'NODE_AUTH_TOKEN';
 export const giveRegistryLogins = async (
   folder: string,
   { token, lines }: RegistryLogins,
-  run?: Parameters<typeof giveVmLogins>[2],
+  options?: Parameters<typeof giveVmLogins>[2],
+  run?: Parameters<typeof giveVmLogins>[3],
 ): Promise<string[]> => {
   if (!lines.length) return [];
 
@@ -126,12 +127,16 @@ export const giveRegistryLogins = async (
     ),
   ];
 
-  const { placeholders, refused } = await giveVmLogins(folder, logins, run);
+  const { placeholders, refused } = await giveVmLogins(folder, logins, options, run);
 
-  const written = lines.flatMap(({ setting, secret, write }) => {
+  const without = new Set(
+    lines.flatMap(({ host, setting }) => (refused.has(variableOf(setting)) ? [host] : [])),
+  );
+
+  const written = lines.flatMap(({ host, setting, secret, write }) => {
     const held = placeholders.get(variableOf(setting));
 
-    if (secret && refused.has(variableOf(setting))) return [];
+    if (without.has(host)) return [];
 
     if (secret && !held) throw new VmError("devvm didn't give the VM its registry logins.");
 

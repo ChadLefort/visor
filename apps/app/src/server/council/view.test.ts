@@ -95,6 +95,7 @@ test("a run whose coordinator faulted shows as failed, and its workers' worktree
     setupFiles: [],
     scratch: join(root, 'scratch'),
     passes: join(root, 'passes'),
+    inVm: false,
   });
 
   const stored = run({

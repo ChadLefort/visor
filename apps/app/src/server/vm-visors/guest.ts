@@ -9,12 +9,21 @@ import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 
+import { within } from '~/server/cache/promises';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { captureGit } from '~/server/processes/git';
 import { COPY_WORKTREES } from '~/server/runtime/vm-folder';
-import { actOnVm, createVm, giveVmLogins, listVms, openVmPorts } from '~/server/vms/vm-cli';
+import {
+  actOnVm,
+  createVm,
+  findVm,
+  listVms,
+  openVmPorts,
+  renewVmLogins,
+} from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
+import { textOf } from './answers';
 import { launchIdle } from './launches';
 import type { Launching } from './launches';
 import type { OwnerProfile } from './owner-profile';
@@ -82,6 +91,9 @@ const ssh = (vm: Vm, options: string[], command?: string) => [
     : ['--', `exec bash -lc 'exec bash -c "$0"' ${singleQuote(command)}`]),
 ];
 
+const PRINTED_BYTES = 1024 * 1024;
+const LAUNCH_WAIT_MS = 20_000;
+
 const runUntil =
   (signal: AbortSignal): RunIn =>
   async (vm, command, stdin = 'ignore') => {
@@ -96,10 +108,14 @@ const runUntil =
     });
 
     const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
+      textOf(child.stdout, PRINTED_BYTES),
+      textOf(child.stderr, PRINTED_BYTES),
       child.exited,
-    ]);
+    ]).catch((error: unknown) => {
+      child.kill();
+
+      throw error;
+    });
 
     signal.throwIfAborted();
 
@@ -174,7 +190,7 @@ const make = async (folder: string, { profile, capabilities, onStep, signal }: O
     onStep,
   );
 
-  const vm = (await listVms(signal)).find((item) => item.folder === folder);
+  const vm = await findVm(folder, listVms, signal);
 
   if (!vm) throw new RequestError('unavailable', `devvm made no VM for ${folder}.`);
 
@@ -235,7 +251,7 @@ const answers = (run: RunIn, vm: Vm) =>
 /** Whether a VM is up and stays up, which one that's shutting down looks like at first. */
 const staysUp = async (run: RunIn, { folder }: Vm, signal: AbortSignal) => {
   for (let tries = 0; tries < SETTLE_TRIES; tries++) {
-    const vm = (await listVms(signal)).find((item) => item.folder === folder);
+    const vm = await findVm(folder, listVms, signal);
 
     if (!vm?.running) return false;
 
@@ -323,14 +339,14 @@ const giveOwnersThings = async (
       .skills()
       .then((skills) => installSkills(run, vm, skills, onStep))
       .catch(withheld('skills')),
-    logins && giveVmLogins(vm.folder, signal).catch(withheld('registry logins')),
+    logins && renewVmLogins(vm.folder, signal).catch(withheld('registry logins')),
   ]);
 };
 
 const setUp = async (folder: string, options: OpenOptions) => {
   const { profile, visor, onStep, makes, starts, ports, owner, signal } = options;
   const run = runUntil(signal);
-  const made = (await listVms(signal)).find((item) => item.folder === folder);
+  const made = await findVm(folder, listVms, signal);
 
   const whole = made && (!made.clone || (await hasPassword(profile, made)));
 
@@ -376,14 +392,15 @@ const setUp = async (folder: string, options: OpenOptions) => {
   try {
     const request = await signIn(vm, tunnel.base, password);
 
-    // oxlint-disable-next-line visor/comments -- a launch starts a VM that's shutting down
-    // So a running VM gets its launch only here, once its Visor has answered.
-    if (up && whole) await launchIdle(folder, options);
-
     const range = await ports(vm.name);
 
     await Promise.all([reservePorts(run, vm, range), openVmPorts(folder, range, signal)]);
     await owner.atConnect(folder, request, range);
+
+    // oxlint-disable-next-line visor/comments -- a launch starts a VM that's shutting down
+    // So a running VM gets its launch only here, once its Visor has answered. It can also cut what the
+    // VM has open to the internet, so chats wait for it.
+    if (up && whole) await within(launchIdle(folder, options), LAUNCH_WAIT_MS, false);
 
     return { request, exited: tunnel.exited, close: tunnel.close };
   } catch (error) {

@@ -26,7 +26,7 @@ import { createPlanningContext } from '~/server/planning/context';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { Scripts } from '~/server/scripts/scripts';
 import type { ReadSettings } from '~/server/settings/repository';
-import { refusedForVm, requireModelForVm } from '~/server/vm-models/offers';
+import { agentForVm, requireModelForVm } from '~/server/vm-models/offers';
 import type { VmVisors } from '~/server/vm-visors/service';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -70,8 +70,7 @@ const createCronChats = (
     ...parts,
     here: cronRunChats,
     inVms: () => late.vmVisors().crons,
-    defaultAgent: () => modelState.initialAgentSettings(),
-    refusedForVm: (model) => refusedForVm(modelState, model),
+    agentInVm: (saved) => agentForVm(modelState, saved),
     scripts,
     agent,
     deliver: (chat, home) => late.discord().deliver(chat, home),

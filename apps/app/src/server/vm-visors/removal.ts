@@ -5,6 +5,7 @@ import { vmHolds } from '@visor/shared/vms/vm-holds';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
+import { findVm } from '~/server/vms/vm-cli';
 import type { listVms } from '~/server/vms/vm-cli';
 
 import type { VmChatList } from './chat-list';
@@ -24,7 +25,7 @@ import type { retireVmWorktree } from './worktree';
 type Options = {
   profile: string;
   list: VmChatList;
-  guests: Guests;
+  guests: Pick<Guests, 'to'>;
   made: MadeWorktrees;
   usage: ReadUsage;
   files: VmFiles;
@@ -54,7 +55,7 @@ const reach = async (
   let found: Vm | undefined;
 
   try {
-    found = (await vms()).find(({ folder }) => folder === vm);
+    found = await findVm(vm, vms);
 
     if (!found) return { locked: false };
 

@@ -156,6 +156,8 @@ const createUsageKeeper = (
     });
 };
 
+export type VmWork = { vm: string; project: string | undefined };
+
 export type ResponseUsed = {
   provider: string;
   model: string;
@@ -173,7 +175,7 @@ const createVmUsageCounter =
     projects,
     now,
   }: Pick<UsageHistoryDependencies, 'kept' | 'projects'> & { now: () => number }) =>
-  (chat: Ticket | { vm: string }, { provider, model, message }: ResponseUsed) =>
+  (chat: Ticket | VmWork, { provider, model, message }: ResponseUsed) =>
     withoutDetails(async () => {
       const { usage, timestamp } = message;
 
@@ -195,7 +197,7 @@ const createVmUsageCounter =
           : {
               key: vmWorkKey(chat.vm),
               title: 'Other work in a VM',
-              project: projectAt(known, chat.vm),
+              project: projectAt(known, chat.project, chat.vm),
             };
 
       const { project, ...named } = place;

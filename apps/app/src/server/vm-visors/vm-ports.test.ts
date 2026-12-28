@@ -22,19 +22,16 @@ const open = (names: string[], owners: PortRange, unread: string[] = []) =>
   createVmPorts({
     profile,
     owners: async () => owners,
-    vms: async (_signal, { whole = false } = {}) => {
-      if (whole && unread.length) throw new Error(`devvm can’t read ${unread.join()}.`);
-
-      return names.map((name) => ({
+    vms: async (_signal, { whole = false } = {}) =>
+      [...names, ...(whole ? unread : [])].map((name) => ({
         name,
-        folder: `/work/${name}`,
+        folder: unread.includes(name) ? '' : `/work/${name}`,
         running: true,
         clone: true,
         network: 'internet',
         image: 'base',
         desktop: false,
-      }));
-    },
+      })),
   });
 
 const savedPorts = async () => Object.keys(await Bun.file(vmPortsPath(profile)).json());
@@ -69,15 +66,17 @@ it('says so when every port is taken, and keeps what it gave', async () => {
   expect(await ports('three')).toEqual({ min: 3000, max: 3009 });
 });
 
-it('keeps the ports of a VM that devvm can’t read, and still gives others theirs', async () => {
+it('frees the ports of a deleted VM while devvm lists another without its folder', async () => {
   const range = { min: 3000, max: 3999 };
 
-  await open(['one'], range).portsOf('one');
+  const before = open(['one', 'gone'], range);
+
+  await Promise.all([before.portsOf('one'), before.portsOf('gone')]);
 
   const { portsOf, forgetGone } = open(['two'], range, ['one']);
 
   expect(await portsOf('two')).toEqual({ min: 3920, max: 3959 });
-  await expect(forgetGone()).rejects.toThrow('can’t read one');
+  await forgetGone();
   expect(await savedPorts()).toEqual(['one', 'two']);
 });
 

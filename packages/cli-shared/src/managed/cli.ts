@@ -81,6 +81,12 @@ const prepareWorkspace = async (provider: ManagedProvider, input: unknown, onSte
   return prepare(provider, request);
 };
 
+const finishSetup = async (provider: ManagedProvider, workspace: string) => {
+  const { finishVm } = await import('./vms/vm-workspace');
+
+  await finishVm(provider, workspace);
+};
+
 const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.start.parse(input);
   const saved = (await savedMode(parsed.workspace)) ?? 'host';
@@ -91,6 +97,8 @@ const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
     );
   }
 
+  if (saved === 'vm') await finishSetup(provider, parsed.workspace);
+
   const { start } = await import('./workspaces/services');
 
   return start(provider, parsed);
@@ -98,6 +106,8 @@ const startWorkspace = async (provider: ManagedProvider, input: unknown) => {
 
 const restartWorkspace = async (provider: ManagedProvider, input: unknown) => {
   const parsed = COMMANDS.restart.parse(input);
+
+  if (await savedMode(parsed.workspace)) await finishSetup(provider, parsed.workspace);
 
   const { restart } = await import('./workspaces/services');
 

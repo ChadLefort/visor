@@ -65,7 +65,8 @@ it('drops the chat of a run that was cut off once the run is missed', async () =
     const root = await harness.root(context);
 
     const crons = createCronActions({
-      requireModelForVm: (model) => requireModelForVm({ fromPackage: () => false }, model),
+      requireModelForVm: (model) =>
+        requireModelForVm({ whenLoaded: async () => {}, fromPackage: () => false }, model),
       harness: () => harness,
       root: () => root,
       task,

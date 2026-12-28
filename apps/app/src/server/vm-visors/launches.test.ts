@@ -40,11 +40,10 @@ const connectedFor = async (
   return launched;
 };
 
-it('launches a connected VM once a day', async () => {
+it('launches a connected VM again a day after it connected, and then once a day', async () => {
   const launched = await connectedFor(72);
 
-  expect(launched).toHaveLength(3);
-  expect(launched).toEqual([1, 25, 49]);
+  expect(launched).toEqual([24, 48, 72]);
 });
 
 it('waits with a launch until nothing works in the VM', async () => {
@@ -54,5 +53,5 @@ it('waits with a launch until nothing works in the VM', async () => {
 });
 
 it('tries a launch that failed again without waiting a day', async () => {
-  expect((await connectedFor(10, { broken: (hour) => hour < 3 })).at(-1)).toBe(3);
+  expect((await connectedFor(30, { broken: (hour) => hour < 26 })).at(-1)).toBe(26);
 });

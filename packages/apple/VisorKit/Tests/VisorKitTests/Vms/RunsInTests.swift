@@ -129,12 +129,26 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(!VisorError(status: 503, message: "Busy").refused)
 }
 
-@Test func onlyAntigravityCannotRunInAVm() {
-  #expect(VmModels.refuses("antigravity", inVm: true))
-  #expect(!VmModels.refuses("antigravity", inVm: false))
-  #expect(!VmModels.refuses("claude-code", inVm: true))
-  #expect(!VmModels.refuses("openai-codex", inVm: true))
-  #expect(!VmModels.refuses(nil, inVm: true))
+@Test func aVmSaysWhyItCannotRunAModel() throws {
+  let refusal = { (provider: String, inVm: Bool) in
+    VmModels.refusal(ModelReference(provider: provider, modelId: "glados"), listed: nil, inVm: inVm)
+  }
+
+  #expect(refusal("antigravity", true)?.contains("Antigravity") == true)
+  #expect(refusal("antigravity", false) == nil)
+  #expect(refusal("claude-code", true) == nil)
+  #expect(refusal("openai-codex", true) == nil)
+  #expect(VmModels.refusal(nil, listed: nil, inVm: true) == nil)
+
+  let packaged = try JSONDecoder().decode(
+    ModelOption.self,
+    from: Data(
+      #"{"provider":"aperture","id":"glados","name":"GLaDOS","contextWindow":null,"thinkingLevels":[],"notInVm":true}"#
+        .utf8))
+  let chosen = ModelReference(packaged)
+
+  #expect(VmModels.refusal(chosen, listed: packaged, inVm: true)?.contains("Pi package") == true)
+  #expect(VmModels.refusal(chosen, listed: packaged, inVm: false) == nil)
 }
 
 @Test func aVmIsOfferedOnlyModelsItCanRun() throws {

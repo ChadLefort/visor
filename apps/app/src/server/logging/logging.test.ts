@@ -52,6 +52,19 @@ it('never prints tokens, credentials or file contents', async () => {
   }
 });
 
+it.each(['a-', 'eyJ', 'eyJ-', 'token '])(
+  'prints a very long text of %p without holding up everything else',
+  async (part) => {
+    lines.length = 0;
+    await logAt('info');
+
+    const long = part.repeat(60_000);
+
+    getLogger(['visor', 'test']).info(`${long} x-eyJhbGci.eyJzdWIi.c2lnb my-password: hunter22`);
+    expect(lines.join('')).toEndWith(' x-[JWT REDACTED] my-password: [REDACTED]');
+  },
+);
+
 it('shows only the set level and above, in any case', async () => {
   lines.length = 0;
   await logAt('error');

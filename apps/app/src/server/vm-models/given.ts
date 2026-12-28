@@ -7,8 +7,11 @@ import type {
   AssistantMessageEvent,
   ProviderStreams,
 } from '@earendil-works/pi-ai';
-import { createProvider } from '@earendil-works/pi-ai/models';
+import { createModels, createProvider } from '@earendil-works/pi-ai/models';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+
+import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
+import { createSerial } from '~/server/runtime/serialize';
 
 import type { ModelCalls, SessionFacts } from './calls';
 import { GivenModelsSchema } from './offers';
@@ -92,6 +95,7 @@ const providerFor = ({ id, name, subscription, models }: GivenProvider, api: Pro
 
 export const createGivenModels = (path: string, relay: Relay) => {
   const api = relayTo(relay);
+  const inTurn = createSerial();
 
   const { promise: had, resolve: have } = Promise.withResolvers<void>();
 
@@ -105,16 +109,33 @@ export const createGivenModels = (path: string, relay: Relay) => {
 
   void read().then((given) => given && have());
 
-  return {
-    providers: async () =>
-      (await read())?.providers.map((provider) => providerFor(provider, api)) ?? [],
-    keep: async (given: GivenModels, load: () => Promise<void>) => {
-      if (Bun.deepEquals(await read(), given)) return;
+  const createRuntime = async () => {
+    const models = createModels();
 
-      await writeFileAtomic(path, JSON.stringify(given));
-      await load();
-      have();
-    },
+    for (const provider of (await read())?.providers ?? []) {
+      models.setProvider(providerFor(provider, api));
+    }
+
+    return Object.assign(models, {
+      registerNativeProvider: models.setProvider.bind(models),
+      isUsingSubscription: (id: string) =>
+        models.getProvider(id)?.auth.oauth?.isSubscription === true,
+    });
+  };
+
+  return {
+    modelOptions: {
+      createRuntime,
+      readGlobalSettings: () => ({}),
+    } satisfies ApplicationModelsOptions,
+    keep: (given: GivenModels, load: () => Promise<void>) =>
+      inTurn(async () => {
+        if (Bun.deepEquals(await read(), given)) return;
+
+        await writeFileAtomic(path, JSON.stringify(given));
+        await load();
+        have();
+      }),
     had,
   };
 };

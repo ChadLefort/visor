@@ -1,5 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 import type { LinkMember } from '@visor/shared/link/link';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
@@ -26,7 +27,6 @@ import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_COMMANDS_PATH, GUEST_SPLIT_RUNS_PATH } from '~/server/vm-visors/guest-route';
 import { VM_GONE } from '~/server/vm-visors/passing';
 import type { Passing } from '~/server/vm-visors/passing';
-import { requireVmModel } from '~/server/vm-visors/require-model';
 import { post } from '~/server/vm-visors/start-post';
 import { receivedWord } from '~/server/workflow/owners-word';
 
@@ -47,6 +47,7 @@ export type VmRunsOptions = FeatureContext & {
   passing: () => Passing;
   fetchBundle: FetchBundle;
   outside: () => Pick<OutsideWork, 'answer' | 'fetchOutside'>;
+  requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
   temp: string;
   retryMs?: number | undefined;
 };
@@ -57,6 +58,7 @@ type Parts = {
   store: ReturnType<typeof createPassedStore>;
   owed: OwedSender;
   passing: () => Passing;
+  requireModelForVm: VmRunsOptions['requireModelForVm'];
   keep: (id: string, work: Work, vm: string, caller: LinkMember) => Promise<boolean>;
   ensurePassing: (id: string, change: (current: Passed) => void) => Promise<void>;
 };
@@ -194,7 +196,7 @@ const startRun = async (
   if (known?.kind !== 'run' || known.request.attempt !== request.attempt) {
     const refused = await orRefused(
       (async () => {
-        requireVmModel(request.model);
+        await parts.requireModelForVm(request.model);
 
         return startRefusal(parts, vm, request.repository);
       })(),
@@ -396,7 +398,7 @@ const owedBefore = (earlier: Passed | undefined): Owed | undefined => {
 };
 
 const createParts = (options: VmRunsOptions) => {
-  const { passing, retryMs } = options;
+  const { passing, requireModelForVm, retryMs } = options;
   const store = createPassedStore(options);
   const owedSender = createOwedSender(store);
 
@@ -411,6 +413,7 @@ const createParts = (options: VmRunsOptions) => {
     store,
     owed: owedSender,
     passing,
+    requireModelForVm,
     keep: (id, work, vm, { url, name }) =>
       store.commit(async (passed, tx) => {
         if (await store.isCalledOff(tx, id, attemptOf(work))) return false;

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { ModelThinkingLevel } from '@earendil-works/pi-ai';
 import { createModels, getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
-import type { Models, Provider } from '@earendil-works/pi-ai/models';
+import type { Models } from '@earendil-works/pi-ai/models';
 import type {
   CreateModelRuntimeOptions,
   ModelRuntime,
@@ -47,7 +47,6 @@ export type ApplicationModelsOptions = {
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
   usageAccounts?: { file: string; github?: GithubFetch };
   onLateProviders?: () => void;
-  givenProviders?: () => Promise<readonly Provider[]>;
 };
 
 export type ApplicationModels = {
@@ -120,14 +119,12 @@ const untimed: TimePhase = async (_phase, run) => run();
 // Pi's runtime with the providers its packages add, registered before the catalog loads so a
 // package's provider can be Pi's default model too.
 const loadRuntime = async (
-  { createRuntime, onLateProviders, givenProviders }: ApplicationModelsOptions,
+  { createRuntime, onLateProviders }: ApplicationModelsOptions,
   time: TimePhase,
 ) => {
   const packaged = new Set<string>();
 
   const providers = async () => {
-    if (givenProviders) return givenProviders();
-
     const loaded = await loadProviders(piAgentDir(), onLateProviders);
     const bundled = new Set((await bundledProviders()).map(({ id }) => id));
 
@@ -143,7 +140,7 @@ const loadRuntime = async (
         )
       : await time('Pi runtime', () => createDiscoveryRuntime());
 
-    if (!createRuntime || givenProviders) {
+    if (!createRuntime) {
       for (const provider of await time('Pi packages', providers)) {
         models.registerNativeProvider(provider);
       }

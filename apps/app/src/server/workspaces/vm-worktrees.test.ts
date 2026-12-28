@@ -6,14 +6,17 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { profilePaths } from '~/server/database/profile-paths';
+import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import type { ApplicationOptions } from '~/server/runtime/options';
 import { BoardDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { installPushHook } from './push-hook';
-import { skipHooksInOwnVms } from './vm-worktrees';
 
 const cleanups: (() => Promise<unknown>)[] = [];
 
@@ -58,8 +61,10 @@ const setup = async () => {
   return { parent, source, worktree, runsHook };
 };
 
-test('worktrees that tickets already have in a VM stop running hooks when Visor starts', async () => {
-  const { parent, source, worktree, runsHook } = await setup();
+const opening = (
+  { parent, source, worktree }: Awaited<ReturnType<typeof setup>>,
+  vmVisors?: ApplicationOptions['vmVisors'],
+) => {
   const storage = new MemoryStorage();
 
   const config = {
@@ -71,11 +76,14 @@ test('worktrees that tickets already have in a VM stop running hooks when Visor 
   const { pushPasses: passes } = profilePaths(config.database);
 
   const open = () =>
-    openFixtureApplication({ config, storage, modelOptions: createFixtureModels().options });
+    openFixtureApplication({
+      config,
+      storage,
+      modelOptions: createFixtureModels().options,
+      ...(vmVisors ? { vmVisors } : {}),
+    });
 
-  const app = await open();
-
-  const ticket = async (key: string, mode: WorkspaceRuntime) => {
+  const ticketIn = (app: Application) => async (key: string, mode: WorkspaceRuntime) => {
     const workspace = worktree(key);
 
     await app.jira.createTicket({ key, summary: key, description: '', workspaceRuntime: mode });
@@ -96,6 +104,16 @@ test('worktrees that tickets already have in a VM stop running hooks when Visor 
     return workspace;
   };
 
+  return { storage, passes, open, ticketIn };
+};
+
+test('worktrees that tickets already have in a VM stop running hooks when Visor starts', async () => {
+  const repository = await setup();
+  const { runsHook } = repository;
+  const { storage, open, ticketIn } = opening(repository);
+  const app = await open();
+  const ticket = ticketIn(app);
+
   const inVm = await ticket('PROJ-1', 'vm');
   const here = await ticket('PROJ-2', 'host');
 
@@ -114,30 +132,50 @@ test('worktrees that tickets already have in a VM stop running hooks when Visor 
   expect(await runsHook(here)).toBe(true);
 });
 
-test('a worktree whose own VM shares its folder skips hooks, unlike one whose VM has a copy', async () => {
-  const { parent, source, worktree, runsHook } = await setup();
-  const passes = join(parent, 'passes');
+test('a worktree stops running hooks once a VM shares it, also one made while Visor runs', async () => {
+  const repository = await setup();
+  const { parent, source, worktree, runsHook } = repository;
   const vm = { name: 'vm', running: false, network: '', image: '', desktop: false };
   const shared = worktree('shared');
-  const prepared = worktree('prepared');
   const copied = worktree('copied');
+  const later = worktree('later');
+  const vms: Vm[] = [];
+  const watchers = new Set<() => void>();
 
   git(source, 'remote', 'add', 'origin', source);
-  await installPushHook(prepared, { passes, inVm: false });
-  expect(await runsHook(prepared)).toBe(true);
-
-  await skipHooksInOwnVms(async () => [
+  vms.push(
     { ...vm, folder: shared, clone: false },
-    { ...vm, folder: prepared, clone: false },
     { ...vm, folder: copied, clone: true },
     { ...vm, folder: source, clone: false },
-  ]);
+  );
 
-  expect(await runsHook(shared)).toBe(false);
-  expect(await runsHook(prepared)).toBe(false);
-  expect(git(prepared, 'push', 'origin', 'HEAD:main').stderr.toString()).toContain(
+  const { passes, open, ticketIn } = opening(repository, {
+    vms: async () => [...vms],
+    watch: (changed) => ({ start: () => void watchers.add(changed), close: () => {} }),
+  });
+
+  await installPushHook(shared, { passes, inVm: false });
+  expect(await runsHook(shared)).toBe(true);
+
+  const app = await open();
+
+  cleanups.push(() => app.close());
+
+  await eventually(async () => !(await runsHook(shared)));
+  expect(git(shared, 'push', 'origin', 'HEAD:main').stderr.toString()).toContain(
     'Visor never pushes the default branch',
   );
   expect(await runsHook(copied)).toBe(true);
+  expect(await runsHook(later)).toBe(true);
+
+  const ticket = await ticketIn(app)('PROJ-1', 'host');
+
+  expect(await runsHook(ticket)).toBe(true);
+
+  vms.push({ ...vm, folder: later, clone: false }, { ...vm, folder: parent, clone: false });
+
+  for (const changed of watchers) changed();
+
+  await eventually(async () => !(await runsHook(later)) && !(await runsHook(ticket)));
   expect(await runsHook(source)).toBe(true);
 });

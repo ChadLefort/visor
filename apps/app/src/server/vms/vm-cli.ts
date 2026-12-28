@@ -67,12 +67,15 @@ const call = async <C extends VmCommand>(
 
 export const listVms = async (
   signal?: AbortSignal,
-  { whole = false }: { whole?: boolean } = {},
+  { whole = false, folders = [] }: { whole?: boolean; folders?: string[] } = {},
 ) => {
   if (!which('devvm')) throw new RequestError('invalid-request', DEVVM_MISSING);
 
-  return call('list', { whole }, TIMEOUT_MS, signal);
+  return call('list', { whole, folders }, TIMEOUT_MS, signal);
 };
+
+export const findVm = async (folder: string, vms = listVms, signal?: AbortSignal) =>
+  (await vms(signal, { folders: [folder] })).find((vm) => vm.folder === folder);
 
 export const createVm = (input: VmRequest<'create'>, signal?: AbortSignal) =>
   call('create', input, VM_ACTION_LIMITS_MS.rebuild, signal);
@@ -86,8 +89,8 @@ export const actOnVm = <A extends VmAction>(
 export const openVmPorts = (folder: string, portRange: PortRange, signal?: AbortSignal) =>
   call('ports', { folder, portRange }, TIMEOUT_MS, signal);
 
-export const giveVmLogins = (folder: string, signal?: AbortSignal) =>
-  call('logins', { folder }, TIMEOUT_MS, signal);
+export const renewVmLogins = (folder: string, signal?: AbortSignal) =>
+  call('logins', { folder, renews: true }, TIMEOUT_MS, signal);
 
 // oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
 // Opening a desktop can start the VM and its desktop first.

@@ -93,6 +93,7 @@ export type WorkerWorktree = {
   setupFiles: readonly string[];
   scratch: string;
   passes: string;
+  inVm: boolean;
 };
 
 export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
@@ -118,7 +119,7 @@ export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
     '-m',
     'council base',
   ]);
-  await installPushHook(path, { passes: worktree.passes, inVm: false });
+  await installPushHook(path, { passes: worktree.passes, inVm: worktree.inVm });
 
   return (await git(['-C', path, 'rev-parse', 'HEAD'])).trim();
 };

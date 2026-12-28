@@ -1,7 +1,8 @@
 import { RequestError } from '@visor/shared/responses';
+import { shellWord } from '@visor/shared/terminal/shell-quote';
 import type { VmBroughtBack } from '@visor/shared/vms/vm-protocol';
 
-import { actOnVm, listVms } from '~/server/vms/vm-cli';
+import { actOnVm, findVm } from '~/server/vms/vm-cli';
 
 import { fastForward, git, remoteOf, requireCommitted } from './worktree';
 
@@ -58,7 +59,7 @@ const bringToWorktree = async (path: string, remote: string) => {
   if (await countOf(path, [`${ref}..HEAD`])) {
     throw new RequestError(
       'invalid-request',
-      `${branch} on this computer has commits the VM doesn’t, so Visor left it alone. The VM’s ${commits(ahead)} came as ${remote}/${branch}. To combine them, run git merge ${remote}/${branch} in ${path}.`,
+      `${branch} on this computer has commits the VM doesn’t, so Visor left it alone. The VM’s ${commits(ahead)} came as ${remote}/${branch}. To combine them, run git merge ${shellWord(`${remote}/${branch}`)} in ${path}.`,
     );
   }
 
@@ -98,7 +99,7 @@ const unmerged = async (path: string, remote: string) => {
 };
 
 export const bringBack = async (folder: string): Promise<VmBroughtBack> => {
-  const vm = (await listVms()).find((each) => each.folder === folder);
+  const vm = await findVm(folder);
 
   if (!vm) throw new RequestError('not-found', 'This VM was deleted.');
 
@@ -134,7 +135,9 @@ export const bringBack = async (folder: string): Promise<VmBroughtBack> => {
     ...((moved || !fresh.length) && waiting.length
       ? [`Not in your own branches yet: ${named(waiting)}.`]
       : []),
-    ...(waiting[0] ? [`To merge one, run git merge ${waiting[0].name} in ${folder}.`] : []),
+    ...(waiting[0]
+      ? [`To merge one, run git merge ${shellWord(waiting[0].name)} in ${folder}.`]
+      : []),
   ];
 
   const detail = details.length ? { detail: details.join(' ') } : {};

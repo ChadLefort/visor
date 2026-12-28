@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 
-import { actOnVm, giveVmLogins } from '~/server/vms/vm-cli';
+import { actOnVm, renewVmLogins } from '~/server/vms/vm-cli';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -15,7 +15,7 @@ export type Launching = {
 
 const launchWithLogins = async (vm: string, signal: AbortSignal) => {
   await actOnVm('start', vm, { signal });
-  await giveVmLogins(vm, signal);
+  await renewVmLogins(vm, signal);
 };
 
 // oxlint-disable-next-line visor/comments -- what devvm does only at a launch, and ssh isn't one
@@ -52,7 +52,7 @@ export const keepLaunched = async (
   }: Launching & { pause: (ms: number, signal: AbortSignal) => Promise<void> },
 ) => {
   const { signal } = launching;
-  let due = 0;
+  let due = Date.now() + LAUNCH_AGAIN_MS;
 
   while (!signal.aborted) {
     await pause(LOOK_MS, signal);

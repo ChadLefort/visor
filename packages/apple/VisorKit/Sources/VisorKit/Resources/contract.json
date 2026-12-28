@@ -11213,6 +11213,7 @@
       "antigravity"
     ],
     "refusedModel": "Antigravity isn’t available in VMs yet",
+    "refusedPackageModel": "VMs don’t get models from a Pi package",
     "filesIn": "/in-vm/",
     "ownMachine": "https://this-computer.invalid",
     "fresh": "new",
@@ -12532,8 +12533,8 @@
         "replacement": "<ticket>"
       },
       {
-        "pattern": "eyJ[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*",
-        "replacement": "[JWT REDACTED]"
+        "pattern": "(?<![a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.)([a-zA-Z0-9_-]*?)eyJ[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*",
+        "replacement": "$1[JWT REDACTED]"
       },
       {
         "pattern": "(?i)\\b(Bearer|Basic|token)\\s+[\\w.~+/=-]{8,}",
@@ -12544,7 +12545,7 @@
         "replacement": "[REDACTED]"
       },
       {
-        "pattern": "(?i)\\b([\\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"'&,;]+",
+        "pattern": "(?i)(?<![\\w-])([\\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"'&,;]+",
         "replacement": "$1[REDACTED]"
       }
     ],

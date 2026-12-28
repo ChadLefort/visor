@@ -1,7 +1,4 @@
-import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
-
-import { isMissing } from '../fs-errors';
+import { basename, dirname, join } from 'node:path';
 
 type RunGit = (args: string[]) => Promise<string>;
 
@@ -10,20 +7,10 @@ export const PUSH_HOOKS = 'visor-hooks';
 const HOOKS_PATH = 'core.hooksPath';
 const NO_HOOKS = '/dev/null';
 
-const PASS_ON_START = '\nown=';
+const SKIPPED = 'visor.skippedHook';
 
-export const PASS_ON = `${PASS_ON_START}$(git config --type=path --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
-[ -n "$own" ] || own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
-[ "$(cd "$own" 2>/dev/null && pwd -P)" != "$here" ] && [ -x "$own/$name" ] || exit 0
-
-if [ "$name" != pre-push ]; then
-  exec "$own/$name" "$@"
-elif [ -n "$input" ]; then
-  printf '%s\\n' "$input" | "$own/$name" "$@"
-else
-  "$own/$name" "$@" < /dev/null
-fi
-`;
+export const LOCKED_HINT =
+  "If a VM's Git protection locks the repository, stop that VM, run `devvm git-protect off` in its folder and prepare again. Then run `devvm git-protect on` there.";
 
 type Setting = { scope: string; name: string; value: string };
 
@@ -61,42 +48,24 @@ export const setHooksPath = async (git: RunGit, path: string) => {
   await git(['config', '--worktree', HOOKS_PATH, path]);
 };
 
-const visorHooksIn = async (git: RunGit) => {
-  const directory = join((await git(['rev-parse', '--absolute-git-dir'])).trim(), PUSH_HOOKS);
+export const VISOR_HOOKS = { passing: 'passing', skipping: 'skipping' } as const;
 
-  const names = await readdir(directory).catch((error: unknown) => {
-    if (isMissing(error)) return [];
-
-    throw error;
-  });
-
-  return { directory, names };
-};
-
-const rewriteHooks = async (directory: string, names: readonly string[], end: string) => {
-  for (const name of names) {
-    const path = join(directory, name);
-    const script = await readFile(path, 'utf8');
-    const [checks = ''] = script.split(PASS_ON_START, 1);
-
-    if (script !== checks + end) await writeFile(path, checks + end);
-  }
-};
+const visorHooks = (path: string | undefined, kind: keyof typeof VISOR_HOOKS) =>
+  path !== undefined && basename(dirname(path)) === PUSH_HOOKS
+    ? join(dirname(path), VISOR_HOOKS[kind])
+    : undefined;
 
 // oxlint-disable-next-line visor/comments -- Git also runs hooks that its config names, whatever the hooks path
 /**
  * Keeps Git in a worktree that shares its folder with a VM from running any hook of the project or
  * the owner, because code in the VM can change what they run. Visor's own hooks stay for their
- * checks and no longer pass on to the project's. They are in the worktree's Git directory, which only
- * a VM made on a folder that holds the repository itself can write to.
+ * checks: they are in the profile, once with the part that passes on to the project's and once without.
  */
 export const skipProjectHooks = async (git: RunGit) => {
-  const { directory, names } = await visorHooksIn(git);
-
-  await rewriteHooks(directory, names, '');
-  await setHooksPath(git, names.length ? directory : NO_HOOKS);
-
   const settings = await readSettings(git);
+
+  await setHooksPath(git, visorHooks(hooksPathIn(settings), 'skipping') ?? NO_HOOKS);
+
   const configured = settings.flatMap(({ name }) => /^hook\.(.+)\.command$/s.exec(name)?.[1] ?? []);
 
   for (const hook of new Set(configured)) {
@@ -105,26 +74,31 @@ export const skipProjectHooks = async (git: RunGit) => {
     if (inWorktree(settings, enabled) === 'false') continue;
 
     // oxlint-disable-next-line react-doctor/async-await-in-loop -- Git locks its config for each change.
+    await git(['config', '--worktree', '--add', SKIPPED, hook]);
     await git(['config', '--worktree', enabled, 'false']);
   }
 };
 
 export const restoreProjectHooks = async (git: RunGit) => {
-  const [{ directory, names }, settings] = await Promise.all([
-    visorHooksIn(git),
-    readSettings(git),
-  ]);
+  const settings = await readSettings(git);
+  const path = hooksPathIn(settings);
+  const own = visorHooks(path, 'passing');
 
-  await rewriteHooks(directory, names, PASS_ON);
+  if (own) await setHooksPath(git, own);
+  else if (path === NO_HOOKS) await git(['config', '--worktree', '--unset-all', HOOKS_PATH]);
 
-  if (hooksPathIn(settings) === NO_HOOKS) {
-    await git(['config', '--worktree', '--unset-all', HOOKS_PATH]);
-  }
+  const skipped = settings.flatMap(({ scope, name, value }) =>
+    scope === 'worktree' && name === SKIPPED.toLowerCase() ? [value] : [],
+  );
 
-  for (const { scope, name, value } of settings) {
-    if (scope === 'worktree' && value === 'false' && /^hook\..+\.enabled$/s.test(name)) {
+  for (const hook of new Set(skipped)) {
+    const enabled = `hook.${hook}.enabled`;
+
+    if (inWorktree(settings, enabled) !== undefined) {
       // oxlint-disable-next-line react-doctor/async-await-in-loop -- Git locks its config for each change.
-      await git(['config', '--worktree', '--unset-all', name]);
+      await git(['config', '--worktree', '--unset-all', enabled]);
     }
   }
+
+  if (skipped.length) await git(['config', '--worktree', '--unset-all', SKIPPED]);
 };

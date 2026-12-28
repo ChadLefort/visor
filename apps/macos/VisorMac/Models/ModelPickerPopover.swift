@@ -72,17 +72,18 @@ struct ModelPopover: View {
   var body: some View {
     let snapshot = list
     let ids = snapshot.filtered.map(\.reference)
-    let refusedHere = VmModels.refuses(activeReference?.provider, inVm: inVm)
+    let refusal = VmModels.refusal(
+      activeReference, listed: app.catalog.option(for: activeReference), inVm: inVm)
 
     VStack(alignment: .leading, spacing: 0) {
       header
 
-      if let active = activeReference, !refusedHere, let mark = app.unavailable(active) {
+      if let active = activeReference, refusal == nil, let mark = app.unavailable(active) {
         ModelUnavailableNote(model: active, mark: mark)
           .padding(.horizontal, Space.md)
           .padding(.bottom, Space.sm)
       } else if let missing = missingSelection {
-        Text("Current: \(missing.rawValue) · \(refusedHere ? VmModels.refusal : "Not listed")")
+        Text("Current: \(missing.rawValue) · \(refusal ?? "Not listed")")
           .font(.desk(.caption))
           .foregroundStyle(Palette.muted)
           .padding(.horizontal, Space.md)

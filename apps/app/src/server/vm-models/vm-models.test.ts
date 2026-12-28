@@ -21,7 +21,11 @@ import {
   TOWER,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
-import { createFixtureModels, seedProjects } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  FIXTURE_OWNER,
+  seedProjects,
+} from '~/server/runtime/application.fixture';
 import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';
 import { chatIn } from '~/server/vm-outside/outside-vms.fixture';
 import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
@@ -37,17 +41,9 @@ const world = async (modelOptions?: ApplicationModelsOptions) => {
   const { tower: home } = await checkouts();
   const asked: Asked[] = [];
   const held: { for?: string; until?: Promise<unknown> } = {};
-  const inVm: string[] = [];
   const keptUsage = createMemoryKeptUsageRows();
 
-  const vm = await openVmVisor(home, {
-    relays: true,
-    agent: ({ messages }) => {
-      inVm.push(said(messages.at(-1)));
-
-      return fauxAssistantMessage('From a model of the VM’s own.');
-    },
-  });
+  const vm = await openVmVisor(home, { relays: true });
 
   const answer = async ({ messages }: Transcript, options?: SimpleStreamOptions) => {
     const last = messages.findLast(({ role }) => role !== 'system');
@@ -82,11 +78,11 @@ const world = async (modelOptions?: ApplicationModelsOptions) => {
       message: `Timed out waiting for the host to run “${text}”.`,
     });
 
-  return { vm, tower, home, asked, held, inVm, keptUsage, inside, heard };
+  return { vm, tower, home, asked, held, keptUsage, inside, heard };
 };
 
 test('a chat in a VM runs on the host’s model, uses a tool in the VM and counts once', async () => {
-  const { vm, tower, asked, inVm, keptUsage } = await world();
+  const { vm, tower, asked, keptUsage } = await world();
 
   await Bun.write(join(vm.inside, 'a.txt'), 'inside the VM\n');
 
@@ -94,7 +90,6 @@ test('a chat in a VM runs on the host’s model, uses a tool in the VM and count
 
   expect(await chat.texts()).toContain('The file says');
   expect(await chat.texts()).toContain('inside the VM');
-  expect(inVm).toEqual([]);
   expect(asked).toHaveLength(2);
   expect(asked[0]?.session).toMatch(/^vm-[\da-f]{12}-/);
 
@@ -143,7 +138,7 @@ test('stopping the chat stops the host’s call', async () => {
 }, 60_000);
 
 test('a call made while the host is away waits and carries on when it’s back', async () => {
-  const { vm, tower, inside, inVm, asked } = await world();
+  const { vm, tower, inside, asked } = await world();
   const chat = await chatIn(tower, TOWER, vm);
 
   vm.stop();
@@ -164,11 +159,10 @@ test('a call made while the host is away waits and carries on when it’s back',
   await eventually(async () => (await chat.texts()).includes('Host heard Are you there'), {
     timeout: 20_000,
   });
-  expect(inVm).toEqual([]);
 }, 60_000);
 
 test('a chat at work in a VM that was never given models waits for them after an update', async () => {
-  const { vm, tower, asked, inVm, held, heard } = await world();
+  const { vm, tower, asked, held, heard } = await world();
   const chat = await chatIn(tower, TOWER, vm);
   const { promise, resolve } = Promise.withResolvers<void>();
 
@@ -182,7 +176,6 @@ test('a chat at work in a VM that was never given models waits for them after an
     timeout: 30_000,
   });
   expect(await chat.texts()).toContain('Host heard Carry on');
-  expect(inVm).toEqual([]);
 }, 60_000);
 
 test('a provider the owner signs in to reaches a VM that’s running', async () => {
@@ -247,4 +240,37 @@ test('a call that’s cut halfway is tried again, on the host, when it’s back'
     timeout: 30_000,
   });
   expect(asked.filter(({ text }) => text.includes('Halfway')).length).toBeGreaterThan(1);
+}, 60_000);
+
+test('a chat without a model starts in a VM although VMs can’t run the default', async () => {
+  const { options } = createFixtureModels();
+
+  const { provider: antigravity } = fauxProvider({
+    provider: 'antigravity',
+    models: [{ id: 'gemini' }],
+  });
+
+  const { vm, tower, home } = await world({
+    createRuntime: async (given) => {
+      const models = await options.createRuntime?.(given);
+
+      if (!models) throw new Error('Missing fixture runtime');
+
+      models.registerNativeProvider(antigravity);
+
+      return models;
+    },
+    readGlobalSettings: () => ({ defaultProvider: 'antigravity', defaultModel: 'gemini' }),
+  });
+
+  const { key } = await tower.chats.createChat(
+    { content: 'Plan it', mode: 'folder', folder: home, vm: home },
+    FIXTURE_OWNER,
+  );
+
+  await eventually(async () => (await tower.vmVisors.chatInVm(key))?.vm);
+
+  const { messages } = await settle(vm.app, key);
+
+  expect(messages.at(-1)?.text).toContain('Fixture response');
 }, 60_000);

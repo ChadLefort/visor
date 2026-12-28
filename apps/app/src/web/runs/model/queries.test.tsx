@@ -9,6 +9,7 @@ import { toastViews } from '@visor/ui/toasts/toast';
 
 import { modelCatalogKey } from '~/web/data/query-keys';
 
+import { useCatalogModel } from './catalog-model';
 import { useModelCatalog, useModelFavorites } from './queries';
 
 const glados: ModelOption = {
@@ -155,4 +156,28 @@ it('takes a refused star back, says why, and tries again from the toast', async 
   await waitFor(() => expect(shown()).toBe('aperture/glados'));
   await backend.answer('ok');
   await waitFor(() => expect(backend.bodies).toHaveLength(2));
+});
+
+it.each([
+  ['a chat', 'PROJ-1', '/api/tickets/PROJ-1/models'],
+  ['no chat', undefined, '/api/models/available'],
+])('reads only the list it shows for %s', async (_, ticketKey, path) => {
+  const asked: string[] = [];
+
+  const Chosen = () => {
+    const { registered } = useCatalogModel({ provider: 'aperture', modelId: 'glados' }, ticketKey);
+
+    return <output aria-label="Chosen">{registered?.name}</output>;
+  };
+
+  renderComponent(<Chosen />, {
+    handleRequest: (request) => {
+      asked.push(new URL(request.url).pathname);
+
+      return Response.json(catalog([glados], []));
+    },
+  });
+
+  await waitFor(() => expect(screen.getByRole('status').textContent).toBe('GLaDOS'));
+  expect(asked).toEqual([path]);
 });

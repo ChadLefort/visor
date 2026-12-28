@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
+import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 
 import {
   createVm,
+  findVm,
   forwardPorts,
   giveVmLogins,
   listVms,
@@ -174,13 +177,16 @@ it('asks for a newer devvm when the one here is too old', async () => {
   expect(await listVms(answering({ '--version': '0.10.0\n', ls }))).toHaveLength(1);
 });
 
-it('leaves out a VM that devvm lists without a folder', async () => {
+it('leaves out a VM that devvm lists without a folder, unless every name counts', async () => {
   const { version, vms } = JSON.parse(listing({}));
   const unfinished = { name: 'devvm-half-3c4d', folder: '', status: 'Stopped' };
   const ls = JSON.stringify({ version, vms: [unfinished, ...vms] });
 
   expect((await listVms(answering({ ls }))).map(({ name }) => name)).toEqual(['devvm-vm-1a2b']);
-  await expect(listVms(answering({ ls }), { whole: true })).rejects.toThrow('devvm-half-3c4d');
+  expect(await listVms(answering({ ls }), { whole: true })).toMatchObject([
+    { name: 'devvm-half-3c4d', folder: '' },
+    { name: 'devvm-vm-1a2b', folder },
+  ]);
 });
 
 it('passes on what devvm warns about when it succeeds, without its progress or secrets', async () => {
@@ -428,7 +434,7 @@ it('deletes a VM, then the logins that no other VM uses', async () => {
   const { run, said, secrets } = deleting();
   const login = { host: 'npm.example.com', variable: 'NODE_AUTH_TOKEN', value: 'npm_one' };
 
-  await giveVmLogins(folder, [login], run);
+  await giveVmLogins(folder, [login], {}, run);
   expect(secrets.size).toBe(3);
 
   for (const name of secrets.keys()) expect(name.length).toBeLessThanOrEqual(40);
@@ -471,4 +477,74 @@ it('says in Visor’s words that a VM still has commits to bring back', async ()
   );
 
   await expect(removeVm(folder, {}, run)).rejects.toThrow('Bring them back first');
+});
+
+it('says in Visor’s words that a VM has changes nobody committed', async () => {
+  const { run } = deleting(
+    "devvm: Going ahead loses the uncommitted changes in the VM's clone, which can't be confirmed here. Run devvm rm in a terminal without --no-input to confirm.",
+  );
+
+  await expect(removeVm(folder, {}, run)).rejects.toThrow('Commit or discard them first');
+});
+
+const damaged = (name: string, warned = true): DevvmRun => {
+  const hash = name.slice(name.lastIndexOf('-') + 1);
+
+  return async (_, [first]) => {
+    const stdout =
+      first === 'ls' ? JSON.stringify({ vms: [{ name, folder: '', status: 'Stopped' }] }) : '';
+
+    const warning = warned
+      ? `devvm: The VM state file /data/vms/${hash}/vm.json can't be read. Fix the file to use the VM again.\n`
+      : '';
+
+    return { stdout, output: `${warning}${stdout}`, exitCode: 0 };
+  };
+};
+
+const hashOf = (path: string) => createHash('sha1').update(path).digest('hex').slice(0, 14);
+
+it('says which file is damaged when devvm can’t read a folder’s VM, however the VM got its name', async () => {
+  const shop = join(folder, 'My shop (copy)');
+  const long = join(folder, 'a-very-long-name-for-a-folder');
+
+  await mkdir(shop);
+
+  for (const [name, path] of [
+    ['devvm-my-shop-copy-00000000000000', shop],
+    ['devvm-a-very-long-name-for-00000000000000', long],
+    [`devvm-a-ver-${hashOf(long)}`, long],
+  ] as const) {
+    const run = damaged(name);
+    const why = `${UNREADABLE_VM} ${name}, which looks like the VM of ${path}`;
+
+    await expect(findVm(path, run)).rejects.toThrow(why);
+    await expect(findVm(path, run)).rejects.toThrow('/vm.json can');
+    await expect(removeVm(path, {}, run)).rejects.toThrow(why);
+    await expect(createVm({ folder: path, clone: false }, {}, run)).rejects.toThrow(why);
+  }
+});
+
+it('a VM of another folder that devvm can’t read, or one it didn’t finish making, blocks nothing', async () => {
+  const own = `devvm-${basename(folder).toLowerCase()}-${hashOf(folder)}`;
+
+  expect(await findVm(folder, damaged('devvm-elsewhere-00000000000000'))).toBeUndefined();
+  expect(await findVm(folder, damaged(own, false))).toBeUndefined();
+  await expect(findVm(folder, damaged(own))).rejects.toThrow(UNREADABLE_VM);
+});
+
+it('leaves out a login that devvm won’t let the VM use, and gives the others', async () => {
+  const { run: there, secrets } = deleting();
+  let refusals = 0;
+
+  const run: DevvmRun = async (command, args, options) =>
+    args[1] === 'use' && !refusals++
+      ? { stdout: '', output: 'devvm: Another secret fills it.', exitCode: 1 }
+      : there(command, args, options);
+
+  const loginFor = (variable: string) => ({ host: 'npm.example.com', variable, value: variable });
+  const { refused } = await giveVmLogins(folder, ['ONE', 'TWO'].map(loginFor), {}, run);
+
+  expect([...refused]).toEqual([['ONE', 'devvm failed: Another secret fills it.']]);
+  expect([...secrets.values()]).toContainEqual(['devvm-site']);
 });

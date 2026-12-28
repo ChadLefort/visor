@@ -4,6 +4,7 @@ import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import type { RunsIn, VmChoice } from '@visor/shared/vms/runs-in';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
+import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
 
 import { captureGit } from '~/server/processes/git';
 import { isRepository } from '~/server/repositories/repositories';
@@ -58,14 +59,22 @@ export const createRunsIn = ({
 
     const project = await projectAt(folder);
     const directory = worktree ?? folder;
-    const listed = await vms().catch(() => undefined);
+    const saved = project?.vm && vmHolds(project.vm, directory) ? project.vm : null;
+
+    const listed = await vms(undefined, {
+      folders: [directory, ...(saved ? [saved] : [])],
+    }).catch((error: unknown) => {
+      if (error instanceof Error && error.message.startsWith(UNREADABLE_VM)) throw error;
+
+      return undefined;
+    });
+
     const copied = await (project ? hasRepository(folder) : isRepository(folder));
 
     const offered = vmChoices(listed, directory, mode === 'worktree' && !worktree).filter(
       ({ made }) => made || copied,
     );
 
-    const saved = project?.vm && vmHolds(project.vm, directory) ? project.vm : null;
     const vm = listed ? usualVm(directory, project, offered) : saved;
     const choices = withVmInUse(offered, vm);
 

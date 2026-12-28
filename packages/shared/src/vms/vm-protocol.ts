@@ -7,13 +7,16 @@ const absolute = z.string().check(z.startsWith('/'));
 export const DEVVM_MISSING =
   "devvm isn't installed. Install it from https://devvm.dev to run commands in a VM.";
 
+export const UNREADABLE_VM = "devvm can't read the state of";
+
 export const VmNetworkSchema = z.enum(['internet', 'allowlist', 'none']);
 
 export type VmNetwork = z.infer<typeof VmNetworkSchema>;
 
 export const VmSchema = z.object({
   name: z.string(),
-  folder: absolute,
+  // oxlint-disable-next-line visor/comments -- devvm lists a VM whose state it can't read without its folder
+  folder: z.union([absolute, z.literal('')]),
   running: z.boolean(),
   clone: z.boolean(),
   network: z.string(),
@@ -27,8 +30,10 @@ export type Vm = z.infer<typeof VmSchema>;
 export const VmFolderSchema = z.object({ folder: absolute });
 
 export const VmRequests = {
-  // oxlint-disable-next-line visor/comments -- devvm lists a VM whose state it can't read without its folder
-  list: z.object({ whole: z._default(z.boolean(), false) }),
+  list: z.object({
+    whole: z._default(z.boolean(), false),
+    folders: z._default(z.array(absolute), []),
+  }),
   create: z.extend(VmFolderSchema, { clone: z._default(z.boolean(), false) }),
   start: VmFolderSchema,
   stop: VmFolderSchema,
@@ -37,7 +42,7 @@ export const VmRequests = {
   remove: VmFolderSchema,
   fetch: VmFolderSchema,
   ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),
-  logins: VmFolderSchema,
+  logins: z.extend(VmFolderSchema, { renews: z._default(z.boolean(), false) }),
   desktop: VmFolderSchema,
   exec: z.extend(VmFolderSchema, {
     cwd: absolute,

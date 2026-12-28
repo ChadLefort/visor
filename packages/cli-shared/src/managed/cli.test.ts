@@ -4,6 +4,7 @@ import type { Mock } from 'bun:test';
 await mock.module('./workspaces/saved-mode', () => ({ savedMode: mock() }));
 await mock.module('./workspaces/worktree', () => ({ prepare: mock() }));
 await mock.module('./vms/vm-workspace', () => ({
+  finishVm: mock(),
   prepareVm: mock(),
   removeOwnVm: mock(),
   stopPlannedVm: mock(),
@@ -29,7 +30,9 @@ const { savedMode } = await import('./workspaces/saved-mode');
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
-const { prepareVm, removeOwnVm, stopPlannedVm, worktreeExec } = await import('./vms/vm-workspace');
+
+const { finishVm, prepareVm, removeOwnVm, stopPlannedVm, worktreeExec } =
+  await import('./vms/vm-workspace');
 
 const provider: ManagedProvider = { name: 'fixture', services: [], launches: () => [] };
 
@@ -410,4 +413,27 @@ it('returns the phone result in one JSON envelope and validates its input', asyn
     code: 1,
   });
   expect(await invoke('phone', '{"workspace":"/worktrees/ticket"}')).toMatchObject({ code: 1 });
+});
+
+it('finishes setting up a VM before it starts or restarts dev servers there', async () => {
+  const workspace = '/worktrees/ticket';
+
+  const ask = () => [
+    reply(provider, 'start', { workspace, services: ['web'] }),
+    reply(provider, 'restart', { workspace }),
+  ];
+
+  (start as Mock<typeof start>).mockResolvedValue({ services: [] });
+  (restart as Mock<typeof restart>).mockResolvedValue({ services: [] });
+  await Promise.all(ask());
+  expect(finishVm).not.toHaveBeenCalled();
+
+  (start as Mock<typeof start>).mockClear();
+  (savedMode as Mock<typeof savedMode>).mockResolvedValue('vm');
+  (finishVm as Mock<typeof finishVm>).mockRejectedValue(new Error('Setting up its data failed'));
+  expect(await Promise.all(ask())).toEqual([
+    refused('Setting up its data failed'),
+    refused('Setting up its data failed'),
+  ]);
+  expect(start).not.toHaveBeenCalled();
 });

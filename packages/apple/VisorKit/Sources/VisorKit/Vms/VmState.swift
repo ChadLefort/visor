@@ -17,15 +17,17 @@ public enum VmState: Sendable, Hashable, OpenEnum {
 }
 
 public struct VmModels {
-  public static var refusal: String { Contract.shared.vms.refusedModel }
-
   public static func offered(_ models: [ModelOption], inVm: Bool) -> [ModelOption] {
-    inVm ? models.filter { $0.notInVm != true && !refuses($0.provider, inVm: true) } : models
+    models.filter { refusal(ModelReference($0), listed: $0, inVm: inVm) == nil }
   }
 
-  public static func refuses(_ provider: String?, inVm: Bool) -> Bool {
-    guard inVm, let provider else { return false }
+  public static func refusal(_ chosen: ModelReference?, listed: ModelOption?, inVm: Bool) -> String? {
+    guard inVm, let chosen else { return nil }
 
-    return Contract.shared.vms.refusedProviders.contains(provider)
+    let vms = Contract.shared.vms
+
+    if vms.refusedProviders.contains(chosen.provider) { return vms.refusedModel }
+
+    return listed?.notInVm == true ? vms.refusedPackageModel : nil
   }
 }

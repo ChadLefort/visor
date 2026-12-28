@@ -27,6 +27,7 @@ import type { ApplicationModelState } from '~/server/models/application-models';
 import { chosenAgentSettings } from '~/server/models/ticket-agent-settings';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { ensureTask } from '~/server/runtime/harness';
+import { requireModelForVm } from '~/server/vm-models/offers';
 import type { VmVisors } from '~/server/vm-visors/service';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -143,7 +144,13 @@ export const createLinkedChatServices = (
 
   const projectFor = (repository: string) => checkoutFor(late, repository);
 
-  const vmChatFor = createVmChatFor({ vmVisors, projectFor, settingsFor, track });
+  const vmChatFor = createVmChatFor({
+    vmVisors,
+    projectFor,
+    settingsFor,
+    requireModelForVm: (model) => requireModelForVm(modelState, model),
+    track,
+  });
 
   const linkedChats = createLinkedChats({
     link: () => route,

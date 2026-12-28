@@ -33,7 +33,7 @@ type CronActionOptions = FeatureContext & {
   chatState: CronTaskDependencies['chatState'];
   gate?: AutomaticRunGate;
   scripts: Pick<Scripts, 'list'>;
-  requireModelForVm: (model: ModelChoice | undefined) => void;
+  requireModelForVm: (model: ModelChoice | undefined) => Promise<void>;
 };
 
 /** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's or one they started. */
@@ -154,7 +154,7 @@ const createCron = async (
 
   const inVm = await startsInVm(options, input);
 
-  if (inVm) options.requireModelForVm(input.model);
+  if (inVm) await options.requireModelForVm(input.model);
 
   return root.commit(async (tx) => {
     const now = new Date(options.now()).toISOString();
@@ -194,10 +194,10 @@ const editCron = async (
 
   if (input.script !== current?.script) await checkScript(options, input);
 
+  if (input.inVm ?? current?.inVm) await options.requireModelForVm(input.model);
+
   return change(options, id, revision, (cron) => {
     const next = { ...input, inVm: input.inVm ?? cron.inVm ?? false };
-
-    if (next.inVm) options.requireModelForVm(next.model);
 
     if (cron.project !== next.project || Boolean(cron.inVm) !== next.inVm) delete cron.last;
 

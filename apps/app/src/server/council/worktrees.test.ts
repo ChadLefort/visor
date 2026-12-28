@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { exists, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -63,7 +63,7 @@ const fixtureRepo = async () => {
   return { root, repo };
 };
 
-const makeWorker = async (root: string, repo: string, number: number) => {
+const makeWorker = async (root: string, repo: string, number: number, inVm = false) => {
   const path = workerPath(join(root, 'repo.worktrees'), repo, 'stage-0123abcdef', number);
 
   const base = await createWorkerWorktree({
@@ -73,10 +73,30 @@ const makeWorker = async (root: string, repo: string, number: number) => {
     setupFiles: ['.env', '../outside'],
     scratch: join(root, 'patches'),
     passes: join(root, 'passes'),
+    inVm,
   });
 
   return { path, base };
 };
+
+test("the project's hooks run in a worker's worktree unless a VM shares it", async () => {
+  const { root, repo } = await fixtureRepo();
+  const ran = join(root, 'ran');
+
+  await writeFile(join(repo, '.git/hooks/pre-commit'), `#!/bin/sh\ntouch '${ran}'\n`, {
+    mode: 0o755,
+  });
+
+  const shared = await makeWorker(root, repo, 1, true);
+
+  git(shared.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
+  expect(await exists(ran)).toBe(false);
+
+  const own = await makeWorker(root, repo, 2);
+
+  git(own.path, 'commit', '--allow-empty', '--quiet', '-m', 'second');
+  expect(await exists(ran)).toBe(true);
+});
 
 test("a worker's worktree copies HEAD and the primary's uncommitted and untracked work", async () => {
   const { root, repo } = await fixtureRepo();

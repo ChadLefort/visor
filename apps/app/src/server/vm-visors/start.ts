@@ -14,7 +14,6 @@ import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guests } from './guests';
 import type { OwnerProfile } from './owner-profile';
-import { requireVmModel } from './require-model';
 import { createSavedStarts, startingTicket } from './saved-starts';
 import type { SavedStarts, Start } from './saved-starts';
 import { createFollowUps } from './start-follow-ups';
@@ -278,7 +277,6 @@ export const createVmChatStarts = (options: Options) => {
     startingIn,
     start: async (input: VmChatInput, context: StartContext = {}): Promise<Ticket> => {
       requireHeld(input.vm, input, list);
-      requireVmModel(input.agent);
 
       const start: Start = await startOf(input, context, options.planningText);
 

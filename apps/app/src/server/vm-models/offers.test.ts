@@ -7,7 +7,7 @@ import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import { installFakeClaude } from '~/server/models/claude-code/claude-code.fixture';
 import { bundledProviders } from '~/server/models/settings/package-providers';
 
-import { modelsToGive, offeredModel } from './offers';
+import { modelsToGive, offeredModel, requireModelForVm } from './offers';
 
 const closers: (() => Promise<void>)[] = [];
 
@@ -75,4 +75,21 @@ it('gives Claude Code’s models when it can’t say if it’s signed in, and no
 
   await claude.signIn(false);
   expect(idsOf(await modelsToGive(state))).toEqual([]);
+});
+
+it('refuses a Pi package’s model, also while Pi’s packages still load', async () => {
+  let loaded = false;
+
+  const state = {
+    whenLoaded: async () => {
+      loaded = true;
+    },
+    fromPackage: (provider: string) => loaded && provider === 'packaged',
+  };
+
+  await expect(
+    requireModelForVm(state, { provider: 'packaged', modelId: 'agent' }),
+  ).rejects.toThrow('VMs don’t get models from a Pi package');
+  await requireModelForVm(state, { provider: 'openai', modelId: 'gpt' });
+  await requireModelForVm(state, undefined);
 });

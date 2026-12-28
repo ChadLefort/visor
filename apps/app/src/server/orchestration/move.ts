@@ -8,7 +8,6 @@ import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 
 import { turnedAway } from '~/server/link/peer-call';
 import { uncommittedChanges } from '~/server/repositories/worktrees';
-import { requireVmModel } from '~/server/vm-visors/require-model';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
@@ -135,7 +134,7 @@ export const moveRun = async (
   const project = run.project ?? item.sourceRepo;
   const repository = project && (await dependencies.peers.identity(project));
 
-  if (vmAt(target.url)) requireVmModel(run.model);
+  if (vmAt(target.url)) await dependencies.requireModelForVm(run.model);
 
   if (!target.here) await checkTarget(dependencies, target.url, target.name, repository ?? '');
 

@@ -17,11 +17,13 @@ import { profilePaths } from '~/server/database/profile-paths';
 import { captureGit } from '~/server/processes/git';
 import { listWorktrees } from '~/server/repositories/worktrees';
 import type { Config } from '~/server/runtime/config';
+import type { listVms } from '~/server/vms/vm-cli';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { managedCli, ManagedError } from './managed-cli';
 import type { ManagedCli } from './managed-cli';
 import { installPushHook } from './push-hook';
+import { sharesWithVm } from './vm-worktrees';
 
 const logger = getLogger(['visor', 'workspaces', 'managed']);
 
@@ -112,6 +114,7 @@ type WorkspaceOptions = {
   root: () => Conversation;
   cliFor?: (sourceRepo: string) => ManagedCli;
   vmFolder?: string;
+  vms: typeof listVms;
 };
 
 type ManagedState = {
@@ -395,6 +398,12 @@ const abandon = async (
   throw error;
 };
 
+const setHooks = async (options: WorkspaceOptions, worktree: string, mode?: WorkspaceRuntime) =>
+  installPushHook(worktree, {
+    passes: profilePaths(options.config.database).pushPasses,
+    inVm: runsOffHost(mode) || (await sharesWithVm(worktree, options.vms)),
+  });
+
 const createWorktree = async (
   state: ManagedState,
   owner: ConversationId,
@@ -418,10 +427,7 @@ const createWorktree = async (
     .prepare(input, context.abortSignal)
     .catch((error: unknown) => abandon(state, owner, input, error, context));
 
-  await installPushHook(prepared.workspace, {
-    passes: profilePaths(options.config.database).pushPasses,
-    inVm: runsOffHost(mode),
-  });
+  await setHooks(options, prepared.workspace, mode);
   await commit(options, async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
       sourceRepo: request.sourceRepo,
@@ -494,10 +500,7 @@ const prepare = async (
     return createWorktree(state, owner, request, progress, context, checkedOut);
   }
 
-  await installPushHook(live, {
-    passes: profilePaths(state.options.config.database).pushPasses,
-    inVm: runsOffHost(existing.mode),
-  });
+  await setHooks(state.options, live, existing.mode);
 
   if (request.services.length) {
     await commit(state.options, async (tx) => {

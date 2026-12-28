@@ -6,7 +6,7 @@ export const useCatalogModel = (
   chosen?: { provider: string; modelId: string },
   ticketKey?: string,
 ) => {
-  const available = useAvailableModelCatalog();
+  const available = useAvailableModelCatalog(ticketKey === undefined);
   const chats = useModelCatalog(ticketKey ?? '');
   const catalog = ticketKey === undefined ? available : chats;
   const listed = [...(catalog.data?.models ?? []), ...(catalog.data?.hidden ?? [])];

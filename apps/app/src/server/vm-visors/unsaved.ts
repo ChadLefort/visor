@@ -32,7 +32,9 @@ export const refuseUnsaved = async (
   guest: Pick<Guest, 'request'>,
   { folder, chats, leavesCopy }: Checking,
 ) => {
-  const directories = chats.flatMap(({ workspace }) => (workspace ? [pathInVm(workspace)] : []));
+  const directories = [
+    ...new Set(chats.flatMap(({ workspace }) => (workspace ? [pathInVm(workspace)] : []))),
+  ];
 
   const unsaved = await guest
     .request(GUEST_UNSAVED_PATH, {

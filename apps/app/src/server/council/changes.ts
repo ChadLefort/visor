@@ -5,6 +5,7 @@ import { getLogger } from '@logtape/logtape';
 
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { ItemDoc } from '~/server/workflow/documents';
+import { sharesWithVm } from '~/server/workspaces/vm-worktrees';
 
 import type { Runtime } from './coordinator';
 import { CouncilDoc, findRun, readRun } from './documents';
@@ -40,6 +41,7 @@ const makeWorktrees = async (
         setupFiles: managedSetupFiles,
         scratch,
         passes: dependencies.pushPasses,
+        inVm: await sharesWithVm(entry.worktree, dependencies.vms),
       });
 
       made.push({ ...entry, base });

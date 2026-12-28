@@ -1,9 +1,12 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { InMemoryCredentialStore, isRetryableAssistantError } from '@earendil-works/pi-ai';
+import {
+  createAssistantMessageEventStream,
+  isRetryableAssistantError,
+} from '@earendil-works/pi-ai';
 import type { Api, AssistantMessageEvent, Model, SimpleStreamOptions } from '@earendil-works/pi-ai';
 import { googleGenerativeAIApi } from '@earendil-works/pi-ai/api/google-generative-ai.lazy';
-import { createModels, createProvider } from '@earendil-works/pi-ai/models';
+import { createProvider } from '@earendil-works/pi-ai/models';
 import {
   fauxAssistantMessage,
   fauxProvider,
@@ -19,6 +22,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { GUEST_MODEL_CALLS_PATH } from '~/server/vm-visors/guest-route';
 
 import { CALL_BYTES } from './call';
+import { noUsage } from './history';
 import { closeRelays, openRelay, VM } from './relay.fixture';
 
 afterEach(closeRelays);
@@ -184,6 +188,35 @@ it('ends a call that’s cut halfway as a dropped connection, and stops the mode
   await eventually(() => seen[0]?.options?.signal?.aborted);
 });
 
+it.each([
+  ['the list of calls', (path: string) => path === GUEST_MODEL_CALLS_PATH],
+  ['a call', (path: string) => path.startsWith(`${GUEST_MODEL_CALLS_PATH}/`)],
+])('reads %s on a new connection at once after the old one dropped', async (_, stalls) => {
+  let left = 1;
+  const stalled = Promise.withResolvers<void>();
+
+  const { connect, inVm, model } = await open(undefined, {
+    retryMs: 60_000,
+    gate: (path, send, init) => {
+      if (init?.method || !stalls(path) || left-- <= 0) return send();
+
+      stalled.resolve();
+
+      return new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(new Error('The connection dropped.')));
+      });
+    },
+  });
+
+  const drop = connect();
+  const reply = inVm.completeSimple(model, asking('Go'));
+
+  await stalled.promise;
+  drop();
+  connect();
+  expect(textOf(await reply)).toBe('Answer to "Go"');
+});
+
 it('refuses a model the computer doesn’t offer, and says why', async () => {
   const { connect, inVm, model, faux, antigravity, packaged } = await open();
 
@@ -333,9 +366,9 @@ it.each([
 });
 
 it('gives the VM no address and no header of a model', async () => {
-  const { given, inVm } = await open();
+  const { inVm } = await open();
 
-  expect((await given.providers()).map(({ id }) => id)).toEqual(['anthropic']);
+  expect(inVm.getProviders().map(({ id }) => id)).toEqual(['anthropic']);
   expect(inVm.getModels().map(({ baseUrl, headers }) => [baseUrl, headers])).toEqual([
     ['visor://your-computer', undefined],
   ]);
@@ -440,6 +473,55 @@ it('stops reading a call that’s bigger than a VM may send', async () => {
   expect(pulled).toBeLessThan(CALL_BYTES + 5 * chunk.byteLength);
 });
 
+it('refuses a small call that would grow into a huge request', async () => {
+  const { connect, inVm, model, faux } = await open();
+  const names = Array.from({ length: 2000 }, (_, index) => ({ name: `tool-${index}` }));
+
+  connect();
+
+  const reply = await inVm.completeSimple(model, {
+    messages: [
+      { role: 'system', content: '', toolsRemoved: names, timestamp: 1 },
+      ...asking('Go').messages,
+    ],
+  });
+
+  expect(reply.errorMessage).toContain('couldn’t read this request');
+  expect(faux.state.callCount).toBe(0);
+});
+
+it('reads no more big calls of a VM than fit in memory together', async () => {
+  let fetched = 0;
+  const answered = Promise.withResolvers<void>();
+
+  const { connect, inVm, model, faux } = await open(
+    async () => {
+      await answered.promise;
+
+      return fauxAssistantMessage('Read');
+    },
+    {
+      gate: (path, send, init) => {
+        if (!init?.method && path !== GUEST_MODEL_CALLS_PATH) fetched += 1;
+
+        return send();
+      },
+    },
+  );
+
+  const big = 'x'.repeat(CALL_BYTES * 0.6);
+
+  connect();
+
+  const replies = Promise.all([1, 2, 3].map(() => inVm.completeSimple(model, asking(big))));
+
+  await eventually(() => faux.state.callCount === 2);
+  await inVm.completeSimple(model, asking('Go'), { signal: AbortSignal.timeout(100) });
+  expect(fetched).toBe(2);
+  answered.resolve();
+  expect((await replies).map(textOf)).toEqual(['Read', 'Read', 'Read']);
+});
+
 it('waits for the count of an answer in progress when Visor closes', async () => {
   const counted: string[] = [];
   const counting = Promise.withResolvers<void>();
@@ -484,6 +566,54 @@ it('tells the VM why a model failed, without a login or an address', async () =>
   expect(errorMessage).not.toMatch(/example|10\.0|owners-own/);
 });
 
+it('cuts a very long reason of a failed model, and no login shows where it’s cut', async () => {
+  const { connect, inVm, model } = await open(() =>
+    fauxAssistantMessage('', {
+      stopReason: 'error',
+      errorMessage: `Failed ${'a-'.repeat(990)} sk-${'k1'.repeat(20)} ${'a-'.repeat(100_000)}`,
+    }),
+  );
+
+  connect();
+
+  const { errorMessage = '' } = await inVm.completeSimple(model, asking('Go'));
+
+  expect(errorMessage).toStartWith('Failed a-a-');
+  expect(errorMessage.length).toBeLessThan(2100);
+  expect(errorMessage).not.toContain('k1');
+});
+
+it('counts an estimate for a reply that’s cut off before the provider says what it used', async () => {
+  const part = fauxAssistantMessage('word '.repeat(70));
+
+  const cut = (model: Model<Api>) => {
+    const partial = { ...part, provider: model.provider, model: model.id, api: model.api };
+    const error = { ...partial, stopReason: 'aborted' as const, usage: noUsage() };
+    const stream = createAssistantMessageEventStream();
+
+    stream.push({ type: 'start', partial });
+    stream.push({ type: 'error', reason: 'aborted', error });
+    stream.end();
+
+    return stream;
+  };
+
+  const { provider } = fauxProvider({
+    provider: 'openai',
+    models: [{ id: 'gpt', cost: { input: 1, output: 10, cacheRead: 0, cacheWrite: 0 } }],
+  });
+
+  const { connect, inVm, used } = await openRelay([{ ...provider, streamSimple: cut }]);
+  const model = inVm.getModel('openai', 'gpt');
+
+  if (!model) throw new Error('The VM wasn’t given the model.');
+
+  connect();
+  await inVm.completeSimple(model, asking('word '.repeat(700)));
+  expect(used[0]?.message.usage).toMatchObject({ input: 1000, output: 100, totalTokens: 1100 });
+  expect(used[0]?.message.usage.cost.total).toBeCloseTo(0.002);
+});
+
 it('ends a call that’s answered with nothing', async () => {
   const { calls, inVm, model } = await open();
   const reply = inVm.completeSimple(model, asking('Go'));
@@ -491,24 +621,4 @@ it('ends a call that’s answered with nothing', async () => {
   await eventually(() => calls.waiting().length);
   await calls.answer(calls.waiting()[0] ?? '', null);
   expect(isRetryableAssistantError(await reply)).toBe(true);
-});
-
-it('uses this computer’s models although the VM has a login of its own for them', async () => {
-  const { connect, given, model } = await open();
-  const credentials = new InMemoryCredentialStore();
-
-  await credentials.modify('anthropic', async () => ({
-    type: 'oauth',
-    access: 'mine',
-    refresh: 'mine',
-    expires: 1,
-  }));
-
-  const inVm = createModels({ credentials });
-
-  for (const provider of await given.providers()) inVm.setProvider(provider);
-
-  connect();
-  expect(await inVm.getAvailable('anthropic')).toHaveLength(1);
-  expect(textOf(await inVm.completeSimple(model, asking('Go')))).toBe('Answer to "Go"');
 });

@@ -1,5 +1,5 @@
 import { getLogger } from '@logtape/logtape';
-import type { AgentSettings } from '@visor/shared/models/model-options';
+import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { PortRange } from '@visor/shared/network';
 import type { SettingsValues } from '@visor/shared/settings/settings';
@@ -31,7 +31,7 @@ export type OwnerSources = {
   models: {
     given: () => Promise<GivenModels | undefined>;
     refused: (model: { provider: string }) => string | undefined;
-    requireRunnable: (model: AgentSettings | undefined) => void;
+    requireRunnable: (model: ModelChoice | undefined) => Promise<void>;
     usual: () => Promise<AgentSettings | undefined>;
     watch: (changed: () => void) => () => void;
   };
@@ -87,8 +87,16 @@ const settingsInVm = async ({ models, settings }: Pick<OwnerSources, 'models' | 
   });
 };
 
+const giveDefinitions = async (
+  request: Request,
+  { subagents, councils }: Pick<OwnerSources, 'subagents' | 'councils'>,
+) => {
+  await giveChanged(request, GUEST_SUBAGENTS_PATH, await subagents());
+  await giveChanged(request, GUEST_COUNCILS_PATH, await councils());
+};
+
 export const createOwnerProfile = (options: Options) => {
-  const { profile, models, settings, subagents, councils, outside } = options;
+  const { profile, models, settings, outside } = options;
   const memory = createOwnerMemory(options);
   const inTurn = createTurns();
   const connected = new Map<string, Request>();
@@ -118,19 +126,13 @@ export const createOwnerProfile = (options: Options) => {
       await giveChanged(request, GUEST_PLACES_PATH, { places: outside.placesFor(vm) });
     });
 
-  const giveDefinitions = async (request: Request) => {
-    await giveChanged(request, GUEST_SUBAGENTS_PATH, await subagents());
-    await giveChanged(request, GUEST_COUNCILS_PATH, await councils());
-  };
-
-  const passOn = (vm: string, request: Request, give: typeof giveMemory) => {
+  const passOn = (vm: string, request: Request, give: typeof giveMemory) =>
     give(vm, request).catch((error: unknown) => {
       logger.warning('Couldn’t pass a change on to the VM at {vm}: {error}', { vm, error });
     });
-  };
 
   const toConnected = (give: typeof giveMemory) => {
-    for (const [vm, request] of connected) passOn(vm, request, give);
+    for (const [vm, request] of connected) void passOn(vm, request, give);
   };
 
   const stops = [
@@ -146,19 +148,24 @@ export const createOwnerProfile = (options: Options) => {
       await giveOwnersSettings(vm, request, ports);
       await givePlaces(vm, request);
       await giveInstructions(request, profile);
-      await giveDefinitions(request);
+      await giveDefinitions(request, options);
       await giveMemory(vm, request);
     },
     beforeChat: async (vm: string, request: Request) => {
       await giveModels(vm, request);
-      await giveDefinitions(request);
+      await giveDefinitions(request, options);
       await giveMemory(vm, request);
+    },
+    beforeMessage: async (vm: string) => {
+      const request = connected.get(vm);
+
+      if (request) await passOn(vm, request, giveModels);
     },
     follow: (vm: string, request: Request) => {
       connected.set(vm, request);
-      passOn(vm, request, giveModelsAndDefault);
-      passOn(vm, request, giveMemory);
-      passOn(vm, request, givePlaces);
+      void passOn(vm, request, giveModelsAndDefault);
+      void passOn(vm, request, giveMemory);
+      void passOn(vm, request, givePlaces);
 
       return () => {
         if (connected.get(vm) === request) connected.delete(vm);

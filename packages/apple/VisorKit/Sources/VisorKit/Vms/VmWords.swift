@@ -9,6 +9,7 @@ struct VmRules: Decodable, Sendable {
   let setup: [String: String]
   let refusedProviders: [String]
   let refusedModel: String
+  let refusedPackageModel: String
   let filesIn: String
   let ownMachine: String
   let fresh: String

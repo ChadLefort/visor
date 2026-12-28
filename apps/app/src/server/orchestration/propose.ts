@@ -135,6 +135,7 @@ export const proposeSplit = async (
       settings: await dependencies.readSettings(),
       projects: await dependencies.projectDirectories(),
       checkModel: dependencies.checkModel,
+      requireModelForVm: dependencies.requireModelForVm,
       peers: dependencies.peers,
       repository: item.sourceRepo,
     },

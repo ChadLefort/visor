@@ -10,7 +10,7 @@ import type { Vm } from '@visor/shared/vms/vm-protocol';
 import { branchStem } from '~/server/orchestration/stem';
 import { captureGit } from '~/server/processes/git';
 import { removeWorktree, uncommittedChanges } from '~/server/repositories/worktrees';
-import { actOnVm, listVms } from '~/server/vms/vm-cli';
+import { actOnVm, findVm } from '~/server/vms/vm-cli';
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import type { MadeWorktree } from './made-worktrees';
@@ -103,7 +103,7 @@ export const retireVmWorktree = async (
   { keepsWorktree }: { keepsWorktree: boolean },
 ) => {
   const { path, project, branch } = made;
-  const vm = (await listVms()).find(({ folder }) => folder === path);
+  const vm = await findVm(path);
   const remote = vm && (await remoteOf(project, vm));
 
   if (remote) {

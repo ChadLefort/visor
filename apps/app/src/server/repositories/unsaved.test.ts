@@ -39,6 +39,7 @@ it('finds changes and loose commits in every worktree, inside a repository and b
   ]);
 
   await commitIn(beside, 'Loose', { 'b.ts': '1\n' });
+  gitAt(beside, 'tag', 'only-a-tag');
 
   expect(await unsavedWork(repo, [])).toEqual([
     { ...nothing, path: beside, loose: true },
@@ -67,4 +68,16 @@ it('fails rather than finding nothing when Git can’t read a repository', async
   await rm(path, { recursive: true });
   await mkdir(path);
   await expect(unsavedWork(root, [])).rejects.toThrow('no Git repository');
+});
+
+it('takes a directory inside a checkout for that checkout, and skips one outside Git', async () => {
+  const { root, path } = await makeRepo({ 'packages/api/a.ts': '1\n' });
+  const plain = join(root, 'plain');
+
+  await mkdir(plain);
+  await writeIn(path, 'packages/api/a.ts', '2\n');
+
+  expect(await unsavedWork(path, [join(path, 'packages/api'), plain])).toEqual([
+    { ...nothing, path, main: true, changed: 1 },
+  ]);
 });

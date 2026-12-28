@@ -36,10 +36,18 @@ export const post = async (guest: Guest, path: string, body: unknown) => {
   return answerOf(response);
 };
 
+type MessengerOptions = {
+  guests: Guests;
+  files: VmFiles;
+  ownerProfile: Pick<OwnerProfile, 'beforeMessage'>;
+};
+
 export const createMessenger =
-  ({ guests, files }: { guests: Guests; files: VmFiles }) =>
+  ({ guests, files, ownerProfile }: MessengerOptions) =>
   async (vm: string, message: GuestMessage) => {
     const guest = await guests.to(vm, { wakes: true });
+
+    await ownerProfile.beforeMessage(vm);
 
     const { content, sent } = await files.there(guest, message.key, message.content, {
       shared: true,
@@ -72,9 +80,7 @@ const begin = async (
 
   const ticket = z.parse(TicketSchema, await post(guest, GUEST_CHATS_PATH, there));
 
-  await sent();
-
-  return ticket;
+  return { ticket, sent };
 };
 
 export type LinkPlanning = (
@@ -108,7 +114,7 @@ type PosterOptions = {
   made: MadeWorktrees;
   files: VmFiles;
   linkPlanning: LinkPlanning;
-  ownerProfile: Pick<OwnerProfile, 'beforeChat'>;
+  ownerProfile: Pick<OwnerProfile, 'beforeChat' | 'beforeMessage'>;
   outside: Pick<OutsideWork, 'heard'>;
 };
 
@@ -139,7 +145,7 @@ export const createPoster = ({
 
     await ownerProfile.beforeChat(vm, guest.request);
 
-    const ticket = await begin(
+    const { ticket, sent } = await begin(
       guest,
       {
         key,
@@ -155,6 +161,7 @@ export const createPoster = ({
     );
 
     await list.keep(vm, [ticket], project);
+    await sent();
 
     const kept = await list.get(key);
 

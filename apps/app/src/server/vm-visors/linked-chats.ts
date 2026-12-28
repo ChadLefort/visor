@@ -8,7 +8,7 @@ import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guests } from './guests';
 import type { ListedVms } from './listed-vms';
-import { requireVmModel } from './require-model';
+import type { OwnerProfile, OwnerSources } from './owner-profile';
 import type { Start } from './saved-starts';
 import type { VmChatStarts } from './start';
 import type { GuestMessage } from './start-follow-ups';
@@ -27,6 +27,8 @@ type Options = {
   listed: ListedVms;
   news: News;
   readAwake: ReturnType<typeof createVmTurns>['readAwake'];
+  requireRunnable: OwnerSources['models']['requireRunnable'];
+  owner: Pick<OwnerProfile, 'beforeMessage'>;
 };
 
 const gone = () => new RequestError('not-found', 'That chat isn’t in a VM any more.');
@@ -82,8 +84,10 @@ export const createVmLinkedChats = ({
   listed,
   news,
   readAwake,
+  requireRunnable,
+  owner,
 }: Options) => {
-  const deliver = createMessenger({ guests, files });
+  const deliver = createMessenger({ guests, files, ownerProfile: owner });
   const isStopped = (vm: string) => guests.stateOf(vm) === 'stopped';
 
   const moving = async (key: string) => {
@@ -164,7 +168,7 @@ export const createVmLinkedChats = ({
       return unsent.tell({ ...(await readAwake(key)), mark });
     },
     send: async (message: GuestMessage) => {
-      requireVmModel(message.model);
+      await requireRunnable(message.model);
 
       if (await starts.follow(message)) return;
 
