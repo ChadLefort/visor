@@ -31,7 +31,7 @@ const runsHere = ({ runs = [], proposal }: RunsHere = {}) => {
     : "It hasn't started any runs.";
 };
 
-const notARun = (name: string, split?: RunsHere) =>
+export const notARun = (name: string, split?: RunsHere) =>
   new RequestError(
     'invalid-request',
     `This conversation has no run called ${name}. ${runsHere(split)}`,

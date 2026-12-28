@@ -40,5 +40,7 @@ export const createGwsRunner =
       );
     }
 
-    return stdout.trim();
+    // oxlint-disable-next-line visor/comments -- where the gws CLI writes
+    // Its helpers say there's nothing to show on stderr, like an inbox without unread mail.
+    return stdout.trim() || stderr.trim();
   };

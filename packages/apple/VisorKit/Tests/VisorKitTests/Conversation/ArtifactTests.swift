@@ -26,6 +26,31 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
   #expect(artifact.id == "vim-modes")
   #expect(artifact.title == "Vim · modes")
   #expect(artifact.version == 2)
+  #expect(!artifact.inline)
+}
+
+@Test func readsAnArtifactShownInTheChat() throws {
+  let artifact = try #require(
+    try saved(#"Saved artifact "Usage" (id usage, version 1), shown inline. The owner sees it in the chat."#))
+
+  #expect(artifact.id == "usage")
+  #expect(artifact.version == 1)
+  #expect(artifact.inline)
+}
+
+@Test func findsTheArtifactOnlyWhileTheSavedVersionIsThere() throws {
+  let artifact = try #require(try saved(#"Saved artifact "Usage" (id usage, version 1), shown inline."#))
+  let listed = { (id: String, versions: String) in
+    try JSONDecoder().decode(
+      [ArtifactSummary].self,
+      from: Data(
+        #"[{"id":"\#(id)","title":"Usage","kind":"markdown","versions":\#(versions),"updatedAt":"2026-10-21T00:00:00.000Z"}]"#
+          .utf8))
+  }
+
+  #expect(artifact.summary(in: try listed("usage", "[2,1]"))?.id == "usage")
+  #expect(artifact.summary(in: try listed("usage", "[2]")) == nil)
+  #expect(artifact.summary(in: try listed("other", "[1]")) == nil)
 }
 
 @Test func leavesOtherAnswersAsTools() throws {

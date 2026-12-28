@@ -8,7 +8,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import type { PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { CronInput } from '@visor/shared/crons/crons';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
@@ -87,6 +87,7 @@ const fixture = async (
     now: Date.now,
     chatState,
     gate,
+    scripts: { list: async () => ['bench.sh', 'other.sh'] },
   });
 
   const tool = (action: string, crons = actions) => {
@@ -363,4 +364,54 @@ test("a council's member keeps no crons, even one whose stored list names only t
   }
 
   await tool('list').execute({}, member, context);
+});
+
+test('a cron says whether its clean runs reach the owner, and saving can change that', async () => {
+  const { actions, tool } = await fixture();
+  const api = apiFor(false);
+
+  const save = async (args: Record<string, unknown>) =>
+    JSON.stringify(await tool('save').execute(args, api, context));
+
+  expect(await save(draft)).toContain('clean runs: archived, no notification');
+
+  const [cron] = await actions.listCrons();
+
+  expect(await save({ id: cron?.id, keepFinishedRuns: true })).toContain(
+    'clean runs: stay in the list and notify the owner',
+  );
+  expect((await actions.listCrons())[0]?.keepFinishedRuns).toBe(true);
+});
+
+test('a cron that could never run is refused with the reason', async () => {
+  const { actions, tool } = await fixture();
+
+  const save = (args: Record<string, unknown>) =>
+    tool('save').execute({ ...draft, ...args }, apiFor(false), context);
+
+  await expect(save({ schedule: { kind: 'weekly', days: [], times: ['09:00'] } })).rejects.toThrow(
+    'Pick at least one day.',
+  );
+  await expect(save({ timeZone: 'Chicago' })).rejects.toThrow('America/Chicago');
+  await expect(save({ script: 'missing.sh' })).rejects.toThrow(
+    'The scripts are bench.sh, other.sh.',
+  );
+  await expect(save({ prompt: undefined })).rejects.toThrow('save needs `prompt`.');
+  expect(await actions.listCrons()).toEqual([]);
+});
+
+test("a chat hears the names of the owner's crons, so it knows which one they mean", async () => {
+  const { actions } = await fixture();
+
+  const [section] = createCronToolsExtension(actions).sections ?? [];
+
+  const input = {
+    conversationId: 'parent',
+    read: apiFor(false),
+    agent: { tools: [] },
+  } as unknown as PromptInput;
+
+  expect(await section?.render(input, context)).not.toContain('They have these');
+  await actions.createCron({ ...draft, name: 'Morning word' });
+  expect(await section?.render(input, context)).toContain('They have these: "Morning word".');
 });

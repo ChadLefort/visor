@@ -72,6 +72,7 @@ it('drops the chat of a run that was cut off once the run is missed', async () =
       now,
       chatState: async () => undefined,
       gate: async () => undefined,
+      scripts: { list: async () => [] },
     });
 
     return { harness, crons };

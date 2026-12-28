@@ -1004,7 +1004,9 @@ test.each([
   const { heard } = await primaryOnlyCall(tool, input);
 
   expect(heard.subagent[1]).toContain(PRIMARY_ONLY[tool]);
-  expect(heard.primary).toEqual(['Reviewed.']);
+  expect(heard.primary).toEqual([
+    expect.stringMatching(/^The reviewer \(id \d+\):\n\nReviewed\.$/),
+  ]);
 });
 
 test('a subagent that hands off a chat hears that only the primary starts chats', async () => {
@@ -1014,7 +1016,9 @@ test('a subagent that hands off a chat hears that only the primary starts chats'
   });
 
   expect(heard.subagent[1]).toContain('Only the primary starts chats.');
-  expect(heard.primary).toEqual(['Reviewed.']);
+  expect(heard.primary).toEqual([
+    expect.stringMatching(/^The reviewer \(id \d+\):\n\nReviewed\.$/),
+  ]);
 });
 
 test('the primary hears why a subagent stopped after three refused commands', async () => {

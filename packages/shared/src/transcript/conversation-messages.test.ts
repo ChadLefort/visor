@@ -1,6 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { openQuestion } from '../agents/ask-question';
+import { savedArtifactSentence } from '../chats/artifacts';
 import type { Message } from '../chats/transcript';
 import { suggestedReplies } from '../composer/suggested-replies';
 import { quickly } from '../time/quickly.fixture';
@@ -207,6 +208,23 @@ it("moves an artifact made before Visor's reply under that reply, but not past t
     'made',
     'next',
   ]);
+});
+
+it("leaves an inline page where it was made, before Visor's reply", () => {
+  const order = conversationMessages([
+    { id: 'ask', role: 'user', text: 'Chart the usage' },
+    {
+      id: 'chart',
+      role: 'tool',
+      text: savedArtifactSentence({ title: 'Usage', id: 'usage', versions: [1] }, true),
+      toolCallId: 'chart',
+      toolName: 'create_artifact',
+      toolPhase: 'result',
+    },
+    { id: 'reply', role: 'assistant', text: 'It doubled in March.' },
+  ]).map((item) => item.id);
+
+  expect(order).toEqual(['ask', 'chart', 'reply']);
 });
 
 it("moves a voice note made before Visor's reply under that reply too", () => {

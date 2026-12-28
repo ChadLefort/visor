@@ -229,6 +229,7 @@ private struct ConversationFollowed: ViewModifier {
       .onChange(of: paneShown, initial: true) { _, shown in model.inView = shown }
       .task { await model.start(app, typeSize: typeSize) }
       .onChange(of: app.wakes) { model.wake() }
+      .onChange(of: model.trouble == nil) { _, connected in if connected { chat.rows.inlinePages.retryFailed() } }
       .task(id: Following(connected: model.client != nil, shown: paneShown && sideChat == nil)) {
         guard paneShown, sideChat == nil else { return }
 

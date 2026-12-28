@@ -7,6 +7,14 @@ import { TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
 const formatNames = (names: readonly string[]) =>
   names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
+export const offersCodemode = (input: PromptInput) =>
+  input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
+
+export const howToReach = (input: PromptInput) =>
+  offersCodemode(input) ? 'from a codemode script' : 'loaded with tool_search';
+
+export const LOADED = 'which is loaded already, so call it directly';
+
 const directOnlyClause = (input: PromptInput) => {
   const callable = new Set(input.agent.callable.map((tool) => tool.name));
 
@@ -21,16 +29,28 @@ const directOnlyClause = (input: PromptInput) => {
   return `, except ${formatNames(directOnly)}, which ${verb}`;
 };
 
+const LISTED_FIRST = [TOOL_NAMES.todos, TOOL_NAMES.cron];
+
 const ownerToolsLines = ({ agent }: PromptInput) => {
+  const loaded = new Set(agent.tools.map(({ name }) => name));
+
   const names = agent.callable
-    .filter(({ name, deferred }) => deferred === true && toolInfo(name)?.scope === 'personal')
+    .filter(
+      ({ name, deferred }) =>
+        deferred === true &&
+        !loaded.has(name) &&
+        toolInfo(name)?.scope === 'personal' &&
+        !toolInfo(name)?.attachment,
+    )
     .map(({ name }) => name);
 
   if (!names.length) return [];
 
   return [
-    `Scripts can call ${formatNames(names)} without a tool_search first. One script shows their arguments and does the first lookup:`,
-    String.raw`return [await api('todos'), await tools.todos({ action: 'list' })].join('\n');`,
+    `Scripts can call ${formatNames(names)} without a tool_search first. One script shows their arguments and does a first lookup with \`action\` alone, since other fields are a guess until you've read them, and only the next one changes something:`,
+    ...LISTED_FIRST.filter((name) => names.includes(name))
+      .slice(0, 1)
+      .map((name) => `text(await api('${name}')); return tools.${name}({ action: 'list' });`),
   ];
 };
 
@@ -48,9 +68,6 @@ const guidanceFor = (input: PromptInput) =>
     String.raw`return found.join('\n');`,
     ...ownerToolsLines(input),
   ].join('\n');
-
-const offersCodemode = (input: PromptInput) =>
-  input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
 
 const BASH_NUDGE =
   'When you already know the next command too, use codemode, which can call bash, read and edit, for both in one script.';

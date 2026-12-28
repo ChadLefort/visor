@@ -11830,6 +11830,7 @@
   "commentIds": {
     "line": "(?m)^(### \\d+\\. .*)\\n<!-- comment: ([\\w-]{1,64}) -->$",
     "hints": [
+      "<!-- Each comment below has its id under its heading. Once you have made the change one asks for, call `comment` with action `resolve`, that id and a short reason. Answer a question with action `reply` and leave it open. -->",
       "<!-- Each comment below has its id under its heading. Once you have dealt with one, call `comment` with action `resolve`, that id and a short reason. -->",
       "<!-- Each comment below has its id under its heading. Once you have dealt with one, call `resolve_comment` with that id and a short reason. -->"
     ]
@@ -12429,12 +12430,17 @@
   },
   "voiceReplyMs": 50000,
   "artifacts": {
-    "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)",
+    "saved": "^Saved artifact \"(.*)\" \\(id ([a-z0-9-]+), version (\\d+)\\)(, shown inline)?",
     "kinds": {
       "html": "Page",
       "markdown": "Document",
       "svg": "Image",
       "mermaid": "Diagram"
+    },
+    "inline": {
+      "message": "visorArtifact",
+      "startHeight": 200,
+      "maxHeight": 640
     }
   },
   "errorReportScrub": {
@@ -12691,7 +12697,7 @@
       {
         "id": "branch",
         "name": "Branch",
-        "instructions": "Choose a branch name that starts with the ticket key, for example `PROJ-123-short-description`, based on the default branch. Decide which local services this task needs: any UI check needs its client and the APIs it depends on. `prepare_workspace` names the ones the repository can run when you pass none or one it lacks. The worktree is created next.",
+        "instructions": "Choose a branch name that starts with the ticket key, for example `PROJ-123-short-description`, based on the default branch. Say what the task needs running: any UI check needs its client and the APIs it depends on. The worktree is created in the next stage, where `prepare_workspace` names the services the repository can run.",
         "commands": [],
         "enabled": true,
         "readOnly": true,

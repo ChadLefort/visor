@@ -25,7 +25,7 @@ import { readEarlier, readSnapshot } from '~/server/runtime/snapshot/snapshot';
 import type { EarlierAsk } from '~/server/runtime/snapshot/snapshot';
 import { readTranscriptPage } from '~/server/runtime/snapshot/transcript-page';
 import type { TranscriptPage } from '~/server/runtime/snapshot/transcript-page';
-import type { ReadSettings } from '~/server/settings/repository';
+import type { ReadSettings, SettingsRepository } from '~/server/settings/repository';
 import { artifactResponse, readArtifact, removeArtifacts } from '~/server/workflow/artifacts';
 import { WorkspaceDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
@@ -39,6 +39,7 @@ type ConversationViewDependencies = {
   engine: Engine;
   modelState: Pick<ApplicationModelState, 'models' | 'whenLoaded'>;
   readSettings: ReadSettings;
+  options: { settings: Pick<SettingsRepository, 'appearance'> };
 };
 
 const KEPT_ESTIMATES = 256;
@@ -145,7 +146,7 @@ export const createConversationViews = (
   usage: UsageReader,
   commits: CommitCounts,
 ) => {
-  const { harness, engine, readSettings } = dependencies;
+  const { harness, engine, readSettings, options } = dependencies;
   const readCacheMisses = createCacheMissCounter();
   const { read, snapshot } = createSnapshotReader(dependencies, usage);
 
@@ -181,7 +182,7 @@ export const createConversationViews = (
     },
     image: async (key: string, entryId: number, index: number) =>
       readEntryImage(await engine.conversationFor(key), entryId, index, context),
-    artifact: async (key: string, id: string, version?: number) => {
+    artifact: async (key: string, id: string, version?: number, inline?: boolean) => {
       const conversation = await engine.conversationFor(key);
       const found = await readArtifact(harness, conversation.id, id, version, context);
 
@@ -189,10 +190,11 @@ export const createConversationViews = (
 
       const { instances = [] } = await readSettings();
 
-      return artifactResponse(
-        found,
-        instances.map((instance) => instance.url),
-      );
+      return artifactResponse(found, {
+        instances: instances.map((instance) => instance.url),
+        appearance: await options.settings.appearance.read(),
+        inline,
+      });
     },
     deleteArtifact: async (key: string, id: string) => {
       const conversation = await engine.conversationFor(key);

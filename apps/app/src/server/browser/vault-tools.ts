@@ -239,10 +239,10 @@ const saveLogin = async (
 };
 
 const DESCRIPTION = [
-  'Sign in to sites with the logins in your Vaultwarden vault and in the collection the owner shares with you, without ever seeing a secret. Pick what to do with `action`; fill_login and save_login work on a field `node`, named as a page snapshot does, like `textbox "Email"`, on your newest browser page or the `screen` you name.',
+  'Sign in to sites with the logins in your Vaultwarden vault and in the collection the owner shares with you, without ever seeing a secret. Pick what to do with `action`; fill_login and save_login work on a field `node`, named as a page snapshot does, like `textbox "Username"`, on your newest browser page or the `screen` you name.',
   '`logins` lists the logins, optionally matching `search`: name, username, the sites each belongs to and whether it makes one-time codes, never passwords.',
   "`fill_login` fills one sign-in field from the `login` id logins gave: its username, its password, or a fresh one-time code as `field`. It fills only on the login's own sites over HTTPS, and the password only into a password field. The value never comes back to you, so submit the form yourself.",
-  "`save_login` signs up with a password you never see: it generates a strong one, saves it with `name` and `username` to your vault (in the collection shared with the owner, when one is set) for this page's site, and fills it into the new-password `node`. Fill a confirm field afterwards with fill_login, field password.",
+  "`save_login` signs up with a password you never see: it makes a strong one, saves it with `name` and `username` to your vault (in the collection shared with the owner, when one is set) for this page's site, and fills it into the new-password `node`. Fill a confirm field afterwards with fill_login, field password.",
 ].join(' ');
 
 export const vaultTool = (scope: Scope, relay?: PaneRelay) =>

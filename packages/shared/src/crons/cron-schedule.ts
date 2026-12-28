@@ -137,18 +137,19 @@ const ordinal = (day: number) => {
   return `${day}${{ 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th'}`;
 };
 
-// One-off times are wall-clock in the cron's zone, so they format as UTC to stay unshifted.
-const onceFormat = new Intl.DateTimeFormat('en-US', {
-  weekday: 'short',
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  timeZone: 'UTC',
-});
+export const describeTime = (at: string, timeZone: string) =>
+  new Date(at).toLocaleString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  });
 
-const describeOnce = (value: string) => onceFormat.format(new Date(`${value}:00Z`));
+// One-off times are wall-clock in the cron's zone, so they format as UTC to stay unshifted.
+const describeOnce = (value: string) => describeTime(`${value}:00Z`, 'UTC');
 
 export const describeSchedule = (schedule: CronSchedule) => {
   switch (schedule.kind) {

@@ -1,8 +1,10 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { PromptInput } from '@earendil-works/pi-durable';
 import { arr, map, obj, opt, str, unknown } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { howToReach, offersCodemode } from '~/server/runtime/codemode-guidance';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -72,8 +74,8 @@ const workspaceTool = (options: GoogleToolOptions) =>
   defineTool({
     ...toolRegistration('google_workspace'),
     description: [
-      "Run a Google Workspace CLI (gws) command as your own Google account: its Gmail, Calendar, Drive, Docs, Sheets and Tasks. Give the words after `gws` as `args`; pass request parameters as `params` and a request body as `json`, and they're sent as gws's --params and --json. Answers are JSON.",
-      'Helpers: gmail +triage (unread summary), +send --to --subject --body, +reply --message-id --body, +forward; calendar +agenda, +insert; drive +upload. Anything else uses the API names, like `gmail users messages get` with params {"userId": "me", "id": "…"}; `schema gmail.users.messages.list` shows a method’s fields.',
+      "Run a Google Workspace CLI (gws) command as your own Google account: its email (Gmail), Calendar, Drive, Docs, Sheets and Tasks. Give the words after `gws` as `args`; pass request parameters as `params` and a request body as `json`, and they're sent as gws's --params and --json. API answers are JSON.",
+      'Helpers: gmail +triage --format json (unread mail: id, from, subject, date; --query finds other mail), +read --id --headers (one mail as text), +send --to --subject --body, +reply --message-id --body, +forward --message-id --to; calendar +agenda, +insert --summary --start --end; drive +upload. Anything else uses the API names, like `drive files list` with params {"q": "…"}; `schema drive.files.list` shows a method’s fields.',
       'Sending mail or changing files acts for real; say what you sent or changed.',
     ].join(' '),
     parameters: obj({
@@ -112,10 +114,15 @@ const workspaceTool = (options: GoogleToolOptions) =>
     },
   });
 
-const GOOGLE = [
-  'You have your own Google account, with its own Gmail inbox, calendar and Drive. Use google_workspace, loaded with tool_search, to read and send its email, keep its calendar and work with its files.',
-  "It's yours, not the owner's: sign up for things and receive their emails there, and send mail from it when asked.",
-].join(' ');
+const FIRST_CALL =
+  "To read mail, start with one script: text(await api('google_workspace')); return tools.google_workspace({ args: ['gmail', '+triage', '--format', 'json'] });";
+
+const google = (input: PromptInput) =>
+  [
+    `You have your own Google account, with its own Gmail inbox, calendar and Drive. Use google_workspace, ${howToReach(input)}, to read and send its email, keep its calendar and work with its files.`,
+    "It's yours, not the owner's: sign up for things and receive their emails there, and send mail from it when asked.",
+    ...(offersCodemode(input) ? [FIRST_CALL] : []),
+  ].join(' ');
 
 export const createGoogleExtension = (
   options: GoogleToolOptions & { configured: () => Promise<boolean> },
@@ -123,7 +130,9 @@ export const createGoogleExtension = (
   defineExtension({
     name: 'durable.google',
     sections: [
-      personalSection('google', async () => ((await options.configured()) ? GOOGLE : undefined)),
+      personalSection('google', async (input) =>
+        (await options.configured()) ? google(input) : undefined,
+      ),
     ],
     tools: [workspaceTool(options)],
   });

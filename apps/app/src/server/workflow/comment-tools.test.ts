@@ -188,6 +188,36 @@ test('a comment lands on lines of a file Code lists, and nothing else gets throu
   ]);
 });
 
+test('a comment takes the full path the other file tools use', async () => {
+  const { root, config } = await openRepository();
+
+  const { options, said } = script([
+    [
+      'comment',
+      { action: 'create', path: join(root, 'src/app.ts'), line: 2, text: 'This is off.' },
+    ],
+  ]);
+
+  const app = await openFixtureApplication({
+    config,
+    storage: new MemoryStorage(),
+    modelOptions: options,
+  });
+
+  cleanup.push(() => app.close());
+  await seedProjects(app, [root]);
+
+  const chat = await app.chats.createChat(
+    { content: 'Have a look.', mode: 'folder', folder: root },
+    OWNER,
+  );
+
+  const ticket = await settle(app, chat.key);
+
+  expect(said.map(({ error }) => error)).toEqual([false]);
+  expect(ticket.agentComments).toMatchObject([{ path: 'src/app.ts', line: 2 }]);
+});
+
 test('each action needs its own fields and refuses another’s', async () => {
   const { ticket, said } = await chatting(
     [

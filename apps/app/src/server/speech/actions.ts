@@ -5,7 +5,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { readVoice } from './chosen-voice';
 import { readListen } from './listen';
-import { speakable } from './speakable';
+import { CLIP_LIMIT, speakable } from './speakable';
 import type { Speech } from './speech';
 
 /** About four minutes of compressed speech, which is plenty for a message. */
@@ -14,8 +14,6 @@ export const MAX_RECORDING_BYTES = 8 * 1024 * 1024;
 export const RECORDING_TOO_LARGE = `Send a recording up to ${MAX_RECORDING_BYTES / 1024 / 1024} MB.`;
 
 export const NOTHING_TO_SPEAK = 'Send some text to read aloud.';
-
-const LISTEN_LIMIT = 4000;
 
 const unavailable = (error: unknown): never => {
   throw new RequestError(
@@ -49,7 +47,7 @@ export const createSpeechActions = (speech: Speech) => ({
   },
   installDictation: speech.installDictation,
   speak: async ({ text, voice }: { text: string; voice?: VoiceId }) => {
-    const spoken = speakable(text, LISTEN_LIMIT);
+    const spoken = speakable(text, CLIP_LIMIT);
 
     if (!spoken) throw new RequestError('invalid-request', NOTHING_TO_SPEAK);
 

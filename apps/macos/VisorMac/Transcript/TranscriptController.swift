@@ -7,6 +7,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
   static let slice = 0.0025
 
   var tapped: () -> Void = {}
+  var rowsPlaced: () -> Void = {}
   var loadEarlier: () -> Void = {}
   var prewarm: ([String]) -> Void = { _ in }
   var hasEarlier = false
@@ -490,6 +491,7 @@ final class TranscriptController: NSViewController, TranscriptShowing {
     }
 
     pool.frameAll { [indexByID] id in indexByID[id].flatMap(frame) }
+    rowsPlaced()
   }
 
   private func ownerWidth(in row: CGFloat) -> CGFloat? {

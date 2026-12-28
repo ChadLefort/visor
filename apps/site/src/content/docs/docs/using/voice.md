@@ -30,7 +30,7 @@ Spoken replies start off. Once Piper is installed:
 
 When enabled in the web app, the newest reply that arrives while a chat is open reads itself aloud, as do replies to voice messages, and the rest offer **Listen**. The Mac and iPhone apps read only replies to voice messages aloud. There, **Listen** also sits beside **Comment** when you select text in a reply, in the right-click menu on the Mac. Speech caches once per voice and wording beside recordings.
 
-In projectless chats, agents can load `voice_note` via `tool_search` to send spoken clips like briefings, playing below the reply in Visor or as a follow-up voice message on Discord.
+In projectless chats, agents can load `voice_note` via `tool_search` to send spoken clips like briefings, up to 4,000 characters or about four minutes, playing below the reply in Visor or as a follow-up voice message on Discord.
 
 ### Choose a voice
 

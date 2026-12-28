@@ -26,7 +26,10 @@ struct TimelineRow: View {
       ToolBatchView(calls: calls, onAsk: ask)
     case .tool(let call):
       if let saved = SavedArtifact(call) {
-        ArtifactCard(saved: saved).underAssistant()
+        Group {
+          if saved.inline { InlineArtifact(saved: saved) } else { ArtifactCard(saved: saved) }
+        }
+        .underAssistant()
       } else if !artifacts.isEmpty {
         VStack(alignment: .leading, spacing: 8) {
           StandaloneTool(call: call, onAsk: ask)

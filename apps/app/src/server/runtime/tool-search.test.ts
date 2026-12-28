@@ -160,14 +160,26 @@ describe('tool search', () => {
   });
 
   it('says which tools are now loaded and that they can be called next', async () => {
-    const result = await search('screen tools');
-    const loaded = result.control?.addTools ?? [];
+    const result = await search('bitmap image labels');
 
-    expect(result.details).toEqual({ loaded: [...loaded] });
-    expect(textOf(result)).toStartWith(
-      `Loaded ${loaded.length} tools. Call them from your next response:\n- `,
+    expect(result.details).toEqual({ loaded: ['image_labels'] });
+    expect(textOf(result)).toBe(
+      'Loaded 1 tool. Call it from your next response:\n- image_labels: Read the labels of an image.',
     );
-    expect(textOf(result)).toContain('\n- screen: Use your own screens');
+
+    const several = await search('image');
+
+    expect(several.control?.addTools).toHaveLength(2);
+    expect(textOf(several)).toStartWith('Loaded 2 tools. Call them from your next response:\n- ');
+  });
+
+  it('loads only the best match and what a search names, and says one sentence of each', async () => {
+    expect(await loadedBy('screen tools')).toEqual(['screen']);
+    expect(await loadedBy('home assistant lights, cron')).toEqual(['home_assistant', 'cron']);
+
+    expect(textOf(await search('screen tools'))).toEndWith(
+      '\n- screen: Use your own screens: this conversation’s browser pages, and this machine’s iOS simulators and Android emulators.',
+    );
   });
 
   it('says where Jira, GitHub and workspace services live when nothing matches', async () => {

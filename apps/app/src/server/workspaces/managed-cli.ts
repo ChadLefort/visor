@@ -4,6 +4,7 @@ import type {
   ManagedRequest,
   ManagedResult,
 } from '@visor/shared/cli/managed-protocol';
+import { isMissing } from '@visor/shared/fs-errors';
 import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import { VmSetupLineSchema } from '@visor/shared/vms/vm-protocol';
@@ -85,8 +86,10 @@ const run = async (
       if (step) onStep(step);
     },
   }).catch((error: unknown) => {
+    const hint = isMissing(error) ? ' In a checkout, run bun run cli:build.' : '';
+
     throw new ManagedError(
-      `${name} failed: ${error instanceof Error ? error.message : String(error)}. In a checkout, run bun run cli:build.`,
+      `${name} failed: ${error instanceof Error ? error.message : String(error)}.${hint}`,
       'unavailable',
     );
   });

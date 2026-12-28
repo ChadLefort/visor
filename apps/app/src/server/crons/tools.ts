@@ -2,12 +2,15 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { Schema } from '@earendil-works/pi-schema';
-import { describeSchedule } from '@visor/shared/crons/cron-schedule';
+import { describeSchedule, describeTime } from '@visor/shared/crons/cron-schedule';
 import {
   CRON_DISCORD_TARGETS,
   CRON_ID,
+  CRON_SCHEDULE_PROBLEMS,
   CronInputSchema,
+  cronScheduleProblem,
   SCRIPT_TIMEOUT_MINUTES,
+  TimeZoneSchema,
 } from '@visor/shared/crons/crons';
 import type { Cron } from '@visor/shared/crons/crons';
 import { objectKeys } from '@visor/shared/object-keys';
@@ -18,6 +21,7 @@ import * as z from 'zod/mini';
 import { isUnattended } from '~/server/automation/gate';
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { isCouncilMember } from '~/server/council/access';
+import { howToReach } from '~/server/runtime/codemode-guidance';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
@@ -40,7 +44,7 @@ const cronLines = (cron: Cron) => {
 
   return [
     `${cron.id}: ${cron.name} (${cron.enabled ? 'on' : 'off'})`,
-    `  ${describeSchedule(cron.schedule)}, ${cron.timeZone}${cron.nextRunAt ? `; next ${cron.nextRunAt}` : ''}`,
+    `  ${describeSchedule(cron.schedule)}, ${cron.timeZone}${cron.nextRunAt && cron.schedule.kind !== 'once' ? `; next ${describeTime(cron.nextRunAt, cron.timeZone)}` : ''}`,
     ...(cron.script
       ? [
           `  script: ${cron.script}`,
@@ -52,16 +56,28 @@ const cronLines = (cron: Cron) => {
     ...(cron.discord ? [`  posts to Discord${cron.discordDm ? ' DMs' : ''}`] : []),
     ...(cron.reuseChat ? [`  runs continue: ${REUSE_LINES[cron.reuseChat]}`] : []),
     ...(last
-      ? [`  last run: ${last.status} at ${last.at}${last.error ? ` (${last.error})` : ''}`]
+      ? [
+          `  last run: ${last.status} on ${describeTime(last.at, cron.timeZone)}${last.error ? ` (${last.error})` : ''}`,
+        ]
       : []),
+    `  clean runs: ${cron.keepFinishedRuns ? 'stay in the list and notify the owner' : 'archived, no notification'}`,
     `  prompt: ${cron.prompt}`,
   ].join('\n');
 };
 
 const ID = z.string().check(z.regex(CRON_ID));
 
-const { name, prompt, schedule, timeZone, script, scriptTimeoutMinutes, project, reuseChat } =
-  CronInputSchema.shape;
+const {
+  name,
+  prompt,
+  schedule,
+  timeZone,
+  script,
+  scriptTimeoutMinutes,
+  project,
+  reuseChat,
+  keepFinishedRuns,
+} = CronInputSchema.shape;
 
 const SaveSchema = z.strictObject({
   id: z.optional(ID),
@@ -89,15 +105,24 @@ const SaveSchema = z.strictObject({
   discord: z.optional(
     z
       .nullable(z.enum(['channel', 'dm']))
-      .check(z.describe("Post each run's reply to Discord's home channel or the owner's DMs.")),
+      .check(
+        z.describe(
+          "Post each run's reply to Discord's home channel or the owner's DMs. It works only when your instructions have a discord section, so don't offer it otherwise.",
+        ),
+      ),
   ),
   reuseChat: z
     .nullable(reuseChat)
     .check(
       z.describe(
-        "Where each run goes: today continues the cron's chat for the day, unresolved continues its latest chat until that chat is archived, and null starts a new chat each run.",
+        "Where each run goes: today continues the cron's chat for the day, null starts a new chat, and unresolved continues the latest chat until it's archived. A clean run archives it, so for one lasting chat also set keepFinishedRuns.",
       ),
     ),
+  keepFinishedRuns: keepFinishedRuns.check(
+    z.describe(
+      "true keeps each run's chat in the owner's list and notifies them, as reminders and briefings need. Otherwise a clean run is archived and nobody is notified. A watch shouldn't notify on every check: give it a script that prints nothing until there's news, or leave this off and have the prompt add a todo due now when there is some.",
+    ),
+  ),
   enabled: z.optional(z.boolean()),
 });
 
@@ -154,12 +179,28 @@ type Act = (
   context: Context,
 ) => Promise<string>;
 
+const refuseWrongTimes = ({ schedule: wanted, timeZone: zone }: Fields) => {
+  const problem = wanted && cronScheduleProblem(wanted);
+
+  if (problem) throw new Error(CRON_SCHEDULE_PROBLEMS[problem]);
+
+  if (zone && !TimeZoneSchema.safeParse(zone).success) {
+    throw new Error('`timeZone` needs an IANA zone, like America/Chicago.');
+  }
+};
+
 const save: Act = async (crons, { action: _action, id, ...fields }, api, context) => {
+  refuseWrongTimes(fields);
+
   const { owner, item } = await readOwnedItem(api, api.conversationId, context);
   const words = await wordsFor(api, context, owner);
   const caller = { sandboxed: item?.sandboxed === true, ownerReplied: Boolean(words.owner) };
 
   if (!id) {
+    for (const field of ['name', 'prompt', 'schedule', 'timeZone'] as const) {
+      requireField(fields[field], 'save', field);
+    }
+
     return cronLines(await crons.createCron(parseCronInput(merged({}, fields)), undefined, caller));
   }
 
@@ -211,9 +252,9 @@ const ACTIONS: Record<CronArgs['action'], Act> = {
 };
 
 const DESCRIPTION = [
-  "Keep the owner's crons: chats Visor starts on a schedule. Pick what to do with `action`.",
+  "Keep the owner's crons: chats Visor starts on a schedule, like a repeating reminder. Pick what to do with `action`.",
   '`list` lists them with their ids, schedules, scripts, last runs and prompts.',
-  '`save` makes a cron, or changes the one with `id`. A new cron needs `name`, `prompt`, `schedule` and `timeZone` and starts on unless `enabled` is false; an edit changes only the fields given. Turn a cron off with `enabled` false. Say what you set up and when it next runs.',
+  '`save` makes a cron, or changes the one with `id`. A new cron needs `name`, `prompt`, `schedule` and `timeZone` and starts on unless `enabled` is false; an edit changes only the fields given. Turn a cron off with `enabled` false. To only remind the owner once, add a todo with `dueAt` instead: it notifies them without running a model. Say what you set up and when it next runs.',
   '`run` runs the cron with `id` once now without changing its schedule, in a new chat unless the cron continues an earlier one. A run whose script prints nothing is skipped. From a chat the owner started it runs even while automatic runs are paused; from a cron or heartbeat chat, or one they started, it is held like a scheduled run.',
   '`delete` deletes the cron with `id` for good. The chats its runs started stay. To pause one instead, save it with `enabled` false.',
 ].join(' ');
@@ -238,15 +279,22 @@ const cronTool = (crons: CronActions) =>
     },
   });
 
+const CRONS_NAMED = 30;
+
 export const createCronToolsExtension = (crons: CronActions) =>
   defineExtension({
     name: 'durable.cron-tools',
     sections: [
-      personalSection(
-        'crons',
-        async () =>
-          `You can schedule chats for the owner with the cron tool, loaded with tool_search. This machine's time zone is ${localTimeZone()}.`,
-      ),
+      personalSection('crons', async (input) => {
+        const names = (await crons.listCrons())
+          .slice(0, CRONS_NAMED)
+          .map(({ name }) => `"${name}"`);
+
+        return [
+          `You can schedule chats for the owner with the cron tool, ${howToReach(input)}. This machine's time zone is ${localTimeZone()}.`,
+          ...(names.length ? [`They have these: ${names.join(', ')}.`] : []),
+        ].join(' ');
+      }),
     ],
     tools: [cronTool(crons)],
   });

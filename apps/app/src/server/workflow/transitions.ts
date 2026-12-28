@@ -37,7 +37,7 @@ import type { StoredItem } from './documents';
 import { pullRequestsOf } from './pulls';
 
 export const ARTIFACT_GUIDANCE =
-  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`, which the owner can open full screen. Keep quick answers in chat.';
+  'When something reads better as a page than as a chat message (a research report, a review summary, a comparison, a diagram, a dashboard or anything visual), make it an artifact with `create_artifact`, which the owner can open full screen. When the owner would rather see or try something than read about it, like how amounts compare, how parts connect or what other numbers give, make it small and pass `inline`, and it shows in the chat itself beside your words. Draw even a simple flow that way, as `mermaid`, rather than out of characters in a code block, which falls apart on a phone. Keep quick answers in chat.';
 
 export type ReadWorkflows = () => Promise<WorkflowOf>;
 
@@ -395,7 +395,7 @@ const advanceStage = (
     item.status = 'approval';
 
     return {
-      reply: `Recorded. Stop here: the owner approves the ${next} stage before you continue.`,
+      reply: `Recorded. Stop here: the owner approves the ${next} stage in the app before you continue, not by replying, so don't offer it with \`ask\`.`,
       ends: true,
     };
   }
@@ -621,7 +621,7 @@ export const returnToStage = (
     item.status = 'approval';
 
     return {
-      reply: `Recorded. Stop here: the owner approves going back to ${args.stage}.${plan ? ` Once approved: ${plan}` : ''}`,
+      reply: `Recorded. Stop here: the owner approves going back to ${args.stage} in the app, not by replying.${plan ? ` Once approved: ${plan}` : ''}`,
       ends: true,
     };
   }

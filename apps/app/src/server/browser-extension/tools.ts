@@ -79,7 +79,7 @@ const DESCRIPTION = [
 ].join(' ');
 
 const GUIDANCE =
-  'The connected_tab tool, loaded with tool_search, works in a tab of the user’s own Chrome. They must explicitly opt in for each tab in the extension, so ask them to connect the one you need. Sandboxed runs cannot access connected user tabs at all.';
+  'The connected_tab tool, loaded with tool_search, works in a tab of the user’s own Chrome. They must explicitly opt in for each tab: in the Visor extension’s popup on that tab, they pick this chat and turn on Allow agent control. Tell them that when you need a tab. Sandboxed runs cannot access connected user tabs at all.';
 
 const failure = (message: string): ToolExecutionResult => ({
   isError: true,

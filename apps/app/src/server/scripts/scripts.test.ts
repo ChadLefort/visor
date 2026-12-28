@@ -70,7 +70,7 @@ test('a chat learns where scripts go even before there is one', async () => {
 
   const told = (folder: string) =>
     createScriptsExtension(createScripts({ folder })).sections?.[0]?.render(
-      { conversationId: 1, read } as unknown as PromptInput,
+      { conversationId: 1, read, agent: { tools: [] } } as unknown as PromptInput,
       BACKGROUND_CONTEXT,
     );
 

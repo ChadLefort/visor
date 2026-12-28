@@ -102,7 +102,7 @@ struct DrawerPresenter<Item: Identifiable, Drawer: View>: ViewModifier {
   func body(content: Content) -> some View {
     content.background {
       if let item {
-        DrawerFeed(drawers: drawers, id: id, drawer: drawer(item), close: { $item.wrappedValue = nil })
+        DrawerFeed(drawers: drawers, id: id, drawer: drawer(item).id(item.id), close: { $item.wrappedValue = nil })
       }
     }
   }

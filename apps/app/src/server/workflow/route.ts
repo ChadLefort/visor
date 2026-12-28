@@ -163,14 +163,13 @@ const createReadRoutes = (app: Conversations, events: TicketEvents) =>
       );
     })
     .get(ARTIFACT, artifact, async (c) => {
+      const { key, name } = c.req.valid('param');
       const version = Number(c.req.query('version') ?? '') || undefined;
+      const inline = c.req.query('inline') !== undefined;
 
       return (
-        (await app.conversations.artifact(
-          c.req.valid('param').key,
-          c.req.valid('param').name,
-          version,
-        )) ?? c.json({ error: 'Artifact not found.' }, 404)
+        (await app.conversations.artifact(key, name, version, inline)) ??
+        c.json({ error: 'Artifact not found.' }, 404)
       );
     })
     .get(AGENT, agent, async (c) => {

@@ -23,7 +23,10 @@ final class OpenChat {
   }
 
   func appear(anew: Bool) {
-    if anew, !model.isShown { rows.closeTool() }
+    if anew, !model.isShown {
+      rows.closeTool()
+      rows.inlinePages.retryFailed()
+    }
 
     model.appear(anew: anew)
   }
@@ -58,6 +61,10 @@ final class RecentChats {
   }
 
   func keep(_ chat: OpenChat) {
+    // oxlint-disable-next-line visor/comments -- SwiftUI calls onDisappear at no set point before or after the views leave the window
+    // The chat's views may still be on screen while it is being left.
+    Task { chat.rows.inlinePages.closeUnseen() }
+
     guard chat.signIn == signIn else { return }
 
     chats.removeAll { $0.key == chat.key || $0.session !== chat.session }

@@ -92,9 +92,9 @@ const results = async (items: unknown): Promise<SearchResult[]> => {
 const key = (name: string) => process.env[name]?.trim() || undefined;
 
 // Errors name the service and status only, never the request headers that carry a key.
-const failed = (service: string, response: Response) =>
+const failed = (service: string, response: Response, next = '') =>
   new Error(
-    `${service} answered ${response.status}${response.statusText ? ` ${response.statusText}` : ''}.`,
+    `${service} answered ${response.status}${response.statusText ? ` ${response.statusText}` : ''}.${next}`,
   );
 
 const readJson = async (service: string, response: Response) => {
@@ -273,12 +273,22 @@ const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
     );
   }
 
-  if (!response.ok) throw failed(new URL(url).host, response);
+  if (!response.ok) {
+    const { host, origin } = new URL(url);
+
+    throw failed(
+      host,
+      response,
+      response.status === 404 ? ` The page may have moved: look for it from ${origin}.` : '',
+    );
+  }
 
   const type = response.headers.get('content-type') ?? '';
 
   if (!/^(text\/|application\/(json|xml|xhtml\+xml))/.test(type)) {
-    throw new Error(`The page is ${type || 'not text'}, which web_fetch cannot read.`);
+    throw new Error(
+      `The page is ${type || 'not text'}, which web_fetch cannot read. Download it with curl to work with it.`,
+    );
   }
 
   const bytes = await response.arrayBuffer();
@@ -289,7 +299,15 @@ const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
 
   if (!type.includes('html')) return { title: '', text: body, source: 'direct fetch' };
 
-  return { ...(await loadHtmlText()).htmlText(body), source: 'direct fetch' };
+  const read = (await loadHtmlText()).htmlText(body);
+
+  if (!read.text) {
+    throw new Error(
+      'The page has no text without its scripts. Open it with the screen tool and read a snapshot.',
+    );
+  }
+
+  return { ...read, source: 'direct fetch' };
 };
 
 const read = async (client: WebClient, url: string, signal?: AbortSignal) => {

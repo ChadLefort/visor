@@ -33,7 +33,7 @@ const LISTED = [
 // oxlint-disable-next-line visor/comments -- runs as its own program, so it can't import from here
 /**
  * Claude Code's side of its stream-json protocol. It calls a tool once per round the last message
- * asks for, as in "3 rounds", then answers.
+ * asks for, as in "3 rounds", then answers. "Ending early" sends those calls with `end_turn`.
  */
 const worker = (log: string, login: string, answerMs: number) => `
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -45,6 +45,7 @@ const step = (kind) =>
 const usage = { input_tokens: 3, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
 let wanted = 0;
 let rounds = 0;
+let early = false;
 let queries = 0;
 
 step('worker');
@@ -78,6 +79,7 @@ for await (const line of readline.createInterface({ input: process.stdin, crlfDe
   if (text) {
     wanted = Number(/(\\d+) rounds/.exec(text)?.[1] ?? 0);
     rounds = 0;
+    early = text.includes('ending early');
   }
 
   if (frame.shouldQuery === false) {
@@ -104,7 +106,7 @@ for await (const line of readline.createInterface({ input: process.stdin, crlfDe
   const delta = calls
     ? { type: 'input_json_delta', partial_json: JSON.stringify(block.input) }
     : { type: 'text_delta', text: block.text };
-  const stop_reason = calls ? 'tool_use' : 'end_turn';
+  const stop_reason = calls && !early ? 'tool_use' : 'end_turn';
 
   for (const event of [
     { type: 'message_start', message: { id, role: 'assistant', content: [], usage } },

@@ -8,7 +8,7 @@ import type {
   Tx,
   UserInput,
 } from '@earendil-works/pi-durable';
-import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
+import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type { PullRequest, Stage, Ticket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { SEND_ENTRY } from '@visor/shared/composer/send-notes';
 import { RequestError } from '@visor/shared/responses';
@@ -235,14 +235,21 @@ export const TodosDoc = defineDoc<{
   initial: () => ({ items: [] }),
 });
 
-export const ArtifactsDoc = defineDoc<{ items: ArtifactSummary[] }>({
+type Artifacts = {
+  items: ArtifactSummary[];
+  deleted?: Record<string, number>;
+};
+
+export const ArtifactsDoc = defineDoc<Artifacts>({
   kind: 'durable.artifacts',
   version: 1,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ items: [] }),
 });
 
-export const ArtifactVersionDoc = defineDocFamily<{ content: string }, string>({
+type ArtifactVersion = { content: string; kind?: ArtifactKind };
+
+export const ArtifactVersionDoc = defineDocFamily<ArtifactVersion, string>({
   kind: 'durable.artifact-version',
   family: true,
   version: 1,

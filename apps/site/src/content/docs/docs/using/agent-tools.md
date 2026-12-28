@@ -87,7 +87,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 ## Questions and suggested replies
 
-`ask` ends a turn by asking you something, and its `waiting` flag says whether the run waits for your answer. With `waiting: false` it shows 2 to 4 short reply buttons in a card [above the composer](/docs/using/conversations/#pick-a-suggested-reply), with an optional `question` heading up to 120 characters. Nothing blocks on it; you can pick a button or type your own reply. Only main conversations use it; subagents put choices in their report.
+`ask` ends a turn by asking you something, and its `waiting` flag says whether the run waits for your answer. With `waiting: false` it shows 1 to 4 short reply buttons in a card [above the composer](/docs/using/conversations/#pick-a-suggested-reply), with an optional `question` heading up to 120 characters. Nothing blocks on it; you can pick a button or type your own reply. Only main conversations use it; subagents put choices in their report.
 
 Agents must write their response as normal message text before offering replies in the same turn. When a call comes without text, Visor keeps its buttons and asks the agent to write its answer, then shows them under that answer once the turn ends. A second text-free call in the same turn ends it on the buttons with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply).
 
@@ -111,7 +111,15 @@ To switch providers, for example when one runs out of credits, pick **Web search
 
 Agents pass `content` inline or a file `path` to keep large pages out of the transcript. In HTML artifacts, local `src` image paths relative to the HTML file or working directory are embedded as `data:` URLs. Sandboxed conversations can publish only pages and images their file tools can read.
 
-HTML artifacts render in a sandboxed iframe with an opaque origin, so they have no cookies, localStorage, or access to Visor, while still allowing HTTPS scripts, styles, fonts, media, `fetch`, and WebSockets.
+HTML artifacts render in a sandboxed iframe with an opaque origin, so they have no cookies, localStorage, or access to Visor, while still allowing HTTPS scripts, styles, fonts, media, `fetch`, and WebSockets. Mermaid diagrams take the colors of your theme.
+
+### Inline artifacts
+
+With `inline`, an artifact shows in the chat itself instead of as a card. It works for HTML, SVG and Mermaid, and scripts run, so a chart can have a slider. Agents use it for something small to look at while you read, or when you ask to see something right in the chat. The web app, the Mac app and the iPhone app all show it, and the terminal shows the usual card.
+
+- **Size.** The page is as wide as the chat and as tall as its content, up to 640 pixels. A diagram or image scales down to fit. **See the rest** opens a page that is taller or wider than that full screen, and **Open** does the same for any other.
+- **Versions.** Each version stays in the chat where the agent made it. The last few pages you scroll away from keep running, and older ones start again when you come back to them. In the web app, a page that froze the chat waits for **Try again** the next time.
+- **Network.** An inline page runs without you opening it, so it loads only scripts, styles and fonts from `cdnjs.cloudflare.com`, and other requests are blocked. Visor also turns off WebRTC for it, which no browser can block completely. Opened full screen, it can load whatever other artifacts can.
 
 ## Visor's browser and devices
 

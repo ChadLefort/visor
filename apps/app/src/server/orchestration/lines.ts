@@ -76,7 +76,9 @@ export const checkLines = async (
     }
 
     if (line.project && !checks.projects.includes(line.project)) {
-      throw invalid(`${line.project} isn't one of the owner's projects.`);
+      throw invalid(
+        `${line.project} isn't one of the owner's projects. ${checks.projects.length ? `Choose one of: ${checks.projects.join(', ')}.` : 'They have none yet.'}`,
+      );
     }
 
     const problem = line.instance

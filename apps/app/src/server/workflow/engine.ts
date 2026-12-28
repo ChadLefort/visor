@@ -188,7 +188,7 @@ const generalInstructions = (chat: Parameters<typeof splitsHere>[0]) =>
   [
     "This is an open conversation with the owner, without workflow stages. It isn't in a project: you work in your own directory, not in the owner's repositories.",
     'When the owner wants changes to a repository, suggest moving this chat into that project, where the development tools are.',
-    ARTIFACT_GUIDANCE,
+    chat.origin !== 'voice' && ARTIFACT_GUIDANCE,
     splitsHere(chat) && SPLIT_GUIDANCE,
   ]
     .filter(Boolean)

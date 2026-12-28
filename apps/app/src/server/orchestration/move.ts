@@ -21,7 +21,7 @@ import type { LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
 import { moveLine } from './run-report';
 import type { MoveOutcome, RunLook } from './run-report';
-import { dropMove, findRun, sendToRun, stopHere, stopReplacement } from './runs';
+import { dropMove, findRun, notARun, sendToRun, stopHere, stopReplacement } from './runs';
 import { admitHere, modelOf, orchestratorOf, ownersWordIn, watchInput } from './split';
 import type { RunWatchInput, SplitDependencies } from './split';
 
@@ -118,7 +118,7 @@ export const moveRun = async (
   const { conversation, item, split } = await orchestratorOf(dependencies, key);
   const run = findRun(split?.runs ?? [], name);
 
-  if (!run) throw refuse(`This conversation has no run called ${name}.`);
+  if (!run) throw notARun(name, split);
 
   if (run.state !== 'working' && run.state !== 'waiting') {
     throw refuse(`"${run.title}" isn't working or waiting, so there's nothing to move.`);

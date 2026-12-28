@@ -75,11 +75,19 @@ const linesOf = (peers: Peers, args: readonly PartArgs[], used: readonly string[
     used,
   );
 
+  const unstaged = args.find(({ chat, instance, stopsAfter }) => stopsAfter && (chat || instance));
+
+  if (unstaged) {
+    throw new Error(
+      `"${unstaged.title}" can't take \`stopsAfter\`: only a run here that follows a workflow stops after a stage. Leave it out, and tell the owner if they asked for it.`,
+    );
+  }
+
   return parseLines(
     args.map(({ chat, model, workflow, instance, stopsAfter, ...line }, index) => ({
       ...line,
       id: ids[index],
-      ...(stopsAfter && !chat && !instance ? { stopsAfter } : {}),
+      ...(stopsAfter ? { stopsAfter } : {}),
       ...(instance ? { instance: peers.named(instance).url } : {}),
       ...(chat ? { chat: true } : {}),
       ...(workflow && !chat ? { workflow } : {}),

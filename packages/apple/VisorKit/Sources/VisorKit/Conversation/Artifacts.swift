@@ -3,6 +3,15 @@ import Foundation
 struct ArtifactWords: Decodable, Sendable {
   let saved: String
   let kinds: [String: String]
+  let inline: InlineArtifactRules
+}
+
+public struct InlineArtifactRules: Decodable, Sendable {
+  public static var shared: Self { Contract.shared.artifacts.inline }
+
+  public let message: String
+  public let startHeight: Double
+  public let maxHeight: Double
 }
 
 public struct ArtifactSummary: Decodable, Sendable, Hashable, Identifiable {
@@ -46,6 +55,7 @@ public struct SavedArtifact: Sendable, Hashable {
   public let id: String
   public let title: String
   public let version: Int
+  public let inline: Bool
 
   public init?(_ call: ToolCall) {
     guard call.name == "create_artifact", let result = call.result, !call.failed,
@@ -58,12 +68,21 @@ public struct SavedArtifact: Sendable, Hashable {
     self.id = String(id)
     self.title = String(title)
     self.version = version
+    inline = match.output[4].substring != nil
+  }
+
+  public func summary(in artifacts: [ArtifactSummary]) -> ArtifactSummary? {
+    artifacts.first { $0.id == id && $0.versions.contains(version) }
   }
 }
 
 extension VisorClient {
   public static func artifactPath(_ key: String, _ id: String, version: Int?) -> String {
     conversationPath(key, "artifacts/\(escape(id))") + (version.map { "?version=\($0)" } ?? "")
+  }
+
+  public static func inlineArtifactPath(_ key: String, _ id: String, version: Int) -> String {
+    artifactPath(key, id, version: version) + "&inline=1"
   }
 
   public func deleteArtifact(_ key: String, _ id: String) async throws {

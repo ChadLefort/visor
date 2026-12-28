@@ -83,13 +83,16 @@ const suggestions = async (app: Application, key: string, phase: 'call' | 'resul
     (message) => message.toolName === 'ask' && message.toolPhase === phase,
   );
 
-test('suggested replies end the turn and stay in the transcript after a restart', async () => {
+test.each([
+  ['replies', REPLIES],
+  ['a single reply', ['Try again']],
+])('%s end the turn and stay in the transcript after a restart', async (_, replies) => {
   const requests: TranscriptContext[] = [];
 
   const { app, storage, reopen } = await openApp((transcript) => {
     requests.push(transcript);
 
-    return suggest(REPLIES);
+    return suggest(replies);
   });
 
   const key = await settledChat(app);
@@ -104,7 +107,7 @@ test('suggested replies end the turn and stay in the transcript after a restart'
   expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
     waiting: false,
     question: 'Which way?',
-    options: offered(REPLIES),
+    options: offered(replies),
   });
   expect((await app.conversations.snapshot(key)).ticket.status).not.toBe('running');
 
@@ -174,7 +177,7 @@ test('replies without a written answer are kept while the model writes its answe
   const [call] = await suggestions(app, key);
 
   expect(requests).toHaveLength(2);
-  expect(kept).toContain('write your full answer now as ordinary message text');
+  expect(kept).toContain('write all of it now as ordinary message text');
   expect(kept).toContain('without calling ask again');
   expect(await refusals(app, key)).toEqual([false]);
   expect(JSON.parse(call?.toolArguments ?? '{}')).toEqual({
@@ -253,7 +256,8 @@ test.each([
     { waiting: false, options: offered(REPLIES), command: 'jira issue view PROJ-1' },
     'Only a waiting ask passes a command.',
   ],
-  [{ waiting: false, options: offered(['A', 'B', 'C', 'D', 'E']) }, 'Offer 2 to 4 replies'],
+  [{ waiting: false, options: offered(['A', 'B', 'C', 'D', 'E']) }, 'Offer 1 to 4 replies'],
+  [{ question: 'Which way?', options: offered(['A']) }, 'Give at least two options'],
   [{ options: offered(REPLIES) }, 'Give the question you wait on.'],
   [
     { question: 'Which way?', options: offered(REPLIES), command: 'jira issue view PROJ-1' },

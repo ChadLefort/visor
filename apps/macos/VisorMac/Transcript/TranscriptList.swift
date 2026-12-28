@@ -7,6 +7,7 @@ where Entry.ID == String {
   let entries: [Entry]
   let scroll: TranscriptScroll
   let heights: TranscriptRowHeights
+  let placed: () -> Void
   let insets: EdgeInsets
   let seen: Bool
   let hasEarlier: Bool
@@ -52,6 +53,7 @@ where Entry.ID == String {
 
     parts.pool.render = { [weak parts] id in parts?.entries[id].map(cell) }
     controller.tapped = tapped
+    controller.rowsPlaced = placed
     controller.loadEarlier = loadEarlier
     controller.prewarm = prewarm
     controller.hasEarlier = hasEarlier

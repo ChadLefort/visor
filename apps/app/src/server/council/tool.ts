@@ -37,8 +37,18 @@ const REFUSALS: Record<Exclude<CouncilOutcome, 'proposed'>, (name: string) => st
   empty: () => 'Say what the council should work on in `request`.',
 };
 
-const council = str({ minLength: 1, maxLength: 80, description: "The council's name." });
-const request = str({ minLength: 1, maxLength: COUNCIL_TEXT_LIMIT });
+const council = str({
+  minLength: 1,
+  maxLength: 80,
+  description:
+    "The council's name as the owner said it. A wrong one is refused with the names there are.",
+});
+
+const request = str({
+  minLength: 1,
+  maxLength: COUNCIL_TEXT_LIMIT,
+  description: 'What the workers should do, without naming the council: it is their whole task.',
+});
 
 const NO_COUNCILS = 'The owner has no councils this conversation can run.';
 

@@ -775,7 +775,7 @@ const prepareServices = async (
         windowPanes: late.windowPanes,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
-        ownerPlanning: ownerPlanning(late, options, piEvents, calendars.calendarSources),
+        ownerPlanning: ownerPlanning(late, options, background.crons, calendars.calendarSources),
         discordConnected: () => late.discord().status()?.connected === true,
         relayedPanes: createRelayedPanes({ link: late.link }),
       },

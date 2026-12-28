@@ -13,7 +13,7 @@ it('reads back the artifact a create_artifact reply says it saved', () => {
     savedArtifact(
       `${savedArtifactSentence({ title: 'Review summary', id: 'review-summary', versions: [3, 2, 1] })} The owner can open it from the conversation.`,
     ),
-  ).toEqual({ title: 'Review summary', id: 'review-summary', version: 3 });
+  ).toEqual({ title: 'Review summary', id: 'review-summary', version: 3, inline: false });
   expect(
     savedArtifact(
       JSON.stringify([
@@ -23,7 +23,12 @@ it('reads back the artifact a create_artifact reply says it saved', () => {
         },
       ]),
     ),
-  ).toEqual({ title: 'Vim · modes', id: 'vim-modes', version: 1 });
+  ).toEqual({ title: 'Vim · modes', id: 'vim-modes', version: 1, inline: false });
+  expect(
+    savedArtifact(
+      `${savedArtifactSentence({ title: 'Usage', id: 'usage', versions: [1] }, true)} The owner sees it in the chat.`,
+    ),
+  ).toEqual({ title: 'Usage', id: 'usage', version: 1, inline: true });
   expect(savedArtifact('Keep an artifact under 1 MB.')).toBeUndefined();
 });
 

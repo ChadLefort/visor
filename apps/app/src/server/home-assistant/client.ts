@@ -48,9 +48,12 @@ const ServiceDomainSchema = z.object({
     z.object({
       description: z.optional(z.string()),
       fields: z.optional(z.record(z.string(), z.unknown())),
+      response: z.optional(z.object({ optional: z.optional(z.boolean()) })),
     }),
   ),
 });
+
+const AnsweredSchema = z.object({ service_response: z.unknown() });
 
 // A whole home's states run to a few megabytes; artwork and vacuum maps are well under theirs.
 const JSON_BYTES = 32 * 1024 * 1024;
@@ -65,10 +68,20 @@ const refused = (status: number) =>
     ? new RequestError('unavailable', 'Home Assistant rejected the access token.')
     : undefined;
 
-type Send = { method?: string; body?: string; signal?: AbortSignal | undefined };
+type Send = {
+  method?: string;
+  body?: string;
+  signal?: AbortSignal | undefined;
+  explain?: (status: number) => string | undefined;
+};
+
+const refusedService = (domain: string, service: string) => (status: number) =>
+  status === 400
+    ? `Home Assistant refused ${domain}.${service}. \`list_services\` shows what ${domain} offers and the fields each takes.`
+    : undefined;
 
 const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: typeof fetch) => {
-  const request = async (path: string, { method, body, signal }: Send = {}) => {
+  const request = async (path: string, { method, body, signal, explain }: Send = {}) => {
     const { url, token } = await config();
 
     if (!url || !token) throw new Error(NOT_CONNECTED);
@@ -83,7 +96,11 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       signal,
-      refused,
+      refused: (status) => {
+        const reason = explain?.(status);
+
+        return refused(status) ?? (reason ? new RequestError('unavailable', reason) : undefined);
+      },
     });
   };
 
@@ -140,7 +157,12 @@ export const createHomeAssistantClient = (
     ),
     states: async () => entityStates(await call('/api/states', z.array(z.unknown()))),
     state: (entityId: string) =>
-      call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema),
+      call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema, {
+        explain: (status) =>
+          status === 404
+            ? `Home Assistant has no ${entityId}. Find its id with \`list\`.`
+            : undefined,
+      }),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),
     calendars: () => call('/api/calendars', z.unknown()),
     events: (entityId: string, start: Date, end: Date) =>
@@ -169,9 +191,17 @@ export const createHomeAssistantClient = (
         await call(
           `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}`,
           z.array(z.unknown()),
-          { method: 'POST', body: JSON.stringify(data) },
+          { method: 'POST', body: JSON.stringify(data), explain: refusedService(domain, service) },
         ),
       ),
+    askService: async (domain: string, service: string, data: Record<string, unknown>) =>
+      (
+        await call(
+          `/api/services/${encodeURIComponent(domain)}/${encodeURIComponent(service)}?return_response`,
+          AnsweredSchema,
+          { method: 'POST', body: JSON.stringify(data), explain: refusedService(domain, service) },
+        )
+      ).service_response,
   };
 };
 

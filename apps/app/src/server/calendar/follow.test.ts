@@ -167,7 +167,7 @@ test('an event move rolls back every schedule and the event if one run cannot mo
       },
       OWNER,
     ),
-  ).rejects.toThrow('Pick a time in the future.');
+  ).rejects.toThrow('would land in the past');
   expect(await app.calendar.getCalendarEvent(event.id, OWNER)).toEqual(event);
   expect(await app.crons.listCrons()).toEqual(before);
 });

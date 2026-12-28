@@ -21,8 +21,8 @@ import { recordStageReport, returnStageRefusal, returnToStage } from './transiti
 import type { ReadWorkflows, StageMove } from './transitions';
 
 const DESCRIPTION = `Finish the current stage, or go back to an earlier one.
-- finish: \`stage\` is the current stage. Use outcome "completed" when its work is done, or "blocked" with the blockers you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn't need. Set noChangeNeeded at any stage, before a pull request is linked, when the ticket turns out to need no code change: the work completes and the later stages show as not needed. Set split only when its instructions offer it.
-- return: \`stage\` is the earlier stage to run again, with the stages after it. Each stage goes back only to the earlier stages the workflow allows from it; a refusal names them. Use it when later work shows the change falls short, like a missed acceptance criterion or a review or CI finding that needs real rework, rather than patching it in a later stage. To start the next part of a ticket split into stacked pull requests, go back with nextBranch to the earliest stage this one can go back to, once this part is published, even after the ticket has completed.`;
+- finish always takes \`stage\`, the current one, \`summary\`, what it did, and \`outcome\`: "completed" when its work is done, or "blocked" with the \`blockers\` you need the owner to resolve. When the first stage finishes, list in skipStages the ids of stages its instructions say the work may leave out and that it doesn't need. Set noChangeNeeded at any stage, before a pull request is linked, when the ticket turns out to need no code change, with the why in \`summary\`: the work completes and the later stages show as not needed. Set split only when its instructions offer it.
+- return: \`stage\` is the earlier stage to run again, with the stages after it, and \`reason\` says why. Each stage goes back only to the earlier stages the workflow allows from it; a refusal names them. Use it when later work shows the change falls short, like a missed acceptance criterion or a review or CI finding that needs real rework, rather than patching it in a later stage. To start the next part of a ticket split into stacked pull requests, go back with nextBranch to the earliest stage this one can go back to, once this part is published, even after the ticket has completed.`;
 
 const text = (maxLength: number) => str({ minLength: 1, maxLength });
 
@@ -63,9 +63,9 @@ const busy = (working: string[], then: string) =>
   `${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. ${then}`;
 
 const finish = ({ args, api, context, readWorkflows }: Moving) => {
-  const { outcome, summary } = args;
+  const { summary, outcome = args.blockers?.length ? 'blocked' : 'completed' } = args;
 
-  if (!outcome || !summary) throw new Error('A finish needs `outcome` and `summary`.');
+  if (!summary) throw new Error('A finish needs `summary`.');
 
   const report = { ...args, outcome, summary };
 

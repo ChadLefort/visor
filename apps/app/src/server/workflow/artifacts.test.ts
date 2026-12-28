@@ -8,8 +8,8 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { ONE_DARK } from '@visor/shared/appearance/themes';
-import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
+import { MERMAID_SCRIPT_PATH, savedArtifact } from '@visor/shared/chats/artifacts';
+import type { ArtifactKind } from '@visor/shared/chats/artifacts';
 
 import { createConfinement } from '~/server/files/confinement';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -137,7 +137,7 @@ test('an agent publishes and revises an artifact the owner opens as a sandboxed 
 });
 
 test("a diagram loads Visor's own copy of Mermaid, never a CDN's, on an opaque origin", async () => {
-  const page = artifactResponse({ kind: 'mermaid', title: 'Flow', content: 'graph TD; A-->B' }, []);
+  const page = artifactResponse({ kind: 'mermaid', title: 'Flow', content: 'graph TD; A-->B' });
 
   const html = await page.text();
   const policy = page.headers.get('content-security-policy') ?? '';
@@ -152,20 +152,15 @@ test("a diagram loads Visor's own copy of Mermaid, never a CDN's, on an opaque o
   expect(policy).not.toContain('allow-same-origin');
 });
 
-test('a diagram Mermaid cannot draw still reads: its source in the theme text, and why', async () => {
-  const html = await artifactResponse(
-    { kind: 'mermaid', title: 'Flow', content: 'graph TD; A--' },
-    [],
-  ).text();
+type ArtifactInput = {
+  id?: string;
+  title?: string;
+  kind: ArtifactKind;
+  content: string;
+  inline?: boolean;
+};
 
-  expect(html).toContain(`color:${ONE_DARK.text}`);
-  expect(html).toContain("Mermaid didn't load.");
-  expect(html).toContain("Visor couldn't draw this diagram: ");
-});
-
-test('a conversation keeps any number of artifacts and every version of each', async () => {
-  const app = await openApp();
-
+const publisher = async (app: Awaited<ReturnType<typeof openApp>>) => {
   const owner = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
     'PROJ-9'
   ];
@@ -180,8 +175,86 @@ test('a conversation keeps any number of artifacts and every version of each', a
     snapshot: app.harness.snapshot.bind(app.harness),
   } as unknown as ToolExecutionApi;
 
-  const publish = (id: string, content: string) =>
-    tool.execute({ id, title: id, kind: 'markdown', content } as never, api, BACKGROUND_CONTEXT);
+  return async (input: ArtifactInput) =>
+    tool.execute({ title: input.id ?? 'Page', ...input }, api, BACKGROUND_CONTEXT);
+};
+
+const directive = (response: Response | undefined, name: string) =>
+  response?.headers
+    .get('content-security-policy')
+    ?.split('; ')
+    .find((part) => part.startsWith(`${name} `));
+
+test('an inline page reaches only cdnjs until the owner opens it', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  const { output } = await publish({
+    id: 'usage',
+    kind: 'html',
+    content: '<h1>Usage</h1>',
+    inline: true,
+  });
+
+  expect(savedArtifact(JSON.stringify(output))).toMatchObject({ id: 'usage', inline: true });
+
+  const inline = await app.conversations.artifact('PROJ-9', 'usage', 1, true);
+
+  expect(await inline?.text()).toContain('<h1>Usage</h1>');
+  expect(directive(inline, 'connect-src')).toBe('connect-src data: blob:');
+  expect(directive(inline, 'img-src')).toBe('img-src data: blob:');
+  expect(directive(inline, 'frame-src')).toBe("frame-src 'none'");
+  expect(directive(inline, 'script-src')).toContain(' https://cdnjs.cloudflare.com ');
+  expect(directive(inline, 'script-src')).not.toContain(' https: ');
+  expect(directive(inline, 'sandbox')).not.toContain('allow-modals');
+
+  const opened = await app.conversations.artifact('PROJ-9', 'usage', 1);
+
+  expect(await opened?.text()).toBe('<h1>Usage</h1>');
+  expect(directive(opened, 'connect-src')).toContain('https:');
+});
+
+test('Markdown is refused inline, and nothing is saved', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  await expect(
+    publish({ id: 'notes', kind: 'markdown', content: '# Notes', inline: true }),
+  ).rejects.toThrow('in your reply');
+  expect(await app.conversations.artifact('PROJ-9', 'notes')).toBeUndefined();
+});
+
+test('each version keeps its own kind, and a deleted one never comes back as another page', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  const typeOf = async (version: number) =>
+    (await app.conversations.artifact('PROJ-9', 'flow', version, true))?.headers.get(
+      'content-security-policy',
+    );
+
+  await publish({ id: 'flow', kind: 'mermaid', content: 'flowchart TD; A-->B', inline: true });
+  await publish({ id: 'flow', kind: 'html', content: '<p>Flow</p>', inline: true });
+  expect(await typeOf(1)).toContain("script-src 'self' ");
+  expect(await typeOf(2)).not.toContain("script-src 'self' ");
+
+  await app.conversations.deleteArtifact('PROJ-9', 'flow');
+
+  const { output } = await publish({
+    id: 'flow',
+    kind: 'html',
+    content: '<p>New</p>',
+    inline: true,
+  });
+
+  expect(savedArtifact(JSON.stringify(output))).toMatchObject({ version: 3 });
+  expect(await app.conversations.artifact('PROJ-9', 'flow', 1, true)).toBeUndefined();
+});
+
+test('a conversation keeps any number of artifacts and every version of each', async () => {
+  const app = await openApp();
+  const save = await publisher(app);
+  const publish = (id: string, content: string) => save({ id, kind: 'markdown', content });
 
   for (let index = 0; index < 35; index++) await publish(`page-${index}`, `# Page ${index}`);
 
@@ -216,4 +289,19 @@ test('deleting an artifact deletes every version', async () => {
   expect(
     await app.harness.snapshot(ArtifactVersionDoc, ticket, 'research-report@2', BACKGROUND_CONTEXT),
   ).toBeUndefined();
+});
+
+test('titles in another alphabet get ids of their own', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  const saved = await Promise.all(
+    ['日本語の表', '売上の表', '日本語の表'].map(async (title) => {
+      const { output } = await publish({ title, kind: 'html', content: '<p>1</p>' });
+
+      return savedArtifact(JSON.stringify(output));
+    }),
+  );
+
+  expect(new Set(saved.map((each) => each?.id)).size).toBe(2);
 });

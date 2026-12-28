@@ -153,3 +153,11 @@ test('a tool call in a project chat starts Claude Code again and nothing else', 
   expect(await spawnedBy(1)).toEqual(['claude', 'claude']);
   expect(await spawnedBy(4)).toEqual(Array.from({ length: 5 }, () => 'claude'));
 });
+
+test('a tool call still runs when Claude ends its turn with it', async () => {
+  const { claude, send } = await openChat();
+
+  await send('Look in 1 rounds, ending early.');
+
+  expect(await claude.count('query')).toBe(2);
+});

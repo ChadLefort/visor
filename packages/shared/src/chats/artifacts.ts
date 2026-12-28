@@ -30,20 +30,19 @@ export const ArtifactSummarySchema = z.object({
 
 export type ArtifactSummary = z.infer<typeof ArtifactSummarySchema>;
 
-export const savedArtifactSentence = ({
-  title,
-  id,
-  versions,
-}: Pick<ArtifactSummary, 'title' | 'id' | 'versions'>) =>
-  `Saved artifact "${title}" (id ${id}, version ${versions[0]}).`;
+type SavedSummary = Pick<ArtifactSummary, 'title' | 'id' | 'versions'>;
 
-export const SAVED_ARTIFACT = /^Saved artifact "(.*)" \(id ([a-z0-9-]+), version (\d+)\)/;
+export const savedArtifactSentence = ({ title, id, versions }: SavedSummary, inline = false) =>
+  `Saved artifact "${title}" (id ${id}, version ${versions[0]})${inline ? ', shown inline' : ''}.`;
+
+export const SAVED_ARTIFACT =
+  /^Saved artifact "(.*)" \(id ([a-z0-9-]+), version (\d+)\)(, shown inline)?/;
 
 export const savedArtifact = (output: string) => {
   const saved = SAVED_ARTIFACT.exec(toolOutputText(output));
 
   return saved?.[1] && saved[2]
-    ? { title: saved[1], id: saved[2], version: Number(saved[3]) }
+    ? { title: saved[1], id: saved[2], version: Number(saved[3]), inline: Boolean(saved[4]) }
     : undefined;
 };
 
@@ -51,6 +50,23 @@ export const MERMAID_SCRIPT_PATH = '/api/artifacts/mermaid.min.js';
 
 export const artifactPath = (ticketKey: string, id: string, version?: number) =>
   `${ticketPath(ticketKey)}/artifacts/${id}${version ? `?version=${version}` : ''}`;
+
+export const INLINE_ARTIFACT = {
+  message: 'visorArtifact',
+  startHeight: 200,
+  maxHeight: 640,
+} as const;
+
+export const InlineReportSchema = z.object({
+  [INLINE_ARTIFACT.message]: z.union([
+    z.object({ height: z.number().check(z.positive()), wide: z.boolean() }),
+    z.object({ back: z.number().check(z.positive()) }),
+    z.object({ leave: z.literal(true) }),
+  ]),
+});
+
+export const inlineArtifactPath = (ticketKey: string, id: string, version: number) =>
+  `${artifactPath(ticketKey, id, version)}&inline=1`;
 
 export const CLAUDE_ARTIFACT_HOST = 'claude.ai';
 export const CLAUDE_ARTIFACT_ORIGIN = `https://${CLAUDE_ARTIFACT_HOST}`;

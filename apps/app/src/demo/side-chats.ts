@@ -1,6 +1,7 @@
 import { BUSY_CHATS } from './busy-chats/busy-chats';
 import { CHAMBER_SPLIT } from './chamber-runs';
 import { DEMO_REPO } from './github';
+import { INLINE_USAGE } from './inline-usage';
 import { callTool, reply } from './replies/replies';
 import type { Call } from './replies/replies';
 import { USAGE_TAKES } from './usage-takes';
@@ -177,6 +178,18 @@ const SIDE_CHATS: SideChat[] = [
     replies: ['Go with A', 'Go with B', 'Go with C'],
     followUp:
       'Going with B. Building the area chart with the incinerator line into the billing page now.',
+  },
+  {
+    first: /^Show me the tests per chamber/i,
+    calls: [
+      {
+        say: 'Here are this week and last week.',
+        name: 'create_artifact',
+        args: { title: 'Tests per chamber', kind: 'html', content: INLINE_USAGE, inline: true },
+      },
+    ],
+    answer:
+      'Chamber 04 is the busiest at 19 tests. Chamber 09 fell from 16 to 2, since it’s closed until the cake is found.',
   },
   {
     first: /run the migration audit on staging/,

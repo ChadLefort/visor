@@ -212,10 +212,7 @@ test.each([
     { action: 'return', stage: 'implement', reason: 'Short.', outcome: 'completed' },
     "return doesn't take `outcome`.",
   ],
-  [
-    { action: 'finish', stage: 'review', summary: 'Done.' },
-    'A finish needs `outcome` and `summary`.',
-  ],
+  [{ action: 'finish', stage: 'review', outcome: 'completed' }, 'A finish needs `summary`.'],
   [
     { action: 'finish', stage: 'review', outcome: 'completed', summary: 'Done.', reason: 'Why.' },
     "finish doesn't take `reason`.",
@@ -281,6 +278,25 @@ test('going back is refused forward, and a next part before its pull request, of
   expect(waiting).toMatchObject({ stage: 'babysit', pullRequest: PR });
   expect(waiting.pushHold).toBeDefined();
   expect(held.replies.at(-1)).toContain('waiting for the owner to approve its push');
+});
+
+test.each([
+  [{}, 'completed', 'publish'],
+  [{ blockers: ['Which fee?'] }, 'blocked', 'review'],
+])('a finish without an outcome is read by its blockers: %o', async (more, outcome, stage) => {
+  const { app, root } = await openApp({
+    action: 'finish',
+    stage: 'review',
+    summary: 'Read it all.',
+    ...more,
+  });
+
+  await ticketAt(app, root, { stage: 'review' });
+
+  const ticket = await goBack(app);
+
+  expect(ticket.results.at(-1)).toMatchObject({ stage: 'review', outcome });
+  expect(ticket.stage).toBe(stage);
 });
 
 test('Publish is recorded only once its pull request is linked', async () => {

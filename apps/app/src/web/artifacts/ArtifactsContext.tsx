@@ -1,24 +1,24 @@
 import { artifactNote } from '@visor/shared/chats/artifacts';
 import type { ArtifactSummary } from '@visor/shared/chats/artifacts';
 import type * as React from 'react';
-import { createContext, use, useState } from 'react';
+import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
+import { ArtifactsContext, keepsVersion, useArtifacts } from './artifacts-context';
+import type { ArtifactSelection } from './artifacts-context';
 import { ArtifactViewer, KIND_ICONS } from './ArtifactViewer';
-
-type Artifacts = { artifacts: ArtifactSummary[]; open: (id: string) => void };
-
-const ArtifactsContext = createContext<Artifacts | undefined>(undefined);
+import { createOpenPages } from './open-pages';
 
 export const ArtifactsProvider: React.FC<{
   ticketKey: string;
   artifacts: ArtifactSummary[];
   children: React.ReactNode;
 }> = ({ ticketKey, artifacts, children }) => {
-  const [selected, setSelected] = useState<{ id: string; version?: number }>();
+  const [selected, setSelected] = useState<ArtifactSelection>();
+  const [pages] = useState(createOpenPages);
 
   return (
-    <ArtifactsContext value={{ artifacts, open: (id) => setSelected({ id }) }}>
+    <ArtifactsContext value={{ ticketKey, artifacts, open: setSelected, pages }}>
       {children}
       <ArtifactViewer
         ticketKey={ticketKey}
@@ -31,15 +31,14 @@ export const ArtifactsProvider: React.FC<{
   );
 };
 
-const useArtifacts = () => use(ArtifactsContext);
-
 export const ArtifactCard: React.FC<{ id: string; title: string; version?: number }> = ({
   id,
   title,
   version,
 }) => {
   const artifacts = useArtifacts();
-  const summary = artifacts?.artifacts.find((item) => item.id === id);
+  const found = artifacts?.artifacts.find((item) => item.id === id);
+  const summary = keepsVersion(found, version) ? found : undefined;
   const kind = summary?.kind ?? 'html';
   const Icon = KIND_ICONS[kind];
 
@@ -47,7 +46,7 @@ export const ArtifactCard: React.FC<{ id: string; title: string; version?: numbe
     <Button
       className="artifact-card"
       isDisabled={!summary}
-      onPress={() => artifacts?.open(id)}
+      onPress={() => artifacts?.open({ id })}
       aria-label={summary ? `Open ${title}` : `${title} (deleted)`}
     >
       <span className="artifact-card-icon" aria-hidden="true">

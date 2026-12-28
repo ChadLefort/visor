@@ -45,7 +45,9 @@ const replaceChecklist = (todos: Checklist, items: ConversationTodo[]) => {
 
   todos.items = [...items, ...kept];
 
-  return kept.map(({ id, subject }) => ({ id, subject }));
+  return kept
+    .filter((item) => item.status !== 'completed')
+    .map(({ id, subject }) => ({ id, subject }));
 };
 
 export const openTodosReminder = async (
@@ -67,7 +69,7 @@ export const openTodosReminder = async (
 export const checklistTool = defineTool({
   ...toolRegistration('checklist'),
   description:
-    "Replace your short progress checklist for this conversation. Keep stable IDs when updating. The owner sees a main conversation's checklist next to it; a subagent's stays its own. Items with owner- IDs are the owner's: they stay even when you leave them out, and you mark them completed when done.",
+    "Replace your short progress checklist for this conversation. Keep one when the owner wants to follow along, and for longer work in several parts: write it before you start, and update it as you finish each part. Keep stable IDs when updating. The owner sees a main conversation's checklist next to it; a subagent's stays its own. Items with owner- IDs are the owner's: they stay even when you leave them out, and you mark them completed when done.",
   parameters: obj({
     items: arr(
       obj({

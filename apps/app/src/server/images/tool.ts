@@ -40,7 +40,7 @@ const chatCopy = async (bytes: Buffer, mimeType: string) => {
 };
 
 const DESCRIPTION =
-  "Generate or edit a bitmap image with the owner's ChatGPT subscription, like a mockup. Each call uses up their image quota, so only call it when they ask for an image, one call per image, and never repeat a call that failed without asking. Say the size, text, transparency and style you want in the prompt. To edit or match existing images, pass their paths. The image shows in the chat and is saved to the path in the result: copy it into the project if it belongs there.";
+  "Draw or edit a picture, like a mockup or an icon, as a bitmap image with the owner's ChatGPT subscription. Each call uses up their image quota, so only call it when they ask for an image, one call per image, and never repeat a call that failed without asking. Say the size, text, transparency and style you want in the prompt. To edit or match existing images, pass their paths. The image shows in the chat and is saved to the path in the result: copy it into the project if it belongs there.";
 
 const PARAMETERS = obj({
   prompt: str({
@@ -85,9 +85,11 @@ const readInput = async (path: string, { api, context, confinement }: InputOptio
 
 const savedImageText = (path: string, revisedPrompt: string | undefined, shown: boolean) =>
   [
-    `${savedImageSentence(path)} The owner already sees it above your reply, so don't embed it again.`,
+    savedImageSentence(path),
+    shown
+      ? 'The owner already sees it above your reply in Visor, so embed it only in a reply that goes to Discord.'
+      : "It's too large to show in the chat, so open the file to see it.",
     revisedPrompt && `ChatGPT revised the prompt to: ${revisedPrompt}`,
-    !shown && "It's too large to show in the chat, so open the file to see it.",
   ]
     .filter(Boolean)
     .join(' ');

@@ -34,6 +34,14 @@ final class TranscriptDocument: NSView, VimJumpingTarget {
   }
 }
 
+extension InlineWebView: VimJumpingTarget {
+  private var transcript: TranscriptDocument? { scrollAround?.documentView as? TranscriptDocument }
+
+  func read(_ motion: VimMotion, count: Int) -> Bool { transcript?.read(motion, count: count) == true }
+
+  func jump(forward: Bool, sections: Bool) { transcript?.jump(forward: forward, sections: sections) }
+}
+
 final class TranscriptScrollView: NSScrollView {
   // oxlint-disable-next-line visor/comments -- AppKit walks every subview of a view that answers mouseDownCanMoveWindow during _resetDragMargins
   override var mouseDownCanMoveWindow: Bool { false }

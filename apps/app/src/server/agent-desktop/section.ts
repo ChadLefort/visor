@@ -9,7 +9,7 @@ import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
 const AGENT_DESKTOP =
-  '`agent-desktop` on your PATH sees and uses other Mac apps. Before first use, run `agent-desktop skills get desktop` and follow it over any installed agent-desktop skill, which may be older. The owner may allow only some apps, so if it says permission is denied, name the app with `--app` before asking them for access. Web pages go through the screen tool.';
+  '`agent-desktop` on your PATH sees and uses other Mac apps. Before first use, run `agent-desktop skills get desktop` and follow it over any installed agent-desktop skill, which may be older. The owner may allow only some apps, so if it says permission is denied, name the app with `--app` before asking them for access. Web pages go through the screen tool. Never type a password with it.';
 
 export const createAgentDesktopExtension = (bundledTools: string | undefined) => {
   const bundled =

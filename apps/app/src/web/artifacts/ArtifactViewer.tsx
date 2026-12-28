@@ -7,7 +7,7 @@ import { ARTIFACT_KIND_LABELS, artifactPath } from '@visor/shared/chats/artifact
 import type { ArtifactKind, ArtifactSummary } from '@visor/shared/chats/artifacts';
 import { SHELL_COMMANDS } from '@visor/shared/navigation/web-shell';
 import { displayTime } from '@visor/shared/time/display-time';
-import { ApiError, call, errorText } from '@visor/ui/api';
+import { call, errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -49,6 +49,9 @@ import { refreshDashboard } from '~/web/data/update-dashboard';
 import { useSidebarWidth } from '~/web/preferences/sidebar-widths';
 import { ExpandedRail } from '~/web/shell/ExpandedNavigation';
 import { useSidebarLayout } from '~/web/shell/useSidebarLayout';
+
+import { artifactKey, fetchArtifact, useArtifactCheck } from './artifact-load';
+import type { ArtifactSelection } from './artifacts-context';
 
 import './assets/artifacts.css';
 
@@ -93,17 +96,6 @@ const ReadingArtifact = () => (
   </div>
 );
 
-const UNREADABLE = 'The artifact could not be read.';
-
-const fetchArtifact = async (src: string, signal: AbortSignal) => {
-  const response = await fetch(src, { signal }).catch(() => undefined);
-
-  if (response?.ok) return response;
-
-  void response?.body?.cancel().catch(() => {});
-  throw response ? new ApiError(UNREADABLE, response.status) : new Error(UNREADABLE);
-};
-
 const ArtifactError: React.FC<{ error: Error; retry: () => void }> = ({ error, retry }) => (
   <div className="artifact-document" tabIndex={-1} {...{ [VIM.pane]: true }}>
     <ErrorNotice retry={retry}>{errorText(error)}</ErrorNotice>
@@ -123,8 +115,6 @@ const focusDocumentIfUnfocused = (element: HTMLElement | null) => {
     element.focus({ preventScroll: true });
   }
 };
-
-const artifactKey = (src: string) => ['artifact', src] as const;
 
 const MarkdownArtifact: React.FC<{ src: string }> = ({ src }) => {
   const viewport = useRef<HTMLDivElement>(null);
@@ -157,8 +147,6 @@ const MarkdownArtifact: React.FC<{ src: string }> = ({ src }) => {
     </div>
   );
 };
-
-type ArtifactSelection = { id: string; version?: number };
 
 type ArtifactViewerProps = {
   ticketKey: string;
@@ -303,20 +291,7 @@ const ArtifactToolbar: React.FC<ArtifactToolbarProps> = ({
 type ArtifactContentProps = { artifact: ArtifactSummary; src: string };
 
 const FramedArtifact: React.FC<ArtifactContentProps> = ({ artifact, src }) => {
-  // The sandboxed frame can't tell the app whether its page loaded, so the app asks alongside it,
-  // once each time the artifact opens. The API answers no HEAD, so the check drops the body.
-  const check = useQuery({
-    queryKey: [...artifactKey(src), 'check'],
-    queryFn: async ({ signal }) => {
-      const response = await fetchArtifact(src, signal);
-
-      await response.body?.cancel();
-
-      return response.status;
-    },
-    staleTime: Infinity,
-    gcTime: 0,
-  });
+  const check = useArtifactCheck(src);
 
   if (check.error) return <ArtifactError error={check.error} retry={() => void check.refetch()} />;
 

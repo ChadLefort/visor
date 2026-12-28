@@ -71,7 +71,9 @@ export const CronScheduleSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('weekly'), days: DaysSchema, times: TimesSchema }),
   z.object({
     kind: z.literal('monthly'),
-    day: z.int().check(z.gte(1), z.lte(MAX_MONTH_DAY)),
+    day: z
+      .int()
+      .check(z.gte(1), z.lte(MAX_MONTH_DAY), z.describe('Shorter months run on their last day.')),
     times: TimesSchema,
   }),
   z
@@ -79,7 +81,12 @@ export const CronScheduleSchema = z.discriminatedUnion('kind', [
       kind: z.literal('interval'),
       every: z
         .int()
-        .check(z.gte(1), z.describe(`At least ${MIN_INTERVAL_MINUTES} minutes or 1 hour.`)),
+        .check(
+          z.gte(1),
+          z.describe(
+            `${MIN_INTERVAL_MINUTES} to ${MAX_INTERVAL_MINUTES} minutes, or 1 to ${MAX_INTERVAL_HOURS} hours.`,
+          ),
+        ),
       unit: z.enum(['minutes', 'hours']),
     })
     .check(z.refine(intervalInRange)),

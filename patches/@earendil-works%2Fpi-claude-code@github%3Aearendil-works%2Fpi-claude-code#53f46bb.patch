@@ -275,6 +275,21 @@ index e15020d..3330783 100644
            // Only report the provider as configured when Claude Code is
            // installed and logged in, so Pi hides its models otherwise.
            if (!status.available || !status.loggedIn) return undefined;
+diff --git a/src/stream.ts b/src/stream.ts
+index efa6494..e6bc6b2 100644
+--- a/src/stream.ts
++++ b/src/stream.ts
+@@ -211,7 +211,9 @@ class EventTranslator {
+     updateUsage(this.output, this.model, usage);
+     this.output.rawStopReason = message.stop_reason ?? undefined;
+     const mapped = mapStopReason(message.stop_reason);
+-    this.output.stopReason = mapped.stopReason;
++    // Claude's API sometimes ends a turn with whole tool calls in it. Pi only runs them on "toolUse".
++    const called = this.output.content.some((block) => block.type === "toolCall");
++    this.output.stopReason = mapped.stopReason === "stop" && called ? "toolUse" : mapped.stopReason;
+     this.output.errorMessage = mapped.errorMessage;
+     this.output.diagnostics = [
+       ...(this.output.diagnostics ?? []),
 diff --git a/src/turn-relay.ts b/src/turn-relay.ts
 index cb52d22..1811c43 100644
 --- a/src/turn-relay.ts

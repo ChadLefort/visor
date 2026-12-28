@@ -56,6 +56,7 @@ const fixture = async (sources: Partial<CalendarSources> = {}) => {
         ...sources,
       }),
     },
+    now: () => Date.parse('2026-11-12T18:00:00Z'),
   });
 
   const tool = (name: string) => {
@@ -289,8 +290,8 @@ test("the list has every calendar's events, soonest first", async () => {
   );
 
   expect(listed.split('\n')).toEqual([
-    'Garbage Day: all day from 2026-11-13 until 2026-11-14 (exclusive) (Google)',
-    'Trash pickup: 2026-11-13T18:00:00Z to 2026-11-13T18:30:00Z (Home Assistant)',
+    'Garbage Day: all day from Fri 2026-11-13 until Sat 2026-11-14 (exclusive) (Family, Google)',
+    'Trash pickup: Fri 2026-11-13T12:00:00-06:00 to 2026-11-13T12:30:00-06:00, America/Chicago (Family, Home Assistant)',
   ]);
   await expect(
     tool('calendar').execute(
@@ -326,6 +327,10 @@ test('without dates the list covers the coming month', async () => {
   expect(await list()).not.toContain('Holiday');
   expect(await list({ from: day(50) })).toStartWith('Holiday');
   expect(await list({ from: day(10), to: day(12) })).toContain('Nothing on the calendar');
+  expect(await list({ from: day(1), to: day(400) })).toContain('Listed until');
+  expect(await list({ from: day(10), to: day(10) })).toMatch(
+    new RegExp(`from \\w+ ${day(10)} until \\w+ ${day(11)}`),
+  );
 });
 
 test("a sandboxed chat can't read or change the owner's todos or calendar", async () => {
@@ -351,4 +356,102 @@ test("a chat in a project can't reach the owner's todos or calendar", async () =
   ).rejects.toThrow();
   await expect(tool('todos').execute({ action: 'list' }, projectChat, context)).rejects.toThrow();
   expect(await todos.listTodos()).toEqual([]);
+});
+
+test('a new event answers with its id and place, and the list says when a calendar was unreadable', async () => {
+  const { events, tool } = await fixture({ googleError: 'Google did not answer.' });
+
+  const act = async (args: Record<string, unknown>) =>
+    text(await tool('calendar').execute(args, voiceChat, context));
+
+  const added = await act({
+    action: 'add',
+    title: 'Dentist',
+    time: { kind: 'all-day', startDate: '2026-11-17', endDate: '2026-11-18' },
+    location: 'Main Street',
+    notes: 'x'.repeat(400),
+  });
+
+  const range = { from: '2026-11-17', to: '2026-11-18', timeZone: 'America/Chicago' };
+
+  const [event] = await events.listCalendarEvents({
+    start: range.from,
+    end: range.to,
+    timeZone: range.timeZone,
+  });
+
+  expect(added).toContain(`at Main Street (Visor, ${event?.id})`);
+
+  const listed = await act({ action: 'list', ...range });
+
+  expect(listed).toContain('cut, list this id');
+  expect(listed).toContain('Google did not answer.\nSo events may be missing');
+  expect(await act({ action: 'list', id: event?.id })).toContain('x'.repeat(400));
+});
+
+test('a todo can be due some minutes from now, in this machine’s zone', async () => {
+  const { todos, tool } = await fixture();
+
+  const act = async (args: Record<string, unknown>) =>
+    text(await tool('todos').execute(args, voiceChat, context));
+
+  await act({ action: 'add', title: 'Take the bread out', dueInMinutes: 20 });
+
+  const [todo] = await todos.listTodos();
+
+  expect(todo).toMatchObject({ timeZone: localTimeZone() });
+  expect(Date.parse(todo?.dueAt ?? '')).toBe(Date.parse('2026-11-12T18:20:00Z'));
+  await expect(
+    act({ action: 'edit', id: todo?.id, dueInMinutes: 5, dueAt: '2026-11-13T17:00:00-06:00' }),
+  ).rejects.toThrow('not both');
+});
+
+test('an event is found by its name, however far off this year', async () => {
+  const { events, tool } = await fixture();
+  const day = (ahead: number) => today(localTimeZone()).add({ days: ahead }).toString();
+
+  for (const [title, ahead] of [
+    ['Dentist', 80],
+    ['Vet', 3],
+  ] as const) {
+    await events.createCalendarEvent({
+      title,
+      time: { kind: 'all-day', startDate: day(ahead), endDate: day(ahead + 1) },
+      body: '',
+    });
+  }
+
+  const found = await tool('calendar').execute(
+    { action: 'list', query: 'dentist appointment' },
+    voiceChat,
+    context,
+  );
+
+  expect(text(found)).toContain('Dentist');
+  expect(text(found)).not.toContain('Vet');
+});
+
+test('an event without a zone of its own gets the one beside it', async () => {
+  const { events, tool } = await fixture();
+
+  await tool('calendar').execute(
+    {
+      action: 'add',
+      title: 'Dentist',
+      time: {
+        kind: 'timed',
+        start: '2026-11-17T15:00:00-05:00',
+        end: '2026-11-17T16:00:00-05:00',
+      },
+      timeZone: 'America/New_York',
+    },
+    voiceChat,
+    context,
+  );
+
+  const range = { start: '2026-11-17', end: '2026-11-18', timeZone: 'America/New_York' };
+
+  expect(await events.listCalendarEvents(range)).toMatchObject([
+    { time: { timeZone: 'America/New_York' } },
+  ]);
 });

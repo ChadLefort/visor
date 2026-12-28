@@ -56,6 +56,27 @@ final class ConversationTests: DemoTestCase {
       "The card didn't say the artifact was deleted")
   }
 
+  func testInlineArtifact() async throws {
+    visit(.chat(try await startChat("Show me the tests per chamber.")))
+
+    let page = app.webViews.firstMatch
+    let lastWeek = page.switches["Last week"].firstMatch
+    let open = app.buttons["Open Tests per chamber"].firstMatch
+
+    XCTAssertTrue(lastWeek.waitForExistence(timeout: 75), "The page didn't show in the chat")
+    XCTAssertTrue(hittable(open), "The page has no Open button")
+
+    let footer = open.frame.minY
+
+    lastWeek.tap()
+    XCTAssertTrue(
+      page.staticTexts["Chamber 11"].firstMatch.waitForExistence(timeout: 5), "The page's button did nothing")
+    XCTAssertTrue(waitUntil { open.frame.minY > footer }, "The row didn't grow with its page")
+    open.tap()
+    XCTAssertTrue(
+      app.navigationBars["Tests per chamber"].waitForExistence(timeout: 10), "The page didn't open full screen")
+  }
+
   func testMedia() async throws {
     let text = try await upload("chamber notes.txt", Data("Chamber 09: the companion cube stays put.\n".utf8))
     let voice = try await upload("memo.m4a", try tone())

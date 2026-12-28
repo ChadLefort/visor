@@ -16,13 +16,14 @@ const ROOT = 99 as never;
 const store = (
   read: AgentMemoryStore['read'],
   saved: [string, string][] = [],
+  entries: string[] = [],
 ): AgentMemoryStore => ({
   name: (file) => `${file}.md`,
   limit: async () => 2200,
   checkEntry: async () => {},
   read,
   change: async (file, decide) => {
-    const next = decide([]).text ?? '';
+    const next = decide(entries).text ?? '';
 
     saved.push([file, next]);
 
@@ -54,7 +55,11 @@ test('a sandboxed chat reads its memory and cannot change it', async () => {
   );
   expect(saved).toEqual([]);
 
-  const input = { conversationId: 1, read: api(true) } as unknown as PromptInput;
+  const input = {
+    conversationId: 1,
+    read: api(true),
+    agent: { tools: [] },
+  } as unknown as PromptInput;
 
   expect(await extension.sections?.at(1)?.render(input, BACKGROUND_CONTEXT)).toContain(
     'Fixture memory',
@@ -87,7 +92,11 @@ test('personal prompts and tool execution agree for primary agents and subagents
         },
       } as unknown as ToolExecutionApi;
 
-      const input = { conversationId: api.conversationId, read: api } as unknown as PromptInput;
+      const input = {
+        conversationId: api.conversationId,
+        read: api,
+        agent: { tools: [] },
+      } as unknown as PromptInput;
 
       for (const section of [persona, memory]) {
         expect(Boolean(await section?.render(input, BACKGROUND_CONTEXT))).toBe(personal);
@@ -99,7 +108,7 @@ test('personal prompts and tool execution agree for primary agents and subagents
 
       if (personal) {
         await expect(result).resolves.toMatchObject({
-          output: [{ type: 'text', text: 'No earlier chat mentions that.' }],
+          output: [{ type: 'text', text: 'No earlier chat has any of these words: fixture.' }],
         });
       } else await expect(result).rejects.toThrow('only work in chats without a project');
     }
@@ -248,4 +257,29 @@ test("an entry a review called outdated is marked in prompts, without the review
   if (hash) Object.assign(kept.verdicts['/repo'][hash] ?? {}, { kept: true });
 
   expect(await renderProject(projectApi(kept))).not.toContain('possibly outdated');
+});
+
+test('changing an entry says which one went, and that nothing did without a match', async () => {
+  const files = store(async () => '', [], ['Likes tea.']);
+  const extension = createMemoryExtension({ files, search: async () => [], root: () => ROOT });
+  const tool = extension.tools?.find(({ name }) => name === 'memory');
+
+  if (!tool) throw new Error('Missing memory.');
+
+  const api = {
+    conversationId: 1,
+    snapshot: async (doc: unknown) => (doc === ItemDoc ? { item: { kind: 'chat' } } : undefined),
+  } as unknown as ToolExecutionApi;
+
+  const change = async (args: Record<string, unknown>) =>
+    JSON.stringify(await tool.execute({ file: 'memory', ...args }, api, BACKGROUND_CONTEXT));
+
+  expect(await change({ action: 'replace', match: 'tea', entry: 'Likes coffee.' })).toContain(
+    String.raw`in place of: \"Likes tea.\"`,
+  );
+  expect(await change({ action: 'remove', match: 'tea' })).toContain(
+    String.raw`Removed: \"Likes tea.\"`,
+  );
+  expect(await change({ action: 'remove', match: 'milk' })).toContain('nothing was removed');
+  await expect(change({ action: 'remove' })).rejects.toThrow('Give `match`');
 });

@@ -44,7 +44,7 @@ const openViewer = async (page: Page, openFixture: OpenFixture, search = '') => 
 
     const artifact = id ? ARTIFACTS[id] : undefined;
 
-    return artifact ? artifactResponse(artifact, []) : undefined;
+    return artifact ? artifactResponse(artifact) : undefined;
   });
   await openFixture(new URL('./ArtifactViewer.fixture.tsx', import.meta.url), { search });
 };

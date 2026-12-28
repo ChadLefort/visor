@@ -4,9 +4,10 @@ import { voiceMessage } from '@visor/shared/speech/speech';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { fromScript } from '~/server/mcp/call-id';
 import { textOutput } from '~/server/tools/text-output';
 
-import { speakable, SPOKEN_LIMIT } from './speakable';
+import { CLIP_LIMIT, speakable } from './speakable';
 import type { Speech } from './speech';
 
 const voiceNoteTool = (speech: Speech) =>
@@ -15,12 +16,22 @@ const voiceNoteTool = (speech: Speech) =>
     description:
       "Say something out loud in Visor's voice. The clip plays in the chat, and on Discord it follows your reply as a voice message. Use it when the owner or a cron's prompt asks for audio, like a spoken joke; your written reply stays as it is.",
     parameters: obj({
-      text: str({ minLength: 1, maxLength: SPOKEN_LIMIT, description: 'Exactly what to say.' }),
+      text: str({
+        minLength: 1,
+        maxLength: CLIP_LIMIT,
+        description: `Exactly what to say. A minute is about 900 characters, and a clip holds ${CLIP_LIMIT}.`,
+      }),
     }),
     execute: async (args, api, context) => {
+      if (fromScript(api)) {
+        throw new Error(
+          "The chat doesn't show a clip made in a script. Load voice_note with tool_search and call it directly.",
+        );
+      }
+
       await requirePersonal(api, api.conversationId, 'Voice notes', context);
 
-      const words = speakable(args.text);
+      const words = speakable(args.text, CLIP_LIMIT);
 
       if (!words) throw new Error('Give the voice note some words to say.');
 

@@ -23,6 +23,7 @@ import type { ReactNode } from 'react';
 
 import { ArtifactCard } from '~/web/artifacts/ArtifactsContext';
 import { ClaudeArtifactCard } from '~/web/artifacts/ClaudeArtifactCard';
+import { InlineArtifact } from '~/web/artifacts/InlineArtifact';
 import { PickCards } from '~/web/browser/PickCards';
 import { CouncilReport } from '~/web/council/CouncilReport';
 import { RunReport } from '~/web/orchestration/RunReport';
@@ -252,9 +253,11 @@ const ToolMessage = ({ message, liveTool, stages }: ToolMessageProps) => {
       : undefined;
 
   if (artifact) {
+    const Saved = artifact.inline ? InlineArtifact : ArtifactCard;
+
     return (
       <div className="message-artifact">
-        <ArtifactCard {...artifact} />
+        <Saved id={artifact.id} title={artifact.title} version={artifact.version} />
       </div>
     );
   }

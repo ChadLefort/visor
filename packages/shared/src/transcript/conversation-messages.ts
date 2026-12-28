@@ -1,3 +1,4 @@
+import { savedArtifact } from '../chats/artifacts';
 import { stageNameOf } from '../chats/ticket';
 import type { TicketStage } from '../chats/ticket';
 import type { Message } from '../chats/transcript';
@@ -11,7 +12,7 @@ const assistantText = (message: Message | undefined) =>
 
 // oxlint-disable-next-line visor/comments -- attachments can arrive before any reply text
 // An artifact or voice note Visor made before saying anything shows under the reply that follows in
-// the same turn.
+// the same turn. An inline page is part of what's being read, so it stays where it was made.
 const placeAttachments = (messages: Message[]) => {
   const output: Message[] = [];
   const called = callArguments(messages);
@@ -20,6 +21,7 @@ const placeAttachments = (messages: Message[]) => {
   for (const message of messages) {
     if (
       finishedAttachment(message, called.get(message.toolCallId ?? '')) &&
+      !savedArtifact(message.text)?.inline &&
       !assistantText(output.at(-1))
     ) {
       held.push(message);

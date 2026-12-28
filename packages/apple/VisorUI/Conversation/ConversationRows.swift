@@ -40,6 +40,7 @@ struct ConversationRows: View {
             entries: prepared,
             scroll: scroll,
             heights: rows.heights,
+            placed: rows.inlinePages.openSeen,
             insets: insets,
             seen: window.visible,
             hasEarlier: model.canLoadEarlier,

@@ -3,6 +3,7 @@ import { arr, obj, opt, str } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { howToReach } from '~/server/runtime/codemode-guidance';
 import { textOutput } from '~/server/tools/text-output';
 
 import { describeFailure, fenced } from './scripts';
@@ -45,14 +46,14 @@ export const createScriptsExtension = (scripts: Scripts) =>
   defineExtension({
     name: 'durable.scripts',
     sections: [
-      personalSection('scripts', async () => {
+      personalSection('scripts', async (input) => {
         const names = await scripts.list();
 
         if (!names.length) {
           return `The owner's scripts folder, ${scripts.folder}, is empty. A script for a cron goes at its top level, and its extension picks what runs it.`;
         }
 
-        return `The owner keeps scripts in ${scripts.folder}: ${names.join(', ')}. Run one with run_script, loaded with tool_search, when they ask for it or a cron's prompt calls for it.`;
+        return `The owner keeps scripts in ${scripts.folder}: ${names.join(', ')}. Run one with run_script, ${howToReach(input)}, when they ask for it or a cron's prompt calls for it.`;
       }),
     ],
     tools: [runScriptTool(scripts)],

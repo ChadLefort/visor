@@ -1,10 +1,12 @@
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
+import type { PromptInput } from '@earendil-works/pi-durable';
 import { arr, map, obj, opt, str, union, unknown } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
+import { howToReach, LOADED, offersCodemode } from '~/server/runtime/codemode-guidance';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -74,7 +76,7 @@ const serviceLines = (domain: string, services: Services) =>
   Object.entries(services)
     .map(
       ([name, service]) =>
-        `${domain}.${name}${service.description ? `: ${service.description}` : ''}${
+        `${domain}.${name}${service.response?.optional === false ? ' (returns data)' : ''}${service.description ? `: ${service.description}` : ''}${
           Object.keys(service.fields ?? {}).length
             ? `\n  fields: ${Object.keys(service.fields ?? {}).join(', ')}`
             : ''
@@ -126,6 +128,33 @@ const listServices = async (client: HomeAssistantClient, args: Args) => {
   return found ? serviceLines(domain, found.services) : `Home Assistant has no ${domain} services.`;
 };
 
+const DATA_DOMAINS = new Set(['weather', 'calendar', 'todo']);
+
+// oxlint-disable-next-line visor/comments -- Home Assistant's rule for services that return data
+// Home Assistant refuses these services unless their answer is asked for. Only a few domains have
+// any, so an ordinary call isn't held up by reading every service first.
+const answersOnly = async (client: HomeAssistantClient, domain: string, service: string) =>
+  DATA_DOMAINS.has(domain) &&
+  (await client.services()).find((entry) => entry.domain === domain)?.services[service]?.response
+    ?.optional === false;
+
+// oxlint-disable-next-line visor/comments -- what Home Assistant's service call returns
+// Home Assistant answers with what changed during the call, and says nothing of an id it doesn't
+// have or a device that is slow or was that way already.
+const unchangedLines = async (client: HomeAssistantClient, ids: string[], home: HomeUnits) => {
+  const asked = ids.filter((id) => ENTITY_ID.test(id));
+
+  const states = asked.length ? await client.states().catch(() => undefined) : undefined;
+
+  return states
+    ? asked.map((id) => {
+        const entity = states.find(({ entity_id }) => entity_id === id);
+
+        return entity ? changedLine(entity, home) : `${id}: no such entity, find it with \`list\``;
+      })
+    : [];
+};
+
 const callService = async (client: HomeAssistantClient, args: Args) => {
   // Home Assistant finds a service whatever its case, so the block list is asked the same way.
   const domain = requireField(args.domain, args.action, 'domain').trim().toLowerCase();
@@ -138,14 +167,30 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   // Read first, so a failed read can't hide a call that already ran.
   const home = await units(client);
 
-  const changed = await client.callService(domain, service, {
-    ...args.data,
-    ...(args.entity_id ? { entity_id: args.entity_id } : {}),
-  });
+  const data = { ...args.data, ...(args.entity_id ? { entity_id: args.entity_id } : {}) };
 
-  return changed.length
-    ? `Done. Now:\n${changed.map((entity) => changedLine(entity, home)).join('\n')}`
-    : 'Done.';
+  if (await answersOnly(client, domain, service)) {
+    const answered = await client.askService(domain, service, data);
+
+    return localTimes(JSON.stringify(answered), home).slice(0, ATTRIBUTES_LIMIT);
+  }
+
+  const changed = await client.callService(domain, service, data);
+
+  const unchanged = await unchangedLines(
+    client,
+    [args.entity_id ?? []]
+      .flat()
+      .filter((id) => !changed.some(({ entity_id }) => entity_id === id)),
+    home,
+  );
+
+  return [
+    changed.length
+      ? `Done. Now:\n${changed.map((entity) => changedLine(entity, home)).join('\n')}`
+      : 'Sent.',
+    ...(unchanged.length ? [`No change reported yet:\n${unchanged.join('\n')}`] : []),
+  ].join('\n');
 };
 
 const ACTIONS: Record<Action, (client: HomeAssistantClient, args: Args) => Promise<string>> = {
@@ -165,10 +210,10 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
     ...toolRegistration('home_assistant'),
     description: [
       "Look at and control the owner's home through Home Assistant.",
-      '`list` lists entities and their states, all of them or filtered by `domain` (light, switch, climate, sensor, cover, lock, media_player...) and by words in the entity id or name as `query`, such as a room.',
+      '`list` shows entities and their states. Filter by `domain` (light, switch, climate, sensor, cover, lock, media_player...) and by words in the id or name as `query`, such as a room; without a filter, a big home only counts its domains.',
       "`get_state` reads one `entity_id`'s state and attributes, such as a thermostat's target, a light's brightness or a sensor's reading.",
       "`list_services` lists the services a `domain` offers and the fields they take, before calling one you haven't used.",
-      "`call_service` runs a `domain`'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with an optional `entity_id` and `data`. Check the entity's state first.",
+      '`call_service` runs a `domain`\'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with optional `data` and an `entity_id` or a list of them. It answers with the new states, so read again only when it gives none. weather.get_forecasts with data {"type": "daily"} reads a forecast.',
       'Entity ids, domains and service names are only for calls; never say them to the owner. Name things by their friendly names and say how they are now, like "The bedroom lamp is on", not how they changed, like "from off to on".',
       "Readings already come in the home's own time zone and units, so repeat them as they are.",
     ].join(' '),
@@ -185,13 +230,18 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
 const ASSIST = [
   "You're talking through the owner's Home Assistant assistant, by voice or typed in Assist, and your replies may be read aloud.",
   'Answer in one or two short, plain sentences: no Markdown, lists, links, code or emoji.',
-  'Act on clear requests right away without asking to confirm, except for locks, garage doors and alarms, and say briefly what you did.',
+  'Act on clear requests right away without asking to confirm, and say briefly what you did.',
+  'Locks, garage doors and alarms are the exception, since speech is misheard: always ask first, however clear the request, and act only once they say yes.',
 ].join(' ');
 
-const home = (voice: boolean) =>
+const FIRST_CALL =
+  "Start with one script: text(await api('home_assistant')); return tools.home_assistant({ action: 'list', query: 'lamp' }); Then change things with the ids it gave: tools.home_assistant({ action: 'call_service', domain: 'light', service: 'turn_off', entity_id: ['light.desk_lamp', 'light.shelf'] }).";
+
+const home = (input: PromptInput, voice: boolean) =>
   [
-    `The owner's home runs on Home Assistant. Look at it and control it with home_assistant${voice ? '' : ', loaded with tool_search'}.`,
+    `The owner's home runs on Home Assistant. Look at it and control it with home_assistant, ${voice ? LOADED : howToReach(input)}.`,
     'Every call is a round trip the owner waits on, so use as few as you can. Its list action already shows states, and call_service returns the new ones.',
+    ...(!voice && offersCodemode(input) ? [FIRST_CALL] : []),
     'Standard services like light.turn_on, switch.turn_off, cover.open_cover and climate.set_temperature need no list_services lookup.',
   ].join(' ');
 
@@ -206,7 +256,7 @@ export const createHomeAssistantExtension = (options: { client: HomeAssistantCli
 
         const voice = item?.origin === 'voice';
 
-        return [home(voice), ...(voice ? [ASSIST] : [])].join('\n\n');
+        return [home(input, voice), ...(voice ? [ASSIST] : [])].join('\n\n');
       }),
     ],
     tools: [homeAssistantTool(options.client)],

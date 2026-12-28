@@ -91,7 +91,7 @@ The window has the conversation in the middle, your chats on the left and the de
 - **Work.** `Space w` lists your Jira tickets and [todos](/docs/using/planning/). Search it, and open one to read it before you start it with `s`. One that already has work going opens that work, and `Tab` shows the ticket or todo instead. Todos can be added, edited, marked done and deleted there, with their due date, repeat, project, workflow, model and links. A weekly repeat asks for its days.
 - **Tool calls.** Each one is a line. Press `Enter` or click it to see what it ran and what came back, with commands, files and output in color. `O` opens or closes all of them, and `v` shows a long one in full. While a `!` command runs, `x` on it or **Stop command** stops only that command.
 - **Hand-offs.** When a chat couldn't start on another instance, the message says why. `Enter` tries again and `m` uses that instance's default model.
-- **Saved work.** An artifact shows as a card where the agent saved it. `Enter` or a click opens it in your browser, and so do Claude artifacts and chats started on another instance.
+- **Saved work.** An artifact shows as a card where the agent saved it, also one the apps show in the chat. `Enter` or a click opens it in your browser, and so do Claude artifacts and chats started on another instance.
 - **Older messages.** They load as you scroll up, and `g` goes to the top of what's loaded.
 - **Turns.** In the conversation, `]]` and `[[` go to the next and previous turn. `t` lists the turns, and you can search them.
 - **Waiting messages.** What you send during a reply waits above the message box. `Enter` sends one now, `x` takes it back and `a` sends them all, or use the buttons.

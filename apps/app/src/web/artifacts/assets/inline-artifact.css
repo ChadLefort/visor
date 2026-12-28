@@ -1,0 +1,44 @@
+.inline-artifact {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.inline-artifact-page {
+  display: block;
+  width: 100%;
+  border: 0;
+  opacity: 0;
+}
+
+.inline-artifact-page[data-shown] {
+  opacity: 1;
+}
+
+.inline-artifact-page[data-cut] {
+  mask-image: linear-gradient(to top, transparent, #000 var(--space-5));
+}
+
+.inline-artifact > figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.inline-artifact > figcaption > span {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inline-artifact > figcaption > .button {
+  flex-shrink: 0;
+}

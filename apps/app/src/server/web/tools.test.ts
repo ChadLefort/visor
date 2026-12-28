@@ -460,3 +460,21 @@ describe('provider preferences', () => {
     ]);
   });
 });
+
+it('says when a page has no text until its scripts run', async () => {
+  await expect(
+    fetched('<html><body><div id="root"></div><script>x()</script></body></html>', 'text/html'),
+  ).rejects.toThrow('no text without its scripts');
+});
+
+it('says where to look for a page that is gone', async () => {
+  const { fetcher } = fake(() => new Response('', { status: 404, statusText: 'Not Found' }));
+
+  await expect(
+    invoke(webTools({ env: () => ({}), fetch: fetcher }), 'web_fetch', {
+      url: 'https://example.test/old/setup',
+    }),
+  ).rejects.toThrow(
+    'answered 404 Not Found. The page may have moved: look for it from https://example.test.',
+  );
+});

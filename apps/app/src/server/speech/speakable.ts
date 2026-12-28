@@ -1,4 +1,6 @@
-export const SPOKEN_LIMIT = 600;
+const REPLY_LIMIT = 600;
+
+export const CLIP_LIMIT = 4000;
 
 const plainLine = (line: string) =>
   line
@@ -13,7 +15,7 @@ const plainLine = (line: string) =>
 
 const sentence = (line: string) => (/[.!?:;,]$/.test(line) ? line : `${line}.`);
 
-export const speakable = (markdown: string, limit = SPOKEN_LIMIT) => {
+export const speakable = (markdown: string, limit = REPLY_LIMIT) => {
   const text = markdown
     .replaceAll(/```[\s\S]*?(?:```|$)/g, '\n')
     .split('\n')

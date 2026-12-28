@@ -71,7 +71,14 @@ const updateResourceLink = (item: StoredItem, args: LinkInput & { kind: 'url' | 
     throw new Error('Give a Docker container or Compose project name.');
   }
 
-  const links = (item.links ?? []).filter((link) => link.kind !== kind || link.target !== target);
+  const known = item.links ?? [];
+  const links = known.filter((link) => link.kind !== kind || link.target !== target);
+
+  if (remove && links.length === known.length) {
+    const others = known.filter((link) => link.kind === kind).map((link) => link.target);
+
+    return `${target} isn't linked. ${others.length ? `Linked now: ${others.join(', ')}.` : `No ${kind} is.`}`;
+  }
 
   if (!remove) links.push({ kind, target, ...(title ? { title } : {}) });
 
@@ -111,7 +118,7 @@ const updateLink = (item: StoredItem, args: LinkInput) => {
 export const linkTool = defineTool({
   ...toolRegistration('link'),
   description:
-    'Link a Jira ticket, GitHub pull request, http(s) URL or Docker container/Compose project to this item. Ticket adds to the linked tickets, and the first one linked stays the primary; pull_request selects the current PR and keeps earlier PRs. Optional title labels a link or supplies the ticket summary. URL and container links keep the newest 12; linking again updates the title. Use remove only for URL or container links. Managed services and containers appear automatically.',
+    'Keep a Jira ticket, GitHub pull request, http(s) URL or Docker container/Compose project beside this conversation, where the owner opens it. Ticket adds to the linked tickets, and the first one linked stays the primary; pull_request selects the current PR and keeps earlier PRs. Optional title labels a link or supplies the ticket summary. URL and container links keep the newest 12; linking again updates the title. Use remove only for URL or container links. Managed services and containers appear automatically.',
   parameters: obj({
     kind: StringEnum(['ticket', 'pull_request', 'url', 'container'] as const),
     target: text(2048),

@@ -1,7 +1,7 @@
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { Agent } from '@earendil-works/pi-durable';
 import { createToolSearchTool } from '@earendil-works/pi-durable/tool-search';
-import { offeredByVisor, TOOL_NAMES, toolInfo } from '@visor/shared/tools/tool-catalog';
+import { offeredByVisor, TOOL_NAMES, toolInfo, toolKind } from '@visor/shared/tools/tool-catalog';
 import type { ToolName } from '@visor/shared/tools/tool-catalog';
 import * as z from 'zod/mini';
 
@@ -14,6 +14,24 @@ const matchesOf = (details: unknown) =>
   (SearchDetailsSchema.safeParse(details).data?.loaded ?? [])
     .filter((name): name is string => typeof name === 'string' && !offeredByVisor(name))
     .filter((name, at) => at === 0 || !toolInfo(name)?.connectedTab);
+
+const wordsIn = (text: string) =>
+  (text.toLowerCase().match(/[a-z0-9]+/g) ?? []).map((word) => word.replace(/s$/, ''));
+
+// oxlint-disable-next-line visor/comments -- how Pi ranks tools
+// Pi's ranking also returns every tool that shares one word with the query. Once a query names a
+// tool, those only fill the context.
+const narrowed = (query: string, ranked: readonly string[]) => {
+  const said = new Set(wordsIn(query));
+  const named = ranked.filter((name) => wordsIn(name).every((word) => said.has(word)));
+
+  return named.length
+    ? ranked.filter((name, at) => at === 0 || named.includes(name) || toolKind(name) === 'mcp')
+    : ranked;
+};
+
+const firstSentence = (description: string) =>
+  description.trim().split(/\r?\n|(?<=[.!?])\s/)[0] ?? '';
 
 const notFound = (offered: readonly string[]) =>
   [
@@ -62,11 +80,13 @@ const answer = (loaded: readonly string[], agent: Agent, blocked: readonly strin
   const lines = loaded.map((name) => {
     const description = agent.deferred.find((tool) => tool.name === name)?.description ?? '';
 
-    return `- ${name}: ${description.trim().split(/\r?\n/)[0]}`;
+    return `- ${name}: ${firstSentence(description)}`;
   });
 
   return [
-    `Loaded ${loaded.length} tool${loaded.length === 1 ? '' : 's'}. Call them from your next response:`,
+    loaded.length === 1
+      ? 'Loaded 1 tool. Call it from your next response:'
+      : `Loaded ${loaded.length} tools. Call them from your next response:`,
     ...lines,
     ...(blocked.length ? [unusable(blocked)] : []),
   ].join('\n');
@@ -77,7 +97,7 @@ const ELSEWHERE =
   "Crons, todos, the calendar, the owner's home, your Google account and mail, the vault, voice notes and searching other chats need a chat without a project. When the owner wants one of those, say so instead of looking for another way, such as a scheduled job or a tool on their computer.";
 
 const DESCRIPTION =
-  "Finds tools you haven't been given yet, by the words in their names and descriptions, and loads the ones that match for your next call. Kept here until needed: councils (several reviewers on one request), moving a ticket to another project or workflow, runs and commands on other machines, browsers and the owner's own Chrome tab, claude.ai pages, images, crons, todos, the calendar, the home, Google mail, the vault, scripts, spoken notes, past chats, and the tools of MCP servers. When the owner names one of these, or something you don't recognize, search here before looking through files or trying the shell.";
+  "Finds tools you haven't been given yet, by the words in their names and descriptions, and loads the ones that match for your next call. Kept here until needed: councils (several reviewers on one request), moving a ticket to another project or workflow, runs and commands on other machines, browsers and the owner's own Chrome tab, claude.ai pages, images, crons, todos, the calendar, the home, Google mail, the vault, scripts, spoken notes, past chats, and MCP tools the codemode section doesn't list. When the owner names one of these, or something you don't recognize, search here before looking through files or trying the shell.";
 
 const search = createToolSearchTool();
 
@@ -92,7 +112,12 @@ const toolSearchTool = (logins: ToolLogins) =>
       // oxlint-disable-next-line visor/comments
       // A stored tool list can name tools Visor no longer has, so scope comes from the conversation itself.
       const personal = await isPersonalConversation(api, api.conversationId, context);
-      const matches = matchesOf(ranked.details).filter((name) => fitsConversation(name, personal));
+
+      const matches = narrowed(
+        args.query,
+        matchesOf(ranked.details).filter((name) => fitsConversation(name, personal)),
+      );
+
       const blocked = await withoutLogin(matches, logins, agent.model?.provider);
       const loaded = matches.filter((name) => !blocked.includes(name));
 

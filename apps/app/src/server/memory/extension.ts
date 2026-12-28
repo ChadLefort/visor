@@ -1,7 +1,7 @@
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineExtension, defineTool, section } from '@earendil-works/pi-durable';
-import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
+import type { ConversationId, DocumentReader, PromptInput } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import {
   ALL_PROJECTS_MEMORY,
@@ -9,12 +9,15 @@ import {
   joinEntries,
   MEMORY_ENTRY_RANGE,
 } from '@visor/shared/agents/memory';
+import { instantDay } from '@visor/shared/calendar/calendar-view';
 import { isGeneralChat } from '@visor/shared/chats/ticket';
+import { localTimeZone } from '@visor/shared/time/time-zone';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { projectHolding, ProjectsDoc } from '~/server/chats/projects';
 import type { ChatSearch } from '~/server/conversations/search';
+import { howToReach } from '~/server/runtime/codemode-guidance';
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { textOutput } from '~/server/tools/text-output';
 import { readOwnedItem, readOwner } from '~/server/workflow/documents';
@@ -111,6 +114,10 @@ const matching = (entries: string[], match: string | undefined) => {
 const entryChange = (entries: string[], { action, entry, match }: Change): EntryChange => {
   if (action !== 'remove' && !entry?.trim()) throw new Error('Give the entry to save.');
 
+  if (action !== 'add' && !match?.trim()) {
+    throw new Error('Give `match`, text from the entry to replace or remove.');
+  }
+
   const target = matching(entries, match);
   const text = entry?.trim() ?? '';
 
@@ -126,6 +133,14 @@ const entryChange = (entries: string[], { action, entry, match }: Change): Entry
     case 'remove':
       return { entry: target };
   }
+};
+
+const savedText = (action: Change['action'], held: string | undefined) => {
+  if (action !== 'remove') return held ? `Saved, in place of: "${held}"` : 'Saved.';
+
+  return held
+    ? `Removed: "${held}"`
+    : 'No entry has that text, so nothing was removed. Quote it exactly as it stands.';
 };
 
 const usage = async (files: AgentMemoryStore, id: string, text: string) =>
@@ -176,9 +191,19 @@ const createMemoryTool = (options: MemoryExtensionOptions) => {
 
       if (args.entry !== undefined) await files.checkEntry(args.entry);
 
-      const next = await files.change(id, (entries) => entryChange(entries, args));
+      let held: string | undefined;
 
-      return textOutput(`Saved. ${files.name(id)} is ${await usage(files, id, next)}.`);
+      const next = await files.change(id, (entries) => {
+        const change = entryChange(entries, args);
+
+        held = change.entry;
+
+        return change;
+      });
+
+      return textOutput(
+        `${savedText(args.action, held)}\n${files.name(id)} is ${await usage(files, id, next)}.`,
+      );
     },
   });
 };
@@ -187,7 +212,7 @@ const createSearchTool = (search: ChatSearch) =>
   defineTool({
     ...toolRegistration('search_chats'),
     description:
-      "Search the owner's earlier Visor chats, in the app and on Discord, for something that came up before. Returns the best matches with a snippet.",
+      "Search the owner's earlier Visor chats, in the app and on Discord, for something that came up before. A chat matches when it has any of the words, so search for them together, not one by one. Returns the best matches with a snippet.",
     parameters: obj({
       query: str({
         minLength: 1,
@@ -209,10 +234,10 @@ const createSearchTool = (search: ChatSearch) =>
         ? matches
             .map(
               (match, index) =>
-                `${index + 1}. ${match.title} (${match.updatedAt.slice(0, 10)}, ${match.key})\n${match.snippet}`,
+                `${index + 1}. ${match.title} (${instantDay(match.updatedAt, localTimeZone())}, ${match.key})\n${match.snippet}`,
             )
             .join('\n\n')
-        : 'No earlier chat mentions that.';
+        : `No earlier chat has any of these words: ${args.query.trim().split(/\s+/).join(', ')}.`;
 
       return textOutput(text);
     },
@@ -247,27 +272,32 @@ const memorySection = async (
   return [intro, ...blocks].join('\n\n');
 };
 
-const PERSONAL = 'What you know from earlier chats, kept with the `memory` tool.';
+const PERSONAL =
+  'What you know from earlier chats, kept with the `memory` tool. When the owner mentions something lasting about themselves while asking for something else, save that too.';
 
-const SEARCHED =
-  "`search_chats`, loaded with tool_search, finds recent chats that aren't here, but chat cleanup removes old ones, so save anything worth keeping with `memory`.";
+const searched = (input: PromptInput) =>
+  `\`search_chats\`, ${howToReach(input)}, finds recent chats that aren't here by any of the words you give it, but chat cleanup removes old ones, so save anything worth keeping with \`memory\`.`;
 
 const PROJECT =
   "What you know from earlier work in the owner's projects, kept with the `memory` tool. Save what will matter in later conversations, not details of this task or what the repository's own files already say.";
 
 export const createMemoryExtension = (options: MemoryExtensionOptions) => {
   const { files, root, search } = options;
-  const personal = search ? `${PERSONAL} ${SEARCHED}` : PERSONAL;
 
   return defineExtension({
     name: 'durable.memory',
     sections: [
       personalSection('persona', async () => (await files.read('soul')) || undefined),
       personalSection('memory', async (input, context) =>
-        memorySection(options, await input.read.snapshot(MemoryDoc, root(), context), personal, [
-          { id: 'user', title: 'About the owner, USER.md' },
-          { id: 'memory', title: 'Your notes, MEMORY.md' },
-        ]),
+        memorySection(
+          options,
+          await input.read.snapshot(MemoryDoc, root(), context),
+          search ? `${PERSONAL} ${searched(input)}` : PERSONAL,
+          [
+            { id: 'user', title: 'About the owner, USER.md' },
+            { id: 'memory', title: 'Your notes, MEMORY.md' },
+          ],
+        ),
       ),
       section('project_memory', async (input, context) => {
         const place = await placeOf(options, input.read, input.conversationId, context);

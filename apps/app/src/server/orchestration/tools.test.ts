@@ -101,6 +101,12 @@ test('a part for another instance names a linked one, in a repository it can fin
   );
 });
 
+test('a part that follows no workflow here is refused a stage to stop after, not started without it', async () => {
+  const chat = propose({ repository: '/repo' }, { chat: true, stopsAfter: 'implement' });
+
+  await expect(chat).rejects.toThrow('"One part" can\'t take `stopsAfter`');
+});
+
 test('a command runs only on another linked instance, and not from a sandbox', async () => {
   const other = (name: string) =>
     name === 'Mac' ? { url: 'https://mac.example.test', name } : undefined;

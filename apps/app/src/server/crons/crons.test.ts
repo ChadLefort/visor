@@ -91,6 +91,11 @@ const comeDue = (app: CronApp, clock: { offset: number }, cron: Cron, late = 0) 
   app.harness.resume();
 };
 
+const addScript = async (root: string, name: string) => {
+  await mkdir(join(root, 'scripts'), { recursive: true });
+  await writeFile(join(root, 'scripts', name), '');
+};
+
 const waitingTask = async (app: CronApp, id: string) => {
   const task = (await app.harness.snapshot(CronsDoc, app.root.id, BACKGROUND_CONTEXT))?.crons[id]
     ?.task;
@@ -707,13 +712,15 @@ describe('cron edits', () => {
   });
 
   test('an edit turns off Discord, a DM and a script it leaves out', async () => {
-    const { app, clock } = await openCronApp();
+    const { app, clock, root } = await openCronApp();
+
+    await addScript(root, 'collect.sh');
 
     const cron = await app.crons.createCron(
-      dueSoon(clock, { enabled: false, discord: true, discordDm: true, script: 'collect' }),
+      dueSoon(clock, { enabled: false, discord: true, discordDm: true, script: 'collect.sh' }),
     );
 
-    expect(cron).toMatchObject({ discord: true, discordDm: true, script: 'collect' });
+    expect(cron).toMatchObject({ discord: true, discordDm: true, script: 'collect.sh' });
 
     const channel = await app.crons.editCron(cron.id, {
       ...dueSoon(clock, { enabled: false, discord: true }),
@@ -818,10 +825,11 @@ const load: Step = () => fauxToolCall('tool_search', { query: 'cron' });
 const cronAgent =
   (steps: Step[], projectStep: Step | undefined, results: string[]) =>
   (transcript: TranscriptContext) => {
-    const last = transcript.messages.at(-1);
-    const done = transcript.messages.filter((message) => message.role === 'toolResult').length;
+    const answers = transcript.messages.filter((message) => message.role === 'toolResult');
+    const last = answers.at(-1);
+    const done = answers.length;
 
-    if (last?.role === 'toolResult') results.push(JSON.stringify(last.content));
+    if (last && last.toolName !== 'tool_search') results.push(JSON.stringify(last.content));
 
     const asked = JSON.stringify(transcript.messages.find((message) => message.role === 'user'));
     const project = asked.includes('Fix the build.');
@@ -951,6 +959,7 @@ test("an edit keeps the model, fast mode, project and linked context it doesn't 
 
   await Bun.spawn(['git', 'init', '--quiet', site]).exited;
   await seedProjects(app, [site]);
+  await addScript(root, 'collect.ts');
 
   const cron = await app.crons.createCron({
     name: 'Check the site',

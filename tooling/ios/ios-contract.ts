@@ -206,7 +206,11 @@ import {
 import { EVENT_PROMPT } from '@visor/shared/calendar/event-prompt';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
 import { ARCHIVED_KEYS_MAX } from '@visor/shared/chats/archive';
-import { ARTIFACT_KIND_LABELS, SAVED_ARTIFACT } from '@visor/shared/chats/artifacts';
+import {
+  ARTIFACT_KIND_LABELS,
+  INLINE_ARTIFACT,
+  SAVED_ARTIFACT,
+} from '@visor/shared/chats/artifacts';
 import { CHAT_FILTERS, WORK_FILTERS } from '@visor/shared/chats/chat-filters';
 import { MAX_TICKET_SUMMARY, NewChatSchema } from '@visor/shared/chats/chats';
 import { BURDEN_TONES } from '@visor/shared/chats/context-burden';
@@ -1564,7 +1568,11 @@ const ownContract = () => ({
   imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
   patchGrowth: PATCH_GROWTH_HEADERS,
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,
-  artifacts: { saved: pattern(SAVED_ARTIFACT), kinds: ARTIFACT_KIND_LABELS },
+  artifacts: {
+    saved: pattern(SAVED_ARTIFACT),
+    kinds: ARTIFACT_KIND_LABELS,
+    inline: INLINE_ARTIFACT,
+  },
   ...errorReportsContract(),
   releaseCheck: RELEASE_CHECK,
   updates: { words: UPDATE_WORDS, everyMs: UPDATE_EVERY_MS },

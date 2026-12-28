@@ -81,7 +81,10 @@ const publishedText = (
         : `Published a new Claude artifact "${artifact.title}" at ${artifact.url} instead of updating "${requestedId}" in place.`;
 
   return [
-    `${summary} The owner already sees its card above your reply.`,
+    summary,
+    artifact.id !== requestedId &&
+      'Only the owner can open it until they press Share at the top of the page.',
+    'The owner already sees its card above your reply.',
     missing.length > 0 &&
       `These images weren't found, so they stay as written: ${missing.join(', ')}.`,
   ]

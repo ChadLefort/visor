@@ -46,8 +46,8 @@ const checkWaiting = ({ question, options, command }: AskInput) => {
 const checkReplies = ({ question, options, command }: AskInput) => {
   if (command !== undefined) throw new Error('Only a waiting ask passes a command.');
 
-  if (!options || options.length < 2 || options.length > 4) {
-    throw new Error('Offer 2 to 4 replies as options.');
+  if (!options || options.length > 4) {
+    throw new Error('Offer 1 to 4 replies as options.');
   }
 
   if (question !== undefined && question.length > 120) {
@@ -62,16 +62,16 @@ const checkReplies = ({ question, options, command }: AskInput) => {
 
 export const askTool = defineTool({
   ...toolRegistration('ask'),
-  description: `Ask the owner and end your turn; they can always type their own answer, so leave out an "Other" option. Write your answer as message text first, since thinking is never shown.
-- \`waiting: false\` offers 2 to 4 \`options\` as buttons under your answer, each only a \`label\` worded as they'd say it, like { label: "Go with the second approach" }, with an optional short \`question\` like "Force push now?" heading them. Nothing waits.
-- Leave \`waiting\` true only for a choice that is theirs to make and you can't go on without: 2 to 6 \`options\` with optional descriptions, and the run stops until they answer. Keep blockers for \`stage\`.
+  description: `Ask the owner and end your turn; they can always type their own answer, so leave out an "Other" option.
+- \`waiting: false\` offers 1 to 4 \`options\` as buttons under your answer, each only a \`label\` worded as they'd say it, like { label: "Go with the second approach" }, with an optional \`question\` of at most 120 characters like "Force push now?" heading them. Nothing waits. Write the answer as message text before the call. If you used another tool this turn, make the call with no text before it and write the answer after it instead, since longer text ahead of a call doesn't reach the owner then.
+- Leave \`waiting\` true only for a choice that is theirs to make and you can't go on without: 2 to 6 \`options\` with optional descriptions, and the run stops until they answer. Put all they need to decide in \`question\` and the descriptions. Keep blockers for \`stage\`.
 - To ask permission for a Jira change Visor refused, wait with the exact command as \`command\`, with --no-input so jira never stops to prompt, and leave out options: the owner sees it with Allow and Decline, and if they allow it Visor runs it once and tells you what it printed. Never run it yourself.`,
   parameters: obj({
     waiting: opt(bool({ description: 'Default true.' })),
     question: opt(label(1000)),
     options: opt(
       arr(obj({ label: label(120), description: opt(label(300)) }), {
-        minItems: 2,
+        minItems: 1,
         maxItems: 6,
       }),
     ),
@@ -114,7 +114,7 @@ export const askTool = defineTool({
   },
 });
 
-const UNWRITTEN = `Kept: these replies show as buttons under your answer once your turn ends. Thinking is never shown to the owner, so write your full answer now as ordinary message text, then end your turn without calling ${TOOL_NAMES.ask} again.`;
+const UNWRITTEN = `Kept: these replies show as buttons under your answer once your turn ends. The owner has seen no answer yet, so write all of it now as ordinary message text, with everything the buttons refer to, then end your turn without calling ${TOOL_NAMES.ask} again.`;
 
 const thisTurn = async (callId: string, api: HookApi, context: Context) => {
   let cursor: Cursor | undefined;
@@ -150,9 +150,10 @@ const thisTurn = async (callId: string, api: HookApi, context: Context) => {
   return { answer, kept: false };
 };
 
-// oxlint-disable-next-line visor/comments
-// Thinking isn't shown, so a turn ending on the buttons alone leaves the owner no answer. Only the first
-// such call goes on, since a model that kept its answer in thinking does so again.
+// oxlint-disable-next-line visor/comments -- https://platform.claude.com/docs/en/build-with-claude/thinking/progress-updates
+// Since Opus 5.5, Claude's API returns text over a sentence or two ahead of a later call as a summary in
+// a thinking block, which isn't shown. A turn ending on the buttons alone would leave the owner no
+// answer. Only the first such call goes on, since a model that kept its answer in thinking does so again.
 export const askHook = hook(ToolTask, {
   afterTool: async (call, result, api, context) => {
     if (

@@ -9,6 +9,7 @@ final class TranscriptRowState {
   #if os(macOS)
     @ObservationIgnored let heights = TranscriptRowHeights()
   #endif
+  @ObservationIgnored let inlinePages = InlineArtifactPages()
   private var opened: Set<String> = []
   fileprivate var tool: ShownTool?
 

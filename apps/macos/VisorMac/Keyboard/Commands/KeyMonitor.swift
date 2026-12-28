@@ -152,7 +152,7 @@ final class KeyMonitor {
   }
 
   private func scrolls(_ event: NSEvent) -> Bool {
-    guard let motion = VimScroller.motion(for: event), !inWebView(event.window?.firstResponder) else { return false }
+    guard let motion = VimScroller.motion(for: event), scrollsApp(event.window?.firstResponder) else { return false }
 
     if PaneFocus.readUnclaimed(motion, count: 1, in: event.window) { return true }
 
@@ -602,8 +602,13 @@ extension KeyMonitor {
   }
 
   fileprivate func webTypes(_ responder: NSResponder?) -> Bool {
-    inWebView(responder) && !(responder is DiffWebView) && BrowserFocus.keys(responder)?.state.scrolls != true
+    inWebView(responder) && !(responder is DiffWebView) && !onInlinePage(responder)
+      && BrowserFocus.keys(responder)?.state.scrolls != true
   }
+
+  fileprivate func scrollsApp(_ responder: NSResponder?) -> Bool { !inWebView(responder) || onInlinePage(responder) }
+
+  private func onInlinePage(_ responder: NSResponder?) -> Bool { (responder as? InlineWebView)?.typing == false }
 
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {
     var ancestor = responder as? NSView

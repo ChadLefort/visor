@@ -155,6 +155,7 @@ export const createScheduledChats = (
     now: dependencies.now ?? Date.now,
     chatState,
     gate,
+    scripts: dependencies.scripts,
     context,
   });
 

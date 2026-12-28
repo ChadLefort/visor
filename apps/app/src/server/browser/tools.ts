@@ -3,7 +3,6 @@ import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool, section } from '@earendil-works/pi-durable';
 import type {
   JsonObject,
-  PromptSection,
   ToolExecutionApi,
   ToolExecutionResult,
   ToolRegistration,
@@ -11,7 +10,7 @@ import type {
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
 import { objectKeys } from '@visor/shared/object-keys';
-import { TOOL_CATALOG, TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
+import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { LRUCache } from 'lru-cache';
 
 import {
@@ -26,7 +25,8 @@ import type { DeviceScreens } from '~/server/devices/screens';
 import type { Confinement } from '~/server/files/confinement';
 import { sizedScreenshot } from '~/server/images/screenshot';
 import type { ShownSize } from '~/server/images/screenshot';
-import { isMcpCall } from '~/server/mcp/call-id';
+import { fromScript } from '~/server/mcp/call-id';
+import { offersCodemode } from '~/server/runtime/codemode-guidance';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -86,19 +86,16 @@ import { credentialKey, fillCredential, vaultTool } from './vault-tools';
 const CONNECTED =
   'The connected_tab tool is only for a tab the user connected through the Chrome extension, and loads with its own search.';
 
-const hasCodemode = (input: Parameters<PromptSection['render']>[0]) =>
-  input.agent.tools.some((tool) => tool.name === TOOL_NAMES.codemode);
-
 export const browserSection = section('browser', async (input) =>
-  hasCodemode(input)
+  offersCodemode(input)
     ? `You have screens of your own, a browser and this machine’s iOS simulators and Android emulators, through the screen tool, which is loaded already. Drive a page from codemode scripts: one opens it and returns a snapshot, and the next does every step you can already name and returns what you need to see, like tools.screen({ action: 'click', node: 'button "Save"' }), then return tools.screen({ action: 'snapshot', changes: true }). Each step waits for its element, so never sleep between them. A script reads the whole page however long, so filter there and return little. Show a picture with image(await tools.screen({ action: 'screenshot' })). ${CONNECTED}`
     : `You have screens of your own, a browser and this machine’s iOS simulators and Android emulators, through the screen tool. It starts unloaded: a tool_search for "screen" loads it, callable from your next response. ${CONNECTED}`,
 );
 
-export const vaultSection = personalSection(
-  'vault',
-  async () =>
-    'Sign in to sites with your Vaultwarden logins through the vault tool, which a tool_search for "vault" loads, callable from your next response. Never type a password with agent-desktop; sign in through it instead.',
+export const vaultSection = personalSection('vault', async (input) =>
+  offersCodemode(input)
+    ? "Sign in to sites with your Vaultwarden logins through the vault tool, from a script. This shows its arguments and finds a login: text(await api('vault')); return tools.vault({ action: 'logins', search: 'library' });"
+    : 'Sign in to sites with your Vaultwarden logins through the vault tool, which a tool_search for "vault" loads, callable from your next response.',
 );
 
 const PARAMETERS = obj({
@@ -132,7 +129,7 @@ const PARAMETERS = obj({
     str({
       minLength: 1,
       maxLength: PANE_NODE_CHARS,
-      description: 'A text, or an element like `button "Save"`.',
+      description: 'For snapshot: a text, or an element like `button "Save"`.',
     }),
   ),
   path: opt(str({ minLength: 1, maxLength: 4096 })),
@@ -165,11 +162,6 @@ const DESCRIPTION = [
   '`fill_credential` privately fills a local page’s login field `node` from the working directory’s .env.agent.local: give only a `key` name ending in _EMAIL, _PASSWORD or _USERNAME, never a secret. It fills only at loopback or .localhost addresses and never submits.',
   'On a device, `click` taps at `x` and `y` and `swipe` drags from `fromX`, `fromY` to `toX`, `toY`, in the pixels of its latest screenshot; `type` types into whatever has focus; `press` presses a `button`: home, lock, app-switcher, enter or backspace on either kind, rotate on a simulator, back on an emulator; and `boot` starts one that is off, which can take half a minute, an emulator as a new screen.',
 ].join(' ');
-
-// oxlint-disable-next-line visor/comments -- Pi Durable counts a client's call through the MCP gate as a tool's
-/** A script reads a page whole and asks for changes itself. A model behind the MCP gate reads like any other. */
-const fromScript = ({ caller, callId }: ToolExecutionApi) =>
-  caller === 'tools' && !isMcpCall(callId);
 
 const pageNode = (node: string | undefined) => {
   if (!node) throw new Error('On a browser page, name the `node`, like `button "Save"`.');

@@ -155,7 +155,7 @@ const fakeGws = async () => {
   directories.push(directory);
   await writeFile(
     binary,
-    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'cwd'))}, process.cwd());\nconst args = process.argv.slice(2);\nif (args.includes('fail')) { process.stderr.write('Request had insufficient authentication scopes.'); process.exit(1); }\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'env'))}, process.env.GOOGLE_WORKSPACE_CLI_TOKEN ?? '');\nprocess.stdout.write(JSON.stringify({ args }));\n`,
+    `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'cwd'))}, process.cwd());\nconst args = process.argv.slice(2);\nif (args.includes('empty')) { process.stderr.write('No messages found.'); process.exit(0); }\nif (args.includes('fail')) { process.stderr.write('Request had insufficient authentication scopes.'); process.exit(1); }\nrequire('node:fs').writeFileSync(${JSON.stringify(join(directory, 'env'))}, process.env.GOOGLE_WORKSPACE_CLI_TOKEN ?? '');\nprocess.stdout.write(JSON.stringify({ args }));\n`,
   );
   await chmod(binary, 0o755);
 
@@ -222,6 +222,12 @@ test('runs gws with params and a body, handing it the token through its environm
   });
   expect(output).not.toContain('access-1');
   expect(await gws.token()).toBe('access-1');
+});
+
+test('passes on what gws says when there is nothing to show', async () => {
+  const gws = await fakeGws();
+
+  expect(await runTool(gws.binary, { args: ['gmail', 'empty'] })).toBe('No messages found.');
 });
 
 test("runs gws in the chat's own directory, so relative paths land there", async () => {

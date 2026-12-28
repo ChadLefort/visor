@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
@@ -127,15 +127,18 @@ const createAction = async (
   confinement: Confinement,
   { args, api, context, owner, item }: ActionOptions,
 ) => {
+  const directory = conversationDirectoryOf(item);
+  const given = requireField(args.path, args.action, 'path');
+
   const lines = {
-    path: requireField(args.path, args.action, 'path'),
+    path: relative(directory, resolve(directory, given)),
     line: requireField(args.line, args.action, 'line'),
     ...(args.endLine === undefined ? {} : { endLine: args.endLine }),
   };
 
   const comment = requireField(args.text, args.action, 'text');
 
-  await requireFileLines(finders, confinement(item), conversationDirectoryOf(item), lines);
+  await requireFileLines(finders, confinement(item), directory, lines);
 
   const id = callKey(api);
 

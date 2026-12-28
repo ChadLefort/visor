@@ -26,13 +26,13 @@ struct ArtifactCard: View {
   let saved: SavedArtifact
 
   var body: some View {
-    let artifact = model.artifacts.first { $0.id == saved.id }
+    let artifact = saved.summary(in: model.artifacts)
 
     Button {
       // oxlint-disable-next-line visor/comments
       // A composer still focused under the sheet takes the viewer's first tap, so its More menu wouldn't open.
       app.dropFieldFocus()
-      openArtifact?.open(saved.id)
+      openArtifact?.open(saved.id, nil)
     } label: {
       HStack(spacing: 12) {
         Image(systemName: artifact?.kind.symbol ?? "doc")
@@ -68,7 +68,7 @@ struct ArtifactCard: View {
 
 nonisolated struct OpenArtifact: Equatable {
   let conversation: String
-  let open: @MainActor @Sendable (String) -> Void
+  let open: @MainActor @Sendable (_ id: String, _ version: Int?) -> Void
 
   static func == (left: Self, right: Self) -> Bool { left.conversation == right.conversation }
 }
@@ -85,7 +85,9 @@ extension View {
 }
 
 private struct OpenedArtifact: Identifiable {
-  let id: String
+  let id = UUID()
+  let artifact: String
+  let version: Int?
 }
 
 private struct ArtifactPresenter: ViewModifier {
@@ -94,8 +96,10 @@ private struct ArtifactPresenter: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .environment(\.openArtifact, OpenArtifact(conversation: model.key) { opened = OpenedArtifact(id: $0) })
-      .detailSheet(item: $opened) { ArtifactViewer(id: $0.id).environment(model) }
+      .environment(
+        \.openArtifact, OpenArtifact(conversation: model.key) { opened = OpenedArtifact(artifact: $0, version: $1) }
+      )
+      .detailSheet(item: $opened) { ArtifactViewer(id: $0.artifact, version: $0.version).environment(model) }
   }
 }
 
@@ -146,6 +150,11 @@ struct ArtifactViewer: View {
   @State private var chosen: String?
   @State private var version: Int?
   @State private var deleting = false
+
+  init(id: String, version: Int? = nil) {
+    self.id = id
+    _version = State(initialValue: version)
+  }
 
   var body: some View {
     let artifact = model.artifacts.first { $0.id == (chosen ?? id) }
@@ -329,7 +338,7 @@ private struct MarkdownArtifact: View {
   }
 }
 
-private struct ArtifactProblem: View {
+struct ArtifactProblem: View {
   let problem: String
   let retry: () -> Void
 
@@ -376,10 +385,11 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   let url: URL
   let client: VisorClient
   let load: PageLoad
+  weak var inline: InlineArtifactPage?
   private let patience: Duration
   private var deadline: Task<Void, Never>?
-  private var committed = false
-  private var reopened = false
+  private(set) var committed = false
+  private var reopened: ContinuousClock.Instant?
 
   private var server: Server { client.server }
 
@@ -390,9 +400,10 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     self.patience = patience
   }
 
-  func makeWebView() -> WKWebView {
-    let configuration = WKWebViewConfiguration(pagesIn: .nonPersistent())
-    let web = WKWebView(frame: .zero, configuration: configuration)
+  func makeWebView(
+    _ build: (WKWebViewConfiguration) -> WKWebView = { WKWebView(frame: .zero, configuration: $0) }
+  ) -> WKWebView {
+    let web = build(WKWebViewConfiguration(pagesIn: .nonPersistent()))
 
     web.navigationDelegate = self
     web.uiDelegate = self
@@ -431,7 +442,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     if committed {
       load.shown = true
     } else {
-      load.problem = "The page took too long to load."
+      fail("The page took too long to load.")
       web?.stopLoading()
     }
   }
@@ -441,9 +452,18 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   ) async -> WKNavigationActionPolicy {
     guard let frame = action.targetFrame, frame.isMainFrame, let target = action.request.url else { return .allow }
 
-    if Self.sameDocument(target, url) { return .allow }
+    // oxlint-disable-next-line visor/comments -- WebKit asks about a jump within the page too, and its address has a fragment
+    // The cookie left the store after the first load, so a page that loads itself again goes through `open(in:)`.
+    if Self.sameDocument(target, url) {
+      guard committed, action.navigationType == .reload || target.fragment == nil else { return .allow }
 
-    if action.navigationType == .linkActivated { await Self.openOutside(target) }
+      load.shown = false
+      open(in: webView)
+
+      return .cancel
+    }
+
+    if inline?.opens(target) ?? (action.navigationType == .linkActivated) { await Self.openOutside(target) }
 
     return .cancel
   }
@@ -452,7 +472,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
     for action: WKNavigationAction, windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
-    if let target = action.request.url { Task { await Self.openOutside(target) } }
+    if let target = action.request.url, inline?.opens(target) ?? true { Task { await Self.openOutside(target) } }
 
     return nil
   }
@@ -469,7 +489,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     for cookie in await cookies.allCookies() { await cookies.deleteCookie(cookie) }
 
     if let status = (response.response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
-      load.problem = "Visor answered \(status) \(HTTPURLResponse.localizedString(forStatusCode: status))."
+      fail("Visor answered \(status) \(HTTPURLResponse.localizedString(forStatusCode: status)).")
 
       return .cancel
     }
@@ -482,14 +502,14 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   }
 
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    guard load.problem == nil else { return }
+    guard load.problem == nil, inline?.closesUnseen() != true else { return }
 
     load.shown = false
 
-    if reopened {
-      load.problem = "The page stopped working."
+    if let reopened, .now - reopened < patience {
+      fail("The page stopped working.")
     } else {
-      reopened = true
+      reopened = .now
       open(in: webView)
     }
   }
@@ -517,7 +537,12 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   private func failed(_ error: any Error) {
     guard !load.shown, load.problem == nil, (error as? URLError)?.code != .cancelled else { return }
 
-    load.problem = error.localizedDescription
+    fail(error.localizedDescription)
+  }
+
+  private func fail(_ problem: String) {
+    load.problem = problem
+    inline?.drop()
   }
 
   private static func sameDocument(_ target: URL, _ page: URL) -> Bool {

@@ -810,14 +810,25 @@ describe('todos', () => {
     faux.setResponses([
       async () => {
         await app.conversations.addTodo('PROJ-1', 'Check the footer');
+        await app.conversations.addTodo('PROJ-1', 'Check the header');
 
         return fauxAssistantMessage(
           fauxToolCall('checklist', {
-            items: [{ id: 'fix', subject: 'Write the fix', status: 'pending' }],
+            items: [
+              { id: 'fix', subject: 'Write the fix', status: 'pending' },
+              { id: 'owner-2', subject: 'Check the header', status: 'completed' },
+            ],
           }),
           { stopReason: 'toolUse' },
         );
       },
+      () =>
+        fauxAssistantMessage(
+          fauxToolCall('checklist', {
+            items: [{ id: 'fix', subject: 'Write the fix', status: 'in_progress' }],
+          }),
+          { stopReason: 'toolUse' },
+        ),
       (transcript: TranscriptContext) => {
         const last = transcript.messages.at(-1);
 
@@ -834,7 +845,7 @@ describe('todos', () => {
       "Saved 1 items.\nThe owner's items still open: owner-1 Check the footer",
     );
     expect((await app.conversations.snapshot('PROJ-1')).todos?.map((todo) => todo.subject)).toEqual(
-      ['Write the fix', 'Check the footer'],
+      ['Write the fix', 'Check the header', 'Check the footer'],
     );
   });
 

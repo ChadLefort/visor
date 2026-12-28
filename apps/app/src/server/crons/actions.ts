@@ -12,10 +12,10 @@ import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { projectDirectories, projectVmOf } from '~/server/chats/projects';
-import { requireProject } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
+import type { Scripts } from '~/server/scripts/scripts';
 import { requireVmModel } from '~/server/vm-visors/require-model';
 
 import { CronsDoc, publicCron, publicCrons, recordRun, requireCron, runChat } from './documents';
@@ -32,6 +32,7 @@ type CronActionOptions = FeatureContext & {
   now: () => number;
   chatState: CronTaskDependencies['chatState'];
   gate?: AutomaticRunGate;
+  scripts: Pick<Scripts, 'list'>;
 };
 
 /** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's or one they started. */
@@ -47,12 +48,31 @@ const refuseSandboxed = (caller?: CronCaller) => {
 };
 
 const checkProject = async (options: CronActionOptions, input: CronInput) => {
-  if (input.project) {
-    requireProject(
-      await projectDirectories(options.harness(), options.root(), options.context),
-      input.project,
-    );
-  }
+  if (!input.project) return;
+
+  const projects = await projectDirectories(options.harness(), options.root(), options.context);
+
+  if (projects.includes(input.project)) return;
+
+  throw new RequestError(
+    'invalid-request',
+    projects.length
+      ? `Choose one of your projects: ${projects.join(', ')}.`
+      : 'There are no projects yet.',
+  );
+};
+
+const checkScript = async ({ scripts }: CronActionOptions, { script }: CronInput) => {
+  if (!script) return;
+
+  const names = await scripts.list();
+
+  if (names.includes(script)) return;
+
+  throw new RequestError(
+    'invalid-request',
+    `There's no script called ${script}. ${names.length ? `The scripts are ${names.join(', ')}.` : 'The scripts folder is empty.'}`,
+  );
 };
 
 const startsInVm = async (options: CronActionOptions, { inVm, project }: CronInput) =>
@@ -129,6 +149,7 @@ const createCron = async (
 
   refuseSandboxed(caller);
   await checkProject(options, input);
+  await checkScript(options, input);
 
   const inVm = await startsInVm(options, input);
 
@@ -169,6 +190,8 @@ const editCron = async (
     ?.crons[id];
 
   if (input.project !== current?.project) await checkProject(options, input);
+
+  if (input.script !== current?.script) await checkScript(options, input);
 
   return change(options, id, revision, (cron) => {
     const next = { ...input, inVm: input.inVm ?? cron.inVm ?? false };
@@ -272,7 +295,16 @@ const followEvent = async (
 
       if (!at) return;
 
-      cron.schedule = { kind: 'once', at };
+      const moved = { kind: 'once' as const, at };
+
+      if (cron.enabled && !nextRun(moved, cron.timeZone, new Date(options.now()))) {
+        throw new RequestError(
+          'invalid-request',
+          `The "${cron.name}" cron follows this event and would land in the past. Change or turn off that cron first.`,
+        );
+      }
+
+      cron.schedule = moved;
       cron.revision++;
       cron.updatedAt = new Date(options.now()).toISOString();
 

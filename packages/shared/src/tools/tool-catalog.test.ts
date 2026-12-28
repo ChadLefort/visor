@@ -10,6 +10,7 @@ import {
   TOOL_CATALOG,
   toolActions,
   toolInfo,
+  toolRegistration,
 } from './tool-catalog';
 
 it.each(['grafana', '_private', '-', '_', '9docs', 'my-server_2', 'a'.repeat(40)])(
@@ -196,4 +197,9 @@ it('orders code work first, then browser and web, artifacts and memory, workflow
     'mcp__docs__search',
     'tool_search',
   ]);
+});
+
+it('keeps a tool whose card the chat shows out of scripts, unless MCP clients get it too', () => {
+  expect(toolRegistration('create_artifact').callers).toEqual(['model']);
+  expect(toolRegistration('voice_note').callers).toBeUndefined();
 });

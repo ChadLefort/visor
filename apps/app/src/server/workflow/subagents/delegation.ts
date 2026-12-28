@@ -278,6 +278,9 @@ const unknownAgent = (agents: readonly StoredAgent[]) => {
   );
 };
 
+const answerOf = (agent: Pick<StoredAgent, 'id' | 'agentName' | 'role'>, answer: string) =>
+  `${nameOf(agent)} (id ${agent.id}):\n\n${answer}`;
+
 const nestedNote = (requested: boolean | undefined, answer: string) =>
   requested
     ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
@@ -310,7 +313,7 @@ const finishSteer = async (
     context,
   );
 
-  return textOutput(nestedNote(requested, text));
+  return textOutput(nestedNote(requested, answerOf(record, text)));
 };
 
 const finishResume = async (
@@ -331,7 +334,7 @@ const finishResume = async (
     throw new Error('The resumed subagent did not finish.');
   }
 
-  return textOutput(nestedNote(requested, settled.state.outcome.result));
+  return textOutput(nestedNote(requested, answerOf(record, settled.state.outcome.result)));
 };
 
 const resumeSubagent = async (
@@ -453,7 +456,13 @@ export const delegateTo =
 
     await api.details({ conversationId: child }, context);
 
-    return textOutput(
-      nestedNote(args.background, await runChild(api, context, spec.owner, child, args.assignment)),
-    );
+    const said = await runChild(api, context, spec.owner, child, args.assignment);
+
+    const answered = {
+      id: String(api.taskId),
+      role: args.role,
+      ...(spec.definition ? { agentName: spec.definition.name } : {}),
+    };
+
+    return textOutput(nestedNote(args.background, answerOf(answered, said)));
   };
