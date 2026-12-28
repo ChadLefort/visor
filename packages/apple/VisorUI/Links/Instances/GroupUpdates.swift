@@ -6,6 +6,8 @@ import VisorKit
 final class GroupUpdates {
   private(set) var read: GroupUpdate?
   private(set) var unsupported = false
+  private(set) var outcome: GroupUpdate.Summary?
+  @ObservationIgnored private var startedHere = false
   @ObservationIgnored private var client: VisorClient?
 
   var running: Bool { read?.running == true }
@@ -20,6 +22,8 @@ final class GroupUpdates {
     client = nil
     read = nil
     unsupported = false
+    outcome = nil
+    startedHere = false
   }
 
   func watch(seen: () async -> Void = {}) async {
@@ -40,7 +44,7 @@ final class GroupUpdates {
     do {
       let found = try await client.updates()
 
-      if client.server == self.client?.server { read = found }
+      if client.server == self.client?.server { take(found) }
     } catch let error as VisorError where error.status == 404 {
       unsupported = true
     } catch {}
@@ -49,6 +53,22 @@ final class GroupUpdates {
   func start() async throws {
     guard let client else { return }
 
-    read = try await client.startUpdate()
+    outcome = nil
+    startedHere = true
+
+    do { take(try await client.startUpdate()) } catch {
+      startedHere = false
+
+      throw error
+    }
+  }
+
+  private func take(_ found: GroupUpdate) {
+    read = found
+
+    guard startedHere, !running else { return }
+
+    startedHere = false
+    outcome = found.summary
   }
 }

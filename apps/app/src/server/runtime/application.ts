@@ -5,7 +5,6 @@ import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import { memoryLimits } from '@visor/shared/agents/memory';
 import { searchEngineOf } from '@visor/shared/browser/search-engine';
-import { readLatestRelease } from '@visor/shared/build/latest-release';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
@@ -162,6 +161,7 @@ import { openNeeds } from '~/server/needs/runtime';
 import type { NeedsService } from '~/server/needs/service';
 import { createReleaseCheck } from '~/server/new-release/check';
 import { createGroupUpdate, offeredUpdate } from '~/server/new-release/group-update';
+import { createLatestHeard, newestOf } from '~/server/new-release/latest-heard';
 import { createUpdater } from '~/server/new-release/updater';
 import { startNoticeTracking } from '~/server/notices/cleared';
 import { createNoticeContext } from '~/server/notices/context';
@@ -948,16 +948,30 @@ const setUpChats = (
     }
   });
 
-const createOwnUpdater = ({ releases, backendRestart }: ApplicationOptions) =>
-  releases && backendRestart
-    ? createUpdater({
-        version: releases.version,
-        installed: releases.installed,
-        restart: backendRestart,
-        download: releases.download,
-        failed: releases.failedUpdate,
-      })
-    : undefined;
+const createReleases = (
+  { config, settings, releases, backendRestart }: ApplicationOptions,
+  link: () => LinkView,
+) => {
+  const latestHeard = createLatestHeard(
+    profilePaths(config.database).latestRelease,
+    releases?.download,
+  );
+
+  const updater =
+    releases && backendRestart
+      ? createUpdater({
+          version: releases.version,
+          installed: releases.installed,
+          restart: backendRestart,
+          findLatest: latestHeard.ask,
+          failed: releases.failedUpdate,
+        })
+      : undefined;
+
+  const newRelease = createReleaseCheck(settings, releases, () => offeredUpdate(updater, link()));
+
+  return { latestHeard, updater, newRelease };
+};
 
 const openApplicationCore = async (
   options: ApplicationOptions,
@@ -977,11 +991,8 @@ const openApplicationCore = async (
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
   const errorReports = createErrorReports(settings);
-  const updater = createOwnUpdater(options);
 
-  const newRelease = createReleaseCheck(settings, options.releases, () =>
-    offeredUpdate(updater, late.link().view()),
-  );
+  const { latestHeard, updater, newRelease } = createReleases(options, () => late.link().view());
 
   const services = await timeStartupAsync('services', () =>
     prepareServices(options, readSettings, modelState, late),
@@ -1046,6 +1057,7 @@ const openApplicationCore = async (
     errorReports,
     newRelease,
     updater,
+    latestHeard,
     listClaudeModels:
       services.insideVm || options.modelOptions?.createRuntime
         ? async () => {}
@@ -2172,8 +2184,8 @@ const assembleApplication = (
       restart: options.backendRestart,
       build: startupBuild(),
       link: parts.link,
-      latest: core.newRelease.latest,
-      findLatest: () => readLatestRelease(options.releases?.download ?? fetch),
+      latest: () => newestOf(core.newRelease.latest(), core.latestHeard.recent()),
+      findLatest: core.latestHeard.ask,
     }),
     needs,
     git,

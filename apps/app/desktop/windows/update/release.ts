@@ -18,6 +18,7 @@ type UpdateOptions = {
   arch: LinuxArch;
   downloads: string;
   onPercent: (percent: number) => void;
+  signal: AbortSignal;
   download?: typeof fetch;
 };
 
@@ -31,9 +32,10 @@ export const downloadUpdate = async ({
   arch,
   downloads,
   onPercent,
+  signal,
   download = fetch,
 }: UpdateOptions) => {
-  const latest = await readLatestRelease(download).catch(() => undefined);
+  const latest = await readLatestRelease(download, signal).catch(() => undefined);
 
   if (!latest) throw new Error('GitHub didn’t say which Visor is the latest. Try again later.');
 
@@ -46,7 +48,7 @@ export const downloadUpdate = async ({
   await Promise.allSettled(older.map((name) => rm(join(downloads, name), { force: true })));
 
   const save = async (name: string, onPercent?: (percent: number) => void) => {
-    const source = { download, timeoutMs: DOWNLOAD_MS };
+    const source = { download, signal, timeoutMs: DOWNLOAD_MS };
     const path = join(downloads, name);
 
     await saveReleaseFile(await findReleaseFile(latest, name, source), path, {

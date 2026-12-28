@@ -1,42 +1,28 @@
-import { persistedStore } from '@visor/ui/state/persisted';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect } from 'react';
 import type { FC } from 'react';
-import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
 import { inInstanceFrame } from '~/web/instances/frame';
 
+import { awaitedOutcome, outcomeIsDue } from './awaited-outcome';
 import { useRunningUpdate } from './update-hooks';
 
-// oxlint-disable-next-line visor/comments -- the Windows app closes for its own update, and another window opens after it
-const awaiting = persistedStore({
-  key: 'visor:updates:awaiting',
-  defaults: { outcome: false },
-  schema: z.object({ outcome: z.optional(z.boolean()) }),
-});
-
 export const UpdateOutcome: FC = () => {
-  const awaited = useStore(awaiting, ({ outcome }) => outcome);
-  const updates = useRunningUpdate(awaited);
+  const since = useStore(awaitedOutcome, (state) => state.since);
+  const { data: updates, dataUpdatedAt } = useRunningUpdate(since > 0);
 
   useEffect(() => {
-    if (!updates || inInstanceFrame()) return;
+    if (!since || !updates || updates.running || dataUpdatedAt < since || inInstanceFrame()) return;
 
-    if (updates.running) {
-      awaiting.setState({ outcome: true });
+    awaitedOutcome.setState({ since: 0 });
 
-      return;
-    }
-
-    if (!awaiting.getState().outcome) return;
-
-    awaiting.setState({ outcome: false });
+    if (!outcomeIsDue(since)) return;
 
     const { complete, title, detail } = updates.summary;
 
     toast[complete ? 'success' : 'warning'](title, { detail, stays: true });
-  }, [updates]);
+  }, [since, updates, dataUpdatedAt]);
 
   return null;
 };

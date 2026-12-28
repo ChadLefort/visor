@@ -39,10 +39,6 @@ const byHand = ({ build, update }: BackendStatus, latest: string | undefined) =>
     : { how: 'Download it on that computer' };
 };
 
-// oxlint-disable-next-line visor/comments -- right after its own update a Visor hasn't asked GitHub yet
-/** What GitHub called the latest, and the version to measure others by while that isn't known. */
-export type Newest = { latest: string | undefined; reference?: string };
-
 type MachineNote = Omit<Updates['machines'][number], 'url'>;
 
 export const absentNote = (latest: string | undefined, asked: boolean): MachineNote => {
@@ -55,7 +51,7 @@ export const absentNote = (latest: string | undefined, asked: boolean): MachineN
 
 export const machineNote = (
   status: BackendStatus,
-  { latest, reference = latest }: Newest,
+  latest: string | undefined,
   asked: boolean,
 ): MachineNote => {
   const { build, update, restarting, error } = status;
@@ -74,6 +70,8 @@ export const machineNote = (
 
   const version = versionNote(build, latest);
 
+  if (isCurrent(status, latest)) return { state: 'updated', note: version, progress: 100 };
+
   if (update?.error) {
     return {
       state: 'failed',
@@ -85,8 +83,6 @@ export const machineNote = (
   const { how, command } = byHand(status, latest) ?? {};
 
   if (!releaseOf(build)) return { state: 'skipped', note: version };
-
-  if (isCurrent(status, reference)) return { state: 'updated', note: version, progress: 100 };
 
   return {
     state: 'behind',

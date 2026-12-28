@@ -43,6 +43,7 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
   const events: string[] = [];
   const home: { update: OwnUpdate; error?: string } = { update: { state: 'ready' } };
   const pauses: (() => void)[] = [];
+  const github: { latest: string; heard?: string } = { latest: '0.2.0' };
   let paused = Promise.withResolvers<void>();
 
   const status = async (url: string): Promise<BackendStatus> => {
@@ -78,8 +79,12 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
         return status(url).catch(() => ({ bootId: url, available: true, restarting: true }));
       },
     },
-    latest: () => undefined,
-    findLatest: async () => '0.2.0',
+    latest: () => github.heard,
+    findLatest: async () => {
+      github.heard = github.latest;
+
+      return github.heard;
+    },
     pause: () =>
       new Promise((resolve) => {
         pauses.push(resolve);
@@ -96,15 +101,15 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
   const notes = async () =>
     Object.fromEntries((await updates.view()).machines.map(({ url, note }) => [NAMES[url], note]));
 
-  return { updates, events, home, tick, notes };
+  return { updates, events, home, github, tick, notes };
 };
 
-const summaryOf = async (states: Record<string, Machine>, home = '0.2.0') =>
+const summaryOf = async (states: Record<string, Machine>) =>
   (
     await createGroupUpdate({
       own: idle,
       restart: undefined,
-      build: `${home} (def456abc)`,
+      build: '0.2.0 (def456abc)',
       link: {
         view: () => linkOf(NAMES),
         peerStatus: async (url) => ({
@@ -117,8 +122,8 @@ const summaryOf = async (states: Record<string, Machine>, home = '0.2.0') =>
           throw new Error('Nobody asked for an update.');
         },
       },
-      latest: () => undefined,
-      findLatest: async () => undefined,
+      latest: () => '0.2.0',
+      findLatest: async () => '0.2.0',
     }).view()
   ).summary;
 
@@ -136,6 +141,12 @@ test('a Visor that just came back from its own update says how the run ended', a
   });
 
   expect((await summaryOf({ [STUDIO]: { build: 'abc123def-dirty' } })).complete).toBe(true);
+});
+
+test('nothing counts as the latest version until GitHub said which that is', async () => {
+  const { updates } = group({ [TOWER]: READY, [STUDIO]: READY });
+
+  expect((await updates.view()).summary.complete).toBe(false);
 });
 
 const ended = async (updates: ReturnType<typeof group>['updates']) => {
@@ -220,7 +231,11 @@ test('one that starts again as it was says so', async () => {
 
 test('one that was away says so until it is seen on the latest version', async () => {
   const studio: Machine = { ...READY, away: true };
-  const { updates, notes } = group({ [TOWER]: { ...READY, update: undefined }, [STUDIO]: studio });
+
+  const { updates, github, notes } = group({
+    [TOWER]: { ...READY, update: undefined },
+    [STUDIO]: studio,
+  });
 
   updates.start();
   await ended(updates);
@@ -229,6 +244,9 @@ test('one that was away says so until it is seen on the latest version', async (
 
   becomes('0.2.0')(studio);
   expect((await notes()).Studio).toBe('Visor 0.2.0, the latest');
+
+  github.heard = '0.3.0';
+  expect((await notes()).Studio).toBe('Visor 0.2.0, 0.3.0 is out');
 });
 
 test('each step moves a machine on, also while it is away, and a failure stays where it was', async () => {
@@ -264,6 +282,7 @@ test('each step moves a machine on, also while it is away, and a failure stays w
 
   const done = group({ [TOWER]: failed, [STUDIO]: { build: '0.2.0 (def456abc)' } });
 
+  done.github.heard = '0.2.0';
   expect((await done.updates.view()).machines.slice(1)).toMatchObject([
     { state: 'failed', progress: 75 },
     { state: 'updated', progress: 100 },

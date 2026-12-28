@@ -1,7 +1,5 @@
 import { expect, test } from 'bun:test';
 
-import { fakeGithub } from '@visor/shared/build/github.fixture';
-
 import type { Install, UpdateItself } from './install';
 import { createUpdater } from './updater';
 
@@ -19,7 +17,7 @@ const updater = (
       status: () => ({ bootId: 'boot', available, restarting: false }),
       swap: (install) => swaps.push(install),
     },
-    download: fakeGithub(latest).download,
+    findLatest: async () => latest,
     failed,
   });
 

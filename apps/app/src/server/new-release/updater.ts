@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 
 import { getLogger } from '@logtape/logtape';
 import { isNewerVersion } from '@visor/shared/build/build-version';
-import { readLatestRelease } from '@visor/shared/build/latest-release';
 import type { OwnUpdate } from '@visor/shared/link/link';
 
 import type { BackendRestart } from '~/server/local-backend/restart';
@@ -33,7 +32,7 @@ type UpdaterOptions = {
   version: string;
   installed: InstalledAs;
   restart: Pick<BackendRestart, 'status' | 'swap'>;
-  download?: typeof fetch;
+  findLatest: () => Promise<string | undefined>;
   failed?: string;
 };
 
@@ -41,7 +40,7 @@ export const createUpdater = ({
   version,
   installed,
   restart,
-  download = fetch,
+  findLatest,
   failed,
 }: UpdaterOptions) => {
   let failure = failed;
@@ -52,7 +51,7 @@ export const createUpdater = ({
   const able = () => installed.updateItself !== undefined && restart.status().available;
 
   const update = async () => {
-    const found = await readLatestRelease(download).catch(() => undefined);
+    const found = await findLatest().catch(() => undefined);
 
     if (!found) {
       throw new Error('GitHub didn’t say which Visor is the latest. Try again later.');

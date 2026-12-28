@@ -10,6 +10,7 @@ import { useState } from 'react';
 import type { UpdateApp } from '~/server/new-release/route';
 
 import { UPDATES_KEY } from '../instances/link-keys';
+import { awaitOutcome } from './awaited-outcome';
 
 const updates = hc<UpdateApp>('/api').updates;
 
@@ -26,8 +27,7 @@ export const useUpdates = (enabled = true) => useQuery({ ...updatesOptions, enab
 // oxlint-disable-next-line visor/comments -- TanStack Query hands a disabled query what other queries of its key read
 /** The run someone started, from any page of the app. It asks the server only while one goes on, or `awaited`. */
 export const useRunningUpdate = (awaited: boolean) =>
-  useQuery({ ...updatesOptions, enabled: ({ state }) => awaited || state.data?.running === true })
-    .data;
+  useQuery({ ...updatesOptions, enabled: ({ state }) => awaited || state.data?.running === true });
 
 export const useWatchedUpdate = (updates: Updates | undefined) => {
   const [watched, setWatched] = useState(false);
@@ -43,7 +43,10 @@ export const useStartUpdate = () => {
   return useMutation({
     retry: false,
     mutationFn: () => call(updates.$post()),
-    onSuccess: (view) => client.setQueryData(updatesOptions.queryKey, view),
+    onSuccess: (view) => {
+      awaitOutcome();
+      client.setQueryData(updatesOptions.queryKey, view);
+    },
     onError: (error) => toast.error(UPDATE_WORDS.failed, { error }),
   });
 };

@@ -35,12 +35,15 @@ export const dayLabel = (day: string) => shortDay.format(dateOf(day));
 
 export const longDayLabel = (day: string) => longDay.format(dateOf(day));
 
-const changeLabel = ({ cost, previousCost }: UsageSpend, days: number) => {
-  if (previousCost <= 0) return undefined;
+const changeOf = ({ cost, previousCost }: UsageSpend, days: number): Partial<Total> => {
+  if (previousCost <= 0) return {};
 
   const change = Math.round(((cost - previousCost) / previousCost) * 100);
 
-  return `${change > 0 ? '+' : ''}${change}% on the ${days} days before`;
+  return {
+    detail: `${change > 0 ? '+' : ''}${change}% on the ${days} days before`,
+    ...(change > 0 ? { tone: 'up' } : {}),
+  };
 };
 
 export const spendTotal = (spend: UsageSpend, days: number): Total => {
@@ -50,7 +53,5 @@ export const spendTotal = (spend: UsageSpend, days: number): Total => {
     return { ...total, detail: `${costLabel(spend.outsideCost)} outside Visor` };
   }
 
-  const change = changeLabel(spend, days);
-
-  return { ...total, ...(change ? { detail: change, tone: 'up' } : {}) };
+  return { ...total, ...changeOf(spend, days) };
 };

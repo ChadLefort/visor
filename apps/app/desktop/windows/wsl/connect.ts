@@ -66,7 +66,8 @@ exit
 }
 `;
 
-const SAY_FAILURE = `printf '%s' "$1" >${FAILURE}.new && mv ${FAILURE}.new ${FAILURE}`;
+const sayFailure = (value: '$1' | '$2') =>
+  `printf '%s' "${value}" >${FAILURE}.new && mv ${FAILURE}.new ${FAILURE}`;
 
 const updateRequests = () => {
   let listener: (() => void) | undefined;
@@ -117,16 +118,22 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
   const { wsl, target, build, onStep, signal } = options;
   const own = buildFolder(build, target.arch);
 
-  const durable = (command: 'launch' | 'session' | 'stop', timeoutMs: number) =>
+  const durable = (command: 'session' | 'stop', timeoutMs: number) =>
     runScript(wsl, target, {
       body: `exec "${BUILDS}/$1/visor" durable ${command}`,
       values: [own],
       timeoutMs,
     });
 
-  const sayFailure = async (reason: string) => {
-    await runScript(wsl, target, { body: SAY_FAILURE, values: [reason], timeoutMs: SESSION_MS });
-  };
+  // oxlint-disable-next-line visor/comments -- the backend reads the file once, when it starts
+  // So an older reason goes, and one from the update before this launch is there in time.
+  const launch = () =>
+    runScript(wsl, target, {
+      body: `if [ -n "$2" ]; then ${sayFailure('$2')}; else rm -f ${FAILURE}; fi
+exec "${BUILDS}/$1/visor" durable launch`,
+      values: [own, options.takeUpdateFailure?.() ?? ''],
+      timeoutMs: LAUNCH_MS,
+    });
 
   if (!target.builds.includes(own)) {
     onStep({ kind: 'installing' });
@@ -142,10 +149,6 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
   // Clearing the older copies first is what makes an update take effect.
   await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
 
-  const failure = options.takeUpdateFailure?.();
-
-  if (failure) await sayFailure(failure);
-
   const requests = updateRequests();
   const hold = wsl.hold(inDistro(target, 'sh', '-s', 'hold'), HOLD, requests.heard);
   let started = false;
@@ -153,7 +156,7 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
   try {
     // oxlint-disable-next-line visor/comments -- ending `durable launch` early leaves the backend it started coming up
     // So it runs to its end, also when cancelled, and what it started can then be stopped.
-    const reply = readReply(await durable('launch', LAUNCH_MS));
+    const reply = readReply(await launch());
     const { origin, claim } = reply;
     const claimedAt = performance.now();
 
@@ -194,7 +197,13 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
       arch: target.arch,
       onUpdateAsked: requests.listen,
       updateDownloaded: (percent) => hold.tell(String(percent)),
-      refuseUpdate: sayFailure,
+      refuseUpdate: async (reason) => {
+        await runScript(wsl, target, {
+          body: sayFailure('$1'),
+          values: [reason],
+          timeoutMs: SESSION_MS,
+        });
+      },
     };
   } catch (error) {
     if (started) await durable('stop', STOP_MS);

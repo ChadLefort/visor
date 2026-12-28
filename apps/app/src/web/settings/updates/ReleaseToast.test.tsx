@@ -12,6 +12,7 @@ import { renderWebComponent } from '~/web/testing/render.fixture';
 import { SETTINGS_KEY } from '../data';
 import { settingsFixture } from '../fixtures.test-utils';
 import { settingsDashboard } from '../Settings.fixture';
+import { awaitedOutcome } from './awaited-outcome';
 import { ReleaseToast } from './ReleaseToast';
 
 afterEach(() => act(() => toastQueue.clear()));
@@ -90,7 +91,7 @@ const announced = (version: string) =>
 it('names a new version once, and the next one again', async () => {
   const first = await open('0.2.0');
 
-  fireEvent.click(within(await announced('0.2.0')).getByRole('button', { name: 'Close' }));
+  fireEvent.click(await within(await announced('0.2.0')).findByRole('button', { name: 'Close' }));
   first.unmount();
 
   const again = await open('0.2.0');
@@ -116,9 +117,9 @@ it('starts the update it offers, and leaves its notes a click away', async () =>
   const { started, router } = await open('0.4.0', { update: 'all' });
   const message = within(await announced('0.4.0'));
 
-  expect(message.getByRole<HTMLAnchorElement>('link', { name: "What's new" }).href).toBe(
-    release('0.4.0').url,
-  );
+  const notes = await message.findByRole<HTMLAnchorElement>('link', { name: "What's new" });
+
+  expect(notes.href).toBe(release('0.4.0').url);
   fireEvent.click(message.getByRole('button', { name: 'Update all' }));
   await waitFor(() => expect(started[0]).toBe('POST'));
   await waitFor(() => expect(router.state.location.href).toBe('/settings/instances#linked'));
@@ -135,11 +136,21 @@ it('starts the update it offers, and leaves its notes a click away', async () =>
 it('says how an update ended in the window that opens after it', async () => {
   const before = await open('0.6.0', { update: 'one', ends: false });
 
-  fireEvent.click(within(await announced('0.6.0')).getByRole('button', { name: 'Update' }));
+  fireEvent.click(await within(await announced('0.6.0')).findByRole('button', { name: 'Update' }));
   await waitFor(() => expect(before.started).toContain('GET'));
   before.unmount();
   act(() => toastQueue.clear());
 
   await open('0.6.0');
   expect(await screen.findByRole('alertdialog', { name: 'Update successful' })).toBeDefined();
+});
+
+it('forgets an update that was started long ago', async () => {
+  awaitedOutcome.setState({ since: Date.now() - 24 * 60 * 60_000 });
+
+  const { started } = await open('0.6.0');
+
+  await waitFor(() => expect(started).toContain('GET'));
+  await waitFor(() => expect(awaitedOutcome.getState().since).toBe(0));
+  expect(screen.queryByRole('alertdialog', { name: 'Update successful' })).toBeNull();
 });

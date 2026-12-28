@@ -52,6 +52,7 @@ const running = () => {
   const setups: { entry: SetupEntry; finish: (result: Connection | 'closed') => void }[] = [];
   const windows: AppRequests[] = [];
   const did: string[] = [];
+  const downloads: AbortSignal[] = [];
 
   const state = {
     agrees: true,
@@ -60,6 +61,7 @@ const running = () => {
     newer: true,
     offline: false,
     blocked: false,
+    downloaded: Promise.resolve(),
   };
 
   const session = createSession({
@@ -95,8 +97,12 @@ const running = () => {
     showTray: (shown) => {
       state.tray = shown ? JSON.stringify(shown) : '';
     },
-    prepareUpdate: async () => {
+    keepUpdateFailure: (reason) => did.push(`keep: ${reason}`),
+    prepareUpdate: async (_visor, signal) => {
       if (state.offline) throw new Error('GitHub didn’t answer.');
+
+      downloads.push(signal);
+      await state.downloaded;
 
       if (!state.newer) return undefined;
 
@@ -125,7 +131,7 @@ const running = () => {
     did.length = 0;
   };
 
-  return { session, setups, did, state, latest, opened };
+  return { session, setups, did, downloads, state, latest, opened };
 };
 
 test('closing the first setup quits', async () => {
@@ -341,10 +347,50 @@ test('an installer that never started leaves the old Visor open and says so', as
   state.blocked = true;
   ubuntu.askToUpdate();
   await settled();
-  expect(did).toEqual(['close']);
-  expect(ubuntu.refusals).toEqual(['Windows did not start the installer.']);
+  expect(did).toEqual(['close', 'keep: Windows did not start the installer.']);
+  expect(ubuntu.refusals).toEqual([]);
   expect(setups.at(-1)?.entry).toEqual({ kind: 'start' });
   expect(setups).toHaveLength(2);
+});
+
+test('a Visor that was started again can update while the download before it still runs', async () => {
+  const { did, state, setups, downloads, latest, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+  const stuck = Promise.withResolvers<void>();
+
+  await opened(ubuntu.connection);
+  state.downloaded = stuck.promise;
+  ubuntu.askToUpdate();
+  await settled();
+
+  latest().window.restart(true);
+  await settled();
+
+  const again = visorIn('Ubuntu');
+
+  setups.at(-1)?.finish(again.connection);
+  await settled();
+  did.length = 0;
+  again.askToUpdate();
+  expect(downloads[0]?.aborted).toBe(true);
+  stuck.reject(new Error('aborted'));
+  state.downloaded = Promise.resolve();
+  await settled();
+  await settled();
+  expect(did).toEqual(['close', 'install', 'quit']);
+  expect([...ubuntu.refusals, ...again.refusals]).toEqual([]);
+});
+
+test('an update waits for whoever is choosing another distro', async () => {
+  const { session, did, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  session.choose('switch');
+  ubuntu.askToUpdate();
+  await settled();
+  expect(ubuntu.refusals).toEqual([expect.stringContaining('waiting for an answer')]);
+  expect(did).toEqual([]);
 });
 
 test('asked twice, it updates once, and an open question stops it with a reason', async () => {

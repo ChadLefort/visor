@@ -1,5 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import { releaseOf } from '@visor/shared/build/build-version';
 import type { NewRelease, Updates } from '@visor/shared/build/new-release';
 import { restartOrder } from '@visor/shared/link/backend-restart';
 import type { BackendStatus, LinkView } from '@visor/shared/link/link';
@@ -67,7 +66,6 @@ export const createGroupUpdate = ({
 }: GroupUpdateOptions) => {
   const steps = new Map<string, Step>();
   let started = false;
-  let found: string | undefined;
 
   const here = thisMachine({ own, restart, build });
 
@@ -92,6 +90,8 @@ export const createGroupUpdate = ({
   };
 
   const updateAll = async (urls: string[], self: string) => {
+    const looked = findLatest().catch(() => {});
+
     for (const url of urls) steps.set(url, 'waiting');
 
     for (const [index, url] of urls.entries()) {
@@ -107,6 +107,8 @@ export const createGroupUpdate = ({
 
       if (steps.get(url) === 'updating') steps.delete(url);
     }
+
+    await looked;
   };
 
   const machine = async (url: string, self: string): Promise<Updates['machines'][number]> => {
@@ -119,13 +121,15 @@ export const createGroupUpdate = ({
 
     const status = url === self ? here.status() : await link.peerStatus(url).catch(() => undefined);
 
-    const newest = { latest: found ?? latest(), reference: found ?? latest() ?? releaseOf(build) };
+    if (failed) {
+      if (!isCurrent(status, latest())) return { url, ...failed };
 
-    if (failed && !isCurrent(status, newest.reference)) return { url, ...failed };
+      if (steps.get(url) === step) steps.delete(url);
+    }
 
-    if (!status) return { url, ...absentNote(newest.latest, step === 'updating') };
+    if (!status) return { url, ...absentNote(latest(), step === 'updating') };
 
-    return { url, ...machineNote(status, newest, step === 'updating') };
+    return { url, ...machineNote(status, latest(), step === 'updating') };
   };
 
   return {
@@ -149,12 +153,6 @@ export const createGroupUpdate = ({
       started = true;
       own?.lead(true);
       steps.clear();
-      void findLatest().then(
-        (version) => {
-          found = version;
-        },
-        () => {},
-      );
       void updateAll(order, self).finally(() => {
         started = false;
         own?.lead(false);

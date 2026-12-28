@@ -22,7 +22,11 @@ type SessionOptions = {
   confirmStop: (reason: StopReason, distro: string, working?: number) => Promise<boolean>;
   reportStopFailure: (error: unknown) => void;
   showTray: (state: TrayState | undefined) => void;
-  prepareUpdate: (visor: VisorInWsl) => Promise<(() => Promise<void>) | undefined>;
+  prepareUpdate: (
+    visor: VisorInWsl,
+    signal: AbortSignal,
+  ) => Promise<(() => Promise<void>) | undefined>;
+  keepUpdateFailure: (reason: string) => void;
   quit: () => void;
 };
 
@@ -106,19 +110,25 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
   };
 };
 
+const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 const BUSY = 'Visor on that PC was waiting for an answer. Look at it there, then update again.';
 
+type AppUpdateWindows = { asking: () => boolean; open: () => void };
+
 const createAppUpdate = (
-  { prepareUpdate, reportStopFailure, quit }: SessionOptions,
+  { prepareUpdate, reportStopFailure, keepUpdateFailure, quit }: SessionOptions,
   current: ReturnType<typeof createCurrent>,
-  open: () => void,
+  { asking, open }: AppUpdateWindows,
 ) => {
-  const update = async (visor: VisorInWsl) => {
-    const install = await prepareUpdate(visor);
+  const update = async (visor: VisorInWsl, signal: AbortSignal) => {
+    if (asking()) throw new Error(BUSY);
+
+    const install = await prepareUpdate(visor, signal);
 
     if (current.visor() !== visor) return;
 
-    if (!(await current.stop('restart', true))) throw new Error(BUSY);
+    if (asking() || !(await current.stop('restart', true))) throw new Error(BUSY);
 
     if (!install) {
       open();
@@ -126,25 +136,41 @@ const createAppUpdate = (
       return;
     }
 
-    await install();
+    try {
+      await install();
+    } catch (error) {
+      keepUpdateFailure(errorText(error));
+      open();
+
+      return;
+    }
+
     quit();
   };
 
-  let running: Promise<void> | undefined;
+  type Run = { visor: VisorInWsl; cancel: AbortController; ended: Promise<void> };
+
+  let running: Run | undefined;
 
   return (visor: VisorInWsl) => {
-    running ??= update(visor)
+    if (running?.visor === visor) return;
+
+    const before = running;
+    const cancel = new AbortController();
+
+    before?.cancel.abort();
+
+    const ended = Promise.resolve(before?.ended)
+      .then(() => update(visor, cancel.signal))
       .catch(async (error: unknown) => {
-        try {
-          await visor.refuseUpdate(error instanceof Error ? error.message : String(error));
-        } finally {
-          if (!current.app()) open();
-        }
+        if (current.visor() === visor) await visor.refuseUpdate(errorText(error));
       })
       .catch(reportStopFailure)
       .finally(() => {
-        running = undefined;
+        if (running?.visor === visor) running = undefined;
       });
+
+    running = { visor, cancel, ended };
   };
 };
 
@@ -165,7 +191,10 @@ export const createSession = (options: SessionOptions) => {
     else await open({ kind: 'start' });
   };
 
-  const update = createAppUpdate(options, current, () => void open({ kind: 'start' }));
+  const update = createAppUpdate(options, current, {
+    asking: () => setup !== undefined,
+    open: () => void open({ kind: 'start' }),
+  });
 
   const connected = async (connection: Connection, setupWindow: Window) => {
     const stop = () => void end('stop', false);

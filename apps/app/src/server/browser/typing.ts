@@ -9,9 +9,11 @@ import { browserWorld, frame, sameDocument } from './page';
 import type { PageFrame } from './page';
 import { refused } from './refusal';
 
+const SECRET_HINTS = ['current-password', 'new-password', 'webauthn'];
+
 export const HOLDS_SECRET = `((field) => field.type === 'password' ||
   (field.getAttribute?.('autocomplete') || '').toLowerCase().split(/\\s+/)
-    .some((word) => ['current-password', 'new-password', 'webauthn'].includes(word)))`;
+    .some((word) => ${JSON.stringify(SECRET_HINTS)}.includes(word)))`;
 
 // oxlint-disable-next-line visor/comments -- what a script can and can't see of a closed shadow root
 /**
@@ -38,8 +40,10 @@ const FocusedSchema = z.object({
   result: z.object({ value: z.optional(z.unknown()), objectId: z.optional(z.string()) }),
 });
 
-const HIDDEN_SECRET =
-  /"type","password"|"autocomplete","[^"]*(?:current-password|new-password|webauthn)/i;
+const HIDDEN_SECRET = new RegExp(
+  `"type","password"|"autocomplete","[^"]*(?:${SECRET_HINTS.join('|')})`,
+  'i',
+);
 
 export type Typing = { cdp: Cdp; current: PageFrame; objectId?: string };
 

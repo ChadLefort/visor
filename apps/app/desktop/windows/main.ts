@@ -104,12 +104,16 @@ const linuxBuild = async () => {
   }
 };
 
+let updateFailure =
+  process.env[UPDATE_FAILED] &&
+  'Its installer stopped. Check the PC’s connection, then update again.';
+
 const takeUpdateFailure = () => {
-  const failed = process.env[UPDATE_FAILED];
+  const failure = updateFailure;
 
-  delete process.env[UPDATE_FAILED];
+  updateFailure = undefined;
 
-  return failed && 'Its installer stopped. Check the PC’s connection, then update again.';
+  return failure;
 };
 
 const openVisor = async () => {
@@ -178,7 +182,10 @@ const openVisor = async () => {
         `It is still running, and so are its agents. ${error instanceof WslProblem ? (error.detail ?? '') : reason(error)}`,
       ),
     showTray: trayIcon.show,
-    prepareUpdate: async ({ arch, updateDownloaded }) => {
+    keepUpdateFailure: (failure) => {
+      updateFailure = failure;
+    },
+    prepareUpdate: async ({ arch, updateDownloaded }, signal) => {
       const { version } = build;
 
       const installer = await downloadUpdate({
@@ -186,6 +193,7 @@ const openVisor = async () => {
         arch,
         downloads,
         onPercent: updateDownloaded,
+        signal,
       });
 
       return installer ? () => installOnceClosed(installer, launcher) : undefined;

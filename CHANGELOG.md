@@ -4,6 +4,47 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.3.0
 
+Visor can update itself now, and all your linked machines with it. The Bot page shows what Visor did today and what comes next, the Mac app scrolls smoothly, Usage counts what your agents spent outside Visor, and Claude Code, Codex and other agents get more out of Visor's tools.
+
+### Updating
+
+- **Visor tells you when a new version is out.** From 0.3.0 on, the web and Mac apps show a message once per version, with a link to the release notes.
+- **Update installs it.** Press it in that message or in **Settings**, **Advanced**. Visor downloads and checks the new version while your agents keep working, then restarts into it. It works for installs from Homebrew, the Windows app and the `Visor-Terminal` download. For a Linux package it gives you the command to copy, because that takes your password.
+- **Update all does every linked machine.** They go one at a time, the one you're on last. **Settings**, **Instances** has a progress bar for each machine and says what it's doing, and a message tells you when all of them are done. One that fails keeps its old version and says why. A machine can only tell another to get the latest release. Each one gets it from GitHub itself and checks it.
+- **0.3.0 itself is the last one you install by hand,** once on every machine.
+
+### Bot and connectors
+
+- **Bot opens on an overview.** It shows today's crons and heartbeat checks on a timeline, what they did, what runs next and what's connected. It's in the web app and the Mac app. With nothing connected yet, it says what you can connect.
+- **Crons are a list.** Click a cron's name for its past runs.
+- **Connectors open in a sheet** with Connect, Change and Disconnect. Beszel and Homepage are in **Settings**, **Home lab** now, and Immich is in **Settings**, **Frame**, under **Photos**. What you connected stays connected.
+- **A cron can keep its script's output out of the chat.** Turn on **Hide script output in the chat** in the cron. The model still reads it, and you still see errors.
+
+### In the Mac app
+
+- **Scrolling is smooth.** Servers, Usage, pull requests and Jira tickets move at your screen's full rate, however many charts and tables are on them. Todos and the Chats sidebar take about a third of the work per frame they did, and a large diff less than half. The app also no longer stops for a moment after each scroll.
+- **Keys scroll a page without a click first.** Use the arrows, Page Up, Page Down, Home and End, or `j` and `k` with Vim on. Hold one down to keep going.
+- **A click no longer ends a terminal.** If you clicked something in the sidebar while a terminal had focus, the page took its place and the terminal ended. Now the page opens beside it or in another tab.
+- **A row from another Mac opens the right page.** It could open the wrong tab or a blank page, and your tabs on that Mac could be gone. Now you land on the item and the tabs on both Macs stay.
+- **The pane picker has ten tiles,** one per number key. Type to find the rest.
+- **Permissions say what they're for, and that they're optional.** Screen Recording is on the list too, for agents that take pictures of other apps. On macOS 27.3 you can let agents use only the apps you choose, and Visor's guide shows you where.
+- **Text sizes match.** Fields, settings rows, popovers and page titles use the same few sizes, and icons look like the web app's.
+
+### Everywhere
+
+- **Agents use web pages like you do.** They click and type with a real mouse and keyboard, so menus, editors, dropdowns and date fields work. A script can also work through a whole page in one go. They never click into another site's frame, and a click that got no answer isn't repeated.
+- **Usage counts what you spent outside Visor.** The Usage page adds what Claude Code, Codex, Copilot's CLI and Pi used on their own, on every linked machine. Each one needs 0.3.0 for that, and the page names any that aren't counted.
+- **Your own Copilot credits.** If your organization pays for Copilot, the Copilot card shows what you used this month, and its page charts it by day and model. Choose the organization in **Settings**, **Providers**, **GitHub Copilot**, **Usage from**. The `gh` login has to be allowed to read its billing. Visor asks GitHub only for your own credits.
+- **Terminal chats follow custom folders.** Usage and the chats Visor reads from terminal panes respect `CLAUDE_CONFIG_DIR`, `CODEX_HOME` and `PI_CODING_AGENT_DIR`.
+- **Usage goes back 7 or 30 days.** The 90-day range is gone.
+- **Dismiss a PR once.** On linked instances with different Jira boards, a PR you dismissed on one stayed on the others. Update all of them for this, because 0.2.1 can't read the new dismissals.
+- **Setup offers three skills,** the ones Visor's default workflow uses. Linking the `visor` command installs the skill for it. Visor no longer updates its `agent-desktop` and `gh-stack` skills. Copies you installed stay in your skills folder, and you can delete them.
+- **The eye on Home stands on its own.** The dots around it are gone, because they slid over the ones in the background when you scrolled.
+- **Fields are the size of the text around them** in the web and Mac apps.
+- **Links and selected items use your theme's accent color** in the web app. Many were teal in every theme.
+- **A tool's full-screen output opens on top.** It opened behind a full-screen terminal in the web app, where you couldn't see it.
+- **Some fields no longer make an iPhone zoom in** when you tap them in the browser.
+
 ### Visor's tools in any agent
 
 Visor's MCP server was built for Antigravity. Now Claude Code, Codex and other agents get as much out of it.
@@ -16,6 +57,20 @@ Visor's MCP server was built for Antigravity. Now Claude Code, Codex and other a
 - **Turning a tool off takes effect right away.** An agent that listens for changes hears about it, with no reconnect.
 
 If you connected Codex before, run `visor mcp connect codex` again. It stopped Visor's tools after 60 seconds, and connecting again raises that limit. It also keeps the access you gave Codex, which it used to reset to `act`, and what you set for Visor in its `config.toml`, such as tools you turned off. If you connected Pi, run `visor mcp connect pi` again too, so it hears when you turn a tool on or off.
+
+### Install or upgrade
+
+| For                             | New install                                                                                              | Upgrade                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                                                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.3.0-windows-x64.zip` | Choose **Stop Visor and its agents** from the tray, then run the new `Visor-Setup.exe` |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start`                                 |
+
+Without Homebrew, use the files below: `Visor-0.3.0.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.3.0.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
+
+After updating, reload the Visor tabs you left open and restart the terminal app. An open one from 0.2.1 can stop updating **Needs you** and the sidebar.
+
+Update a Mac app that connects to another Visor along with it. One still on 0.2.1 opens a device pane whenever an agent presses a key on a web page.
 
 ## 0.2.1
 

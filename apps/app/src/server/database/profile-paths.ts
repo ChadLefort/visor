@@ -20,6 +20,7 @@ export const profileDirectories = (root: string) => ({
   frameApp: join(root, 'frame-app'),
   copilotServer: join(root, 'copilot-language-server'),
   providerUsage: join(root, 'provider-usage.json'),
+  latestRelease: join(root, 'latest-release.json'),
   ownerPhoto: join(root, 'owner-photo'),
   pushPasses: join(root, 'push-passes'),
   gitAvatars: join(root, 'git-avatars'),

@@ -41,6 +41,7 @@ const update = async (version: string, installer = 'an installer') => {
     arch: 'x64',
     downloads,
     onPercent: (percent) => percents.push(percent),
+    signal: new AbortController().signal,
     download,
   });
 

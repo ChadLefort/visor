@@ -50,7 +50,7 @@ struct ReleaseToast: View {
     .animation(still ? nil : DeskMotion.enter, value: shown)
     .onChange(of: app.dashboard?.newRelease, initial: true) { _, release in announce(release) }
     .task(id: app.group.updates.running) { if app.group.updates.running { await app.group.updates.watch() } }
-    .onChange(of: app.group.updates.running) { if !$1 { finish() } }
+    .onChange(of: app.group.updates.outcome) { if let summary = $1 { finish(summary) } }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       lookForNewApp()
     }
@@ -65,13 +65,14 @@ struct ReleaseToast: View {
     shown = .release(release)
   }
 
-  private func finish() {
-    if let summary = app.group.updates.read?.summary { shown = .finished(summary) }
-
+  private func finish(_ summary: GroupUpdate.Summary) {
+    shown = .finished(summary)
     lookForNewApp()
   }
 
   private func lookForNewApp() {
+    if case .finished(let summary) = shown, !summary.complete { return }
+
     if let version = ReplacedApp.newVersion() { shown = .replaced(version) }
   }
 
@@ -123,7 +124,7 @@ struct ReleaseToast: View {
     case .replaced:
       Button("Reopen Visor", action: ReplacedApp.reopen)
     case .finished:
-      EmptyView()
+      if ReplacedApp.newVersion() != nil { Button("Reopen Visor", action: ReplacedApp.reopen) }
     }
   }
 

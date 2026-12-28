@@ -232,11 +232,14 @@ test('passes on why Visor did not start, and lets the distro sleep', async () =>
   await expect(connect()).rejects.toMatchObject({ code: 'start-failed' });
 });
 
-test('the backend it launches can read why an update stopped', async () => {
+test('the backend it launches can read why an update stopped, and nothing older', async () => {
+  const failure = join(distro.home, '.local/share/visor-windows/.update-failure');
+
   await connect(undefined, distro.wsl, () => 'Its installer stopped.');
-  expect(
-    await Bun.file(join(distro.home, '.local/share/visor-windows/.update-failure')).text(),
-  ).toBe('Its installer stopped.');
+  expect(await Bun.file(failure).text()).toBe('Its installer stopped.');
+
+  await connect();
+  expect(existsSync(failure)).toBe(false);
 });
 
 test('hears the backend ask for an update, and tells it why one failed', async () => {

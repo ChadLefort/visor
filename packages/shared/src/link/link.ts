@@ -236,7 +236,7 @@ export const BackendStatusSchema = z.object({
   bootId: z.string(),
   available: z.boolean(),
   restarting: z.boolean(),
-  error: z.optional(z.string()),
+  error: z.optional(z.string().check(z.overwrite((said) => said.slice(0, 1000)))),
   build: z.optional(z.string().check(z.maxLength(200))),
   sharing: z.optional(z.string().check(z.maxLength(300))),
   update: z.catch(z.optional(OwnUpdateSchema), undefined),
