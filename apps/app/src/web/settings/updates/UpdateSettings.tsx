@@ -10,6 +10,7 @@ import { turnFailure, useSettingChanges } from '../setting-changes';
 import { SettingSwitch } from '../SettingSwitch';
 import { useTakeUpdate, useUpdates, useWatchedUpdate } from './update-hooks';
 import { UpdateBar } from './UpdateBar';
+import { WindowCloses } from './WindowCloses';
 
 const TakeUpdate: FC<{ update: NonNullable<NewRelease['update']> }> = ({ update }) => {
   const { data } = useUpdates();
@@ -26,6 +27,7 @@ const TakeUpdate: FC<{ update: NonNullable<NewRelease['update']> }> = ({ update 
         <span role="status">{(data?.running || own?.state === 'failed') && own?.note}</span>
       </div>
       {watched && <UpdateBar name="Visor" machine={own} />}
+      <WindowCloses running={data?.running === true} />
     </>
   );
 };

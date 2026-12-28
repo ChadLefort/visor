@@ -27,6 +27,7 @@ import { useRememberCounts } from '../remembered-counts';
 import { SettingSwitch } from '../SettingSwitch';
 import { useStartUpdate, useUpdates, useWatchedUpdate } from '../updates/update-hooks';
 import { UpdateBar } from '../updates/UpdateBar';
+import { WindowCloses } from '../updates/WindowCloses';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import {
   useInviteLink,
@@ -372,6 +373,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
         </Button>
       </Invite>
       <p className="settings-section-description">{UPDATE_WORDS.about}</p>
+      <WindowCloses running={updates?.running === true} />
       <SyncSwitches reported={view.sync} />
       <RestartConfirmation
         members={selected}

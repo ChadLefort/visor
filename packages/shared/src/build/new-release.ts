@@ -44,6 +44,7 @@ export const UPDATE_WORDS = {
   running: 'Updating…',
   about:
     'Updates each instance to the latest release, one at a time and this one last. Conversations that are running carry on after the restart.',
+  closes: 'This window closes for a moment to install it, and opens again by itself.',
   copy: 'Copy command',
   copied: 'Copied',
   failed: 'Couldn’t start the update',

@@ -2,6 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { fireEvent, screen } from '@testing-library/react';
+import { UPDATE_WORDS } from '@visor/shared/build/new-release';
 import type { MachineState, Updates } from '@visor/shared/build/new-release';
 
 import { UPDATES_KEY } from '../instances/link-keys';
@@ -42,13 +43,35 @@ it('Updates has only its switch while no release is newer', async () => {
   expect(screen.queryByRole('link', { name: "What's new" })).toBeNull();
 });
 
-it('Updates starts an update, and says how it goes and why it failed', async () => {
-  const viewOf = (state: MachineState, note: string, progress?: number): Updates => ({
-    running: state === 'updating',
-    summary: { complete: false, title: 'Update failed', detail: 'Visor isn’t on it yet.' },
-    machines: [{ url: '', state, note, progress }],
-  });
+const viewOf = (state: MachineState, note: string, progress?: number): Updates => ({
+  running: state === 'updating',
+  summary: { complete: false, title: 'Update failed', detail: 'Visor isn’t on it yet.' },
+  machines: [{ url: '', state, note, progress }],
+});
 
+const NEWER = { title: 'Version 0.2.0 is out', url: NOTES, update: 'one' } as const;
+
+it('Updates says ahead that an app like the one on Windows closes for it', async () => {
+  const updating = (request: Request) =>
+    new URL(request.url).pathname === '/api/updates'
+      ? Response.json(viewOf('updating', 'Installing 0.2.0', 85))
+      : answer(request);
+
+  const dashboard = { ...settingsDashboard, newRelease: NEWER };
+  const inBrowser = await renderSettings('/settings/advanced', updating, dashboard);
+
+  expect(await screen.findByText('Installing 0.2.0')).toBeDefined();
+  expect(screen.queryByText(UPDATE_WORDS.closes)).toBeNull();
+  inBrowser.unmount();
+
+  await renderSettings('/settings/advanced', updating, dashboard, {
+    capabilities: { notifications: true, windowLook: false, frame: false, background: false },
+    restartBackend: () => {},
+  });
+  expect(await screen.findByText(UPDATE_WORDS.closes)).toBeDefined();
+});
+
+it('Updates starts an update, and says how it goes and why it failed', async () => {
   let view = viewOf('behind', 'Visor 0.1.0');
 
   const updating = (request: Request) => {
@@ -63,7 +86,7 @@ it('Updates starts an update, and says how it goes and why it failed', async () 
 
   const { queryClient } = await renderSettings('/settings/advanced', updating, {
     ...settingsDashboard,
-    newRelease: { title: 'Version 0.2.0 is out', url: NOTES, command: 'brew', update: 'one' },
+    newRelease: { ...NEWER, command: 'brew' },
   });
 
   fireEvent.click(await screen.findByRole('button', { name: 'Update' }));

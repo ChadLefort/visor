@@ -41,6 +41,12 @@ export const useBackendOutlivesApp = () => {
   return hasBackendControls(bridge) && bridge?.capabilities.background !== false;
 };
 
+export const useBackendEndsWithApp = () => {
+  const bridge = useDesktopBridge();
+
+  return hasBackendControls(bridge) && bridge?.capabilities.background === false;
+};
+
 const followInstances = (changed: () => void) => {
   let stopList = desktopBridge()?.onInstances?.(changed);
 
