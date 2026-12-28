@@ -148,30 +148,130 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
   expect([...clients.values()]).toEqual(['vmcp_token-2']);
 });
 
-it('makes a private config for a Codex that had none, and leaves an inline entry to the owner', async () => {
+const readCodex = async () => {
+  const text = await readFile(join(codexHome, 'config.toml'), 'utf8');
+
+  return { text, config: Bun.TOML.parse(text) as Record<string, Record<string, unknown>> };
+};
+
+const EDITED = `[mcp_servers.'visor'] # Visor
+url = "http://127.0.0.1:9999/api/mcp"
+bearer_token_env_var = "VISOR_MCP_TOKEN"
+enabled = false
+# no shell from Codex
+disabled_tools = [
+  "bash", # not even once
+  "exec",
+]
+default_tools_approval_mode = "approve"
+
+[mcp_servers."visor".http_headers]
+authorization = "Bearer old"
+X-Team = "home"
+
+[mcp_servers.visor.tools.calendar]
+approval_mode = "prompt"
+
+# my docs
+[mcp_servers.docs]
+url = "https://docs.example/mcp"
+
+[prompts]
+note = """
+[mcp_servers.visor]
+url = "just text"
+"""
+`;
+
+it("keeps what the owner set on Codex's entry and their comments when it connects again", async () => {
+  await mkdir(codexHome, { recursive: true });
+  await writeFile(join(codexHome, 'config.toml'), EDITED);
+
+  const { run } = fakeBackend();
+
+  for (const token of ['vmcp_token-1', 'vmcp_token-2']) {
+    await connectHarness('codex', undefined, { backend: run });
+
+    const { text, config } = await readCodex();
+
+    expect(config).toEqual({
+      mcp_servers: {
+        visor: {
+          url: ENDPOINT,
+          http_headers: { 'X-Team': 'home', Authorization: `Bearer ${token}` },
+          tool_timeout_sec: 660,
+          disabled_tools: ['bash', 'exec'],
+          default_tools_approval_mode: 'approve',
+          tools: { calendar: { approval_mode: 'prompt' } },
+        },
+        docs: { url: 'https://docs.example/mcp' },
+      },
+      prompts: { note: '[mcp_servers.visor]\nurl = "just text"\n' },
+    });
+    expect(text).toContain('# no shell from Codex\ndisabled_tools');
+    expect(text).toContain('# my docs\n[mcp_servers.docs]');
+  }
+});
+
+it('replaces a Codex entry that ran a command, since Codex refuses one with an address too', async () => {
+  await mkdir(codexHome, { recursive: true });
+  await writeFile(
+    join(codexHome, 'config.toml'),
+    '[mcp_servers.visor]\ncommand = "visor-bridge"\nargs = ["mcp"]\n',
+  );
+
+  const { run } = fakeBackend();
+
+  await connectHarness('codex', undefined, { backend: run });
+
+  expect((await readCodex()).config.mcp_servers?.visor).toEqual({
+    url: ENDPOINT,
+    http_headers: { Authorization: 'Bearer vmcp_token-1' },
+    tool_timeout_sec: 660,
+  });
+});
+
+it('makes a private config for a Codex that had none, and leaves one it cannot edit to the owner', async () => {
   const { run, clients } = fakeBackend();
 
   await connectHarness('codex', undefined, { backend: run });
 
   expect((await stat(join(codexHome, 'config.toml'))).mode & 0o777).toBe(0o600);
 
-  const inline = 'mcp_servers = { visor = { url = "http://127.0.0.1:1/mcp" } }\n';
+  for (const [text, reason] of [
+    ['mcp_servers = { visor = { url = "http://127.0.0.1:1/mcp" } }\n', 'inline'],
+    ['[mcp_servers]\nvisor = { url = "http://127.0.0.1:1/mcp" }\n', 'inline'],
+    ['model = \n', "can't be read"],
+  ] as const) {
+    await writeFile(join(codexHome, 'config.toml'), text);
 
-  await writeFile(join(codexHome, 'config.toml'), inline);
+    await expect(connectHarness('codex', undefined, { backend: run })).rejects.toThrow(reason);
+    expect(await readFile(join(codexHome, 'config.toml'), 'utf8')).toBe(text);
+  }
 
-  await expect(connectHarness('codex', undefined, { backend: run })).rejects.toThrow('inline');
-  expect(await readFile(join(codexHome, 'config.toml'), 'utf8')).toBe(inline);
   expect(clients.size).toBe(0);
 });
 
-it("adds Visor to Pi's servers, keeps the others, and writes through a link to the real file", async () => {
+it("sets Visor's connection in Pi's servers, keeps the rest, and writes through a link to the real file", async () => {
   const real = join(directory, 'dotfiles', 'mcp.json');
 
   await mkdir(piDirectory, { recursive: true });
   await mkdir(join(directory, 'dotfiles'));
   await writeFile(
     real,
-    JSON.stringify({ mcpServers: { docs: { url: 'https://docs.example/mcp' } }, theme: 'dark' }),
+    JSON.stringify({
+      mcpServers: {
+        docs: { url: 'https://docs.example/mcp' },
+        visor: {
+          url: 'http://127.0.0.1:9999/api/mcp',
+          headers: { authorization: 'Bearer old', 'X-Team': 'home' },
+          enabled: false,
+          exposure: 'direct',
+          toolExposure: { bash: 'hidden' },
+        },
+      },
+      theme: 'dark',
+    }),
   );
   await symlink(real, join(piDirectory, 'mcp.json'));
 
@@ -184,8 +284,10 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
       docs: { url: 'https://docs.example/mcp' },
       visor: {
         url: ENDPOINT,
-        headers: { Authorization: `Bearer ${clients.get('Pi')}` },
+        headers: { 'X-Team': 'home', Authorization: `Bearer ${clients.get('Pi')}` },
         protocol: '2026-07-28',
+        exposure: 'direct',
+        toolExposure: { bash: 'hidden' },
       },
     },
     theme: 'dark',

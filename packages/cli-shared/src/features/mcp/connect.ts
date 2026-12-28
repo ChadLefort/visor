@@ -13,6 +13,9 @@ import {
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
+import { codexConfigWith } from './codex-config';
+import { withAuthorization, without } from './entry';
+
 export const HARNESSES = { claude: 'Claude Code', codex: 'Codex', pi: 'Pi' } as const;
 
 type HarnessId = keyof typeof HARNESSES;
@@ -88,57 +91,32 @@ const connectClaude = async ({ endpoint, token }: Connection) => {
   return 'Claude Code (user scope)';
 };
 
-const TABLE = /^\s*\[\[?\s*([^\]]+?)\s*\]\]?\s*(?:#.*)?$/;
-const OWN_TABLE = `mcp_servers.${AGENT_MCP_SERVER}`;
-
-// The ways TOML can spell the entry without a table of its own, which this leaves to the owner.
-const INLINE = new RegExp(
-  `^\\s*(?:mcp_servers\\s*=|mcp_servers\\.${AGENT_MCP_SERVER}\\s*[.=]|${AGENT_MCP_SERVER}\\s*[.=])`,
-);
-
-const withoutOwnTables = (text: string) => {
-  let table = '';
-  const kept: string[] = [];
-
-  for (const line of text.split('\n')) {
-    table = TABLE.exec(line)?.[1] ?? table;
-
-    const own = table === OWN_TABLE || table.startsWith(`${OWN_TABLE}.`);
-
-    if (!own && INLINE.test(line) && (table === '' || table === 'mcp_servers')) {
-      throw new Error(
-        `Codex's config.toml sets mcp_servers.${AGENT_MCP_SERVER} inline, which Visor leaves alone. Remove that entry and connect again.`,
-      );
-    }
-
-    if (!own) kept.push(line);
-  }
-
-  return kept.join('\n').trimEnd();
-};
-
 // oxlint-disable-next-line visor/comments -- Codex stops a tool call after 60 seconds by default
 const CODEX_TOOL_SECONDS = (MCP_CALL_MINUTES + 1) * 60;
 
 /** Codex's own `mcp add` takes no header, so the entry is written beside whatever the file holds. */
 const connectCodex = async ({ endpoint, token }: Connection) => {
   const file = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'config.toml');
-  const rest = withoutOwnTables((await readOptional(file)) ?? '');
 
-  const entry = [
-    `[${OWN_TABLE}]`,
-    `url = ${JSON.stringify(endpoint)}`,
-    `http_headers = { Authorization = ${JSON.stringify(bearer(token))} }`,
-    `tool_timeout_sec = ${CODEX_TOOL_SECONDS}`,
-  ].join('\n');
+  const config = codexConfigWith((await readOptional(file)) ?? '', {
+    url: endpoint,
+    authorization: bearer(token),
+    toolSeconds: CODEX_TOOL_SECONDS,
+  });
 
-  await replaceFile(file, `${rest ? `${rest}\n\n` : ''}${entry}\n`);
+  await replaceFile(file, config);
 
   return file;
 };
 
+const PiServerSchema = z.looseObject({
+  headers: z.optional(z.record(z.string(), z.unknown())),
+});
+
 const PiConfigSchema = z.looseObject({
-  mcpServers: z.optional(z.record(z.string(), z.unknown())),
+  mcpServers: z.optional(
+    z.looseObject({ [AGENT_MCP_SERVER]: z.optional(z.catch(PiServerSchema, {})) }),
+  ),
 });
 
 const connectPi = async ({ endpoint, token }: Connection) => {
@@ -155,11 +133,14 @@ const connectPi = async ({ endpoint, token }: Connection) => {
     }
   }
 
+  const held = config.mcpServers?.[AGENT_MCP_SERVER] ?? {};
+
   const servers = {
     ...config.mcpServers,
     [AGENT_MCP_SERVER]: {
+      ...without(held, ['enabled']),
       url: endpoint,
-      headers: { Authorization: bearer(token) },
+      headers: withAuthorization(held.headers, bearer(token)),
       // oxlint-disable-next-line visor/comments -- Pi stays on the 2025 spec with a server that speaks both
       protocol: '2026-07-28',
     },
