@@ -323,12 +323,14 @@ export const createChatStarter =
         key,
         source: 'local',
         kind: 'chat',
-        summary: chatTitle(content, {
-          instances: options.mentionInstances?.(),
-          models: [input.agent, handOff?.model, ...(input.mentions?.models ?? [])].filter(
-            (model) => model !== undefined,
-          ),
-        }),
+        summary:
+          input.title ??
+          chatTitle(content, {
+            instances: options.mentionInstances?.(),
+            models: [input.agent, handOff?.model, ...(input.mentions?.models ?? [])].filter(
+              (model) => model !== undefined,
+            ),
+          }),
         description: message.text,
         sendNote: {
           ...message.note(),

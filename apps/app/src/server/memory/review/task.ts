@@ -5,6 +5,7 @@ import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { isFlaggedVerdict } from '@visor/shared/agents/memory';
 import type { MemoryReviewRun, MemoryReviewSettings } from '@visor/shared/agents/memory';
+import { lastAssistantText, turnFinished } from '@visor/shared/chats/turn';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
@@ -12,9 +13,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
-import { lastAssistantText } from '~/server/chats/turn-end';
 import { MemoryDoc, recordRun, recordVerdicts } from '~/server/memory/documents';
 import { abortTask } from '~/server/runtime/harness';
 

@@ -6,13 +6,14 @@ import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { LinkedWaiting, RunState, TicketState } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
+import { lastAssistantText } from '@visor/shared/chats/turn';
 import { RequestError } from '@visor/shared/responses';
 import { canCarryOn, runWaitingWords } from '@visor/shared/workflow/orchestration';
 import { fallbackStageName, findStage } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { clip } from '~/server/chats/text';
-import { lastAssistantText, pendingQuestion } from '~/server/chats/turn-end';
+import { pendingQuestion } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';

@@ -76,7 +76,7 @@ it("opens a chat with a skill's text when its first message is /skill:name, titl
   expect(chat?.description).toEndWith('for #42');
 });
 
-it('opens a chat with only an image, and still needs one or a message', async () => {
+it('opens a chat with only an image or its own name, and still needs an image or a message', async () => {
   const admitted: Parameters<Engine['admit']>[0][] = [];
 
   const engine = {
@@ -104,7 +104,10 @@ it('opens a chat with only an image, and still needs one or a message', async ()
 
   await createChat({ content: '', images: [image], mode: 'folder' });
 
+  await createChat({ content: 'Fix it', title: 'Login', mode: 'folder' });
+
   expect(admitted[0]).toMatchObject({ summary: 'Chat', images: [image] });
+  expect(admitted[1]).toMatchObject({ summary: 'Login' });
   expect(() => parseNewChat({ content: ' ', mode: 'folder' })).toThrow('an image');
 });
 

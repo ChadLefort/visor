@@ -65,6 +65,7 @@ See the [CLI docs page](https://visor.chadlefort.com/docs/settings/cli/) for `vi
   - Server and general: `backend/` and `status-line/`. Colored code, diffs and Markdown are in `packages/cli-shared/src/code`, and opening links, pages and the browser in `navigation/`. What every section uses, chat included, isn't in `chat/` at all: see [Pages](#pages).
   - The window's state: `drafts/` holds what isn't sent yet. `screen/` holds the store, its other slices and the window's layout. A feature's slice goes in one of these, because the store imports it and the feature imports the store.
   - Keys and shared parts: `keys/`, `window/` and `dock/`.
+  - The command: `cli/` reads the options of `visor chat`, sends the message and, for `--print`, waits for the reply. It draws nothing. When a reply is finished is decided in `packages/shared/src/chats/turn.ts`, for the server's own waits too.
   - The app: `app/` draws the whole window. The start screen (`start/`) sits just below it, since it uses parts of the conversation.
 - **Sign-in.** `backend/session.ts` runs `visor durable session` and trades the claim for the owner's cookie at `LOCAL_LAUNCH_PATH`, the route the desktop app uses. The cookie stays in memory. On a 401 it asks for a new one.
 - **Live state.** `backend/live.ts` follows the same event streams as the web app and puts each snapshot in the query cache. Actions post to the app's routes and leave their answers unread, because the stream brings the change.

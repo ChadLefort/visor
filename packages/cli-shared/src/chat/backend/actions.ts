@@ -157,7 +157,7 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
   const post = (path: string, body: object = {}) => backend.post(path, body, AnySchema);
 
   return {
-    send: (message: Said & { requestId: string }) =>
+    send: (message: Said & { requestId: string; agent?: AgentSettings }) =>
       post(apiPath('sendMessage', chat), { ...message, readMentions: true }),
     aside: ({ content, fileMentions, images }: Said, folder?: string) =>
       startChat(backend, {

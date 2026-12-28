@@ -36,7 +36,7 @@ export const startingTicket = (
   key,
   source: 'local',
   kind: 'chat',
-  summary: run?.title ?? chatTitle(chat.content),
+  summary: run?.title ?? chat.title ?? chatTitle(chat.content),
   description: chat.content,
   conversationId: key,
   mode: 'manual',

@@ -1,10 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
+import { turnFinished, turnMessages } from '@visor/shared/chats/turn';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { turnFinished, turnMessages } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import type { FileReach } from '~/server/files/confinement';

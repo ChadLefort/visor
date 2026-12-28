@@ -2,6 +2,7 @@ import { API_PATHS } from '@visor/shared/api/api-paths';
 import { LOCAL_LAUNCH_PATH } from '@visor/shared/auth/backend-sign-in';
 import { NEEDS_EVENT } from '@visor/shared/needs-you/needs-you-rows';
 import { PUSH_NOTICES_PATH } from '@visor/shared/notifications/push';
+import { ERROR_STATUS } from '@visor/shared/responses';
 import type { ErrorCode } from '@visor/shared/responses';
 import { SSE_EVENTS, VIEW_STREAMS } from '@visor/shared/streams/transport';
 
@@ -116,7 +117,9 @@ export const fixtureBackend = (chosen: Record<string, unknown> = {}) => {
 
       const refusal = refusals.get(pathname);
 
-      if (refusal) return Response.json(refusal, { status: 409 });
+      if (refusal) {
+        return Response.json(refusal, { status: refusal.code ? ERROR_STATUS[refusal.code] : 409 });
+      }
 
       if (pathname.endsWith('/events') || pathname === PUSH_NOTICES_PATH) {
         return eventStream((stream) => connected(pathname, stream));

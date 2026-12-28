@@ -4,6 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
 import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
+import { turnFinished } from '@visor/shared/chats/turn';
 import { MCP_CALL_MINUTES } from '@visor/shared/tools/agent-mcp';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
@@ -14,7 +15,6 @@ import { readOwnedItem } from '~/server/workflow/documents';
 import type { ChatTurnReader, IdleChatWait } from './read-turn';
 import { RemoteChatsDoc } from './remote-chats';
 import { reportOf } from './report-text';
-import { turnFinished } from './turn';
 import type { ChatTurn } from './turn';
 
 const WAIT_MINUTES = MCP_CALL_MINUTES - 1;

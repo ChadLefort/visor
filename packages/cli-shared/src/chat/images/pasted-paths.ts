@@ -14,7 +14,7 @@ const unquoted = (word: string) =>
       escaped ?? single ?? double?.replaceAll(/\\(.)/gs, '$1') ?? '',
   );
 
-const pathOf = (word: string) => {
+export const pathOf = (word: string) => {
   if (word.startsWith('~/')) return join(homedir(), word.slice(2));
 
   if (!word.startsWith('file://')) return word;

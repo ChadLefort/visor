@@ -1,4 +1,7 @@
+import type { AgentSettings } from '@visor/shared/models/model-options';
+
 export type ChatAbout = {
+  agent?: AgentSettings;
   place?: { path: string; label: string };
   pull?: string;
   ticket?: { key: string; summary?: string };

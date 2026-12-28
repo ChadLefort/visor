@@ -28,6 +28,7 @@ export type Connection = {
   status: 'connecting' | 'connected' | 'reconnecting';
   error?: string;
   vmStopped?: boolean;
+  gone?: boolean;
 };
 
 type LiveOptions<T> = {
@@ -50,10 +51,11 @@ const onDrop =
       status: 'reconnecting',
       error: error === undefined ? undefined : errorMessage(error),
       vmStopped: answered && error.code === 'vm-stopped',
+      gone: error instanceof Error && error.cause === 404,
     });
   };
 
-const followConversation = (
+export const followConversation = (
   backend: ChatBackend,
   key: string,
   { publish, connection }: LiveOptions<ConversationSnapshot>,

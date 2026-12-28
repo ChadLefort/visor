@@ -43,6 +43,7 @@ export type CommandContext<Config extends CliConfig> = {
   config: () => Config;
   tryConfig: () => Config | null;
   managed: ManagedClient;
+  canDraw: () => boolean;
   openView: (view?: View) => Promise<never>;
 };
 
@@ -283,7 +284,7 @@ const sharedCommands = <Config extends CliConfig>(
     meta: { description: 'Open the interactive menu (the default)' },
     run: () => context.openView(),
   }),
-  chat: async () => (await import('../chat/start/cli')).chatCommand(context),
+  chat: async () => (await import('../chat/cli/cli')).chatCommand(context),
   wt: defineCommand({
     meta: { description: 'Create or remove worktrees' },
     subCommands: worktreeCommands(context),
@@ -389,6 +390,7 @@ const commandContext = <Config extends CliConfig>(
   const context: CommandContext<Config> = {
     definition,
     managed,
+    canDraw,
     config: () => {
       try {
         config ??= options.loadConfig();

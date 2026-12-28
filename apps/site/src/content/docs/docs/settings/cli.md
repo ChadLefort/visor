@@ -76,7 +76,24 @@ The Worktrees section lists the worktrees of the repository in `visor config`, o
 visor chat                      # a new chat in this project
 visor chat "Fix the login page" # start it with a message
 visor chat --continue           # this project's last chat
+visor chat --resume             # pick a chat from the list
+visor chat -p "What changed?"   # print the reply and exit
 ```
+
+| Option                | What it does                                                                     |
+| --------------------- | -------------------------------------------------------------------------------- |
+| `-p`, `--print`       | Send the message, wait, print the reply and exit                                 |
+| `-c`, `--continue`    | Go on with this project's last chat                                              |
+| `-r`, `--resume`      | Pick a chat from the list                                                        |
+| `--session <key>`     | Go on with the chat with this key                                                |
+| `--model <model>`     | Pick the model, like `opus`, `opus:high` or `anthropic/claude-opus-5-6`          |
+| `--thinking <level>`  | `off`, `minimal`, `low`, `medium`, `high`, `xhigh` or `max`, if the model has it |
+| `-n`, `--name <name>` | Name the chat                                                                    |
+
+- **Files.** `@path` as its own argument attaches a file or image: `visor chat @src/login.ts @error.png "Why does this fail?"`. A text file in the chat's folder goes in whole. One that's too big (64 KB for all of them) or isn't text goes in by its path, for the agent to open. A file from elsewhere goes in as a copy. When there's no such file, `@` means what it does in the message box, like a model or a subagent.
+- **Pipes and scripts.** Piped text is attached to your message as a file, as in `git diff | visor chat -p "Review this"`, so an `@` in it doesn't count as a mention. Without a message, the piped text is the message. In a pipe or a script, `visor chat` prints the reply without `-p` too.
+- **When there's no reply.** If the chat fails, is stopped or asks you something, or its VM stops, `-p` says why and exits with 1. The error also has the command that opens the chat.
+- **It's still a chat.** One you start with `-p` shows in Visor like any other, and `Ctrl-C` only stops waiting for it. Put `--` before a message that starts with a dash.
 
 A new chat works in the folder you're in. Click the branch under the message box, or type `/where`, to run it somewhere else: a new or existing worktree, another project, any directory, or no directory. `/worktree` picks a new worktree straight away. With devvm installed, the same list picks whether the chat runs on this computer or in a [VM](/docs/using/vms/#run-a-chat-in-a-vm), and can make a new one. To link tickets, pull requests, and a todo or calendar event to the chat, click **Link** or type `/link`. With Vim keys on, `Esc` and then `Space f` or `Space L` open the same lists.
 
@@ -174,7 +191,7 @@ Run `visor --help` or `visor <command> --help` for full options.
 | Command                                                      | What it does                                                                    |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | `wt create [local\|origin] <ref> [name]`, `wt remove [name]` | Create or remove worktrees, by argument or in the terminal UI                   |
-| `chat [message]`                                             | Start a chat here, or go on with the last one (`--continue`)                    |
+| `chat [message]`                                             | Start or go on with a chat, or print its reply (`-p`). See [Chat](#chat)        |
 | `gh [pr]`                                                    | Open GitHub, or a pull request by number                                        |
 | `usage`                                                      | Show AI provider usage                                                          |
 | `upgrade`                                                    | Upgrade a package                                                               |

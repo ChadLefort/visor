@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import type { LinkedWaiting, Ticket } from '@visor/shared/chats/ticket';
+import { turnFinished } from '@visor/shared/chats/turn';
 import {
   LINK_CHAT_PATH,
   LinkedChatRequestSchema,
@@ -20,7 +21,6 @@ import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 
 import { stableKey } from '~/server/chats/chat-key';
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';

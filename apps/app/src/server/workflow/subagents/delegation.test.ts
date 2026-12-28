@@ -8,11 +8,11 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi
 import { AgentDoc, configure, LiveDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 import { ConversationSnapshotSchema } from '@visor/shared/chats/conversation';
+import { turnFinished } from '@visor/shared/chats/turn';
 import { priorityItems } from '@visor/shared/needs-you/priority';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod/mini';
 
-import { turnFinished } from '~/server/chats/turn';
 import { alertMessage } from '~/server/push/apns-alerts';
 import { createNoticeWatch } from '~/server/push/notices';
 import type { Application } from '~/server/runtime/application';

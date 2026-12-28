@@ -1,5 +1,6 @@
 import type { AskedQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/chats/transcript';
+import { lastAssistantText } from '@visor/shared/chats/turn';
 import { localImagePath } from '@visor/shared/images/local-images';
 import { parseVoiceMessage } from '@visor/shared/speech/speech';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -10,7 +11,6 @@ import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
 
 import { clip } from '~/server/chats/text';
-import { lastAssistantText } from '~/server/chats/turn-end';
 
 /** Discord rejects longer messages. */
 const LIMIT = 2000;

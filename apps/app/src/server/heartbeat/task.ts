@@ -5,6 +5,7 @@ import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { Message } from '@visor/shared/chats/transcript';
+import { lastAssistantText, turnFinished, turnMessages } from '@visor/shared/chats/turn';
 import type { HeartbeatBeat, HeartbeatSettings } from '@visor/shared/crons/heartbeat';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
@@ -13,9 +14,7 @@ import type { AutomaticRunGate } from '~/server/automation/gate';
 import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
 import { linkDayChat } from '~/server/chats/day-chats';
 import type { IdleChatWait } from '~/server/chats/read-turn';
-import { turnFinished, turnMessages } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
-import { lastAssistantText } from '~/server/chats/turn-end';
 import { abortTask } from '~/server/runtime/harness';
 import { localDay } from '~/server/time/local-day';
 import { unlessGone } from '~/server/workflow/documents';

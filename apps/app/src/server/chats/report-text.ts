@@ -1,9 +1,10 @@
 import { MAX_MESSAGE_LENGTH } from '@visor/shared/chats/messages';
 import type { Message } from '@visor/shared/chats/transcript';
+import { lastAssistantText } from '@visor/shared/chats/turn';
 
 import { clip } from './text';
 import type { ChatTurn } from './turn';
-import { lastAssistantText, pendingQuestion } from './turn-end';
+import { pendingQuestion } from './turn-end';
 
 const NEEDS: Partial<Record<ChatTurn['status'], string>> = {
   blocked: "It's blocked and needs the owner there.",

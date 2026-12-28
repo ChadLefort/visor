@@ -139,6 +139,7 @@ export const saysSomething = (input: {
 export const NewChatSchema = z
   .object({
     content: ContentSchema,
+    title: z.optional(RenameChatSchema.shape.title),
     images: z.optional(ImageAttachmentsSchema),
     fileMentions: z.optional(FileMentionsSchema),
     folder: z.optional(z.string()),
