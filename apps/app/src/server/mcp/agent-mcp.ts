@@ -7,13 +7,15 @@ import type {
   ToolAnnotations,
 } from '@modelcontextprotocol/server';
 import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
-import type { McpClient } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod/mini';
 
 import { startupBuild } from '~/server/runtime/startup-timing';
 
+import { createClientRequests } from './client-requests';
+import type { ClientRequest } from './client-requests';
 import { createLongCalls, importMcpTasks } from './long-calls';
 import type { LongCalls, LongCallTiming } from './long-calls';
+import { released } from './released';
 import { loadToolSkills } from './skills/skills';
 import type { ToolSkills } from './skills/skills';
 import type { McpIdentity } from './tokens';
@@ -84,7 +86,7 @@ const unchecked = (schema: JsonSchemaType): StandardSchemaWithJSON<JsonObject> =
   },
 });
 
-type Caller = { identity: McpIdentity; ended: AbortSignal };
+type Caller = { identity: McpIdentity; request: ClientRequest };
 
 type Serving = {
   McpServer: McpServerModule['McpServer'];
@@ -95,7 +97,7 @@ type Serving = {
 
 const buildServer = async (
   { McpServer, calls, skillsFor, session }: Serving,
-  { identity, ended }: Caller,
+  { identity, request }: Caller,
   era: 'legacy' | 'modern',
 ) => {
   const tools = await session.tools(identity);
@@ -127,8 +129,8 @@ const buildServer = async (
         annotations: { title: tool.title, ...tool.annotations },
       },
       (args, ctx) =>
-        calls.run(ctx, ended, async (signal) => {
-          const { content, isError } = await tool.run(args, signal);
+        calls.run(ctx, request.removed, async (signal) => {
+          const { content, isError } = await request.track(tool.run(args, signal));
 
           return { content, ...(isError ? { isError } : {}) };
         }),
@@ -188,17 +190,7 @@ const createServing = async (
 export const createAgentMcp = (session: McpSession, timing?: LongCallTiming) => {
   let servingPromise: ReturnType<typeof createServing> | undefined;
   const callers = new WeakMap<AuthInfo, Caller>();
-  const live = new Map<string, AbortController>();
-
-  const endingOf = (identity: McpIdentity) => {
-    const ending =
-      (identity.kind === 'client' ? live.get(identity.client.id) : undefined) ??
-      new AbortController();
-
-    if (identity.kind === 'client') live.set(identity.client.id, ending);
-
-    return ending.signal;
-  };
+  const requests = createClientRequests();
 
   const getServing = () =>
     (servingPromise ??= createServing(
@@ -224,26 +216,29 @@ export const createAgentMcp = (session: McpSession, timing?: LongCallTiming) => 
       notify.toolsChanged();
       notify.resourcesChanged();
     },
-    keepClients: (clients: readonly Pick<McpClient, 'id'>[]) => {
-      const kept = new Set(clients.map(({ id }) => id));
-
-      for (const [id, ending] of live) {
-        if (kept.has(id)) continue;
-
-        live.delete(id);
-        ending.abort();
-      }
-    },
-    fetch: async (request: Request, identity: McpIdentity) => {
-      const ended = endingOf(identity);
+    keepClients: requests.keep,
+    fetch: async (raw: Request, identity: McpIdentity, finish?: () => void) => {
+      const request = requests.open(identity, raw);
       // The token stays behind: the handlers need who it named, never the secret.
       const authInfo = { token: '', clientId: callerId(identity), scopes: [] };
 
-      callers.set(authInfo, { identity, ended });
+      callers.set(authInfo, { identity, request });
 
-      const signal = AbortSignal.any([request.signal, ended]);
+      const answered = () => {
+        request.answered();
+        finish?.();
+      };
 
-      return (await getServing()).fetch(new Request(request, { signal }), authInfo);
+      try {
+        const { fetch } = await getServing();
+        const response = await fetch(new Request(raw, { signal: request.signal }), authInfo);
+
+        return released(response, answered);
+      } catch (error) {
+        answered();
+
+        throw error;
+      }
     },
   };
 };

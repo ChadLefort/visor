@@ -16,42 +16,6 @@ type Access = {
   finish?: (request: Request) => (() => void) | undefined;
 };
 
-// A 2025 client is answered with an event stream, which is whole only once it has been read or dropped.
-const released = (response: Response, finish: (() => void) | undefined) => {
-  if (!finish || !response.body || response.headers.get('Content-Type') !== 'text/event-stream') {
-    return response;
-  }
-
-  const reader = response.body.getReader();
-
-  const body = new ReadableStream<Uint8Array>({
-    pull: async (controller) => {
-      const chunk = await reader.read().catch((error: unknown) => {
-        finish();
-        controller.error(error);
-      });
-
-      if (!chunk) return;
-
-      if (!chunk.done) {
-        controller.enqueue(chunk.value);
-
-        return;
-      }
-
-      finish();
-      controller.close();
-    },
-    cancel: (reason) => {
-      finish();
-
-      return reader.cancel(reason);
-    },
-  });
-
-  return new Response(body, response);
-};
-
 // A loopback name can't be made to point here from another site, which is what the Host check is for.
 const loopbackHost = (request: Request) => {
   const host = request.headers.get('host');
@@ -91,5 +55,5 @@ export const createMcpRoute = (mcp: Pick<AgentMcp, 'fetch'>, { origin, tokens, f
 
     if (pathname !== AGENT_MCP_PATH) return json(404, { error: 'Not found.' });
 
-    return released(await mcp.fetch(raw, identity), finish?.(raw));
+    return mcp.fetch(raw, identity, finish?.(raw));
   });

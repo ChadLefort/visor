@@ -1,3 +1,4 @@
+import { heapStats } from 'bun:jsc';
 import { afterEach, expect, it } from 'bun:test';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
@@ -208,6 +209,49 @@ it('releases a request answered as a stream once the stream was read, or dropped
   await dropped.body?.cancel();
 
   expect(app.finished).toHaveLength(2);
+});
+
+it('lets go of a 2025 request once it was answered, though its client stays', async () => {
+  const app = open();
+  const { token } = await app.tokens.clients.create({ name: 'Codex', tier: 'act' });
+  const identity = await app.tokens.identify(token);
+
+  if (!identity) throw new Error('The token names no one.');
+
+  const call = async () => {
+    const answered = await app.mcp.fetch(
+      new Request(`http://127.0.0.1${AGENT_MCP_PATH}`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'todos', arguments: { count: 1 } },
+        }),
+      }),
+      identity,
+    );
+
+    expect(await answered.text()).toContain('1 todos for Codex');
+  };
+
+  const signals = () => {
+    Bun.gc(true);
+
+    return heapStats().objectTypeCounts.AbortSignal ?? 0;
+  };
+
+  await call();
+
+  const before = signals();
+
+  for (let count = 0; count < 50; count += 1) await call();
+
+  await eventually(() => signals() < before + 25);
 });
 
 it('tells a listening client that its tools changed, and promises a 2025 one nothing', async () => {

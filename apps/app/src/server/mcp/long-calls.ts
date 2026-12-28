@@ -69,18 +69,20 @@ export const createLongCalls = (
     close: () => store.close(),
     run: async (
       ctx: ServerContext,
-      ended: AbortSignal,
+      removed: AbortSignal,
       call: (signal: AbortSignal) => Promise<CallToolResult>,
     ) => {
       const { signal } = ctx.mcpReq;
       const controller = new AbortController();
       const stop = () => controller.abort();
 
-      if (signal.aborted) stop();
-      else signal.addEventListener('abort', stop, { once: true });
+      if (signal.aborted || removed.aborted) stop();
+
+      signal.addEventListener('abort', stop, { once: true });
+      removed.addEventListener('abort', stop, { once: true });
 
       const late = Promise.withResolvers<undefined>();
-      const running = call(AbortSignal.any([controller.signal, ended]));
+      const running = call(controller.signal);
       const progress = reportProgress(ctx, progressMs);
 
       const deadline = declaresTasksExtension(ctx)
