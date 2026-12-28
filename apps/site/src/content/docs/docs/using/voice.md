@@ -49,7 +49,13 @@ With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) s
 
 ### Conversation and model behavior
 
-Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking. It's told to ask first before anything reaches a lock, a garage door or an alarm, but Visor doesn't block the call if the model gets that wrong, and [Antigravity](/docs/connect/models/#antigravity) models are never told.
+Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking.
+
+Speech gets misheard, so locks, garage doors, gates, doors and alarms wait for your yes. Visor holds the call itself, whichever model you use, and asks something like "Unlock the front door?" Your next message has to answer within five minutes, and the model reads whether that answer was a yes. One yes covers what Visor asked about, once. This also applies when a group, a scene, a script or an automation would reach one of them. Stopping a door that's moving never waits.
+
+The same goes for a Discord voice message, and for what you say to a chat open on the wall frame. What you type in other chats runs right away.
+
+Visor can't recognize an opener that Home Assistant lists as a plain switch or button. The model is told to ask before using one, but nothing stops it. A chat or cron you start by voice isn't checked either.
 
 It also manages [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat) items like adding todos, completing tasks, or checking and scheduling events.
 

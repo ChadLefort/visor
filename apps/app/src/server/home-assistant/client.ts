@@ -168,6 +168,16 @@ export const createHomeAssistantClient = (
             : undefined,
       }),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),
+    // oxlint-disable-next-line visor/comments -- where Home Assistant keeps scripts and automations
+    // Home Assistant keeps an automation under its own `id` attribute and a script under its name.
+    steps: (entityId: string, { id }: EntityState['attributes']) => {
+      const [domain = '', name = ''] = entityId.split('.');
+
+      return call(
+        `/api/config/${domain}/config/${encodeURIComponent(typeof id === 'string' ? id : name)}`,
+        z.unknown(),
+      );
+    },
     calendars: () => call('/api/calendars', z.unknown()),
     events: (entityId: string, start: Date, end: Date) =>
       call(

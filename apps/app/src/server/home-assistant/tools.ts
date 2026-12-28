@@ -10,18 +10,20 @@ import { howToReach, LOADED, offersCodemode } from '~/server/runtime/codemode-gu
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
-import { ItemDoc, readOwnedItem } from '~/server/workflow/documents';
+import { ItemDoc, readOwnedItem, readOwner } from '~/server/workflow/documents';
 
 import { ServiceRefusedError } from './client';
 import type { EntityState, HomeAssistantClient } from './client';
 import { changedLine, entityLine, homeUnits, localTimes } from './entity-text';
 import type { HomeUnits } from './entity-text';
+import { ENTITY_ID, guardedBy } from './guarded';
+import type { ServiceCall } from './guarded';
+import { requireOwnersYes } from './owners-yes';
 import { ASK_FIRST } from './speech';
 
 const LISTED = 150;
 const ATTRIBUTES_LIMIT = 4000;
 const WHAT = 'Home Assistant tools';
-const ENTITY_ID = /^[a-z0-9_]+\.[a-z0-9_]+$/;
 
 const BLOCKED_DOMAINS = new Set([
   'shell_command',
@@ -162,7 +164,9 @@ const answerText = (answered: unknown, home: HomeUnits) => {
     : written;
 };
 
-const callService = async (client: HomeAssistantClient, args: Args) => {
+type Allow = (call: ServiceCall) => Promise<void>;
+
+const callService = async (client: HomeAssistantClient, args: Args, allow: Allow) => {
   // Home Assistant finds a service whatever its case, so the block list is asked the same way.
   const domain = requireField(args.domain, args.action, 'domain').trim().toLowerCase();
   const service = requireField(args.service, args.action, 'service').trim().toLowerCase();
@@ -175,6 +179,8 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   const home = await units(client);
 
   const data = { ...args.data, ...(args.entity_id ? { entity_id: args.entity_id } : {}) };
+
+  await allow({ domain, service, data });
 
   let changed: EntityState[];
 
@@ -204,7 +210,10 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   ].join('\n');
 };
 
-const ACTIONS: Record<Action, (client: HomeAssistantClient, args: Args) => Promise<string>> = {
+const ACTIONS: Record<
+  Action,
+  (client: HomeAssistantClient, args: Args, allow: Allow) => Promise<string>
+> = {
   list: async (client, args) => {
     const [states, home] = await Promise.all([client.states(), units(client)]);
 
@@ -238,7 +247,16 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
 
       refuseExtraFields(args.action, args, FIELDS);
 
-      return textOutput(await ACTIONS[args.action](client, args));
+      const allow = async (call: ServiceCall) =>
+        requireOwnersYes(
+          api,
+          await readOwner(api, api.conversationId, context),
+          call,
+          () => guardedBy(client, call),
+          context,
+        );
+
+      return textOutput(await ACTIONS[args.action](client, args, allow));
     },
   });
 

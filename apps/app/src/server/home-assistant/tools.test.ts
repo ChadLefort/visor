@@ -71,6 +71,7 @@ const call = async (
 
   const api = {
     conversationId: 1,
+    commit: async () => false,
     snapshot: async (doc: unknown) =>
       doc === ItemDoc ? { item: { kind: 'chat', sandboxed } } : undefined,
   } as unknown as ToolExecutionApi;

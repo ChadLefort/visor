@@ -140,6 +140,7 @@ export const SendNoteSchema = z.object({
   council: z.optional(CouncilNoteSchema),
   context: z.optional(z.string()),
   asides: z.optional(z.array(z.string())),
+  spoken: z.optional(z.literal(true)),
 });
 
 export type SendNote = z.infer<typeof SendNoteSchema>;
