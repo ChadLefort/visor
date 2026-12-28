@@ -75,7 +75,7 @@ test('refuses an argument wsl.exe could read as something else', async () => {
 
     for (const argument of ['two words', '"', "'", String.raw`a\b`, '$HOME', 'a\nb', '']) {
       await expect(wsl.run({ args: [argument], timeoutMs: 10_000 })).rejects.toThrow('argument');
-      expect(() => wsl.hold([argument])).toThrow('argument');
+      expect(() => wsl.hold([argument], '', () => {})).toThrow('argument');
     }
 
     expect(await Bun.file(ran).exists()).toBe(false);
@@ -110,9 +110,12 @@ test('cancelling stops the command', async () => {
   });
 });
 
-test('a hold lasts until it is released', async () => {
-  const hold = program('exec cat').hold([]);
+test('a hold passes on what it is told, and lasts until it is released', async () => {
+  const lines: string[] = [];
+  const hold = program('exec cat').hold([], 'one\ntwo\n', (line) => lines.push(line));
 
+  await eventually(() => lines.length === 2);
+  expect(lines).toEqual(['one', 'two']);
   expect(await Promise.race([hold.ended.then(() => 'ended'), Bun.sleep(0)])).toBeUndefined();
   hold.release();
   await hold.ended;

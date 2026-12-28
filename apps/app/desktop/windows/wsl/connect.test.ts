@@ -197,12 +197,12 @@ test('a distro that stops while Visor is downloaded is not taken for one that st
 
   await connect(undefined, {
     ...distro.wsl,
-    hold: (args) => {
+    hold: (...held) => {
       installed.push(
         existsSync(join(distro.home, '.local/share/visor-windows', packed.folder, 'visor')),
       );
 
-      return distro.wsl.hold(args);
+      return distro.wsl.hold(...held);
     },
   });
   expect(installed).toEqual([true]);
@@ -225,4 +225,30 @@ test('passes on why Visor did not start, and lets the distro sleep', async () =>
 
   await reply('nothing Visor would say');
   await expect(connect()).rejects.toMatchObject({ code: 'start-failed' });
+});
+
+test('hears the backend ask for an update, and tells it why one failed', async () => {
+  const { visor } = await connect();
+  const builds = join(distro.home, '.local/share/visor-windows');
+  const heard = Promise.withResolvers<void>();
+
+  await Bun.$`echo hello >> ${join(builds, '.requests')}`;
+  await Bun.$`echo update >> ${join(builds, '.requests')}`;
+  visor.onUpdateAsked(heard.resolve);
+  await heard.promise;
+
+  const progress = join(builds, '.update-progress');
+
+  visor.updateDownloaded(43);
+  await eventually(
+    async () => existsSync(progress) && (await Bun.file(progress).text()) === '43\n',
+  );
+
+  await visor.refuseUpdate('GitHub didn’t answer. Try "again".');
+  expect(await Bun.file(join(builds, '.update-failure')).text()).toBe(
+    'GitHub didn’t answer. Try "again".',
+  );
+
+  await visor.stop();
+  await eventually(() => !existsSync(join(builds, '.requests')) && !existsSync(progress));
 });

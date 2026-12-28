@@ -77,16 +77,18 @@ The device pane, for iOS simulators and Android emulators, comes only with the d
 
 ## Update
 
-When a newer version is out, `visor durable status` says so, with a link to its release notes, and so does Settings, Advanced in the web app ([new versions](/docs/settings/settings/#new-versions)). To update, download the new file and replace the folder:
+When a newer version is out, `visor durable status` says so, with a link to its release notes, and so does Settings, Advanced in the web app ([new versions](/docs/settings/settings/#new-versions)). Press **Update** there, and Visor gets the new version itself, also when it came from Homebrew. It needs to be allowed to write to the folder that holds `visor`.
+
+To update by hand, download the new file and replace what's in the folder:
 
 ```sh
 visor durable stop
-rm -rf ~/.local/share/visor
+rm -rf ~/.local/share/visor/{apps,bin,node_modules,packages}
 tar -xzf Visor-Terminal-*.tar.gz -C ~/.local/share
 visor durable start
 ```
 
-Your chats and settings are in the profile, so they stay.
+Your chats and settings are in the profile, so they stay. Leave `pi-sessions` in the folder if it's there. It holds the chats you forked to Pi.
 
 With Homebrew:
 

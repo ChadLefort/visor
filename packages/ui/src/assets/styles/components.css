@@ -1206,6 +1206,12 @@ input[data-vim]:not([data-vim='insert']) {
   line-height: 20px;
 }
 
+.toast-link {
+  align-self: flex-start;
+  color: var(--accent);
+  line-height: 20px;
+}
+
 .toast-action {
   flex: none;
   height: 36px;

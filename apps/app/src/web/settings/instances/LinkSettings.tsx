@@ -1,3 +1,5 @@
+import { UPDATE_WORDS } from '@visor/shared/build/new-release';
+import type { Updates } from '@visor/shared/build/new-release';
 import {
   BACKEND_RESTART_WORDS as WORDS,
   backendNote,
@@ -7,6 +9,7 @@ import type { LinkMember, LinkSync, LinkView } from '@visor/shared/link/link';
 import { LINK_HELP, LINK_SYNC, LINK_WORDS, withName } from '@visor/shared/link/link-words';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
+import { useCopy } from '@visor/ui/controls/useCopy';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
@@ -21,6 +24,8 @@ import { CopyCode } from '~/web/shared/CopyCode';
 import { HelpTip } from '../HelpTip';
 import { useRememberCounts } from '../remembered-counts';
 import { SettingSwitch } from '../SettingSwitch';
+import { useStartUpdate, useUpdates, useWatchedUpdate } from '../updates/update-hooks';
+import { UpdateBar } from '../updates/UpdateBar';
 import { INSTANCE_COUNT_KEYS } from './count-keys';
 import {
   useInviteLink,
@@ -98,6 +103,32 @@ const Join: FC<{ address: string }> = ({ address }) => {
   );
 };
 
+const CopyCommand: FC<{ command: string; name: string }> = ({ command, name }) => {
+  const { copied, copy } = useCopy();
+
+  return (
+    <Button
+      className="button button-quiet"
+      onPress={() => copy(command)}
+      aria-label={copied ? undefined : `${UPDATE_WORDS.copy} for ${name}`}
+    >
+      {copied ? UPDATE_WORDS.copied : UPDATE_WORDS.copy}
+    </Button>
+  );
+};
+
+type MemberNameProps = Pick<MemberProps, 'status' | 'update'> & { name: string; notes: string };
+
+const MemberName: FC<MemberNameProps> = ({ name, notes, status, update }) => (
+  <span className="settings-member-name">
+    <strong>{name}</strong>
+    <span>
+      {notes && `${notes} · `}
+      <span role={update?.state === 'updating' ? undefined : 'status'}>{status}</span>
+    </span>
+  </span>
+);
+
 type MemberProps = {
   member: LinkMember;
   self: string;
@@ -105,6 +136,8 @@ type MemberProps = {
   pending: boolean;
   alone: boolean;
   status: string;
+  update?: Updates['machines'][number];
+  bar: ReactNode;
   canRestart: boolean;
   onRestart: () => void;
 };
@@ -116,6 +149,8 @@ const Member: FC<MemberProps> = ({
   pending,
   alone,
   status,
+  update,
+  bar,
   canRestart,
   onRestart,
 }) => {
@@ -129,14 +164,9 @@ const Member: FC<MemberProps> = ({
   return (
     <li className="settings-member">
       <InstanceBadge {...member} />
-      <span className="settings-member-name">
-        <strong>{member.name}</strong>
-        <span>
-          {notes && `${notes} · `}
-          <span role="status">{status}</span>
-        </span>
-      </span>
+      <MemberName name={member.name} notes={notes} status={status} update={update} />
       <div className="settings-member-actions">
+        {update?.command && <CopyCommand command={update.command} name={member.name} />}
         <Button
           className="button button-quiet"
           isDisabled={busy || !canRestart}
@@ -187,6 +217,7 @@ const Member: FC<MemberProps> = ({
           </Button>
         )}
       </div>
+      {bar}
     </li>
   );
 };
@@ -256,8 +287,12 @@ const SyncSwitches: FC<{ reported: LinkSync }> = ({ reported }) => {
 };
 
 const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }) => {
-  const backends = useLinkedBackends(true);
+  const updates = useUpdates().data;
+  const watched = useWatchedUpdate(updates);
+  const backends = useLinkedBackends(!updates?.running);
   const restart = useRestartLinkedBackends(view.self);
+  const update = useStartUpdate();
+  const busy = restart.isPending || Boolean(updates?.running);
   const [selected, setSelected] = useState<LinkMember[]>();
   const read = backends.isError ? 'failed' : backends.data ? 'read' : 'loading';
 
@@ -271,6 +306,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
       <ul className="settings-members">
         {view.members.map((member) => {
           const backend = backends.data?.find((item) => item.url === member.url)?.backend;
+          const machine = updates?.machines.find((item) => item.url === member.url);
 
           return (
             <Member
@@ -278,14 +314,21 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
               member={member}
               self={view.self}
               master={view.master}
-              pending={restart.isPending}
+              pending={busy}
               alone={view.members.length === 1}
               status={backendNote({
                 progress: restart.progress[member.url],
                 pending: restart.isPending,
                 read,
                 backend,
+                update: machine && {
+                  note: machine.note,
+                  failed: machine.state === 'failed',
+                  running: Boolean(updates?.running),
+                },
               })}
+              update={machine}
+              bar={watched && <UpdateBar name={member.name} machine={machine} />}
               canRestart={canRestart(backend)}
               onRestart={() => setSelected([member])}
             />
@@ -295,12 +338,20 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
       <Invite address={view.self} label={LINK_WORDS.invite}>
         <Button
           className="button"
-          isDisabled={restart.isPending || !backends.data?.some((item) => item.backend?.available)}
+          isDisabled={busy || update.isPending}
+          onPress={() => update.mutate()}
+        >
+          {updates?.running ? UPDATE_WORDS.running : UPDATE_WORDS.all}
+        </Button>
+        <Button
+          className="button"
+          isDisabled={busy || !backends.data?.some((item) => item.backend?.available)}
           onPress={() => setSelected(view.members)}
         >
           {restart.isPending ? WORDS.restartingAll : WORDS.restartAll}
         </Button>
       </Invite>
+      <p className="settings-section-description">{UPDATE_WORDS.about}</p>
       <SyncSwitches reported={view.sync} />
       <RestartConfirmation
         members={selected}

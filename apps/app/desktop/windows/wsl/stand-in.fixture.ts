@@ -33,7 +33,7 @@ export const standInDistro = async (
     `user=root
     while [ "$1" != --exec ]; do [ "$1" != --user ] || user=$2; shift; done
     shift
-    [ "$1" != cat ] || echo $$ >${singleQuote(holdPid)}
+    [ "$3" != hold ] || echo $$ >${singleQuote(holdPid)}
     HOME=${singleQuote(home)} PATH=${singleQuote(bin)}${onlyTools ? '' : ':/usr/bin:/bin'} STAND_IN_USER=$user exec "$@"`,
     'wsl',
   ]);

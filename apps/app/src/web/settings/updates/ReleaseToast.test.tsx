@@ -2,11 +2,12 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { renderComponent, testQueryClient } from '@visor/testing/render.fixture';
+import { testQueryClient } from '@visor/testing/render.fixture';
 import { toastQueue } from '@visor/ui/toasts/toast';
 import { Toasts } from '@visor/ui/toasts/Toasts';
 
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
+import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { settingsDashboard } from '../Settings.fixture';
 import { ReleaseToast } from './ReleaseToast';
@@ -18,10 +19,11 @@ const release = (version: string) => ({
   url: `https://github.com/ChadLefort/visor/releases/tag/v${version}`,
 });
 
-const open = async (version: string) => {
+const open = async (version: string, update?: 'one' | 'all') => {
   const queryClient = testQueryClient();
+  const started: string[] = [];
 
-  const page = renderComponent(
+  const page = await renderWebComponent(
     <>
       <ReleaseToast />
       <Toasts />
@@ -40,7 +42,16 @@ const open = async (version: string) => {
         }
 
         if (pathname === '/api/dashboard') {
-          return Response.json({ ...settingsDashboard, newRelease: release(version) });
+          return Response.json({
+            ...settingsDashboard,
+            newRelease: { ...release(version), update },
+          });
+        }
+
+        if (pathname === '/api/updates') {
+          started.push(request.method);
+
+          return Response.json({ running: true, machines: [] });
         }
       },
     },
@@ -48,7 +59,7 @@ const open = async (version: string) => {
 
   await waitFor(() => expect(queryClient.getQueryData(DASHBOARD_KEY)).toBeDefined());
 
-  return page;
+  return { ...page, started };
 };
 
 const announced = (version: string) =>
@@ -67,4 +78,16 @@ it('names a new version once, and the next one again', async () => {
 
   await open('0.3.0');
   expect(await announced('0.3.0')).toBeDefined();
+});
+
+it('starts the update it offers, and leaves its notes a click away', async () => {
+  const { started, router } = await open('0.4.0', 'all');
+  const message = within(await announced('0.4.0'));
+
+  expect(message.getByRole<HTMLAnchorElement>('link', { name: "What's new" }).href).toBe(
+    release('0.4.0').url,
+  );
+  fireEvent.click(message.getByRole('button', { name: 'Update all' }));
+  await waitFor(() => expect(started).toEqual(['POST']));
+  await waitFor(() => expect(router.state.location.href).toBe('/settings/instances#linked'));
 });

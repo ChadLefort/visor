@@ -161,6 +161,7 @@ struct Contract: Decodable, Sendable {
   let errorReportingOffVariables: [String]
   let errorReportFacts: ErrorReportFacts
   let releaseCheck: ReleaseCheckWords
+  let updates: GroupUpdate.Rules
   let git: GitContract
   let pushEndpoints: PushEndpoints
   let vim: VimRules

@@ -85,6 +85,15 @@ Error reporting is opt-in to Sentry. [`apps/app/src/server/error-reports`](../..
 
 [`apps/app/src/server/new-release`](../../apps/app/src/server/new-release) asks GitHub for the latest release once the listener is up and once a day, and compares it with the running build. Clients never ask: the answer is the dashboard's `newRelease`, pushed over its stream, and the control socket's `new-release` for `visor durable status`. `runtime.server.ts` passes `releases` only for a build with a recorded version outside a VM, so checkouts, tests and the demo never ask. The setting is the local `releaseCheck`.
 
+The same directory holds how a Visor updates itself:
+
+- `installed-as.ts` says how the running Visor was installed, and so whether it can update itself (`updateItself`) or only name a command. The ways are `homebrew.ts`, `terminal-download.ts`, `windows-app.ts` and `linux-package.ts`.
+- `updater.ts` is one machine's own update. It always asks GitHub for the latest version, whoever started it, and refuses anything that isn't newer.
+- A way gets everything ready while Visor runs, then calls `swap`. `local-backend/restart.ts` drains the backend, runs the swap while nothing of it is open, and starts again with `execve`. A swap that failed starts the old version, which gets the reason in `VISOR_FAILED_UPDATE`.
+- `group-update.ts` runs **Update all** on the instance someone pressed it on, so closing the page doesn't stop it. Clients read `/api/updates` and show each machine's `note` and `progress` as they are.
+- A way reports the step it's at with `report`, and `update-steps.ts` turns that into the note and the bar. Only the download has a percentage, counted in bytes. Homebrew doesn't say how far it is, so `homebrew.ts` reads the size of the `.incomplete` file in its cache. The Windows app sends its percentage through the hold, into `.update-progress` in the distro.
+- Windows is the exception. There the backend only writes a word into a named pipe that the Windows app reads, and the app does the rest ([Windows](windows.md#updating)).
+
 ### Processes and safety
 
 - `Bun.spawn` and `Bun.which` miss variables loaded later by the owner's shell. Run processes via [`processes/capture.ts`](../../apps/app/src/lib/processes/capture.ts) or pass `env: process.env`, and resolve binaries with `which` from [`processes/search-path.ts`](../../apps/app/src/server/processes/search-path.ts).

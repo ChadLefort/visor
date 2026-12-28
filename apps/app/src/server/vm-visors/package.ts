@@ -1,12 +1,15 @@
-import { mkdir, rename, rm } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { knownCommit } from '@visor/shared/build/build-version';
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
+import {
+  findReleaseFile,
+  MissingReleaseFileError,
+  saveReleaseFile,
+} from '@visor/shared/build/release-file.node';
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
-import { saveHashed } from '@visor/shared/files/save-hashed.node';
 import { RequestError } from '@visor/shared/responses';
-import { releaseDownload } from '@visor/shared/site';
 import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
@@ -19,8 +22,6 @@ import { vmPackagePath, vmPackageRecordPath } from './paths';
 const TIMEOUT_MS = 1_800_000;
 
 const RecordSchema = z.object({ build: z.string(), sha256: z.string() });
-
-const PUBLISHED = /^# (\S+)\n([0-9a-f]{64}) /;
 
 export type VmPackage = { path: string; version: string };
 
@@ -53,50 +54,33 @@ const noCopy = () =>
     'this build has none. If you built the app yourself, run bun run desktop:install in its checkout again.',
   );
 
-const releaseFile = async (download: typeof fetch, url: string) => {
-  const response = await download(url, { signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(() => {
-    throw refused('GitHub didn’t answer. Check your connection and try again.');
-  });
+const refuse = (error: unknown): never => {
+  if (error instanceof MissingReleaseFileError) throw noCopy();
 
-  if (response.status === 404) throw noCopy();
-
-  if (!response.ok) throw refused(`GitHub answered ${response.status}. Try again later.`);
-
-  return response;
+  throw refused(error instanceof Error ? error.message : String(error));
 };
 
 const findRelease = async (download: typeof fetch, build: string) => {
   const version = build.split(' ')[0] ?? '';
   const name = terminalPackageName(version, process.arch === 'arm64' ? 'linux-arm64' : 'linux-x64');
-  const url = `${releaseDownload(version)}/${name}`;
-  const checksum = await (await releaseFile(download, `${url}.sha256`)).text();
-  const [, commit = '', published] = PUBLISHED.exec(checksum) ?? [];
+
+  const file = await findReleaseFile(version, name, { download, timeoutMs: TIMEOUT_MS }).catch(
+    refuse,
+  );
 
   // oxlint-disable-next-line visor/comments -- an app built from another commit than its release has the same version
-  if (sourceOf(commit) !== sourceOf(build)) throw noCopy();
+  if (sourceOf(file.note) !== sourceOf(build)) throw noCopy();
 
-  return { url, published };
+  return file;
 };
 
 const downloadRelease = async (download: typeof fetch, build: string, profile: string) => {
-  const { url, published } = await findRelease(download, build);
+  const file = await findRelease(download, build);
   const path = vmPackagePath(profile);
-  const part = `${path}.part`;
 
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
-
-  try {
-    const sha256 = await saveHashed(await releaseFile(download, url), part).catch(() => {
-      throw refused('the connection was lost. Try again.');
-    });
-
-    if (sha256 !== published) throw refused('it didn’t match its published checksum. Try again.');
-
-    await rename(part, path);
-    await Bun.write(vmPackageRecordPath(profile), JSON.stringify({ build, sha256 }));
-  } finally {
-    await rm(part, { force: true });
-  }
+  await saveReleaseFile(file, path, { download, timeoutMs: TIMEOUT_MS }).catch(refuse);
+  await Bun.write(vmPackageRecordPath(profile), JSON.stringify({ build, sha256: file.sha256 }));
 };
 
 type Options = {

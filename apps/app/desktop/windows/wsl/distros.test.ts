@@ -19,7 +19,7 @@ const answering = (answers: Answers): Wsl => ({
 
     return { ...rest, stdout: String(stdout), stderr: '' };
   },
-  hold: () => ({ ended: Promise.resolve(), release: () => {} }),
+  hold: () => ({ ended: Promise.resolve(), tell: () => {}, release: () => {} }),
 });
 
 const listing = (...lines: string[]) =>

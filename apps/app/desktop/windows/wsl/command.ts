@@ -16,11 +16,11 @@ export type WslCall = {
   signal?: AbortSignal;
 };
 
-export type Hold = { ended: Promise<void>; release: () => void };
+export type Hold = { ended: Promise<void>; tell: (line: string) => void; release: () => void };
 
 export type Wsl = {
   run: (call: WslCall) => Promise<WslResult>;
-  hold: (args: readonly string[]) => Hold;
+  hold: (args: readonly string[], script: string, onLine: (line: string) => void) => Hold;
 };
 
 // oxlint-disable-next-line visor/comments -- Windows hands a program one command line, and wsl.exe splits it by rules of its own
@@ -30,6 +30,18 @@ export const isPlainArgument = (value: string) => /^[\w@%+=:,./-]+$/.test(value)
 // oxlint-disable-next-line visor/comments -- wsl.exe before 0.64 ignores WSL_UTF8 and prints UTF-16
 export const decode = (bytes: Uint8Array) =>
   new TextDecoder(bytes.includes(0) ? 'utf-16le' : 'utf8').decode(bytes);
+
+const eachLine = async (output: ReadableStream<Uint8Array>, onLine: (line: string) => void) => {
+  const text = new TextDecoder();
+  let rest = '';
+
+  for await (const chunk of output) {
+    const lines = (rest + text.decode(chunk, { stream: true })).split('\n');
+
+    rest = lines.pop() ?? '';
+    lines.forEach(onLine);
+  }
+};
 
 export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): Wsl => {
   const commandLine = (args: readonly string[]) => {
@@ -84,16 +96,25 @@ export const createWsl = (command: readonly string[] = [system32('wsl.exe')]): W
 
       return { exitCode, stdout: decode(stdout), stderr: decode(stderr) };
     },
-    hold: (args) => {
+    hold: (args, script, onLine) => {
       const child = Bun.spawn(commandLine(args), {
         ...options,
         stdin: 'pipe',
-        stdout: 'ignore',
+        stdout: 'pipe',
         stderr: 'ignore',
       });
 
+      void child.stdin.write(script);
+      void child.stdin.flush();
+
+      void eachLine(child.stdout, onLine);
+
       return {
         ended: child.exited.then(() => {}),
+        tell: (line) => {
+          void child.stdin.write(`${line}\n`);
+          void child.stdin.flush();
+        },
         release: () => void child.stdin.end(),
       };
     },

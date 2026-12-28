@@ -1,4 +1,5 @@
 import type { Connection, SetupEntry } from '../setup/flow';
+import type { VisorInWsl } from '../wsl/connect';
 import type { TrayAction, TrayState } from './tray';
 
 type Window = { reveal: () => void; close: () => void };
@@ -21,6 +22,7 @@ type SessionOptions = {
   confirmStop: (reason: StopReason, distro: string, working?: number) => Promise<boolean>;
   reportStopFailure: (error: unknown) => void;
   showTray: (state: TrayState | undefined) => void;
+  prepareUpdate: (visor: VisorInWsl) => Promise<(() => void) | undefined>;
   quit: () => void;
 };
 
@@ -104,6 +106,46 @@ const createCurrent = ({ confirmStop, showTray }: SessionOptions) => {
   };
 };
 
+const BUSY = 'Visor on that PC was waiting for an answer. Look at it there, then update again.';
+
+const createAppUpdate = (
+  { prepareUpdate, reportStopFailure, quit }: SessionOptions,
+  current: ReturnType<typeof createCurrent>,
+  open: () => void,
+) => {
+  const update = async (visor: VisorInWsl) => {
+    const install = await prepareUpdate(visor);
+
+    if (current.visor() !== visor) return;
+
+    if (!(await current.stop('restart', true))) throw new Error(BUSY);
+
+    if (!install) {
+      open();
+
+      return;
+    }
+
+    install();
+    quit();
+  };
+
+  let running: Promise<void> | undefined;
+
+  return (visor: VisorInWsl) => {
+    running ??= update(visor)
+      .catch(async (error: unknown) => {
+        if (current.visor() === visor) {
+          await visor.refuseUpdate(error instanceof Error ? error.message : String(error));
+        } else if (!current.app()) open();
+      })
+      .catch(reportStopFailure)
+      .finally(() => {
+        running = undefined;
+      });
+  };
+};
+
 export const createSession = (options: SessionOptions) => {
   const current = createCurrent(options);
   let setup: Window | undefined;
@@ -120,6 +162,8 @@ export const createSession = (options: SessionOptions) => {
     if (reason === 'stop') options.quit();
     else await open({ kind: 'start' });
   };
+
+  const update = createAppUpdate(options, current, () => void open({ kind: 'start' }));
 
   const connected = async (connection: Connection, setupWindow: Window) => {
     const stop = () => void end('stop', false);
@@ -144,6 +188,8 @@ export const createSession = (options: SessionOptions) => {
     if (connection.kind !== 'wsl') return;
 
     const { ended, distro } = connection.visor;
+
+    connection.visor.onUpdateAsked(() => update(connection.visor));
 
     void ended.then(() => {
       if (!current.is(connection)) return;

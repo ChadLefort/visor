@@ -10,7 +10,11 @@ import { call } from './trade';
 import type { LinkState } from './trade';
 
 const unavailable: BackendStatus = { bootId: '', available: false, restarting: false };
-const own = (state: LinkState) => state.options.backendRestart?.status() ?? unavailable;
+
+const own = ({ options: { backendRestart, updater } }: LinkState): BackendStatus => ({
+  ...(backendRestart?.status() ?? unavailable),
+  ...(updater ? { update: updater.status() } : {}),
+});
 
 const request = (state: LinkState, bootId: string | undefined) => {
   if (!state.options.backendRestart || !own(state).available) {
@@ -69,18 +73,39 @@ const restart = async (state: LinkState, { url, bootId }: { url?: string; bootId
 };
 
 export const parseBackendAction = (input: unknown) =>
-  parseRequest(BackendActionSchema, input, 'Choose status or restart.');
+  parseRequest(BackendActionSchema, input, 'Choose status, restart or update.');
 
 type BackendAction = ReturnType<typeof parseBackendAction>;
 
-const receive = async (state: LinkState, { action, bootId }: BackendAction) =>
-  action === 'status'
-    ? { ...own(state), ...(await state.options.about()) }
-    : request(state, bootId);
+// oxlint-disable-next-line visor/comments -- what another machine may ask of this one
+/** The caller only says when. This Visor asks GitHub which version is the latest and gets it itself. */
+const update = (state: LinkState) => {
+  const { updater } = state.options;
 
-const statusOf = async (state: LinkState, url: string) => {
+  if (!updater) throw new RequestError('unavailable', 'This Visor can’t update itself.');
+
+  // oxlint-disable-next-line visor/comments -- two machines can start an update of the same group at once
+  // Restarting now would end that run before it reached the others.
+  if (updater.leads()) {
+    throw new RequestError('unavailable', 'It’s updating the others itself, and comes last.');
+  }
+
+  void updater.update();
+
+  return own(state);
+};
+
+const receive = async (state: LinkState, { action, bootId }: BackendAction) => {
+  if (action === 'update') return update(state);
+
+  if (action === 'restart') return request(state, bootId);
+
+  return { ...own(state), ...(await state.options.about()) };
+};
+
+const ask = async (state: LinkState, url: string, action: 'status' | 'update') => {
   const status = BackendStatusSchema.safeParse(
-    await call(state, url, LINK_BACKEND_PATH, { action: 'status' }, { timeoutMs: 5000 }),
+    await call(state, url, LINK_BACKEND_PATH, { action }, { timeoutMs: 5000 }),
   );
 
   if (!status.success) {
@@ -98,6 +123,7 @@ export const createLinkedBackends = (state: LinkState) => ({
         .map(({ url }) => readBackend(state, url)),
     ),
   restart: (input: { url?: string; bootId?: string }) => restart(state, input),
-  status: (url: string) => statusOf(state, url),
+  status: (url: string) => ask(state, url, 'status'),
+  update: (url: string) => ask(state, url, 'update'),
   receive: (asked: BackendAction) => receive(state, asked),
 });

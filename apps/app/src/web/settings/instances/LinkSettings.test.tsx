@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { expect, test } from 'bun:test';
 
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { LinkSync } from '@visor/shared/link/link';
 import { renderComponent } from '@visor/testing/render.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
@@ -158,4 +158,50 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
 
   expect(named?.textContent).toBe('Tower');
   expect(named?.querySelector('.instance-badge svg')).not.toBeNull();
+});
+
+test('Update all starts the group, and each member says how far it is', async () => {
+  const machines = [
+    {
+      url: tower.url,
+      state: 'behind',
+      note: 'Update it on that computer',
+      command: 'sudo dnf install visor',
+    },
+    { url: macbook.url, state: 'updating', note: 'Downloading 0.3.0, 43%', progress: 35 },
+  ];
+
+  let running = false;
+
+  renderComponent(<LinkSettings />, {
+    handleRequest: (request) => {
+      const { pathname } = new URL(request.url);
+
+      if (pathname === '/api/link') {
+        return Response.json({
+          linked: true,
+          self: macbook.url,
+          master: tower.url,
+          members: [tower, macbook],
+          sync: { todos: false, calendar: false },
+        });
+      }
+
+      if (pathname === '/api/link/backends') return Response.json([]);
+
+      if (pathname !== '/api/updates') return undefined;
+
+      running ||= request.method === 'POST';
+
+      return Response.json({ running, machines: running ? machines : [] });
+    },
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Update all' }));
+  expect(await screen.findByText('Downloading 0.3.0, 43%')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Copy command for Tower' })).toBeDefined();
+  expect(
+    screen.getByRole('progressbar', { name: 'Update of MacBook' }).getAttribute('aria-valuenow'),
+  ).toBe('35');
+  expect(screen.getByRole('button', { name: 'Updating…' }).hasAttribute('disabled')).toBe(true);
 });

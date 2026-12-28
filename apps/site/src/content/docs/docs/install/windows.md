@@ -87,9 +87,9 @@ Signing out of Windows or shutting it down stops the distro too. Agents that wer
 
 ## Update and uninstall
 
-When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
+When a newer version is out, Settings, Advanced says so ([new versions](/docs/settings/settings/#new-versions)). Press **Update** there. Visor downloads the new version while it keeps running, then its window closes, and it opens again as the new version after a minute or two.
 
-To update, choose **Stop Visor and its agents** from the tray, then download, check and extract the new version and run its Setup. Setup refuses while Visor is still open. The next time you open Visor, it updates its copy in the distro. Your chats, settings and projects stay as they are.
+To update by hand, choose **Stop Visor and its agents** from the tray, then download, check and extract the new version and run its Setup. Setup refuses while Visor is still open. The next time you open Visor, it updates its copy in the distro. Your chats, settings and projects stay as they are.
 
 To uninstall, choose **Stop Visor and its agents** from the tray, then remove Visor in Windows Settings, Apps, Installed apps. **App** keeps the Windows app's own data, and **App and Data** removes that too. Neither touches the distro. To remove Visor from there:
 

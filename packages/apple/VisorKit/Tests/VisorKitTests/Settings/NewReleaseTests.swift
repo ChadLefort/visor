@@ -24,6 +24,15 @@ private func dashboard(_ release: [String: String]?) throws -> Dashboard {
   #expect(brewed.newRelease?.update == "Update with brew upgrade --cask visor")
 }
 
+@Test func aReleaseTheServerCanInstallNamesNoCommand() throws {
+  let release = ["title": "Version 0.2.0 is out", "url": "https://example.com", "command": "brew upgrade"]
+  let offered = try dashboard(release.merging(["update": "all"]) { $1 }).newRelease
+
+  #expect(offered?.offer == .all)
+  #expect(offered?.update == nil)
+  #expect(try dashboard(release.merging(["update": "some"]) { $1 }).newRelease?.offer == nil)
+}
+
 @Test func anOlderServerNamesNoRelease() throws {
   #expect(try dashboard(nil).newRelease == nil)
 }

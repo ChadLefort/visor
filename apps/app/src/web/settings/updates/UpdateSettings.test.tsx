@@ -1,8 +1,10 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from 'bun:test';
 
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
+import type { MachineState, Updates } from '@visor/shared/build/new-release';
 
+import { UPDATES_KEY } from '../instances/link-keys';
 import { renderSettings } from '../settings-page.fixture';
 import { fakeSettings } from '../settings-server.fixture';
 import { settingsDashboard } from '../Settings.fixture';
@@ -38,4 +40,39 @@ it('Updates has only its switch while no release is newer', async () => {
 
   await screen.findByRole('switch', { name: /^Say when a new version is out/ });
   expect(screen.queryByRole('link', { name: "What's new" })).toBeNull();
+});
+
+it('Updates starts an update, and says how it goes and why it failed', async () => {
+  const viewOf = (state: MachineState, note: string, progress?: number): Updates => ({
+    running: state === 'updating',
+    machines: [{ url: '', state, note, progress }],
+  });
+
+  let view = viewOf('behind', 'Visor 0.1.0');
+
+  const updating = (request: Request) => {
+    if (new URL(request.url).pathname !== '/api/updates') return answer(request);
+
+    if (request.method === 'POST') {
+      view = viewOf('updating', 'Downloading 0.2.0, 43%', 35);
+    }
+
+    return Response.json(view);
+  };
+
+  const { queryClient } = await renderSettings('/settings/advanced', updating, {
+    ...settingsDashboard,
+    newRelease: { title: 'Version 0.2.0 is out', url: NOTES, command: 'brew', update: 'one' },
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Update' }));
+  expect(await screen.findByText('Downloading 0.2.0, 43%')).toBeDefined();
+  expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('35');
+  expect(screen.getByRole('button', { name: 'Updating…' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.queryByText('brew')).toBeNull();
+
+  view = viewOf('failed', 'Couldn’t update: No room.', 35);
+  await queryClient.invalidateQueries({ queryKey: UPDATES_KEY });
+  expect(await screen.findByText('Couldn’t update: No room.')).toBeDefined();
+  expect(screen.getByRole('button', { name: 'Update' }).hasAttribute('disabled')).toBe(false);
 });

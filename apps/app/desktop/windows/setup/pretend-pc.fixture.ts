@@ -195,7 +195,7 @@ export const pretendPc = async (distros?: Record<string, PretendDistro>) => {
 
       return result;
     },
-    hold: () => ({ ended: new Promise(() => {}), release: () => {} }),
+    hold: () => ({ ended: new Promise(() => {}), tell: () => {}, release: () => {} }),
   };
 
   const options: SetupOptions = {

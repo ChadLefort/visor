@@ -2,11 +2,17 @@ import SwiftUI
 import VisorKit
 
 struct ReleaseToast: View {
+  private enum Message: Hashable {
+    case release(NewRelease)
+    case replaced(String)
+  }
+
   @Environment(AppModel.self) private var app
+  @Environment(SettingsModel.self) private var settings
   @Environment(\.openURL) private var openURL
   @Environment(\.accessibilityReduceMotion) private var still
   @AppStorage("announcedRelease") private var announced = ""
-  @State private var shown: NewRelease?
+  @State private var shown: Message?
 
   var body: some View {
     ZStack {
@@ -15,19 +21,16 @@ struct ReleaseToast: View {
           Image(systemName: "info.circle").foregroundStyle(Palette.blue).accessibilityHidden(true)
 
           VStack(alignment: .leading, spacing: Space.xs) {
-            Text(shown.title).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
+            Text(title(of: shown)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
 
-            if let update = shown.update {
-              Text(update).font(.desk(.caption)).foregroundStyle(Palette.muted)
+            if let detail = detail(of: shown) {
+              Text(detail).font(.desk(.caption)).foregroundStyle(Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            Button(ReleaseCheckWords.shared.link) {
-              openURL(shown.url)
-              close()
-            }
-            .buttonStyle(BoardButtonStyle(small: true))
-            .padding(.top, Space.xxs)
+            HStack(spacing: Space.xs) { buttons(for: shown) }
+              .buttonStyle(BoardButtonStyle(small: true))
+              .padding(.top, Space.xxs)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -44,11 +47,58 @@ struct ReleaseToast: View {
       }
     }
     .animation(still ? nil : DeskMotion.enter, value: shown)
-    .onChange(of: app.dashboard?.newRelease, initial: true) { _, release in
-      guard let release, announced != release.url.absoluteString else { return }
+    .onChange(of: app.dashboard?.newRelease, initial: true) { _, release in announce(release) }
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      lookForNewApp()
+    }
+  }
 
-      announced = release.url.absoluteString
-      shown = release
+  private func announce(_ release: NewRelease?) {
+    lookForNewApp()
+
+    guard let release, announced != release.url.absoluteString else { return }
+
+    announced = release.url.absoluteString
+    shown = .release(release)
+  }
+
+  private func lookForNewApp() {
+    if let version = ReplacedApp.newVersion() { shown = .replaced(version) }
+  }
+
+  private func title(of message: Message) -> String {
+    switch message {
+    case .release(let release): release.title
+    case .replaced(let version): "Visor \(version) is installed"
+    }
+  }
+
+  private func detail(of message: Message) -> String? {
+    switch message {
+    case .release(let release): release.update
+    case .replaced: "This window is still the old version. Your agents keep working while it reopens."
+    }
+  }
+
+  @ViewBuilder
+  private func buttons(for message: Message) -> some View {
+    switch message {
+    case .release(let release):
+      if let offer = release.offer {
+        Button(GroupUpdate.words.start(offer)) {
+          settings.page = offer == .all ? "Instances" : "Advanced"
+          app.showSettings()
+          close()
+          Task { await app.startUpdate() }
+        }
+      }
+
+      Button(ReleaseCheckWords.shared.link) {
+        openURL(release.url)
+        close()
+      }
+    case .replaced:
+      Button("Reopen Visor", action: ReplacedApp.reopen)
     }
   }
 

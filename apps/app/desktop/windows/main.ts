@@ -12,6 +12,8 @@ import { runSetup } from './setup/flow';
 import { openSetupWindow } from './setup/setup-window';
 import { windowsSystem } from './system/system';
 import { createAppLook } from './taskbar/app-look';
+import { installOnceClosed, UPDATE_FAILED } from './update/install';
+import { downloadUpdate } from './update/release';
 import { openAppWindow } from './window/app-window';
 import { savedChoice } from './window/saved';
 import { createSession } from './window/session';
@@ -115,12 +117,14 @@ const openVisor = async () => {
 
   await wearNow(launchColors.accent);
 
+  const downloads = join(userData, 'downloads');
+
   const setupOptions = {
     wsl: createWsl(),
     system: windowsSystem,
     saved: savedChoice(userData),
     build,
-    downloads: join(userData, 'downloads'),
+    downloads,
     launcher,
     openExternal,
   };
@@ -165,6 +169,18 @@ const openVisor = async () => {
         `It is still running, and so are its agents. ${error instanceof WslProblem ? (error.detail ?? '') : reason(error)}`,
       ),
     showTray: trayIcon.show,
+    prepareUpdate: async ({ arch, updateDownloaded }) => {
+      const { version } = build;
+
+      const installer = await downloadUpdate({
+        version,
+        arch,
+        downloads,
+        onPercent: updateDownloaded,
+      });
+
+      return installer ? () => installOnceClosed(installer, launcher) : undefined;
+    },
     quit: () => Utils.quit(),
   });
 };
@@ -183,6 +199,14 @@ const run = async () => {
 
   if (await isOnlyVisor(address, openedAgain)) {
     session = await openVisor();
+
+    if (process.env[UPDATE_FAILED]) {
+      void tell(
+        'Visor didn’t update.',
+        'The installer stopped, so this is the version you had. Check your connection, then update again.',
+      );
+    }
+
     await session.start();
   } else Utils.quit();
 };

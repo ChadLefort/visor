@@ -7,10 +7,13 @@ export type ToastKind = 'neutral' | 'success' | 'working' | 'info' | 'warning' |
 
 export type ToastAction = { label: string; onPress: () => void };
 
+export type ToastLink = { label: string; href: string };
+
 export type ToastOptions = {
   detail?: string;
   error?: unknown;
   action?: ToastAction;
+  link?: ToastLink;
   retry?: () => void;
   id?: string;
   stays?: boolean;
@@ -21,6 +24,7 @@ export type ToastView = {
   title: string;
   detail?: string;
   action?: ToastAction;
+  link?: ToastLink;
   id?: string;
   stays?: boolean;
 };
@@ -163,12 +167,13 @@ export const toastQueue = new AppToastQueue();
 const viewOf = (
   kind: ToastKind,
   title: string,
-  { detail, error, action, retry, id, stays }: ToastOptions = {},
+  { detail, error, action, link, retry, id, stays }: ToastOptions = {},
 ): ToastView => ({
   kind,
   title,
   detail: detail ?? (error === undefined ? undefined : errorText(error)),
   action: action ?? (retry && { label: 'Try again', onPress: retry }),
+  link,
   id,
   stays,
 });

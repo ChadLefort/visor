@@ -27,6 +27,20 @@ export const TERMINAL_PACKAGE = {
  */
 export const HOMEBREW_TERMINAL = { cask: 'visor-cli', directory: 'lib/visor' } as const;
 
+// oxlint-disable-next-line visor/comments -- the Windows app and the backend it runs in WSL are two programs on two systems
+/**
+ * Where the Windows app unpacks its Linux builds in a distro, and what lies beside them: a named
+ * pipe it reads while Visor runs, where the backend asks it to update, and the files in which it
+ * says how much it has downloaded and why it couldn't.
+ */
+export const WINDOWS_BUILDS = {
+  directory: '.local/share/visor-windows',
+  requests: '.requests',
+  update: 'update',
+  failure: '.update-failure',
+  progress: '.update-progress',
+} as const;
+
 // oxlint-disable-next-line visor/comments -- how it differs from a checkout on disk
 /**
  * The unpacked download that the code at `from` runs in. It's laid out like a checkout, but it

@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { terminalPackageName } from '@visor/shared/build/terminal-package.node';
 import { saveHashed } from '@visor/shared/files/save-hashed.node';
+import { wholePercents } from '@visor/shared/files/whole-percents';
 import { releaseDownload } from '@visor/shared/site';
 
 import type { Wsl, WslCall } from './command';
@@ -41,19 +42,6 @@ const hashOf = async (path: string) => {
   return hasher.digest('hex');
 };
 
-const wholePercents = (total: number, onProgress: (progress: number) => void) => {
-  let last = -1;
-
-  return (bytes: number) => {
-    const percent = Math.floor((bytes / total) * 100);
-
-    if (!total || percent === last) return;
-
-    last = percent;
-    onProgress(percent / 100);
-  };
-};
-
 const request = async (url: string, { download, signal }: DownloadOptions) => {
   const response = await download(url, { signal }).catch((error: unknown) => {
     signal.throwIfAborted();
@@ -82,13 +70,15 @@ const downloadBuild = async (options: DownloadOptions, name: string) => {
 
     const size = Number(response.headers.get('content-length'));
 
-    const sha256 = await saveHashed(response, part, wholePercents(size, onProgress)).catch(
-      (error: unknown) => {
-        signal.throwIfAborted();
+    const sha256 = await saveHashed(
+      response,
+      part,
+      wholePercents(size, (percent) => onProgress(percent / 100)),
+    ).catch((error: unknown) => {
+      signal.throwIfAborted();
 
-        throw new WslProblem('download-failed', reason(error));
-      },
-    );
+      throw new WslProblem('download-failed', reason(error));
+    });
 
     if (sha256 !== build.sha256[target.arch]) {
       throw new WslProblem('wrong-download', `${name} is ${sha256}`);

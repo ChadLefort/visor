@@ -8,7 +8,8 @@ How the Windows app runs Visor in a WSL distro, and how to try and build it. The
 Windows                                      WSL 2 distro
 Visor.exe (Electrobun, WebView2)
   main process (Bun) -- wsl.exe -----------> sh scripts, tar, visor durable launch and stop
-  hold: wsl.exe ... --exec cat ------------> keeps the distro awake
+  hold: wsl.exe ... --exec sh -s hold -----> keeps the distro awake, and passes on
+                                            what the backend asks of the app
   app window -- http://127.0.0.1:<port> ---> Visor's backend, from the Linux terminal build
 ```
 
@@ -24,6 +25,7 @@ The code is in `apps/app/desktop/windows/`:
 | `window/`  | The app window, tray, one Visor at a time, VS Code links and the saved choice       |
 | `icon/`    | The `.ico` files, drawn again when the theme changes                                |
 | `taskbar/` | The app's name and icon on its window, the taskbar, the Start menu and the desktop  |
+| `update/`  | Getting a newer release and installing it once the app has quit                     |
 | `package/` | What goes into the build: notices, the Linux builds' hashes, the WebView2 patch     |
 
 Rules that aren't obvious from one file:
@@ -37,6 +39,18 @@ Rules that aren't obvious from one file:
 - Nothing updates WSL without a press on a button, because that stops every running distro, Docker Desktop's too.
 - On a mirrored network WSL shares its ports with Windows. A port with a connection on the Windows side, even one that has ended (`FIN_WAIT_2`, `TIME_WAIT`), can't be bound in a distro. WSL's own relay leaves such connections behind on 3141 when it switches from NAT, for up to two minutes, so `setup/flow.ts` waits for them after that restart. Restarting Visor on a network that is mirrored already leaves none.
 - `visor durable launch` runs to its end even when setup is cancelled, because ending it early leaves the backend it started coming up. The app then stops that backend, unless `started` in the reply says it had joined one that already ran.
+
+## Updating
+
+The backend can't replace the Windows app, and the app installs the backend, so the app updates both. The backend only asks:
+
+1. The hold makes a named pipe, `~/.local/share/visor-windows/.requests`, and prints what comes in. The backend opens it without waiting, which fails when no app reads it, and then says to open Visor on that PC.
+2. On the word `update`, `update/release.ts` asks GitHub for the latest release. It downloads the silent installer and the matching Linux build and checks both against their `.sha256`.
+3. The app stops the backend, which drains as it does for **Stop Visor**, and quits.
+4. `update/install.ts` leaves a hidden PowerShell behind that waits until nothing runs from the app's folder, runs the installer and opens Visor. This is Electrobun's small installer, which gets the app itself from GitHub, so Visor is away for that download too. It puts the old app back when it fails, and `VISOR_UPDATE_FAILED` makes that one say so.
+5. The new app finds its Linux build already downloaded, unpacks it and starts it.
+
+When step 2 or 3 fails, the app writes the reason to `.update-failure` beside the pipe, and the backend shows it.
 
 ## The icon and the taskbar
 

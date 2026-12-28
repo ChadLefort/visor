@@ -51,9 +51,11 @@ To stop the backend, choose **Stop Backend** from the Visor menu. To start Visor
 
 ## Update
 
-When a newer version is out, Settings, Advanced and **About Visor** in the Visor menu say so, with a link to its release notes ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
+When a newer version is out, Settings, Advanced and **About Visor** in the Visor menu say so, with a link to its release notes ([new versions](/docs/settings/settings/#new-versions)).
 
-Stop the backend, quit Visor, then replace `/Applications/Visor.app` with the new DMG, or run `brew upgrade --cask visor`. macOS permissions stay intact.
+If you installed Visor with Homebrew, press **Update** in Settings, Advanced. Visor upgrades itself, and then asks you to press **Reopen Visor**, because the open window is still the old version.
+
+If you installed the DMG, stop the backend, quit Visor and replace `/Applications/Visor.app` with the one from the new DMG. macOS permissions stay intact either way.
 
 ## Uninstall
 

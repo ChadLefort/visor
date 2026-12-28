@@ -160,6 +160,8 @@ import { createUnattendedAgent } from '~/server/models/unattended-model';
 import { openNeeds } from '~/server/needs/runtime';
 import type { NeedsService } from '~/server/needs/service';
 import { createReleaseCheck } from '~/server/new-release/check';
+import { createGroupUpdate, offeredUpdate } from '~/server/new-release/group-update';
+import { createUpdater } from '~/server/new-release/updater';
 import { startNoticeTracking } from '~/server/notices/cleared';
 import { createNoticeContext } from '~/server/notices/context';
 import { createDismissalSync } from '~/server/notices/dismissal-sync';
@@ -928,6 +930,17 @@ const setUpChats = (
     }
   });
 
+const createOwnUpdater = ({ releases, backendRestart }: ApplicationOptions) =>
+  releases && backendRestart
+    ? createUpdater({
+        version: releases.version,
+        installed: releases.installed,
+        restart: backendRestart,
+        download: releases.download,
+        failed: releases.failedUpdate,
+      })
+    : undefined;
+
 const openApplicationCore = async (
   options: ApplicationOptions,
   lateServices: ReturnType<typeof createLateServices>,
@@ -946,7 +959,11 @@ const openApplicationCore = async (
 
   const openedWith: OpenedWith = { options, readSettings, modelState, late };
   const errorReports = createErrorReports(settings);
-  const newRelease = createReleaseCheck(settings, options.releases);
+  const updater = createOwnUpdater(options);
+
+  const newRelease = createReleaseCheck(settings, options.releases, () =>
+    offeredUpdate(updater, late.link().view()),
+  );
 
   const services = await timeStartupAsync('services', () =>
     prepareServices(options, readSettings, modelState, late),
@@ -1010,6 +1027,7 @@ const openApplicationCore = async (
     settings,
     errorReports,
     newRelease,
+    updater,
     listClaudeModels:
       services.insideVm || options.modelOptions?.createRuntime
         ? async () => {}
@@ -1185,6 +1203,7 @@ const createInstanceServices = (
     profile: core.options.linkedProfile,
     fetch: core.options.linkFetch,
     backendRestart: core.options.backendRestart,
+    updater: core.updater,
     nowItems: nowItemsOf(core, {
       view: () => link.view(),
       dashboard: dashboard.shared.read,
@@ -2113,6 +2132,11 @@ const assembleApplication = (
   if (!core.insideVm) shipped.start();
 
   void core.newRelease.start();
+  void options.releases?.after
+    .then(options.releases.installed.removeReplaced)
+    .catch((error: unknown) => {
+      logger.warning('The version before this one could not be removed: {error}', { error });
+    });
 
   return {
     ...opened,
@@ -2124,6 +2148,13 @@ const assembleApplication = (
     localImage: (path: string) => localImage(path, options.confineTo),
     errorReports: core.errorReports,
     newRelease: core.newRelease,
+    updates: createGroupUpdate({
+      own: core.updater,
+      restart: options.backendRestart,
+      build: startupBuild(),
+      link: parts.link,
+      latest: core.newRelease.latest,
+    }),
     needs,
     git,
     paneHosts: windowPanes.hosts,

@@ -7,6 +7,7 @@ import { BACKEND_PORT, BOOTSTRAP_PORT } from '@visor/shared/network';
 import { decode } from '../wsl/command';
 import { withMirroredNetworking } from '../wsl/wsl-conf';
 import { visorPortsFreed } from './ports';
+import { POWERSHELL, powershellString, QUIETLY } from './powershell';
 import { system32 } from './system32';
 
 const RUN_ONCE = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce`;
@@ -21,11 +22,6 @@ const run = async (program: string, args: readonly string[]) => {
 
   return (await child.exited) === 0;
 };
-
-const powershellString = (value: string) => `'${value.replaceAll("'", "''")}'`;
-
-const POWERSHELL = system32('WindowsPowerShell', 'v1.0', 'powershell.exe');
-const QUIETLY = ['-NoProfile', '-NonInteractive', '-Command'];
 
 const script = (...lines: string[]) => [`$ErrorActionPreference = 'Stop'`, ...lines].join('; ');
 

@@ -83,6 +83,23 @@ test('backend control requires linked identity and targets only current members'
   );
 });
 
+test('a member can tell another to update, and stops being able to once it is removed', async () => {
+  const { tower, macbook } = await linkedTrio();
+
+  tower.leadsUpdate = true;
+  await expect(macbook.service.updateBackend(towerUrl)).rejects.toThrow('comes last');
+  expect(tower.updates).toBe(0);
+  tower.leadsUpdate = false;
+
+  expect((await macbook.service.peerStatus(towerUrl)).update).toEqual({ state: 'ready' });
+  expect((await macbook.service.updateBackend(towerUrl)).update).toEqual({ state: 'updating' });
+  expect(tower.updates).toBe(1);
+
+  await tower.service.remove({ url: macbookUrl });
+  await expect(macbook.service.updateBackend(towerUrl)).rejects.toThrow();
+  expect(tower.updates).toBe(1);
+});
+
 const ownerProfile = async (password: string) => {
   const f = await createLocalFixture();
   const local = await f.login();

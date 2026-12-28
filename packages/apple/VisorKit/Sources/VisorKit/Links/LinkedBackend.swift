@@ -60,6 +60,12 @@ public enum BackendRestart {
     case loading, failed, read
   }
 
+  public struct Update: Decodable, Sendable {
+    let note: String
+    let failed: Bool?
+    let running: Bool
+  }
+
   public enum Boot: Equatable, Sendable {
     case wait, back
     case failed(String)
@@ -70,8 +76,12 @@ public enum BackendRestart {
   public static var readEvery: Duration { .milliseconds(Contract.shared.backendRestart.readEveryMs) }
   public static var statusEvery: Duration { .milliseconds(Contract.shared.backendRestart.statusEveryMs) }
 
-  public static func note(progress: String?, pending: Bool, read: Read, backend: BackendStatus?) -> String {
+  public static func note(
+    progress: String?, pending: Bool, read: Read, backend: BackendStatus?, update: Update? = nil
+  ) -> String {
     if let progress, progress != words.connected || pending { return progress }
+
+    if let update, update.running || update.failed == true { return update.note }
 
     if read == .failed || (read == .read && backend == nil) { return words.notReachable }
 
@@ -81,7 +91,7 @@ public enum BackendRestart {
 
     if backend.restarting { return words.restarting }
 
-    return backend.available ? words.connected : words.unavailable
+    return backend.available ? update?.note ?? words.connected : words.unavailable
   }
 
   public static func skip(_ backend: BackendStatus?) -> String? {

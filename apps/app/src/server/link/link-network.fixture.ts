@@ -59,6 +59,8 @@ export type LinkedNode = {
   relayed?: unknown[];
   reads: number;
   restarts: number;
+  updates: number;
+  leadsUpdate?: boolean;
   received: { input: string; init?: RequestInit }[];
   badge?: Partial<Pick<LinkMember, 'color' | 'icon'>> & { shortName?: string };
 };
@@ -179,6 +181,7 @@ export const linkNetwork = () => {
       rejections: 0,
       writes: 0,
       restarts: 0,
+      updates: 0,
       received: [],
       row: createMemorySecretRows()('link'),
     } as unknown as LinkedNode;
@@ -224,6 +227,13 @@ export const linkNetwork = () => {
 
           return { bootId: `${name}-${node.restarts}`, available: true, restarting: true };
         },
+      },
+      updater: {
+        status: () => ({ state: node.updates ? 'updating' : 'ready' }),
+        update: async () => {
+          node.updates += 1;
+        },
+        leads: () => node.leadsUpdate ?? false,
       },
       own: async () => ({ name, ...node.badge }),
       setInstances: async (members) => {

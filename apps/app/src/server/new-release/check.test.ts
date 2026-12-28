@@ -1,14 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import { fakeInterval } from '~/server/interval.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 
 import { createReleaseCheck, releaseSource } from './check';
-import { homebrewUpgrade } from './homebrew';
 
 const closes: (() => void)[] = [];
 
@@ -19,7 +15,7 @@ afterEach(() => {
 const release = (tag: string, extra = {}) =>
   Response.json({ tag_name: tag, draft: false, prerelease: false, ...extra });
 
-const check = async (version: string, answer: () => Response, command?: string) => {
+const check = async (version: string, answer: () => Response) => {
   const asked: Request[] = [];
   const settings = createMemorySettings(loadConfig({}));
   const github = { answer };
@@ -33,7 +29,7 @@ const check = async (version: string, answer: () => Response, command?: string) 
   const releases = fakeInterval(
     createReleaseCheck(settings, {
       version,
-      command,
+      installed: {},
       after: Promise.resolve(),
       download: Object.assign(download, { preconnect: fetch.preconnect }),
     }),
@@ -147,38 +143,4 @@ test('only a build with a version of its own asks, and never one inside a VM', (
       source(build),
     ),
   ).toEqual([undefined, undefined, undefined, undefined, undefined]);
-});
-
-test('a terminal download from Homebrew names its own cask, and moves what runs to the new one', async () => {
-  const prefix = await mkdtemp(join(tmpdir(), 'visor-homebrew-'));
-  const program = join(prefix, 'lib/visor/bun');
-
-  try {
-    expect(homebrewUpgrade('0.1.0', { program })).toBeUndefined();
-
-    await mkdir(join(prefix, 'Caskroom/visor-cli/0.1.0'), { recursive: true });
-
-    expect(homebrewUpgrade('0.1.0', { program })).toBe(
-      'brew upgrade --cask visor-cli && visor durable start',
-    );
-  } finally {
-    await rm(prefix, { recursive: true, force: true });
-  }
-});
-
-test('the brew command comes only with the app Homebrew installed at this version', async () => {
-  const caskroom = await mkdtemp(join(tmpdir(), 'visor-caskroom-'));
-  const program = '/Applications/Visor.app/Contents/MacOS/bun';
-
-  try {
-    await mkdir(join(caskroom, 'visor/0.1.0'), { recursive: true });
-
-    expect(homebrewUpgrade('0.1.0', { program, caskroom })).toBe('brew upgrade --cask visor');
-    expect(homebrewUpgrade('0.2.0', { program, caskroom })).toBeUndefined();
-    expect(
-      homebrewUpgrade('0.1.0', { program: '/home/owner/.local/share/visor/bun', caskroom }),
-    ).toBeUndefined();
-  } finally {
-    await rm(caskroom, { recursive: true, force: true });
-  }
 });

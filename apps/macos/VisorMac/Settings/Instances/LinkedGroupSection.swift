@@ -9,19 +9,24 @@ struct LinkedGroupSection: View {
     var id: Self { self }
   }
 
+  private static let badge: CGFloat = 30
   @Environment(AppModel.self) private var app
   @Environment(\.windowVisibility) private var window
   let link: LinkView
   @State private var asking: Ask?
   @State private var changing = false
+  @State private var watchedUpdate = false
   @State private var syncing: [LinkView.Sync.Key: Bool] = [:]
 
   private var backends: BackendRestarts { app.group.backends }
+  private var updates: GroupUpdates { app.group.updates }
+  private var watched: [String] { [link.selfURL ?? "", updates.running ? "updating" : ""] }
+  private var busy: Bool { backends.pending || updates.running }
   private var restarting: BackendRestart.Words { BackendRestart.words }
   private var words: Linking.Words { Linking.words }
 
   var body: some View {
-    let notes = backends.notes(for: link.members)
+    let notes = backends.notes(for: link.members, updates: updates.read)
     let restartable = backends.restartable(link.members)
 
     Section {
@@ -37,9 +42,15 @@ struct LinkedGroupSection: View {
 
       LinkInviteRow(title: words.invite, address: link.selfURL ?? "")
 
+      if !updates.unsupported {
+        SettingsAction(title: GroupUpdate.words.all, detail: GroupUpdate.words.about) {
+          UpdateButton(offer: .all)
+        }
+      }
+
       if notes != nil {
         SettingsAction(title: backends.pending ? restarting.restartingAll : restarting.restartAll) {
-          Button("Restart…") { asking = .all }.disabled(backends.pending || !backends.anyAvailable)
+          Button("Restart…") { asking = .all }.disabled(busy || !backends.anyAvailable)
         }
       }
     } header: {
@@ -48,7 +59,9 @@ struct LinkedGroupSection: View {
       Text(words.about)
     }
     .listRowBackground(Palette.panel)
-    .task { await backends.watch(seen: window.seen) }
+    .task(id: watched) { if !updates.running { await backends.watch(seen: window.seen) } }
+    .onChange(of: updates.running, initial: true) { if $1 { watchedUpdate = true } }
+    .task(id: watched) { await updates.watch(seen: window.seen) }
     .confirmationDialog(title, isPresented: $asking.shown(), titleVisibility: .visible, presenting: asking) { ask in
       switch ask {
       case .one(let member): Button(restarting.restartOne) { backends.restart([member.url], last: link.selfURL) }
@@ -88,39 +101,54 @@ struct LinkedGroupSection: View {
   private func row(_ member: LinkMember, note: String?, canRestart: Bool) -> some View {
     let leads = member.url == link.leaderURL
     let here = member.url == link.selfURL
+    let update = updates.read?.machine(member.url)
     let said = [here ? words.here : nil, leads ? words.leads : nil, note].compactMap(\.self)
 
-    return HStack(spacing: Space.md) {
-      InstanceBadge(instance: member, size: 30)
+    return VStack(alignment: .leading, spacing: Space.xs) {
+      HStack(spacing: Space.md) {
+        InstanceBadge(instance: member, size: Self.badge)
 
-      VStack(alignment: .leading, spacing: 2) {
-        Text(member.name).foregroundStyle(Palette.text).lineLimit(1)
-        Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(member.name).foregroundStyle(Palette.text).lineLimit(1)
 
-      Spacer(minLength: Space.md)
-
-      HStack(spacing: Space.xs) {
-        if note != nil {
-          Button(restarting.restartOne) { asking = .one(member) }
-            .disabled(!canRestart)
-            .accessibilityLabel("\(restarting.restartOne) on \(member.name)")
+          Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
+            .monospacedDigit()
+            .fixedSize(horizontal: false, vertical: true)
         }
 
-        if !leads {
-          Button(words.lead) { change(words.leadFailed(member.name)) { try await $0.leadLink(member) } }
+        Spacer(minLength: Space.md)
+
+        if let command = update?.command {
+          Button(GroupUpdate.words.copy) { Clipboard.copy(command) }
+            .buttonStyle(BoardButtonStyle())
+            .fixedSize()
+            .help(command)
+            .accessibilityLabel("\(GroupUpdate.words.copy) for \(member.name)")
         }
 
-        if !leads || link.members.count == 1 {
-          Button(here ? words.leave : words.remove, role: .destructive) {
-            change(here ? words.leaveFailed : words.removeFailed(member.name)) { try await $0.removeFromLink(member) }
+        HStack(spacing: Space.xs) {
+          if note != nil {
+            Button(restarting.restartOne) { asking = .one(member) }
+              .disabled(!canRestart)
+              .accessibilityLabel("\(restarting.restartOne) on \(member.name)")
+          }
+
+          if !leads {
+            Button(words.lead) { change(words.leadFailed(member.name)) { try await $0.leadLink(member) } }
+          }
+
+          if !leads || link.members.count == 1 {
+            Button(here ? words.leave : words.remove, role: .destructive) {
+              change(here ? words.leaveFailed : words.removeFailed(member.name)) { try await $0.removeFromLink(member) }
+            }
           }
         }
+        .buttonStyle(BoardButtonStyle())
+        .disabled(changing || busy)
+        .fixedSize()
       }
-      .buttonStyle(BoardButtonStyle())
-      .disabled(changing || backends.pending)
-      .fixedSize()
+
+      if watchedUpdate { UpdateBar(machine: update).padding(.leading, Self.badge + Space.md) }
     }
     .accessibilityElement(children: .contain)
   }

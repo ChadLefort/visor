@@ -84,7 +84,7 @@ Any device on the network can announce itself under any name, so each row also s
 Linking syncs your name and photo, password, keybindings, Vim mode, theme, Show thinking and instance list. Each instance writes synced themes and sidebar layouts into the `appearance` section of its [`config.json`](/docs/install/data/#settings-in-your-dotfiles). Chats, crons, projects, workflows, models, connectors and the [clone directory](/docs/using/orchestration/#the-clone-directory) are stored on each instance and aren't copied to the others.
 
 :::caution[Link only machines that are yours]
-A linked instance acts as you. On any other instance in the group, it can sign you in without your password, start and continue chats, also in its [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat), start runs and commands, there too, and restart backends. It can also send notifications to your devices and change the settings above, your password included. Link only Visors you run yourself, and treat one linked machine being compromised as all of them being compromised.
+A linked instance acts as you. On any other instance in the group, it can sign you in without your password, start and continue chats, also in its [VMs](/docs/using/vms/#start-a-chat-in-a-vm-from-another-chat), start runs and commands, there too, and restart or update Visor. It can also send notifications to your devices and change the settings above, your password included. Link only Visors you run yourself, and treat one linked machine being compromised as all of them being compromised.
 :::
 
 Linked instances trade settings only while they run the same version of linking. After an update that changes it, each instance reports which one needs updating until all of them run the new version.
@@ -165,6 +165,20 @@ When enabled, peers keep full copies of group todos or Visor calendar events and
 - **Reminders.** Only the leader sends notifications for synced todos and events. If the leader goes offline, peers queue due reminders. They fire them once the leader is back and hands the lead on with **Make it lead**, or if sync is turned off. A queued todo reminder fires only while the todo is open, and an event's only up to 5 minutes past its start. When the original leader recovers, peers drop their queued reminders. A powered-off leader doesn't backfill missed reminders.
 - **Versions.** Peers reject unreadable records from newer Visor versions without blocking older ones, and reject records from newer link protocol versions outright. Keep all instances on the same version.
 - **Linked work.** Moving a synced event updates one-time schedules attached to it across every peer. A todo [started as a workflow](/docs/using/planning/#start-a-todo) syncs across peers, while its staged work stays on the originating instance (linked via an instance chip).
+
+## Update all instances
+
+When a [new version](/docs/settings/settings/#new-versions) is out, press **Update all** in the message about it or in Settings, Instances. The instances update one at a time, and the one you're on goes last. Each row has a bar and says what that instance is doing: waiting, downloading (with a percentage), unpacking, installing or done, or why it couldn't update.
+
+You can close Settings while it runs. The instance you started it from does the work, not the page.
+
+- **One that fails** keeps its old version, and the rest go on.
+- **One that doesn't come back** within 15 minutes ends the update, so the others keep the version that works.
+- **One that is updating its own group** isn't interrupted. It updates itself when it's done with the others.
+- **One that is away** is skipped. Press **Update all** again when it's back.
+- **One you have to update there** says so. That's Visor from a Linux package or a DMG, and any Visor from before 0.3.0, which couldn't do this yet. For a Linux package, **Copy command** copies what to run on that computer.
+
+A linked instance can only tell another to get the latest release. It can't name a version, an address or a command. Every machine asks GitHub itself which release is the latest, and checks what it downloads.
 
 ## Restart backends
 

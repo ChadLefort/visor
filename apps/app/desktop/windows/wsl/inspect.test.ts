@@ -79,7 +79,7 @@ test('a distro that an old WSL cannot start says WSL needs an update', async () 
       args[0] === '--version'
         ? { exitCode: 0, stdout: `WSL version: ${version}`, stderr: '' }
         : { exitCode: -1, stdout: 'Error code: Wsl/Service/E_UNEXPECTED', stderr: '' },
-    hold: () => ({ ended: Promise.resolve(), release: () => {} }),
+    hold: () => ({ ended: Promise.resolve(), tell: () => {}, release: () => {} }),
   });
 
   await expect(inspectDistro(failing('2.4.11.0'), 'Ubuntu')).rejects.toMatchObject({

@@ -110,6 +110,68 @@
         "restarting": true
       },
       "note": "Connected"
+    },
+    {
+      "name": "a connected member says its version",
+      "pending": false,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "update": {
+        "note": "Visor 0.3.0, the latest",
+        "running": false
+      },
+      "note": "Visor 0.3.0, the latest"
+    },
+    {
+      "name": "a member that restarts for an update says how far the update is",
+      "pending": false,
+      "read": "read",
+      "update": {
+        "note": "Restarting",
+        "running": true
+      },
+      "note": "Restarting"
+    },
+    {
+      "name": "a failed update stays, also for a member that is away",
+      "pending": false,
+      "read": "read",
+      "update": {
+        "note": "It didn’t come back",
+        "failed": true,
+        "running": false
+      },
+      "note": "It didn’t come back"
+    },
+    {
+      "name": "a member that is away has no version to say",
+      "pending": false,
+      "read": "read",
+      "update": {
+        "note": "Not reachable",
+        "running": false
+      },
+      "note": "Not reachable"
+    },
+    {
+      "name": "a restart in progress comes before the version",
+      "progress": "Reconnecting",
+      "pending": true,
+      "read": "read",
+      "backend": {
+        "bootId": "boot-1",
+        "available": true,
+        "restarting": false
+      },
+      "update": {
+        "note": "Visor 0.3.0",
+        "running": false
+      },
+      "note": "Reconnecting"
     }
   ],
   "canRestart": [

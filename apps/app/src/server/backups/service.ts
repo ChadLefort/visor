@@ -25,7 +25,7 @@ import type { Pending } from './state';
 type BackupServiceOptions = {
   home: string;
   profile: string;
-  restart?: BackendRestart;
+  restart?: Pick<BackendRestart, 'status' | 'request'>;
   build: () => string | undefined;
 };
 

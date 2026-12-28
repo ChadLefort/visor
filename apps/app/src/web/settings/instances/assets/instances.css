@@ -63,7 +63,16 @@
   gap: var(--space-1);
 }
 
+.settings-member > .update-bar {
+  grid-column: 2 / -1;
+  margin-inline-end: var(--space-2);
+}
+
 @media (--phone) {
+  .settings-member > .update-bar {
+    grid-row: 2;
+  }
+
   .settings-member-actions {
     grid-column: 2 / -1;
     justify-content: flex-start;

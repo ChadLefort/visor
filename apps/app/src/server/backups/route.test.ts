@@ -34,7 +34,11 @@ const countingRestart = (available = true) => {
   return { restart, restarts };
 };
 
-const backupsApi = (home: string, restart: BackendRestart, profile = '.config/visor') => {
+const backupsApi = (
+  home: string,
+  restart: Pick<BackendRestart, 'status' | 'request'>,
+  profile = '.config/visor',
+) => {
   const app = new Hono<ApiEnv>().onError(failure).route(
     '/api',
     createBackupRoutes(

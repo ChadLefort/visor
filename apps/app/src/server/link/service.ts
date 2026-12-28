@@ -785,6 +785,7 @@ export const createLinkService = (options: LinkOptions) => {
       signal?: AbortSignal,
     ) => paneRequest(state, url, operation, body, signal),
     restartBackend: backends.restart,
+    updateBackend: backends.update,
     peerStatus: backends.status,
     backendFor: backends.receive,
     ...group,

@@ -6,9 +6,42 @@ export const NewReleaseSchema = z.object({
   title: z.string(),
   url: WebUrlSchema,
   command: z.optional(z.string()),
+  update: z.optional(z.enum(['one', 'all'])),
 });
 
 export type NewRelease = z.infer<typeof NewReleaseSchema>;
+
+const MachineStateSchema = z.enum(['waiting', 'updating', 'updated', 'failed', 'behind']);
+
+export type MachineState = z.infer<typeof MachineStateSchema>;
+
+export const UpdatesSchema = z.object({
+  running: z.boolean(),
+  machines: z.array(
+    z.object({
+      url: z.string(),
+      state: MachineStateSchema,
+      note: z.string(),
+      progress: z.optional(z.number()),
+      command: z.optional(z.string()),
+    }),
+  ),
+});
+
+export type Updates = z.infer<typeof UpdatesSchema>;
+
+export const UPDATE_WORDS = {
+  one: 'Update',
+  all: 'Update all',
+  running: 'Updating…',
+  about:
+    'Updates each instance to the latest release, one at a time and this one last. Conversations that are running carry on after the restart.',
+  copy: 'Copy command',
+  copied: 'Copied',
+  failed: 'Couldn’t start the update',
+};
+
+export const UPDATE_EVERY_MS = { running: 1000, idle: 15_000 };
 
 export const RELEASE_CHECK = {
   label: 'Say when a new version is out',

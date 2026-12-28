@@ -15,6 +15,7 @@ import { MAX_PHOTO_BYTES } from '~/server/auth/owner-photo';
 import type { SecretRow } from '~/server/database/secret-rows';
 import type { BackendRestart } from '~/server/local-backend/restart';
 import type { SharedNeeds } from '~/server/needs/linked-needs';
+import type { Updater } from '~/server/new-release/updater';
 import type { createSerial } from '~/server/runtime/serialize';
 
 import { FIELDS, mergeShared, nextStamp, parseShared, savedConfig } from './config';
@@ -65,7 +66,8 @@ export type LinkOptions = {
   given?: (() => readonly LinkMember[]) | undefined;
   frameChat: (key: string) => Promise<FrameChat | undefined>;
   records: Partial<Record<RecordKind, RecordStore>>;
-  backendRestart?: BackendRestart;
+  backendRestart?: Pick<BackendRestart, 'status' | 'request'>;
+  updater?: Pick<Updater, 'status' | 'update' | 'leads'>;
   about: () => Promise<{ build?: string; sharing?: string }>;
   fetch?: typeof fetch;
   now?: () => number;

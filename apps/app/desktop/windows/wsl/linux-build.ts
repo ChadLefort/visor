@@ -1,3 +1,4 @@
+import { WINDOWS_BUILDS } from '@visor/shared/build/terminal-package.node';
 import * as z from 'zod/mini';
 
 const VERSION = String.raw`\d+\.\d+\.\d+(?:-[\w.]+)?`;
@@ -15,7 +16,7 @@ export const LINUX_BUILD_FILE = 'linux-build.json';
 
 export type LinuxArch = keyof LinuxBuild['sha256'];
 
-export const BUILDS = '.local/share/visor-windows';
+export const BUILDS = WINDOWS_BUILDS.directory;
 
 const FOLDER = new RegExp(`^(${VERSION})-[0-9a-f]{12}$`);
 

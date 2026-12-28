@@ -89,6 +89,7 @@ import { createMcpRoute } from '~/server/mcp/route';
 import { createMemoryRoutes } from '~/server/memory/route';
 import { createAgentDefinitionRoutes, createModelRoutes } from '~/server/models/route';
 import { createNeedsRoutes } from '~/server/needs/route';
+import { createUpdateRoutes } from '~/server/new-release/route';
 import { createNoticeRoutes } from '~/server/notices/route';
 import { createPiForkRoutes } from '~/server/pi-handoff/route';
 import { createPinRoutes } from '~/server/pins/route';
@@ -309,6 +310,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createFrameOwnerRoutes(app.frame))
     .route('/', createHomepageRoutes(app.homepage))
     .route('/', createLinkRoutes(app.link, app.instances, app.pairing))
+    .route('/', createUpdateRoutes(app.updates))
     .route('/', createSharingRoutes(app.sharing))
     .route('/', createBackupRoutes(app.backups))
     .route('/', createMcpClientRoutes(app.mcpTokens.clients, authRoutes.confirmPassword));

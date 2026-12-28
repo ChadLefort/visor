@@ -281,7 +281,21 @@ Appearance stays local to this instance. Changing a display name doesn't rename 
 
 ## New versions
 
-Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. The web and Mac apps tell you once per version, in a message that stays until you close it. **What's new** in it opens the release notes. After that you find the same in Settings, Advanced, in the Mac app's **About Visor**, and in `visor durable status`, with the `brew` command if you installed Visor with Homebrew. Visor installs nothing by itself.
+Visor asks GitHub for its latest release when it starts and once a day, and says when a newer one is out. The web and Mac apps tell you once per version, in a message that stays until you close it. **What's new** in it opens the release notes, and **Update** installs the new version. If this Visor is linked with others, the button is **Update all** ([update linked instances](/docs/settings/instances/#update-all-instances)). After that you find the same in Settings, Advanced. The Mac app's **About Visor** and `visor durable status` name the new version too. Visor installs nothing until you press the button.
+
+What **Update** does depends on how you installed Visor:
+
+| Installed from                                | What happens                                                                                          |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Homebrew, the Mac app or the terminal version | Visor runs `brew upgrade` for its own cask.                                                           |
+| A `Visor-Terminal` file                       | Visor downloads the new file, checks its SHA-256 and replaces its folder.                             |
+| Windows (WSL)                                 | The Windows app downloads the new version, checks its SHA-256, closes, installs it and opens again.   |
+| A Linux package                               | There's no **Update** button, because installing takes your password. Visor shows the command to run. |
+| The Mac app's DMG, or your own build          | There's no **Update** button. Download the new DMG, or build again.                                   |
+
+Visor downloads and checks the new version while it keeps running. Then it stops the way a restart does, so your conversations carry on afterwards, and starts as the new version. On Windows, the installer still has to get the app itself, about 50 MB, after Visor closed. When something goes wrong on the way, the old version stays and Settings says why.
+
+After an update the Mac app's window is still the old version. Visor asks you to press **Reopen Visor**. Do the same with an open `visor` in a terminal by quitting and starting it.
 
 The request goes to `api.github.com` without a sign-in and says only that it comes from Visor. Like any request, it shows GitHub your IP address. When GitHub doesn't answer, Visor says nothing and asks again the next day.
 

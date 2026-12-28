@@ -1,11 +1,34 @@
-import { RELEASE_CHECK } from '@visor/shared/build/new-release';
+import { RELEASE_CHECK, UPDATE_WORDS } from '@visor/shared/build/new-release';
+import type { NewRelease } from '@visor/shared/build/new-release';
 import type { FC } from 'react';
+import { Button } from 'react-aria-components';
 
 import { useDashboardPart } from '~/web/data/dashboard';
 
 import type { SettingsGroupProps } from '../draft';
 import { turnFailure, useSettingChanges } from '../setting-changes';
 import { SettingSwitch } from '../SettingSwitch';
+import { useTakeUpdate, useUpdates, useWatchedUpdate } from './update-hooks';
+import { UpdateBar } from './UpdateBar';
+
+const TakeUpdate: FC<{ update: NonNullable<NewRelease['update']> }> = ({ update }) => {
+  const { data } = useUpdates();
+  const watched = useWatchedUpdate(data);
+  const takeUpdate = useTakeUpdate();
+  const [own] = update === 'one' ? (data?.machines ?? []) : [];
+
+  return (
+    <>
+      <div className="settings-actions">
+        <Button className="button" isDisabled={data?.running} onPress={() => takeUpdate(update)}>
+          {data?.running ? UPDATE_WORDS.running : UPDATE_WORDS[update]}
+        </Button>
+        <span role="status">{(data?.running || own?.state === 'failed') && own?.note}</span>
+      </div>
+      {watched && <UpdateBar name="Visor" machine={own} />}
+    </>
+  );
+};
 
 const NewReleaseLine: FC = () => {
   const release = useDashboardPart(({ newRelease }) => newRelease).data;
@@ -13,17 +36,20 @@ const NewReleaseLine: FC = () => {
   if (!release) return null;
 
   return (
-    <p className="settings-section-description">
-      {release.title}.{' '}
-      {release.command && (
-        <>
-          Update with <code>{release.command}</code>.{' '}
-        </>
-      )}
-      <a href={release.url} target="_blank" rel="noopener noreferrer">
-        {RELEASE_CHECK.link}
-      </a>
-    </p>
+    <>
+      <p className="settings-section-description">
+        {release.title}.{' '}
+        {release.command && !release.update && (
+          <>
+            Update with <code>{release.command}</code>.{' '}
+          </>
+        )}
+        <a href={release.url} target="_blank" rel="noopener noreferrer">
+          {RELEASE_CHECK.link}
+        </a>
+      </p>
+      {release.update && <TakeUpdate update={release.update} />}
+    </>
   );
 };
 

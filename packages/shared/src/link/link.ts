@@ -1,5 +1,7 @@
 import * as z from 'zod/mini';
 
+import { RELEASE_VERSION } from '../build/build-version';
+import { LINUX_PACKAGES } from '../build/desktop-runtime';
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
 import {
   CHAT_ORIGINS,
@@ -215,6 +217,21 @@ export const LINK_SIGNED_HEADERS = [
   LINK_SIGNATURE_HEADER,
 ];
 
+const versionText = z.string().check(z.regex(RELEASE_VERSION));
+
+// oxlint-disable-next-line visor/comments -- what older instances answer
+/** An instance from before 0.3.0 leaves this out, and can't be told to update. */
+export const OwnUpdateSchema = z.object({
+  state: z.enum(['ready', 'updating', 'by-hand']),
+  to: z.optional(versionText),
+  step: z.optional(z.enum(['checking', 'downloading', 'unpacking', 'installing'])),
+  percent: z.optional(z.int().check(z.minimum(0), z.maximum(100))),
+  package: z.optional(z.enum(LINUX_PACKAGES)),
+  error: z.optional(z.string().check(z.maxLength(1000))),
+});
+
+export type OwnUpdate = z.infer<typeof OwnUpdateSchema>;
+
 export const BackendStatusSchema = z.object({
   bootId: z.string(),
   available: z.boolean(),
@@ -222,6 +239,7 @@ export const BackendStatusSchema = z.object({
   error: z.optional(z.string()),
   build: z.optional(z.string().check(z.maxLength(200))),
   sharing: z.optional(z.string().check(z.maxLength(300))),
+  update: z.catch(z.optional(OwnUpdateSchema), undefined),
 });
 
 export type BackendStatus = z.infer<typeof BackendStatusSchema>;
@@ -251,7 +269,7 @@ export const LinkSyncChoiceSchema = z.object({
 export const LinkRestartSchema = z.object({ url: text, bootId: text });
 
 export const BackendActionSchema = z.object({
-  action: z.enum(['status', 'restart']),
+  action: z.enum(['status', 'restart', 'update']),
   bootId: text,
 });
 

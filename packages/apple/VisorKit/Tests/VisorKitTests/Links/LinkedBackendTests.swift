@@ -10,6 +10,7 @@ private struct RestartCases: Decodable {
     let pending: Bool
     let read: BackendRestart.Read
     let backend: BackendStatus?
+    let update: BackendRestart.Update?
     let note: String
   }
 
@@ -72,7 +73,8 @@ private struct RestartCases: Decodable {
 
   for item in cases.notes {
     let note = BackendRestart.note(
-      progress: item.progress, pending: item.pending, read: item.read, backend: item.backend)
+      progress: item.progress, pending: item.pending, read: item.read, backend: item.backend,
+      update: item.update)
 
     #expect(note == item.note, "\(item.name)")
   }

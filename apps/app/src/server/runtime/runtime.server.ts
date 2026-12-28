@@ -101,6 +101,7 @@ const state = (globalThis.__visorRuntime ??= {
 const listening = () => (state.listening ??= Promise.withResolvers<void>());
 
 const RESTART_SHARING = 'VISOR_RESTART_SHARING';
+const FAILED_UPDATE = 'VISOR_FAILED_UPDATE';
 
 // oxlint-disable-next-line visor/comments -- External pi-coding-agent parses synchronously (~190 ms) on first dynamic import
 // Let the control socket answer and serve the initial page and static assets before starting the
@@ -214,7 +215,7 @@ const backendRestart = createBackendRestart({
     state.restart.replacing = true;
     await closeRuntime();
   },
-  replace: () => {
+  replace: (failedUpdate) => {
     const env = Object.fromEntries(
       Object.entries(process.env).filter(
         (entry): entry is [string, string] => entry[1] !== undefined,
@@ -226,6 +227,8 @@ const backendRestart = createBackendRestart({
     } else {
       delete env[RESTART_SHARING];
     }
+
+    if (failedUpdate) env[FAILED_UPDATE] = failedUpdate;
 
     if (typeof process.execve !== 'function') {
       throw new Error('process.execve is not available in this runtime.');
@@ -320,6 +323,14 @@ const openProfile = async (options?: RuntimeOptions) => {
   return profile;
 };
 
+const takeFromEnvironment = (name: string) => {
+  const value = process.env[name];
+
+  delete process.env[name];
+
+  return value;
+};
+
 const openRuntimeApplication = async (
   { store, auth, settings, configuration: config }: PreparedLocalProfile,
   options: RuntimeOptions | undefined,
@@ -348,7 +359,11 @@ const openRuntimeApplication = async (
     siteHost: () => state.sharing?.siteHost(),
     desk: hostDesk(),
     releases: releaseSource(
-      { build: startupBuild(), inVm: vmFolder() !== undefined },
+      {
+        build: startupBuild(),
+        inVm: vmFolder() !== undefined,
+        failedUpdate: takeFromEnvironment(FAILED_UPDATE),
+      },
       listening().promise,
     ),
     ...(state.backendRoot
@@ -627,9 +642,7 @@ const startControl = async (runtime: Runtime, root: string) => {
 
   state.control = await timeStartupAsync('control files', () => opening);
 
-  const sharing = process.env[RESTART_SHARING];
-
-  delete process.env[RESTART_SHARING];
+  const sharing = takeFromEnvironment(RESTART_SHARING);
 
   if (state.restart.enabled && sharing) {
     await state.sharing.share(parseSharingOptions(JSON.parse(sharing))).catch((error: unknown) => {

@@ -1,4 +1,4 @@
-import { RELEASE_CHECK } from '@visor/shared/build/new-release';
+import { RELEASE_CHECK, UPDATE_WORDS } from '@visor/shared/build/new-release';
 import { persistedStore } from '@visor/ui/state/persisted';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect } from 'react';
@@ -9,6 +9,8 @@ import { useAuthenticated } from '~/web/auth/queries';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { inInstanceFrame } from '~/web/instances/frame';
 
+import { useTakeUpdate } from './update-hooks';
+
 const announced = persistedStore({
   key: 'visor:updates:announced',
   defaults: { url: '' },
@@ -17,20 +19,23 @@ const announced = persistedStore({
 
 const Announcement: FC = () => {
   const release = useDashboardPart(({ newRelease }) => newRelease).data;
+  const takeUpdate = useTakeUpdate();
 
   useEffect(() => {
     if (!release || inInstanceFrame() || announced.getState().url === release.url) return;
 
     announced.setState({ url: release.url });
-    toast.info(release.title, {
-      detail: release.command && `Update with ${release.command}`,
+
+    const { title, url, command, update } = release;
+
+    toast.info(title, {
+      link: { label: RELEASE_CHECK.link, href: url },
       stays: true,
-      action: {
-        label: RELEASE_CHECK.link,
-        onPress: () => window.open(release.url, '_blank', 'noopener,noreferrer'),
-      },
+      ...(update
+        ? { action: { label: UPDATE_WORDS[update], onPress: () => takeUpdate(update) } }
+        : { detail: command && `Update with ${command}` }),
     });
-  }, [release]);
+  }, [release, takeUpdate]);
 
   return null;
 };

@@ -22,6 +22,7 @@ final class LinkedGroup {
   @ObservationIgnored private var loaded: () async -> Void = {}
   @ObservationIgnored private var quieting: [String: Task<Void, Never>] = [:]
   let backends = BackendRestarts()
+  let updates = GroupUpdates()
 
   func follow(_ client: VisorClient, loaded: @escaping () async -> Void) {
     stopAsking()
@@ -43,6 +44,7 @@ final class LinkedGroup {
 
     self.client = client
     backends.follow(client)
+    updates.follow(client)
     nowRead = Resource()
     if let knownNow = nowByOrigin[client.server.origin] { nowRead.set(knownNow) }
     hearAll()
@@ -86,6 +88,7 @@ final class LinkedGroup {
     pendingSessions = [:]
     client = nil
     backends.forget()
+    updates.forget()
     linkRead = Resource()
     nowRead = Resource()
     members = []

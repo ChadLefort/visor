@@ -29,7 +29,7 @@ Open Visor from your app menu. The desktop app signs in automatically with your 
 
 ## Update and uninstall
 
-When a newer version is out, Settings, Advanced says so, with a link to its release notes ([new versions](/docs/settings/settings/#new-versions)). Visor doesn't update itself.
+When a newer version is out, Settings, Advanced says so, with a link to its release notes ([new versions](/docs/settings/settings/#new-versions)). Installing a package takes your password, so Visor shows you the command for your distro and doesn't run it.
 
 Before you install a newer package, choose **Stop Visor's backend** in Settings, Background, which also quits the app. Otherwise the old version's backend keeps running. Then use the same install command.
 

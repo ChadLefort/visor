@@ -25,7 +25,17 @@ export const NATIVE_KEYCHAIN_SERVICE = 'visor.native';
 export const DEFAULT_APPLICATIONS = '/Applications';
 
 export const LINUX_PACKAGE = 'visor-desktop';
+export const LINUX_PACKAGES = ['apt', 'dnf', 'pacman'] as const;
+
+export type LinuxPackage = (typeof LINUX_PACKAGES)[number];
+
 export const LINUX_APP_DIRECTORY = `/opt/${LINUX_PACKAGE}`;
+
+export const linuxPackageName = {
+  deb: (version: string) => `${LINUX_PACKAGE}_${version}_amd64.deb`,
+  rpm: (version: string) => `${LINUX_PACKAGE}-${version}-1.x86_64.rpm`,
+  arch: (version: string) => `${LINUX_PACKAGE}-${version}-1-x86_64.pkg.tar.zst`,
+};
 
 export const PROFILE_DATABASE = 'state.sqlite';
 

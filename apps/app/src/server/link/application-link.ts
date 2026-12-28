@@ -35,6 +35,7 @@ type ApplicationLinkInput = FeatureContext &
     LinkOptions,
     | 'row'
     | 'backendRestart'
+    | 'updater'
     | 'nowItems'
     | 'heardNow'
     | 'vms'
@@ -191,6 +192,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
   const {
     row,
     backendRestart,
+    updater,
     nowItems,
     heardNow,
     vms,
@@ -211,6 +213,7 @@ export const createApplicationLink = (input: ApplicationLinkInput) => {
   const link = createLinkService({
     row,
     backendRestart,
+    updater,
     nowItems,
     heardNow,
     vms,

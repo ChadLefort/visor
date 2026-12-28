@@ -55,7 +55,7 @@ final class BackendRestarts {
 
   func backend(_ url: String) -> BackendStatus? { read.value?.first { $0.url == url }?.backend }
 
-  func notes(for members: [LinkMember]) -> [String: String]? {
+  func notes(for members: [LinkMember], updates: GroupUpdate? = nil) -> [String: String]? {
     guard !unsupported else { return nil }
 
     let state: BackendRestart.Read = read.problem != nil ? .failed : read.value != nil ? .read : .loading
@@ -64,7 +64,9 @@ final class BackendRestarts {
       members.map {
         (
           $0.url,
-          BackendRestart.note(progress: progress[$0.url], pending: pending, read: state, backend: backend($0.url))
+          BackendRestart.note(
+            progress: progress[$0.url], pending: pending, read: state, backend: backend($0.url),
+            update: updates?.note(for: $0.url))
         )
       },
       uniquingKeysWith: { first, _ in first })

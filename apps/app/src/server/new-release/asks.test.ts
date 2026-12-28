@@ -49,6 +49,7 @@ test('a new release reaches the dashboard by itself, asked for once Visor is up'
     modelOptions: createFixtureModels().options,
     releases: {
       version: '0.1.0',
+      installed: { command: (version) => `brew upgrade to ${version}` },
       after: up.promise,
       download: Object.assign(download, { preconnect: fetch.preconnect }),
     },
@@ -64,7 +65,10 @@ test('a new release reaches the dashboard by itself, asked for once Visor is up'
     up.resolve();
     await told.promise;
 
-    expect((await app.sharedDashboard.read()).newRelease?.title).toBe('Version 0.2.0 is out');
+    expect((await app.sharedDashboard.read()).newRelease).toMatchObject({
+      title: 'Version 0.2.0 is out',
+      command: 'brew upgrade to 0.2.0',
+    });
     expect(asked).toBe(1);
   } finally {
     await app.close();

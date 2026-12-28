@@ -73,3 +73,41 @@ test('a drained backend that cannot replace itself exits non-zero instead of lin
   await scheduled[0]();
   expect(exits).toEqual([1]);
 });
+
+test('an update runs between the drain and the new start, which hears when it failed', async () => {
+  const events: string[] = [];
+  const scheduled: (() => Promise<void>)[] = [];
+
+  const update = async (install: () => Promise<void>) => {
+    const restart = createBackendRestart({
+      available: () => true,
+      close: async () => {
+        events.push('closed');
+      },
+      replace: (failure) => {
+        events.push(failure ? `replaced after: ${failure}` : 'replaced');
+      },
+      schedule: (run) => scheduled.push(run),
+    });
+
+    restart.swap(install);
+    expect(restart.status().restarting).toBe(true);
+    expect(() => restart.swap(install)).toThrow('restarting already');
+    await scheduled.pop()?.();
+  };
+
+  await update(async () => {
+    events.push('installed');
+  });
+  await update(async () => {
+    throw new Error('No room on the disk.');
+  });
+
+  expect(events).toEqual([
+    'closed',
+    'installed',
+    'replaced',
+    'closed',
+    'replaced after: No room on the disk.',
+  ]);
+});

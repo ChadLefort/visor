@@ -6,7 +6,14 @@ import type { AppRequests } from './session';
 
 const visorIn = (distro: string) => {
   const ended = Promise.withResolvers<void>();
-  const visor = { stops: 0, fails: false, die: ended.resolve };
+
+  const visor = {
+    stops: 0,
+    fails: false,
+    die: ended.resolve,
+    askToUpdate: () => {},
+    refusals: [] as string[],
+  };
 
   return Object.assign(visor, {
     connection: {
@@ -23,6 +30,14 @@ const visorIn = (distro: string) => {
 
           visor.stops += 1;
         },
+        arch: 'x64',
+        onUpdateAsked: (asked) => {
+          visor.askToUpdate = asked;
+        },
+        updateDownloaded: () => {},
+        refuseUpdate: async (reason) => {
+          visor.refusals.push(reason);
+        },
       },
     } satisfies Connection,
   });
@@ -37,7 +52,14 @@ const running = () => {
   const setups: { entry: SetupEntry; finish: (result: Connection | 'closed') => void }[] = [];
   const windows: AppRequests[] = [];
   const did: string[] = [];
-  const state = { agrees: true, answered: Promise.resolve(), tray: '' };
+
+  const state = {
+    agrees: true,
+    answered: Promise.resolve(),
+    tray: '',
+    newer: true,
+    offline: false,
+  };
 
   const session = createSession({
     openSetup: (entry) => {
@@ -71,6 +93,11 @@ const running = () => {
     reportStopFailure: () => did.push('stop failed'),
     showTray: (shown) => {
       state.tray = shown ? JSON.stringify(shown) : '';
+    },
+    prepareUpdate: async () => {
+      if (state.offline) throw new Error('GitHub didn’t answer.');
+
+      return state.newer ? () => did.push('install') : undefined;
     },
     quit: () => did.push('quit'),
   });
@@ -268,4 +295,68 @@ test('closing the window on another Visor quits', async () => {
   await opened({ kind: 'visor', url: 'https://studio:3142' });
   latest().window.closed();
   expect(did).toEqual(['quit']);
+});
+
+test('an update stops Visor without asking, and quits so it can be replaced', async () => {
+  const { did, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  ubuntu.askToUpdate();
+  await settled();
+  expect(ubuntu.stops).toBe(1);
+  expect(did).toEqual(['close', 'install', 'quit']);
+});
+
+test('an update that cannot be had, or a Visor that will not stop, changes nothing', async () => {
+  const { did, state, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  state.offline = true;
+  ubuntu.askToUpdate();
+  await settled();
+
+  state.offline = false;
+  ubuntu.fails = true;
+  ubuntu.askToUpdate();
+  await settled();
+
+  expect(ubuntu.refusals).toEqual(['GitHub didn’t answer.', 'busy']);
+  expect(did).toEqual([]);
+});
+
+test('asked twice, it updates once, and an open question stops it with a reason', async () => {
+  const { did, state, opened, latest } = running();
+  const ubuntu = visorIn('Ubuntu');
+  const answered = Promise.withResolvers<void>();
+
+  await opened(ubuntu.connection);
+  state.answered = answered.promise;
+  state.agrees = false;
+  latest().window.stop();
+  ubuntu.askToUpdate();
+  ubuntu.askToUpdate();
+  await settled();
+  expect(ubuntu.refusals).toEqual([expect.stringContaining('waiting for an answer')]);
+
+  answered.resolve();
+  await settled();
+  ubuntu.askToUpdate();
+  ubuntu.askToUpdate();
+  await settled();
+  expect(ubuntu.stops).toBe(1);
+  expect(did.filter((step) => step === 'install')).toHaveLength(1);
+});
+
+test('a backend older than this app is started again from this one', async () => {
+  const { did, state, setups, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  state.newer = false;
+  ubuntu.askToUpdate();
+  await settled();
+  expect(did).toEqual(['close']);
+  expect(setups.at(-1)?.entry).toEqual({ kind: 'start' });
 });

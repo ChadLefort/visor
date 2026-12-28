@@ -42,10 +42,13 @@ type BackendNote = {
   pending: boolean;
   read: 'loading' | 'failed' | 'read';
   backend?: Status;
+  update?: { note: string; failed?: boolean; running: boolean };
 };
 
-export const backendNote = ({ progress, pending, read, backend }: BackendNote) => {
+export const backendNote = ({ progress, pending, read, backend, update }: BackendNote) => {
   if (progress && (progress !== WORDS.connected || pending)) return progress;
+
+  if (update?.running || update?.failed) return update.note;
 
   if (read === 'failed' || (read === 'read' && !backend)) return WORDS.notReachable;
 
@@ -55,7 +58,7 @@ export const backendNote = ({ progress, pending, read, backend }: BackendNote) =
 
   if (!backend) return WORDS.checkingConnection;
 
-  return backend.available ? WORDS.connected : WORDS.unavailable;
+  return backend.available ? (update?.note ?? WORDS.connected) : WORDS.unavailable;
 };
 
 export const restartSkip = (backend?: Status | null) => {

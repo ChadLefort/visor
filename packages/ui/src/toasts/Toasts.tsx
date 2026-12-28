@@ -27,7 +27,7 @@ const ICONS: Partial<Record<ToastKind, LucideIcon>> = {
 const ToastItem: FC<{ toast: QueuedToast<ToastView> }> = ({ toast }) => {
   const view = useStore(toastViews, (views) => views[toast.key]) ?? toast.content;
   const Icon = ICONS[view.kind];
-  const { action } = view;
+  const { action, link } = view;
 
   return (
     <Toast
@@ -35,7 +35,7 @@ const ToastItem: FC<{ toast: QueuedToast<ToastView> }> = ({ toast }) => {
       className="toast"
       data-popup
       data-kind={view.kind}
-      data-detail={view.detail ? '' : undefined}
+      data-detail={view.detail || link ? '' : undefined}
       data-toast-key={toast.key}
     >
       <div className="toast-body">
@@ -52,6 +52,11 @@ const ToastItem: FC<{ toast: QueuedToast<ToastView> }> = ({ toast }) => {
             <Text slot="description" elementType="div" className="toast-detail">
               {view.detail}
             </Text>
+          )}
+          {link && (
+            <a className="toast-link" href={link.href} target="_blank" rel="noopener noreferrer">
+              {link.label}
+            </a>
           )}
         </ToastContent>
       </div>

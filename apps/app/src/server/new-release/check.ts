@@ -1,68 +1,56 @@
 import { getLogger } from '@logtape/logtape';
-import { readBoundedJson } from '@visor/shared/bounded-body';
-import { isNewerVersion, RELEASE_VERSION, releaseOf } from '@visor/shared/build/build-version';
+import { isNewerVersion, releaseOf } from '@visor/shared/build/build-version';
+import { readLatestRelease } from '@visor/shared/build/latest-release';
 import type { NewRelease } from '@visor/shared/build/new-release';
-import { GITHUB, LATEST_RELEASE_API } from '@visor/shared/site';
-import * as z from 'zod/mini';
+import { GITHUB } from '@visor/shared/site';
 
 import type { SettingsRepository } from '~/server/settings/repository';
 
-import { homebrewUpgrade } from './homebrew';
+import type { InstalledAs } from './install';
+import { installedAs } from './installed-as';
 
 const logger = getLogger(['visor', 'new-release']);
 
 const DAY_MS = 86_400_000;
-const ANSWER = { limit: 1_000_000, deadline: 10_000 };
-
-const LatestSchema = z.object({
-  tag_name: z.string().check(z.startsWith('v')),
-  draft: z.literal(false),
-  prerelease: z.literal(false),
-});
 
 export type ReleaseSource = {
   version: string;
-  command?: string;
+  installed: InstalledAs;
+  failedUpdate?: string;
   after: Promise<unknown>;
   download: typeof fetch;
 };
 
 export const releaseSource = (
-  { build, inVm }: { build: string | undefined; inVm: boolean },
+  {
+    build,
+    inVm,
+    failedUpdate,
+  }: { build: string | undefined; inVm: boolean; failedUpdate?: string },
   after: Promise<unknown>,
 ): ReleaseSource | undefined => {
   const version = releaseOf(build);
 
   if (!version || inVm) return undefined;
 
-  return { version, command: homebrewUpgrade(version), after, download: fetch };
+  return { version, installed: installedAs(version), failedUpdate, after, download: fetch };
 };
 
-const readLatest = async (download: typeof fetch, closing: AbortSignal) => {
-  const signal = AbortSignal.any([closing, AbortSignal.timeout(ANSWER.deadline)]);
-
-  const response = await download(LATEST_RELEASE_API, {
-    headers: { accept: 'application/vnd.github+json', 'user-agent': 'Visor' },
-    signal,
-  });
-
-  if (!response.ok) return undefined;
-
-  const answer = await readBoundedJson(response.body, { ...ANSWER, signal });
-  const version = LatestSchema.safeParse(answer).data?.tag_name.slice(1);
-
-  return version && RELEASE_VERSION.test(version) ? version : undefined;
-};
-
-const describe = (latest: string, command: string | undefined): NewRelease => ({
+const describe = (
+  latest: string,
+  { command }: InstalledAs,
+  update: NewRelease['update'],
+): NewRelease => ({
   title: `Version ${latest} is out`,
   url: `${GITHUB}/releases/tag/v${latest}`,
-  ...(command ? { command } : {}),
+  ...(command ? { command: command(latest) } : {}),
+  ...(update ? { update } : {}),
 });
 
 export const createReleaseCheck = (
   settings: Pick<SettingsRepository, 'read' | 'watch'>,
   source: ReleaseSource | undefined,
+  offeredUpdate: () => NewRelease['update'] = () => undefined,
 ) => {
   const watchers = new Set<() => void>();
   const closing = new AbortController();
@@ -82,7 +70,7 @@ export const createReleaseCheck = (
     asked = true;
 
     try {
-      latest = (await readLatest(download, closing.signal)) ?? latest;
+      latest = (await readLatestRelease(download, closing.signal)) ?? latest;
       tell();
     } catch (error) {
       logger.debug('GitHub did not say which Visor is the latest: {error}', { error });
@@ -125,8 +113,9 @@ export const createReleaseCheck = (
     },
     current: () =>
       source && wanted && latest && isNewerVersion(latest, source.version)
-        ? describe(latest, source.command)
+        ? describe(latest, source.installed, offeredUpdate())
         : undefined,
+    latest: () => (wanted ? latest : undefined),
     watch: (watcher: () => void) => {
       watchers.add(watcher);
 
