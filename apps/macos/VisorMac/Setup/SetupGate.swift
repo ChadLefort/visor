@@ -15,6 +15,7 @@ struct RerunSetup {
 
 extension EnvironmentValues {
   @Entry var rerunSetup: RerunSetup?
+  @Entry var setupFinished = false
 }
 
 private struct SetupGate: ViewModifier {
@@ -34,6 +35,7 @@ private struct SetupGate: ViewModifier {
     }
     .animation(.smooth(duration: 0.3), value: snapshot.map(shown))
     .environment(\.rerunSetup, RerunSetup { await rerun() })
+    .environment(\.setupFinished, snapshot.map { !shown($0) } ?? false)
     .task(id: app.server?.origin) { snapshot = try? await app.queries.fetch(SettingsService.snapshot) }
   }
 

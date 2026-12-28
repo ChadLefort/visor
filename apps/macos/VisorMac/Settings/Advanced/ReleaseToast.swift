@@ -11,6 +11,7 @@ struct ReleaseToast: View {
   @Environment(AppModel.self) private var app
   @Environment(SettingsModel.self) private var settings
   @Environment(\.openURL) private var openURL
+  @Environment(\.setupFinished) private var setupFinished
   @Environment(\.accessibilityReduceMotion) private var still
   @AppStorage("announcedRelease") private var announced = ""
   @State private var shown: Message?
@@ -48,7 +49,7 @@ struct ReleaseToast: View {
       }
     }
     .animation(still ? nil : DeskMotion.enter, value: shown)
-    .onChange(of: app.dashboard?.newRelease, initial: true) { _, release in announce(release) }
+    .onChange(of: setupFinished ? app.dashboard?.newRelease : nil, initial: true) { _, release in announce(release) }
     .task(id: app.group.updates.running) { if app.group.updates.running { await app.group.updates.watch() } }
     .onChange(of: app.group.updates.outcome) { if let summary = $1 { finish(summary) } }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
