@@ -47,6 +47,31 @@ const open = async () => {
 
 const slow = { name: 'run_script', arguments: { count: 1 } };
 
+const post = (url: URL, token: string, method: string, params: object, name?: string) =>
+  fetch(url, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      'mcp-protocol-version': '2026-07-28',
+      'mcp-method': method,
+      ...(name ? { 'mcp-name': name } : {}),
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method,
+      params: {
+        ...params,
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+          'io.modelcontextprotocol/clientCapabilities': {},
+        },
+      },
+    }),
+  });
+
 it('tells a client without tasks that a slow call is still running, then answers it', async () => {
   const { url, token, calls } = await open();
   const client = await connect(url, token);
@@ -64,29 +89,7 @@ it('tells a client without tasks that a slow call is still running, then answers
 it('starts to answer a slow call before the tool is done, whatever the client asked for', async () => {
   const { url, token, calls } = await open();
 
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json',
-      accept: 'application/json, text/event-stream',
-      'mcp-protocol-version': '2026-07-28',
-      'mcp-method': 'tools/call',
-      'mcp-name': slow.name,
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: {
-        ...slow,
-        _meta: {
-          'io.modelcontextprotocol/protocolVersion': '2026-07-28',
-          'io.modelcontextprotocol/clientCapabilities': {},
-        },
-      },
-    }),
-  });
+  const response = await post(url, token, 'tools/call', slow, slow.name);
 
   expect(response.status).toBe(200);
 
@@ -94,6 +97,14 @@ it('starts to answer a slow call before the tool is done, whatever the client as
   calls[0]?.settle('done');
 
   expect(await response.text()).toContain('done');
+});
+
+it('refuses a client without tasks one with the status the spec gives that error', async () => {
+  const { url, token } = await open();
+  const response = await post(url, token, 'tasks/get', { taskId: 'task-1' }, 'task-1');
+
+  expect(response.status).toBe(400);
+  expect(await response.json()).toMatchObject({ error: { code: -32_021 } });
 });
 
 it('hands a client that takes tasks one for a slow call only, and its result once it is done', async () => {
@@ -149,4 +160,23 @@ it('stops the call when its task is cancelled, and lets no other caller reach th
 
   expect(calls[0]?.signal.aborted).toBe(true);
   expect((await tasks.get(taskId)).status).toBe('cancelled');
+});
+
+it("stops a removed client's calls and tasks, and leaves another's alone", async () => {
+  const { app, url, token, calls, taskClient } = await open();
+  const other = await app.tokens.clients.create({ name: 'Codex', tier: 'automation' });
+  const waiting = await post(url, token, 'tools/call', slow, slow.name);
+
+  await eventually(() => calls.length === 1);
+
+  const task = await (await taskClient(token)).callTool(slow);
+
+  expect(task.kind).toBe('task');
+
+  await (await taskClient(other.token)).callTool(slow);
+  await app.tokens.clients.revoke('Claude Code');
+  await eventually(() => Boolean(calls[0]?.signal.aborted));
+
+  expect(calls.map(({ signal }) => signal.aborted)).toEqual([true, true, false]);
+  expect(await waiting.text()).not.toContain('result');
 });

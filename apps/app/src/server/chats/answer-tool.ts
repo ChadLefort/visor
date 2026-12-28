@@ -2,7 +2,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 import type { Context } from '@earendil-works/chord/context';
 import { defineExtension, defineTool } from '@earendil-works/pi-durable';
-import type { ToolExecutionApi } from '@earendil-works/pi-durable';
+import type { ConversationId, ToolExecutionApi } from '@earendil-works/pi-durable';
 import { bool, obj, opt, str } from '@earendil-works/pi-schema';
 import { MCP_CALL_MINUTES } from '@visor/shared/tools/agent-mcp';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
@@ -15,6 +15,7 @@ import type { ChatTurnReader, IdleChatWait } from './read-turn';
 import { RemoteChatsDoc } from './remote-chats';
 import { reportOf } from './report-text';
 import { turnFinished } from './turn';
+import type { ChatTurn } from './turn';
 
 const WAIT_MINUTES = MCP_CALL_MINUTES - 1;
 
@@ -26,13 +27,35 @@ export type AnswerOptions = {
   waitForIdle: IdleChatWait;
 };
 
-const unknownChat = async (key: string, api: ToolExecutionApi, context: Context) => {
-  const remote = await api.snapshot(RemoteChatsDoc, api.conversationId, context);
+const unknownChat = async (
+  key: string,
+  { api, owner }: { api: ToolExecutionApi; owner: ConversationId },
+  context: Context,
+) => {
+  const remote = await api.snapshot(RemoteChatsDoc, owner, context);
   const there = remote?.chats.find((chat) => chat.key === key);
 
   return there
-    ? `That chat is on ${there.name}, so its answer comes to this conversation as a report instead.`
+    ? `That chat is on ${there.name}. Its answer comes to this conversation in Visor as a report, where the owner can read it.`
     : `There's no chat ${key}. Its key is in the result that started it, like chat-…`;
+};
+
+const answerOf = (turn: ChatTurn) => {
+  const report = reportOf({ ...turn, asks: [] });
+
+  if (!turn.failed) return textOutput(report);
+
+  throw new Error(
+    turn.note
+      ? report
+      : [
+          'Its last turn failed, so it has no answer.',
+          turn.failure,
+          'The owner can try again in Visor.',
+        ]
+          .filter(Boolean)
+          .join(' '),
+  );
 };
 
 const answerTool = ({ find, readTurn, waitForIdle }: AnswerOptions) =>
@@ -49,18 +72,24 @@ const answerTool = ({ find, readTurn, waitForIdle }: AnswerOptions) =>
     execute: async ({ chat, wait = true }, api, context) => {
       await requirePersonal(api, api.conversationId, 'Reading other chats', context);
 
-      const { item } = await readOwnedItem(api, api.conversationId, context);
+      const { owner, item } = await readOwnedItem(api, api.conversationId, context);
 
       if (item?.key === chat) throw new Error("That's this conversation.");
 
-      if (!(await find(chat, context))) throw new Error(await unknownChat(chat, api, context));
+      if (!(await find(chat, context))) {
+        throw new Error(await unknownChat(chat, { api, owner }, context));
+      }
 
       const until = Date.now() + (wait ? WAIT_MINUTES * 60_000 : 0);
 
       for (;;) {
         const turn = await readTurn(chat);
 
-        if (turnFinished(turn)) return textOutput(reportOf(turn));
+        if (turn.note || turnFinished(turn)) return answerOf(turn);
+
+        if (turn.status !== 'running' && !turn.messages.length) {
+          return textOutput(`Nothing was asked in ${chat}, so it has no answer.`);
+        }
 
         const left = until - Date.now();
 

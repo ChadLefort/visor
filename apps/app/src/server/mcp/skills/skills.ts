@@ -35,8 +35,6 @@ export const loadToolSkills = async () => {
       offered.some(({ name, annotations }) => tools.includes(name) && !annotations.readOnlyHint),
     );
 
-    if (!served.length) return undefined;
-
     const at = (uri: string) => served.find(({ entry }) => entry.uri === uri);
 
     return {

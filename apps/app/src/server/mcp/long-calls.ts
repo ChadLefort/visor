@@ -67,15 +67,20 @@ export const createLongCalls = (
   return {
     extension,
     close: () => store.close(),
-    run: async (ctx: ServerContext, call: (signal: AbortSignal) => Promise<CallToolResult>) => {
+    run: async (
+      ctx: ServerContext,
+      ended: AbortSignal,
+      call: (signal: AbortSignal) => Promise<CallToolResult>,
+    ) => {
       const { signal } = ctx.mcpReq;
       const controller = new AbortController();
       const stop = () => controller.abort();
 
-      signal.addEventListener('abort', stop, { once: true });
+      if (signal.aborted) stop();
+      else signal.addEventListener('abort', stop, { once: true });
 
       const late = Promise.withResolvers<undefined>();
-      const running = call(controller.signal);
+      const running = call(AbortSignal.any([controller.signal, ended]));
       const progress = reportProgress(ctx, progressMs);
 
       const deadline = declaresTasksExtension(ctx)
@@ -83,7 +88,18 @@ export const createLongCalls = (
         : undefined;
 
       try {
-        return (await Promise.race([running, late.promise])) ?? (await asTask(ctx, running, stop));
+        const result = await Promise.race([running, late.promise]);
+
+        if (result || signal.aborted) return result ?? (await running);
+
+        signal.removeEventListener('abort', stop);
+
+        return await asTask(ctx, running, stop);
+      } catch (error) {
+        stop();
+        running.catch(() => undefined);
+
+        throw error;
       } finally {
         clearInterval(progress);
         clearTimeout(deadline);

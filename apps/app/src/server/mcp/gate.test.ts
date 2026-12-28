@@ -114,6 +114,21 @@ it('stops a call that hangs, and one whose client went away, and says so', async
   expect(calls).toHaveLength(1);
 });
 
+it('never starts a call that was cancelled while it waited its turn', async () => {
+  const { calls, run } = open();
+  const gone = new AbortController();
+  const first = run('screen', true);
+  const second = run('connected_tab', true, gone.signal);
+
+  await eventually(() => calls.length === 1);
+  gone.abort();
+  calls[0]?.settle('clicked');
+
+  expect(await first).toMatchObject({ isError: false });
+  expect(await second).toMatchObject({ isError: true });
+  expect(calls.map(({ name }) => name)).toEqual(['screen']);
+});
+
 it("refuses a chat token's call once its Antigravity turn has ended", async () => {
   const { calls, run, end } = open();
 

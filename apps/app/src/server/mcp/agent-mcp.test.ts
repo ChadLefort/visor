@@ -236,6 +236,9 @@ it('tells a listening client that its tools changed, and promises a 2025 one not
   const legacy = await connect(url, token, { versionNegotiation: { mode: 'legacy' } });
 
   expect(legacy.getServerCapabilities()?.tools).toEqual({ listChanged: false });
+  expect(Object.keys(legacy.getServerCapabilities()?.extensions ?? {})).toEqual([
+    'io.modelcontextprotocol/skills',
+  ]);
 });
 
 it('answers tools/list for a token with no tools', async () => {

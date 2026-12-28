@@ -15,6 +15,10 @@ type Dependencies = {
   owner?: OwnerPrincipal;
 };
 
+const KEY_PREFIX = 'mcp-';
+
+export const isMcpClientChat = (key: string) => key.startsWith(KEY_PREFIX);
+
 export const createMcpChats =
   ({ engine, harness, clients, owner }: Dependencies) =>
   async (identity: McpIdentity): Promise<ConversationId> => {
@@ -27,7 +31,7 @@ export const createMcpChats =
 
     if (!owner) throw new Error('Sign in to Visor to use its tools.');
 
-    const key = `mcp-${id}`;
+    const key = `${KEY_PREFIX}${id}`;
 
     await engine().admit(
       { key, source: 'local', kind: 'chat', summary: name, description: '', quiet: true },

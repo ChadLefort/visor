@@ -613,6 +613,7 @@ export const createApiHandler = (app: Application, config: Config, auth: Profile
 
   const stopHearing = auth.onPasswordChanged(() => {
     app.sites.endSessions();
+    app.endRemovedMcpClients();
     app.push.forgetDevices().catch((error: unknown) => {
       logger.error('The devices that get notifications could not be forgotten: {error}', { error });
     });

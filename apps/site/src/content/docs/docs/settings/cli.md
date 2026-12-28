@@ -220,7 +220,7 @@ visor mcp token revoke "My script"
 visor mcp status
 ```
 
-- **`connect`.** Makes a client named for the agent and writes that agent's entry for Visor's endpoint, with the client's token in the `Authorization` header. Claude Code is added through `claude mcp add` at user scope, so the token is briefly visible to other local users in the process list. Codex gets a `[mcp_servers.visor]` table in `config.toml` and Pi a `visor` entry in `mcp.json`, with everything else in those files kept. Connecting again replaces the entry and the token.
+- **`connect`.** Makes a client named for the agent and writes that agent's entry for Visor's endpoint, with the client's token in the `Authorization` header. Claude Code is added through `claude mcp add` at user scope, so the token is briefly visible to other local users in the process list. Codex gets a `[mcp_servers.visor]` table in `config.toml` and Pi a `visor` entry in `mcp.json`, with everything else in those files kept. Connecting again replaces the entry and the token, and keeps the client's tier unless you pass `--tier`.
 - **`token`.** `create` prints a token once for an agent you set up yourself. `--tier` is `read`, `act` (the default) or `automation`. `revoke` stops a client's token at once. `--json` prints one line of JSON.
 - **`status`.** Shows the endpoint, whether it answers, and the clients. With a client's token in `VISOR_MCP_TOKEN`, it also says whether Visor takes that token and how many tools it gets.
 

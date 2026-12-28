@@ -8,7 +8,7 @@ import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/provid
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createChatSearch } from '~/server/conversations/search';
+import { createChatFinder, createChatSearch } from '~/server/conversations/search';
 import { MemoryDoc } from '~/server/memory/documents';
 import { parseMemoryChange } from '~/server/memory/files';
 import type { Application } from '~/server/runtime/application';
@@ -225,6 +225,14 @@ test('a project keeps its own memory, which a switch turns off and a review flag
 
   expect(found.length).toBeGreaterThan(0);
   expect(found.map((match) => match.key)).not.toContain(key);
+
+  const isFound = createChatFinder(
+    () => app.harness,
+    () => app.root,
+  );
+
+  expect(await isFound(found[0]?.key ?? '', BACKGROUND_CONTEXT)).toBe(true);
+  expect(await isFound(key, BACKGROUND_CONTEXT)).toBe(false);
 
   const marked = await ask('What now?', root);
 

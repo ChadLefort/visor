@@ -7,6 +7,7 @@ import type {
   ToolAnnotations,
 } from '@modelcontextprotocol/server';
 import { AGENT_MCP_SERVER } from '@visor/shared/tools/agent-mcp';
+import type { McpClient } from '@visor/shared/tools/agent-mcp';
 import * as z from 'zod/mini';
 
 import { startupBuild } from '~/server/runtime/startup-timing';
@@ -83,6 +84,8 @@ const unchecked = (schema: JsonSchemaType): StandardSchemaWithJSON<JsonObject> =
   },
 });
 
+type Caller = { identity: McpIdentity; ended: AbortSignal };
+
 type Serving = {
   McpServer: McpServerModule['McpServer'];
   calls: LongCalls;
@@ -92,11 +95,12 @@ type Serving = {
 
 const buildServer = async (
   { McpServer, calls, skillsFor, session }: Serving,
-  identity: McpIdentity,
+  { identity, ended }: Caller,
   era: 'legacy' | 'modern',
 ) => {
   const tools = await session.tools(identity);
-  const skills = identity.kind === 'client' ? skillsFor(tools) : undefined;
+  const acts = identity.kind === 'client' && identity.tier !== 'read';
+  const skills = acts ? skillsFor(tools) : undefined;
   // oxlint-disable-next-line visor/comments -- the 2025 protocol sends list changes only on a GET stream
   const listChanged = era === 'modern';
 
@@ -106,7 +110,10 @@ const buildServer = async (
       instructions: instructionsFor(identity, skills?.uris ?? []),
       cacheHints: { 'tools/list': { ttlMs: 60_000, cacheScope: 'private' } },
       capabilities: { tools: { listChanged }, ...(skills ? { resources: { listChanged } } : {}) },
-      extensions: [calls.extension, ...(skills ? [skills.extension] : [])],
+      extensions: [
+        ...(era === 'modern' ? [calls.extension] : []),
+        ...(skills ? [skills.extension] : []),
+      ],
     },
   );
 
@@ -120,7 +127,7 @@ const buildServer = async (
         annotations: { title: tool.title, ...tool.annotations },
       },
       (args, ctx) =>
-        calls.run(ctx, async (signal) => {
+        calls.run(ctx, ended, async (signal) => {
           const { content, isError } = await tool.run(args, signal);
 
           return { content, ...(isError ? { isError } : {}) };
@@ -139,31 +146,59 @@ const callerId = (identity: McpIdentity) =>
 
 const createServing = async (
   session: McpSession,
-  identityOf: (authInfo: AuthInfo | undefined) => McpIdentity | undefined,
+  callerOf: (authInfo: AuthInfo | undefined) => Caller | undefined,
   timing: LongCallTiming | undefined,
 ) => {
   const { server: sdk, tasks, skillsFor } = await loadMcpServer();
   const calls = createLongCalls(tasks, timing);
   const serving = { McpServer: sdk.McpServer, calls, skillsFor, session };
 
-  const handler = sdk.createMcpHandler(
-    ({ authInfo, era }) => {
-      const identity = identityOf(authInfo);
+  const bus = new sdk.InMemoryServerEventBus();
 
-      if (!identity) throw new Error('This MCP request came without its caller.');
+  const handlerIn = (responseMode: 'auto' | 'sse') =>
+    sdk.createMcpHandler(
+      ({ authInfo, era }) => {
+        const caller = callerOf(authInfo);
 
-      return buildServer(serving, identity, era);
+        if (!caller) throw new Error('This MCP request came without its caller.');
+
+        return buildServer(serving, caller, era);
+      },
+      { bus, responseMode },
+    );
+
+  // oxlint-disable-next-line visor/comments -- Claude Code gives an HTTP server 60 seconds to start responding
+  const toolCalls = handlerIn('sse');
+  // oxlint-disable-next-line visor/comments -- the SDK can't set an error's HTTP status once its stream is open
+  const others = handlerIn('auto');
+
+  return {
+    notify: others.notify,
+    fetch: (request: Request, authInfo: AuthInfo) =>
+      (request.headers.get('mcp-method') === 'tools/call' ? toolCalls : others).fetch(request, {
+        authInfo,
+      }),
+    close: async () => {
+      calls.close();
+      await Promise.all([toolCalls.close(), others.close()]);
     },
-    // oxlint-disable-next-line visor/comments -- Claude Code gives an HTTP server 60 seconds to start responding
-    { responseMode: 'sse' },
-  );
-
-  return { handler, calls };
+  };
 };
 
 export const createAgentMcp = (session: McpSession, timing?: LongCallTiming) => {
   let servingPromise: ReturnType<typeof createServing> | undefined;
-  const callers = new WeakMap<AuthInfo, McpIdentity>();
+  const callers = new WeakMap<AuthInfo, Caller>();
+  const live = new Map<string, AbortController>();
+
+  const endingOf = (identity: McpIdentity) => {
+    const ending =
+      (identity.kind === 'client' ? live.get(identity.client.id) : undefined) ??
+      new AbortController();
+
+    if (identity.kind === 'client') live.set(identity.client.id, ending);
+
+    return ending.signal;
+  };
 
   const getServing = () =>
     (servingPromise ??= createServing(
@@ -179,26 +214,36 @@ export const createAgentMcp = (session: McpSession, timing?: LongCallTiming) => 
     close: async () => {
       if (!servingPromise) return;
 
-      const { handler, calls } = await servingPromise;
-
-      calls.close();
-      await handler.close();
+      await (await servingPromise).close();
     },
     toolsChanged: async () => {
       if (!servingPromise) return;
 
-      const { notify } = (await servingPromise).handler;
+      const { notify } = await servingPromise;
 
       notify.toolsChanged();
       notify.resourcesChanged();
     },
+    keepClients: (clients: readonly Pick<McpClient, 'id'>[]) => {
+      const kept = new Set(clients.map(({ id }) => id));
+
+      for (const [id, ending] of live) {
+        if (kept.has(id)) continue;
+
+        live.delete(id);
+        ending.abort();
+      }
+    },
     fetch: async (request: Request, identity: McpIdentity) => {
+      const ended = endingOf(identity);
       // The token stays behind: the handlers need who it named, never the secret.
       const authInfo = { token: '', clientId: callerId(identity), scopes: [] };
 
-      callers.set(authInfo, identity);
+      callers.set(authInfo, { identity, ended });
 
-      return (await getServing()).handler.fetch(request, { authInfo });
+      const signal = AbortSignal.any([request.signal, ended]);
+
+      return (await getServing()).fetch(new Request(request, { signal }), authInfo);
     },
   };
 };

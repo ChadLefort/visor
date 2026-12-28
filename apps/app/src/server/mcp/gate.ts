@@ -245,8 +245,13 @@ export const createMcpGate = ({
       const ended = AbortSignal.any([signal, timeout]);
       const call = { name: tool.name, args };
 
-      const run = () =>
-        running ? underTurn(harness(), running, call, ended) : asTask(harness(), chat, call, ended);
+      const run = async () => {
+        ended.throwIfAborted();
+
+        return running
+          ? underTurn(harness(), running, call, ended)
+          : asTask(harness(), chat, call, ended);
+      };
 
       try {
         // Pi Durable runs a model's sequential calls one at a time, but a nested call at once.

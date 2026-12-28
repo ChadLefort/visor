@@ -422,8 +422,11 @@ export const createToolRegistry = async (
     extensions,
     enabledTools: () => enabledTools(extensions, disabledTools),
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
-      disabledTools = settings.disabledTools;
-      reinstall();
+      if (!Bun.deepEquals(settings.disabledTools, disabledTools)) {
+        disabledTools = settings.disabledTools;
+        reinstall();
+      }
+
       void mcp.sync(settings.disabledMcpServers);
     },
     applyLink: (next: boolean) => {

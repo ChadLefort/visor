@@ -30,7 +30,7 @@ export const createChatTurnReader =
         messages: (await readTranscript(tx, conversation.id)).messages.filter(
           (message) => !message.shell,
         ),
-        ...(failure ? { failed: true as const } : {}),
+        ...(failure ? { failed: true as const, failure: failure.message } : {}),
         ...(waits ? { waits } : {}),
       };
     }, context);

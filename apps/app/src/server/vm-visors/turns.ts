@@ -64,7 +64,7 @@ export const createVmTurns = ({ list, guests, starts, news, forward }: Options) 
       heard: ticket.heard ?? [],
       asks: ticket.asks ?? [],
       messages: messages.filter((message) => !message.shell),
-      ...(ticket.failure ? { failed: true as const } : {}),
+      ...(ticket.failure ? { failed: true as const, failure: ticket.failure.message } : {}),
       ...(waits ? { waits } : {}),
     };
   };

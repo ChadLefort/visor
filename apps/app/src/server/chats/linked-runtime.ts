@@ -17,7 +17,7 @@ import { createTargets } from '~/server/chats/linked-targets';
 import type { InstancesFor } from '~/server/chats/linked-targets';
 import { checkoutFor } from '~/server/chats/projects';
 import { idleChatWait } from '~/server/chats/read-turn';
-import type { ChatTurnReader } from '~/server/chats/read-turn';
+import type { ChatTurnReader, IdleChatWait } from '~/server/chats/read-turn';
 import { createRemoteChats } from '~/server/chats/remote-chats';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import { createVmChatFor } from '~/server/chats/vm-chats';
@@ -38,21 +38,30 @@ type LinkedChatDependencies = FeatureContext & {
   vmVisors: () => VmVisors;
 };
 
+export const createChatTurns = (
+  late: Pick<LinkedChatDependencies, 'engine' | 'harness' | 'vmVisors'>,
+  readTurn: ChatTurnReader,
+) => {
+  const vmVisors = () => late.vmVisors();
+  const idleHere = idleChatWait(late);
+
+  return {
+    readTurn: async (chat: string, known?: string) =>
+      (await vmVisors().holds(chat)) ? vmVisors().linked.readTurn(chat, known) : readTurn(chat),
+    waitForIdle: async (...wait: Parameters<IdleChatWait>) =>
+      ((await vmVisors().holds(wait[0])) ? vmVisors().linked.waitForIdle : idleHere)(...wait),
+  };
+};
+
 const createLinkedReports = (
   late: LinkedChatDependencies,
   route: InstanceRoute,
   readTurn: ChatTurnReader,
 ) => {
   const vmVisors = () => late.vmVisors();
-  const idleHere = idleChatWait(late);
 
   const linkedReportTask = createLinkedReportTask({
-    readTurn: async (chat, known) =>
-      (await vmVisors().holds(chat)) ? vmVisors().linked.readTurn(chat, known) : readTurn(chat),
-    waitForIdle: async (chat, ms, context) =>
-      (await vmVisors().holds(chat))
-        ? vmVisors().linked.waitForIdle(chat, ms, context)
-        : idleHere(chat, ms, context),
+    ...createChatTurns(late, readTurn),
     isVmGone: (vm) => vmVisors().linked.vms.isGone(vm),
     isVmMissing: (vm, readsAgain) => {
       const { isMissing, isStillMissing } = vmVisors().linked.vms;

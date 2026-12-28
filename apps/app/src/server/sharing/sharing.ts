@@ -143,6 +143,9 @@ const requestHeaders = [
   IMAGE_REFS_HEADER.toLowerCase(),
 ];
 
+// oxlint-disable-next-line visor/comments -- MCP 2026-07-28 refuses a request without these with a 400
+const mcpHeaders = ['mcp-protocol-version', 'mcp-method', 'mcp-name'];
+
 const frameHeaders = [FRAME_APP_HEADER, FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER, FRAME_CA_HEADER];
 
 const AUTH_COOKIE = `${AUTH_COOKIE_PREFIX}.`;
@@ -265,7 +268,7 @@ const upstreamHeaders = (request: Request, url: URL, privateOrigin: string, clie
     }
   }
 
-  for (const name of keyed ? ['authorization', ...LINK_SIGNED_HEADERS] : []) {
+  for (const name of keyed ? ['authorization', ...LINK_SIGNED_HEADERS, ...mcpHeaders] : []) {
     const value = request.headers.get(name);
 
     if (value !== null) headers.set(name, value);

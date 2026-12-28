@@ -18,6 +18,8 @@ description: Start a chat in Visor, keep the user's crons and run their scripts 
 3. When you need its answer, call `chat_answer` with that key. It waits for the chat to finish. If it says the chat is still working, call it again.
 4. When the answer says the chat waits for the owner, tell the user what it asked. They answer it in Visor.
 
+`chat_answer` can't read a chat you started on another of the user's machines with `instance`. Its answer goes to the user in Visor as a report, so point them there.
+
 If nobody needs the answer now, say it has started and stop there. The key still works later, and `search_chats` finds one you lost.
 
 ## Keep a cron

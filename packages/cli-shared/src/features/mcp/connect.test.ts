@@ -194,3 +194,15 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
   );
   expect(await readFile(real, 'utf8')).toBe('{ not json');
 });
+
+it('keeps the tier a harness was given when it connects again, unless told another', async () => {
+  const { run, tiers } = fakeBackend();
+  const connect = (tier?: string) => connectHarness('codex', tier, { backend: run });
+
+  await connect('automation');
+  await connect();
+  expect(tiers.get('Codex')).toBe('automation');
+
+  await connect('read');
+  expect(tiers.get('Codex')).toBe('read');
+});

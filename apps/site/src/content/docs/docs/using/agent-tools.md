@@ -184,7 +184,7 @@ Visor serves its tools over MCP at `http://127.0.0.1:<port>/api/mcp`, for both t
 
 Claude Code, Codex, Pi and other agents can use Visor's tools. Each one you let in is an **MCP client** with a name, a token of its own, and a tier.
 
-- **In Settings.** Open **Settings, Tools, skills and MCP**. In the Mac app, press **Add a client…** on the **Clients** tab. In the web app, go to **MCP clients** on the **MCP** tab. Name the client, pick its tier under **Access**, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** asks you to confirm, then stops the client's token at once.
+- **In Settings.** Open **Settings, Tools, skills and MCP**. In the Mac app, press **Add a client…** on the **Clients** tab. In the web app, go to **MCP clients** on the **MCP** tab. Name the client, pick its tier under **Access**, type your current password and choose **Create token**. A token works without signing in, so being signed in alone can't make one, and with no password set only the terminal can. Copy the token then: Visor keeps only its SHA-256 hash and never shows it again. **Remove** asks you to confirm, then stops the client's token and anything it still has running at once.
 - **From a terminal.** `visor mcp connect claude`, `visor mcp connect codex` or `visor mcp connect pi` makes the client and writes that agent's entry for you. See [the CLI's MCP commands](/docs/settings/cli/#mcp-clients).
 
 The tier decides which tools a client is given:
@@ -207,13 +207,13 @@ An Antigravity turn gets a token that works only in its own chat and only while 
 
 A slow call, such as a long script, tells the agent it is still running so the agent doesn't give up on it. An agent that supports [MCP tasks](https://modelcontextprotocol.io/extensions/tasks/overview) gets a task after 10 seconds and can carry on with other work until the result is ready. A call that runs longer than 10 minutes is stopped and reported as failed.
 
-An agent that starts a chat with `hand_off` gets its key, and `chat_answer` with that key waits for the chat and returns its answer. It reads the chats your crons ran too. After 9 minutes it says the chat is still working, and the agent can ask again. A chat started on a linked instance answers in the client's chat in Visor instead.
+An agent that starts a chat with `hand_off` gets its key, and `chat_answer` with that key waits for the chat and returns its answer. It reads the chats your crons ran too. After 9 minutes it says the chat is still working, and the agent can ask again. If the chat's last turn failed, or its VM is stopped, it says that instead. A chat started on a linked instance answers in the client's chat in Visor instead.
 
 One client can make 300 calls a minute. Past that, Visor refuses its calls and says to wait.
 
 ### Guides for the agent
 
-Visor also gives a client short guides to its tools as [MCP skills](https://modelcontextprotocol.io/extensions/skills/overview), which the agent loads only when it needs one. `screens` covers working on a web page, a device or a connected tab, and comes with the `act` tier. `automation` covers starting chats, crons and your scripts, and comes with `automation`. In Claude Code they are `/visor:screens` and `/visor:automation`. An agent that doesn't know skills can read them as MCP resources. Your own skills are never shared over MCP.
+Visor also gives a client short guides to its tools as [MCP skills](https://modelcontextprotocol.io/extensions/skills/overview), which the agent loads only when it needs one. `screens` covers working on a web page, a device or a connected tab, and comes with the `act` tier. `automation` covers starting chats, crons and your scripts, and comes with `automation`. In Claude Code 2.1.331 and later they are `/visor:screens` and `/visor:automation`. On a Team or Enterprise plan, Claude Code leaves MCP skills off by default until January 21, 2027. An agent that doesn't know skills can read them as MCP resources. Your own skills are never shared over MCP.
 
 ### Configure an agent by hand
 

@@ -46,7 +46,7 @@ import type { CalendarSourcesReader } from '~/server/calendar/sources';
 import { createChatStarter } from '~/server/chats/actions';
 import { createFlowActions } from '~/server/chats/flow';
 import { createInstanceRoute } from '~/server/chats/instance-route';
-import { createLinkedChatServices } from '~/server/chats/linked-runtime';
+import { createChatTurns, createLinkedChatServices } from '~/server/chats/linked-runtime';
 import { createProfileProjects, createProjectActionsView } from '~/server/chats/project-runtime';
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import {
@@ -58,7 +58,7 @@ import {
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
-import type { ChatTurnReader, IdleChatWait } from '~/server/chats/read-turn';
+import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { createChatScopes } from '~/server/chats/scope';
@@ -625,15 +625,12 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const readChatTurn: ChatTurnReader = async (chat) =>
     (await late.vmVisors().holds(chat)) ? late.vmVisors().readTurn(chat) : readChatTurnHere(chat);
 
-  const idleHere = idleChatWait(late);
   const findChatHere = createChatFinder(late.harness, late.root);
 
   const chatAnswers = {
     find: async (...asked: Parameters<typeof findChatHere>) =>
       (await late.vmVisors().holds(asked[0])) || findChatHere(...asked),
-    readTurn: readChatTurn,
-    waitForIdle: async (...wait: Parameters<IdleChatWait>) =>
-      ((await late.vmVisors().holds(wait[0])) ? late.vmVisors().waitForIdle : idleHere)(...wait),
+    ...createChatTurns(late, readChatTurnHere),
   };
 
   const gate = createAutomaticRunGate({
@@ -692,7 +689,7 @@ const createAgentServices = (
   late: Pick<LateServices, 'engine' | 'harness'>,
   readSettings: ReadSettings,
 ) => {
-  const mcpTokens = createMcpTokens(mcpClients);
+  const mcpTokens = createMcpTokens(mcpClients, { revoked: () => endRemovedMcpClients() });
 
   const antigravity = createAntigravity({
     url: `http://127.0.0.1:${config.port}`,
@@ -703,10 +700,18 @@ const createAgentServices = (
 
   const chatFor = createMcpChats({ ...late, clients: mcpTokens.clients, owner });
   const gate = createMcpGate({ harness: late.harness, turn: antigravity.turn });
+  const agentMcp = createAgentMcp(visorTools({ gate, chatFor }));
+
+  const endRemovedMcpClients = () => {
+    mcpTokens.clients.list().then(agentMcp.keepClients, (error: unknown) => {
+      logger.error('The calls of removed MCP clients could not be ended: {error}', { error });
+    });
+  };
 
   return {
-    agentMcp: createAgentMcp(visorTools({ gate, chatFor })),
+    agentMcp,
     mcpTokens,
+    endRemovedMcpClients,
     antigravity,
     compactions: createManualCompactions(late.harness),
     runStats: createRunStats(errorReporter),
@@ -1943,6 +1948,7 @@ const createApplicationActions = (
 
   return {
     agentMcp: core.agentMcp,
+    endRemovedMcpClients: core.endRemovedMcpClients,
     mcpTokens: core.mcpTokens,
     conversations: {
       ...createConversationActions(core),

@@ -5,6 +5,7 @@ export type ChatTurn = {
   status: Ticket['status'];
   messages: Message[];
   failed?: true;
+  failure?: string;
   waits?: string;
   mark?: string;
   note?: string;

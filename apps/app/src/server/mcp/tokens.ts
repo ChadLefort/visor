@@ -29,7 +29,9 @@ const shown = ({ id, name, tier, createdAt, lastUsedAt }: McpClientRow): McpClie
   ...(lastUsedAt ? { lastUsedAt: lastUsedAt.getTime() } : {}),
 });
 
-const mcpClients = (rows: McpClientRows, now: () => number) => ({
+type TokenOptions = { now?: () => number; revoked?: () => void };
+
+const mcpClients = (rows: McpClientRows, { now, revoked }: Required<TokenOptions>) => ({
   list: async () => (await rows.all()).map(shown),
   create: async ({ name, tier }: Pick<McpClient, 'name' | 'tier'>): Promise<CreatedMcpClient> => {
     const token = mint();
@@ -50,12 +52,21 @@ const mcpClients = (rows: McpClientRows, now: () => number) => ({
 
     return { client: shown(row), token };
   },
-  revoke: (name: string) => rows.remove(name),
+  revoke: async (name: string) => {
+    const removed = await rows.remove(name);
+
+    if (removed) revoked();
+
+    return removed;
+  },
   setChat: (id: string, conversationId: ConversationId) =>
     rows.update(id, { conversationId: Number(conversationId) }),
 });
 
-export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.now) => {
+export const createMcpTokens = (
+  rows: McpClientRows,
+  { now = Date.now, revoked = () => {} }: TokenOptions = {},
+) => {
   const chats = new Map<string, ConversationId>();
   const hashes = new Map<ConversationId, string>();
 
@@ -105,7 +116,7 @@ export const createMcpTokens = (rows: McpClientRows, now: () => number = Date.no
 
       return { kind: 'client', client, tier: client.tier };
     },
-    clients: mcpClients(rows, now),
+    clients: mcpClients(rows, { now, revoked }),
   };
 };
 

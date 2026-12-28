@@ -30,6 +30,7 @@ import {
 import { PUSH_DESKTOP_PATH } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
+import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { toolOutputText } from '@visor/shared/tools/tool-output';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -525,6 +526,60 @@ test('a report from a linked instance lands once in the conversation that asked,
   expect(woken[0]).toContain(`Otherwise call ${TOOL_NAMES.nothing_to_add} and write nothing.`);
   expect(afterReports(snapshot)).toEqual([]);
   expect(await completion()).not.toBe(before);
+});
+
+test("a report to an MCP client's chat is shown there, and wakes no model for it", async () => {
+  const { app, request, woken } = await fixture((url) =>
+    url === `${MAC}${LINK_CHAT_PATH}` ? { key: 'chat-remote', summary: BRIEF } : undefined,
+  );
+
+  const { client, token } = await app.mcpTokens.clients.create({
+    name: 'Codex',
+    tier: 'automation',
+  });
+
+  const identity = await app.mcpTokens.identify(token);
+  const origin = `mcp-${client.id}`;
+
+  if (!identity) throw new Error('The token names nobody.');
+
+  const started = await app.agentMcp.fetch(
+    new Request(`http://visor${AGENT_MCP_PATH}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: TOOL_NAMES.hand_off,
+          arguments: { action: 'chat', prompt: BRIEF, instance: 'mac' },
+        },
+      }),
+    }),
+    identity,
+  );
+
+  expect(await started.text()).toContain('chat-remote');
+
+  const reported = await request(LINK_REPORT_PATH, {
+    origin,
+    chat: { key: 'chat-remote', summary: BRIEF },
+    state: 'waiting:7',
+    report: 'Audit done.',
+  });
+
+  expect(reported.status).toBe(200);
+  await settleChat(app, origin);
+
+  const { messages } = await app.conversations.snapshot(origin);
+
+  expect(messages.filter(({ source }) => source === 'agent')).toMatchObject([{ agent: 'Mac' }]);
+  expect(messages.filter(({ role }) => role === 'assistant')).toEqual([]);
+  expect(woken).toEqual([]);
 });
 
 test('a message to two instances shows each report once, and wakes the agent once, after both', async () => {

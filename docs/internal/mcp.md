@@ -8,14 +8,14 @@ Visor exposes its tools over MCP for Antigravity and for any other agent the own
 
 - A foreign `Origin` is refused first (`requestPolicy.foreignOrigin`).
 - The `Host` must be a loopback name or the configured origin's host, which stops DNS rebinding and still lets a reverse proxy on the same machine forward the public host.
-- Anything but a POST to `/api/mcp` answers 405 with `Allow: POST`, token or not, so a 2025 client's GET for a stream is never asked for one. The LAN proxy forwards `Authorization` only on that POST (`KEYED_PATHS`), so a client reaches Visor's shared `.local` address too.
+- Anything but a POST to `/api/mcp` answers 405 with `Allow: POST`, token or not, so a 2025 client's GET for a stream is never asked for one. The LAN proxy forwards `Authorization` and the `Mcp-*` headers the 2026 spec requires only on that POST (`KEYED_PATHS`), so a client reaches Visor's shared `.local` address too.
 - No token, an unknown token or a revoked one answers 401 with `WWW-Authenticate: Bearer`. Any path below `/api/mcp` then answers 404, so no path names a chat.
 - The SDK reads the body itself, so its 4 MiB limit applies.
 
 Tokens are `vmcp_` plus 32 random bytes in base64url (`tokens.ts`). Only the SHA-256 hex of a token is kept or looked up, and no token is logged. There are two kinds:
 
 - **Chat tokens.** `createAntigravity` mints one each time a chat's Antigravity server opens a session and sends it in the ACP `McpServer` `headers` slot. They live in memory and name that chat only. Visor revokes one when the server it was handed to closes (`LiveSessions` `onClosed` names it). That's on Stop, a failed turn, five idle minutes, chat removal, Antigravity sign-in or sign-out, and shutdown. A server that closes late, after its chat's next one started, takes back only its own token.
-- **Client tokens.** Made in Settings (`clients-route.ts`, `/api/mcp-clients`) or by `visor mcp` over the control socket (`local-backend/mcp-cli.ts`), and shown once. The Settings route takes the current password as a passkey does, since a token outlives the session. Tokens are kept as rows of `durable_mcp_client` (`client-rows.ts`): id, unique name of at most 60 characters, token hash, tier, the client's chat, created and last-used times. The last-used time is written at most once a minute. Removing the row revokes the token at the next request. A new password removes every row (`endPasswordTrust`): a change, an offline reset, a synced one from a linked instance, and clearing two-factor authentication offline.
+- **Client tokens.** Made in Settings (`clients-route.ts`, `/api/mcp-clients`) or by `visor mcp` over the control socket (`local-backend/mcp-cli.ts`), and shown once. The Settings route takes the current password as a passkey does, since a token outlives the session. Tokens are kept as rows of `durable_mcp_client` (`client-rows.ts`): id, unique name of at most 60 characters, token hash, tier, the client's chat, created and last-used times. The last-used time is written at most once a minute. Removing the row revokes the token at the next request, and `keepClients` (`agent-mcp.ts`) ends the client's open calls, tasks and streams. A new password removes every row (`endPasswordTrust`): a change, an offline reset, a synced one from a linked instance, and clearing two-factor authentication offline.
 
 The route hands the SDK an `authInfo` that `createAgentMcp` maps back to the caller its token named, for the per-request server. Its `clientId` is `client:<id>` or `chat:<id>`, never the token. Nothing a client sends, such as `clientInfo`, `User-Agent` or a path, selects a chat or a name.
 
@@ -27,13 +27,13 @@ A token gets the tools at or below its tier that are also among its chat's own c
 
 `tools/list` follows the tool catalog's order (`byToolOrder`) with a 1-minute cache hint. Descriptions and schemas come from the chat's registrations and are built once per registration (`tools.ts`). The action enum is cut for each token, and the description of a tool with fewer actions says which it takes.
 
-`toolsChanged` tells every client with a `subscriptions/listen` stream to read its tools again. The tool registry calls it when it reinstalls Visor's own tools (`reinstall` in `runtime/extensions.ts`), after a settings, link or VM change. A 2025 client could only hear of a change on a GET stream, which this server turns down, so its handshake says `listChanged: false`.
+`toolsChanged` tells every client with a `subscriptions/listen` stream to read its tools again. The tool registry calls it when it reinstalls Visor's own tools (`reinstall` in `runtime/extensions.ts`), after a link or VM change, or when the tools turned off in Settings change. A 2025 client could only hear of a change on a GET stream, which this server turns down, so its handshake says `listChanged: false`.
 
 ## What an outside agent is told
 
 Tool descriptions are written for Visor's own chats, whose system prompt explains the rest. A client gets none of that prompt, so `CLIENT_INSTRUCTIONS` (`agent-mcp.ts`) says who the owner is and what "this conversation" means. A chat token's turn has the prompt and gets the short instructions only.
 
-`skills/` holds guides to work that takes several of Visor's tools, served with the [skills extension](https://modelcontextprotocol.io/extensions/skills/overview) as `skill://<name>/SKILL.md`. `SKILLS` (`skills/skills.ts`) names the tools each one is about, and a client gets a guide when it may act with one of them. They are listed as plain resources as well, for harnesses that read resources but don't know skills. The owner's own skills never leave Visor.
+`skills/` holds guides to work that takes several of Visor's tools, served with the [skills extension](https://modelcontextprotocol.io/extensions/skills/overview) as `skill://<name>/SKILL.md`. `SKILLS` (`skills/skills.ts`) names the tools each one is about, and a client gets a guide when it may act with one of them. A client above the `read` tier has the extension even with no guide to list, so turning off the last tool a guide is about answers with an empty list, not an error. They are listed as plain resources as well, for harnesses that read resources but don't know skills. The owner's own skills never leave Visor.
 
 ## How a call runs
 
@@ -54,9 +54,9 @@ The API leaves an event-stream response's request to the route that sent it, so 
 
 Harnesses give up on a quiet call. Claude Code allows an HTTP server 60 seconds to start responding and five minutes without a response or progress. `long-calls.ts` keeps a slow call alive:
 
-- Every answer is an event stream (`responseMode: 'sse'`), so its headers go out at once.
+- A tool call's answer is an event stream (`responseMode: 'sse'`), so its headers go out at once. Every other method has a handler of its own with `auto`, since an error the spec gives an HTTP status, such as `-32021`, can't have one once a stream is open. Both share one event bus, so `toolsChanged` reaches every listener.
 - A call that came with a progress token hears `notifications/progress` every 15 seconds.
-- A client that declares the [tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview) gets a task once a call has run for 10 seconds. The call goes on without its request, and the client polls `tasks/get` for the result. Faster calls answer directly.
+- A client that declares the [tasks extension](https://modelcontextprotocol.io/extensions/tasks/overview), which only the 2026 handshake offers, gets a task once a call has run for 10 seconds. The call goes on without its request, and the client polls `tasks/get` for the result. Faster calls answer directly.
 
 Tasks are kept for an hour in the SDK's `InMemoryTaskStore`. A restart abandons the calls they stand for (`abandonOnRestart`), so keeping them on disk would save nothing. Each is bound to its caller's `clientId`, so another token gets "Task not found". `ext/tasks` and `ext/skills` are marked experimental in the SDK, so read their changes when bumping it.
 
@@ -64,9 +64,9 @@ Visor asks for no input in the middle of a call (elicitation). The hints on each
 
 ## A chat's answer
 
-`hand_off` starts a chat that works on its own, and only a chat on a linked instance reports back. So `chat_answer` (`chats/answer-tool.ts`) takes a chat's key and waits for its latest answer. It reads the turn as linked reports do (`readTurn`, `turnFinished`, `reportOf`), in a VM too, and finds only the chats `search_chats` would. It waits a minute less than a call may take, then says the chat is still working, and the agent calls it again. The key is what lasts, so an answer survives a restart or a client that went away, which a task wouldn't.
+`hand_off` starts a chat that works on its own, and only a chat on a linked instance reports back. So `chat_answer` (`chats/answer-tool.ts`) takes a chat's key and waits for its latest answer. It reads chats as linked reports do (`createChatTurns` in `chats/linked-runtime.ts`), in a VM too, and never starts a stopped VM for it. It finds only the chats `search_chats` would. A last turn that failed is an error, so an older answer never passes for a new one. It waits a minute less than a call may take, then says the chat is still working, and the agent calls it again. The key is what lasts, so an answer survives a restart or a client that went away, which a task wouldn't.
 
-It's a personal tool like `search_chats`, so Visor's own general chats can load it as well. A chat on a linked instance still answers with a report in the client's chat in Visor.
+It's a personal tool like `search_chats`, so Visor's own general chats can load it as well. A chat on a linked instance still answers with a report in the client's chat in Visor. That report wakes no model there (`isMcpClientChat`), since the client's own agent is the one at work.
 
 ## Visor's own MCP servers
 
@@ -74,6 +74,6 @@ It's a personal tool like `search_chats`, so Visor's own general chats can load 
 
 ## Other agents
 
-`visor mcp connect <claude|codex|pi>` (`packages/cli-shared/src/features/mcp/connect.ts`) makes a client through the backend's `mcp token create` and writes the agent's entry: `claude mcp add --transport http --scope user ... --header`, a `[mcp_servers.visor]` table with `http_headers` and `tool_timeout_sec` in Codex's `config.toml` (Codex stops a call after 60 seconds otherwise), or a `visor` entry with `headers` in Pi's `mcp.json`. If the agent can't be given the token, the client is revoked again.
+`visor mcp connect <claude|codex|pi>` (`packages/cli-shared/src/features/mcp/connect.ts`) makes a client through the backend's `mcp token create` and writes the agent's entry: `claude mcp add --transport http --scope user ... --header`, a `[mcp_servers.visor]` table with `http_headers` and `tool_timeout_sec` in Codex's `config.toml` (Codex stops a call after 60 seconds otherwise), or a `visor` entry with `headers` in Pi's `mcp.json`. Without `--tier`, connecting again keeps the tier the client had. If the agent can't be given the token, the client is revoked again.
 
 Sandboxed chats run no commands, and their file tools read at most the memory and projects they review (`files/confinement.ts`). Neither reaches those files or the profile that holds the control socket. An agent in a VM can't reach them either. devvm's allowlist network keeps a VM from this machine's ports unless a rule names one, and the token stays the boundary either way.

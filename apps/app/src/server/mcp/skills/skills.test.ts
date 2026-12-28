@@ -70,3 +70,13 @@ it('keeps an unlisted guide out of reach by its address', async () => {
   await expect(new SkillsClient(client).get(AUTOMATION)).rejects.toThrow('No skill is served');
   await expect(client.readResource({ uri: AUTOMATION })).rejects.toThrow();
 });
+
+it('answers with no guides, not an error, once the last tool they are about is off', async () => {
+  const app = openAgentMcp(async () => [tool(TOOL_NAMES.todos, answers('ok'), acts)]);
+  const { token } = await app.tokens.clients.create({ name: 'Claude Code', tier: 'act' });
+  const client = await connect(serve(app), token);
+
+  expect((await client.listResources()).resources).toEqual([]);
+  expect((await new SkillsClient(client).list()).skills).toEqual([]);
+  expect(client.getInstructions()).not.toContain('skill://');
+});

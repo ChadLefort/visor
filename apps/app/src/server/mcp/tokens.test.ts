@@ -64,7 +64,7 @@ it('lets a client in by the token shown once, keeps only its hash, and stops at 
 it("writes a client's last use once a minute, not with every call", async () => {
   let now = 1_000_000;
   const rows = createMemoryMcpClientRows();
-  const tokens = createMcpTokens(rows, () => now);
+  const tokens = createMcpTokens(rows, { now: () => now });
   const { token } = await tokens.clients.create({ name: 'Codex', tier: 'act' });
   const lastUsed = async () => (await tokens.clients.list())[0]?.lastUsedAt;
 

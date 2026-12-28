@@ -4,9 +4,21 @@ export const ENDPOINT = 'http://127.0.0.1:4310/api/mcp';
 
 export const fakeBackend = () => {
   const clients = new Map<string, string>();
+  const tiers = new Map<string, string>();
   let made = 0;
 
   const run = async ([, action, name = '', ...rest]: string[]) => {
+    if (action === 'list') {
+      return JSON.stringify({
+        clients: [...clients.keys()].map((held) => ({
+          id: held,
+          name: held,
+          tier: tiers.get(held),
+          createdAt: 1,
+        })),
+      });
+    }
+
     if (action === 'revoke') {
       if (!clients.delete(name)) throw new Error(`No MCP client is named ${name}.`);
 
@@ -15,16 +27,19 @@ export const fakeBackend = () => {
 
     const token = `vmcp_token-${++made}`;
 
+    const tier = rest[0] === '--tier' ? rest[1] : 'act';
+
     clients.set(name, token);
+    tiers.set(name, tier ?? 'act');
 
     return JSON.stringify({
-      client: { id: String(made), name, tier: rest[1] ?? 'act', createdAt: 1 },
+      client: { id: String(made), name, tier, createdAt: 1 },
       token,
       endpoint: ENDPOINT,
     });
   };
 
-  return { run, clients };
+  return { run, clients, tiers };
 };
 
 if (import.meta.main) {

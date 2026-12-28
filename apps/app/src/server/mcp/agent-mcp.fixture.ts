@@ -44,8 +44,12 @@ export const closeAgentMcp = async () => {
 };
 
 export const openAgentMcp = (tools: McpSession['tools'], timing?: LongCallTiming) => {
-  const tokens = createMcpTokens(createMemoryMcpClientRows());
   const mcp = createAgentMcp({ tools }, timing);
+
+  const tokens = createMcpTokens(createMemoryMcpClientRows(), {
+    revoked: () => void tokens.clients.list().then(mcp.keepClients),
+  });
+
   const finished: Request[] = [];
 
   const route = createMcpRoute(mcp, {

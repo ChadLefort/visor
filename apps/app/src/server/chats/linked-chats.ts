@@ -24,6 +24,7 @@ import { turnFinished } from '~/server/chats/turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { isMcpClientChat } from '~/server/mcp/chats';
 import { abortTask } from '~/server/runtime/harness';
 import { receivedWord } from '~/server/workflow/owners-word';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
@@ -417,7 +418,11 @@ export const createLinkedChats = ({
     const caller = vm || machine;
     const { round, tells } = await remote.note(caller, report);
 
-    if (tells) await deliver(report.origin, reportMessage(caller, report, round));
+    if (tells) {
+      const woken = isMcpClientChat(report.origin) ? undefined : round;
+
+      await deliver(report.origin, reportMessage(caller, report, woken));
+    }
 
     return { reported: true };
   };

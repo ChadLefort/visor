@@ -8,6 +8,7 @@ import { connect } from 'node:tls';
 import { zstdDecompressSync } from 'node:zlib';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { FRAME_APP_HEADER, FRAME_CA_HEADER } from '@visor/frame-shared/wire/frame';
 import { FRAME_BUILD_HEADER, FRAME_SIGNER_HEADER } from '@visor/frame-shared/wire/update';
 import {
@@ -35,6 +36,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { parseBackendAction } from '~/server/link/backends';
 import { quietLinkParts, savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import { createLinkService } from '~/server/link/service';
+import { answers, closeAgentMcp, openAgentMcp, tool } from '~/server/mcp/agent-mcp.fixture';
 import { createMcpRoute } from '~/server/mcp/route';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
@@ -913,6 +915,34 @@ it("passes an MCP client's token through to the MCP route's POST only, never fro
     'Bearer vmcp_fixture',
     null,
   ]);
+});
+
+it("serves an MCP client of today's spec at the shared address", async () => {
+  const f = await fixture();
+  const { mcp, tokens } = openAgentMcp(async () => [tool('todos', answers('ok'))]);
+  const { token } = await tokens.clients.create({ name: 'Claude Code', tier: 'act' });
+  const route = createMcpRoute(mcp, { origin: f.input.privateOrigin, tokens });
+
+  cleanup.push(closeAgentMcp);
+  await f.start({}, { fetch: async (request) => route.fetch(request, { address: '127.0.0.1' }) });
+
+  const client = new Client(
+    { name: 'test', version: '1' },
+    { versionNegotiation: { mode: 'auto' } },
+  );
+
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`https://visor.local:3141${AGENT_MCP_PATH}`), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+      fetch: async (input, init) => f.request(new URL(input).pathname, init),
+    }),
+  );
+  cleanup.push(() => client.close());
+
+  expect(client.getNegotiatedProtocolVersion()).toBe('2026-07-28');
+  expect(await client.callTool({ name: 'todos', arguments: { count: 1 } })).toMatchObject({
+    content: [{ text: 'ok' }],
+  });
 });
 
 it('names the client it passes along, unknown when it has no address, and never forwards a name the client sent', async () => {

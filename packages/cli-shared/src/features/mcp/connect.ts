@@ -8,6 +8,7 @@ import {
   AGENT_MCP_SERVER,
   CreatedMcpClientSchema,
   MCP_CALL_MINUTES,
+  McpClientsSchema,
 } from '@visor/shared/tools/agent-mcp';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
@@ -164,12 +165,21 @@ const connectPi = async ({ endpoint, token }: Connection) => {
   return file;
 };
 
+const heldTier = async (name: string, { backend }: ConnectDependencies) => {
+  const { clients } = McpClientsSchema.parse(
+    JSON.parse(await backend(['token', 'list', '--json'])),
+  );
+
+  return clients.find((client) => client.name === name)?.tier;
+};
+
 export const connectHarness = async (
   harness: HarnessId,
-  tier: string | undefined,
+  asked: string | undefined,
   { backend }: ConnectDependencies,
 ) => {
   const name = HARNESSES[harness];
+  const tier = asked ?? (await heldTier(name, { backend }));
 
   await backend(['token', 'revoke', name]).catch(() => undefined);
 
