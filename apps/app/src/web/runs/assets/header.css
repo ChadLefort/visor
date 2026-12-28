@@ -70,7 +70,7 @@
 }
 
 .run-heading-row h1 {
-  flex: 1;
+  flex: 1 1 20ch;
   min-width: 0;
   margin: 0;
   overflow: hidden;

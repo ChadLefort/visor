@@ -3,9 +3,14 @@
   container: workspace-header / inline-size;
 }
 
-@container workspace-header (max-width: 910px) {
-  .workspace-summary .jira-summary,
+@container workspace-header (max-width: 1040px) {
   .workspace-summary time {
+    display: none;
+  }
+}
+
+@container workspace-header (max-width: 910px) {
+  .workspace-summary .jira-summary {
     display: none;
   }
 }

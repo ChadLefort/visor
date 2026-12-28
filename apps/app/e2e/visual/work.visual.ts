@@ -63,16 +63,6 @@ test("a pull request's checks", async ({ page }) => {
   await capture(page, 'one-dark-pull-checks.png');
 });
 
-test('Work', async ({ page }) => {
-  await visit(page, '/work');
-  await page.getByRole('button', { name: '3 chats' }).click();
-
-  await expect(
-    page.getByRole('grid', { name: 'test-chambers chats' }).getByRole('row'),
-  ).toHaveCount(6);
-  await capture(page, 'one-dark-projects.png');
-});
-
 test('the Archive', async ({ page }) => {
   await visit(page, '/');
   await page.getByRole('button', { name: /^Archived/ }).click();

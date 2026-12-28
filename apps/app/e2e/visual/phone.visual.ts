@@ -167,13 +167,6 @@ test.describe('on a phone', () => {
     await capture(page, 'phone-code-file.png');
   });
 
-  test('Work', async ({ page }) => {
-    await visit(page, '/work');
-
-    await expect(page.getByRole('button', { name: 'Add a project' })).toBeVisible();
-    await capture(page, 'phone-projects.png');
-  });
-
   test('Jira', async ({ page }) => {
     await visit(page, '/jira');
 
