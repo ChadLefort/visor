@@ -353,6 +353,36 @@ test.each(['pairing', 'unlink', 'conversation'] as const)(
   },
 );
 
+test.each(['pairing', 'unlink'] as const)(
+  'linked control ends a grant when its %s goes while the linked Visor is being asked',
+  async (change) => {
+    const f = fixture();
+    let active = true;
+
+    try {
+      const { grantId } = await f.local.control.grant(
+        'pairing',
+        { origin: REMOTE, key: generalTicket.key, approve: true },
+        async () => active,
+      );
+
+      f.state.afterRequest = () => {
+        if (change === 'pairing') active = false;
+        else f.state.linked = false;
+      };
+
+      await expect(f.local.control.poll('pairing', grantId)).rejects.toThrow('unavailable');
+
+      active = true;
+      f.state.linked = true;
+      f.state.afterRequest = () => {};
+      await expect(f.local.control.poll('pairing', grantId)).rejects.toThrow('unavailable');
+    } finally {
+      f.close();
+    }
+  },
+);
+
 test('linked control never retries a mutation after losing its response', async () => {
   const f = fixture();
 

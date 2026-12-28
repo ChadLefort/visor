@@ -3,6 +3,7 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import type {
   FileFinder,
   GrepCursor,
+  GrepMatch,
   GrepOptions,
   Result,
   WatchBatchCallback,
@@ -47,7 +48,16 @@ const GREP_TURN_MS = 200;
 export const grepFiles = async (
   finder: Pick<CodeIndex, 'grep'>,
   pattern: string,
-  { pageSize, timeBudgetMs, ...options }: GrepOptions & { pageSize: number; timeBudgetMs: number },
+  {
+    pageSize,
+    timeBudgetMs,
+    keep = () => true,
+    ...options
+  }: GrepOptions & {
+    pageSize: number;
+    timeBudgetMs: number;
+    keep?: (match: GrepMatch) => boolean;
+  },
 ) => {
   const deadline = performance.now() + timeBudgetMs;
 
@@ -63,14 +73,14 @@ export const grepFiles = async (
     );
 
   const { items, regexFallbackError, nextCursor } = search(null, 0);
-  const found = { items: [...items], regexFallbackError, nextCursor };
+  const found = { items: items.filter(keep), regexFallbackError, nextCursor };
 
   while (found.nextCursor && found.items.length < pageSize && performance.now() < deadline) {
     await nextTurn();
 
     const next = search(found.nextCursor, found.items.length);
 
-    found.items.push(...next.items);
+    found.items.push(...next.items.filter(keep));
     found.nextCursor = next.nextCursor;
   }
 

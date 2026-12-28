@@ -45,6 +45,7 @@ import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { readFrameChat } from '~/server/frame/chat';
 import { dashboard, NOW, ticket } from '~/server/frame/today.fixture';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
+import { PeerRefusedError } from '~/server/link/peer-call';
 import {
   createFixtureModels,
   openFixtureApplication,
@@ -1424,13 +1425,14 @@ test('a linked report still goes back after a quiet week', async () => {
   expect(reports).toEqual(['first', 'next week']);
 });
 
-test('a linked report retries an asleep instance past a day, and stops once it refuses', async () => {
+test("a linked report retries an instance that's asleep or doesn't recognize this one, and stops once it refuses", async () => {
   const { chat, reports, step, outcome } = await watchReports();
 
   chat.read = () => answered('second');
   chat.refuse = new RequestError('unavailable', 'Mac is asleep.');
   await step(HOUR);
   await step(2 * 24 * HOUR);
+  chat.refuse = new PeerRefusedError('unrecognized', "Mac doesn't recognize this instance.");
   await step(HOUR);
 
   chat.refuse = undefined;
@@ -1438,7 +1440,29 @@ test('a linked report retries an asleep instance past a day, and stops once it r
   expect(reports).toEqual(['first', 'second']);
 
   chat.read = () => answered('third');
-  chat.refuse = new RequestError('invalid-request', 'Unknown linked instance.');
+  chat.refuse = new PeerRefusedError('refused', 'That chat is gone.');
+  await step(HOUR);
+  expect(await outcome()).toEqual({ status: 'completed', result: 'rejected' });
+});
+
+test("a linked report gives up on an instance that hasn't recognized this one for a day", async () => {
+  const { chat, reports, step, outcome } = await watchReports();
+  const unrecognized = new PeerRefusedError('unrecognized', "Mac doesn't recognize this instance.");
+
+  chat.read = () => answered('second');
+  chat.refuse = unrecognized;
+  await step(HOUR);
+  await step(23 * HOUR);
+  chat.refuse = undefined;
+  await step(HOUR);
+  expect(reports).toEqual(['first', 'second']);
+
+  chat.read = () => answered('third');
+  chat.refuse = unrecognized;
+  await step(HOUR);
+  chat.refuse = new RequestError('unavailable', 'Mac is asleep.');
+  await step(23 * HOUR);
+  chat.refuse = unrecognized;
   await step(HOUR);
   expect(await outcome()).toEqual({ status: 'completed', result: 'rejected' });
 });

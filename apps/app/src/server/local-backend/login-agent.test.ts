@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -270,6 +270,49 @@ test('turning it on writes the agent, off removes it, and a refresh only keeps o
   expect(await readFile(path, 'utf8')).toBe(written);
 
   expect(await agent.setEnabled(false)).toEqual({ available: true, enabled: false });
+  expect(existsSync(path)).toBe(false);
+});
+
+test.each([
+  ['darwin', 'Library/LaunchAgents/dev.visor.desktop.backend.plist'],
+  ['linux', '.config/systemd/user/dev.visor.desktop.backend.service'],
+])('on %s another profile’s agent reads as off and is left alone', async (platform, file) => {
+  const home = await mkdtemp(join(tmpdir(), 'pi-login-home-'));
+  const path = join(home, file);
+  const profile = join(home, String.raw`50% "Visor" $HOME & \ <co>`);
+  const linked = join(home, 'linked');
+
+  homes.push(home);
+  await mkdir(profile);
+  await symlink(profile, linked);
+
+  const agentFor = (changes: Partial<typeof launch>) =>
+    createLoginAgent({
+      launch: { ...launch, root: linked, ...changes },
+      account: async () => ({ username: 'owner', home }),
+      platform,
+      systemctl: async () => {},
+    });
+
+  await agentFor({}).setEnabled(true);
+
+  const written = await readFile(path, 'utf8');
+
+  const other = agentFor({ root: '/Users/owner/visor-test' });
+
+  await other.refresh();
+  expect(await other.status()).toEqual({ available: true, enabled: false });
+  expect(await other.setEnabled(false)).toEqual({ available: true, enabled: false });
+  expect(await readFile(path, 'utf8')).toBe(written);
+  expect(await agentFor({ root: profile }).status()).toEqual({ available: true, enabled: true });
+
+  await agentFor({ root: profile, resources: '/opt/updated' }).refresh();
+  expect(await readFile(path, 'utf8')).toContain('/opt/updated');
+
+  await agentFor({ resources: '/opt/again' }).refresh();
+  expect(await readFile(path, 'utf8')).toContain('/opt/again');
+
+  await agentFor({ root: profile }).setEnabled(false);
   expect(existsSync(path)).toBe(false);
 });
 

@@ -33,6 +33,8 @@ const primeCapture = async (hub: Hub, id: string) => {
   await response?.body?.cancel().catch(() => {});
 };
 
+type Watcher = { onPacket: (packet: Uint8Array) => void; onEnd: () => void };
+
 type SessionOptions = {
   hub: Hub;
   platform: DevicePlatform;
@@ -52,7 +54,7 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
   let admitted = platform === 'android';
   let screen: Screen | undefined;
   let queue: DeviceInput[] = [];
-  const watchers = new Set<(packet: Uint8Array) => void>();
+  const watchers = new Set<Watcher>();
 
   const send = (input: DeviceInput) => {
     const message = platform === 'ios' ? iosMessage(input, screen) : androidMessage(input);
@@ -75,7 +77,7 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
     const bytes = new Uint8Array(data);
 
     if (platform === 'android') {
-      for (const watch of watchers) watch(bytes);
+      for (const { onPacket } of watchers) onPacket(bytes);
 
       return;
     }
@@ -91,7 +93,11 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
       }
     }
   });
-  socket.addEventListener('close', onClose);
+  socket.addEventListener('close', () => {
+    onClose();
+
+    for (const { onEnd } of watchers) onEnd();
+  });
   socket.addEventListener('error', () => socket.close());
 
   return {
@@ -99,10 +105,10 @@ export const openSession = async ({ hub, platform, id, onClose }: SessionOptions
       queue = [...queue, ...events].slice(-QUEUE);
       flush();
     },
-    watch: (onPacket: (packet: Uint8Array) => void) => {
-      watchers.add(onPacket);
+    watch: (watcher: Watcher) => {
+      watchers.add(watcher);
 
-      return () => watchers.delete(onPacket);
+      return () => watchers.delete(watcher);
     },
     requestKeyframe: () => {
       if (platform === 'android' && socket.readyState === WebSocket.OPEN) {

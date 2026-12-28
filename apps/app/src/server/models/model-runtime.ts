@@ -46,6 +46,7 @@ export type ApplicationModelsOptions = {
   readGlobalSettings?: () => GlobalModelSettings;
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
   usageAccounts?: { file: string; github?: GithubFetch };
+  onLateProviders?: () => void;
 };
 
 export type ApplicationModels = {
@@ -116,23 +117,26 @@ const untimed: TimePhase = async (_phase, run) => run();
 // oxlint-disable-next-line visor/comments -- Pi resolves its default model at catalog load
 // Pi's runtime with the providers its packages add, registered before the catalog loads so a
 // package's provider can be Pi's default model too.
-const createPiRuntime = async (time: TimePhase) => {
+const createPiRuntime = async (time: TimePhase, onLateProviders?: () => void) => {
   const models = await time('Pi runtime', () => createDiscoveryRuntime());
 
-  for (const provider of await time('Pi packages', () => loadProviders())) {
-    models.registerNativeProvider(provider);
-  }
+  const providers = await time('Pi packages', () => loadProviders(piAgentDir(), onLateProviders));
+
+  for (const provider of providers) models.registerNativeProvider(provider);
 
   return models;
 };
 
-const loadRuntime = async ({ createRuntime }: ApplicationModelsOptions, time: TimePhase) => {
+const loadRuntime = async (
+  { createRuntime, onLateProviders }: ApplicationModelsOptions,
+  time: TimePhase,
+) => {
   try {
     const models = createRuntime
       ? await time('Pi runtime', () =>
           createRuntime({ allowModelNetwork: false, refreshOnCreate: false }),
         )
-      : await createPiRuntime(time);
+      : await createPiRuntime(time, onLateProviders);
 
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 

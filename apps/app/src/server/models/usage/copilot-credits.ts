@@ -110,13 +110,13 @@ export const createCopilotCredits = (
     if (!login) throw new GithubFailure('other');
 
     return Promise.all(
-      days.map((day, index) =>
-        kept.read(
-          `${organization}/${login}/${day}`,
-          () => readDay(organization, login, day),
-          index >= days.length - OPEN_DAYS,
-        ),
-      ),
+      days.map((day, index) => {
+        const load = () => readDay(organization, login, day);
+
+        return index >= days.length - OPEN_DAYS
+          ? load()
+          : kept.read(`${organization}/${login}/${day}`, load);
+      }),
     );
   };
 

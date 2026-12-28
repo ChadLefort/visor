@@ -1,5 +1,5 @@
 import { realpath } from 'node:fs/promises';
-import { basename, isAbsolute, relative } from 'node:path';
+import { basename, isAbsolute, relative, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { BashExecution } from '@earendil-works/pi-durable/tools';
@@ -10,10 +10,14 @@ import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { cliExecutable } from '~/server/cli/executable';
+import { isCodePath } from '~/server/code/files/code-access';
+import { canonicalPath } from '~/server/files/access';
 import type { ShellPreparationApi } from '~/server/sandbox/tools';
 import { vmExecution } from '~/server/vms/execution';
 import { ItemDoc, readOwner, WorkspaceDoc } from '~/server/workflow/documents';
-import { shellCommandWords } from '~/server/workflow/shell-execution';
+import { writesOutsideTemporary } from '~/server/workflow/read-only-commands';
+import { evaluatesValues } from '~/server/workflow/shell';
+import { parsed, shellCommandWords } from '~/server/workflow/shell-execution';
 
 const HOST_TOOLS = new Set(['git', 'gh', 'jira']);
 const NEUTRAL = new Set(['cd', 'echo', 'printf']);
@@ -22,7 +26,16 @@ const hostCommand = ([name = '', subcommand]: string[], managed: ReadonlySet<str
   HOST_TOOLS.has(basename(name)) ||
   (subcommand === 'managed' && (managed.has(name) || managed.has(basename(name))));
 
-const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
+const staysInside = (root: string, directory: string, target: string) =>
+  !target.split('/').includes('..') &&
+  isCodePath(relative(root, canonicalPath(resolve(directory, target))));
+
+const runsOnHost = (
+  command: string,
+  managed: ReadonlySet<string>,
+  root: string,
+  directory: string,
+) => {
   const words = shellCommandWords(command);
 
   if (!words.some((command) => hostCommand(command, managed))) return false;
@@ -37,6 +50,34 @@ const runsOnHost = (command: string, managed: ReadonlySet<string>) => {
     );
   }
 
+  const read = parsed(command);
+
+  const setsByName = words.some(
+    ([name = '', option = '']) => basename(name) === 'printf' && option.startsWith('-v'),
+  );
+
+  if (setsByName || evaluatesValues(command) || read.some(({ hidesCommands }) => hidesCommands)) {
+    throw new Error(
+      'Run git, gh, jira and managed commands in separate shell calls from process substitutions, function definitions, brace expansion, arithmetic, `printf -v` and anything else that can hide what runs.',
+    );
+  }
+
+  const moves = words.some(([name = '']) => basename(name) === 'cd');
+
+  const redirectsOut = read.some(
+    ({ targets, expandedTargets }) =>
+      expandedTargets.some(writesOutsideTemporary) ||
+      targets
+        .filter(writesOutsideTemporary)
+        .some((target) => moves || !staysInside(root, directory, target)),
+  );
+
+  if (redirectsOut) {
+    throw new Error(
+      'With git, gh, jira and managed commands, a redirect can only write to a literal path in the worktree, without a cd, or in /tmp. Write other files in separate shell calls.',
+    );
+  }
+
   return true;
 };
 
@@ -46,10 +87,11 @@ const runInDirectoryVm = async (
   managed: ReadonlySet<string>,
 ) => {
   const root = await realpath(vm).catch(() => vm);
+  const directory = await realpath(execution.cwd);
 
-  if (!contains(root, await realpath(execution.cwd))) return;
+  if (!contains(root, directory)) return;
 
-  if (!runsOnHost(execution.command, managed)) await vmExecution(execution, vm);
+  if (!runsOnHost(execution.command, managed, root, directory)) await vmExecution(execution, vm);
 };
 
 // Bash's prepare runs inside execute, after ToolTask's beforeTool guard has allowed the original.
@@ -89,7 +131,7 @@ export const prepareWorkspaceExecution = async (
 
   if (cwd === '..' || cwd.startsWith('../') || isAbsolute(cwd)) return;
 
-  if (runsOnHost(execution.command, managed)) return;
+  if (runsOnHost(execution.command, managed, root, directory)) return;
 
   const input = JSON.stringify(
     ManagedRequests.exec.parse({

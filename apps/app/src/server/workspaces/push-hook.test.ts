@@ -163,6 +163,21 @@ test('a hooks path the repository sets itself is the one passed on to', async ()
   expect(git(worktree, 'push', 'origin', 'HEAD:main').ok).toBe(false);
 });
 
+test('a hooks path in the home directory, written with a tilde, is passed on to', async () => {
+  const { source, worktree, ran, passes } = await setup();
+  const home = join(source, '..');
+  const hook = join(home, 'custom-hooks', 'pre-commit');
+
+  git(source, 'config', 'core.hooksPath', '~/custom-hooks');
+  await Bun.write(hook, `#!/bin/sh\necho custom >> "${ran}"\n`);
+  await chmod(hook, 0o755);
+  await installPushHook(worktree, passes);
+  pushing(worktree, { HOME: home }, 'commit', '-q', '--allow-empty', '-m', 'fix');
+
+  expect(await Bun.file(ran).exists()).toBe(true);
+  expect(await readFile(ran, 'utf8')).toBe('custom\n');
+});
+
 test("the owner's own push of the default branch goes through with a pass, once", async () => {
   const { worktree, passes } = await setup();
 

@@ -365,9 +365,13 @@ const readIntake = async <T>(signal: AbortSignal | undefined, load: () => Promis
   }
 };
 
-const readAssigned = (panel: PanelContext, signal?: AbortSignal): Promise<CreateTicket[]> =>
+const readAssigned = (
+  panel: PanelContext,
+  board: JiraBoard,
+  signal?: AbortSignal,
+): Promise<CreateTicket[]> =>
   readIntake(signal, async () => {
-    const jql = jiraInProgressJql(await panel.board());
+    const jql = jiraInProgressJql(board);
 
     if (!jql) return [];
 
@@ -676,9 +680,9 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
         signal,
       ),
     suggestions: (id?: number, signal?: AbortSignal) => readSuggestions(panel, id, signal),
-    assigned: async (signal?: AbortSignal) =>
+    assigned: async (target: JiraBoard, signal?: AbortSignal) =>
       abortable(
-        assigned.read(await boardKey(), () => readAssigned(panel)),
+        assigned.read(JSON.stringify(target), () => readAssigned(panel, target)),
         signal,
       ),
     assignedIssue: (key: string, target: JiraBoard, signal?: AbortSignal) =>

@@ -13,6 +13,7 @@ import * as z from 'zod';
 
 import { createJiraWatcher, JiraDoc } from '~/server/jira/jira';
 
+import { DEMO_JIRA_BOARD } from '../jira-boards';
 import { createDemoJira } from './jira';
 
 const TransitionsSchema = z.object({
@@ -44,6 +45,7 @@ const watchDemoJira = async ({ reader }: DemoJira) => {
       admitted.push(key);
     },
     reader,
+    async () => DEMO_JIRA_BOARD,
   );
 
   const registry = createRegistry();
@@ -72,10 +74,17 @@ const watchDemoJira = async ({ reader }: DemoJira) => {
 it("reads only Chell's tickets in the Sprint board's building lane", async () => {
   const { reader } = createDemoJira();
 
-  expect((await reader(new AbortController().signal)).map(({ key }) => key)).toEqual([
-    'TEST-415',
-    'TEST-436',
-  ]);
+  expect(
+    (await reader(new AbortController().signal, DEMO_JIRA_BOARD)).map(({ key }) => key),
+  ).toEqual(['TEST-415', 'TEST-436']);
+});
+
+it('reads the board it is given, so one with no building lane reads nothing', async () => {
+  const { reader } = createDemoJira();
+
+  expect(await reader(new AbortController().signal, { ...DEMO_JIRA_BOARD, stages: {} })).toEqual(
+    [],
+  );
 });
 
 it("starts one of Chell's tickets moved to In Progress on the next poll", async () => {

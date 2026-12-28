@@ -1,4 +1,4 @@
-import { gte, lt } from 'drizzle-orm';
+import { gte, lt, sql } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { keptUsage } from '~/server/database/schema';
@@ -20,7 +20,21 @@ export const createKeptUsageRows = ({
   keep: (rows, oldest) =>
     access.run(() =>
       db.transaction((tx) => {
-        for (const row of rows) tx.insert(keptUsage).values(row).onConflictDoNothing().run();
+        for (const row of rows) {
+          tx.insert(keptUsage)
+            .values(row)
+            .onConflictDoUpdate({
+              target: [keptUsage.chatKey, keptUsage.day, keptUsage.provider, keptUsage.model],
+              set: {
+                cost: sql`${keptUsage.cost} + ${row.cost}`,
+                input: sql`${keptUsage.input} + ${row.input}`,
+                output: sql`${keptUsage.output} + ${row.output}`,
+                cacheRead: sql`${keptUsage.cacheRead} + ${row.cacheRead}`,
+                cacheWrite: sql`${keptUsage.cacheWrite} + ${row.cacheWrite}`,
+              },
+            })
+            .run();
+        }
 
         tx.delete(keptUsage).where(lt(keptUsage.day, oldest)).run();
       }),
@@ -40,6 +54,14 @@ export const createMemoryKeptUsageRows = (): KeptUsageRows => {
   };
 };
 
+const sumOf = (counts: UsageCounts, known?: UsageCounts): UsageCounts => ({
+  cost: counts.cost + (known?.cost ?? 0),
+  input: counts.input + (known?.input ?? 0),
+  output: counts.output + (known?.output ?? 0),
+  cacheRead: counts.cacheRead + (known?.cacheRead ?? 0),
+  cacheWrite: counts.cacheWrite + (known?.cacheWrite ?? 0),
+});
+
 export const keptRowsOf = (chat: ChatSpend): KeptUsageRow[] => {
   const rows = new Map<string, KeptUsageRow>();
 
@@ -55,11 +77,7 @@ export const keptRowsOf = (chat: ChatSpend): KeptUsageRow[] => {
         model: rest.join('/'),
         title: chat.title,
         project: chat.project ?? null,
-        cost: counts.cost + (known?.cost ?? 0),
-        input: counts.input + (known?.input ?? 0),
-        output: counts.output + (known?.output ?? 0),
-        cacheRead: counts.cacheRead + (known?.cacheRead ?? 0),
-        cacheWrite: counts.cacheWrite + (known?.cacheWrite ?? 0),
+        ...sumOf(counts, known),
       });
     }
   }
@@ -82,9 +100,9 @@ export const keptChatsOf = (rows: readonly KeptUsageRow[]): ChatSpend[] => {
     };
 
     const models = chat.usage.get(row.day) ?? new Map<string, UsageCounts>();
-    const { cost, input, output, cacheRead, cacheWrite } = row;
+    const key = `${row.provider}/${row.model}`;
 
-    models.set(`${row.provider}/${row.model}`, { cost, input, output, cacheRead, cacheWrite });
+    models.set(key, sumOf(row, models.get(key)));
     chat.usage.set(row.day, models);
     chats.set(row.chatKey, chat);
   }

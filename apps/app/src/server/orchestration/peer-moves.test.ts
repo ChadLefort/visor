@@ -170,6 +170,15 @@ test('a run here moves to Mac with its branch, and a new run there carries it on
   const tower = await openTower(home, HERE);
   const run = await waitingRun(tower);
   const head = await commitOnBranch(tower, run.key, home, 'PROJ-1-api');
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, () => Response.json({ error: 'Its projects changed.' }, { status: 409 }));
+  await expect(tower.split.moveRun('PROJ-1', 'API part', MAC)).rejects.toThrow(
+    'Mac turned it away: Its projects changed.',
+  );
+  peers.set(MAC, serve);
 
   await tower.split.moveRun('PROJ-1', 'API part', MAC);
 
@@ -237,6 +246,29 @@ test('a run with changes it did not commit stays where it is', async () => {
     (await tower.split.readSplit('PROJ-1'))?.runs[0]?.note?.includes("didn't commit"),
   );
   expect((await tower.split.readSplit('PROJ-1'))?.runs).toHaveLength(1);
+}, 60_000);
+
+test("a run stays where it is while git can't say whether it left changes uncommitted", async () => {
+  const { folder: directory, tower: home, mac: there } = await checkouts();
+  const workspace = join(directory, 'unreadable');
+
+  await mkdir(workspace);
+  await Bun.write(join(workspace, '.git'), 'gitdir: /nowhere\n');
+  await openMac(there);
+
+  const tower = await openTower(home, HERE);
+  const run = await waitingRun(tower);
+  const { id } = await itemOf(tower, run.key);
+
+  await tower.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id ?? ('' as never));
+
+    item.workspace = workspace;
+  }, context);
+  await tower.split.moveRun('PROJ-1', 'API part', MAC);
+
+  await eventually(async () => (await runsOf(tower))[0]?.note?.includes("didn't commit"));
+  expect(await runsOf(tower)).toHaveLength(1);
 }, 60_000);
 
 test('a move to an instance that does not answer changes nothing', async () => {
@@ -1062,37 +1094,46 @@ test('a run stopped while its new run is on the way to Mac never starts there', 
   expect(await runsOf(tower)).toEqual([expect.objectContaining({ state: 'stopped' })]);
 }, 60_000);
 
-test('a move Mac never answers says it waits, then gives up and stops the new run there', async () => {
-  const { tower: home, mac: there } = await checkouts();
+test.each([
+  ['never answers', 503, "Mac didn't answer for 10 minutes, so it wasn't moved."],
+  [
+    'answers without recognizing this instance',
+    401,
+    "Mac doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked. So it wasn't moved.",
+  ],
+])(
+  'a move Mac %s says it waits, then gives up and stops the new run there',
+  async (_how, status, why) => {
+    const { tower: home, mac: there } = await checkouts();
 
-  await openMac(there);
+    await openMac(there);
 
-  const tower = await openTower(home, HERE, { timings: { moveWaitMs: 1500 } });
+    const tower = await openTower(home, HERE, { timings: { moveWaitMs: 1500 } });
 
-  await waitingRun(tower);
+    await waitingRun(tower);
 
-  const stops = countStops();
-  const serve = peers.get(MAC);
+    const stops = countStops();
+    const serve = peers.get(MAC);
 
-  if (!serve) throw new Error('Mac is not open.');
+    if (!serve) throw new Error('Mac is not open.');
 
-  peers.set(MAC, async (request) =>
-    (await actionOf(request)) === 'start'
-      ? Response.json({ error: 'Away.' }, { status: 503 })
-      : serve(request),
-  );
-  await tower.split.moveRun('PROJ-1', 'API part', MAC);
-  await eventually(
-    async () =>
-      (await runsOf(tower))[0]?.note ===
-      'Waiting for Mac to take it. Stop the run to call the move off.',
-  );
-  await eventually(async () =>
-    (await runsOf(tower))[0]?.note?.startsWith("Mac didn't answer for 10 minutes"),
-  );
-  expect(await runsOf(tower)).toHaveLength(1);
-  expect(stops.count).toBeGreaterThan(0);
-}, 60_000);
+    peers.set(MAC, async (request) =>
+      (await actionOf(request)) === 'start'
+        ? Response.json({ error: 'Away.' }, { status })
+        : serve(request),
+    );
+    await tower.split.moveRun('PROJ-1', 'API part', MAC);
+    await eventually(
+      async () =>
+        (await runsOf(tower))[0]?.note ===
+        'Waiting for Mac to take it. Stop the run to call the move off.',
+    );
+    await eventually(async () => (await runsOf(tower))[0]?.note?.startsWith(why));
+    expect(await runsOf(tower)).toHaveLength(1);
+    expect(stops.count).toBeGreaterThan(0);
+  },
+  60_000,
+);
 
 test('a run on Mac kept from moving still brings its branch home', async () => {
   const { tower: home, mac: there } = await checkouts();

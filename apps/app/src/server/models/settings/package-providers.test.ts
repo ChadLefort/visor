@@ -1,13 +1,15 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, vi } from 'bun:test';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { bundledProviders, loadProviders } from './package-providers';
+import { writeSlowPackage } from './slow-package.fixture';
 
 const directories: string[] = [];
 
 afterEach(async () => {
+  vi.useRealTimers();
   await Promise.all(
     directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
   );
@@ -95,4 +97,50 @@ it('loads the provider a package adds once Pi lists it, without a restart', asyn
   await writeFile(join(agentDir, 'settings.json'), JSON.stringify({ packages: [provider] }));
 
   expect(await providerIds(agentDir)).toEqual([...(await bundledIds()), 'subscription']);
+});
+
+it('says once a provider that took too long has loaded, and then has it ready', async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
+
+  directories.push(agentDir);
+
+  const slow = await writeSlowPackage(agentDir);
+  const late = Promise.withResolvers<void>();
+
+  vi.useFakeTimers();
+
+  const loading = loadProviders(agentDir, late.resolve);
+
+  await slow.started;
+  vi.advanceTimersByTime(5000);
+  expect((await loading).map((provider) => provider.id)).toEqual(await bundledIds());
+
+  slow.finish();
+  await late.promise;
+  expect(await providerIds(agentDir)).toEqual([...(await bundledIds()), 'subscription']);
+});
+
+it('keeps a provider still loading while Pi is partway through writing its settings', async () => {
+  const agentDir = await mkdtemp(join(tmpdir(), 'pi-agent-'));
+
+  directories.push(agentDir);
+
+  const slow = await writeSlowPackage(agentDir);
+  const late = Promise.withResolvers<void>();
+
+  vi.useFakeTimers();
+
+  const loading = loadProviders(agentDir, late.resolve);
+
+  await slow.started;
+  vi.advanceTimersByTime(5000);
+  await loading;
+
+  await writeFile(join(agentDir, 'settings.json'), '{"packages": [');
+
+  const meanwhile = providerIds(agentDir);
+
+  slow.finish();
+  expect(await meanwhile).toEqual([...(await bundledIds()), 'subscription']);
+  await late.promise;
 });

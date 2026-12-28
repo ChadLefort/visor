@@ -17,13 +17,14 @@ const STOPS_A_MOVING_DOOR = 'cover.stop_cover';
 
 const RUNS_STEPS = new Set(['script', 'automation']);
 
+const LEADS_ELSEWHERE = new Set([...RUNS_STEPS, 'scene']);
+
 const CAN_REACH = new Set([
   ...ALWAYS_GUARDED.keys(),
-  ...RUNS_STEPS,
+  ...LEADS_ELSEWHERE,
   'cover',
   'group',
   'homeassistant',
-  'scene',
 ]);
 
 const ANY_DOMAIN = ['homeassistant', 'group'];
@@ -70,16 +71,19 @@ const reachedBy = async (words: readonly string[], home: Home): Promise<string[]
   );
 
   const found: string[] = [];
+  const named = [...words];
 
   if (words.some((word) => WHOLE_PLACES.has(word))) {
     const any = ANY_DOMAIN.some((domain) => services.has(domain));
 
     for (const { entity_id: id, attributes } of states.values()) {
       if (isSensitive(id, attributes) && (any || services.has(domainOf(id)))) found.push(id);
+
+      if (LEADS_ELSEWHERE.has(domainOf(id)) && services.has(domainOf(id))) named.push(id);
     }
   }
 
-  for (const word of words) {
+  for (const word of named) {
     const entity = states.get(word);
 
     if (!entity || seen.has(word)) continue;

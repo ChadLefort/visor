@@ -40,7 +40,7 @@ const AUTHORITY_DAYS = 3650;
  * and a month keeps under every browser's limit, and Visor renews a month before it ends.
  */
 const LEAF_DAYS = 397;
-const RENEW_DAYS = 30;
+export const RENEW_MS = 30 * DAY_MS;
 
 const ECDSA_SHA256 = sequence(oid('1.2.840.10045.4.3.2'));
 
@@ -345,6 +345,16 @@ export const issueOwnLeaf = (
 
 export type ServerCertificate = KeyedCertificate & { hostname: string };
 
+export const endsWithAuthority = (leaf: ServerCertificate, authority: string) => {
+  const end = Date.parse(new X509Certificate(authority).validTo);
+
+  try {
+    return Date.parse(new X509Certificate(leaf.certificate).validTo) >= end;
+  } catch {
+    return false;
+  }
+};
+
 export const leafServes = (
   leaf: ServerCertificate | undefined,
   authority: string,
@@ -361,7 +371,7 @@ export const leafServes = (
       certificate.verify(issuer.publicKey) &&
       certificate.checkHost(hostname, { subject: 'never', wildcards: false }) !== undefined &&
       certificate.checkPrivateKey(createPrivateKey(leaf.privateKey)) &&
-      Date.parse(certificate.validTo) - now > RENEW_DAYS * DAY_MS
+      Date.parse(certificate.validTo) - now > RENEW_MS
     );
   } catch {
     return false;

@@ -53,9 +53,12 @@ const keyIn = async ({ app }: VmVisor) =>
     return Object.keys(tickets)[0];
   });
 
-const ownVm = async (lines: Parameters<typeof openTower>[1], timings = {}) => {
+const ownVm = async (lines: Parameters<typeof openTower>[1], timings = {}, unlisted = '') => {
   const { tower: home } = await checkouts();
   const vm = await openVmVisor(home);
+
+  vm.state.unlisted = unlisted;
+
   const url = vmAddress({ folder: home, machine: '' });
 
   const tower = await openTower(home, lines ?? linesOn(url), {
@@ -191,6 +194,18 @@ test('a part in this machine’s own VM is listed as that conversation’s run',
   expect(listed.runOf).not.toHaveProperty('instance');
   await eventually(async () => (await listedIn(tower, 'PROJ-1'))?.runsWaiting?.length);
   expect((await listedIn(tower, 'PROJ-1'))?.runs ?? []).toEqual([]);
+}, 60_000);
+
+test('a part whose VM devvm can’t list right now can start again, rather than failing for good', async () => {
+  const { vm, tower } = await ownVm(undefined, {}, 'devvm failed: starting');
+  const runs = async () => (await tower.split.readSplit('PROJ-1'))?.runs ?? [];
+
+  await tower.split.startSplit('PROJ-1');
+  expect(await runs()).toMatchObject([{ state: 'working' }]);
+
+  vm.state.unlisted = '';
+  await tower.split.startSplit('PROJ-1');
+  await keyIn(vm);
 }, 60_000);
 
 test('a VM is offered only Claude Code’s models, when a part is proposed and when it moves', async () => {

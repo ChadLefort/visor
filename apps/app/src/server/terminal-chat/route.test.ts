@@ -17,6 +17,7 @@ import { createAgentLauncher } from '~/server/terminals/agents';
 import { createTerminalRoutes } from '~/server/terminals/route';
 import type { Terminals } from '~/server/terminals/sessions';
 
+import { encodeClaudeDirectory } from './adapters/claude-files';
 import { encodePathSegment } from './normalize';
 import { createTerminalChatService } from './service';
 
@@ -105,7 +106,7 @@ describe('Rex & Terminals terminal chat routes', () => {
 
     await mkdir(cwd, { recursive: true });
 
-    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const projectDir = join(home, '.claude', 'projects', encodeClaudeDirectory(cwd));
 
     await mkdir(projectDir, { recursive: true });
 
@@ -225,7 +226,7 @@ describe('Rex & Terminals terminal chat routes', () => {
   test("answers a blocked pane with the prompt id its chat view shows, and not another's", async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-chat-prompt-'));
     const cwd = join(home, 'repo');
-    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const projectDir = join(home, '.claude', 'projects', encodeClaudeDirectory(cwd));
 
     await mkdir(projectDir, { recursive: true });
     await writeFile(
@@ -303,7 +304,7 @@ describe('Rex & Terminals terminal chat routes', () => {
   test("streams a subagent's transcript, only to read, to the chat that asks for its agent", async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-chat-agents-'));
     const cwd = join(home, 'repo');
-    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const projectDir = join(home, '.claude', 'projects', encodeClaudeDirectory(cwd));
     const agentsDir = join(projectDir, 'sess-main', 'subagents');
     const line = (entry: object) => `${JSON.stringify(entry)}\n`;
 
@@ -487,7 +488,7 @@ describe('terminal chat send now', () => {
   test("has a Web login shell's Claude Code take what the chat queued now", async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-term-send-now-'));
     const cwd = join(home, 'proj');
-    const projectDir = join(home, '.claude', 'projects', encodePathSegment(cwd));
+    const projectDir = join(home, '.claude', 'projects', encodeClaudeDirectory(cwd));
     const written: string[] = [];
 
     await mkdir(projectDir, { recursive: true });

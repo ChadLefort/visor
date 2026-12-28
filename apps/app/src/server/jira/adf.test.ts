@@ -105,3 +105,106 @@ test('a numbered list keeps where it starts and an empty item still holds a para
     { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'paragraph' }] }] },
   ]);
 });
+
+const linkTo = (href: string) => [{ type: 'link', attrs: { href } }];
+
+test('an image that is not attached becomes a link to it', () => {
+  expect(markdownToAdf('![shot](https://example.com/a.png)').content).toEqual([
+    {
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'shot', marks: linkTo('https://example.com/a.png') }],
+    },
+  ]);
+  expect(markdownToAdf('![](https://example.com/a.png)').content).toEqual([
+    {
+      type: 'paragraph',
+      content: [
+        {
+          type: 'text',
+          text: 'https://example.com/a.png',
+          marks: linkTo('https://example.com/a.png'),
+        },
+      ],
+    },
+  ]);
+  expect(
+    markdownToAdf('[![build](https://example.com/badge.svg)](https://example.com/ci)').content,
+  ).toEqual([
+    {
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'build', marks: linkTo('https://example.com/ci') }],
+    },
+  ]);
+});
+
+test('reference links and images go where their definitions say, wherever those are', () => {
+  expect(
+    markdownToAdf(
+      '- see **[the design][1]** and ![shot][Two]\n\n[1]: https://example.com/d\n\n> [two]: https://example.com/a.png',
+    ).content,
+  ).toEqual([
+    {
+      type: 'bulletList',
+      content: [
+        {
+          type: 'listItem',
+          content: [
+            {
+              type: 'paragraph',
+              content: [
+                { type: 'text', text: 'see ' },
+                {
+                  type: 'text',
+                  text: 'the design',
+                  marks: [{ type: 'strong' }, ...linkTo('https://example.com/d')],
+                },
+                { type: 'text', text: ' and ' },
+                { type: 'text', text: 'shot', marks: linkTo('https://example.com/a.png') },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ]);
+});
+
+test('a footnote keeps its mark and its text', () => {
+  expect(markdownToAdf('Done[^1]\n\n[^1]: Except iOS.').content).toEqual([
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: 'Done' },
+        { type: 'text', text: '[1]' },
+      ],
+    },
+    {
+      type: 'paragraph',
+      content: [
+        { type: 'text', text: '[1] ' },
+        { type: 'text', text: 'Except iOS.' },
+      ],
+    },
+  ]);
+});
+
+test('a footnote that starts with something other than text has its mark on a line above', () => {
+  const mark = { type: 'paragraph', content: [{ type: 'text', text: '[1]' }] };
+
+  expect(markdownToAdf('See[^1]\n\n[^1]:\n    - First\n').content.slice(1)).toEqual([
+    mark,
+    {
+      type: 'bulletList',
+      content: [
+        {
+          type: 'listItem',
+          content: [{ type: 'paragraph', content: [{ type: 'text', text: 'First' }] }],
+        },
+      ],
+    },
+  ]);
+  expect(markdownToAdf('See[^1]\n\n[^1]:\n    ```\n    code\n    ```\n').content.slice(1)).toEqual([
+    mark,
+    { type: 'codeBlock', content: [{ type: 'text', text: 'code' }] },
+  ]);
+});

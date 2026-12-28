@@ -268,9 +268,18 @@ const follow = async (socket: HomeSocket, home: HomeState) => {
   );
 
   await socket.subscribe({ type: 'subscribe_entities' }, (event) => {
+    const reconnected = home.socket !== socket;
+    const before = reconnected ? [...home.entities.keys()] : [];
+
+    if (reconnected) home.entities.clear();
+
     const changed = applyEntityEvent(home.entities, event);
 
-    if (home.socket !== socket) {
+    for (const id of before) {
+      if (!home.entities.has(id)) changed.add(id);
+    }
+
+    if (reconnected) {
       home.socket = socket;
 
       for (const attached of home.sessions) attached.end = runSession(attached.session, socket);

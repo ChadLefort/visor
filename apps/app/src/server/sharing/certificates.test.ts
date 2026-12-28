@@ -3,7 +3,7 @@ import { createHash, X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
-import { keyFingerprint } from './authority';
+import { createAuthority, issueOwnLeaf, keyFingerprint } from './authority';
 import { createCertificates } from './certificates';
 
 test('an authority that no longer reads is never written over', async () => {
@@ -80,4 +80,38 @@ test('a profile with no certificates yet makes its authority once', async () => 
 
   expect((await certificates.authority('Lab Mac')).fingerprint).toBe(first.fingerprint);
   expect((await certificates.existing())?.fingerprint).toBe(first.fingerprint);
+});
+
+test("the instance's own certificate is renewed once the group's no longer serves its name", async () => {
+  let now = Date.parse('2026-01-01T00:00:00Z');
+
+  const certificates = createCertificates(createMemorySecretRows()('sharing-tls'), {
+    restart: async () => {},
+    now: () => now,
+  });
+
+  await certificates.server('visor-lab.local', 'Lab Mac');
+  now += 100 * DAY_MS;
+
+  const group = createAuthority('Visor on Den', now);
+  const hostname = 'visor-lab.local';
+
+  await certificates.take({
+    authority: group.certificate,
+    holder: 'https://visor-den.local:3141',
+    leaf: { ...issueOwnLeaf(group, { hostname, now }), hostname },
+  });
+
+  now += 280 * DAY_MS;
+  expect(await certificates.renewalDue(hostname)).toBe(false);
+  expect(await certificates.renewalDue('visor-tower.local')).toBe(true);
+
+  now += 100 * DAY_MS;
+  expect(await certificates.renewalDue(hostname)).toBe(false);
+
+  now += 20 * DAY_MS;
+  expect(await certificates.renewalDue(hostname)).toBe(true);
+
+  await certificates.server(hostname, 'Lab Mac');
+  expect(await certificates.renewalDue(hostname)).toBe(false);
 });

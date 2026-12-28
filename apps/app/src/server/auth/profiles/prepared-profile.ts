@@ -10,7 +10,7 @@ import { parseSettings } from '~/server/settings/settings';
 import type { DeviceOptions } from '../local-device';
 import type { LocalOwnerName } from '../policy';
 import { assertSafeBinding, openProfileAuthentication } from '../service';
-import { openBootstrappedStore } from './local-profile';
+import { hasAccounts, initializePasswordlessOwner, openBootstrappedStore } from './local-profile';
 
 type LocalProfileInput = {
   database: string;
@@ -54,44 +54,53 @@ const openLocalStore = async (input: LocalProfileInput) => {
 };
 
 export const prepareLocalProfile = async (input: LocalProfileInput) => {
+  await using opening = new AsyncDisposableStack();
   const store = await openLocalStore(input);
 
-  try {
-    const settings = await createSettingsRepository(store);
+  opening.defer(() => store.close());
 
-    const configuration = {
-      ...parseSettings((await settings.read()).settings),
-      database: store.path,
-    };
-
-    const auth = await openProfileAuthentication(store, configuration.origin, {
+  if (input.freshOwner && input.device && !hasAccounts(store)) {
+    await initializePasswordlessOwner(store, {
       device: input.device,
+      owner: input.freshOwner,
+      settings: input.initialSettings,
     });
-
-    const metadata = await auth.metadata();
-
-    if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled') {
-      throw new Error('This passwordless profile requires explicit offline device recovery.');
-    }
-
-    assertSafeBinding(configuration, metadata);
-
-    return {
-      store,
-      settings,
-      configuration,
-      auth,
-      metadata,
-      close: async () => {
-        settings.close();
-        auth.close();
-        await store.close();
-      },
-    };
-  } catch (error) {
-    await store.close();
-    throw error;
   }
+
+  const settings = await createSettingsRepository(store);
+
+  opening.defer(() => settings.close());
+
+  const configuration = {
+    ...parseSettings((await settings.read()).settings),
+    database: store.path,
+  };
+
+  const auth = await openProfileAuthentication(store, configuration.origin, {
+    device: input.device,
+  });
+
+  opening.defer(() => auth.close());
+
+  const metadata = await auth.metadata();
+
+  if (!metadata.passwordConfigured && metadata.localTrust !== 'enabled') {
+    throw new Error('This passwordless profile requires explicit offline device recovery.');
+  }
+
+  assertSafeBinding(configuration, metadata);
+
+  const opened = opening.move();
+  let closing: Promise<void> | undefined;
+
+  return {
+    store,
+    settings,
+    configuration,
+    auth,
+    metadata,
+    close: () => (closing ??= opened.disposeAsync()),
+  };
 };
 
 export type PreparedLocalProfile = Awaited<ReturnType<typeof prepareLocalProfile>>;

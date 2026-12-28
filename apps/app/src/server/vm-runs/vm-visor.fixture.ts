@@ -47,7 +47,7 @@ export const openVmVisor = async (
 
   let app = await open();
 
-  const state = { running: true, gone: false, broken: '', opened: 0, opening: 0 };
+  const state = { running: true, gone: false, broken: '', unlisted: '', opened: 0, opening: 0 };
   const gate: { held?: Promise<void>; answered?: (text: string) => Promise<void> | void } = {};
   const sent: { path: string; text: string }[] = [];
   const watchers = new Set<() => void>();
@@ -95,8 +95,10 @@ export const openVmVisor = async (
   };
 
   const outside: NonNullable<ApplicationOptions['vmVisors']> = {
-    vms: async () =>
-      state.gone
+    vms: async () => {
+      if (state.unlisted) throw new RequestError('invalid-request', state.unlisted);
+
+      return state.gone
         ? []
         : [
             {
@@ -108,7 +110,8 @@ export const openVmVisor = async (
               image: 'base',
               desktop: false,
             },
-          ],
+          ];
+    },
     publish: async () => undefined,
     watch: (changed) => ({
       start: () => void watchers.add(changed),

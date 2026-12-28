@@ -171,20 +171,27 @@ const firstBeat = async (heartbeat: HeartbeatDependencies, force: boolean) => {
     state.settings = { ...defaultHeartbeat('UTC'), enabled: true };
     state.revision = 1;
     state.owner = { id: 'owner', username: 'owner', name: 'Owner' };
-    state.task = await tx.createTask(
-      task,
-      { revision: 1, at: Date.now(), ...(force ? { force } : {}) },
-      { ownership: { kind: 'conversation' }, background: true },
-    );
   }, context);
 
-  const state = await eventually(async () => {
-    const stored = await harness.snapshot(HeartbeatDoc, root.id, context);
+  const checked = async (beats: number) => {
+    await root.commit(async (tx) => {
+      (await tx.doc(HeartbeatDoc, root.id)).task = await tx.createTask(
+        task,
+        { revision: 1, at: Date.now(), ...(force ? { force } : {}) },
+        { ownership: { kind: 'conversation' }, background: true },
+      );
+    }, context);
 
-    return stored?.beats.length ? stored : undefined;
-  });
+    return eventually(async () => {
+      const stored = await harness.snapshot(HeartbeatDoc, root.id, context);
 
-  return { beat: state.beats[0], state };
+      return stored?.beats.length === beats ? stored : undefined;
+    });
+  };
+
+  const state = await checked(1);
+
+  return { beat: state.beats[0], state, again: () => checked(2) };
 };
 
 const pausedCheck = async (force: boolean) => {
@@ -230,4 +237,27 @@ test('a reply that throws records a failed beat and schedules the next check', a
   expect(beat).toMatchObject({ outcome: 'failed', error: 'The chat went away.' });
   expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
   expect(state.nextAt).toBeGreaterThan(Date.now());
+});
+
+test('feedback handed over before asking fails is remembered, so no later check hands it again', async () => {
+  const calls: Calls = { started: [], handed: [], sent: [] };
+
+  const { beat, state, again } = await firstBeat(
+    {
+      ...dependencies(calls, [feedback]),
+      startChat: async () => {
+        throw new Error('No model.');
+      },
+    },
+    true,
+  );
+
+  expect(beat).toMatchObject({ outcome: 'failed', error: 'No model.' });
+  expect(state.seen).toEqual([feedback.id]);
+  expect(state.held.map((signal) => signal.id)).toEqual([feedback.id]);
+
+  const later = await again();
+
+  expect(later.held.map((signal) => signal.id)).toEqual([feedback.id]);
+  expect(calls.handed).toHaveLength(1);
 });

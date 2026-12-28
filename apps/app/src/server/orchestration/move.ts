@@ -6,7 +6,8 @@ import { vmAt } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 import { THIS_INSTANCE } from '@visor/shared/workflow/orchestration';
 
-import { hasUncommittedChanges } from '~/server/git/status';
+import { turnedAway } from '~/server/link/peer-call';
+import { uncommittedChanges } from '~/server/repositories/worktrees';
 import { requireVmModel } from '~/server/vm-visors/require-model';
 import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -15,7 +16,7 @@ import { noteRuns, runCopy, runKey, SplitDoc } from './documents';
 import type { StoredRun } from './documents';
 import { cantCloneWords, vmHoldsAnother } from './instance-refusal';
 import { lineIds } from './lines';
-import { LinkedRepositoryReplySchema, PENDING_MARK } from './linked-runs';
+import { LinkedRepositoryReplySchema, PENDING_MARK, START_WAIT_MS } from './linked-runs';
 import { fetchAndLand } from './remote-landing';
 import type { LandingDependencies } from './remote-landing';
 import { askRemote, isRemote, placedOn, startRemote } from './remote-runs';
@@ -56,7 +57,7 @@ const checkTarget = async (
 ) => {
   const reply = await dependencies.peers.repository(url, repository).catch((error: unknown) => {
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      throw refuse(vmAt(url) ? error.message : `${name} needs updating before it can take a run.`);
+      throw refuse(turnedAway({ url, name }, error, 'take a run'));
     }
 
     throw refuse(`${name} didn't answer, so the run stays where it is.`);
@@ -171,7 +172,7 @@ const dirty = async (dependencies: MoveDependencies, run: StoredRun, look: RunLo
     await dependencies.harness().snapshot(ItemDoc, conversation.id, dependencies.context)
   )?.item?.workspace;
 
-  return Boolean(workspace && (await hasUncommittedChanges(workspace)));
+  return Boolean(workspace && (await uncommittedChanges(workspace)));
 };
 
 const BRIEF_LIMIT = 8000;
@@ -364,14 +365,12 @@ const noteMove = async (
   return noted;
 };
 
-const WAIT_MS = 10 * 60_000;
-
 const waitForNext = async (
   dependencies: MoveDependencies,
   key: string,
   run: StoredRun,
   next: StoredRun & { instance: NonNullable<StoredRun['instance']> },
-  silent: boolean,
+  silent?: string,
 ): Promise<MoveOutcome> => {
   const { conversation } = await orchestratorOf(dependencies, key);
   const now = Date.now();
@@ -386,7 +385,7 @@ const waitForNext = async (
     const since = silent ? (stored.move.silentSince ?? now) : undefined;
 
     state =
-      since !== undefined && now - since >= (dependencies.moveWaitMs ?? WAIT_MS)
+      since !== undefined && now - since >= (dependencies.moveWaitMs ?? START_WAIT_MS)
         ? 'silent'
         : 'waiting';
 
@@ -398,14 +397,7 @@ const waitForNext = async (
 
   if (state === 'waiting') return 'waiting';
 
-  if (state === 'silent') {
-    return keep(
-      dependencies,
-      key,
-      run,
-      `${next.instance.name} didn't answer for 10 minutes, so it wasn't moved.`,
-    );
-  }
+  if (state === 'silent' && silent) return keep(dependencies, key, run, silent);
 
   await stopReplacement(dependencies, key, next);
 
@@ -436,7 +428,14 @@ const startNext = async (
   if (answer.kind === 'refused') return abandonMove(dependencies, key, run, answer.reason);
 
   if (answer.kind === 'away' || answer.look?.mark.startsWith(PENDING_MARK)) {
-    return waitForNext(dependencies, key, run, next, answer.kind === 'away');
+    const silent =
+      answer.kind === 'away'
+        ? answer.unrecognized
+          ? `${answer.reason} So it wasn't moved.`
+          : `${next.instance.name} didn't answer for 10 minutes, so it wasn't moved.`
+        : undefined;
+
+    return waitForNext(dependencies, key, run, next, silent);
   }
 
   if (answer.look?.state === 'failed' || answer.look?.state === 'stopped') {

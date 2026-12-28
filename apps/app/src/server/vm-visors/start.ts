@@ -80,6 +80,9 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
   };
 
   const failed = async (key: string, error: unknown) => {
+    if (!starts.has(key) || guests.signal.aborted) return;
+
+    const made = await list.get(key);
     const start = starts.get(key);
 
     if (!start || guests.signal.aborted) return;
@@ -88,7 +91,7 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
 
     const said = lastWords(error instanceof Error ? error.message : String(error));
 
-    const unanswered = (await list.get(key))
+    const unanswered = made
       ? 'The chat’s VM didn’t answer. Send a message to try again.'
       : `The chat couldn’t start in its VM: ${said} Try again.`;
 

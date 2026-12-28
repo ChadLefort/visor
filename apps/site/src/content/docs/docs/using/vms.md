@@ -182,7 +182,7 @@ Preparing the worktree then:
 
 The VM shares the worktree's folder with your computer, at the same path. Dev servers run in the VM, and devvm forwards each one's port to the same port on your computer, so `.localhost` names and `localhost:PORT` work as they do for other worktrees.
 
-The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`.
+The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`. In a call that runs on your computer, Visor also refuses a redirect it recognizes as writing outside the worktree or a temporary directory. That check isn't a sandbox: Git's own options can still write files and run programs on your computer.
 
 You can't change where it runs once the worktree exists. If preparing it fails, you can pick again and retry. **Open on phone**, in the web app and the terminal chat, isn't available for VM worktrees yet.
 

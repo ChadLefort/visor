@@ -24,7 +24,7 @@ type Options = {
 };
 
 export const createPassing = ({ guests, list, listed, made, owner }: Options) => ({
-  holds: listed.holds,
+  holds: (vm: string) => listed.holds(vm).catch(cannotReach),
   expect: list.expect,
   isReady: guests.ready,
   isStarting: guests.starting,

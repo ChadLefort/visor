@@ -188,7 +188,7 @@ export const applyPatch = async (primary: string, patch: string) => {
 type RunFiles = {
   primary?: string;
   patches?: string;
-  members: readonly { worktree?: string }[];
+  members: readonly { worktree?: string; unread?: true }[];
 };
 
 export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles) => {
@@ -207,6 +207,9 @@ export const removeRunWorktrees = async ({ primary, patches, members }: RunFiles
   if (patches) await rm(patches, { recursive: true, force: true });
 };
 
+export const removeReadWorktrees = (run: RunFiles) =>
+  removeRunWorktrees({ ...run, members: run.members.filter(({ unread }) => !unread) });
+
 const removed = new Set<string>();
 
 export const removeOnce = (run: RunFiles & { id: string }) => {
@@ -217,10 +220,13 @@ export const removeOnce = (run: RunFiles & { id: string }) => {
   const files = {
     ...(run.primary ? { primary: run.primary } : {}),
     ...(run.patches ? { patches: run.patches } : {}),
-    members: run.members.map(({ worktree }) => (worktree ? { worktree } : {})),
+    members: run.members.map(({ worktree, unread }) => ({
+      ...(worktree ? { worktree } : {}),
+      ...(unread ? { unread } : {}),
+    })),
   };
 
-  void removeRunWorktrees(files).catch((error: unknown) =>
+  void removeReadWorktrees(files).catch((error: unknown) =>
     logger.warning("A failed council's worktrees could not be removed: {error}", {
       error: error instanceof Error ? error.message : String(error),
     }),

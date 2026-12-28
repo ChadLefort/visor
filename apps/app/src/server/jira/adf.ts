@@ -1,6 +1,15 @@
 import { jiraAttachmentId } from '@visor/shared/jira/jira-attachments';
 import { JsonObjectSchema } from '@visor/shared/wire';
-import type { Link, ListItem, Nodes, PhrasingContent, RootContent } from 'mdast';
+import type {
+  Association,
+  Definition,
+  Link,
+  ListItem,
+  Nodes,
+  Parent,
+  PhrasingContent,
+  RootContent,
+} from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { gfm } from 'micromark-extension-gfm';
@@ -28,6 +37,15 @@ const autolinked = (node: Link) =>
 
 const text = (value: string, marks: Mark[]): AdfNode[] =>
   value ? [{ type: 'text', text: value, ...(marks.length ? { marks } : {}) }] : [];
+
+const footnoteMark = ({ label, identifier }: Association) => `[${label ?? identifier}]`;
+
+const WEB_ADDRESS = /^https?:\/\//i;
+
+const linked = (marks: Mark[], url: string): Mark[] =>
+  WEB_ADDRESS.test(url) && !marks.some((mark) => mark.type === 'link')
+    ? [...marks, { type: 'link', attrs: { href: url } }]
+    : marks;
 
 const inline = (node: PhrasingContent, marks: Mark[] = []): AdfNode[] => {
   switch (node.type) {
@@ -57,16 +75,16 @@ const inline = (node: PhrasingContent, marks: Mark[] = []): AdfNode[] => {
         ];
       }
 
-      if (!/^https?:\/\//i.test(node.url)) {
-        return node.children.flatMap((child) => inline(child, marks));
+      if (WEB_ADDRESS.test(node.url) && autolinked(node)) {
+        return [{ type: 'inlineCard', attrs: { url: node.url } }];
       }
 
-      if (autolinked(node)) return [{ type: 'inlineCard', attrs: { url: node.url } }];
-
-      return node.children.flatMap((child) =>
-        inline(child, [...marks, { type: 'link', attrs: { href: node.url } }]),
-      );
+      return node.children.flatMap((child) => inline(child, linked(marks, node.url)));
     }
+    case 'image':
+      return text(node.alt || node.url, linked(marks, node.url));
+    case 'footnoteReference':
+      return text(footnoteMark(node), marks);
     default:
       return 'value' in node && typeof node.value === 'string' ? text(node.value, marks) : [];
   }
@@ -161,10 +179,11 @@ const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
           content: text(node.value, []),
         },
       ];
-    case 'blockquote':
-      return [
-        { type: 'blockquote', content: node.children.flatMap((child) => block(child, media)) },
-      ];
+    case 'blockquote': {
+      const content = node.children.flatMap((child) => block(child, media));
+
+      return content.length ? [{ type: 'blockquote', content }] : [];
+    }
     case 'list':
       return [
         {
@@ -187,6 +206,22 @@ const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
           ]),
         ),
       );
+    case 'footnoteDefinition': {
+      const [first, ...rest] = node.children;
+      const mark = footnoteMark(node);
+
+      if (first?.type === 'paragraph') {
+        const start = { type: 'text' as const, value: `${mark} ` };
+
+        return [{ ...first, children: [start, ...first.children] }, ...rest].flatMap((child) =>
+          block(child, media),
+        );
+      }
+
+      const content = node.children.flatMap((child) => block(child, media));
+
+      return content.length ? [{ type: 'paragraph', content: text(mark, []) }, ...content] : [];
+    }
     case 'html':
       return [{ type: 'paragraph', content: text(node.value, []) }];
     default:
@@ -194,11 +229,34 @@ const block = (node: RootContent | Nodes, media: AdfMedia): AdfNode[] => {
   }
 };
 
+const definitionsIn = (parent: Parent): Definition[] =>
+  parent.children.flatMap((child) => {
+    if (child.type === 'definition') return [child];
+
+    return 'children' in child ? definitionsIn(child) : [];
+  });
+
+const resolveReferences = (parent: Parent, definitions: readonly Definition[]) => {
+  parent.children = parent.children.map((child): RootContent => {
+    if ('children' in child) resolveReferences(child, definitions);
+
+    if (child.type !== 'linkReference' && child.type !== 'imageReference') return child;
+
+    const url = definitions.find(({ identifier }) => identifier === child.identifier)?.url ?? '';
+
+    return child.type === 'linkReference'
+      ? { type: 'link', url, children: child.children }
+      : { type: 'image', url, alt: child.alt };
+  });
+};
+
 export const markdownToAdf = (markdown: string, media: AdfMedia = new Map()) => {
   const tree = fromMarkdown(markdown, {
     extensions: [gfm()],
     mdastExtensions: [gfmFromMarkdown()],
   });
+
+  resolveReferences(tree, definitionsIn(tree));
 
   return {
     type: 'doc',

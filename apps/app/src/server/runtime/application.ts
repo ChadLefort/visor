@@ -617,6 +617,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
       return late.createTicket(input);
     },
     dependencies.integrations.jiraReader,
+    () => dependencies.integrations.jiraBoard(),
   );
 
   const readChatTurnHere = createChatTurnReader(late);
@@ -1252,7 +1253,7 @@ const createInstanceServices = (
     records: createLinkedRecords({
       ...core.late,
       owner: core.options.owner,
-      onMoved: followMovedEvents(core.crons),
+      onMoved: followMovedEvents(core.crons, 'keep'),
     }),
     onLinked: (next) => {
       core.tools.applyLink(next);
@@ -1616,35 +1617,39 @@ const closeApplication = async (
     insideVm,
   }: ApplicationCore,
   parts: ApplicationParts,
+  assembled: readonly (() => void)[] = [],
 ) => {
-  parts.commits.stop();
-  newRelease.close();
-  homeAssistant.close();
-  beszel.close();
-  parts.browserExtension.close();
-  parts.devices.close();
-  parts.sites.close();
-  parts.instanceStatus.close();
-  parts.terminals.closeAll();
-  parts.lspSessions.closeAll();
-  parts.rexNotifications.close();
-  parts.push.close();
-  parts.link.close();
-  tools.codeFinders.close();
+  const closers: readonly (() => unknown)[] = [
+    ...assembled,
+    () => parts.sharing.close(),
+    () => parts.commits.stop(),
+    () => newRelease.close(),
+    () => homeAssistant.close(),
+    () => beszel.close(),
+    () => parts.browserExtension.close(),
+    () => parts.devices.close(),
+    () => parts.sites.close(),
+    () => parts.instanceStatus.close(),
+    () => parts.terminals.closeAll(),
+    () => parts.lspSessions.closeAll(),
+    () => parts.rexNotifications.close(),
+    () => parts.push.close(),
+    () => parts.link.close(),
+    () => tools.codeFinders.close(),
+    () => discord.close(),
+    () => errorReports.close(),
+    () => parts.ticketCi.close(),
+    () => parts.usage.close(),
+    () => parts.rex.close(),
+    () => parts.vmVisors.close(),
+    () => workspaces.close(),
+    () => tools.mcp.close(),
+    () => agentMcp.close(),
+    () => antigravity.close(),
+    () => tools.codemodeSandbox.close(),
+  ];
 
-  const closed = await Promise.allSettled([
-    discord.close(),
-    errorReports.close(),
-    parts.ticketCi.close(),
-    parts.usage.close(),
-    parts.rex.close(),
-    parts.vmVisors.close(),
-    workspaces.close(),
-    tools.mcp.close(),
-    agentMcp.close(),
-    antigravity.close(),
-    tools.codemodeSandbox.close(),
-  ]);
+  const closed = await Promise.allSettled(closers.map(async (close) => close()));
 
   for (const result of closed) {
     if (result.status === 'rejected') {
@@ -1715,7 +1720,11 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
     assignedTicketReader: core.integrations.jiraTicketReader,
     beginAssignedRefresh: candidates.begin,
     saveAssignedJiraCandidates: candidates.save,
-    syncAssigned: () => candidates.sync((signal) => jira.readAssignedJiraTickets(signal), shutdown),
+    syncAssigned: () =>
+      candidates.sync(
+        async (signal) => jira.readAssignedJiraTickets(signal, await jira.readJiraBoard()),
+        shutdown,
+      ),
     readJiraBoard: () => core.integrations.jiraBoard(),
     findTicket: core.integrations.findTicket,
     boardKeys: () => readBoardKeys(harness, root),
@@ -1935,14 +1944,13 @@ const createApplicationActions = (
   core: ApplicationCore,
   parts: ApplicationParts,
   jira: ReturnType<typeof createJiraFeature>,
-  stopJiraSync: () => void,
 ) => {
   const agentServers: Readonly<Record<string, () => Promise<void>>> = {
     [antigravityProvider.id]: core.antigravity.close,
   };
 
   const { readSettings, options } = core;
-  const { browser, projects, lifecycle } = parts;
+  const { browser, projects } = parts;
   const localTasks = localTaskActions(core);
   const directoryRules = ownerDirectoryRules(options);
   const chatOptions = ownerChatOptions(core, parts, directoryRules);
@@ -2006,12 +2014,6 @@ const createApplicationActions = (
     pins: createPinContext(core.late, projects.readProjects, parts.conversationKeys),
     sections: createSectionContext(core.late, parts.dashboardConversations, parts.conversationKeys),
     notices: createNoticeContext(core.late, parts.dashboardConversations, parts.dismissals),
-    close: () => {
-      stopJiraSync();
-      lifecycle.closing ??= closeApplication(core, parts);
-
-      return lifecycle.closing;
-    },
   };
 };
 
@@ -2127,7 +2129,7 @@ const assembleApplication = (
 
   const opened = {
     ...reads,
-    ...createApplicationActions(core, parts, reads.jira, () => jiraSync.abort()),
+    ...createApplicationActions(core, parts, reads.jira),
   };
 
   const profile = profilePaths(options.config.database);
@@ -2186,15 +2188,14 @@ const assembleApplication = (
     paneHosts: windowPanes.hosts,
     browserRelay,
     background: createBackground(),
-    close: () => {
-      shipped.close();
-      browserRelay.close();
-      windowPanes.hosts.close();
-      frame.close();
-      parts.sharing.close();
-
-      return opened.close();
-    },
+    close: () =>
+      (parts.lifecycle.closing ??= closeApplication(core, parts, [
+        () => jiraSync.abort(),
+        () => shipped.close(),
+        () => browserRelay.close(),
+        () => windowPanes.hosts.close(),
+        () => frame.close(),
+      ])),
   };
 };
 

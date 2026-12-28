@@ -8,6 +8,7 @@ import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import * as empties from '../files/empty-directories';
 import { writeCodeFile } from '../files/files';
 import { grepFiles, restartable, waitUntilShown, watchIndex, WatchStopped } from './code-index';
 import { fakeCodeIndexes } from './code-index.fixture';
@@ -793,4 +794,100 @@ it('leaves out what an excludes file ignores, so the tree only offers what reads
 
   expect(paths).toContain('src/app.ts');
   expect(paths).not.toContain('src/.pi-lens/cache/rules.json');
+});
+
+it('searches no file that only an excludes file ignores', async () => {
+  const root = await repository();
+  const finders = createCodeFinders({ open, now: () => 1_000_000 });
+
+  cleanups.push(finders.close);
+  await writeFile(join(root, '.git/info/exclude'), 'notes.txt\n');
+  await writeFile(join(root, 'src/notes.txt'), 'marmalade\n');
+  await writeFile(join(root, 'src/jam.ts'), 'marmalade\n');
+
+  const { lines } = await finders.grep(join(root, 'src'), 'marmalade', 'plain', 80);
+
+  expect(lines.map((line) => line.path)).toEqual(['jam.ts']);
+});
+
+it('looks for empty directories again after a look that failed', async () => {
+  const root = await repository();
+  const finders = createCodeFinders({ open, now: () => 1_000_000 });
+
+  cleanups.push(finders.close);
+  await mkdir(join(root, 'empty'));
+
+  const walk = spyOn(empties, 'findEmptyDirectories').mockRejectedValueOnce(new Error('No walk.'));
+
+  cleanups.push(() => walk.mockRestore());
+
+  await expect(finders.tree(root)).rejects.toThrow('No walk.');
+  expect((await finders.tree(root)).folders).toEqual(['empty']);
+});
+
+it('searches no file an excludes file ignores once it appears, or once a rule for it does', async () => {
+  const root = await repository();
+  const src = join(root, 'src');
+  const indexes = fakeCodeIndexes();
+  let clock = 1_000_000;
+  const finders = createCodeFinders({ open: indexes.open, now: () => clock });
+
+  cleanups.push(finders.close);
+  await writeFile(join(root, '.git/info/exclude'), 'notes.txt\n');
+  await writeFile(join(root, 'src/jam.ts'), 'marmalade\n');
+
+  const found = async () => {
+    const { lines } = await finders.grep(src, 'marmalade', 'plain', 80);
+
+    return lines.map((line) => line.path);
+  };
+
+  expect(await found()).toEqual(['jam.ts']);
+
+  const fake = indexes.of(src);
+
+  await writeFile(join(root, 'src/notes.txt'), 'marmalade\n');
+  await fake.send([{ kind: 'created', path: join(fake.root, 'notes.txt') }]);
+
+  expect(await found()).toEqual(['jam.ts']);
+  expect((await finders.files(src, 'notes.txt', 5)).files).toEqual([]);
+
+  await writeFile(join(root, '.git/info/exclude'), 'notes.txt\njam.ts\n');
+  clock += 3000;
+
+  expect(await found()).toEqual([]);
+});
+
+it('fills a page of matches past a file that only an excludes file ignores', async () => {
+  const root = await repository();
+  const src = join(root, 'src');
+  const finders = createCodeFinders({ open });
+
+  cleanups.push(finders.close);
+  await writeFile(join(root, '.git/info/exclude'), 'generated.txt\n');
+  await writeFile(join(root, 'src/jam.ts'), 'marmalade\n');
+  await writeFile(join(root, 'src/generated.txt'), 'marmalade\n'.repeat(100));
+
+  const { lines, stoppedEarly } = await finders.grep(src, 'marmalade', 'plain', 50);
+
+  expect(lines.map((line) => line.path)).toEqual(['jam.ts']);
+  expect(stoppedEarly).toBe(false);
+});
+
+it('keeps the empty directories it knows when a later look fails', async () => {
+  const root = await repository();
+  let clock = 1_000_000;
+  const finders = createCodeFinders({ open, now: () => clock });
+
+  cleanups.push(finders.close);
+  await mkdir(join(root, 'empty'));
+  expect((await finders.tree(root)).folders).toEqual(['empty']);
+
+  const walk = spyOn(empties, 'findEmptyDirectories').mockRejectedValueOnce(new Error('No walk.'));
+
+  cleanups.push(() => walk.mockRestore());
+  clock += 15_000;
+
+  expect((await finders.tree(root)).folders).toEqual(['empty']);
+  expect(walk).toHaveBeenCalledTimes(1);
 });

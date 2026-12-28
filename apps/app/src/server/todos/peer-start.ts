@@ -10,6 +10,7 @@ import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import { createPromiseCache } from '~/server/cache/promises';
+import { turnedAway } from '~/server/link/peer-call';
 import type { SyncRecord } from '~/server/link/record-store';
 
 import { LinkedTodoReplySchema, LinkedTodoRequestSchema, LOOK_MAX } from './linked-todos';
@@ -40,7 +41,7 @@ const call = async (peers: TodoPeers, url: string, name: string, request: Linked
     return await peers.ask(url, request);
   } catch (error) {
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      throw invalid(`${name} needs updating before it can start todos.`);
+      throw invalid(turnedAway({ url, name }, error, 'start todos'));
     }
 
     throw unanswered(name);
@@ -346,9 +347,9 @@ export const startThere = async (
     added = await note(true);
     answer = await call(peers, target, name, await startRequest(peers, todo));
   } catch (error) {
-    const turnedAway = error instanceof RequestError && error.code === 'invalid-request';
+    const refused = error instanceof RequestError && error.code === 'invalid-request';
 
-    if (settle(!turnedAway) && added && turnedAway) await note(false);
+    if (settle(!refused) && added && refused) await note(false);
 
     throw error;
   }

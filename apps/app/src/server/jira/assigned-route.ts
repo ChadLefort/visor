@@ -29,8 +29,8 @@ type AssignedJira = {
 const assignedRefresh = async (app: AssignedJira, c: Context<ApiEnv>) => {
   const run = app.beginAssignedRefresh();
 
-  const candidates = await refreshAssignedTickets(c.req.raw.signal, (signal) =>
-    app.readAssignedJiraTickets(signal),
+  const candidates = await refreshAssignedTickets(c.req.raw.signal, async (signal) =>
+    app.readAssignedJiraTickets(signal, await app.readJiraBoard()),
   );
 
   if (!(await c.var.authorized())) {

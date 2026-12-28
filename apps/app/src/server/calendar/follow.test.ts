@@ -3,12 +3,15 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 
+import { createLinkedRecords } from '~/server/planning/linked-records';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
 import { movedRun } from './follow';
+import { followMovedEvents } from './runtime';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];
@@ -170,4 +173,80 @@ test('an event move rolls back every schedule and the event if one run cannot mo
   ).rejects.toThrow('would land in the past');
   expect(await app.calendar.getCalendarEvent(event.id, OWNER)).toEqual(event);
   expect(await app.crons.listCrons()).toEqual(before);
+});
+
+test('a synced event move is kept, with the run it would put in the past left where it was', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-follow-synced-'));
+
+  const app = await openFixtureApplication({
+    config: {
+      ...loadConfig({}),
+      jiraProjects: { PROJ: [root] },
+      database: join(root, 'state.sqlite'),
+    },
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    now: () => Date.parse('2030-04-15T00:00:00.000Z'),
+  });
+
+  cleanup.push(async () => {
+    await app.close();
+    await rm(root, { recursive: true, force: true });
+  });
+
+  const event = await app.calendar.createCalendarEvent(
+    {
+      title: 'Release',
+      body: '',
+      time: timed('2030-04-20T15:00:00.000Z', '2030-04-20T16:00:00.000Z'),
+    },
+    OWNER,
+  );
+
+  for (const at of ['2030-04-19T01:00', '2030-04-15T01:00']) {
+    await app.crons.createCron(
+      {
+        name: at,
+        prompt: 'Prepare.',
+        enabled: true,
+        timeZone: 'UTC',
+        schedule: { kind: 'once', at },
+        context: { eventIds: [event.id] },
+      },
+      OWNER,
+    );
+  }
+
+  const [, tooSoon] = await app.crons.listCrons();
+  const updatedAt = '2030-04-15T00:01:00.000Z';
+
+  const moved = {
+    ...event,
+    time: timed('2030-04-19T15:00:00.000Z', '2030-04-19T16:00:00.000Z'),
+    updatedAt,
+  };
+
+  const added = { ...event, id: `event-${crypto.randomUUID()}`, title: 'Retro', updatedAt };
+
+  const records = createLinkedRecords({
+    harness: () => app.harness,
+    root: () => app.root,
+    context: BACKGROUND_CONTEXT,
+    owner: OWNER,
+    onMoved: followMovedEvents(app.crons, 'keep'),
+  });
+
+  expect(
+    await records.events.write(
+      [moved, added].map((value) => ({ id: value.id, at: Date.parse(updatedAt), value })),
+      'https://studio.example',
+    ),
+  ).toEqual([]);
+  expect((await app.calendar.getCalendarEvent(event.id, OWNER)).time).toEqual(moved.time);
+  expect((await app.calendar.getCalendarEvent(added.id, OWNER)).title).toBe('Retro');
+
+  const [followed, kept] = await app.crons.listCrons();
+
+  expect(followed?.schedule).toEqual({ kind: 'once', at: '2030-04-18T01:00' });
+  expect(kept).toEqual(tooSoon);
 });

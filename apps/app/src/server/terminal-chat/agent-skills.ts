@@ -18,12 +18,6 @@ const exists = (path: string) =>
     () => false,
   );
 
-const isDirectory = (path: string) =>
-  stat(path).then(
-    (entry) => entry.isDirectory(),
-    () => false,
-  );
-
 const upToRepo = async (cwd: string) => {
   const directories: string[] = [];
 
@@ -39,12 +33,8 @@ const upToRepo = async (cwd: string) => {
 const skillsIn = async (directories: string[]): Promise<Named[]> =>
   (await Promise.all(directories.map((directory) => readSkills(directory, [])))).flat();
 
-const described = async (file: string) => {
-  const [{ parseFrontmatter }, text] = await Promise.all([
-    import('@earendil-works/pi-coding-agent'),
-    readFile(file, 'utf8'),
-  ]);
-
+const described = async (text: string) => {
+  const { parseFrontmatter } = await import('@earendil-works/pi-coding-agent');
   const { frontmatter, body } = parseFrontmatter<{ description?: unknown }>(text);
 
   const line =
@@ -61,24 +51,31 @@ type MarkdownEntry = { path: string; description: string };
 const markdownScans = createStampedScanCache<MarkdownEntry[]>();
 
 const scanMarkdownDir = async (directory: string, nested: boolean) => {
-  if (!(await isDirectory(directory))) return { value: [] as MarkdownEntry[], files: [] };
-
   const pattern = new Bun.Glob(nested ? '**/*.md' : '*.md');
   const relativePaths: string[] = [];
 
-  for await (const path of pattern.scan({ cwd: directory, followSymlinks: true })) {
-    relativePaths.push(path);
+  try {
+    for await (const path of pattern.scan({ cwd: directory, followSymlinks: true })) {
+      relativePaths.push(path);
+    }
+  } catch {
+    return { value: [], files: [] };
   }
 
   relativePaths.sort();
 
-  const entries = await Promise.all(
+  const read = await Promise.all(
     relativePaths.map(async (path) => {
       const filePath = join(directory, path);
+      const text = await readFile(filePath, 'utf8').catch(() => undefined);
 
-      return { path, filePath, description: await described(filePath) };
+      return text === undefined
+        ? []
+        : [{ path, filePath, description: await described(text).catch(() => '') }];
     }),
   );
+
+  const entries = read.flat();
 
   return {
     value: entries.map(({ path, description }) => ({ path, description })),

@@ -73,7 +73,9 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
 
   expect(
     await failure(() => Response.json({ error: 'Unknown linked instance.' }, { status: 401 })),
-  ).toBe('Unknown linked instance.');
+  ).toBe(
+    "mac.example.test doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked.",
+  );
   expect(
     await failure(() => Response.json({ error: 'That chat isn’t shown.' }, { status: 404 })),
   ).toBe('That chat isn’t shown.');
@@ -90,6 +92,57 @@ test('an older Visor that lacks a request says to update it, as a certificate pr
       throw new TypeError('fetch failed');
     }),
   ).toBe("mac.example.test isn't answering.");
+});
+
+test('a refusal says whether the other instance is older, took issue with the request, or said no', async () => {
+  const refusedWith = (status: number, said: string) =>
+    call(
+      replying(() => Response.json({ error: said }, { status })),
+      'https://mac.example.test',
+      '/api/x',
+      {},
+    ).catch((error: unknown) => error);
+
+  expect(await refusedWith(404, 'Endpoint not found.')).toMatchObject({ kind: 'outdated' });
+  expect(await refusedWith(400, 'Name the run and what to do.')).toMatchObject({ kind: 'invalid' });
+  expect(await refusedWith(401, 'Unknown linked instance.')).toMatchObject({
+    kind: 'unrecognized',
+  });
+  expect(await refusedWith(409, 'That run changed.')).toMatchObject({ kind: 'refused' });
+  expect(await refusedWith(503, 'Closing.')).toMatchObject({ code: 'unavailable' });
+  expect(await refusedWith(503, 'Closing.')).not.toHaveProperty('kind');
+});
+
+test('a good reply cut off or never finished counts as no answer; one that is not JSON does not', async () => {
+  const reply = (start: (controller: ReadableStreamDefaultController<Uint8Array>) => void) =>
+    replying(() => new Response(new ReadableStream<Uint8Array>({ start })));
+
+  const half = new TextEncoder().encode('{"key":');
+
+  const cutOff = reply((controller) => {
+    controller.enqueue(half);
+    controller.error(new TypeError('The socket was closed.'));
+  });
+
+  const unfinished = reply((controller) => controller.enqueue(half));
+
+  for (const state of [cutOff, unfinished]) {
+    await expect(
+      call(state, 'https://mac.example.test', '/api/x', {}, { timeoutMs: 20, name: 'Mac' }),
+    ).rejects.toMatchObject({
+      code: 'unavailable',
+      message: "Mac isn't answering. It may be asleep or off this network.",
+    });
+  }
+
+  expect(
+    await call(
+      replying(() => new Response('{"key":')),
+      'https://mac.example.test',
+      '/api/x',
+      {},
+    ),
+  ).toBeUndefined();
 });
 
 test('signed calls carry their own signature and never follow a redirect; joining sends none', async () => {

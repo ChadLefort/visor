@@ -10,6 +10,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { projectDirectories } from '~/server/chats/projects';
 import { JiraIntakeError, refreshAssignedTickets, startAssignedTicket } from '~/server/jira/intake';
+import type { ReadAssigned } from '~/server/jira/intake';
 import type { createJiraWatcher, JiraReader, JiraTicketReader } from '~/server/jira/jira';
 import { JiraDoc } from '~/server/jira/jira';
 import { recordJiraAdmission } from '~/server/jira/source-links';
@@ -138,7 +139,7 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
     return stored;
   };
 
-  const sync = (read: JiraReader, shutdown: AbortSignal) => {
+  const sync = (read: ReadAssigned, shutdown: AbortSignal) => {
     if (shutdown.aborted) return;
 
     const run = begin();
@@ -162,8 +163,10 @@ export const startJiraTicket = async (
     workspaceRuntime?: WorkspaceRuntime;
     start?: TicketStart;
   },
-) =>
-  startAssignedTicket(
+) => {
+  const board = await jira.readJiraBoard();
+
+  return startAssignedTicket(
     key,
     async (input) => {
       if (!(await run.authorized())) throw new JiraIntakeError('Sign in again before starting.');
@@ -172,10 +175,11 @@ export const startJiraTicket = async (
       return jira.createTicket(input, run.owner, run.workspaceRuntime, run.start);
     },
     run.signal,
-    (signal) => jira.readAssignedJiraTickets(signal),
-    await jira.readJiraBoard(),
+    (signal) => jira.readAssignedJiraTickets(signal, board),
+    board,
     jira.assignedTicketReader?.(),
   );
+};
 
 export const ensureJiraWatcher = async (
   config: Config,
@@ -203,7 +207,13 @@ export const ensureJiraWatcher = async (
   await root.commit(async (tx) => {
     const started = await ensureTask(tx, stored, jiraWatcher, {});
 
-    if (started) (await tx.doc(JiraDoc, root.id)).task = started;
+    if (!started) return;
+
+    const watch = await tx.doc(JiraDoc, root.id);
+
+    if (!stored) Object.assign(watch, { baseline: false, seen: [] });
+
+    watch.task = started;
   }, context);
 };
 

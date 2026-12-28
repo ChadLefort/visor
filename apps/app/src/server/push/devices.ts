@@ -24,9 +24,18 @@ type DevicePayload = { title: string; body: string; url: string; tag: string };
 const takeStock = async (state: PushState) => {
   if (state.listening) return;
 
-  state.watch(await state.options.dashboard(), await state.options.quietChats());
-  state.listening = true;
+  const [dashboard, quiet] = await Promise.all([
+    state.options.dashboard(),
+    state.options.quietChats(),
+  ]);
+
+  if (!state.listening) {
+    state.watch(dashboard, quiet);
+    state.listening = true;
+  }
 };
+
+const stockTakenIfPossible = (state: PushState) => takeStock(state).catch(() => undefined);
 
 export const vapid = async (state: PushState): Promise<VapidKeys> => {
   if (state.config.vapid) return state.config.vapid;
@@ -100,12 +109,11 @@ export const sendToDevices = async (state: PushState, payload: DevicePayload, pa
 };
 
 export const subscribe = async (state: PushState, input: PushSubscribe) => {
+  await stockTakenIfPossible(state);
+
   const device = { ...deviceFrom(input), addedAt: new Date().toISOString() };
   const others = state.config.devices.filter((item) => item.endpoint !== device.endpoint);
 
-  await takeStock(state).catch(() => {
-    // A new subscription can still be saved when the initial dashboard read fails.
-  });
   await save(state, { ...state.config, devices: [...others, device].slice(-MAX_DEVICES) });
 
   return view(state);
@@ -133,10 +141,7 @@ export const unsubscribe = async (state: PushState, { endpoint }: { endpoint?: s
   return view(state);
 };
 
-const readAgain = async (state: PushState, next: PushConfig) => {
-  await takeStock(state).catch(() => {
-    // A new token can still be saved when the initial dashboard read fails.
-  });
+const saveAndRead = async (state: PushState, next: PushConfig) => {
   await save(state, next);
   state.read = undefined;
 };
@@ -145,6 +150,8 @@ export const registerPhone = async (
   state: PushState,
   input: ApnsRegister,
 ): Promise<ApnsRegistered> => {
+  await stockTakenIfPossible(state);
+
   const token = input.token.toLowerCase();
   const known = state.config.apnsDevices.find((item) => item.token === token);
   const others = state.config.apnsDevices.filter((item) => item.token !== token);
@@ -159,7 +166,7 @@ export const registerPhone = async (
     ...(refused ? { credentialRefused: true as const } : {}),
   };
 
-  await readAgain(state, {
+  await saveAndRead(state, {
     ...state.config,
     apnsDevices: [...others, phone].slice(-MAX_DEVICES),
   });
@@ -194,23 +201,27 @@ const replacing = (list: ApnsStartToken[], next: ApnsStartToken) =>
     -MAX_DEVICES,
   );
 
-export const registerActivity = (state: PushState, input: ApnsActivity) =>
-  readAgain(state, {
+export const registerActivity = async (state: PushState, input: ApnsActivity) => {
+  await stockTakenIfPossible(state);
+  await saveAndRead(state, {
     ...state.config,
     activities: replacing(state.config.activities, phoneTokenOf(state, input)),
   });
+};
 
-export const registerActivityStart = (state: PushState, input: ApnsActivity) =>
-  readAgain(state, {
+export const registerActivityStart = async (state: PushState, input: ApnsActivity) => {
+  await stockTakenIfPossible(state);
+  await saveAndRead(state, {
     ...state.config,
     activityStarts: replacing(state.config.activityStarts, phoneTokenOf(state, input)),
   });
+};
 
 export const setApnsEnabled = async (state: PushState, enabled: boolean) => {
-  const next = { ...state.config, apnsEnabled: enabled };
-
-  if (enabled) await readAgain(state, next);
-  else await save(state, next);
+  if (enabled) {
+    await stockTakenIfPossible(state);
+    await saveAndRead(state, { ...state.config, apnsEnabled: true });
+  } else await save(state, { ...state.config, apnsEnabled: false });
 
   return view(state);
 };

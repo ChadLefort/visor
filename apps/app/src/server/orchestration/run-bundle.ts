@@ -2,6 +2,7 @@ import { lstat, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { BRANCH_NAME } from '@visor/shared/github/github';
+import { RequestError } from '@visor/shared/responses';
 
 import { json, securityHeaders } from '~/lib/http/response.server';
 import { captureGit } from '~/server/processes/git';
@@ -174,6 +175,30 @@ const bundleTip = async (
     : { refused: `${name ?? ref} isn't a branch name Visor takes.` };
 };
 
+const LANDING_MS = 10 * 60_000;
+
+const PASSING_FAILURE =
+  /no space left|disk quota exceeded|unable to create|permission denied|read-only file system|died of signal/i;
+
+// oxlint-disable-next-line visor/comments -- git translates its messages to the locale
+// Untranslated, since what went wrong is read from git's English stderr.
+const landingGit = async (args: readonly string[]) => {
+  const ran = await captureGit(args, {
+    stderr: 'pipe',
+    timeout: LANDING_MS,
+    env: { LC_ALL: 'C' },
+  });
+
+  if (ran.code !== 0 && (ran.signal || PASSING_FAILURE.test(ran.stderr))) {
+    throw new RequestError(
+      'unavailable',
+      "Git couldn't save the run's branch here. The disk may be full, or a lock file left behind.",
+    );
+  }
+
+  return ran;
+};
+
 const landBundle = async ({
   repository,
   file,
@@ -185,13 +210,7 @@ const landBundle = async ({
   ref: string;
   local: string;
 }): Promise<Landing> => {
-  // oxlint-disable-next-line visor/comments -- git translates its messages to the locale
-  // Untranslated, since the thin check below reads git's English stderr.
-  const verified = await captureGit(['-C', repository, 'bundle', 'verify', file], {
-    stderr: 'pipe',
-    timeout: 120_000,
-    env: { LC_ALL: 'C' },
-  });
+  const verified = await landingGit(['-C', repository, 'bundle', 'verify', file]);
 
   if (verified.code !== 0) {
     return /lacks these prerequisite|prerequisite commits/i.test(verified.stderr)
@@ -207,7 +226,7 @@ const landBundle = async ({
 
   if (settled) return settled;
 
-  const fetched = await git([
+  const fetched = await landingGit([
     '-C',
     repository,
     '-c',

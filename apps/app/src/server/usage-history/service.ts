@@ -9,6 +9,7 @@ import { contains } from '@visor/shared/profile/paths.node';
 import type { Project } from '@visor/shared/projects/projects';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 
+import { createPromiseCache } from '~/server/cache/promises';
 import type { LinkService } from '~/server/link/service';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { localDay } from '~/server/time/local-day';
@@ -122,6 +123,37 @@ const createChatReader = (feature: FeatureContext) => {
   return readChat;
 };
 
+const createUsageKeeper = (
+  {
+    kept,
+    projects,
+    now,
+    ...feature
+  }: FeatureContext & Pick<UsageHistoryDependencies, 'kept' | 'projects'> & { now: () => number },
+  readChat: ReturnType<typeof createChatReader>,
+) => {
+  const saved = createPromiseCache<ConversationId, void>({ maxEntries: Infinity });
+
+  return (key: string) =>
+    withoutDetails(async () => {
+      const harness = feature.harness();
+      const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
+      const id = board?.tickets[key];
+      const item = id && (await harness.snapshot(ItemDoc, id, feature.context))?.item;
+
+      if (!id || !item) return undefined;
+
+      const save = async () => {
+        const timeZone = localTimeZone();
+        const chat = await readChat(id, item, await projects(), timeZone);
+
+        await kept.keep(keptRowsOf(chat), localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone));
+      };
+
+      return () => withoutDetails(() => saved.read(id, save));
+    });
+};
+
 export const createUsageHistory = ({
   kept,
   link,
@@ -186,21 +218,7 @@ export const createUsageHistory = ({
   };
 
   return {
-    keep: (key: string) =>
-      withoutDetails(async () => {
-        const harness = feature.harness();
-        const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
-        const id = board?.tickets[key];
-        const item = id && (await harness.snapshot(ItemDoc, id, feature.context))?.item;
-
-        if (!id || !item) return;
-
-        const timeZone = localTimeZone();
-        const chat = await readChat(id, item, await projects(), timeZone);
-        const oldest = localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone);
-
-        await kept.keep(keptRowsOf(chat), oldest);
-      }),
+    keep: createUsageKeeper({ kept, projects, now, ...feature }, readChat),
     own: (ask: LinkedUsageRequest) =>
       withoutDetails(async () =>
         linkedUsageOf(await chatsHere(ask, await knownModel()), comparedFrom(ask, now())),

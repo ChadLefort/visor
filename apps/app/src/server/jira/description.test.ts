@@ -190,7 +190,14 @@ test('an image in a description shows from its attachment and saves back as Jira
     media,
   ).content;
 
-  expect(kept).toEqual([{ type: 'paragraph', content: [text('Before')] }]);
+  expect(kept).toEqual([
+    { type: 'paragraph', content: [text('Before')] },
+    { type: 'paragraph', content: [text('x')] },
+    {
+      type: 'paragraph',
+      content: [text('y', { type: 'link', attrs: { href: 'https://a.example/y.png' } })],
+    },
+  ]);
 });
 
 test('an image written beside text still saves, as a block of its own', () => {

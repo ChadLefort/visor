@@ -17,7 +17,7 @@ import type { StoredCouncilRun } from './documents';
 import { answeredBy, MemberTask, settleRole, startRole } from './members';
 import type { Role } from './members';
 import type { CouncilDependencies } from './sources';
-import { removeRunWorktrees } from './worktrees';
+import { removeReadWorktrees } from './worktrees';
 
 const isAuto = (item: StoredItem | undefined) =>
   Boolean(item && hasStages(item) && item.mode === 'auto');
@@ -123,7 +123,7 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
 
   const outcome = { reviews, ...(error ? { error } : {}), auto: appliesAlone(run, item) };
 
-  if (error) await removeRunWorktrees(run);
+  if (error) await removeReadWorktrees(run);
 
   const parent = await runtime.conversation(runtime.conversationId, context);
 
@@ -155,7 +155,7 @@ const stopRun = async (
 ) => {
   const run = await readRun(runtime, task.input.run, context).catch(() => undefined);
 
-  if (run) await removeRunWorktrees(run);
+  if (run) await removeReadWorktrees(run);
 
   return runtime.commit(async (tx) => {
     const stored = findRun((await tx.doc(CouncilDoc, runtime.conversationId)).runs, task.input.run);

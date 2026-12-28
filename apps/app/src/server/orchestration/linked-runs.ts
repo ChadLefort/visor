@@ -132,6 +132,8 @@ export const EXEC_TAIL_LIMIT = 6000;
 export const EXEC_MINUTES_LIMIT = 120;
 export const EXEC_KEEP_MS = 24 * 60 * 60_000;
 
+export const START_WAIT_MS = 10 * 60_000;
+
 const ExecRefSchema = z.object({
   origin: KeySchema,
   exec: z.string().check(z.regex(/^[a-z0-9-]{1,40}$/)),

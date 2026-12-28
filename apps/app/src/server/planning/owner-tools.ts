@@ -79,7 +79,12 @@ export const ownerPlanning = (
   calendars: OwnerPlanning['calendars'],
 ): OwnerPlanning => ({
   todos: createTodoActions({ ...late, owner, now }),
-  events: createCalendarActions({ ...late, owner, now, onMoved: followMovedEvents(crons) }),
+  events: createCalendarActions({
+    ...late,
+    owner,
+    now,
+    onMoved: followMovedEvents(crons, 'refuse'),
+  }),
   calendars,
   now,
 });

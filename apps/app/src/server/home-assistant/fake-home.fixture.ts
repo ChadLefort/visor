@@ -217,6 +217,8 @@ export const startFakeHome = (options: FakeHomeOptions = {}) => {
   }) => {
     Object.assign(states, event.a);
 
+    for (const id of event.r ?? []) delete states[id];
+
     for (const [socket, id] of entitiesIds) send(socket, { id, type: 'event', event });
   };
 

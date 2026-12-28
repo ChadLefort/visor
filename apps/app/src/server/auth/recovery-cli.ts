@@ -276,6 +276,18 @@ const createProfile = async (root: string, { identity }: RecoveryCliDependencies
   await profile.close();
 };
 
+const hasOwner = async (database: string) => {
+  if (!(await Bun.file(database).exists())) return false;
+
+  const store = await openOwnedStore({ database });
+
+  try {
+    return Boolean(readOwnerRow(store));
+  } finally {
+    await store.close();
+  }
+};
+
 const runResetPassword = async (database: string, dependencies: RecoveryCliDependencies) => {
   await assertStopped(database);
 
@@ -294,7 +306,7 @@ const runResetPassword = async (database: string, dependencies: RecoveryCliDepen
   let username: string;
 
   try {
-    if (!(await Bun.file(database).exists())) await createProfile(dirname(database), dependencies);
+    if (!(await hasOwner(database))) await createProfile(dirname(database), dependencies);
 
     username = await resetOwnerPassword(database, password);
   } catch (error) {

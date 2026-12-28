@@ -38,9 +38,9 @@ export const BrowserRelayHostSchema = z.strictObject({ host: z.uuid() });
 
 export const BrowserRelayTargetSchema = z.strictObject({
   id: z.string().check(z.minLength(1), z.maxLength(200), z.regex(/^[a-zA-Z0-9_-]+$/)),
-  title: z.string().check(z.maxLength(8192)),
-  url: z.string().check(z.maxLength(8192)),
-  faviconUrl: z.optional(z.string().check(z.maxLength(8192))),
+  title: z.string(),
+  url: z.string(),
+  faviconUrl: z.optional(z.string()),
 });
 
 export type BrowserRelayTarget = z.output<typeof BrowserRelayTargetSchema>;

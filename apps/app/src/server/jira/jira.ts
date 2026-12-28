@@ -19,9 +19,11 @@ import { NoTicketProject } from './ticket-projects';
 type JiraWatch = {
   baseline: boolean;
   seen: string[];
+  query?: string;
   lastPoll?: string;
   error?: string;
   waiting?: string;
+  waitingKeys?: string[];
   candidates?: { key: string; summary: string }[];
   task?: string;
 };
@@ -188,7 +190,7 @@ const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
   });
 };
 
-export type JiraReader = (signal: AbortSignal) => Promise<CreateTicket[]>;
+export type JiraReader = (signal: AbortSignal, board: JiraBoard) => Promise<CreateTicket[]>;
 
 export type JiraTicketReader = (
   key: string,
@@ -197,9 +199,9 @@ export type JiraTicketReader = (
 ) => Promise<CreateTicket | undefined>;
 
 export const createInProgressReader =
-  (readBoard: () => Promise<JiraBoard>, jira = 'jira'): JiraReader =>
-  async (signal) => {
-    const jql = jiraInProgressJql(await readBoard());
+  (jira = 'jira'): JiraReader =>
+  async (signal, board) => {
+    const jql = jiraInProgressJql(board);
 
     return jql ? readIssues(jira, jql, signal) : [];
   };
@@ -230,14 +232,37 @@ const startNew = async (
   return waiting;
 };
 
+const inOrder = (board: JiraBoard): JiraBoard => ({
+  ...board,
+  projectKeys: board.projectKeys.toSorted(),
+  columns: [
+    {
+      name: '',
+      statuses: board.columns
+        .flatMap(({ statuses }) => statuses)
+        .toSorted((a, b) => a.id.localeCompare(b.id)),
+    },
+  ],
+});
+
+const seenBefore = (issues: CreateTicket[], query: string, previous: JiraWatch | undefined) => {
+  if (!previous?.baseline) return issues.map(({ key }) => key);
+
+  if ((previous.query ?? query) === query) return previous.seen;
+
+  return issues.map(({ key }) => key).filter((key) => !previous.waitingKeys?.includes(key));
+};
+
 const pollJira = async (
   runtime: WatchRuntime,
   context: Context,
   intervalMs: number,
   intake: (input: CreateTicket) => Promise<unknown>,
   read: JiraReader,
+  readBoard: () => Promise<JiraBoard>,
 ) => {
-  const issues = await read(runtime.signal);
+  const board = await readBoard();
+  const issues = await read(runtime.signal, board);
   const previous = await runtime.snapshot(JiraDoc, runtime.conversationId, context);
 
   if (issues.length >= JIRA_PAGE_LIMIT) {
@@ -247,7 +272,10 @@ const pollJira = async (
     );
   }
 
-  const waiting = previous?.baseline ? await startNew(issues, previous.seen, intake) : [];
+  const query = jiraInProgressJql(inOrder(board)) ?? '';
+  const seen = seenBefore(issues, query, previous);
+  const waiting = await startNew(issues, seen, intake);
+  const waitingKeys = waiting.map(({ key }) => key);
 
   await runtime.commit(async (tx) => {
     const watch = await tx.doc(JiraDoc, runtime.conversationId);
@@ -260,9 +288,9 @@ const pollJira = async (
 
     Object.assign(watch, {
       baseline: true,
-      seen: issues
-        .map((issue) => issue.key)
-        .filter((key) => !waiting.some((wait) => wait.key === key)),
+      query,
+      seen: issues.map(({ key }) => key).filter((key) => !waitingKeys.includes(key)),
+      waitingKeys,
       candidates: issues.map(({ key, summary }) => ({ key, summary })),
       lastPoll: new Date().toISOString(),
     });
@@ -309,6 +337,7 @@ export const createJiraWatcher = (
   intervalMs: number,
   intake: (input: CreateTicket) => Promise<unknown>,
   read: JiraReader,
+  readBoard: () => Promise<JiraBoard>,
 ) =>
   defineTask<Record<string, never>, WatchState, string>({
     name: 'sdlc.jira-watch',
@@ -317,7 +346,7 @@ export const createJiraWatcher = (
     phases: {
       poll: async (_task, runtime, context) => {
         try {
-          await pollJira(runtime, context, intervalMs, intake, read);
+          await pollJira(runtime, context, intervalMs, intake, read, readBoard);
         } catch (error) {
           await recordPollFailure(runtime, context, intervalMs, error);
         }

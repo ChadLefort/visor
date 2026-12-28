@@ -234,6 +234,9 @@ const navigate = async (
   }
 };
 
+const timedOut = (error: BrowserUnreachable) =>
+  error.cause instanceof Error && error.cause.name === 'TimeoutError';
+
 const activeTab = (entry: Entry) => entry.tabs.find((tab) => tab.id === entry.active);
 
 const openPane = async (
@@ -245,7 +248,7 @@ const openPane = async (
   const { browsers } = registry;
 
   const targets = await listTargets(registry, signal).catch((error: unknown) => {
-    if (error instanceof BrowserUnreachable) return [];
+    if (error instanceof BrowserUnreachable && !(browsers.has(owner) && timedOut(error))) return [];
 
     throw error;
   });

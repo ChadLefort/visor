@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { LINK_RECORDS_PATH, LINK_TODO_PATH } from '@visor/shared/link/link';
+import { LINK_RECORDS_PATH, LINK_TIMESTAMP_HEADER, LINK_TODO_PATH } from '@visor/shared/link/link';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
 
 import {
@@ -130,6 +130,30 @@ test("Mac starts nothing for a todo it lacks, holds at another version, or can't
 
   expect(await chatsOf(mac)).toEqual([]);
   expect(await chatsOf(tower)).toEqual([]);
+});
+
+test('a Mac whose clock is off says why it turned the todo away, not that it needs updating', async () => {
+  const { tower, mac } = await pair(checkouts);
+  const todo = await onMac(tower);
+
+  await sync(tower, mac);
+
+  const serve = peers.get(MAC);
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, (request) => {
+    const headers = new Headers(request.headers);
+
+    headers.set(LINK_TIMESTAMP_HEADER, String(Date.now() - 5 * 60_000));
+
+    return serve(new Request(request, { headers }));
+  });
+
+  await expect(pressIn(tower, todo)).rejects.toThrow(
+    "Mac doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked.",
+  );
+  expect(await chatsOf(mac)).toEqual([]);
 });
 
 test('Mac runs a press from Tower guarded, word for word, and never sends it on again', async () => {

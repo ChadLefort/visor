@@ -6,11 +6,14 @@ import * as z from 'zod/mini';
 
 import { claudeDirectory } from '~/server/runtime/home';
 
-import { encodePathSegment, looseRecord, parseJsonLines, sanitizeSessionId } from '../normalize';
+import { looseRecord, normalizeCwd, parseJsonLines, sanitizeSessionId } from '../normalize';
 import { readBoundedTail } from '../safe-fs';
 import type { TranscriptCandidate } from './types';
 
 export const claudeRoot = (env: NodeJS.ProcessEnv) => join(claudeDirectory(env), 'projects');
+
+export const encodeClaudeDirectory = (cwd: string) =>
+  normalizeCwd(cwd).replaceAll(/[^a-zA-Z0-9]/g, '-');
 
 export const claudeSettingsPath = (env: NodeJS.ProcessEnv) =>
   join(claudeDirectory(env), 'settings.json');
@@ -104,7 +107,10 @@ export const claudeProcess = async (pid: number, env: NodeJS.ProcessEnv) => {
 
   if (!sessionId) return { sessionId, startedAt };
 
-  const latest = await latestSession(join(claudeRoot(env), encodePathSegment(own.cwd)), sessionId);
+  const latest = await latestSession(
+    join(claudeRoot(env), encodeClaudeDirectory(own.cwd)),
+    sessionId,
+  );
 
   if (latest === sessionId) return { sessionId, startedAt };
 

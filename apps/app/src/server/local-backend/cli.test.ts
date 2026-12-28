@@ -1,7 +1,7 @@
 import { afterEach, expect, mock, spyOn, test } from 'bun:test';
-import { chmod, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { BackendSignInSchema } from '@visor/shared/auth/backend-sign-in';
@@ -207,6 +207,41 @@ const ownTlsFiles = async (root: string) => {
 
   return tls;
 };
+
+test('a profile reached through a symlinked parent is the same running backend', async () => {
+  const { root, connect, log, dependencies } = await cliFixture();
+  const link = `${root}-link`;
+
+  roots.push(link);
+  await symlink(dirname(root), link);
+  await runBackendCli(['status', '--root', join(link, basename(root))], dependencies);
+
+  expect(connect).toHaveBeenCalledWith({ root: await realpath(root) });
+
+  connect.mockClear();
+  await runBackendCli(['status', '--root', join(root, 'missing')], dependencies);
+
+  expect(connect).not.toHaveBeenCalled();
+  expect(log.mock.lastCall?.[0]).toContain('backend is not running');
+});
+
+test('a symlinked profile or a path that leads nowhere is refused, never called stopped', async () => {
+  const { root, connect, dependencies } = await cliFixture();
+  const profile = join(root, 'profile');
+  const nowhere = join(root, 'nowhere');
+
+  connect.mockRestore();
+  await mkdir(profile, { mode: 0o700 });
+  await symlink(profile, join(root, 'link'));
+  await symlink(join(root, 'missing'), nowhere);
+
+  const status = (path: string) => runBackendCli(['status', '--root', path], dependencies);
+
+  await expect(status(join(root, 'link'))).rejects.toThrow('unsafe or changed');
+  await expect(status(nowhere)).rejects.toThrow('unsafe or changed');
+  await expect(status(join(nowhere, 'profile'))).rejects.toThrow('ENOENT');
+  await expect(status(`${profile}/`)).rejects.toThrow('unsafe or changed');
+});
 
 test('session prints the running backend and a one-time claim, and never starts one', async () => {
   const { root, ensure, connect, log, dependencies } = await cliFixture();

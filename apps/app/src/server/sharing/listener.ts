@@ -52,48 +52,65 @@ export const createListener = (options: ListenerOptions) => {
     };
   };
 
+  const status = (): SharingStatus => options.control?.status() ?? { state: 'off' };
+
+  const starting = async (start: (control: SharingControl) => Promise<SharingStatus>) => {
+    if (!options.control) {
+      throw new RequestError(
+        'invalid-request',
+        "Sharing needs the Visor backend. This server can't share.",
+      );
+    }
+
+    try {
+      const started = await start(options.control);
+
+      problem = undefined;
+
+      return started;
+    } catch (error) {
+      problem = error instanceof Error ? error.message : 'Sharing could not start.';
+      logger.warning('LAN sharing could not start: {problem}', { problem });
+
+      throw new RequestError('unavailable', problem);
+    }
+  };
+
+  const shareWith = async (control: SharingControl, requested: SharingOptions) => {
+    const current = control.options();
+
+    if (current && !Bun.deepEquals(current, requested)) await control.unshare();
+
+    return control.share(requested);
+  };
+
   return {
     ownFiles,
     address,
     problem: () => problem,
-    status: () => options.control?.status() ?? { state: 'off' as const },
+    status,
     current: () => options.control?.options(),
-    unshare: () => options.control?.unshare(),
-    share: async (requested: SharingOptions) => {
-      const control = options.control;
+    unshare: async () => {
+      await options.control?.unshare();
+      problem = undefined;
 
-      if (!control) {
-        throw new RequestError(
-          'invalid-request',
-          "Sharing needs the Visor backend. This server can't share.",
-        );
-      }
-
-      try {
-        const current = control.options();
-
-        if (current && !Bun.deepEquals(current, requested)) await control.unshare();
-
-        const status = await control.share(requested);
-
-        problem = undefined;
-
-        return status;
-      } catch (error) {
-        problem = error instanceof Error ? error.message : 'Sharing could not start.';
-        logger.warning('LAN sharing could not start: {problem}', { problem });
-
-        throw new RequestError('unavailable', problem);
-      }
+      return status();
     },
+    share: (requested: SharingOptions) => starting((control) => shareWith(control, requested)),
+    shareAs: (hostname: string, at?: string) =>
+      starting(async (control) =>
+        shareWith(control, await wanted(hostname, at ?? (await address()))),
+      ),
     restart: async () => {
       const current = options.control?.options();
 
-      if (!current || !options.control) return;
+      if (!current) return;
 
-      await options.control.unshare();
-      await options.control.share(current);
+      await starting(async (control) => {
+        await control.unshare();
+
+        return control.share(current);
+      });
     },
-    optionsFor: async (hostname: string, at?: string) => wanted(hostname, at ?? (await address())),
   };
 };

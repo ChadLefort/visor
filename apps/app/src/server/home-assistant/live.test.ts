@@ -82,6 +82,24 @@ test('reconnects with backoff after Home Assistant goes away, keeping the last s
   await eventually(() => live.connected());
 });
 
+test('an entity removed while Visor was disconnected is gone after it reconnects', async () => {
+  const { home, live } = fixture();
+  const changed: string[] = [];
+
+  live.retain();
+  await eventually(() => live.connected());
+  live.onChange(({ entities }) => changed.push(...entities));
+
+  home.drop();
+  home.push({ r: ['lock.front'] });
+  await eventually(() => home.connections() === 2);
+  await eventually(() => changed.includes('light.ceiling'));
+
+  expect(live.connected()).toBe(true);
+  expect([...live.entities().keys()]).toEqual(['light.ceiling']);
+  expect(changed).toContain('lock.front');
+});
+
 test('a connection that stops answering pings is dropped and opened again', async () => {
   const { home, live } = fixture({ ...KITCHEN, silent: true });
 

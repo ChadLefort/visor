@@ -13,6 +13,7 @@ import { pendingQuestion } from '~/server/chats/turn-end';
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
+import { unlessGone } from '~/server/workflow/documents';
 
 import { chunks, discordMarkdown } from './format';
 import { TakenElsewhere } from './gateway';
@@ -114,20 +115,32 @@ const reply = ({ options }: Connector, input: DiscordReplyInput) =>
 const NO_OWNER =
   "Discord didn't say who owns the bot, so Visor answers nobody there. Check the bot's application in the Discord developer portal.";
 
-const readOwner = async (gateway: DiscordGateway) => {
-  const owner = await gateway.owner().catch((error: unknown) => {
-    logger.warning("Discord didn't say who owns the bot: {error}", { error });
+const OWNER_UNREAD =
+  "Visor couldn't ask Discord who owns the bot, so it answers nobody there yet. It asks again with the next message.";
+
+const readOwner = async (connector: Connector) => {
+  const { options, status } = connector;
+
+  try {
+    const owner = await options.gateway.owner();
+
+    if (owner) delete status.error;
+    else {
+      status.error = NO_OWNER;
+      logger.warning(NO_OWNER);
+    }
+
+    return owner;
+  } catch (error) {
+    delete connector.owner;
+    status.error = OWNER_UNREAD;
+    logger.warning("Visor couldn't ask Discord who owns the bot: {error}", { error });
 
     return undefined;
-  });
-
-  if (!owner) logger.warning(NO_OWNER);
-
-  return owner;
+  }
 };
 
-const ownerOf = (connector: Connector) =>
-  (connector.owner ??= readOwner(connector.options.gateway));
+const ownerOf = (connector: Connector) => (connector.owner ??= readOwner(connector));
 
 const isOwner = async (connector: Connector, author: string) => {
   if (author === (await ownerOf(connector))) return true;
@@ -143,7 +156,7 @@ const continueChat = async (
   message: DiscordInbound,
   channel: string,
 ) => {
-  const turn = await connector.options.readTurn(chat).catch(() => undefined);
+  const turn = await unlessGone(connector.options.readTurn(chat));
 
   if (!turn) return false;
 
@@ -248,7 +261,7 @@ const choose = async (connector: Connector, choice: DiscordChoice) => {
 
   if (!chat || !(await isOwner(connector, choice.authorId))) return choice.ignore();
 
-  const turn = await connector.options.readTurn(chat).catch(() => undefined);
+  const turn = await unlessGone(connector.options.readTurn(chat));
 
   const question = turn && pendingQuestion(turn.messages);
 
@@ -321,7 +334,9 @@ const STRANGER_QUIET_MS = 60 * 60_000;
 const decline = async (connector: Connector, message: DiscordStranger) => {
   if (!message.dm && !message.mentioned) return;
 
-  if (!(await ownerOf(connector))) return;
+  const owner = await connector.owner;
+
+  if (!owner || owner === message.authorId) return;
 
   const key = `${message.authorId}:${message.channelId}`;
   const now = Date.now();
@@ -351,6 +366,7 @@ const handlers = (connector: Connector): DiscordHandlers => ({
   },
   choice: (choice) => {
     void choose(connector, choice).catch(async () => {
+      await choice.ignore().catch(() => undefined);
       await connector.options.gateway
         .send(choice.channelId, "Visor couldn't take that answer. Reply with it instead.")
         .catch(() => {
@@ -421,7 +437,6 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
 
     const retryer = new AsyncRetryer(
       async () => {
-        delete connector.owner;
         status.bot = await gateway.start(handlers(connector)).catch((error: unknown) => {
           throw closed || !aborted(error)
             ? error
@@ -429,8 +444,8 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
         });
         status.connected = true;
         delete status.error;
-
-        if (!(await ownerOf(connector))) status.error = NO_OWNER;
+        delete connector.owner;
+        await ownerOf(connector);
       },
       {
         baseWait: 15_000,

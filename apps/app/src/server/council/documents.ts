@@ -10,6 +10,7 @@ export type StoredMember = CouncilMember & {
   worktree?: string;
   base?: string;
   patch?: string;
+  unread?: true;
 };
 
 type Source = { body: string; path: string };

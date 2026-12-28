@@ -1,7 +1,8 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, test } from 'bun:test';
 import { X509Certificate } from 'node:crypto';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { fakeInterval } from '~/server/interval.fixture';
 
 import { createAuthority, issueOwnLeaf, keyFingerprint } from './authority';
 import { createCertificates } from './certificates';
@@ -11,9 +12,15 @@ import type { MdnsTools } from './mdns';
 import { createSharingService } from './service';
 import type { SharingOptions, SharingStatus } from './sharing-schemas';
 
+afterEach(() => {
+  setSystemTime();
+});
+
 const fakeControl = () => {
   let current: SharingOptions | undefined;
   let failed = false;
+  let refusal: string | undefined;
+  let stuck: string | undefined;
   const shared: SharingOptions[] = [];
 
   const status = (): SharingStatus =>
@@ -26,6 +33,15 @@ const fakeControl = () => {
 
   const control: SharingControl = {
     share: async (options) => {
+      if (refusal) {
+        const reason = refusal;
+
+        refusal = undefined;
+        current = undefined;
+
+        throw new Error(reason);
+      }
+
       current = options;
       failed = false;
       shared.push(options);
@@ -33,6 +49,8 @@ const fakeControl = () => {
       return status();
     },
     unshare: async () => {
+      if (stuck) throw new Error(stuck);
+
       current = undefined;
 
       return status();
@@ -46,6 +64,12 @@ const fakeControl = () => {
     shared,
     fail: () => {
       failed = true;
+    },
+    refuseOnce: (reason: string) => {
+      refusal = reason;
+    },
+    stick: (reason?: string) => {
+      stuck = reason;
     },
   };
 };
@@ -63,6 +87,7 @@ const fixture = ({
     throw new Error('Nothing here asks the group.');
   },
   tellGroup = async (): Promise<unknown> => undefined,
+  discoverAddress = async () => '10.0.1.20',
 } = {}) => {
   const asked: string[][] = [];
   const spawned: string[][] = [];
@@ -93,7 +118,7 @@ const fixture = ({
     spawn: (command) => {
       spawned.push(command);
 
-      return { kill: () => killed.push(command) };
+      return { kill: () => killed.push(command), exitCode: null, signalCode: null };
     },
     security: async (args) => {
       security.push(args);
@@ -108,7 +133,7 @@ const fixture = ({
     ask,
     tellGroup,
     tools,
-    discoverAddress: async () => '10.0.1.20',
+    discoverAddress,
     exists: async () => ownFiles,
     listenBootstrap: () => ({ stop: () => undefined }),
   });
@@ -524,6 +549,184 @@ test('sharing that stopped on its own shares again', async () => {
 
   expect(control.shared).toHaveLength(2);
   expect((await service.view()).state).toBe('advertising');
+  service.close();
+});
+
+const watched = (options: Parameters<typeof fixture>[0]) => {
+  const { service, shared } = fixture(options);
+  const { start, fire, close } = fakeInterval({ ...service, start: service.resume });
+
+  return { service, shared, start, close, check: fire };
+};
+
+test('sharing left on starts once the network is back, and says why it was off until then', async () => {
+  const on = fixture();
+
+  await on.service.setEnabled(true);
+  on.service.close();
+
+  let network = false;
+
+  const { service, shared, start, check, close } = watched({
+    rows: on.rows,
+    discoverAddress: async () => {
+      if (!network) throw new Error('No LAN address was found.');
+
+      return '10.0.1.20';
+    },
+  });
+
+  await start();
+  await check();
+  expect(shared).toEqual([]);
+  expect((await service.view()).problem).toBe('No LAN address was found.');
+
+  network = true;
+  await check();
+  await check();
+  expect(shared).toEqual([{ address: '10.0.1.20', hostname: 'visor-lab-mac.local' }]);
+  expect((await service.view()).problem).toBeUndefined();
+  close();
+});
+
+test('a switch-on that failed stays on in Settings with its reason, until it is turned off', async () => {
+  let network = false;
+
+  const { service, shared, start, check, close } = watched({
+    discoverAddress: async () => {
+      if (!network) throw new Error('No LAN address was found.');
+
+      return '10.0.1.20';
+    },
+  });
+
+  await start();
+  await expect(service.setEnabled(true)).rejects.toThrow('No LAN address was found.');
+  expect(await service.view()).toMatchObject({
+    enabled: true,
+    state: 'off',
+    problem: 'No LAN address was found.',
+  });
+
+  expect(await service.setEnabled(false)).toMatchObject({ enabled: false });
+  network = true;
+  await check();
+  expect(shared).toEqual([]);
+  expect((await service.view()).problem).toBeUndefined();
+  close();
+});
+
+test('sharing that could not start again after it stopped is tried at the next check', async () => {
+  const control = fakeControl();
+  const { service, shared, start, check, close } = watched({ control });
+
+  await service.setEnabled(true);
+  await start();
+  control.fail();
+  control.refuseOnce('The mDNS publisher did not register.');
+  await check();
+  expect((await service.view()).state).toBe('off');
+
+  await check();
+  expect(shared).toHaveLength(2);
+  expect((await service.view()).state).toBe('advertising');
+  close();
+});
+
+test('sharing stopped by the unshare command stays off, even while a failed start was being retried', async () => {
+  const control = fakeControl();
+  const { service, shared, start, check, close } = watched({ control });
+
+  await service.setEnabled(true);
+  await start();
+  await service.unshare();
+  await check();
+  expect(shared).toHaveLength(1);
+
+  control.refuseOnce('The mDNS publisher did not register.');
+  await expect(service.setEnabled(true)).rejects.toThrow('did not register');
+  await service.unshare();
+  await check();
+  expect(shared).toHaveLength(1);
+  close();
+});
+
+test('the unshare command stops advertising at once, and keeps the reason sharing failed until it stops', async () => {
+  const control = fakeControl();
+  const { service, spawned, killed } = fixture({ control });
+
+  await service.setEnabled(true);
+  expect(killed).toEqual([]);
+  expect(await service.unshare()).toEqual({ state: 'off' });
+  expect(killed).toEqual(spawned);
+
+  control.refuseOnce('The mDNS publisher did not register.');
+  await expect(service.setEnabled(true)).rejects.toThrow('did not register');
+  control.stick('cleanup failed');
+  await expect(service.unshare()).rejects.toThrow('cleanup failed');
+  expect((await service.view()).problem).toBe('The mDNS publisher did not register.');
+
+  control.stick();
+  await service.unshare();
+  expect((await service.view()).problem).toBeUndefined();
+  service.close();
+});
+
+test("a certificate that can't be read is replaced", async () => {
+  const { service, rows, shared } = fixture();
+  const row = rows('sharing-tls');
+
+  await service.setEnabled(true);
+  await service.serverCertificate('visor-lab-mac.local');
+
+  const stored = (await row.read()) as { leaf: object };
+
+  await row.write({ ...stored, leaf: { ...stored.leaf, certificate: 'cut off' } });
+  await service.resume();
+  expect(shared).toHaveLength(2);
+  service.close();
+});
+
+test("sharing starts again with a new certificate within a month of the old one's expiry", async () => {
+  const { service, shared } = fixture();
+  const day = 24 * 60 * 60_000;
+  const issued = Date.now();
+
+  await service.setEnabled(true);
+  await service.serverCertificate('visor-lab-mac.local');
+
+  setSystemTime(issued + 300 * day);
+  await service.resume();
+  expect(shared).toHaveLength(1);
+
+  setSystemTime(issued + 380 * day);
+  await service.resume();
+  expect(shared).toHaveLength(2);
+  service.close();
+});
+
+test("sharing isn't started again for a certificate that ends with its authority", async () => {
+  const { service, shared } = fixture();
+  const issued = Date.now();
+
+  await service.serverCertificate('visor-lab-mac.local');
+  setSystemTime(issued + 3625 * 24 * 60 * 60_000);
+  await service.serverCertificate('visor-lab-mac.local');
+  await service.setEnabled(true);
+  await service.resume();
+  expect(shared).toHaveLength(1);
+  service.close();
+});
+
+test("the owner's own files are never restarted for a Visor certificate that runs out", async () => {
+  const files = { address: '10.0.1.20', certificateFile: '/a.pem', privateKeyFile: '/a-key.pem' };
+  const { service, shared } = fixture();
+
+  await service.serverCertificate('visor-lab-mac.local');
+  await service.fromControl(files, false);
+  setSystemTime(Date.now() + 380 * 24 * 60 * 60_000);
+  await service.resume();
+  expect(shared).toEqual([files]);
   service.close();
 });
 

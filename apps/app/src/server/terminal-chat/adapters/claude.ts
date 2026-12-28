@@ -8,7 +8,6 @@ import { attachClaudeArtifacts, linkedInReplies } from '~/server/claude-artifact
 
 import {
   cleanUserText,
-  encodePathSegment,
   extractImageBlocks,
   extractTextBlocks,
   looseRecord,
@@ -31,6 +30,7 @@ import {
   claudeRoot,
   claudeSessionDirectory,
   claudeSettingsPath,
+  encodeClaudeDirectory,
 } from './claude-files';
 import { claudeQueue, INTERRUPTED } from './claude-queue';
 import {
@@ -188,7 +188,7 @@ const discoverClaude = (cwd: string | undefined, env: NodeJS.ProcessEnv) =>
   discoverProjectJsonls({
     root: claudeRoot(env),
     cwd,
-    encodeDirectory: encodePathSegment,
+    encodeDirectory: encodeClaudeDirectory,
     readMeta: claudeMeta,
   });
 

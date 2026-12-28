@@ -25,6 +25,7 @@ import { receivedCall, sealedGroup, signedPost } from './link-state.fixture';
 import { newSigningKeys } from './signing';
 import type { SigningKeys } from './signing';
 import { parseExchange } from './trade';
+import type { FieldStore } from './trade';
 import { UNCONSTRAINED_AUTHORITY } from './unconstrained-authority.fixture';
 
 afterEach(closeLinked);
@@ -610,6 +611,145 @@ test('a value turned down here isn’t taken or tried again until a newer one co
   tower.values.name = 'Taken';
   await tower.tick();
   expect(macbook.values.name).toBe('Taken');
+});
+
+const joinedUnsaved = async (trouble: 'failing' | 'invalid') => {
+  const net = linkNetwork();
+  const tower = await net.add(towerUrl, 'Tower', { keybindings: { 'app.sidebar': ['Mod+j'] } });
+
+  const macbook = await net.add(macbookUrl, 'MacBook', {
+    keybindings: { 'app.sidebar': ['Mod+b'] },
+  });
+
+  macbook[trouble] = new Set(['keybindings']);
+
+  const { code } = await tower.service.invite({ origin: towerUrl });
+
+  await macbook.service.join({ code, origin: macbookUrl });
+  await tower.tick();
+
+  expect(macbook.values.keybindings).toEqual({ 'app.sidebar': ['Mod+b'] });
+  expect(tower.values.keybindings).toEqual({ 'app.sidebar': ['Mod+j'] });
+
+  macbook[trouble] = undefined;
+
+  return { tower, macbook };
+};
+
+test('a group’s value that can’t be saved on joining is tried again, and never replaced by the one here', async () => {
+  const { macbook } = await joinedUnsaved('failing');
+
+  await macbook.tick();
+  expect(macbook.values.keybindings).toEqual({ 'app.sidebar': ['Mod+j'] });
+});
+
+test('a group’s value turned down on joining stays the group’s until someone changes it', async () => {
+  const { tower, macbook } = await joinedUnsaved('invalid');
+
+  macbook.values.keybindings = { 'app.sidebar': ['Mod+k'] };
+  await macbook.tick();
+  expect(tower.values.keybindings).toEqual({ 'app.sidebar': ['Mod+k'] });
+});
+
+test('a value here from before joining never reaches an instance linked through this one', async () => {
+  const net = linkNetwork();
+  const tower = await net.add(towerUrl, 'Tower', { keybindings: { 'app.sidebar': ['Mod+j'] } });
+
+  const macbook = await net.add(macbookUrl, 'MacBook', {
+    keybindings: { 'app.sidebar': ['Mod+b'] },
+  });
+
+  const imac = await net.add(imacUrl, 'iMac');
+
+  macbook.invalid = new Set(['keybindings']);
+  await macbook.service.join({
+    code: (await tower.service.invite({ origin: towerUrl })).code,
+    origin: macbookUrl,
+  });
+  await imac.service.join({
+    code: (await macbook.service.invite({ origin: macbookUrl })).code,
+    origin: imacUrl,
+  });
+  expect(imac.values.keybindings).toBeUndefined();
+
+  await tower.tick();
+  await imac.tick();
+  expect(imac.values.keybindings).toEqual({ 'app.sidebar': ['Mod+j'] });
+});
+
+test('a value that can’t be read or saved on joining never replaces the group’s once it can', async () => {
+  const net = linkNetwork();
+  const tower = await net.add(towerUrl, 'Tower', { keybindings: { 'app.sidebar': ['Mod+j'] } });
+  let value: unknown = { 'app.sidebar': ['Mod+b'] };
+  let broken = true;
+
+  const check = () => {
+    if (broken) throw new Error('The database is locked.');
+  };
+
+  const macbook = await net.add(
+    macbookUrl,
+    'MacBook',
+    {},
+    {
+      keybindings: {
+        read: async () => {
+          check();
+
+          return value;
+        },
+        write: async (next) => {
+          check();
+          value = next;
+        },
+      },
+    },
+  );
+
+  const { code } = await tower.service.invite({ origin: towerUrl });
+
+  await expect(macbook.service.join({ code, origin: macbookUrl })).rejects.toThrow('locked');
+  broken = false;
+  await macbook.tick();
+
+  expect(value).toEqual({ 'app.sidebar': ['Mod+j'] });
+  expect(tower.values.keybindings).toEqual({ 'app.sidebar': ['Mod+j'] });
+});
+
+test('a password that can’t be saved on joining still keeps sessions signed in once it is', async () => {
+  const mac = await ownerProfile('fixture-mac-password');
+  const cake = await ownerProfile('fixture-cake-password');
+
+  try {
+    await mac.auth.changePassword(mac.local, 'fixture-mac-password', 'fixture-mac-changed');
+
+    const lan = await cake.signIn('fixture-cake-password');
+    const net = linkNetwork();
+    const leader = await net.add(towerUrl, 'Mac', {}, { password: mac.password });
+    let full = true;
+
+    const password: FieldStore = {
+      read: cake.password.read,
+      write: async (value, replaced) => {
+        if (full) throw new Error('The disk is full.');
+
+        await cake.password.write(value, replaced);
+      },
+    };
+
+    const joining = await net.add(macbookUrl, 'Cake', {}, { password });
+    const { code } = await leader.service.invite({ origin: towerUrl });
+
+    await joining.service.join({ code, origin: macbookUrl });
+    full = false;
+    await joining.tick();
+
+    expect(await cake.password.read()).toEqual(await mac.password.read());
+    expect((await cake.auth.session(lan))?.authSource).toBe('password');
+  } finally {
+    await mac.close();
+    await cake.close();
+  }
 });
 
 test('a bad address doesn’t use up an invite', async () => {

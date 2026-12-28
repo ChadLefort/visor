@@ -40,8 +40,8 @@ const collect = (limit: number) => {
   let text = '';
 
   return {
-    add: (chunk: Buffer) => {
-      if (text.length < limit) text += chunk.toString('utf8');
+    add: (chunk: string) => {
+      if (text.length < limit) text += chunk;
     },
     read: () =>
       text.length > limit ? `${text.slice(0, limit)}\n…cut at ${limit} characters` : text,
@@ -109,10 +109,12 @@ const supervise = async (
 
   if (signal?.aborted) stop();
 
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
   child.stdout.on('data', stdout.add);
   child.stderr.on('data', stderr.add);
   child.on('error', (error) => {
-    stderr.add(Buffer.from(error.message));
+    stderr.add(error.message);
     exited.resolve(null);
   });
   child.on('close', exited.resolve);

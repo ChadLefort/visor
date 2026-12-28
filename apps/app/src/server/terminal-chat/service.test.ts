@@ -10,6 +10,7 @@ import type {
 } from '@visor/shared/terminal/terminal-chat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { encodeClaudeDirectory } from './adapters/claude-files';
 import { encodePathSegment } from './normalize';
 import { createTerminalChatService } from './service';
 
@@ -252,7 +253,8 @@ const claudeLog = (operation: string, content: string, fields: object = {}) =>
     ...fields,
   });
 
-const claudeDirectory = (home: string) => join(home, '.claude', 'projects', encodePathSegment(cwd));
+const claudeDirectory = (home: string) =>
+  join(home, '.claude', 'projects', encodeClaudeDirectory(cwd));
 
 const harnesses = [
   {

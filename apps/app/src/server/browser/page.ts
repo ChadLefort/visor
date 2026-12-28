@@ -67,6 +67,8 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
 
 type Page = { id: string; url: string; target: CdpTargetHandle };
 
+type TooLongPage = { id: string; url: undefined };
+
 export type PageFrame = { id: string; loaderId: string; url: string };
 
 export type PageMemory = {
@@ -165,12 +167,16 @@ const text = (value: unknown, schema = IdentifierSchema) =>
 
 const TooLongAddressSchema = z.string().check(z.minLength(MAX_ADDRESS + 1));
 
+const isTooLong = (value: unknown): value is string =>
+  TooLongAddressSchema.safeParse(value).success;
+
+const addressTooLong = () =>
+  new Error(
+    `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tool reads. Open a shorter address.`,
+  );
+
 const address = (value: unknown) => {
-  if (TooLongAddressSchema.safeParse(value).success) {
-    throw new Error(
-      `The page's address is longer than ${MAX_ADDRESS} characters, more than the screen tool reads. Open a shorter address.`,
-    );
-  }
+  if (isTooLong(value)) throw addressTooLong();
 
   return text(value, AddressSchema);
 };
@@ -274,14 +280,34 @@ const validateTargetId = (raw: unknown) => {
   return id;
 };
 
+const listedPage = async (
+  config: BrowserConfig,
+  id: string,
+  value: unknown,
+  target: () => CdpTargetHandle,
+): Promise<Page | TooLongPage | undefined> => {
+  const tooLong = isTooLong(value);
+  const url = tooLong ? value : text(value, AddressSchema);
+
+  try {
+    await webUrl(url, config);
+
+    const page = { id, url, target: target() };
+
+    return tooLong ? { id, url: undefined } : page;
+  } catch {
+    return undefined;
+  }
+};
+
 const transportPages = async (
   config: BrowserConfig,
   transport: CdpTransport,
   owned: Set<string> | undefined,
   signal: AbortSignal,
-): Promise<Page[]> => {
+) => {
   const list = await transport.listTargets(signal);
-  const result: Page[] = [];
+  const result: (Page | TooLongPage)[] = [];
 
   for (const entry of list) {
     if (result.length === 200) break;
@@ -290,14 +316,9 @@ const transportPages = async (
 
     if (owned && !owned.has(id)) continue;
 
-    const url = address(entry.url);
+    const page = await listedPage(config, id, entry.url, () => entry.connect);
 
-    try {
-      await webUrl(url, config);
-      result.push({ id, url, target: entry.connect });
-    } catch {
-      continue;
-    }
+    if (page) result.push(page);
   }
 
   return result;
@@ -307,36 +328,29 @@ const chromePages = async (
   config: BrowserConfig,
   owned: Set<string> | undefined,
   deadline: AbortSignal,
-): Promise<Page[]> => {
+) => {
   const endpoint = browserEndpoint(config);
   const list = await targetList(endpoint, deadline);
 
-  const result: Page[] = [];
+  const result: (Page | TooLongPage)[] = [];
 
   for (const entry of list) {
     if (result.length === 200) break;
 
-    const page = parseReply(PageEntrySchema, entry);
+    const reported = parseReply(PageEntrySchema, entry);
 
-    if (page.type !== 'page') continue;
+    if (reported.type !== 'page') continue;
 
-    const id = validateTargetId(page.id);
+    const id = validateTargetId(reported.id);
 
     // oxlint-disable-next-line visor/comments -- Chrome lists a page it just opened before it has its address
-    if ((owned && !owned.has(id)) || page.url === '') continue;
+    if ((owned && !owned.has(id)) || reported.url === '') continue;
 
-    const url = address(page.url);
+    const page = await listedPage(config, id, reported.url, () =>
+      debuggerUrl(text(reported.webSocketDebuggerUrl, AddressSchema), endpoint, id),
+    );
 
-    try {
-      await webUrl(url, config);
-      result.push({
-        id,
-        url,
-        target: debuggerUrl(text(page.webSocketDebuggerUrl, AddressSchema), endpoint, id),
-      });
-    } catch {
-      continue;
-    }
+    if (page) result.push(page);
   }
 
   return result;
@@ -345,7 +359,7 @@ const chromePages = async (
 export const hasBrowser = ({ transport, chromeEndpoint }: BrowserConfig) =>
   transport !== undefined || Boolean(chromeEndpoint);
 
-export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
+const allPages = async (config: BrowserConfig, signal?: AbortSignal) => {
   const owned = await config.owned?.list();
 
   if (owned?.size === 0) return [];
@@ -361,6 +375,15 @@ export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promis
   return found.sort((one, two) => order.indexOf(one.id) - order.indexOf(two.id));
 };
 
+export const pages = async (config: BrowserConfig, signal?: AbortSignal): Promise<Page[]> => {
+  const listed = await allPages(config, signal);
+  const found = listed.filter((page) => page.url !== undefined);
+
+  if (listed.length && !found.length) throw addressTooLong();
+
+  return found;
+};
+
 const connected = async <T>(
   config: BrowserConfig,
   pageId: string,
@@ -373,7 +396,7 @@ const connected = async <T>(
   ) => Promise<T>,
   maxBytes?: number,
 ) => {
-  const listed = await pages(config, signal);
+  const listed = await allPages(config, signal);
   const page = listed.find((item) => item.id === pageId);
 
   if (!page) {
@@ -382,6 +405,8 @@ const connected = async <T>(
       { code: 'not-found' },
     );
   }
+
+  if (page.url === undefined) throw addressTooLong();
 
   const cdp = await openCdp(page.target, signal ?? AbortSignal.timeout(30_000), { maxBytes });
 
@@ -521,7 +546,7 @@ export const arrived = async (
 ) => {
   const deadline = Date.now() + patienceMs;
 
-  while (!(await pages(config, signal)).some((page) => page.id === pageId)) {
+  while (!(await allPages(config, signal)).some((page) => page.id === pageId)) {
     if (Date.now() >= deadline) return `${safeUrl(url)} is still loading`;
 
     await Bun.sleep(100);
@@ -1092,7 +1117,7 @@ export const nodeParameter = str({
 });
 
 export const newestPage = async (config: BrowserConfig, signal?: AbortSignal) => {
-  const newest = hasBrowser(config) ? (await pages(config, signal)).at(-1) : undefined;
+  const newest = hasBrowser(config) ? (await allPages(config, signal)).at(-1) : undefined;
 
   if (!newest) throw new Error('No page is open yet. Open one with the open action.');
 

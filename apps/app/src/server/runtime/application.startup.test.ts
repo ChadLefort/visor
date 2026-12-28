@@ -7,8 +7,10 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, Harness, MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { createDevices } from '~/server/devices/service';
 import type { DiscordGateway } from '~/server/discord/gateway';
 import { JiraDoc } from '~/server/jira/jira';
+import { createTerminals } from '~/server/terminals/sessions';
 import { BoardDoc } from '~/server/workflow/documents';
 
 import { createFixtureModels, openFixtureApplication } from './application.fixture';
@@ -242,4 +244,36 @@ test('application readiness waits for linked instances before starting dependent
     await app.close();
     await rm(root, { recursive: true, force: true });
   }
+});
+
+test('a service that fails to close leaves nothing else open', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-closing-'));
+  const terminals = createTerminals();
+  const devices = createDevices();
+
+  const closeDevices = spyOn(devices, 'close').mockImplementation(() => {
+    throw new Error('The devices did not close.');
+  });
+
+  const closeTerminals = spyOn(terminals, 'closeAll').mockImplementation(() => {
+    throw new Error('The terminals did not close.');
+  });
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+    storage: new MemoryStorage(),
+    modelOptions: createFixtureModels().options,
+    terminals,
+    devices,
+  });
+
+  const closeSites = spyOn(app.sites, 'close');
+
+  await app.close();
+
+  expect(closeDevices).toHaveBeenCalledTimes(1);
+  expect(closeTerminals).toHaveBeenCalledTimes(1);
+  expect(closeSites).toHaveBeenCalledTimes(1);
+  expect(await app.harness.closed).toEqual({ kind: 'closed' });
+  await rm(root, { recursive: true, force: true });
 });

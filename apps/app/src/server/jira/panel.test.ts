@@ -622,7 +622,7 @@ test('assign and transition reconcile written issue IDs on subsequent JQL search
   await panel.transition('PROJ-1', '31');
   calls.length = 0;
 
-  await panel.assigned();
+  await panel.assigned(DEFAULT_JIRA_BOARD);
   expect(calls.find((call) => call.path === '/search/jql')?.body).toMatchObject({
     jql: 'project = PROJ AND assignee = currentUser() AND status = "In Progress" ORDER BY updated DESC',
     fields: ['summary', 'description', 'issuetype'],
@@ -694,7 +694,9 @@ test('REST intake wraps timeouts as slow and other failures as rest errors', asy
 
   const slowPanel = createJiraPanel(slowRest, async () => DEFAULT_JIRA_BOARD);
 
-  expect(await slowPanel.assigned().catch((error: unknown) => error)).toMatchObject({
+  expect(
+    await slowPanel.assigned(DEFAULT_JIRA_BOARD).catch((error: unknown) => error),
+  ).toMatchObject({
     name: JiraReadFailure.name,
     kind: 'slow',
   });
@@ -703,14 +705,16 @@ test('REST intake wraps timeouts as slow and other failures as rest errors', asy
     throw new Error('offline');
   });
 
-  expect(await broken.panel.assigned().catch((error: unknown) => error)).toMatchObject({
+  expect(
+    await broken.panel.assigned(DEFAULT_JIRA_BOARD).catch((error: unknown) => error),
+  ).toMatchObject({
     name: JiraReadFailure.name,
     kind: 'rest',
   });
 
   const idleBoard: JiraBoard = { ...DEFAULT_JIRA_BOARD, stages: { 1: 'new', 4: 'done' } };
-  const idle = fake(() => ({ issues: [] }), idleBoard);
+  const idle = fake(() => ({ issues: [] }));
 
-  expect(await idle.panel.assigned()).toEqual([]);
+  expect(await idle.panel.assigned(idleBoard)).toEqual([]);
   expect(idle.calls).toHaveLength(0);
 });

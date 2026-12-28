@@ -120,7 +120,7 @@ Before pressing **Start**, you can edit **Request** and add, remove or configure
 
 A panel headed **Council:** and the council's name tracks **Workers**, **Reviewers**, and **Apply** separately from other subagents. The web app shows it above the composer. The Mac app has it in **Details** and in the checklist that opens from the conversation's title, and the iPhone app in the checklist. Each row shows state (Working, Done, Failed, Waiting, or Stopped), model, diff stats for write councils, turns, tool calls, output tokens, and duration. Select any started member to view its transcript.
 
-Stop a council from the panel menu's **Stop council**, which cleans up worker worktrees immediately. The Mac and iPhone apps ask you to confirm. The conversation's Stop button also stops a council that is still working, but not one that waits for you to pick what to apply. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails. When only the reviewers of a read-only council fail, the agent still gets the workers' answers, marked as unchecked.
+Stop a council from the panel menu's **Stop council**, which cleans up worker worktrees immediately, except any [Visor couldn't read](#cleanup). The Mac and iPhone apps ask you to confirm. The conversation's Stop button also stops a council that is still working, but not one that waits for you to pick what to apply. You can also ask the conversation's agent how the council is going or to stop it, or only one member like Worker 2; it uses the `council` tool's `status` and `stop`. A stopped member counts as failed for the reviewers. Individual failed workers are excluded and reported to reviewers; if every worker or every reviewer fails, the council fails. When only the reviewers of a read-only council fail, the agent still gets the workers' answers, marked as unchecked.
 
 ## Review results
 
@@ -152,7 +152,7 @@ Applied changes land uncommitted on your branch. If a patch fails to apply clean
 
 ### Cleanup
 
-Worker worktrees and saved diffs are deleted once changes land, when the council fails or stops, when the conversation is removed, or on next load after a crash. Your conversation's worktree stays untouched.
+Worker worktrees and saved diffs are deleted once changes land, when the council fails or stops, when the conversation is removed, or on next load after a crash. If Visor can't read a worker's changes, that worker counts as failed, and its worktree stays, named in its error, even after you stop the council, until you remove the conversation. Your conversation's worktree stays untouched.
 
 ## A council on a workflow stage
 

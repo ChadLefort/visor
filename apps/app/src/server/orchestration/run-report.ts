@@ -14,6 +14,7 @@ import type { WorkflowOf } from '@visor/shared/workflow/workflow-config';
 
 import { clip } from '~/server/chats/text';
 import { pendingQuestion } from '~/server/chats/turn-end';
+import { UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { abortTask } from '~/server/runtime/harness';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
@@ -65,6 +66,7 @@ export type RunLook = {
   unheard?: string[];
   note?: string;
   provider?: string;
+  unrecognized?: true;
   mark: string;
 };
 
@@ -401,11 +403,25 @@ const moveStep = async (
   return { ...landed, note: moved.kept, ...(moved.stopped ? { state: 'stopped' as const } : {}) };
 };
 
+const unrecognizedFor = (look: RunLook | undefined, since: number | undefined, now: number) => {
+  if (!look) return { look, since };
+
+  if (!look.unrecognized) return { look };
+
+  const first = since ?? now;
+
+  if (now - first < UNRECOGNIZED_LIMIT_MS) return { look, since: first };
+
+  return { look: { state: 'failed' as const, note: look.note, mark: `refused:${look.note}` } };
+};
+
+type RunReportState = { phase: 'wait'; unrecognizedSince?: number };
+
 export const createRunReportTask = (dependencies: RunReportDependencies) => {
   const poll = dependencies.pollMs ?? 3000;
   const idlePoll = dependencies.idlePollMs ?? 30_000;
 
-  return defineTask<RunWatchInput, { phase: 'wait' }, string>({
+  return defineTask<RunWatchInput, RunReportState, string>({
     name: 'durable.run-report',
     version: 1,
     initial: () => ({ phase: 'wait' }),
@@ -413,7 +429,6 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
       wait: async (task, runtime, context) => {
         const { run, instance } = task.input;
         const now = runtime.now();
-        const sleep = (until: number) => runtime.sleepUntil(until, { phase: 'wait' }, context);
 
         const finish = (result: string) =>
           runtime.commit(
@@ -421,7 +436,20 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
             context,
           );
 
-        const { orchestrator, look, news } = await lookAt(dependencies, task.input);
+        const { orchestrator, look: seenNow, news } = await lookAt(dependencies, task.input);
+
+        const { look, since } = unrecognizedFor(
+          seenNow,
+          task.state.checkpoint.unrecognizedSince,
+          now,
+        );
+
+        const sleep = (until: number) =>
+          runtime.sleepUntil(
+            until,
+            { phase: 'wait', ...(since === undefined ? {} : { unrecognizedSince: since }) },
+            context,
+          );
 
         const rest = async (ms = news?.within(idlePoll) ?? idlePoll) => {
           if (!news) return sleep(runtime.now() + ms);
@@ -443,7 +471,7 @@ export const createRunReportTask = (dependencies: RunReportDependencies) => {
           return finish('done');
         }
 
-        if (!look) return rest(idlePoll);
+        if (!look || (look.unrecognized && stored.run.state !== 'working')) return rest(idlePoll);
 
         if (look.state === 'working') {
           if (stored.run.state !== 'working' || stored.run.note !== look.note) {

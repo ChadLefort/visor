@@ -198,7 +198,11 @@ const modelLoading = (
 
   const load = async () => {
     const listed = piPackages();
-    const loaded = await loadModels(config, modelOptions);
+
+    const loaded = await loadModels(config, {
+      ...modelOptions,
+      onLateProviders: () => void reload(),
+    });
 
     current.loaded = loaded;
     current.initialized = runtimeLoaded(loaded);
@@ -261,7 +265,12 @@ export const createApplicationModelState = (
 
     if (current.initialized) return;
 
-    current.loaded = await reloadModels(config, modelOptions, await readSettings());
+    current.loaded = await reloadModels(
+      config,
+      { ...modelOptions, onLateProviders: () => void reload() },
+      await readSettings(),
+    );
+
     current.initialized = true;
   };
 

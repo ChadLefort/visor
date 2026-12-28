@@ -11,6 +11,7 @@ import {
   calendarNeeds,
   createReminderQueue,
   heldNow,
+  mayStillStand,
   nextCalendarNeed,
 } from '@visor/shared/needs-you/needs-you-calendar';
 import type { CalendarNeed } from '@visor/shared/needs-you/needs-you-calendar';
@@ -60,17 +61,25 @@ const createReminderWatch = () => {
   const reminded = new Set<string>();
   const queue = createReminderQueue();
 
-  return (dashboard: Dashboard, now: number) => {
+  return (dashboard: Dashboard, now: number, told: ReadonlySet<string>) => {
     const calendar = calendarNow(dashboard, now);
     const due = queue(calendar, dashboard.reminderNotices);
 
-    const fresh = due.filter((need) => !reminded.has(need.id)).map(needNotice);
+    const fresh = due
+      .filter((need) => !reminded.has(need.id) && !told.has(need.id))
+      .map(needNotice);
 
     for (const need of due) reminded.add(need.id);
 
     for (const id of reminded) if (reminded.size > 500) reminded.delete(id);
 
-    return { fresh, live: calendarNeeds(calendar).map((need) => need.id) };
+    return {
+      fresh,
+      live: [
+        ...calendarNeeds(calendar).map((need) => need.id),
+        ...[...told].filter((id) => mayStillStand(id, dashboard.upcoming, calendar)),
+      ],
+    };
   };
 };
 
@@ -144,8 +153,9 @@ export const createNoticeWatch = () => {
     dashboard: Dashboard,
     quiet: ReadonlySet<string>,
     now = Date.now(),
+    told: ReadonlySet<string> = new Set(),
   ): PushNotice[] => {
-    const { fresh: reminders, live: due } = remind(dashboard, now);
+    const { fresh: reminders, live: due } = remind(dashboard, now, told);
     const { fresh: fallbacks, live: standing } = fellBack(dashboard);
     const pending = taskNotices(dashboard, now);
 

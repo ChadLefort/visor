@@ -156,9 +156,11 @@ const drainRuntime = (): Promise<void> => {
           errors.push(error);
         }
 
-        runtime.auth.close();
-
-        for (const close of [() => runtime.api.close(), () => runtime.app.close()]) {
+        for (const close of [
+          async () => runtime.auth.close(),
+          () => runtime.api.close(),
+          () => runtime.app.close(),
+        ]) {
           try {
             await close();
           } catch (error) {
@@ -390,9 +392,7 @@ const abandonStartup = async (
 ): Promise<never> => {
   const errors = [error];
 
-  profile.auth.close();
-
-  for (const close of [() => api?.close(), () => app?.close()]) {
+  for (const close of [async () => profile.auth.close(), () => api?.close(), () => app?.close()]) {
     try {
       await close();
     } catch (error) {
@@ -602,7 +602,7 @@ const startControl = async (runtime: Runtime, root: string) => {
 
         return runtime.app.sharing.fromControl(options, atLaunch);
       },
-      unshare: () => (state.sharing ? state.sharing.unshare() : Promise.resolve({ state: 'off' })),
+      unshare: () => runtime.app.sharing.unshare(),
       status: () => state.sharing?.status() ?? { state: 'off' },
     },
     appearance: {

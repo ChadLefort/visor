@@ -4,11 +4,14 @@ import type { ApnsRelayRequest } from '@visor/shared/notifications/push';
 
 import { unreachableReason } from '~/server/link/peer-call';
 
-export type ApnsResult = 'sent' | 'gone' | 'failed' | 'refused';
+export type ApnsResult = 'sent' | 'gone' | 'failed' | 'refused' | 'unreachable';
 
 const logger = getLogger(['visor', 'push', 'apns']);
 
 const REQUEST_TIMEOUT_MS = 10_000;
+
+const failureOf = (status: number): ApnsResult =>
+  status === 429 || status >= 500 ? 'unreachable' : 'failed';
 
 const resultOf = ({ status, reason }: { status: number; reason?: string }): ApnsResult => {
   if (status === 200) return 'sent';
@@ -16,7 +19,9 @@ const resultOf = ({ status, reason }: { status: number; reason?: string }): Apns
   // The app was removed, or the token belongs to another environment.
   if (status === 410 || reason === 'BadDeviceToken') return 'gone';
 
-  return 'failed';
+  if (reason === 'ExpiredProviderToken' || reason === 'InvalidProviderToken') return 'unreachable';
+
+  return failureOf(status);
 };
 
 // Apple's status and reason say what to fix; the device token and payload stay out of the log.
@@ -61,7 +66,7 @@ export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fet
         });
 
         // The relay answers 401 only for a credential it didn't give for this token.
-        return response.status === 401 ? 'refused' : 'failed';
+        return response.status === 401 ? 'refused' : failureOf(response.status);
       }
 
       logRefusal(body.type, parsed.data);
@@ -73,7 +78,7 @@ export const createApnsRelaySender = (relayUrl: string, send: typeof fetch = fet
         reason: unreachableReason(error),
       });
 
-      return 'failed';
+      return 'unreachable';
     }
   };
 

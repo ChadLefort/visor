@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
-import { utimes } from 'node:fs/promises';
+import { mkdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { TaskId } from '@earendil-works/pi-durable';
@@ -39,6 +39,8 @@ import {
 const pathOf = ({ url }: Request) => new URL(url).pathname;
 
 const checkouts = holdCheckouts();
+
+const unrecognized = () => Response.json({ error: 'Unknown linked instance.' }, { status: 401 });
 
 afterEach(closePeers);
 
@@ -375,6 +377,107 @@ test('two messages to one run at once leave it watched once', async () => {
   expect(items.filter(({ state }) => state.status !== 'terminal')).toHaveLength(1);
 }, 60_000);
 
+const turnedAway = async (times: number) => {
+  let looks = 0;
+
+  peers.set(MAC, (request) => {
+    if (pathOf(request) === LINK_RUN_PATH) looks += 1;
+
+    return unrecognized();
+  });
+  await eventually(() => looks >= times);
+};
+
+const HOUR = 60 * 60_000;
+
+test.each(['working', 'waiting'] as const)(
+  "a run that is %s fails, and is reported, once its instance hasn't recognized this one for a day",
+  async (state) => {
+    const { tower: home, mac: there } = await checkouts();
+
+    let ahead = 0;
+    const now = () => Date.now() + ahead;
+
+    await openMac(there, {}, { now });
+
+    const tower = await openTower(home, undefined, { now });
+    const serve = peers.get(MAC);
+    const held = Promise.withResolvers<void>();
+
+    if (!serve) throw new Error('Mac is not open.');
+
+    if (state === 'working') runGate.held = held.promise;
+
+    await tower.split.startSplit('PROJ-1');
+
+    const run = async () => (await tower.split.readSplit('PROJ-1'))?.runs[0];
+    const answered = async () => (await run())?.state === state && !(await run())?.note;
+
+    await eventually(answered);
+    await turnedAway(3);
+    ahead += 23 * HOUR;
+    await turnedAway(3);
+    expect((await run())?.state).toBe(state);
+
+    let looks = 0;
+
+    peers.set(MAC, (request) => {
+      if (pathOf(request) === LINK_RUN_PATH) looks += 1;
+
+      return serve(request);
+    });
+    await eventually(() => looks > 1);
+    await turnedAway(3);
+    ahead += 2 * HOUR;
+    await turnedAway(3);
+    expect((await run())?.state).toBe(state);
+
+    ahead += 23 * HOUR;
+    await eventually(async () => (await run())?.state === 'failed');
+    expect((await run())?.note).toStartWith("Mac doesn't recognize this instance.");
+    await eventually(async () =>
+      (await tower.conversations.snapshot('PROJ-1')).messages.some(
+        (message) =>
+          message.run?.state === 'failed' &&
+          message.text.startsWith("Mac doesn't recognize this instance."),
+      ),
+    );
+    held.resolve();
+  },
+  60_000,
+);
+
+test("a run says while its instance doesn't recognize this one, and not once it does", async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+  const serve = peers.get(MAC);
+  const held = Promise.withResolvers<void>();
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  runGate.held = held.promise;
+  await tower.split.startSplit('PROJ-1');
+
+  const run = async () => (await tower.split.readSplit('PROJ-1'))?.runs[0];
+
+  peers.set(MAC, unrecognized);
+  await eventually(async () => (await run())?.note?.includes("doesn't recognize this instance"));
+  expect((await run())?.state).toBe('working');
+
+  peers.set(MAC, serve);
+  await eventually(async () => !(await run())?.note);
+  expect((await run())?.state).toBe('working');
+
+  held.resolve();
+  await eventually(async () => (await run())?.state === 'waiting');
+
+  await turnedAway(3);
+  expect((await run())?.state).toBe('waiting');
+}, 60_000);
+
 test('Start still starts a part on an instance too old to say whether it has the repository', async () => {
   const { tower: home, mac: there } = await checkouts();
 
@@ -413,12 +516,20 @@ test('a part whose instance is away stays startable, and one too old to know run
   expect(away?.instance?.key).toBeUndefined();
   expect((await tower.conversations.snapshot('PROJ-1')).ticket.stage).toBe('split');
 
-  // An older Mac refuses a path it doesn't know as it refuses a stranger.
-  peers.set(MAC, () => Response.json({ error: 'Unknown linked instance.' }, { status: 403 }));
+  peers.set(MAC, unrecognized);
+  expect((await tower.split.startSplit('PROJ-1'))?.runs[0]).toMatchObject({
+    state: 'working',
+    note: expect.stringContaining("Mac doesn't recognize this instance."),
+  });
+
+  peers.set(MAC, () => Response.json({ error: 'Endpoint not found.' }, { status: 404 }));
 
   const old = (await tower.split.startSplit('PROJ-1'))?.runs[0];
 
-  expect(old).toMatchObject({ state: 'failed', note: expect.stringContaining('need updating') });
+  expect(old).toMatchObject({
+    state: 'failed',
+    note: 'Mac needs updating before it can run parts of a split.',
+  });
 
   await openMac(there);
   expect((await tower.split.startSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
@@ -443,6 +554,12 @@ test("the owner's Start refuses, starting nothing, while a part's instance can't
   await untouched();
 
   expect((await tower.split.runInstances(home)).instances[0]).toMatchObject({ online: false });
+
+  peers.set(MAC, unrecognized);
+  await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
+    "Mac doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked. Or pick another instance.",
+  );
+  await untouched();
 
   await openMac(undefined);
   await expect(tower.split.startSplit('PROJ-1', lines)).rejects.toThrow(
@@ -596,6 +713,28 @@ test("an instance that isn't answering keeps its run, and the rest still go", as
     "Mac isn't answering, so API part stays there.",
   ]);
   expect((await itemOf(tower, 'PROJ-1')).id).toBeUndefined();
+}, 30_000);
+
+const UNRECOGNIZED =
+  "Mac doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked.";
+
+test("removing or stopping a run on an instance that doesn't recognize this one says so", async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  const tower = await openTower(home);
+
+  await tower.split.startSplit('PROJ-1');
+  peers.set(MAC, unrecognized);
+
+  expect((await tower.split.stopRun('PROJ-1', 'API part'))?.runs[0]).toMatchObject({
+    state: 'stopped',
+    note: `${UNRECOGNIZED} It may still be running there; it counts as stopped here.`,
+  });
+  expect(await tower.chats.remove('PROJ-1', { runs: true })).toEqual([
+    `${UNRECOGNIZED} API part stays there.`,
+  ]);
 }, 30_000);
 
 test('an instance on an older version only releases its run, and the removal says so', async () => {
@@ -754,6 +893,30 @@ test('a part whose branch can never come home fails, saying why', async () => {
 
   expect((await tower.split.readSplit('PROJ-1'))?.runs[0]?.state).toBe('failed');
 }, 60_000);
+
+test("a peer run counts as having uncommitted changes while git can't say", async () => {
+  const { folder: directory, tower: home, mac: there } = await checkouts();
+  const workspace = join(directory, 'unreadable');
+  const mac = await openMac(there);
+  const tower = await openTower(home);
+  const [run] = (await tower.split.startSplit('PROJ-1'))?.runs ?? [];
+  const { id } = await itemOf(mac, run?.instance?.key ?? '');
+
+  await mkdir(workspace);
+  await Bun.write(join(workspace, '.git'), 'gitdir: /nowhere\n');
+  await mac.harness.commit(async (tx) => {
+    const item = await requireItem(tx, id ?? ('' as never));
+
+    item.workspace = workspace;
+  }, context);
+
+  const look = await mac.peerRuns.runFor(
+    { url: TOWER, name: 'Tower' },
+    { action: 'look', origin: 'PROJ-1', run: run?.key ?? '' },
+  );
+
+  expect(look).toMatchObject({ look: { dirty: true } });
+}, 30_000);
 
 test('looking at a peer run never runs a clean filter configured in its workspace', async () => {
   const { folder: directory, tower: home, mac: there } = await checkouts();

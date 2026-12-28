@@ -3,7 +3,7 @@ import { closeSync, constants, openSync, writeSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
-import { LINK_RUN_BUNDLE_PATH } from '@visor/shared/link/link';
+import { LINK_RUN_BUNDLE_PATH, LINK_RUN_EXEC_PATH } from '@visor/shared/link/link';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { EXEC_KEEP_MS } from './linked-runs';
@@ -14,6 +14,7 @@ import {
   git,
   holdCheckouts,
   itemOf,
+  MAC,
   openMac,
   openTower,
   peers,
@@ -90,6 +91,144 @@ test('a command reports back the moment it ends, long before it is looked at aga
   );
 }, 60_000);
 
+const reportOn = (tower: Awaited<ReturnType<typeof openTower>>, words: string) =>
+  eventually(async () =>
+    (await tower.conversations.snapshot('PROJ-1')).messages.find(
+      (message) => message.source === 'agent' && message.text.includes(words),
+    ),
+  );
+
+const answeringFirst = (
+  action: string,
+  answer: (served: () => Promise<Response>) => Promise<Response> | Response,
+) => {
+  const serve = peers.get(MAC);
+  const asked: string[] = [];
+
+  if (!serve) throw new Error('Mac is not open.');
+
+  peers.set(MAC, async (request) => {
+    if (new URL(request.url).pathname !== LINK_RUN_EXEC_PATH) return serve(request);
+
+    const { action: wanted } = (await request.clone().json()) as { action: string };
+    const first = wanted === action && !asked.includes(action);
+
+    asked.push(wanted);
+
+    return first ? answer(async () => serve(request)) : serve(request);
+  });
+
+  return asked;
+};
+
+const unrecognized = () => Response.json({ error: 'Unknown linked instance.' }, { status: 401 });
+
+const cutOff = async (served: () => Promise<Response>) => {
+  await served();
+
+  return new Response(
+    new ReadableStream({ start: (stream) => stream.error(new TypeError('Socket closed.')) }),
+  );
+};
+
+const lost = async (served: () => Promise<Response>) => {
+  await served();
+
+  throw new TypeError('The reply was lost.');
+};
+
+for (const [trouble, action, answer] of [
+  ['fails to recognize this one as it is looked at', 'look', unrecognized],
+  ['cuts off what it says as it is looked at', 'look', cutOff],
+  ['fails to recognize this one as it is sent', 'start', unrecognized],
+  ['takes it but its reply is lost', 'start', lost],
+] as const) {
+  test(`a command still reports back when its instance ${trouble}`, async () => {
+    const { tower: home, mac: there } = await checkouts();
+
+    await openMac(there);
+
+    const tower = await openTower(home);
+    const asked = answeringFirst(action, answer);
+
+    await tower.conversations.message(
+      'PROJ-1',
+      `${RUN_ON_MAC}echo finished`,
+      'followUp',
+      'owner-1',
+      [],
+    );
+
+    const report = await reportOn(tower, 'It ');
+
+    expect(report.text).toContain('It exited with 0.');
+    expect(report.text).toContain('finished');
+    expect(asked.filter((each) => each === action).length).toBeGreaterThan(1);
+  }, 60_000);
+}
+
+test('a command its instance never answers for is stopped there and given up on after a while', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  let ahead = 0;
+  const tower = await openTower(home, undefined, { now: () => Date.now() + ahead });
+  const serve = peers.get(MAC);
+  const asked: string[] = [];
+
+  peers.set(MAC, async (request) => {
+    if (new URL(request.url).pathname === LINK_RUN_EXEC_PATH) {
+      asked.push(((await request.clone().json()) as { action: string }).action);
+
+      return new Response(null, { status: 503 });
+    }
+
+    return serve ? serve(request) : new Response(null, { status: 503 });
+  });
+
+  await tower.conversations.message('PROJ-1', `${RUN_ON_MAC}echo ran`, 'followUp', 'owner-1', []);
+  await eventually(() => asked.length > 1);
+  expect(new Set(asked)).toEqual(new Set(['start']));
+
+  ahead = 11 * 60_000;
+
+  const report = await reportOn(tower, 'It ');
+
+  expect(report.text).toContain("It never reported back: Mac didn't answer.");
+  expect(asked.at(-1)).toBe('stop');
+}, 60_000);
+
+test('a command whose start went unanswered is never sent again once its time is up', async () => {
+  const { tower: home, mac: there } = await checkouts();
+
+  await openMac(there);
+
+  let ahead = 0;
+
+  const tower = await openTower(home, undefined, {
+    now: () => Date.now() + ahead,
+    timings: { pollMs: 5 * 60_000 },
+  });
+
+  const asked = answeringFirst('start', lost);
+
+  await tower.conversations.message('PROJ-1', `${RUN_ON_MAC}echo ran`, 'followUp', 'owner-1', []);
+  await eventually(async () =>
+    (await tower.harness.inspect(context)).tasks.some(
+      ({ record }) =>
+        record.kind === 'durable.run-exec' && asked.length > 0 && record.state.status !== 'running',
+    ),
+  );
+  expect(asked).toEqual(['start']);
+
+  ahead = 25 * 60 * 60_000;
+  tower.harness.resume();
+  await reportOn(tower, 'It ');
+
+  expect(asked).toEqual(['start', 'stop']);
+}, 60_000);
+
 test("a Mac that can't find the repository says so, and the work it was sent goes", async () => {
   const { tower: home } = await checkouts();
 
@@ -107,7 +246,9 @@ test("a Mac that can't find the repository says so, and the work it was sent goe
   );
 
   expect(report.text).toContain("There's no checkout of github.com/acme/site here");
-  expect(git(item?.workspace ?? item?.sourceRepo ?? '', 'for-each-ref', 'refs/visor')).toBe('');
+  await eventually(
+    () => !git(item?.workspace ?? item?.sourceRepo ?? '', 'for-each-ref', 'refs/visor'),
+  );
 }, 60_000);
 
 const fifoIn = (directory: string) => {
@@ -140,13 +281,6 @@ const release = (held: number) => {
   writeSync(held, 'go\n');
   closeSync(held);
 };
-
-const reportOn = (tower: Awaited<ReturnType<typeof openTower>>, words: string) =>
-  eventually(async () =>
-    (await tower.conversations.snapshot('PROJ-1')).messages.find(
-      (message) => message.source === 'agent' && message.text.includes(words),
-    ),
-  );
 
 const execRefs = (work: string) => git(work, 'for-each-ref', '--format=%(refname)', 'refs/visor');
 

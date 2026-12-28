@@ -36,6 +36,8 @@ const ipv6 = (address: string): NetworkInterfaceInfo => ({
   scopeid: 2,
 });
 
+const alive = { exitCode: null, signalCode: null };
+
 const advert = {
   id: '0123456789abcdef',
   name: 'Studio',
@@ -94,7 +96,7 @@ test('Linux also gives the name an IPv6 address from the same interface, so a Ma
     (command) => {
       spawned.push(command);
 
-      return { kill: () => {} };
+      return { kill: () => {}, ...alive };
     },
   );
 
@@ -116,7 +118,7 @@ test("Linux clears the publishers a dead backend left, and only Visor's", () => 
     stopMatching: (pattern) => stale.push(pattern),
   });
 
-  createAdvertiser(mdns, () => ({ kill: () => {} })).update(advert);
+  createAdvertiser(mdns, () => ({ kill: () => {}, ...alive })).update(advert);
 
   const [pattern] = stale;
   const matches = (command: string[]) => new RegExp(pattern ?? '$^').test(command.join(' '));
@@ -145,7 +147,7 @@ test('the advertiser clears stale publishers once, then replaces its own only wh
   const advertiser = createAdvertiser(mac, (command) => {
     spawned.push(command);
 
-    return { kill: () => killed.push(command) };
+    return { kill: () => killed.push(command), ...alive };
   });
 
   advertiser.update(advert);
@@ -159,4 +161,39 @@ test('the advertiser clears stale publishers once, then replaces its own only wh
   advertiser.update(undefined);
   expect(killed).toHaveLength(2);
   expect(stale).toHaveLength(1);
+});
+
+test('the advertiser starts everything again once one of its publishers has exited', () => {
+  const spawned: { command: string[]; kill: () => void; exitCode: number | null }[] = [];
+  const killed: string[][] = [];
+
+  const advertiser = createAdvertiser(
+    linux(() => '/usr/bin/avahi-publish'),
+    (command) => {
+      const publisher = { command, kill: () => killed.push(command), ...alive };
+
+      spawned.push(publisher);
+
+      return publisher;
+    },
+  );
+
+  advertiser.update(advert);
+
+  const [address, https, visor] = spawned;
+
+  if (!address || !https || !visor) throw new Error('Expected three publishers.');
+
+  address.exitCode = 1;
+  advertiser.update(advert);
+
+  expect(spawned.slice(3).map(({ command }) => command)).toEqual([
+    address.command,
+    https.command,
+    visor.command,
+  ]);
+  expect(killed).toEqual(expect.arrayContaining([https.command, visor.command]));
+
+  advertiser.update(advert);
+  expect(spawned).toHaveLength(6);
 });

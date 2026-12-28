@@ -264,8 +264,38 @@ const handOff = async (
     );
 };
 
-const check = async (task: Check, at: number) => {
+type News = {
+  at: number;
+  now: number;
+  state: HeartbeatState;
+  settings: HeartbeatSettings;
+  seen: string[];
+  news: Signal[];
+};
+
+const askAbout = async (task: Check, { at, now, state, settings, seen, news }: News) => {
   const { dependencies, runtime, context, input } = task;
+  const known = state.days[localDay(now, settings.timeZone)];
+  const turn = known ? await todaysTurn(dependencies, known) : undefined;
+
+  if (turn?.status === 'running') return holdNews(task, { at: now, seen, news });
+
+  const claim = randomUUID();
+
+  // Only the first invocation asks; one after a restart can't tell what was asked, so it holds.
+  if ((await runtime.memo(`ask:${at}`, claim, context)) !== claim) {
+    return holdNews(task, { at: now, seen, news, error: 'Visor restarted during the check.' });
+  }
+
+  if ((await read(task))?.revision !== input.revision) return retire(task);
+
+  const asked = await ask(task, { state, settings, news, at, turn });
+
+  return awaitReply(task, { at, asked, seen, news });
+};
+
+const check = async (task: Check, at: number) => {
+  const { dependencies, runtime, input } = task;
   const state = await read(task);
   const settings = currentSettings(state, input);
 
@@ -302,23 +332,14 @@ const check = async (task: Check, at: number) => {
   }
 
   const { seen, news } = decision;
-  const known = state.days[localDay(now, settings.timeZone)];
-  const turn = known ? await todaysTurn(dependencies, known) : undefined;
 
-  if (turn?.status === 'running') return holdNews(task, { at: now, seen, news });
+  try {
+    return await askAbout(task, { at, now, state, settings, seen, news });
+  } catch (error) {
+    if (runtime.signal.aborted) throw error;
 
-  const claim = randomUUID();
-
-  // Only the first invocation asks; one after a restart can't tell what was asked, so it holds.
-  if ((await runtime.memo(`ask:${at}`, claim, context)) !== claim) {
-    return holdNews(task, { at: now, seen, news, error: 'Visor restarted during the check.' });
+    return holdNews(task, { at: now, seen, news, error: errorText(error) });
   }
-
-  if ((await read(task))?.revision !== input.revision) return retire(task);
-
-  const asked = await ask(task, { state, settings, news, at, turn });
-
-  return awaitReply(task, { at, asked, seen, news });
 };
 
 const outcomeOf = async (

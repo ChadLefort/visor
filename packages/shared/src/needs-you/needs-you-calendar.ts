@@ -284,6 +284,23 @@ const eventNeed = (
   ];
 };
 
+const EXTERNAL_NEED_ID = /^event:(home-assistant|google):[\s\S]*:(\d{4}-\d\d-\d\d(?:T.*)?)$/;
+
+export const mayStillStand = (
+  id: string,
+  sources: Pick<CalendarSources, 'reading' | 'homeError' | 'googleError'> | undefined,
+  { now, timeZone }: { now: number; timeZone: string },
+) => {
+  const [, source, at] = EXTERNAL_NEED_ID.exec(id) ?? [];
+
+  if (!at || Number.isNaN(Date.parse(at))) return false;
+
+  const error = source === 'google' ? sources?.googleError : sources?.homeError;
+  const until = at.includes('T') ? Date.parse(at) + GRACE : dayStart(at, timeZone, 1);
+
+  return Boolean(sources?.reading || error) && now < until;
+};
+
 const todoNeed = (todo: Todo, now: number, todayDay: string, timeZone: string): CalendarNeed[] => {
   const due = todo.dueAt ? Date.parse(todo.dueAt) : Number.NaN;
 

@@ -306,6 +306,10 @@ const stopWhereItRuns = async (dependencies: SplitDependencies, key: string, run
     const answer = await askRemote(dependencies.peers, key, run, { action: 'stop' });
 
     if (answer.kind === 'away') {
+      if (answer.unrecognized) {
+        return `${answer.reason} It may still be running there; it counts as stopped here.`;
+      }
+
       return `${run.instance.name} didn't answer, so it may still be running there; it counts as stopped here.`;
     }
 

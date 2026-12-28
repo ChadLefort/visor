@@ -493,6 +493,47 @@ test('Remove finishes once the worktree directory of an item with dev servers is
   expect((await app.dashboard()).tickets).toEqual([]);
 });
 
+test('Remove finishes when a file has taken the place of the worktree directory', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-file-'));
+  const { cli, calls } = fakeCli();
+  const { app, ticket } = await openApp(parent, cli);
+  const replaced = join(parent, 'replaced');
+
+  await writeFile(replaced, '');
+  await ticket('PROJ-1', { sourceRepo: parent, workspace: replaced, services: ['web'] });
+
+  await app.chats.remove('PROJ-1');
+
+  expect(calls).toEqual([]);
+  expect((await app.dashboard()).tickets).toEqual([]);
+});
+
+test('Remove still stops the dev servers when git is cut off before it answers', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-slow-git-'));
+  const { cli, calls } = fakeCli();
+  const { app, ticket } = await openApp(parent, cli);
+  const kept = await repository('kept', parent);
+  const bin = join(parent, 'bin');
+  const path = process.env.PATH;
+
+  await ticket('PROJ-1', { sourceRepo: parent, workspace: kept, services: ['web'] });
+  await mkdir(bin);
+  await writeFile(
+    join(bin, 'git'),
+    `#!/bin/sh\ncase "$*" in *--absolute-git-dir*) kill -TERM $$ ;; esac\nexec '${Bun.which('git')}' "$@"\n`,
+  );
+  await chmod(join(bin, 'git'), 0o755);
+  process.env.PATH = `${bin}:${path}`;
+
+  try {
+    await app.chats.remove('PROJ-1');
+  } finally {
+    process.env.PATH = path;
+  }
+
+  expect(calls).toEqual([`stop ${kept}`]);
+});
+
 test('a service the project no longer offers is left out, and nothing starts without one', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'visor-worktree-services-'));
   const directory = await repository('changed', parent);

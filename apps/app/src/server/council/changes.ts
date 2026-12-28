@@ -135,11 +135,15 @@ const measured = async (run: StoredCouncilRun, member: StoredMember) => {
   try {
     return { patch, diff: await measureWorker(member.worktree, member.base, patch) };
   } catch (error) {
-    logger.warning("A council worker's changes could not be read: {error}", {
-      error: error instanceof Error ? error.message : String(error),
-    });
+    const reason = error instanceof Error ? error.message : String(error);
 
-    return undefined;
+    logger.warning("A council worker's changes could not be read: {error}", { error: reason });
+
+    return {
+      state: 'failed' as const,
+      unread: true as const,
+      error: `Its changes couldn't be read, so they stay in ${member.worktree}: ${reason}`,
+    };
   }
 };
 

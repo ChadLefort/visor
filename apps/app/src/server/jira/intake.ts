@@ -8,7 +8,7 @@ import {
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 
 import { JIRA_PAGE_LIMIT, jiraReadMessage } from './jira';
-import type { JiraReader, JiraTicketReader } from './jira';
+import type { JiraTicketReader } from './jira';
 
 export class JiraIntakeError extends Error {
   constructor(
@@ -19,6 +19,8 @@ export class JiraIntakeError extends Error {
     this.name = 'JiraIntakeError';
   }
 }
+
+export type ReadAssigned = (signal: AbortSignal) => Promise<CreateTicket[]>;
 
 const readSafely = async <T>(signal: AbortSignal, load: () => Promise<T>) => {
   signal.throwIfAborted();
@@ -35,7 +37,7 @@ const readSafely = async <T>(signal: AbortSignal, load: () => Promise<T>) => {
   }
 };
 
-const readAssignedTickets = async (signal: AbortSignal, read: JiraReader) => {
+const readAssignedTickets = async (signal: AbortSignal, read: ReadAssigned) => {
   const tickets = await readSafely(signal, () => read(signal));
 
   if (tickets.length >= JIRA_PAGE_LIMIT) {
@@ -45,14 +47,14 @@ const readAssignedTickets = async (signal: AbortSignal, read: JiraReader) => {
   return tickets;
 };
 
-export const refreshAssignedTickets = async (signal: AbortSignal, read: JiraReader) =>
+export const refreshAssignedTickets = async (signal: AbortSignal, read: ReadAssigned) =>
   (await readAssignedTickets(signal, read)).map(({ key, summary }) => ({ key, summary }));
 
 export const startAssignedTicket = async <T>(
   key: string,
   intake: (ticket: CreateTicket) => Promise<T>,
   signal: AbortSignal,
-  read: JiraReader,
+  read: ReadAssigned,
   board: JiraBoard,
   readOne?: JiraTicketReader,
 ): Promise<T> => {

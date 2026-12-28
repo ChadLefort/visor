@@ -9,6 +9,7 @@ import {
   calendarNeedPath,
   calendarNeeds,
   createReminderQueue,
+  mayStillStand,
   nextCalendarNeed,
   todayEvents,
 } from './needs-you-calendar';
@@ -307,6 +308,23 @@ test('the next need is the soonest lead time or due time still ahead', () => {
     }),
   ).toBe(NOW + 45 * MINUTE);
   expect(nextCalendarNeed({ now: NOW, timeZone: 'UTC' })).toBe(Number.POSITIVE_INFINITY);
+});
+
+test('an event’s need may still stand while its own calendar went unread, until its time is over', () => {
+  const [timed] = needs({ sources: { events: [], home: [homeEvent()] } });
+  const allDay = 'event:google:work|offsite:2026-11-07';
+  const unread = { homeError: 'down' };
+  const when = (minutes: number) => ({ now: NOW + minutes * MINUTE, timeZone: 'UTC' });
+
+  expect(mayStillStand(timed?.id ?? '', unread, when(9))).toBe(true);
+  expect(mayStillStand(timed?.id ?? '', { reading: true }, when(9))).toBe(true);
+  expect(mayStillStand(timed?.id ?? '', unread, when(10))).toBe(false);
+  expect(mayStillStand(timed?.id ?? '', { googleError: 'down' }, when(9))).toBe(false);
+  expect(mayStillStand(timed?.id ?? '', {}, when(9))).toBe(false);
+  expect(mayStillStand(allDay, { googleError: 'down' }, when(8 * 60))).toBe(true);
+  expect(mayStillStand(allDay, { googleError: 'down' }, when(9 * 60))).toBe(false);
+  expect(mayStillStand('todo:todo-1:2026-11-07T15:00:00.000Z', unread, when(0))).toBe(false);
+  expect(mayStillStand('event:google:x:2026-99-99', { reading: true }, when(0))).toBe(false);
 });
 
 test('Calendar or Todos turned off in Settings, Sidebar takes its rows and reminders', () => {

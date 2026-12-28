@@ -37,7 +37,7 @@ const directories: string[] = [];
 const cleanups: (() => Promise<void>)[] = [];
 
 const ANDROID_TOOLS: Record<string, string> = {
-  '-list-avds': 'Pixel_9\n',
+  '-list-avds': 'Pixel_9\nPixel_Tablet\n',
   devices: 'List of devices attached\nemulator-5554\tdevice\n',
   '-s emulator-5554 emu avd name': 'Pixel_9\nOK\n',
 };
@@ -396,7 +396,10 @@ test('streams an emulator through the socket Visor holds, each packet behind its
   const { routes, record } = await mount({ platform: 'android' });
   const list = await (await routes.fetch(request('/api/devices'))).json();
 
-  expect(list.devices.map((device: { id: string }) => device.id)).toEqual(['emulator-5554']);
+  expect(list.devices.map((device: { id: string }) => device.id)).toEqual([
+    'emulator-5554',
+    'avd:Pixel_Tablet',
+  ]);
 
   const video = await routes.fetch(request('/api/devices/emulator-5554/video?format=h264'));
   const reader = video.body?.getReader();
@@ -424,6 +427,77 @@ test('streams an emulator through the socket Visor holds, each packet behind its
 
   expect(seen.inputs).toContain('{"type":"touch","action":"down","x":0.5,"y":0.5}');
   expect(seen.requests.map((entry) => entry.path)).toEqual(['/vendor/serve-emu/ws']);
+});
+
+test("ends an emulator's screen when its socket drops, so the page asks again and gets a new one", async () => {
+  const { routes, record, devices } = await mount({ platform: 'android', hubIdleStop: 50 });
+
+  const watch = async () => {
+    const video = await routes.fetch(request('/api/devices/emulator-5554/video?format=h264'));
+    const reader = video.body?.getReader();
+
+    expect([...((await reader?.read())?.value ?? [])]).toEqual([0, 0, 0, 5, 0, 0, 0, 1, 0x67]);
+
+    return reader;
+  };
+
+  const dropped = await watch();
+  const { origin } = await hubRecord(record);
+
+  await fetch(`${origin}/__exit`).catch(() => undefined);
+  expect((await dropped?.read())?.done).toBe(true);
+
+  await (await watch())?.cancel();
+  await hubStopped(devices);
+});
+
+const finishPastIdleStop = async (record: string, path: string) => {
+  const { origin } = await eventually(async () => {
+    const recorded = await hubRecord(record);
+
+    return recorded.requests.some((entry) => entry.path === path) ? recorded : undefined;
+  });
+
+  // oxlint-disable-next-line visor/test-sleeps -- outlasts the hub's idle stop, and nothing shows a hub that wasn't stopped
+  await Bun.sleep(250);
+  await fetch(`${origin}/__attached`).catch(() => undefined);
+};
+
+test('keeps the hub up while an emulator boots, however long that takes', async () => {
+  const { routes, record } = await mount({
+    platform: 'android',
+    holdStart: true,
+    hubIdleStop: 50,
+  });
+
+  const boot = routes.fetch(request('/api/devices/avd:Pixel_Tablet/boot', { method: 'POST' }));
+
+  await finishPastIdleStop(record, '/api/devices/boot');
+
+  const booted = await boot;
+
+  expect(await booted.json()).toMatchObject({ id: 'emulator-5556' });
+  expect(booted.status).toBe(200);
+});
+
+test('keeps the hub up while the emulator on screen shuts down, then lets it go', async () => {
+  const { routes, record, devices } = await mount({
+    platform: 'android',
+    holdStart: true,
+    hubIdleStop: 50,
+  });
+
+  const video = await routes.fetch(request('/api/devices/emulator-5554/video?format=h264'));
+  const reader = video.body?.getReader();
+
+  await reader?.read();
+
+  const shutdown = routes.fetch(request('/api/devices/emulator-5554/shutdown', { method: 'POST' }));
+
+  await finishPastIdleStop(record, '/api/devices/shutdown');
+  expect((await shutdown).status).toBe(200);
+  expect((await reader?.read())?.done).toBe(true);
+  await hubStopped(devices);
 });
 
 const starts = (recorded: HubRecord) =>

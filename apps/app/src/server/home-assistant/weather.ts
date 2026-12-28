@@ -8,7 +8,7 @@ import type { HomeAssistantClient } from './client';
 const readWeather = async (client: HomeAssistantClient): Promise<HomeWeather | null> => {
   if (!(await client.configured())) return null;
 
-  const states = await client.states().catch(() => []);
+  const states = await client.states();
   const entity = states.find((state) => state.entity_id.startsWith('weather.'));
 
   const reading = HomeWeatherSchema.safeParse({

@@ -61,5 +61,25 @@ test('says nothing without Home Assistant, a weather entity or a reading', async
       { entity_id: 'weather.home', state: 'unavailable', attributes: { restored: true } },
     ]).weather(),
   ).toBeNull();
-  expect(await home(() => new Response('Down', { status: 502 })).weather()).toBeNull();
+});
+
+test('a failed read is not kept, so the next one asks again', async () => {
+  let down = true;
+
+  const { weather, reads } = home(() =>
+    down
+      ? new Response('Down', { status: 502 })
+      : [
+          {
+            entity_id: 'weather.home',
+            state: 'sunny',
+            attributes: { temperature: 70, temperature_unit: '°F' },
+          },
+        ],
+  );
+
+  await expect(weather()).rejects.toThrow();
+  down = false;
+  expect(await weather()).toEqual({ temperature: 70, unit: '°F', condition: 'sunny' });
+  expect(reads()).toBe(2);
 });

@@ -13,6 +13,7 @@ import type {
   RelayedNotice,
   ShownNotice,
 } from '@visor/shared/notifications/push';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
@@ -640,6 +641,105 @@ it('notifies once as an event’s lead time comes and a todo comes due, with no 
   setSystemTime(new Date('2026-11-01T12:30:00Z'));
   await push.fire();
   expect(titles()).toEqual(['Standup in 15 min', 'Water the plants is due']);
+});
+
+const STANDUP_TAG = 'event:home-assistant:calendar.work|standup|1:2026-11-01T12:30:00.000Z';
+
+const standupPush = async (row = createMemorySecretRows()('push')) => {
+  const read: NonNullable<Dashboard['upcoming']> = {
+    events: [],
+    home: [
+      {
+        id: 'calendar.work|standup|1',
+        calendar: { id: 'calendar.work', name: 'Work' },
+        title: 'Standup',
+        time: {
+          kind: 'timed',
+          start: '2026-11-01T12:30:00.000Z',
+          end: '2026-11-01T12:45:00.000Z',
+        },
+      },
+    ],
+  };
+
+  let upcoming = read;
+
+  const push = fakePush({
+    row,
+    dashboard: async () => ({
+      tickets: [],
+      chats: [],
+      upcoming,
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    }),
+    commits: () => 0,
+    externalCalendars: async () => true,
+    quietChats: async () => new Set(),
+    instances: async () => [],
+  });
+
+  const desktop = desktopApp(push);
+
+  return {
+    push,
+    desktop,
+    row,
+    at: async (time: string, next: Partial<typeof read> = read) => {
+      setSystemTime(new Date(`2026-11-01T${time}Z`));
+      upcoming = { events: [], home: [], ...next };
+      await push.fire();
+    },
+  };
+};
+
+it('keeps an event’s reminder while its calendar can’t be read, until the event has started', async () => {
+  const { push, desktop, at } = await standupPush();
+
+  setSystemTime(new Date('2026-11-01T12:00:00Z'));
+  await push.start();
+  await at('12:15:00');
+  expect(desktop.shown).toHaveLength(1);
+
+  await at('12:17:00', { homeError: 'down' });
+  await at('12:19:00', { reading: true });
+  expect(desktop.withdrawn).toEqual([]);
+
+  await at('12:21:00');
+  expect(desktop.shown).toHaveLength(1);
+
+  await at('12:36:00', { homeError: 'down' });
+  expect(desktop.withdrawn).toEqual([STANDUP_TAG]);
+});
+
+it('takes back an event’s reminder once its calendar no longer has it, though another can’t be read', async () => {
+  const { push, desktop, at } = await standupPush();
+
+  setSystemTime(new Date('2026-11-01T12:00:00Z'));
+  await push.start();
+  await at('12:15:00');
+  await at('12:17:00', { googleError: 'down' });
+
+  expect(desktop.withdrawn).toEqual([STANDUP_TAG]);
+});
+
+it('sends an event’s reminder once across a restart that finds its calendar still loading', async () => {
+  const before = await standupPush();
+
+  setSystemTime(new Date('2026-11-01T12:00:00Z'));
+  await before.push.start();
+  await before.at('12:15:00');
+  before.push.close();
+
+  const after = await standupPush(before.row);
+
+  await after.at('12:16:00', { reading: true });
+  await after.push.start();
+  await after.at('12:19:00');
+
+  expect(after.desktop).toMatchObject({ shown: [], withdrawn: [] });
 });
 
 it('a reminder held while the leader is away fires late once this instance is made lead', async () => {
@@ -1742,6 +1842,94 @@ it('updates the Live Activity as a run moves, keeps it while it waits on the own
   expect(apns.activities()).toHaveLength(3);
 });
 
+it('sends a Live Activity’s end again while the relay can’t be reached, but not one Apple refuses', async () => {
+  const { push, apns, row, show } = await phones([staged('running', 'plan')], []);
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerActivity({ token: 'cd'.repeat(80), device: phoneToken });
+  await push.fire();
+
+  const ends = () => liveEvents(apns).filter((event) => event === 'end').length;
+
+  apns.answer(() => new Response(null, { status: 503 }));
+  show({ tickets: [staged('completed', 'review')] });
+  await push.fire();
+  await push.fire();
+  expect(ends()).toBe(1);
+
+  apns.answer(() => ({ status: 403, reason: 'TopicDisallowed' }));
+  setSystemTime(new Date('2026-11-20T12:00:31Z'));
+  await push.fire();
+  expect(ends()).toBe(2);
+
+  setSystemTime(new Date('2026-11-20T13:01:00Z'));
+  await push.fire();
+  expect(ends()).toBe(2);
+  expect(await row.read()).toMatchObject({ activities: [] });
+});
+
+it('keeps a Live Activity to end later while its phone, credential or rate limit holds the push up', async () => {
+  const { push, apns, row, show } = await phones([staged('completed', 'review')], []);
+  const token = 'cd'.repeat(80);
+  const kept = { activities: [{ token }] };
+
+  const look = async () => {
+    show({});
+    await push.fire();
+  };
+
+  await push.registerActivity({ token, device: phoneToken });
+  await look();
+  expect(apns.activities()).toEqual([]);
+  expect(await row.read()).toMatchObject(kept);
+
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+
+  for (const answer of [
+    Response.json({ error: 'No credential.' }, { status: 401 }),
+    Response.json({ error: 'Too many pushes.' }, { status: 429 }),
+    { status: 429, reason: 'TooManyRequests' },
+    { status: 403, reason: 'ExpiredProviderToken' },
+  ]) {
+    apns.answer(() => answer);
+    await look();
+    expect(await row.read()).toMatchObject(kept);
+  }
+
+  apns.answer(() => ({ status: 200 }));
+  await look();
+  expect(liveEvents(apns)).toEqual(['end', 'end', 'end', 'end', 'end']);
+  expect(await row.read()).toMatchObject({ activities: [] });
+});
+
+it('keeps a Live Activity it started going on a waiting run after its first update can’t be sent', async () => {
+  const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
+
+  await push.registerPhone(phoneOf(phoneToken, 'development'));
+  await push.registerActivityStart({ token: 'ef'.repeat(40), device: phoneToken });
+  await push.fire();
+
+  setSystemTime(new Date('2026-11-20T12:00:00Z'));
+  show({ tickets: [staged('running', 'implement')] });
+  await push.fire();
+
+  apns.answer(() => new Response(null, { status: 503 }));
+  show({ tickets: [staged('approval', 'implement')] });
+  await push.registerActivity({ token: '12'.repeat(80), device: phoneToken });
+  await push.fire();
+
+  apns.answer(() => ({ status: 200 }));
+  setSystemTime(new Date('2026-11-20T12:00:31Z'));
+  await push.fire();
+
+  expect(liveEvents(apns)).toEqual(['start', 'update', 'update']);
+  expect(apns.activities()[2]?.payload.aps['content-state']).toMatchObject({
+    runs: [{ key: 'PROJ-7', status: 'approval' }],
+    needs: 1,
+  });
+});
+
 it("starts a Live Activity in its own phone's environment when another phone registered since", async () => {
   const { push, apns, show } = await phones([staged('waiting', 'plan')], []);
 
@@ -2708,4 +2896,185 @@ it('clears a notice shown before a restart once it’s handled, and still lists 
 
   expect(after.desktop.withdrawn).toEqual([expect.stringMatching(/^PROJ-7:approval/)]);
   expect(after.push.cleared()).toEqual(['chat-1', expect.stringMatching(/^PROJ-7:approval/)]);
+});
+
+const heldPush = async () => {
+  const read = Promise.withResolvers<Dashboard>();
+  const row = createMemorySecretRows()('push');
+
+  const push = fakePush({
+    row,
+    dashboard: () => read.promise,
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: fakeApnsRelay().fetch,
+  });
+
+  await push.start();
+
+  const answer = () =>
+    read.resolve({
+      tickets: [],
+      chats: [],
+      jira: { enabled: false, baseline: false },
+      archivedCount: 0,
+      doneTodos: 0,
+      capabilities: { chrome: false },
+    });
+
+  return { push, row, answer };
+};
+
+it('keeps a phone, its Live Activity and the switch when they all arrive at once', async () => {
+  const { push, row, answer } = await heldPush();
+  const start = { token: 'ef'.repeat(40), device: phoneToken };
+
+  const all = Promise.all([
+    push.setApnsEnabled(true),
+    push.registerPhone(phoneOf(phoneToken, 'production')),
+    push.registerActivityStart(start),
+  ]);
+
+  answer();
+  await all;
+
+  expect(await row.read()).toMatchObject({
+    apnsEnabled: true,
+    apnsDevices: [{ token: phoneToken }],
+    activityStarts: [start],
+  });
+});
+
+it('gives a phone that registers twice at once one key', async () => {
+  const { push, answer } = await heldPush();
+
+  const both = Promise.all([
+    push.registerPhone(phoneOf(phoneToken, 'production')),
+    push.registerPhone(phoneOf(phoneToken, 'production')),
+  ]);
+
+  answer();
+
+  const [first, second] = await both;
+
+  expect(second.pushKey).toBe(first.pushKey);
+});
+
+it('keeps both browsers that subscribe at once', async () => {
+  const { push, answer } = await heldPush();
+  const endpoints = ['https://web.push.apple.com/one', 'https://web.push.apple.com/two'];
+  const subscriptions = await Promise.all(endpoints.map(browserSubscription));
+
+  const both = Promise.all(
+    subscriptions.map((subscription) =>
+      push.subscribe(parseSubscription({ subscription, origin: 'https://visor.example.com' })),
+    ),
+  );
+
+  answer();
+  await both;
+
+  expect(push.settings().devices).toHaveLength(2);
+});
+
+const chatDashboard = (status: Ticket['status']): Dashboard => ({
+  tickets: [],
+  chats: [chat(status)],
+  jira: { enabled: false, baseline: false },
+  archivedCount: 0,
+  doneTodos: 0,
+  capabilities: { chrome: false },
+});
+
+const finishingChat = (options: Pick<FakeOptions, 'desk'> = {}) => {
+  const apns = fakeApnsRelay();
+  const row = createMemorySecretRows()('push');
+  const reads: ReturnType<typeof Promise.withResolvers<Dashboard>>[] = [];
+
+  const push = fakePush({
+    ...options,
+    row,
+    dashboard: () => {
+      const read = Promise.withResolvers<Dashboard>();
+
+      reads.push(read);
+
+      return read.promise;
+    },
+    quietChats: async () => new Set(),
+    instances: async () => [],
+    apnsRelayUrl: 'https://visor-push.example.com',
+    fetch: apns.fetch,
+  });
+
+  const answer = async (index: number, status: Ticket['status']) => {
+    await eventually(() => reads.length > index);
+    reads[index]?.resolve(chatDashboard(status));
+  };
+
+  return { push, apns, row, reads, answer };
+};
+
+it('tells a chat that finishes between two registrations at once', async () => {
+  const { push, apns, answer } = finishingChat();
+
+  await push.start();
+
+  const enabled = push.setApnsEnabled(true);
+  const registered = push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  await answer(0, 'running');
+  await enabled;
+  await answer(1, 'waiting');
+  await registered;
+
+  const polled = push.fire();
+
+  await answer(2, 'waiting');
+  await polled;
+
+  expect(apns.requests.map(({ type }) => type)).toEqual(['alert']);
+});
+
+it('tells a chat that finishes as a phone registers during the first look after a restart', async () => {
+  const before = finishingChat();
+  const enabled = before.push.setApnsEnabled(true);
+
+  await before.answer(0, 'running');
+  await enabled;
+  await before.push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  const looking = Promise.withResolvers<void>();
+  const looked = Promise.withResolvers<typeof AWAY>();
+
+  const after = finishingChat({
+    desk: () => {
+      looking.resolve();
+
+      return looked.promise;
+    },
+  });
+
+  await after.row.write(await before.row.read());
+
+  const started = after.push.start();
+
+  await after.answer(0, 'running');
+  await looking.promise;
+
+  const registered = after.push.registerPhone(phoneOf(phoneToken, 'production'));
+
+  after.reads[1]?.resolve(chatDashboard('waiting'));
+  await registered;
+  looked.resolve(AWAY);
+  await started;
+
+  const next = after.reads.length;
+  const polled = after.push.fire();
+
+  await after.answer(next, 'waiting');
+  await polled;
+
+  expect(after.apns.requests.map(({ type }) => type)).toEqual(['alert']);
 });

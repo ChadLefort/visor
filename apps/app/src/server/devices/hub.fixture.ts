@@ -2,7 +2,8 @@
 // A stand-in expo-device-hub: answers the routes Visor uses for one simulator, records every request
 // and input in the `--record` file, and prints the port it bound and its token in a startup link as
 // the real hub does.
-// With `--hold-start`, an attach runs until `/__attached` arrives, as a booting simulator's does.
+// With `--hold-start`, an attach, or an emulator's boot or shutdown, runs until `/__attached`
+// arrives, as a real device's does.
 import { renameSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 
@@ -35,6 +36,13 @@ const record = () => {
   renameSync(`${values.record}.next`, values.record);
 };
 
+const untilAttached = () =>
+  values['hold-start']
+    ? new Promise<void>((resolve) => {
+        finishAttach = resolve;
+      })
+    : Promise.resolve();
+
 // serve-sim's start, which boots and attaches; like the real one, it refuses a second start while
 // one is still attaching.
 const start = async () => {
@@ -49,11 +57,7 @@ const start = async () => {
     );
   }
 
-  attaching = values['hold-start']
-    ? new Promise((resolve) => {
-        finishAttach = resolve;
-      })
-    : Promise.resolve();
+  attaching = untilAttached();
   await attaching;
   attaching = undefined;
   attached = true;
@@ -84,7 +88,7 @@ const server = Bun.serve({
   port: Number(values.port),
   // An endless stream stays open however quiet it is, as the real hub's does.
   idleTimeout: 0,
-  fetch(request, bun) {
+  async fetch(request, bun) {
     const url = new URL(request.url);
     const authorized = request.headers.get('authorization') === `Bearer ${TOKEN}`;
 
@@ -115,6 +119,18 @@ const server = Bun.serve({
     if (url.pathname === '/vendor/serve-sim/grid/api/start') return start();
 
     if (url.pathname === '/vendor/serve-sim/grid/api/shutdown') return Response.json({ ok: true });
+
+    if (url.pathname === '/api/devices/boot') {
+      await untilAttached();
+
+      return Response.json({ ok: true, serial: 'emulator-5556' });
+    }
+
+    if (url.pathname === '/api/devices/shutdown') {
+      await untilAttached();
+
+      return Response.json({ ok: true });
+    }
 
     if (url.pathname.endsWith('/stream.avcc')) return new Response(avccRecords);
 

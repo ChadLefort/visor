@@ -16,6 +16,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { json } from '~/lib/http/response.server';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { isUnrecognized, turnedAway } from '~/server/link/peer-call';
 import { captureGit } from '~/server/processes/git';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { fenced } from '~/server/scripts/scripts';
@@ -23,13 +24,12 @@ import { ItemDoc } from '~/server/workflow/documents';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 import { originId } from './documents';
-import { EXEC_KEEP_MS, LinkedRunExecReplySchema } from './linked-runs';
+import { EXEC_KEEP_MS, LinkedRunExecReplySchema, START_WAIT_MS } from './linked-runs';
 import type {
   LinkedRunBundleRequest,
   LinkedRunExecReply,
   LinkedRunExecRequest,
 } from './linked-runs';
-import { turnedAway } from './remote-runs';
 import type { Peers } from './remote-runs';
 import { bundleReply, execRef } from './run-bundle';
 import type { RunNews } from './run-news';
@@ -202,7 +202,9 @@ const asked = async (
       : { refused: `${name} answered in a way this instance can't read.` };
   } catch (error) {
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      return { refused: turnedAway(exec.instance, error, 'run commands') };
+      const reason = turnedAway(exec.instance, error, 'run commands');
+
+      return isUnrecognized(error) ? { away: reason } : { refused: reason };
     }
 
     return { away: `${name} didn't answer.` };
@@ -231,14 +233,19 @@ const reportOf = (exec: StoredExec, outcome: Outcome) => {
   return `${lead}\n\n${ended} ${outputOf(outcome.tail)}`;
 };
 
-type Runtime = TaskRuntime<ExecInput, { phase: 'send' | 'wait' }, string, object>;
+type ExecState = { phase: 'send' | 'wait'; tried?: true };
 
-type Task = RunningTask<ExecInput, { phase: 'send' | 'wait' }, string>;
+type Runtime = TaskRuntime<ExecInput, ExecState, string, object>;
+
+type Task = RunningTask<ExecInput, ExecState, string>;
 
 const storedExec = async (task: Task, runtime: Runtime, context: Context) =>
   (await runtime.snapshot(ExecDoc, runtime.conversationId, context))?.execs.find(
     (each) => each.id === task.input.id,
   );
+
+const stopThere = (peers: Peers, exec: StoredExec, task: Task) =>
+  asked(peers, exec, { action: 'stop', origin: task.input.conversation, exec: exec.id });
 
 const forgotten = (
   runtime: Runtime,
@@ -273,6 +280,25 @@ const settle = async (runtime: Runtime, exec: StoredExec, outcome: Outcome, cont
   await forgotten(runtime, exec.id, 'completed', context);
 };
 
+const giveUp = async (
+  peers: Peers,
+  task: Task,
+  runtime: Runtime,
+  exec: StoredExec,
+  context: Context,
+) => {
+  const stopped = await stopThere(peers, exec, task);
+
+  if ('refused' in stopped) return settle(runtime, exec, { away: stopped.refused }, context);
+
+  return settle(
+    runtime,
+    exec,
+    working(stopped) ? { away: `${exec.instance.name} didn't stop it.` } : stopped,
+    context,
+  );
+};
+
 const ended = (runtime: Runtime, context: Context) =>
   runtime.commit(
     () => ({ status: 'terminal', outcome: { status: 'completed', result: 'gone' } }) as const,
@@ -282,7 +308,7 @@ const ended = (runtime: Runtime, context: Context) =>
 type ExecWatch = { peers: Peers; newsOf: RunNews; pollMs?: number | undefined };
 
 export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch) =>
-  defineTask<ExecInput, { phase: 'send' | 'wait' }, string>({
+  defineTask<ExecInput, ExecState, string>({
     name: 'durable.run-exec',
     version: 1,
     initial: () => ({ phase: 'send' }),
@@ -292,10 +318,22 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
 
         if (!exec) return ended(runtime, context);
 
+        const { tried } = task.state.checkpoint;
+        const until = exec.at + START_WAIT_MS;
+
+        if (tried && runtime.now() > until) return giveUp(peers, task, runtime, exec, context);
+
         const kept = await git(['-C', exec.worktree, 'update-ref', execRef(exec.id), exec.commit]);
 
         if (kept.code !== 0) {
           return settle(runtime, exec, { state: 'failed', note: UNTAKEN }, context);
+        }
+
+        if (!tried) {
+          await runtime.commit(
+            () => ({ status: 'running', checkpoint: { phase: 'send', tried: true } }) as const,
+            context,
+          );
         }
 
         const answer = await asked(peers, exec, {
@@ -312,6 +350,12 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
             () => ({ status: 'running', checkpoint: { phase: 'wait' } }) as const,
             context,
           );
+        }
+
+        if ('away' in answer) {
+          return runtime.now() <= until
+            ? runtime.sleepUntil(runtime.now() + pollMs, { phase: 'send', tried: true }, context)
+            : giveUp(peers, task, runtime, exec, context);
         }
 
         return settle(runtime, exec, answer, context);
@@ -354,7 +398,7 @@ export const createExecWatchTask = ({ peers, newsOf, pollMs = 5000 }: ExecWatch)
 
       if (!exec) return ended(runtime, context);
 
-      await asked(peers, exec, { action: 'stop', origin: task.input.conversation, exec: exec.id });
+      await stopThere(peers, exec, task);
       await dropWork(exec);
 
       return forgotten(runtime, exec.id, 'aborted', context);

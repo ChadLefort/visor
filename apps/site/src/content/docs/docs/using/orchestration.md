@@ -139,7 +139,7 @@ On [linked](/docs/settings/instances/#link-instances) instances, each split line
 | Has the repository          | A project there matches the origin remote.                                                     |
 | Will clone it               | No checkout exists, but the instance has a [Clone directory](#the-clone-directory) configured. |
 | Doesn't have the repository | No checkout and no clone directory; unselectable.                                              |
-| Doesn't answer              | Unreachable; unselectable.                                                                     |
+| Doesn't answer              | Unreachable, or it doesn't recognize this instance; unselectable.                              |
 | Needs an origin remote      | The line's project has no origin remote to match; unselectable.                                |
 | Can't tell                  | It runs an older version of Visor. You can still pick it.                                      |
 

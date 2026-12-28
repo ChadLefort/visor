@@ -2,10 +2,18 @@ import { afterEach, expect, it } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { createModels } from '@earendil-works/pi-ai/models';
-import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import {
+  createRegistry,
+  defineExtension,
+  Harness,
+  MemoryStorage,
+} from '@earendil-works/pi-durable';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
-import { JiraDoc } from './jira';
-import { createJiraCandidateStore } from './runtime';
+import { loadConfig } from '~/server/runtime/config.fixture';
+
+import { createJiraWatcher, JiraDoc } from './jira';
+import { createJiraCandidateStore, ensureJiraWatcher } from './runtime';
 
 const context = BACKGROUND_CONTEXT;
 const cleanups: (() => Promise<void>)[] = [];
@@ -65,4 +73,43 @@ it("a refresh keeps the watcher's stored error", async () => {
     error: 'No default model is set.',
     candidates: [source],
   });
+});
+
+it('turning auto-start back on takes a new baseline, while a restart keeps the old one', async () => {
+  const watcher = createJiraWatcher(
+    60_000,
+    async () => undefined,
+    async () => [],
+    async () => DEFAULT_JIRA_BOARD,
+  );
+
+  const registry = createRegistry();
+
+  registry.install(defineExtension({ name: 'jira-watch-test', tasks: [watcher] }));
+
+  const harness = await Harness.open(
+    new MemoryStorage(),
+    { models: createModels(), registry },
+    context,
+  );
+
+  cleanups.push(() => harness.close(context));
+
+  const root = await harness.root(context);
+  const watch = () => harness.snapshot(JiraDoc, root.id, context);
+
+  const turn = (jiraEnabled: boolean) =>
+    ensureJiraWatcher({ ...loadConfig(), jiraEnabled }, harness, root, watcher);
+
+  await turn(true);
+  await root.commit(async (tx) => {
+    Object.assign(await tx.doc(JiraDoc, root.id), { baseline: true, seen: ['PROJ-1'] });
+  }, context);
+
+  await turn(true);
+  expect(await watch()).toMatchObject({ baseline: true, seen: ['PROJ-1'] });
+
+  await turn(false);
+  await turn(true);
+  expect(await watch()).toMatchObject({ baseline: false, seen: [] });
 });

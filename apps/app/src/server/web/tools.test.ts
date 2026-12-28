@@ -478,3 +478,31 @@ it('says where to look for a page that is gone', async () => {
     'answered 404 Not Found. The page may have moved: look for it from https://example.test.',
   );
 });
+
+it('stops reading a page once it passes the size limit', async () => {
+  const chunk = new Uint8Array(1024 * 1024).fill(97);
+  let pulls = 0;
+  let cancelled = false;
+
+  const body = new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      pulls += 1;
+      controller.enqueue(chunk);
+
+      if (pulls === 64) controller.close();
+    },
+    cancel: () => {
+      cancelled = true;
+    },
+  });
+
+  const { fetcher } = fake(() => new Response(body, { headers: { 'content-type': 'text/plain' } }));
+
+  await expect(
+    invoke(webTools({ env: () => ({}), fetch: fetcher }), 'web_fetch', {
+      url: 'https://example.test/huge.csv',
+    }),
+  ).rejects.toThrow('larger than 5 MB');
+  expect(pulls).toBeLessThan(10);
+  expect(cancelled).toBe(true);
+});

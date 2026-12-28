@@ -2,6 +2,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { turnFinished, turnMessages } from '@visor/shared/chats/turn';
+import { RequestError } from '@visor/shared/responses';
 import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 
 import type { IdleChatWait } from '~/server/chats/read-turn';
@@ -141,18 +142,27 @@ const keepTyping = async (
   return now;
 };
 
-type ReplyWait = { phase: 'wait'; typed?: number };
+type ReplyWait = { phase: 'wait'; typed?: number; giveUp?: number };
 
 type ReplyPost = { phase: 'post'; parts: Part[]; posted: number; giveUp: number; channel?: string };
 
 type Runtime = TaskRuntime<DiscordReplyInput, ReplyWait | ReplyPost, string, object>;
 
-const finish = async (
-  {
-    discord,
-    replied,
-  }: { discord: DiscordGateway | undefined; replied: ReplyDependencies['replied'] },
+type Settling = { discord: DiscordGateway | undefined; replied: ReplyDependencies['replied'] };
+
+const settle = async (
+  { discord, replied }: Settling,
   { chat, source, asked }: DiscordReplyInput,
+  sent: string | undefined,
+) => {
+  if (discord) await settleSource(discord, source, sent ? '✅' : '⚠️');
+
+  if (asked) await replied(chat, asked, sent);
+};
+
+const finish = async (
+  settling: Settling,
+  input: DiscordReplyInput,
   progress: ReplyPost,
   runtime: Runtime,
   context: Context,
@@ -160,9 +170,7 @@ const finish = async (
 ) => {
   const done = progress.posted >= progress.parts.length;
 
-  if (discord) await settleSource(discord, source, done ? '✅' : '⚠️');
-
-  if (asked) await replied(chat, asked, done ? new Date(runtime.now()).toISOString() : undefined);
+  await settle(settling, input, done ? new Date(runtime.now()).toISOString() : undefined);
 
   return runtime.commit(
     () =>
@@ -224,6 +232,33 @@ const postNext = async (
   );
 };
 
+const readAgain = async (
+  { gateway, replied }: ReplyDependencies,
+  input: DiscordReplyInput,
+  waiting: ReplyWait,
+  error: unknown,
+  runtime: Runtime,
+  context: Context,
+) => {
+  if (runtime.signal.aborted) throw error;
+
+  const isGone = error instanceof RequestError && error.code === 'not-found';
+  const giveUp = waiting.giveUp ?? runtime.now() + RECONNECT_WAIT_MS;
+
+  if (!isGone && runtime.now() < giveUp) {
+    return runtime.sleepUntil(runtime.now() + RECONNECT_POLL_MS, { ...waiting, giveUp }, context);
+  }
+
+  await settle({ discord: gateway(), replied }, input, undefined);
+
+  const message = error instanceof Error ? error.message : 'Visor couldn’t read the chat.';
+
+  return runtime.commit(
+    () => ({ status: 'terminal', outcome: { status: 'failed', error: { message } } }),
+    context,
+  );
+};
+
 export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
   defineTask<DiscordReplyInput, ReplyWait | ReplyPost, string>({
     name: 'durable.discord-reply',
@@ -232,9 +267,21 @@ export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
     phases: {
       wait: async (task, runtime, context) => {
         const { chat, channel, after } = task.input;
-        let turn = await dependencies.readTurn(chat);
 
-        if (!turnFinished(turn, after)) {
+        const read = () =>
+          dependencies.readTurn(chat).then(
+            (turn) => ({ turn }),
+            (error: unknown) => ({ error }),
+          );
+
+        const again = (waiting: ReplyWait, error: unknown) =>
+          readAgain(dependencies, task.input, waiting, error, runtime, context);
+
+        let found = await read();
+
+        if ('error' in found) return again(task.state.checkpoint, found.error);
+
+        if (!turnFinished(found.turn, after)) {
           const typed = await keepTyping(
             dependencies.gateway(),
             channel,
@@ -242,25 +289,26 @@ export const createDiscordReplyTask = (dependencies: ReplyDependencies) =>
             task.state.checkpoint.typed,
           );
 
+          const waiting: ReplyWait = { phase: 'wait', typed };
           const idle = await dependencies.waitForIdle(chat, TYPING_MS, context);
 
-          turn = await dependencies.readTurn(chat);
+          found = await read();
 
-          if (!turnFinished(turn, after)) {
-            return runtime.sleepUntil(
-              runtime.now() + (idle ? POLL_MS : 0),
-              { phase: 'wait', typed },
-              context,
-            );
+          if ('error' in found) return again(waiting, found.error);
+
+          if (!turnFinished(found.turn, after)) {
+            return runtime.sleepUntil(runtime.now() + (idle ? POLL_MS : 0), waiting, context);
           }
         }
+
+        const parts = replyParts(task.input, found.turn);
 
         await runtime.commit(
           () => ({
             status: 'running',
             checkpoint: {
               phase: 'post',
-              parts: replyParts(task.input, turn),
+              parts,
               posted: 0,
               giveUp: runtime.now() + RECONNECT_WAIT_MS,
             },

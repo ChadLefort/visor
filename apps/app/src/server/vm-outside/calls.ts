@@ -17,6 +17,7 @@ import { isUnattended } from '~/server/automation/gate';
 import type { InstanceRoute } from '~/server/chats/instance-route';
 import { parseLinkedChatRequest } from '~/server/chats/linked-chats';
 import { parseLinkedChatsAsk } from '~/server/chats/linked-from';
+import { isUnrecognized } from '~/server/link/peer-call';
 import { LinkedRunExecReplySchema, LinkedRunReplySchema } from '~/server/orchestration/linked-runs';
 import type { LinkedRunExecRequest, LinkedRunRequest } from '~/server/orchestration/linked-runs';
 import { parseLinkedRunExec } from '~/server/orchestration/peer-exec';
@@ -111,7 +112,9 @@ const allowWithWord = (
 };
 
 const isRefusal = (error: unknown): error is RequestError =>
-  error instanceof RequestError && (error.code === 'invalid-request' || error.code === 'not-found');
+  error instanceof RequestError &&
+  (error.code === 'invalid-request' || error.code === 'not-found') &&
+  !isUnrecognized(error);
 
 const startKept = async <T>(
   { records }: CallsOptions,

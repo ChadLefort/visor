@@ -1,5 +1,6 @@
 import { readBoundedJson } from '@visor/shared/bounded-body';
 import { errorCode } from '@visor/shared/fs-errors';
+import { vmAt } from '@visor/shared/link/vm-address';
 import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
@@ -77,6 +78,46 @@ export const PeerErrorSchema = z.object({ error: z.string().max(300) });
 
 export const peerRefusal = (url: string, value: unknown, name = new URL(url).host) =>
   PeerErrorSchema.safeParse(value).data?.error ?? `${name} didn't take the link request.`;
+
+// oxlint-disable-next-line visor/comments -- an older Visor answers an action it doesn't know as `invalid`, and only a path it doesn't know as `outdated`
+export type PeerRefusedKind = 'outdated' | 'invalid' | 'unrecognized' | 'refused';
+
+export class PeerRefusedError extends RequestError {
+  constructor(
+    readonly kind: PeerRefusedKind,
+    message: string,
+  ) {
+    super('invalid-request', message);
+    this.name = 'PeerRefusedError';
+  }
+}
+
+export const isUnrecognized = (error: unknown) =>
+  error instanceof PeerRefusedError && error.kind === 'unrecognized';
+
+export const UNRECOGNIZED_LIMIT_MS = 24 * 60 * 60_000;
+
+export const unrecognizedBy = (name: string) =>
+  `${name} doesn't recognize this instance. Check that both computers' clocks are right and that they're still linked.`;
+
+type Refused = { name: string; reason: string; work: string };
+
+const SAYS: Record<PeerRefusedKind, (refused: Refused) => string> = {
+  outdated: ({ name, work }) => `${name} needs updating before it can ${work}.`,
+  invalid: ({ name, reason, work }) =>
+    `${name} turned it away: ${reason} It may need updating to ${work}.`,
+  unrecognized: ({ name }) => unrecognizedBy(name),
+  refused: ({ name, reason }) => `${name} turned it away: ${reason}`,
+};
+
+export const turnedAway = (
+  { url, name }: { url: string; name: string },
+  error: RequestError,
+  work: string,
+) =>
+  error instanceof PeerRefusedError && !vmAt(url)
+    ? SAYS[error.kind]({ name, reason: error.message, work })
+    : error.message;
 
 export const knock = (
   fetcher: PeerFetch,

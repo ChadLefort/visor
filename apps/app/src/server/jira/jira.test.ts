@@ -24,6 +24,8 @@ import {
   jiraReadMessage,
   parseJiraIssues,
 } from './jira';
+import type { JiraReader } from './jira';
+import { createJiraCandidateStore } from './runtime';
 import { NoTicketProject } from './ticket-projects';
 
 const harnesses: Harness[] = [];
@@ -52,8 +54,7 @@ const standIn = async (body: string) => {
   return command;
 };
 
-const readThrough = async (body: string) =>
-  createInProgressReader(async () => DEFAULT_JIRA_BOARD, await standIn(body));
+const readThrough = async (body: string) => createInProgressReader(await standIn(body));
 
 const issue = (number: number): CreateTicket => ({
   key: `PROJ-${number}`,
@@ -62,11 +63,12 @@ const issue = (number: number): CreateTicket => ({
 });
 
 const open = async (
-  read: (signal: AbortSignal) => Promise<CreateTicket[]>,
+  read: JiraReader,
   intake: (ticket: CreateTicket) => Promise<unknown>,
   baseline = false,
+  readBoard = async () => DEFAULT_JIRA_BOARD,
 ) => {
-  const watcher = createJiraWatcher(25, intake, read);
+  const watcher = createJiraWatcher(25, intake, read, readBoard);
   const registry = createRegistry();
 
   registry.install(defineExtension({ name: 'jira-test', tasks: [watcher] }));
@@ -112,6 +114,125 @@ describe('read-only Jira intake', () => {
     current = [issue(1), issue(2)];
     await eventually(async () => (await watch())?.seen.includes('PROJ-2') === true);
     expect(admitted).toEqual(['PROJ-2']);
+  });
+
+  it('takes a new baseline when the board or its Building statuses change', async () => {
+    const other: JiraBoard = { ...DEFAULT_JIRA_BOARD, projectKeys: ['OPS'] };
+    const idle: JiraBoard = { ...other, stages: {} };
+    const ops = (number: number) => ({ ...issue(number), key: `OPS-${number}` });
+    const admitted: string[] = [];
+    let board = DEFAULT_JIRA_BOARD;
+    let onOther = [ops(1), ops(2)];
+
+    const watch = await open(
+      async (_signal, asked) => {
+        if (asked === idle) return [];
+
+        return asked === other ? onOther : [issue(1)];
+      },
+      async (ticket) => {
+        admitted.push(ticket.key);
+      },
+      false,
+      async () => board,
+    );
+
+    const seen = async (keys: string[]) =>
+      eventually(async () => Bun.deepEquals((await watch())?.seen, keys));
+
+    await seen(['PROJ-1']);
+    board = other;
+    await seen(['OPS-1', 'OPS-2']);
+    expect(admitted).toEqual([]);
+
+    board = idle;
+    await seen([]);
+    board = other;
+    await seen(['OPS-1', 'OPS-2']);
+    expect(admitted).toEqual([]);
+
+    onOther = [...onOther, ops(3)];
+    await seen(['OPS-1', 'OPS-2', 'OPS-3']);
+    expect(admitted).toEqual(['OPS-3']);
+  });
+
+  it("takes a new board's tickets as its baseline even when the sidebar listed them first", async () => {
+    const other: JiraBoard = { ...DEFAULT_JIRA_BOARD, projectKeys: ['OPS'] };
+    const onOther = [{ ...issue(1), key: 'OPS-1' }];
+    const admitted: string[] = [];
+    let board = DEFAULT_JIRA_BOARD;
+
+    const listInSidebar = async () => {
+      for (const harness of harnesses) {
+        const store = createJiraCandidateStore(harness, await harness.root(BACKGROUND_CONTEXT));
+
+        await store.save(store.begin(), onOther);
+      }
+    };
+
+    const watch = await open(
+      async (_signal, asked) => {
+        if (asked !== other) return [issue(1)];
+
+        await listInSidebar();
+
+        return onOther;
+      },
+      async (ticket) => {
+        admitted.push(ticket.key);
+      },
+      false,
+      async () => board,
+    );
+
+    await eventually(async () => (await watch())?.seen.includes('PROJ-1'));
+    board = other;
+    await eventually(async () => (await watch())?.seen.includes('OPS-1'));
+    expect(admitted).toEqual([]);
+  });
+
+  it('keeps a ticket waiting for its project through a new baseline, and none for a new order', async () => {
+    const two: JiraBoard = { ...DEFAULT_JIRA_BOARD, projectKeys: ['PROJ', 'OPS'] };
+    const reordered: JiraBoard = { ...two, projectKeys: ['OPS', 'PROJ'] };
+    const three: JiraBoard = { ...two, projectKeys: ['PROJ', 'OPS', 'WEB'] };
+    const linked = new Set(['PROJ']);
+    const admitted: string[] = [];
+    let board = two;
+    let issues = [issue(1)];
+
+    const watch = await open(
+      async () => issues,
+      async ({ key }) => {
+        const project = key.replace(/-.*/, '');
+
+        if (!linked.has(project)) throw new NoTicketProject(key);
+
+        admitted.push(key);
+      },
+      false,
+      async () => board,
+    );
+
+    const seen = async (keys: string[]) =>
+      eventually(async () => Bun.deepEquals((await watch())?.seen, keys));
+
+    await seen(['PROJ-1']);
+    issues = [issue(1), { ...issue(7), key: 'OPS-7' }];
+    await eventually(async () => Boolean((await watch())?.waiting));
+
+    board = reordered;
+    issues = [...issues, issue(2)];
+    await seen(['PROJ-1', 'PROJ-2']);
+    expect(admitted).toEqual(['PROJ-2']);
+
+    board = three;
+    issues = [...issues, { ...issue(1), key: 'WEB-1' }];
+    await seen(['PROJ-1', 'PROJ-2', 'WEB-1']);
+    expect((await watch())?.waiting).toContain('OPS');
+
+    linked.add('OPS');
+    await seen(['PROJ-1', 'OPS-7', 'PROJ-2', 'WEB-1']);
+    expect(admitted).toEqual(['PROJ-2', 'OPS-7']);
   });
 
   it('starts a plain issue on its own but leaves sub-tasks and epics to start by hand', async () => {
@@ -217,7 +338,7 @@ describe('read-only Jira intake', () => {
       `case " $* " in *" --paginate 0:100 "*) printf '[]' ;; *) exit 2 ;; esac`,
     );
 
-    expect(await pageLimited(AbortSignal.timeout(5000))).toEqual([]);
+    expect(await pageLimited(AbortSignal.timeout(5000), DEFAULT_JIRA_BOARD)).toEqual([]);
     expect(jiraInProgressJql(DEFAULT_JIRA_BOARD)).toBe(
       'project = PROJ AND assignee = currentUser() AND status = "In Progress"',
     );
@@ -247,14 +368,14 @@ describe('read-only Jira intake', () => {
 
     const idle = { ...board, stages: { 1: 'new', 5: 'done' } } satisfies JiraBoard;
 
-    expect(await createInProgressReader(async () => idle)(AbortSignal.timeout(1000))).toEqual([]);
+    expect(await createInProgressReader()(AbortSignal.timeout(1000), idle)).toEqual([]);
   });
 
   it('reads a query that matches nothing as an empty list, in either shape', async () => {
     const signal = AbortSignal.timeout(5000);
 
-    expect(await (await readThrough(NO_RESULT))(signal)).toEqual([]);
-    expect(await (await readThrough(`printf '[]'`))(signal)).toEqual([]);
+    expect(await (await readThrough(NO_RESULT))(signal, DEFAULT_JIRA_BOARD)).toEqual([]);
+    expect(await (await readThrough(`printf '[]'`))(signal, DEFAULT_JIRA_BOARD)).toEqual([]);
   });
 
   it('fails a real failure without keeping anything it printed', async () => {
@@ -266,7 +387,9 @@ describe('read-only Jira intake', () => {
       `echo "token ${SECRET}" >&2; ${NO_RESULT}`,
       `printf '{"issues":' ; ${NO_RESULT.replace(String.raw`printf '\n'; `, '')}`,
     ]) {
-      const failure = await (await readThrough(body))(signal).catch((error: unknown) => error);
+      const failure = await (
+        await readThrough(body)
+      )(signal, DEFAULT_JIRA_BOARD).catch((error: unknown) => error);
 
       expect(failure).toBeInstanceOf(JiraReadFailure);
       expect(failure).toMatchObject({ kind: 'other' });
@@ -283,10 +406,10 @@ describe('read-only Jira intake', () => {
 
     directories.push(directory);
 
-    const failure = await createInProgressReader(
-      async () => DEFAULT_JIRA_BOARD,
-      join(directory, 'jira'),
-    )(AbortSignal.timeout(5000)).catch((error: unknown) => error);
+    const failure = await createInProgressReader(join(directory, 'jira'))(
+      AbortSignal.timeout(5000),
+      DEFAULT_JIRA_BOARD,
+    ).catch((error: unknown) => error);
 
     expect(failure).toMatchObject({ kind: 'missing' });
     expect(jiraReadMessage(failure)).toContain("Visor can't find the Jira CLI");

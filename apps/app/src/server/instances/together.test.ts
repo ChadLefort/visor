@@ -237,6 +237,8 @@ const sharingFor = (node: Node) =>
         kill: () => {
           if (world.adverts.get(node.name) === command) world.adverts.delete(node.name);
         },
+        exitCode: null,
+        signalCode: null,
       };
     },
     listenBootstrap: () => ({ stop: () => undefined }),

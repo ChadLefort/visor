@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -116,4 +116,41 @@ test('picks up added, edited and removed skills and markdown commands across cac
     '/skill:trace Trace requests',
     '/triage Triage incoming issues',
   ]);
+});
+
+test('one command whose frontmatter is not valid YAML leaves the rest on offer', async () => {
+  const { home, cwd } = setUp();
+
+  place(home, {
+    '.claude/commands/pr.md':
+      '---\nargument-hint: [pr-number] [priority]\ndescription: Review a PR\n---\nReview it.',
+    '.claude/commands/audit.md': '---\ndescription: Review: the diff\n---\nReview it.',
+  });
+
+  expect(await typed('claude', cwd, home)).toEqual([
+    '/audit ',
+    '/deploy Deploy the app',
+    '/frontend:component Make a component',
+    '/pr ',
+    '/review Review the branch',
+  ]);
+});
+
+test('a command or commands folder that cannot be read leaves the rest on offer', async () => {
+  const { home, cwd } = setUp();
+  const locked = join(dirname(cwd), '.claude/commands');
+
+  place(home, { '.claude/commands/private.md': 'Private\n' });
+  await chmod(join(home, '.claude/commands/private.md'), 0o000);
+  await chmod(locked, 0o000);
+
+  try {
+    expect(await typed('claude', cwd, home)).toEqual([
+      '/deploy Deploy the app',
+      '/frontend:component Make a component',
+      '/review Review the branch',
+    ]);
+  } finally {
+    await chmod(locked, 0o755);
+  }
 });

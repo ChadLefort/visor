@@ -12,7 +12,7 @@ import type * as z from 'zod/mini';
 
 import type { GhCommand } from './commands';
 import { GithubFailure, githubReason } from './failures';
-import { githubError, graphql, read, readRun } from './panel-reads';
+import { GithubError, githubError, graphql, read, readRun } from './panel-reads';
 import { MergeAnswerSchema, ReadySchema, ThreadNodeSchema } from './panel-schema';
 
 export const markViewed = (command: GhCommand, id: string, path: string, viewed: boolean) =>
@@ -226,6 +226,12 @@ const mergeAnswer = (value: unknown) => {
   return { status, uuid: details.uuid, message: details.message };
 };
 
+const mayPass = (error: unknown) => {
+  const cause = error instanceof GithubError ? error.cause : undefined;
+
+  return !(cause instanceof GithubFailure) || cause.kind === 'offline' || cause.kind === 'slow';
+};
+
 // Through the API rather than `gh pr merge`, which can touch a local checkout. The asynchronous
 // merge is the one GitHub takes for a stack, and merges the open pull requests below this one with
 // it. GitHub refuses it if the head moved past the commit the owner saw, and checks its rules only
@@ -237,7 +243,7 @@ export const merge = async (
   input: GithubMergeInput,
 ): Promise<GithubMergeResult> => {
   const path = `repos/${repository}/pulls/${number}/merge-async`;
-  let answer;
+  let answer: ReturnType<typeof mergeAnswer>;
 
   try {
     answer = mergeAnswer(
@@ -260,7 +266,12 @@ export const merge = async (
 
   while (answer.status === 'pending' && answer.uuid && Date.now() < until) {
     await Bun.sleep(MERGE_POLL_MS);
-    answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
+
+    try {
+      answer = mergeAnswer(await read(command, ['api', `${path}/${answer.uuid}`]));
+    } catch (error) {
+      if (!mayPass(error)) break;
+    }
   }
 
   if (answer.status === 'failed') {

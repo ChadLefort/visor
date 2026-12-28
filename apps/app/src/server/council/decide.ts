@@ -16,7 +16,7 @@ import type { StoredCouncilRun } from './documents';
 import { settleRole, startRole } from './members';
 import type { CouncilDependencies } from './sources';
 import { readCouncil } from './view';
-import { applyPatch, removeRunWorktrees } from './worktrees';
+import { applyPatch, removeReadWorktrees } from './worktrees';
 
 const FINISHING = { status: 'running', checkpoint: { phase: 'finish' } } as const;
 
@@ -103,7 +103,7 @@ export const finish = async (runtime: Runtime, runId: string, context: Context) 
     );
   }
 
-  await removeRunWorktrees(run);
+  await removeReadWorktrees(run);
 
   return settleDecision(
     runtime,
@@ -183,7 +183,11 @@ const pickedRun = (run: StoredCouncilRun | undefined, pick: ApplyCouncil) => {
   );
 
   if (pick.choice === 'worker' && !worker?.diff?.files) {
-    throw refused(`Worker ${pick.worker} has no changes to apply.`);
+    throw refused(
+      worker?.unread && worker.error
+        ? `Worker ${pick.worker} can't be applied. ${worker.error}`
+        : `Worker ${pick.worker} has no changes to apply.`,
+    );
   }
 
   return run;

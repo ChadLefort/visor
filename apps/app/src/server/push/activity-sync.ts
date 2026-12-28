@@ -51,27 +51,34 @@ const contentOf = (sync: Sync, previous: LiveActivityContent | undefined) =>
 
 const updateActivity = async (activity: ApnsStartToken, input: SyncInput, sync: Sync) => {
   const previous = sync.sent.get(activity.token) ?? sync.pending.get(activity.device);
+
+  if (previous) sync.sent.set(activity.token, previous);
+
   const content = contentOf(sync, previous);
 
   if (!content) {
-    return (
-      (await input.send(
-        activity,
-        endMessage(
-          endedContent(previous, sync.conversations, input.linked, input.agents ?? []),
-          input.now,
-        ),
-      )) === 'failed'
+    const ended = await input.send(
+      activity,
+      endMessage(
+        endedContent(previous, sync.conversations, input.linked, input.agents ?? []),
+        input.now,
+      ),
     );
+
+    const unreachable = ended === 'unreachable';
+
+    return { kept: unreachable || ended === 'refused', unreachable };
   }
 
-  if (JSON.stringify(content) === JSON.stringify(previous)) return true;
+  if (JSON.stringify(content) === JSON.stringify(previous)) {
+    return { kept: true, unreachable: false };
+  }
 
   const result = await input.send(activity, updateMessage(content, input.now));
 
   if (result === 'sent') sync.sent.set(activity.token, content);
 
-  return result !== 'gone';
+  return { kept: result !== 'gone', unreachable: result === 'unreachable' };
 };
 
 const logger = getLogger(['visor', 'push', 'activities']);
@@ -263,11 +270,11 @@ export const createActivitySync = () => {
         startedAt: (id) => Math.floor((stock.since.get(id) ?? input.now) / 1000),
       };
 
-      const kept = await Promise.all(
+      const updates = await Promise.all(
         input.activities.map((activity) => updateActivity(activity, input, sync)),
       );
 
-      const activities = input.activities.filter((_, index) => kept[index]);
+      const activities = input.activities.filter((_, index) => updates[index]?.kept);
 
       for (const token of sent.keys()) {
         if (!activities.some((activity) => activity.token === token)) sent.delete(token);
@@ -275,7 +282,11 @@ export const createActivitySync = () => {
 
       const starts = await startActivities(began, input, sync, held);
 
-      return { activities, starts, holding: held.size > 0 };
+      return {
+        activities,
+        starts,
+        lookAgain: held.size > 0 || updates.some(({ unreachable }) => unreachable),
+      };
     },
   };
 };

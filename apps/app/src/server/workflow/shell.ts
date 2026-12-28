@@ -16,8 +16,10 @@ export type ShellCommand = {
   runtime: boolean;
   splits: boolean;
   targets: string[];
+  expandedTargets: string[];
   nested: ShellCommand[];
   unsupported: string[];
+  hidesCommands: boolean;
 };
 
 const emptyCommand = (): ShellCommand => ({
@@ -25,8 +27,10 @@ const emptyCommand = (): ShellCommand => ({
   runtime: false,
   splits: false,
   targets: [],
+  expandedTargets: [],
   nested: [],
   unsupported: [],
+  hidesCommands: false,
 });
 
 // Syntax that makes a word other than it reads. unbash decodes `$'…'`, but a command never needs
@@ -40,6 +44,14 @@ const UNSUPPORTED: Partial<Record<SyntaxNode['type'], string>> = {
   Function: 'a function definition',
   Unknown: 'syntax bash doesn’t know',
 };
+
+const HIDES_COMMANDS = new Set<SyntaxNode['type']>([
+  'LocaleString',
+  'BraceExpansion',
+  'ProcessSubstitution',
+  'Function',
+  'Unknown',
+]);
 
 // A duplication like `2>&1` or `>&-` writes no file; `>&file` does.
 const DUPLICATE = /^(?:\d+-?|-)$/;
@@ -68,6 +80,14 @@ const settled = (word: Word) =>
       part.type === 'Literal' ||
       part.type === 'SingleQuoted' ||
       (part.type === 'DoubleQuoted' && part.parts.every((child) => child.type === 'Literal')),
+  );
+
+const EXPANDS_UNQUOTED = /^~|[$`*?[{]|[@+!]\(/;
+
+const bashExpands = (word: Word) =>
+  !settled(word) ||
+  (word.parts ?? [{ type: 'Literal' as const, value: word.value }]).some(
+    (part) => part.type === 'Literal' && EXPANDS_UNQUOTED.test(part.value),
   );
 
 const EXPANSIONS = new Set(['SimpleExpansion', 'ParameterExpansion', 'CommandExpansion']);
@@ -256,7 +276,10 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
     return;
   }
 
-  if (node.type === 'Script' && node.errors?.length) owner.unsupported.push('a syntax error');
+  if (node.type === 'Script' && node.errors?.length) {
+    owner.unsupported.push('a syntax error');
+    owner.hidesCommands = true;
+  }
 
   if (assigns && (node.type === 'Script' || node.type === 'CompoundList')) {
     let scope = bindings;
@@ -273,6 +296,7 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
 
   if (unsupported) {
     owner.unsupported.push(unsupported);
+    owner.hidesCommands ||= HIDES_COMMANDS.has(node.type);
 
     return;
   }
@@ -280,7 +304,11 @@ const visit = (node: SyntaxNode, owner: ShellCommand, bindings: Bindings, assign
   if (node.type === 'Redirect') {
     const target = outputTarget(node);
 
-    if (target !== undefined) owner.targets.push(target);
+    if (target !== undefined) {
+      owner.targets.push(target);
+
+      if (node.target && bashExpands(node.target)) owner.expandedTargets.push(target);
+    }
   }
 
   forEachChild(node, (child) => next(child));

@@ -1,10 +1,12 @@
 import { vmAt } from '@visor/shared/link/vm-address';
 import type { RunInstances } from '@visor/shared/workflow/orchestration';
 
+import { unrecognizedBy } from '~/server/link/peer-call';
+
 type InstanceAnswer = Pick<
   RunInstances['instances'][number],
   'url' | 'name' | 'online' | 'repository' | 'canClone'
->;
+> & { unrecognized?: true };
 
 export const cantCloneWords = (name: string, repository: string) =>
   `${name} hasn't got ${repository} and can't clone it`;
@@ -14,6 +16,8 @@ export const vmHoldsAnother = (name: string, repository = 'the repository') =>
 
 export const instanceRefusal = (answer: InstanceAnswer, repository = 'the repository') => {
   const { name } = answer;
+
+  if (answer.unrecognized) return `${unrecognizedBy(name)} Or pick another instance.`;
 
   if (!answer.online) return `${name} didn't answer. Wait until it does, or pick another instance.`;
 

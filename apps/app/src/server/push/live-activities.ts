@@ -13,7 +13,7 @@ import { apnsRelayOf, save } from './state';
 import type { PushState } from './state';
 import { atDesk } from './telling';
 
-const DESK_RECHECK_MS = 30_000;
+const RECHECK_MS = 30_000;
 
 export type Looked = {
   dashboard: Dashboard;
@@ -35,7 +35,7 @@ const activitySender =
   async (activity, message) => {
     const phone = state.config.apnsDevices.find(({ token }) => token === activity.device);
 
-    if (!phone) return 'failed';
+    if (!phone) return 'refused';
 
     const result = await relay.send({
       type: 'liveactivity',
@@ -59,7 +59,7 @@ const activitySender =
       });
     }
 
-    return result === 'refused' ? 'failed' : result;
+    return result;
   };
 
 const dropEnded = async (
@@ -94,7 +94,7 @@ export const syncActivities = async (
   const verdicts = new Map<string, CredentialVerdict>();
   const desk = await atDesk(state);
 
-  const { activities, starts, holding } = await state.activities.sync({
+  const { activities, starts, lookAgain } = await state.activities.sync({
     dashboard,
     linked,
     agents,
@@ -108,8 +108,8 @@ export const syncActivities = async (
 
   await noteCredentials(state, verdicts);
 
-  if (holding && state.read) {
-    state.read = { ...state.read, until: Math.min(state.read.until, now + DESK_RECHECK_MS) };
+  if (lookAgain && state.read) {
+    state.read = { ...state.read, until: Math.min(state.read.until, now + RECHECK_MS) };
   }
 
   await dropEnded(state, before, [...activities, ...starts]);

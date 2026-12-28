@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, open } from 'node:fs/promises';
+import { lstat, open, rename } from 'node:fs/promises';
 
+import { isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { eq } from 'drizzle-orm';
@@ -10,7 +11,7 @@ import { openOwnedStore } from '~/server/database/owned-store';
 import type { OwnedStore } from '~/server/database/owned-store';
 import { account, owner, secrets, user } from '~/server/database/schema';
 import { createSqliteFacade } from '~/server/database/sqlite-facade';
-import { privateFilePath } from '~/server/files/private-files';
+import { privateFilePath, privateStat } from '~/server/files/private-files';
 import { initializeSettings } from '~/server/settings/repository';
 import { defaultSettings, parseSettings } from '~/server/settings/settings';
 
@@ -51,7 +52,30 @@ const createdOwner = (store: OwnedStore, id: string) => {
   return { id: created.id, username: created.username, name: created.name };
 };
 
-const initializePasswordlessOwner = async (
+export const hasAccounts = ({ db }: Pick<OwnedStore, 'db'>) =>
+  [user, owner, account].some((table) => db.select().from(table).limit(1).get());
+
+const setAsideCredential = async (device: DeviceOptions) => {
+  const { uid } = await device.identity();
+
+  try {
+    const canonical = await privateFilePath(device.credential, uid);
+
+    await privateStat(canonical, 'file', uid);
+
+    const replaced = `${canonical}.replaced-${randomBytes(16).toString('hex')}`;
+
+    await rename(canonical, replaced);
+
+    return { canonical, replaced };
+  } catch (error) {
+    if (!isMissing(error)) throw error;
+
+    return undefined;
+  }
+};
+
+export const initializePasswordlessOwner = async (
   store: OwnedStore,
   input: {
     device: DeviceOptions;
@@ -63,29 +87,33 @@ const initializePasswordlessOwner = async (
   const settings = validatePasswordlessSettings(input.settings);
   const secret = randomBytes(48).toString('base64url');
   const auth = await startLocalAuth(store, settings.origin, secret, name);
+  let moved: { canonical: string; replaced: string } | undefined;
   let credential: { remove: () => Promise<void> } | undefined;
 
   try {
     return await createSqliteFacade(store.connection, store.access).transaction(async () => {
-      if (
-        store.db.select().from(user).limit(1).get() ||
-        store.db.select().from(owner).limit(1).get() ||
-        store.db.select().from(account).limit(1).get()
-      ) {
+      if (hasAccounts(store)) {
         throw new Error('Existing accounts cannot be claimed by local setup.');
       }
 
       const result = await auth.bootstrap();
 
       store.db.insert(owner).values({ singleton: 1, userId: result.id }).run();
-      store.db.insert(secrets).values({ name: 'betterAuth', value: secret }).run();
+      store.db
+        .insert(secrets)
+        .values({ name: 'betterAuth', value: secret })
+        .onConflictDoUpdate({ target: secrets.name, set: { value: secret } })
+        .run();
       await initializeSettings(store, settings);
+      moved = await setAsideCredential(input.device);
       credential = await enrollLocalDevice(store, result.id, input.device);
 
       return createdOwner(store, result.id);
     });
   } catch (error) {
     if (credential) await credential.remove();
+
+    if (moved) await rename(moved.replaced, moved.canonical);
 
     throw error;
   }

@@ -2,6 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
@@ -18,7 +19,9 @@ afterEach(async () => {
   }
 });
 
-const fakeServer = (tools: string[]) => () => {
+type FakeTransport = ReturnType<typeof createInMemoryTransportPair>['server'];
+
+const fakeServer = (tools: string[], opened?: (server: FakeTransport) => void) => () => {
   const { client, server } = createInMemoryTransportPair();
 
   const reply = (id: unknown, result: unknown) =>
@@ -32,6 +35,12 @@ const fakeServer = (tools: string[]) => () => {
         protocolVersion: '2025-06-18',
         capabilities: { tools: {} },
         serverInfo: { name: 'fake', version: '1.0.0' },
+      });
+    } else if (message.method === 'tools/list' && tools.length === 0) {
+      void server.send({
+        jsonrpc: '2.0',
+        id: message.id,
+        error: { code: -32_000, message: 'Not now.' },
       });
     } else if (message.method === 'tools/list') {
       reply(message.id, {
@@ -48,6 +57,7 @@ const fakeServer = (tools: string[]) => () => {
     }
   });
   void server.start();
+  opened?.(server);
 
   return client;
 };
@@ -117,6 +127,80 @@ it("reads Pi's mcp.json, expanding variables and skipping disabled entries", asy
     },
   ]);
   expect(readMcpConfig(join(dir, 'missing'), own)).toEqual([]);
+});
+
+it("tells an mcp.json it can't read from one that isn't there", async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'visor-mcp-broken-'));
+  const own = { origin: 'https://visor.example', port: 4310 };
+
+  directories.push(dir);
+
+  for (const broken of ['{"mcpServers": {', '{"mcpServers": []}']) {
+    await writeFile(join(dir, 'mcp.json'), broken);
+    expect(() => readMcpConfig(dir, own)).toThrow();
+  }
+
+  await writeFile(join(dir, 'mcp.json'), '{}');
+  expect(readMcpConfig(dir, own)).toEqual([]);
+});
+
+it("keeps its servers while mcp.json can't be read, and still turns one off", async () => {
+  let broken = false;
+
+  const mcp = createMcpServers({
+    servers: () => {
+      if (broken) throw new SyntaxError('Unexpected end of JSON input');
+
+      return [config('grafana'), config('docs')];
+    },
+    onChange: () => {},
+    transport: fakeServer(['search']),
+  });
+
+  await mcp.sync();
+  broken = true;
+  await mcp.sync(['docs']);
+
+  expect(mcp.extensions(true).map((extension) => extension.name)).toEqual(['durable.mcp.grafana']);
+  expect(mcp.info().map((server) => [server.name, server.status])).toEqual([
+    ['grafana', 'connected'],
+    ['docs', 'off'],
+  ]);
+  await mcp.close();
+});
+
+it("keeps a server's tools when it can't list them again", async () => {
+  let rejected = 0;
+  let server: FakeTransport | undefined;
+
+  const countRejection = () => {
+    rejected++;
+  };
+
+  const tools = ['search'];
+
+  const mcp = createMcpServers({
+    servers: () => [config('grafana')],
+    onChange: () => {},
+    transport: fakeServer(tools, (opened) => {
+      server = opened;
+    }),
+  });
+
+  await mcp.sync();
+  tools.length = 0;
+  process.on('unhandledRejection', countRejection);
+
+  try {
+    await server?.send({ jsonrpc: '2.0', method: 'notifications/tools/list_changed' });
+    await setImmediate();
+  } finally {
+    process.off('unhandledRejection', countRejection);
+  }
+
+  expect(rejected).toBe(0);
+  expect(mcp.info()).toMatchObject([{ status: 'connected', tools: 1 }]);
+  await mcp.close();
 });
 
 it('picks a tool exposure by exact name, then pattern, then the server default', async () => {

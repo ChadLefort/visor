@@ -194,12 +194,18 @@ const androidVideo = (session: DeviceSession, signal: AbortSignal, release: () =
 
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      const unwatch = session.watch((packet) => {
-        const framed = new Uint8Array(4 + packet.length);
+      const unwatch = session.watch({
+        onPacket: (packet) => {
+          const framed = new Uint8Array(4 + packet.length);
 
-        new DataView(framed.buffer).setUint32(0, packet.length);
-        framed.set(packet, 4);
-        controller.enqueue(framed);
+          new DataView(framed.buffer).setUint32(0, packet.length);
+          framed.set(packet, 4);
+          controller.enqueue(framed);
+        },
+        onEnd: () => {
+          stop();
+          controller.close();
+        },
       });
 
       stop = () => {
@@ -293,20 +299,25 @@ const createSessions = (hub: HubSupervisor) => {
 
   return {
     open: (device: Device) => {
-      let opened = sessions.get(device.id);
+      const current = sessions.get(device.id);
 
-      if (!opened) {
-        opened = hub.ensure().then((running) =>
-          openSession({
-            hub: running,
-            platform: device.platform,
-            id: device.id,
-            onClose: () => sessions.delete(device.id),
-          }),
-        );
-        opened.catch(() => sessions.delete(device.id));
-        sessions.set(device.id, opened);
-      }
+      if (current) return current;
+
+      const forget = () => {
+        if (sessions.get(device.id) === opened) sessions.delete(device.id);
+      };
+
+      const opened = hub.ensure().then((running) =>
+        openSession({
+          hub: running,
+          platform: device.platform,
+          id: device.id,
+          onClose: forget,
+        }),
+      );
+
+      opened.catch(forget);
+      sessions.set(device.id, opened);
 
       return opened;
     },
@@ -395,27 +406,38 @@ export const createDevices = ({
         if (device.booted) return { id };
 
         const name = id.slice(AVD_PREFIX.length);
+        const release = hub.hold();
 
-        const result = await hubJson(await hub.ensure(), '/api/devices/boot', {
-          platform: 'android',
-          id: name,
-          name,
-        });
+        try {
+          const result = await hubJson(await hub.ensure(), '/api/devices/boot', {
+            platform: 'android',
+            id: name,
+            name,
+          });
 
-        return { id: result.serial ?? id };
+          return { id: result.serial ?? id };
+        } finally {
+          release();
+        }
       }),
     shutdown: (id: string) =>
       changing(async () => {
         const device = await catalog.find(id);
-        const running = await hub.current();
+        const release = hub.hold();
 
-        sessions.close(id);
+        try {
+          const running = await hub.current();
 
-        // serve-sim's own shutdown also drops its capture, which would otherwise outlive a reboot.
-        if (!running) await catalog.shutdown(device);
-        else if (device.platform === 'ios') {
-          await hubJson(running, '/vendor/serve-sim/grid/api/shutdown', { udid: id });
-        } else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
+          sessions.close(id);
+
+          // serve-sim's own shutdown also drops its capture, which would otherwise outlive a reboot.
+          if (!running) await catalog.shutdown(device);
+          else if (device.platform === 'ios') {
+            await hubJson(running, '/vendor/serve-sim/grid/api/shutdown', { udid: id });
+          } else await hubJson(running, '/api/devices/shutdown', { platform: 'android', id });
+        } finally {
+          release();
+        }
       }),
     video: async (id: string, format: VideoFormat, signal: AbortSignal) => {
       // Not the last listing: a simulator shut down since then must read as off.

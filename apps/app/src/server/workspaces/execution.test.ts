@@ -132,6 +132,15 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
     `echo '{"workspace":"/w"}' | visor managed status`,
     `${singleQuote(binary)} managed start <<< '{"workspace":"/w","services":["web"]}'`,
     'echo $(git status)',
+    'git status 2>&1',
+    'git fetch 2>/dev/null',
+    "printf 'Fix it' > /tmp/body.md && gh pr create --body-file /tmp/body.md",
+    'git show main:a.ts > src/a.ts',
+    "git show main:'app/[id]/page.tsx' > 'app/[id]/page.tsx'",
+    `git show main:'src/$id.tsx' > src/"\\$id.tsx"`,
+    "git show main:'src/$id.tsx' > src/'$id.tsx'",
+    String.raw`git commit -m $'Fix it\n\nFor good'`,
+    `git diff > ${singleQuote(join(workspace, 'changes.patch'))}`,
   ]) {
     const input = execution(command);
 
@@ -149,6 +158,36 @@ test('host tools stay on the host, mixed scripts require separate calls, and oth
     'visor managed status && bun test',
     "sh -lc 'git status'",
     "sh -lc 'git status && bun test'",
+  ]) {
+    await expect(
+      prepareWorkspaceExecution(execution(command), api, BACKGROUND_CONTEXT),
+    ).rejects.toThrow('separate shell calls');
+  }
+
+  await symlink(root, join(workspace, 'out'));
+  await symlink(join(root, 'planted'), join(workspace, 'planted.txt'));
+
+  for (const command of [
+    "printf 'x' >> ~/.zshrc; git status",
+    'git diff > ~/out.patch',
+    'git diff > "$HOME/out.patch"',
+    `git diff > '$HOME/out.patch' > $HOME/out.patch`,
+    'git diff > >(tee -a ~/.zshrc)',
+    'git diff --no-index <(touch ~/planted) a.ts',
+    'git() { touch ~/planted; }; git status',
+    'cd ~ && echo x > .zshrc && git status',
+    'git diff > ../out.patch',
+    'git diff > out/out.patch',
+    'git diff > out/../out.patch',
+    'git diff > planted.txt',
+    'echo x > .git/hooks/pre-commit; git status',
+    'echo {$(touch ~/planted),a}; git status',
+    'echo $"$(touch ~/planted)"; git status',
+    "printf -v 'a[$(touch ~/planted)]' 1; git status",
+    "a='x[$(touch ~/planted)]'; echo $((a)); git status",
+    "[[ -v 'a[$(touch ~/planted)]' ]] && git status",
+    "a='x[$(touch ~/planted)]'; echo ${!a}; git status",
+    "a='$(touch ~/planted)'; echo ${a@P}; git status",
   ]) {
     await expect(
       prepareWorkspaceExecution(execution(command), api, BACKGROUND_CONTEXT),
@@ -386,6 +425,9 @@ test('a chat in its project directory runs its commands in its VM, and Git on th
   expect(await prepared('git status', workspace)).toBe('git status');
   expect(await prepared('ls', root)).toBe('ls');
   await expect(prepared('git status && bun test', workspace)).rejects.toThrow(
+    'separate shell calls',
+  );
+  await expect(prepared("printf 'x' >> ~/.zshrc; git status", workspace)).rejects.toThrow(
     'separate shell calls',
   );
 });

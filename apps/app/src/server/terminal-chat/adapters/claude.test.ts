@@ -456,6 +456,25 @@ describe('claudeAdapter.discover', () => {
       await rm(home, { recursive: true, force: true });
     }
   });
+
+  test('finds a directory whose name Claude Code writes with dashes', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-'));
+    const directory = join(home, '.claude', 'projects', '-work-my-app-v1-x');
+
+    try {
+      await mkdir(directory, { recursive: true });
+      await writeFile(
+        join(directory, 'session-a.jsonl'),
+        jsonl({ type: 'user', message: { content: 'Fix login bug' } }),
+      );
+
+      const found = await claudeAdapter.discover('/work/my_app@v1~x', { HOME: home });
+
+      expect(found.map(({ id }) => id)).toEqual(['session-a']);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
 });
 
 test("shows the owner's message with its image, not the file note Claude Code adds after it", () => {
@@ -688,9 +707,12 @@ describe('a session moved to the background', () => {
     continuedInSessionId,
   });
 
-  const sessionOf = async (transcripts: Record<string, object[]>) => {
+  const sessionOf = async (
+    transcripts: Record<string, object[]>,
+    { cwd, folder } = { cwd: '/work/visor', folder: '-work-visor' },
+  ) => {
     const home = await mkdtemp(join(tmpdir(), 'visor-claude-moved-'));
-    const project = join(home, '.claude', 'projects', '-work-visor');
+    const project = join(home, '.claude', 'projects', folder);
     const processes = join(home, '.claude', 'sessions');
 
     try {
@@ -704,11 +726,11 @@ describe('a session moved to the background', () => {
         ),
         writeFile(
           join(processes, '4242.json'),
-          JSON.stringify({ pid: 4242, sessionId: 'first', cwd: '/work/visor', startedAt: 1 }),
+          JSON.stringify({ pid: 4242, sessionId: 'first', cwd, startedAt: 1 }),
         ),
         writeFile(
           join(processes, '5151.json'),
-          JSON.stringify({ pid: 5151, sessionId: 'third', cwd: '/work/visor', startedAt: START }),
+          JSON.stringify({ pid: 5151, sessionId: 'third', cwd, startedAt: START }),
         ),
       ]);
 
@@ -745,6 +767,18 @@ describe('a session moved to the background', () => {
         second: [said('assistant', 'On it'), movedTo('third'), { type: 'ai-title', aiTitle: 'x' }],
         third: [said('assistant', 'Done')],
       }),
+    ).toEqual({ session: 'third', waiting: 0 });
+  });
+
+  test('is followed from a directory whose name Claude Code writes with dashes', async () => {
+    expect(
+      await sessionOf(
+        {
+          first: [said('user', 'Start'), movedTo('third')],
+          third: [said('assistant', 'Done')],
+        },
+        { cwd: '/work/my_app@v1~x', folder: '-work-my-app-v1-x' },
+      ),
     ).toEqual({ session: 'third', waiting: 0 });
   });
 

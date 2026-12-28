@@ -301,6 +301,31 @@ test('screen tools drive a browser tab end to end through the authenticated rela
   await pump;
 });
 
+test('one tab with a very long address, title or icon leaves every tab listed', async () => {
+  const { desktopBrowsers, openHost } = createRelayHarness();
+  const host = await openHost();
+  const listing = desktopBrowsers.transport!.listTargets(AbortSignal.timeout(5000));
+  const command = await host.nextCommand();
+  const long = 'a'.repeat(9000);
+
+  await host.reply(command.kind === 'list' ? command.requestId : '', {
+    result: {
+      targets: [
+        { id: 'tab-1', title: 'Page', url: 'https://example.test/' },
+        {
+          id: 'tab-2',
+          title: long,
+          url: `https://example.test/${long}`,
+          faviconUrl: `data:image/png;base64,${long}`,
+        },
+      ],
+    },
+  });
+
+  expect((await listing).map(({ id }) => id)).toEqual(['tab-1', 'tab-2']);
+  host.close();
+});
+
 test('relay forwards CDP events and maps oversized replies to ResponseTooLarge', async () => {
   const { desktopBrowsers, openHost } = createRelayHarness();
   const host = await openHost();

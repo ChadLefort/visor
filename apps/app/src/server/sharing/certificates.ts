@@ -8,10 +8,12 @@ import { createSerial } from '~/server/runtime/serialize';
 import {
   certificateFingerprint,
   createAuthority,
+  endsWithAuthority,
   issueLeaf,
   issueOwnLeaf,
   leafServes,
   newServerKey,
+  RENEW_MS,
 } from './authority';
 import type { ServerCertificate } from './authority';
 
@@ -191,6 +193,19 @@ export const createCertificates = (
       const group = (await peek())?.group;
 
       return group ? { authority: group.authority, holder: group.holder } : undefined;
+    },
+    renewalDue: async (hostname: string) => {
+      const stored = await peek();
+      const untilExpiry = now() - RENEW_MS;
+
+      if (!stored?.leaf || groupServes(stored, hostname, untilExpiry)) return false;
+
+      const { leaf, authority } = stored;
+
+      return (
+        !leafServes(leaf, authority.certificate, { hostname, now: now() }) &&
+        !endsWithAuthority(leaf, authority.certificate)
+      );
     },
     groupDue: async (hostname: string) => !groupServes(await peek(), hostname, now()),
     server: (hostname: string, label: string) => serial(() => serverFor(store, hostname, label)),

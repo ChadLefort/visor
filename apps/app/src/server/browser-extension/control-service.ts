@@ -83,18 +83,26 @@ export const createExtensionControlService = (options: Options) => {
     }),
     grant: async (pairingId: string, input: unknown, authorized: () => Promise<boolean>) => {
       const grant = ExtensionControlGrantSchema.parse(input);
+      const allowed = async () => destination(grant.origin) && (await authorized());
 
       return broker.grant({
         pairingId,
         origin: grant.origin,
         key: grant.key,
         page: grant.page,
-        authorized: async () =>
-          destination(grant.origin) &&
-          (await authorized()) &&
-          (await options.known(grant.origin, grant.key, authorized)) &&
-          destination(grant.origin) &&
-          (await authorized()),
+        authorized: async () => {
+          if (!(await allowed())) return false;
+
+          const known = await options
+            .known(grant.origin, grant.key, authorized)
+            .catch(async (error: unknown) => {
+              if (await allowed()) throw error;
+
+              return false;
+            });
+
+          return known && allowed();
+        },
       });
     },
     poll: broker.poll,

@@ -95,6 +95,7 @@ const fakeCef = ({
   let delay = 0;
   let commit = 0;
   let refuse = false;
+  let holdList: Promise<void> | undefined;
   const opaque = new Set<string>();
   const pages: CefPage[] = [];
   const pending: (CefPage & { polls: number })[] = [];
@@ -104,7 +105,7 @@ const fakeCef = ({
   const server = Bun.serve<{ target: string }>({
     hostname: '127.0.0.1',
     port,
-    fetch: (request, bun) => {
+    fetch: async (request, bun) => {
       const url = new URL(request.url);
       const target = /^\/devtools\/page\/([\w-]+)$/.exec(url.pathname)?.[1];
 
@@ -115,6 +116,8 @@ const fakeCef = ({
           headers: { 'content-type': 'image/svg+xml' },
         });
       }
+
+      await holdList;
 
       return cefPageList(pages, pending, bun.port);
     },
@@ -212,6 +215,13 @@ const fakeCef = ({
     },
     slowCommit: (ms: number) => {
       commit = ms;
+    },
+    holdLists: () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+
+      holdList = promise;
+
+      return resolve;
     },
     refuseNavigation: (value: boolean) => {
       refuse = value;
@@ -444,6 +454,36 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   await browsers.changeTab('item-a', { action: 'close', tab: id }, signal);
   expect(browsers.get('item-a')).toBeUndefined();
 });
+
+test('an open while the browser is too busy to list its pages keeps the tabs it has', async () => {
+  const cef = fakeCef();
+  const browsers = createDesktopBrowsers(cef.endpoint);
+  const signal = AbortSignal.timeout(10_000);
+  const opening = browsers.open('item-a', `${site}/first`, signal);
+  const id = await published(browsers, 'item-a');
+
+  cef.mount(id);
+  await opening;
+
+  const second = `${id}-0a1b2c3d`;
+  const adding = browsers.changeTab('item-a', { action: 'add', tab: second }, signal);
+
+  cef.mount(second);
+  await adding;
+
+  const release = cef.holdLists();
+  const busy = browsers.open('item-a', `${site}/second`, AbortSignal.timeout(4000));
+
+  await expect(busy).rejects.toThrow("isn't answering");
+  expect(browsers.get('item-a')).toMatchObject({
+    id,
+    active: second,
+    tabs: [{ id }, { id: second }],
+  });
+
+  release();
+  expect(await browsers.open('item-a', `${site}/second`, signal)).toBe(`target-${second}`);
+}, 10_000);
 
 test('a tab carries its page’s icon, and only icons the browser reported are fetched', async () => {
   const cef = fakeCef();

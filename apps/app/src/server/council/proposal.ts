@@ -43,7 +43,7 @@ import type { StoredCouncilRun, StoredMember, StoredProposal } from './documents
 import { conversationSources, lineupProblems, projectSources } from './sources';
 import type { ConversationSources, CouncilDependencies, SlotProblem } from './sources';
 import { readCouncil } from './view';
-import { removeRunWorktrees } from './worktrees';
+import { removeReadWorktrees } from './worktrees';
 
 export type StageProposal = { id: string; stage: string };
 
@@ -378,7 +378,10 @@ export const stopCouncil = async (
     if (stored && councilWorking(stored)) markStopped(stored, Date.now());
   }, dependencies.context);
 
-  await removeRunWorktrees(run);
+  const stopped = await harness.snapshot(CouncilDoc, conversation.id, dependencies.context);
+  const latest = stopped && findRun(stopped.runs, runId);
+
+  if (latest) await removeReadWorktrees(latest);
 
   return readCouncil(dependencies, conversation.id);
 };

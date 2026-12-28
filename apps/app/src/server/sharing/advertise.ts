@@ -2,7 +2,7 @@ import type { Advert, Mdns } from './mdns';
 
 export const ADVERT_VERSION = '1';
 
-type Publisher = { kill: () => void };
+type Publisher = Pick<Bun.Subprocess, 'exitCode' | 'signalCode'> & { kill: () => void };
 
 type Spawn = (command: string[]) => Publisher;
 
@@ -13,6 +13,8 @@ const spawnPublisher: Spawn = (command) =>
     stderr: 'ignore',
     env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' },
   });
+
+const alive = ({ exitCode, signalCode }: Publisher) => exitCode === null && signalCode === null;
 
 export const createAdvertiser = (
   mdns: Pick<Mdns, 'advertCommands' | 'stopStaleAdverts'>,
@@ -40,7 +42,7 @@ export const createAdvertiser = (
       const commands = advert ? mdns.advertCommands(advert) : [];
       const key = JSON.stringify(commands);
 
-      if (running?.key === key) return;
+      if (running?.key === key && running.publishers.every(alive)) return;
 
       stop();
 

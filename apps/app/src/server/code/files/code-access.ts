@@ -143,7 +143,62 @@ const ignoreStamp = async (locations: GitLocations, root: string, path: string) 
   return [...stamps, ...extraStamps].join('|');
 };
 
-export const refuseIgnored = async (root: string, paths: readonly string[]) => {
+const readGit = async (root: string, args: readonly string[], input?: string) => {
+  // Bun's own types in and out, not Response, which a component test's DOM replaces.
+  const child = Bun.spawn(gitCommand(args), {
+    cwd: root,
+    env: safeEnvironment(),
+    stdin: input === undefined ? 'ignore' : Buffer.from(input),
+    stdout: 'pipe',
+    stderr: 'ignore',
+  });
+
+  const [status, output] = await Promise.all([
+    child.exited,
+    // oxlint-disable-next-line typescript/no-deprecated -- the DOM types hide Bun's ReadableStream.text(), and component tests swap in happy-dom's Response
+    Bun.readableStreamToText(child.stdout),
+  ]);
+
+  return { status, entries: output.split('\0').filter(Boolean) };
+};
+
+const SUBMODULE = /^160000 [^\t]*\t(.+)$/s;
+
+// oxlint-disable-next-line visor/comments -- git check-ignore exits with 128 when any path is inside a submodule
+// check-ignore answers for no path at all once one is inside a submodule, so each repository is asked for its own.
+const ignoredBySubmodule = async (root: string, paths: readonly string[]): Promise<string[]> => {
+  const { entries } = await readGit(root, ['ls-files', '-z', '--stage']);
+
+  const links = new Set(entries.flatMap((entry) => SUBMODULE.exec(entry)?.[1] ?? []));
+
+  const groups = [...links].flatMap((link) => {
+    const submodule = `${link}/`;
+    const held = paths.filter((path) => path !== submodule && path.startsWith(submodule));
+
+    return held.length ? [{ directory: join(root, link), submodule, held }] : [];
+  });
+
+  if (!groups.length) throw new Error('Git could not check ignored paths.');
+
+  const nested = new Set(groups.flatMap(({ held }) => held));
+
+  groups.push({ directory: root, submodule: '', held: paths.filter((path) => !nested.has(path)) });
+
+  const found = await Promise.all(
+    groups.map(async ({ directory, submodule, held }) => {
+      const ignored = await refuseIgnored(
+        directory,
+        held.map((path) => path.slice(submodule.length)),
+      );
+
+      return ignored.map((path) => `${submodule}${path}`);
+    }),
+  );
+
+  return found.flat();
+};
+
+export const refuseIgnored = async (root: string, paths: readonly string[]): Promise<string[]> => {
   if (!paths.length) return [];
 
   const locations = await findGitLocations(root);
@@ -156,24 +211,13 @@ export const refuseIgnored = async (root: string, paths: readonly string[]) => {
 
   if (cacheKey && stamp && notIgnoredCache.get(cacheKey) === stamp) return [];
 
-  // Bun's own types in and out, not Response, which a component test's DOM replaces.
-  const check = Bun.spawn(gitCommand(['check-ignore', '-z', '--stdin']), {
-    cwd: root,
-    env: safeEnvironment(),
-    stdin: Buffer.from(paths.map((path) => `${path}\0`).join('')),
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
+  const { status, entries: ignored } = await readGit(
+    root,
+    ['check-ignore', '-z', '--stdin'],
+    paths.map((path) => `${path}\0`).join(''),
+  );
 
-  const [status, output] = await Promise.all([
-    check.exited,
-    // oxlint-disable-next-line typescript/no-deprecated -- the DOM types hide Bun's ReadableStream.text(), and component tests swap in happy-dom's Response
-    Bun.readableStreamToText(check.stdout),
-  ]);
-
-  if (status !== 0 && status !== 1) throw new Error('Git could not check ignored paths.');
-
-  const ignored = output.split('\0').filter(Boolean);
+  if (status !== 0 && status !== 1) return ignoredBySubmodule(root, paths);
 
   if (cacheKey && stamp) {
     if (ignored.length) notIgnoredCache.delete(cacheKey);
@@ -191,20 +235,18 @@ export const refuseIgnored = async (root: string, paths: readonly string[]) => {
 export const ignoredPaths = async (root: string): Promise<Set<string>> => {
   if (!(await findGitLocations(root))) return new Set();
 
-  const list = Bun.spawn(
-    gitCommand(['ls-files', '-z', '--others', '--ignored', '--exclude-standard', '--directory']),
-    { cwd: root, env: safeEnvironment(), stdout: 'pipe', stderr: 'ignore' },
-  );
-
-  const [status, output] = await Promise.all([
-    list.exited,
-    // oxlint-disable-next-line typescript/no-deprecated -- the DOM types hide Bun's ReadableStream.text(), and component tests swap in happy-dom's Response
-    Bun.readableStreamToText(list.stdout),
+  const { status, entries } = await readGit(root, [
+    'ls-files',
+    '-z',
+    '--others',
+    '--ignored',
+    '--exclude-standard',
+    '--directory',
   ]);
 
   if (status !== 0) throw new Error('Git could not list ignored paths.');
 
-  return new Set(output.split('\0').filter(Boolean));
+  return new Set(entries);
 };
 
 export const isIgnoredIn = (ignored: ReadonlySet<string>, path: string) => {

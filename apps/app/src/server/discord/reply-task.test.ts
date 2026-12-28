@@ -1,4 +1,4 @@
-import { afterEach, expect, spyOn, test } from 'bun:test';
+import { afterEach, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,6 +12,7 @@ import {
   Harness,
   MemoryStorage,
 } from '@earendil-works/pi-durable';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
@@ -34,6 +35,8 @@ const context = BACKGROUND_CONTEXT;
 const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
+  setSystemTime();
+
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
@@ -352,6 +355,74 @@ test("a reply to the owner's message says it went out, and a cron's report says 
 
   await harness.waitForTask(report, context);
   expect(replied).toHaveLength(1);
+});
+
+test("a reply waits for a chat that can't be read right now, then goes out", async () => {
+  const sent: string[] = [];
+  let reads = 0;
+
+  const { harness, reply, replied } = await openReplies(
+    fakeGateway(async (_channel, text) => {
+      sent.push(text);
+    }),
+    undefined,
+    {
+      readTurn: async () => {
+        if (++reads === 1) throw new RequestError('unavailable', 'Its VM didn’t answer.');
+
+        return finished();
+      },
+      waitForIdle: async () => true,
+    },
+  );
+
+  const id = await reply({ channel: 'dm', asked: 'm1' });
+
+  expect((await harness.waitForTask(id, context)).state.outcome).toMatchObject({
+    status: 'completed',
+  });
+  expect(sent).toEqual([FIRST, SECOND]);
+  expect(replied).toEqual([['chat-1', 'm1', expect.any(String)]]);
+});
+
+test.each([
+  ["can't be read for too long", new RequestError('unavailable', 'Its VM didn’t answer.'), 2],
+  ['is gone', new RequestError('not-found', 'That VM is gone.'), 1],
+])('a reply from a chat that %s ends with a warning', async (_, error, tries) => {
+  const reactions: string[] = [];
+  let reads = 0;
+
+  const { harness, reply, replied } = await openReplies(
+    {
+      ...fakeGateway(async () => {}),
+      react: async (_channel, _message, emoji, add) => {
+        if (add) reactions.push(emoji);
+      },
+    },
+    undefined,
+    {
+      readTurn: async () => {
+        if (++reads === 2) setSystemTime(Date.now() + 10 * 60_000);
+
+        throw error;
+      },
+      waitForIdle: async () => true,
+    },
+  );
+
+  const id = await reply({
+    channel: 'dm',
+    source: { channel: 'dm', message: 'm1' },
+    asked: 'm1',
+  });
+
+  expect((await harness.waitForTask(id, context)).state.outcome).toMatchObject({
+    status: 'failed',
+    error: { message: error.message },
+  });
+  expect(reads).toBe(tries);
+  expect(reactions).toEqual(['⚠️']);
+  expect(replied).toEqual([['chat-1', 'm1', undefined]]);
 });
 
 test('a restart mid-reply picks up at the piece it was on', async () => {

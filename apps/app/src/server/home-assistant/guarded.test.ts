@@ -92,6 +92,12 @@ test('a whole area or everything counts for what the service can act on', async 
   expect(await reached('light.turn_off', { area_id: 'den' })).toEqual([]);
 });
 
+test('every scene, script or automation in a place counts for what it reaches', async () => {
+  expect(await reached('scene.turn_on', { area_id: 'hall' })).toEqual(['Front door']);
+  expect(await reached('script.turn_on', { entity_id: 'all' })).toEqual(['Good night', 'Leaving']);
+  expect(await reached('automation.trigger', { area_id: 'hall' })).toEqual(['Arrive']);
+});
+
 test('groups and scenes count for what is in them', async () => {
   expect(await reached('homeassistant.turn_on', { entity_id: 'group.locks' })).toEqual([
     'Back door',

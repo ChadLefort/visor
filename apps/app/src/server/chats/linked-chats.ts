@@ -24,6 +24,7 @@ import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
+import { isUnrecognized, UNRECOGNIZED_LIMIT_MS } from '~/server/link/peer-call';
 import { isMcpClientChat } from '~/server/mcp/chats';
 import { abortTask } from '~/server/runtime/harness';
 import { receivedWord } from '~/server/workflow/owners-word';
@@ -60,6 +61,7 @@ type ReportWait = {
   mark?: string;
   owed?: true;
   missing?: true;
+  unrecognizedSince?: number;
 };
 
 const stateOf = (turn: ChatTurn) =>
@@ -117,11 +119,17 @@ const reportOutcomes = (
     try {
       await send(input.to.url, report);
     } catch (error) {
-      if (error instanceof RequestError && error.code !== 'unavailable') {
-        return finish('rejected');
+      if (isUnrecognized(error)) {
+        const since = checkpoint.unrecognizedSince ?? now;
+
+        return now - since < UNRECOGNIZED_LIMIT_MS
+          ? retry({ ...checkpoint, unrecognizedSince: since })
+          : finish('rejected');
       }
 
-      return retry();
+      return error instanceof RequestError && error.code !== 'unavailable'
+        ? finish('rejected')
+        : retry();
     }
 
     return then();

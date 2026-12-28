@@ -30,7 +30,7 @@ it('cannot publish or reopen an initializer after shutdown, even if the listener
   await runPhase('cancelled-startup');
 });
 
-it.each(['listener', 'api', 'application'])(
+it.each(['listener', 'sign-in', 'api', 'application'])(
   'retains the owned profile after a failed %s drain and cannot reopen',
   async (failure) => {
     await runPhase(`failed-drain:${failure}`);

@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import * as native from '~/server/files/native';
 
+import { refuseIgnored } from './code-access';
 import { duplicateCodeFile, trashCodeEntry } from './file-ops';
 import { readCodeFile, readCodeImage, readLargeCodeFile, writeCodeFile } from './files';
 
@@ -240,4 +241,39 @@ test('cached reads see edits on disk and newly added gitignore rules immediately
   expect(await readCodeFile(root, 'src/file.txt')).toMatchObject({
     unavailable: expect.stringContaining('Git ignores'),
   });
+});
+
+test('a file in a submodule opens, unless the submodule ignores it', async () => {
+  const root = await fixture();
+  const sub = join(root, 'sub');
+
+  const git = (cwd: string, ...args: string[]) =>
+    Bun.spawnSync(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
+      cwd,
+    });
+
+  await mkdir(sub);
+  await writeFile(join(sub, 'a.ts'), 'in the submodule');
+  await writeFile(join(sub, 'notes.txt'), 'private');
+  git(root, 'init', '-q');
+  git(sub, 'init', '-q');
+  git(sub, 'add', 'a.ts');
+  git(sub, 'commit', '-qm', 'init');
+  git(root, 'add', 'sub');
+
+  expect(await readCodeFile(root, 'sub/a.ts')).toMatchObject({ text: 'in the submodule' });
+  expect(await readCodeFile(root, 'sub/notes.txt')).toMatchObject({ text: 'private' });
+
+  await writeFile(join(sub, '.git/info/exclude'), 'notes.txt\n');
+  expect(await readCodeFile(root, 'sub/notes.txt')).toMatchObject({
+    unavailable: expect.stringContaining('Git ignores'),
+  });
+
+  const commit = git(sub, 'rev-parse', 'HEAD').stdout.toString().trim();
+  const stages = [1, 2, 3].map((stage) => `160000 ${commit} ${stage}\tsub\n`).join('');
+
+  git(root, 'update-index', '--force-remove', 'sub');
+  Bun.spawnSync(['git', 'update-index', '--index-info'], { cwd: root, stdin: Buffer.from(stages) });
+  expect(git(root, 'ls-files', '--unmerged').stdout.toString()).toBe(stages);
+  expect(await refuseIgnored(root, ['sub/a.ts', 'sub/notes.txt'])).toEqual(['sub/notes.txt']);
 });

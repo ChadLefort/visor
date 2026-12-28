@@ -279,11 +279,14 @@ const listCrons = async (options: CronActionOptions) =>
     ),
   ).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 
+export type PastRun = 'refuse' | 'keep';
+
 const followEvent = async (
   options: CronActionOptions,
   tx: Tx,
   eventId: string,
   move: (at: string, timeZone: string) => string | undefined,
+  pastRun: PastRun,
 ) => {
   const { crons } = await tx.doc(CronsDoc, options.root().id);
 
@@ -298,6 +301,15 @@ const followEvent = async (
       const moved = { kind: 'once' as const, at };
 
       if (cron.enabled && !nextRun(moved, cron.timeZone, new Date(options.now()))) {
+        if (pastRun === 'keep') {
+          logger.warning(
+            'Cron {id} keeps its time, because following its event would put it in the past.',
+            { id: cron.id },
+          );
+
+          return;
+        }
+
         throw new RequestError(
           'invalid-request',
           `The "${cron.name}" cron follows this event and would land in the past. Change or turn off that cron first.`,
@@ -340,7 +352,8 @@ export const createCronActions = (options: CronActionOptions) => ({
     tx: Tx,
     eventId: string,
     move: (at: string, timeZone: string) => string | undefined,
-  ) => followEvent(options, tx, eventId, move),
+    pastRun: PastRun,
+  ) => followEvent(options, tx, eventId, move, pastRun),
 });
 
 export type CronActions = ReturnType<typeof createCronActions>;

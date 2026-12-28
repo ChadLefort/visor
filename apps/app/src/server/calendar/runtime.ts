@@ -11,7 +11,7 @@ import { createGoogleEvents } from '~/server/calendar/google-events';
 import type { GoogleEvents } from '~/server/calendar/google-events';
 import { createCalendarSources } from '~/server/calendar/sources';
 import type { CalendarSourcesReader } from '~/server/calendar/sources';
-import type { CronActions } from '~/server/crons/actions';
+import type { CronActions, PastRun } from '~/server/crons/actions';
 import type { GoogleCalendarClient } from '~/server/google/calendar';
 import type { GoogleConfigStore } from '~/server/google/config';
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
@@ -77,9 +77,9 @@ export const createCalendarServices = ({
 };
 
 export const followMovedEvents =
-  (crons: Pick<CronActions, 'followEvent'>): EventMoved =>
+  (crons: Pick<CronActions, 'followEvent'>, pastRun: PastRun): EventMoved =>
   (tx, id, before, after) =>
-    crons.followEvent(tx, id, (at, timeZone) => movedRun(at, timeZone, before, after));
+    crons.followEvent(tx, id, (at, timeZone) => movedRun(at, timeZone, before, after), pastRun);
 
 export const createCalendarFeature = ({
   late,
@@ -100,7 +100,7 @@ export const createCalendarFeature = ({
     ...late,
     owner: options.owner,
     now: options.now,
-    onMoved: followMovedEvents(crons),
+    onMoved: followMovedEvents(crons, 'refuse'),
   }),
   listCalendarSources: calendarSources.read,
   setExternalReminder: externalReminders.set,

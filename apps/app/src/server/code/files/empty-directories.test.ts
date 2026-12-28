@@ -62,6 +62,31 @@ it('leaves out what Git ignores, .git in any case, and links', async () => {
   expect(await findEmptyDirectories(root, LISTED)).toEqual([]);
 });
 
+it('asks a submodule what it ignores, in its own repository', async () => {
+  const root = await repository();
+  const sub = join(root, 'sub');
+
+  const git = (cwd: string, ...args: string[]) =>
+    Bun.spawnSync(['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], {
+      cwd,
+    });
+
+  await mkdir(join(sub, 'node_modules/x'), { recursive: true });
+  await mkdir(join(sub, 'empty'));
+  await mkdir(join(root, 'src/also'));
+  await writeFile(join(sub, '.gitignore'), 'node_modules\n');
+  await writeFile(join(sub, 'a.ts'), 'a\n');
+  git(sub, 'init', '-q');
+  git(sub, 'add', '.');
+  git(sub, 'commit', '-qm', 'init');
+  git(root, 'add', 'sub');
+
+  expect(await findEmptyDirectories(root, [...LISTED, 'sub/a.ts'])).toEqual([
+    'src/also',
+    'sub/empty',
+  ]);
+});
+
 it('works outside a repository, where nothing is ignored', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-empty-plain-'));
 

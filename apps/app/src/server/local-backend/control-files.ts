@@ -1,7 +1,7 @@
 import { constants, lstatSync, realpathSync, unlinkSync } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { lstat, mkdir, open, realpath } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
 
@@ -54,6 +54,18 @@ const createRuntime = async (runtime: string) => {
   await mkdir(runtime, { mode: 0o700 }).catch((error: unknown) => {
     if (errorCode(error) !== 'EEXIST') throw error;
   });
+};
+
+export const existingRoot = async (root: string) => {
+  if (resolve(root) !== root) fail();
+
+  const parent = dirname(root);
+
+  if (!(await optionalStat(parent))) return undefined;
+
+  const existing = join(await realpath(parent), basename(root));
+
+  return (await optionalStat(existing)) ? existing : undefined;
 };
 
 const currentCheck =

@@ -3,8 +3,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'bun:test';
 import { DEFAULT_FRAME_LAYOUT, FrameEventNames } from '@visor/frame-shared/wire/frame';
 import type { FrameToday } from '@visor/frame-shared/wire/frame';
 
+import { createMemorySecretRows } from '~/server/database/secret-rows';
+
 import { createFrameHub } from './hub';
 import type { FrameSection, FrameSources, SectionSource } from './hub';
+import { createFrame } from './service';
+import { CLOCK, dashboard, todo } from './today.fixture';
 
 const today = (title: string): FrameToday => ({
   events: [],
@@ -230,4 +234,50 @@ describe('frame hub', () => {
     expect(fixture.watching()).toBe(0);
     hub.close();
   });
+});
+
+test('Today goes out without the weather while Home Assistant hangs', async () => {
+  const nothing = async () => {};
+
+  const frame = createFrame({
+    secrets: createMemorySecretRows(),
+    lan: () => undefined,
+    authorities: async () => ({ authorities: [], keys: [] }),
+    dashboard: async () => dashboard({ todos: [todo()] }),
+    watchCommits: () => () => {},
+    weather: () => new Promise(() => {}),
+    linked: async () => [],
+    watchLinked: () => () => {},
+    linkedChat: async () => undefined,
+    archived: async () => [],
+    messages: async () => [],
+    instances: () => [],
+    operations: {
+      approve: nothing,
+      reply: nothing,
+      snooze: nothing,
+      dismiss: nothing,
+      completeTodo: nothing,
+      reopenTodo: nothing,
+    },
+    theme: {
+      read: async () => ({ id: 'one-dark', name: 'One Dark', scheme: 'dark', tokens: {} }),
+      watch: () => () => {},
+    },
+    timeZone: () => CLOCK.timeZone,
+    appDirectory: '',
+  });
+
+  const shown = listen(frame.hub);
+
+  await settle();
+  await settle(2000);
+  await settle();
+
+  const [sent] = shown.of('today').map(({ data }) => JSON.parse(data));
+
+  expect(sent?.todos).toMatchObject([{ title: 'Take out the bins' }]);
+  expect(sent).not.toHaveProperty('weather');
+  shown.stop();
+  frame.close();
 });

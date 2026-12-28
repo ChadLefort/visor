@@ -118,7 +118,7 @@ const collectRolloutFiles = async (root: string): Promise<string[]> => {
     }
   }
 
-  return files.slice(0, MAX_SCAN_FILES);
+  return files;
 };
 
 const CODEX_TEXT_TYPES = new Set(['text', 'input_text', 'output_text']);

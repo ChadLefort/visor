@@ -169,11 +169,15 @@ const readAndTell = async (
   askLeaderOnceDue(state, dashboard, now);
 
   const seen = new Set([...quiet, ...state.presence.viewing()]);
-  const notices = state.watch(dashboard, seen, now);
+  const told = new Set([...state.config.noticesShown, ...cleared(state)]);
+  const notices = state.watch(dashboard, seen, now, told);
+  const { listening } = state;
+
+  state.listening = true;
 
   state.read = { commits, held, looked, until: readAgainAt(dashboard, now, external) };
 
-  if (state.listening) {
+  if (listening) {
     await showing(
       state,
       notices.map((notice) => notice.tag),
@@ -186,8 +190,6 @@ const readAndTell = async (
   await syncActivities(state, { dashboard, linked, agents, now, quiet });
 
   await syncBadge(state);
-
-  state.listening = true;
 };
 
 const poll = async (state: PushState) => {

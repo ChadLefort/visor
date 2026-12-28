@@ -1,11 +1,16 @@
-import { expect, it } from 'bun:test';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { afterEach, expect, it, mock, spyOn } from 'bun:test';
+import { mkdir, mkdtemp, readFile, realpath, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 
+import * as profilePaths from '~/server/database/profile-paths';
+import * as control from '~/server/local-backend/control';
+
 import { reuseWebBackend } from './web-backend';
+
+afterEach(() => mock.restore());
 
 it('reuses only a verified owner, without opening a browser or claiming a session by default', async () => {
   const messages: string[] = [];
@@ -151,5 +156,28 @@ it('honors an explicit database even when a backend connector is injected', asyn
   } finally {
     if (previous === undefined) delete process.env.VISOR_DATABASE;
     else process.env.VISOR_DATABASE = previous;
+  }
+});
+
+it('finds the backend of a profile whose .config is a symlink', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'visor-web-home-'));
+  const connect = spyOn(control, 'connectBackend').mockResolvedValue(undefined);
+
+  spyOn(profilePaths, 'sharedProfilePaths').mockReturnValue(profilePaths.sharedProfilePaths(home));
+
+  try {
+    await mkdir(join(home, 'dotfiles/visor'), { recursive: true });
+    await symlink(join(home, 'dotfiles'), join(home, '.config'));
+    await reuseWebBackend({ open: false });
+
+    expect(connect).toHaveBeenCalledWith({ root: await realpath(join(home, 'dotfiles/visor')) });
+
+    connect.mockClear();
+    await rm(join(home, '.config'));
+
+    expect(await reuseWebBackend({ open: false })).toBe(false);
+    expect(connect).not.toHaveBeenCalled();
+  } finally {
+    await rm(home, { recursive: true, force: true });
   }
 });

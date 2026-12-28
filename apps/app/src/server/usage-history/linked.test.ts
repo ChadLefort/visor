@@ -68,6 +68,24 @@ it('sends only the days a linked instance asked about', () => {
   });
 });
 
+it('adds up what a linked instance kept of a ticket and what the ticket spent since', async () => {
+  const link = linkOf({
+    [M3]: linkedUsageOf([chat('TEST-1'), chat('TEST-1')], SINCE),
+    [CAKE]: linkedUsageOf([], SINCE),
+  });
+
+  const { chats } = await readLinkedUsage(link, ASK);
+
+  expect(chats).toHaveLength(1);
+  expect(chats[0]?.days[0]?.get('2026-12-18')?.get('anthropic/claude-opus-5-6')).toEqual({
+    cost: 4,
+    input: 2,
+    output: 4,
+    cacheRead: 6,
+    cacheWrite: 8,
+  });
+});
+
 it("adds what linked instances spent, keeping each chat's own identity and machine", async () => {
   const link = linkOf({
     [M3]: linkedUsageOf([chat('TEST-1'), chat('session', { outside: true })], SINCE),

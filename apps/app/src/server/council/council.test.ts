@@ -153,6 +153,8 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
   }
 
   if (asked.includes('[Worker outputs')) {
+    if (asked.includes('Review slowly')) return fauxAssistantMessage(SLOW.repeat(400));
+
     return fauxAssistantMessage(asked.includes('Fail on purpose') ? '' : REVIEW);
   }
 
@@ -178,6 +180,15 @@ const respond = (seen: string[]) => (transcript: TranscriptContext) => {
     }
 
     if (asked.includes('Write the file')) return writeOnce(last, 'worker.txt', 'Wrote it.');
+
+    if (asked.includes('Leave a nested repository')) {
+      return last?.role === 'toolResult'
+        ? fauxAssistantMessage('Wrote it.')
+        : fauxAssistantMessage(
+            fauxToolCall('bash', { command: 'git init --quiet nested && touch worker.txt' }),
+            { stopReason: 'toolUse' },
+          );
+    }
 
     if (asked.includes('Say where you are')) {
       return last?.role === 'toolResult'
@@ -1170,6 +1181,60 @@ test('workers of a council that makes changes each edit their own worktree, and 
   expect(landed?.text).toBe("Applied worker 1's changes as they were.");
 });
 
+test("a worker whose changes can't be read fails, and its worktree outlives the pick", async () => {
+  const { app, key, seen } = await openCouncilApp();
+  const { worktree } = await withWorktree(app, key);
+  const send = routesOf(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Leave a nested repository.', 'Write the file.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+  const run = await runOf(app, key, 'decide');
+
+  expect(run.members.map(({ state }) => state)).toEqual(['failed', 'done', 'done']);
+  expect(run.members[0]?.error).toContain(worktree(id, 1));
+  expect(seen.find((text) => text.includes('[Worker failures]'))).toContain(
+    "- Worker 1 (fixture): Its changes couldn't be read",
+  );
+
+  const refused = await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 1 });
+
+  expect(refused.status).toBe(400);
+  expect(await refused.text()).toContain("couldn't be read");
+
+  await send(`council/runs/${id}/apply`, { choice: 'worker', worker: 2 });
+  await runOf(app, key, 'done');
+
+  expect(await exists(join(worktree(id, 1), 'worker.txt'))).toBe(true);
+  expect(await exists(worktree(id, 2))).toBe(false);
+
+  await app.chats.remove(key);
+  expect(await exists(worktree(id, 1))).toBe(false);
+}, 30_000);
+
+test("a council whose every worker's changes can't be read leaves their worktrees", async () => {
+  const { app, key } = await openCouncilApp();
+  const { worktree } = await withWorktree(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Leave a nested repository.', 'Leave a nested repository.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+
+  expect((await runOf(app, key, 'failed')).error).toBe('Every worker failed.');
+  expect(await exists(join(worktree(id, 1), 'worker.txt'))).toBe(true);
+  expect(await exists(join(worktree(id, 2), 'worker.txt'))).toBe(true);
+}, 30_000);
+
 test("the agent lands a worker the owner picks in words, and nothing without the owner's word", async () => {
   const { app, key, seen } = await openCouncilApp(200);
   const { repo, worktree } = await withWorktree(app, key);
@@ -1379,6 +1444,63 @@ test('stopping a council that waits for a pick removes its worktrees', async () 
   expect(await exists(worktree(id, 1))).toBe(false);
   expect(await exists(worktree(id, 2))).toBe(false);
 });
+
+test("stopping a council that waits for a pick, even twice, keeps the worktree Visor couldn't read", async () => {
+  const { app, key } = await openCouncilApp();
+  const { worktree } = await withWorktree(app, key);
+  const send = routesOf(app, key);
+
+  const { council } = await startCoReview(
+    app,
+    key,
+    ['Leave a nested repository.', 'Write the file.'],
+    'changes',
+  );
+
+  const id = council.runs[0]?.id ?? '';
+
+  await runOf(app, key, 'decide');
+
+  for (const _press of ['first', 'second']) {
+    expect((await send(`council/runs/${id}/stop`)).status).toBe(200);
+    expect(await exists(join(worktree(id, 1), 'worker.txt'))).toBe(true);
+    expect(await exists(worktree(id, 2))).toBe(false);
+  }
+
+  await app.chats.remove(key);
+  expect(await exists(worktree(id, 1))).toBe(false);
+}, 30_000);
+
+test.each(['council', 'conversation'] as const)(
+  "stopping the %s while a reviewer works keeps the worktree Visor couldn't read",
+  async (stopped) => {
+    const { app, key } = await openCouncilApp(500);
+    const { worktree } = await withWorktree(app, key);
+
+    const { council } = await startCoReview(
+      app,
+      key,
+      ['Leave a nested repository.', 'Write the file.', 'Review slowly.'],
+      'changes',
+    );
+
+    const id = council.runs[0]?.id ?? '';
+
+    await eventually(async () =>
+      (await app.conversations.snapshot(key)).council?.runs[0]?.members.some(
+        ({ role, state }) => role === 'reviewer' && state === 'running',
+      ),
+    );
+
+    if (stopped === 'council') await app.council.stop(key, id);
+    else await app.conversations.stop(key);
+
+    await runOf(app, key, 'stopped');
+    expect(await exists(join(worktree(id, 1), 'worker.txt'))).toBe(true);
+    expect(await exists(worktree(id, 2))).toBe(false);
+  },
+  30_000,
+);
 
 test('a council that makes changes needs a stage that can change files', async () => {
   const { app } = await openCouncilApp(undefined, true);

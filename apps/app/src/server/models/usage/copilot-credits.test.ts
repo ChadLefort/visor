@@ -122,6 +122,54 @@ test('asks again only for the days GitHub may still be adding to', async () => {
   expect(asked.toSorted()).toEqual(['2026-12-25', '2026-12-26', '2026-12-27']);
 });
 
+test('asks once more for a day it read while GitHub was still adding to it', async () => {
+  const days: Record<string, Use[]> = { '2026-12-27': [{ model: 'GPT-6 Luna', credits: 10 }] };
+  const { asked, fetcher } = github(days);
+  let now = NOW;
+  const credits = createCopilotCredits(accounts, fetcher, { now: () => now });
+
+  expect((await credits('7d')).models).toMatchObject([{ daily: [0, 0, 0, 0, 0, 0, 10] }]);
+
+  days['2026-12-27'] = [{ model: 'GPT-6 Luna', credits: 40 }];
+  now += 4 * 86_400_000;
+
+  const later = await credits('7d');
+
+  expect(later.models).toMatchObject([{ daily: [0, 0, 40, 0, 0, 0, 0] }]);
+  expect(later.note).toContain('40 credits');
+
+  asked.length = 0;
+
+  expect(await credits('7d')).toEqual(later);
+  expect(asked).not.toContain('2026-12-27');
+});
+
+test('keeps the finished days of two organizations at once', async () => {
+  const { asked, fetcher } = github(DAYS);
+  let now = NOW;
+
+  const credits = createCopilotCredits(
+    accounts,
+    (path) => fetcher(path.replace('black-mesa', 'aperture')),
+    { now: () => now },
+  );
+
+  const readBoth = async () => {
+    await saveCopilotOrganization(accounts, 'aperture');
+    await credits('30d');
+    await saveCopilotOrganization(accounts, 'black-mesa');
+    await credits('30d');
+  };
+
+  await readBoth();
+  now += 86_400_000;
+  await readBoth();
+  asked.length = 0;
+  await readBoth();
+
+  expect(new Set(asked)).toEqual(new Set(['2026-12-26', '2026-12-27', '2026-12-28']));
+});
+
 test('asks GitHub nothing until an organization is chosen', async () => {
   await saveCopilotOrganization(accounts, null);
 

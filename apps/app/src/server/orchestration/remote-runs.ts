@@ -5,7 +5,6 @@ import {
   MAX_ORIGIN_SUMMARY,
 } from '@visor/shared/link/link';
 import type { PassedWord } from '@visor/shared/link/link';
-import { vmAt } from '@visor/shared/link/vm-address';
 import type { ModelChoice } from '@visor/shared/models/model-options';
 import { itemPage } from '@visor/shared/navigation/web-shell';
 import { RequestError } from '@visor/shared/responses';
@@ -13,6 +12,7 @@ import { RequestError } from '@visor/shared/responses';
 import type { InstanceRoute } from '~/server/chats/instance-route';
 import { inheritedBy } from '~/server/chats/start-chat-tool';
 import { repositoryIdentity } from '~/server/git/repository-identity';
+import { isUnrecognized, turnedAway } from '~/server/link/peer-call';
 import type { StoredItem } from '~/server/workflow/documents';
 import { passedWord } from '~/server/workflow/owners-word';
 import type { OwnersMessage } from '~/server/workflow/owners-word';
@@ -35,17 +35,11 @@ export type Peers = {
 type PeerAnswer =
   | { kind: 'answered'; key: string; path?: string; look?: LinkedRunLook; removed?: true }
   | { kind: 'refused'; reason: string }
-  | { kind: 'away'; reason: string };
+  | { kind: 'away'; reason: string; unrecognized?: true };
 
 type RemoteRun = StoredRun & { instance: NonNullable<StoredRun['instance']> };
 
 export const isRemote = (run: StoredRun): run is RemoteRun => Boolean(run.instance);
-
-export const turnedAway = (
-  { url, name }: { url: string; name: string },
-  error: RequestError,
-  work: string,
-) => (vmAt(url) ? error.message : `${name} turned it away. It may need updating to ${work}.`);
 
 const asked = async (
   peers: Peers,
@@ -69,12 +63,12 @@ const asked = async (
       ? { kind: 'refused', reason: reply.data.refused }
       : { kind: 'answered', ...reply.data };
   } catch (error) {
-    // A peer refuses a path it doesn't know the way it refuses a bad key: it predates runs.
     if (error instanceof RequestError && error.code === 'invalid-request') {
-      return {
-        kind: 'refused',
-        reason: turnedAway(run.instance, error, 'run parts of a split'),
-      };
+      const reason = turnedAway(run.instance, error, 'run parts of a split');
+
+      return isUnrecognized(error)
+        ? { kind: 'away', reason, unrecognized: true }
+        : { kind: 'refused', reason };
     }
 
     return {
@@ -159,7 +153,11 @@ export const lookRemote = async (
 
   const answer = await askRemote(peers, input.orchestrator, run, { action: 'look' });
 
-  if (answer.kind === 'away') return undefined;
+  if (answer.kind === 'away') {
+    return answer.unrecognized
+      ? { state: 'working', note: answer.reason, unrecognized: true, mark: 'unrecognized' }
+      : undefined;
+  }
 
   if (answer.kind === 'refused') {
     return { state: 'failed', note: answer.reason, mark: `refused:${answer.reason}` };
@@ -184,7 +182,11 @@ export const peersOf = ({ other, named, ask }: InstanceRoute): Peers => ({
 const stayed = (run: RemoteRun, answer: PeerAnswer) => {
   const { name } = run.instance;
 
-  if (answer.kind === 'away') return `${name} isn't answering, so ${run.title} stays there.`;
+  if (answer.kind === 'away') {
+    return answer.unrecognized
+      ? `${answer.reason} ${run.title} stays there.`
+      : `${name} isn't answering, so ${run.title} stays there.`;
+  }
 
   if (answer.kind === 'refused') return `${name} turned it away, so ${run.title} stays there.`;
 

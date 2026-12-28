@@ -12,6 +12,7 @@ import {
 import type { McpTransport, Tool } from '@earendil-works/pi-mcp';
 import type { Schema } from '@earendil-works/pi-schema';
 import { getLogger } from '@logtape/logtape';
+import { errorCode, isMissing } from '@visor/shared/fs-errors';
 import { isLoopbackHost } from '@visor/shared/network';
 import type { McpServerInfo } from '@visor/shared/tools/capabilities';
 import { MCP_SERVER_NAME } from '@visor/shared/tools/tool-catalog';
@@ -57,7 +58,7 @@ const strings = (value: Record<string, unknown> | undefined) =>
 
 const ObjectSchema = z.record(z.string(), z.unknown());
 
-const McpFileSchema = z.object({ mcpServers: ObjectSchema }).catch({ mcpServers: {} });
+const McpFileSchema = z.object({ mcpServers: ObjectSchema.default({}) });
 
 const McpEntrySchema = z.object({
   enabled: z.unknown().optional(),
@@ -169,8 +170,10 @@ export const readMcpConfig = (
 
   try {
     parsed = JSON.parse(readFileSync(join(agentDir, 'mcp.json'), 'utf8'));
-  } catch {
-    return [];
+  } catch (error) {
+    if (isMissing(error)) return [];
+
+    throw error;
   }
 
   const servers = McpFileSchema.parse(parsed).mcpServers;
@@ -269,14 +272,36 @@ type McpServersContext = {
   connections: Map<string, Connection>;
   transport: McpTransportFactory;
   disabled: readonly string[];
+  servers: McpServerConfig[];
+};
+
+const readServers = (context: McpServersContext) => {
+  try {
+    context.servers = context.options.servers();
+  } catch (error) {
+    // oxlint-disable-next-line visor/comments -- Bun's JSON errors quote the text they stopped at
+    // The error can hold a token from the file, so only its kind is logged.
+    logger.warning("Pi's mcp.json could not be read, so its last known servers stay: {reason}", {
+      reason: errorCode(error) ?? 'its contents are not valid',
+    });
+  }
+
+  return context.servers;
 };
 
 const watchConnection = (context: McpServersContext, connection: Connection, client: McpClient) => {
   client.onNotification('notifications/tools/list_changed', () => {
-    void client.listTools().then((tools) => {
-      connection.tools = tools;
-      context.options.onChange();
-    });
+    void client
+      .listTools()
+      .then((tools) => {
+        connection.tools = tools;
+        context.options.onChange();
+      })
+      .catch(() => {
+        logger.warning('MCP server {name} could not list its changed tools.', {
+          name: connection.config.name,
+        });
+      });
   });
   client.onClose(() => {
     if (context.connections.get(connection.config.name) !== connection) return;
@@ -323,8 +348,7 @@ const syncServers = async (context: McpServersContext, disabled: readonly string
   context.disabled = disabled;
 
   const wanted = new Map(
-    options
-      .servers()
+    readServers(context)
       .filter((server) => !disabled.includes(server.name))
       .map((server) => [server.name, server]),
   );
@@ -386,8 +410,9 @@ const serverExtensions = (connections: Map<string, Connection>, codemode: boolea
     ];
   });
 
-const serverInfo = ({ options, connections, disabled }: McpServersContext): McpServerInfo[] =>
-  options.servers().map((server) => {
+const serverInfo = (context: McpServersContext): McpServerInfo[] =>
+  readServers(context).map((server) => {
+    const { connections, disabled } = context;
     const connection = connections.get(server.name);
 
     return {
@@ -406,6 +431,7 @@ export const createMcpServers = (options: McpServersOptions) => {
     connections: new Map(),
     transport: options.transport ?? createTransport,
     disabled: [],
+    servers: [],
   };
 
   const { connections } = context;

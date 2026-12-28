@@ -330,6 +330,24 @@ it('reset-password makes the profile first where Visor never ran, for a server w
   expect(logs[1]).toContain('Password:   configured');
 });
 
+it('reset-password finishes a profile whose first run stopped before it had an owner', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-auth-unfinished-'));
+  const logs: string[] = [];
+
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+
+  const unfinished = await openOwnedStore({ database: join(root, PROFILE_DATABASE), create: true });
+
+  await unfinished.close();
+  await runAuthRecoveryCli(['reset-password', '--root', root], {
+    log: (message) => logs.push(message),
+    promptPassword: async () => 'first-password-on-a-server',
+    identity: async () => ({ uid: process.getuid?.() ?? 0, device: hashKey('fixture-server') }),
+  });
+
+  expect(logs[0]).toMatch(/^Owner password reset for \S+\. /);
+});
+
 it('requires confirmation or --yes for recover and clears 2FA, passkeys, and OIDC together', async () => {
   const f = await createSeededProfile();
 

@@ -62,7 +62,7 @@ export const createIntegrations = (
 
   const jiraRestView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
   const jiraView = () => (commands?.jiraReady?.() === false ? undefined : jiraRestView);
-  const readInProgress = createInProgressReader(() => jiraBoard());
+  const readInProgress = createInProgressReader();
 
   return {
     cliCapabilities,
@@ -89,7 +89,7 @@ export const createIntegrations = (
     jiraView,
     jiraReader:
       options.jiraReader ??
-      ((signal: AbortSignal) => jiraView()?.assigned(signal) ?? readInProgress(signal)),
+      ((signal, board) => jiraView()?.assigned(board, signal) ?? readInProgress(signal, board)),
     jiraTicketReader: () => (options.jiraReader ? undefined : jiraView()?.assignedIssue),
     findTicket: createTicketFinder({
       keys: async () => {

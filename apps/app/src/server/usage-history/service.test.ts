@@ -8,6 +8,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
 
+import { createAuthFixture } from '~/server/auth/auth.fixture';
 import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -15,8 +16,12 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { BoardDoc } from '~/server/workflow/documents';
+import { BoardDoc, WorkspaceDoc } from '~/server/workflow/documents';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
+import { managedCli } from '~/server/workspaces/managed-cli';
+
+import { createKeptUsageRows } from './kept-rows';
+import type { KeptUsageRows } from './kept-rows';
 
 const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 const cleanup: (() => Promise<void>)[] = [];
@@ -25,13 +30,15 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const openApp = async () => {
+const openApp = async (keptUsage?: KeptUsageRows) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-usage-history-'));
 
   const app = await openFixtureApplication({
     config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
+    managedCli: () => managedCli(join(root, 'missing-visor')),
+    ...(keptUsage ? { keptUsage } : {}),
   });
 
   cleanup.push(async () => {
@@ -40,6 +47,14 @@ const openApp = async () => {
   });
 
   return app;
+};
+
+const storedRows = async () => {
+  const { store, close } = await createAuthFixture();
+
+  cleanup.push(close);
+
+  return createKeptUsageRows(store);
 };
 
 const response = (model: string, cost: number) => ({
@@ -116,6 +131,127 @@ test("counts each chat's spend with its subagents', and keeps a removed chat's",
   expect(after.totals.cost).toBe(7);
   expect(after.places).toEqual(before.places);
   expect((await app.usageHistory.overview('7d')).totals.cost).toBe(7);
+});
+
+test('counts a chat once when its removal fails, and all it spent once it goes', async () => {
+  const app = await openApp();
+  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
+
+  await settleChat(app, fix.key);
+
+  const fixing = await conversationOf(app, fix.key);
+  const site = await mkdtemp(join(tmpdir(), 'visor-usage-site-'));
+
+  cleanup.push(() => rm(site, { recursive: true, force: true }));
+  Bun.spawnSync(['git', 'init', '-q', site]);
+
+  const spent = async () => (await app.usageHistory.provider('anthropic', '7d')).totals.cost;
+
+  await spend(app, fixing, 'claude-opus-5-5', 4);
+  await app.harness.commit(async (tx) => {
+    Object.assign(await tx.doc(WorkspaceDoc, fixing), {
+      sourceRepo: site,
+      workspace: site,
+      services: ['web'],
+    });
+  }, BACKGROUND_CONTEXT);
+
+  await expect(app.chats.remove(fix.key)).rejects.toThrow('Try again to remove it anyway.');
+  expect(await spent()).toBe(4);
+
+  await spend(app, fixing, 'claude-opus-5-5', 2);
+  await app.chats.remove(fix.key);
+
+  expect(await spent()).toBe(6);
+});
+
+test('counts a chat once when two removals of it overlap', async () => {
+  const app = await openApp(await storedRows());
+  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
+
+  await settleChat(app, fix.key);
+  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+
+  const saves = [await app.usageHistory.keep(fix.key), await app.usageHistory.keep(fix.key)];
+
+  await Promise.all(saves.map(async (save) => save?.()));
+  await app.chats.remove(fix.key);
+
+  expect((await app.usageHistory.provider('anthropic', '7d')).totals.cost).toBe(4);
+});
+
+test('counts what a chat spends while it is being removed', async () => {
+  const app = await openApp(await storedRows());
+  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
+
+  await settleChat(app, fix.key);
+
+  const fixing = await conversationOf(app, fix.key);
+
+  await spend(app, fixing, 'claude-opus-5-5', 4);
+
+  const save = await app.usageHistory.keep(fix.key);
+
+  await spend(app, fixing, 'claude-opus-5-5', 2);
+  await save?.();
+  await app.chats.remove(fix.key);
+
+  expect((await app.usageHistory.provider('anthropic', '7d')).totals.cost).toBe(6);
+});
+
+test("keeps a chat's spend on the next try when the database was busy", async () => {
+  const rows = await storedRows();
+  let busy = true;
+
+  const app = await openApp({
+    ...rows,
+    keep: async (...kept) => {
+      if (busy) throw new Error('The database is busy.');
+
+      await rows.keep(...kept);
+    },
+  });
+
+  const fix = await app.chats.createChat({ content: 'Fix the login loop.', mode: 'folder' }, OWNER);
+
+  await settleChat(app, fix.key);
+  await spend(app, await conversationOf(app, fix.key), 'claude-opus-5-5', 4);
+
+  const save = await app.usageHistory.keep(fix.key);
+
+  await expect(save?.()).rejects.toThrow();
+  busy = false;
+  await app.chats.remove(fix.key);
+
+  expect((await app.usageHistory.provider('anthropic', '7d')).totals.cost).toBe(4);
+});
+
+test("adds a ticket's spend to what it spent before it was removed and started again", async () => {
+  const kept = await storedRows();
+
+  const row = {
+    chatKey: 'PROJ-1',
+    day: '2026-12-27',
+    provider: 'anthropic',
+    model: 'claude-opus-5-5',
+    title: 'Fix the login loop.',
+    project: null,
+    cost: 4,
+    input: 100,
+    output: 50,
+    cacheRead: 850,
+    cacheWrite: 10,
+  };
+
+  await kept.keep([row], '2026-12-01');
+  await kept.keep(
+    [{ ...row, cost: 2, input: 1, output: 2, cacheRead: 3, cacheWrite: 4 }],
+    '2026-12-01',
+  );
+
+  expect(await kept.since('2026-12-01')).toEqual([
+    { ...row, cost: 6, input: 101, output: 52, cacheRead: 853, cacheWrite: 14 },
+  ]);
 });
 
 test('counts days in the time zone a linked instance asks for', async () => {

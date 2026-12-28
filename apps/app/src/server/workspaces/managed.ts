@@ -1,4 +1,4 @@
-import { access, realpath } from 'node:fs/promises';
+import { access, realpath, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { Context } from '@earendil-works/chord/context';
@@ -68,8 +68,21 @@ const exists = (path: string) =>
 
 // oxlint-disable-next-line visor/comments
 // visor keeps a worktree's managed state in its Git directory, so without one the CLI can't find or stop anything.
-const isWorktree = async (path: string) =>
-  Boolean(await gitOutput(path, ['rev-parse', '--absolute-git-dir']));
+const isWorktree = async (path: string) => {
+  const directory = await stat(path).then(
+    (info) => info.isDirectory(),
+    () => false,
+  );
+
+  if (!directory) return false;
+
+  const result = await captureGit(['rev-parse', '--absolute-git-dir'], {
+    cwd: path,
+    timeout: 5000,
+  }).catch(() => undefined);
+
+  return !result?.code || result.signal !== null;
+};
 
 const commonDir = (cwd: string) =>
   gitOutput(cwd, ['rev-parse', '--path-format=absolute', '--git-common-dir']);

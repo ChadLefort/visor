@@ -16,6 +16,7 @@ import {
 import type { FromVmPath } from '@visor/shared/link/link';
 import { listedVms, OWN_MACHINE, vmAddress, vmHere } from '@visor/shared/link/vm-address';
 
+import { PeerRefusedError } from '~/server/link/peer-call';
 import { context } from '~/server/orchestration/peer-runs.fixture';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -80,7 +81,7 @@ const world = async () => {
   const records = recordsOf(app);
   const here = listedVms([VM, NEXT]);
   const asked: Asked[] = [];
-  const state: { on: boolean; reply?: object } = { on: true };
+  const state: { on: boolean; reply?: object; fail?: Error } = { on: true };
 
   const allowed = createAllowedPlaces({
     settings: createMemorySettings({
@@ -114,6 +115,8 @@ const world = async () => {
     holds: async (vm, repository) => vm === VM && repository === REPOSITORY,
     ask: async (address, path, body, from) => {
       asked.push({ address, path, body: body as Asked['body'], hops: from?.hops ?? 0 });
+
+      if (state.fail) throw state.fail;
 
       if (state.reply) return state.reply;
 
@@ -587,4 +590,25 @@ test('a VM’s chat shows only runs and chats this machine knows it started, at 
   });
   expect(side.waiting('chat-mine', waiting('chat-forged'))).toBeUndefined();
   expect(side.instance({ url: placeOf(NEXT, MAC), name: 'Mac' })).toBeUndefined();
+});
+
+test("a VM hears that an instance is away while it doesn't recognize this one, and a refusal once it says no", async () => {
+  const { state, call } = await world();
+
+  await call(LINK_RUN_PATH, run());
+  await call(LINK_RUN_EXEC_PATH, exec());
+
+  const look = async () => [
+    await call(LINK_RUN_PATH, { action: 'look', origin: 'chat-mine', run: 'line-1' }),
+    await call(LINK_RUN_EXEC_PATH, { action: 'look', origin: 'chat-mine', exec: 'exec-1' }),
+  ];
+
+  state.fail = new PeerRefusedError('unrecognized', "Mac doesn't recognize this instance.");
+  expect(await look()).toEqual([
+    { away: "Mac doesn't recognize this instance." },
+    { away: "Mac doesn't recognize this instance." },
+  ]);
+
+  state.fail = new PeerRefusedError('refused', 'No.');
+  expect(await look()).toEqual([{ answer: { refused: 'No.' } }, { answer: { refused: 'No.' } }]);
 });

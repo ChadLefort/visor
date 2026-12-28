@@ -88,6 +88,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const retired: string[] = [];
   const linked: unknown[] = [];
   const own = new Set<string>();
+  const ownHolds: Promise<void>[] = [];
   const usedHere: string[] = [];
   const kept: string[] = [];
   const left: string[] = [];
@@ -150,7 +151,11 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       vmsChanged: () => {},
       projects: async () => [{ path: PROJECT }],
       planningText: async ({ id }) => `About ${id}`,
-      ownKeys: async () => own,
+      ownKeys: async () => {
+        await ownHolds.shift();
+
+        return own;
+      },
       owner: {
         claudeModels: async () => CLAUDE_MODELS,
         settings,
@@ -320,6 +325,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     startByHand,
     linked,
     own,
+    ownHolds,
     usedHere,
     kept,
     left,
@@ -876,6 +882,64 @@ it('keeps a follow-up its VM can’t take yet, says so for each, and sends them 
   await eventually(() => followed(sent).at(-1) === 'Then two');
   expect(followed(sent).slice(-2)).toEqual(['Then one', 'Then two']);
   expect(await visors.linked.readTurn(KEY, second.mark)).toMatchObject({ mark: second.mark });
+});
+
+it('keeps a follow-up that arrives while an earlier one is being noted as not delivered', async () => {
+  let status = 503;
+  let answering = () => {};
+
+  const { visors, sent, noted, hangUp, pauses, ownHolds } = await followedWhile(() => {
+    answering();
+
+    return status;
+  }, ['one']);
+
+  await noted();
+
+  const reading = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
+
+  answering = () => {
+    answering = () => {};
+    ownHolds.push(reading.promise);
+    held.resolve();
+  };
+
+  await visors.linked.send(followUp('two'));
+  await held.promise;
+  await eventually(() => !ownHolds.length);
+  await visors.linked.send(followUp('three'));
+  reading.resolve();
+  await noted();
+
+  status = 200;
+  await hangUp();
+  (await eventually(() => pauses.shift())).end();
+  await eventually(() => followed(sent).at(-1) === 'Then three');
+  expect(followed(sent).slice(-3)).toEqual(['Then one', 'Then two', 'Then three']);
+});
+
+it('looks up no more chats once Visor quits, though a follow-up fails right then', async () => {
+  const quit = Promise.withResolvers<void>();
+  let answering = () => {};
+
+  const { visors, noted, ownHolds } = await followedWhile(() => {
+    answering();
+
+    return 503;
+  }, ['one']);
+
+  await noted();
+
+  answering = () => {
+    answering = () => {};
+    quit.resolve(visors.close());
+    ownHolds.push(Promise.resolve());
+  };
+
+  await visors.linked.send(followUp('two'));
+  await quit.promise;
+  expect(ownHolds).toHaveLength(1);
 });
 
 it('never starts a chat that was removed while its VM was being made', async () => {

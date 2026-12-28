@@ -134,51 +134,59 @@ export const piPackages = (agentDir = piAgentDir()) => {
   }
 };
 
-const loaded = new Map<string, { packages?: string; providers: Promise<Provider[]> }>();
+type Loading = { packages?: string; providers: Promise<Provider[] | undefined> };
+
+const loaded = new Map<string, Loading>();
 
 const LATE = Symbol('late');
 
-const loadInTime = async (agentDir: string) => {
-  const providers = await within<Provider[] | undefined | typeof LATE>(
-    load(agentDir).catch((error: unknown) => {
+const startLoading = (agentDir: string, packages: string | undefined) => {
+  const loading: Loading = {
+    packages,
+    providers: load(agentDir).catch((error: unknown) => {
       logger.warn("Pi package providers couldn't load: {error}", { error });
+
+      if (loaded.get(agentDir) === loading) loaded.delete(agentDir);
 
       return undefined;
     }),
+  };
+
+  loaded.set(agentDir, loading);
+
+  return loading;
+};
+
+const loadPackageProviders = async (agentDir: string, onLate?: () => void) => {
+  const packages = piPackages(agentDir);
+  const kept = loaded.get(agentDir);
+
+  const loading =
+    kept && (packages === undefined || kept.packages === packages)
+      ? kept
+      : startLoading(agentDir, packages);
+
+  const providers = await within<Provider[] | undefined | typeof LATE>(
+    loading.providers,
     LOAD_TIMEOUT_MS,
     LATE,
   );
 
-  if (providers === LATE) {
-    logger.warn('Pi package providers are still loading, so none are offered yet.');
-  }
+  if (providers !== LATE) return providers ?? [];
 
-  if (!Array.isArray(providers)) {
-    loaded.delete(agentDir);
+  logger.warn('Pi package providers are still loading, so none are offered yet.');
 
-    return [];
-  }
+  void loading.providers.then((late) => {
+    if (late?.length && loaded.get(agentDir) === loading) onLate?.();
+  });
 
-  return providers;
+  return [];
 };
 
-const loadPackageProviders = (agentDir: string) => {
-  const packages = piPackages(agentDir);
-  const kept = loaded.get(agentDir);
-
-  if (kept && kept.packages === packages) return kept.providers;
-
-  const providers = loadInTime(agentDir);
-
-  loaded.set(agentDir, { packages, providers });
-
-  return providers;
-};
-
-export const loadProviders = async (agentDir = piAgentDir()) => {
+export const loadProviders = async (agentDir = piAgentDir(), onLate?: () => void) => {
   const [bundled, packaged] = await Promise.all([
     bundledProviders(),
-    loadPackageProviders(agentDir),
+    loadPackageProviders(agentDir, onLate),
   ]);
 
   return [...bundled, ...packaged];

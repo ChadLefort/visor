@@ -127,3 +127,76 @@ test('undo refuses once the branch has moved on since', async () => {
     reason: 'changed',
   });
 });
+
+test("a created branch's undo refuses while the branch is checked out", async () => {
+  const { root, path } = await makeRepo();
+  const panel = gitPanel(join(root, 'passes'));
+  const directory = { folder: path };
+  const tip = gitAt(path, 'rev-parse', 'HEAD');
+
+  await panel.git.action(directory, {
+    action: { kind: 'branch-create', name: 'later', at: 'HEAD' },
+    override: false,
+  });
+  gitAt(path, 'switch', '-q', 'later');
+
+  const [entry] = (await panel.git.undoList(directory)).entries;
+
+  expect(await panel.git.undo(directory, { id: entry.id, override: false })).toMatchObject({
+    outcome: 'refused',
+    reason: 'changed',
+    message: 'later is checked out here. Check out another branch first.',
+  });
+  expect(gitAt(path, 'rev-parse', 'later')).toBe(tip);
+});
+
+test("a restored branch's undo refuses while the branch is checked out", async () => {
+  const { root, path } = await makeRepo();
+  const panel = gitPanel(join(root, 'passes'));
+  const directory = { folder: path };
+  const tip = gitAt(path, 'rev-parse', 'HEAD');
+
+  gitAt(path, 'branch', 'spike');
+  await panel.git.action(directory, {
+    action: { kind: 'branch-delete', name: 'spike' },
+    override: false,
+  });
+
+  const [deleted] = (await panel.git.undoList(directory)).entries;
+
+  await panel.git.undo(directory, { id: deleted.id, override: false });
+  gitAt(path, 'switch', '-q', 'spike');
+
+  const [restored] = (await panel.git.undoList(directory)).entries;
+
+  expect(await panel.git.undo(directory, { id: restored.id, override: false })).toMatchObject({
+    outcome: 'refused',
+    reason: 'changed',
+    message: 'spike is checked out here. Check out another branch first.',
+  });
+  expect(gitAt(path, 'rev-parse', 'spike')).toBe(tip);
+});
+
+test("a repository's first commit can be undone, and its changes stay staged", async () => {
+  const { root, path } = await makeRepo();
+  const panel = gitPanel(join(root, 'passes'));
+  const directory = { folder: path };
+
+  gitAt(path, 'switch', '-q', '--orphan', 'fresh');
+  await Bun.write(join(path, 'new.txt'), 'new\n');
+  gitAt(path, 'add', 'new.txt');
+  expect(
+    await panel.git.action(directory, {
+      action: { kind: 'commit', message: 'First' },
+      override: false,
+    }),
+  ).toMatchObject({ outcome: 'done' });
+
+  const [entry] = (await panel.git.undoList(directory)).entries;
+
+  expect(await panel.git.undo(directory, { id: entry.id, override: false })).toMatchObject({
+    outcome: 'done',
+  });
+  expect(gitAt(path, 'branch', '--list', 'fresh')).toBe('');
+  expect(gitAt(path, 'ls-files')).toBe('new.txt');
+});

@@ -148,7 +148,7 @@ const createParts = (options: SharingServiceOptions) => {
     groupAuthority: options.groupAuthority,
     checkName: createNameCheck(mdns, () => listener.current()?.address),
     start: async (saved: Prefs, at?: string) =>
-      listener.share(await listener.optionsFor(networkHostname(await shortName(saved)), at)),
+      listener.shareAs(networkHostname(await shortName(saved)), at),
   };
 };
 
@@ -206,7 +206,9 @@ const viewOf = async (parts: Parts): Promise<SharingView> => {
 
   return {
     available: parts.available,
-    enabled: status.state !== 'off' && status.state !== 'closed',
+    enabled:
+      (status.state !== 'off' && status.state !== 'closed') ||
+      (saved.enabled === true && problem !== undefined),
     state: status.state,
     ...(url ? { url } : {}),
     name,
@@ -349,6 +351,13 @@ const keepSharing = async (parts: Parts, saved: Prefs, current: SharingOptions) 
   } else if (parts.listener.status().state === 'failed') {
     logger.info('LAN sharing stopped; sharing again.');
     await parts.start(saved, current.address).catch(warn('Sharing again'));
+  } else if (
+    !current.certificateFile &&
+    current.hostname &&
+    (await parts.certificates.renewalDue(current.hostname))
+  ) {
+    logger.info("Visor's certificate expires soon; sharing again with a new one.");
+    await parts.listener.restart().catch(warn('Sharing with a new certificate'));
   }
 };
 
@@ -357,6 +366,9 @@ const sync = async (parts: Parts) => {
   const current = parts.listener.current();
 
   if (saved.enabled === true && current) await keepSharing(parts, saved, current);
+  else if (saved.enabled === true && parts.listener.problem()) {
+    await parts.start(saved).catch(warn('Sharing again'));
+  }
 
   const advert = await advertFor(parts, saved);
 
@@ -476,7 +488,7 @@ const createSettings = (options: SharingServiceOptions, parts: Parts) => {
 
         if (enabled) await syncAfter(parts, parts.start(saved));
         else {
-          await syncAfter(parts, Promise.resolve(listener.unshare()));
+          await syncAfter(parts, listener.unshare());
           await mac.untrust(saved);
         }
 
@@ -609,19 +621,18 @@ export const createSharingService = (options: SharingServiceOptions) => {
     ...createSettings(options, parts),
     fromControl: (requested: Partial<SharingOptions>, launch: boolean) =>
       serial(() => syncAfter(parts, fromControl(parts, requested, launch))),
+    unshare: () => serial(() => syncAfter(parts, listener.unshare())),
     resume: () =>
       serial(async () => {
         const saved = await prefs.read();
 
         if (saved.enabled === true && !listener.current()) {
-          await parts.start(saved).catch(warn('Sharing again at start'));
-        }
+          await syncAfter(parts, parts.start(saved)).catch(warn('Sharing again at start'));
+        } else await sync(parts).catch(warn('Checking what is advertised'));
 
-        await sync(parts).catch(warn('Checking what is advertised'));
-        watch ??= setInterval(
-          () => void serial(() => sync(parts)).catch(warn('Checking what is advertised')),
-          WATCH_MS,
-        );
+        const check = () => serial(() => sync(parts)).catch(warn('Checking what is advertised'));
+
+        watch ??= setInterval(check as () => void, WATCH_MS);
         watch.unref?.();
       }),
     ...createIssuing(parts),

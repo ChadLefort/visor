@@ -39,12 +39,6 @@ it('posts alerts and Live Activities to the APNs relay, and classifies Apple res
   response = () => Response.json({ status: 400, reason: 'BadDeviceToken' });
   expect(await sender.send(alert)).toBe('gone');
 
-  response = () => Response.json({ status: 429, reason: 'TooManyRequests' });
-  expect(await sender.send(alert)).toBe('failed');
-
-  response = () => Response.json({ error: 'Too many pushes.' }, { status: 429 });
-  expect(await sender.send(alert)).toBe('failed');
-
   response = () => Response.json({ error: 'No credential.' }, { status: 401 });
   expect(await sender.send(alert)).toBe('refused');
 
@@ -72,10 +66,31 @@ it('posts alerts and Live Activities to the APNs relay, and classifies Apple res
   expect(sent.at(-1)?.body).toEqual(liveActivity);
 });
 
-it('returns failed when the APNs relay cannot be reached', async () => {
-  const sender = createApnsRelaySender('https://visor-push.example.com', (async () => {
-    throw new Error('network down');
-  }) as unknown as typeof fetch);
+it('tells a push that never got through from one that was refused', async () => {
+  const answering = (answer: () => Response) =>
+    createApnsRelaySender('https://visor-push.example.com', (async () =>
+      answer()) as unknown as typeof fetch).send(alert);
 
-  expect(await sender.send(alert)).toBe('failed');
+  expect(
+    await answering(() => {
+      throw new Error('network down');
+    }),
+  ).toBe('unreachable');
+  expect(await answering(() => new Response(null, { status: 502 }))).toBe('unreachable');
+  expect(await answering(() => Response.json({ status: 503, reason: 'Shutdown' }))).toBe(
+    'unreachable',
+  );
+
+  for (const later of [
+    Response.json({ error: 'Too many pushes.' }, { status: 429 }),
+    Response.json({ status: 429, reason: 'TooManyRequests' }),
+    Response.json({ status: 403, reason: 'ExpiredProviderToken' }),
+    Response.json({ status: 403, reason: 'InvalidProviderToken' }),
+  ]) {
+    expect(await answering(() => later)).toBe('unreachable');
+  }
+
+  expect(await answering(() => Response.json({ status: 403, reason: 'TopicDisallowed' }))).toBe(
+    'failed',
+  );
 });

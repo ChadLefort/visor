@@ -957,6 +957,16 @@ const busyChat = async (prefix: string) => {
   };
 };
 
+test('continuing a chat as a chat is refused without stopping what it runs', async () => {
+  const { app, chat, finishTool } = await busyChat('visor-already-chat-');
+
+  await expect(app.conversations.continueAsChat(chat.key)).rejects.toThrow('already a chat');
+  expect((await app.conversations.snapshot(chat.key)).tools).not.toEqual([]);
+
+  await finishTool();
+  await settle(app, chat.key);
+});
+
 describe('messages sent while the agent works', () => {
   test('one waits as pending and goes in at the next tool boundary', async () => {
     const { app, chat, seen, finishTool } = await busyChat('visor-pending-');

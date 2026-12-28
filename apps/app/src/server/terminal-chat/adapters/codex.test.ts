@@ -335,6 +335,35 @@ describe('codexAdapter.discover', () => {
     }
   });
 
+  test('finds the latest sessions of a day with many, in the only folder there is', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-'));
+    const dayDir = join(home, '.codex', 'sessions', '2026', '11', '26');
+    const ids = Array.from({ length: 80 }, (_, index) => `cx-${index + 10}`);
+
+    try {
+      await mkdir(dayDir, { recursive: true });
+
+      await Promise.all(
+        ids.map(async (id, index) => {
+          const path = join(dayDir, `rollout-2026-11-26-${id}.jsonl`);
+          const written = Date.UTC(2026, 10, 26, 8, index) / 1000;
+
+          await writeFile(
+            path,
+            jsonl({ type: 'session_meta', payload: { id, cwd: '/work/visor' } }),
+          );
+          await utimes(path, written, written);
+        }),
+      );
+
+      const found = await codexAdapter.discover('/work/visor', { HOME: home });
+
+      expect(found.map((candidate) => candidate.id)).toEqual(ids.slice(-25).toReversed());
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('names a session after its first message, however long the instructions before it are', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-codex-'));
 

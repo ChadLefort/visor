@@ -10,7 +10,6 @@ import { SERVER_API_LEVEL } from '@visor/shared/auth/auth';
 import { MERMAID_SCRIPT_PATH } from '@visor/shared/chats/artifacts';
 import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
-import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import { LINK_SYNC_PATH, LINKED_SIGN_IN_PATH } from '@visor/shared/link/link';
 import { applyPatch, PATCH_GROWTH_HEADERS } from '@visor/shared/streams/snapshot-patch';
 import { SSE_PING_MS } from '@visor/shared/streams/transport';
@@ -20,6 +19,7 @@ import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { createInProgressReader, JiraDoc } from '~/server/jira/jira';
+import type { JiraReader } from '~/server/jira/jira';
 import { JiraSourceLinkDoc, rememberJiraSource } from '~/server/jira/source-links';
 import { openApplication } from '~/server/runtime/application';
 import {
@@ -74,7 +74,7 @@ const start = async ({
   integrationCommands,
 }: {
   env?: NodeJS.ProcessEnv;
-  jiraReader?: (signal: AbortSignal) => Promise<CreateTicket[]>;
+  jiraReader?: JiraReader;
   integrationCommands?: Parameters<typeof openApplication>[0]['integrationCommands'];
 } = {}) => {
   const repository = await mkdtemp(join(tmpdir(), 'visor-jira-repo-'));
@@ -599,7 +599,7 @@ const assignedRefreshAndStartTests = () => {
     );
 
     const { request, login } = await start({
-      jiraReader: mock(createInProgressReader(async () => DEFAULT_JIRA_BOARD, jira)),
+      jiraReader: mock(createInProgressReader(jira)),
     });
 
     const { cookie } = await login();

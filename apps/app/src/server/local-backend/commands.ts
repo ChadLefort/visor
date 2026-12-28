@@ -16,6 +16,7 @@ import { backendDaemonPath, defaultBackendResources, parseBackendArguments } fro
 import { BackendCliError } from './cli-error';
 import { connectBackend } from './control';
 import type { BackendClient } from './control';
+import { existingRoot } from './control-files';
 import { bundledKeeper, ensureBackend, spawnDaemon } from './launch';
 import { launchBackend } from './launch-command';
 import { createLoginAgent, daemonLaunch, userSystemctl } from './login-agent';
@@ -181,17 +182,22 @@ const openBackendClient = async (
   parsed: ParsedBackendCommand,
   root: string,
   resourcesPath: string,
-) =>
-  parsed.command === 'start'
-    ? ensureBackend(
-        {
-          root,
-          resourcesPath,
-          daemonPath: await backendDaemonPath(resourcesPath),
-        },
-        { spawn: spawnDaemon(await bundledKeeper()) },
-      )
-    : connectBackend({ root });
+) => {
+  if (parsed.command === 'start') {
+    return ensureBackend(
+      {
+        root,
+        resourcesPath,
+        daemonPath: await backendDaemonPath(resourcesPath),
+      },
+      { spawn: spawnDaemon(await bundledKeeper()) },
+    );
+  }
+
+  const existing = await existingRoot(root);
+
+  return existing ? connectBackend({ root: existing }) : undefined;
+};
 
 const shareFromCli = async (
   client: BackendClient,

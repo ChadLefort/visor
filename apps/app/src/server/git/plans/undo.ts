@@ -25,6 +25,18 @@ export const runUndo = async (context: PlanContext, entry: UndoEntry): Promise<G
   const tagged = tag(`undo:${entry.id}`, `Undo: ${entry.summary}`);
   const here = status.branch ? `refs/heads/${status.branch}` : 'HEAD';
 
+  if (
+    status.branch &&
+    entry.kind !== 'commit' &&
+    entry.moves.some(({ ref, before }) => ref === here && !before)
+  ) {
+    return {
+      outcome: 'refused',
+      reason: 'changed',
+      message: `${status.branch} is checked out here. Check out another branch first.`,
+    };
+  }
+
   for (const { ref, before, after } of entry.moves) {
     const result =
       ref === here && before

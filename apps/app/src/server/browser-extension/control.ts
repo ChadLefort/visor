@@ -12,6 +12,7 @@ import type {
   ExtensionControlOutput,
   ExtensionControlTab,
 } from '@visor/shared/browser/browser-extension-control';
+import { RequestError } from '@visor/shared/responses';
 
 type Pending = {
   id: string;
@@ -62,6 +63,9 @@ const failure = (pending?: Pick<Pending, 'dispatched'>): ExtensionControlOutput 
   code: pending?.dispatched ? 'uncertain' : 'refused',
 });
 
+const unanswered = (error: unknown) =>
+  error instanceof RequestError && error.code === 'unavailable' && ('unanswered' as const);
+
 export const createExtensionControl = ({
   onChange,
 }: { onChange?: (origin: string, key: string) => void } = {}) => {
@@ -78,22 +82,28 @@ export const createExtensionControl = ({
   const live = (grant: Grant) =>
     !closed && grants.get(grant.id) === grant && grant.expiresAt > Date.now();
 
-  const valid = async (grant: Grant) => {
-    let allowed: boolean;
+  const check = async (grant: Grant): Promise<'allowed' | 'denied' | 'unanswered'> => {
+    const answer = live(grant) && (await grant.authorized().catch(unanswered));
 
-    try {
-      allowed = live(grant) && (await grant.authorized());
-    } catch {
-      allowed = false;
-    }
-
-    if (!allowed || !live(grant)) {
+    if (!answer || !live(grant)) {
       remove(grant);
 
-      return false;
+      return 'denied';
     }
 
-    return true;
+    return answer === true ? 'allowed' : answer;
+  };
+
+  const valid = async (grant: Grant) => (await check(grant)) === 'allowed';
+
+  const renewed = async (grant: Grant) => {
+    const answer = await check(grant);
+
+    if (answer === 'denied') throw unavailable();
+
+    if (answer === 'allowed') grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
+
+    return answer === 'allowed';
   };
 
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -171,18 +181,14 @@ export const createExtensionControl = ({
     ) => {
       const grant = owned(id, pairingId);
 
-      if (!(await valid(grant))) throw unavailable();
-
-      grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
+      if (!(await renewed(grant))) return { expiresAt: grant.expiresAt, command: null };
 
       if (!renew && held && !grant.pending) {
         const asking = await hold(grant, held);
 
-        if (!asking) return { expiresAt: grant.expiresAt, command: null };
-
-        if (!(await valid(grant))) throw unavailable();
-
-        grant.expiresAt = Date.now() + CONTROL_LEASE_MS;
+        if (!asking || !(await renewed(grant))) {
+          return { expiresAt: grant.expiresAt, command: null };
+        }
       }
 
       const pending = grant.pending;
@@ -218,7 +224,7 @@ export const createExtensionControl = ({
         !pending ||
         !pending.dispatched ||
         pending.id !== result.id ||
-        !(await valid(grant)) ||
+        (await check(grant)) === 'denied' ||
         grant.pending !== pending ||
         pending.expiresAt <= Date.now()
       ) {

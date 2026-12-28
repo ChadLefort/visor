@@ -1038,6 +1038,12 @@ const continueAsChat = async (
   leave: (tx: Tx) => Promise<void>,
 ) => {
   const conversation = await conversationFor(options, key);
+  const current = await options.harness().snapshot(ItemDoc, conversation.id, options.context);
+
+  if (current?.item && isChat(current.item)) {
+    throw new RequestError('stale', 'This is already a chat.');
+  }
+
   const chatWorkspace = await options.chatWorkspace();
   const workflowOf = await options.workflows();
 

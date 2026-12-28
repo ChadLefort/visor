@@ -46,7 +46,7 @@ import type { LinkMember } from '@visor/shared/link/link';
 import { dayOf, dayStart } from '@visor/shared/needs-you/needs-you-calendar';
 import { RequestError } from '@visor/shared/responses';
 
-import { createPromiseCache } from '~/server/cache/promises';
+import { createPromiseCache, within } from '~/server/cache/promises';
 import { clip } from '~/server/chats/text';
 import type { SecretRows } from '~/server/database/secret-rows';
 import { createAnswerCache } from '~/server/needs/answers';
@@ -181,6 +181,7 @@ export type FrameDependencies = {
 const MINUTE = 60_000;
 
 const ALBUM_REFRESH_MS = 15 * MINUTE;
+const WEATHER_WAIT_MS = 2000;
 const NO_HOME: FrameHome = { connected: false, areas: [], entities: [] };
 const NO_HOME_ASSISTANT = 'Connect Home Assistant in Connectors first.';
 // A fixed time, so an idle reading doesn't look like a change.
@@ -294,7 +295,11 @@ const todaySource = (parts: Parts): FrameSources['today'] => ({
   read: async () => {
     const [dashboard, weather] = await Promise.all([
       todayDashboard(parts.dependencies, parts.now()),
-      parts.dependencies.weather().catch(() => null),
+      within(
+        parts.dependencies.weather().catch(() => null),
+        WEATHER_WAIT_MS,
+        null,
+      ),
     ]);
 
     const linked = parts.linked.latest();

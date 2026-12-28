@@ -119,6 +119,8 @@ const chromeState = () => ({
   socketRedirect: '',
   oversizedMetadata: false,
   parked: 0,
+  secondUrl: '',
+  secondSocket: '',
   malformed: false,
   oversized: false,
   silent: false,
@@ -224,6 +226,17 @@ const metadataResponse = (state: ChromeState, request: Request, port: number | u
       url: state.url,
       webSocketDebuggerUrl: state.websocketUrl || `ws://127.0.0.1:${port}/devtools/page/page1`,
     },
+    ...(state.secondUrl
+      ? [
+          {
+            id: 'page2',
+            type: 'page',
+            url: state.secondUrl,
+            webSocketDebuggerUrl:
+              state.secondSocket || `ws://127.0.0.1:${port}/devtools/page/page2`,
+          },
+        ]
+      : []),
   ]);
 };
 
@@ -1340,6 +1353,47 @@ const clearFailureTests = () => {
 
     await expect(failure).rejects.toThrow('longer than 8192 characters');
     await expect(failure).rejects.not.toThrow('aaaa');
+  });
+
+  it('keeps the other pages working beside one whose address is too long to read', async () => {
+    const { state, tools } = fakeChrome();
+
+    state.secondUrl = `${origin}/${'a'.repeat(9000)}`;
+
+    expect(parsed(await invoke(tools, 'screen', { action: 'list' }))).toEqual([
+      { screen: 'page:page1', kind: 'page', url: `${origin}/login` },
+    ]);
+    expect(
+      textOf(await invoke(tools, 'screen', { action: 'snapshot', screen: 'page1' })),
+    ).toContain('Email');
+
+    for (const screen of ['page2', undefined]) {
+      await expect(invoke(tools, 'screen', { action: 'snapshot', screen })).rejects.toThrow(
+        'longer than 8192 characters',
+      );
+    }
+  });
+
+  it('leaves out a page it may not open, however long its address', async () => {
+    const { config, state, tools } = fakeChrome();
+    const sandboxed = browserTools({ ...config, sandboxed: true });
+    const long = 'a'.repeat(9000);
+
+    const refused = [
+      { on: tools, url: `data:text/html,${long}`, socket: '' },
+      { on: sandboxed, url: `file:///tmp/${long}`, socket: '' },
+      { on: tools, url: `${origin}/${long}`, socket: 'ws://remote.invalid/socket' },
+    ];
+
+    for (const { on, url, socket } of refused) {
+      state.secondUrl = url;
+      state.secondSocket = socket;
+
+      expect(textOf(await invoke(on, 'screen', { action: 'snapshot' }))).toContain('Email');
+      await expect(invoke(on, 'screen', { action: 'snapshot', screen: 'page2' })).rejects.toThrow(
+        'Browser page not found',
+      );
+    }
   });
 
   it('gives a screenshot longer than other commands while Chrome draws the page', async () => {

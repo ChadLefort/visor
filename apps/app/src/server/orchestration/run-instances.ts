@@ -7,6 +7,7 @@ import { NO_ORIGIN } from '@visor/shared/workflow/orchestration';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
+import { isUnrecognized } from '~/server/link/peer-call';
 
 import { withVerdicts } from './instance-verdicts';
 import { LinkedRepositoryReplySchema } from './linked-runs';
@@ -21,7 +22,7 @@ export const askInstance = async (
   ask: AskRepository,
   member: Member,
   repository: string,
-): Promise<InstanceAnswer> => {
+): Promise<InstanceAnswer & { unrecognized?: true }> => {
   const base = { url: member.url, name: member.name, canClone: false };
 
   try {
@@ -36,6 +37,10 @@ export const askInstance = async (
       canClone: reply.data.canClone,
     };
   } catch (error) {
+    if (isUnrecognized(error)) {
+      return { ...base, online: false, repository: 'unknown', unrecognized: true };
+    }
+
     const refused = error instanceof RequestError && error.code === 'invalid-request';
 
     return { ...base, online: refused, repository: 'unknown' };

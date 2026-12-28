@@ -1,5 +1,6 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { int, obj, opt, str } from '@earendil-works/pi-schema';
+import { BoundedBodyError, readBounded } from '@visor/shared/bounded-body';
 import type { WebFetchProvider, WebSearchProvider } from '@visor/shared/settings/settings';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import { webUrl } from '@visor/shared/wire';
@@ -291,9 +292,13 @@ const direct = async (client: WebClient, url: string, signal?: AbortSignal) => {
     );
   }
 
-  const bytes = await response.arrayBuffer();
-
-  if (bytes.byteLength > MAX_BODY_BYTES) throw new Error('The page is larger than 5 MB.');
+  const bytes = await readBounded(response.body, { limit: MAX_BODY_BYTES }).catch(
+    (error: unknown) => {
+      throw error instanceof BoundedBodyError && error.reason === 'too-large'
+        ? new Error('The page is larger than 5 MB.', { cause: error })
+        : error;
+    },
+  );
 
   const body = new TextDecoder().decode(bytes);
 

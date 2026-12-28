@@ -5,6 +5,7 @@ import {
   CONTROL_LEASE_MS,
   CONTROL_POLL_MS,
 } from '@visor/shared/browser/browser-extension-control';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createExtensionControl } from './control';
@@ -27,11 +28,22 @@ const advance = (ms: number) => {
 
 const fixture = async () => {
   let active = true;
+  let failure: Error | undefined;
 
   setSystemTime(start);
 
   const broker = createExtensionControl();
-  const grant = await broker.grant({ pairingId, origin, key, authorized: async () => active });
+
+  const grant = await broker.grant({
+    pairingId,
+    origin,
+    key,
+    authorized: async () => {
+      if (failure) throw failure;
+
+      return active;
+    },
+  });
 
   return {
     broker,
@@ -39,6 +51,14 @@ const fixture = async () => {
     expire: () => advance(CONTROL_LEASE_MS),
     revoke: () => {
       active = false;
+    },
+    setAway: (value: boolean) => {
+      failure = value
+        ? new RequestError('unavailable', 'The linked Visor is not answering.')
+        : undefined;
+    },
+    fail: (error: Error) => {
+      failure = error;
     },
   };
 };
@@ -247,6 +267,65 @@ test.each(['expiry', 'revoke', 'authority', 'close'] as const)(
     }
   },
 );
+
+test('a grant outlives a linked Visor that briefly stops answering, without sending or renewing', async () => {
+  const f = await fixture();
+  const { grantId } = f.grant;
+
+  try {
+    const result = f.broker.execute(origin, key, grantId, click);
+
+    await queued();
+    f.setAway(true);
+    advance(50);
+
+    const unanswered = { expiresAt: f.grant.expiresAt, command: null };
+
+    expect(await f.broker.poll(pairingId, grantId)).toEqual(unanswered);
+    expect(await f.broker.poll(pairingId, grantId, { renew: true })).toEqual(unanswered);
+    expect(await f.broker.list(origin, key)).toEqual({ grants: [] });
+    await expect(f.broker.execute(origin, key, grantId, click)).rejects.toThrow();
+
+    f.setAway(false);
+
+    const { command, expiresAt } = await f.broker.poll(pairingId, grantId);
+
+    expect(expiresAt).toBe(start + 50 + CONTROL_LEASE_MS);
+
+    if (!command) throw new Error('No command dispatched');
+
+    f.setAway(true);
+    expect(await f.broker.result(pairingId, { grantId, id: command.id, output })).toEqual({
+      acknowledged: true,
+    });
+    expect(await result).toEqual({ type: 'error', code: 'uncertain' });
+
+    f.setAway(false);
+    expect(await f.broker.list(origin, key)).toEqual({ grants: [{ grantId }] });
+
+    f.setAway(true);
+    await expect(f.broker.execute(origin, key, grantId, click)).rejects.toThrow('unavailable');
+    advance(CONTROL_LEASE_MS);
+    await expect(f.broker.poll(pairingId, grantId)).rejects.toThrow();
+    f.setAway(false);
+    await expect(f.broker.poll(pairingId, grantId)).rejects.toThrow();
+  } finally {
+    f.broker.close();
+  }
+});
+
+test('a check that fails for anything but a linked Visor not answering ends the grant', async () => {
+  const f = await fixture();
+
+  try {
+    f.fail(new RequestError('invalid-request', 'Choose a currently linked instance.'));
+    await expect(f.broker.poll(pairingId, f.grant.grantId)).rejects.toThrow('unavailable');
+    f.setAway(false);
+    await expect(f.broker.poll(pairingId, f.grant.grantId)).rejects.toThrow('unavailable');
+  } finally {
+    f.broker.close();
+  }
+});
 
 test('timeout never redelivers a dispatched mutation and late results fail closed', async () => {
   const f = await fixture();

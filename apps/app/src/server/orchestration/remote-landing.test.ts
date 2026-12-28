@@ -125,6 +125,33 @@ test('a branch too large to take fails the hand-back; one slow to come keeps try
   });
 });
 
+test("a branch Git can't write here for now keeps trying, and lands once it can", async () => {
+  const { run, home, head, temp } = await repositories();
+  const lock = join(home, '.git/refs/heads/PROJ-1-api-linked.lock');
+
+  const fetchBundle = async (_url: string, request: LinkedRunBundleRequest, dest: string) => {
+    const full = Boolean(request.full);
+
+    await Bun.write(
+      dest,
+      await (await bundleReply(run, 'refs/heads/PROJ-1-api', full, temp)).arrayBuffer(),
+    );
+
+    return true;
+  };
+
+  const pass = () => landRemote(landing(home, temp, fetchBundle), INPUT, look(head));
+
+  await Bun.write(lock, '');
+  expect(await pass()).toMatchObject({
+    state: 'working',
+    note: expect.stringContaining('Visor keeps trying'),
+  });
+
+  await rm(lock);
+  expect(await pass()).toMatchObject({ branch: 'PROJ-1-api-linked', landed: head });
+});
+
 test("a run that is moving isn't landed on each look: the move brings its branch once", async () => {
   const { home, head, temp } = await repositories();
 

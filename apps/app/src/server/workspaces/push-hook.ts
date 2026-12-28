@@ -71,7 +71,7 @@ if [ "$name" = pre-push ] && ! owner_push; then
   done || exit 1
 fi
 
-own=$(git config --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
+own=$(git config --type=path --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
 [ -n "$own" ] || own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
 [ "$(cd "$own" 2>/dev/null && pwd -P)" != "$here" ] && [ -x "$own/$name" ] || exit 0
 

@@ -2,7 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { rexFixture } from '~/server/rex/bridge.fixture';
-import { encodePathSegment } from '~/server/terminal-chat/normalize';
+import { encodeClaudeDirectory } from '~/server/terminal-chat/adapters/claude-files';
 
 const SESSION_ID = '5f1c0b6e-7a2d-4c39-9e41-0d8a6b3f2c19';
 
@@ -39,7 +39,7 @@ const transcript = (cwd: string) =>
 export const startDemoRex = async (home: string) => {
   const rex = await rexFixture();
   const cwd = join(home, 'test-chamber');
-  const projects = join(home, '.claude/projects', encodePathSegment(cwd));
+  const projects = join(home, '.claude/projects', encodeClaudeDirectory(cwd));
 
   await mkdir(cwd, { recursive: true });
   await mkdir(projects, { recursive: true });

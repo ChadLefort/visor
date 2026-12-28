@@ -883,7 +883,7 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
   return programRefusal({ ...command, words: command.words.slice(assignments.length) });
 };
 
-const writesFile = (target: string) =>
+export const writesOutsideTemporary = (target: string) =>
   target !== '/dev/null' &&
   !(
     !expands(target) &&
@@ -951,7 +951,7 @@ export const readOnlyRefusal = (script: string) => {
     const assignments = command.words.findIndex((word) => !ASSIGNMENT.test(word));
     const words = command.words.slice(assignments === -1 ? command.words.length : assignments);
 
-    const refused = command.targets.some(writesFile)
+    const refused = command.targets.some(writesOutsideTemporary)
       ? { words, reason: REDIRECT }
       : commandRefusal(command);
 

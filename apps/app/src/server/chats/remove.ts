@@ -28,7 +28,7 @@ type ChatRemovalOptions = {
   uploads: Uploads;
   stopBrowser: (key: string) => Promise<void>;
   stopAgent: (conversation: string) => Promise<void>;
-  keepUsage: (key: string) => Promise<void>;
+  keepUsage: (key: string) => Promise<(() => Promise<void>) | undefined>;
 };
 
 const messagesOf = (harness: Harness, id: ConversationId) =>
@@ -140,6 +140,10 @@ const refuseChangedRuns = (seen: readonly string[] | undefined, going: readonly 
   }
 };
 
+const usageNotKept = (): undefined => {
+  logger.warning("Chat removal could not keep the chat's spend for Usage.");
+};
+
 export const createChatRemoval = ({
   config,
   harness,
@@ -163,11 +167,10 @@ export const createChatRemoval = ({
       logger.warning('Chat removal could not stop its browser.');
     });
 
-    await keepUsage(key).catch(() => {
-      logger.warning("Chat removal could not keep the chat's spend for Usage.");
-    });
-
+    const saveUsage = await keepUsage(key).catch(usageNotKept);
     const stayed = await engine.remove(key, runs);
+
+    await saveUsage?.().catch(usageNotKept);
 
     if (conversation) await stopAgent(String(conversation.id));
 

@@ -29,7 +29,15 @@ import {
   succeeds,
 } from './group-document';
 import type { Descriptor, Group, Member } from './group-document';
-import { NEWER_PEER, PEER_CALL_MS, PeerErrorSchema, peerRefusal, unreachable } from './peer-call';
+import {
+  NEWER_PEER,
+  PEER_CALL_MS,
+  PeerErrorSchema,
+  peerRefusal,
+  PeerRefusedError,
+  unreachable,
+  unrecognizedBy,
+} from './peer-call';
 import type { RecordKind, RecordStore } from './record-store';
 import { callClaim, callSigned, signedHeaders } from './signing';
 import type { createNonces } from './signing';
@@ -116,7 +124,7 @@ export const leads = (config: LinkConfig) => config.group.master === config.self
 export const exchangeBody = (config: LinkConfig) => ({
   version: LINK_VERSION,
   group: config.group.signed,
-  shared: config.shared,
+  shared: Object.fromEntries(Object.entries(config.shared).filter(([, { at }]) => at > 0)),
   ...(config.own ? { member: config.own } : {}),
 });
 
@@ -249,8 +257,8 @@ const unknownRequest = (
   ((status === 404 || status === 403) &&
     (error === undefined || error === 'Endpoint not found.')) ||
   (status === 401 && error === SIGN_IN_ERROR)
-    ? new RequestError(
-        'invalid-request',
+    ? new PeerRefusedError(
+        'outdated',
         `${name} doesn't know this request, so it may run an older Visor. Update it.`,
       )
     : undefined;
@@ -274,14 +282,25 @@ type CallOptions = {
   name?: string;
 };
 
-const refusal = (url: string, { status }: Response, value: unknown, name?: string) => {
-  const error = PeerErrorSchema.safeParse(value).data?.error;
-  const refused = status < 500 && status !== 408 && status !== 429;
+const refusal = (
+  url: string,
+  { status }: Response,
+  value: unknown,
+  name = new URL(url).host,
+): RequestError => {
+  const older = unknownRequest(url, status, PeerErrorSchema.safeParse(value).data?.error, name);
 
-  return (
-    unknownRequest(url, status, error, name) ??
-    new RequestError(refused ? 'invalid-request' : 'unavailable', peerRefusal(url, value, name))
-  );
+  if (older) return older;
+
+  if (status === 401) return new PeerRefusedError('unrecognized', unrecognizedBy(name));
+
+  const message = peerRefusal(url, value, name);
+
+  if (status >= 500 || status === 408 || status === 429) {
+    return new RequestError('unavailable', message);
+  }
+
+  return new PeerRefusedError(status === 400 ? 'invalid' : 'refused', message);
 };
 
 export const holdOpen = async (
@@ -332,7 +351,11 @@ export const call = async (
   const value = await readBoundedJson(response.body, {
     limit,
     signal,
-  }).catch(() => undefined);
+  }).catch((error: unknown) => {
+    const arrived = error instanceof BoundedBodyError && error.reason !== 'cancelled';
+
+    if (response.ok && !arrived) throw unreachable(url, error, name);
+  });
 
   if (response.ok) return value;
 
@@ -351,7 +374,9 @@ const noticeFields = async (state: LinkState, current: LinkConfig) => {
     const entry = current.shared[field];
 
     if ((entry || value !== null) && !Bun.deepEquals(value, entry?.value)) {
-      current.shared[field] = { value, at: nextStamp(state.now(), entry?.at) };
+      const unread = entry && entry.value === undefined;
+
+      current.shared[field] = { value, at: unread ? entry.at : nextStamp(state.now(), entry?.at) };
     }
   }
 };
@@ -480,13 +505,21 @@ export const adopt = async (
 
   for (const field of changed) {
     const entry = merged[field];
+    const before = previous[field];
 
-    if (entry && (await install(state, field, entry, previous[field]?.value))) continue;
+    if (entry && (await install(state, field, entry, before?.at ? before.value : undefined))) {
+      continue;
+    }
 
     // Still the old value here, so it's kept as it was. Marked as taken, the unchanged value would
     // read as a newer edit and undo the change everywhere.
-    if (previous[field]) merged[field] = previous[field];
-    else delete merged[field];
+    merged[field] = before ?? {
+      value: await state.options.fields[field]?.read().then(
+        (value) => value ?? null,
+        () => undefined,
+      ),
+      at: 0,
+    };
   }
 
   if (!current.group.members.some((member) => member.url === current.self)) return unlink(state);

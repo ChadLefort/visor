@@ -1,4 +1,4 @@
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 
 import type { BackgroundStatus } from '@visor/shared/background/background';
@@ -10,6 +10,7 @@ import {
 import { BUNDLE_ID, daemonArguments, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { TERMINAL_PACKAGE, unpackedDownload } from '@visor/shared/build/terminal-package.node';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
 import { profileDirectories, sharedProfilePaths } from '~/server/database/profile-paths';
@@ -122,6 +123,16 @@ const loginAgentPlist = async (
   });
 };
 
+const PlistSchema = z.object({ ProgramArguments: z.array(z.string()) });
+
+const plistRoot = async (contents: string) => {
+  const { parse } = await import('plist');
+  const program = PlistSchema.parse(parse(contents)).ProgramArguments;
+  const flag = program.indexOf('--root');
+
+  return flag === -1 ? undefined : program[flag + 1];
+};
+
 // systemd reads % as a specifier everywhere. Paths like WorkingDirectory take the line as it is.
 const unitValue = (text: string) => {
   if (/[\n\r]/.test(text)) throw new Error('A login service setting is one line.');
@@ -136,6 +147,13 @@ const unitQuoted = (text: string) =>
 
 // The command line also reads $ as a variable.
 const unitWord = (text: string) => unitQuoted(text).replaceAll('$', () => '$$');
+
+const unitRoot = (unit: string) =>
+  /^ExecStart=.* "--root" "((?:[^"\\]|\\.)*)"/m
+    .exec(unit)?.[1]
+    ?.replaceAll('$$', () => '$')
+    .replaceAll(/\\(.)/g, '$1')
+    .replaceAll('%%', '%');
 
 const loginServiceUnit = (launch: DaemonLaunch, environment: Record<string, string>) => {
   const { executable, daemon, root, resources } = launch;
@@ -191,6 +209,7 @@ type AgentFormat = {
     environment: Record<string, string>,
     runner: string,
   ) => string | Promise<string>;
+  root: (contents: string) => string | undefined | Promise<string | undefined>;
   enable?: () => Promise<void>;
   disable?: () => Promise<void>;
   reload?: () => Promise<void>;
@@ -201,6 +220,7 @@ const agentFormat = (platform: string, systemctl: Systemctl): AgentFormat =>
     ? {
         path: (account) => join(account.home, '.config/systemd/user', SERVICE),
         contents: (launch, environment) => loginServiceUnit(launch, environment),
+        root: unitRoot,
         enable: async () => {
           await systemctl(['daemon-reload']);
           await systemctl(['enable', SERVICE]);
@@ -211,6 +231,7 @@ const agentFormat = (platform: string, systemctl: Systemctl): AgentFormat =>
     : {
         path: (account) => join(account.home, 'Library/LaunchAgents', `${LABEL}.plist`),
         contents: loginAgentPlist,
+        root: plistRoot,
       };
 
 const exists = (path: string) =>
@@ -234,6 +255,20 @@ const namedRunner = async (executable: string) => {
   const names = await readdir(directory).catch((): string[] => []);
 
   return names.includes(background) ? join(directory, background) : executable;
+};
+
+const startsProfile = async (format: AgentFormat, contents: string, root: string) => {
+  const written = await Promise.resolve(contents)
+    .then(format.root)
+    .catch(() => undefined);
+
+  if (written === undefined || written === root) return true;
+
+  const [existing, launched] = await Promise.all(
+    [written, root].map((path) => realpath(path).catch(() => path)),
+  );
+
+  return existing === launched;
 };
 
 const writeAgent = async (format: AgentFormat, account: OwnerAccount, launch: DaemonLaunch) => {
@@ -267,9 +302,15 @@ type LoginAgentOptions = {
 export const createLoginAgent = ({ launch, account, platform, systemctl }: LoginAgentOptions) => {
   const format = agentFormat(platform, systemctl);
 
+  const startsAtLogin = async (owner: OwnerAccount, { root }: DaemonLaunch) => {
+    const written = await readFile(format.path(owner), 'utf8').catch(() => undefined);
+
+    return written !== undefined && (await startsProfile(format, written, root));
+  };
+
   const status = async (): Promise<BackgroundStatus> => ({
     available: launch !== undefined,
-    enabled: launch !== undefined && (await exists(format.path(await account()))),
+    enabled: launch !== undefined && (await startsAtLogin(await account(), launch)),
   });
 
   return {
@@ -285,7 +326,7 @@ export const createLoginAgent = ({ launch, account, platform, systemctl }: Login
           await rm(format.path(owner), { force: true });
           throw error;
         });
-      } else {
+      } else if (await startsAtLogin(owner, launch)) {
         await format.disable?.();
         await rm(format.path(owner), { force: true });
       }
@@ -297,7 +338,7 @@ export const createLoginAgent = ({ launch, account, platform, systemctl }: Login
 
       const owner = await account();
 
-      if (!(await exists(format.path(owner)))) return;
+      if (!(await startsAtLogin(owner, launch))) return;
 
       await writeAgent(format, owner, launch);
       await format.reload?.();

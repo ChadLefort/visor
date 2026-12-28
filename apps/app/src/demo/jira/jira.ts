@@ -9,7 +9,6 @@ import { JiraNotFound } from '~/server/jira/panel';
 import type { JiraRest } from '~/server/jira/panel';
 
 import {
-  DEMO_JIRA_BOARD,
   demoBoardRequest,
   demoStatus,
   demoStatuses,
@@ -233,8 +232,8 @@ export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
     request: demoJiraRequest(issues),
   };
 
-  const reader: JiraReader = async (signal) => {
-    const jql = jiraInProgressJql(DEMO_JIRA_BOARD);
+  const reader: JiraReader = async (signal, board) => {
+    const jql = jiraInProgressJql(board);
 
     if (!jql) return [];
 

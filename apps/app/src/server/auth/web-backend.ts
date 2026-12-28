@@ -1,11 +1,15 @@
-import { realpath } from 'node:fs/promises';
-
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { connectBackend } from '~/server/local-backend/control';
 import type { BackendClient } from '~/server/local-backend/control';
-import { homeDirectory } from '~/server/runtime/home';
+import { existingRoot } from '~/server/local-backend/control-files';
 
 import { createBrowserHandoff } from './launch/browser-handoff';
+
+const connectSharedBackend = async () => {
+  const root = await existingRoot(sharedProfilePaths().root);
+
+  return root ? connectBackend({ root }) : undefined;
+};
 
 export const reuseWebBackend = async (
   options: { open: boolean; development?: boolean },
@@ -19,10 +23,7 @@ export const reuseWebBackend = async (
     return false;
   }
 
-  const client = await (
-    dependencies.connect ??
-    (async () => connectBackend(sharedProfilePaths(await realpath(homeDirectory()))))
-  )();
+  const client = await (dependencies.connect ?? connectSharedBackend)();
 
   if (!client) {
     return false;

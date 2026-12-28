@@ -76,6 +76,7 @@ type Indexed = {
   finder: CodeIndex;
   files?: CodeTreeFile[];
   ignored?: Set<string>;
+  ignoredCheck?: { at: number; done: Promise<void> };
   paths?: { files: CodeTreeFile[]; set: Set<string> };
   statusAt?: number;
   gitStamp?: string;
@@ -91,7 +92,7 @@ type Indexed = {
 };
 
 // A worktree's or submodule's .git is a pointer file, not code.
-const isCode = (entry: Indexed, item: FileItem) =>
+const isCode = (entry: Indexed, item: Pick<FileItem, 'relativePath'>) =>
   item.relativePath !== '.git' &&
   !item.relativePath.endsWith('/.git') &&
   !(entry.ignored && isIgnoredIn(entry.ignored, item.relativePath));
@@ -212,6 +213,7 @@ const openIndex = async (
 
   const heard = (events: WatchEvent[]) => {
     entry.files = undefined;
+    entry.ignoredCheck = undefined;
     entry.empties = undefined;
     entry.walking = undefined;
     entry.changes.note(events);
@@ -289,21 +291,24 @@ const emptyDirectories = (entry: Indexed, now: () => number, fresh = false): Pro
     findEmptyDirectories(
       entry.root,
       listing(entry).map(({ path }) => path),
-    ).then((directories) => {
-      if (entry.walking === walking) {
-        entry.empties = { at: now(), folders: directories };
-        entry.walking = undefined;
-      }
+    )
+      .then((directories) => {
+        if (entry.walking === walking) entry.empties = { at: now(), folders: directories };
 
-      return directories;
-    });
+        return directories;
+      })
+      .finally(() => {
+        if (entry.walking === walking) entry.walking = undefined;
+      });
 
   entry.walking = walking;
 
-  return empties ? Promise.resolve(empties.folders) : walking;
-};
+  if (!empties) return walking;
 
-const withIgnored = async (entry: Indexed) => (entry.ignored ? entry : refreshIgnored(entry));
+  walking.catch(() => {});
+
+  return Promise.resolve(empties.folders);
+};
 
 const sameSet = (next: Set<string>, last: Set<string> | undefined) =>
   last?.size === next.size && [...next].every((path) => last.has(path));
@@ -311,10 +316,20 @@ const sameSet = (next: Set<string>, last: Set<string> | undefined) =>
 const refreshIgnored = async (entry: Indexed) => {
   const ignored = await ignoredPaths(entry.root);
 
-  if (sameSet(ignored, entry.ignored)) return entry;
+  if (sameSet(ignored, entry.ignored)) return;
 
   entry.ignored = ignored;
   entry.files = undefined;
+};
+
+const withIgnored = async (entry: Indexed, now: () => number) => {
+  const { ignoredCheck } = entry;
+
+  if (!ignoredCheck || now() - ignoredCheck.at >= STATUS_REFRESH_MS) {
+    entry.ignoredCheck = { at: now(), done: refreshIgnored(entry) };
+  }
+
+  await entry.ignoredCheck?.done;
 
   return entry;
 };
@@ -341,7 +356,7 @@ const codeTree = async (entry: Indexed, now: () => number): Promise<CodeTree> =>
     entry.statusAt = now();
   }
 
-  if (due || !entry.ignored) await refreshIgnored(entry);
+  await withIgnored(entry, now);
 
   const files = listing(entry);
 
@@ -382,6 +397,7 @@ const grepLines = async (
     ...search,
     pageSize,
     timeBudgetMs: 2000,
+    keep: (match) => isCode(entry, match),
   });
 
   return {
@@ -460,6 +476,7 @@ const reindexed = async (entry: Indexed, landed?: Landed) => {
   await waitUntilShown(entry, landed);
 
   entry.files = undefined;
+  entry.ignoredCheck = undefined;
   entry.statusAt = undefined;
   entry.empties = undefined;
   entry.walking = undefined;
@@ -543,14 +560,14 @@ export const createCodeFinders = ({
     finder: async (directory: string) => (await index(directory)).finder,
     tree: async (directory: string): Promise<CodeTree> => codeTree(await index(directory), now),
     files: async (directory: string, query: string, pageSize: number) =>
-      findFiles(await withIgnored(await index(directory)), query, pageSize),
+      findFiles(await withIgnored(await index(directory), now), query, pageSize),
     grep: async (
       directory: string,
       query: string,
       mode: GrepMode,
       pageSize: number,
       options: CodeGrepOptions = {},
-    ) => grepLines(await index(directory), query, mode, pageSize, options),
+    ) => grepLines(await withIgnored(await index(directory), now), query, mode, pageSize, options),
     read: whenListed(readCodeFile),
     image: whenListed(readCodeImage),
     large: whenListed(readLargeCodeFile),

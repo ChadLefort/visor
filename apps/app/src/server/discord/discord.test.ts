@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { needsOwner } from '@visor/shared/chats/ticket';
+import { RequestError } from '@visor/shared/responses';
 import { voiceMessage } from '@visor/shared/speech/speech';
 import { eventually } from '@visor/testing/eventually.fixture';
 import * as z from 'zod';
@@ -54,6 +55,7 @@ const fakeRecords = () => ({
     failSends: false,
     takenElsewhere: false,
     owner: OWNER as string | undefined,
+    failOwner: false,
   },
 });
 
@@ -63,7 +65,11 @@ const fakeGateway = (
   { sent, threads, replies, reactions, voices, life }: FakeRecords,
   connect: (handlers: DiscordHandlers) => void,
 ): DiscordGateway => ({
-  owner: async () => life.owner,
+  owner: async () => {
+    if (life.failOwner) throw new Error('Discord is down.');
+
+    return life.owner;
+  },
   start: async (next) => {
     connect(next);
     life.starts++;
@@ -248,6 +254,16 @@ const runChat = async (app: DiscordApp, key: string | undefined) =>
   (await app.dashboard()).chats?.find((chat) => chat.key === key) ??
   (await app.archived({ keys: [key ?? ''], limit: 1 })).items[0];
 
+const chatInVm = (app: DiscordApp, key: string, error: RequestError) => {
+  const holds = spyOn(app.vmVisors, 'holds').mockImplementation(async (chat) => chat === key);
+  const readTurn = spyOn(app.vmVisors, 'readTurn').mockRejectedValue(error);
+
+  return () => {
+    holds.mockRestore();
+    readTurn.mockRestore();
+  };
+};
+
 const replyWaiting = (app: Awaited<ReturnType<typeof openDiscordApp>>['app']) =>
   eventually(async () =>
     (await app.harness.inspect(BACKGROUND_CONTEXT)).tasks.some(({ record, state }) => {
@@ -382,6 +398,65 @@ describe('discord conversations', () => {
     expect(discord.replies).toEqual([]);
     expect((await app.dashboard()).chats ?? []).toEqual([]);
     expect(app.discord.settings().status?.error).toContain("didn't say who owns the bot");
+  });
+
+  test('answers its owner once Discord can be asked who that is, without a restart', async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.life.failOwner = true;
+    await app.discord.save({});
+    discord.say({ channelId: 'dm-1', content: 'Too early.' });
+    await eventually(() => discord.declined.length === 1);
+    expect(discord.sent).toEqual([]);
+    expect(app.discord.settings().status?.error).toContain("couldn't ask Discord who owns the bot");
+
+    discord.life.failOwner = false;
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    await waitForPosts(discord.sent, 1);
+    expect(app.discord.settings().status?.error).toBeUndefined();
+  });
+
+  test('never takes its owner for a stranger when Discord says who that is a moment too late', async () => {
+    const { app, discord } = await openDiscordApp();
+    const down = new Error('Discord is down.');
+
+    spyOn(discord.gateway, 'owner').mockRejectedValueOnce(down).mockRejectedValueOnce(down);
+    await app.discord.save({});
+    discord.say({ channelId: 'dm-1', content: 'Too early.' });
+    await eventually(() => discord.declined.length === 1);
+
+    discord.say({ channelId: 'dm-1', content: 'Owner here.' });
+    await waitForPosts(discord.sent, 1);
+    expect(discord.replies).toEqual([]);
+  });
+
+  test("a chat whose VM can't be reached keeps its place, and one that's gone makes way for a new one", async () => {
+    const { app, discord } = await openDiscordApp();
+
+    discord.say({ channelId: 'dm-1', content: 'Plan my week.' });
+    await waitForPosts(discord.sent, 1);
+
+    const [chat] = (await app.dashboard()).chats ?? [];
+    const key = chat?.key ?? '';
+    const answers = chatInVm(app, key, new RequestError('unavailable', 'Its VM didn’t answer.'));
+
+    discord.say({ channelId: 'dm-1', content: 'Start with Monday.' });
+    await waitForPosts(discord.sent, 2);
+    expect(discord.sent[1]?.text).toBe("Visor couldn't take that: Its VM didn’t answer.");
+
+    answers();
+    discord.say({ channelId: 'dm-1', content: 'Start with Tuesday.' });
+    await waitForPosts(discord.sent, 3);
+    expect((await app.dashboard()).chats).toHaveLength(1);
+    expect((await app.conversations.snapshot(key)).messages.map(({ text }) => text)).toContain(
+      'Start with Tuesday.',
+    );
+
+    chatInVm(app, key, new RequestError('not-found', 'That VM is gone.'));
+    discord.say({ channelId: 'dm-1', content: 'Plan my month.' });
+    await waitForPosts(discord.sent, 4);
+    expect(discord.sent[3]?.text).toBe(REPLY);
+    expect((await app.dashboard()).chats).toHaveLength(2);
   });
 
   test('a message Discord delivers twice is answered once', async () => {
@@ -742,6 +817,36 @@ describe('discord questions', () => {
 
     expect(discord.settled).toEqual(['ignored', false, true, false]);
     expect(discord.sent).toHaveLength(3);
+  });
+
+  test("a question's buttons stay when its chat can't be read, so a later press still answers", async () => {
+    const { app, discord } = await openDiscordApp(
+      { token: TOKEN },
+      Array.from({ length: 10 }, () => dinnerQuestion),
+    );
+
+    discord.say({ channelId: 'dm-1', content: 'What should I cook tonight?' });
+    await waitForPosts(discord.sent, 1);
+
+    const [chat] = (await app.dashboard()).chats ?? [];
+    const button = { channelId: 'dm-1', buttonId: String(discord.sent[0]?.buttons?.[0]?.id) };
+
+    const answers = chatInVm(
+      app,
+      chat?.key ?? '',
+      new RequestError('unavailable', 'Its VM didn’t answer.'),
+    );
+
+    discord.press(button);
+    await waitForPosts(discord.sent, 2);
+    expect(discord.settled).toEqual(['ignored']);
+    expect(discord.sent[1]?.text).toBe("Visor couldn't take that answer. Reply with it instead.");
+
+    answers();
+    discord.press(button);
+    await waitForPosts(discord.sent, 3);
+    expect(discord.settled).toEqual(['ignored', true]);
+    expect(discord.sent[2]?.text).toBe('Lentil curry it is.');
   });
 
   test('a question too long for one message goes out in pieces, with the buttons last', async () => {

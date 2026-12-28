@@ -75,12 +75,19 @@ const failedDrain = async () => {
   const entry = await load('drain');
   const runtime = await entry.getRuntime();
   const appClose = runtime.app.close;
+  const authClose = runtime.auth.close;
 
   const fail = async () => {
     throw new Error('fixture drain failure');
   };
 
   if (failure === 'listener') entry.onRuntimeClose(fail);
+
+  if (failure === 'sign-in') {
+    runtime.auth.close = () => {
+      throw new Error('fixture drain failure');
+    };
+  }
 
   if (failure === 'api') runtime.api.close = fail;
 
@@ -93,6 +100,12 @@ const failedDrain = async () => {
   assert(existsSync(lock), 'Failed drain released ownership.');
   await assert.rejects(entry.getRuntime(), /shutting down/);
   assert.throws(entry.getRuntimeConfig);
+
+  if (failure !== 'application') {
+    assert.equal((await runtime.app.harness.closed).kind, 'closed', 'The application stayed open.');
+  }
+
+  runtime.auth.close = authClose;
   await appClose();
   await runtime.profile.close();
 };

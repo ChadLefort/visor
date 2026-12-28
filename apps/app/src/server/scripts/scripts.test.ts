@@ -61,6 +61,19 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
   );
 });
 
+test('a character split across two chunks of output stays whole', async () => {
+  const { folder } = await scriptsDirectory();
+
+  await writeFile(
+    join(folder, 'split.sh'),
+    "printf '\\303' | tee /dev/stderr; sleep 0.2; printf '\\251\\n' | tee /dev/stderr\n",
+  );
+
+  const { stdout, stderr } = await createScripts({ folder }).run('split.sh');
+
+  expect({ stdout, stderr }).toEqual({ stdout: 'é\n', stderr: 'é\n' });
+});
+
 test('a chat learns where scripts go even before there is one', async () => {
   const { root, folder: directory } = await scriptsDirectory();
 

@@ -8,7 +8,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { ghAt } from './commands';
 import type { GhCommand } from './commands';
-import { ghFailure } from './failures';
+import { ghFailure, GithubFailure } from './failures';
 import { createGithubPanel } from './panel';
 
 const node = (number: number, repository = 'example/site', state = 'SUCCESS') => ({
@@ -1003,7 +1003,11 @@ const asyncMerge = (...answers: object[]) => {
   const panel = createGithubPanel(async (args, options) => {
     calls.push({ args, input: options?.input });
 
-    return JSON.stringify(answers.shift() ?? {});
+    const answer = answers.shift() ?? {};
+
+    if (answer instanceof Error) throw answer;
+
+    return JSON.stringify(answer);
   });
 
   return { calls, panel };
@@ -1056,6 +1060,35 @@ test('a merge GitHub fails once it runs shows its reason', async () => {
     'GitHub said no: Required status check "verify" is failing.',
   );
 });
+
+test('a merge GitHub accepted outlasts a check on it that fails', async () => {
+  const { panel } = asyncMerge(
+    PENDING,
+    new GithubFailure('offline'),
+    new GithubFailure('slow'),
+    new SyntaxError('Unexpected end of JSON input'),
+    { status: 'merged', details: {} },
+  );
+
+  expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+    status: 'merged',
+  });
+});
+
+test.each(['rate-limited', 'signed-out', 'missing', 'not-found', 'other'] as const)(
+  'a merge GitHub accepted stays pending once a check on it fails as %s',
+  async (kind) => {
+    const { calls, panel } = asyncMerge(PENDING, new GithubFailure(kind), {
+      status: 'merged',
+      details: {},
+    });
+
+    expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+      status: 'pending',
+    });
+    expect(calls).toHaveLength(2);
+  },
+);
 
 test('closing and reopening set the state through the API and leave the branch alone', async () => {
   const calls: { args: string[]; input?: string }[] = [];
