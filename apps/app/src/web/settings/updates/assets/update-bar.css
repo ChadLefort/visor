@@ -1,3 +1,26 @@
-.segmented-bar.update-bar {
-  --bar-height: 8px;
+.update-bar {
+  height: 8px;
+  overflow: hidden;
+}
+
+.update-bar > .segmented-bar {
+  --bar-height: 100%;
+}
+
+.update-bar[data-done] {
+  animation: update-bar-done 300ms ease 1s forwards;
+}
+
+@keyframes update-bar-done {
+  to {
+    height: 0;
+    margin-top: calc(-1 * var(--space-2));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-bar[data-done] {
+    animation-duration: 1ms;
+  }
 }

@@ -5,6 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import { antigravityProvider } from '@visor/antigravity/provider';
 import { memoryLimits } from '@visor/shared/agents/memory';
 import { searchEngineOf } from '@visor/shared/browser/search-engine';
+import { readLatestRelease } from '@visor/shared/build/latest-release';
 import type { ArchivedQuery } from '@visor/shared/chats/archive';
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import type { CreateTicket, Ticket } from '@visor/shared/chats/ticket';
@@ -2154,6 +2155,7 @@ const assembleApplication = (
       build: startupBuild(),
       link: parts.link,
       latest: core.newRelease.latest,
+      findLatest: () => readLatestRelease(options.releases?.download ?? fetch),
     }),
     needs,
     git,

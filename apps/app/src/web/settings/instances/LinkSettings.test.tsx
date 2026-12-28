@@ -160,6 +160,8 @@ test("restarting a member's backend names it with its badge in the dialog", asyn
   expect(named?.querySelector('.instance-badge svg')).not.toBeNull();
 });
 
+const SUMMARY = { complete: true, title: 'Update successful', detail: '' };
+
 test('Update all starts the group, and each member says how far it is', async () => {
   const machines = [
     {
@@ -193,7 +195,7 @@ test('Update all starts the group, and each member says how far it is', async ()
 
       running ||= request.method === 'POST';
 
-      return Response.json({ running, machines: running ? machines : [] });
+      return Response.json({ running, summary: SUMMARY, machines: running ? machines : [] });
     },
   });
 

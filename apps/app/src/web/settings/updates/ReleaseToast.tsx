@@ -10,6 +10,7 @@ import { useDashboardPart } from '~/web/data/dashboard';
 import { inInstanceFrame } from '~/web/instances/frame';
 
 import { useTakeUpdate } from './update-hooks';
+import { UpdateOutcome } from './UpdateOutcome';
 
 const announced = persistedStore({
   key: 'visor:updates:announced',
@@ -40,4 +41,10 @@ const Announcement: FC = () => {
   return null;
 };
 
-export const ReleaseToast: FC = () => (useAuthenticated() ? <Announcement /> : null);
+export const ReleaseToast: FC = () =>
+  useAuthenticated() ? (
+    <>
+      <Announcement />
+      <UpdateOutcome />
+    </>
+  ) : null;

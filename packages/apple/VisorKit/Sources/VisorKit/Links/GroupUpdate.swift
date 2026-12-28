@@ -2,7 +2,13 @@ import Foundation
 
 public struct GroupUpdate: Decodable, Sendable, Hashable {
   public enum State: String, Decodable, Sendable {
-    case waiting, updating, updated, failed, behind
+    case waiting, updating, updated, failed, behind, skipped
+  }
+
+  public struct Summary: Decodable, Sendable, Hashable {
+    public let complete: Bool
+    public let title: String
+    public let detail: String
   }
 
   public struct Machine: Decodable, Sendable, Hashable {
@@ -35,6 +41,7 @@ public struct GroupUpdate: Decodable, Sendable, Hashable {
   }
 
   public let running: Bool
+  public let summary: Summary
   public let machines: [Machine]
 
   public static var words: Words { Contract.shared.updates.words }

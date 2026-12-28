@@ -45,6 +45,7 @@ it('Updates has only its switch while no release is newer', async () => {
 it('Updates starts an update, and says how it goes and why it failed', async () => {
   const viewOf = (state: MachineState, note: string, progress?: number): Updates => ({
     running: state === 'updating',
+    summary: { complete: false, title: 'Update failed', detail: 'Visor isn’t on it yet.' },
     machines: [{ url: '', state, note, progress }],
   });
 

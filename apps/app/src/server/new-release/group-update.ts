@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import { releaseOf } from '@visor/shared/build/build-version';
 import type { NewRelease, Updates } from '@visor/shared/build/new-release';
 import { restartOrder } from '@visor/shared/link/backend-restart';
 import type { BackendStatus, LinkView } from '@visor/shared/link/link';
@@ -8,6 +9,7 @@ import type { BackendRestart } from '~/server/local-backend/restart';
 import { updateLinked } from './linked-update';
 import type { LinkedMachines } from './linked-update';
 import { absentNote, isCurrent, machineNote } from './machine-note';
+import { runSummary } from './run-summary';
 import type { Updater } from './updater';
 
 const logger = getLogger(['visor', 'new-release', 'group']);
@@ -20,11 +22,12 @@ type GroupUpdateOptions = {
   build: string | undefined;
   link: LinkedMachines & { view: () => LinkView };
   latest: () => string | undefined;
+  findLatest: () => Promise<string | undefined>;
   pause?: (ms: number) => Promise<void>;
 };
 
 const groupIn = (view: LinkView) =>
-  view.linked ? view : { self: '', members: [{ url: '', name: 'This instance' }] };
+  view.linked ? view : { self: '', members: [{ url: '', name: 'Visor' }] };
 
 export const offeredUpdate = (own: Updater | undefined, link: LinkView): NewRelease['update'] => {
   if (link.linked && link.members.length > 1) return 'all';
@@ -59,10 +62,12 @@ export const createGroupUpdate = ({
   build,
   link,
   latest,
+  findLatest,
   pause = Bun.sleep,
 }: GroupUpdateOptions) => {
   const steps = new Map<string, Step>();
   let started = false;
+  let found: string | undefined;
 
   const here = thisMachine({ own, restart, build });
 
@@ -114,11 +119,11 @@ export const createGroupUpdate = ({
 
     const status = url === self ? here.status() : await link.peerStatus(url).catch(() => undefined);
 
-    const newest = own?.status().to ?? latest();
+    const newest = { latest: found ?? latest(), reference: found ?? latest() ?? releaseOf(build) };
 
-    if (failed && !isCurrent(status, newest)) return { url, ...failed };
+    if (failed && !isCurrent(status, newest.reference)) return { url, ...failed };
 
-    if (!status) return { url, ...absentNote(newest, step === 'updating') };
+    if (!status) return { url, ...absentNote(newest.latest, step === 'updating') };
 
     return { url, ...machineNote(status, newest, step === 'updating') };
   };
@@ -127,10 +132,9 @@ export const createGroupUpdate = ({
     view: async (): Promise<Updates> => {
       const { self, members } = groupIn(link.view());
 
-      return {
-        running: running(),
-        machines: await Promise.all(members.map(({ url }) => machine(url, self))),
-      };
+      const machines = await Promise.all(members.map(({ url }) => machine(url, self)));
+
+      return { running: running(), summary: runSummary(members, machines), machines };
     },
     start: () => {
       if (running()) return;
@@ -145,6 +149,12 @@ export const createGroupUpdate = ({
       started = true;
       own?.lead(true);
       steps.clear();
+      void findLatest().then(
+        (version) => {
+          found = version;
+        },
+        () => {},
+      );
       void updateAll(order, self).finally(() => {
         started = false;
         own?.lead(false);

@@ -15,6 +15,7 @@ import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { InstanceName } from '@visor/ui/marks/InstanceMark';
 import { toast } from '@visor/ui/toasts/toast';
+import { Check } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button, Label, Text, TextField } from 'react-aria-components';
@@ -117,16 +118,50 @@ const CopyCommand: FC<{ command: string; name: string }> = ({ command, name }) =
   );
 };
 
-type MemberNameProps = Pick<MemberProps, 'status' | 'update'> & { name: string; notes: string };
+type MemberNameProps = Pick<MemberProps, 'status' | 'update' | 'watched'> & {
+  name: string;
+  notes: string;
+};
 
-const MemberName: FC<MemberNameProps> = ({ name, notes, status, update }) => (
+const MemberName: FC<MemberNameProps> = ({ name, notes, status, update, watched }) => (
   <span className="settings-member-name">
     <strong>{name}</strong>
     <span>
       {notes && `${notes} · `}
+      {watched && update?.state === 'updated' && (
+        <Check size={14} className="settings-member-done" aria-hidden="true" />
+      )}
       <span role={update?.state === 'updating' ? undefined : 'status'}>{status}</span>
     </span>
   </span>
+);
+
+type RemoveMemberProps = {
+  member: LinkMember;
+  here: boolean;
+  busy: boolean;
+  remove: ReturnType<typeof useRemoveLinkMember>;
+};
+
+const RemoveMember: FC<RemoveMemberProps> = ({ member, here, busy, remove }) => (
+  <Button
+    className="button button-quiet settings-link-remove"
+    isDisabled={busy}
+    onPress={() =>
+      remove.mutate(
+        { url: member.url },
+        {
+          onError: (error) =>
+            toast.error(
+              here ? LINK_WORDS.leaveFailed : withName(LINK_WORDS.removeFailed, member.name),
+              { error },
+            ),
+        },
+      )
+    }
+  >
+    {here ? LINK_WORDS.leave : LINK_WORDS.remove}
+  </Button>
 );
 
 type MemberProps = {
@@ -137,7 +172,7 @@ type MemberProps = {
   alone: boolean;
   status: string;
   update?: Updates['machines'][number];
-  bar: ReactNode;
+  watched: boolean;
   canRestart: boolean;
   onRestart: () => void;
 };
@@ -150,7 +185,7 @@ const Member: FC<MemberProps> = ({
   alone,
   status,
   update,
-  bar,
+  watched,
   canRestart,
   onRestart,
 }) => {
@@ -164,7 +199,13 @@ const Member: FC<MemberProps> = ({
   return (
     <li className="settings-member">
       <InstanceBadge {...member} />
-      <MemberName name={member.name} notes={notes} status={status} update={update} />
+      <MemberName
+        name={member.name}
+        notes={notes}
+        status={status}
+        update={update}
+        watched={watched}
+      />
       <div className="settings-member-actions">
         {update?.command && <CopyCommand command={update.command} name={member.name} />}
         <Button
@@ -193,31 +234,10 @@ const Member: FC<MemberProps> = ({
           </Button>
         )}
         {(!leads || alone) && (
-          <Button
-            className="button button-quiet settings-link-remove"
-            isDisabled={busy}
-            onPress={() =>
-              remove.mutate(
-                { url: member.url },
-                {
-                  onError: (error) =>
-                    toast.error(
-                      here
-                        ? LINK_WORDS.leaveFailed
-                        : withName(LINK_WORDS.removeFailed, member.name),
-                      {
-                        error,
-                      },
-                    ),
-                },
-              )
-            }
-          >
-            {here ? LINK_WORDS.leave : LINK_WORDS.remove}
-          </Button>
+          <RemoveMember member={member} here={here} busy={busy} remove={remove} />
         )}
       </div>
-      {bar}
+      {watched && <UpdateBar name={member.name} machine={update} />}
     </li>
   );
 };
@@ -328,7 +348,7 @@ const LinkedGroup: FC<{ view: Extract<LinkView, { linked: true }> }> = ({ view }
                 },
               })}
               update={machine}
-              bar={watched && <UpdateBar name={member.name} machine={machine} />}
+              watched={watched}
               canRestart={canRestart(backend)}
               onRestart={() => setSelected([member])}
             />

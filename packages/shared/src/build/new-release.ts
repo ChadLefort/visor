@@ -11,12 +11,20 @@ export const NewReleaseSchema = z.object({
 
 export type NewRelease = z.infer<typeof NewReleaseSchema>;
 
-const MachineStateSchema = z.enum(['waiting', 'updating', 'updated', 'failed', 'behind']);
+const MachineStateSchema = z.enum([
+  'waiting',
+  'updating',
+  'updated',
+  'failed',
+  'behind',
+  'skipped',
+]);
 
 export type MachineState = z.infer<typeof MachineStateSchema>;
 
 export const UpdatesSchema = z.object({
   running: z.boolean(),
+  summary: z.object({ complete: z.boolean(), title: z.string(), detail: z.string() }),
   machines: z.array(
     z.object({
       url: z.string(),

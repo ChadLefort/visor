@@ -5,6 +5,7 @@ struct ReleaseToast: View {
   private enum Message: Hashable {
     case release(NewRelease)
     case replaced(String)
+    case finished(GroupUpdate.Summary)
   }
 
   @Environment(AppModel.self) private var app
@@ -18,7 +19,7 @@ struct ReleaseToast: View {
     ZStack {
       if let shown {
         HStack(alignment: .top, spacing: Space.sm) {
-          Image(systemName: "info.circle").foregroundStyle(Palette.blue).accessibilityHidden(true)
+          mark(of: shown).accessibilityHidden(true)
 
           VStack(alignment: .leading, spacing: Space.xs) {
             Text(title(of: shown)).font(.desk(.row, weight: .medium)).foregroundStyle(Palette.text)
@@ -48,6 +49,8 @@ struct ReleaseToast: View {
     }
     .animation(still ? nil : DeskMotion.enter, value: shown)
     .onChange(of: app.dashboard?.newRelease, initial: true) { _, release in announce(release) }
+    .task(id: app.group.updates.running) { if app.group.updates.running { await app.group.updates.watch() } }
+    .onChange(of: app.group.updates.running) { if !$1 { finish() } }
     .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
       lookForNewApp()
     }
@@ -62,20 +65,39 @@ struct ReleaseToast: View {
     shown = .release(release)
   }
 
+  private func finish() {
+    if let summary = app.group.updates.read?.summary { shown = .finished(summary) }
+
+    lookForNewApp()
+  }
+
   private func lookForNewApp() {
     if let version = ReplacedApp.newVersion() { shown = .replaced(version) }
+  }
+
+  private func mark(of message: Message) -> some View {
+    let (symbol, color) =
+      switch message {
+      case .release, .replaced: ("info.circle", Palette.blue)
+      case .finished(let summary):
+        summary.complete ? ("checkmark.circle", Palette.green) : ("exclamationmark.triangle", Palette.yellow)
+      }
+
+    return Image(systemName: symbol).foregroundStyle(color)
   }
 
   private func title(of message: Message) -> String {
     switch message {
     case .release(let release): release.title
     case .replaced(let version): "Visor \(version) is installed"
+    case .finished(let summary): summary.title
     }
   }
 
   private func detail(of message: Message) -> String? {
     switch message {
     case .release(let release): release.update
+    case .finished(let summary): summary.detail
     case .replaced: "This window is still the old version. Your agents keep working while it reopens."
     }
   }
@@ -99,6 +121,8 @@ struct ReleaseToast: View {
       }
     case .replaced:
       Button("Reopen Visor", action: ReplacedApp.reopen)
+    case .finished:
+      EmptyView()
     }
   }
 

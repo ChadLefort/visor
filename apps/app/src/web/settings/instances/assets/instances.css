@@ -63,6 +63,12 @@
   gap: var(--space-1);
 }
 
+.settings-member-done {
+  margin-inline-end: var(--space-1);
+  color: var(--green);
+  vertical-align: -2px;
+}
+
 .settings-member > .update-bar {
   grid-column: 2 / -1;
   margin-inline-end: var(--space-2);

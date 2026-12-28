@@ -111,9 +111,16 @@ struct LinkedGroupSection: View {
         VStack(alignment: .leading, spacing: 2) {
           Text(member.name).foregroundStyle(Palette.text).lineLimit(1)
 
-          Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
-            .monospacedDigit()
-            .fixedSize(horizontal: false, vertical: true)
+          HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+            if watchedUpdate, update?.state == .updated {
+              Image(systemName: "checkmark").font(.desk(.caption)).foregroundStyle(Palette.green).accessibilityHidden(
+                true)
+            }
+
+            Text(said.joined(separator: " · ")).font(.desk(.caption)).foregroundStyle(Palette.muted)
+              .monospacedDigit()
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
 
         Spacer(minLength: Space.md)

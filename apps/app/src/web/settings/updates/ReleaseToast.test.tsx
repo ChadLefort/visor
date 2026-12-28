@@ -51,7 +51,15 @@ const open = async (version: string, update?: 'one' | 'all') => {
         if (pathname === '/api/updates') {
           started.push(request.method);
 
-          return Response.json({ running: true, machines: [] });
+          return Response.json({
+            running: request.method === 'POST',
+            summary: {
+              complete: true,
+              title: 'Update successful',
+              detail: 'Every instance is on it.',
+            },
+            machines: [],
+          });
         }
       },
     },
@@ -88,6 +96,14 @@ it('starts the update it offers, and leaves its notes a click away', async () =>
     release('0.4.0').url,
   );
   fireEvent.click(message.getByRole('button', { name: 'Update all' }));
-  await waitFor(() => expect(started).toEqual(['POST']));
+  await waitFor(() => expect(started[0]).toBe('POST'));
   await waitFor(() => expect(router.state.location.href).toBe('/settings/instances#linked'));
+
+  const done = await screen.findByRole(
+    'alertdialog',
+    { name: 'Update successful' },
+    { timeout: 3000 },
+  );
+
+  expect(done.textContent).toContain('Every instance is on it.');
 });

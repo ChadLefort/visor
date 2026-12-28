@@ -170,7 +170,7 @@ When enabled, peers keep full copies of group todos or Visor calendar events and
 
 When a [new version](/docs/settings/settings/#new-versions) is out, press **Update all** in the message about it or in Settings, Instances. The instances update one at a time, and the one you're on goes last. Each row has a bar and says what that instance is doing: waiting, downloading (with a percentage), unpacking, installing or done, or why it couldn't update.
 
-You can close Settings while it runs. The instance you started it from does the work, not the page.
+You can close Settings while it runs. The instance you started it from does the work, not the page. At the end, a message says **Update successful**, or names the instances that aren't on the latest version yet.
 
 - **One that fails** keeps its old version, and the rest go on.
 - **One that doesn't come back** within 15 minutes ends the update, so the others keep the version that works.

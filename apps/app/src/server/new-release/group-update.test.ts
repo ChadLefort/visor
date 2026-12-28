@@ -78,7 +78,8 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
         return status(url).catch(() => ({ bootId: url, available: true, restarting: true }));
       },
     },
-    latest: () => '0.2.0',
+    latest: () => undefined,
+    findLatest: async () => '0.2.0',
     pause: () =>
       new Promise((resolve) => {
         pauses.push(resolve);
@@ -97,6 +98,45 @@ const group = (machines: Record<string, Machine>, view = linkOf(NAMES)) => {
 
   return { updates, events, home, tick, notes };
 };
+
+const summaryOf = async (states: Record<string, Machine>, home = '0.2.0') =>
+  (
+    await createGroupUpdate({
+      own: idle,
+      restart: undefined,
+      build: `${home} (def456abc)`,
+      link: {
+        view: () => linkOf(NAMES),
+        peerStatus: async (url) => ({
+          bootId: url,
+          available: true,
+          restarting: false,
+          ...(states[url] ?? { build: '0.2.0 (def456abc)' }),
+        }),
+        updateBackend: async () => {
+          throw new Error('Nobody asked for an update.');
+        },
+      },
+      latest: () => undefined,
+      findLatest: async () => undefined,
+    }).view()
+  ).summary;
+
+test('a Visor that just came back from its own update says how the run ended', async () => {
+  expect(await summaryOf({})).toEqual({
+    complete: true,
+    title: 'Update successful',
+    detail: 'Every instance is on the latest version.',
+  });
+
+  expect(await summaryOf({ [STUDIO]: READY })).toEqual({
+    complete: false,
+    title: 'Update finished',
+    detail: 'Studio isn’t on the latest version yet.',
+  });
+
+  expect((await summaryOf({ [STUDIO]: { build: 'abc123def-dirty' } })).complete).toBe(true);
+});
 
 const ended = async (updates: ReturnType<typeof group>['updates']) => {
   await eventually(async () => !(await updates.view()).running, { interval: 1 });
