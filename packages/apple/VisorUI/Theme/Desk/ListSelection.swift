@@ -151,6 +151,12 @@
     private func strip(_ table: NSTableView) {
       if table.selectionHighlightStyle != .none { table.selectionHighlightStyle = .none }
 
+      // oxlint-disable-next-line visor/comments -- AppKit rings a List's table or scroll view, and focusEffectDisabled() doesn't reach the table
+      // AppKit can ring the whole list once it takes the keys, and SwiftUI's focusEffectDisabled() leaves the table's on.
+      for view in [table, table.enclosingScrollView].compactMap(\.self) where view.focusRingType != .none {
+        view.focusRingType = .none
+      }
+
       table.enumerateAvailableRowViews { rowView, _ in
         if rowView.selectionHighlightStyle != .none { rowView.selectionHighlightStyle = .none }
       }
