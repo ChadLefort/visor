@@ -27,7 +27,13 @@ test('running subagents come first, each group newest first', async () => {
     }),
   } as unknown as TranscriptAdapter;
 
-  const { agents } = await shownTranscript(adapter, session, '/home', undefined, undefined);
+  const { agents } = await shownTranscript(
+    adapter,
+    session,
+    { HOME: '/home' },
+    undefined,
+    undefined,
+  );
 
   expect(agents.map(({ id }) => id)).toEqual([
     'new-running',
@@ -48,7 +54,7 @@ test("shows the transcript of a workflow's agent picked among them", async () =>
     }),
   } as unknown as TranscriptAdapter;
 
-  const shown = await shownTranscript(adapter, session, '/home', 'checker', undefined);
+  const shown = await shownTranscript(adapter, session, { HOME: '/home' }, 'checker', undefined);
 
   expect(shown.transcript.filePath).toBe('/sessions/checker.jsonl');
   expect(shown.agents.map(({ id }) => id)).toEqual(['own']);

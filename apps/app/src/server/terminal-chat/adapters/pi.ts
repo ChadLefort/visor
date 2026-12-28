@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import { LooseFlagSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { piAgentDir } from '~/server/runtime/home';
+
 import {
   cleanUserText,
   encodePathSegment,
@@ -32,9 +34,8 @@ import {
 import type { TranscriptParseState } from './shared';
 import type { FileTranscriptAdapter, ParsedTranscript, TranscriptEnrichContext } from './types';
 
-const piDir = (home: string) => join(home, '.pi', 'agent');
-const piRoot = (home: string) => join(piDir(home), 'sessions');
-const piSettingsPath = (home: string) => join(piDir(home), 'settings.json');
+const piRoot = (env: NodeJS.ProcessEnv) => join(piAgentDir(env), 'sessions');
+const piSettingsPath = (env: NodeJS.ProcessEnv) => join(piAgentDir(env), 'settings.json');
 
 const PiMessageSchema = looseRecord({
   role: LooseTextSchema,
@@ -114,9 +115,9 @@ const piCandidateMeta = async (filePath: string) => {
 
 const piMeta = metaByModification(piCandidateMeta);
 
-const discoverPi = (cwd: string | undefined, home: string) =>
+const discoverPi = (cwd: string | undefined, env: NodeJS.ProcessEnv) =>
   discoverProjectJsonls({
-    root: piRoot(home),
+    root: piRoot(env),
     cwd,
     encodeDirectory: encodePiDirectory,
     readMeta: piMeta,
@@ -264,10 +265,7 @@ const enrichPi = async (
 ): Promise<ParsedTranscript> => {
   // Pi `/model` writes `model_change` to the JSONL without saving it to settings.json, and this
   // reads no time for it, so settings.json only stands in for a session that has recorded no model.
-  return applyLiveSettings(
-    parsed,
-    await readLiveSettings(piSettingsPath(context.home), piSettings),
-  );
+  return applyLiveSettings(parsed, await readLiveSettings(piSettingsPath(context.env), piSettings));
 };
 
 export const piAdapter: FileTranscriptAdapter = {
@@ -275,6 +273,6 @@ export const piAdapter: FileTranscriptAdapter = {
   rootDir: piRoot,
   discover: discoverPi,
   ...jsonLinesTranscript(PiEntrySchema, parsePiTranscript),
-  extraWatchPaths: (_sessionId, home) => [piSettingsPath(home)],
+  extraWatchPaths: (_sessionId, env) => [piSettingsPath(env)],
   enrich: enrichPi,
 };

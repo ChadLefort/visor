@@ -4,6 +4,8 @@ import { basename, join } from 'node:path';
 import { JsonObjectSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { codexDirectory } from '~/server/runtime/home';
+
 import {
   cleanUserText,
   extractImageBlocks,
@@ -45,9 +47,8 @@ const MAX_RECENT_DAYS = 14;
 const MAX_SCAN_FILES = 40;
 const MAX_CANDIDATES = 25;
 
-const codexDir = (home: string) => join(home, '.codex');
-const codexRoot = (home: string) => join(codexDir(home), 'sessions');
-const codexConfigPath = (home: string) => join(codexDir(home), 'config.toml');
+const codexRoot = (env: NodeJS.ProcessEnv) => join(codexDirectory(env), 'sessions');
+const codexConfigPath = (env: NodeJS.ProcessEnv) => join(codexDirectory(env), 'config.toml');
 
 const QUOTED = /^(?:"([^"]+)"|'([^']+)')/;
 
@@ -271,11 +272,11 @@ const readRollouts = async (root: string) => {
 
 const discoverCodex = async (
   cwd: string | undefined,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<TranscriptCandidate[]> => {
   const expectedCwd = cwd ? normalizeCwd(cwd) : undefined;
 
-  return (await readRollouts(codexRoot(home)))
+  return (await readRollouts(codexRoot(env)))
     .filter(({ candidate, spawn }) => !spawn && (!expectedCwd || candidate.cwd === expectedCwd))
     .map(({ candidate }) => candidate)
     .toSorted((a, b) => b.updatedAt - a.updatedAt)
@@ -297,9 +298,9 @@ const lastTurnRunning = metaByModification(async (filePath: string) => {
 
 const listCodexSubagents = async (
   session: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<SubagentListing> => {
-  const children = (await readRollouts(codexRoot(home))).filter(
+  const children = (await readRollouts(codexRoot(env))).filter(
     ({ spawn }) => spawn?.parentId === session.id,
   );
 
@@ -511,7 +512,7 @@ const enrichCodex = async (
 ): Promise<ParsedTranscript> => {
   return applyLiveSettings(
     parsed,
-    await readLiveSettings(codexConfigPath(context.home), codexSettings),
+    await readLiveSettings(codexConfigPath(context.env), codexSettings),
   );
 };
 
@@ -520,7 +521,7 @@ export const codexAdapter: FileTranscriptAdapter = {
   rootDir: codexRoot,
   discover: discoverCodex,
   ...jsonLinesTranscript(CodexEntrySchema, parseCodexTranscript),
-  extraWatchPaths: (_sessionId, home) => [codexConfigPath(home)],
+  extraWatchPaths: (_sessionId, env) => [codexConfigPath(env)],
   enrich: enrichCodex,
   // oxlint-disable-next-line visor/comments
   // Esc while a steer waits for the next tool call interrupts the turn and submits it.

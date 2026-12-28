@@ -21,10 +21,15 @@ type Read = { name: string; chats?: ChatSpend[] };
 export const parseLinkedUsageAsk = (input: unknown) =>
   parseRequest(LinkedUsageRequestSchema, input, 'Ask for usage over a range this can read.');
 
-export const linkedUsageOf = (chats: readonly ChatSpend[]): LinkedUsage => ({
-  own: chats.filter(({ outside }) => !outside).flatMap(keptRowsOf),
-  outside: chats.filter(({ outside }) => outside).flatMap(keptRowsOf),
-});
+export const linkedUsageOf = (chats: readonly ChatSpend[], since: string): LinkedUsage => {
+  const rowsOf = (from: readonly ChatSpend[]) =>
+    from.flatMap(keptRowsOf).filter(({ day }) => day >= since);
+
+  return {
+    own: rowsOf(chats.filter(({ outside }) => !outside)),
+    outside: rowsOf(chats.filter(({ outside }) => outside)),
+  };
+};
 
 const chatsFrom = (url: string, instance: string, { own, outside }: LinkedUsage): ChatSpend[] => [
   ...keptChatsOf(own).map((chat) => ({ ...chat, key: `${url}#${chat.key}`, instance })),

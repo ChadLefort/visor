@@ -15,7 +15,7 @@ const nothing = () => ({ messages: [], tools: [], hasEarlier: false });
 
 const makeAdapter = (candidates: () => TranscriptCandidate[]): TranscriptAdapter => ({
   harness: 'claude',
-  rootDir: (home) => `${home}/.claude/projects`,
+  rootDir: ({ HOME }) => `${HOME}/.claude/projects`,
   discover: async () => candidates(),
   parse: nothing,
   open: () => ({ add: () => {}, parse: nothing }),
@@ -37,7 +37,7 @@ describe('createSessionMatcher', () => {
   test('keeps a pane bound while any of its viewers is still open', async () => {
     const matcher = createSessionMatcher({ openFiles: async () => [] });
     const adapter = makeAdapter(() => [NEW, OLD]);
-    const pane = { paneKey: 'pane-1', adapter, home: '/tmp/home' };
+    const pane = { paneKey: 'pane-1', adapter, env: { HOME: '/tmp/home' } };
 
     matcher.retain('pane-1');
     matcher.retain('pane-1');
@@ -58,20 +58,20 @@ describe('createSessionMatcher', () => {
     const peeked = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       claim: false,
     });
 
     expect(peeked.selected?.id).toBe('sess-new');
 
-    const other = await matcher.resolve({ paneKey: 'pane-2', adapter, home: '/tmp/home' });
+    const other = await matcher.resolve({ paneKey: 'pane-2', adapter, env: { HOME: '/tmp/home' } });
 
     expect(other.selected?.id).toBe('sess-new');
 
     const bound = await matcher.resolve({
       paneKey: 'pane-2',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       claim: false,
     });
 
@@ -100,7 +100,7 @@ describe('createSessionMatcher', () => {
     const first = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
     });
 
     expect(first.state).toBe('ambiguous');
@@ -109,7 +109,7 @@ describe('createSessionMatcher', () => {
     const second = await matcher.resolve({
       paneKey: 'pane-2',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
     });
 
     expect(second.state).toBe('ready');
@@ -118,7 +118,7 @@ describe('createSessionMatcher', () => {
     const sticky = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
     });
 
     expect(sticky.state).toBe('ready');
@@ -127,7 +127,7 @@ describe('createSessionMatcher', () => {
     const switched = await matcher.resolve({
       paneKey: 'pane-1',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       requestedSessionId: 'sess-old',
     });
 
@@ -139,7 +139,7 @@ describe('createSessionMatcher', () => {
     const byPid = await matcher.resolve({
       paneKey: 'pane-3',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 42,
     });
 
@@ -197,7 +197,7 @@ describe('createSessionMatcher', () => {
     const waiting = await matcher.resolve({
       paneKey: 'pane-new',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 99,
     });
 
@@ -207,7 +207,7 @@ describe('createSessionMatcher', () => {
     const session = await matcher.resolve({
       paneKey: 'pane-session',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 101,
       claim: false,
     });
@@ -219,7 +219,7 @@ describe('createSessionMatcher', () => {
     const attached = await matcher.resolve({
       paneKey: 'pane-new',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 99,
     });
 
@@ -229,7 +229,7 @@ describe('createSessionMatcher', () => {
     const resumed = await matcher.resolve({
       paneKey: 'pane-resumed',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 100,
     });
 
@@ -257,7 +257,7 @@ describe('createSessionMatcher', () => {
     const waiting = await matcher.resolve({
       paneKey: 'pane-pi',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 200,
     });
 
@@ -269,7 +269,7 @@ describe('createSessionMatcher', () => {
     const attached = await matcher.resolve({
       paneKey: 'pane-pi',
       adapter,
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 200,
     });
 
@@ -305,7 +305,7 @@ describe('createSessionMatcher', () => {
       processSession: async (pid) => (pid === 300 ? named : undefined),
     };
 
-    const pane = { paneKey: 'pane-claude', adapter, home: '/tmp/home', pid: 300 };
+    const pane = { paneKey: 'pane-claude', adapter, env: { HOME: '/tmp/home' }, pid: 300 };
 
     expect((await matcher.resolve(pane)).state).toBe('waiting');
 
@@ -341,7 +341,7 @@ describe('createSessionMatcher', () => {
         ...makeAdapter(() => ['sess-first', 'sess-picked', 'sess-next'].map(session)),
         processSession: async () => named,
       },
-      home: '/tmp/home',
+      env: { HOME: '/tmp/home' },
       pid: 300,
       requestedSessionId: 'sess-picked',
     };
@@ -383,7 +383,7 @@ describe('createSessionMatcher', () => {
       processSession: async (pid) => (pid === 400 ? session : undefined),
     };
 
-    const pane = { paneKey: 'pane-agy-new', adapter, home: '/tmp/home', pid: 400 };
+    const pane = { paneKey: 'pane-agy-new', adapter, env: { HOME: '/tmp/home' }, pid: 400 };
 
     expect((await matcher.resolve(pane)).state).toBe('waiting');
 
@@ -479,7 +479,7 @@ describe('createSessionMatcher', () => {
       const resolved = await matcher.resolve({
         paneKey: 'pane-idle',
         adapter,
-        home: dir,
+        env: { HOME: dir },
         pid: 500,
         readScreen: () => 'Deployed the status bar top strip cleanly to cake.\r\n> ',
       });
@@ -560,7 +560,7 @@ describe('createSessionMatcher', () => {
       const pane = {
         paneKey: 'pane-resuming',
         adapter,
-        home: dir,
+        env: { HOME: dir },
         pid: 501,
         readScreen: () => screen,
       };
@@ -647,7 +647,7 @@ describe('createSessionMatcher', () => {
       const blank = await matcher.resolve({
         paneKey: 'pane-blank',
         adapter,
-        home: dir,
+        env: { HOME: dir },
         pid: 300,
         readScreen: () => '\u001b[2J\u001b[HWelcome to Pi\r\n> ',
       });
@@ -658,7 +658,7 @@ describe('createSessionMatcher', () => {
       const matched = await matcher.resolve({
         paneKey: 'pane-resumed',
         adapter,
-        home: dir,
+        env: { HOME: dir },
         pid: 301,
         readScreen: () =>
           '\u001b[32mCommitted and pushed to \u001b[34morigin/master\u001b[0m.\r\n\u001b[1madfced3d\u001b[0m: Make Claude dotfiles portable and easy to restore\r\n',

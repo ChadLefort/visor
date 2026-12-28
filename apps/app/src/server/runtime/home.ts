@@ -17,6 +17,12 @@ export const piAgentDir = (env: NodeJS.ProcessEnv = process.env) => {
   return configured;
 };
 
+export const claudeDirectory = (env: NodeJS.ProcessEnv = process.env) =>
+  env.CLAUDE_CONFIG_DIR || join(homeDirectory(env), '.claude');
+
+export const codexDirectory = (env: NodeJS.ProcessEnv = process.env) =>
+  env.CODEX_HOME || join(homeDirectory(env), '.codex');
+
 export const directoryOrHome = async (directory: string | undefined, home = homeDirectory()) => {
   const present =
     directory &&

@@ -184,9 +184,9 @@ const candidateMeta = async (filePath: string) => {
 
 const claudeMeta = metaByModification(candidateMeta);
 
-const discoverClaude = (cwd: string | undefined, home: string) =>
+const discoverClaude = (cwd: string | undefined, env: NodeJS.ProcessEnv) =>
   discoverProjectJsonls({
-    root: claudeRoot(home),
+    root: claudeRoot(env),
     cwd,
     encodeDirectory: encodePathSegment,
     readMeta: claudeMeta,
@@ -503,11 +503,11 @@ const withoutLostQueue = (parsed: ParsedTranscript, startedAt: number): ParsedTr
 
 const enrichClaude = async (
   parsed: ParsedTranscript,
-  { home, pid }: TranscriptEnrichContext,
+  { env, pid }: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
   const [settings, running] = await Promise.all([
-    readLiveSettings(claudeSettingsPath(home), claudeEffortSettings(parsed.model)),
-    pid ? claudeProcess(pid, home) : undefined,
+    readLiveSettings(claudeSettingsPath(env), claudeEffortSettings(parsed.model)),
+    pid ? claudeProcess(pid, env) : undefined,
   ]);
 
   return applyLiveSettings(withoutLostQueue(parsed, running?.startedAt ?? 0), settings);
@@ -572,11 +572,11 @@ const readSubagent = async (
 
 const listClaudeSubagents = async (
   session: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
   pid?: number,
 ): Promise<SubagentListing> => {
   const directory = join(claudeSessionDirectory(session), 'subagents');
-  const startedAt = (pid ? await claudeProcess(pid, home) : undefined)?.startedAt ?? 0;
+  const startedAt = (pid ? await claudeProcess(pid, env) : undefined)?.startedAt ?? 0;
 
   const [names, { workflows, watchPaths }] = await Promise.all([
     readdir(directory).catch((): string[] => []),
@@ -587,7 +587,7 @@ const listClaudeSubagents = async (
     names
       .filter((name) => name.startsWith('agent-') && name.endsWith('.meta.json'))
       .map((name) =>
-        readSubagent(claudeRoot(home), directory, name, startedAt).catch(() => undefined),
+        readSubagent(claudeRoot(env), directory, name, startedAt).catch(() => undefined),
       ),
   );
 
@@ -603,7 +603,7 @@ export const claudeAdapter: FileTranscriptAdapter = {
   rootDir: claudeRoot,
   discover: discoverClaude,
   ...jsonLinesTranscript(ClaudeEntrySchema, parseClaudeTranscript),
-  extraWatchPaths: (_sessionId, home) => [claudeSettingsPath(home)],
+  extraWatchPaths: (_sessionId, env) => [claudeSettingsPath(env)],
   enrich: enrichClaude,
   screenQuestion: claudeScreenQuestion,
   screenApproval: claudeScreenApproval,
@@ -614,5 +614,5 @@ export const claudeAdapter: FileTranscriptAdapter = {
   // Ctrl+X Ctrl+S is chat:sendNow in any terminal; its Ctrl+Enter binding needs extended keys.
   sendNow: { keys: ['\u0018', '\u0013'], onePerPress: true },
   subagents: listClaudeSubagents,
-  processSession: async (pid, home) => (await claudeProcess(pid, home))?.sessionId,
+  processSession: async (pid, env) => (await claudeProcess(pid, env))?.sessionId,
 };

@@ -26,7 +26,6 @@ import type {
   TerminalChatWorkflow,
 } from '@visor/shared/terminal/terminal-chat';
 
-import { homeDirectory } from '~/server/runtime/home';
 import { createSerial, serialize } from '~/server/runtime/serialize';
 import { encodeKeyStep, GAP_AFTER_MS } from '~/server/terminals/key-steps';
 import type { Pause } from '~/server/terminals/key-steps';
@@ -273,7 +272,7 @@ type FollowerContext = {
   imageLoader: LocalImageLoader;
   queued: QueuedPrompts;
   providerUsage?: ProviderUsageReader;
-  home: () => string;
+  env: NodeJS.ProcessEnv;
   debounceMs: number;
   pollMs: number;
   onSnapshot: (snapshot: TerminalChatSnapshot) => void;
@@ -407,13 +406,13 @@ const USAGE_PROVIDERS: Record<TerminalChatHarness, (model?: string) => string | 
 
 const resolveModelsAndUsage = (
   context: FollowerContext,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   rawModel: string | undefined,
   onModelsLoaded: () => void,
 ) => {
   const { models: availableModels, model } = context.modelCatalog.peek(
     context.harness,
-    currentHome,
+    env,
     rawModel,
     onModelsLoaded,
   );
@@ -430,20 +429,20 @@ const resolveModelsAndUsage = (
 
 const emitWaitingSnapshot = async (
   state: PaneRefreshState,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   root: string,
   candidates: readonly TranscriptCandidate[],
   onModelsLoaded: () => void,
 ) => {
   const { context, limit, tail, emitter, isClosed, getStatus, rebindWatcher } = state;
-  const extraPaths = context.adapter.extraWatchPaths?.(null, currentHome) ?? [];
+  const extraPaths = context.adapter.extraWatchPaths?.(null, env) ?? [];
   const base = context.adapter.parse?.('', limit) ?? emptyTranscript();
 
   const enriched = context.adapter.enrich
     ? await context.adapter.enrich(base, {
         sessionId: null,
         raw: '',
-        home: currentHome,
+        env,
         limit,
         pid: context.target.pid,
       })
@@ -453,7 +452,7 @@ const emitWaitingSnapshot = async (
 
   const { availableModels, model, providerUsage } = resolveModelsAndUsage(
     context,
-    currentHome,
+    env,
     enriched.model,
     onModelsLoaded,
   );
@@ -482,7 +481,7 @@ const emitWaitingSnapshot = async (
 
 const readTranscript = async (
   state: PaneRefreshState,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   root: string,
   transcript: TranscriptCandidate,
   agentId: string | undefined,
@@ -493,7 +492,7 @@ const readTranscript = async (
 
   if (context.adapter.readSession) {
     resetTail(tail);
-    base = await context.adapter.readSession(transcript.id, currentHome, limit);
+    base = await context.adapter.readSession(transcript.id, env, limit);
   } else {
     const safe = await assertSafeTranscriptFile(root, transcript.filePath).catch(() => undefined);
 
@@ -515,7 +514,7 @@ const readTranscript = async (
     ? await context.adapter.enrich(base, {
         sessionId: transcript.id,
         raw,
-        home: currentHome,
+        env,
         limit,
         pid: context.target.pid,
       })
@@ -524,13 +523,13 @@ const readTranscript = async (
 
 const readAgentMessages = async (
   context: FollowerContext,
-  home: string,
+  env: NodeJS.ProcessEnv,
   agents: readonly TranscriptSubagent[],
   limit: number,
 ) => {
   const read = async (agent: TranscriptSubagent) => {
     const parsed = context.adapter.readSession
-      ? await context.adapter.readSession(agent.id, home, limit)
+      ? await context.adapter.readSession(agent.id, env, limit)
       : context.adapter.parse((await readBoundedTail(agent.filePath)).text, limit, agent.id);
 
     return parsed.messages;
@@ -543,7 +542,7 @@ const readAgentMessages = async (
 
 const loadSelected = async (
   state: PaneRefreshState,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   root: string,
   selected: TranscriptCandidate,
 ) => {
@@ -552,7 +551,7 @@ const loadSelected = async (
   const shown = await shownTranscript(
     context.adapter,
     selected,
-    currentHome,
+    env,
     context.target.agentId,
     context.target.pid,
   );
@@ -568,14 +567,14 @@ const loadSelected = async (
   if (isClosed()) return undefined;
 
   rebindWatcher(dirname(transcript.filePath), transcript.filePath, [
-    ...(context.adapter.extraWatchPaths?.(transcript.id, currentHome) ?? []),
+    ...(context.adapter.extraWatchPaths?.(transcript.id, env) ?? []),
     ...shown.watchPaths,
     ...touched.map(({ filePath }) => filePath),
   ]);
 
   const [enriched, elsewhere] = await Promise.all([
-    readTranscript(state, currentHome, root, transcript, agent?.id),
-    readAgentMessages(context, currentHome, touched, state.limit),
+    readTranscript(state, env, root, transcript, agent?.id),
+    readAgentMessages(context, env, touched, state.limit),
   ]);
 
   if (!enriched || isClosed()) return undefined;
@@ -605,7 +604,7 @@ const noteQueued = (
 
 const emitSelectedSnapshot = async (
   state: PaneRefreshState,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   root: string,
   selected: TranscriptCandidate,
   matchState: TerminalChatState,
@@ -613,7 +612,7 @@ const emitSelectedSnapshot = async (
   onModelsLoaded: () => void,
 ) => {
   const { context, emitter, isClosed, getStatus } = state;
-  const loaded = await loadSelected(state, currentHome, root, selected);
+  const loaded = await loadSelected(state, env, root, selected);
 
   if (!loaded || isClosed()) return;
 
@@ -621,7 +620,7 @@ const emitSelectedSnapshot = async (
 
   const { availableModels, model, providerUsage } = resolveModelsAndUsage(
     context,
-    currentHome,
+    env,
     enriched.model,
     onModelsLoaded,
   );
@@ -658,14 +657,14 @@ const refreshPane = async (state: PaneRefreshState) => {
 
   if (isClosed()) return;
 
-  const currentHome = context.home();
-  const root = context.adapter.rootDir(currentHome);
+  const env = context.env;
+  const root = context.adapter.rootDir(env);
 
   const match = await context.matcher.resolve({
     paneKey: context.target.paneKey,
     adapter: context.adapter,
     cwd: context.target.cwd,
-    home: currentHome,
+    env,
     pid: context.target.pid,
     requestedSessionId: context.target.sessionId,
     readScreen: context.target.readScreen,
@@ -678,14 +677,14 @@ const refreshPane = async (state: PaneRefreshState) => {
   };
 
   if (!match.selected) {
-    await emitWaitingSnapshot(state, currentHome, root, match.candidates, onModelsLoaded);
+    await emitWaitingSnapshot(state, env, root, match.candidates, onModelsLoaded);
 
     return;
   }
 
   await emitSelectedSnapshot(
     state,
-    currentHome,
+    env,
     root,
     match.selected,
     match.state,
@@ -870,10 +869,10 @@ const readPeekTranscript = async (
   adapter: TranscriptAdapter,
   root: string,
   selected: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ) => {
   if (adapter.readSession) {
-    return { parsed: await adapter.readSession(selected.id, home, PEEK_LIMIT), raw: '' };
+    return { parsed: await adapter.readSession(selected.id, env, PEEK_LIMIT), raw: '' };
   }
 
   const safe = await assertSafeTranscriptFile(root, selected.filePath).catch(() => undefined);
@@ -889,7 +888,7 @@ const readPeekTranscript = async (
 
 const peekTranscript = async (
   matcher: ReturnType<typeof createSessionMatcher>,
-  currentHome: string,
+  env: NodeJS.ProcessEnv,
   target: PeekPaneTarget,
 ): Promise<TerminalChatPeek | undefined> => {
   const harness = chatHarnessForProgram(target.program);
@@ -897,13 +896,13 @@ const peekTranscript = async (
   if (!harness) return undefined;
 
   const adapter = ADAPTERS[harness];
-  const root = adapter.rootDir(currentHome);
+  const root = adapter.rootDir(env);
 
   const match = await matcher.resolve({
     paneKey: target.paneKey,
     adapter,
     cwd: target.cwd,
-    home: currentHome,
+    env,
     pid: target.pid,
     claim: false,
   });
@@ -912,7 +911,7 @@ const peekTranscript = async (
 
   if (!match.selected) return { harness, name: info.name, tools: [] };
 
-  const read = await readPeekTranscript(adapter, root, match.selected, currentHome);
+  const read = await readPeekTranscript(adapter, root, match.selected, env);
 
   if (!read) return { harness, name: info.name, tools: [] };
 
@@ -920,7 +919,7 @@ const peekTranscript = async (
     ? await adapter.enrich(read.parsed, {
         sessionId: match.selected.id,
         raw: read.raw,
-        home: currentHome,
+        env,
         limit: PEEK_LIMIT,
         pid: target.pid,
       })
@@ -1029,7 +1028,7 @@ const typeIntoPane =
     });
 
 export const createTerminalChatService = ({
-  home = homeDirectory,
+  env = process.env,
   openFiles,
   models,
   providerUsage,
@@ -1037,7 +1036,7 @@ export const createTerminalChatService = ({
   pollMs = 1000,
   pause = (ms) => Bun.sleep(ms),
 }: {
-  home?: () => string;
+  env?: NodeJS.ProcessEnv;
   openFiles?: OpenFilesReader;
   models?: TerminalModelCatalogOptions;
   providerUsage?: ProviderUsageReader;
@@ -1071,14 +1070,14 @@ export const createTerminalChatService = ({
       imageLoader,
       queued,
       providerUsage,
-      home,
+      env,
       debounceMs,
       pollMs,
       onSnapshot,
     });
   };
 
-  const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, home(), target);
+  const peekPane = (target: PeekPaneTarget) => peekTranscript(matcher, env, target);
 
   const peekPrompt = async (
     target: PeekPaneTarget & { readScreen: ScreenTextReader },

@@ -26,7 +26,7 @@ type LogFile = { offset: number; read: ReturnType<SessionLogs['reader']> };
 type Counted = {
   timeZone: string;
   files: Map<string, LogFile>;
-  responses: Set<string>;
+  responses: Map<string, number>;
   sessions: Map<string, OutsideSession>;
 };
 
@@ -122,7 +122,7 @@ const countResponse = (
     days: new Map(),
   };
 
-  responses.add(id);
+  responses.set(id, response.at);
   sessions.set(key, session);
 
   addResponse(session.days, localDay(response.at, timeZone), `${provider}/${model}`, usage);
@@ -130,8 +130,8 @@ const countResponse = (
 
 const readFileOnwards = async (
   counted: Counted,
-  agent: SessionLogs,
-  path: string,
+  before: Counted['files'],
+  { agent, path }: { agent: SessionLogs; path: string },
   since: number,
   find: FindModel,
 ) => {
@@ -139,7 +139,7 @@ const readFileOnwards = async (
 
   if (info.mtimeMs < since) return;
 
-  const known = counted.files.get(path);
+  const known = before.get(path);
   const file = known && known.offset <= info.size ? known : { offset: 0, read: agent.reader() };
 
   counted.files.set(path, file);
@@ -155,10 +155,26 @@ const readFileOnwards = async (
   });
 };
 
+const forgetBefore = ({ responses, sessions, timeZone }: Counted, since: number) => {
+  const oldest = localDay(since, timeZone);
+
+  for (const [id, at] of responses) {
+    if (at < since) responses.delete(id);
+  }
+
+  for (const [key, { days }] of sessions) {
+    for (const day of days.keys()) {
+      if (day < oldest) days.delete(day);
+    }
+
+    if (!days.size) sessions.delete(key);
+  }
+};
+
 const nothing = (timeZone: string): Counted => ({
   timeZone,
   files: new Map(),
-  responses: new Set(),
+  responses: new Map(),
   sessions: new Map(),
 });
 
@@ -172,11 +188,15 @@ export const createOutsideUsage = (env = process.env) => {
     if (counted?.timeZone !== timeZone) counted = nothing(timeZone);
 
     const current = counted;
+    const before = current.files;
+
+    current.files = new Map();
+    forgetBefore(current, since);
 
     for (const agent of AGENTS) {
       for (const folder of agent.folders(env)) {
         for (const path of await logsIn(folder)) {
-          await unlessUnreadable(readFileOnwards(current, agent, path, since, find));
+          await unlessUnreadable(readFileOnwards(current, before, { agent, path }, since, find));
         }
       }
     }

@@ -71,7 +71,7 @@ export type MatchRequest = {
   paneKey: string;
   adapter: TranscriptAdapter;
   cwd?: string;
-  home: string;
+  env: NodeJS.ProcessEnv;
   pid?: number;
   requestedSessionId?: string;
   readScreen?: ScreenTextReader;
@@ -114,10 +114,10 @@ const matchOpenFile = async (
 const matchProcessSession = async (
   adapter: TranscriptAdapter,
   pid: number | undefined,
-  home: string,
+  env: NodeJS.ProcessEnv,
   candidates: readonly TranscriptCandidate[],
 ) => {
-  const id = pid ? await adapter.processSession?.(pid, home) : undefined;
+  const id = pid ? await adapter.processSession?.(pid, env) : undefined;
 
   if (id === undefined) return undefined;
 
@@ -167,12 +167,12 @@ const SNIPPET_CACHE_LIMIT = 256;
 const readCandidateSnippets = async (
   adapter: TranscriptAdapter,
   candidate: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<string[]> => {
   let parsed: ParsedTranscript;
 
   if (adapter.readSession) {
-    parsed = await adapter.readSession(candidate.id, home, 6).catch(() => ({
+    parsed = await adapter.readSession(candidate.id, env, 6).catch(() => ({
       messages: [],
       tools: [],
       hasEarlier: false,
@@ -206,13 +206,13 @@ const candidateSnippets = async (
   cache: SnippetCache,
   adapter: TranscriptAdapter,
   candidate: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ) => {
   const cached = cache.get(candidate.filePath);
 
   if (cached?.updatedAt === candidate.updatedAt) return cached.snippets;
 
-  const snippets = await readCandidateSnippets(adapter, candidate, home);
+  const snippets = await readCandidateSnippets(adapter, candidate, env);
 
   cache.delete(candidate.filePath);
   cache.set(candidate.filePath, { updatedAt: candidate.updatedAt, snippets });
@@ -229,7 +229,7 @@ const matchScreenContent = async (
   adapter: TranscriptAdapter,
   candidates: readonly TranscriptCandidate[],
   claimed: ReadonlySet<string>,
-  home: string,
+  env: NodeJS.ProcessEnv,
   readScreen: ScreenTextReader | undefined,
 ): Promise<TranscriptCandidate | undefined> => {
   if (!readScreen) return undefined;
@@ -249,7 +249,7 @@ const matchScreenContent = async (
   let best: { candidate: TranscriptCandidate; hits: number } | undefined;
 
   for (const candidate of pool) {
-    const snippets = await candidateSnippets(cache, adapter, candidate, home);
+    const snippets = await candidateSnippets(cache, adapter, candidate, env);
     const hits = snippets.filter((snippet) => screen.includes(snippet)).length;
 
     if (hits > 0 && (!best || hits > best.hits)) best = { candidate, hits };
@@ -323,11 +323,11 @@ const pickUnbound = async (
   {
     paneKey,
     adapter,
-    home,
+    env,
     pid,
     readScreen,
     claim,
-  }: Pick<MatchRequest, 'paneKey' | 'adapter' | 'home' | 'pid' | 'readScreen' | 'claim'>,
+  }: Pick<MatchRequest, 'paneKey' | 'adapter' | 'env' | 'pid' | 'readScreen' | 'claim'>,
   candidates: TranscriptCandidate[],
 ): Promise<{ selected: TranscriptCandidate; state: 'ready' | 'ambiguous' } | undefined> => {
   const claimed = claimedByOthers(bindings, paneKey);
@@ -343,7 +343,7 @@ const pickUnbound = async (
 
   if (eligible.length === 0) {
     const resumedInTui =
-      (await matchScreenContent(snippets, adapter, candidates, claimed, home, readScreen)) ??
+      (await matchScreenContent(snippets, adapter, candidates, claimed, env, readScreen)) ??
       (claim ? matchResumedActivity(waitingSeen, paneKey, candidates, claimed) : undefined);
 
     return resumedInTui && { selected: resumedInTui, state: 'ready' };
@@ -358,7 +358,7 @@ const pickUnbound = async (
       adapter,
       pool,
       unclaimed.length > 0 ? claimed : new Set(),
-      home,
+      env,
       readScreen,
     );
 
@@ -403,7 +403,7 @@ export const createSessionMatcher = ({
       paneKey,
       adapter,
       cwd,
-      home,
+      env,
       pid,
       requestedSessionId,
       readScreen,
@@ -431,11 +431,11 @@ export const createSessionMatcher = ({
         return { state: 'waiting', candidates };
       };
 
-      const candidates = await adapter.discover(cwd, home);
+      const candidates = await adapter.discover(cwd, env);
 
       if (candidates.length === 0) return wait(candidates);
 
-      const named = await matchProcessSession(adapter, pid, home, candidates);
+      const named = await matchProcessSession(adapter, pid, env, candidates);
 
       const been = named && sessionsBeen(paneKey, pid, named.own?.id);
       const requested = candidates.find((candidate) => candidate.id === requestedSessionId);
@@ -449,7 +449,7 @@ export const createSessionMatcher = ({
       // Harnesses backed by a single shared SQLite database cannot distinguish sessions by open FD.
       const byPid = adapter.readSession
         ? undefined
-        : await matchOpenFile(openFiles, pid, adapter.rootDir(home), candidates);
+        : await matchOpenFile(openFiles, pid, adapter.rootDir(env), candidates);
 
       if (byPid) return bind(byPid, candidates);
 
@@ -463,7 +463,7 @@ export const createSessionMatcher = ({
 
       const unbound = await pickUnbound(
         { bindings, waitingSeen, snippets, readLaunch },
-        { paneKey, adapter, home, pid, readScreen, claim },
+        { paneKey, adapter, env, pid, readScreen, claim },
         candidates,
       );
 

@@ -235,7 +235,7 @@ describe('codexAdapter.parse', () => {
       const enriched = await codexAdapter.enrich?.(base, {
         sessionId: 'cx-1',
         raw: '',
-        home,
+        env: { HOME: home },
         limit: 60,
       });
 
@@ -270,7 +270,7 @@ describe('codexAdapter.parse', () => {
         ].join('\n'),
       );
 
-      const context = { sessionId: 'cx-1', raw: '', home, limit: 60 };
+      const context = { sessionId: 'cx-1', raw: '', env: { HOME: home }, limit: 60 };
 
       expect(
         (await codexAdapter.enrich?.({ messages: [], tools: [], hasEarlier: false }, context))
@@ -284,6 +284,29 @@ describe('codexAdapter.parse', () => {
 });
 
 describe('codexAdapter.discover', () => {
+  test('looks where CODEX_HOME says', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-codex-'));
+    const codex = join(home, 'elsewhere');
+    const dayDir = join(codex, 'sessions', '2026', '11', '26');
+
+    try {
+      await mkdir(dayDir, { recursive: true });
+      await writeFile(
+        join(dayDir, 'rollout-2026-11-26-a.jsonl'),
+        jsonl({ type: 'session_meta', payload: { id: 'cx-match', cwd: '/work/visor' } }),
+      );
+
+      const env = { HOME: home, CODEX_HOME: codex };
+
+      expect((await codexAdapter.discover('/work/visor', env)).map((c) => c.id)).toEqual([
+        'cx-match',
+      ]);
+      expect(await codexAdapter.discover('/work/visor', { HOME: home })).toEqual([]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('walks dated rollout files and matches session_meta cwd', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-codex-'));
 
@@ -303,7 +326,7 @@ describe('codexAdapter.discover', () => {
         jsonl({ type: 'session_meta', payload: { id: 'cx-other', cwd: '/work/other' } }),
       );
 
-      const found = await codexAdapter.discover('/work/visor', home);
+      const found = await codexAdapter.discover('/work/visor', { HOME: home });
 
       expect(found.map((c) => c.id)).toEqual(['cx-match']);
       expect(found[0]?.title).toBe('Build wave 1');
@@ -334,7 +357,7 @@ describe('codexAdapter.discover', () => {
         ),
       );
 
-      const [found] = await codexAdapter.discover('/work/visor', home);
+      const [found] = await codexAdapter.discover('/work/visor', { HOME: home });
 
       expect(found).toMatchObject({ id: 'cx-long', title: 'Build wave 1' });
     } finally {
@@ -413,9 +436,9 @@ describe('Codex subagents', () => {
         said('Review the diff'),
       );
 
-      const sessions = await codexAdapter.discover('/work/visor', home);
+      const sessions = await codexAdapter.discover('/work/visor', { HOME: home });
       const main = sessions.find(({ id }) => id === 'cx-main');
-      const listing = main ? await codexAdapter.subagents?.(main, home) : undefined;
+      const listing = main ? await codexAdapter.subagents?.(main, { HOME: home }) : undefined;
 
       expect(sessions.map(({ id }) => id)).toEqual(['cx-main']);
       expect(

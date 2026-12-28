@@ -55,7 +55,7 @@ test('a screen read still running when the pane stops working leaves no screen r
   );
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
@@ -107,7 +107,7 @@ test("shows a Claude Code question only its screen holds, and follows it as it's
   let screen = menu('Lower the threshold?', ['Lower', 'Keep']);
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
@@ -148,7 +148,7 @@ test("shows each command Claude Code's screen asks to approve as its own prompt"
   let screen = approval('touch a1');
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
@@ -184,8 +184,10 @@ test("shows each command Claude Code's screen asks to approve as its own prompt"
 
 test('says the transcript could not be read instead of going quiet', async () => {
   const service = createTerminalChatService({
-    home: () => {
-      throw new Error('The home directory went away.');
+    env: {
+      get HOME(): string {
+        throw new Error('The home directory went away.');
+      },
     },
     openFiles: async () => [],
   });
@@ -216,7 +218,7 @@ const cwd = '/work/visor';
 
 const follow = (home: string, program: string, status: RexStatus = 'working') => {
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
@@ -578,7 +580,7 @@ test('shows the replies and summaries a working Claude Code pane has on screen o
   writeFileSync(transcript, harnesses[0]?.started ?? '');
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,
@@ -675,7 +677,7 @@ test("shows a working Claude Code pane's on-screen reply in the first snapshot, 
   );
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 60_000,
@@ -725,7 +727,7 @@ test("shows a background task's notice once, as the transcript's note, and the r
   );
 
   const service = createTerminalChatService({
-    home: () => home,
+    env: { HOME: home },
     openFiles: async () => [],
     debounceMs: 5,
     pollMs: 20,

@@ -6,7 +6,7 @@ import { chatHarnessForProgram, terminalMenu } from '@visor/shared/terminal/term
 import type { TerminalChatHarness, TerminalMenuItem } from '@visor/shared/terminal/terminal-chat';
 
 import type { KnownDirectory } from '~/server/code/directories';
-import { homeDirectory } from '~/server/runtime/home';
+import { claudeDirectory, codexDirectory, homeDirectory, piAgentDir } from '~/server/runtime/home';
 import { readSkills } from '~/server/skills/catalog';
 import { createStampedScanCache } from '~/server/skills/stamped-scan';
 
@@ -120,10 +120,13 @@ const as = (prefix: '/' | '$', items: Named[]): TerminalMenuItem[] =>
 
 const READERS: Record<
   TerminalChatHarness,
-  (cwd: string, home: string) => Promise<TerminalMenuItem[]>
+  (cwd: string, env: NodeJS.ProcessEnv) => Promise<TerminalMenuItem[]>
 > = {
-  claude: async (cwd, home) => {
-    const roots = [home, ...(await upToRepo(cwd))].map((directory) => join(directory, '.claude'));
+  claude: async (cwd, env) => {
+    const roots = [
+      claudeDirectory(env),
+      ...(await upToRepo(cwd)).map((directory) => join(directory, '.claude')),
+    ];
 
     const [skills, commands] = await Promise.all([
       skillsIn(roots.map((root) => join(root, 'skills'))),
@@ -136,13 +139,15 @@ const READERS: Record<
 
     return as('/', [...skills, ...commands]);
   },
-  pi: async (cwd, home) => {
-    const agentDir = join(home, '.pi', 'agent');
+  pi: async (cwd, env) => {
+    const agentDir = piAgentDir(env);
     const ancestors = await upToRepo(cwd);
 
     const [own, shared, prompts] = await Promise.all([
       skillsIn([join(agentDir, 'skills'), join(cwd, '.pi', 'skills')]),
-      skillsIn([home, ...ancestors].map((directory) => join(directory, '.agents', 'skills'))),
+      skillsIn(
+        [homeDirectory(env), ...ancestors].map((directory) => join(directory, '.agents', 'skills')),
+      ),
       markdownIn([join(agentDir, 'prompts'), join(cwd, '.pi', 'prompts')], false, '/'),
     ]);
 
@@ -157,24 +162,26 @@ const READERS: Record<
       ...as('/', prompts),
     ];
   },
-  codex: async (cwd, home) => {
+  codex: async (cwd, env) => {
     const ancestors = await upToRepo(cwd);
 
     return as(
       '$',
       await skillsIn([
-        join(home, '.codex', 'skills'),
-        ...[home, ...ancestors].map((directory) => join(directory, '.agents', 'skills')),
+        join(codexDirectory(env), 'skills'),
+        ...[homeDirectory(env), ...ancestors].map((directory) =>
+          join(directory, '.agents', 'skills'),
+        ),
         ...ancestors.map((directory) => join(directory, '.codex', 'skills')),
       ]),
     );
   },
-  opencode: async (cwd, home) =>
+  opencode: async (cwd, env) =>
     as(
       '/',
       await markdownIn(
         [
-          join(home, '.config', 'opencode'),
+          join(homeDirectory(env), '.config', 'opencode'),
           ...(await upToRepo(cwd)).map((directory) => join(directory, '.opencode')),
         ].flatMap((directory) => [join(directory, 'command'), join(directory, 'commands')]),
         true,
@@ -188,21 +195,26 @@ export const paneComposer = async (
   program: string,
   cwd: string | undefined,
   known: KnownDirectory,
+  env = process.env,
 ) => {
   const harness = chatHarnessForProgram(program);
 
   return {
     folder: cwd && (await known(cwd)) ? cwd : null,
-    skills: harness && cwd ? await readAgentSkills(harness, cwd, homeDirectory()) : [],
+    skills: harness && cwd ? await readAgentSkills(harness, cwd, env) : [],
   };
 };
 
-const readAgentSkills = async (harness: TerminalChatHarness, cwd: string, home: string) => {
+const readAgentSkills = async (
+  harness: TerminalChatHarness,
+  cwd: string,
+  env: NodeJS.ProcessEnv,
+) => {
   if (harness === 'antigravity') return [];
 
   const seen = new Set(terminalMenu(harness).map(({ typed }) => typed));
 
-  return (await READERS[harness](cwd, home))
+  return (await READERS[harness](cwd, env))
     .filter(({ typed }) => !seen.has(typed) && seen.add(typed))
     .sort((first, second) => first.name.localeCompare(second.name));
 };

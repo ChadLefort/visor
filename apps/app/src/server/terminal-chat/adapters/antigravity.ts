@@ -12,6 +12,7 @@ import {
 import * as z from 'zod/mini';
 
 import { readProcessLsof } from '~/server/processes/inspect';
+import { homeDirectory } from '~/server/runtime/home';
 
 import {
   cleanUserText,
@@ -61,10 +62,16 @@ const MAX_CONVERSATIONS = 40;
 const MAX_CANDIDATES = 25;
 const HEAD_SCAN_BYTES = 65_536;
 
-const antigravityDir = (home: string) => join(home, '.gemini', 'antigravity-cli');
-const antigravityRoot = (home: string) => join(antigravityDir(home), 'brain');
-const antigravitySettingsPath = (home: string) => join(antigravityDir(home), 'settings.json');
-const summariesPath = (home: string) => join(antigravityDir(home), 'conversation_summaries.db');
+const antigravityDir = (env: NodeJS.ProcessEnv) =>
+  join(homeDirectory(env), '.gemini', 'antigravity-cli');
+
+const antigravityRoot = (env: NodeJS.ProcessEnv) => join(antigravityDir(env), 'brain');
+
+const antigravitySettingsPath = (env: NodeJS.ProcessEnv) =>
+  join(antigravityDir(env), 'settings.json');
+
+const summariesPath = (env: NodeJS.ProcessEnv) =>
+  join(antigravityDir(env), 'conversation_summaries.db');
 
 const transcriptPath = (root: string, id: string) =>
   join(root, id, '.system_generated', 'logs', 'transcript.jsonl');
@@ -173,9 +180,9 @@ const parseWorkspaceUri = (raw: string): string | undefined => {
   return undefined;
 };
 
-const readConversationSummaries = (home: string): Map<string, ConversationSummary> => {
+const readConversationSummaries = (env: NodeJS.ProcessEnv): Map<string, ConversationSummary> => {
   const summaries = new Map<string, ConversationSummary>();
-  const db = openReadonlySqlite(summariesPath(home));
+  const db = openReadonlySqlite(summariesPath(env));
 
   if (!db) return summaries;
 
@@ -304,10 +311,10 @@ const listTranscripts = async (root: string, summaries: Map<string, Conversation
 
 const discoverAntigravity = async (
   cwd: string | undefined,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<TranscriptCandidate[]> => {
-  const root = antigravityRoot(home);
-  const files = await listTranscripts(root, readConversationSummaries(home));
+  const root = antigravityRoot(env);
+  const files = await listTranscripts(root, readConversationSummaries(env));
   const recent = files.toSorted((a, b) => b.mtimeMs - a.mtimeMs).slice(0, MAX_CONVERSATIONS);
   const all: TranscriptCandidate[] = [];
 
@@ -604,12 +611,12 @@ const parseAntigravityTranscript = (
   return applyLiveSettings(finishParsedTranscript(state, limit), extras?.settingsModel);
 };
 
-const extraAntigravityWatchPaths = (sessionId: string | null, home: string): string[] => {
-  const paths = [antigravitySettingsPath(home)];
+const extraAntigravityWatchPaths = (sessionId: string | null, env: NodeJS.ProcessEnv): string[] => {
+  const paths = [antigravitySettingsPath(env)];
   const safeId = sessionId ? sanitizeSessionId(sessionId) : undefined;
 
   if (safeId) {
-    const dbPath = antigravityConversationDbPath(antigravityDir(home), safeId);
+    const dbPath = antigravityConversationDbPath(antigravityDir(env), safeId);
 
     paths.push(dbPath, `${dbPath}-wal`);
   }
@@ -622,12 +629,12 @@ const enrichAntigravity = async (
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
   const settingsModel = await readLiveSettings(
-    antigravitySettingsPath(context.home),
+    antigravitySettingsPath(context.env),
     jsonSettings(),
   );
 
   const errors = context.sessionId
-    ? readAntigravityConversationErrors(antigravityDir(context.home), context.sessionId)
+    ? readAntigravityConversationErrors(antigravityDir(context.env), context.sessionId)
     : [];
 
   if (errors.length === 0) return applyLiveSettings(parsed, settingsModel);
@@ -653,8 +660,8 @@ const RUNNING_STATUSES = new Set([
   'CASCADE_RUN_STATUS_CANCELING',
 ]);
 
-const readChildRows = (home: string, parentId: string): ChildRow[] => {
-  const db = openReadonlySqlite(summariesPath(home));
+const readChildRows = (env: NodeJS.ProcessEnv, parentId: string): ChildRow[] => {
+  const db = openReadonlySqlite(summariesPath(env));
 
   if (!db) return [];
 
@@ -698,25 +705,25 @@ const readSubagent = async (
 
 const listAntigravitySubagents = async (
   session: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<SubagentListing> => {
-  const root = antigravityRoot(home);
+  const root = antigravityRoot(env);
 
   const agents = await Promise.all(
-    readChildRows(home, session.id).map((row) => readSubagent(root, row).catch(() => undefined)),
+    readChildRows(env, session.id).map((row) => readSubagent(root, row).catch(() => undefined)),
   );
 
   return {
     agents: agents.filter((agent): agent is TranscriptSubagent => agent !== undefined),
-    watchPaths: [summariesPath(home), `${summariesPath(home)}-wal`],
+    watchPaths: [summariesPath(env), `${summariesPath(env)}-wal`],
   };
 };
 
 const antigravityProcessSession = async (
   pid: number,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<string | null | undefined> => {
-  const canonicalDir = await realpath(antigravityDir(home)).catch(() => undefined);
+  const canonicalDir = await realpath(antigravityDir(env)).catch(() => undefined);
 
   if (!canonicalDir) return undefined;
 

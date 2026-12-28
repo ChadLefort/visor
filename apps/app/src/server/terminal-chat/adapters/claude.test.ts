@@ -309,7 +309,7 @@ describe('claudeAdapter.parse', () => {
       const overridden = await claudeAdapter.enrich?.(base, {
         sessionId: 's1',
         raw: '',
-        home,
+        env: { HOME: home },
         limit: 60,
       });
 
@@ -320,7 +320,7 @@ describe('claudeAdapter.parse', () => {
       const kept = await claudeAdapter.enrich?.(base, {
         sessionId: 's1',
         raw: '',
-        home,
+        env: { HOME: home },
         limit: 60,
       });
 
@@ -340,7 +340,7 @@ describe('claudeAdapter.parse', () => {
         JSON.stringify({ effortLevel: 'xhigh' }),
       );
 
-      const context = { sessionId: 's1', raw: '', home, limit: 60 };
+      const context = { sessionId: 's1', raw: '', env: { HOME: home }, limit: 60 };
       const empty = { messages: [], tools: [], hasEarlier: false };
 
       expect((await claudeAdapter.enrich?.(empty, context))?.thinkingLevel).toBe('xhigh');
@@ -397,6 +397,28 @@ describe('claudeAdapter.parse', () => {
 });
 
 describe('claudeAdapter.discover', () => {
+  test('looks where CLAUDE_CONFIG_DIR says', async () => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-'));
+    const config = join(home, 'elsewhere');
+
+    try {
+      await mkdir(join(config, 'projects', '-work-my-app'), { recursive: true });
+      await writeFile(
+        join(config, 'projects', '-work-my-app', 'session-a.jsonl'),
+        jsonl({ type: 'user', cwd: '/work/my.app', message: { content: 'Fix login bug' } }),
+      );
+
+      const env = { HOME: home, CLAUDE_CONFIG_DIR: config };
+
+      expect((await claudeAdapter.discover('/work/my.app', env)).map((c) => c.id)).toEqual([
+        'session-a',
+      ]);
+      expect(await claudeAdapter.discover('/work/my.app', { HOME: home })).toEqual([]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  });
+
   test('matches encoded project directory, falls back to entry cwd, and skips symlinks', async () => {
     const home = await mkdtemp(join(tmpdir(), 'visor-claude-'));
 
@@ -422,12 +444,12 @@ describe('claudeAdapter.discover', () => {
       await writeFile(outside, jsonl({ type: 'user', message: { content: 'secret' } }));
       await symlink(outside, join(encodedDir, 'linked.jsonl'));
 
-      const direct = await claudeAdapter.discover('/work/my.app', home);
+      const direct = await claudeAdapter.discover('/work/my.app', { HOME: home });
 
       expect(direct.map((c) => c.id)).toEqual(['session-a']);
       expect(direct[0]?.title).toBe('Fix login bug');
 
-      const fallback = await claudeAdapter.discover('/other/repo', home);
+      const fallback = await claudeAdapter.discover('/other/repo', { HOME: home });
 
       expect(fallback.map((c) => c.id)).toEqual(['session-b']);
     } finally {
@@ -643,11 +665,11 @@ test('names the session a Claude Code process is in from its record of that pid'
       JSON.stringify({ pid: 9999, sessionId: 'stale' }),
     );
 
-    expect(await claudeAdapter.processSession?.(4242, home)).toBe(
+    expect(await claudeAdapter.processSession?.(4242, { HOME: home })).toBe(
       'fcb5e606-2fe1-4736-85c9-ba8293f00fa1',
     );
-    expect(await claudeAdapter.processSession?.(4343, home)).toBeUndefined();
-    expect(await claudeAdapter.processSession?.(4444, home)).toBeUndefined();
+    expect(await claudeAdapter.processSession?.(4343, { HOME: home })).toBeUndefined();
+    expect(await claudeAdapter.processSession?.(4444, { HOME: home })).toBeUndefined();
   } finally {
     await rm(home, { recursive: true, force: true });
   }
@@ -758,8 +780,11 @@ describe('Claude Code subagents', () => {
         ]),
       );
 
-      const [session] = await claudeAdapter.discover('/work/visor', home);
-      const listing = session ? await claudeAdapter.subagents?.(session, home) : undefined;
+      const [session] = await claudeAdapter.discover('/work/visor', { HOME: home });
+
+      const listing = session
+        ? await claudeAdapter.subagents?.(session, { HOME: home })
+        : undefined;
 
       expect(
         listing?.agents
@@ -778,7 +803,7 @@ describe('Claude Code subagents', () => {
         JSON.stringify({ pid: 4242, sessionId: 'sess-1', startedAt: Date.now() + 60_000 }),
       );
 
-      const resumed = session && (await claudeAdapter.subagents?.(session, home, 4242));
+      const resumed = session && (await claudeAdapter.subagents?.(session, { HOME: home }, 4242));
 
       expect(resumed?.agents.find(({ id }) => id === 'a2')?.state).toBe('stopped');
     } finally {

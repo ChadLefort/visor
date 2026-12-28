@@ -146,7 +146,7 @@ describe('Rex & Terminals terminal chat routes', () => {
       });
 
       const chatService = createTerminalChatService({
-        home: () => home,
+        env: { HOME: home },
         openFiles: async () => [],
         debounceMs: 20,
         pollMs: 80,
@@ -270,7 +270,7 @@ describe('Rex & Terminals terminal chat routes', () => {
           createRexBridge(rex.socket),
           hooks,
           agents,
-          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          createTerminalChatService({ env: { HOME: home }, openFiles: async () => [], pollMs: 80 }),
           async () => false,
           () => [],
         ),
@@ -352,7 +352,7 @@ describe('Rex & Terminals terminal chat routes', () => {
           createRexBridge(rex.socket),
           hooks,
           agents,
-          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          createTerminalChatService({ env: { HOME: home }, openFiles: async () => [], pollMs: 80 }),
           async () => false,
           () => [],
         ),
@@ -442,7 +442,7 @@ describe('Rex & Terminals terminal chat routes', () => {
       };
 
       const chatService = createTerminalChatService({
-        home: () => home,
+        env: { HOME: home },
         openFiles: async () => [],
         debounceMs: 20,
         pollMs: 80,
@@ -533,7 +533,7 @@ describe('terminal chat send now', () => {
           },
           terminals,
           hooks,
-          createTerminalChatService({ home: () => home, openFiles: async () => [], pollMs: 80 }),
+          createTerminalChatService({ env: { HOME: home }, openFiles: async () => [], pollMs: 80 }),
           async () => false,
         ),
       );

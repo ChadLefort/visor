@@ -136,6 +136,47 @@ it('reads on from where it stopped, waiting for a line still being written', asy
   expect(await spent()).toBe(2000);
 });
 
+it('forgets what has left the range, and counts none of it again when its session resumes', async () => {
+  const path = await writeLog(home, claudeLog, [said('old', NOW - 20 * DAY), said('new')]);
+
+  await writeLog(home, '.claude/projects/-work-chambers/s2.jsonl', [
+    claudeResponse(
+      {
+        model: 'claude-opus-5-6',
+        session: 's2',
+        id: 'gone',
+        at: NOW - 20 * DAY,
+        cwd: '/work/chambers',
+      },
+      tokens,
+    ),
+  ]);
+
+  const read = createOutsideUsage({ HOME: home });
+
+  const counted = async (since: number) =>
+    (await read(since, 'UTC', find)).map(({ key, days }) => [
+      key,
+      [...days].map(([day, models]) => [day, models.get('claude-code/claude-opus-5-6')?.input]),
+    ]);
+
+  expect(await counted(SINCE)).toEqual([
+    [
+      's1',
+      [
+        ['2026-11-28', 1000],
+        ['2026-12-18', 1000],
+      ],
+    ],
+    ['s2', [['2026-11-28', 1000]]],
+  ]);
+  expect(await counted(NOW - DAY)).toEqual([['s1', [['2026-12-18', 1000]]]]);
+
+  await appendFile(path, logLines([said('newer')]));
+
+  expect(await counted(NOW - DAY)).toEqual([['s1', [['2026-12-18', 2000]]]]);
+});
+
 it('counts a Codex turn once when its count repeats or its session is archived', async () => {
   const read = reader();
 

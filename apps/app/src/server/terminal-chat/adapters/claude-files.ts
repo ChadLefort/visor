@@ -4,14 +4,15 @@ import { dirname, join } from 'node:path';
 import { LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { claudeDirectory } from '~/server/runtime/home';
+
 import { looseRecord, sanitizeSessionId } from '../normalize';
 import type { TranscriptCandidate } from './types';
 
-const claudeDir = (home: string) => join(home, '.claude');
+export const claudeRoot = (env: NodeJS.ProcessEnv) => join(claudeDirectory(env), 'projects');
 
-export const claudeRoot = (home: string) => join(claudeDir(home), 'projects');
-
-export const claudeSettingsPath = (home: string) => join(claudeDir(home), 'settings.json');
+export const claudeSettingsPath = (env: NodeJS.ProcessEnv) =>
+  join(claudeDirectory(env), 'settings.json');
 
 // oxlint-disable-next-line visor/comments -- where Claude Code writes
 /** Claude Code keeps what a session's subagents and workflows write in a directory named for it, beside its transcript. */
@@ -27,10 +28,10 @@ const ProcessSchema = looseRecord({
 // oxlint-disable-next-line visor/comments -- what Claude Code records of its processes
 // Claude Code names the session each running process is in at `sessions/<pid>.json` from launch,
 // before that session writes its transcript.
-export const claudeProcess = async (pid: number, home: string) => {
+export const claudeProcess = async (pid: number, env: NodeJS.ProcessEnv) => {
   try {
     const entry = ProcessSchema.parse(
-      JSON.parse(await readFile(join(claudeDir(home), 'sessions', `${pid}.json`), 'utf8')),
+      JSON.parse(await readFile(join(claudeDirectory(env), 'sessions', `${pid}.json`), 'utf8')),
     );
 
     return entry.pid === pid

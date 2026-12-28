@@ -298,11 +298,11 @@ describe('antigravityAdapter.discover', () => {
         jsonl({ type: 'USER_INPUT', cwd: '/work/other', content: 'Workspace B' }),
       );
 
-      const matched = await antigravityAdapter.discover('/work/visor', home);
+      const matched = await antigravityAdapter.discover('/work/visor', { HOME: home });
 
       expect(matched.map((c) => c.id)).toEqual(['conv-a']);
 
-      const fallback = await antigravityAdapter.discover('/work/unseen', home);
+      const fallback = await antigravityAdapter.discover('/work/unseen', { HOME: home });
 
       expect(fallback.map((c) => c.id).sort()).toEqual(['conv-a', 'conv-b']);
     } finally {
@@ -357,7 +357,7 @@ describe('antigravityAdapter.discover', () => {
       ]);
       db.close();
 
-      const found = await antigravityAdapter.discover('/work/visor', home);
+      const found = await antigravityAdapter.discover('/work/visor', { HOME: home });
 
       expect(found.map((c) => ({ id: c.id, title: c.title, cwd: c.cwd }))).toEqual([
         { id: 'main-conv', title: 'Clean Summary Title', cwd: '/work/visor' },
@@ -460,7 +460,7 @@ describe('Antigravity error steps and live settings model', () => {
         return antigravityAdapter.enrich?.(antigravityAdapter.parse(raw, 60), {
           sessionId: 'conv-1',
           raw,
-          home,
+          env: { HOME: home },
           limit: 60,
         });
       };
@@ -542,7 +542,7 @@ describe('Antigravity error steps and live settings model', () => {
       await utimes(settingsPath, oldSettingsTime, oldSettingsTime);
 
       const service = createTerminalChatService({
-        home: () => home,
+        env: { HOME: home },
         debounceMs: 20,
         pollMs: 50,
         models: {
@@ -652,9 +652,9 @@ describe('Antigravity subagents', () => {
         db.close();
       }
 
-      const sessions = await antigravityAdapter.discover('/work/visor', home);
+      const sessions = await antigravityAdapter.discover('/work/visor', { HOME: home });
       const main = sessions.find(({ id }) => id === 'main');
-      const listing = main ? await antigravityAdapter.subagents?.(main, home) : undefined;
+      const listing = main ? await antigravityAdapter.subagents?.(main, { HOME: home }) : undefined;
 
       expect(sessions.map(({ id }) => id)).toEqual(['main']);
       expect(

@@ -296,7 +296,7 @@ describe('piAdapter.parse', () => {
 
       const enriched = await piAdapter.enrich?.(
         { messages: [], tools: [], hasEarlier: false },
-        { sessionId: null, raw: '', home, limit: 60 },
+        { sessionId: null, raw: '', env: { HOME: home }, limit: 60 },
       );
 
       expect(enriched?.model).toBe('anthropic/claude-opus-5-5');
@@ -315,7 +315,7 @@ describe('piAdapter.parse', () => {
         JSON.stringify({ defaultThinkingLevel: 'low' }),
       );
 
-      const context = { sessionId: null, raw: '', home, limit: 60 };
+      const context = { sessionId: null, raw: '', env: { HOME: home }, limit: 60 };
       const empty = { messages: [], tools: [], hasEarlier: false };
 
       expect((await piAdapter.enrich?.(empty, context))?.thinkingLevel).toBe('low');
@@ -344,7 +344,7 @@ describe('piAdapter.discover', () => {
         ),
       );
 
-      const found = await piAdapter.discover('/work/visor', home);
+      const found = await piAdapter.discover('/work/visor', { HOME: home });
 
       expect(found).toHaveLength(1);
       expect(found[0]?.id).toBe('pi-session-123');
@@ -383,7 +383,7 @@ describe('piAdapter.discover', () => {
         ),
       );
 
-      const found = await piAdapter.discover('/work/project', home);
+      const found = await piAdapter.discover('/work/project', { HOME: home });
 
       expect(found).toHaveLength(1);
       expect(found[0]?.id).toBe('pi-named-1');

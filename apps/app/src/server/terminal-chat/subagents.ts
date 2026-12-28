@@ -56,11 +56,11 @@ const toChatWorkflow = (run: TranscriptWorkflow): TerminalChatWorkflow => ({
 export const shownTranscript = async (
   adapter: TranscriptAdapter,
   session: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
   agentId: string | undefined,
   pid: number | undefined,
 ) => {
-  const listing = (await adapter.subagents?.(session, home, pid)) ?? { agents: [], watchPaths: [] };
+  const listing = (await adapter.subagents?.(session, env, pid)) ?? { agents: [], watchPaths: [] };
   const workflows = listing.workflows ?? [];
   const everyAgent = [...listing.agents, ...workflows.flatMap(({ agents }) => agents)];
   const agent = agentId ? everyAgent.find(({ id }) => id === agentId) : undefined;

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { LooseCountSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { homeDirectory } from '~/server/runtime/home';
+import { claudeDirectory } from '~/server/runtime/home';
 
 import type { SessionLogs } from './session-logs';
 
@@ -26,9 +26,7 @@ const ResponseSchema = z.object({
 });
 
 export const claudeLogs: SessionLogs = {
-  folders: (env) => [
-    join(env.CLAUDE_CONFIG_DIR || join(homeDirectory(env), '.claude'), 'projects'),
-  ],
+  folders: (env) => [join(claudeDirectory(env), 'projects')],
   marks: ['"usage"'],
   reader: () => (line) => {
     const { data } = z.safeParse(ResponseSchema, line);

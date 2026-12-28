@@ -103,7 +103,7 @@ test("drops what waited in a Claude Code that is gone, which its log doesn't say
     const enriched = await claudeAdapter.enrich?.(parsed(queue('Also deploy')), {
       sessionId: 's1',
       raw: '',
-      home,
+      env: { HOME: home },
       limit: 60,
       pid: 4242,
     });

@@ -15,11 +15,11 @@ const loadModels = async (
 ) => {
   const catalog = createTerminalModelCatalog(options);
   const loaded = Promise.withResolvers<void>();
-  const before = catalog.peek(harness, home, undefined, loaded.resolve).models;
+  const before = catalog.peek(harness, { HOME: home }, undefined, loaded.resolve).models;
 
   await loaded.promise;
 
-  return { before, after: catalog.peek(harness, home, undefined).models };
+  return { before, after: catalog.peek(harness, { HOME: home }, undefined).models };
 };
 
 describe('context windows the catalog guesses from a model name', () => {
@@ -118,14 +118,14 @@ describe('createTerminalModelCatalog', () => {
       runAgyModels: async () => 'gemini-4-neon-xhigh   Gemini 4 Neon (XHigh)\n',
     });
 
-    catalog.peek('antigravity', '/tmp', undefined, listed.resolve);
+    catalog.peek('antigravity', { HOME: '/tmp' }, undefined, listed.resolve);
     await listed.promise;
 
-    expect(catalog.peek('antigravity', '/tmp', 'claude-opus-4-6').models).toEqual([
+    expect(catalog.peek('antigravity', { HOME: '/tmp' }, 'claude-opus-4-6').models).toEqual([
       { id: 'claude-opus-4-6', label: 'Opus 4.6' },
       { id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' },
     ]);
-    expect(catalog.peek('antigravity', '/tmp', 'Gemini 4 Neon (XHigh)')).toEqual({
+    expect(catalog.peek('antigravity', { HOME: '/tmp' }, 'Gemini 4 Neon (XHigh)')).toEqual({
       models: [{ id: 'gemini-4-neon-xhigh', label: 'Gemini 4 Neon (XHigh)' }],
       model: 'gemini-4-neon-xhigh',
     });
@@ -138,14 +138,19 @@ describe('createTerminalModelCatalog', () => {
       runAgyModels: async () => 'gemini-4-argon-high   Gemini 4 Argon (High)\n',
     });
 
-    const initial = catalog.peek('antigravity', '/tmp', 'gemini-4-neon-high', loaded.resolve);
+    const initial = catalog.peek(
+      'antigravity',
+      { HOME: '/tmp' },
+      'gemini-4-neon-high',
+      loaded.resolve,
+    );
 
     expect(initial.models.some((entry) => entry.id === 'gemini-4-neon-high')).toBe(true);
     expect(initial.model).toBe('gemini-4-neon-high');
 
     await loaded.promise;
 
-    const refreshed = catalog.peek('antigravity', '/tmp', 'Gemini 4 Argon (High)');
+    const refreshed = catalog.peek('antigravity', { HOME: '/tmp' }, 'Gemini 4 Argon (High)');
 
     expect(refreshed).toEqual({
       models: [{ id: 'gemini-4-argon-high', label: 'Gemini 4 Argon (High)' }],
@@ -166,17 +171,17 @@ describe('createTerminalModelCatalog', () => {
       },
     });
 
-    catalog.peek('antigravity', '/tmp', undefined, firstLoad.resolve);
+    catalog.peek('antigravity', { HOME: '/tmp' }, undefined, firstLoad.resolve);
     await firstLoad.promise;
 
     // oxlint-disable-next-line visor/comments -- TTLs are set in the catalog module
     // A minute on: past the failure TTL, well inside the full one.
     setSystemTime(new Date(Date.now() + 60_000));
-    catalog.peek('antigravity', '/tmp', undefined, secondLoad.resolve);
+    catalog.peek('antigravity', { HOME: '/tmp' }, undefined, secondLoad.resolve);
     await secondLoad.promise;
 
     expect(calls).toBe(2);
-    expect(catalog.peek('antigravity', '/tmp', undefined).models).toEqual([
+    expect(catalog.peek('antigravity', { HOME: '/tmp' }, undefined).models).toEqual([
       { id: 'gemini-4-argon-high', label: 'Gemini 4 Argon (High)' },
     ]);
   });
@@ -188,10 +193,10 @@ describe('createTerminalModelCatalog', () => {
       piModels: async () => [{ id: 'fixture/aperture', label: 'Aperture', contextWindow: 123_456 }],
     });
 
-    catalog.peek('pi', '/tmp', undefined, loaded.resolve);
+    catalog.peek('pi', { HOME: '/tmp' }, undefined, loaded.resolve);
     await loaded.promise;
 
-    expect(catalog.peek('pi', '/tmp', 'fixture/aperture').models).toEqual([
+    expect(catalog.peek('pi', { HOME: '/tmp' }, 'fixture/aperture').models).toEqual([
       { id: 'fixture/aperture', label: 'Aperture' },
     ]);
     expect(catalog.contextWindow('pi', 'fixture/aperture')).toBe(123_456);

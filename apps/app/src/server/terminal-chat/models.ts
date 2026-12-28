@@ -7,6 +7,7 @@ import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
 import { which } from '~/server/processes/search-path';
+import { codexDirectory, homeDirectory } from '~/server/runtime/home';
 
 import { parseOpenCodeModelState } from './adapters/opencode';
 import { looseRecord } from './normalize';
@@ -143,10 +144,11 @@ const parseOpenCodeModelsOutput = (output: string): TerminalChatModel[] =>
       : undefined;
   });
 
-const readOpenCodeStateModels = async (home: string): Promise<TerminalChatModel[]> => {
-  const raw = await readFile(join(home, '.local', 'state', 'opencode', 'model.json'), 'utf8').catch(
-    () => '',
-  );
+const readOpenCodeStateModels = async (env: NodeJS.ProcessEnv): Promise<TerminalChatModel[]> => {
+  const raw = await readFile(
+    join(homeDirectory(env), '.local', 'state', 'opencode', 'model.json'),
+    'utf8',
+  ).catch(() => '');
 
   return raw ? parseOpenCodeModelState(raw) : [];
 };
@@ -176,9 +178,12 @@ const parseCodexModelsCache = (raw: string): TerminalChatModel[] => {
 };
 
 const readCodexModels = async (
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<{ models: TerminalChatModel[]; discovered: boolean }> => {
-  const raw = await readFile(join(home, '.codex', 'models_cache.json'), 'utf8').catch(() => '');
+  const raw = await readFile(join(codexDirectory(env), 'models_cache.json'), 'utf8').catch(
+    () => '',
+  );
+
   const parsed = raw ? parseCodexModelsCache(raw) : [];
 
   return parsed.length > 0
@@ -259,7 +264,7 @@ const fallbackFor = (harness: TerminalChatHarness): TerminalChatModel[] => {
 
 const fetchHarnessModels = async (
   harness: TerminalChatHarness,
-  home: string,
+  env: NodeJS.ProcessEnv,
   sources: Required<Pick<TerminalModelCatalogOptions, 'runAgyModels' | 'runOpenCodeModels'>> &
     Pick<TerminalModelCatalogOptions, 'piModels'>,
 ): Promise<FetchResult> => {
@@ -267,7 +272,7 @@ const fetchHarnessModels = async (
     case 'claude':
       return { models: [...CLAUDE_MODELS], discovered: true };
     case 'codex':
-      return readCodexModels(home);
+      return readCodexModels(env);
     case 'antigravity': {
       const parsed = parseAgyModelsOutput(await sources.runAgyModels().catch(() => ''));
 
@@ -295,7 +300,7 @@ const fetchHarnessModels = async (
 
       if (cliModels.length > 0) return { models: cliModels, discovered: true };
 
-      return { models: await readOpenCodeStateModels(home), discovered: false };
+      return { models: await readOpenCodeStateModels(env), discovered: false };
     }
   }
 };
@@ -311,7 +316,7 @@ export const createTerminalModelCatalog = ({
 
   const peek = (
     harness: TerminalChatHarness,
-    home: string,
+    env: NodeJS.ProcessEnv,
     activeModel: string | undefined,
     onLoaded?: () => void,
   ): { models: TerminalChatModel[]; model: string | undefined } => {
@@ -321,7 +326,7 @@ export const createTerminalModelCatalog = ({
     if (cached && cached.expiresAt > now) return resolveActiveModels(cached.models, activeModel);
 
     if (!inflight.has(harness)) {
-      const task = fetchHarnessModels(harness, home, sources)
+      const task = fetchHarnessModels(harness, env, sources)
         .then((result) => {
           const entryTtl = result.discovered ? DEFAULT_CACHE_TTL_MS : FAILURE_CACHE_TTL_MS;
 

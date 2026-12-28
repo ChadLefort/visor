@@ -46,6 +46,12 @@ const LONGEST_RANGE = Math.max(...Object.values(USAGE_RANGE_DAYS));
 
 const SCAN_PAGE = 500;
 
+const comparedSince = (range: UsageRange, now: number) =>
+  now - (2 * USAGE_RANGE_DAYS[range] + 1) * DAY_MS;
+
+const comparedFrom = ({ range, timeZone }: LinkedUsageRequest, now: number) =>
+  localDay(comparedSince(range, now), timeZone);
+
 const projectAt = (projects: readonly KnownProject[], ...at: (string | undefined)[]) => {
   const places = at.filter((place): place is string => Boolean(place));
 
@@ -141,7 +147,7 @@ export const createUsageHistory = ({
 
   const readChats = async (range: UsageRange, timeZone: string) => {
     const harness = feature.harness();
-    const since = now() - (2 * USAGE_RANGE_DAYS[range] + 1) * DAY_MS;
+    const since = comparedSince(range, now());
     const board = await harness.snapshot(BoardDoc, feature.root().id, feature.context);
     const known = await projects();
     const chats = keptChatsOf(await kept.since(localDay(since, timeZone)));
@@ -196,7 +202,9 @@ export const createUsageHistory = ({
         await kept.keep(keptRowsOf(chat), oldest);
       }),
     own: (ask: LinkedUsageRequest) =>
-      withoutDetails(async () => linkedUsageOf(await chatsHere(ask, await knownModel()))),
+      withoutDetails(async () =>
+        linkedUsageOf(await chatsHere(ask, await knownModel()), comparedFrom(ask, now())),
+      ),
     overview: (range: UsageRange) =>
       withoutDetails(async () => {
         const { chats, note, window } = await windowFor(range);

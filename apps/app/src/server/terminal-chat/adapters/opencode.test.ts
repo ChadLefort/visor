@@ -183,12 +183,12 @@ describe('opencodeAdapter', () => {
           }),
         ]);
 
-        const discovered = await opencodeAdapter.discover('/work/visor', home);
+        const discovered = await opencodeAdapter.discover('/work/visor', { HOME: home });
 
         expect(discovered.map((c) => c.id)).toEqual(['ses_main']);
         expect(discovered[0]?.title).toBe('Fix chat errors');
 
-        const parsed = await opencodeAdapter.readSession('ses_main', home, 60);
+        const parsed = await opencodeAdapter.readSession('ses_main', { HOME: home }, 60);
 
         expect(parsed.model).toBe('openai/gpt-5.4');
         expect(parsed.contextTokens).toBe(2000);
@@ -291,7 +291,7 @@ describe('opencodeAdapter', () => {
           ],
         );
 
-        const parsed = await opencodeAdapter.readSession('ses_ask', home, 60);
+        const parsed = await opencodeAdapter.readSession('ses_ask', { HOME: home }, 60);
 
         expect(parsed.question).toEqual({
           id: 'call_ask',
@@ -387,7 +387,7 @@ describe('opencodeAdapter', () => {
         paneKey: 'pane-oc-fresh',
         adapter: opencodeAdapter,
         cwd: '/work/visor',
-        home,
+        env: { HOME: home },
         pid: 700,
         readScreen: () => 'Welcome to OpenCode',
       });
@@ -398,7 +398,7 @@ describe('opencodeAdapter', () => {
         paneKey: 'pane-oc-resumed',
         adapter: opencodeAdapter,
         cwd: '/work/visor',
-        home,
+        env: { HOME: home },
         pid: 701,
         readScreen: () => 'Completed OpenCode migration across every terminal adapter cleanly.',
       });
@@ -407,7 +407,7 @@ describe('opencodeAdapter', () => {
       expect(matched.selected?.id).toBe('ses_old');
 
       const service = createTerminalChatService({
-        home: () => home,
+        env: { HOME: home },
         debounceMs: 20,
         pollMs: 50,
         models: {
@@ -521,8 +521,8 @@ describe('OpenCode subagents', () => {
         db.close();
       }
 
-      const [main] = await opencodeAdapter.discover('/work/visor', home);
-      const listing = main ? await opencodeAdapter.subagents?.(main, home) : undefined;
+      const [main] = await opencodeAdapter.discover('/work/visor', { HOME: home });
+      const listing = main ? await opencodeAdapter.subagents?.(main, { HOME: home }) : undefined;
 
       expect(main?.id).toBe('ses_main');
       expect(

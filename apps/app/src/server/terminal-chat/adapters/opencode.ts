@@ -7,6 +7,8 @@ import type { TerminalChatModel } from '@visor/shared/terminal/terminal-chat';
 import { JsonObjectSchema, LooseFlagSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
+import { homeDirectory } from '~/server/runtime/home';
+
 import {
   cleanUserText,
   looseRecord,
@@ -44,11 +46,13 @@ const MAX_QUERY_SESSIONS = 60;
 const MAX_CANDIDATES = 25;
 const MIN_MESSAGE_WINDOW = 200;
 
-const opencodeRoot = (home: string) => join(home, '.local', 'share', 'opencode');
-const opencodeDbPath = (home: string) => join(opencodeRoot(home), 'opencode.db');
+const opencodeRoot = (env: NodeJS.ProcessEnv) =>
+  join(homeDirectory(env), '.local', 'share', 'opencode');
 
-const opencodeModelStatePath = (home: string) =>
-  join(home, '.local', 'state', 'opencode', 'model.json');
+const opencodeDbPath = (env: NodeJS.ProcessEnv) => join(opencodeRoot(env), 'opencode.db');
+
+const opencodeModelStatePath = (env: NodeJS.ProcessEnv) =>
+  join(homeDirectory(env), '.local', 'state', 'opencode', 'model.json');
 
 type SessionRow = {
   id: string;
@@ -137,9 +141,9 @@ const parseJson = (raw: string): unknown => {
 
 const discoverOpenCode = async (
   cwd: string | undefined,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<TranscriptCandidate[]> => {
-  const dbPath = opencodeDbPath(home);
+  const dbPath = opencodeDbPath(env);
   const db = openReadonlySqlite(dbPath);
 
   if (!db) return [];
@@ -394,14 +398,14 @@ const readOpenCodeRows = (db: Database, sessionId: string, windowLimit: number) 
 
 const readOpenCodeSession = async (
   sessionId: string,
-  home: string,
+  env: NodeJS.ProcessEnv,
   limit: number,
 ): Promise<ParsedTranscript> => {
   const safeId = sanitizeSessionId(sessionId);
 
   if (!safeId) return { messages: [], tools: [], hasEarlier: false };
 
-  const db = openReadonlySqlite(opencodeDbPath(home));
+  const db = openReadonlySqlite(opencodeDbPath(env));
 
   if (!db) return { messages: [], tools: [], hasEarlier: false };
 
@@ -462,17 +466,17 @@ export const parseOpenCodeModelState = (raw: string): TerminalChatModel[] => {
 const extractOpenCodeRecentModel = (raw: string): string | undefined =>
   parseOpenCodeModelState(raw)[0]?.id;
 
-const extraOpenCodeWatchPaths = (_sessionId: string | null, home: string): string[] => {
-  const dbPath = opencodeDbPath(home);
+const extraOpenCodeWatchPaths = (_sessionId: string | null, env: NodeJS.ProcessEnv): string[] => {
+  const dbPath = opencodeDbPath(env);
 
-  return [dbPath, `${dbPath}-wal`, opencodeModelStatePath(home)];
+  return [dbPath, `${dbPath}-wal`, opencodeModelStatePath(env)];
 };
 
 const enrichOpenCode = async (
   parsed: ParsedTranscript,
   context: TranscriptEnrichContext,
 ): Promise<ParsedTranscript> => {
-  const state = await readLiveSettings(opencodeModelStatePath(context.home), (raw) => ({
+  const state = await readLiveSettings(opencodeModelStatePath(context.env), (raw) => ({
     model: extractOpenCodeRecentModel(raw),
   }));
 
@@ -514,9 +518,9 @@ const NO_SUBAGENTS: SubagentListing = { agents: [], watchPaths: [] };
 
 const listOpenCodeSubagents = async (
   session: TranscriptCandidate,
-  home: string,
+  env: NodeJS.ProcessEnv,
 ): Promise<SubagentListing> => {
-  const dbPath = opencodeDbPath(home);
+  const dbPath = opencodeDbPath(env);
   const db = openReadonlySqlite(dbPath);
 
   if (!db) return NO_SUBAGENTS;

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { LooseCountSchema, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { homeDirectory } from '~/server/runtime/home';
+import { codexDirectory } from '~/server/runtime/home';
 
 import type { SessionLogs } from './session-logs';
 
@@ -33,7 +33,7 @@ const LineSchema = z.discriminatedUnion('type', [
 
 export const codexLogs: SessionLogs = {
   folders: (env) => {
-    const codex = env.CODEX_HOME || join(homeDirectory(env), '.codex');
+    const codex = codexDirectory(env);
 
     return [join(codex, 'sessions'), join(codex, 'archived_sessions')];
   },

@@ -24,7 +24,7 @@ test("the fixture Rex's Claude Code pane chats from the demo's own home", async 
 
     expect(pane?.chatHarness).toBe('claude');
 
-    const stop = createTerminalChatService({ home: () => home, debounceMs: 5 }).followPane(
+    const stop = createTerminalChatService({ env: { HOME: home }, debounceMs: 5 }).followPane(
       { paneKey: pane?.paneKey ?? '', program: info.program, cwd: info.cwd },
       ({ messages }) => replies.push(...messages.map(({ text }) => text)),
     );

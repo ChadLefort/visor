@@ -70,16 +70,16 @@ export type ParsedTranscript = {
 export type TranscriptEnrichContext = {
   sessionId: string | null;
   raw: string;
-  home: string;
+  env: NodeJS.ProcessEnv;
   limit: number;
   pid?: number;
 };
 
 type TranscriptAdapterBase = {
   harness: TerminalChatHarness;
-  rootDir: (home: string) => string;
-  discover: (cwd: string | undefined, home: string) => Promise<TranscriptCandidate[]>;
-  extraWatchPaths?: (sessionId: string | null, home: string) => string[];
+  rootDir: (env: NodeJS.ProcessEnv) => string;
+  discover: (cwd: string | undefined, env: NodeJS.ProcessEnv) => Promise<TranscriptCandidate[]>;
+  extraWatchPaths?: (sessionId: string | null, env: NodeJS.ProcessEnv) => string[];
   enrich?: (
     parsed: ParsedTranscript,
     context: TranscriptEnrichContext,
@@ -96,11 +96,11 @@ type TranscriptAdapterBase = {
   commandConfirmation?: { command: RegExp; shown: (screen: string) => boolean };
   subagents?: (
     session: TranscriptCandidate,
-    home: string,
+    env: NodeJS.ProcessEnv,
     pid?: number,
   ) => Promise<SubagentListing>;
   sendNow?: { keys: readonly string[]; onePerPress: boolean };
-  processSession?: (pid: number, home: string) => Promise<string | null | undefined>;
+  processSession?: (pid: number, env: NodeJS.ProcessEnv) => Promise<string | null | undefined>;
 };
 
 export type TranscriptReader = {
@@ -119,7 +119,11 @@ export type FileTranscriptAdapter = TranscriptAdapterBase &
   };
 
 export type SessionTranscriptAdapter = TranscriptAdapterBase & {
-  readSession: (sessionId: string, home: string, limit: number) => Promise<ParsedTranscript>;
+  readSession: (
+    sessionId: string,
+    env: NodeJS.ProcessEnv,
+    limit: number,
+  ) => Promise<ParsedTranscript>;
   parse?: never;
   open?: never;
 };

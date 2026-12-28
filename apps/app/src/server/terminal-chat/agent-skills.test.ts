@@ -4,16 +4,11 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { requireTestHome } from '@visor/testing/isolation/isolation';
-
 import { paneComposer } from './agent-skills';
 
-const testHome = requireTestHome();
 const roots: string[] = [];
 
 afterEach(async () => {
-  process.env.HOME = testHome;
-
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
@@ -55,38 +50,37 @@ const setUp = () => {
   return { home, cwd: join(repo, 'app') };
 };
 
-const typed = async (program: string, cwd: string) =>
-  (await paneComposer(program, cwd, async () => true)).skills.map(
+const typed = async (program: string, cwd: string, home: string) =>
+  (await paneComposer(program, cwd, async () => true, { HOME: home })).skills.map(
     ({ typed: text, description }) => `${text} ${description}`,
   );
 
 test("each agent lists the skills and commands it would load from the pane's directory, typed its own way, past its own commands", async () => {
   const { home, cwd } = setUp();
 
-  process.env.HOME = home;
-
-  expect(await typed('claude', cwd)).toEqual([
+  expect(await typed('claude', cwd, home)).toEqual([
     '/deploy Deploy the app',
     '/frontend:component Make a component',
     '/review Review the branch',
   ]);
-  expect(await typed('pi', cwd)).toEqual(['/fix Fix the failing test', '/skill:pdf Read PDFs']);
-  expect(await typed('codex', cwd)).toEqual([
+  expect(await typed('pi', cwd, home)).toEqual([
+    '/fix Fix the failing test',
+    '/skill:pdf Read PDFs',
+  ]);
+  expect(await typed('codex', cwd, home)).toEqual([
     '$pdf Read PDFs',
     '$review Review like the team does',
     '$rustdoc Write Rust docs',
   ]);
-  expect(await typed('opencode', cwd)).toEqual(['/ship Ship it']);
-  expect(await typed('agy', cwd)).toEqual([]);
+  expect(await typed('opencode', cwd, home)).toEqual(['/ship Ship it']);
+  expect(await typed('agy', cwd, home)).toEqual([]);
 });
 
 test('picks up added, edited and removed skills and markdown commands across cached reads', async () => {
   const { home, cwd } = setUp();
   const repo = dirname(cwd);
 
-  process.env.HOME = home;
-
-  expect(await typed('claude', cwd)).toEqual([
+  expect(await typed('claude', cwd, home)).toEqual([
     '/deploy Deploy the app',
     '/frontend:component Make a component',
     '/review Review the branch',
@@ -100,20 +94,23 @@ test('picks up added, edited and removed skills and markdown commands across cac
   await writeFile(join(repo, '.claude/skills/lint/SKILL.md'), skill('lint', 'Lint the repo'));
   await rm(join(repo, '.claude/skills/deploy'), { recursive: true });
 
-  expect(await typed('claude', cwd)).toEqual([
+  expect(await typed('claude', cwd, home)).toEqual([
     '/frontend:component Updated component command',
     '/lint Lint the repo',
     '/review Review the branch',
   ]);
 
-  expect(await typed('pi', cwd)).toEqual(['/fix Fix the failing test', '/skill:pdf Read PDFs']);
+  expect(await typed('pi', cwd, home)).toEqual([
+    '/fix Fix the failing test',
+    '/skill:pdf Read PDFs',
+  ]);
 
   await mkdir(join(cwd, '.pi/prompts'), { recursive: true });
   await writeFile(join(cwd, '.pi/prompts/triage.md'), 'Triage incoming issues\n');
   await mkdir(join(cwd, '.pi/skills/trace'), { recursive: true });
   await writeFile(join(cwd, '.pi/skills/trace/SKILL.md'), skill('trace', 'Trace requests'));
 
-  expect(await typed('pi', cwd)).toEqual([
+  expect(await typed('pi', cwd, home)).toEqual([
     '/fix Fix the failing test',
     '/skill:pdf Read PDFs',
     '/skill:trace Trace requests',

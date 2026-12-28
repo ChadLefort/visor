@@ -8,6 +8,7 @@ import { countedOnce, linkedUsageOf, readLinkedUsage } from './linked';
 const HERE = 'https://visor-m1.local';
 const M3 = 'https://visor-m3.local';
 const CAKE = 'https://visor-cake.local';
+const SINCE = '2026-10-28';
 const ASK = { range: '30d', timeZone: 'America/Chicago' } as const;
 
 const chat = (key: string, extra: Partial<ChatSpend> = {}): ChatSpend => ({
@@ -57,10 +58,20 @@ const linkOf = (answers: Record<string, unknown>, away: string[] = []) => {
   };
 };
 
+it('sends only the days a linked instance asked about', () => {
+  const chats = [chat('TEST-1'), chat('session', { outside: true })];
+
+  expect(linkedUsageOf(chats, '2026-12-19')).toEqual({ own: [], outside: [] });
+  expect(linkedUsageOf(chats, '2026-12-18')).toMatchObject({
+    own: [{ chatKey: 'TEST-1', day: '2026-12-18' }],
+    outside: [{ chatKey: 'session', day: '2026-12-18' }],
+  });
+});
+
 it("adds what linked instances spent, keeping each chat's own identity and machine", async () => {
   const link = linkOf({
-    [M3]: linkedUsageOf([chat('TEST-1'), chat('session', { outside: true })]),
-    [CAKE]: linkedUsageOf([]),
+    [M3]: linkedUsageOf([chat('TEST-1'), chat('session', { outside: true })], SINCE),
+    [CAKE]: linkedUsageOf([], SINCE),
   });
 
   const { chats, note } = await readLinkedUsage(link, ASK);
