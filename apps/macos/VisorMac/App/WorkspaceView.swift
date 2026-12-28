@@ -114,7 +114,7 @@ private struct Workspace: View {
     .overlay { MarkdownFocusLayer().mounted(at: .overlays) }
     .modifier(ChatFocusPanes())
     .overlay { PullCommentComposer().mounted(at: .overlays) }
-    .overlay(alignment: .topTrailing) { ReleaseToast() }
+    .overlay(alignment: .topTrailing) { ReleaseToast().environment(settings) }
     .background { IncomingPairing() }
     .modifier(WindowKeys())
     .modifier(PageKeys())

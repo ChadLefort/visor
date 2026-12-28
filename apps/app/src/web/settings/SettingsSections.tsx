@@ -38,10 +38,10 @@ export const ToolSettings: FC<SectionProps> = (props) => {
 
 export const AdvancedSettings: FC<SectionProps> = (props) => (
   <>
+    <UpdateSettings {...props} />
     <GeneralSettings {...props} />
     <PortSettings {...props} />
     <OrchestratorSettings {...props} />
-    <UpdateSettings {...props} />
     <ErrorReportSettings {...props} />
   </>
 );

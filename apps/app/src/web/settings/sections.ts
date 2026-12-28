@@ -515,13 +515,13 @@ const SECTION_LIST = [
     group: 'Advanced',
     title: 'Advanced',
     settings: [
+      { id: 'releaseCheck', label: RELEASE_CHECK.label },
       { id: 'host', label: 'Listen address' },
       { id: 'port', label: 'Port' },
       { id: 'origin', label: 'Browser address' },
       { id: 'managedPortRange.min', label: 'First port' },
       { id: 'managedPortRange.max', label: 'Last port' },
       { id: 'orchestrator', label: 'Orchestrator' },
-      { id: 'releaseCheck', label: RELEASE_CHECK.label },
       { id: 'errorReports', label: 'Send error reports' },
     ],
     terms: [

@@ -17718,6 +17718,10 @@
         ],
         "settings": [
           {
+            "id": "releaseCheck",
+            "label": "Say when a new version is out"
+          },
+          {
             "id": "host",
             "label": "Listen address"
           },
@@ -17740,10 +17744,6 @@
           {
             "id": "orchestrator",
             "label": "Orchestrator"
-          },
-          {
-            "id": "releaseCheck",
-            "label": "Say when a new version is out"
           },
           {
             "id": "errorReports",
