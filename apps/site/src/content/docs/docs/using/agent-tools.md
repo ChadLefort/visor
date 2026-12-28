@@ -246,11 +246,14 @@ Pi, in `~/.pi/agent/mcp.json`:
   "mcpServers": {
     "visor": {
       "url": "http://127.0.0.1:<port>/api/mcp",
-      "headers": { "Authorization": "Bearer <token>" }
+      "headers": { "Authorization": "Bearer <token>" },
+      "protocol": "2026-07-28"
     }
   }
 }
 ```
+
+With `protocol`, which needs Pi 1.8 or later, Pi hears right away when you turn a tool on or off. Without it, Pi uses the 2025 spec and notices when it reconnects.
 
 Visor reads that same file for [its own MCP servers](#mcp-servers) and leaves out any entry that points back at itself. The Pi CLI gets Visor's tools, and Visor's chats don't get them twice.
 

@@ -182,7 +182,11 @@ it("adds Visor to Pi's servers, keeps the others, and writes through a link to t
   expect(JSON.parse(await readFile(real, 'utf8'))).toEqual({
     mcpServers: {
       docs: { url: 'https://docs.example/mcp' },
-      visor: { url: ENDPOINT, headers: { Authorization: `Bearer ${clients.get('Pi')}` } },
+      visor: {
+        url: ENDPOINT,
+        headers: { Authorization: `Bearer ${clients.get('Pi')}` },
+        protocol: '2026-07-28',
+      },
     },
     theme: 'dark',
   });

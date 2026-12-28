@@ -157,7 +157,12 @@ const connectPi = async ({ endpoint, token }: Connection) => {
 
   const servers = {
     ...config.mcpServers,
-    [AGENT_MCP_SERVER]: { url: endpoint, headers: { Authorization: bearer(token) } },
+    [AGENT_MCP_SERVER]: {
+      url: endpoint,
+      headers: { Authorization: bearer(token) },
+      // oxlint-disable-next-line visor/comments -- Pi stays on the 2025 spec with a server that speaks both
+      protocol: '2026-07-28',
+    },
   };
 
   await replaceFile(file, `${JSON.stringify({ ...config, mcpServers: servers }, null, 2)}\n`);

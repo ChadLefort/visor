@@ -15,7 +15,7 @@ Visor's MCP server was built for Antigravity. Now Claude Code, Codex and other a
 - **The shared `.local` address speaks the new MCP spec.** Agents elsewhere on your network used to fall back to the 2025 one.
 - **Turning a tool off takes effect right away.** An agent that listens for changes hears about it, with no reconnect.
 
-If you connected Codex before, run `visor mcp connect codex` again. It stopped Visor's tools after 60 seconds, and connecting again raises that limit. It also keeps the access you gave Codex, which it used to reset to `act`.
+If you connected Codex before, run `visor mcp connect codex` again. It stopped Visor's tools after 60 seconds, and connecting again raises that limit. It also keeps the access you gave Codex, which it used to reset to `act`. If you connected Pi, run `visor mcp connect pi` again too, so it hears when you turn a tool on or off.
 
 ## 0.2.1
 
