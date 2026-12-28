@@ -12,7 +12,9 @@ extension InlineHostView {
     #if os(macOS)
       window != nil && !isHiddenOrHasHiddenAncestor && !visibleRect.isEmpty
     #else
-      window != nil
+      // oxlint-disable-next-line visor/comments -- UICollectionView hides a cell it keeps for reuse and leaves it in its window
+      // The transcript keeps the cells that scrolled away, hidden, in its window.
+      window != nil && !sequence(first: self, next: \.superview).contains(where: \.isHidden)
     #endif
   }
 }
@@ -22,7 +24,7 @@ extension InlineHostView {
 final class InlineArtifactHost: InlineHostView {
   private let page: InlineArtifactPage
   private let pages: InlineArtifactPages
-  private let client: VisorClient
+  private var client: VisorClient
 
   init(page: InlineArtifactPage, pages: InlineArtifactPages, client: VisorClient) {
     self.page = page
@@ -38,16 +40,23 @@ final class InlineArtifactHost: InlineHostView {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
+  func use(_ client: VisorClient) {
+    self.client = client
+    page.use(client)
+  }
+
   func openIfSeen() {
     guard page.host === self, page.load.problem == nil, !bounds.isEmpty, isSeen else { return }
 
     let web = page.webView(for: client)
 
-    guard web.superview !== self else { return }
+    if web.superview !== self {
+      web.frame = CGRect(x: 0, y: 0, width: bounds.width, height: web.frame.height)
+      addSubview(web)
+      pages.opened(page)
+    }
 
-    web.frame = CGRect(x: 0, y: 0, width: bounds.width, height: web.frame.height)
-    addSubview(web)
-    pages.opened(page)
+    page.takeReport()
   }
 
   func empty() {
@@ -126,7 +135,7 @@ struct InlineArtifactFrame {
   extension InlineArtifactFrame: NSViewRepresentable {
     func makeNSView(context: Context) -> InlineArtifactHost { makeHost() }
 
-    func updateNSView(_ host: InlineArtifactHost, context: Context) {}
+    func updateNSView(_ host: InlineArtifactHost, context: Context) { host.use(client) }
 
     static func dismantleNSView(_ host: InlineArtifactHost, coordinator: ()) { host.empty() }
   }
@@ -134,7 +143,7 @@ struct InlineArtifactFrame {
   extension InlineArtifactFrame: UIViewRepresentable {
     func makeUIView(context: Context) -> InlineArtifactHost { makeHost() }
 
-    func updateUIView(_ host: InlineArtifactHost, context: Context) {}
+    func updateUIView(_ host: InlineArtifactHost, context: Context) { host.use(client) }
 
     static func dismantleUIView(_ host: InlineArtifactHost, coordinator: ()) { host.empty() }
   }

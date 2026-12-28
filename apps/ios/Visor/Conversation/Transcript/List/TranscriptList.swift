@@ -5,6 +5,7 @@ struct TranscriptList<Entry: Identifiable & Equatable, Cell: View>: UIViewContro
 where Entry.ID == String {
   let entries: [Entry]
   let scroll: TranscriptScroll
+  let placed: () -> Void
   let insets: EdgeInsets
   let tapped: () -> Void
   @ViewBuilder let cell: (Entry) -> Cell
@@ -17,6 +18,7 @@ where Entry.ID == String {
     let shown = context.coordinator.take(entries)
     let byId = context.coordinator.entries
 
+    controller.placed = placed
     controller.tapped = tapped
     controller.content = { id in byId[id].map { AnyView(cell($0)) } ?? AnyView(EmptyView()) }
     controller.inset(top: insets.top, bottom: insets.bottom, animation: context.transaction.animation)
@@ -27,6 +29,7 @@ where Entry.ID == String {
 final class TranscriptController: UIViewController, UICollectionViewDelegate, UIGestureRecognizerDelegate,
   TranscriptLayoutOwner, TranscriptScrolling
 {
+  var placed: () -> Void = {}
   var tapped: () -> Void = {}
   var content: (String) -> AnyView = { _ in AnyView(EmptyView()) }
   private let scroll: TranscriptScroll
@@ -269,6 +272,7 @@ final class TranscriptController: UIViewController, UICollectionViewDelegate, UI
     if following && !jumping && !collection.isTracking { pin() }
 
     updateAtLatest()
+    placed()
   }
 
   func inset(top: CGFloat, bottom: CGFloat, animation: Animation?) {

@@ -58,7 +58,9 @@ struct ConversationRows: View {
             prewarm(items: Array(model.items.suffix(48)))
           }
         #else
-          TranscriptList(entries: entries, scroll: scroll, insets: insets, tapped: tapped) { entry in
+          TranscriptList(
+            entries: entries, scroll: scroll, placed: rows.inlinePages.openSeen, insets: insets, tapped: tapped
+          ) { entry in
             rowContent(entry)
           }
         #endif

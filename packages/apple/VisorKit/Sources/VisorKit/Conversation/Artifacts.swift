@@ -12,6 +12,7 @@ public struct InlineArtifactRules: Decodable, Sendable {
   public let message: String
   public let startHeight: Double
   public let maxHeight: Double
+  public let settleMs: Int
 }
 
 public struct ArtifactSummary: Decodable, Sendable, Hashable, Identifiable {

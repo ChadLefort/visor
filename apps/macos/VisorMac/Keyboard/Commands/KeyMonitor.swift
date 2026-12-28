@@ -608,7 +608,7 @@ extension KeyMonitor {
 
   fileprivate func scrollsApp(_ responder: NSResponder?) -> Bool { !inWebView(responder) || onInlinePage(responder) }
 
-  private func onInlinePage(_ responder: NSResponder?) -> Bool { (responder as? InlineWebView)?.typing == false }
+  private func onInlinePage(_ responder: NSResponder?) -> Bool { (responder as? InlineWebView)?.holdsFocus == false }
 
   fileprivate func inWebView(_ responder: NSResponder?) -> Bool {
     var ancestor = responder as? NSView

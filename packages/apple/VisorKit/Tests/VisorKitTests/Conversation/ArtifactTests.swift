@@ -1,4 +1,5 @@
 import Foundation
+import JavaScriptCore
 import Testing
 
 @testable import VisorKit
@@ -145,4 +146,71 @@ private func saved(_ text: String, error: Bool = false) throws -> SavedArtifact?
 
   #expect(reply.claudeArtifacts(latest: latest()).isEmpty)
   #expect(!read)
+}
+
+private func told(by script: String, when happens: String) throws -> [[String: Any]] {
+  let context = try #require(JSContext())
+
+  context.evaluateScript(
+    """
+    var told = [];
+    const heard = [], waiting = [], app = { postMessage: (report) => told.push(report) };
+    const addEventListener = (name, hears) => heard.push([name, hears]);
+    const setTimeout = (run) => waiting.push(run);
+    const happen = (name, event = {}, page = () => {}) => {
+      for (const [on, hears] of heard) if (on === name) hears(event);
+      page();
+      for (const run of waiting.splice(0)) run();
+    };
+    class Element { matches() { return Boolean(this.href); } }
+    const element = (more) => Object.assign(new Element(), more);
+    const URL = { parse: (href) => ({ href }) };
+    const body = element({}), field = element({}), slider = element({});
+    const document = { activeElement: null, body, documentElement: element({}) };
+    const focus = (at) => { document.activeElement = at; happen('focusin'); };
+    const press = (name, more) => {
+      const link = element({ href: 'https://example.test/' });
+      happen(name, { isTrusted: true, button: 0, ctrlKey: false, composedPath: () => [link], ...more });
+    };
+    (() => { \(script) })();
+    \(happens);
+    """)
+
+  #expect(context.exception == nil, "\(context.exception?.toString() ?? "")")
+
+  return try #require(context.objectForKeyedSubscript("told").toArray() as? [[String: Any]])
+}
+
+@Test(arguments: ["press('click')", "press('auxclick', { button: 1 })"])
+func anInlinePagesLinkOpensOnAClick(press: String) throws {
+  let links = try told(by: InlineArtifactScript.reports, when: press).map { $0["link"] as? String }
+
+  #expect(links == ["https://example.test/"])
+}
+
+@Test(arguments: [
+  "press('contextmenu', { button: 2 })",
+  "press('auxclick', { button: 2 })",
+  "press('auxclick', { button: 3 })",
+  "press('click', { ctrlKey: true })",
+  "press('click', { isTrusted: false })",
+])
+func anInlinePagesLinkStaysShutWithoutAClickOfTheOwners(press: String) throws {
+  #expect(try told(by: InlineArtifactScript.reports, when: press).isEmpty)
+}
+
+@Test(arguments: [
+  ("document.activeElement = body; happen('click')", false),
+  ("focus(field)", true),
+  ("focus(slider)", true),
+  ("focus(slider); document.activeElement = body; happen('focusout')", false),
+  ("focus(slider); happen('keydown', {}, () => { document.activeElement = body; })", false),
+  ("focus(slider); happen('click', {}, () => { document.activeElement = body; })", false),
+  ("body.isContentEditable = true; focus(body)", true),
+])
+func anInlinePageKeepsTheKeysWhileSomethingInItHasTheFocus(happens: String, keeps: Bool) throws {
+  let focused = try told(by: InlineArtifactScript.focusAndWheel, when: happens).compactMap { $0["focused"] as? Bool }
+
+  #expect(focused.first == false)
+  #expect(focused.last == keeps)
 }

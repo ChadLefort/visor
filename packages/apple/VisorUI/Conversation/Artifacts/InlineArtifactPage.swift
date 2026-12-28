@@ -11,6 +11,8 @@ final class InlineArtifactPage {
   @ObservationIgnored weak var host: InlineArtifactHost?
   @ObservationIgnored private var delegate: ArtifactPageDelegate?
   @ObservationIgnored private var web: WKWebView?
+  @ObservationIgnored private var reported: (height: Double, wide: Bool)?
+  @ObservationIgnored private var settling: Task<Void, Never>?
   @ObservationIgnored private var clicked: (link: String, until: ContinuousClock.Instant)?
 
   init(url: URL) { self.url = url }
@@ -32,6 +34,7 @@ final class InlineArtifactPage {
 
     let made = delegate.makeWebView { configuration in
       configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+      configuration.mediaTypesRequiringUserActionForPlayback = .all
       InlineArtifactReports(page: self).listen(in: configuration.userContentController)
 
       return InlineWebView(frame: .zero, configuration: configuration)
@@ -43,15 +46,22 @@ final class InlineArtifactPage {
     return made
   }
 
+  func use(_ client: VisorClient) { delegate?.client = client }
+
   func close() {
     drop()
     load = PageLoad()
   }
 
   func drop() {
+    web?.stopLoading()
+    web?.removeFromSuperview()
     delegate = nil
     web = nil
     clicked = nil
+    reported = nil
+    settling?.cancel()
+    settling = nil
   }
 
   func closesUnseen() -> Bool {
@@ -65,13 +75,33 @@ final class InlineArtifactPage {
   func fit(_ next: Double, wide: Bool) {
     guard next > 0, delegate?.committed == true else { return }
 
-    if height != next { height = next }
+    reported = (next, wide)
+    takeReport()
+  }
 
-    if self.wide != wide { self.wide = wide }
+  func takeReport() {
+    guard let reported, settling == nil, delegate?.committed == true, onScreen else { return }
+
+    self.reported = nil
+
+    if height != reported.height || wide != reported.wide {
+      height = reported.height
+      wide = reported.wide
+      settle()
+    }
 
     web?.frame.size.height = shownHeight
 
     if !load.shown { load.shown = true }
+  }
+
+  private func settle() {
+    settling = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(InlineArtifactRules.shared.settleMs)) } catch { return }
+
+      self?.settling = nil
+      self?.takeReport()
+    }
   }
 
   func click(_ link: String, for time: Duration) { clicked = (link, .now + time) }
@@ -133,9 +163,7 @@ final class InlineArtifactPages {
     for page in pages.values where page.load.problem != nil { page.close() }
   }
 
-  #if os(macOS)
-    func openSeen() {
-      for page in pages.values { page.host?.openIfSeen() }
-    }
-  #endif
+  func openSeen() {
+    for page in pages.values { page.host?.openIfSeen() }
+  }
 }

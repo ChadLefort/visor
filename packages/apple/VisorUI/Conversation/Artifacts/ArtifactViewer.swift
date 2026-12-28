@@ -383,25 +383,32 @@ private struct ArtifactPage: View {
 // Loaded by address, not as a string, so the server's `sandbox` policy applies and the page runs on an opaque origin.
 final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   let url: URL
-  let client: VisorClient
+  var client: VisorClient
   let load: PageLoad
   weak var inline: InlineArtifactPage?
   private let patience: Duration
+  private let leaves: (URL) async -> Void
+  private var opening: WKNavigation?
+  private var sent: HTTPCookie?
   private var deadline: Task<Void, Never>?
   private(set) var committed = false
   private var reopened: ContinuousClock.Instant?
 
   private var server: Server { client.server }
 
-  init(url: URL, client: VisorClient, load: PageLoad, patience: Duration = .seconds(60)) {
+  init(
+    url: URL, client: VisorClient, load: PageLoad, patience: Duration = .seconds(60),
+    leaves: @escaping (URL) async -> Void = SystemLinks.open
+  ) {
     self.url = url
     self.client = client
     self.load = load
     self.patience = patience
+    self.leaves = leaves
   }
 
   func makeWebView(
-    _ build: (WKWebViewConfiguration) -> WKWebView = { WKWebView(frame: .zero, configuration: $0) }
+    _ build: (WKWebViewConfiguration) -> WKWebView = { ArtifactPageView(frame: .zero, configuration: $0) }
   ) -> WKWebView {
     let web = build(WKWebViewConfiguration(pagesIn: .nonPersistent()))
 
@@ -420,6 +427,8 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     let request = URLRequest(url: url)
 
     committed = false
+    opening = nil
+    sent = client.webCookie(for: url)
     deadline?.cancel()
     deadline = Task { [weak self, weak web, patience] in
       do { try await Task.sleep(for: patience) } catch { return }
@@ -427,10 +436,12 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
       self?.ranOutOfTime(web)
     }
 
-    if let cookie = client.webCookie(for: url) {
-      web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { web.load(request) }
+    if let sent {
+      web.configuration.websiteDataStore.httpCookieStore.setCookie(sent) { [weak self] in
+        self?.opening = web.load(request)
+      }
     } else {
-      web.load(request)
+      opening = web.load(request)
     }
   }
 
@@ -444,7 +455,15 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     } else {
       fail("The page took too long to load.")
       web?.stopLoading()
+      forgetCookie(in: web)
     }
+  }
+
+  private func forgetCookie(in web: WKWebView?) {
+    guard let sent else { return }
+
+    self.sent = nil
+    web?.configuration.websiteDataStore.httpCookieStore.delete(sent)
   }
 
   func webView(
@@ -453,17 +472,13 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     guard let frame = action.targetFrame, frame.isMainFrame, let target = action.request.url else { return .allow }
 
     // oxlint-disable-next-line visor/comments -- WebKit asks about a jump within the page too, and its address has a fragment
-    // The cookie left the store after the first load, so a page that loads itself again goes through `open(in:)`.
+    // The cookie left the store after the first load, so a page can't load itself again. Putting the cookie back for it
+    // would let its script do that without end.
     if Self.sameDocument(target, url) {
-      guard committed, action.navigationType == .reload || target.fragment == nil else { return .allow }
-
-      load.shown = false
-      open(in: webView)
-
-      return .cancel
+      return committed && (action.navigationType == .reload || target.fragment == nil) ? .cancel : .allow
     }
 
-    if inline?.opens(target) ?? (action.navigationType == .linkActivated) { await Self.openOutside(target) }
+    if inline?.opens(target) ?? (action.navigationType == .linkActivated) { await openOutside(target) }
 
     return .cancel
   }
@@ -472,7 +487,7 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
     for action: WKNavigationAction, windowFeatures: WKWindowFeatures
   ) -> WKWebView? {
-    if let target = action.request.url, inline?.opens(target) ?? true { Task { await Self.openOutside(target) } }
+    if let target = action.request.url, inline?.opens(target) ?? true { Task { await openOutside(target) } }
 
     return nil
   }
@@ -525,6 +540,8 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
   func webView(
     _ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error
   ) {
+    if navigation === opening { forgetCookie(in: webView) }
+
     failed(error)
   }
 
@@ -553,9 +570,9 @@ final class ArtifactPageDelegate: NSObject, WKNavigationDelegate, WKUIDelegate {
     return parts?.url == page
   }
 
-  @MainActor private static func openOutside(_ target: URL) async {
+  private func openOutside(_ target: URL) async {
     guard ["http", "https"].contains(target.scheme?.lowercased() ?? "") else { return }
 
-    await SystemLinks.open(target)
+    await leaves(target)
   }
 }

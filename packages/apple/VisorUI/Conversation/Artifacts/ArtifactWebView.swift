@@ -12,7 +12,7 @@ import WebKit
 
     func makeNSView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
 
-    func updateNSView(_ web: WKWebView, context: Context) {}
+    func updateNSView(_ web: WKWebView, context: Context) { context.coordinator.client = client }
   }
 #else
   struct ArtifactWebView: UIViewRepresentable {
@@ -24,6 +24,6 @@ import WebKit
 
     func makeUIView(context: Context) -> WKWebView { context.coordinator.makeWebView() }
 
-    func updateUIView(_ web: WKWebView, context: Context) {}
+    func updateUIView(_ web: WKWebView, context: Context) { context.coordinator.client = client }
   }
 #endif
