@@ -860,7 +860,7 @@ it("passes an MCP client's token through to the MCP route's POST only, never fro
   const f = await fixture();
 
   const route = createMcpRoute(
-    { close: async () => {}, fetch: async (_request, identity) => Response.json(identity.kind) },
+    { fetch: async (_request, identity) => Response.json(identity.kind) },
     {
       origin: f.input.privateOrigin,
       tokens: {

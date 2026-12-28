@@ -3,9 +3,11 @@ import { setImmediate as nextTurn } from 'node:timers/promises';
 import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import { isChat } from '@visor/shared/chats/ticket';
+import { ownKey } from '@visor/shared/object-keys';
 
 import { readTranscript } from '~/server/runtime/snapshot/snapshot';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import type { StoredItem } from '~/server/workflow/documents';
 
 type ChatMatch = { key: string; title: string; updatedAt: string; snippet: string };
 
@@ -39,6 +41,19 @@ const firstMatch = (text: string, terms: string[]) => {
   return found.length ? Math.min(...found) : 0;
 };
 
+// A memory review's reply is its verdicts and reasons, written from what a repository holds.
+const findable = (item: StoredItem | null | undefined): item is StoredItem =>
+  Boolean(item && isChat(item) && item.origin !== 'memory');
+
+export const createChatFinder =
+  (harness: () => Harness, root: () => Conversation) => async (key: string, context: Context) => {
+    const tickets = (await harness().snapshot(BoardDoc, root().id, context))?.tickets ?? {};
+    const known = ownKey(tickets, key);
+    const id = known && tickets[known];
+
+    return Boolean(id && findable((await harness().snapshot(ItemDoc, id, context))?.item));
+  };
+
 export const createChatSearch =
   (harness: () => Harness, root: () => Conversation) =>
   async (query: string, exclude: ConversationId, context: Context, limit = 5) => {
@@ -54,8 +69,7 @@ export const createChatSearch =
       const chat = await harness().commit(async (tx) => {
         const { item } = await tx.doc(ItemDoc, id);
 
-        // A memory review's reply is its verdicts and reasons, written from what a repository holds.
-        if (!item || !isChat(item) || item.origin === 'memory') return undefined;
+        if (!findable(item)) return undefined;
 
         const { messages } = await readTranscript(tx, id);
 

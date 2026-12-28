@@ -14,7 +14,11 @@ const runScriptTool = (scripts: Scripts) =>
     description:
       "Run one of the owner's scripts from their scripts directory and read what it prints. Scripts collect data, like a morning briefing's home and calendar state, or do a job the owner set up.",
     parameters: obj({
-      name: str({ minLength: 1, maxLength: 200, description: 'The file name.' }),
+      name: str({
+        minLength: 1,
+        maxLength: 200,
+        description: 'The file name. A wrong one is answered with the names there are.',
+      }),
       args: opt(arr(str({ maxLength: 1000 }), { maxItems: 20 })),
     }),
     execute: async (args, api, context) => {

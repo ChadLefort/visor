@@ -203,6 +203,9 @@
     },
     "memory": {},
     "search_chats": {},
+    "chat_answer": {
+      "label": "Read a chat's answer"
+    },
     "home_assistant": {},
     "google_workspace": {},
     "run_script": {},

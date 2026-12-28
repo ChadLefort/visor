@@ -219,6 +219,13 @@ export const TOOL_CATALOG = {
   },
   memory: { mcp: 'act' },
   search_chats: { scope: 'personal', deferred: true, readOnly: true, mcp: 'read' },
+  chat_answer: {
+    label: "Read a chat's answer",
+    scope: 'personal',
+    deferred: true,
+    readOnly: true,
+    mcp: 'automation',
+  },
   home_assistant: { scope: 'personal', deferred: true, mcp: 'act' },
   google_workspace: { scope: 'personal', deferred: true, mcp: 'act' },
   run_script: { scope: 'personal', deferred: true, mcp: 'automation' },

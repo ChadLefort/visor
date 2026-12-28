@@ -193,9 +193,9 @@ The tier decides which tools a client is given:
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read`       | Lookups only: web search and page reads, chat search, planning context, todo and calendar lists, and reading the browser, devices and connected tabs.           |
 | `act`        | The default. Adds tools that change things: the browser, devices and connected tabs, memory, todos, calendar, Home Assistant, Google Workspace and voice notes. |
-| `automation` | Everything. Adds `hand_off` chats, the `cron` tool, `run_script` and the `vault` tool.                                                                          |
+| `automation` | Everything. Adds `hand_off` chats and `chat_answer`, the `cron` tool, `run_script` and the `vault` tool.                                                        |
 
-Some tools take an `action` that picks what they do. A client gets only the actions its tier reaches, so a `read` client's `screen` has `list`, `snapshot` and `screenshot` alone. Visor refuses a call naming any other action. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each agent brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too.
+Some tools take an `action` that picks what they do. A client gets only the actions its tier reaches, so a `read` client's `screen` has `list`, `snapshot` and `screenshot` alone. The tool's description says which ones when some are left out, and Visor refuses a call naming any other. A `read` client's screenshots come back in the reply only: saving one to a file with `path` needs `act`. A tool the catalog gives no tier never leaves Visor. That covers file, shell and code tools, which each agent brings itself, the stage, checklist, artifact, run and subagent tools, and `generate_image`. A tool you turned off in Settings is off over MCP too, and an agent that listens for changes hears about it right away.
 
 ### What a call can do
 
@@ -205,7 +205,15 @@ The token alone decides the chat. Nothing in the request, such as a client name 
 
 An Antigravity turn gets a token that works only in its own chat and only while its server runs. Its calls run under that turn, with the [workflow guard](#workflow-guard) and that chat's own tools.
 
-A call that runs longer than 10 minutes is stopped and reported as failed.
+A slow call, such as a long script, tells the agent it is still running so the agent doesn't give up on it. An agent that supports [MCP tasks](https://modelcontextprotocol.io/extensions/tasks/overview) gets a task after 10 seconds and can carry on with other work until the result is ready. A call that runs longer than 10 minutes is stopped and reported as failed.
+
+An agent that starts a chat with `hand_off` gets its key, and `chat_answer` with that key waits for the chat and returns its answer. It reads the chats your crons ran too. After 9 minutes it says the chat is still working, and the agent can ask again. A chat started on a linked instance answers in the client's chat in Visor instead.
+
+One client can make 300 calls a minute. Past that, Visor refuses its calls and says to wait.
+
+### Guides for the agent
+
+Visor also gives a client short guides to its tools as [MCP skills](https://modelcontextprotocol.io/extensions/skills/overview), which the agent loads only when it needs one. `screens` covers working on a web page, a device or a connected tab, and comes with the `act` tier. `automation` covers starting chats, crons and your scripts, and comes with `automation`. In Claude Code they are `/visor:screens` and `/visor:automation`. An agent that doesn't know skills can read them as MCP resources. Your own skills are never shared over MCP.
 
 ### Configure an agent by hand
 
@@ -224,7 +232,10 @@ Codex, in `~/.codex/config.toml`:
 [mcp_servers.visor]
 url = "http://127.0.0.1:<port>/api/mcp"
 http_headers = { Authorization = "Bearer <token>" }
+tool_timeout_sec = 660
 ```
+
+Codex stops a tool call after 60 seconds unless `tool_timeout_sec` says otherwise.
 
 To keep the token out of that file, set `bearer_token_env_var = "VISOR_MCP_TOKEN"` instead of `http_headers` and export the variable in your shell profile.
 

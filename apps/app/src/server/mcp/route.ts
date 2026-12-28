@@ -61,7 +61,7 @@ const loopbackHost = (request: Request) => {
   return name !== undefined && isLoopbackHost(name);
 };
 
-export const createMcpRoute = (mcp: AgentMcp, { origin, tokens, finish }: Access) =>
+export const createMcpRoute = (mcp: Pick<AgentMcp, 'fetch'>, { origin, tokens, finish }: Access) =>
   new Hono<PublicEnv>().all(`${AGENT_MCP_PATH}/*`, async (c) => {
     const { raw } = c.req;
 

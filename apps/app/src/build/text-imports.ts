@@ -13,6 +13,7 @@ const TEXT_IMPORTS: { importer: RegExp; source: RegExp; packageName?: string }[]
     source: /^mermaid\/dist\/mermaid\.min\.js$/,
     packageName: 'mermaid',
   },
+  { importer: /\/apps\/app\/src\/server\/mcp\/skills\/skills\.ts$/, source: /\/SKILL\.md$/ },
 ];
 
 // A virtual id that doesn't end in the file's extension, so none of Vite's pipelines take it.

@@ -1,34 +1,13 @@
 import { afterEach, expect, it } from 'bun:test';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
-import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
+import { eventually } from '@visor/testing/eventually.fixture';
 
-import { createAgentMcp } from './agent-mcp';
-import type { McpTool } from './agent-mcp';
-import { createMemoryMcpClientRows } from './client-rows';
-import { createMcpRoute } from './route';
-import { createMcpTokens } from './tokens';
+import { answers, closeAgentMcp, connect, openAgentMcp, serve, tool } from './agent-mcp.fixture';
 import type { McpIdentity } from './tokens';
 
-const tool = (name: string, run: McpTool['run']): McpTool => ({
-  name,
-  title: `The ${name}`,
-  description: `Does ${name}.`,
-  inputSchema: {
-    type: 'object',
-    properties: { count: { type: 'integer', minimum: 1 } },
-    required: ['count'],
-    additionalProperties: false,
-  },
-  annotations: {
-    readOnlyHint: true,
-    destructiveHint: false,
-    idempotentHint: true,
-    openWorldHint: false,
-  },
-  run,
-});
+afterEach(closeAgentMcp);
 
 const who = (identity: McpIdentity) =>
   identity.kind === 'chat' ? `chat ${String(identity.conversationId)}` : identity.client.name;
@@ -42,64 +21,10 @@ const toolsFor = (identity: McpIdentity) => [
     content: [{ type: 'text', text: 'No such cron.' }],
     isError: true,
   })),
-  ...(identity.tier === 'read'
-    ? []
-    : [
-        tool('calendar', async () => ({
-          content: [{ type: 'text', text: 'Added.' }],
-          isError: false,
-        })),
-      ]),
+  ...(identity.tier === 'read' ? [] : [tool('calendar', answers('Added.'))]),
 ];
 
-const cleanup: (() => Promise<void> | void)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0)) await close();
-});
-
-const ORIGIN = 'https://visor.example';
-
-const open = () => {
-  const tokens = createMcpTokens(createMemoryMcpClientRows());
-  const mcp = createAgentMcp({ tools: async (identity) => toolsFor(identity) });
-  const finished: Request[] = [];
-
-  const route = createMcpRoute(mcp, {
-    origin: ORIGIN,
-    tokens,
-    finish: (request) => () => finished.push(request),
-  });
-
-  cleanup.push(() => mcp.close());
-
-  return { tokens, route, finished };
-};
-
-const serve = ({ route }: ReturnType<typeof open>) => {
-  const server = Bun.serve({
-    hostname: '127.0.0.1',
-    port: 0,
-    fetch: (request) => route.fetch(request, { address: '127.0.0.1' }),
-  });
-
-  cleanup.push(() => server.stop(true));
-
-  return new URL(`http://127.0.0.1:${server.port}${AGENT_MCP_PATH}`);
-};
-
-const connect = async (url: URL, token: string, mode: 'legacy' | 'auto' = 'auto') => {
-  const client = new Client({ name: 'test', version: '1' }, { versionNegotiation: { mode } });
-
-  await client.connect(
-    new StreamableHTTPClientTransport(url, {
-      requestInit: { headers: { authorization: `Bearer ${token}` } },
-    }),
-  );
-  cleanup.push(() => client.close());
-
-  return client;
-};
+const open = () => openAgentMcp(async (identity) => toolsFor(identity));
 
 it.each([
   ['legacy', 'legacy', '2025-11-25'],
@@ -107,7 +32,7 @@ it.each([
 ] as const)('serves a token its tools in the %s handshake', async (mode, era, version) => {
   const app = open();
   const { token } = await app.tokens.clients.create({ name: 'Claude Code', tier: 'act' });
-  const client = await connect(serve(app), token, mode);
+  const client = await connect(serve(app), token, { versionNegotiation: { mode } });
 
   expect(client.getProtocolEra()).toBe(era);
   expect(client.getNegotiatedProtocolVersion()).toBe(version);
@@ -283,4 +208,40 @@ it('releases a request answered as a stream once the stream was read, or dropped
   await dropped.body?.cancel();
 
   expect(app.finished).toHaveLength(2);
+});
+
+it('tells a listening client that its tools changed, and promises a 2025 one nothing', async () => {
+  const offered = [tool('todos', answers('ok'))];
+  const app = openAgentMcp(async () => offered);
+  const url = serve(app);
+  const { token } = await app.tokens.clients.create({ name: 'Claude Code', tier: 'act' });
+  const heard: string[][] = [];
+
+  const client = await connect(url, token, {
+    listChanged: {
+      tools: {
+        onChanged: (_error, tools) => heard.push((tools ?? []).map(({ name }) => name)),
+      },
+    },
+  });
+
+  expect(client.getServerCapabilities()?.tools).toEqual({ listChanged: true });
+
+  offered.push(tool('calendar', answers('Added.')));
+  await app.mcp.toolsChanged();
+  await eventually(() => heard.length > 0);
+
+  expect(heard).toEqual([['todos', 'calendar']]);
+
+  const legacy = await connect(url, token, { versionNegotiation: { mode: 'legacy' } });
+
+  expect(legacy.getServerCapabilities()?.tools).toEqual({ listChanged: false });
+});
+
+it('answers tools/list for a token with no tools', async () => {
+  const app = openAgentMcp(async () => []);
+  const { token } = await app.tokens.clients.create({ name: 'Reader', tier: 'read' });
+  const client = await connect(serve(app), token);
+
+  expect((await client.listTools()).tools).toEqual([]);
 });

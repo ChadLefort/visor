@@ -4,7 +4,11 @@ import { dirname, join } from 'node:path';
 
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
-import { AGENT_MCP_SERVER, CreatedMcpClientSchema } from '@visor/shared/tools/agent-mcp';
+import {
+  AGENT_MCP_SERVER,
+  CreatedMcpClientSchema,
+  MCP_CALL_MINUTES,
+} from '@visor/shared/tools/agent-mcp';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
@@ -112,6 +116,9 @@ const withoutOwnTables = (text: string) => {
   return kept.join('\n').trimEnd();
 };
 
+// oxlint-disable-next-line visor/comments -- Codex stops a tool call after 60 seconds by default
+const CODEX_TOOL_SECONDS = (MCP_CALL_MINUTES + 1) * 60;
+
 /** Codex's own `mcp add` takes no header, so the entry is written beside whatever the file holds. */
 const connectCodex = async ({ endpoint, token }: Connection) => {
   const file = join(process.env.CODEX_HOME ?? join(homedir(), '.codex'), 'config.toml');
@@ -121,6 +128,7 @@ const connectCodex = async ({ endpoint, token }: Connection) => {
     `[${OWN_TABLE}]`,
     `url = ${JSON.stringify(endpoint)}`,
     `http_headers = { Authorization = ${JSON.stringify(bearer(token))} }`,
+    `tool_timeout_sec = ${CODEX_TOOL_SECONDS}`,
   ].join('\n');
 
   await replaceFile(file, `${rest ? `${rest}\n\n` : ''}${entry}\n`);

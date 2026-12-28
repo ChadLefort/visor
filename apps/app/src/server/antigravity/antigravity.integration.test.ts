@@ -326,32 +326,37 @@ it("asks Antigravity to compact its own session, and sends it no summary prompt 
   expect(await prompts()).toEqual(['Hi', '/compact']);
 });
 
+type McpClientOptions = NonNullable<ConstructorParameters<typeof Client>[1]>;
+
+const connectMcp = async (
+  request: Awaited<ReturnType<typeof start>>['request'],
+  token: string,
+  options: McpClientOptions,
+) => {
+  const client = new Client({ name: 'someone else', version: '1' }, options);
+
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
+      requestInit: { headers: { authorization: `Bearer ${token}` } },
+      fetch: (input, init) =>
+        request(
+          new URL(String(input)).pathname,
+          { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
+          '127.0.0.1',
+        ),
+    }),
+  );
+
+  return client;
+};
+
 it.each(['auto', 'legacy'] as const)(
   "keeps one visible chat for a client's calls, named for it and showing each one, in the %s protocol",
   async (mode) => {
     const { app, request } = await start(undefined, false);
     const { token } = await app.mcpTokens.clients.create({ name: 'Claude Code', tier: 'act' });
 
-    const connect = async () => {
-      const client = new Client(
-        { name: 'someone else', version: '1' },
-        { versionNegotiation: { mode } },
-      );
-
-      await client.connect(
-        new StreamableHTTPClientTransport(new URL('http://127.0.0.1/api/mcp'), {
-          requestInit: { headers: { authorization: `Bearer ${token}` } },
-          fetch: (input, init) =>
-            request(
-              new URL(String(input)).pathname,
-              { ...init, headers: Object.fromEntries(new Headers(init?.headers)) },
-              '127.0.0.1',
-            ),
-        }),
-      );
-
-      return client;
-    };
+    const connect = () => connectMcp(request, token, { versionNegotiation: { mode } });
 
     const client = await connect();
 
@@ -383,3 +388,28 @@ it.each(['auto', 'legacy'] as const)(
     await expect(connect()).rejects.toThrow();
   },
 );
+
+it('takes a tool turned off in Settings away from a client that is listening', async () => {
+  const { app, request } = await start(undefined, false);
+  const { token } = await app.mcpTokens.clients.create({ name: 'Claude Code', tier: 'act' });
+  let heard: string[] | undefined;
+
+  const client = await connectMcp(request, token, {
+    versionNegotiation: { mode: 'auto' },
+    listChanged: {
+      tools: { onChanged: (_error, tools) => (heard = tools?.map(({ name }) => name)) },
+    },
+  });
+
+  expect((await client.listTools()).tools.map(({ name }) => name)).toContain('todos');
+
+  const { revision, settings } = await app.settings.snapshot();
+
+  await app.settings.update({ revision, settings: { ...settings, disabledTools: ['todos'] } });
+  await eventually(() => heard !== undefined);
+
+  expect(heard).toContain('calendar');
+  expect(heard).not.toContain('todos');
+
+  await client.close();
+});

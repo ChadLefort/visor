@@ -9,10 +9,12 @@ import type {
   TaskId,
   ToolExecutionApi,
 } from '@earendil-works/pi-durable';
+import { MCP_CALL_MINUTES } from '@visor/shared/tools/agent-mcp';
 import { JsonObjectSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
 import { abortTask, startBackgroundTask } from '~/server/runtime/harness';
+import { createKeyedRateLimit } from '~/server/runtime/rate-limit';
 import { serialize } from '~/server/runtime/serialize';
 
 import type { McpToolResult } from './agent-mcp';
@@ -142,13 +144,13 @@ export const mcpCallTask = defineTask<
   },
 });
 
-// Longer than any tool's own limit, so only a call that hangs meets it.
-const MCP_CALL_TIMEOUT_MS = 10 * 60_000;
+const CALLS_PER_MINUTE = 300;
 
 type Dependencies = {
   harness: () => Harness;
   turn: (chat: ConversationId) => RunningTurn | undefined;
   timeoutMs?: number;
+  callsPerMinute?: number;
 };
 
 const stop = (harness: Harness, task: TaskId | undefined) =>
@@ -207,46 +209,57 @@ const asTask = async (
 export const createMcpGate = ({
   harness,
   turn,
-  timeoutMs = MCP_CALL_TIMEOUT_MS,
-}: Dependencies) => ({
-  callable: async (chat: ConversationId) => {
-    const conversation = await harness().conversation(chat, BACKGROUND_CONTEXT);
+  timeoutMs = MCP_CALL_MINUTES * 60_000,
+  callsPerMinute = CALLS_PER_MINUTE,
+}: Dependencies) => {
+  const calls = createKeyedRateLimit({ limit: callsPerMinute });
 
-    if (!conversation) throw new Error('This chat is gone.');
+  return {
+    callable: async (chat: ConversationId) => {
+      const conversation = await harness().conversation(chat, BACKGROUND_CONTEXT);
 
-    return (await conversation.agent(BACKGROUND_CONTEXT)).callable;
-  },
-  run: async (
-    identity: McpIdentity,
-    chat: ConversationId,
-    tool: { name: string; sequential: boolean },
-    args: JsonObject,
-    signal: AbortSignal,
-  ): Promise<McpToolResult> => {
-    const running = identity.kind === 'chat' ? turn(chat) : undefined;
+      if (!conversation) throw new Error('This chat is gone.');
 
-    if (identity.kind === 'chat' && !running) {
-      return failure("This chat's Antigravity turn has ended, so its tools have too.");
-    }
+      return (await conversation.agent(BACKGROUND_CONTEXT)).callable;
+    },
+    run: async (
+      identity: McpIdentity,
+      chat: ConversationId,
+      tool: { name: string; sequential: boolean },
+      args: JsonObject,
+      signal: AbortSignal,
+    ): Promise<McpToolResult> => {
+      if (!calls.take(String(chat))) {
+        return failure(
+          `Visor takes ${callsPerMinute} calls a minute from one caller. Wait a minute, then go on.`,
+        );
+      }
 
-    const timeout = AbortSignal.timeout(timeoutMs);
-    const ended = AbortSignal.any([signal, timeout]);
-    const call = { name: tool.name, args };
+      const running = identity.kind === 'chat' ? turn(chat) : undefined;
 
-    const run = () =>
-      running ? underTurn(harness(), running, call, ended) : asTask(harness(), chat, call, ended);
+      if (identity.kind === 'chat' && !running) {
+        return failure("This chat's Antigravity turn has ended, so its tools have too.");
+      }
 
-    try {
-      // Pi Durable runs a model's sequential calls one at a time, but a nested call at once.
-      const result = await (tool.sequential ? serialize(`mcp-call:${String(chat)}`, run) : run());
+      const timeout = AbortSignal.timeout(timeoutMs);
+      const ended = AbortSignal.any([signal, timeout]);
+      const call = { name: tool.name, args };
 
-      return result ? toMcp(result) : INTERRUPTED;
-    } catch (error) {
-      if (timeout.aborted) return failure(`${tool.name} took too long and was stopped.`);
+      const run = () =>
+        running ? underTurn(harness(), running, call, ended) : asTask(harness(), chat, call, ended);
 
-      return failure(error instanceof Error ? error.message : 'The tool failed.');
-    }
-  },
-});
+      try {
+        // Pi Durable runs a model's sequential calls one at a time, but a nested call at once.
+        const result = await (tool.sequential ? serialize(`mcp-call:${String(chat)}`, run) : run());
+
+        return result ? toMcp(result) : INTERRUPTED;
+      } catch (error) {
+        if (timeout.aborted) return failure(`${tool.name} took too long and was stopped.`);
+
+        return failure(error instanceof Error ? error.message : 'The tool failed.');
+      }
+    },
+  };
+};
 
 export type McpGate = ReturnType<typeof createMcpGate>;

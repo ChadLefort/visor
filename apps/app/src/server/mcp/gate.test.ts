@@ -13,7 +13,7 @@ const identity: McpIdentity = { kind: 'chat', conversationId: CHAT, tier: 'autom
 
 type Call = { name: string; key: string; settle: (text: string) => void };
 
-const open = (timeoutMs?: number) => {
+const open = (limits: { timeoutMs?: number; callsPerMinute?: number } = {}) => {
   const calls: Call[] = [];
   const stopped: unknown[] = [];
 
@@ -54,7 +54,7 @@ const open = (timeoutMs?: number) => {
   const gate = createMcpGate({
     harness: () => harness,
     turn: () => running,
-    ...(timeoutMs ? { timeoutMs } : {}),
+    ...limits,
   });
 
   const run = (name: string, sequential: boolean, signal = new AbortController().signal) =>
@@ -94,7 +94,7 @@ it("runs a chat's sequential tools one at a time, and its others at once", async
 });
 
 it('stops a call that hangs, and one whose client went away, and says so', async () => {
-  const { calls, stopped, run } = open(5);
+  const { calls, stopped, run } = open({ timeoutMs: 5 });
 
   expect(await run('web_fetch', false)).toEqual({
     content: [{ type: 'text', text: 'web_fetch took too long and was stopped.' }],
@@ -126,4 +126,21 @@ it("refuses a chat token's call once its Antigravity turn has ended", async () =
     isError: true,
   });
   expect(calls).toEqual([]);
+});
+
+it('turns away a caller past its calls for the minute, before the tool runs', async () => {
+  const { calls, run } = open({ callsPerMinute: 2 });
+  const taken = [run('web_search', false), run('web_search', false)];
+
+  expect(await run('web_search', false)).toMatchObject({
+    content: [{ text: expect.stringContaining('2 calls a minute') }],
+    isError: true,
+  });
+
+  await eventually(() => calls.length === 2);
+
+  for (const call of calls) call.settle('found');
+
+  expect(await Promise.all(taken)).toMatchObject([{ isError: false }, { isError: false }]);
+  expect(calls).toHaveLength(2);
 });

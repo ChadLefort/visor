@@ -58,7 +58,7 @@ import {
 import { createChatPruner } from '~/server/chats/prune';
 import { createPullTicketLinker } from '~/server/chats/pull-ticket';
 import { createChatTurnReader, idleChatWait } from '~/server/chats/read-turn';
-import type { ChatTurnReader } from '~/server/chats/read-turn';
+import type { ChatTurnReader, IdleChatWait } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { createChatScopes } from '~/server/chats/scope';
@@ -70,7 +70,7 @@ import { createCodeView } from '~/server/code/view';
 import { createShellTask } from '~/server/conversation-shell/task';
 import { createConversationActions } from '~/server/conversations/actions';
 import { readBoardItems } from '~/server/conversations/board-items';
-import { createChatSearch } from '~/server/conversations/search';
+import { createChatFinder, createChatSearch } from '~/server/conversations/search';
 import { createConversationViews } from '~/server/conversations/view';
 import { createCouncils } from '~/server/council/runtime';
 import { createScheduledChats } from '~/server/crons/runtime';
@@ -625,6 +625,17 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
   const readChatTurn: ChatTurnReader = async (chat) =>
     (await late.vmVisors().holds(chat)) ? late.vmVisors().readTurn(chat) : readChatTurnHere(chat);
 
+  const idleHere = idleChatWait(late);
+  const findChatHere = createChatFinder(late.harness, late.root);
+
+  const chatAnswers = {
+    find: async (...asked: Parameters<typeof findChatHere>) =>
+      (await late.vmVisors().holds(asked[0])) || findChatHere(...asked),
+    readTurn: readChatTurn,
+    waitForIdle: async (...wait: Parameters<IdleChatWait>) =>
+      ((await late.vmVisors().holds(wait[0])) ? late.vmVisors().waitForIdle : idleHere)(...wait),
+  };
+
   const gate = createAutomaticRunGate({
     harness: late.harness,
     root: late.root,
@@ -653,6 +664,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     unattendedAgent: agent,
     ...scheduled,
     readChatTurn,
+    chatAnswers,
     ...linked,
     ...split,
     ...monitors,

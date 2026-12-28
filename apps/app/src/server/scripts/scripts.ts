@@ -159,7 +159,13 @@ export const createScripts = (options: {
     name: string,
     { args = [], signal, env = {}, timeoutMs = TIMEOUT_MS }: ScriptRunOptions = {},
   ): Promise<ScriptResult> => {
-    if (!(await list()).includes(name)) throw new Error(`There's no script called ${name}.`);
+    const names = await list();
+
+    if (!names.includes(name)) {
+      throw new Error(
+        `There's no script called ${name}. ${names.length ? `The scripts are: ${names.join(', ')}.` : 'The scripts directory has none.'}`,
+      );
+    }
 
     const [file = '', ...rest] = RUNNERS[extname(name)]?.(join(directory, name)) ?? [];
 

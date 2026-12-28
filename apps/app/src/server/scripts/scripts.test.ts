@@ -56,7 +56,9 @@ test('scripts run with their arguments and .env, and a slow one is stopped', asy
     timedOut: false,
   });
   expect((await scripts.run('slow.sh', { timeoutMs: 200 })).timedOut).toBe(true);
-  await expect(scripts.run('lib/helper.ts')).rejects.toThrow("There's no script");
+  await expect(scripts.run('lib/helper.ts')).rejects.toThrow(
+    'The scripts are: greet.ts, slow.sh, stubborn.sh.',
+  );
 });
 
 test('a chat learns where scripts go even before there is one', async () => {

@@ -92,10 +92,12 @@ it("offers an action tool's actions only as far as the token's tier reaches, rea
   const todos = async (tier: McpTier) => (await listed(tier)).find(({ name }) => name === 'todos');
 
   expect(await todos('read')).toMatchObject({
+    description: "This token's tier lets todos take only `list` as its action. Does todos.",
     inputSchema: { properties: { action: { enum: ['list'] } } },
     annotations: { readOnlyHint: true, destructiveHint: false },
   });
   expect(await todos('act')).toMatchObject({
+    description: 'Does todos.',
     inputSchema: {
       properties: { action: { enum: ['list', 'add', 'edit', 'complete', 'reopen', 'delete'] } },
     },

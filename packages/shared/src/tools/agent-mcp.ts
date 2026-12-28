@@ -11,6 +11,8 @@ export const AGENT_MCP_SERVER = 'visor';
 
 export const MCP_TOKEN_PREFIX = 'vmcp_';
 
+export const MCP_CALL_MINUTES = 10;
+
 export const McpTierSchema = z.enum(MCP_TIERS);
 
 export const DEFAULT_MCP_TIER: McpTier = 'act';
@@ -80,6 +82,7 @@ const HINTS: { readonly [Name in ToolName]?: Hints } = {
   web_fetch: { title: 'Read a web page', idempotent: true },
   memory: { title: 'Visor memory', local: true },
   search_chats: { title: "Search the owner's chats", idempotent: true, local: true },
+  chat_answer: { title: "Read a chat's answer", local: true },
   home_assistant: { title: 'Home Assistant' },
   google_workspace: { title: 'Google Workspace' },
   run_script: { title: "Run one of the owner's scripts" },

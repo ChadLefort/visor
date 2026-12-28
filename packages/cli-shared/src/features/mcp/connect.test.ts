@@ -130,6 +130,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
     visor: {
       url: ENDPOINT,
       http_headers: { Authorization: `Bearer ${clients.get('Codex')}` },
+      tool_timeout_sec: 660,
     },
   });
   expect(await readFile(file, 'utf8')).toContain('# my servers');
@@ -142,6 +143,7 @@ it("writes Codex's entry beside the rest of its config, replacing the one it wro
   expect(again.mcp_servers.visor).toEqual({
     url: ENDPOINT,
     http_headers: { Authorization: 'Bearer vmcp_token-2' },
+    tool_timeout_sec: 660,
   });
   expect([...clients.values()]).toEqual(['vmcp_token-2']);
 });

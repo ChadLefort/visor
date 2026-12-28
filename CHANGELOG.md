@@ -2,6 +2,19 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.3.0
+
+### Visor's tools in any agent
+
+Visor's MCP server was built for Antigravity. Now Claude Code, Codex and other agents get as much out of it.
+
+- **Slow tools finish.** Claude Code gave up on a tool that took more than a minute, like a long script. Visor now answers right away and says it's still working. Agents that support MCP tasks can do other work until the result is in.
+- **Agents hear back from the chats they start.** An agent with an `automation` token could start a chat in Visor but never saw what it answered. The new `chat_answer` tool waits for the chat and returns its answer, and it reads your crons' runs too.
+- **Agents know how to use the tools.** Visor gives them short guides to working on a web page or a device, and to starting chats, crons and scripts. In Claude Code they are `/visor:screens` and `/visor:automation`. Your own skills stay in Visor.
+- **Turning a tool off takes effect right away.** Agents that are already connected hear about it, with no reconnect.
+
+If you connected Codex before, run `visor mcp connect codex` again. It stopped Visor's tools after 60 seconds, and connecting again raises that limit.
+
 ## 0.2.1
 
 This release fixes what got in the way when setting up 0.2.0 on a Windows PC. Most of it helps a new install on a Mac or Linux too.

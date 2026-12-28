@@ -1,6 +1,6 @@
 import type { ConversationId, JsonObject, ToolRegistration } from '@earendil-works/pi-durable';
 import { mcpCallAllowed, mcpEntry } from '@visor/shared/tools/agent-mcp';
-import { byToolOrder } from '@visor/shared/tools/tool-catalog';
+import { byToolOrder, toolActions } from '@visor/shared/tools/tool-catalog';
 
 import type { McpSession, McpTool, McpToolResult } from './agent-mcp';
 import type { McpGate } from './gate';
@@ -37,15 +37,21 @@ const withActions = (schema: McpTool['inputSchema'], actions: readonly string[] 
     ? { ...schema, properties: { ...schema.properties, action: { type: 'string', enum: actions } } }
     : schema;
 
+const onlyActions = (name: string, actions: readonly string[]) =>
+  `This token's tier lets ${name} take only ${actions.map((action) => `\`${action}\``).join(', ')} as its action.`;
+
 const refusedAction = (name: string, actions: readonly string[]): McpToolResult => ({
-  content: [
-    {
-      type: 'text',
-      text: `This token's tier lets ${name} take only ${actions.map((action) => `\`${action}\``).join(', ')} as its action.`,
-    },
-  ],
+  content: [{ type: 'text', text: onlyActions(name, actions) }],
   isError: true,
 });
+
+const describedFor = (
+  { name, description }: Described['tool'],
+  actions: readonly string[] | undefined,
+) =>
+  actions && actions.length < toolActions(name).length
+    ? `${onlyActions(name, actions)} ${description}`
+    : description;
 
 const allowed = (actions: readonly string[] | undefined, args: JsonObject) =>
   !actions || (typeof args.action === 'string' && actions.includes(args.action));
@@ -88,6 +94,7 @@ export const visorTools = ({ gate, chatFor }: Dependencies): McpSession => ({
           {
             ...tool,
             title: entry.title,
+            description: describedFor(tool, actions),
             inputSchema: withActions(tool.inputSchema, actions),
             annotations: entry.annotations,
             run: async (args, signal) =>

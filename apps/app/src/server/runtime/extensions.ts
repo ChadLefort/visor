@@ -20,6 +20,8 @@ import type { ChatPanes } from '~/server/browser/panes';
 import type { RelayedPanes } from '~/server/browser/relay/client';
 import { resolveBrowserScope } from '~/server/browser/scope';
 import { browserSection, createBrowserTools, vaultSection } from '~/server/browser/tools';
+import { createChatAnswerExtension } from '~/server/chats/answer-tool';
+import type { AnswerOptions } from '~/server/chats/answer-tool';
 import type { LinkedReportTask } from '~/server/chats/linked-chats';
 import { nothingToAddTool } from '~/server/chats/nothing-to-add-tool';
 import type { ChatPruner } from '~/server/chats/prune';
@@ -65,6 +67,7 @@ import {
   createProjectInstructionsExtension,
 } from '~/server/instructions/project-instructions';
 import type { JiraWatcher } from '~/server/jira/runtime';
+import type { AgentMcp } from '~/server/mcp/agent-mcp';
 import { mcpCallTask } from '~/server/mcp/gate';
 import { createMcpServers, readMcpConfig } from '~/server/mcp/servers';
 import type { McpServers } from '~/server/mcp/servers';
@@ -151,6 +154,7 @@ type ExtensionDependencies = {
   ownerPlanning: OwnerPlanning;
   startChat: StartChat;
   startChatOn: StartChatOn;
+  chatAnswers: AnswerOptions;
   targets: Targets;
   linkedReportTask: LinkedReportTask;
   vmRuns: Pick<VmRuns, 'task'>;
@@ -240,6 +244,7 @@ const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[]
     configured: async () => Boolean(await dependencies.googleConfig.read()),
   }),
   createScriptsExtension(dependencies.scripts),
+  createChatAnswerExtension(dependencies.chatAnswers),
   createVoiceNoteExtension(dependencies.speech),
   createConnectedTabExtension(dependencies.connectedTabs),
   createPanesExtension(dependencies.windowPanes),
@@ -358,10 +363,12 @@ type ToolServices = Pick<
 type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders' | 'extensions'>;
 
 export const createToolRegistry = async (
-  dependencies: Omit<ExtensionDependencies, keyof ToolServices>,
+  dependencies: Omit<ExtensionDependencies, keyof ToolServices> & {
+    agentMcp: Pick<AgentMcp, 'toolsChanged'>;
+  },
   options: RegistryOptions = {},
 ) => {
-  const { readSettings } = dependencies;
+  const { readSettings, agentMcp } = dependencies;
   const { desktopBrowsers = createDesktopBrowsers(), extensions: added = [] } = options;
   const registry = createRegistry();
 
@@ -401,6 +408,11 @@ export const createToolRegistry = async (
     installExtensions(registry, [...offered, ...mcp.extensions(codemode), ...added], disabledTools);
   };
 
+  const reinstall = () => {
+    install();
+    void agentMcp.toolsChanged();
+  };
+
   install();
   void mcp.sync((await readSettings()).disabledMcpServers);
 
@@ -411,20 +423,20 @@ export const createToolRegistry = async (
     enabledTools: () => enabledTools(extensions, disabledTools),
     applySettings: (settings: Pick<SettingsValues, 'disabledTools' | 'disabledMcpServers'>) => {
       disabledTools = settings.disabledTools;
-      install();
+      reinstall();
       void mcp.sync(settings.disabledMcpServers);
     },
     applyLink: (next: boolean) => {
       if (next === linked) return;
 
       linked = next;
-      install();
+      reinstall();
     },
     applyVms: (next: boolean) => {
       if (next === vms) return;
 
       vms = next;
-      install();
+      reinstall();
     },
   };
 };
