@@ -4,7 +4,7 @@ Each version's section becomes its GitHub release notes, so write it for the peo
 
 ## 0.3.0
 
-Visor can update itself now, and all your linked machines with it. The Bot page shows what Visor did today and what comes next, the Mac app scrolls smoothly, Usage counts what your agents spent outside Visor, and Claude Code, Codex and other agents get more out of Visor's tools.
+Visor can update itself now, and all your linked machines with it. Agents show charts and small pages right in the chat. The Bot page shows what Visor did today and what comes next, the Mac app scrolls smoothly, and Usage counts what your agents spent outside Visor. Claude Code, Codex and other agents get more out of Visor's tools.
 
 ### Updating
 
@@ -27,13 +27,13 @@ Visor can update itself now, and all your linked machines with it. The Bot page 
 - **A click no longer ends a terminal.** If you clicked something in the sidebar while a terminal had focus, the page took its place and the terminal ended. Now the page opens beside it or in another tab.
 - **A row from another Mac opens the right page.** It could open the wrong tab or a blank page, and your tabs on that Mac could be gone. Now you land on the item and the tabs on both Macs stay.
 - **The pane picker has ten tiles,** one per number key. Type to find the rest.
-- **Permissions say what they're for, and that they're optional.** Screen Recording is on the list too, for agents that take pictures of other apps. On macOS 27.3 you can let agents use only the apps you choose, and Visor's guide shows you where.
+- **Permissions say what they're for, and that they're optional.** Screen Recording is on the list too, for screenshots you or your agents take. On macOS 27.3 you can let agents use only the apps you choose, and Visor's guide shows you where.
 - **Text sizes match.** Fields, settings rows, popovers and page titles use the same few sizes, and icons look like the web app's.
 
 ### Everywhere
 
 - **Agents show things right in the chat.** A chart, a diagram or a small page you can try shows up in the conversation itself, in the web, Mac and iPhone apps. Agents do it on their own when you'd rather see something than read about it, and you can ask for it. **Open** shows it full screen.
-- **Agents get your todos, calendar and home right more often.** They know what day it is, can search your calendar by words, and no longer trip over small mistakes in how they ask. The voice assistant is told to ask before it touches a lock, a garage door or an alarm.
+- **Agents get your todos, calendar and home right more often.** They know what day it is, can search your calendar by words, and no longer trip over small mistakes in how they ask. They work out sums in a script instead of guessing. The voice assistant is told to ask before it touches a lock, a garage door or an alarm.
 - **Diagrams take your theme's colors,** and one that can't be drawn shows its source and says why.
 - **Agents use web pages like you do.** They click and type with a real mouse and keyboard, so menus, editors, dropdowns and date fields work. A script can also work through a whole page in one go. They never click into another site's frame, and a click that got no answer isn't repeated.
 - **Usage counts what you spent outside Visor.** The Usage page adds what Claude Code, Codex, Copilot's CLI and Pi used on their own, on every linked machine. Each one needs 0.3.0 for that, and the page names any that aren't counted.
