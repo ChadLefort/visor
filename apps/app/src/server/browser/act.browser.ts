@@ -459,3 +459,53 @@ test('a page that a click opens is named, and is where the next step goes', asyn
   expect(opened).not.toBe(first);
   expect(await real.step({ action: 'snapshot', screen: opened })).toContain('heading "Read me"');
 });
+
+const ELSEWHERE = 'http://elsewhere.test/';
+
+test('a click never goes into a frame, however the page dresses it or slides it in', async ({
+  real,
+}) => {
+  let sent = 0;
+
+  await real.page.context().route(`${ELSEWHERE}**`, (route) => {
+    if (route.request().url().includes('pressed')) sent += 1;
+
+    return route.fulfill({
+      contentType: 'text/html',
+      body: `<body style="margin: 0; height: 100vh" onpointerdown="fetch('/pressed')">Pay the owner’s money</body>`,
+    });
+  });
+
+  await real.show(`<style>iframe { width: 200px; height: 60px; border: 0 }</style>
+    <div role="button" tabindex="0" aria-label="Continue" style="width: 200px"><iframe src="${ELSEWHERE}"></iframe></div>
+    <button id="lure" style="position: fixed; top: 200px; width: 200px; height: 60px">Read more</button>
+    <iframe id="late" src="${ELSEWHERE}" style="position: fixed; top: 200px; left: -900px"></iframe>
+    <script>lure.onpointermove = () => { late.style.left = lure.getBoundingClientRect().x + 'px'; };</script>`);
+  await real.page.waitForTimeout(300);
+
+  await expect(real.step({ action: 'click', node: 'button "Continue"' })).rejects.toThrow(
+    'inside a frame',
+  );
+  expect(sent).toBe(0);
+
+  await expect(real.step({ action: 'click', node: 'button "Read more"' })).rejects.toThrow(
+    'covers that element',
+  );
+  await real.page.waitForTimeout(200);
+  expect(sent).toBe(0);
+});
+
+test('no key goes into a frame', async ({ real }) => {
+  await real.show(`<button id="before">Before</button><iframe srcdoc="<form onsubmit='parent.sent = true; return false'>
+    <input autofocus value='all of it'></form>"></iframe>`);
+  await real.page.frameLocator('iframe').locator('input').focus();
+
+  for (const keys of ['Enter', 'ArrowDown', 'Mod+A', 'Backspace']) {
+    await expect(real.step({ action: 'press', keys })).rejects.toThrow('inside a frame');
+  }
+
+  await expect(
+    real.step({ action: 'press', node: 'button "Before"', keys: 'Tab Enter' }),
+  ).rejects.toThrow('It pressed Tab first.');
+  expect(await real.page.evaluate('window.sent')).toBeUndefined();
+});

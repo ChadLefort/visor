@@ -178,7 +178,17 @@ type Step = {
 const press = async ({ scope, cdp, current, world, objectId, act }: Step) => {
   const aim = await aimAt(cdp, objectId, true);
 
-  if ('x' in aim) return (await pressAt(cdp, world, aim)) ? undefined : refused('covered');
+  if ('x' in aim) {
+    const pressed = await pressAt(cdp, world, aim);
+
+    // oxlint-disable-next-line visor/comments -- a frame keeps its input from the page around it
+    // Nothing on the page heard it, so it may have gone into a frame that slid in, and trying again could repeat it.
+    if (pressed === 'unseen') {
+      throw refused('covered', ' It may have gone into a frame there, so it wasn’t tried again.');
+    }
+
+    return pressed === 'landed' ? undefined : refused('covered');
+  }
 
   if (aim.why === 'unseen') {
     const answer = await ask(cdp, current, objectId, { ...act, action: 'script-click' });

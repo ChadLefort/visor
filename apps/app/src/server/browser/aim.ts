@@ -1,3 +1,7 @@
+// oxlint-disable-next-line visor/comments -- how browsers hand out input
+/** What is under the pointer or has the cursor when it is really inside another document, often another site's. */
+export const IN_FRAME = JSON.stringify(['iframe', 'frame', 'object', 'embed']);
+
 const STEADY_MS = 1000;
 const GUARDED_MS = 2000;
 
@@ -18,7 +22,9 @@ export const AIM = `async function(guard) {
   for (let root = this.getRootNode(); root.host; root = root.host.getRootNode()) roots.push(root);
   const rootOf = (node) => node.shadowRoot ?? roots.find((root) => root.host === node);
   const through = getComputedStyle(this).pointerEvents === 'none';
+  const framed = (node) => ${IN_FRAME}.includes(node?.localName);
   const lands = (node) => {
+    if (framed(node)) return false;
     for (let at = node; at; at = above(at)) {
       if (at === this) return true;
       if (labels.includes(at)) return !node.closest?.('a[href], button');
@@ -70,6 +76,7 @@ export const AIM = `async function(guard) {
       continue;
     }
     const top = under(point);
+    if (framed(top) && (top === this || this.contains(top))) return { why: 'frame' };
     if (!top || !lands(top)) {
       if (turn === places.length) return { why: 'covered', by: naming(top) };
       this.scrollIntoView({ block: places[turn++], inline: 'nearest', behavior: 'instant' });
@@ -108,5 +115,6 @@ export const LANDED = `(() => {
   const press = globalThis.visorPress;
   press?.stop();
   delete globalThis.visorPress;
-  return press ? press.landed === true : true;
+  if (!press) return 'landed';
+  return press.landed === undefined ? 'unseen' : press.landed ? 'landed' : 'missed';
 })()`;

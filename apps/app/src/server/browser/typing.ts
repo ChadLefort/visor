@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { IN_FRAME } from './aim';
 import { CommandFailed, ConnectionClosed, evaluate, parseReply } from './cdp';
 import type { Cdp } from './cdp';
 import { BACKSPACE, strike, typesText } from './input';
@@ -27,7 +28,7 @@ const FOCUSED = `function() {
     at = root.activeElement;
   }
   if (!at || at === document.body) return 'clear';
-  if (['iframe', 'frame', 'object', 'embed'].includes(at.localName)) return 'frame';
+  if (${IN_FRAME}.includes(at.localName)) return 'frame';
   if (${HOLDS_SECRET}(at)) return 'secret';
   const plain = ['input', 'textarea', 'select', 'button', 'a'].includes(at.localName);
   return plain || at.shadowRoot || at.isContentEditable ? 'clear' : at;
@@ -67,15 +68,15 @@ const focused = async ({ cdp, current, objectId }: Typing) => {
 const stops = async (into: Typing, types: boolean) => {
   if (!sameDocument(into.current, await frame(into.cdp))) return 'moved';
 
-  if (!types) return undefined;
-
   const at = await focused(into).catch((error: unknown) => {
     if (error instanceof CommandFailed) return 'moved';
 
     throw error;
   });
 
-  return at === 'secret' || at === 'frame' || at === 'moved' ? at : undefined;
+  if (at === 'secret') return types ? at : undefined;
+
+  return at === 'frame' || at === 'moved' ? at : undefined;
 };
 
 const FRAME = 'new Promise((done) => { setTimeout(done, 100); requestAnimationFrame(done); })';

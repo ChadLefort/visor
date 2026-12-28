@@ -11,6 +11,7 @@ import { isLoopbackHost } from '@visor/shared/network';
 import { objectKeys } from '@visor/shared/object-keys';
 import { TOOL_CATALOG, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
+import { pageScreen } from '~/server/devices/screens';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import type { LoginField } from '~/server/vault/bitwarden';
 
@@ -29,6 +30,7 @@ import type { Scope } from './page';
 import { Refused } from './refusal';
 import type { PaneRelay } from './relay/client';
 import { credentialsRefused } from './relay/tools';
+import { inTurn } from './turns';
 
 const CREDENTIAL_KEY = /^[A-Z][A-Z0-9_]*_(?:EMAIL|PASSWORD|USERNAME)$/;
 
@@ -161,15 +163,16 @@ const listLogins = async (scope: Scope, search: string | undefined) => {
   );
 };
 
-const loginPage = async ({ config }: Scope, { screen }: Args, signal: AbortSignal | undefined) =>
-  screen === undefined ? newestPage(config, signal) : pageOf(screen);
-
-const fillLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefined) => {
+const fillLogin = async (
+  scope: Scope,
+  page: string,
+  args: Args,
+  signal: AbortSignal | undefined,
+) => {
   const vault = vaultOf(scope);
   const id = requireField(args.login, 'fill_login', 'login');
   const field: LoginField = requireField(args.field, 'fill_login', 'field');
   const node = requireField(args.node, 'fill_login', 'node');
-  const page = await loginPage(scope, args, signal);
   const login = (await vault.logins()).find((item) => item.id === id);
 
   if (!login) throw new Error('Unknown vault login. List them with the logins action.');
@@ -194,11 +197,15 @@ const fillLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefin
   }
 };
 
-const saveLogin = async (scope: Scope, args: Args, signal: AbortSignal | undefined) => {
+const saveLogin = async (
+  scope: Scope,
+  page: string,
+  args: Args,
+  signal: AbortSignal | undefined,
+) => {
   const vault = vaultOf(scope);
   const name = requireField(args.name, 'save_login', 'name');
   const node = requireField(args.node, 'save_login', 'node');
-  const page = await loginPage(scope, args, signal);
 
   const url = new URL(
     await withPage(scope.config, page, signal, async (_cdp, opened) => opened.url),
@@ -244,15 +251,21 @@ export const vaultTool = (scope: Scope, relay?: PaneRelay) =>
     description: DESCRIPTION,
     parameters: PARAMETERS,
     executionMode: 'sequential',
-    execute: async (args, _api, context) => {
+    execute: async (args, api, context) => {
       refuseExtraFields(args.action, args, FIELDS);
 
       if (args.action === 'logins') return listLogins(scope, args.search);
 
       if (relay) throw credentialsRefused(relay);
 
-      if (args.action === 'fill_login') return fillLogin(scope, args, context.abortSignal);
+      const signal = context.abortSignal;
+      const fill = args.action === 'fill_login' ? fillLogin : saveLogin;
 
-      return saveLogin(scope, args, context.abortSignal);
+      return inTurn(
+        api,
+        args.screen,
+        async () => pageScreen(await newestPage(scope.config, signal)),
+        (screen) => fill(scope, pageOf(screen), args, signal),
+      );
     },
   });

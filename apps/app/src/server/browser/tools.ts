@@ -80,7 +80,7 @@ import {
   relayedText,
   told,
 } from './relay/tools';
-import { inTurn, pickingNewest } from './turns';
+import { inTurn } from './turns';
 import { credentialKey, fillCredential, vaultTool } from './vault-tools';
 
 const CONNECTED =
@@ -496,12 +496,12 @@ const runAction = async (
     return openPage(scope, relay, requireField(args.url, args.action, 'url'), signal);
   }
 
-  const onIt = (screen: string) =>
-    inTurn(screen, () => onScreen(scope, relay, screen, args, api, context));
-
-  return args.screen === undefined
-    ? pickingNewest(api, async () => onIt(await screenOf(scope, relay, args, signal)))
-    : onIt(args.screen);
+  return inTurn(
+    api,
+    args.screen,
+    () => screenOf(scope, relay, args, signal),
+    (screen) => onScreen(scope, relay, screen, args, api, context),
+  );
 };
 
 const TEXT_SCHEMA = {

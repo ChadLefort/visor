@@ -9,7 +9,7 @@ const AimedSchema = z.object({
     value: z.union([
       z.object({ x: z.number(), y: z.number() }),
       z.object({
-        why: z.enum(['detached', 'unseen', 'covered', 'moving']),
+        why: z.enum(['detached', 'unseen', 'covered', 'moving', 'frame']),
         by: z.optional(z.object({ role: z.string(), name: z.string() })),
       }),
     ]),
@@ -29,6 +29,8 @@ export const aimAt = async (cdp: Cdp, objectId: string, guard: boolean): Promise
       returnByValue: true,
     }),
   ).result.value;
+
+const LandedSchema = z.catch(z.enum(['landed', 'missed', 'unseen']), 'landed');
 
 type Point = { x: number; y: number };
 
@@ -54,17 +56,17 @@ export const pressAt = async (cdp: Cdp, world: () => Promise<number>, point: Poi
       mouse(cdp, 'mouseReleased', point, { ...left, buttons: 0 }),
     ]);
 
-    return (
-      (await evaluate(cdp.send, {
-        expression: LANDED,
-        contextId: await world(),
-        returnByValue: true,
-      })) !== false
-    );
+    const answer = await evaluate(cdp.send, {
+      expression: LANDED,
+      contextId: await world(),
+      returnByValue: true,
+    });
+
+    return LandedSchema.parse(answer);
   } catch (error) {
     // oxlint-disable-next-line visor/comments -- a navigation takes the world the answer was in
     // A press that opened another page, or closed this one, took the answer with it.
-    if (error instanceof CommandFailed || error instanceof ConnectionClosed) return true;
+    if (error instanceof CommandFailed || error instanceof ConnectionClosed) return 'landed';
 
     throw error;
   }

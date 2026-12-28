@@ -96,9 +96,11 @@ final class BrowserRelayLink {
     let (commands, sent) = AsyncStream<BrowserRelayCommand>.makeStream()
     let stream = client.browserRelayCommands(host: host)
 
-    stream.start { event in
-      if let command = BrowserRelayCommand(event) { sent.yield(command) }
-    }
+    // oxlint-disable-next-line visor/comments -- what the server keeps when this stream drops
+    // The server forgets its sessions when the stream drops, so none of them would be closed or answer an alert.
+    stream.start(
+      status: { [weak self] status in if status != .connected { await self?.closeAllSessions() } },
+      handle: { event in if let command = BrowserRelayCommand(event) { sent.yield(command) } })
 
     defer {
       stream.stop()

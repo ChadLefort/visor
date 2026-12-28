@@ -1744,6 +1744,27 @@ const vaultFillTests = () => {
   });
 };
 
+const vaultTurnTests = () => {
+  it('fills a login only once an earlier step on the same page is done', async () => {
+    const { state, tools } = generalChat();
+    const node = await snapshot(tools);
+
+    state.slow = { method: 'Page.createIsolatedWorld', ms: 20 };
+    state.commands = [];
+
+    await Promise.all([
+      invoke(tools, 'screen', { action: 'click', node }),
+      invoke(tools, 'vault', { action: 'fill_login', node, login: 'login-1', field: 'password' }),
+    ]);
+
+    const methods = state.commands.map(({ method }) => method);
+    const starts = methods.flatMap((method, at) => (method === 'Network.enable' ? [at] : []));
+
+    expect(starts).toHaveLength(2);
+    expect(methods.lastIndexOf('Input.dispatchMouseEvent')).toBeLessThan(starts[1] ?? 0);
+  });
+};
+
 const vaultAccessTests = () => {
   it('finds its own page however many other pages Chrome holds', async () => {
     const { state, tools } = generalChat();
@@ -1807,6 +1828,7 @@ describe(suite, () => {
   credentialFileTests();
   scopeAndRedactionTests();
   vaultFillTests();
+  vaultTurnTests();
   vaultAccessTests();
   boundsTests();
   cdpFailureTests();
