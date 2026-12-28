@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { ExecResult } from '@visor/cli-shared/process/shell';
+import { copilotCreditsPath } from '@visor/shared/models/copilot-credits';
 import { PROVIDER_USAGE_PROTOCOL_VERSION } from '@visor/shared/models/provider-usage';
 
 import type { UsageFetch } from '../request';
@@ -54,6 +55,23 @@ const summary = {
 
 const seats = { plan_type: 'business', seat_breakdown: { total: 4, active_this_cycle: 3 } };
 
+const USER = 'https://api.github.com/user';
+
+const OWN = `https://api.github.com/${copilotCreditsPath('acme', 'chell', new Date().toISOString().slice(0, 7))}`;
+
+const credits = (user: string) => ({
+  user,
+  usageItems: [
+    { model: 'GPT-6 Luna', grossQuantity: 40.254, grossAmount: 0.4, netAmount: 0 },
+    { model: 'Claude Haiku 5.5', grossQuantity: 22.5, grossAmount: 0.23, netAmount: 0 },
+  ],
+});
+
+const own = {
+  [USER]: () => Response.json({ login: 'chell' }),
+  [OWN]: () => Response.json(credits('Chell')),
+};
+
 type Answers = Record<string, () => Response>;
 
 const github = (answers: Answers) => {
@@ -96,6 +114,7 @@ const read = (answers: Answers, token: string | null = 'fake-gh-token') => {
 describe('readCopilotOrganizationUsage', () => {
   it('reads the pool as each seat’s credits, used against it, with the spend beyond it apart', async () => {
     const { result, requests } = read({
+      ...own,
       [SUMMARY]: () => Response.json(summary),
       [SEATS]: () => Response.json(seats),
     });
@@ -116,12 +135,35 @@ describe('readCopilotOrganizationUsage', () => {
           amount: { used: 6533, limit: 7600, unit: 'count' },
         },
       ],
+      readings: [
+        { label: 'Your credits', value: 62.75, unit: 'count' },
+        { label: 'Additional usage', value: 1.24, unit: 'usd' },
+      ],
+    });
+    expect(requests).toEqual(
+      [SUMMARY, SEATS, USER, OWN].map((url) => ({
+        url,
+        authorization: 'Bearer fake-gh-token',
+        version: '2026-03-10',
+      })),
+    );
+  });
+
+  it.each([
+    ['answers for somebody else', { ...own, [OWN]: () => Response.json(credits('wheatley')) }],
+    ['refuses the read', { ...own, [OWN]: () => new Response('{}', { status: 403 }) }],
+    ['doesn’t say who is signed in', { [USER]: () => new Response('{}', { status: 500 }) }],
+  ])('leaves out only the owner’s line when GitHub %s', async (_case, answers) => {
+    const { result } = read({
+      ...answers,
+      [SUMMARY]: () => Response.json(summary),
+      [SEATS]: () => Response.json(seats),
+    });
+
+    expect(await result).toMatchObject({
+      status: 'success',
       readings: [{ label: 'Additional usage', value: 1.24, unit: 'usd' }],
     });
-    expect(requests).toEqual([
-      { url: SUMMARY, authorization: 'Bearer fake-gh-token', version: '2026-03-10' },
-      { url: SEATS, authorization: 'Bearer fake-gh-token', version: '2026-03-10' },
-    ]);
   });
 
   it('counts Enterprise seats at their own credits, and resets in January after December', async () => {

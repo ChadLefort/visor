@@ -2,6 +2,11 @@ import { homedir } from 'node:os';
 
 import { runCapture } from '@visor/cli-shared/process/shell';
 import {
+  copilotCreditsPath,
+  parseCopilotCredits,
+  parseGithubLogin,
+} from '@visor/shared/models/copilot-credits';
+import {
   copilotBillingPath,
   usageAccountsPath,
   UsageAccountsSchema,
@@ -95,6 +100,8 @@ const readFailure = (organization: string, status: number) => {
   return failed('GitHub answered with an error.', { errorReason: 'provider-error' });
 };
 
+const cents = (value: number) => Math.round(value * 100) / 100;
+
 /**
  * The organization's included credits as used against its pool, and its paid usage beyond them.
  * The pool isn't in GitHub's API: it's each seat's monthly credits for its plan, so a plan this
@@ -104,6 +111,7 @@ const copilotOrganizationResult = (
   organization: string,
   summary: z.infer<typeof SummarySchema>,
   seats: z.infer<typeof SeatsSchema> | null,
+  own: number | null,
 ): ProviderResult => {
   const credits = summary.usageItems.filter((item) => item.sku === 'copilot_ai_unit');
   const used = credits.reduce((total, item) => total + item.grossQuantity, 0);
@@ -128,7 +136,12 @@ const copilotOrganizationResult = (
         amount: { used: Math.round(used), ...(limit ? { limit } : {}), unit: 'count' },
       },
     ],
-    readings: [{ label: 'Additional usage', value: Math.round(spent * 100) / 100, unit: 'usd' }],
+    readings: [
+      ...(own === null
+        ? []
+        : [{ label: 'Your credits', value: cents(own), unit: 'count' as const }]),
+      { label: 'Additional usage', value: cents(spent), unit: 'usd' },
+    ],
   };
 };
 
@@ -149,6 +162,39 @@ const readSeats = async (response: Response) => {
   const parsed = SeatsSchema.safeParse(await response.json());
 
   return parsed.success ? parsed.data : null;
+};
+
+const OWN_CREDITS_MS = 5000;
+
+const readOwnCredits = async (
+  organization: string,
+  get: (path: string, signal: AbortSignal) => Promise<Response>,
+  signal: AbortSignal,
+) => {
+  const soon = AbortSignal.any([signal, AbortSignal.timeout(OWN_CREDITS_MS)]);
+
+  const read = async (path: string): Promise<unknown> => {
+    const response = await get(path, soon);
+
+    return response.ok ? response.json() : null;
+  };
+
+  try {
+    const login = parseGithubLogin(await read('user'));
+
+    if (!login) return null;
+
+    const month = new Date().toISOString().slice(0, 7);
+
+    const used = parseCopilotCredits(
+      await read(copilotCreditsPath(organization, login, month)),
+      login,
+    );
+
+    return used && used.reduce((total, { credits }) => total + credits, 0);
+  } catch {
+    return null;
+  }
 };
 
 export const readCopilotOrganizationUsage = async (
@@ -172,11 +218,13 @@ export const readCopilotOrganizationUsage = async (
   }
 
   const org = encodeURIComponent(organization);
+  const get = (path: string, until: AbortSignal) => githubGet(fetcher, login, path, until);
 
   try {
-    const [summary, seats] = await Promise.all([
-      githubGet(fetcher, login, copilotBillingPath(organization), signal),
-      githubGet(fetcher, login, `orgs/${org}/copilot/billing`, signal),
+    const [summary, seats, own] = await Promise.all([
+      get(copilotBillingPath(organization), signal),
+      get(`orgs/${org}/copilot/billing`, signal),
+      readOwnCredits(organization, get, signal),
     ]);
 
     if (!summary.ok) return readFailure(organization, summary.status);
@@ -187,7 +235,7 @@ export const readCopilotOrganizationUsage = async (
       return failed('Usage data unavailable.', { errorReason: 'provider-error' });
     }
 
-    return copilotOrganizationResult(organization, parsed.data, await readSeats(seats));
+    return copilotOrganizationResult(organization, parsed.data, await readSeats(seats), own);
   } catch {
     signal.throwIfAborted();
 

@@ -19,11 +19,17 @@ import { AccountLimit, UsageNotices } from '~/web/runs/statusline/AccountLimits'
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 import { useNow } from '~/web/shared/useNow';
 
+import { CopilotCredits } from './CopilotCredits';
 import { formatAxisCost, longDayLabel, spendTotal, totalTokens } from './format';
 import { RangePicker } from './RangePicker';
 import { toneAt } from './tones';
 import { limitFullAt } from './usage-pace';
-import { providerHistoryQuery, usageQuery, useRefreshUsage } from './usage-query';
+import {
+  copilotCreditsQuery,
+  providerHistoryQuery,
+  usageQuery,
+  useRefreshUsage,
+} from './usage-query';
 import { DailyChart, DailyChartSkeleton } from './UsageCharts';
 import { TotalsSkeleton, UsageTotals } from './UsageTotals';
 import type { Total, TotalBone } from './UsageTotals';
@@ -209,9 +215,13 @@ const DetailSkeleton: FC = () => (
   </>
 );
 
-type HistoryProps = { history: UseQueryResult<UsageProviderHistory>; range: UsageRange };
+type HistoryProps = {
+  history: UseQueryResult<UsageProviderHistory>;
+  credited: boolean;
+  range: UsageRange;
+};
 
-const History: FC<HistoryProps> = ({ history, range }) => {
+const History: FC<HistoryProps> = ({ history, credited, range }) => {
   const days = USAGE_RANGE_DAYS[range];
 
   if (history.isPending) return <DetailSkeleton />;
@@ -221,6 +231,8 @@ const History: FC<HistoryProps> = ({ history, range }) => {
   const { data } = history;
 
   if (!data.models.length) {
+    if (credited) return null;
+
     return <Empty title={`Nothing spent through ${data.label} in these ${days} days`} />;
   }
 
@@ -264,12 +276,19 @@ const History: FC<HistoryProps> = ({ history, range }) => {
 const useProviderUsage = (provider: string, range: UsageRange) => {
   const limits = useQuery(usageQuery);
   const history = useQuery(providerHistoryQuery(provider, range));
+
+  const credits = useQuery({
+    ...copilotCreditsQuery(range),
+    enabled: provider === 'github-copilot',
+  });
+
   const refresh = useRefreshUsage();
 
   return {
     usage: limits.data?.find((item) => item.providerId === provider && item.account),
     limits,
     history,
+    credits,
     refresh,
   };
 };
@@ -283,7 +302,7 @@ export const ProviderUsagePage: FC = () => {
 
   const navigate = useNavigate();
   const now = useNow(30_000);
-  const { usage, limits, history, refresh } = useProviderUsage(id, range);
+  const { usage, limits, history, credits, refresh } = useProviderUsage(id, range);
   const label = usageAccountLabel(id);
 
   const fetching =
@@ -335,7 +354,12 @@ export const ProviderUsagePage: FC = () => {
       </header>
       {limits.error && <QueryErrorNotice query={limits} />}
       {usage && <Limits usage={usage} />}
-      <History history={history} range={range} />
+      <History
+        history={history}
+        credited={credits.isLoading || Boolean(credits.data?.models.length)}
+        range={range}
+      />
+      {credits.data && <CopilotCredits credits={credits.data} />}
     </section>
   );
 };

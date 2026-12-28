@@ -585,42 +585,42 @@ a.usage-card-link:hover {
     padding: var(--space-3) var(--space-4);
   }
 
-  .usage-card .limits-window {
+  :is(.usage-card, .usage-limits) .limits-window {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name percent' 'track track' 'reset reset';
     gap: var(--space-1) var(--space-2);
   }
 
-  .usage-card .limits-window-unknown {
+  :is(.usage-card, .usage-limits) .limits-window-unknown {
     grid-column: 1 / -1;
   }
 
-  .usage-card .limits-window-row {
+  :is(.usage-card, .usage-limits) .limits-window-row {
     display: contents;
   }
 
-  .usage-card .limits-window-name {
+  :is(.usage-card, .usage-limits) .limits-window-name {
     grid-area: name;
   }
 
-  .usage-card .limits-reset {
+  :is(.usage-card, .usage-limits) .limits-reset {
     grid-area: reset;
     overflow: hidden;
     font-size: var(--text-xs);
     text-overflow: ellipsis;
   }
 
-  .usage-card .limits-amount {
+  :is(.usage-card, .usage-limits) .limits-amount {
     grid-column: 1 / -1;
     margin: 0;
   }
 
-  .usage-card .limits-window-row strong {
+  :is(.usage-card, .usage-limits) .limits-window-row strong {
     grid-area: percent;
   }
 
-  .usage-card .limits-window-track {
+  :is(.usage-card, .usage-limits) .limits-window-track {
     grid-area: track;
   }
 

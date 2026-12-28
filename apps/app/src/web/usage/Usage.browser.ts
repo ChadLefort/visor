@@ -258,6 +258,21 @@ test('a provider with no spend in the range says so instead of drawing empty cha
   await expect(page.locator('.usage-chart')).toHaveCount(0);
 });
 
+test("Copilot's page charts the owner's own credits, even with nothing spent here", async ({
+  page,
+  openFixture,
+}) => {
+  await openUsage(page, openFixture, {}, { route: '/usage/github-copilot' });
+
+  const credits = page.getByRole('region', { name: 'Your Copilot credits' });
+
+  await expect(credits.getByText('GPT-6 Luna')).toBeVisible();
+  await expect(page.getByText(/^Nothing spent/)).toHaveCount(0);
+  await expect(
+    page.getByText("52.5 credits, worth $0.53, covered by aperture's plan."),
+  ).toBeVisible();
+});
+
 test('Vim reaches the header, totals, chart and cards, and j and k move through the cards', async ({
   page,
   openFixture,
@@ -318,6 +333,67 @@ test("Vim reaches a provider page's breadcrumb, range, charts and where its spen
   await expect(chart).toHaveAccessibleName(/^Daily tokens by kind/);
 });
 
+const clashesIn = (page: Page, cards: string) =>
+  page.evaluate((selector) => {
+    const found: string[] = [];
+
+    for (const card of document.querySelectorAll(selector)) {
+      const edge = card.getBoundingClientRect();
+      const provider = card.querySelector('.usage-card-title h3');
+
+      if (provider && provider.getClientRects().length !== 1) {
+        found.push(`${provider.textContent} wraps`);
+      }
+
+      for (const window of card.querySelectorAll('.limits-window')) {
+        const parts = [
+          ...window.querySelectorAll('.limits-window-name, strong, .limits-reset, .limits-amount'),
+        ].map((part) => {
+          const range = document.createRange();
+
+          range.selectNodeContents(part);
+
+          const text = range.getBoundingClientRect();
+          const own = part.getBoundingClientRect();
+          const clipped = getComputedStyle(part).overflow !== 'visible';
+
+          return {
+            text: part.textContent,
+            box: clipped
+              ? {
+                  left: Math.max(text.left, own.left),
+                  right: Math.min(text.right, own.right),
+                  top: Math.max(text.top, own.top),
+                  bottom: Math.min(text.bottom, own.bottom),
+                }
+              : text,
+          };
+        });
+
+        for (const { text, box } of parts) {
+          if (box.left < edge.left || box.right > edge.right) {
+            found.push(`${text} leaves its card`);
+          }
+        }
+
+        for (const [index, a] of parts.entries()) {
+          for (const b of parts.slice(index + 1)) {
+            if (
+              a.box.left < b.box.right &&
+              b.box.left < a.box.right &&
+              a.box.top < b.box.bottom &&
+              b.box.top < a.box.bottom
+            ) {
+              found.push(`${a.text} runs into ${b.text}`);
+            }
+          }
+        }
+      }
+    }
+
+    return found;
+  }, cards);
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 900 }, isMobile: true });
 
@@ -329,69 +405,15 @@ test.describe('on a phone', () => {
     await expect(page.locator('.usage-card')).toHaveCount(4);
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-    const clashes = await page.evaluate(() => {
-      const found: string[] = [];
+    expect(await clashesIn(page, '.usage-card')).toEqual([]);
+  });
 
-      for (const card of document.querySelectorAll('.usage-card')) {
-        const edge = card.getBoundingClientRect();
-        const provider = card.querySelector('.usage-card-title h3');
+  test("a provider's limits stay inside their card", async ({ page, openFixture }) => {
+    await openUsage(page, openFixture, { crowded: true }, { route: '/usage/claude-code' });
+    await expect(page.locator('.usage-limits .limits-window')).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
-        if (provider && provider.getClientRects().length !== 1) {
-          found.push(`${provider.textContent} wraps`);
-        }
-
-        for (const window of card.querySelectorAll('.limits-window')) {
-          const parts = [
-            ...window.querySelectorAll(
-              '.limits-window-name, strong, .limits-reset, .limits-amount',
-            ),
-          ].map((part) => {
-            const range = document.createRange();
-
-            range.selectNodeContents(part);
-
-            const text = range.getBoundingClientRect();
-            const own = part.getBoundingClientRect();
-            const clipped = getComputedStyle(part).overflow !== 'visible';
-
-            return {
-              text: part.textContent,
-              box: clipped
-                ? {
-                    left: Math.max(text.left, own.left),
-                    right: Math.min(text.right, own.right),
-                    top: Math.max(text.top, own.top),
-                    bottom: Math.min(text.bottom, own.bottom),
-                  }
-                : text,
-            };
-          });
-
-          for (const { text, box } of parts) {
-            if (box.left < edge.left || box.right > edge.right) {
-              found.push(`${text} leaves its card`);
-            }
-          }
-
-          for (const [index, a] of parts.entries()) {
-            for (const b of parts.slice(index + 1)) {
-              if (
-                a.box.left < b.box.right &&
-                b.box.left < a.box.right &&
-                a.box.top < b.box.bottom &&
-                b.box.top < a.box.bottom
-              ) {
-                found.push(`${a.text} runs into ${b.text}`);
-              }
-            }
-          }
-        }
-      }
-
-      return found;
-    });
-
-    expect(clashes).toEqual([]);
+    expect(await clashesIn(page, '.usage-limits')).toEqual([]);
   });
 });
 

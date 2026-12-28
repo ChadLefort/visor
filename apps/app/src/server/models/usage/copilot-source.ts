@@ -13,7 +13,7 @@ import type { GithubFetch } from '~/server/github/rest';
 const readAccounts = async (path: string) =>
   parseUsageAccounts(await readFile(path, 'utf8').catch(() => ''));
 
-const readCopilotOrganization = async (path: string) =>
+export const readCopilotOrganization = async (path: string) =>
   (await readAccounts(path))['github-copilot']?.organization ?? null;
 
 export const saveCopilotOrganization = async (path: string, organization: string | null) => {

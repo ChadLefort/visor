@@ -25,6 +25,7 @@ import type { ModelAvailabilityStore } from '~/server/models/model-availability'
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { updateTicketAgentSettings } from '~/server/models/ticket-agent-settings';
 import { requireRunnable } from '~/server/models/unattended-model';
+import { createCopilotCredits } from '~/server/models/usage/copilot-credits';
 import { copilotUsageSources, saveCopilotOrganization } from '~/server/models/usage/copilot-source';
 import { createProviderUsage, USAGE_TTL_MS } from '~/server/models/usage/provider-usage';
 import type { ProviderUsageSelection } from '~/server/models/usage/provider-usage';
@@ -90,6 +91,8 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
 
   const github = modelOptions?.usageAccounts?.github ?? createGithubFetch();
 
+  const copilotCredits = createCopilotCredits(accounts, github);
+
   const timer = setInterval(providerUsage.readAgain, BACKGROUND_REFRESH_MS);
 
   timer.unref?.();
@@ -97,6 +100,7 @@ export const createUsageReader = (config: Config, modelOptions?: ApplicationMode
   return {
     read: (selection?: ProviderUsageSelection) => providerUsage.readSnapshot(selection),
     refresh: () => providerUsage.refresh(),
+    copilotCredits,
     copilotSources: (signal?: AbortSignal) => copilotUsageSources(accounts, github, signal),
     setCopilotOrganization: async (organization: string | null) => {
       await saveCopilotOrganization(accounts, organization);
@@ -236,6 +240,7 @@ export const createModelReads = (core: ModelReadDependencies, usage: UsageReader
       return readUsageView(usage, modelState);
     },
     copilotUsageSources: usage.copilotSources,
+    copilotCredits: usage.copilotCredits,
     setCopilotUsage: usage.setCopilotOrganization,
     setSettingsModelFavorite: models.setSettingsModelFavorite,
     setModelFavorite: models.setModelFavorite,

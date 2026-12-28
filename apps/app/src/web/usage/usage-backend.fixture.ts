@@ -1,3 +1,4 @@
+import type { CopilotCredits } from '@visor/shared/models/copilot-credits';
 import { providerUsageSnapshot } from '@visor/shared/models/provider-usage';
 import type {
   ProviderUsageAccount,
@@ -239,6 +240,19 @@ const providerHistoryOf = (provider: string, range: UsageRange): UsageProviderHi
   };
 };
 
+const creditsOf = (range: UsageRange): CopilotCredits => {
+  const days = daysOf(range);
+
+  return {
+    days,
+    models: [
+      { name: 'GPT-6 Luna', daily: daily(days, 2.5) },
+      { name: 'Claude Haiku 5.5', daily: daily(days, 0.8) },
+    ],
+    note: "52.5 credits, worth $0.53, covered by aperture's plan.",
+  };
+};
+
 const rangeOf = (url: URL) =>
   UsageRangeSchema.safeParse(url.searchParams.get('range')).data ?? '30d';
 
@@ -326,6 +340,10 @@ export const usageBackend = ({
       await held;
 
       return Response.json(providerHistoryOf(spentThrough, rangeOf(url)));
+    }
+
+    if (url.pathname === '/api/usage/copilot/credits') {
+      return Response.json(creditsOf(rangeOf(url)));
     }
 
     if (url.pathname !== '/api/usage') return undefined;

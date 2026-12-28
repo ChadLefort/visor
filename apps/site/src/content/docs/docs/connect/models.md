@@ -176,7 +176,7 @@ Claude Code, Codex, Copilot's CLI and Pi keep a log of each session on the machi
 - **Where it went** counts it toward the project the session ran in.
 - **A model with no API price**, such as Codex's automatic review, counts its tokens but no spend.
 
-Visor never changes these logs. It follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `PI_CODING_AGENT_DIR` when they're set. Copilot in VS Code, on GitHub.com or reviewing pull requests, and Antigravity sessions outside Visor, aren't in the graph.
+Visor never changes these logs. It follows `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `COPILOT_HOME` and `PI_CODING_AGENT_DIR` when they're set. Copilot in VS Code, on GitHub.com or reviewing pull requests, and Antigravity sessions outside Visor, aren't in the graph. If an organization pays for your Copilot, its page can show [your credits from all of them](#copilot-through-an-organization).
 
 ### Usage from linked instances
 
@@ -184,10 +184,14 @@ When [instances are linked](/docs/settings/instances/), the Usage page on any of
 
 ### What usage stays private
 
-Visor reads only the tokens, cost, model, time, session ID and folder from an agent's log, never your messages. They stay on your machines: linked instances share totals per chat and day with each other over their signed connection, with each chat's title and project. None of it goes into [error reports](/docs/settings/settings/#error-reports) or Visor's own log, even when reading it fails.
+Visor reads only the tokens, cost, model, time, session ID and folder from an agent's log, never your messages. They stay on your machines: linked instances share totals per chat and day with each other over their signed connection, with each chat's title and project. None of it goes into [error reports](/docs/settings/settings/#error-reports) or Visor's own log, even when reading it fails. Copilot credits come from GitHub and stay on the instance that asked for them.
 
 ### Copilot through an organization
 
 Organization-paid Copilot seats share a monthly AI credit pool instead of per-seat limits. To track it, open the GitHub Copilot menu in the web app's Settings, Providers and switch **Usage from** from **Personal** to your organization. The Mac and iPhone apps don't have this choice, so make it in a browser.
 
-Reading organization billing requires an organization owner or billing manager signed in via `gh auth login`, because Pi's Copilot sign-in cannot read billing. The card displays **Included credits** (resetting at midnight UTC on the 1st) and **Additional usage**. Because GitHub does not report total pool size, Visor estimates 1,900 credits per Business seat and 3,900 per Enterprise seat, showing only usage for other plans. `visor usage` and `visor --ai-usage-json` read the same pool.
+Reading organization billing requires an organization owner or billing manager signed in via `gh auth login`, because Pi's Copilot sign-in cannot read billing. The card displays **Included credits** (resetting at midnight UTC on the 1st), **Your credits** this month and **Additional usage**. Because GitHub does not report total pool size, Visor estimates 1,900 credits per Business seat and 3,900 per Enterprise seat, showing only usage for other plans. `visor usage` and `visor --ai-usage-json` read the same pool.
+
+The GitHub Copilot page also charts your own credits by day and model over the last 7 or 30 days. GitHub counts them wherever you use Copilot, such as VS Code, GitHub.com, code reviews, Pi and Visor itself, so they aren't added to the page's spend. A day here is a UTC day, as on GitHub's bill, so west of UTC an evening's use can count toward the next day.
+
+Visor asks GitHub only for the credits of the account `gh` is signed in to, never for a member list or anyone else's use. The organization's totals come without names.

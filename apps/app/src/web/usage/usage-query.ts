@@ -48,6 +48,14 @@ export const providerHistoryQuery = (provider: string, range: UsageRange) =>
     placeholderData: keepPreviousData,
   });
 
+export const copilotCreditsQuery = (range: UsageRange) =>
+  queryOptions({
+    queryKey: [...HISTORY_KEY, 'copilot-credits', range],
+    queryFn: ({ signal }) =>
+      call(models.usage.copilot.credits.$get({ query: { range } }, { init: { signal } })),
+    placeholderData: keepPreviousData,
+  });
+
 export const useRefreshUsage = () => {
   const client = useQueryClient();
 

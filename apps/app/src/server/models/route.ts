@@ -1,5 +1,6 @@
 import { ModelRetrySchema } from '@visor/shared/models/model-availability';
 import { CopilotUsageChoiceSchema } from '@visor/shared/models/provider-usage';
+import { DEFAULT_USAGE_RANGE, UsageHistoryQuerySchema } from '@visor/shared/models/usage-history';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -33,6 +34,9 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
     .get('/usage', async (c) => c.json(await models.usage()))
     .post('/usage/refresh', async (c) => c.json(await models.refreshUsage()))
     .get('/usage/copilot', async (c) => c.json(await models.copilotUsageSources(c.req.raw.signal)))
+    .get('/usage/copilot/credits', queryOf(UsageHistoryQuerySchema), async (c) =>
+      c.json(await models.copilotCredits(c.req.valid('query').range ?? DEFAULT_USAGE_RANGE)),
+    )
     .put('/usage/copilot', jsonBody(CopilotUsageChoiceSchema), async (c) => {
       await models.setCopilotUsage(c.req.valid('json').organization);
 

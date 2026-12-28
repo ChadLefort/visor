@@ -8,6 +8,9 @@ struct UsageProviderPage: View {
   @Binding var range: UsageRange
   let back: () -> Void
   private var history: Cached<UsageProviderHistory> { app.queries[UsageService.history(of: provider, range)] }
+  private var credits: Cached<CopilotCredits>? {
+    UsageService.copilotCredits(for: provider, range).map { app.queries[$0] }
+  }
 
   var body: some View {
     let accounts = UsageAccounts(app)
@@ -33,19 +36,31 @@ struct UsageProviderPage: View {
         if let usage { UsageLimitsCard(usage: usage) }
 
         if let value = history.value {
-          UsageProviderHistoryView(history: value, days: range.days)
+          if !value.models.isEmpty || !credited {
+            UsageProviderHistoryView(history: value, days: range.days)
+          }
         } else if let problem = history.problem, !history.loading {
           UsageProblem(text: problem) { Task { await load() } }
         } else {
           UsageHistoryGhost()
         }
+
+        if let credits = credits?.value { CopilotCreditsCard(credits: credits) }
       }
       .usagePage(top: Space.lg)
     }
     .task(id: range) { await follow() }
+    .task(id: range) { await credits?.watch(seen: window.seen) }
   }
 
-  private func load() async { await history.refresh() }
+  private var credited: Bool { credits.map { $0.loading || $0.value?.models.isEmpty == false } ?? false }
+
+  private func load() async {
+    async let billed: Void? = credits?.refresh()
+
+    await history.refresh()
+    await billed
+  }
 
   private func follow() async { await history.watch(seen: window.seen) }
 

@@ -55,7 +55,7 @@ Without a valid `github-copilot` entry, `visor` falls back to the personal seat 
 - `/organizations/{org}/settings/billing/usage/summary?product=Copilot` returns monthly `copilot_ai_unit` credits (`grossQuantity` used, `netAmount` USD beyond the pool).
 - `/orgs/{org}/copilot/billing` returns the plan and seat count (1,900 credits per Business seat, 3,900 per Enterprise seat; other plans or zero seats omit `limit` and set `percentage` to `null`).
 
-The account sets `accountName` to the org and `credentialSource` to `github-cli`, with limit `Included credits` (`amount: {used, limit, unit: "count"}`, `resetAt` midnight UTC on the 1st of next month) and reading `Additional usage` (`usd`). Missing/rejected `gh` logins return `SIGN_IN_REQUIRED`; permission or `gh` errors return `USAGE_UNAVAILABLE` with `errorReason: "provider-error"`.
+The account sets `accountName` to the org and `credentialSource` to `github-cli`, with limit `Included credits` (`amount: {used, limit, unit: "count"}`, `resetAt` midnight UTC on the 1st of next month) and readings `Your credits` (`count`, the `gh` login's own this month, left out when GitHub doesn't answer) and `Additional usage` (`usd`). Missing/rejected `gh` logins return `SIGN_IN_REQUIRED`; permission or `gh` errors return `USAGE_UNAVAILABLE` with `errorReason: "provider-error"`.
 
 ### Refresh Claude Code's credentials file
 

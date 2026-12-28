@@ -8,6 +8,9 @@ struct UsageProviderScreen: View {
   @State private var conversation: String?
 
   private var history: Cached<UsageProviderHistory> { app.queries[UsageService.history(of: provider, range)] }
+  private var credits: Cached<CopilotCredits>? {
+    UsageService.copilotCredits(for: provider, range).map { app.queries[$0] }
+  }
 
   var body: some View {
     let accounts = UsageAccounts(app)
@@ -25,6 +28,8 @@ struct UsageProviderScreen: View {
         UsageChartSection.ghost("Spend by model")
         UsageChartSection.ghost("Tokens over time", height: 150)
       }
+
+      if let credits = credits?.value { CopilotCreditsSection(credits: credits) }
     }
     .listScreen()
     .pageTitle(
@@ -37,7 +42,7 @@ struct UsageProviderScreen: View {
         Button("Refresh usage", systemImage: "arrow.clockwise") {
           Task {
             await accounts.refresh?()
-            await history.refresh()
+            await load()
           }
         }
         .disabled(accounts.busy || history.fetching || usage?.loading == true)
@@ -45,12 +50,22 @@ struct UsageProviderScreen: View {
     }
     .ringRefreshable {
       await accounts.refresh?()
-      await history.refresh()
+      await load()
     }
     .task(id: range) { await history.watch() }
+    .task(id: range) { await credits?.watch() }
     .navigationDestination(item: $conversation) {
       RouteScreen(route: .conversation($0)).ignoresOtherPanesKeyboard().toolbarTitleDisplayMode(.inline)
     }
+  }
+
+  private var credited: Bool { credits.map { $0.loading || $0.value?.models.isEmpty == false } ?? false }
+
+  private func load() async {
+    async let billed: Void? = credits?.refresh()
+
+    await history.refresh()
+    await billed
   }
 
   private func open(_ chat: String) {
@@ -73,7 +88,9 @@ struct UsageProviderScreen: View {
   }
 
   @ViewBuilder private func spending(_ value: UsageProviderHistory) -> some View {
-    if value.models.isEmpty {
+    if value.models.isEmpty, credited {
+      EmptyView()
+    } else if value.models.isEmpty {
       Text("Nothing spent through \(value.label) in these \(range.days) days").font(.subheadline)
         .foregroundStyle(Palette.muted)
         .listRowBackground(Palette.panel)
