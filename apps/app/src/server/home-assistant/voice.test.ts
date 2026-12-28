@@ -169,7 +169,13 @@ test('voice sends the next request to the chat the frame follows, mid-turn', asy
     await f.voice.ask({ text: 'Also check the porch' });
     await f.voice.ask({ text: 'And the garage' });
     expect(sent).toEqual([
-      ['message', 'chat-frame', 'Also check the porch', 'steer', asked],
+      [
+        'message',
+        'chat-frame',
+        'Also check the porch',
+        'steer',
+        [...asked, expect.stringContaining('ask first')],
+      ],
       ['start', expect.stringMatching(/^chat-/), 'And the garage', asked],
     ]);
   } finally {

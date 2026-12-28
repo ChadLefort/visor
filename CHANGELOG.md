@@ -33,7 +33,7 @@ Visor can update itself now, and all your linked machines with it. The Bot page 
 ### Everywhere
 
 - **Agents show things right in the chat.** A chart, a diagram or a small page you can try shows up in the conversation itself, in the web, Mac and iPhone apps. Agents do it on their own when you'd rather see something than read about it, and you can ask for it. **Open** shows it full screen.
-- **Agents get your todos, calendar and home right more often.** They know what day it is, can search your calendar by words, and no longer trip over small mistakes in how they ask. The voice assistant always asks before it touches a lock, a garage door or an alarm.
+- **Agents get your todos, calendar and home right more often.** They know what day it is, can search your calendar by words, and no longer trip over small mistakes in how they ask. The voice assistant is told to ask before it touches a lock, a garage door or an alarm.
 - **Diagrams take your theme's colors,** and one that can't be drawn shows its source and says why.
 - **Agents use web pages like you do.** They click and type with a real mouse and keyboard, so menus, editors, dropdowns and date fields work. A script can also work through a whole page in one go. They never click into another site's frame, and a click that got no answer isn't repeated.
 - **Usage counts what you spent outside Visor.** The Usage page adds what Claude Code, Codex, Copilot's CLI and Pi used on their own, on every linked machine. Each one needs 0.3.0 for that, and the page names any that aren't counted.

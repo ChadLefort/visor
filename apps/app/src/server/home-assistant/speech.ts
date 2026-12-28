@@ -4,6 +4,9 @@ import type { Message } from '@visor/shared/chats/transcript';
 import { lastAssistantText } from '~/server/chats/turn-end';
 import { speakable } from '~/server/speech/speakable';
 
+export const ASK_FIRST =
+  'Speech is misheard, so ask first before anything reaches a lock, a garage door or an alarm, also through a scene, a script, a toggle or `all`. However clear the request, act only once they say yes.';
+
 export const spokenReply = (messages: Message[]) => {
   const reply = lastAssistantText(messages);
 

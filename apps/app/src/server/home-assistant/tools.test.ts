@@ -28,8 +28,16 @@ const ANSWERS: Record<string, unknown> = {
       domain: 'weather',
       services: { get_forecasts: { description: 'Forecasts', response: { optional: false } } },
     },
+    {
+      domain: 'music_assistant',
+      services: { search: { description: 'Search', response: { optional: false } } },
+    },
   ],
   '/api/services/light/turn_on': [],
+  '/api/services/music_assistant/search?return_response': {
+    changed_states: [],
+    service_response: { tracks: [{ name: 'Still Alive' }] },
+  },
   '/api/services/weather/get_forecasts?return_response': {
     changed_states: [],
     service_response: { 'weather.home': { forecast: [{ condition: 'sunny' }] } },
@@ -75,6 +83,9 @@ test('a service that only answers gives its answer', async () => {
   expect(
     await call({ domain: 'weather', service: 'get_forecasts', entity_id: 'weather.home' }),
   ).toContain('sunny');
+  expect(
+    await call({ domain: 'music_assistant', service: 'search', data: { name: 'Still Alive' } }),
+  ).toContain('Still Alive');
 });
 
 test('a service the home refuses points at the ones it has', async () => {

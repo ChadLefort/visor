@@ -429,6 +429,51 @@ test('an event is found by its name, however far off this year', async () => {
 
   expect(text(found)).toContain('Dentist');
   expect(text(found)).not.toContain('Vet');
+
+  const spaced = await tool('calendar').execute(
+    { action: 'list', query: ' dentist ' },
+    voiceChat,
+    context,
+  );
+
+  expect(text(spaced)).not.toContain('Vet');
+});
+
+test('an edited event keeps its own zone until another is given', async () => {
+  const { events, tool } = await fixture();
+
+  const event = await events.createCalendarEvent({
+    title: 'Call',
+    time: {
+      kind: 'timed',
+      start: '2026-11-17T20:00:00.000Z',
+      end: '2026-11-17T21:00:00.000Z',
+      timeZone: 'America/New_York',
+    },
+    body: '',
+  });
+
+  const edit = async (args: Record<string, unknown>) => {
+    await tool('calendar').execute({ action: 'edit', id: event.id, ...args }, voiceChat, context);
+
+    return (await events.getCalendarEvent(event.id)).time;
+  };
+
+  expect(
+    await edit({
+      time: {
+        kind: 'timed',
+        start: '2026-11-17T15:00:00-06:00',
+        end: '2026-11-17T16:00:00-06:00',
+      },
+    }),
+  ).toMatchObject({ start: '2026-11-17T21:00:00.000Z', timeZone: 'America/New_York' });
+  expect(await edit({ timeZone: 'Europe/Paris' })).toMatchObject({
+    start: '2026-11-17T21:00:00.000Z',
+    timeZone: 'Europe/Paris',
+  });
+  await edit({ time: { kind: 'all-day', startDate: '2026-11-17', endDate: '2026-11-18' } });
+  await expect(edit({ timeZone: 'Asia/Tokyo' })).rejects.toThrow('has no time zone');
 });
 
 test('an event without a zone of its own gets the one beside it', async () => {

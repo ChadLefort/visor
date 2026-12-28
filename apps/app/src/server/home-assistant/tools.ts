@@ -14,6 +14,7 @@ import { ItemDoc } from '~/server/workflow/documents';
 import type { EntityState, HomeAssistantClient } from './client';
 import { changedLine, entityLine, homeUnits, localTimes } from './entity-text';
 import type { HomeUnits } from './entity-text';
+import { ASK_FIRST } from './speech';
 
 const LISTED = 150;
 const ATTRIBUTES_LIMIT = 4000;
@@ -128,13 +129,9 @@ const listServices = async (client: HomeAssistantClient, args: Args) => {
   return found ? serviceLines(domain, found.services) : `Home Assistant has no ${domain} services.`;
 };
 
-const DATA_DOMAINS = new Set(['weather', 'calendar', 'todo']);
-
 // oxlint-disable-next-line visor/comments -- Home Assistant's rule for services that return data
-// Home Assistant refuses these services unless their answer is asked for. Only a few domains have
-// any, so an ordinary call isn't held up by reading every service first.
+// Home Assistant refuses these services, and runs nothing, unless their answer is asked for.
 const answersOnly = async (client: HomeAssistantClient, domain: string, service: string) =>
-  DATA_DOMAINS.has(domain) &&
   (await client.services()).find((entry) => entry.domain === domain)?.services[service]?.response
     ?.optional === false;
 
@@ -169,13 +166,17 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
 
   const data = { ...args.data, ...(args.entity_id ? { entity_id: args.entity_id } : {}) };
 
-  if (await answersOnly(client, domain, service)) {
+  let changed: EntityState[];
+
+  try {
+    changed = await client.callService(domain, service, data);
+  } catch (error) {
+    if (!(await answersOnly(client, domain, service).catch(() => false))) throw error;
+
     const answered = await client.askService(domain, service, data);
 
     return localTimes(JSON.stringify(answered), home).slice(0, ATTRIBUTES_LIMIT);
   }
-
-  const changed = await client.callService(domain, service, data);
 
   const unchanged = await unchangedLines(
     client,
@@ -231,7 +232,7 @@ const ASSIST = [
   "You're talking through the owner's Home Assistant assistant, by voice or typed in Assist, and your replies may be read aloud.",
   'Answer in one or two short, plain sentences: no Markdown, lists, links, code or emoji.',
   'Act on clear requests right away without asking to confirm, and say briefly what you did.',
-  'Locks, garage doors and alarms are the exception, since speech is misheard: always ask first, however clear the request, and act only once they say yes.',
+  ASK_FIRST,
 ].join(' ');
 
 const FIRST_CALL =

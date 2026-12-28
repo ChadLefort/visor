@@ -19,7 +19,7 @@ Visor shows the connected location, version and voice status. To change either l
 
 ## What agents can do
 
-Chats without a project get the `home_assistant` tool to list entities, read states, and list or call services. It blocks code-executing services such as `shell_command` and `python_script` regardless of capitalization. Voice requests run directly without confirmation except for locks, garage doors and alarms.
+Chats without a project get the `home_assistant` tool to list entities, read states, and list or call services. It blocks code-executing services such as `shell_command` and `python_script` regardless of capitalization. Voice requests run without confirmation. The voice assistant is told to ask first for locks, garage doors and alarms, but Visor doesn't enforce it.
 
 ## Calendars and weather
 

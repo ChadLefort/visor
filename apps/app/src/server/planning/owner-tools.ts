@@ -9,6 +9,7 @@ import {
   CalendarEventInputSchema,
   CalendarEventSchema,
   CalendarRangeSchema,
+  MAX_CALENDAR_RANGE_DAYS,
 } from '@visor/shared/calendar/calendar';
 import type { CalendarEvent, CalendarEventInput } from '@visor/shared/calendar/calendar';
 import type { CalendarSources } from '@visor/shared/calendar/calendar-sources';
@@ -138,12 +139,12 @@ const visorEvent = (event: CalendarEvent, zone = localTimeZone(), whole = false)
   ].join('\n');
 
 const matching = (query = '') => {
-  const words = query.toLowerCase().split(/\s+/);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
 
   return ({ title: said, location = '' }: ShownEvent, written = '') => {
     const text = `${said} ${location} ${written}`.toLowerCase();
 
-    return words.some((word) => text.includes(word));
+    return !words.length || words.some((word) => text.includes(word));
   };
 };
 
@@ -177,7 +178,8 @@ const { title, notes, dueAt, timeZone } = TodoInputSchema.shape;
 
 const MOST_MINUTES = 7 * 24 * 60;
 
-const ZONE = "An IANA zone, like America/Chicago. Left out, this machine's.";
+const ZONE =
+  "An IANA zone, like America/Chicago. Left out, this machine's, or in an edit the one it has.";
 
 const TodosSchema = z.strictObject({
   action: z.enum(objectKeys(TOOL_CATALOG.todos.actions)),
@@ -241,8 +243,6 @@ const EventTimeSchema = z.discriminatedUnion('kind', [
 
 const LISTED_DAYS = 30;
 
-const SEARCHED_DAYS = 366;
-
 const { start, end, timeZone: rangeZone } = CalendarRangeSchema.shape;
 
 const CalendarSchema = z.strictObject({
@@ -251,7 +251,7 @@ const CalendarSchema = z.strictObject({
   to: z.optional(
     end.check(
       z.describe(
-        `The day after the last day, at most ${SEARCHED_DAYS} days after the first. Left out, ${LISTED_DAYS} days after the first, or ${SEARCHED_DAYS} with \`query\`.`,
+        `The day after the last day, at most ${MAX_CALENDAR_RANGE_DAYS} days after the first. Left out, ${LISTED_DAYS} days after the first, or ${MAX_CALENDAR_RANGE_DAYS} with \`query\`.`,
       ),
     ),
   ),
@@ -452,14 +452,28 @@ const editableEvent = ({
   ...event
 }: CalendarEvent) => event;
 
+const editedTime = ({ time: stored }: CalendarEvent, { time, timeZone: zone }: CalendarArgs) => {
+  const kept = stored.kind === 'timed' ? stored.timeZone : undefined;
+
+  if (time) return storedTime(time, zone ?? kept);
+
+  if (!zone) return stored;
+
+  if (stored.kind === 'all-day') {
+    throw new Error('An all-day event has no time zone. Give a new `time` to put it at an hour.');
+  }
+
+  return { ...stored, timeZone: zone };
+};
+
 const lastListed = (first: CalendarDate, { to, query }: CalendarArgs) => {
   const after = (days: number) => first.add({ days }).toString();
 
-  if (!to) return after(query ? SEARCHED_DAYS : LISTED_DAYS);
+  if (!to) return after(query ? MAX_CALENDAR_RANGE_DAYS : LISTED_DAYS);
 
   if (to === first.toString()) return after(1);
 
-  const latest = after(SEARCHED_DAYS);
+  const latest = after(MAX_CALENDAR_RANGE_DAYS);
 
   return to > latest ? latest : to;
 };
@@ -519,7 +533,7 @@ const CALENDAR_ACTIONS: Record<CalendarArgs['action'], CalendarAct> = {
       {
         ...editableEvent(event),
         ...(args.title === undefined ? {} : { title: args.title }),
-        ...(args.time === undefined ? {} : { time: storedTime(args.time, args.timeZone) }),
+        time: editedTime(event, args),
         ...(args.location === undefined ? {} : { location: args.location }),
         ...(args.notes === undefined ? {} : { body: args.notes }),
       },

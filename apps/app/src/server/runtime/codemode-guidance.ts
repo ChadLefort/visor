@@ -58,6 +58,7 @@ const guidanceFor = (input: PromptInput) =>
   [
     'Every reply you send reads this whole conversation again, so what a task costs is mostly how many replies it takes. Work in codemode scripts: before a call, think what you would run next, and when you can already name it, put both in one script.',
     'One script looks around (search, then read what matched), makes edits and runs the check that follows, goes through files, pull requests or tickets, drives a browser page from start to finish, filters long output, and waits or polls (bash with sleep, since scripts have no timers). Call a tool directly for one command whose output decides everything after it, or send a few unrelated calls together in one reply.',
+    'Never do sums in your head, even short ones: run `return (12.5 + 48) * 3;`.',
     `Scripts call your tools as \`tools.<name>(args)\` with the same arguments${directOnlyClause(input)}. The codemode section names the tools only scripts can call. bash resolves to { output, truncated, exitCode } even when the command fails; other tools reject, so catch where one miss shouldn't end the script. Return only what you need to read:`,
     'const { output } = await tools.bash({ command: "rg -l \'createSession\' src | head -8" });',
     String.raw`const files = output.trim().split('\n').filter(Boolean);`,
