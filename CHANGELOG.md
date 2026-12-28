@@ -41,6 +41,7 @@ Visor can update itself now, and all your linked machines with it. The Bot page 
 - **Setup offers three skills,** the ones Visor's default workflow uses. Linking the `visor` command installs the skill for it. Visor no longer updates its `agent-desktop` and `gh-stack` skills. Copies you installed stay in your skills folder, and you can delete them.
 - **The eye on Home stands on its own.** The dots around it are gone, because they slid over the ones in the background when you scrolled.
 - **Fields are the size of the text around them** in the web and Mac apps.
+- **Chat titles stay readable** in a laptop-sized window of the web app. Badges beside a title could squeeze it down to two letters. Now the links go on a line of their own.
 - **Links and selected items use your theme's accent color** in the web app. Many were teal in every theme.
 - **A tool's full-screen output opens on top.** It opened behind a full-screen terminal in the web app, where you couldn't see it.
 - **Some fields no longer make an iPhone zoom in** when you tap them in the browser.

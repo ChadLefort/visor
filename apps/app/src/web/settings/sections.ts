@@ -530,7 +530,7 @@ const SECTION_LIST = [
       'ports',
       'split',
       'runs',
-      'update',
+      'updates',
       'release',
       'sentry',
       'crash',
