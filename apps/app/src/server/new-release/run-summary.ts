@@ -18,6 +18,12 @@ export const runSummary = (
     };
   }
 
+  const only = asked.length === 1 ? machines.find(({ url }) => url === asked[0]?.url) : undefined;
+
+  if (only?.state === 'failed') {
+    return { complete: false, title: 'Update failed', detail: only.note };
+  }
+
   return {
     complete: false,
     title: left.length === asked.length ? 'Update failed' : 'Update finished',

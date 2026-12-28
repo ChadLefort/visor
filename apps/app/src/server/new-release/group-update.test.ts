@@ -142,6 +142,17 @@ const ended = async (updates: ReturnType<typeof group>['updates']) => {
   await eventually(async () => !(await updates.view()).running, { interval: 1 });
 };
 
+test('a Visor on its own says why it did not update', async () => {
+  const { updates, home } = group({}, { linked: false });
+
+  home.update = { state: 'ready', error: 'Its installer stopped.' };
+  expect((await updates.view()).summary).toEqual({
+    complete: false,
+    title: 'Update failed',
+    detail: 'Visor 0.1.0. Couldn’t update: Its installer stopped.',
+  });
+});
+
 test('linked machines update one after the other, and this one last', async () => {
   const { updates, events, tick, notes } = group({
     [TOWER]: { ...READY, onUpdate: becomes('0.2.0') },

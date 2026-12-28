@@ -109,7 +109,7 @@ const takeUpdateFailure = () => {
 
   delete process.env[UPDATE_FAILED];
 
-  return failed && 'Its installer stopped. Check that PC’s connection, then update again.';
+  return failed && 'Its installer stopped. Check the PC’s connection, then update again.';
 };
 
 const openVisor = async () => {
