@@ -87,7 +87,7 @@ struct PermissionsList: View {
 
     return backendHere
       ? "“Can't confirm” doesn't always mean access is off. If macOS asks to restart Visor, choose Restart Backend in the Visor menu, since quitting leaves it running."
-      : "Visor's backend runs on another computer, so its permissions are set there. These are the ones this Mac's app uses."
+      : "Visor's backend runs on another computer, so its permissions are set there. These are the ones this Mac's app uses. After you turn on Screen Recording, reopen Visor to see it here."
   }
 
   private func refresh(_ permissions: [Permission]) {

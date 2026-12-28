@@ -13,9 +13,12 @@ struct Permission: Identifiable, Hashable {
 
   static let notifications = "notifications"
   static let microphone = "microphone"
+  static let screenRecording = "screen-recording"
+
+  private static let usedByApp: Set = [notifications, screenRecording]
 
   static func all(backendHere: Bool) -> [Permission] {
-    let server = MacPermissionInfo.all.filter { backendHere || $0.id == notifications }.compactMap {
+    let server = MacPermissionInfo.all.filter { backendHere || usedByApp.contains($0.id) }.compactMap {
       Permission(
         id: $0.id, name: $0.name, list: $0.list, purpose: $0.purpose, pane: URL(string: $0.pane),
         addByHand: $0.addByHand)
@@ -40,7 +43,7 @@ struct Permission: Identifiable, Hashable {
 
   private static let symbols = [
     notifications: "bell.badge", "app-management": "app.badge.checkmark", "local-network": "network",
-    "full-disk": "externaldrive", "accessibility": "accessibility", "screen-recording": "camera.viewfinder",
+    "full-disk": "externaldrive", "accessibility": "accessibility", screenRecording: "camera.viewfinder",
     microphone: "mic",
   ]
 }

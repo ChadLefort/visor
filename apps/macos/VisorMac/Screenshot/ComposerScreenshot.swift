@@ -59,7 +59,11 @@ enum ComposerScreenshot {
         } else if finished.terminationStatus == 0 {
           continuation.resume(returning: .cancelled)
         } else {
-          continuation.resume(returning: .failed("Couldn't capture a screenshot."))
+          continuation.resume(
+            returning: .failed(
+              CGPreflightScreenCaptureAccess()
+                ? "Couldn't capture a screenshot."
+                : "Screenshots need Screen Recording. Turn it on for Visor in Settings, Permissions."))
         }
       }
 

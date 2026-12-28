@@ -54,25 +54,29 @@ Stopping or restarting the backend from the app, or signing out of the Mac app's
 
 Settings, Permissions lists the macOS permissions Visor can use and whether each is on. They're all optional, and Visor works without them:
 
-| Permission       | What it's for                                                                                             |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| Notifications    | Tells you when work needs you.                                                                            |
-| App Management   | Lets agents update other apps.                                                                            |
-| Local Network    | Reaches your linked Visors and devices at home.                                                           |
-| Full Disk Access | Lets agents open files macOS protects, like Mail.                                                         |
-| Accessibility    | Lets agents see, click and type in other apps. You can [allow only some apps](#allow-only-some-apps).     |
-| Screen Recording | Lets agents take pictures of other apps. They need Accessibility for that too. Visor never records video. |
-| Microphone       | Lets you talk to Visor and dictate.                                                                       |
+| Permission       | What it's for                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| Notifications    | Tells you when work needs you.                                                                           |
+| App Management   | Lets agents update other apps.                                                                           |
+| Local Network    | Reaches your linked Visors and devices at home.                                                          |
+| Full Disk Access | Lets agents open files macOS protects, like Mail.                                                        |
+| Accessibility    | Lets agents see, click and type in other apps. You can [allow only some apps](#allow-only-some-apps).    |
+| Screen Recording | Lets you and agents take screenshots. Agents need Accessibility for that too. Visor never records video. |
+| Microphone       | Lets you talk to Visor and dictate.                                                                      |
 
-When the Mac app uses a backend on another computer, it lists only Notifications and Microphone. In the web-based app the page is called macOS permissions, and it appears only when viewing this Mac's own instance.
+When the Mac app uses a backend on another computer, it lists only Notifications, Screen Recording and Microphone. In the web-based app the page is called macOS permissions, and it appears only when viewing this Mac's own instance.
 
 In the Mac app, **Allow…** asks macOS for a permission you haven't been asked about. **Open System Settings** opens the right pane for one that's off or can't be confirmed, with a small guide that says what to do there. Visor never modifies macOS's permission database.
 
-In the web-based app, App Management, Full Disk Access, Accessibility and Screen Recording include **Show Visor in Finder** so you can add Visor with **+** or drag it into System Settings. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
+In the web-based app, App Management, Full Disk Access, Accessibility and Screen Recording include **Show Visor in Finder** so you can find it when you press **+** in System Settings. **Allow notifications** requests notification access (or opens Notifications settings if denied), and **Request access** under Local Network triggers a brief browse so macOS can prompt.
 
 ### Allow only some apps
 
 From macOS 27.3, Accessibility is called **System & App Protection Override** in System Settings, and allowing every app comes with a strong warning. You don't have to do that. Press **+**, choose Visor, then **Choose Apps**, and add the apps agents may use. The first time an agent uses one, macOS asks you and allows it until tomorrow. Apps you didn't add stay off limits.
+
+### Screen Recording
+
+macOS warns about this one more than once. If it asks to quit Visor after you turn it on, **Later** is fine. After the first screenshot, macOS asks again and warns that Visor could record your screen and audio. Visor only takes pictures, so choose **Allow** to keep screenshots working.
 
 ### Local Network
 
@@ -86,7 +90,7 @@ macOS can refuse the local network to a backend that the web-based app's **Start
 
 ### What the checks can confirm
 
-Notifications, Microphone (only in the Mac app), Accessibility and Screen Recording report their status directly. Accessibility shows as on if you allowed only some apps. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **On** (**Confirmed** in the web-based app) only when a test passes:
+Notifications, Microphone (only in the Mac app), Accessibility and Screen Recording report their status directly. Accessibility shows as on if you allowed only some apps. When the backend is on another computer, Screen Recording shows **Can't confirm** until you turn it on and reopen the Mac app. For the other permissions, opening the section, returning to Visor or clicking **Check again** runs probes and shows **On** (**Confirmed** in the web-based app) only when a test passes:
 
 | Permission       | Check                                                                                                                                      |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |

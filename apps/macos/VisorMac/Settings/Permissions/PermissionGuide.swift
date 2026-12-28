@@ -137,8 +137,8 @@ final class PermissionGuide: NSObject, NSWindowDelegate {
 }
 
 // oxlint-disable-next-line visor/comments -- macOS 27 renamed the Accessibility list twice and 27.3 refuses dropped tiles
-/// What the guide asks for on this macOS. Accessibility's list was renamed on macOS 27.0 and again on 27.3, which also
-/// stopped taking dragged tiles; there Visor goes in with the list's + button.
+/// What the guide asks for on this macOS. Accessibility's list was renamed on macOS 27.0 and again on 27.3, where no
+/// list takes dragged tiles any more; there Visor goes in with the list's + button.
 struct GuideWords {
   let instruction: String
   let more: String?
@@ -156,14 +156,17 @@ struct GuideWords {
       list = Self.protectedLists(on: version) ? "System & App Protection Override" : "Device Control and Data Access"
     }
 
-    drag = permission.addByHand && !(permission.id == "accessibility" && Self.protectedLists(on: version))
+    drag = permission.addByHand && !Self.protectedLists(on: version)
 
     if drag {
       instruction = "Drag \(app) into the \(list) list above"
       more = "Or press + under the list and choose \(app)."
     } else if permission.addByHand {
       instruction = "Press + in \(list) and choose \(app)"
-      more = "Then use Choose Apps to pick the apps agents can use,\nor Override System Protections to allow them all."
+      more =
+        permission.id == "accessibility"
+        ? "Then use Choose Apps to pick the apps agents can use,\nor Override System Protections to allow them all."
+        : "If it's already listed, turn it on."
     } else {
       instruction = "Turn on \(app) in \(list)"
       more = nil

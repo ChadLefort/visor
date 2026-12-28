@@ -109,7 +109,7 @@ Select text in a message, right-click it and choose **Comment** to quote it in t
 
 ### Attach a screenshot
 
-In the Mac app, press ⇧⌘S and drag over part of the screen. The picture is attached to your message. **Screenshot** is also under **+** in the message box, with **Photo**, **File**, **Link** and **Shell mode**.
+In the Mac app, press ⇧⌘S and drag over part of the screen. The picture is attached to your message. Visor needs [Screen Recording](/docs/settings/desktop/#screen-recording) for this. **Screenshot** is also under **+** in the message box, with **Photo**, **File**, **Link** and **Shell mode**.
 
 ### Start a chat where it works
 

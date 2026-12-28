@@ -22,6 +22,7 @@ private struct LivePermissions: PermissionSource {
     var states = [
       Permission.notifications: Self.state(await UNUserNotificationCenter.current().notificationSettings()),
       Permission.microphone: Self.state(AVCaptureDevice.authorizationStatus(for: .audio)),
+      Permission.screenRecording: Self.screenRecording,
     ]
 
     if let client, permissions.contains(where: { states[$0.id] == nil }) {
@@ -63,6 +64,11 @@ private struct LivePermissions: PermissionSource {
       }
     }
   }
+
+  // oxlint-disable-next-line visor/comments -- macOS keeps answering an app with windows "no" until it reopens
+  /// Only a yes is an answer: after a no, macOS keeps saying no to the app until it reopens. A backend on this Mac sees
+  /// the switch live, so its answer replaces this one.
+  private static var screenRecording: PermissionState { CGPreflightScreenCaptureAccess() ? .granted : .unknown }
 
   private static func state(_ settings: UNNotificationSettings) -> PermissionState {
     switch settings.authorizationStatus {

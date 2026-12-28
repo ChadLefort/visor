@@ -189,7 +189,7 @@ export const MAC_PERMISSION_INFO: Record<MacPermission, MacPermissionInfo> = {
   'screen-recording': {
     name: 'Screen Recording',
     list: 'Screen & System Audio Recording',
-    purpose: 'Lets agents take pictures of other apps. Visor never records video.',
+    purpose: 'Lets you and agents take screenshots. Visor never records video.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
     addByHand: true,
   },
