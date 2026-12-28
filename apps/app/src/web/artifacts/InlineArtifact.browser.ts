@@ -60,6 +60,8 @@ const PAGES: Record<string, { kind: ArtifactKind; content: string }> = {
   },
 };
 
+const REFUSED = 'That isn’t shown from a VM yet.';
+
 const requested = (page: Page) => {
   const asked: { version: string | null; inline: boolean }[] = [];
 
@@ -82,6 +84,10 @@ const open = async (page: Page, openFixture: OpenFixture, id: string, search = '
     const url = new URL(request.url);
 
     if (url.pathname === MERMAID_SCRIPT_PATH) return mermaidScriptResponse();
+
+    if (url.pathname.endsWith('/artifacts/missing')) {
+      return Response.json({ error: REFUSED }, { status: 503 });
+    }
 
     const asked = /\/api\/tickets\/TEST-428\/artifacts\/([^/]+)$/.exec(url.pathname)?.[1];
     const found = asked ? PAGES[asked.replace(/-\d+$/, '')] : undefined;
@@ -354,7 +360,7 @@ test('an image wider than the chat keeps its shape', async ({ page, openFixture 
 
 test('a page the server refuses says so and can be tried again', async ({ page, openFixture }) => {
   await open(page, openFixture, 'missing');
-  await expect(page.getByText('The artifact could not be read.')).toBeVisible();
+  await expect(page.getByText(REFUSED)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
@@ -366,7 +372,11 @@ test('a page that froze the app last time waits to be run again', async ({ page,
     localStorage.setItem(
       'visor:artifacts:starting',
       JSON.stringify({
-        state: { pages: ['/api/tickets/TEST-428/artifacts/rows?version=1&inline=1'] },
+        state: {
+          seen: {
+            '/api/tickets/TEST-428/artifacts/rows?version=1&inline=1': Date.now() - 10_000,
+          },
+        },
         version: 1,
       }),
     );
@@ -377,5 +387,21 @@ test('a page that froze the app last time waits to be run again', async ({ page,
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect.poll(() => height(page)).toBe(40);
   await page.reload();
+  await expect.poll(() => height(page)).toBe(40);
+});
+
+test('a page that is starting in another tab runs here too', async ({ page, openFixture }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'visor:artifacts:starting',
+      JSON.stringify({
+        state: {
+          seen: { '/api/tickets/TEST-428/artifacts/rows?version=1&inline=1': Date.now() },
+        },
+        version: 1,
+      }),
+    );
+  });
+  await open(page, openFixture, 'rows');
   await expect.poll(() => height(page)).toBe(40);
 });

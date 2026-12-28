@@ -35,7 +35,7 @@ const PARAMETERS = {
   todo: opt(str({ minLength: 1, maxLength: 40 })),
   workspace: opt(
     StringEnum(['folder', 'worktree'] as const, {
-      description: 'Only for a chat. A subagent always works in this one.',
+      description: 'Only for a chat: always `worktree` when it edits files.',
     }),
   ),
   model: opt(

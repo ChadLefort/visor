@@ -296,6 +296,14 @@ test.each([
   const ticket = await goBack(app);
 
   expect(ticket.results.at(-1)).toMatchObject({ stage: 'review', outcome });
+
+  const { messages } = await app.conversations.snapshot(ticket.key);
+
+  const call = messages.find(
+    ({ toolName, toolPhase }) => toolName === 'stage' && toolPhase === 'call',
+  );
+
+  expect(JSON.parse(call?.toolArguments ?? '{}')).toMatchObject({ outcome });
   expect(ticket.stage).toBe(stage);
 });
 

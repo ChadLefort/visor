@@ -224,6 +224,23 @@ test('Markdown is refused inline, and nothing is saved', async () => {
   expect(await app.conversations.artifact('PROJ-9', 'notes')).toBeUndefined();
 });
 
+test('a title over several lines still shows its page', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  const { output } = await publish({
+    title: 'Chamber usage\nby week',
+    kind: 'html',
+    content: '<p>Usage</p>',
+    inline: true,
+  });
+
+  expect(savedArtifact(JSON.stringify(output))).toMatchObject({
+    title: 'Chamber usage by week',
+    inline: true,
+  });
+});
+
 test('each version keeps its own kind, and a deleted one never comes back as another page', async () => {
   const app = await openApp();
   const publish = await publisher(app);

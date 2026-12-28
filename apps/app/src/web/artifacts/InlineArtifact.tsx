@@ -35,7 +35,8 @@ const InlinePage: React.FC<PageProps> = ({ title, src, attempt, onHeight, onRetr
   const [loaded, setLoaded] = useState(false);
 
   // oxlint-disable-next-line visor/comments -- Electrobun lets a page's script open a window without a click
-  // The desktop app hands every new window to the owner's browser, so there a page gets none.
+  // The desktop app hands every new window to the owner's browser, so there a page gets none. On
+  // Linux the app says so only after the chat loads, and a frame keeps the rights it began with.
   const opensLinks = useDesktopBridge() ? '' : OPENS_LINKS;
 
   useMarkStart(src, loaded);
@@ -49,6 +50,7 @@ const InlinePage: React.FC<PageProps> = ({ title, src, attempt, onHeight, onRetr
       ) : (
         <div style={{ minBlockSize: held }}>
           <iframe
+            key={opensLinks}
             ref={frame}
             className="inline-artifact-page"
             title={title}

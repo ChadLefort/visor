@@ -11,13 +11,67 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 type ChatMatch = { key: string; title: string; updatedAt: string; snippet: string };
 
-const SNIPPET = 160;
+const AROUND = 160;
+const PLACES = 3;
+const LOOKED_AT = 50;
 
-const snippet = (text: string, at: number) => {
-  const start = Math.max(0, at - SNIPPET);
-  const end = Math.min(text.length, at + SNIPPET);
+const placesOf = (text: string, term: string) => {
+  const places: number[] = [];
 
-  return `${start ? '…' : ''}${text.slice(start, end).replaceAll(/\s+/g, ' ').trim()}${end < text.length ? '…' : ''}`;
+  for (
+    let at = text.indexOf(term);
+    at >= 0 && places.length < LOOKED_AT;
+    at = text.indexOf(term, at + term.length)
+  ) {
+    places.push(at);
+  }
+
+  return places;
+};
+
+/** The places where the rarest of the words come together, in the order they were said. */
+const bestPlaces = (text: string, terms: readonly string[]) => {
+  const found = terms.flatMap((term) => {
+    const places = placesOf(text, term);
+
+    return places.map((at) => ({ at, weight: 1 / places.length }));
+  });
+
+  const ranked = found
+    .map(({ at }) => ({
+      at,
+      score: found.reduce(
+        (sum, other) => sum + other.weight * Math.max(0, 1 - Math.abs(other.at - at) / AROUND),
+        0,
+      ),
+    }))
+    .toSorted((a, b) => b.score - a.score || a.at - b.at);
+
+  const chosen: number[] = [];
+
+  for (const { at } of ranked) {
+    if (chosen.length === PLACES) break;
+
+    if (chosen.every((other) => Math.abs(other - at) > 2 * AROUND)) chosen.push(at);
+  }
+
+  return chosen.toSorted((a, b) => a - b);
+};
+
+const snippet = (text: string, terms: readonly string[]) => {
+  const places = bestPlaces(text.toLowerCase(), terms);
+
+  const parts = (places.length ? places : [0]).map((at) =>
+    text
+      .slice(Math.max(0, at - AROUND), at + AROUND)
+      .replaceAll(/\s+/g, ' ')
+      .trim(),
+  );
+
+  const first = places[0] ?? 0;
+  const last = places.at(-1) ?? 0;
+
+  return `${first > AROUND ? '…' : ''}${parts.join(' … ')}${last + AROUND < text.length ? '…' : ''}`;
 };
 
 const occurrences = (text: string, term: string) => text.split(term).length - 1;
@@ -32,13 +86,6 @@ const speakerLine = ({ role, text, source, agent, shell }: TranscriptLine) => {
   if (role === 'user') return [`Owner: ${text}`];
 
   return role === 'assistant' ? [`Visor: ${text}`] : [];
-};
-
-const firstMatch = (text: string, terms: string[]) => {
-  const lower = text.toLowerCase();
-  const found = terms.map((term) => lower.indexOf(term)).filter((index) => index >= 0);
-
-  return found.length ? Math.min(...found) : 0;
 };
 
 // A memory review's reply is its verdicts and reasons, written from what a repository holds.
@@ -59,7 +106,7 @@ export const createChatSearch =
   async (query: string, exclude: ConversationId, context: Context, limit = 5) => {
     const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     const board = await harness().snapshot(BoardDoc, root().id, context);
-    const matches: (ChatMatch & { score: number })[] = [];
+    let best: (Omit<ChatMatch, 'snippet'> & { text: string; score: number })[] = [];
 
     for (const [key, id] of Object.entries(board?.tickets ?? {})) {
       if (id === exclude) continue;
@@ -87,19 +134,15 @@ export const createChatSearch =
 
       if (!score) continue;
 
-      matches.push({
-        key,
-        title: chat.title,
-        updatedAt: chat.updatedAt,
-        snippet: snippet(chat.text, firstMatch(chat.text, terms)),
-        score,
-      });
+      best = [...best, { key, ...chat, score }]
+        .toSorted((a, b) => b.score - a.score || b.updatedAt.localeCompare(a.updatedAt))
+        .slice(0, limit);
     }
 
-    return matches
-      .sort((a, b) => b.score - a.score || b.updatedAt.localeCompare(a.updatedAt))
-      .slice(0, limit)
-      .map(({ score: _score, ...match }) => match);
+    return best.map(({ score: _score, text, ...match }): ChatMatch => ({
+      ...match,
+      snippet: snippet(text, terms),
+    }));
   };
 
 export type ChatSearch = ReturnType<typeof createChatSearch>;

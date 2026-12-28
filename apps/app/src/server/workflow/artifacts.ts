@@ -42,7 +42,8 @@ const saveVersion = async (
   { content, bytes }: { content: string; bytes: number },
 ) => {
   const artifacts = await tx.doc(ArtifactsDoc, owner);
-  const id = args.id ?? slug(args.title);
+  const title = args.title.trim().replaceAll(/\s+/g, ' ');
+  const id = args.id ?? slug(title);
   const existing = artifacts.items.find((item) => item.id === id);
   const version = Math.max(existing?.versions[0] ?? 0, artifacts.deleted?.[id] ?? 0) + 1;
   const versions = [version, ...(existing?.versions ?? [])];
@@ -54,7 +55,7 @@ const saveVersion = async (
 
   const summary = {
     id,
-    title: args.title,
+    title,
     kind: args.kind,
     versions,
     updatedAt: new Date().toISOString(),

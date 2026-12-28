@@ -68,16 +68,21 @@ const refused = (status: number) =>
     ? new RequestError('unavailable', 'Home Assistant rejected the access token.')
     : undefined;
 
+export class ServiceRefusedError extends RequestError {}
+
 type Send = {
   method?: string;
   body?: string;
   signal?: AbortSignal | undefined;
-  explain?: (status: number) => string | undefined;
+  explain?: (status: number) => RequestError | undefined;
 };
 
 const refusedService = (domain: string, service: string) => (status: number) =>
   status === 400
-    ? `Home Assistant refused ${domain}.${service}. \`list_services\` shows what ${domain} offers and the fields each takes.`
+    ? new ServiceRefusedError(
+        'unavailable',
+        `Home Assistant refused ${domain}.${service}. \`list_services\` shows what ${domain} offers and the fields each takes.`,
+      )
     : undefined;
 
 const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: typeof fetch) => {
@@ -96,11 +101,7 @@ const createTransport = (config: () => Promise<HomeAssistantConfig>, fetchImpl: 
         ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       },
       signal,
-      refused: (status) => {
-        const reason = explain?.(status);
-
-        return refused(status) ?? (reason ? new RequestError('unavailable', reason) : undefined);
-      },
+      refused: (status) => refused(status) ?? explain?.(status),
     });
   };
 
@@ -160,7 +161,10 @@ export const createHomeAssistantClient = (
       call(`/api/states/${encodeURIComponent(entityId)}`, EntityStateSchema, {
         explain: (status) =>
           status === 404
-            ? `Home Assistant has no ${entityId}. Find its id with \`list\`.`
+            ? new RequestError(
+                'unavailable',
+                `Home Assistant has no ${entityId}. Find its id with \`list\`.`,
+              )
             : undefined,
       }),
     services: () => call('/api/services', z.array(ServiceDomainSchema)),

@@ -500,7 +500,7 @@ test('an artifact page that fails to load says so and loads on Try again', async
   const state = await fixture(page, openFixture, 'artifact-page', 390, { failArtifact: true });
   const alert = page.locator('.artifact-main [role=alert]');
 
-  await expect(alert).toContainText('The artifact could not be read.');
+  await expect(alert).toContainText('Visor is restarting.');
   await expect(page.locator('.artifact-frame')).toHaveCount(0);
 
   state.failArtifact = false;

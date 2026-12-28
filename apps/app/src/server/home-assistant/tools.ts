@@ -7,10 +7,12 @@ import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 
 import { personalSection, requirePersonal } from '~/server/chats/capabilities';
 import { howToReach, LOADED, offersCodemode } from '~/server/runtime/codemode-guidance';
+import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
 import { ItemDoc } from '~/server/workflow/documents';
 
+import { ServiceRefusedError } from './client';
 import type { EntityState, HomeAssistantClient } from './client';
 import { changedLine, entityLine, homeUnits, localTimes } from './entity-text';
 import type { HomeUnits } from './entity-text';
@@ -152,6 +154,14 @@ const unchangedLines = async (client: HomeAssistantClient, ids: string[], home: 
     : [];
 };
 
+const answerText = (answered: unknown, home: HomeUnits) => {
+  const written = localTimes(JSON.stringify(answered), home);
+
+  return written.length > ATTRIBUTES_LIMIT
+    ? `${written.slice(0, ATTRIBUTES_LIMIT)}\nThe answer is cut here. Ask for less to see the rest.`
+    : written;
+};
+
 const callService = async (client: HomeAssistantClient, args: Args) => {
   // Home Assistant finds a service whatever its case, so the block list is asked the same way.
   const domain = requireField(args.domain, args.action, 'domain').trim().toLowerCase();
@@ -171,11 +181,11 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   try {
     changed = await client.callService(domain, service, data);
   } catch (error) {
-    if (!(await answersOnly(client, domain, service).catch(() => false))) throw error;
+    if (!(error instanceof ServiceRefusedError)) throw error;
 
-    const answered = await client.askService(domain, service, data);
+    if (!(await answersOnly(client, domain, service))) throw error;
 
-    return localTimes(JSON.stringify(answered), home).slice(0, ATTRIBUTES_LIMIT);
+    return answerText(await client.askService(domain, service, data), home);
   }
 
   const unchanged = await unchangedLines(
@@ -221,6 +231,10 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
     parameters: PARAMETERS,
     execute: async (args, api, context) => {
       await requirePersonal(api, api.conversationId, WHAT, context);
+
+      if (await sandboxedConversation(api, context)) {
+        throw new Error("A sandboxed chat can't reach the owner's home.");
+      }
 
       refuseExtraFields(args.action, args, FIELDS);
 

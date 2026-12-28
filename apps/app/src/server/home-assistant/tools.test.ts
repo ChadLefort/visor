@@ -36,7 +36,7 @@ const ANSWERS: Record<string, unknown> = {
   '/api/services/light/turn_on': [],
   '/api/services/music_assistant/search?return_response': {
     changed_states: [],
-    service_response: { tracks: [{ name: 'Still Alive' }] },
+    service_response: { tracks: [{ name: 'Still Alive', lyrics: 'x'.repeat(5000) }] },
   },
   '/api/services/weather/get_forecasts?return_response': {
     changed_states: [],
@@ -44,7 +44,7 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
-const call = async (args: Record<string, unknown>) => {
+const call = async (args: Record<string, unknown>, sandboxed = false) => {
   const client = createHomeAssistantClient(
     async () => ({ url: 'http://home.test', token: 'fixture' }),
     (async (input: string) => {
@@ -59,7 +59,8 @@ const call = async (args: Record<string, unknown>) => {
 
   const api = {
     conversationId: 1,
-    snapshot: async (doc: unknown) => (doc === ItemDoc ? { item: { kind: 'chat' } } : undefined),
+    snapshot: async (doc: unknown) =>
+      doc === ItemDoc ? { item: { kind: 'chat', sandboxed } } : undefined,
   } as unknown as ToolExecutionApi;
 
   const result = await tool?.execute({ action: 'call_service', ...args }, api, BACKGROUND_CONTEXT);
@@ -85,7 +86,11 @@ test('a service that only answers gives its answer', async () => {
   ).toContain('sunny');
   expect(
     await call({ domain: 'music_assistant', service: 'search', data: { name: 'Still Alive' } }),
-  ).toContain('Still Alive');
+  ).toMatch(/Still Alive.*The answer is cut here/s);
+});
+
+test("a sandboxed chat can't reach the home", async () => {
+  await expect(call({ domain: 'light', service: 'turn_on' }, true)).rejects.toThrow('sandboxed');
 });
 
 test('a service the home refuses points at the ones it has', async () => {

@@ -29,6 +29,7 @@ import type { ImageDimensions } from '~/server/images/dimensions';
 import { MCP_CALL_ENTRY, mcpCallMessages } from '~/server/mcp/call-entry';
 import { RUN_REPORT_ENTRY } from '~/server/orchestration/documents';
 import { userText, WORKFLOW_ENTRY } from '~/server/workflow/documents';
+import { withStageOutcome } from '~/server/workflow/stage-outcome';
 import { AGENT_REPORT_ENTRY } from '~/server/workflow/subagents/documents';
 
 type ModelMessage = NonNullable<EntryRecord['model']>[number];
@@ -67,7 +68,7 @@ const assistantMessages = (
           toolName: block.name,
           toolCallId: block.id,
           toolPhase: 'call',
-          toolArguments: JSON.stringify(block.arguments),
+          toolArguments: JSON.stringify(withStageOutcome(block.name, block.arguments)),
         },
       ];
     }

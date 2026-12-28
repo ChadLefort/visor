@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError } from '@visor/ui/api';
+import { apiErrorFrom } from '@visor/ui/api';
 
 const UNREADABLE = 'The artifact could not be read.';
 
@@ -8,8 +8,9 @@ export const fetchArtifact = async (src: string, signal: AbortSignal) => {
 
   if (response?.ok) return response;
 
-  void response?.body?.cancel().catch(() => {});
-  throw response ? new ApiError(UNREADABLE, response.status) : new Error(UNREADABLE);
+  throw response
+    ? apiErrorFrom(response.status, await response.json().catch(() => null), UNREADABLE)
+    : new Error(UNREADABLE);
 };
 
 export const artifactKey = (src: string) => ['artifact', src] as const;

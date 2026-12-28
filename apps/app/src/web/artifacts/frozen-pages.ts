@@ -1,23 +1,31 @@
 import { persistedStore } from '@visor/ui/state/persisted';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import * as z from 'zod/mini';
 
 const SETTLED_MS = 2000;
+const BEAT_MS = 1000;
+const STUCK_MS = 3 * BEAT_MS;
 
-const starting = persistedStore<{ pages: string[] }>({
+const starting = persistedStore<{ seen: Record<string, number> }>({
   key: 'visor:artifacts:starting',
-  defaults: { pages: [] },
-  schema: z.object({ pages: z.array(z.string()) }),
+  defaults: { seen: {} },
+  schema: z.object({ seen: z.record(z.string(), z.number()) }),
 });
 
-const others = (src: string) => starting.getState().pages.filter((page) => page !== src);
+const beat = (src: string) =>
+  starting.setState(({ seen }) => ({ seen: { ...seen, [src]: Date.now() } }));
 
-const started = (src: string) => starting.setState({ pages: others(src) });
+const started = (src: string) =>
+  starting.setState(({ seen: { [src]: _started, ...others } }) => ({ seen: others }));
 
 // oxlint-disable-next-line visor/comments -- Safari and WebKitGTK run a sandboxed frame on the app's own thread
-// There a page in an endless loop freezes the app too, each time its chat opens. Only a page that
-// froze it is still marked when the app loads again.
-const frozen = new Set(starting.getState().pages);
+// There a page in an endless loop freezes the app too, each time its chat opens. A page that is
+// starting in another tab is marked as well, but that tab still renews its mark.
+const frozen = new Set(
+  Object.entries(starting.getState().seen).flatMap(([src, at]) =>
+    Date.now() - at > STUCK_MS ? [src] : [],
+  ),
+);
 
 export const frozeLastTime = (src: string) => frozen.has(src);
 
@@ -26,23 +34,31 @@ export const forgetFreeze = (src: string) => {
 };
 
 export const useMarkStart = (src: string, loaded: boolean) => {
-  useEffect(() => {
-    const clear = () => started(src);
-
-    starting.setState({ pages: [...others(src), src] });
-    addEventListener('pagehide', clear);
-
-    return () => {
-      removeEventListener('pagehide', clear);
-      clear();
-    };
-  }, [src]);
+  const [settled, setSettled] = useState(false);
 
   useEffect(() => {
     if (!loaded) return;
 
-    const settled = setTimeout(() => started(src), SETTLED_MS);
+    const settling = setTimeout(() => setSettled(true), SETTLED_MS);
 
-    return () => clearTimeout(settled);
-  }, [src, loaded]);
+    return () => clearTimeout(settling);
+  }, [loaded]);
+
+  useEffect(() => {
+    if (settled) return;
+
+    const clear = () => started(src);
+
+    beat(src);
+
+    const beating = setInterval(() => beat(src), BEAT_MS);
+
+    addEventListener('pagehide', clear);
+
+    return () => {
+      clearInterval(beating);
+      removeEventListener('pagehide', clear);
+      clear();
+    };
+  }, [src, settled]);
 };

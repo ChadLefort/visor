@@ -459,14 +459,10 @@ const editedTime = ({ time: stored }: CalendarEvent, { time, timeZone: zone }: C
 
   if (!zone) return stored;
 
-  if (stored.kind === 'all-day') {
-    throw new Error('An all-day event has no time zone. Give a new `time` to put it at an hour.');
-  }
-
-  return { ...stored, timeZone: zone };
+  return stored.kind === 'timed' ? { ...stored, timeZone: zone } : stored;
 };
 
-const lastListed = (first: CalendarDate, { to, query }: CalendarArgs) => {
+const lastListed = (first: CalendarDate, { to, query }: Pick<CalendarArgs, 'to' | 'query'>) => {
   const after = (days: number) => first.add({ days }).toString();
 
   if (!to) return after(query ? MAX_CALENDAR_RANGE_DAYS : LISTED_DAYS);
@@ -481,12 +477,13 @@ const lastListed = (first: CalendarDate, { to, query }: CalendarArgs) => {
 const CALENDAR_ACTIONS: Record<CalendarArgs['action'], CalendarAct> = {
   list: async (planning, args, context) => {
     const { from, to, timeZone: zone = localTimeZone() } = args;
+    const query = args.query?.trim();
 
     if (args.id) return visorEvent(await openEvent(planning, args, context), zone, true);
 
     const first = from ? parseDate(from) : today(zone);
 
-    const last = lastListed(first, args);
+    const last = lastListed(first, { to, query });
 
     const range = CalendarRangeSchema.safeParse({
       start: first.toString(),
@@ -497,14 +494,14 @@ const CALENDAR_ACTIONS: Record<CalendarArgs['action'], CalendarAct> = {
     if (!range.success) throw new Error(range.error.issues[0]?.message ?? 'That range isn’t one.');
 
     const sources = await planning.calendars.read(range.data, undefined, context);
-    const lines = eventLines(sources, zone, args.query);
+    const lines = eventLines(sources, zone, query);
     const unread = [sources.homeError, sources.googleError].flatMap((error) => error ?? []);
 
     return [
       ...(lines.length
         ? lines
         : [
-            `Nothing ${args.query ? `with "${args.query}" ` : ''}on the calendar from ${dayText(range.data.start)} until ${dayText(range.data.end)} (exclusive).`,
+            `Nothing ${query ? `with "${query}" ` : ''}on the calendar from ${dayText(range.data.start)} until ${dayText(range.data.end)} (exclusive).`,
           ]),
       ...(to && to > last ? [`Listed until ${dayText(last)}, the most one call covers.`] : []),
       ...unread,

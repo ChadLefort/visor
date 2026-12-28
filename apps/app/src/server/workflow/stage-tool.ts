@@ -15,6 +15,7 @@ import { requireItem, WorkspaceDoc } from './documents';
 import type { Engine } from './engine';
 import { itemWorkflow } from './item-workflow';
 import { refuseSubagent } from './primary-only';
+import { stageOutcome } from './stage-outcome';
 import { backgroundAgentsWorking } from './subagents/documents';
 import { stageId, stageWait } from './tools';
 import { recordStageReport, returnStageRefusal, returnToStage } from './transitions';
@@ -63,7 +64,8 @@ const busy = (working: string[], then: string) =>
   `${working.join(', ')} ${working.length === 1 ? 'is' : 'are'} still working in the background. ${then}`;
 
 const finish = ({ args, api, context, readWorkflows }: Moving) => {
-  const { summary, outcome = args.blockers?.length ? 'blocked' : 'completed' } = args;
+  const { summary } = args;
+  const outcome = stageOutcome(args);
 
   if (!summary) throw new Error('A finish needs `summary`.');
 

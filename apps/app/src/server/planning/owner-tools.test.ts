@@ -436,6 +436,7 @@ test('an event is found by its name, however far off this year', async () => {
     context,
   );
 
+  expect(text(spaced)).toContain('Dentist');
   expect(text(spaced)).not.toContain('Vet');
 });
 
@@ -472,8 +473,11 @@ test('an edited event keeps its own zone until another is given', async () => {
     start: '2026-11-17T21:00:00.000Z',
     timeZone: 'Europe/Paris',
   });
-  await edit({ time: { kind: 'all-day', startDate: '2026-11-17', endDate: '2026-11-18' } });
-  await expect(edit({ timeZone: 'Asia/Tokyo' })).rejects.toThrow('has no time zone');
+
+  const allDay = { kind: 'all-day' as const, startDate: '2026-11-17', endDate: '2026-11-18' };
+
+  expect(await edit({ time: allDay })).toEqual(allDay);
+  expect(await edit({ title: 'Trip', timeZone: 'Asia/Tokyo' })).toEqual(allDay);
 });
 
 test('an event without a zone of its own gets the one beside it', async () => {

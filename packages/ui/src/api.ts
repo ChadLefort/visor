@@ -28,12 +28,16 @@ const cachedValue = <T>(path: string, schema: z.core.$ZodType<T>, options?: Requ
 
 const DetailSchema = z.object({ data: z.unknown() });
 
-const apiErrorFrom = (status: number, data: unknown) => {
+export const apiErrorFrom = (
+  status: number,
+  data: unknown,
+  unexplained = `Request failed (${status}). Please try again.`,
+) => {
   const failure = ErrorSchema.safeParse(data);
 
   return failure.success
     ? new ApiError(failure.data.error, status, failure.data.code)
-    : new ApiError(`Request failed (${status}). Please try again.`, status);
+    : new ApiError(unexplained, status);
 };
 
 // The cause names the read and the fields that failed, never their values.
