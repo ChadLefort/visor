@@ -28,6 +28,7 @@ export type OpenPages = ReturnType<typeof createOpenPages>;
 
 export const useOpenPage = (box: RefObject<Element | null>, pages: OpenPages) => {
   const [open, setOpen] = useState(false);
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     const element = box.current;
@@ -37,8 +38,12 @@ export const useOpenPage = (box: RefObject<Element | null>, pages: OpenPages) =>
     let shown = false;
 
     const watch = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
+      (changes) => {
+        const near = changes.at(-1)?.isIntersecting === true;
+
+        setNear(near);
+
+        if (near) {
           shown = true;
           pages.back(element);
           setOpen(true);
@@ -60,5 +65,5 @@ export const useOpenPage = (box: RefObject<Element | null>, pages: OpenPages) =>
     };
   }, [box, pages]);
 
-  return open;
+  return { open, near };
 };

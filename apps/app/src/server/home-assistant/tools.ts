@@ -10,7 +10,7 @@ import { howToReach, LOADED, offersCodemode } from '~/server/runtime/codemode-gu
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
-import { ItemDoc } from '~/server/workflow/documents';
+import { ItemDoc, readOwnedItem } from '~/server/workflow/documents';
 
 import { ServiceRefusedError } from './client';
 import type { EntityState, HomeAssistantClient } from './client';
@@ -183,7 +183,7 @@ const callService = async (client: HomeAssistantClient, args: Args) => {
   } catch (error) {
     if (!(error instanceof ServiceRefusedError)) throw error;
 
-    if (!(await answersOnly(client, domain, service))) throw error;
+    if (!(await answersOnly(client, domain, service).catch(() => false))) throw error;
 
     return answerText(await client.askService(domain, service, data), home);
   }
@@ -266,6 +266,10 @@ export const createHomeAssistantExtension = (options: { client: HomeAssistantCli
     sections: [
       personalSection('home', async (input, context) => {
         if (!(await options.client.configured())) return undefined;
+
+        const { item: owned } = await readOwnedItem(input.read, input.conversationId, context);
+
+        if (owned?.sandboxed) return undefined;
 
         const item = (await input.read.snapshot(ItemDoc, input.conversationId, context))?.item;
 

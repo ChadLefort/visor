@@ -53,6 +53,16 @@ const PAGES: Record<string, { kind: ArtifactKind; content: string }> = {
   },
   'short-diagram': { kind: 'mermaid', content: 'flowchart LR\n  A[Upload] --> B[Queue]' },
   'broken-diagram': { kind: 'mermaid', content: 'flowchart TD\n  Start --' },
+  restless: {
+    kind: 'html',
+    content: `<!doctype html><body style="margin:0"><main style="height:100px"></main>
+      <script>const step = (count) => { document.querySelector('main').style.height = 100 + (count % 7) * 20 + 'px'; requestAnimationFrame(() => step(count + 1)); }; step(0)</script>`,
+  },
+  later: { kind: 'html', content: `<!doctype html><body style="margin:0">${block(500)}` },
+  links: {
+    kind: 'html',
+    content: `<!doctype html><a href="https://example.test/docs">Docs</a> <a href="#notes">Notes</a><p id="notes">Here</p>`,
+  },
   image: {
     kind: 'svg',
     content:
@@ -204,8 +214,7 @@ test('Escape and a scroll up leave the page for the chat', async ({ page, openFi
   const chat = page.getByRole('main', { name: 'Conversation messages' });
   const add = page.frameLocator('iframe').getByRole('button', { name: 'Add' });
 
-  await add.click();
-  await page.keyboard.press('Escape');
+  await add.press('Escape');
   await expect(chat).toBeFocused();
 
   const pulled = chat.evaluate(
@@ -364,23 +373,41 @@ test('a page the server refuses says so and can be tried again', async ({ page, 
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 });
 
-test('a page that froze the app last time waits to be run again', async ({ page, openFixture }) => {
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem('seeded')) return;
+const ROWS = '/api/tickets/TEST-428/artifacts/rows?version=1&inline=1';
+const RUNNING = 'visor:artifacts:running';
 
-    sessionStorage.setItem('seeded', 'yes');
-    localStorage.setItem(
-      'visor:artifacts:starting',
-      JSON.stringify({
-        state: {
-          seen: {
-            '/api/tickets/TEST-428/artifacts/rows?version=1&inline=1': Date.now() - 10_000,
+type LeftBehind = { starting?: boolean; strikes?: number; secondsAgo?: number };
+
+const leftBehind = (
+  page: Page,
+  { starting = false, strikes = 0, secondsAgo = 10 }: LeftBehind = {},
+) =>
+  page.addInitScript(
+    ({ key, src, counted, starts, ago }) => {
+      if (sessionStorage.getItem('seeded')) return;
+
+      sessionStorage.setItem('seeded', 'yes');
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          state: {
+            windows: {
+              other: { at: Date.now() - ago * 1000, running: [{ src, starting: starts }] },
+            },
+            strikes: counted ? { [src]: counted } : {},
           },
-        },
-        version: 1,
-      }),
-    );
-  });
+          version: 1,
+        }),
+      );
+    },
+    { key: RUNNING, src: ROWS, counted: strikes, starts: starting, ago: secondsAgo },
+  );
+
+test('a page that froze the app as it started waits to be run again', async ({
+  page,
+  openFixture,
+}) => {
+  await leftBehind(page, { starting: true });
   await open(page, openFixture, 'rows');
   await expect(page.getByText('This page stopped responding')).toBeVisible();
   await expect(frame(page)).toHaveCount(0);
@@ -390,18 +417,114 @@ test('a page that froze the app last time waits to be run again', async ({ page,
   await expect.poll(() => height(page)).toBe(40);
 });
 
-test('a page that is starting in another tab runs here too', async ({ page, openFixture }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      'visor:artifacts:starting',
-      JSON.stringify({
-        state: {
-          seen: { '/api/tickets/TEST-428/artifacts/rows?version=1&inline=1': Date.now() },
-        },
-        version: 1,
-      }),
-    );
-  });
+test('a page that was up when the app went away once still runs', async ({ page, openFixture }) => {
+  await leftBehind(page);
   await open(page, openFixture, 'rows');
   await expect.poll(() => height(page)).toBe(40);
+});
+
+test('a page that was up both times the app went away waits', async ({ page, openFixture }) => {
+  await leftBehind(page, { strikes: 1 });
+  await open(page, openFixture, 'rows');
+  await expect(page.getByText('This page stopped responding')).toBeVisible();
+});
+
+test('a page is marked for as long as it runs, and not once it closes', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, 'rows');
+
+  const kept = () => page.evaluate((key) => localStorage.getItem(key) ?? '', RUNNING);
+
+  await expect.poll(kept).toContain('"starting":true');
+  await expect.poll(kept).toContain('"starting":false');
+
+  const beat = await kept();
+
+  await expect.poll(kept).not.toBe(beat);
+  expect(await kept()).toContain(ROWS);
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+  expect(await kept()).not.toContain(ROWS);
+});
+
+test('a page that runs in another tab runs here too', async ({ page, openFixture }) => {
+  await leftBehind(page, { starting: true, secondsAgo: 0 });
+  await open(page, openFixture, 'rows');
+  await expect.poll(() => height(page)).toBe(40);
+});
+
+test('only the page itself says how tall it is, and once in a while', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, 'restless');
+  await expect.poll(() => height(page)).toBeGreaterThan(90);
+
+  await page.evaluate(() =>
+    postMessage({ visorArtifact: { height: 600, wide: false } }, location.origin),
+  );
+
+  const changes = await frame(page).evaluate(
+    (element) =>
+      new Promise<string[]>((done) => {
+        const seen: string[] = [];
+
+        const watch = new MutationObserver(() =>
+          seen.push(element instanceof HTMLElement ? element.style.blockSize : ''),
+        );
+
+        watch.observe(element, { attributes: true, attributeFilter: ['style'] });
+        setTimeout(() => done(seen), 1000);
+      }),
+  );
+
+  expect(changes).not.toContain('600px');
+  expect(changes.length).toBeGreaterThan(1);
+  expect(changes.length).toBeLessThan(12);
+});
+
+test('a page scrolled away keeps its height until it is back', async ({ page, openFixture }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await open(page, openFixture, 'later', '&count=4');
+
+  const first = page.locator('figure').first();
+  const tall = async () => Math.round((await first.locator('iframe').boundingBox())?.height ?? 0);
+
+  await expect.poll(tall).toBe(500);
+  await page.locator('figure').last().scrollIntoViewIfNeeded();
+  await first
+    .locator('iframe')
+    .contentFrame()
+    .locator('body')
+    .evaluate((body) => {
+      body.insertAdjacentHTML('beforeend', '<div style="height:80px">More</div>');
+    });
+  await page.waitForTimeout(500);
+  expect(await tall()).toBe(500);
+  await first.scrollIntoViewIfNeeded();
+  await expect.poll(tall).toBe(580);
+});
+
+test('a link out of the page opens a window, and one within it stays', async ({
+  page,
+  openFixture,
+}) => {
+  await open(page, openFixture, 'links');
+
+  const inside = page.frameLocator('iframe');
+  const opened = page.context().waitForEvent('page');
+
+  const asked = page
+    .context()
+    .waitForEvent('request', (request) => request.url() === 'https://example.test/docs');
+
+  await inside.getByRole('link', { name: 'Docs' }).press('Enter');
+  await asked;
+  await opened;
+  await expect(inside.getByRole('link', { name: 'Docs' })).toBeVisible();
+
+  await inside.getByRole('link', { name: 'Notes' }).press('Enter');
+  await expect(inside.locator('#notes:target')).toBeVisible();
+  expect(page.context().pages()).toHaveLength(2);
 });

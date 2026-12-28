@@ -35,11 +35,14 @@ export const INLINE_REACH: ArtifactReach = {
 // of 100vh plus a margin grows with every answer, so growing by exactly what the window just grew isn't
 // reported. And what floats out of the page's own box only shows while the window is too short for it, so
 // its reach is kept until the page itself changes.
+//
+// A frame can't leave its page, so a link out of it opens a window. A base element would do that to
+// links within the page too.
 const FIRST = `<!doctype html>
 <style>html { height: auto !important; overflow: auto hidden !important; }</style>
 <script>
 (() => {
-  const app = parent;
+  const { parent: app, URL, Element, location } = window;
   const page = document.documentElement;
   const windowHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight').get.bind(window);
   const tell = (report) => app.postMessage({ ${INLINE_ARTIFACT.message}: report }, '*');
@@ -91,6 +94,12 @@ const FIRST = `<!doctype html>
     if (back > Math.abs(touches[0].screenX - finger.screenX)) tell({ back });
   }, passive);
   addEventListener('scroll', () => { if (page.scrollTop) page.scrollTop = 0; });
+  addEventListener('click', (event) => {
+    const link = event.composedPath().find((at) => at instanceof Element && at.matches('a, area') && at.href);
+    const url = link && URL.parse(link.href.baseVal ?? link.href, document.baseURI);
+    if (!/^https?:$/.test(url?.protocol) || url.href.split('#')[0] === location.href.split('#')[0]) return;
+    link.setAttribute('target', '_blank');
+  }, true);
   addEventListener('keydown', ({ key, defaultPrevented }) => {
     if (key === 'Escape' && !defaultPrevented) tell({ leave: true });
   });

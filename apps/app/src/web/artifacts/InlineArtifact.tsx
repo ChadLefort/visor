@@ -11,7 +11,7 @@ import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { useArtifactCheck } from './artifact-load';
 import { keepsVersion, useArtifacts } from './artifacts-context';
 import { ArtifactCard } from './ArtifactsContext';
-import { forgetFreeze, frozeLastTime, useMarkStart } from './frozen-pages';
+import { forgetFreeze, frozeLastTime, useMarkRunning } from './frozen-pages';
 import { useOpenPage } from './open-pages';
 import type { OpenPages } from './open-pages';
 import { heldHeight, useInlineReport } from './useInlineReport';
@@ -24,22 +24,33 @@ type PageProps = {
   title: string;
   src: string;
   attempt: number;
+  near: boolean;
+  opensLinks: string;
   onHeight: (height: number) => void;
   onRetry: () => void;
   onOpen: () => void;
 };
 
-const InlinePage: React.FC<PageProps> = ({ title, src, attempt, onHeight, onRetry, onOpen }) => {
+const InlinePage: React.FC<PageProps> = ({
+  title,
+  src,
+  attempt,
+  near,
+  opensLinks,
+  onHeight,
+  onRetry,
+  onOpen,
+}) => {
   const frame = useRef<HTMLIFrameElement>(null);
-  const { reported, cut, tooTall, frameHeight, held } = useInlineReport(frame, src, onHeight);
+
+  const { reported, cut, tooTall, frameHeight, held } = useInlineReport(frame, src, {
+    near,
+    onHeight,
+  });
+
   const [loaded, setLoaded] = useState(false);
 
-  // oxlint-disable-next-line visor/comments -- Electrobun lets a page's script open a window without a click
-  // The desktop app hands every new window to the owner's browser, so there a page gets none. On
-  // Linux the app says so only after the chat loads, and a frame keeps the rights it began with.
-  const opensLinks = useDesktopBridge() ? '' : OPENS_LINKS;
-
-  useMarkStart(src, loaded);
+  useMarkRunning(src, loaded);
 
   const check = useArtifactCheck(src, { attempt, enabled: loaded && !reported });
 
@@ -50,7 +61,6 @@ const InlinePage: React.FC<PageProps> = ({ title, src, attempt, onHeight, onRetr
       ) : (
         <div style={{ minBlockSize: held }}>
           <iframe
-            key={opensLinks}
             ref={frame}
             className="inline-artifact-page"
             title={title}
@@ -98,18 +108,25 @@ type FigureProps = { title: string; src: string; pages: OpenPages; onOpen: () =>
 
 const RunningFigure: React.FC<FigureProps> = ({ title, src, pages, onOpen }) => {
   const figure = useRef<HTMLElement>(null);
-  const open = useOpenPage(figure, pages);
+  const { open, near } = useOpenPage(figure, pages);
   const [attempt, setAttempt] = useState(0);
   const [height, setHeight] = useState(() => heldHeight(src));
+
+  // oxlint-disable-next-line visor/comments -- Electrobun lets a page's script open a window without a click
+  // The desktop app hands every new window to the owner's browser, so there a page gets none. On
+  // Linux the app says so only after the chat loads, and a frame keeps the rights it began with.
+  const opensLinks = useDesktopBridge() ? '' : OPENS_LINKS;
 
   return (
     <figure ref={figure} className="inline-artifact">
       {open ? (
         <InlinePage
-          key={attempt}
+          key={`${attempt} ${opensLinks}`}
           title={title}
           src={src}
           attempt={attempt}
+          near={near}
+          opensLinks={opensLinks}
           onHeight={setHeight}
           onRetry={() => setAttempt(attempt + 1)}
           onOpen={onOpen}

@@ -118,7 +118,7 @@ HTML artifacts render in a sandboxed iframe with an opaque origin, so they have 
 With `inline`, an artifact shows in the chat itself instead of as a card. It works for HTML, SVG and Mermaid, and scripts run, so a chart can have a slider. Agents use it for something small to look at while you read, or when you ask to see something right in the chat. The web app, the Mac app and the iPhone app all show it, and the terminal shows the usual card.
 
 - **Size.** The page is as wide as the chat and as tall as its content, up to 640 pixels. A diagram or image scales down to fit. **See the rest** opens a page that is taller or wider than that full screen, and **Open** does the same for any other.
-- **Versions.** Each version stays in the chat where the agent made it. The last few pages you scroll away from keep running, and older ones start again when you come back to them. In the web app, a page that froze the chat waits for **Try again** the next time.
+- **Versions.** Each version stays in the chat where the agent made it. The last few pages you scroll away from keep running, and older ones start again when you come back to them. In the web app, a page that froze the chat as it started waits for **Try again** the next time. One that froze it later runs once more, and waits if it does it again.
 - **Network.** An inline page runs without you opening it, so it loads only scripts, styles and fonts from `cdnjs.cloudflare.com`, and other requests are blocked. Visor also turns off WebRTC for it, which no browser can block completely. Opened full screen, it can load whatever other artifacts can.
 
 ## Visor's browser and devices

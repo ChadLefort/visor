@@ -241,6 +241,15 @@ test('a title over several lines still shows its page', async () => {
   });
 });
 
+test('a blank title is refused', async () => {
+  const app = await openApp();
+  const publish = await publisher(app);
+
+  await expect(publish({ title: '  ', kind: 'html', content: '<p>Usage</p>' })).rejects.toThrow(
+    'Give the artifact a title.',
+  );
+});
+
 test('each version keeps its own kind, and a deleted one never comes back as another page', async () => {
   const app = await openApp();
   const publish = await publisher(app);

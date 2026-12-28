@@ -1,11 +1,11 @@
 import { INLINE_ARTIFACT, InlineReportSchema } from '@visor/shared/chats/artifacts';
 import type { RefObject } from 'react';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import * as z from 'zod/mini';
 
 import { recentShapes } from '~/web/shared/remembered-heights';
 
-const SETTLED_MS = 300;
+const REMEMBER_MS = 300;
 
 const heights = recentShapes(
   'visor:artifacts:inline-heights',
@@ -22,18 +22,48 @@ type InlineReport = z.infer<typeof InlineReportSchema>[typeof INLINE_ARTIFACT.me
 
 type Size = { height: number; wide: boolean };
 
+type ReportOptions = { near: boolean; onHeight: (height: number) => void };
+
+const paced = (take: () => boolean) => {
+  let settling: ReturnType<typeof setTimeout> | undefined;
+
+  const settle = () => {
+    settling = take() ? setTimeout(settle, INLINE_ARTIFACT.settleMs) : undefined;
+  };
+
+  return {
+    next: () => {
+      if (!settling) settle();
+    },
+    stop: () => clearTimeout(settling),
+  };
+};
+
 export const useInlineReport = (
   frame: RefObject<HTMLIFrameElement | null>,
   src: string,
-  onHeight: (height: number) => void,
+  { near, onHeight }: ReportOptions,
 ) => {
   const [size, setSize] = useState<Size>();
   const [held] = useState(() => heldHeight(src));
 
+  const waiting = useRef<Size>(undefined);
+
+  const takeSize = useEffectEvent(() => {
+    const next = waiting.current;
+
+    if (!next) return false;
+
+    waiting.current = undefined;
+    setSize(next);
+    onHeight(shownHeight(next.height));
+
+    return true;
+  });
+
   const onReport = useEffectEvent((element: HTMLIFrameElement, report: InlineReport) => {
     if ('height' in report) {
-      setSize(report);
-      onHeight(shownHeight(report.height));
+      waiting.current = report;
     } else if ('back' in report) {
       element.dispatchEvent(new WheelEvent('wheel', { deltaY: -report.back, bubbles: true }));
     } else if (document.activeElement === element) {
@@ -42,6 +72,8 @@ export const useInlineReport = (
   });
 
   useEffect(() => {
+    const pace = paced(() => near && takeSize());
+
     const onMessage = ({ source, data }: MessageEvent<unknown>) => {
       const element = frame.current;
 
@@ -49,20 +81,27 @@ export const useInlineReport = (
 
       const report = InlineReportSchema.safeParse(data).data?.[INLINE_ARTIFACT.message];
 
-      if (report) onReport(element, report);
+      if (!report) return;
+
+      onReport(element, report);
+      pace.next();
     };
 
+    pace.next();
     addEventListener('message', onMessage);
 
-    return () => removeEventListener('message', onMessage);
-  }, [frame]);
+    return () => {
+      pace.stop();
+      removeEventListener('message', onMessage);
+    };
+  }, [frame, near]);
 
   const height = size?.height;
 
   useEffect(() => {
     if (height === undefined) return;
 
-    const keep = setTimeout(() => heights.remember({ key: src, height }), SETTLED_MS);
+    const keep = setTimeout(() => heights.remember({ key: src, height }), REMEMBER_MS);
 
     return () => clearTimeout(keep);
   }, [src, height]);

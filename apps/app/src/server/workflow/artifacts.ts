@@ -43,6 +43,9 @@ const saveVersion = async (
 ) => {
   const artifacts = await tx.doc(ArtifactsDoc, owner);
   const title = args.title.trim().replaceAll(/\s+/g, ' ');
+
+  if (!title) throw new Error('Give the artifact a title.');
+
   const id = args.id ?? slug(title);
   const existing = artifacts.items.find((item) => item.id === id);
   const version = Math.max(existing?.versions[0] ?? 0, artifacts.deleted?.[id] ?? 0) + 1;

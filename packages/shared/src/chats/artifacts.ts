@@ -55,6 +55,7 @@ export const INLINE_ARTIFACT = {
   message: 'visorArtifact',
   startHeight: 200,
   maxHeight: 640,
+  settleMs: 100,
 } as const;
 
 export const InlineReportSchema = z.object({
