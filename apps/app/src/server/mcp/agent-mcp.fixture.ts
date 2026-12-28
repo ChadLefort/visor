@@ -2,12 +2,11 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import type { ClientOptions } from '@modelcontextprotocol/client';
 import { AGENT_MCP_PATH } from '@visor/shared/tools/agent-mcp';
 
-import { createAgentMcp } from './agent-mcp';
+import { createMcpAccess } from './access';
 import type { McpSession, McpTool } from './agent-mcp';
 import { createMemoryMcpClientRows } from './client-rows';
 import type { LongCallTiming } from './long-calls';
 import { createMcpRoute } from './route';
-import { createMcpTokens } from './tokens';
 
 export const tool = (
   name: string,
@@ -44,11 +43,7 @@ export const closeAgentMcp = async () => {
 };
 
 export const openAgentMcp = (tools: McpSession['tools'], timing?: LongCallTiming) => {
-  const mcp = createAgentMcp({ tools }, timing);
-
-  const tokens = createMcpTokens(createMemoryMcpClientRows(), {
-    revoked: () => void tokens.clients.list().then(mcp.keepClients),
-  });
+  const { mcp, tokens } = createMcpAccess(createMemoryMcpClientRows(), () => ({ tools }), timing);
 
   const finished: Request[] = [];
 
@@ -63,9 +58,7 @@ export const openAgentMcp = (tools: McpSession['tools'], timing?: LongCallTiming
   return { mcp, tokens, route, finished };
 };
 
-export type OpenAgentMcp = ReturnType<typeof openAgentMcp>;
-
-export const serve = ({ route }: OpenAgentMcp) => {
+export const serve = ({ route }: Pick<ReturnType<typeof openAgentMcp>, 'route'>) => {
   const server = Bun.serve({
     hostname: '127.0.0.1',
     port: 0,

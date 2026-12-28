@@ -132,11 +132,10 @@ import { createPairing } from '~/server/link/pairing';
 import type { LinkService } from '~/server/link/service';
 import { createBackground } from '~/server/local-backend/background';
 import { localTaskActions } from '~/server/local-tasks/runtime';
-import { createAgentMcp } from '~/server/mcp/agent-mcp';
+import { createMcpAccess } from '~/server/mcp/access';
 import { createMcpChats } from '~/server/mcp/chats';
 import { createMemoryMcpClientRows } from '~/server/mcp/client-rows';
 import { createMcpGate } from '~/server/mcp/gate';
-import { createMcpTokens } from '~/server/mcp/tokens';
 import { visorTools } from '~/server/mcp/tools';
 import { createMemoryActions } from '~/server/memory/actions';
 import { createMemoryFiles } from '~/server/memory/files';
@@ -689,29 +688,24 @@ const createAgentServices = (
   late: Pick<LateServices, 'engine' | 'harness'>,
   readSettings: ReadSettings,
 ) => {
-  const mcpTokens = createMcpTokens(mcpClients, { revoked: () => endRemovedMcpClients() });
+  const access = createMcpAccess(mcpClients, (tokens) =>
+    visorTools({
+      gate: createMcpGate({ harness: late.harness, turn: (chat) => antigravity.turn(chat) }),
+      chatFor: createMcpChats({ ...late, clients: tokens.clients, owner }),
+    }),
+  );
 
   const antigravity = createAntigravity({
     url: `http://127.0.0.1:${config.port}`,
     readOnly: chatReadOnly(readSettings),
-    tokens: mcpTokens,
+    tokens: access.tokens,
     ...(turnParts ? { parts: turnParts } : {}),
   });
 
-  const chatFor = createMcpChats({ ...late, clients: mcpTokens.clients, owner });
-  const gate = createMcpGate({ harness: late.harness, turn: antigravity.turn });
-  const agentMcp = createAgentMcp(visorTools({ gate, chatFor }));
-
-  const endRemovedMcpClients = () => {
-    mcpTokens.clients.list().then(agentMcp.keepClients, (error: unknown) => {
-      logger.error('The calls of removed MCP clients could not be ended: {error}', { error });
-    });
-  };
-
   return {
-    agentMcp,
-    mcpTokens,
-    endRemovedMcpClients,
+    agentMcp: access.mcp,
+    mcpTokens: access.tokens,
+    endRemovedMcpClients: access.endRemovedClients,
     antigravity,
     compactions: createManualCompactions(late.harness),
     runStats: createRunStats(errorReporter),

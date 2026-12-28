@@ -48,7 +48,7 @@ Tool descriptions are written for Visor's own chats, whose system prompt explain
 
 A client's chat (`chats.ts`) has the key `mcp-<client id>` and the client's name as its summary. It is made on the client's first request and again if the owner removed it.
 
-The API leaves an event-stream response's request to the route that sent it, so `released.ts` releases a request answered as one once its stream was read or dropped. `client-requests.ts` holds what each client has under way, so that removing the client stops it, and lets go of it then too.
+The API leaves an event-stream response's request to the route that sent it, so `released.ts` releases a request answered as one once its stream was read or dropped. `client-requests.ts` holds what each client has under way, so that removing the client stops it, and lets go of it then too. `access.ts` joins that to the tokens. A password change deletes the clients in its own transaction, so `api.ts` ends their calls when it hears of one.
 
 ## Slow calls
 
