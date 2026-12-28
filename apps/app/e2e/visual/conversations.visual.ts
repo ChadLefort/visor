@@ -88,6 +88,7 @@ test('a ticket blocked on a question', async ({ page }) => {
 
 test('the model picker', async ({ page }) => {
   await openLoginChat(page);
+  await page.getByRole('region', { name: 'Conversation' }).getByRole('textbox').last().click();
   await page.locator('[aria-label^="Model (applies"]').click();
 
   const picker = page.getByRole('dialog', { name: 'Model' });

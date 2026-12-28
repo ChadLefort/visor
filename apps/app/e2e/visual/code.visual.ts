@@ -27,6 +27,9 @@ test("the Code view's file finder", async ({ page, demo }) => {
   await openFile(page, demo.repository);
   await page.getByRole('button', { name: /^Find file/ }).click();
 
-  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible();
+  const finder = page.getByRole('dialog');
+
+  await finder.getByRole('textbox').fill('cart-cache');
+  await expect(finder.getByRole('option')).toHaveCount(1);
   await captureDialog(page, 'one-dark-code-finder.png');
 });
