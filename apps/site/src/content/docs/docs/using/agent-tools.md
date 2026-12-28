@@ -15,7 +15,7 @@ Memory reviews run sandboxed on your computer, because they read chats that may 
 
 Any other sandboxed chat, such as one a sandboxed cron started before crons moved into VMs, can't use files or run commands. Chats that a sandboxed chat starts are sandboxed too.
 
-Sandboxed chats also lose tools that act on your computer. They can't write memory, prepare workspaces or services, control devices or tabs connected from Chrome, open `file://` pages, or use Google Drive, attachments, or file operations in Google Workspace. With the `cron` tool they can only list crons and turn them off, because a cron reaches more than they can. [Antigravity models](/docs/connect/models/) are refused, because their own file and shell tools run outside the sandbox.
+Sandboxed chats also lose tools that act on your computer. They can't write memory, prepare workspaces or services, control devices or tabs connected from Chrome, reach your [Home Assistant](/docs/connect/home-assistant/) home, open `file://` pages, or use Google Drive, attachments, or file operations in Google Workspace. With the `cron` tool they can only list crons and turn them off, because a cron reaches more than they can. [Antigravity models](/docs/connect/models/) are refused, because their own file and shell tools run outside the sandbox.
 
 No chat, sandboxed or not, can change Antigravity's runtime or sign-in under `~/.local/opt/agy-acp`, `~/.local/bin/agy_acp_server.par`, and `~/.gemini/antigravity-acp`.
 

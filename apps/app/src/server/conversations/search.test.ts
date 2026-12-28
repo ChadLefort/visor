@@ -5,70 +5,139 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+import { CompactionEntry } from '@earendil-works/pi-durable';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
+import type { ShellCommand } from '@visor/shared/terminal/shell-command';
 
-import {
-  createFixtureModels,
-  FIXTURE_OWNER,
-  openFixtureApplication,
-  settleChat,
-} from '~/server/runtime/application.fixture';
+import { SHELL_ENTRY } from '~/server/conversation-shell/documents';
+import { createChatSearch } from '~/server/conversations/search';
+import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
+import { BoardDoc } from '~/server/workflow/documents';
 
-import { createChatSearch } from './search';
-
-const cleanups: (() => Promise<void>)[] = [];
+const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
+const context = BACKGROUND_CONTEXT;
+const cleanup: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
-  for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
+  for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-const searchOver = async (content: string) => {
+const command = (text: string, shared: boolean): ShellCommand => ({
+  command: text,
+  shared,
+  requestId: crypto.randomUUID(),
+  output: '',
+  truncated: false,
+  status: 'done',
+  exitCode: 0,
+  startedAt: 0,
+  durationMs: 0,
+});
+
+const openChat = async (content: string) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-search-'));
   const { options, faux } = createFixtureModels();
 
-  faux.setResponses([fauxAssistantMessage('Noted.')]);
+  faux.setResponses([fauxAssistantMessage('Sure.')]);
+
+  const config = {
+    ...loadConfig({}),
+    jiraProjects: { PROJ: [root] },
+    database: join(root, 'state.sqlite'),
+  };
 
   const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+    config,
     storage: new MemoryStorage(),
     modelOptions: options,
   });
 
-  cleanups.push(async () => {
+  cleanup.push(async () => {
     await app.close();
     await rm(root, { recursive: true, force: true });
   });
 
-  const { key } = await app.chats.createChat({ content, mode: 'folder' }, FIXTURE_OWNER);
+  const chat = await app.chats.createChat({ content, mode: 'folder' }, OWNER);
+  const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets[chat.key];
 
-  await settleChat(app, key);
+  if (!id) throw new Error('Missing fixture chat.');
+
+  await (await app.harness.conversation(id, context))?.waitForIdle(context);
 
   const search = createChatSearch(
     () => app.harness,
     () => app.root,
   );
 
-  return async (query: string) =>
-    (await search(query, app.root.id, BACKGROUND_CONTEXT))[0]?.snippet ?? '';
+  return {
+    app,
+    id,
+    search: (query: string) => search(query, app.root.id, context),
+  };
 };
+
+test('chat search leaves out shell commands the owner kept from the agent', async () => {
+  const { app, id, search } = await openChat('Deploy the site.');
+
+  await app.harness.commit(async (tx) => {
+    await tx.appendEntry(id, { kind: SHELL_ENTRY, data: command('deploy --dry-run', true) });
+    await tx.appendEntry(id, { kind: SHELL_ENTRY, data: command('deploy --token=hunter2', false) });
+  }, context);
+
+  const [match] = await search('deploy');
+
+  expect(match?.snippet).toContain('Owner: deploy --dry-run');
+  expect(match?.snippet).not.toContain('hunter2');
+  expect(await search('hunter2')).toEqual([]);
+});
+
+test('chat search leaves out compaction summaries and compaction system rows', async () => {
+  const { app, id, search } = await openChat('Deploy the site.');
+
+  await app.harness.commit(async (tx) => {
+    const head = await tx.latestEntryId(id);
+
+    if (!head) throw new Error('Missing entry in fixture chat.');
+
+    await tx.appendEntry(CompactionEntry, id, {
+      head,
+      data: { reason: 'threshold' },
+      model: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: 'The conversation history before this point was compacted into the following summary:\n\n<summary>\nsecret-compaction-marker\n</summary>',
+            },
+          ],
+          timestamp: 1,
+        },
+      ],
+    });
+  }, context);
+
+  expect(await search('secret-compaction-marker')).toEqual([]);
+  expect(await search('Conversation compacted')).toEqual([]);
+});
 
 const FILLER = 'The floor stays and the coat rack goes. '.repeat(20);
 
 test('a result shows each place its words come up, not only the first', async () => {
-  const search = await searchOver(
+  const { search } = await openChat(
     `We need paint for the hallway. ${FILLER}In the end the paint we took was Sage 14. ${FILLER}`,
   );
 
-  const found = await search('hallway paint');
+  const found = (await search('hallway paint'))[0]?.snippet;
 
   expect(found).toContain('We need paint for the hallway');
   expect(found).toContain('Sage 14');
-  expect(found.length).toBeLessThan(1000);
+  expect(found?.length).toBeLessThan(1000);
 });
 
 test('the rarest word decides what is shown when another is everywhere', async () => {
-  const search = await searchOver(`${FILLER}The boiler code is 4417. ${FILLER}`);
+  const { search } = await openChat(`${FILLER}The boiler code is 4417. ${FILLER}`);
 
-  expect(await search('the boiler')).toContain('4417');
+  expect((await search('the boiler'))[0]?.snippet).toContain('4417');
 });

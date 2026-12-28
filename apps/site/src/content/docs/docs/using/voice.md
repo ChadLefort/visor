@@ -49,7 +49,7 @@ With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) s
 
 ### Conversation and model behavior
 
-Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking. It's told to ask first before anything reaches a lock, a garage door or an alarm, but Visor doesn't block the call if the model gets that wrong.
+Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking. It's told to ask first before anything reaches a lock, a garage door or an alarm, but Visor doesn't block the call if the model gets that wrong, and [Antigravity](/docs/connect/models/#antigravity) models are never told.
 
 It also manages [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat) items like adding todos, completing tasks, or checking and scheduling events.
 

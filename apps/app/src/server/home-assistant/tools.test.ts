@@ -109,7 +109,9 @@ test('a service that failed is not called a second time', async () => {
 });
 
 test("a sandboxed chat can't reach the home", async () => {
-  await expect(call({ domain: 'light', service: 'turn_on' }, { sandboxed: true })).rejects.toThrow('sandboxed');
+  await expect(call({ domain: 'light', service: 'turn_on' }, { sandboxed: true })).rejects.toThrow(
+    'sandboxed',
+  );
 });
 
 test('a service the home refuses points at the ones it has', async () => {

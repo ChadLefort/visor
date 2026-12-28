@@ -286,6 +286,7 @@ describe('home assistant chats', () => {
       auth: `Bearer ${HOME.token}`,
     });
     expect(prompts[0]).toContain('replies may be read aloud');
+    expect(prompts[0]).toContain('ask first');
 
     expect(await voice(app, `Bearer ${key}`, { text: 'How warm is it?' })).toEqual({
       speech: 'It is 68 degrees inside. See the dashboard.',
