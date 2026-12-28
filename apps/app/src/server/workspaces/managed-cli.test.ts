@@ -145,6 +145,20 @@ test('phone surfaces the CLI error and rejects malformed phone and status replie
   await expect(malformed.status('/w')).rejects.toThrow(ManagedError);
 });
 
+test('a removal may save a VM’s history, so it gets longer than a stop', async () => {
+  const executable = await fakeCli('{"ok":true,"result":{"removed":true}}');
+
+  await writeFile(
+    executable,
+    (await Bun.file(executable).text()).replace('#!/bin/sh\n', '#!/bin/sh\nsleep 0.5\n'),
+  );
+
+  const cli = managedCli(executable, { stopTimeout: 50 });
+
+  await expect(cli.stop('/w')).rejects.toThrow("didn't finish");
+  expect(await cli.remove('/w')).toEqual({ removed: true });
+});
+
 test('normalizes a status without phone servers', async () => {
   const cli = managedCli(await fakeCli('{"ok":true,"result":{"running":false,"services":[]}}'));
 

@@ -110,6 +110,8 @@ printf '%s\\n' "$merged" > "$file"`;
 
 const variableOf = (setting: string) => `VISOR_LOGIN_${shortId(setting).toUpperCase()}`;
 
+const TOKEN = 'NODE_AUTH_TOKEN';
+
 export const giveRegistryLogins = async (
   folder: string,
   { token, lines }: RegistryLogins,
@@ -118,7 +120,7 @@ export const giveRegistryLogins = async (
   if (!lines.length) return [];
 
   const logins: VmLogin[] = [
-    ...(token ? [{ host: GITHUB_PACKAGES, variable: 'NODE_AUTH_TOKEN', value: token }] : []),
+    ...(token ? [{ host: GITHUB_PACKAGES, variable: TOKEN, value: token }] : []),
     ...lines.flatMap(({ host, setting, secret }) =>
       secret ? [{ host, variable: variableOf(setting), value: secret }] : [],
     ),
@@ -136,10 +138,12 @@ export const giveRegistryLogins = async (
     return [write(held ?? '')];
   });
 
-  const leftOut = lines.flatMap(({ host, setting }) => {
-    const why = refused.get(variableOf(setting));
+  const leftOut = logins.flatMap(({ host, variable }) => {
+    const why = refused.get(variable);
 
-    return why === undefined ? [] : [`The VM has no login for ${host}. ${why}`];
+    return why === undefined
+      ? []
+      : [`The VM has no ${variable === TOKEN ? TOKEN : 'login'} for ${host}. ${why}`];
   });
 
   if (!written.length) return leftOut;

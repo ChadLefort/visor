@@ -14,6 +14,33 @@ public enum VmNetwork: String, Sendable, CaseIterable, Codable {
 
 public enum VmAction: String, Sendable, CaseIterable {
   case start, stop, restart, rebuild, remove, fetch
+
+  public func pending(_ vm: Vm) -> String {
+    let words = VmWords.shared
+
+    return switch self {
+    case .start: "Starting…"
+    case .stop: "Stopping…"
+    case .restart: "Restarting…"
+    case .rebuild: vm.clone ? words.updateTools.pending : words.rebuild.pending
+    case .remove: words.delete.pending
+    case .fetch: "Fetching…"
+    }
+  }
+
+  public func failed(_ vm: Vm) -> String {
+    let words = VmWords.shared
+
+    return switch self {
+    case .start: "Couldn't start \(vm.label)"
+    case .stop: "Couldn't stop \(vm.label)"
+    case .restart: "Couldn't restart \(vm.label)"
+    case .rebuild:
+      (vm.clone ? words.updateTools.failed : words.rebuild.failed).replacing("{label}", with: vm.label)
+    case .remove: "Couldn't delete \(vm.label)"
+    case .fetch: "Couldn't fetch from \(vm.label)"
+    }
+  }
 }
 
 public struct Vm: Decodable, Sendable, Hashable, Identifiable {

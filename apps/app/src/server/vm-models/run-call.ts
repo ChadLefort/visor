@@ -10,17 +10,16 @@ import type {
   SimpleStreamOptions,
 } from '@earendil-works/pi-ai';
 import { getLogger } from '@logtape/logtape';
-import { GEMINI_IN_VMS, NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
+import { maskSecrets } from '@visor/shared/secret-text';
 
 import { supportsFast, withFastTier } from '~/server/models/fast-mode';
 
 import { PING, PING_MS } from './call';
 import type { ModelCall } from './call';
 import { historyFor, noUsage, replayRecordOf } from './history';
+import type { Offer } from './offers';
 
 const logger = getLogger(['visor', 'vm-models']);
-
-const NOT_SET_UP = 'This model isn’t set up in Visor on your computer. Pick another model.';
 
 const FAILED = 'Visor on your computer couldn’t run this model.';
 
@@ -35,10 +34,11 @@ const optionsFor = (
   model: Model<Api>,
   signal: AbortSignal,
 ): SimpleStreamOptions => {
-  const { sessionId, ...asked } = options;
+  const { sessionId, maxTokens, ...asked } = options;
 
   return {
     ...asked,
+    ...(maxTokens ? { maxTokens: Math.min(maxTokens, model.maxTokens || maxTokens) } : {}),
     ...(sessionId ? { sessionId: sessionFor(vm, sessionId) } : {}),
     ...(fast && supportsFast(model) ? { onPayload: withFastTier } : {}),
     signal,
@@ -54,11 +54,28 @@ const refusal = (errorMessage: string): ProxyAssistantMessageEvent => ({
 
 type Sent = ProxyAssistantMessageEvent | { type: 'done' | 'error'; message: AssistantMessage };
 
+const ADDRESSES = [
+  /\b[a-z][\w+.-]*:\/\/[^\s"'<>]+/gi,
+  /\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g,
+  /(?<=\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT) )\S+/g,
+];
+
+const withoutPrivate = (text: string) =>
+  ADDRESSES.reduce((left, address) => left.replace(address, '[address]'), maskSecrets(text));
+
 // oxlint-disable-next-line visor/comments -- pi-ai puts stack traces and addresses in an error's diagnostics
-const finished = ({ diagnostics, ...message }: AssistantMessage): AssistantMessage => {
+const finished = ({
+  diagnostics,
+  errorMessage,
+  ...message
+}: AssistantMessage): AssistantMessage => {
   const record = replayRecordOf(diagnostics);
 
-  return { ...message, ...(record.length ? { diagnostics: record } : {}) };
+  return {
+    ...message,
+    ...(errorMessage === undefined ? {} : { errorMessage: withoutPrivate(errorMessage) }),
+    ...(record.length ? { diagnostics: record } : {}),
+  };
 };
 
 const blockAt = ({ partial, contentIndex }: { partial: AssistantMessage; contentIndex: number }) =>
@@ -104,14 +121,17 @@ const sentAs = (event: AssistantMessageEvent): Sent | undefined => {
         usage: event.message.usage,
         message: finished(event.message),
       };
-    case 'error':
+    case 'error': {
+      const message = finished(event.error);
+
       return {
         type: 'error',
         reason: event.reason,
-        errorMessage: event.error.errorMessage,
-        usage: event.error.usage,
-        message: finished(event.error),
+        errorMessage: message.errorMessage,
+        usage: message.usage,
+        message,
       };
+    }
     default: {
       const { partial: _partial, ...rest } = event;
 
@@ -121,8 +141,8 @@ const sentAs = (event: AssistantMessageEvent): Sent | undefined => {
 };
 
 export type RunCall = {
-  models: () => Models;
-  offered: (model: ModelCall['call']['model']) => Promise<Model<Api> | undefined>;
+  models: Models;
+  offered: (model: ModelCall['call']['model']) => Promise<Offer>;
   counted: (model: Model<Api>, message: AssistantMessage) => Promise<void>;
   signal: AbortSignal;
   pingMs?: number;
@@ -142,17 +162,16 @@ export const runCall = (
   { models, offered, counted, signal, pingMs = PING_MS }: RunCall,
 ) => {
   const stop = new AbortController();
+  const { promise: ended, resolve: end } = Promise.withResolvers<void>();
 
   const run = async (send: (event: Sent) => void) => {
-    const model = await offered(asked.call.model);
+    const offer = await offered(asked.call.model);
 
-    if (!model) {
-      return send(
-        refusal(runsInVm(asked.call.model) ? NOT_SET_UP : `${NOT_IN_VM}. ${GEMINI_IN_VMS}`),
-      );
-    }
+    if ('refused' in offer) return send(refusal(offer.refused));
 
-    const events = models().streamSimple(
+    const { model } = offer;
+
+    const events = models.streamSimple(
       model,
       { messages: historyFor(asked.call.context, model) },
       optionsFor(vm, asked, model, AbortSignal.any([signal, stop.signal])),
@@ -168,7 +187,7 @@ export const runCall = (
     }
   };
 
-  return new ReadableStream<Uint8Array>({
+  const reply = new ReadableStream<Uint8Array>({
     start: (controller) => {
       const write = (text: string) => {
         if (!stop.signal.aborted) controller.enqueue(encoder.encode(text));
@@ -191,8 +210,12 @@ export const runCall = (
           clearInterval(pinging);
 
           if (!stop.signal.aborted) controller.close();
+
+          end();
         });
     },
     cancel: () => stop.abort(),
   });
+
+  return { reply, ended };
 };

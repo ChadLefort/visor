@@ -1,6 +1,8 @@
 import { RemovedSchema } from '@visor/shared/chats/chats';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import type { listVms } from '~/server/vms/vm-cli';
@@ -15,7 +17,7 @@ import type { MadeWorktree, MadeWorktrees } from './made-worktrees';
 import { hasPassword } from './passwords';
 import type { ReadUsage } from './shown-here';
 import type { VmChatStarts } from './start';
-import { statusIn, uncommitted } from './unsaved';
+import { refuseUnsaved } from './unsaved';
 import { requireCommitted } from './worktree';
 import type { retireVmWorktree } from './worktree';
 
@@ -32,39 +34,50 @@ type Options = {
   retireWorktree: typeof retireVmWorktree;
 };
 
-const unreachable = (vm: string, error: unknown) =>
+const deletedBy = ({ name, folder, clone, missing }: Vm) => {
+  if (!missing) return `devvm rm in ${folder}`;
+
+  return `devvm rm ${clone ? '--no-clone-check ' : ''}${name} in a terminal`;
+};
+
+const staying = (why: string, command: string, cause?: unknown) =>
   new RequestError(
     'unavailable',
-    `${error instanceof RequestError ? error.message : 'Visor couldn’t reach this chat’s VM.'} The chat stays, because its VM can hold work that isn’t saved anywhere else. Try again once the VM works, or run devvm rm in ${vm} to delete it, then remove the chat.`,
-    { cause: error },
+    `${why} The chat stays, because its VM can hold work that isn’t saved anywhere else. Try again once the VM works, or run ${command} to delete it, then remove the chat.`,
+    { cause },
   );
 
 const reach = async (
   { profile, vms, guests }: Pick<Options, 'profile' | 'vms' | 'guests'>,
   vm: string,
 ) => {
+  let found: Vm | undefined;
+
   try {
-    const found = (await vms()).find(({ folder }) => folder === vm);
+    found = (await vms()).find(({ folder }) => folder === vm);
 
     if (!found) return { locked: false };
 
     if (!(await hasPassword(profile, found))) return { locked: true };
 
-    return { locked: false, guest: await guests.to(vm, { wakes: true }) };
+    return { found, locked: false, guest: await guests.to(vm, { wakes: true }) };
   } catch (error) {
-    throw unreachable(vm, error);
+    throw staying(
+      error instanceof RequestError ? error.message : 'Visor couldn’t reach this chat’s VM.',
+      found ? deletedBy(found) : `devvm rm in ${vm}`,
+      error,
+    );
   }
 };
 
-const refuseUnsaved = async (guest: Guest, { path }: MadeWorktree) => {
-  const { changed } = await statusIn(guest, path);
+const refuseLoss = (guest: Guest, vm: Vm, chats: readonly Ticket[]) => {
+  const { folder, missing } = vm;
 
-  if (!changed) return;
+  if (missing) {
+    throw staying(`${folder} isn’t there, so its VM’s commits can’t come back.`, deletedBy(vm));
+  }
 
-  throw new RequestError(
-    'invalid-request',
-    `Removing this chat deletes its VM, where ${uncommitted(changed)}`,
-  );
+  return refuseUnsaved(guest, { folder, chats, leavesCopy: false });
 };
 
 export const createVmChatRemoval = ({
@@ -116,14 +129,14 @@ export const createVmChatRemoval = ({
       return Response.json({ ok: true, stayed: [] });
     }
 
-    const { guest, locked } = await reach({ profile, vms, guests }, vm);
+    const { found, guest, locked } = await reach({ profile, vms, guests }, vm);
 
     if (guest) await forgetRemoved(guest, list, await list.chatsIn(vm));
 
     const retiring = !locked && worktree && (await isLast(vm, key)) ? worktree : undefined;
     const keepsWorktree = (await usedHere()).some((path) => vmHolds(vm, path));
 
-    if (retiring && guest) await refuseUnsaved(guest, retiring);
+    if (retiring && found) await refuseLoss(guest, found, await list.chatsIn(vm));
 
     if (retiring && !keepsWorktree) await requireCommitted(vm);
 

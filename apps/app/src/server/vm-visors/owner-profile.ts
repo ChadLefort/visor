@@ -3,7 +3,6 @@ import type { AgentSettings } from '@visor/shared/models/model-options';
 import { parseModelReferenceParts } from '@visor/shared/models/model-preferences';
 import type { PortRange } from '@visor/shared/network';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { runsInVm } from '@visor/shared/vms/vm-models';
 
 import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import type { MemoryGiving } from '~/server/memory/giving';
@@ -30,7 +29,9 @@ type Request = Guest['request'];
 
 export type OwnerSources = {
   models: {
-    given: () => Promise<GivenModels>;
+    given: () => Promise<GivenModels | undefined>;
+    refused: (model: { provider: string }) => string | undefined;
+    requireRunnable: (model: AgentSettings | undefined) => void;
     usual: () => Promise<AgentSettings | undefined>;
     watch: (changed: () => void) => () => void;
   };
@@ -60,21 +61,30 @@ const createTurns = () => {
 };
 
 // oxlint-disable-next-line visor/comments -- a default can come from Pi's own settings, which a VM doesn't have
-/** The owner's settings with the model that a chat here starts on, unless a VM can't run that one. */
-const settingsInVm = (
-  settings: SettingsValues,
-  usual: AgentSettings | undefined,
-): SettingsValues => {
-  const { provider, modelId, thinkingLevel } = usual && runsInVm(usual) ? usual : {};
-  const commits = parseModelReferenceParts(settings.gitCommitModel);
+/**
+ * The owner's settings with the model that a chat here starts on, unless a VM can't run that one.
+ * While this computer can't tell which one that is, the VM keeps its own.
+ */
+const settingsInVm = async ({ models, settings }: Pick<OwnerSources, 'models' | 'settings'>) => {
+  const known = await models.usual().then(
+    (usual) => ({ usual: usual && !models.refused(usual) ? usual : undefined }),
+    () => undefined,
+  );
 
-  return {
-    ...settings,
-    provider,
-    model: modelId,
-    thinkingLevel,
-    ...(commits && !runsInVm(commits) ? { gitCommitModel: undefined } : {}),
-  };
+  const owners = (await settings.read()).settings;
+  const commits = parseModelReferenceParts(owners.gitCommitModel);
+
+  return ({ provider, model, thinkingLevel }: SettingsValues): SettingsValues => ({
+    ...owners,
+    ...(known
+      ? {
+          provider: known.usual?.provider,
+          model: known.usual?.modelId,
+          thinkingLevel: known.usual?.thinkingLevel,
+        }
+      : { provider, model, thinkingLevel }),
+    ...(commits && models.refused(commits) ? { gitCommitModel: undefined } : {}),
+  });
 };
 
 export const createOwnerProfile = (options: Options) => {
@@ -87,13 +97,15 @@ export const createOwnerProfile = (options: Options) => {
 
   const giveOwnersSettings = (vm: string, request: Request, ports?: PortRange) =>
     inTurn(vm, async () => {
-      const usual = await models.usual().catch(() => undefined);
-
-      await giveSettings(request, settingsInVm((await settings.read()).settings, usual), ports);
+      await giveSettings(request, await settingsInVm(options), ports);
     });
 
   const giveModels = (vm: string, request: Request) =>
-    inTurn(vm, async () => giveChanged(request, GUEST_MODELS_PATH, await models.given()));
+    inTurn(vm, async () => {
+      const given = await models.given();
+
+      if (given) await giveChanged(request, GUEST_MODELS_PATH, given);
+    });
 
   const giveModelsAndDefault = async (vm: string, request: Request) => {
     await giveModels(vm, request);
@@ -144,7 +156,7 @@ export const createOwnerProfile = (options: Options) => {
     },
     follow: (vm: string, request: Request) => {
       connected.set(vm, request);
-      passOn(vm, request, giveOwnersSettings);
+      passOn(vm, request, giveModelsAndDefault);
       passOn(vm, request, giveMemory);
       passOn(vm, request, givePlaces);
 

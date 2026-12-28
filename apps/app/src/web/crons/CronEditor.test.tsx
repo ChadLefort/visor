@@ -303,6 +303,18 @@ it('says so when a cron’s model can’t run in the VM it was moved to', async 
   expect(await screen.findByText(/Antigravity isn’t available in VMs yet/)).toBeTruthy();
 });
 
+it.each(['openai-codex', 'claude-code', 'google'])(
+  'a cron on a model from %s keeps it in a VM',
+  async (provider) => {
+    const model = { provider, modelId: 'fixture', thinkingLevel: 'high' as const };
+    const { user, field } = await openVmField({ cron: { ...cronFixture, runs: [], model } });
+
+    await user.click(await field());
+    expect((await field()).checked).toBe(true);
+    expect(screen.queryByText(/available in VMs yet/)).toBeNull();
+  },
+);
+
 it.each([
   [['vm-copies'], 'Install devvm'],
   [[], 'Update your Visor CLI'],

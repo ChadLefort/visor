@@ -243,7 +243,7 @@ const createConnections = ({
         await followVm(vm, guest, list, {
           memory: (data) => options.owner.heardMemory(vm, guest.request, data),
           asks: () => passed.heardAsks(vm, guest),
-          modelCalls: () => modelCalls.hear(vm, guest),
+          modelCalls: () => modelCalls.hear(vm, guest, gone.signal),
         });
       } finally {
         gone.abort();
@@ -259,12 +259,10 @@ const createConnections = ({
     guests,
     connect,
     watchVms: watching.start,
-    disconnect: () => {
+    disconnect: async () => {
       watching.close();
       options.owner.close();
-      modelCalls.close();
-
-      return guests.close();
+      await Promise.all([modelCalls.close(), guests.close()]);
     },
   };
 };
@@ -317,6 +315,22 @@ const answerModelCalls = (options: Options['modelCalls'], list: Pick<VmChatList,
       await options.count(chat?.vm === vm ? chat : { vm }, used);
     },
   });
+
+const refusingModels = (
+  requireRunnable: OwnerSources['models']['requireRunnable'],
+  options: Parameters<typeof createVmChatStarts>[0],
+): VmChatStarts => {
+  const starts = createVmChatStarts(options);
+
+  return {
+    ...starts,
+    start: async (input, context) => {
+      requireRunnable(input.agent);
+
+      return starts.start(input, context);
+    },
+  };
+};
 
 const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Outside) => {
   const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
@@ -391,7 +405,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     },
   });
 
-  const starts = createVmChatStarts({
+  const starts = refusingModels(options.owner.models.requireRunnable, {
     profile,
     guests: connections.guests,
     list,

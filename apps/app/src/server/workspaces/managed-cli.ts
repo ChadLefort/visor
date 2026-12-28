@@ -7,7 +7,7 @@ import type {
 import { isMissing } from '@visor/shared/fs-errors';
 import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
-import { VmSetupLineSchema } from '@visor/shared/vms/vm-protocol';
+import { VM_ACTION_LIMITS_MS, VmSetupLineSchema } from '@visor/shared/vms/vm-protocol';
 import type { VmSetupStep } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
@@ -16,7 +16,6 @@ import { cliExecutable } from '~/server/cli/executable';
 import { readReply } from '~/server/cli/reply';
 import { BACKEND_ONLY_ENVIRONMENT } from '~/server/processes/environment';
 import { lastWords } from '~/server/vms/last-words';
-import { VM_BUILD_TIMEOUT_MS } from '~/server/vms/vm-cli';
 
 export type ManagedCli = {
   services: (sourceRepo: string, signal?: AbortSignal) => Promise<ManagedResult<'services'>>;
@@ -155,14 +154,15 @@ export const managedCli = (
       'prepare',
       input,
       signal,
-      input.mode === 'vm' ? VM_BUILD_TIMEOUT_MS + TIMEOUT_MS : TIMEOUT_MS,
+      input.mode === 'vm' ? VM_ACTION_LIMITS_MS.rebuild + TIMEOUT_MS : TIMEOUT_MS,
       onStep,
     ),
   start: (input, signal) => call(executable, 'start', input, signal),
   phone: (workspace, service, signal) => call(executable, 'phone', { workspace, service }, signal),
   status: (workspace, signal) => call(executable, 'status', { workspace }, signal, stopTimeout),
   stop: (workspace, signal) => call(executable, 'stop', { workspace }, signal, stopTimeout),
-  remove: (workspace, signal) => call(executable, 'remove', { workspace }, signal, stopTimeout),
+  remove: (workspace, signal) =>
+    call(executable, 'remove', { workspace }, signal, VM_ACTION_LIMITS_MS.remove),
 });
 
 export const publishVm = (workspace: string, portRange: PortRange) =>

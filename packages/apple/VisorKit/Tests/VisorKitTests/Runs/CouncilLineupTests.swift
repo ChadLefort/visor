@@ -85,7 +85,21 @@ private func aCouncilNeedsARequest(_ item: LineupCases.Request) throws {
   let noted = try proposal(lineup: lineup, more: #","notes":\#(notes)"#)
 
   #expect(noted.notes?.map(\.slot) == [nil, "w1"])
-  #expect(try proposal(lineup: lineup).notes == nil)
+  #expect(noted.noteLines == ["Reviewer left out", "Worker 1: Gemini in its place"])
+  #expect(try proposal(lineup: lineup).noteLines.isEmpty)
+}
+
+@Test func aReportSaysWhatAVmChangedOnlyWhereItsTextDoesNot() throws {
+  let run = { (reviews: String) in
+    try JSONDecoder().decode(
+      CouncilRun.self,
+      from: Data(
+        #"{"id":"r","council":"c","mode":"review","phase":"done","members":[],"reviews":\#(reviews),"notes":["Left out."]}"#
+          .utf8))
+  }
+
+  #expect(try run(#"[{"number":1,"text":"Fine."}]"#).reportNotes == ["Left out."])
+  #expect(try run("[]").reportNotes.isEmpty)
 }
 
 @Test func aSavedCouncilReadsBackOverWhatWasTyped() throws {

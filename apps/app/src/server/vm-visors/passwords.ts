@@ -40,7 +40,8 @@ export const forgetGonePasswords = async (profile: string, vms: typeof listVms) 
     throw error;
   });
 
-  const kept = new Set((await vms()).map(({ name }) => basename(vmPasswordPath(profile, name))));
+  const known = await vms(undefined, { whole: true });
+  const kept = new Set(known.map(({ name }) => basename(vmPasswordPath(profile, name))));
 
   for (const file of files) {
     const path = vmPasswordPath(profile, basename(file, '.password'));

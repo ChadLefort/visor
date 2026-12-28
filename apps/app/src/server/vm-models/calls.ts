@@ -144,7 +144,7 @@ const createWaiting = ({ waitMs, pingMs }: { waitMs: number; pingMs: number }) =
       call.answering = true;
 
       try {
-        for await (const line of linesOf(body ?? new ReadableStream(), call.gone)) {
+        for await (const line of body ? linesOf(body, call.gone) : []) {
           const message = finalMessageIn(line);
 
           if (message) call.keep(message);

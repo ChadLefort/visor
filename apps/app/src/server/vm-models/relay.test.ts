@@ -1,9 +1,9 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { isRetryableAssistantError } from '@earendil-works/pi-ai';
+import { InMemoryCredentialStore, isRetryableAssistantError } from '@earendil-works/pi-ai';
 import type { Api, AssistantMessageEvent, Model, SimpleStreamOptions } from '@earendil-works/pi-ai';
 import { googleGenerativeAIApi } from '@earendil-works/pi-ai/api/google-generative-ai.lazy';
-import { createProvider } from '@earendil-works/pi-ai/models';
+import { createModels, createProvider } from '@earendil-works/pi-ai/models';
 import {
   fauxAssistantMessage,
   fauxProvider,
@@ -16,6 +16,9 @@ import { googleProvider } from '@earendil-works/pi-ai/providers/google';
 import { GEMINI_IN_VMS, NOT_IN_VM } from '@visor/shared/vms/vm-models';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { GUEST_MODEL_CALLS_PATH } from '~/server/vm-visors/guest-route';
+
+import { CALL_BYTES } from './call';
 import { closeRelays, openRelay, VM } from './relay.fixture';
 
 afterEach(closeRelays);
@@ -51,12 +54,18 @@ const open = async (
   );
 
   const antigravity = fauxProvider({ provider: 'antigravity', models: [{ id: 'gemini' }] });
-  const opened = await openRelay([faux.provider, antigravity.provider], relay);
+  const packaged = fauxProvider({ provider: 'packaged', models: [{ id: 'agent' }] });
+
+  const opened = await openRelay([faux.provider, antigravity.provider, packaged.provider], {
+    packaged: ['packaged'],
+    ...relay,
+  });
+
   const model = opened.inVm.getModel(provider, id);
 
   if (!model) throw new Error('The VM wasn’t given the model.');
 
-  return { ...opened, model, seen, faux, antigravity };
+  return { ...opened, model, seen, faux, antigravity, packaged };
 };
 
 const textOf = ({ content }: { content: readonly { type: string }[] }) =>
@@ -175,8 +184,8 @@ it('ends a call that’s cut halfway as a dropped connection, and stops the mode
   await eventually(() => seen[0]?.options?.signal?.aborted);
 });
 
-it('refuses a model the computer doesn’t offer, and says why for Antigravity', async () => {
-  const { connect, inVm, model, faux, antigravity } = await open();
+it('refuses a model the computer doesn’t offer, and says why', async () => {
+  const { connect, inVm, model, faux, antigravity, packaged } = await open();
 
   connect();
 
@@ -186,12 +195,19 @@ it('refuses a model the computer doesn’t offer, and says why for Antigravity',
 
   const provider = inVm.getProvider('anthropic');
 
-  const refused = await provider
-    ?.streamSimple({ ...model, provider: 'antigravity', id: 'gemini' }, asking('Go') as never)
-    .result();
+  const ask = async (named: string, id: string) =>
+    (
+      await provider
+        ?.streamSimple({ ...model, provider: named, id }, asking('Go') as never)
+        .result()
+    )?.errorMessage;
 
-  expect(refused?.errorMessage).toBe(`${NOT_IN_VM}. ${GEMINI_IN_VMS}`);
-  expect(faux.state.callCount + antigravity.state.callCount).toBe(0);
+  expect(await ask('antigravity', 'gemini')).toBe(`${NOT_IN_VM}. ${GEMINI_IN_VMS}`);
+  expect(await ask('packaged', 'agent')).toContain('don’t get models from a Pi package');
+  expect(await ask('', 'gemini')).toContain('isn’t set up in Visor on your computer');
+  expect(await ask('', 'agent')).toContain('isn’t set up in Visor on your computer');
+  expect(inVm.getProvider('packaged')).toBeUndefined();
+  expect(faux.state.callCount + antigravity.state.callCount + packaged.state.callCount).toBe(0);
 });
 
 it('takes nothing from the VM’s model, and only plain options in a session of that VM', async () => {
@@ -204,6 +220,7 @@ it('takes nothing from the VM’s model, and only plain options in a session of 
     asking('Go'),
     {
       sessionId: 'someone-elses-chat',
+      maxTokens: 10 ** 9,
       temperature: 0.5,
       reasoning: 'low',
       headers: { authorization: 'Bearer mine' },
@@ -220,6 +237,7 @@ it('takes nothing from the VM’s model, and only plain options in a session of 
   expect(ran?.headers).toBeUndefined();
   expect(ran?.maxTokens).not.toBe(9);
   expect(plain).toEqual({
+    maxTokens: ran?.maxTokens,
     temperature: 0.5,
     reasoning: 'low',
     sessionId: expect.stringMatching(/^vm-[\da-f]{12}-someone-elses-chat$/),
@@ -341,4 +359,156 @@ it('lets nobody else in the VM use its listener', async () => {
   }
 
   expect(calls.waiting()).toEqual([]);
+});
+
+const cutOff = () =>
+  new Response(
+    new ReadableStream({
+      start: (controller) => controller.enqueue(new TextEncoder().encode('{"ca')),
+      pull: () => Promise.reject(new TypeError('The connection was reset.')),
+    }),
+  );
+
+it.each([
+  ['list of waiting calls', (path: string) => path === GUEST_MODEL_CALLS_PATH],
+  ['call itself', (path: string) => path.startsWith(`${GUEST_MODEL_CALLS_PATH}/`)],
+])('tries again when the %s is cut off while connected', async (_, cuts) => {
+  let left = 1;
+
+  const { connect, inVm, model } = await open(undefined, {
+    gate: async (path, send, init) =>
+      !init?.method && cuts(path) && left-- > 0 ? cutOff() : send(),
+  });
+
+  connect();
+  expect(textOf(await inVm.completeSimple(model, asking('Go')))).toBe('Answer to "Go"');
+});
+
+it('reads one list and one call of a VM at a time, however many wait', async () => {
+  const now = new Map<string, number>();
+  const most = new Map<string, number>();
+
+  const { connect, inVm, model } = await open(undefined, {
+    gate: async (path, send, init) => {
+      if (init?.method) return send();
+
+      const kind = path === GUEST_MODEL_CALLS_PATH ? 'list' : 'call';
+
+      now.set(kind, (now.get(kind) ?? 0) + 1);
+      most.set(kind, Math.max(most.get(kind) ?? 0, now.get(kind) ?? 0));
+
+      const response = await send();
+
+      now.set(kind, (now.get(kind) ?? 0) - 1);
+
+      return response;
+    },
+  });
+
+  connect();
+  await Promise.all(
+    Array.from({ length: 20 }, (_, index) => inVm.completeSimple(model, asking(`${index}`))),
+  );
+  expect(Object.fromEntries(most)).toEqual({ list: 1, call: 1 });
+});
+
+it('stops reading a call that’s bigger than a VM may send', async () => {
+  const chunk = new Uint8Array(1024 * 1024);
+  let pulled = 0;
+
+  const { connect, inVm, model } = await open(undefined, {
+    gate: (path, send, init) =>
+      init?.method || path === GUEST_MODEL_CALLS_PATH
+        ? send()
+        : Promise.resolve(
+            new Response(
+              new ReadableStream({
+                pull: (controller) => {
+                  pulled += chunk.byteLength;
+                  controller.enqueue(chunk);
+                },
+              }),
+            ),
+          ),
+  });
+
+  connect();
+
+  const { errorMessage } = await inVm.completeSimple(model, asking('Go'));
+
+  expect(errorMessage).toContain('couldn’t read this request');
+  expect(pulled).toBeLessThan(CALL_BYTES + 5 * chunk.byteLength);
+});
+
+it('waits for the count of an answer in progress when Visor closes', async () => {
+  const counted: string[] = [];
+  const counting = Promise.withResolvers<void>();
+  const saved = Promise.withResolvers<void>();
+
+  const { answers, connect, inVm, model } = await open(() => fauxAssistantMessage(LONG), {
+    pace: 200,
+    count: async ({ message }) => {
+      counting.resolve();
+      await saved.promise;
+      counted.push(message.stopReason);
+    },
+  });
+
+  connect();
+
+  const stream = inVm.streamSimple(model, asking('Write'));
+
+  for await (const { type } of stream) if (type === 'text_delta') break;
+
+  const closed = answers.close().then(() => [...counted]);
+
+  await counting.promise;
+  saved.resolve();
+  expect(await closed).toEqual(['aborted']);
+});
+
+it('tells the VM why a model failed, without a login or an address', async () => {
+  const { connect, inVm, model } = await open(() =>
+    fauxAssistantMessage('', {
+      stopReason: 'error',
+      errorMessage:
+        '429 overloaded at https://me.example.com/v1?key=1 (10.0.0.7:443), getaddrinfo ENOTFOUND me.example.com, api_key=owners-own',
+    }),
+  );
+
+  connect();
+
+  const { errorMessage } = await inVm.completeSimple(model, asking('Go'));
+
+  expect(errorMessage).toStartWith('429 overloaded at [address]');
+  expect(errorMessage).not.toMatch(/example|10\.0|owners-own/);
+});
+
+it('ends a call that’s answered with nothing', async () => {
+  const { calls, inVm, model } = await open();
+  const reply = inVm.completeSimple(model, asking('Go'));
+
+  await eventually(() => calls.waiting().length);
+  await calls.answer(calls.waiting()[0] ?? '', null);
+  expect(isRetryableAssistantError(await reply)).toBe(true);
+});
+
+it('uses this computer’s models although the VM has a login of its own for them', async () => {
+  const { connect, given, model } = await open();
+  const credentials = new InMemoryCredentialStore();
+
+  await credentials.modify('anthropic', async () => ({
+    type: 'oauth',
+    access: 'mine',
+    refresh: 'mine',
+    expires: 1,
+  }));
+
+  const inVm = createModels({ credentials });
+
+  for (const provider of await given.providers()) inVm.setProvider(provider);
+
+  connect();
+  expect(await inVm.getAvailable('anthropic')).toHaveLength(1);
+  expect(textOf(await inVm.completeSimple(model, asking('Go')))).toBe('Answer to "Go"');
 });

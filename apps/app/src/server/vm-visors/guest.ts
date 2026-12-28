@@ -36,11 +36,13 @@ const SETTLE_TRIES = 40;
 // oxlint-disable-next-line visor/comments -- worktrees inside a clone would show as its own changes
 /** Keeps the worktrees inside a clone out of its Git status and commits. */
 const leaveOutWorktrees = (folder: string) => `
-exclude="$(git -C ${singleQuote(folder)} rev-parse --path-format=absolute --git-path info/exclude)"
-if ! grep -qsxF '${COPY_WORKTREES}/' "$exclude"; then
+leave_out() {
+  exclude="$(git -C ${singleQuote(folder)} rev-parse --path-format=absolute --git-path info/exclude)" || return
+  grep -qsxF '${COPY_WORKTREES}/' "$exclude" && return
   mkdir -p "$(dirname "$exclude")"
   printf '\\n%s\\n' '${COPY_WORKTREES}/' >> "$exclude"
-fi`;
+}
+leave_out || true`;
 
 const startIn = ({ folder, clone }: Pick<Vm, 'folder' | 'clone'>) => `set -e
 ${clone ? leaveOutWorktrees(folder) : ''}
@@ -133,12 +135,18 @@ const requireVmCopies = async (capabilities: CliCapabilitiesReader) => {
   );
 };
 
+const forgetGone = (profile: string, signal: AbortSignal) =>
+  forgetGonePasswords(profile, (_, options) => listVms(signal, options)).catch((error: unknown) => {
+    signal.throwIfAborted();
+    logger.warning('Couldn’t forget the passwords of VMs that are gone: {error}', { error });
+  });
+
 const make = async (folder: string, { profile, capabilities, onStep, signal }: OpenOptions) => {
   await requireVmCopies(capabilities);
 
   if (folder === cronsVmPath(profile)) {
     onStep('making');
-    await forgetGonePasswords(profile, () => listVms(signal));
+    await forgetGone(profile, signal);
 
     return createVm({ folder, clone: false }, signal);
   }
@@ -146,7 +154,7 @@ const make = async (folder: string, { profile, capabilities, onStep, signal }: O
   const [common, branch] = await Promise.all([
     gitIn(folder, ['--path-format=absolute', '--git-common-dir']),
     gitIn(folder, ['--abbrev-ref', 'HEAD']),
-    forgetGonePasswords(profile, () => listVms(signal)),
+    forgetGone(profile, signal),
   ]);
 
   onStep('making');
@@ -299,7 +307,7 @@ const giveOwnersThings = async (
   run: ReturnType<typeof runUntil>,
   vm: Vm,
   { owner, onStep, signal }: OpenOptions,
-  known: boolean,
+  logins: boolean,
 ) => {
   const withheld = (what: string) => (error: unknown) => {
     signal.throwIfAborted();
@@ -315,7 +323,7 @@ const giveOwnersThings = async (
       .skills()
       .then((skills) => installSkills(run, vm, skills, onStep))
       .catch(withheld('skills')),
-    known && giveVmLogins(vm.folder, signal).catch(withheld('registry logins')),
+    logins && giveVmLogins(vm.folder, signal).catch(withheld('registry logins')),
   ]);
 };
 
@@ -350,7 +358,7 @@ const setUp = async (folder: string, options: OpenOptions) => {
 
   const up = vm.running && (await answers(run, vm));
 
-  if (!up) await actOnVm('start', folder, signal);
+  if (!up) await actOnVm('start', folder, { signal });
 
   const password = await passwordOf(vm, profile);
 
@@ -359,7 +367,7 @@ const setUp = async (folder: string, options: OpenOptions) => {
   await installVisor(run, vm, await untilStopped(copy, signal), onStep);
   await installOwnCli(run, vm, onStep);
 
-  await giveOwnersThings(run, vm, options, Boolean(whole));
+  await giveOwnersThings(run, vm, options, Boolean(whole) && !up);
   onStep('starting');
   await run(vm, startIn(vm), new Blob([password]));
 

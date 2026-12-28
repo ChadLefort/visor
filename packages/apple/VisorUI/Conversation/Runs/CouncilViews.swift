@@ -202,8 +202,26 @@ struct CouncilReportView: View {
         MarkdownText(text: text)
       #endif
 
+      if let notes = run?.reportNotes, !notes.isEmpty { CouncilNotes(notes: notes) }
+
       if let run, run.makesChanges { CouncilOutcome(run: run, branch: model.ticket?.branch ?? "this branch") }
     }
+  }
+}
+
+private struct CouncilNotes: View {
+  let notes: [String]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text(VmWords.shared.council)
+
+      ForEach(Array(notes.enumerated()), id: \.offset) { _, note in Text(note) }
+    }
+    .font(ChatFont.footnote)
+    .foregroundStyle(Palette.muted)
+    .fixedSize(horizontal: false, vertical: true)
+    .textSelection(.enabled)
   }
 }
 

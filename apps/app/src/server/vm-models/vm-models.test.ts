@@ -2,9 +2,14 @@ import { afterEach, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import type { SimpleStreamOptions } from '@earendil-works/pi-ai';
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import {
+  fauxAssistantMessage,
+  fauxProvider,
+  fauxToolCall,
+} from '@earendil-works/pi-ai/providers/faux';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import {
   asOwner,
   closePeers,
@@ -16,11 +21,11 @@ import {
   TOWER,
 } from '~/server/orchestration/peer-runs.fixture';
 import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
-import { seedProjects } from '~/server/runtime/application.fixture';
+import { createFixtureModels, seedProjects } from '~/server/runtime/application.fixture';
 import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';
 import { chatIn } from '~/server/vm-outside/outside-vms.fixture';
 import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
-import { GUEST_MODEL_CALLS_PATH } from '~/server/vm-visors/guest-route';
+import { GUEST_MODEL_CALLS_PATH, GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
 
 const checkouts = holdCheckouts();
 
@@ -28,7 +33,7 @@ afterEach(closePeers);
 
 type Asked = { text: string; session: string | undefined; signal: AbortSignal | undefined };
 
-const world = async () => {
+const world = async (modelOptions?: ApplicationModelsOptions) => {
   const { tower: home } = await checkouts();
   const asked: Asked[] = [];
   const held: { for?: string; until?: Promise<unknown> } = {};
@@ -63,6 +68,7 @@ const world = async () => {
     linked: false,
     vmVisors: vm.outside,
     keptUsage,
+    ...(modelOptions ? { modelOptions } : {}),
   });
 
   peers.set(TOWER, serve);
@@ -159,6 +165,67 @@ test('a call made while the host is away waits and carries on when it’s back',
     timeout: 20_000,
   });
   expect(inVm).toEqual([]);
+}, 60_000);
+
+test('a chat at work in a VM that was never given models waits for them after an update', async () => {
+  const { vm, tower, asked, inVm, held, heard } = await world();
+  const chat = await chatIn(tower, TOWER, vm);
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  Object.assign(held, { for: 'Carry on', until: promise });
+  await chat.say('Carry on', 'owner-word-1');
+  await heard('Carry on');
+  delete held.for;
+  await vm.restart();
+  resolve();
+  await eventually(() => asked.filter(({ text }) => text.includes('Carry on')).length > 1, {
+    timeout: 30_000,
+  });
+  expect(await chat.texts()).toContain('Host heard Carry on');
+  expect(inVm).toEqual([]);
+}, 60_000);
+
+test('a provider the owner signs in to reaches a VM that’s running', async () => {
+  const { options } = createFixtureModels();
+  const { provider: openai } = fauxProvider({ provider: 'openai', models: [{ id: 'gpt-6-sol' }] });
+
+  const signedIn = async () => {
+    const saved = Bun.file(join(process.env.PI_CODING_AGENT_DIR ?? '', 'auth.json'));
+
+    return (await saved.exists()) && 'openai' in ((await saved.json()) as object);
+  };
+
+  const createRuntime: NonNullable<typeof options.createRuntime> = async (given) => {
+    const models = await options.createRuntime?.(given);
+
+    if (!models) throw new Error('Missing fixture runtime');
+
+    models.registerNativeProvider({
+      ...openai,
+      auth: {
+        apiKey: {
+          name: 'Key',
+          resolve: async () => ((await signedIn()) ? { auth: { apiKey: 'key' } } : undefined),
+        },
+      },
+    });
+
+    return models;
+  };
+
+  const { vm, tower } = await world({ ...options, createRuntime });
+
+  await chatIn(tower, TOWER, vm);
+
+  const given = () => vm.sent.filter(({ path }) => path === GUEST_MODELS_PATH).at(-1)?.text;
+
+  expect(given()).not.toContain('gpt-6-sol');
+  await tower.setup.models.start('openai', 'api_key');
+  await eventually(async () => (await tower.setup.models.status()).login?.prompt);
+  tower.setup.models.answer('sk-owner');
+  await eventually(() => given()?.includes('gpt-6-sol'));
+  expect(given()).not.toContain('sk-owner');
+  await tower.setup.models.signOut('openai');
 }, 60_000);
 
 test('a call that’s cut halfway is tried again, on the host, when it’s back', async () => {

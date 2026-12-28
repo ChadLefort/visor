@@ -5,26 +5,19 @@ public struct VmRebuild: Sendable, Equatable {
   }
 
   public let action: String
-  public let pending: String
-  public let failed: String
   public let question: Question?
 
   public init(of vm: Vm) {
+    let words = VmWords.shared
+
     if vm.clone {
-      action = "Update tools"
-      pending = "Updating tools…"
-      failed = "Couldn't update the tools in \(vm.label)"
+      action = words.updateTools.action
       question = nil
     } else {
-      action = "Rebuild"
-      pending = "Rebuilding…"
-      failed = "Couldn't rebuild \(vm.label)"
+      action = words.rebuild.action
       question = Question(
-        title: "Rebuild \(vm.label)?",
-        lines: [
-          "If the VM's image has changed, this deletes Docker's images, containers and volumes in it, and programs installed outside its home folder.",
-          "The project's files and the VM's home folder stay.",
-        ])
+        title: words.rebuild.title.replacing("{label}", with: vm.label),
+        lines: [words.rebuild.goes, words.rebuild.stays])
     }
   }
 }

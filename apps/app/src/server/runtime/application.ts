@@ -223,8 +223,12 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
-import { refuseClassifiers } from '~/server/vm-models/classify';
-import { modelsToGive, offeredModel } from '~/server/vm-models/offers';
+import {
+  modelsToGive,
+  offeredModel,
+  refusedForVm,
+  requireModelForVm,
+} from '~/server/vm-models/offers';
 import { createModelsInVm } from '~/server/vm-models/runtime';
 import type { ModelsInVm } from '~/server/vm-models/runtime';
 import { createAllowedPlaces } from '~/server/vm-outside/places';
@@ -830,7 +834,7 @@ const setUpProfile: ProfileSetup = async (tx, root) => {
 };
 
 const openRuntime = async (
-  { options, readSettings, modelState, late, modelsInVm }: OpenedWith,
+  { options, readSettings, modelState, late }: OpenedWith,
   services: PreparedServices,
 ) => {
   const { config } = options;
@@ -839,7 +843,7 @@ const openRuntime = async (
   const { harness, root } = await timeStartupAsync('Pi Durable', async () =>
     openHarness(
       await openStorage(config, options.storage),
-      modelsInVm ? refuseClassifiers(models) : models,
+      models,
       services.tools.registry,
       {
         cacheRetention: services.promptCache.retention,
@@ -1459,9 +1463,7 @@ const forHostOf = (
     reportFor: core.linkedChats.reportFor,
     carryOn: core.carryOnLinked,
     runs: cronRunChats,
-    keepModels: async (given) => {
-      if (await modelsInVm.keep(given)) await core.modelState.reload();
-    },
+    keepModels: (given) => modelsInVm.keep(given, core.modelState.reload),
     modelCalls: modelsInVm.calls,
     keepSubagents: (given) => keepGivenDefinitions(profilePaths(config.database).agents, given),
     keepCouncils: (given) => keepGivenDefinitions(profilePaths(config.database).councils, given),
@@ -1492,7 +1494,7 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     profile: profilePaths(core.options.config.database).root,
     usage: usage.read,
     modelCalls: {
-      models: () => guardStalls(core.modelState.runtimeModels),
+      models: guardStalls(core.modelState.runtimeModels),
       offered: (model) => offeredModel(core.modelState, model),
       count: core.usageHistory.countInVm,
     },
@@ -1501,6 +1503,8 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     owner: {
       models: {
         given: () => modelsToGive(core.modelState),
+        refused: (model) => refusedForVm(core.modelState, model),
+        requireRunnable: (model) => requireModelForVm(core.modelState, model),
         usual: () => core.modelState.initialAgentSettings(),
         watch: core.modelState.watch,
       },
@@ -1952,6 +1956,7 @@ const ownerSetupActions = (
         });
 
         void agentServers[provider]?.();
+        void core.modelState.reload();
       },
       signedOut: async (provider) => {
         await agentServers[provider]?.();
@@ -2096,6 +2101,7 @@ const startApplicationServices = async (
 
   await abandonVoiceWaits(core.late);
   void core.modelState.ready
+    .then(() => core.modelsInVm?.had)
     .then(() => core.harness.resume())
     .catch((error: unknown) => {
       if (parts.lifecycle.closing) {

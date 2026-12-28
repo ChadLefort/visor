@@ -22,7 +22,8 @@ export const REPLACED_BY = {
 export const leftOutOfVm = (member: string, modelId: string) =>
   `${member} on ${modelId} left out, because ${NOT_IN_VM}`;
 
-export const runsInVm = ({ provider }: { provider: string }) => !NOT_IN_VMS.includes(provider);
+export const runsInVm = ({ provider, notInVm }: { provider: string; notInVm?: boolean }) =>
+  !notInVm && !NOT_IN_VMS.includes(provider);
 
 export const sameModelIn = ({ provider, modelId }: Pick<ModelChoice, 'provider' | 'modelId'>) => {
   const other = Object.hasOwn(SAME_MODELS, provider) ? SAME_MODELS[provider] : undefined;

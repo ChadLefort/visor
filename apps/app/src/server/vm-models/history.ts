@@ -162,14 +162,76 @@ const SENDS_SIGNATURES: ReadonlySet<Api> = new Set([
   'azure-openai-responses',
 ]);
 
-const ReasoningSchema = z.looseObject({ type: z.literal('reasoning') });
+const ReasoningSchema = z.object({
+  type: z.literal('reasoning'),
+  id: optionalText,
+  summary: z.optional(z.array(z.object({ type: z.literal('summary_text'), text: z.string() }))),
+  content: z.nullish(z.array(z.object({ type: z.literal('reasoning_text'), text: z.string() }))),
+  encrypted_content: z.nullish(z.string()),
+  status: z.nullish(z.enum(['in_progress', 'completed', 'incomplete'])),
+});
 
-const isReasoning = (signature: string) => {
+// oxlint-disable-next-line visor/comments -- how two of pi-ai's adapters replay thinking
+// openai-completions sends the JSON in a signature on as it is, and pi-messages sends whole messages.
+const SENDS_DETAILS: ReadonlySet<Api> = new Set(['openai-completions', 'pi-messages']);
+
+const detail = {
+  id: z.nullish(z.string()),
+  format: optionalText,
+  index: z.optional(z.number()),
+};
+
+const DetailSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('reasoning.summary'), summary: z.string(), ...detail }),
+  z.object({ type: z.literal('reasoning.encrypted'), data: z.string(), ...detail }),
+  z.object({
+    type: z.literal('reasoning.text'),
+    text: z.string(),
+    signature: z.nullish(z.string()),
+    ...detail,
+  }),
+]);
+
+const SignatureSchema = z.union([
+  ReasoningSchema,
+  DetailSchema,
+  z.array(DetailSchema),
+  z.object({ field: optionalText, reasoning_opaque: z.string() }),
+]);
+
+const knownIn = (schema: z.ZodMiniType, signature: string) => {
   try {
-    return ReasoningSchema.safeParse(JSON.parse(signature)).success;
+    const known = schema.safeParse(JSON.parse(signature));
+
+    return known.success ? JSON.stringify(known.data) : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+};
+
+const isJson = (signature: string) => /^\s*[[{]/.test(signature);
+
+const detailsOf = (signature: string | undefined) =>
+  signature && isJson(signature) ? knownIn(SignatureSchema, signature) : signature;
+
+type Block = AskedReply['content'][number];
+
+const blockFor = (block: Block, api: Api): Block[] => {
+  if (SENDS_SIGNATURES.has(api) && block.type === 'thinking' && block.thinkingSignature) {
+    const thinkingSignature = knownIn(ReasoningSchema, block.thinkingSignature);
+
+    return thinkingSignature ? [{ ...block, thinkingSignature }] : [];
+  }
+
+  if (!SENDS_DETAILS.has(api)) return [block];
+
+  if (block.type === 'thinking') {
+    return [{ ...block, thinkingSignature: detailsOf(block.thinkingSignature) }];
+  }
+
+  return block.type === 'toolCall'
+    ? [{ ...block, thoughtSignature: detailsOf(block.thoughtSignature) }]
+    : [block];
 };
 
 export const noUsage = (): AssistantMessage['usage'] => ({
@@ -195,14 +257,7 @@ const replyOf = ({ diagnostics, content, ...reply }: AskedReply, api: Api): Assi
 
   return {
     ...reply,
-    content: SENDS_SIGNATURES.has(api)
-      ? content.filter(
-          (block) =>
-            block.type !== 'thinking' ||
-            !block.thinkingSignature ||
-            isReasoning(block.thinkingSignature),
-        )
-      : content,
+    content: content.flatMap((block) => blockFor(block, api)),
     ...(record.length ? { diagnostics: record } : {}),
     usage: noUsage(),
   };

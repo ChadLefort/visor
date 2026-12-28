@@ -51,6 +51,7 @@ test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others 
   const last = { day: '2026-12-01', chat: 'chat-old' };
   const claude = { provider: 'claude-code', modelId: 'claude-opus-5-6', thinkingLevel: 'high' };
   const other = { ...claude, provider: 'openai-codex', modelId: 'gpt-6' };
+  const gone = { ...claude, provider: 'antigravity', modelId: 'gemini-4' };
 
   const migrated = CronsDoc.definition.migrate?.(
     {
@@ -59,6 +60,7 @@ test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others 
         unpicked: { ...input, sandboxed: true },
         onClaude: { ...input, sandboxed: true, model: claude },
         onAnother: { ...input, sandboxed: true, model: other },
+        onAntigravity: { ...input, sandboxed: true, model: gone },
         ordinary: { ...input, last, model: other },
       },
     },
@@ -71,7 +73,8 @@ test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others 
     picked: { ...input, inVm: true },
     unpicked: { ...input, inVm: true },
     onClaude: { ...input, inVm: true, model: claude },
-    onAnother: { ...input, inVm: true },
+    onAnother: { ...input, inVm: true, model: other },
+    onAntigravity: { ...input, inVm: true },
     ordinary: { ...input, last, model: other },
   });
 });

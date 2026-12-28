@@ -19,6 +19,12 @@ public struct CouncilProposal: Decodable, Sendable, Hashable {
     public let note: String
   }
 
+  public var noteLines: [String] {
+    (notes ?? []).map { note in
+      [note.slot.flatMap(lineup.title(of:)), note.note].compactMap(\.self).joined(separator: ": ")
+    }
+  }
+
   public struct Problem: Decodable, Sendable, Hashable {
     public let slot: String
     public let problem: String
@@ -39,6 +45,7 @@ public struct CouncilRun: Decodable, Sendable, Hashable, Identifiable {
   public let members: [CouncilMember]
   public let reviews: [Review]
   public let error: String?
+  public let notes: [String]?
   public let decision: Decision?
 
   public struct Review: Decodable, Sendable, Hashable, Identifiable {
@@ -54,6 +61,8 @@ public struct CouncilRun: Decodable, Sendable, Hashable, Identifiable {
     public let state: String
     public let error: String?
   }
+
+  public var reportNotes: [String] { reviews.isEmpty ? [] : notes ?? [] }
 
   public var makesChanges: Bool { mode == "changes" }
 

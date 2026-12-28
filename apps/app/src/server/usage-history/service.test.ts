@@ -283,8 +283,8 @@ test('counts what a VM used once, in its chat, or as other work when it names no
 
   const chat = { key: 'chat-in-vm', summary: 'Fix the build', workspace: '/work/site' } as Ticket;
 
-  await app.usageHistory.countInVm(chat, used(2));
-  await app.usageHistory.countInVm(chat, used(3));
+  await app.usageHistory.countInVm({ ...chat, summary: 'Look at the build' }, used(2));
+  await app.usageHistory.countInVm(chat, { ...used(3), model: 'sonnet' });
   await app.usageHistory.countInVm({ vm: '/work/site' }, used(1));
 
   const { places, totals } = await app.usageHistory.provider('anthropic', '7d');

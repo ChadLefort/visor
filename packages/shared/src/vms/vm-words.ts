@@ -18,6 +18,20 @@ export const VM_WORDS = {
   bringBackFailed: "Couldn't bring the commits back",
   project:
     'Where new chats in this project run. A new VM is made with the first one, and works on its own copy of the code.',
+  council: 'This council ran in a VM, so it differed from its file:',
+  updateTools: {
+    action: 'Update tools',
+    pending: 'Updating tools…',
+    failed: "Couldn't update the tools in {label}",
+  },
+  rebuild: {
+    action: 'Rebuild',
+    pending: 'Rebuilding…',
+    failed: "Couldn't rebuild {label}",
+    title: 'Rebuild {label}?',
+    goes: "If the VM's image has changed, this deletes Docker's images, containers and volumes in it, and programs installed outside its home folder.",
+    stays: "The project's files and the VM's home folder stay.",
+  },
   delete: {
     action: 'Delete VM',
     pending: 'Deleting...',

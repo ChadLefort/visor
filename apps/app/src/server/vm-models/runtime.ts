@@ -1,7 +1,5 @@
-import { join } from 'node:path';
-
 import { createModelCalls } from './calls';
-import { createGivenModels } from './given';
+import { createGivenModels, givenModelsPath } from './given';
 import { createSessionFacts } from './sessions';
 
 export const createModelsInVm = (profile: string) => {
@@ -11,7 +9,7 @@ export const createModelsInVm = (profile: string) => {
   return {
     calls,
     extension,
-    ...createGivenModels(join(profile, 'given-models.json'), { calls, about }),
+    ...createGivenModels(givenModelsPath(profile), { calls, about }),
   };
 };
 

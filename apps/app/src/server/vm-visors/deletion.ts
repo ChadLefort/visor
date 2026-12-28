@@ -1,16 +1,11 @@
-import { WorktreeSchema } from '@visor/shared/projects/repositories';
 import { RequestError } from '@visor/shared/responses';
-import { pathInVm } from '@visor/shared/vms/in-vm';
-import { vmHolds } from '@visor/shared/vms/vm-holds';
-import * as z from 'zod/mini';
 
 import type { listVms } from '~/server/vms/vm-cli';
 
-import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { Guests } from './guests';
 import { hasPassword } from './passwords';
-import { statusIn, uncommitted } from './unsaved';
+import { refuseUnsaved } from './unsaved';
 
 type Options = {
   profile: string;
@@ -24,12 +19,6 @@ type Options = {
 };
 
 const refused = (message: string) => new RequestError('invalid-request', message);
-
-const postProject = (path: string) => ({
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ paths: [path] }),
-});
 
 export const createVmDeletion = ({
   profile,
@@ -58,60 +47,23 @@ export const createVmDeletion = ({
     }
   };
 
-  // oxlint-disable-next-line visor/comments -- devvm rm checks the clone and the worktrees inside it, and skips the ones beside it
-  // Visor 0.3.0 and older put worktrees beside the clone. This check can go once no VM has one there.
-  const refuseUncommittedBeside = async (folder: string) => {
-    const guest = await reach(folder);
-
-    await answerOf(await guest.request('/api/projects', postProject(folder)));
-
-    const query = new URLSearchParams({ path: folder });
-
-    const worktrees = z.parse(
-      z.array(WorktreeSchema),
-      await answerOf(await guest.request(`/api/repositories/worktrees?${query}`)),
-    );
-
-    const ofChats = (await list.chatsIn(folder)).flatMap(({ workspace }) =>
-      workspace ? [pathInVm(workspace)] : [],
-    );
-
-    const beside = [...worktrees.map(({ path }) => path), ...ofChats].filter(
-      (path) => !vmHolds(folder, path),
-    );
-
-    for (const path of new Set(beside)) {
-      const { branch, changed } = await statusIn(guest, path).catch((error: unknown) => {
-        throw new RequestError(
-          'unavailable',
-          `Visor couldn’t look for unsaved work in ${path} in the VM, so the VM stays. To delete it anyway, run devvm rm in ${folder}.`,
-          { cause: error },
-        );
-      });
-
-      if (changed) throw refused(`In ${path} in the VM, ${uncommitted(changed)}`);
-
-      if (branch === null) {
-        throw refused(
-          `${path} in the VM isn’t on a branch, so its commits could be lost. Make a branch there first.`,
-        );
-      }
-    }
-  };
-
   return async (folder: string) => {
     const vm = (await vms()).find((each) => each.folder === folder);
 
     refuseStarting(folder);
 
-    if (vm?.clone) {
+    if (vm?.clone && !vm.missing) {
       if (!(await hasPassword(profile, vm))) {
         throw refused(
           `Visor has no password for this VM, so it can’t look for unsaved work there. Run devvm rm in ${folder} to delete it.`,
         );
       }
 
-      await refuseUncommittedBeside(folder);
+      await refuseUnsaved(await reach(folder), {
+        folder,
+        chats: await list.chatsIn(folder),
+        leavesCopy: true,
+      });
     }
 
     refuseStarting(folder);

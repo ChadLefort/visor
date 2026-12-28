@@ -212,6 +212,7 @@ const CouncilRunSchema = z.object({
   members: z.array(CouncilMemberSchema),
   reviews: z.array(CouncilReviewSchema),
   error: z.optional(z.string()),
+  notes: z.optional(z.array(z.string())),
   base: z.optional(z.string()),
   decision: z.optional(CouncilDecisionSchema),
   startedAt: z.number(),

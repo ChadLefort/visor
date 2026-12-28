@@ -255,15 +255,16 @@ export const readStatus = async (git: Git, agents: string[]): Promise<GitStatus>
   };
 };
 
-export const hasUncommittedChanges = async (checkout: string): Promise<boolean | undefined> => {
+export const changedFiles = async (checkout: string) => {
   const git = gitIn(checkout);
+  const env = await readFilterOverrides(git);
+  const status = await git.read(['status', '--porcelain', '--untracked-files=normal'], { env });
 
-  try {
-    const env = await readFilterOverrides(git);
-    const status = await git.read(['status', '--porcelain', '--untracked-files=normal'], { env });
-
-    return status.trim().length > 0;
-  } catch {
-    return undefined;
-  }
+  return status.split('\n').filter(Boolean).length;
 };
+
+export const hasUncommittedChanges = (checkout: string): Promise<boolean | undefined> =>
+  changedFiles(checkout).then(
+    (changed) => changed > 0,
+    () => undefined,
+  );

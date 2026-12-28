@@ -131,23 +131,26 @@ const modelChoice = (settings: ModelChoice) => ({
 });
 
 type ModelChoiceProps = {
+  ticketKey?: string;
   line: Pick<SplitLine, 'title' | 'model'>;
   onChange: (change: Pick<SplitLine, 'model'>) => void;
   placeholder?: string;
 };
 
 export const ModelChoiceChips: FC<ModelChoiceProps> = ({
+  ticketKey,
   line,
   onChange,
   placeholder = "This conversation's model",
 }) => {
   const chosen = line.model;
-  const { catalog: query, registered: model, selected } = useCatalogModel(chosen);
+  const { catalog: query, registered: model, selected } = useCatalogModel(chosen, ticketKey);
   const catalog = query.data;
 
   return (
     <span className="model-choice-chip">
       <ModelPicker
+        ticketKey={ticketKey}
         label={`Model for ${line.title}`}
         context="defaults"
         purpose="For this run"

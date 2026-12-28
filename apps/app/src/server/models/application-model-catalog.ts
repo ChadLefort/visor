@@ -188,8 +188,13 @@ const availableCatalog = async (
   const runnable = await state.availableModels();
   const { chosen } = await choiceOf(options);
 
+  const listed = runnable.map((model) => ({
+    ...modelOption(model),
+    ...(state.fromPackage(model.provider) ? { notInVm: true } : {}),
+  }));
+
   return {
-    ...pickerCatalog(runnable.map(modelOption), await options.favoriteRepository.read(), chosen),
+    ...pickerCatalog(listed, await options.favoriteRepository.read(), chosen),
     runnable: runnable.map((model) => modelReference(model.provider, model.id)),
   };
 };

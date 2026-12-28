@@ -24,6 +24,7 @@ import {
   LinkedRunRequestSchema,
 } from '~/server/orchestration/linked-runs';
 import type { PeerRuns } from '~/server/orchestration/peer-runs';
+import { unsavedWork } from '~/server/repositories/unsaved';
 import type { ModelCalls } from '~/server/vm-models/calls';
 import { GivenModelsSchema } from '~/server/vm-models/offers';
 import type { GivenModels } from '~/server/vm-models/offers';
@@ -61,6 +62,8 @@ export const GUEST_PLACES_PATH = '/api/vm/places';
 
 export const GUEST_REPORTS_PATH = '/api/vm/reports';
 
+export const GUEST_UNSAVED_PATH = '/api/vm/unsaved';
+
 export const GUEST_MEMORY_EVENT = 'vm-memory';
 
 export const GUEST_ASKS_EVENT = 'vm-asks';
@@ -97,6 +100,8 @@ export const GuestMessageSchema = z.object({
   word: z.optional(PassedWordSchema),
   model: z.optional(ModelChoiceSchema),
 });
+
+const UnsavedAskSchema = z.object({ folder: z.string(), directories: z.array(z.string()) });
 
 const GuestRunSchema = z.object({
   ...RUN_TEXT,
@@ -212,6 +217,11 @@ export const createGuestRoutes = ({
       await memory.keep(c.req.valid('json'));
 
       return c.json({ ok: true });
+    })
+    .post('/vm/unsaved', jsonBody(UnsavedAskSchema), async (c) => {
+      const { folder, directories } = c.req.valid('json');
+
+      return c.json(await unsavedWork(folder, directories));
     })
     .post('/vm/chats', jsonBody(GuestChatSchema, { limit: MAX_IMAGE_BODY_BYTES }), async (c) => {
       const { key, chat, asides = [], fromOwner, word, origin, limits, run } = c.req.valid('json');

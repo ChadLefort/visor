@@ -43,7 +43,7 @@ export const createVms = (chats: {
   return {
     list: listVms,
     bringBack,
-    act: async (action, folder) => {
+    act: async (action, folder, confirmed) => {
       if (action === 'remove') {
         const deleted = await chats.deleteVm(folder);
 
@@ -54,7 +54,7 @@ export const createVms = (chats: {
 
       if (action !== 'fetch') closeDesktop(folder);
 
-      const done = await actOnVm(action, folder);
+      const done = await actOnVm(action, folder, { confirmed });
 
       if (action === 'start' || action === 'restart') {
         chats.wake(folder).catch((error: unknown) => {

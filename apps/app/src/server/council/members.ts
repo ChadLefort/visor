@@ -27,7 +27,7 @@ import {
   workerPlace,
 } from './prompts';
 import type { WorkerOutput } from './prompts';
-import { conversationSources, resolveSlot } from './sources';
+import { conversationSources, replacedNotes, resolveSlot } from './sources';
 import type { ConversationSources, CouncilDependencies } from './sources';
 
 export type Role = CouncilMember['role'];
@@ -241,6 +241,21 @@ const startMember = async (
   return id;
 };
 
+const notesOf = ({ notes = [], members }: StoredCouncilRun, planned: readonly Planned[]) => {
+  const fresh = new Map(
+    planned.flatMap((plan) => {
+      const slot = members[plan.index]?.slot;
+
+      return slot ? [[slot, 'spec' in plan ? plan.spec.resolved : undefined] as const] : [];
+    }),
+  );
+
+  return [
+    ...notes.filter(({ slot }) => slot === undefined || !fresh.has(slot)),
+    ...[...fresh].flatMap(([slot, resolved]) => replacedNotes(slot, resolved)),
+  ];
+};
+
 const withPatches = (members: readonly StoredMember[]): Promise<WorkerOutput[]> =>
   Promise.all(
     members.map(async (member) =>
@@ -297,6 +312,8 @@ export const startRole = async (
     if (!stored || !worksOnItsOwn(stored)) return TERMINAL;
 
     stored.phase = PHASES[role];
+
+    if (sources.inVm) stored.notes = notesOf(run, planned);
 
     const ids: TaskId[] = [];
 

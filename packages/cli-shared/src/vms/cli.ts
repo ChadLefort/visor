@@ -1,20 +1,20 @@
 import { ownKey } from '@visor/shared/object-keys';
 import { VmRequests, VmResults } from '@visor/shared/vms/vm-protocol';
 import type { VmCommand, VmRequest } from '@visor/shared/vms/vm-protocol';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import * as z from 'zod/mini';
 
 import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import { findGitDir } from '../managed/git-dir';
 import { removeRoutes } from '../managed/proxy/proxy';
 import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
-import { forgetSetup, madeForWorktree } from '../managed/vms/vm-workspace';
+import { forgetLostSetup, markSetup, removeVmOf } from '../managed/vms/vm-workspace';
 import {
   createVm,
   fetchClone,
   listVms,
   openPortRange,
   rebuildVm,
-  removeVm,
   requireVm,
   restartVm,
   serveDesktop,
@@ -23,41 +23,44 @@ import {
   tellingWarnings,
   VmError,
   vmExec,
+  warn,
 } from './devvm';
 
 type Answered = Exclude<VmCommand, 'desktop' | 'exec'>;
 
 const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests;
 
-const tell = (warning: string) => process.stderr.write(`devvm: ${warning}\n`);
-
-const run = tellingWarnings(tell);
+const run = tellingWarnings(warn);
 
 const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
-  list: () => listVms(run),
+  list: ({ whole }) => listVms(run, { whole }),
   create: (input) => createVm(input, {}, run),
   start: ({ folder }) => startVm(folder, run),
   stop: ({ folder }) => stopVm(folder, run),
   restart: ({ folder }) => restartVm(folder, run),
   rebuild: async ({ folder, confirmed }) => {
-    const { clone, name } = await requireVm(folder, run);
+    const { clone } = await requireVm(folder, run);
 
     if (!clone && !confirmed) {
       throw new VmError(
-        `If ${name}'s image has changed, rebuilding it deletes Docker's images, containers and volumes in it, and programs installed outside its home folder. The project's files and the VM's home folder stay. Add "confirmed":true to go ahead.`,
+        `${VM_WORDS.rebuild.goes} ${VM_WORDS.rebuild.stays} Add "confirmed":true to go ahead.`,
       );
     }
 
-    if (!clone && (await findGitDir(folder))) await forgetSetup(folder);
+    const mayBeSetUp = !clone && (await findGitDir(folder)) !== undefined;
 
-    return rebuildVm(folder, run);
+    if (mayBeSetUp) await markSetup(folder);
+
+    const rebuilt = await rebuildVm(folder, run);
+
+    if (mayBeSetUp) await forgetLostSetup(folder);
+
+    return rebuilt;
   },
   remove: async ({ folder }) => {
-    const repository = await findGitDir(folder);
-    const savesHistory = !repository || !(await madeForWorktree(folder));
-    const removed = await removeVm(folder, { savesHistory }, run);
+    const removed = await removeVmOf(folder, run);
 
-    if (repository) await removeRoutes(folder);
+    if (await findGitDir(folder)) await removeRoutes(folder);
 
     return removed;
   },
@@ -65,7 +68,7 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
   ports: ({ folder, portRange }) => openPortRange(folder, portRange, run),
   logins: async ({ folder }) => {
     for (const refused of await giveRegistryLogins(folder, await registryLoginsOf(folder), run)) {
-      tell(refused);
+      warn(refused);
     }
 
     return { given: true };

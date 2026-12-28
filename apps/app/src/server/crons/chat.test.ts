@@ -7,6 +7,7 @@ import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { ChatTurn } from '~/server/chats/turn';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { Scripts } from '~/server/scripts/scripts';
+import { refusedForVm } from '~/server/vm-models/offers';
 import type { VmCronRuns } from '~/server/vm-visors/cron-runs';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -79,6 +80,8 @@ const fixture = (
   };
 
   const start = createCronChatStarter({
+    refusedForVm: (model) =>
+      refusedForVm({ fromPackage: (provider) => provider === 'from-a-package' }, model),
     here: createCronRunChats({
       engine: () => ({ admit, message }) as unknown as Engine,
       archiveWhenFinished,
@@ -130,16 +133,20 @@ test('a cron in a VM runs its script here and its chat there, on its own model o
   expect(admit).not.toHaveBeenCalled();
 });
 
-test('a cron in a VM leaves the model to the VM when the default can’t run there', async () => {
-  const { start, vms } = fixture(undefined, undefined, {
-    provider: 'openai-codex',
-    modelId: 'gpt-6-luna',
-    thinkingLevel: 'high',
-  });
+test.each([
+  ['antigravity', false],
+  ['from-a-package', false],
+  ['openai-codex', true],
+])('a cron in a VM takes a default model from %s along: %s', async (provider, given) => {
+  const agent = { provider, modelId: 'some-model', thinkingLevel: 'high' as const };
+  const { start, vms } = fixture(undefined, undefined, agent);
 
   await start({ ...cron, context: undefined, inVm: true }, 'chat-mail', { at: cron.createdAt });
 
-  expect(vms.start.mock.lastCall?.[0]).not.toHaveProperty('agent');
+  const asked = vms.start.mock.lastCall?.[0];
+
+  if (given) expect(asked).toMatchObject({ agent });
+  else expect(asked).not.toHaveProperty('agent');
 });
 
 test('a run whose chat already started in its VM is joined, not prepared again', async () => {

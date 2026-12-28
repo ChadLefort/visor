@@ -44,9 +44,9 @@ The VM asks your Visor for each answer, and your computer runs the model with yo
 
 - **Visor has to be running on your computer.** If it restarts or the connection drops, a chat in a VM waits up to 30 minutes and carries on when Visor is back. An answer that was cut off halfway starts again.
 - **Code in the VM can use your models while Visor is connected**, and that counts toward your plan or API bill. It can't read a login or an API key, because those never go to the VM.
-- **The answers count in the VM chat's [usage](/docs/connect/models/#usage)** on your computer. What a VM uses outside a chat, such as for a commit message, is listed as **Other work in a VM**.
+- **The answers count in the VM chat's [usage](/docs/connect/models/#usage)** on your computer. What a VM uses outside a chat, such as for a commit message, is listed as **Other work in a VM**. An answer that's stopped halfway counts only what the provider had reported by then, which can be nothing.
 
-[Antigravity](/docs/connect/models/#antigravity) isn't available in VMs yet. Gemini works there with a Google [API key](/docs/connect/models/#api-keys).
+[Antigravity](/docs/connect/models/#antigravity) isn't available in VMs yet. Gemini works there with a Google [API key](/docs/connect/models/#api-keys). Models that a Pi package adds aren't available there either, because a package can run tools of its own on your computer.
 
 #### Councils and subagents on Antigravity
 
@@ -144,7 +144,7 @@ Commits stay in the VM until you bring them back. Choose **Bring commits back** 
 - **A worktree with its own VM.** The commits go onto that worktree's branch on your computer. Visor refuses if files there aren't committed. If the branch has commits the VM doesn't, Visor leaves it alone and names the branch that holds the VM's commits, so you can merge them yourself.
 - **A project's VM.** Visor lists the branches that have new commits, such as `devvm/main`, and doesn't touch your own. `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead.
 
-Removing the last chat of a worktree with its own VM also brings its commits back, then deletes the VM and the worktree. It refuses while the VM or the worktree on your computer has changes that aren't committed, and it keeps a worktree that another chat on your computer uses.
+Removing the last chat of a worktree with its own VM also brings its commits back, then deletes the VM and the worktree. It refuses while the VM, any worktree in it or the worktree on your computer has changes that aren't committed, or a worktree in the VM has commits on no branch, and it keeps a worktree that another chat on your computer uses.
 
 Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't protect](#what-a-vm-doesnt-protect).
 
@@ -152,16 +152,18 @@ Pushing from inside a VM needs a login you give devvm. See [what a VM doesn't pr
 
 A VM keeps running until you stop it with `devvm stop` in its folder, under **VMs** on the Servers page in the Mac and iPhone apps, or from the VM chip at the top of a chat in the Mac app. Its chats then say the VM is stopped. Choose **Start the VM** there, or send a message if the chat is still open. If you start the VM yourself with `devvm`, its chats come back by themselves. Archiving or snoozing one of its chats starts the VM too.
 
-A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too. Branches you brought back but haven't merged stay in your checkout, with `saved/` in front, such as `saved/devvm/main`.
+A project's VM stays when you remove its chats. To delete it, open **Edit project** from the project's menu and choose **Delete VM** under **Runs in**. The VM's chats keep their messages inside it, so they go too, and the project runs on your computer again. If other projects use the VM, Visor names them first. Visor refuses while a VM with its own copy, or a worktree in it, has uncommitted changes, or commits you haven't brought back. **Bring commits back** is there too. Branches you brought back but haven't merged stay in your checkout, with `saved/` in front, such as `saved/devvm/main`.
 
 `devvm ls` and **VMs** on the Servers page in the Mac and iPhone apps list every VM, including ones Visor didn't make. Delete one there, from the Mac app's VM chip, or with `devvm rm` in its folder. [Chat cleanup](/docs/settings/settings/#chat-cleanup) leaves VM chats alone.
+
+If you deleted or moved the folder of a VM with its own copy, its commits have nowhere to go, so Visor won't delete that VM. Put the folder back, or run `devvm rm --no-clone-check` with the VM's name from `devvm ls`. It asks first, then deletes the VM with all the work in it.
 
 If you ran `claude` or another agent yourself in a VM, deleting the VM first saves that agent's history on your computer, in `~/.local/share/devvm/exports`. That starts a stopped VM, so it can take a few minutes, and if it fails, the VM stays. `devvm history` lists what's saved, and `devvm gc --history` deletes it. Visor saves nothing from a VM it made for one worktree.
 
 In the same places as **Stop**, you can bring a VM up to date. What the button does depends on whose files the VM works on:
 
 - **Update tools**, on a VM with its own copy, moves it to devvm's newest tools. Nothing in the VM is lost.
-- **Rebuild**, on a VM that shares your files, does that too, and makes the VM again if its image has changed. The project's files and the VM's home folder stay, so its chats do too. Docker's images, containers and volumes are then lost, and so are programs installed outside the home folder, such as `apt` packages. Visor asks first.
+- **Rebuild**, on a VM that shares your files, does that too, and makes the VM again if its image has changed. The project's files and the VM's home folder stay, so its chats do too. Docker's images, containers and volumes are then lost, and so are programs installed outside the home folder, such as `apt` packages. Visor asks first. If the VM was made again, Visor sets up a worktree's databases again the next time it prepares the worktree. If it wasn't, they stay as they are.
 
 ### Visor's copy in the VM
 
@@ -182,7 +184,7 @@ The schedule and the cron's script stay on your computer. The script runs there 
 
 A run starts a stopped VM, and the VM keeps running afterwards, since devvm doesn't stop idle VMs. If Visor can't make or start the VM, the run is marked **Failed** in the cron's history with the reason, and its chat stays listed with **Try again**.
 
-A cron in a VM can use any of your models except Antigravity's. Without a model of its own it uses your default, or another model you're signed in to if your default is Antigravity's. See [models in a VM](#models-in-a-vm).
+A cron in a VM can use any of your models except Antigravity's and ones a Pi package adds. Without a model of its own it uses your default, or another model you're signed in to if VMs don't get your default. See [models in a VM](#models-in-a-vm).
 
 Crons from before this switch have it on if they used a VM or the sandbox. If one had a model that VMs can't run, it now uses your default.
 
@@ -207,7 +209,7 @@ The VM shares the worktree's folder with your computer, at the same path. Dev se
 
 The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`. In a call that runs on your computer, Visor also refuses a redirect it recognizes as writing outside the worktree or a temporary directory. That check isn't a sandbox: Git's own options can still write files and run programs on your computer.
 
-Git doesn't run the project's hooks in such a worktree, or your own from `core.hooksPath`. Hooks would run on your computer, where code in the VM could change what they do. That goes for commits and pushes by the agent, from the **Changes** tab and in your own terminal, and for `visor wt` worktrees in a VM. Visor's own check that keeps the agent from pushing the default branch still runs. The agent is told to run the project's format, lint and check commands in the VM before it commits. When you commit there yourself, run them too.
+Git doesn't run the project's hooks in such a worktree, or your own from `core.hooksPath`. Hooks would run on your computer, where code in the VM could change what they do. That goes for commits and pushes by the agent, from the **Changes** tab and in your own terminal, and for `visor wt` worktrees in a VM. Visor's own check that keeps the agent from pushing the default branch still runs. If the VM works on a folder that holds the repository itself, as in [one VM for several projects](#one-vm-for-several-projects), and devvm's Git protection is off, code in the VM can switch the hooks back on. The agent is told to run the project's format, lint and check commands in the VM before it commits. When you commit there yourself, run them too. The hooks run again once Visor deletes the VM and the worktree stays. If you deleted it with `devvm rm`, run `visor vm remove '{"folder":"/path/to/worktree"}'` to get them back.
 
 You can't change where it runs once the worktree exists. If preparing it fails, you can pick again and retry. **Open on phone**, in the web app and the terminal chat, isn't available for VM worktrees yet.
 
@@ -287,5 +289,5 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 - If you gave devvm a Claude login yourself, code in a VM that has Claude Code can use the connectors you added in claude.ai, unless you run `devvm network deny mcp-proxy.anthropic.com` in the VM's folder.
 - Visor gives a VM your login for a private registry when the project's `.npmrc` or `.yarnrc.yml` names one, so both Visor and the agent can install packages. For GitHub Packages that's `gh`'s token. Visor saves the login as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac). The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry.
   - For as long as the VM exists, anything in it can read from the registry as you, install scripts included. It can't read the login or publish with it. Visor deletes the secret with the last VM that uses it. If you deleted that VM with `devvm rm`, the secret goes the next time Visor deletes a VM.
-  - A login you change on your computer reaches your VMs the next time Visor connects to a chat's VM or prepares a worktree in one.
+  - A login you change on your computer reaches your VMs the next time Visor prepares a worktree in one, or connects to a chat's VM. A VM where a chat is working gets it within about a day, once nothing is working there.
   - devvm refuses some logins, such as one for a registry on a port other than 443, at an IP address or with a name that only works inside your network. Visor leaves that login out and carries on. If the install then fails, the error names the login.

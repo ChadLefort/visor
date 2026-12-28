@@ -115,7 +115,13 @@ it('closes the tunnel to a VM that it can’t sign in to', async () => {
   await eventually(() => !alive(pid));
 });
 
-const connected = async (busy: boolean) => {
+const connected = async ({
+  busy = false,
+  start = JSON.stringify({ ok: true, result: shopVm }),
+}: {
+  busy?: boolean;
+  start?: string;
+}) => {
   await command(
     'ssh',
     `#!${process.execPath}
@@ -132,7 +138,8 @@ cat > /dev/null
 echo "$2" >> '${root}/asked'
 case "$2" in
   list) echo '${JSON.stringify({ ok: true, result: [shopVm] })}' ;;
-  start) echo '{"ok":false,"error":"devvm failed: its CA folder is a link."}' ;;
+  start) echo '${start}' ;;
+  logins) echo '{"ok":true,"result":{"given":true}}' ;;
   ports) echo '{"ok":true,"result":{"opened":true}}' ;;
   *) echo '{"ok":true,"result":{}}' ;;
 esac
@@ -143,15 +150,47 @@ esac
 
   guest.close();
 
-  return (await Bun.file(join(root, 'asked')).text()).split('\n');
+  return Bun.file(join(root, 'asked')).text();
 };
 
-it('launches a running VM when it connects, and still connects when devvm won’t', async () => {
-  expect(await connected(false)).toContain('start');
+it('launches a running VM and gives it your registry logins again when it connects', async () => {
+  expect(await connected({})).toContain('start\nlogins');
+});
+
+it('still connects when devvm won’t launch a VM', async () => {
+  const failing = '{"ok":false,"error":"devvm failed: its CA folder is a link."}';
+
+  expect(await connected({ start: failing })).toContain('start');
 });
 
 it('leaves a VM where something works alone when it connects', async () => {
-  expect(await connected(true)).not.toContain('start');
+  const asked = await connected({ busy: true });
+
+  expect(asked).not.toContain('start');
+  expect(asked).not.toContain('logins');
+});
+
+const startsForReal = () =>
+  command(
+    'ssh',
+    `#!/bin/bash
+case "$*" in *guest-serve.ts*) eval "set -- \${@: -1}"; HOME='${root}/home' exec bash -c "\${@: -1}" ;; esac
+`,
+  );
+
+it('connects to a Visor that answers in a VM whose copy has no working Git', async () => {
+  const { path: folder } = await makeRepo();
+  const vm = { ...shopVm, folder, clone: true };
+
+  await passwordOf(vm, options().profile);
+  await listing([vm]);
+  await command('curl', '#!/bin/sh\nexit 0\n');
+  await startsForReal();
+
+  for (const damaged of ['.git/HEAD', '.git']) {
+    await rm(join(folder, damaged), { recursive: true });
+    await expect(openGuest(folder, options())).rejects.toThrow("isn't answering");
+  }
 });
 
 it('keeps the worktrees inside a VM’s copy out of its Git status', async () => {
@@ -163,12 +202,7 @@ it('keeps the worktrees inside a VM’s copy out of its Git status', async () =>
   await passwordOf(vm, options().profile);
   await listing([vm]);
   await command('curl', '#!/bin/sh\nexit 1\n');
-  await command(
-    'ssh',
-    `#!/bin/bash
-case "$*" in *guest-serve.ts*) eval "set -- \${@: -1}"; HOME='${root}/home' exec bash -c "\${@: -1}" ;; esac
-`,
-  );
+  await startsForReal();
 
   for (let connects = 0; connects < 2; connects++) {
     await expect(openGuest(folder, options())).rejects.toThrow('Starting Visor in the VM failed');
@@ -181,14 +215,6 @@ case "$*" in *guest-serve.ts*) eval "set -- \${@: -1}"; HOME='${root}/home' exec
     'notes.md',
     '.worktrees/',
   ]);
-});
-
-it('gives a VM your registry logins again when it connects, and goes on when it can’t', async () => {
-  await listing([shopVm]);
-
-  await expect(openGuest(FOLDER, options())).rejects.toThrow("this computer didn't set up");
-
-  expect(await Bun.file(join(root, 'asked')).text()).toContain('vm logins\n');
 });
 
 it('makes no VM when there is no copy of Visor to put in it', async () => {

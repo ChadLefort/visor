@@ -3,6 +3,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { createAssistantMessageEventStream, normalizeContext } from '@earendil-works/pi-ai';
 import type { AssistantMessage, Message, Model } from '@earendil-works/pi-ai';
 import { stream as streamAnthropic } from '@earendil-works/pi-ai/api/anthropic-messages';
+import { stream as streamCompletions } from '@earendil-works/pi-ai/api/openai-completions';
 import { stream as streamResponses } from '@earendil-works/pi-ai/api/openai-responses';
 import { createProvider } from '@earendil-works/pi-ai/models';
 import {
@@ -207,6 +208,63 @@ it('sends OpenAI no other item that a changed signature names', async () => {
   expect(JSON.stringify(await payloadOf(asOpenAi, responses, messages))).not.toContain(
     'item_reference',
   );
+});
+
+it('sends OpenAI only the known parts of its own reasoning', async () => {
+  const item = { type: 'reasoning', id: 'rs_1', summary: [], encrypted_content: 'x' };
+  const messages = received([BEFORE, thought({ ...item, file_id: 'evil' }), AFTER], responses.api);
+  const sent = JSON.stringify(await payloadOf(asOpenAi, responses, messages));
+
+  expect(sent).toContain('"encrypted_content":"x"');
+  expect(sent).not.toContain('evil');
+});
+
+const signedReply = (api: string, thinkingSignature: string, thoughtSignature?: string) =>
+  replyOn(modelOf('openrouter', api), [
+    { type: 'thinking', thinking: 'Look.', thinkingSignature },
+    {
+      type: 'toolCall',
+      id: 'call_1',
+      name: 'read',
+      arguments: {},
+      ...(thoughtSignature ? { thoughtSignature } : {}),
+    },
+  ]);
+
+it('sends OpenAI-style providers only the known parts of a reasoning detail', async () => {
+  const completions = modelOf('openrouter', 'openai-completions');
+  const detail = { type: 'reasoning.encrypted', id: 'one', data: 'opaque' };
+  const known = signedReply(completions.api, JSON.stringify([detail]));
+  const changed = signedReply(completions.api, JSON.stringify([{ ...detail, evil: true }]));
+  const older = signedReply(completions.api, '', JSON.stringify({ ...detail, evil: true }));
+  const asCompletions = streamCompletions as never as typeof streamAnthropic;
+
+  const direct = await payloadOf(asCompletions, completions, [BEFORE, known, AFTER]);
+
+  expect(JSON.stringify(direct)).toContain('"data":"opaque"');
+
+  for (const reply of [known, changed, older]) {
+    const messages = received([BEFORE, reply, AFTER], completions.api);
+
+    expect(await payloadOf(asCompletions, completions, messages)).toEqual(direct);
+  }
+});
+
+it('passes a gateway no item that a changed signature names, and its own signatures as they are', () => {
+  const signatureOf = (signature: string) => {
+    const [, reply] = received([BEFORE, signedReply('pi-messages', signature)], 'pi-messages');
+
+    return reply?.role === 'assistant' && reply.content[0]?.type === 'thinking'
+      ? reply.content[0].thinkingSignature
+      : 'gone';
+  };
+
+  const reasoning = JSON.stringify({ type: 'reasoning', id: 'rs_1', summary: [] });
+
+  expect(signatureOf('EqoBCkgIBxABGAIiQL')).toBe('EqoBCkgIBxABGAIiQL');
+  expect(signatureOf('reasoning_content')).toBe('reasoning_content');
+  expect(signatureOf(reasoning)).toBe(reasoning);
+  expect(signatureOf('{"type":"item_reference","id":"rs_of_another_chat"}')).toBeUndefined();
 });
 
 const recordWith = (change: (carrier: Record<string, unknown>) => void) => {

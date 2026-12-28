@@ -19,14 +19,19 @@ type Options = {
 export const createVmPorts = ({ profile, owners, vms }: Options) => {
   const path = vmPortsPath(profile);
 
+  const existing = async (saved: [string, PortRange][]) => {
+    const names = new Set((await vms(undefined, { whole: true })).map(({ name }) => name));
+
+    return saved.filter(([name]) => names.has(name));
+  };
+
   const give = async (vm: string) => {
     const saved = await readSaved(path, PortRangeSchema);
     const known = saved.find(([name]) => name === vm)?.[1];
 
     if (known) return known;
 
-    const existing = new Set((await vms()).map(({ name }) => name));
-    const kept = saved.filter(([name]) => existing.has(name));
+    const kept = await existing(saved).catch(() => saved);
     const { min, max: top } = (await owners()) ?? MANAGED_PORTS;
     let max = top;
 
@@ -63,8 +68,7 @@ export const createVmPorts = ({ profile, owners, vms }: Options) => {
     forgetGone: () =>
       inTurn(async () => {
         const saved = await readSaved(path, PortRangeSchema);
-        const existing = new Set((await vms()).map(({ name }) => name));
-        const kept = saved.filter(([name]) => existing.has(name));
+        const kept = await existing(saved);
 
         if (kept.length < saved.length) await writeSaved(path, Object.fromEntries(kept));
       }),

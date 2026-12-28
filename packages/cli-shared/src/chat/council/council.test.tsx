@@ -114,11 +114,20 @@ test('says why a council cannot start instead of starting it', async () => {
 });
 
 test('says what differs in a VM, and starts all the same', async () => {
-  const { press, sees, sent } = await open(
-    proposing([], [{ note: 'Reviewer left out' }, { slot: 'w2', note: 'Gemini in its place' }]),
+  const { press, resize, sees, sent } = await open(
+    proposing(
+      [],
+      [
+        { note: 'Reviewer left out' },
+        { note: 'Reviewer left out' },
+        { slot: 'w2', note: 'Gemini in its place' },
+      ],
+    ),
   );
 
-  await sees('Reviewer left out');
+  await sees('Reviewer left out. Reviewer left out.');
+  await resize(100, 28);
+  await sees('Reviewer left out. Reviewer left out.');
   await sees('Gemini in its place');
   await press('y', { ctrl: true });
 
@@ -247,6 +256,27 @@ test('writes the ticked findings into the message box, or all of them when none 
   await sees('Fix these findings from the review council:');
   await sees('**Critical**');
   await gone('- **Minor**');
+});
+
+test('a report says what a VM changed, which its reviews leave out', async () => {
+  const notes = ['Reviewer left out.', 'Worker 1 and Worker 2: Gemini in its place.'];
+
+  const { sees } = await open({
+    ...council({ phase: 'done', reviews: [{ number: 1, text: REPORT }], notes }),
+    messages: [
+      {
+        id: 'report',
+        role: 'user',
+        source: 'agent',
+        text: REPORT,
+        council: { run: 'run', name: 'review' },
+      },
+    ],
+  });
+
+  await sees('This council ran in a VM');
+
+  for (const note of notes) await sees(note);
 });
 
 test('a council that makes changes shows its review without a fix, since nothing has landed', async () => {

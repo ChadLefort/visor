@@ -19,6 +19,7 @@ export const VmSchema = z.object({
   network: z.string(),
   image: z.string(),
   desktop: z.boolean(),
+  missing: z.optional(z.boolean()),
 });
 
 export type Vm = z.infer<typeof VmSchema>;
@@ -26,7 +27,8 @@ export type Vm = z.infer<typeof VmSchema>;
 export const VmFolderSchema = z.object({ folder: absolute });
 
 export const VmRequests = {
-  list: z.object({}),
+  // oxlint-disable-next-line visor/comments -- devvm lists a VM whose state it can't read without its folder
+  list: z.object({ whole: z._default(z.boolean(), false) }),
   create: z.extend(VmFolderSchema, { clone: z._default(z.boolean(), false) }),
   start: VmFolderSchema,
   stop: VmFolderSchema,
@@ -84,6 +86,10 @@ export type VmBroughtBack = z.infer<typeof VmBroughtBackSchema>;
 export const VM_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'remove', 'fetch'] as const;
 
 export type VmAction = (typeof VM_ACTIONS)[number];
+
+// oxlint-disable-next-line visor/comments -- what devvm update and devvm rm do
+// Rebuilding can build images first, and removing starts a stopped VM to save its agents' history.
+export const VM_ACTION_LIMITS_MS = { rebuild: 40 * 60_000, remove: 15 * 60_000 } as const;
 
 export type VmCommand = keyof typeof VmRequests;
 

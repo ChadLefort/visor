@@ -1,4 +1,4 @@
-import { VM_ACTIONS, VmFolderSchema } from '@visor/shared/vms/vm-protocol';
+import { VM_ACTIONS, VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
 import type { Vm, VmAction, VmBroughtBack, VmDesktop } from '@visor/shared/vms/vm-protocol';
 import { Hono } from 'hono';
 import * as z from 'zod';
@@ -11,7 +11,7 @@ import type { actOnVm } from './vm-cli';
 
 export type Vms = {
   list: () => Promise<Vm[]>;
-  act: (action: VmAction, folder: string) => ReturnType<typeof actOnVm>;
+  act: (action: VmAction, folder: string, confirmed?: boolean) => ReturnType<typeof actOnVm>;
   desktop: (folder: string) => Promise<VmDesktop>;
   bringBack: (folder: string) => Promise<VmBroughtBack>;
 };
@@ -41,9 +41,13 @@ export const createVmRoutes = (vms: Vms) =>
     .post(
       '/:action',
       action,
-      jsonBody(VmFolderSchema, { message: "Name the VM's folder." }),
+      jsonBody(VmRequests.rebuild, { message: "Name the VM's folder." }),
       signedIn,
-      async (c) => c.json(await vms.act(c.req.valid('param').action, c.req.valid('json').folder)),
+      async (c) => {
+        const { folder, confirmed } = c.req.valid('json');
+
+        return c.json(await vms.act(c.req.valid('param').action, folder, confirmed));
+      },
     );
 
 export type VmsApp = ReturnType<typeof createVmRoutes>;

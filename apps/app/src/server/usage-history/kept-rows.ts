@@ -1,4 +1,4 @@
-import { gte, lt, sql } from 'drizzle-orm';
+import { eq, gte, lt, sql } from 'drizzle-orm';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import { keptUsage } from '~/server/database/schema';
@@ -33,6 +33,11 @@ export const createKeptUsageRows = ({
                 cacheWrite: sql`${keptUsage.cacheWrite} + ${row.cacheWrite}`,
               },
             })
+            .run();
+
+          tx.update(keptUsage)
+            .set({ title: row.title })
+            .where(eq(keptUsage.chatKey, row.chatKey))
             .run();
         }
 

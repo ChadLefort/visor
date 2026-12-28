@@ -1,9 +1,10 @@
-import { expect, it, mock } from 'bun:test';
+import { afterEach, expect, it, mock } from 'bun:test';
 
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
 import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
+import { makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { createAsks } from '~/server/vm-runs/asks';
 
 import {
@@ -11,6 +12,7 @@ import {
   GUEST_CHATS_PATH,
   GUEST_MESSAGES_PATH,
   GUEST_RUNS_PATH,
+  GUEST_UNSAVED_PATH,
 } from './guest-route';
 import type { ForHost } from './guest-route';
 
@@ -64,6 +66,19 @@ const fixture = () => {
 
   return { startChat, carryOn, start, send, post };
 };
+
+afterEach(removeRepos);
+
+it('says what would be lost with the VM', async () => {
+  const { post } = fixture();
+  const { path: folder } = await makeRepo();
+
+  await writeIn(folder, 'notes.md', '1');
+
+  expect(await (await post(GUEST_UNSAVED_PATH, { folder, directories: [] })).json()).toEqual([
+    { path: folder, main: true, changed: 1, loose: false },
+  ]);
+});
 
 const chat = { content: 'Summarize the mail.', mode: 'folder', folder: '/work/shop' };
 const run = { title: 'Mail', description: 'Two new mails.', archives: true };

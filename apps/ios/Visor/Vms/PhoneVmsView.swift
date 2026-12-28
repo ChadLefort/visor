@@ -6,37 +6,12 @@ final class PhoneVms {
   var query = ""
   var inspecting: Vm?
   var deleting: Vm?
-  private(set) var busy: [String: String] = [:]
 
-  func perform(_ action: VmAction, on vm: Vm, _ app: AppModel) {
-    guard busy[vm.folder] == nil else { return }
-
-    let label =
-      switch action {
-      case .start: "Starting..."
-      case .stop: "Stopping..."
-      case .restart: "Restarting..."
-      case .rebuild: VmRebuild(of: vm).pending
-      case .remove: "Deleting..."
-      case .fetch: "Fetching..."
-      }
-
-    busy[vm.folder] = label
-
+  func perform(_ action: VmAction, on vm: Vm, confirmed: Bool = false, _ app: AppModel) {
     Task {
-      defer { busy[vm.folder] = nil }
+      let done = await app.perform(action, on: vm, confirmed: confirmed)
 
-      switch action {
-      case .start: _ = await app.attempt("Couldn't start \(vm.label)", VmsService.start(vm.folder))
-      case .stop: _ = await app.attempt("Couldn't stop \(vm.label)", VmsService.stop(vm.folder))
-      case .restart: _ = await app.attempt("Couldn't restart \(vm.label)", VmsService.restart(vm.folder))
-      case .rebuild: _ = await app.attempt(VmRebuild(of: vm).failed, VmsService.rebuild(vm.folder))
-      case .remove:
-        let deleted: Void? = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
-
-        if deleted != nil, inspecting?.folder == vm.folder { inspecting = nil }
-      case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.label)", VmsService.fetch(vm.folder))
-      }
+      if done, action == .remove, inspecting?.folder == vm.folder { inspecting = nil }
     }
   }
 }
@@ -110,7 +85,7 @@ struct PhoneVmsSection: View {
   }
 
   private func row(_ vm: Vm) -> some View {
-    let working = model.busy[vm.folder]
+    let working = app.work(on: vm)?.pending(vm)
 
     return Button {
       model.inspecting = vm
@@ -160,14 +135,17 @@ struct PhoneVmsSection: View {
       if vm.running {
         Button("Stop", systemImage: "stop.fill") { model.perform(.stop, on: vm, app) }
           .swipe(.undo)
+          .disabled(working != nil)
       } else {
         Button("Start", systemImage: "play.fill") { model.perform(.start, on: vm, app) }
           .swipe(.done)
+          .disabled(working != nil)
       }
     }
     .iconSwipeActions(edge: .trailing) {
       Button("Delete", systemImage: "trash", role: .destructive) { model.deleting = vm }
         .swipe(.destroy)
+        .disabled(working != nil)
     }
   }
 

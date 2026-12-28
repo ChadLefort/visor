@@ -21,7 +21,7 @@ import { piAgentDir } from '~/server/runtime/home';
 
 import { createDiscoveryRuntime } from './discovery-runtime';
 import { readSettingsJson } from './settings/global-settings-file';
-import { loadProviders } from './settings/package-providers';
+import { bundledProviders, loadProviders } from './settings/package-providers';
 import type { SettingsModelCatalog } from './settings/settings-catalog';
 import type { ProviderUsageOptions } from './usage/provider-usage';
 
@@ -56,6 +56,7 @@ export type ApplicationModels = {
   initialThinkingLevel?: ModelThinkingLevel;
   configurationError?: string;
   globalDefaults?: GlobalModelSettings;
+  packaged?: ReadonlySet<string>;
 };
 
 const loose = <S extends z.core.$ZodType>(schema: S) => z.catch(z.optional(schema), undefined);
@@ -122,8 +123,18 @@ const loadRuntime = async (
   { createRuntime, onLateProviders, givenProviders }: ApplicationModelsOptions,
   time: TimePhase,
 ) => {
-  const providers = () =>
-    givenProviders ? givenProviders() : loadProviders(piAgentDir(), onLateProviders);
+  const packaged = new Set<string>();
+
+  const providers = async () => {
+    if (givenProviders) return givenProviders();
+
+    const loaded = await loadProviders(piAgentDir(), onLateProviders);
+    const bundled = new Set((await bundledProviders()).map(({ id }) => id));
+
+    for (const { id } of loaded) if (!bundled.has(id)) packaged.add(id);
+
+    return loaded;
+  };
 
   try {
     const models = createRuntime
@@ -140,7 +151,7 @@ const loadRuntime = async (
 
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 
-    return models;
+    return { models, packaged };
   } catch (error) {
     logger.warn("Pi's model catalog couldn't load: {error}", { error });
 
@@ -237,9 +248,9 @@ export const createApplicationModels = async (
   options: ApplicationModelsOptions = {},
   time: TimePhase = untimed,
 ): Promise<ApplicationModels> => {
-  const models = await loadRuntime(options, time);
+  const loaded = await loadRuntime(options, time);
 
-  if (!models) {
+  if (!loaded) {
     return {
       models: createModels(),
       configurationError:
@@ -247,17 +258,20 @@ export const createApplicationModels = async (
     };
   }
 
+  const { models, packaged } = loaded;
   const defaults = await time('Pi settings', () => readDefaults(config, options));
 
   if (!defaults) {
     return {
       models,
+      packaged,
       configurationError: 'Unable to read global Pi model defaults. Pick a model in Settings.',
     };
   }
 
   return {
     models,
+    packaged,
     globalDefaults: defaults,
     ...(await time('model check', () => selectModel(config, models, defaults))),
   };

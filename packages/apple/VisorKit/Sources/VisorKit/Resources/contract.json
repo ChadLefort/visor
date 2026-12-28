@@ -11161,6 +11161,20 @@
       "bringingBack": "Bringing commits back...",
       "bringBackFailed": "Couldn't bring the commits back",
       "project": "Where new chats in this project run. A new VM is made with the first one, and works on its own copy of the code.",
+      "council": "This council ran in a VM, so it differed from its file:",
+      "updateTools": {
+        "action": "Update tools",
+        "pending": "Updating tools…",
+        "failed": "Couldn't update the tools in {label}"
+      },
+      "rebuild": {
+        "action": "Rebuild",
+        "pending": "Rebuilding…",
+        "failed": "Couldn't rebuild {label}",
+        "title": "Rebuild {label}?",
+        "goes": "If the VM's image has changed, this deletes Docker's images, containers and volumes in it, and programs installed outside its home folder.",
+        "stays": "The project's files and the VM's home folder stay."
+      },
       "delete": {
         "action": "Delete VM",
         "pending": "Deleting...",
@@ -11181,6 +11195,10 @@
         "shared": "Each run works in a VM that crons without a project share. It has only the logins you've given devvm.",
         "model": "Runs use your default model, or another one you’re signed in to if that’s Antigravity."
       }
+    },
+    "limitsMs": {
+      "rebuild": 2400000,
+      "remove": 900000
     },
     "setup": {
       "making": "Making a VM. This takes a minute or two, or a few minutes longer the first time, while devvm gets its image and tools.",

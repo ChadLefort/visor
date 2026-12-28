@@ -89,6 +89,17 @@ const closeAll = async (openings: Iterable<Opening>) => {
   for (const guest of opened) if (guest.status === 'fulfilled') guest.value.close();
 };
 
+type Connected = { guests: Map<string, Opening>; states: ReturnType<typeof createStates> };
+
+const hangUp = (vm: string, { guests, states }: Connected) => {
+  const opening = guests.get(vm);
+
+  guests.delete(vm);
+  states.set(vm, undefined);
+
+  if (opening) void closeAll([opening]);
+};
+
 const covers = (opening: Opening, { wakes, makes }: Asked) =>
   (!wakes || opening.wakes) && (!makes || opening.makes);
 
@@ -180,7 +191,7 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
 
   return {
     stateOf: states.of,
-    forget: (vm: string) => states.set(vm, undefined),
+    forget: (vm: string) => hangUp(vm, { guests, states }),
     ready: (vm: string) => Boolean(guests.get(vm)?.ready),
     starting: (vm: string) => isStarting(guests.get(vm)),
     signal: closing.signal,

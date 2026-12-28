@@ -11,12 +11,13 @@ import {
   releasePorts,
   removeVm,
   requireSharedVm,
-  requireVm,
   stopVm,
   vmExec,
   vmTerminal,
+  warn,
 } from '@visor/cli-shared/vms/devvm';
-import { skipProjectHooks } from '@visor/shared/git/project-hooks.node';
+import type { DevvmRun } from '@visor/cli-shared/vms/devvm';
+import { restoreProjectHooks, skipProjectHooks } from '@visor/shared/git/project-hooks.node';
 import { contains } from '@visor/shared/profile/paths.node';
 import { VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
 import type { VmRequest, VmSetupStep } from '@visor/shared/vms/vm-protocol';
@@ -24,7 +25,7 @@ import { execa } from 'execa';
 import * as z from 'zod/mini';
 
 import { exists } from '../files';
-import { gitDir } from '../git-dir';
+import { findGitDir, gitDir } from '../git-dir';
 import { getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { Launch, ManagedProvider, VmPlan, VmPorts } from '../provider';
@@ -38,6 +39,7 @@ type Planned = Pick<ManagedProvider, 'vm'>;
 const VmFileSchema = z.extend(VmFolderSchema, {
   made: z.optional(z.boolean()),
   initialized: z.optional(z.boolean()),
+  marked: z.optional(z.boolean()),
   unfinished: z.optional(z.object({ clone: z.boolean() })),
 });
 
@@ -78,21 +80,56 @@ const commonDir = async (workspace: string) => {
 
 const insideVm = async (workspace: string) => exists(join(await commonDir(workspace), INSIDE_VM));
 
-export const madeForWorktree = async (workspace: string) =>
+const madeForWorktree = async (workspace: string) =>
   (await ownVmOf(workspace)) !== undefined &&
   (await readVmFile(workspace))?.made === true &&
   (await gitDir(workspace)) !== (await commonDir(workspace));
 
-export const forgetSetup = async (workspace: string) => {
+// oxlint-disable-next-line visor/comments -- devvm keeps the home folder and /var/lib/devvm/carried when it makes a VM again, and gives it a new disk for the rest
+const SETUP_MARK = '/var/lib/visor-setup';
+
+const LOOK_FOR_MARK = '[ -d "$1" ] && echo there || echo gone';
+
+const askVm = async (folder: string, argv: string[]) => {
+  const { stdout, output, exitCode } = await vmExec(folder, folder, argv, { capture: true });
+
+  if (exitCode === 0) return stdout.trim().split('\n').at(-1);
+
+  throw new ManagedError(
+    `Couldn't check whether the VM of ${folder} still has its data: ${redact(output).trim().slice(-500)}`,
+  );
+};
+
+const setupIn = async (workspace: string) => {
   const saved = await readVmFile(workspace);
 
-  if (saved?.initialized && (await ownVmOf(workspace))) {
-    await saveVmFile(workspace, {
-      ...saved,
-      initialized: false,
-      unfinished: saved.unfinished ?? { clone: false },
-    });
-  }
+  return saved?.initialized && (await ownVmOf(workspace)) ? saved : undefined;
+};
+
+export const markSetup = async (workspace: string) => {
+  const saved = await setupIn(workspace);
+
+  if (!saved || saved.marked) return;
+
+  await askVm(saved.folder, ['sudo', '-n', 'mkdir', '-p', SETUP_MARK]);
+  await saveVmFile(workspace, { ...saved, marked: true });
+};
+
+export const forgetLostSetup = async (workspace: string) => {
+  const saved = await setupIn(workspace);
+
+  if (!saved?.marked) return;
+
+  const look = ['sh', '-c', LOOK_FOR_MARK, 'look', SETUP_MARK];
+
+  if ((await askVm(saved.folder, look)) !== 'gone') return;
+
+  await saveVmFile(workspace, {
+    ...saved,
+    initialized: false,
+    marked: false,
+    unfinished: saved.unfinished ?? { clone: false },
+  });
 };
 
 export const vmPlanOf = async (provider: Planned, workspace: string) =>
@@ -258,14 +295,15 @@ const handOver = async (provider: Planned, workspace: string) => {
   });
 };
 
+const gitIn = (workspace: string) => async (args: string[]) =>
+  (await execa('git', args, { cwd: workspace })).stdout;
+
 const skipHooks = (workspace: string) =>
-  skipProjectHooks(async (args) => (await execa('git', args, { cwd: workspace })).stdout).catch(
-    (error: unknown) => {
-      throw new ManagedError(
-        `Couldn't turn off the project's Git hooks in ${workspace}, which code in its VM could change. If another VM's Git protection locks the repository, stop that VM, run \`devvm git-protect off\` in its folder and prepare again.\n${String(error)}`,
-      );
-    },
-  );
+  skipProjectHooks(gitIn(workspace)).catch((error: unknown) => {
+    throw new ManagedError(
+      `Couldn't turn off the project's Git hooks in ${workspace}, which code in its VM could change. If another VM's Git protection locks the repository, stop that VM, run \`devvm git-protect off\` in its folder and prepare again.\n${String(error)}`,
+    );
+  });
 
 type Preparing = { vm?: string; clone?: boolean; onStep?: OnStep };
 
@@ -282,25 +320,16 @@ export const prepareVm = async (
   const plan = provider.vm?.(workspace);
   const folder = plan ? own : await inside(workspace, own, chosen ?? saved?.folder ?? own);
 
-  const kept = await requireVm(folder).then(
-    () => saved?.folder === folder,
-    () => false,
-  );
-
-  const initialized = kept && saved?.initialized;
-  const unfinished = kept && !saved?.unfinished ? undefined : { clone };
-  let made = kept && saved?.made;
+  const vm = await findVm(folder);
+  const kept = vm && saved?.folder === folder ? saved : undefined;
+  const made = kept?.made || (!vm && folder === own) || undefined;
 
   if (!clone) await skipHooks(workspace);
 
-  await saveVmFile(workspace, { folder, made, initialized, unfinished });
+  if (kept) await markSetup(workspace);
+  else await saveVmFile(workspace, { folder, made, unfinished: { clone } });
 
   if (folder === own) {
-    if (!(await findVm(folder))) {
-      made = true;
-      await saveVmFile(workspace, { folder, made, initialized, unfinished });
-    }
-
     await createVm(VmRequests.create.parse({ folder, clone }), {
       layers: plan?.layers,
       layer: plan?.layer,
@@ -308,6 +337,8 @@ export const prepareVm = async (
       hosts: [...(await playwrightHosts(workspace)), ...(plan?.hosts ?? [])],
     });
   }
+
+  if (kept) await forgetLostSetup(workspace);
 
   if (clone) await copyIn(own, plan?.setupFiles ?? []);
 
@@ -328,14 +359,17 @@ export const prepareVm = async (
     return { output: [redact(output), ...refused].join('\n'), exitCode };
   });
 
-  if (plan && !initialized) {
+  const now = (await readVmFile(workspace)) ?? { folder };
+
+  if (plan && !now.initialized) {
     await initialize(provider, workspace, plan, onStep);
-    await saveVmFile(workspace, { folder, made, initialized: true, unfinished });
+    await saveVmFile(workspace, { ...now, initialized: true });
+    await markSetup(workspace);
   }
 
   if (clone) await handOver(provider, workspace);
 
-  await saveVmFile(workspace, { folder, made, initialized: initialized || plan !== undefined });
+  await saveVmFile(workspace, { ...(await readVmFile(workspace)), folder, unfinished: undefined });
 
   return { installed, shared: folder === own ? undefined : folder };
 };
@@ -380,8 +414,23 @@ export const stopPlannedVm = async (provider: Planned, workspace: string) => {
   if (provider.vm && (await ownVmOf(workspace))) await stopVm(workspace);
 };
 
+export const removeVmOf = async (folder: string, run?: DevvmRun) => {
+  const repository = await findGitDir(folder);
+  const shared = repository !== undefined && (await findVm(folder, run))?.clone !== true;
+  const savesHistory = !repository || !(await madeForWorktree(folder));
+  const removed = await removeVm(folder, { savesHistory }, run);
+
+  if (shared) {
+    await restoreProjectHooks(gitIn(folder)).catch((error: unknown) => {
+      warn(`Couldn't turn the project's Git hooks in ${folder} back on: ${String(error)}`);
+    });
+  }
+
+  return removed;
+};
+
 export const removeOwnVm = async (workspace: string) => {
   const folder = await ownVmOf(workspace);
 
-  if (folder) await removeVm(folder, { savesHistory: !(await madeForWorktree(workspace)) });
+  if (folder) await removeVmOf(folder);
 };

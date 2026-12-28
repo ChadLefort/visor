@@ -1,5 +1,5 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 
 import { useQuery } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -9,7 +9,7 @@ import { testQueryClient } from '@visor/testing/render.fixture';
 import type { FC } from 'react';
 import * as z from 'zod/mini';
 
-import { snapshotKey } from '~/web/data/query-keys';
+import { modelCatalogKey, snapshotKey } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CouncilCard } from './CouncilCard';
@@ -91,9 +91,7 @@ const Card: FC<{ fake: Fake }> = ({ fake }) => {
   return current ? <CouncilCard ticketKey={TICKET} proposal={current} /> : null;
 };
 
-const render = async (fake: Fake) => {
-  const queryClient = testQueryClient();
-
+const render = async (fake: Fake, queryClient = testQueryClient()) => {
   queryClient.setQueryData(KEY, { council: fake.store.council });
 
   return renderWebComponent(<Card fake={fake} />, {
@@ -239,18 +237,45 @@ it('has no Apply agent for a council that only reviews', async () => {
   expect(screen.queryByRole('button', { name: 'Add an Apply agent' })).toBeNull();
 });
 
+it('offers the models this chat can run, not every one on this computer', async () => {
+  const catalog = (provider: string, name: string) => ({
+    models: [{ provider, id: name, name, contextWindow: 1000, thinkingLevels: ['high'] }],
+    availability: 'available',
+    workspace: { path: null, branch: null },
+  });
+
+  const queryClient = testQueryClient();
+  const fake = backend();
+
+  queryClient.setQueryData(modelCatalogKey('available'), catalog('antigravity', 'Gemini here'));
+  queryClient.setQueryData(modelCatalogKey(TICKET), catalog('google', 'Gemini there'));
+
+  const { user } = await render(fake, queryClient);
+
+  await user.click(screen.getByRole('button', { name: /^Model for Reviewer 1/ }));
+
+  expect(await screen.findByText('Gemini there')).toBeTruthy();
+  expect(screen.queryByText('Gemini here')).toBeNull();
+});
+
 it('says what differs in a VM without holding Start back', async () => {
   const left = 'Worker on gemini-4-neon left out, because Antigravity isn’t available in VMs yet';
   const swapped = 'Gemini through your Google API key, in place of Antigravity';
 
   const fake = backend({
-    initial: { ...proposal, notes: [{ note: left }, { slot: 'r1', note: swapped }] },
+    initial: {
+      ...proposal,
+      notes: [{ note: left }, { note: left }, { slot: 'r1', note: swapped }],
+    },
   });
 
+  const errors = spyOn(console, 'error');
   const { user } = await render(fake);
   const reviewer = screen.getByRole('group', { name: 'Reviewer 1' }).closest('li');
 
-  expect(screen.getByText(left)).toBeTruthy();
+  expect(screen.getAllByText(left)).toHaveLength(2);
+  expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+  errors.mockRestore();
   expect(reviewer?.textContent).toContain(swapped);
   await user.click(screen.getByRole('button', { name: 'Start 2 workers' }));
   await waitFor(() => expect(fake.sent.some(({ path }) => path.endsWith('/start'))).toBe(true));

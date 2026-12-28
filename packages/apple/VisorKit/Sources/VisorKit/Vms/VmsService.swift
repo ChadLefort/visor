@@ -32,19 +32,30 @@ public enum VmsService {
     .invalidating(root)
   }
 
-  public static func rebuild(_ folder: String) -> Mutation<Vm> {
-    Mutation {
-      try await $0.post("/api/vms/\(VmAction.rebuild.rawValue)", ["folder": folder], as: Vm.self, timeout: 900)
+  public static func rebuild(_ folder: String, confirmed: Bool) -> Mutation<Vm> {
+    nonisolated struct Rebuild: Encodable {
+      let folder: String
+      let confirmed: Bool?
+    }
+
+    return Mutation {
+      try await $0.post(
+        "/api/vms/\(VmAction.rebuild.rawValue)", Rebuild(folder: folder, confirmed: confirmed ? true : nil),
+        as: Vm.self, timeout: outlasting(Contract.shared.vms.limitsMs.rebuild))
     }
     .invalidating(root)
   }
 
   public static func remove(_ folder: String) -> Mutation<Void> {
     Mutation {
-      try await $0.send("/api/vms/\(VmAction.remove.rawValue)", ["folder": folder], timeout: 900)
+      try await $0.send(
+        "/api/vms/\(VmAction.remove.rawValue)", ["folder": folder],
+        timeout: outlasting(Contract.shared.vms.limitsMs.remove))
     }
     .invalidating(root)
   }
+
+  private static func outlasting(_ serverMs: Double) -> TimeInterval { serverMs / 1000 + 300 }
 
   public static func fetch(_ folder: String) -> Mutation<VmFetchResult> {
     Mutation {

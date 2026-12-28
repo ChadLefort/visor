@@ -22,7 +22,7 @@ type Source = { body: string; path: string };
 
 export type StoredProposal = CouncilProposal & Pick<Source, 'body'> & { stage?: string };
 
-export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
+export type StoredCouncilRun = Omit<CouncilRun, 'members' | 'notes'> &
   Source & {
     members: StoredMember[];
     lineup: CouncilProposal['lineup'];

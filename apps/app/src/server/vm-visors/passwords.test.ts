@@ -33,6 +33,25 @@ it('forgets a gone VM’s password when two VMs are made at once', async () => {
   }
 });
 
+it('keeps every password while devvm can’t say which VMs there are', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'visor-vm-passwords-'));
+
+  const unsure = async (_signal?: AbortSignal, { whole = false } = {}) => {
+    if (whole) throw new Error('devvm can’t read one.');
+
+    return [];
+  };
+
+  try {
+    await passwordOf(vm('unread'), profile);
+    await expect(forgetGonePasswords(profile, unsure)).rejects.toThrow('can’t read one');
+
+    expect(await hasPassword(profile, vm('unread'))).toBe(true);
+  } finally {
+    await rm(profile, { recursive: true, force: true });
+  }
+});
+
 it('forgets the password of a VM that is gone, and nothing else', async () => {
   const profile = await mkdtemp(join(tmpdir(), 'visor-vm-passwords-'));
   const [kept, gone] = [vm('kept'), vm('gone')];

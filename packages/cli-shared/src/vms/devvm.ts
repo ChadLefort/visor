@@ -78,8 +78,10 @@ const messagesIn = (output: string) =>
 
 const messageIn = (output: string) => messagesIn(output).join(' ') || output.trim().slice(-500);
 
+export const warn = (warning: string) => process.stderr.write(`devvm: ${redact(warning)}\n`);
+
 export const tellingWarnings =
-  (tell: (warning: string) => void, run: DevvmRun = runDevvm): DevvmRun =>
+  (tell: (warning: string) => unknown, run: DevvmRun = runDevvm): DevvmRun =>
   async (command, args, options) => {
     const ran = await run(command, args, options);
 
@@ -117,6 +119,7 @@ const DevvmListSchema = z.object({
     z.object({
       name: z.string(),
       folder: z.string(),
+      folder_state: z.optional(z.string()),
       status: z.string(),
       git: z.optional(z.string()),
       net: z.optional(z.string()),
@@ -125,15 +128,24 @@ const DevvmListSchema = z.object({
   ),
 });
 
-export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
+export const listVms = async (
+  run: DevvmRun = runDevvm,
+  { whole = false }: { whole?: boolean } = {},
+): Promise<Vm[]> => {
   await requireVersion(run);
 
-  const listed = await devvm(['ls', '--json'], run);
+  const { vms } = DevvmListSchema.parse(JSON.parse(await devvm(['ls', '--json'], run)));
 
   // oxlint-disable-next-line visor/comments -- devvm lists a VM it didn't finish making, or whose state it can't read, with its name and status alone
   // Without its folder, nothing in Visor can use such a VM.
-  return DevvmListSchema.parse(JSON.parse(listed))
-    .vms.filter(({ folder }) => folder !== '')
+  const lost = vms.find(({ folder }) => folder === '');
+
+  if (whole && lost) {
+    throw new VmError(`devvm doesn't say which folder ${lost.name} belongs to.`);
+  }
+
+  return vms
+    .filter(({ folder }) => folder !== '')
     .map((vm) =>
       VmSchema.parse({
         name: vm.name,
@@ -143,6 +155,7 @@ export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
         network: vm.net ?? '',
         image: vm.image ?? '',
         desktop: (vm.image ?? '').split('+').includes('desktop'),
+        ...(['gone', 'not_connected'].includes(vm.folder_state ?? '') ? { missing: true } : {}),
       }),
     );
 };
@@ -179,7 +192,14 @@ export const requireSharedVm = async (folder: string, run: DevvmRun = runDevvm) 
 // Git allows the setting without the file, and reads an empty one the same way.
 const addWorktreeConfig = async (folder: string) => {
   const git = (...args: string[]) => execa('git', args, { cwd: folder, reject: false });
-  const setting = await git('config', '--type=bool', '--get', 'extensions.worktreeConfig');
+
+  const setting = await git(
+    'config',
+    '--local',
+    '--type=bool',
+    '--get',
+    'extensions.worktreeConfig',
+  );
 
   if (setting.stdout !== 'true') return;
 
@@ -411,9 +431,12 @@ export const giveVmLogins = async (
   logins: readonly VmLogin[],
   run: DevvmRun = runDevvm,
 ) => {
+  const refused = new Map<string, string>();
+
+  if (!logins.length) return { placeholders: new Map<string, string>(), refused };
+
   const vm = await requireVm(folder, run);
   const saved = await secretsIn(run);
-  const refused = new Map<string, string>();
 
   for (const login of logins) {
     const { variable } = login;
@@ -450,6 +473,12 @@ export const removeVm = async (
 
   if (!vm) return { removed: true as const };
 
+  if (vm.clone && vm.missing) {
+    throw new VmError(
+      `${vm.folder} isn't there, so there's nowhere to bring this VM's work back to. Put the folder back, or run devvm rm --no-clone-check ${vm.name} in a terminal to delete the VM with its work. It asks first.`,
+    );
+  }
+
   const flags = ['--force', ...(savesHistory ? [] : ['--no-export'])];
 
   await onVm('rm', folder, run, flags).catch((error: unknown) => {
@@ -460,7 +489,9 @@ export const removeVm = async (
     );
   });
 
-  await forgetUnusedLogins(run);
+  await forgetUnusedLogins(run).catch((error: unknown) => {
+    warn(`Couldn't delete the registry logins that no VM uses any more: ${String(error)}`);
+  });
 
   return { removed: true as const };
 };
@@ -565,6 +596,13 @@ const PortsSchema = z.object({ ports: z.string() });
 const listedPorts = async (folder: string, run: DevvmRun) =>
   PortsSchema.parse(JSON.parse(await inFolder(folder, ['ports', '--json'], run))).ports.split(',');
 
+const covers = (listed: string, asked: string) => {
+  const [from = 0, to = from] = listed.split('-').map(Number);
+  const [first = 0, last = first] = asked.split('-').map(Number);
+
+  return from <= first && last <= to;
+};
+
 // oxlint-disable-next-line visor/comments -- devvm cuts the connections to a running VM when its ports change
 /** Forwards ports and ranges, all in one change, and changes nothing when the VM has them. */
 export const forwardPorts = async (folder: string, ports: string[], run: DevvmRun = runDevvm) => {
@@ -572,7 +610,7 @@ export const forwardPorts = async (folder: string, ports: string[], run: DevvmRu
 
   if (listed.includes('all')) return;
 
-  const missing = ports.filter((port) => !listed.includes(port));
+  const missing = ports.filter((port) => !listed.some((range) => covers(range, port)));
 
   if (missing.length) await inFolder(folder, ['ports', 'add', missing.join(',')], run);
 };

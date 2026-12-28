@@ -1,4 +1,5 @@
 import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
+import { PUSH_HOOKS } from '@visor/shared/git/project-hooks.node';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 import {
   JIRA_ASK,
@@ -6,8 +7,6 @@ import {
   jiraWaitRestriction,
   WORKFLOW_RESTRICTIONS,
 } from '@visor/shared/workflow/workflow-policy';
-
-import { PUSH_HOOKS } from '~/server/workspaces/git-policy';
 
 import {
   API_DEPLOYS,
@@ -217,9 +216,10 @@ const gitConfigProblem = (words: string[]) => {
   return keys.some((key) => PUSH_CONFIG.test(key)) ? CONFIG_GUARDED : undefined;
 };
 
-// Settings that decide which hooks run: the hooks path, the worktree config holding Visor's, and
-// files included from elsewhere. An edit in an editor, or a whole section, can't be checked.
-const HOOK_CONFIG = /^(?:core\.hookspath$|extensions\.|include\.|includeif\.)/i;
+// oxlint-disable-next-line visor/comments -- which of Git's settings decide the hooks it runs
+// Settings that decide which hooks run: the hooks path, hooks the config names, the worktree config
+// holding Visor's, and files included from elsewhere. An edit in an editor, or a whole section, can't be checked.
+const HOOK_CONFIG = /^(?:core\.hookspath$|hook\.|extensions\.|include\.|includeif\.)/i;
 
 const CONFIG_EDITS = new Set(['edit', 'rename-section', 'remove-section']);
 
@@ -228,7 +228,7 @@ const HOOK_FILES = new RegExp(`${PUSH_HOOKS}|config\\.worktree`);
 const hookProblem = (script: string) => {
   const hooksPath = invocations(script, 'git').some(([, ...args]) =>
     gitCommand(['git', ...args]).options.some((option) =>
-      /^(?:--config-env=)?core\.hookspath=/i.test(option),
+      HOOK_CONFIG.test(option.replace(/^--config-env=/, '').split('=', 1)[0] ?? ''),
     ),
   );
 

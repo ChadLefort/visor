@@ -71,6 +71,16 @@ public struct CouncilLineup: Codable, Sendable, Hashable {
     part.limit - self[part].filter { $0.id != id }.reduce(0) { $0 + $1.count }
   }
 
+  func title(of slot: String) -> String? {
+    if slot == apply?.id { return CouncilMember.Role.apply.title(1) }
+
+    for part in Part.allCases {
+      if let index = self[part].firstIndex(where: { $0.id == slot }) { return part.role.title(index + 1) }
+    }
+
+    return nil
+  }
+
   public mutating func add(_ part: Part) {
     let used = Set((workers + reviewers + [apply].compactMap(\.self)).map(\.id))
     var number = self[part].count + 1

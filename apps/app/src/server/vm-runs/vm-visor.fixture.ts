@@ -48,7 +48,7 @@ export const openVmVisor = async (
       address,
       { orchestrator: false, workflows: [MAC_FLOW] },
       agent,
-      { linked: false, storage },
+      { linked: false, storage, ...(relays ? {} : { givenModels: { providers: [] } }) },
     ).finally(() => {
       delete process.env.VISOR_VM_FOLDER;
     });

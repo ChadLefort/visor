@@ -21,20 +21,32 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
+import { withVmFolder } from './vm-folder.fixture';
+
 const cleanups: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-const AGENT = `---
+const agentOn = (model: string) => `---
 description: Checks things
-model: antigravity/gemini-4-neon
+model: ${model}
 thinking: high
 ---
 You check.`;
 
-const handOff = async ({ google, model }: { google?: string; model?: string } = {}) => {
+const ANTIGRAVITY = 'antigravity/gemini-4-neon';
+
+type Options = {
+  saved?: string;
+  google?: string;
+  model?: string;
+  vm?: boolean;
+  background?: boolean;
+};
+
+const handOff = async ({ saved = ANTIGRAVITY, google, model, vm = true, background }: Options) => {
   const root = await mkdtemp(join(tmpdir(), 'visor-vm-subagent-'));
   const file = join(root, 'agents', 'Checker.md');
   const { options, faux } = createFixtureModels();
@@ -50,7 +62,7 @@ const handOff = async ({ google, model }: { google?: string; model?: string } = 
       return fauxAssistantMessage('Done.');
     }
 
-    if (JSON.stringify(last?.content).includes('Look at it')) return fauxAssistantMessage('Fine.');
+    if (!JSON.stringify(last?.content).includes('Hello')) return fauxAssistantMessage('Fine.');
 
     prompt = getCurrentSystemPrompt(messages);
 
@@ -60,7 +72,7 @@ const handOff = async ({ google, model }: { google?: string; model?: string } = 
         role: 'reviewer',
         agent: 'Checker',
         prompt: 'Look at it.',
-        background: false,
+        ...(background === undefined ? {} : { background }),
         ...(model ? { model } : {}),
       }),
       { stopReason: 'toolUse' },
@@ -69,35 +81,36 @@ const handOff = async ({ google, model }: { google?: string; model?: string } = 
 
   faux.setResponses(Array.from({ length: 20 }, () => answer));
   await mkdir(join(root, 'agents'), { recursive: true });
-  await writeFile(file, AGENT);
-  process.env.VISOR_VM_FOLDER = root;
+  await writeFile(file, agentOn(saved));
 
-  const app = await openFixtureApplication({
-    config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
-    storage: new MemoryStorage(),
-    modelOptions: {
-      ...options,
-      createRuntime: async (...asked) => {
-        const runtime = await options.createRuntime?.(...asked);
+  const app = await withVmFolder(vm ? root : undefined, () =>
+    openFixtureApplication({
+      config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+      storage: new MemoryStorage(),
+      modelOptions: {
+        ...options,
+        createRuntime: async (...asked) => {
+          const runtime = await options.createRuntime?.(...asked);
 
-        if (!runtime) throw new Error('The fixture has no models.');
+          if (!runtime) throw new Error('The fixture has no models.');
 
-        if (google) {
-          const gemini = fauxProvider({
-            provider: 'google',
-            models: [{ id: google, reasoning: true }],
-          });
+          for (const [provider, id] of [
+            ['google', google],
+            ['antigravity', vm ? undefined : 'gemini-4-neon'],
+          ] as const) {
+            if (!id) continue;
 
-          gemini.setResponses([fauxAssistantMessage('Fine.')]);
-          runtime.registerNativeProvider(gemini.provider);
-        }
+            const other = fauxProvider({ provider, models: [{ id, reasoning: true }] });
 
-        return runtime;
+            other.setResponses([fauxAssistantMessage('Fine.')]);
+            runtime.registerNativeProvider(other.provider);
+          }
+
+          return runtime;
+        },
       },
-    },
-  }).finally(() => {
-    delete process.env.VISOR_VM_FOLDER;
-  });
+    }),
+  );
 
   cleanups.push(async () => {
     await app.close();
@@ -107,7 +120,7 @@ const handOff = async ({ google, model }: { google?: string; model?: string } = 
   const { key } = await app.chats.createChat({ content: 'Hello', mode: 'folder' }, FIXTURE_OWNER);
 
   await settleChat(app, key);
-  expect(await readFile(file, 'utf8')).toBe(AGENT);
+  expect(await readFile(file, 'utf8')).toBe(agentOn(saved));
 
   return { prompt, result, agents: (await app.conversations.snapshot(key)).agents };
 };
@@ -123,7 +136,7 @@ it.each([
 ] as const)(
   'runs a subagent set to Antigravity on %s, and tells the agent',
   async (_, google, model, by) => {
-    const { prompt, result, agents } = await handOff({ google });
+    const { prompt, result, agents } = await handOff({ google, background: false });
 
     expect(agents).toMatchObject([{ agentName: 'Checker', model }]);
     expect(result).toContain('Fine.');
@@ -132,6 +145,30 @@ it.each([
     expect(prompt).not.toContain('antigravity/');
   },
 );
+
+it('tells the agent which model runs when the subagent works in the background', async () => {
+  const { result, agents } = await handOff({ google: 'gemini-4-neon' });
+
+  expect(agents).toMatchObject([{ agentName: 'Checker', model: 'google/gemini-4-neon' }]);
+  expect(result).toContain(`It runs on google/gemini-4-neon: ${REPLACED_BY.same}. Tell the owner.`);
+});
+
+it('runs a subagent on Antigravity on this computer', async () => {
+  const { prompt, result, agents } = await handOff({ vm: false, google: 'gemini-4-neon' });
+
+  expect(agents).toMatchObject([{ agentName: 'Checker', model: 'antigravity/gemini-4-neon' }]);
+  expect(result).not.toContain('It runs on');
+  expect(prompt).toContain('antigravity/gemini-4-neon');
+});
+
+it('leaves a subagent on any other provider as it is', async () => {
+  const saved = 'google/gemini-4-neon';
+  const { prompt, result, agents } = await handOff({ saved, google: 'gemini-4-neon' });
+
+  expect(agents).toMatchObject([{ agentName: 'Checker', model: saved }]);
+  expect(result).not.toContain('It runs on');
+  expect(prompt).toContain(saved);
+});
 
 it('still refuses an Antigravity model that the agent asks for', async () => {
   const { result, agents } = await handOff({ model: 'antigravity/gemini-4-neon' });

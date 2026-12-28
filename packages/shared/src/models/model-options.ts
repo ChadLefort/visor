@@ -13,6 +13,7 @@ export const ModelOptionSchema = z.object({
   contextWindow: z.nullable(z.number().check(z.gt(0))),
   thinkingLevels: z.array(ThinkingLevelSchema),
   fast: z.optional(z.boolean()),
+  notInVm: z.optional(z.boolean()),
 });
 
 export type ModelOption = z.infer<typeof ModelOptionSchema>;

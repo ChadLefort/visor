@@ -8,7 +8,6 @@ struct VmChip: View {
   let folder: String
   let compact: Bool
   @State private var open = false
-  @State private var busy: String?
   @State private var confirming: VmAction?
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
@@ -80,7 +79,7 @@ struct VmChip: View {
 
         PopoverSeparator()
 
-        if let busy {
+        if let busy = app.work(on: vm)?.pending(vm) {
           HStack(spacing: Space.xs) {
             LoadingRing(size: .small)
             Text(busy).font(.desk(.caption)).foregroundStyle(Palette.muted)
@@ -109,19 +108,19 @@ struct VmChip: View {
 
           if vm.running {
             PopoverRow("Stop") {
-              run("Stopping…", VmsService.stop(vm.folder))
+              perform(.stop, on: vm)
             } lead: {
               Image(systemName: "stop.fill").font(.system(size: 12)).foregroundStyle(Palette.muted)
             }
 
             PopoverRow("Restart") {
-              run("Restarting…", VmsService.restart(vm.folder))
+              perform(.restart, on: vm)
             } lead: {
               Image(systemName: "arrow.clockwise").font(.system(size: 13)).foregroundStyle(Palette.muted)
             }
           } else {
             PopoverRow("Start") {
-              run("Starting…", VmsService.start(vm.folder))
+              perform(.start, on: vm)
             } lead: {
               Image(systemName: "play.fill").font(.system(size: 12)).foregroundStyle(Palette.green)
             }
@@ -131,12 +130,12 @@ struct VmChip: View {
 
           if let question = rebuild.question, confirming == .rebuild {
             confirmation(question.title, question.lines, action: rebuild.action) {
-              run(rebuild.pending, VmsService.rebuild(vm.folder))
+              perform(.rebuild, on: vm, confirmed: true)
             }
           } else {
             PopoverRow(rebuild.question == nil ? rebuild.action : "\(rebuild.action)…") {
               if rebuild.question == nil {
-                run(rebuild.pending, VmsService.rebuild(vm.folder))
+                perform(.rebuild, on: vm)
               } else {
                 confirming = .rebuild
               }
@@ -153,7 +152,7 @@ struct VmChip: View {
             let deletion = app.deletion(of: vm)
 
             confirmation(deletion.title, deletion.lines, action: VmWords.shared.delete.action) {
-              run("Deleting…", VmsService.remove(vm.folder))
+              perform(.remove, on: vm)
             }
           } else {
             PopoverRow("Delete VM…") {
@@ -198,13 +197,7 @@ struct VmChip: View {
     .padding(.vertical, Space.xs)
   }
 
-  private func run<Value>(_ label: String, _ mutation: Mutation<Value>) {
-    busy = label
-
-    Task {
-      defer { busy = nil }
-
-      _ = await app.attempt("VM action failed", mutation)
-    }
+  private func perform(_ action: VmAction, on vm: Vm, confirmed: Bool = false) {
+    Task { await app.perform(action, on: vm, confirmed: confirmed) }
   }
 }

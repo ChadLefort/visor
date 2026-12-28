@@ -53,11 +53,11 @@ The settings go with the default model that a chat here would start on, which ca
 
 ### Models
 
-A VM has no model login. Its Visor asks this computer for each answer (`server/vm-models`), so every provider that's set up here works there.
+A VM has no model login. Its Visor asks this computer for each answer (`server/vm-models`). A provider works there when its calls are known to run no tools on this computer: the ones built into Pi, the ones in Pi's `models.json`, and Visor's own Claude Code. One that a Pi package adds doesn't, because it can be an agent that runs its own tools. `refusedForVm` in `offers.ts` decides that for the list and for each call.
 
-1. `offers.ts` lists the models to give: names, limits and prices, never an address or a header, because those can hold a login. The VM saves them, and `given.ts` registers them as Pi providers in place of any of its own.
+1. `offers.ts` lists the models to give: names, limits and prices, never an address or a header, because those can hold a login. The VM saves them, and `given.ts` registers them as Pi providers in place of any of its own. A provider whose login can't be checked just now stays on the list, and a call goes ahead without a check. The VM of an older Visor has no saved list, so after an update its chats carry on only once it has one.
 2. A call goes through Pi's `streamProxy` to a listener on the VM's loopback address (`calls.ts`), which only that process has the token for. It waits there, and the VM's Visor sends a `vm-model-calls` event on `/api/events`. `sessions.ts` notes the chat and fast mode, which `streamProxy` leaves out.
-3. `answer-calls.ts` fetches each waiting call, up to 16 at once for a VM, and `run-call.ts` runs it. The events go back as the body of one `POST`. A stop in the VM ends that request, which stops the model here.
+3. `answer-calls.ts` fetches the waiting calls one by one and has up to 16 running at once for a VM. `run-call.ts` runs each. An error goes back without logins and addresses. The events go back as the body of one `POST`. A stop in the VM ends that request, which stops the model here.
 
 `streamProxy` drops fields that a provider needs when its reply comes back as history, such as redacted thinking and Claude Code's replay record. So the last event also carries the whole message, and the VM uses that one.
 
@@ -65,11 +65,15 @@ Bun ends a request that's silent for 5 minutes, so both sides send a comment lin
 
 Antigravity isn't available in VMs yet. Its agent runs its own tools, so it would have to run inside the VM, and there's no safe way to give it the owner's Google sign-in there. A model that VMs can't run is refused before anything is made. `packages/shared/src/vms/vm-models.ts` is the only place that says which.
 
-A council or subagent file can name an Antigravity model all the same. `replaced.ts` picks what runs in its place, for both: the same model ID from the `google` provider, or the chat's own model. `lineupHere` in `council/sources.ts` first leaves out council members without a match while another of their role runs. It's a `note` on the proposal, not a `problem`, so Start and Auto go ahead. A model that someone picks for the work itself is still refused.
+A council or subagent file can name an Antigravity model all the same. `replaced.ts` picks what runs in its place, for both: the same model ID from the `google` provider, or the chat's own model. `lineupHere` in `council/sources.ts` first leaves out council members without a match while another of their role runs. It's a `note` on the proposal, not a `problem`, so Start and Auto go ahead. A run keeps those notes, corrects them when a member starts, and clients show them on the report. An Antigravity model picked on the council's card, or for the work itself, is refused.
 
-Classifier models that an agent's script asks for aren't passed on, and say so. Image generation works only with a login of the VM's own, as before.
+Image generation works only with a login of the VM's own, as before.
 
 This computer counts each call when it ends (`countInVm` in `usage-history/service.ts`), under the VM chat that asked, from what the provider reported. The VM's own numbers are never read. A chat's subagents, council members and summaries count in that chat.
+
+Two things are counted less exactly. A reply that's stopped halfway counts only what the provider had reported by then, and OpenAI reports nothing before the end. A summary that goes on after the VM's Visor restarted counts as other work in the VM, because `sessions.ts` keeps in memory which chat a session belongs to.
+
+Which chat a call is for and whether it uses fast mode is what the VM says. Code in the VM may spend the owner's plan anyway, so neither is checked, except that the chat has to be in that VM.
 
 ### Skills
 
@@ -110,19 +114,30 @@ With **Let VMs use your instances** on in Settings, Instances, a chat in a VM ca
 
 A ticket's agent edits files here and runs only commands in the VM, so it needs a VM that shares its folder. `visor vm exec` refuses a VM with its own copy.
 
+Git on this computer skips the project's hooks in such a worktree, because code in the VM can change what they run. `packages/shared/src/git/project-hooks.node.ts` owns that for every way a worktree gets a VM: a ticket, `visor wt`, `visor managed prepare` and a VM made by hand. It turns off the hooks that Git's config names and takes the part that runs the project's hooks out of Visor's own (`visor-hooks` in the worktree's Git directory), so the check on pushes stays. Without Visor's hooks, the hooks path is `/dev/null`. `visor vm remove` and `visor managed remove` undo all of it. It also does that when the VM is already gone, so run `visor vm remove` in a worktree whose VM was deleted with `devvm rm`.
+
+The settings and Visor's hooks are in the repository's Git directory. A VM made on a folder of several projects without Git protection can write there, so its code can turn hooks back on or change them.
+
+## Before a VM is deleted
+
+`devvm rm` checks a copy and the worktrees inside it, and skips worktrees beside it, which Visor 0.3.0 made. It also runs last, after a chat is gone. So Visor looks first, in `vm-visors/unsaved.ts`, for both **Delete VM** and the last chat of a worktree's VM. The VM's Visor answers `POST /api/vm/unsaved` with every worktree that has uncommitted files or commits on no branch, wherever it is. If it can't answer, nothing is removed. **Delete VM** leaves the copy itself to devvm, which knows which of its changes came from this computer.
+
 ## devvm
 
 `vms/devvm.ts` in `packages/cli-shared` runs every devvm command, and needs devvm 0.2.2.
 
-- `host`, `stop`, `restart`, `update`, `rm` and `desktop` get the path of the VM's folder, so a VM whose folder is gone can still be stopped and deleted. devvm's other commands take no VM, so they run in the folder.
+- `host`, `stop`, `restart`, `update`, `rm` and `desktop` get the path of the VM's folder, so they work from anywhere. devvm's other commands take no VM, so they run in the folder.
+- A VM whose folder is gone, or on a disk that isn't connected, has `missing` in the list. devvm won't start it and deletes one with its own copy only with `--no-clone-check`, because its commits have nowhere to go. Visor never passes that flag. It refuses and gives the command to run in a terminal, where devvm asks first.
+- `visor vm list` leaves out a VM that devvm lists without a folder, which happens while devvm can't read its state. With `"whole":true` it refuses instead. Forgetting the passwords and ports of deleted VMs asks that way, so such a VM keeps its own.
 - `managed-vm.json` says with `made` that Visor made the VM. Only a VM it made for one linked worktree is deleted with `--no-export`.
-- `visor vm rebuild` runs `devvm tools update` on a VM with its own copy, because `devvm update` refuses those. On a shared one it needs `"confirmed":true`, and the project's data is set up again by the next prepare.
+- `visor vm rebuild` runs `devvm tools update` on a VM with its own copy, because `devvm update` refuses those. On a shared one it needs `"confirmed":true`, which the server passes on from the body of `POST /api/vms/rebuild` and never adds itself.
+- `devvm update` makes a VM again only when its image or `devcontainer.json` changed, and `devvm layer add` when it adds a layer. That gives the VM a new disk and keeps its home folder, so Docker's volumes go, with the databases a provider's plan set up. Visor leaves the directory `/var/lib/visor-setup` on the same disk once the data is set up, and before a rebuild. When it's gone, the next prepare sets the data up again. When it's there, or Visor can't look, nothing is loaded over the data.
 - `visor vm` writes what devvm warns about to stderr, and the server logs it.
 - devvm restarts its port forwarder when a VM's ports change, which cuts open connections. So a start adds all its ports in one call, and only those that aren't listed yet. Stopping takes them out, because devvm gives no other VM a port that a running VM lists.
 
 ## Registry logins
 
-`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives a VM devvm's placeholders for the owner's registry logins, so packages install whoever asks for them, Visor or the agent. Preparing a VM gives them before the first install. `visor vm logins` gives them again each time this computer connects to a chat's VM, so a login changed here reaches it. A login that devvm refuses is left out, and its reason goes in the log or beside the install's error.
+`registry-logins.ts` in `packages/cli-shared/src/managed/vms` gives a VM devvm's placeholders for the owner's registry logins, so packages install whoever asks for them, Visor or the agent. Preparing a VM gives them before the first install. `visor vm logins` gives them again when this computer starts a chat's VM, connects to one or launches one again (`launches.ts`), so a login changed here reaches it. Giving them can start devvm's proxy again, which cuts the VM's open connections, so a VM where a chat works waits for its next launch. A login that devvm refuses is left out, and its reason goes in the log or beside the install's error.
 
 - Only a registry that the repository's own `.npmrc` or `.yarnrc.yml` names gets a login.
 - `giveVmLogins` in `vms/devvm.ts` saves each one as a devvm secret named `visor-login-<hash>`, for its registry's host and for `GET` and `HEAD` only. devvm allows one secret for a variable, so all VMs share it. `removeVm` deletes the ones no VM uses any more.

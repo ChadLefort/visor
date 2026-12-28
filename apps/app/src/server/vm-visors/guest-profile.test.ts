@@ -215,8 +215,8 @@ it('gives the VM the settings that shape an agent, clears cleared ones, and leav
 
   const managedPortRange = { min: 4000, max: 4039 };
 
-  await giveSettings(request, { ...owned, ...shaping }, managedPortRange);
-  await giveSettings(request, { ...owned, ...shaping });
+  await giveSettings(request, () => ({ ...owned, ...shaping }), managedPortRange);
+  await giveSettings(request, () => ({ ...owned, ...shaping }));
   expect(saved).toEqual(['PUT']);
 
   expect((await theirs.read()).settings).toEqual({
@@ -226,7 +226,7 @@ it('gives the VM the settings that shape an agent, clears cleared ones, and leav
     managedPortRange,
   });
 
-  await giveSettings(request, owned);
+  await giveSettings(request, () => owned);
 
   expect((await theirs.read()).settings).toEqual({
     ...defaultSettings(),

@@ -1,8 +1,14 @@
-import type { Api, Model, ModelCost, ModelInputLimits } from '@earendil-works/pi-ai';
-import { runsInVm } from '@visor/shared/vms/vm-models';
+import type { Api, Model, ModelCost, ModelInputLimits, Provider } from '@earendil-works/pi-ai';
+import type { ModelChoice } from '@visor/shared/models/model-options';
+import { RequestError } from '@visor/shared/responses';
+import { GEMINI_IN_VMS, NOT_IN_VM, runsInVm } from '@visor/shared/vms/vm-models';
 import * as z from 'zod/mini';
 
 import type { ApplicationModelState } from '~/server/models/application-models';
+import { claudeCheckFailed } from '~/server/models/claude-code/login';
+import { CLAUDE_CODE } from '~/server/models/claude-code/saved-models';
+import { providerTraits } from '~/server/models/provider-traits';
+import { requireVmModel } from '~/server/vm-visors/require-model';
 
 const isObject = (value: unknown) => typeof value === 'object' && value !== null;
 
@@ -38,31 +44,106 @@ export type GivenModels = z.infer<typeof GivenModelsSchema>;
 
 export type GivenProvider = z.infer<typeof GivenProviderSchema>;
 
-type OfferState = Pick<ApplicationModelState, 'availableModels' | 'models'>;
+type OfferState = Pick<ApplicationModelState, 'whenLoaded' | 'models' | 'fromPackage'>;
+
+const FROM_PACKAGE =
+  'VMs don’t get models from a Pi package, because it could run its own tools on your computer. Pick another model.';
+
+const NOT_SET_UP = 'This model isn’t set up in Visor on your computer. Pick another model.';
+
+// oxlint-disable-next-line visor/comments -- a Pi package's provider can be an agent with its own tools
+/** Why a VM can't use a provider here: only ones known to run no tools on this computer answer it. */
+export const refusedForVm = (
+  { fromPackage }: Pick<OfferState, 'fromPackage'>,
+  model: { provider: string },
+) => {
+  if (!runsInVm(model)) return `${NOT_IN_VM}. ${GEMINI_IN_VMS}`;
+
+  return providerTraits(model.provider).ownTools || fromPackage(model.provider)
+    ? FROM_PACKAGE
+    : undefined;
+};
+
+export const requireModelForVm = (
+  state: Pick<OfferState, 'fromPackage'>,
+  model: ModelChoice | undefined,
+) => {
+  requireVmModel(model);
+
+  const refused = model && refusedForVm(state, model);
+
+  if (refused) throw new RequestError('invalid-request', refused);
+};
+
+type Offered = { unknown?: true; subscription: boolean; models: readonly Model<Api>[] };
+
+const offeredBy = async (
+  models: OfferState['models'],
+  provider: Provider,
+): Promise<Offered | undefined> => {
+  const plan = provider.auth.oauth?.isSubscription === true;
+
+  try {
+    const login = await models.checkAuth(provider.id);
+
+    if (login) {
+      return {
+        subscription: plan && login.type === 'oauth',
+        models: await models.getAvailable(provider.id),
+      };
+    }
+
+    if (provider.id !== CLAUDE_CODE || !(await claudeCheckFailed())) return undefined;
+
+    return { subscription: plan, models: provider.getModels() };
+  } catch {
+    return { unknown: true, subscription: false, models: provider.getModels() };
+  }
+};
 
 // oxlint-disable-next-line visor/comments -- providers can keep a login in a model's address or headers
-/** What a VM learns of this computer's models. An address or a header can hold a login, so neither goes. */
-export const modelsToGive = async (state: OfferState): Promise<GivenModels> => {
-  const providers = new Map<string, Model<Api>[]>();
+/**
+ * What a VM learns of this computer's models. An address or a header can hold a login, so neither
+ * goes. Nothing while Pi's models or logins can't be read, so the VM keeps what it has.
+ */
+export const modelsToGive = async (state: OfferState): Promise<GivenModels | undefined> => {
+  await state.whenLoaded();
 
-  for (const model of (await state.availableModels()).filter(runsInVm)) {
-    providers.set(model.provider, [...(providers.get(model.provider) ?? []), model]);
-  }
+  const { models } = state;
+
+  const checked = await Promise.all(
+    models
+      .getProviders()
+      .filter(({ id }) => !refusedForVm(state, { provider: id }))
+      .map(async (provider) => ({
+        id: provider.id,
+        name: provider.name,
+        offered: await offeredBy(models, provider),
+      })),
+  );
+
+  if (checked.every(({ offered }) => offered?.unknown)) return undefined;
 
   return z.parse(GivenModelsSchema, {
-    providers: [...providers].map(([id, models]) => ({
-      id,
-      name: state.models.getProvider(id)?.name ?? id,
-      subscription: state.models.isUsingSubscription?.(id) === true,
-      models,
-    })),
+    providers: checked.flatMap(({ offered, ...provider }) =>
+      offered?.models.length ? [{ ...provider, ...offered }] : [],
+    ),
   });
 };
 
+export type Offer = { model: Model<Api> } | { refused: string };
+
 export const offeredModel = async (
-  state: Pick<OfferState, 'availableModels'>,
+  state: OfferState,
   { provider, id }: { provider: string; id: string },
-) =>
-  runsInVm({ provider })
-    ? (await state.availableModels(provider)).find((model) => model.id === id)
-    : undefined;
+): Promise<Offer> => {
+  await state.whenLoaded();
+
+  const refused = refusedForVm(state, { provider });
+
+  if (refused) return { refused };
+
+  const model = state.models.getModel(provider, id);
+
+  return model?.provider === provider ? { model } : { refused: NOT_SET_UP };
+};

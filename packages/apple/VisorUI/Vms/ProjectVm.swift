@@ -4,7 +4,6 @@ import VisorKit
 @Observable
 final class ProjectVmModel {
   let project: Project
-  private(set) var deleting = false
 
   init(_ project: Project) { self.project = project }
 
@@ -30,15 +29,11 @@ final class ProjectVmModel {
   }
 
   func delete(_ vm: Vm, _ app: AppModel) async -> Bool {
-    deleting = true
+    guard await app.perform(.remove, on: vm) else { return false }
 
-    defer { deleting = false }
+    await app.refresh()
 
-    let deleted: Void? = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
-
-    if deleted != nil { await app.refresh() }
-
-    return deleted != nil
+    return true
   }
 }
 
@@ -52,12 +47,14 @@ struct ProjectVmButtons: View {
     if let vm = model.vm(app) {
       let words = VmWords.shared.delete
 
-      if vm.clone { BringBackButton(vm: vm) }
+      let work = app.work(on: vm)
 
-      Button(model.deleting ? words.pending : words.action, systemImage: "trash", role: .destructive) {
+      if vm.clone { BringBackButton(vm: vm).disabled(work != nil) }
+
+      Button(work == .remove ? words.pending : words.action, systemImage: "trash", role: .destructive) {
         confirming = vm
       }
-      .disabled(model.deleting)
+      .disabled(work != nil)
       .confirmsDeletion(of: $confirming, from: model.project) { vm in
         Task { if await model.delete(vm, app), chosen == vm.folder { chosen = nil } }
       }

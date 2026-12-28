@@ -805,7 +805,7 @@ it("passes Home Assistant's voice key through only on its originless voice route
   expect(f.state().listener?.idleTimeout).toBe(120);
 });
 
-it('waits for as long as it takes to start a chat, and for nothing else', async () => {
+it('waits for as long as it takes to start a chat or change a VM, and for nothing else', async () => {
   const f = await fixture();
   const waits: (false | undefined)[] = [];
   const unlimited: string[] = [];
@@ -834,11 +834,20 @@ it('waits for as long as it takes to start a chat, and for nothing else', async 
     );
 
   await ask('/api/chats', 'POST');
+  await ask('/api/vms/rebuild', 'POST');
+  await ask('/api/vms/remove', 'POST');
+  await ask('/api/vms/bring-back', 'POST');
   await ask('/api/chats', 'GET');
-  await ask('/api/vms', 'POST');
+  await ask('/api/vms', 'GET');
+  await ask('/api/vmsomething', 'POST');
 
-  expect(unlimited).toEqual(['/api/chats 0']);
-  expect(waits).toEqual([false, undefined, undefined]);
+  expect(unlimited).toEqual([
+    '/api/chats 0',
+    '/api/vms/rebuild 0',
+    '/api/vms/remove 0',
+    '/api/vms/bring-back 0',
+  ]);
+  expect(waits).toEqual([false, false, false, false, undefined, undefined, undefined]);
 });
 
 it("passes Homepage's widget key through only on its status route", async () => {

@@ -14,6 +14,7 @@ import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
 import { createApiHandler } from '~/server/api/api';
 import { createLocalFixture } from '~/server/auth/local.fixture';
+import { profilePaths } from '~/server/database/profile-paths';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { savedLinks, signedPost } from '~/server/link/link-state.fixture';
 import type { Application } from '~/server/runtime/application';
@@ -26,6 +27,8 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { createSettingsRepository } from '~/server/settings/repository';
 import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
+import { givenModelsPath } from '~/server/vm-models/given';
+import type { GivenModels } from '~/server/vm-models/offers';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
@@ -240,6 +243,8 @@ type Extra = {
   linked?: false;
   keptUsage?: KeptUsageRows;
   vmVisors?: ApplicationOptions['vmVisors'];
+  givenModels?: GivenModels;
+  modelOptions?: ApplicationOptions['modelOptions'];
 };
 
 export const peers = new Map<string, (request: Request) => Promise<Response> | Response>();
@@ -281,7 +286,7 @@ export const openInstance = async (
   self: string,
   change: Partial<SettingsValues>,
   agent: (transcript: Transcript) => unknown = agentFor(),
-  { timings, linked, ...extra }: Extra = {},
+  { timings, linked, givenModels, ...extra }: Extra = {},
 ) => {
   const local = await createLocalFixture();
 
@@ -300,6 +305,13 @@ export const openInstance = async (
 
   const config = { ...loadConfig({ PUBLIC_ORIGIN: local.origin }), database: local.database };
   const { options, faux } = createFixtureModels();
+
+  if (givenModels) {
+    await Bun.write(
+      givenModelsPath(profilePaths(config.database).root),
+      JSON.stringify(givenModels),
+    );
+  }
 
   faux.setResponses(Array.from({ length: 200 }, () => agent as never));
 

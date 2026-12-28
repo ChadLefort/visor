@@ -1,9 +1,14 @@
 import { modelReference } from '@visor/shared/models/model-options';
 
-import { useAvailableModelCatalog } from './queries';
+import { useAvailableModelCatalog, useModelCatalog } from './queries';
 
-export const useCatalogModel = (chosen?: { provider: string; modelId: string }) => {
-  const catalog = useAvailableModelCatalog();
+export const useCatalogModel = (
+  chosen?: { provider: string; modelId: string },
+  ticketKey?: string,
+) => {
+  const available = useAvailableModelCatalog();
+  const chats = useModelCatalog(ticketKey ?? '');
+  const catalog = ticketKey === undefined ? available : chats;
   const listed = [...(catalog.data?.models ?? []), ...(catalog.data?.hidden ?? [])];
 
   const registered =

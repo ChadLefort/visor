@@ -1,3 +1,5 @@
+import { join } from 'node:path';
+
 import { streamProxy } from '@earendil-works/pi-agent-core';
 import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
 import type {
@@ -11,6 +13,8 @@ import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import type { ModelCalls, SessionFacts } from './calls';
 import { GivenModelsSchema } from './offers';
 import type { GivenModels, GivenProvider } from './offers';
+
+export const givenModelsPath = (profile: string) => join(profile, 'given-models.json');
 
 const ELSEWHERE = 'visor://your-computer';
 
@@ -26,6 +30,10 @@ const withWhole = (
   event: AssistantMessageEvent,
   whole: AssistantMessage,
 ): AssistantMessageEvent => {
+  const reason = 'reason' in event ? event.reason : undefined;
+
+  if (reason !== whole.stopReason) return event;
+
   if (event.type === 'done') return { ...event, message: whole };
 
   return event.type === 'error' ? { ...event, error: whole } : event;
@@ -71,17 +79,13 @@ const providerFor = ({ id, name, subscription, models }: GivenProvider, api: Pro
         check: async () => ({ type: subscription ? 'oauth' : 'api_key', source: 'Your computer' }),
         resolve: async () => ({ auth: { apiKey: 'on-your-computer' }, source: 'Your computer' }),
       },
-      ...(subscription
-        ? {
-            oauth: {
-              name,
-              isSubscription: true,
-              login: noLogin,
-              refresh: noLogin,
-              toAuth: noLogin,
-            },
-          }
-        : {}),
+      oauth: {
+        name,
+        isSubscription: subscription,
+        login: noLogin,
+        refresh: async (login) => login,
+        toAuth: async () => ({ apiKey: 'on-your-computer' }),
+      },
     },
     api,
   });
@@ -89,22 +93,28 @@ const providerFor = ({ id, name, subscription, models }: GivenProvider, api: Pro
 export const createGivenModels = (path: string, relay: Relay) => {
   const api = relayTo(relay);
 
-  const read = async (): Promise<GivenModels> => {
+  const { promise: had, resolve: have } = Promise.withResolvers<void>();
+
+  const read = async (): Promise<GivenModels | undefined> => {
     const saved: unknown = await Bun.file(path)
       .json()
       .catch(() => undefined);
 
-    return GivenModelsSchema.safeParse(saved).data ?? { providers: [] };
+    return GivenModelsSchema.safeParse(saved).data;
   };
 
+  void read().then((given) => given && have());
+
   return {
-    providers: async () => (await read()).providers.map((provider) => providerFor(provider, api)),
-    keep: async (given: GivenModels) => {
-      if (Bun.deepEquals(await read(), given)) return false;
+    providers: async () =>
+      (await read())?.providers.map((provider) => providerFor(provider, api)) ?? [],
+    keep: async (given: GivenModels, load: () => Promise<void>) => {
+      if (Bun.deepEquals(await read(), given)) return;
 
       await writeFileAtomic(path, JSON.stringify(given));
-
-      return true;
+      await load();
+      have();
     },
+    had,
   };
 };

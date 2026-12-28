@@ -16,7 +16,7 @@ import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { loadAgentCatalog } from '~/server/workflow/subagents/agent-catalog';
-import type { AgentDefinition } from '~/server/workflow/subagents/agent-catalog';
+import type { AgentDefinition, ResolvedModel } from '~/server/workflow/subagents/agent-catalog';
 import { childModel } from '~/server/workflow/subagents/delegation';
 
 import { loadCouncilCatalog } from './catalog';
@@ -133,7 +133,7 @@ export const resolveSlot = async (
   }
 };
 
-const lineupSlots = (lineup: CouncilLineup) => [
+export const lineupSlots = (lineup: CouncilLineup) => [
   ...lineup.workers,
   ...lineup.reviewers,
   ...(lineup.apply ? [lineup.apply] : []),
@@ -144,7 +144,15 @@ export type SlotProblem = { slot: string; problem: string };
 const savedModel = (slot: CouncilSlot, agents: readonly AgentDefinition[]) =>
   slot.model ?? agents.find(({ name }) => name === slot.agent)?.model;
 
-type SlotCheck = { slot: CouncilSlot; problem?: string; note?: string; unmatched: boolean };
+export const replacedNotes = (slot: string, resolved: ResolvedModel | undefined): SlotNote[] =>
+  resolved?.replaced ? [{ slot, note: REPLACED_BY[resolved.replaced] }] : [];
+
+type SlotCheck = {
+  slot: CouncilSlot;
+  problem?: string;
+  resolved?: ResolvedModel | undefined;
+  unmatched: boolean;
+};
 
 const checkSlot = async (
   models: Models,
@@ -156,13 +164,8 @@ const checkSlot = async (
 
   try {
     const { resolved } = await resolveSlot(models, slot, sources);
-    const replaced = resolved?.replaced;
 
-    return {
-      slot,
-      ...(replaced ? { note: REPLACED_BY[replaced] } : {}),
-      unmatched: refused && replaced !== 'same',
-    };
+    return { slot, resolved, unmatched: refused && resolved?.replaced !== 'same' };
   } catch (error) {
     return {
       slot,
@@ -172,23 +175,24 @@ const checkSlot = async (
   }
 };
 
-export const checkLineup = async (models: Models, lineup: CouncilLineup, sources: SlotSources) => {
-  const checks = await Promise.all(
-    lineupSlots(lineup).map((slot) => checkSlot(models, slot, sources)),
-  );
+const summed = (checks: readonly SlotCheck[]) => ({
+  problems: checks.flatMap(({ slot: { id: slot }, problem }): SlotProblem[] =>
+    problem ? [{ slot, problem }] : [],
+  ),
+  notes: checks.flatMap(({ slot, resolved }) => replacedNotes(slot.id, resolved)),
+  replaced: new Map(
+    checks.flatMap(({ slot, resolved }) =>
+      resolved?.replaced ? [[slot.id, resolved] as const] : [],
+    ),
+  ),
+});
 
-  return {
-    problems: checks.flatMap(({ slot: { id: slot }, problem }): SlotProblem[] =>
-      problem ? [{ slot, problem }] : [],
-    ),
-    notes: checks.flatMap(({ slot: { id: slot }, note }): SlotNote[] =>
-      note ? [{ slot, note }] : [],
-    ),
-  };
-};
+export const checkLineup = async (models: Models, lineup: CouncilLineup, sources: SlotSources) =>
+  summed(await Promise.all(lineupSlots(lineup).map((slot) => checkSlot(models, slot, sources))));
 
 export const lineupHere = async (models: Models, lineup: CouncilLineup, sources: SlotSources) => {
-  const notes: SlotNote[] = [];
+  const leftOut: SlotNote[] = [];
+  const checked: SlotCheck[] = [];
   const kept = { ...lineup };
 
   for (const part of ['workers', 'reviewers'] as const) {
@@ -199,15 +203,21 @@ export const lineupHere = async (models: Models, lineup: CouncilLineup, sources:
       checks.find(({ problem }) => !problem);
 
     const left = checks.filter((check) => stays && check !== stays && check.unmatched);
+    const staying = checks.filter((check) => !left.includes(check));
 
-    kept[part] = checks.filter((check) => !left.includes(check)).map(({ slot }) => slot);
+    checked.push(...staying);
+    kept[part] = staying.map(({ slot }) => slot);
 
     for (const { slot } of left) {
       const model = savedModel(slot, sources.agents);
 
-      if (model) notes.push({ note: leftOutOfVm(ROLE_NAMES[MEMBER_ROLES[part]], model.modelId) });
+      if (model) leftOut.push({ note: leftOutOfVm(ROLE_NAMES[MEMBER_ROLES[part]], model.modelId) });
     }
   }
 
-  return { lineup: kept, notes };
+  if (lineup.apply) checked.push(await checkSlot(models, lineup.apply, sources));
+
+  const { problems, notes } = summed(checked);
+
+  return { lineup: kept, problems, notes: [...leftOut, ...notes] };
 };

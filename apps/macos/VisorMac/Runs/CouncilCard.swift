@@ -33,7 +33,9 @@ struct CouncilCard: View {
           .lineLimit(1).truncationMode(.middle)
       }
 
-      ForEach((proposal.notes ?? []).filter { $0.slot == nil }, id: \.self) { Text($0.note).proposalNote() }
+      ForEach(Array((proposal.notes ?? []).filter { $0.slot == nil }.enumerated()), id: \.offset) { _, left in
+        Text(left.note).proposalNote()
+      }
     } rows: {
       rows
     } foot: {
@@ -143,6 +145,7 @@ struct CouncilCard: View {
 }
 
 private struct CouncilSlotRow: View {
+  @Environment(ConversationModel.self) private var model
   let name: String
   let slot: CouncilSlot
   let agents: [String]
@@ -177,7 +180,10 @@ private struct CouncilSlotRow: View {
           }
           .frame(minHeight: rowHeight)
 
-          ModelChips(model: slot.model, unset: "Default model", label: "Model for \(name)") {
+          ModelChips(
+            model: slot.model, unset: "Default model", label: "Model for \(name)",
+            inVm: model.ticket?.worksInVm == true
+          ) {
             field(\.model).wrappedValue = $0
           }
           .frame(minHeight: rowHeight)

@@ -28,7 +28,7 @@ Pi Durable manages schedules across restarts. Missed ticks start late if within 
 
 ### Unavailable models
 
-When a cron's saved model is [unavailable](/docs/connect/models/#unavailable-models), Visor falls back to your default model, notes the fallback in the first message, and automatically resumes the saved model once it recovers. The heartbeat and Home Assistant voice behave the same way; continued chats keep their existing model. In a VM, [Antigravity isn't available](/docs/using/vms/#models-in-a-vm), so a cron there can't fall back to it.
+When a cron's saved model is [unavailable](/docs/connect/models/#unavailable-models), Visor falls back to your default model, notes the fallback in the first message, and automatically resumes the saved model once it recovers. The heartbeat and Home Assistant voice behave the same way; continued chats keep their existing model. A cron in a VM doesn't fall back: its run fails until the model is back or you pick another.
 
 The first fallback, or any new failure reason, triggers a push notification and a **Needs you** row until you pick another model, delete the cron, or the model recovers. If the default model is also unavailable, the run skips and records the failure.
 

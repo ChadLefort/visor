@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { CouncilRun } from '@visor/shared/agents/council';
 import {
   fixMessage,
   parseReport,
@@ -7,6 +8,7 @@ import {
 } from '@visor/shared/agents/council-findings';
 import type { Finding } from '@visor/shared/agents/council-findings';
 import type { Message } from '@visor/shared/chats/transcript';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { Check, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -96,6 +98,19 @@ const Review: FC<ReviewProps> = ({ council, text }) => {
   );
 };
 
+const Notes: FC<Pick<CouncilRun, 'notes'>> = ({ notes }) =>
+  notes?.length ? (
+    <div className="council-notes">
+      <p>{VM_WORDS.council}</p>
+      <ul>
+        {notes.map((note, index) => (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Two members can have the same note, and the order is fixed.
+          <li key={index}>{note}</li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+
 const useRun = (run: string, ticketKey?: string) =>
   useQuery({
     ...snapshotOptions(ticketKey ?? ''),
@@ -113,7 +128,8 @@ type CouncilReportProps = {
 
 export const CouncilReport: FC<CouncilReportProps> = ({ ticketKey, message, council }) => {
   const { run, branch } = useRun(council.run, ticketKey) ?? {};
-  const reviews = run?.reviews.length ? run.reviews : [{ number: 1, text: message.text }];
+  const answered = run?.reviews.length ? run : undefined;
+  const reviews = answered?.reviews ?? [{ number: 1, text: message.text }];
 
   return (
     <div className="message message-agent-report">
@@ -133,6 +149,7 @@ export const CouncilReport: FC<CouncilReportProps> = ({ ticketKey, message, coun
               {(text) => <Review council={council.name} text={text} />}
             </ReviewTabs>
           )}
+          <Notes notes={answered?.notes} />
         </div>
       </div>
     </div>

@@ -40,7 +40,7 @@ struct PhoneVmSheet: View {
       }
       .task(id: folder) { await vms.load() }
       .confirmsDeletion(of: $deleting) { model.perform(.remove, on: $0, app) }
-      .confirmsRebuild(of: $rebuilding) { model.perform(.rebuild, on: $0, app) }
+      .confirmsRebuild(of: $rebuilding) { model.perform(.rebuild, on: $0, confirmed: true, app) }
     }
     .drawer()
   }
@@ -80,7 +80,7 @@ struct PhoneVmSheet: View {
 
   private func actionsSection(_ vm: Vm) -> some View {
     Section("Controls") {
-      if let busy = model.busy[vm.folder] {
+      if let busy = app.work(on: vm)?.pending(vm) {
         HStack(spacing: 10) {
           LoadingRing(size: .small)
           Text(busy).foregroundStyle(Palette.muted)
@@ -134,7 +134,7 @@ struct PhoneVmSheet: View {
       Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
       Button("Copy folder", systemImage: "folder") { Clipboard.copy(vm.folder) }
       Button("Delete VM...", systemImage: "trash", role: .destructive) { deleting = vm }
-        .disabled(model.busy[vm.folder] != nil)
+        .disabled(app.work(on: vm) != nil)
     }
     .listRowBackground(Palette.panel)
   }

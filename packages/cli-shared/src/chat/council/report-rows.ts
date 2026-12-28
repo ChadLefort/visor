@@ -3,6 +3,7 @@ import { fixMessage, parseReport, reportFindings } from '@visor/shared/agents/co
 import type { Finding } from '@visor/shared/agents/council-findings';
 import { landedWords } from '@visor/shared/agents/council-progress';
 import type { Message } from '@visor/shared/chats/transcript';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 
 export type ReportRow = { id: string; open: boolean } & (
   | { type: 'council'; name: string }
@@ -70,7 +71,9 @@ export const reportRows = (
   { runs = [], branch = 'this branch', folds }: ReportOptions,
 ): ReportRow[] => {
   const run = runs.find((each) => each.id === runId);
-  const reviews = run?.reviews.length ? run.reviews : [{ number: 1, text }];
+  const answered = run?.reviews.length ? run : undefined;
+  const reviews = answered?.reviews ?? [{ number: 1, text }];
+  const notes = answered?.notes?.map((note) => `- ${note}`) ?? [];
   const id = `council-${message}`;
   const landed = run && landedWords(run, branch);
   const workers = run?.members.filter(({ role }) => role === 'worker') ?? [];
@@ -92,6 +95,16 @@ export const reportRows = (
   return [
     { type: 'council', id, name, open: false },
     ...sections,
+    ...(notes.length
+      ? [
+          {
+            type: 'prose' as const,
+            id: `${id}-notes`,
+            text: [VM_WORDS.council, '', ...notes].join('\n'),
+            open: false,
+          },
+        ]
+      : []),
     ...(run?.mode === 'changes'
       ? [{ type: 'workers' as const, id: `${id}-workers`, workers, open: false }]
       : []),

@@ -2,7 +2,6 @@ import { CronContextSchema } from '@visor/shared/crons/crons';
 import type { CronContext } from '@visor/shared/crons/crons';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import { parseRequest } from '@visor/shared/responses';
-import { runsInVm } from '@visor/shared/vms/vm-models';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { dailyTitle } from '~/server/chats/daily';
@@ -73,6 +72,7 @@ type CronChatOptions = {
   here: CronRunChats;
   inVms: () => VmCronRuns;
   defaultAgent: () => Promise<AgentSettings>;
+  refusedForVm: (model: AgentSettings) => string | undefined;
   projects: () => Promise<string[]>;
   scripts: Scripts;
   agent: UnattendedAgent;
@@ -105,7 +105,7 @@ const chooseAgent = async (options: CronChatOptions, cron: StoredCron, continuin
 
   if (cron.inVm) {
     const agent = cron.model ?? (await options.defaultAgent());
-    const itsOwn = !cron.model && !runsInVm(agent);
+    const itsOwn = !cron.model && options.refusedForVm(agent) !== undefined;
 
     return {
       agent: itsOwn ? undefined : { ...agent, fast: cron.fast === true },

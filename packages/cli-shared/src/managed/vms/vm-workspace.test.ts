@@ -112,16 +112,22 @@ it.each([false, true])(
   },
 );
 
-it("Visor's own hooks stay when a VM is prepared again", async () => {
+it("Visor's own hooks stay when a VM is prepared, without the part that runs the project's", async () => {
   const hooks = join(worktree, '.git', 'visor-hooks');
 
   await execa('git', ['config', 'extensions.worktreeConfig', 'true'], { cwd: worktree });
   await execa('git', ['config', '--worktree', 'core.hooksPath', hooks], { cwd: worktree });
+  await mkdir(hooks);
+  await writeFile(
+    join(hooks, 'pre-push'),
+    '#!/bin/sh\necho checked\n\nown=$(git config core.hooksPath)\nexec "$own/pre-push"\n',
+  );
   await prepareVm({}, worktree);
 
   const { stdout } = await execa('git', ['config', 'core.hooksPath'], { cwd: worktree });
 
   expect(stdout).toBe(hooks);
+  expect(await readFile(join(hooks, 'pre-push'), 'utf8')).toBe('#!/bin/sh\necho checked\n');
 });
 
 it('a chosen VM is found through a symlink, kept when prepared again and left alone by Remove', async () => {
@@ -188,11 +194,15 @@ const failInstall = async () => {
   await script('ssh', ['exit 1']);
 };
 
-const inVm = () =>
-  script('ssh', [
+const inVm = async () => {
+  await script('sudo', ['shift', 'exec "$@"']);
+  await script('ssh', [
     'for remote; do :; done',
+    `remote=$(printf '%s' "$remote" | sed 's#/var/lib#${join(root, 'disk')}#g')`,
+    `export PATH=${singleQuote(join(root, 'bin'))}:$PATH`,
     String.raw`exec bash -c "setsid() { [ \"\$1\" = -- ] && shift; \"\$@\"; }; export -f setsid; $remote"`,
   ]);
+};
 
 const written = async (name: string) =>
   (await readFile(join(root, name), 'utf8').catch(() => '')).split('\n').filter(Boolean);
@@ -301,22 +311,126 @@ it('a VM deleted by hand is made and set up again by the next prepare', async ()
   expect((await written('log')).filter((line) => line === 'set up shop')).toHaveLength(2);
 });
 
-it('a rebuilt VM is set up again by the next prepare, once the owner has confirmed', async () => {
+const updating = async (...lines: string[]) => {
+  const works = join(root, 'bin', 'devvm-works');
+
+  await writeFile(works, await readFile(join(root, 'bin', 'devvm'), 'utf8'));
+  await chmod(works, 0o755);
+  await script('devvm', [
+    `if [ "$1" = update ]; then ${lines.join('; ')}; fi`,
+    'exec "$0-works" "$@"',
+  ]);
+};
+
+const rebuild = (confirmed?: boolean) =>
+  runVm(['rebuild', JSON.stringify({ folder: worktree, confirmed })]);
+
+const leaveUnmarked = async () => {
+  const path = join(worktree, '.git', 'managed-vm.json');
+  const { marked: _marked, ...older } = JSON.parse(await readFile(path, 'utf8'));
+
+  await writeFile(path, JSON.stringify(older));
+  await rm(join(root, 'disk'), { recursive: true });
+};
+
+const timesSetUp = async () =>
+  (await written('log')).filter((line) => line === 'set up shop').length;
+
+it('a VM that devvm made again is set up again by the next prepare, once the owner has confirmed', async () => {
   await inVm();
   await prepareVm(stack(), worktree);
-
-  const rebuild = (confirmed?: boolean) =>
-    runVm(['rebuild', JSON.stringify({ folder: worktree, confirmed })]);
+  await leaveUnmarked();
+  await updating(`rm -rf ${singleQuote(join(root, 'disk'))}`);
 
   expect(await rebuild()).toBe(1);
-  expect((await written('calls')).some((call) => call.startsWith('update'))).toBe(false);
   expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
 
   expect(await rebuild(true)).toBe(0);
   expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: true });
 
   await prepareVm(stack(), worktree);
-  expect((await written('log')).filter((line) => line === 'set up shop')).toHaveLength(2);
+  await prepareVm(stack(), worktree);
+  expect(await timesSetUp()).toBe(2);
+});
+
+it('data that is still in a VM after a rebuild is never set up over', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+
+  await leaveUnmarked();
+
+  expect(await rebuild(true)).toBe(0);
+  await prepareVm(stack(), worktree);
+
+  await updating('exit 1');
+  expect(await rebuild(true)).toBe(1);
+  await prepareVm(stack(), worktree);
+
+  expect(await timesSetUp()).toBe(1);
+});
+
+it('a VM made again outside Visor is set up again too, but not when Visor can’t look', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+  await rm(join(root, 'disk'), { recursive: true });
+  await script('ssh', ['exit 255']);
+
+  await expect(prepareVm(stack(), worktree)).rejects.toThrow('still has its data');
+  expect(await timesSetUp()).toBe(1);
+
+  await inVm();
+  await prepareVm(stack(), worktree);
+  expect(await timesSetUp()).toBe(2);
+});
+
+it('a devvm that is too old leaves what Visor knows about the VM as it was', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+
+  const vmFile = join(worktree, '.git', 'managed-vm.json');
+  const before = await readFile(vmFile, 'utf8');
+
+  await script('devvm', ['[ "$1" = --version ] && echo 0.2.1']);
+  await expect(prepareVm(stack(), worktree)).rejects.toThrow('Run devvm upgrade');
+
+  expect(await readFile(vmFile, 'utf8')).toBe(before);
+});
+
+it('the project’s Git hooks run again in a worktree whose shared VM is deleted', async () => {
+  const ran = join(root, 'ran');
+  const hook = join(worktree, '.git', 'hooks', 'pre-commit');
+  const git = (...args: string[]) => execa('git', args, { cwd: worktree });
+
+  const runs = async () => {
+    await rm(ran, { force: true });
+    await git(
+      '-c',
+      'user.name=Ada',
+      '-c',
+      'user.email=a@b.c',
+      'commit',
+      '--allow-empty',
+      '-qm',
+      'A',
+    );
+
+    return (await Bun.file(ran).exists()) ? await readFile(ran, 'utf8') : '';
+  };
+
+  await mkdir(join(worktree, '.git', 'hooks'), { recursive: true });
+  await writeFile(hook, `#!/bin/sh\necho file >> ${singleQuote(ran)}\n`);
+  await chmod(hook, 0o755);
+  await git('config', 'hook.lint.command', `echo named >> ${singleQuote(ran)}; true`);
+  await git('config', 'hook.lint.event', 'pre-commit');
+
+  const before = await runs();
+
+  await prepareVm({}, worktree);
+  expect(await runs()).toBe('');
+
+  expect(await runVm(['remove', JSON.stringify({ folder: worktree })])).toBe(0);
+  expect(before).toContain('file');
+  expect(await runs()).toBe(before);
 });
 
 it('deletes without saving history only the VM it made for one worktree', async () => {
@@ -434,6 +548,7 @@ it('a worktree prepared before stays finished, even when preparing it again fail
     JSON.stringify({ folder: worktree, initialized: true }),
   );
   await failInstall();
+  await script('ssh', ['case "$*" in *npm*) exit 1 ;; esac']);
   await expect(prepareVm({}, worktree)).rejects.toThrow('npm ci failed');
 
   expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });

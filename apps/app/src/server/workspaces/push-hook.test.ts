@@ -3,7 +3,8 @@ import { chmod, cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { PUSH_HOOKS } from './git-policy';
+import { PUSH_HOOKS } from '@visor/shared/git/project-hooks.node';
+
 import { installPushHook, ownerPushPass } from './push-hook';
 
 const directories: string[] = [];
@@ -231,6 +232,7 @@ const PLACES: Record<string, (repository: Awaited<ReturnType<typeof setup>>) => 
   "the owner's own hooks path": async ({ source, ran }) => {
     const hook = join(source, '..', 'owner-hooks', 'pre-commit');
 
+    await rm(join(source, '.git', 'hooks', 'pre-commit'));
     await writeFile(join(source, '..', '.gitconfig'), '[core]\n\thooksPath = ~/owner-hooks\n');
     await Bun.write(hook, `#!/bin/sh\necho pre-commit >> "${ran}"\n`);
     await chmod(hook, 0o755);
@@ -244,7 +246,11 @@ const PLACES: Record<string, (repository: Awaited<ReturnType<typeof setup>>) => 
 
 const commits = async (repository: Awaited<ReturnType<typeof setup>>) => {
   const { source, worktree, ran } = repository;
-  const home = { HOME: join(source, '..'), XDG_CONFIG_HOME: join(source, '..') };
+
+  const home = {
+    HOME: join(source, '..'),
+    GIT_CONFIG_GLOBAL: join(source, '..', '.gitconfig'),
+  };
 
   await rm(ran, { force: true });
 
@@ -272,8 +278,43 @@ test.each(Object.keys(PLACES))(
     expect(push.output).toContain('Visor never pushes the default branch');
     expect(git(worktree, 'push', '-q', 'origin', 'PROJ-1-fix').ok).toBe(true);
     expect(await Bun.file(repository.ran).exists()).toBe(false);
+
+    await installPushHook(worktree, { passes, inVm: false });
+    expect(await commits(repository)).toBe(true);
   },
 );
+
+test('the owner’s global worktree setting doesn’t stand in for the repository’s own', async () => {
+  const repository = await setup();
+  const { source, worktree, ran, passes } = repository;
+
+  await writeFile(join(source, '..', '.gitconfig'), '[extensions]\n\tworktreeConfig = true\n');
+
+  const before = process.env.GIT_CONFIG_GLOBAL;
+
+  process.env.GIT_CONFIG_GLOBAL = join(source, '..', '.gitconfig');
+
+  try {
+    await installPushHook(worktree, { passes, inVm: true });
+  } finally {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+  }
+
+  expect(await commits(repository)).toBe(false);
+  expect(await Bun.file(ran).exists()).toBe(false);
+});
+
+test('a repository’s worktree setting counts however it is spelled, and is left as it is', async () => {
+  const repository = await setup();
+  const { source, worktree, passes } = repository;
+
+  git(source, 'config', 'extensions.worktreeConfig', 'yes');
+  await installPushHook(worktree, { passes, inVm: true });
+
+  expect(await commits(repository)).toBe(false);
+  expect(git(source, 'config', '--local', 'extensions.worktreeConfig').output).toBe('yes\n');
+});
 
 test('checkouts, merges, rebases and cherry-picks skip the hooks too in a VM', async () => {
   const { source, worktree, ran, passes } = await setup();

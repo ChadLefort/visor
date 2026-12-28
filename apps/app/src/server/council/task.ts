@@ -4,12 +4,13 @@ import { memberTitle } from '@visor/shared/agents/council';
 import { councilWorking } from '@visor/shared/agents/council-progress';
 import { hasStages } from '@visor/shared/chats/ticket';
 import type { CouncilReport } from '@visor/shared/chats/transcript';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 
 import { ItemDoc, markChanged } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 
 import { measureWorkers, prepareWorktrees } from './changes';
-import { markStopped, TERMINAL, worksOnItsOwn } from './coordinator';
+import { markStopped, runNotes, TERMINAL, worksOnItsOwn } from './coordinator';
 import type { CoordinatorInput, CoordinatorState, Runtime } from './coordinator';
 import { finish, land } from './decide';
 import { COUNCIL_REPORT_ENTRY, CouncilDoc, findRun, readRun } from './documents';
@@ -78,16 +79,9 @@ const reportBody = (reviews: readonly Answer[], run: StoredCouncilRun) => {
 };
 
 const differences = (run: StoredCouncilRun) => {
-  const lines = (run.notes ?? []).map(({ slot, note }) => {
-    const member = run.members.find((each) => slot !== undefined && each.slot === slot);
-    const title = member ? memberTitle(member) : slot && memberTitle({ role: 'apply', number: 1 });
+  const lines = runNotes(run).map((note) => `- ${note}`);
 
-    return `- ${title ? `${title}: ` : ''}${note}.`;
-  });
-
-  return lines.length
-    ? `\n\nThis council ran in a VM, so it differed from its file:\n${lines.join('\n')}`
-    : '';
+  return lines.length ? `\n\n${VM_WORDS.council}\n${lines.join('\n')}` : '';
 };
 
 type Outcome = { reviews: Answer[]; error?: string; auto: boolean };

@@ -19,6 +19,7 @@ import * as z from 'zod/mini';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { claudeModel } from '~/server/models/claude-model.fixture';
+import type { Unsaved } from '~/server/repositories/unsaved';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
@@ -35,6 +36,7 @@ import {
   GUEST_MODELS_PATH,
   GUEST_RUNS_PATH,
   GUEST_SUBAGENTS_PATH,
+  GUEST_UNSAVED_PATH,
 } from './guest-route';
 import { vmChatsInBody, vmCode } from './middleware';
 import { cronsVmPath, vmPasswordPath, vmStartsPath } from './paths';
@@ -116,6 +118,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     gone: false,
     refuses: '',
     broken: '',
+    missing: false,
     ready: Promise.resolve(),
     asked: 0,
     opened: 0,
@@ -157,7 +160,12 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   };
 
   const modelsChanging = new Set<() => void>();
-  const given: { models: GivenModels; usual?: AgentSettings } = { models: GIVEN_MODELS };
+
+  const given: {
+    models: GivenModels;
+    usual?: AgentSettings | Error;
+    packaged?: string[];
+  } = { models: GIVEN_MODELS };
 
   const openVisors = () =>
     createVmVisors({
@@ -174,7 +182,20 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       owner: {
         models: {
           given: async () => given.models,
-          usual: async () => given.usual,
+          usual: async () => {
+            if (given.usual instanceof Error) throw given.usual;
+
+            return given.usual;
+          },
+          refused: ({ provider }) =>
+            given.packaged?.includes(provider)
+              ? 'VMs don’t get models from a Pi package.'
+              : undefined,
+          requireRunnable: (model) => {
+            if (model && given.packaged?.includes(model.provider)) {
+              throw new RequestError('invalid-request', 'VMs don’t get models from a Pi package.');
+            }
+          },
           watch: (changed) => {
             modelsChanging.add(changed);
 
@@ -217,8 +238,8 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
       },
       usage: () => limitsHere,
       modelCalls: {
-        models: () => createModels(),
-        offered: async () => undefined,
+        models: createModels(),
+        offered: async () => ({ refused: 'No model runs here.' }),
         count: async () => {},
       },
       addWorktree: () =>
@@ -265,6 +286,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
             network: 'internet',
             image: 'base',
             desktop: false,
+            ...(vm.missing ? { missing: true } : {}),
           })),
         ),
       ports: () => Promise.resolve(undefined),
@@ -508,6 +530,68 @@ it('gives the VM this computer’s models and default before a chat, and again w
   });
 });
 
+it('leaves the VM’s default model alone while this computer can’t tell its own', async () => {
+  const { visors, sent, givesModels, settings } = await setup();
+  const { revision, settings: values } = await settings.read();
+
+  const theirs = {
+    provider: 'claude-code',
+    model: 'claude-opus-5-6',
+    thinkingLevel: 'high' as const,
+  };
+
+  await settings.update({ revision, settings: { ...values, ...theirs } });
+  await begin(visors, start('claude-opus-5-6'));
+
+  const asked = () => sent.filter(({ path }) => path === '/api/settings').length;
+  const saved = () => sent.filter(({ path, body }) => path === '/api/settings' && body);
+  const before = { asked: asked(), saved: saved().length };
+
+  givesModels({ usual: new Error('The login check failed.') });
+  await eventually(() => asked() > before.asked);
+  await new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+  expect(saved()).toHaveLength(before.saved);
+});
+
+it('gives the models that changed while it was connecting, once it follows the VM', async () => {
+  const { visors, sent, vm, stop, startByHand, pauses, givesModels } = await setup();
+
+  await begin(visors, start('claude-opus-5-6'));
+  stop();
+  await eventually(() => pauses.length === 1);
+  pauses[0]?.end();
+  await eventually(async () => (await listedAs(visors, KEY))?.vmState === 'stopped');
+
+  const { promise, resolve } = Promise.withResolvers<void>();
+  const { asked } = vm;
+
+  vm.ready = promise;
+  startByHand();
+  await eventually(() => vm.asked > asked);
+  givesModels({ models: { providers: [] } });
+  resolve();
+  await eventually(() =>
+    Bun.deepEquals(sent.findLast(({ path }) => path === GUEST_MODELS_PATH)?.body, {
+      providers: [],
+    }),
+  );
+});
+
+it('refuses a model from a Pi package before it makes a VM', async () => {
+  const { visors, vm, givesModels } = await setup();
+
+  givesModels({ packaged: ['agent-in-a-package'] });
+
+  const agent = { provider: 'agent-in-a-package', modelId: 'x', thinkingLevel: 'high' as const };
+
+  await expect(visors.start({ ...start('default'), agent }, { owner: OWNER })).rejects.toThrow(
+    'from a Pi package',
+  );
+  expect(vm.asked).toBe(0);
+});
+
 it('passes memory on both ways while a VM is connected, and never wakes one for it', async () => {
   const { visors, sent, tells, remembered, remembers, settings, stop, vm } = await setup();
 
@@ -636,7 +720,7 @@ it('keeps a chat that couldn’t start with its message, until it’s tried agai
 });
 
 it.each([true, false])('forgets what it kept of a removed chat, started or not', async (starts) => {
-  const { visors, vm, forgotten } = await setup(removal([]));
+  const { visors, vm, forgotten } = await setup(removal());
 
   if (!starts) vm.broken = 'devvm is out of space.';
 
@@ -661,7 +745,7 @@ it('looks for unsaved work before a worktree goes with a chat its VM refused', a
   const { visors, discarded, retired } = await setup((path, body) =>
     path === GUEST_CHATS_PATH
       ? Response.json({ error: 'No.' }, { status: 400 })
-      : removal(['a.ts'])(path, body),
+      : removal({ path: WORKTREE, main: true, changed: 1, loose: false })(path, body),
   );
 
   await expect(begin(visors, newWorktree)).rejects.toThrow('No.');
@@ -863,7 +947,7 @@ const followedWhile = async (status: () => number, ids: string[]) => {
     }
 
     return (
-      holdingWork({})(path) ??
+      holdingWork()(path) ??
       (path === CHAT_PATH
         ? Response.json({ ticket: { ...chat, status: 'waiting' }, messages: [] })
         : Response.json({ ...chat, key: body?.key ?? KEY, status: 'waiting' }))
@@ -1103,13 +1187,11 @@ const removing = (key: string) =>
   new Request(`http://here/api/tickets/${key}/remove`, { method: 'POST' });
 
 const removal =
-  (changed: string[]): Answer =>
+  (...unsaved: Unsaved[]): Answer =>
   (path, body) => {
     if (path.endsWith('/remove')) return Response.json({ ok: true, stayed: [] });
 
-    return path.startsWith('/api/git/status')
-      ? Response.json({ staged: [], unstaged: changed.map((each) => ({ path: each })) })
-      : inItsWorktree(path, body);
+    return path === GUEST_UNSAVED_PATH ? Response.json(unsaved) : inItsWorktree(path, body);
   };
 
 it('asks a chat’s VM about the code in its copy, and this computer about its own', async () => {
@@ -1190,9 +1272,17 @@ it('leaves a VM that stopped alone until its chat is sent something', async () =
 });
 
 it('takes a worktree’s VM away with its last chat, unless work there would be lost', async () => {
-  const committed = await setup(removal([]));
-  const unsaved = await setup(removal(['a.ts']));
-  const stuck = await setup(removal([]));
+  const committed = await setup(removal());
+  const loss = { path: WORKTREE, main: true, changed: 0, loose: true };
+  const nested = { path: `${WORKTREE}/.worktrees/fix`, main: false, changed: 0, loose: false };
+
+  const unsaved = [
+    await setup(removal({ ...loss, changed: 1 })),
+    await setup(removal(loss, { ...nested, changed: 1 })),
+  ];
+
+  const detached = await setup(removal(loss, { ...nested, loose: true }));
+  const stuck = await setup(removal());
 
   stuck.vm.refuses = 'devvm failed.';
 
@@ -1205,9 +1295,17 @@ it('takes a worktree’s VM away with its last chat, unless work there would be 
   expect(await remove(committed)).toEqual({ ok: true, stayed: [] });
   expect(committed.retired).toEqual([WORKTREE]);
 
-  await expect(remove(unsaved)).rejects.toThrow('1 changed file isn’t committed');
-  expect(unsaved.sent.some(({ path }) => path.endsWith('/remove'))).toBe(false);
-  expect(await unsaved.visors.keys()).toEqual([KEY]);
+  for (const each of unsaved) {
+    await expect(remove(each)).rejects.toThrow('1 changed file isn’t committed');
+  }
+
+  await expect(remove(detached)).rejects.toThrow('isn’t on a branch');
+
+  for (const { sent, visors, retired } of [...unsaved, detached]) {
+    expect(sent.some(({ path }) => path.endsWith('/remove'))).toBe(false);
+    expect(await visors.keys()).toEqual([KEY]);
+    expect(retired).toEqual([]);
+  }
 
   expect(await remove(stuck)).toMatchObject({ stayed: [expect.stringContaining('devvm failed')] });
 });
@@ -1450,7 +1548,7 @@ it('starts a stopped VM to archive or snooze its chat, and not to mark it seen',
 });
 
 it('takes a worktree’s VM away when its last two chats are removed together', async () => {
-  const { visors, retired } = await setup(removal([]));
+  const { visors, retired } = await setup(removal());
 
   await begin(visors, newWorktree);
   await begin(visors, { ...newWorktree, vm: WORKTREE, worktree: WORKTREE }, OTHER);
@@ -1471,7 +1569,7 @@ it('forgets chats removed in their VM, and takes the VM along when none is left'
       return Response.json({ keys: keys.filter((key) => !gone.has(key)) });
     }
 
-    return removal([])(path, body);
+    return removal()(path, body);
   });
 
   await begin(visors, newWorktree);
@@ -1499,7 +1597,7 @@ it('copies the files sent with a message into the VM, and no other file', async 
   };
 
   const { visors, uploads, sent } = await setup((path, body) =>
-    path.startsWith('/api/uploads') ? Response.json(COPY) : removal([])(path, body),
+    path.startsWith('/api/uploads') ? Response.json(COPY) : removal()(path, body),
   );
 
   const attach = () => uploads.save({ name: 'notes.txt', body: 'hello' });
@@ -1736,11 +1834,11 @@ it('checks what a VM says however it writes it', async () => {
 });
 
 const inWorktree =
-  (path: string, changed: string[] = []): Answer =>
+  (path: string): Answer =>
   (asked, body) =>
     asked === GUEST_CHATS_PATH
       ? Response.json({ ...chat, key: body.key, repository: path })
-      : removal(changed)(asked, body);
+      : removal()(asked, body);
 
 const realWorktree = async () => {
   const { root, path: project } = await makeRepo({ '.gitignore': 'dist\n', 'a.ts': '1\n' });
@@ -1791,8 +1889,8 @@ it('keeps a worktree that a chat on this computer uses, with its changes, when i
 });
 
 it('takes a chat off the list when its VM is gone, or its password is', async () => {
-  const gone = await setup(removal([]));
-  const locked = await setup(removal([]));
+  const gone = await setup(removal());
+  const locked = await setup(removal());
 
   for (const { visors } of [gone, locked]) await begin(visors, newWorktree);
 
@@ -1814,7 +1912,7 @@ it('takes a chat off the list when its VM is gone, or its password is', async ()
 });
 
 it('keeps a chat whose VM can’t be reached, and says what to do', async () => {
-  const { visors, restart, vm } = await setup(removal([]));
+  const { visors, restart, vm } = await setup(removal());
 
   await begin(visors, newWorktree);
   vm.broken = 'devvm isn’t installed.';
@@ -1827,13 +1925,42 @@ it('keeps a chat whose VM can’t be reached, and says what to do', async () => 
   expect(await restarted.keys()).toEqual([KEY]);
 });
 
+it('keeps the last chat of a VM whose folder is gone, and says how to delete both', async () => {
+  const { visors, vm, retired } = await setup(removal());
+
+  await begin(visors, newWorktree);
+  vm.missing = true;
+
+  await expect(visors.forward(removing(KEY), KEY)).rejects.toThrow(
+    'run devvm rm --no-clone-check devvm-shop in a terminal',
+  );
+  expect(await visors.keys()).toEqual([KEY]);
+  expect(retired).toEqual([]);
+});
+
+it('leaves a VM whose folder is gone to devvm, without starting it', async () => {
+  const { visors, vm, stop } = await setup(holdingWork());
+
+  await begin(visors, start('claude-opus-5-5'));
+  stop();
+
+  const { asked } = vm;
+
+  vm.missing = true;
+  vm.refuses = 'Its folder isn’t there.';
+  await expect(visors.deleteVm(PROJECT)).rejects.toThrow(vm.refuses);
+
+  expect(vm.asked).toBe(asked);
+  expect(await visors.keys()).toEqual([KEY]);
+});
+
 it('keeps a worktree’s VM while another chat is starting there', async () => {
   const asked = Promise.withResolvers<void>();
   const answered = Promise.withResolvers<Response>();
   let started = 0;
 
   const { visors, retired } = await setup((path, body) => {
-    if (path !== GUEST_CHATS_PATH || !started++) return removal([])(path, body);
+    if (path !== GUEST_CHATS_PATH || !started++) return removal()(path, body);
 
     asked.resolve();
 
@@ -1946,31 +2073,13 @@ it('leaves a VM alone when its chats are archived, or once Visor quits', async (
 const BESIDE = '/work/shop.worktrees/PROJ-2';
 const INSIDE = '/work/shop/.worktrees/PROJ-3';
 
-type There = { branch: string | null; changed: string[] };
-
 const holdingWork =
-  (there: Record<string, There>, worktrees: string[] = []) =>
-  (path: string) => {
-    if (path === '/api/projects') return Response.json({ ok: true });
-
-    if (path.startsWith('/api/repositories/worktrees')) {
-      return Response.json(worktrees.map((each) => ({ path: each, branch: 'PROJ-2' })));
-    }
-
-    if (!path.startsWith('/api/git/status')) return undefined;
-
-    const folder = new URL(path, 'http://vm').searchParams.get('folder') ?? '';
-    const { branch, changed } = there[folder] ?? { branch: 'main', changed: [] };
-
-    return Response.json({
-      branch,
-      staged: [],
-      unstaged: changed.map((each) => ({ path: each })),
-    });
-  };
+  (...unsaved: Unsaved[]) =>
+  (path: string) =>
+    path === GUEST_UNSAVED_PATH ? Response.json(unsaved) : undefined;
 
 it('deletes a project’s VM with its chats, its password and the project’s choice of it', async () => {
-  const { visors, vm, left, profile, stop } = await setup(holdingWork({}));
+  const { visors, vm, left, profile, stop } = await setup(holdingWork());
 
   await begin(visors, start('claude-opus-5-5'));
   stop();
@@ -1983,7 +2092,7 @@ it('deletes a project’s VM with its chats, its password and the project’s ch
 });
 
 it('lets go of a VM that Visor deletes, and lists one that it makes', async () => {
-  const { visors, vm, stop } = await setup(holdingWork({}));
+  const { visors, vm, stop } = await setup(holdingWork());
   const names = () => visors.linked.vms.last().map(({ name }) => name);
 
   await visors.linked.vms.load();
@@ -2000,13 +2109,19 @@ it('lets go of a VM that Visor deletes, and lists one that it makes', async () =
   await eventually(() => names().includes('shop VM'));
 });
 
-it('keeps a VM that holds uncommitted work in a worktree beside its copy', async () => {
+it('keeps a VM that holds unsaved work in a worktree of its copy, or may', async () => {
   const cases = [
     [
-      holdingWork({ [BESIDE]: { branch: 'PROJ-2', changed: ['a.ts', 'b.ts'] } }, [BESIDE]),
+      holdingWork({ path: BESIDE, main: false, changed: 2, loose: false }),
       '2 changed files aren’t',
     ],
-    [holdingWork({ [BESIDE]: { branch: null, changed: [] } }, [BESIDE]), 'isn’t on a branch'],
+    [holdingWork({ path: BESIDE, main: false, changed: 0, loose: true }), 'isn’t on a branch'],
+    [holdingWork({ path: INSIDE, main: false, changed: 1, loose: false }), '1 changed file isn’t'],
+    [
+      (path: string) =>
+        path === GUEST_UNSAVED_PATH ? new Response('{}', { status: 500 }) : undefined,
+      'couldn’t look for unsaved work',
+    ],
   ] as const;
 
   for (const [answer, refusal] of cases) {
@@ -2021,11 +2136,9 @@ it('keeps a VM that holds uncommitted work in a worktree beside its copy', async
   }
 });
 
-it('leaves the copy and the worktrees inside it for devvm to check', async () => {
-  const work = { branch: 'main', changed: ['a.ts'] };
-
+it('leaves the copy itself for devvm to check', async () => {
   const { visors, vm } = await setup(
-    holdingWork({ [PROJECT]: work, [INSIDE]: work }, [PROJECT, INSIDE]),
+    holdingWork({ path: PROJECT, main: true, changed: 1, loose: false }),
   );
 
   await begin(visors, start('claude-opus-5-5'));
@@ -2040,8 +2153,8 @@ it('leaves the copy and the worktrees inside it for devvm to check', async () =>
 });
 
 it('keeps a VM’s chats when devvm won’t delete it, or Visor can’t look inside', async () => {
-  const refused = await setup(holdingWork({}));
-  const locked = await setup(holdingWork({}));
+  const refused = await setup(holdingWork());
+  const locked = await setup(holdingWork());
 
   refused.vm.refuses = 'This VM has commits that aren’t on this computer yet.';
 

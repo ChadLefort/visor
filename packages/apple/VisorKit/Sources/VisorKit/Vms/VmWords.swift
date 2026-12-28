@@ -1,5 +1,11 @@
 struct VmRules: Decodable, Sendable {
+  struct Limits: Decodable, Sendable {
+    let rebuild: Double
+    let remove: Double
+  }
+
   let words: VmWords
+  let limitsMs: Limits
   let setup: [String: String]
   let refusedProviders: [String]
   let refusedModel: String
@@ -11,6 +17,21 @@ struct VmRules: Decodable, Sendable {
 }
 
 public struct VmWords: Decodable, Sendable {
+  struct Work: Decodable, Sendable {
+    let action: String
+    let pending: String
+    let failed: String
+  }
+
+  struct Rebuild: Decodable, Sendable {
+    let action: String
+    let pending: String
+    let failed: String
+    let title: String
+    let goes: String
+    let stays: String
+  }
+
   public struct Delete: Decodable, Sendable {
     public let action: String
     public let pending: String
@@ -49,6 +70,9 @@ public struct VmWords: Decodable, Sendable {
   public let bringingBack: String
   public let bringBackFailed: String
   public let project: String
+  public let council: String
+  let updateTools: Work
+  let rebuild: Rebuild
   public let delete: Delete
   public let cron: Cron
 

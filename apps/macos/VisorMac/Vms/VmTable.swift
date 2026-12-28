@@ -6,7 +6,6 @@ struct VmsSection: View {
   @Environment(PaneStore.self) private var paneStore
   @Environment(\.paneModel) private var paneModel
   @State private var query = ""
-  @State private var busy: [String: String] = [:]
   @State private var removing: Vm?
   @State private var rebuilding: Vm?
 
@@ -21,7 +20,7 @@ struct VmsSection: View {
           ServerPanel(title: nil) {
             VmControls(query: $query) { await vms.refresh() }
             VmsTable(
-              items: shown, busy: busy,
+              items: shown,
               openTerminal: { paneStore.openVmTerminal(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               openDesktop: { paneStore.openVmDesktop(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               act: { perform($0, on: $1) },
@@ -44,7 +43,7 @@ struct VmsSection: View {
     }
     .task { await vms.watch() }
     .confirmsDeletion(of: $removing) { perform(.remove, on: $0) }
-    .confirmsRebuild(of: $rebuilding) { perform(.rebuild, on: $0) }
+    .confirmsRebuild(of: $rebuilding) { perform(.rebuild, on: $0, confirmed: true) }
   }
 
   static func note(_ items: [Vm]) -> String {
@@ -69,33 +68,8 @@ struct VmsSection: View {
     }
   }
 
-  private func perform(_ action: VmAction, on vm: Vm) {
-    guard busy[vm.folder] == nil else { return }
-
-    let label =
-      switch action {
-      case .start: "Starting…"
-      case .stop: "Stopping…"
-      case .restart: "Restarting…"
-      case .rebuild: VmRebuild(of: vm).pending
-      case .remove: "Deleting…"
-      case .fetch: "Fetching…"
-      }
-
-    busy[vm.folder] = label
-
-    Task {
-      defer { busy[vm.folder] = nil }
-
-      switch action {
-      case .start: _ = await app.attempt("Couldn't start \(vm.label)", VmsService.start(vm.folder))
-      case .stop: _ = await app.attempt("Couldn't stop \(vm.label)", VmsService.stop(vm.folder))
-      case .restart: _ = await app.attempt("Couldn't restart \(vm.label)", VmsService.restart(vm.folder))
-      case .rebuild: _ = await app.attempt(VmRebuild(of: vm).failed, VmsService.rebuild(vm.folder))
-      case .remove: _ = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
-      case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.label)", VmsService.fetch(vm.folder))
-      }
-    }
+  private func perform(_ action: VmAction, on vm: Vm, confirmed: Bool = false) {
+    Task { await app.perform(action, on: vm, confirmed: confirmed) }
   }
 }
 
@@ -134,8 +108,8 @@ private struct VmsTable: View {
   private static let imageRoom: CGFloat = 920
   private static let actionRoom: CGFloat = 540
 
+  @Environment(AppModel.self) private var app
   let items: [Vm]
-  let busy: [String: String]
   let openTerminal: (Vm) -> Void
   let openDesktop: (Vm) -> Void
   let act: (VmAction, Vm) -> Void
@@ -171,7 +145,7 @@ private struct VmsTable: View {
       .width(min: 150, ideal: compact ? 150 : 200)
 
       TableColumn("Status") { vm in
-        if let state = busy[vm.folder] {
+        if let state = app.work(on: vm)?.pending(vm) {
           HStack(spacing: Space.xs) {
             LoadingRing(size: .mini)
             Text(state).foregroundStyle(Palette.muted)
@@ -213,7 +187,7 @@ private struct VmsTable: View {
       }
 
       TableColumn("Actions") { vm in
-        let working = busy[vm.folder] != nil
+        let working = app.work(on: vm) != nil
 
         HStack(spacing: Space.xxs) {
           if vm.desktop, !compact {
@@ -266,7 +240,7 @@ private struct VmsTable: View {
     }
     .contextMenu(forSelectionType: Vm.ID.self) { ids in
       if let vm = items.first(where: { ids.contains($0.id) }) {
-        menu(vm).disabled(busy[vm.folder] != nil)
+        menu(vm).disabled(app.work(on: vm) != nil)
       }
     } primaryAction: { ids in
       if let vm = items.first(where: { ids.contains($0.id) }), vm.running { openTerminal(vm) }

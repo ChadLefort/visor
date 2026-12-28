@@ -217,6 +217,21 @@ it('leaves out a login that devvm refuses, says so, and gives the others', async
   expect([...secrets.values()].map(({ value }) => value)).toEqual(['npm_one']);
 });
 
+it('says when devvm refuses the token it gives beside a login', async () => {
+  const { run } = fakeDevvm();
+
+  const refusing: DevvmRun = async (command, args, options) =>
+    args.includes('set') && args.includes('NODE_AUTH_TOKEN')
+      ? { stdout: '', output: 'devvm: That name is taken.', exitCode: 1 }
+      : run(command, args, options);
+
+  await repoNames(GITHUB);
+
+  expect(
+    await giveRegistryLogins(join(root, 'repo'), await loginsOf('ghp_token'), refusing),
+  ).toEqual([`The VM has no NODE_AUTH_TOKEN for ${GITHUB}. devvm failed: That name is taken.`]);
+});
+
 it('a repository that names no private registry gets no login, and gh is never asked for its token', async () => {
   const asked = async () => {
     const readToken = async () => {

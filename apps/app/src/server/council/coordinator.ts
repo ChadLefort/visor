@@ -1,6 +1,6 @@
 import { InboxDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, TaskId, TaskRuntime, Tx } from '@earendil-works/pi-durable';
-import { CouncilSchema } from '@visor/shared/agents/council';
+import { CouncilSchema, memberTitle, ROLE_NAMES } from '@visor/shared/agents/council';
 import type { Council, CouncilRun } from '@visor/shared/agents/council';
 import { councilWorking } from '@visor/shared/agents/council-progress';
 
@@ -131,13 +131,24 @@ export const orphanedRuns = async (tx: Tx, runs: readonly StoredCouncilRun[]) =>
   return orphaned;
 };
 
+const TITLES = new Intl.ListFormat('en', { type: 'conjunction' });
+
+export const runNotes = ({ notes = [], members }: Pick<StoredCouncilRun, 'notes' | 'members'>) =>
+  notes.map(({ slot, note }) => {
+    if (slot === undefined) return `${note}.`;
+
+    const titles = members.filter((member) => member.slot === slot).map(memberTitle);
+
+    return `${TITLES.format(titles.length ? titles : [ROLE_NAMES.apply])}: ${note}.`;
+  });
+
 const publicCouncil = (council: {
   proposal?: StoredProposal;
   runs: readonly StoredCouncilRun[];
 }): Council =>
   CouncilSchema.parse({
     ...(council.proposal ? { proposal: council.proposal } : {}),
-    runs: council.runs,
+    runs: council.runs.map((run) => ({ ...run, notes: run.notes && runNotes(run) })),
   });
 
 const APPLY_STOPPED = 'Applying stopped before it finished. Pick again.';

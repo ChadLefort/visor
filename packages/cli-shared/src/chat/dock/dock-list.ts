@@ -40,6 +40,7 @@ export type DockList = {
   icon?: string;
   tone?: CliColor;
   note?: string;
+  notice?: string;
   problem?: string;
   button?: DockButton;
   ask?: string;

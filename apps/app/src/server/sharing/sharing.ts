@@ -86,8 +86,14 @@ const UNKNOWN_CLIENT = 'unknown';
  */
 const IDLE_SECONDS = 120;
 
-const startsChat = ({ method, url }: Request) =>
-  method === 'POST' && new URL(url).pathname === API_PATHS.chats;
+// oxlint-disable-next-line visor/comments -- devvm can build an image first, and saves an agent's history before it deletes a VM
+const mayTakeLong = ({ method, url }: Request) => {
+  const { pathname } = new URL(url);
+
+  return (
+    method === 'POST' && (pathname === API_PATHS.chats || pathname.startsWith(`${API_PATHS.vms}/`))
+  );
+};
 
 type Publisher = {
   stdout: ReadableStream<Uint8Array>;
@@ -320,7 +326,7 @@ const proxy = (
       // oxlint-disable-next-line visor/comments -- Bun's fetch gives up after 5 quiet minutes
       const response = await fetchBackend(upstream, {
         redirect: 'manual',
-        ...(startsChat(request) ? { timeout: false } : {}),
+        ...(mayTakeLong(request) ? { timeout: false } : {}),
       });
 
       return await compressResponse(
@@ -676,7 +682,7 @@ const listenForSharing = (
     fetch: async (request, server) => {
       if (session.state !== 'advertising') return forbidden(503);
 
-      if (startsChat(request)) server?.timeout?.(request, 0);
+      if (mayTakeLong(request)) server?.timeout?.(request, 0);
 
       return handle(request, server?.requestIP?.(request)?.address ?? UNKNOWN_CLIENT);
     },

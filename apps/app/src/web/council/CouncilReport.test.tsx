@@ -1,9 +1,10 @@
 /** @vitest-environment happy-dom */
-import { expect, it } from 'bun:test';
+import { expect, it, spyOn } from 'bun:test';
 
 import { screen, within } from '@testing-library/react';
 import type { CouncilRun } from '@visor/shared/agents/council';
 import type { Message } from '@visor/shared/chats/transcript';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { testQueryClient } from '@visor/testing/render.fixture';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
@@ -49,10 +50,12 @@ const Composer: FC = () => {
   return <output aria-label="Composer">{written}</output>;
 };
 
-const render = (reviews: CouncilRun['reviews'], shown = message) => {
+const render = (reviews: CouncilRun['reviews'], shown = message, notes?: string[]) => {
   const queryClient = testQueryClient();
 
-  queryClient.setQueryData(snapshotKey(TICKET), { council: { runs: [run(reviews)] } });
+  queryClient.setQueryData(snapshotKey(TICKET), {
+    council: { runs: [{ ...run(reviews), ...(notes ? { notes } : {}) }] },
+  });
 
   return renderWebComponent(
     <QuoteProvider>
@@ -105,6 +108,23 @@ it('gives each reviewer a tab, and shows a review without findings as written', 
 
   expect(within(panel).getByText('No verified in-scope issues.')).toBeTruthy();
   expect(within(panel).queryByRole('button', { name: /^Fix/ })).toBeNull();
+});
+
+it('says what a VM changed under the review, and not twice when the message has it', async () => {
+  const left = 'Reviewer on gemini-4-neon left out.';
+  const swapped = 'Worker 1 and Worker 2: This chat’s own model.';
+  const errors = spyOn(console, 'error');
+  const { unmount } = await render([{ number: 1, text: REVIEW }], message, [left, left, swapped]);
+
+  expect(screen.getByText(VM_WORDS.council)).toBeTruthy();
+  expect(screen.getAllByText(left)).toHaveLength(2);
+  expect(screen.getByText(swapped)).toBeTruthy();
+  expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+  errors.mockRestore();
+  unmount();
+
+  await render([], { ...message, text: `Every reviewer failed.\n\n- ${left}` }, [left]);
+  expect(screen.getAllByText(left)).toHaveLength(1);
 });
 
 it('shows what failed when no reviewer answered', async () => {

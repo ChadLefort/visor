@@ -115,18 +115,29 @@ test('worktrees that tickets already have in a VM stop running hooks when Visor 
 });
 
 test('a worktree whose own VM shares its folder skips hooks, unlike one whose VM has a copy', async () => {
-  const { source, worktree, runsHook } = await setup();
+  const { parent, source, worktree, runsHook } = await setup();
+  const passes = join(parent, 'passes');
   const vm = { name: 'vm', running: false, network: '', image: '', desktop: false };
   const shared = worktree('shared');
+  const prepared = worktree('prepared');
   const copied = worktree('copied');
+
+  git(source, 'remote', 'add', 'origin', source);
+  await installPushHook(prepared, { passes, inVm: false });
+  expect(await runsHook(prepared)).toBe(true);
 
   await skipHooksInOwnVms(async () => [
     { ...vm, folder: shared, clone: false },
+    { ...vm, folder: prepared, clone: false },
     { ...vm, folder: copied, clone: true },
     { ...vm, folder: source, clone: false },
   ]);
 
   expect(await runsHook(shared)).toBe(false);
+  expect(await runsHook(prepared)).toBe(false);
+  expect(git(prepared, 'push', 'origin', 'HEAD:main').stderr.toString()).toContain(
+    'Visor never pushes the default branch',
+  );
   expect(await runsHook(copied)).toBe(true);
   expect(await runsHook(source)).toBe(true);
 });

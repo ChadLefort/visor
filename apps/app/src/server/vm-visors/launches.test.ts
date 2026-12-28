@@ -44,7 +44,7 @@ it('launches a connected VM once a day', async () => {
   const launched = await connectedFor(72);
 
   expect(launched).toHaveLength(3);
-  expect(launched.map((hour, index) => hour - (launched[index - 1] ?? hour))).toEqual([0, 24, 24]);
+  expect(launched).toEqual([1, 25, 49]);
 });
 
 it('waits with a launch until nothing works in the VM', async () => {

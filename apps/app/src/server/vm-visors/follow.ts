@@ -5,7 +5,7 @@ import { conversationsOf } from '@visor/shared/home/dashboard';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import * as z from 'zod/mini';
 
-import { answerOf } from './answers';
+import { ANSWER_BYTES, answerOf, tooMuch } from './answers';
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
 import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT, GUEST_MODEL_CALLS_EVENT } from './guest-route';
@@ -33,9 +33,12 @@ const eventsOf = async function* (guest: Guest) {
   for await (const text of (response.body ?? new ReadableStream()).pipeThrough(
     new TextDecoderStream(),
   )) {
-    const lines = `${rest}${text}`.split('\n');
+    const [first = '', ...others] = text.split('\n');
+    const lines = [`${rest}${first}`, ...others];
 
     rest = lines.pop() ?? '';
+
+    if (rest.length > ANSWER_BYTES) throw tooMuch();
 
     for (const line of lines) {
       if (line.startsWith('event: ')) event = line.slice(7);

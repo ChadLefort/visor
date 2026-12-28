@@ -27,6 +27,7 @@ final class AppModel {
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
   let seen = SeenAnswers()
+  var vmWork: [VmPlace: VmAction] = [:]
   #if os(macOS)
     let localBackend = LocalBackendState()
   #endif

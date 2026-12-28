@@ -181,7 +181,7 @@ export const useCouncilCard = (
     detail: MODE_LABELS[lineup.mode],
     icon: icons.robot,
     tone: 'warn',
-    note: proposal.notes?.flatMap(({ slot, note }) => (slot ? [] : [note])).join(' '),
+    notice: proposal.notes?.flatMap(({ slot, note }) => (slot ? [] : [`${note}.`])).join(' '),
     problem: council.problem,
     button: { label: startLabel(lineup), hint: 'Start', run: start },
     ask: 'Start the council, or say what to change...',

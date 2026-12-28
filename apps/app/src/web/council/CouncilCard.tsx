@@ -135,6 +135,7 @@ const SlotRow: FC<SlotRowProps> = ({
           onChange={onChange}
         />
         <ModelChoiceChips
+          ticketKey={ticketKey}
           line={{ title: name, model: slot.model }}
           placeholder="Default model"
           onChange={onChange}
@@ -264,6 +265,7 @@ const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, note
                 onChange={change}
               />
               <ModelChoiceChips
+                ticketKey={ticketKey}
                 line={{ title: 'Apply', model: apply.model }}
                 placeholder="Default model"
                 onChange={change}
@@ -327,8 +329,9 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
       <CouncilHead id={heading} proposal={proposal} />
       {proposal.notes
         ?.filter(({ slot }) => !slot)
-        .map(({ note }) => (
-          <p key={note} className="split-line-readiness">
+        .map(({ note }, index) => (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Two members can have the same note, and the order is fixed.
+          <p key={index} className="split-line-readiness">
             {note}
           </p>
         ))}

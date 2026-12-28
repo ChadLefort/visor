@@ -9,6 +9,8 @@ import { createRegistry, defineExtension, Harness } from '@earendil-works/pi-dur
 import { openNodeSqliteStorage } from '@earendil-works/pi-durable/storage/sqlite/node';
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { requireModelForVm } from '~/server/vm-models/offers';
+
 import { createCronActions } from './actions';
 import { createCronTask } from './task';
 import type { StartCronChat } from './task';
@@ -63,6 +65,7 @@ it('drops the chat of a run that was cut off once the run is missed', async () =
     const root = await harness.root(context);
 
     const crons = createCronActions({
+      requireModelForVm: (model) => requireModelForVm({ fromPackage: () => false }, model),
       harness: () => harness,
       root: () => root,
       task,

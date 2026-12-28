@@ -298,6 +298,7 @@ export const createApplicationModelState = (
       };
     },
     runtimeModels,
+    fromPackage: (provider: string) => current.loaded.packaged?.has(provider) === true,
     initialize,
     availableModels,
     defaultModel: async () => {

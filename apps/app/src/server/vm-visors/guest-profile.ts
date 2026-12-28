@@ -31,7 +31,7 @@ const sent = (method: 'POST' | 'PUT', body: unknown) => ({
 
 export const giveSettings = async (
   request: Request,
-  owners: SettingsValues,
+  owners: (theirs: SettingsValues) => SettingsValues,
   managedPortRange?: PortRange,
 ) => {
   const { settings, revision } = z.parse(
@@ -41,7 +41,7 @@ export const giveSettings = async (
 
   const next = {
     ...settings,
-    ...agentSettings(owners),
+    ...agentSettings(owners(settings)),
     ...(managedPortRange ? { managedPortRange } : {}),
   };
 

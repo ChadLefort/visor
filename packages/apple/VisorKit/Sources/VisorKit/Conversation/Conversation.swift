@@ -261,6 +261,7 @@ public struct ModelOption: Decodable, Sendable, Hashable, Identifiable {
   public let contextWindow: Double?
   public let thinkingLevels: [ThinkingLevel]
   public let fast: Bool?
+  let notInVm: Bool?
 
   public var reference: String { "\(provider)/\(id)" }
 

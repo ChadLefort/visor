@@ -166,7 +166,7 @@ export const openShell = async ({
 
   return {
     look: (way: 'focus' | 'blur') => act(async () => setup.renderer.emit(way)),
-    resize: (columns: number) => act(async () => setup.resize(columns, HEIGHT)),
+    resize: (columns: number, rows = HEIGHT) => act(async () => setup.resize(columns, rows)),
     frame: drawn,
     until,
     sees: (text: string) => until((frame) => frame.includes(text)),

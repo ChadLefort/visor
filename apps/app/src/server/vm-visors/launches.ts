@@ -1,6 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 
-import { actOnVm } from '~/server/vms/vm-cli';
+import { actOnVm, giveVmLogins } from '~/server/vms/vm-cli';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -13,16 +13,21 @@ export type Launching = {
   launch?: (vm: string, signal: AbortSignal) => Promise<unknown>;
 };
 
+const launchWithLogins = async (vm: string, signal: AbortSignal) => {
+  await actOnVm('start', vm, { signal });
+  await giveVmLogins(vm, signal);
+};
+
 // oxlint-disable-next-line visor/comments -- what devvm does only at a launch, and ssh isn't one
 /**
  * Launches a running VM again unless work is under way there. Only a launch renews the certificates
  * that registry logins and a GitHub secret need, which last at least 30 days, and gives a VM a login
- * made since. It leaves the VM and its ssh connections up, but at times starts devvm's proxy again,
+ * made since. Giving it the owner's registry logins is a launch too. It leaves the VM and its ssh connections up, but at times starts devvm's proxy again,
  * which cuts what the VM has open through it, such as a download.
  */
 export const launchIdle = async (
   vm: string,
-  { busy, signal, launch = (folder, until) => actOnVm('start', folder, until) }: Launching,
+  { busy, signal, launch = launchWithLogins }: Launching,
 ) => {
   try {
     if (await busy(vm)) return false;

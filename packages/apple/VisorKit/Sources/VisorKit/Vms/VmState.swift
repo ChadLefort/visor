@@ -20,7 +20,7 @@ public struct VmModels {
   public static var refusal: String { Contract.shared.vms.refusedModel }
 
   public static func offered(_ models: [ModelOption], inVm: Bool) -> [ModelOption] {
-    inVm ? models.filter { !refuses($0.provider, inVm: true) } : models
+    inVm ? models.filter { $0.notInVm != true && !refuses($0.provider, inVm: true) } : models
   }
 
   public static func refuses(_ provider: String?, inVm: Bool) -> Bool {

@@ -24,6 +24,7 @@ import { requireProject } from '~/server/repositories/repositories';
 import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { offerTools } from '~/server/runtime/offer-tools';
+import { requireVmModel } from '~/server/vm-visors/require-model';
 import { ItemDoc, markChanged, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -41,7 +42,13 @@ import {
 import type { CoordinatorInput } from './coordinator';
 import { CouncilDoc, findRun } from './documents';
 import type { StoredCouncilRun, StoredMember, StoredProposal } from './documents';
-import { checkLineup, conversationSources, lineupHere, projectSources } from './sources';
+import {
+  checkLineup,
+  conversationSources,
+  lineupHere,
+  lineupSlots,
+  projectSources,
+} from './sources';
 import type { ConversationSources, CouncilDependencies, SlotProblem } from './sources';
 import { readCouncil } from './view';
 import { removeReadWorktrees } from './worktrees';
@@ -124,8 +131,7 @@ export const proposeCouncil = async (
   if (!request.trim()) return 'empty';
 
   const models = await dependencies.models();
-  const { lineup, notes: leftOut } = await lineupHere(models, entry.lineup, sources);
-  const { problems, notes } = await checkLineup(models, lineup, sources);
+  const { lineup, problems, notes } = await lineupHere(models, entry.lineup, sources);
 
   const proposal: StoredProposal = {
     id: stage?.id ?? randomUUID(),
@@ -134,7 +140,7 @@ export const proposeCouncil = async (
     request: request.trim(),
     lineup,
     problems,
-    ...noted([...leftOut, ...notes]),
+    ...noted(notes),
     body: entry.body,
     path: entry.path,
   };
@@ -166,6 +172,18 @@ export const proposeCouncil = async (
   }, dependencies.context);
 };
 
+const refusePicked = (before: CouncilLineup, after: CouncilLineup) => {
+  const had = new Map(lineupSlots(before).map(({ id, model }) => [id, model]));
+
+  for (const { id, model } of lineupSlots(after)) {
+    const kept = had.get(id);
+
+    if (kept?.provider !== model?.provider || kept?.modelId !== model?.modelId) {
+      requireVmModel(model);
+    }
+  }
+};
+
 export const editCouncil = async (
   dependencies: CouncilDependencies,
   key: string,
@@ -179,6 +197,8 @@ export const editCouncil = async (
     const { proposal } = await tx.doc(CouncilDoc, conversation.id);
 
     if (proposal?.id !== input.id) throw stale();
+
+    if (sources.inVm) refusePicked(proposal.lineup, input.lineup);
 
     proposal.request = input.request;
     proposal.lineup = lineupCopy(input.lineup);
@@ -232,18 +252,31 @@ export const dismissCouncil = async (
   return readCouncil(dependencies, conversation.id);
 };
 
-const membersOf = (slots: readonly CouncilSlot[], role: StoredMember['role']): StoredMember[] =>
+type ReplacedSlots = Awaited<ReturnType<typeof checkLineup>>['replaced'];
+
+const membersOf = (
+  slots: readonly CouncilSlot[],
+  role: StoredMember['role'],
+  replaced: ReplacedSlots,
+): StoredMember[] =>
   slots
     .flatMap((slot) => Array.from({ length: slot.count }, () => slot))
-    .map((slot, index) => ({
-      role,
-      number: index + 1,
-      slot: slot.id,
-      state: 'waiting',
-      ...(slot.agent ? { agentName: slot.agent } : {}),
-      ...(slot.model ? { model: modelReference(slot.model.provider, slot.model.modelId) } : {}),
-      ...(slot.model?.thinkingLevel ? { thinking: slot.model.thinkingLevel } : {}),
-    }));
+    .map((slot, index) => {
+      const { model, thinkingLevel } = replaced.get(slot.id) ?? {
+        model: slot.model,
+        thinkingLevel: slot.model?.thinkingLevel,
+      };
+
+      return {
+        role,
+        number: index + 1,
+        slot: slot.id,
+        state: 'waiting',
+        ...(slot.agent ? { agentName: slot.agent } : {}),
+        ...(model ? { model: modelReference(model.provider, model.modelId) } : {}),
+        ...(thinkingLevel ? { thinking: thinkingLevel } : {}),
+      };
+    });
 
 const changesOf = (
   dependencies: CouncilDependencies,
@@ -254,15 +287,19 @@ const changesOf = (
     ? { primary: workspace, patches: join(dependencies.patches, proposal.id) }
     : {};
 
-const runOf = (proposal: StoredProposal, now: number): StoredCouncilRun => ({
+const runOf = (
+  proposal: StoredProposal,
+  replaced: ReplacedSlots,
+  now: number,
+): StoredCouncilRun => ({
   id: proposal.id,
   council: proposal.council,
   request: proposal.request,
   mode: proposal.lineup.mode,
   phase: 'workers',
   members: [
-    ...membersOf(proposal.lineup.workers, 'worker'),
-    ...membersOf(proposal.lineup.reviewers, 'reviewer'),
+    ...membersOf(proposal.lineup.workers, 'worker', replaced),
+    ...membersOf(proposal.lineup.reviewers, 'reviewer', replaced),
   ],
   reviews: [],
   startedAt: now,
@@ -320,7 +357,13 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 ) => {
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
-  const { problems, notes } = await checkLineup(await dependencies.models(), sent.lineup, sources);
+
+  const { problems, notes, replaced } = await checkLineup(
+    await dependencies.models(),
+    sent.lineup,
+    sources,
+  );
+
   const refusal = await changesRefusal(dependencies, sources.item);
 
   await conversation.commit(async (tx) => {
@@ -346,7 +389,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     if (inWords && !words.asked) throw new RequestError('invalid-request', START_REFUSED);
 
     const run = {
-      ...runOf(doc.proposal, Date.now()),
+      ...runOf(doc.proposal, replaced, Date.now()),
       ...changesOf(dependencies, doc.proposal, sources.item?.workspace),
       ...noted([...leftOutOf(doc.proposal), ...notes]),
     };

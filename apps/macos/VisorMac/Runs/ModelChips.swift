@@ -6,6 +6,7 @@ struct ModelChips: View {
   let model: ChosenModel?
   let unset: String
   var label = "Model"
+  var inVm = false
   let change: (ChosenModel?) -> Void
   @State private var picking = false
 
@@ -22,7 +23,9 @@ struct ModelChips: View {
     }
     .accessibilityLabel(label)
     .anchoredPopover(isPresented: $picking, arrowEdge: .top) {
-      ModelPickerSheet(selected: model?.reference, useDefault: { change(nil) }, unsetName: unset) { option in
+      ModelPickerSheet(
+        selected: model?.reference, inVm: inVm, useDefault: { change(nil) }, unsetName: unset
+      ) { option in
         change(ChosenModel(option, thinking: model?.thinking ?? SplitLine.startingThinking))
       }
     }

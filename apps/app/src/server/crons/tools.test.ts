@@ -12,6 +12,7 @@ import type { PromptInput, ToolExecutionApi } from '@earendil-works/pi-durable';
 import type { CronInput } from '@visor/shared/crons/crons';
 
 import type { AutomaticRunGate } from '~/server/automation/gate';
+import { requireModelForVm } from '~/server/vm-models/offers';
 import { ItemDoc, ParentDoc } from '~/server/workflow/documents';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
 
@@ -78,6 +79,7 @@ const fixture = async (
   cleanup.push(() => harness.close(context));
 
   const actions = createCronActions({
+    requireModelForVm: (model) => requireModelForVm({ fromPackage: () => false }, model),
     harness: () => harness,
     root: () => root,
     task,

@@ -133,7 +133,19 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(VmModels.refuses("antigravity", inVm: true))
   #expect(!VmModels.refuses("antigravity", inVm: false))
   #expect(!VmModels.refuses("claude-code", inVm: true))
+  #expect(!VmModels.refuses("openai-codex", inVm: true))
   #expect(!VmModels.refuses(nil, inVm: true))
+}
+
+@Test func aVmIsOfferedOnlyModelsItCanRun() throws {
+  let model = { (provider: String, more: String) in
+    #"{"provider":"\#(provider)","id":"glados","name":"GLaDOS","contextWindow":null,"thinkingLevels":[]\#(more)}"#
+  }
+  let listed = [model("openai-codex", ""), model("antigravity", ""), model("aperture", #","notInVm":true"#)]
+  let models = try JSONDecoder().decode([ModelOption].self, from: Data("[\(listed.joined(separator: ","))]".utf8))
+
+  #expect(VmModels.offered(models, inVm: true).map(\.provider) == ["openai-codex"])
+  #expect(VmModels.offered(models, inVm: false) == models)
 }
 
 @Test func aSavedVmStaysInTheListWhenItIsNoLongerOffered() {
@@ -159,6 +171,45 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(question.title == "Rebuild work VM?")
   #expect(question.lines.joined().contains("Docker"))
   #expect(copy.question == nil && copy.action != shared.action)
+  #expect(VmAction.rebuild.failed(vm("/work")) == "Couldn't rebuild work VM")
+  #expect(VmAction.rebuild.failed(vm("/work/site", clone: true)) == "Couldn't update the tools in site VM")
+}
+
+extension StubbedNetworkTests {
+  @Test func aRebuildSaysItWasConfirmedOnlyWhenItWas() async throws {
+    #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).body["confirmed"] == .bool(true))
+    #expect(try await sent(VmsService.rebuild("/work", confirmed: false)).body == ["folder": .string("/work")])
+  }
+
+  @Test func longVmWorkOutlastsTheServersOwnLimit() async throws {
+    let limits = Contract.shared.vms.limitsMs
+
+    #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).timeout > limits.rebuild / 1000)
+    #expect(try await sent(VmsService.remove("/work")).timeout > limits.remove / 1000)
+  }
+
+  private func sent<Value>(_ mutation: Mutation<Value>) async throws -> (body: [String: JSONValue], timeout: Double) {
+    StubProtocol.handler = { _ in
+      (
+        200, ["Content-Type": "application/json"],
+        #"{"name":"site-1","folder":"/work","running":true,"clone":false,"network":"internet","image":"devvm"}"#
+      )
+    }
+    defer { StubProtocol.handler = nil }
+
+    let client = VisorClient(
+      server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+      configuration: stubConfiguration())
+
+    _ = try await mutation.send(client)
+
+    let body = try #require(StubProtocol.seenBody)
+
+    return (
+      try JSONDecoder().decode([String: JSONValue].self, from: body),
+      try #require(StubProtocol.seen).timeoutInterval
+    )
+  }
 }
 
 @Test func aCronFollowsItsProjectUntilTheSwitchIsUsed() throws {

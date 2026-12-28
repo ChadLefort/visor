@@ -120,6 +120,7 @@ it('changes a VM’s ports once for all that are new or gone, and never for ones
 
   await forwardPorts(folder, ['3100', '3101', '3102'], run);
   await openPortRange(folder, { min: 3200, max: 3239 }, run);
+  await forwardPorts(folder, ['3200', '3239'], run);
   await releasePorts(folder, ['3100', '3101'], run);
   await forwardPorts(folder, ['3100'], fakeVm({ ports: 'all' }));
 
@@ -179,6 +180,7 @@ it('leaves out a VM that devvm lists without a folder', async () => {
   const ls = JSON.stringify({ version, vms: [unfinished, ...vms] });
 
   expect((await listVms(answering({ ls }))).map(({ name }) => name)).toEqual(['devvm-vm-1a2b']);
+  await expect(listVms(answering({ ls }), { whole: true })).rejects.toThrow('devvm-half-3c4d');
 });
 
 it('passes on what devvm warns about when it succeeds, without its progress or secrets', async () => {
@@ -344,7 +346,7 @@ it('gives a repo the settings file its worktree setting names, and keeps one it 
 
   expect(await Bun.file(path).exists()).toBe(false);
 
-  await execa('git', ['config', 'extensions.worktreeConfig', 'true'], { cwd: folder });
+  await execa('git', ['config', 'extensions.worktreeConfig', 'yes'], { cwd: folder });
   await make();
 
   expect(await readFile(path, 'utf8')).toBe('');
@@ -353,6 +355,21 @@ it('gives a repo the settings file its worktree setting names, and keeps one it 
   await make();
 
   expect(await readFile(path, 'utf8')).toBe('[core]\n');
+});
+
+it('makes a VM of a folder that is no repository, whatever the owner’s own Git config says', async () => {
+  const before = process.env.GIT_CONFIG_GLOBAL;
+  const config = join(folder, 'gitconfig');
+
+  await writeFile(config, '[extensions]\n\tworktreeConfig = true\n');
+  process.env.GIT_CONFIG_GLOBAL = config;
+
+  try {
+    expect((await createVm({ folder, clone: true }, {}, fakeVm())).folder).toBe(folder);
+  } finally {
+    if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = before;
+  }
 });
 
 it('gives the reason devvm failed without its progress', async () => {
@@ -420,6 +437,32 @@ it('deletes a VM, then the logins that no other VM uses', async () => {
 
   expect([...secrets.keys()]).toEqual(Object.keys(OWNERS));
   expect(said).toContain(`rm ${folder} --force --no-input`);
+});
+
+it('counts a VM as deleted even when its logins can’t be cleaned up', async () => {
+  const { run } = deleting();
+
+  const broken: DevvmRun = async (command, args) =>
+    args[0] === 'secret'
+      ? { stdout: '', output: 'devvm: The Keychain is locked.', exitCode: 1 }
+      : run(command, args);
+
+  expect(await removeVm(folder, {}, broken)).toEqual({ removed: true });
+});
+
+it('never deletes the only copy of a VM’s work when its folder is gone, and says how to', async () => {
+  const { run: there, said } = deleting();
+
+  const run: DevvmRun = async (...asked) => {
+    const ran = await there(...asked);
+
+    return { ...ran, stdout: ran.stdout.replace('"status"', '"folder_state":"gone","status"') };
+  };
+
+  await expect(removeVm(folder, {}, run)).rejects.toThrow(
+    'run devvm rm --no-clone-check devvm-vm-1a2b in a terminal',
+  );
+  expect(said.some((command) => command.startsWith('rm'))).toBe(false);
 });
 
 it('says in Visor’s words that a VM still has commits to bring back', async () => {

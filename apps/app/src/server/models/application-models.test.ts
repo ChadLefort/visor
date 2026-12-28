@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
+import { runsInVm } from '@visor/shared/vms/vm-models';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
+import { createApplicationModelCatalog } from './application-model-catalog';
 import { createApplicationModelState } from './application-models';
 import { writeSlowPackage } from './settings/slow-package.fixture';
 
@@ -241,4 +243,56 @@ it("offers a Pi package's late models after a retry of the first load", async ()
     process.env.PI_CODING_AGENT_DIR = testAgentDir;
     await rm(agentDir, { recursive: true, force: true });
   }
+});
+
+it('knows a Pi package’s provider from the ones Visor and Pi bring', async () => {
+  const config = loadConfig();
+  const agentDir = await mkdtemp(join(tmpdir(), 'visor-pi-agent-'));
+  const testAgentDir = process.env.PI_CODING_AGENT_DIR;
+
+  process.env.PI_CODING_AGENT_DIR = agentDir;
+
+  try {
+    const slow = await writeSlowPackage(agentDir);
+    const own = { baseUrl: 'http://127.0.0.1:1', apiKey: 'key', api: 'openai-completions' };
+
+    await writeFile(
+      join(agentDir, 'models.json'),
+      JSON.stringify({ providers: { 'my-own': { ...own, models: [{ id: 'local' }] } } }),
+    );
+    slow.finish();
+
+    const state = createApplicationModelState(config, undefined, async () => config);
+
+    await state.whenLoaded();
+    expect(state.models.getModel('my-own', 'local')).toBeDefined();
+    expect(state.models.getProvider('subscription')).toBeDefined();
+    expect(
+      ['subscription', 'my-own', 'anthropic', 'claude-code'].filter(state.fromPackage),
+    ).toEqual(['subscription']);
+  } finally {
+    process.env.PI_CODING_AGENT_DIR = testAgentDir;
+    await rm(agentDir, { recursive: true, force: true });
+  }
+});
+
+it('marks the models of a Pi package in the picker, so a VM isn’t offered them', async () => {
+  const fixture = createFixtureModels();
+  const config = loadConfig();
+  const state = createApplicationModelState(config, fixture.options, async () => config);
+
+  const offered = async (fromPackage: boolean) => {
+    const catalog = createApplicationModelCatalog({
+      state: Object.create(state, { fromPackage: { value: () => fromPackage } }) as typeof state,
+      favoriteRepository: { read: async () => [], set: async () => [] },
+      chosenModels: { read: async () => ({}), write: async () => {} },
+    } as unknown as Parameters<typeof createApplicationModelCatalog>[0]);
+
+    const { models } = await catalog.availableModels();
+
+    return { listed: models.length, inVm: models.filter(runsInVm).length };
+  };
+
+  expect(await offered(false)).toEqual({ listed: 1, inVm: 1 });
+  expect(await offered(true)).toEqual({ listed: 1, inVm: 0 });
 });

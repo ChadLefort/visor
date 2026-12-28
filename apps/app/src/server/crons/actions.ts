@@ -5,6 +5,7 @@ import { getLogger } from '@logtape/logtape';
 import { nextRun, nextRuns, UPCOMING_RUNS } from '@visor/shared/crons/cron-schedule';
 import { CronInputSchema } from '@visor/shared/crons/crons';
 import type { CronEdit, CronEnabled, CronInput, CronPreview } from '@visor/shared/crons/crons';
+import type { ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
@@ -16,7 +17,6 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
 import type { Scripts } from '~/server/scripts/scripts';
-import { requireVmModel } from '~/server/vm-visors/require-model';
 
 import { CronsDoc, publicCron, publicCrons, recordRun, requireCron, runChat } from './documents';
 import type { StoredCron } from './documents';
@@ -33,6 +33,7 @@ type CronActionOptions = FeatureContext & {
   chatState: CronTaskDependencies['chatState'];
   gate?: AutomaticRunGate;
   scripts: Pick<Scripts, 'list'>;
+  requireModelForVm: (model: ModelChoice | undefined) => void;
 };
 
 /** `unattended` is a chat nobody started by hand: a cron's, the heartbeat's or one they started. */
@@ -153,7 +154,7 @@ const createCron = async (
 
   const inVm = await startsInVm(options, input);
 
-  if (inVm) requireVmModel(input.model);
+  if (inVm) options.requireModelForVm(input.model);
 
   return root.commit(async (tx) => {
     const now = new Date(options.now()).toISOString();
@@ -196,7 +197,7 @@ const editCron = async (
   return change(options, id, revision, (cron) => {
     const next = { ...input, inVm: input.inVm ?? cron.inVm ?? false };
 
-    if (next.inVm) requireVmModel(next.model);
+    if (next.inVm) options.requireModelForVm(next.model);
 
     if (cron.project !== next.project || Boolean(cron.inVm) !== next.inVm) delete cron.last;
 
