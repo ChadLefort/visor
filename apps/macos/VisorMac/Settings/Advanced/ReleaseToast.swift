@@ -78,7 +78,8 @@ struct ReleaseToast: View {
   private func mark(of message: Message) -> some View {
     let (symbol, color) =
       switch message {
-      case .release, .replaced: ("info.circle", Palette.blue)
+      case .release: ("info.circle", Palette.blue)
+      case .replaced: ("checkmark.circle", Palette.green)
       case .finished(let summary):
         summary.complete ? ("checkmark.circle", Palette.green) : ("exclamationmark.triangle", Palette.yellow)
       }
