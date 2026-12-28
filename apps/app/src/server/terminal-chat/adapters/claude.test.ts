@@ -675,6 +675,89 @@ test('names the session a Claude Code process is in from its record of that pid'
   }
 });
 
+describe('a session moved to the background', () => {
+  const START = Date.parse('2026-12-28T00:00:00Z');
+
+  const said = (type: 'user' | 'assistant', text: string) => ({
+    type,
+    message: { role: type, content: text },
+  });
+
+  const movedTo = (continuedInSessionId: string) => ({
+    type: 'continued-in',
+    continuedInSessionId,
+  });
+
+  const sessionOf = async (transcripts: Record<string, object[]>) => {
+    const home = await mkdtemp(join(tmpdir(), 'visor-claude-moved-'));
+    const project = join(home, '.claude', 'projects', '-work-visor');
+    const processes = join(home, '.claude', 'sessions');
+
+    try {
+      await Promise.all([
+        mkdir(project, { recursive: true }),
+        mkdir(processes, { recursive: true }),
+      ]);
+      await Promise.all([
+        ...Object.entries(transcripts).map(([id, entries]) =>
+          writeFile(join(project, `${id}.jsonl`), jsonl(...entries)),
+        ),
+        writeFile(
+          join(processes, '4242.json'),
+          JSON.stringify({ pid: 4242, sessionId: 'first', cwd: '/work/visor', startedAt: 1 }),
+        ),
+        writeFile(
+          join(processes, '5151.json'),
+          JSON.stringify({ pid: 5151, sessionId: 'third', cwd: '/work/visor', startedAt: START }),
+        ),
+      ]);
+
+      const queued = {
+        type: 'queue-operation',
+        operation: 'enqueue',
+        timestamp: new Date(START - 1000).toISOString(),
+        content: 'Sent before the move',
+      };
+
+      const parsed = claudeAdapter.parse(jsonl(queued), 60);
+
+      const enriched = await claudeAdapter.enrich?.(parsed, {
+        sessionId: null,
+        raw: '',
+        env: { HOME: home },
+        limit: 60,
+        pid: 4242,
+      });
+
+      return {
+        session: await claudeAdapter.processSession?.(4242, { HOME: home }),
+        waiting: enriched?.queue?.waiting.length,
+      };
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  };
+
+  test('is followed to where it goes on, and to the process it runs in', async () => {
+    expect(
+      await sessionOf({
+        first: [said('user', 'Start'), movedTo('second')],
+        second: [said('assistant', 'On it'), movedTo('third'), { type: 'ai-title', aiTitle: 'x' }],
+        third: [said('assistant', 'Done')],
+      }),
+    ).toEqual({ session: 'third', waiting: 0 });
+  });
+
+  test('is left alone once the owner goes on in the first one', async () => {
+    expect(
+      await sessionOf({
+        first: [movedTo('third'), said('user', 'Back here')],
+        third: [said('assistant', 'Done')],
+      }),
+    ).toEqual({ session: 'first', waiting: 1 });
+  });
+});
+
 test("reads Claude Code's effort from its `/effort` answer, as its transcript writes it", () => {
   const raw = jsonl(
     {
