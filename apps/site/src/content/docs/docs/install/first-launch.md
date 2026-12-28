@@ -81,7 +81,7 @@ To layer team rules onto a bundled skill without editing it, add a companion ski
 
 ## 8. Permissions (Mac app)
 
-Each tile is a macOS permission Visor can use, with what it's for and whether it's on: Notifications, App Management, Local Network, Full Disk Access, Accessibility and Microphone. Turn on what you'll use. **Allow…** makes macOS ask, and **Open System Settings** opens that permission's page with a guide beside it. Settings, Permissions shows the same list later ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
+All of these are optional: Visor works without them, and you can turn them on later. Each tile says what a permission is for and whether it's on: Notifications, App Management, Local Network, Full Disk Access, Accessibility, Screen Recording and Microphone. **Allow…** makes macOS ask, and **Open System Settings** opens that permission's page with a guide beside it. Settings, Permissions shows the same list later ([macOS permissions](/docs/settings/desktop/#macos-permissions)).
 
 ## 9. Ready
 

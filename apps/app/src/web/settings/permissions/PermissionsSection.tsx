@@ -30,7 +30,9 @@ export const PermissionsSection: FC = () => {
           {permissions.isFetching ? 'Checking…' : 'Check again'}
         </Button>
       </div>
-      <p className="setup-muted">A missing check doesn’t always mean access is off.</p>
+      <p className="setup-muted">
+        All optional: Visor works without them. A missing check doesn’t always mean access is off.
+      </p>
       {permissions.error && <ErrorNotice>{errorText(permissions.error)}</ErrorNotice>}
       {permissions.isPending && <p role="status">Checking macOS permissions…</p>}
       <ul className="mac-permissions-list">

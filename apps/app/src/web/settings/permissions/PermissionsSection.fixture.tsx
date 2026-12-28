@@ -115,6 +115,7 @@ window.fetch = (async (input, init) => {
       { permission: 'local-network' },
       { permission: 'full-disk', ...(document.body.dataset.disk === 'true' && { granted: true }) },
       { permission: 'accessibility', granted: document.body.dataset.accessibility === 'true' },
+      { permission: 'screen-recording', granted: false },
     ]);
   }
 

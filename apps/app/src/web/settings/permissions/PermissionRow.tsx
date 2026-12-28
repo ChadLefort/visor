@@ -16,13 +16,13 @@ const privacy = (pane: string) =>
 const NOT_LISTED = 'If it isn’t listed, press + and choose Visor.';
 
 const guideFor = (permission: MacPermission) => {
-  const { name, addByHand } = MAC_PERMISSION_INFO[permission];
+  const { list, addByHand } = MAC_PERMISSION_INFO[permission];
 
   if (permission === 'notifications') return undefined;
 
-  if (addByHand) return `${privacy(name)} ${NOT_LISTED}`;
+  if (addByHand) return `${privacy(list)} ${NOT_LISTED}`;
 
-  return `Allow it when macOS asks. If it doesn’t ask: ${privacy(name)}`;
+  return `Allow it when macOS asks. If it doesn’t ask: ${privacy(list)}`;
 };
 
 const statusOf = ({ permission, granted }: PermissionCheck) => {

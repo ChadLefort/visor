@@ -129,6 +129,7 @@ export const MAC_PERMISSIONS = [
   'local-network',
   'full-disk',
   'accessibility',
+  'screen-recording',
 ] as const;
 
 export type MacPermission = (typeof MAC_PERMISSIONS)[number];
@@ -143,6 +144,7 @@ export type PermissionCheck = z.infer<typeof PermissionCheckSchema>;
 
 type MacPermissionInfo = {
   name: string;
+  list: string;
   purpose: string;
   pane: string;
   addByHand: boolean;
@@ -151,32 +153,44 @@ type MacPermissionInfo = {
 export const MAC_PERMISSION_INFO: Record<MacPermission, MacPermissionInfo> = {
   notifications: {
     name: 'Notifications',
-    purpose: 'Alerts when work needs your attention.',
+    list: 'Notifications',
+    purpose: 'Tells you when work needs you.',
     pane: 'x-apple.systempreferences:com.apple.Notifications-Settings.extension',
     addByHand: false,
   },
   'app-management': {
     name: 'App Management',
-    purpose: 'Let agents update other apps.',
+    list: 'App Management',
+    purpose: 'Lets agents update other apps.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles',
     addByHand: true,
   },
   'local-network': {
     name: 'Local Network',
-    purpose: 'Connect to linked instances and nearby devices.',
+    list: 'Local Network',
+    purpose: 'Reaches your linked Visors and devices at home.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork',
     addByHand: false,
   },
   'full-disk': {
     name: 'Full Disk Access',
-    purpose: 'Optional access to protected files.',
+    list: 'Full Disk Access',
+    purpose: 'Lets agents open files macOS protects, like Mail.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles',
     addByHand: true,
   },
   accessibility: {
     name: 'Accessibility',
-    purpose: 'Let agents see and use other apps.',
+    list: 'Accessibility',
+    purpose: 'Lets agents see, click and type in other apps.',
     pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility',
+    addByHand: true,
+  },
+  'screen-recording': {
+    name: 'Screen Recording',
+    list: 'Screen & System Audio Recording',
+    purpose: 'Lets agents take pictures of other apps. Visor never records video.',
+    pane: 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
     addByHand: true,
   },
 };

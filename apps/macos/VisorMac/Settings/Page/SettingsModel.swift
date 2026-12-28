@@ -233,8 +233,8 @@ final class SettingsModel {
       SettingsRow(
         "Permissions", web: "mac-permissions",
         terms: [
-          "Privacy", "Security", "System Settings", "Accessibility", "Full Disk Access", "App Management",
-          "Local Network", "Microphone", "Speech Recognition", "Notifications",
+          "Privacy", "Security", "System Settings", "Accessibility", "Screen Recording", "Full Disk Access",
+          "App Management", "Local Network", "Microphone", "Speech Recognition", "Notifications",
         ]
       ) {
         PermissionsList()

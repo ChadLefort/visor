@@ -38,6 +38,7 @@ const check = (home: string, localNetwork = async (): Promise<boolean | undefine
   checkPermissions({
     platform: 'darwin',
     accessibility: () => undefined,
+    screenRecording: () => undefined,
     home,
     systemDatabase: join(home, 'no-system-database'),
     localNetwork,
@@ -49,6 +50,7 @@ test('without Full Disk Access, App Management stays unknown', async () => {
     { permission: 'local-network' },
     { permission: 'full-disk' },
     { permission: 'accessibility' },
+    { permission: 'screen-recording' },
   ]);
 });
 
@@ -62,6 +64,7 @@ test('with Full Disk Access, the permission database answers for App Management'
     { permission: 'local-network' },
     { permission: 'full-disk', granted: true },
     { permission: 'accessibility' },
+    { permission: 'screen-recording' },
   ]);
 
   const off = await newHome();
@@ -92,28 +95,27 @@ test('Local Network reports what the probe found, and other systems have nothing
   expect(await checkPermissions({ platform: 'linux', home })).toEqual([]);
 });
 
-test('Accessibility reports the backend probe and never probes on Linux', async () => {
+test('Accessibility and Screen Recording report the backend probes and never probe on Linux', async () => {
   const home = await newHome();
 
   for (const granted of [true, false, undefined]) {
-    expect(
-      (
-        await checkPermissions({
-          platform: 'darwin',
-          home,
-          localNetwork: async () => undefined,
-          accessibility: () => granted,
-        })
-      ).at(-1),
-    ).toEqual({ permission: 'accessibility', granted });
+    const checks = await checkPermissions({
+      platform: 'darwin',
+      home,
+      localNetwork: async () => undefined,
+      accessibility: () => granted,
+      screenRecording: () => granted,
+    });
+
+    expect(checks).toContainEqual({ permission: 'accessibility', granted });
+    expect(checks).toContainEqual({ permission: 'screen-recording', granted });
   }
 
+  const never = () => {
+    throw new Error('must not probe');
+  };
+
   expect(
-    await checkPermissions({
-      platform: 'linux',
-      accessibility: () => {
-        throw new Error('must not probe');
-      },
-    }),
+    await checkPermissions({ platform: 'linux', accessibility: never, screenRecording: never }),
   ).toEqual([]);
 });

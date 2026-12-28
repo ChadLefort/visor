@@ -4,6 +4,7 @@ import VisorKit
 struct Permission: Identifiable, Hashable {
   let id: String
   let name: String
+  let list: String
   let purpose: String
   let pane: URL
   let addByHand: Bool
@@ -15,20 +16,23 @@ struct Permission: Identifiable, Hashable {
 
   static func all(backendHere: Bool) -> [Permission] {
     let server = MacPermissionInfo.all.filter { backendHere || $0.id == notifications }.compactMap {
-      Permission(id: $0.id, name: $0.name, purpose: $0.purpose, pane: URL(string: $0.pane), addByHand: $0.addByHand)
+      Permission(
+        id: $0.id, name: $0.name, list: $0.list, purpose: $0.purpose, pane: URL(string: $0.pane),
+        addByHand: $0.addByHand)
     }
     let app = Permission(
-      id: microphone, name: "Microphone", purpose: "Talk to Visor and dictate messages.",
+      id: microphone, name: "Microphone", list: "Microphone", purpose: "Lets you talk to Visor and dictate.",
       pane: VoiceSession.MicrophoneOff.settings)
 
     return server + [app].compactMap(\.self)
   }
 
-  private init?(id: String, name: String, purpose: String, pane: URL?, addByHand: Bool = false) {
+  private init?(id: String, name: String, list: String, purpose: String, pane: URL?, addByHand: Bool = false) {
     guard let pane else { return nil }
 
     self.id = id
     self.name = name
+    self.list = list
     self.purpose = purpose
     self.pane = pane
     self.addByHand = addByHand
@@ -36,7 +40,8 @@ struct Permission: Identifiable, Hashable {
 
   private static let symbols = [
     notifications: "bell.badge", "app-management": "app.badge.checkmark", "local-network": "network",
-    "full-disk": "externaldrive", "accessibility": "accessibility", microphone: "mic",
+    "full-disk": "externaldrive", "accessibility": "accessibility", "screen-recording": "camera.viewfinder",
+    microphone: "mic",
   ]
 }
 

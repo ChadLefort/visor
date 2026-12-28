@@ -150,7 +150,7 @@ struct GuideWords {
 
   init(_ permission: Permission, on version: OperatingSystemVersion) {
     let app = AppTileView.appName
-    var list = permission.name
+    var list = permission.list
 
     if permission.id == "accessibility", Self.at(version, least: 27, 0) {
       list = Self.protectedLists(on: version) ? "System & App Protection Override" : "Device Control and Data Access"
@@ -163,7 +163,7 @@ struct GuideWords {
       more = "Or press + under the list and choose \(app)."
     } else if permission.addByHand {
       instruction = "Press + in \(list) and choose \(app)"
-      more = "Then choose Override System Protections."
+      more = "Then use Choose Apps to pick the apps agents can use,\nor Override System Protections to allow them all."
     } else {
       instruction = "Turn on \(app) in \(list)"
       more = nil

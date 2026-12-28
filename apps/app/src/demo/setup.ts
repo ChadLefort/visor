@@ -190,6 +190,7 @@ const DEMO_PERMISSIONS: PermissionCheck[] = [
   { permission: 'local-network', granted: true },
   { permission: 'full-disk', granted: true },
   { permission: 'accessibility', granted: false },
+  { permission: 'screen-recording', granted: false },
 ];
 
 /**

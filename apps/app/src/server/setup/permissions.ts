@@ -2,6 +2,7 @@ import { dlopen, FFIType } from 'bun:ffi';
 import { Database } from 'bun:sqlite';
 import { open } from 'node:fs/promises';
 import { connect } from 'node:net';
+import { release } from 'node:os';
 import { join } from 'node:path';
 
 import type { PermissionCheck } from '@visor/shared/setup/setup';
@@ -92,25 +93,23 @@ const reachesLocalNetwork = async () => {
   });
 };
 
-// oxlint-disable-next-line visor/comments -- how macOS answers a process without a run loop
-// Ask in the backend that launches agent-desktop, without prompting or reading another app.
-// AXIsProcessTrusted puts Visor among the apps System Settings offers under its + button, but keeps
-// its first answer for as long as a process without a run loop lives, so it misses a grant made while
-// Visor runs. CGPreflightPostEventAccess answers the same switch live.
-const hasAccessibility = () => {
+const ANSWERS = { args: [], returns: FFIType.bool } as const;
+
+const openServices = () =>
+  dlopen('/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices', {
+    AXIsProcessTrusted: ANSWERS,
+    CGPreflightPostEventAccess: ANSWERS,
+    CGPreflightScreenCaptureAccess: ANSWERS,
+  });
+
+type Services = ReturnType<typeof openServices>['symbols'];
+
+const askMacOS = (read: (services: Services) => boolean) => {
   try {
-    const library = dlopen(
-      '/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices',
-      {
-        AXIsProcessTrusted: { args: [], returns: FFIType.bool },
-        CGPreflightPostEventAccess: { args: [], returns: FFIType.bool },
-      },
-    );
+    const library = openServices();
 
     try {
-      library.symbols.AXIsProcessTrusted();
-
-      return library.symbols.CGPreflightPostEventAccess();
+      return read(library.symbols);
     } finally {
       library.close();
     }
@@ -119,8 +118,27 @@ const hasAccessibility = () => {
   }
 };
 
+// oxlint-disable-next-line visor/comments -- how macOS answers a process without a run loop
+// Ask in the backend that launches agent-desktop, without prompting or reading another app.
+// AXIsProcessTrusted puts Visor among the apps System Settings offers under its + button, but keeps
+// its first answer for as long as a process without a run loop lives, so it misses a grant made while
+// Visor runs. CGPreflightPostEventAccess answers the same switch live. From macOS 27.3 someone can
+// allow only some apps. Only AXIsProcessTrusted says so, and there it answers live too.
+const hasAccessibility = () =>
+  askMacOS((services) => {
+    const trusted = services.AXIsProcessTrusted();
+
+    return (
+      services.CGPreflightPostEventAccess() ||
+      (trusted && Bun.semver.satisfies(release(), '>=27.3.0'))
+    );
+  });
+
+const hasScreenRecording = () => askMacOS((services) => services.CGPreflightScreenCaptureAccess());
+
 type PermissionProbes = {
   accessibility?: () => boolean | undefined;
+  screenRecording?: () => boolean | undefined;
   platform?: NodeJS.Platform;
   home?: string;
   systemDatabase?: string;
@@ -129,6 +147,7 @@ type PermissionProbes = {
 
 export const checkPermissions = async ({
   accessibility = hasAccessibility,
+  screenRecording = hasScreenRecording,
   platform = process.platform,
   home = homeDirectory(),
   systemDatabase = join('/', TCC),
@@ -145,5 +164,6 @@ export const checkPermissions = async ({
         // matches to this build, so only success is an answer.
         { permission: 'full-disk', ...((await hasFullDisk(home)) && { granted: true }) },
         { permission: 'accessibility', granted: accessibility() },
+        { permission: 'screen-recording', granted: screenRecording() },
       ]
     : [];

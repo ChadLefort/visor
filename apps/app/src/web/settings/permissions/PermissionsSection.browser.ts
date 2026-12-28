@@ -140,7 +140,10 @@ test('guides permission setup and verifies changes on return, including revocati
   await expect(body(page)).toContainText('Settings, Instances');
   await button(page, 'Open Accessibility Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'accessibility');
-  await expect(body(page)).toContainText('Let agents see and use other apps.');
+  await expect(body(page)).toContainText('Lets agents see, click and type in other apps.');
+  await expect(body(page)).toContainText('All optional: Visor works without them.');
+  await button(page, 'Open Screen Recording Settings').click();
+  await expect(body(page)).toHaveAttribute('data-pane', 'screen-recording');
   await button(page, 'Open Full Disk Access Settings').click();
   await expect(body(page)).toHaveAttribute('data-pane', 'full-disk');
   await expect(body(page)).not.toContainText('Approved');

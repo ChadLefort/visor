@@ -31,7 +31,7 @@ struct PermissionsList: View {
         ForEach(permissions) { row($0, of: permissions) }
       } header: {
         HStack {
-          Text("This Mac")
+          Text("All optional: Visor works without them.")
           Spacer(minLength: Space.md)
           Button("Check again", systemImage: "arrow.clockwise") { refresh(permissions) }
             .buttonStyle(BoardButtonStyle())
@@ -62,8 +62,8 @@ struct PermissionsList: View {
             }
 
             HStack(spacing: Space.sm) {
-              Text(permission.purpose).font(.desk(.caption)).foregroundStyle(Palette.dim).lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+              Text(permission.purpose).font(.desk(.caption)).foregroundStyle(Palette.dim)
+                .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
 
               controls(permission, of: permissions, compact: true)
             }

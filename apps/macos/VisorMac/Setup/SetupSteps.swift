@@ -20,8 +20,8 @@ enum SetupStep: String, CaseIterable, Identifiable {
   private var words: (title: String, heading: String, lead: String) {
     guard self != .permissions else {
       return (
-        "Permissions", "Let Visor work on this Mac",
-        "Turn on what you'll use. macOS asks for some of these right here. For the rest, Visor opens the right place in System Settings, with a guide beside it."
+        "Permissions", "Permissions are up to you",
+        "All optional: Visor works without them. Turn on what you want now, or later in Settings."
       )
     }
 

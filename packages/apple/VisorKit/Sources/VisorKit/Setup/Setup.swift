@@ -47,6 +47,7 @@ public struct LinkedTool: Decodable, Sendable, Hashable {
 public struct MacPermissionInfo: Decodable, Sendable, Hashable, Identifiable {
   public let id: String
   public let name: String
+  public let list: String
   public let purpose: String
   public let pane: String
   public let addByHand: Bool
