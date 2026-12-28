@@ -83,7 +83,11 @@ afterEach(async () => {
   await distro.remove();
 });
 
-const connect = async (signal = new AbortController().signal, wsl = distro.wsl) => {
+const connect = async (
+  signal = new AbortController().signal,
+  wsl = distro.wsl,
+  takeUpdateFailure?: () => string,
+) => {
   const steps: string[] = [];
 
   const visor = await connectVisor({
@@ -100,6 +104,7 @@ const connect = async (signal = new AbortController().signal, wsl = distro.wsl) 
     build: packed.build,
     downloads: join(distro.root, 'downloads'),
     onStep: ({ kind }) => steps.push(kind),
+    takeUpdateFailure,
     signal,
   });
 
@@ -225,6 +230,13 @@ test('passes on why Visor did not start, and lets the distro sleep', async () =>
 
   await reply('nothing Visor would say');
   await expect(connect()).rejects.toMatchObject({ code: 'start-failed' });
+});
+
+test('the backend it launches can read why an update stopped', async () => {
+  await connect(undefined, distro.wsl, () => 'Its installer stopped.');
+  expect(
+    await Bun.file(join(distro.home, '.local/share/visor-windows/.update-failure')).text(),
+  ).toBe('Its installer stopped.');
 });
 
 test('hears the backend ask for an update, and tells it why one failed', async () => {

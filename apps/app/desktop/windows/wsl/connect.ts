@@ -36,6 +36,7 @@ type ConnectOptions = {
   downloads: string;
   onStep: (step: ConnectStep) => void;
   signal: AbortSignal;
+  takeUpdateFailure?: () => string | undefined;
 };
 
 const LAUNCH_MS = 180_000;
@@ -123,6 +124,10 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
       timeoutMs,
     });
 
+  const sayFailure = async (reason: string) => {
+    await runScript(wsl, target, { body: SAY_FAILURE, values: [reason], timeoutMs: SESSION_MS });
+  };
+
   if (!target.builds.includes(own)) {
     onStep({ kind: 'installing' });
     await installBuild({
@@ -136,6 +141,10 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
   // oxlint-disable-next-line visor/comments -- `visor durable launch` keeps an older backend unless the files it runs from are gone
   // Clearing the older copies first is what makes an update take effect.
   await removeBuilds(options, { own, outdated: outdatedBuilds(target.builds, own) });
+
+  const failure = options.takeUpdateFailure?.();
+
+  if (failure) await sayFailure(failure);
 
   const requests = updateRequests();
   const hold = wsl.hold(inDistro(target, 'sh', '-s', 'hold'), HOLD, requests.heard);
@@ -185,13 +194,7 @@ export const connectVisor = async (options: ConnectOptions): Promise<VisorInWsl>
       arch: target.arch,
       onUpdateAsked: requests.listen,
       updateDownloaded: (percent) => hold.tell(String(percent)),
-      refuseUpdate: async (reason) => {
-        await runScript(wsl, target, {
-          body: SAY_FAILURE,
-          values: [reason],
-          timeoutMs: SESSION_MS,
-        });
-      },
+      refuseUpdate: sayFailure,
     };
   } catch (error) {
     if (started) await durable('stop', STOP_MS);

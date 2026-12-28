@@ -8,6 +8,7 @@ import * as z from 'zod/mini';
 import { useAuthenticated } from '~/web/auth/queries';
 import { useDashboardPart } from '~/web/data/dashboard';
 import { inInstanceFrame } from '~/web/instances/frame';
+import { useSettings } from '~/web/settings/useSettings';
 
 import { useTakeUpdate } from './update-hooks';
 import { UpdateOutcome } from './UpdateOutcome';
@@ -20,10 +21,14 @@ const announced = persistedStore({
 
 const Announcement: FC = () => {
   const release = useDashboardPart(({ newRelease }) => newRelease).data;
+  const settings = useSettings().data?.settings;
+  const isSetUp = settings && settings.setupComplete !== false;
   const takeUpdate = useTakeUpdate();
 
   useEffect(() => {
-    if (!release || inInstanceFrame() || announced.getState().url === release.url) return;
+    if (!release || !isSetUp || inInstanceFrame()) return;
+
+    if (announced.getState().url === release.url) return;
 
     announced.setState({ url: release.url });
 
@@ -36,7 +41,7 @@ const Announcement: FC = () => {
         ? { action: { label: UPDATE_WORDS[update], onPress: () => takeUpdate(update) } }
         : { detail: command && `Update with ${command}` }),
     });
-  }, [release, takeUpdate]);
+  }, [release, isSetUp, takeUpdate]);
 
   return null;
 };

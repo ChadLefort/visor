@@ -44,6 +44,7 @@ export type SetupOptions = {
   downloads: string;
   launcher: string;
   openExternal: (url: string) => void;
+  takeUpdateFailure?: () => string | undefined;
 };
 
 type Setup = SetupOptions & {
@@ -329,7 +330,7 @@ const open = (distro: string, back?: Step): Step => ({
   distro,
   back,
   run: async (setup) => {
-    const { build, downloads, inUse, saved, system, window, wsl } = setup;
+    const { build, downloads, inUse, saved, system, takeUpdateFailure, window, wsl } = setup;
 
     if (inUse?.distro() === distro) return 'closed';
 
@@ -354,6 +355,7 @@ const open = (distro: string, back?: Step): Step => ({
         target,
         build,
         downloads,
+        takeUpdateFailure,
         signal,
         onStep: (step) => {
           if (installing || step.kind === 'installing') {

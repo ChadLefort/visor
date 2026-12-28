@@ -59,6 +59,7 @@ const running = () => {
     tray: '',
     newer: true,
     offline: false,
+    blocked: false,
   };
 
   const session = createSession({
@@ -97,7 +98,13 @@ const running = () => {
     prepareUpdate: async () => {
       if (state.offline) throw new Error('GitHub didn’t answer.');
 
-      return state.newer ? () => did.push('install') : undefined;
+      if (!state.newer) return undefined;
+
+      return async () => {
+        if (state.blocked) throw new Error('Windows did not start the installer.');
+
+        did.push('install');
+      };
     },
     quit: () => did.push('quit'),
   });
@@ -324,6 +331,20 @@ test('an update that cannot be had, or a Visor that will not stop, changes nothi
 
   expect(ubuntu.refusals).toEqual(['GitHub didn’t answer.', 'busy']);
   expect(did).toEqual([]);
+});
+
+test('an installer that never started leaves the old Visor open and says so', async () => {
+  const { did, state, setups, opened } = running();
+  const ubuntu = visorIn('Ubuntu');
+
+  await opened(ubuntu.connection);
+  state.blocked = true;
+  ubuntu.askToUpdate();
+  await settled();
+  expect(did).toEqual(['close']);
+  expect(ubuntu.refusals).toEqual(['Windows did not start the installer.']);
+  expect(setups.at(-1)?.entry).toEqual({ kind: 'start' });
+  expect(setups).toHaveLength(2);
 });
 
 test('asked twice, it updates once, and an open question stops it with a reason', async () => {

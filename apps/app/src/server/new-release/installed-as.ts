@@ -7,13 +7,13 @@ import { fromHomebrew } from './homebrew';
 import type { InstalledAs } from './install';
 import { fromLinuxPackage } from './linux-package';
 import { removeReplaced, replaceDownload } from './terminal-download';
-import { askWindowsApp } from './windows-app';
+import { askWindowsApp, takeFailure } from './windows-app';
 
 const fromDownload = (root: string): InstalledAs => {
   const folder = dirname(root);
 
   return basename(folder) === basename(WINDOWS_BUILDS.directory)
-    ? { updateItself: askWindowsApp(folder) }
+    ? { updateItself: askWindowsApp(folder), takeFailure: () => takeFailure(folder) }
     : { updateItself: replaceDownload(root), removeReplaced: () => removeReplaced(root) };
 };
 

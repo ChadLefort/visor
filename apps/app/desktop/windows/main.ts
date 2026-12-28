@@ -104,6 +104,14 @@ const linuxBuild = async () => {
   }
 };
 
+const takeUpdateFailure = () => {
+  const failed = process.env[UPDATE_FAILED];
+
+  delete process.env[UPDATE_FAILED];
+
+  return failed && 'Its installer stopped. Check that PC’s connection, then update again.';
+};
+
 const openVisor = async () => {
   const build = await linuxBuild();
   let launchColors = await readLaunchColors(userData, 'dark');
@@ -127,6 +135,7 @@ const openVisor = async () => {
     downloads,
     launcher,
     openExternal,
+    takeUpdateFailure,
   };
 
   return createSession({
@@ -199,13 +208,6 @@ const run = async () => {
 
   if (await isOnlyVisor(address, openedAgain)) {
     session = await openVisor();
-
-    if (process.env[UPDATE_FAILED]) {
-      void tell(
-        'Visor didn’t update.',
-        'The installer stopped, so this is the version you had. Check your connection, then update again.',
-      );
-    }
 
     await session.start();
   } else Utils.quit();

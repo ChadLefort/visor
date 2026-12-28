@@ -8,25 +8,15 @@ import { decode } from '../wsl/command';
 import { withMirroredNetworking } from '../wsl/wsl-conf';
 import { visorPortsFreed } from './ports';
 import { POWERSHELL, powershellString, QUIETLY } from './powershell';
+import { runHidden } from './run-hidden';
 import { system32 } from './system32';
 
 const RUN_ONCE = String.raw`HKCU\Software\Microsoft\Windows\CurrentVersion\RunOnce`;
 
-const run = async (program: string, args: readonly string[]) => {
-  const child = Bun.spawn([program, ...args], {
-    stdin: 'ignore',
-    stdout: 'ignore',
-    stderr: 'ignore',
-    windowsHide: true,
-  });
-
-  return (await child.exited) === 0;
-};
-
 const script = (...lines: string[]) => [`$ErrorActionPreference = 'Stop'`, ...lines].join('; ');
 
 const runAsAdministrator = (program: string, args: readonly string[]) =>
-  run(POWERSHELL, [
+  runHidden(POWERSHELL, [
     ...QUIETLY,
     script(
       `$started = Start-Process -FilePath ${powershellString(program)} -ArgumentList ${args.map(powershellString).join(', ')} -Verb RunAs -WindowStyle Hidden -Wait -PassThru`,
@@ -69,7 +59,7 @@ export const windowsSystem = {
   mirrorNetwork,
   visorPortsFreed,
   openAfterRestart: async (launcher: string) => {
-    const saved = await run(system32('reg.exe'), [
+    const saved = await runHidden(system32('reg.exe'), [
       'add',
       RUN_ONCE,
       '/v',
@@ -84,7 +74,7 @@ export const windowsSystem = {
     if (!saved) throw new Error('Windows did not save that Visor opens after the restart.');
   },
   restart: async () => {
-    if (!(await run(system32('shutdown.exe'), ['/r', '/t', '0']))) {
+    if (!(await runHidden(system32('shutdown.exe'), ['/r', '/t', '0']))) {
       throw new Error('Windows did not restart.');
     }
   },

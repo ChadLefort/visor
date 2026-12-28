@@ -33,7 +33,15 @@ export const releaseSource = (
 
   if (!version || inVm) return undefined;
 
-  return { version, installed: installedAs(version), failedUpdate, after, download: fetch };
+  const installed = installedAs(version);
+
+  return {
+    version,
+    installed,
+    failedUpdate: failedUpdate ?? installed.takeFailure?.(),
+    after,
+    download: fetch,
+  };
 };
 
 const describe = (

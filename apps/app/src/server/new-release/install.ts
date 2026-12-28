@@ -15,4 +15,5 @@ export type InstalledAs = {
   package?: LinuxPackage;
   updateItself?: UpdateItself;
   removeReplaced?: () => Promise<void>;
+  takeFailure?: () => string | undefined;
 };

@@ -1,8 +1,8 @@
-import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { win32 } from 'node:path';
 
 import { POWERSHELL, powershellString, QUIETLY } from '../system/powershell';
+import { runHidden } from '../system/run-hidden';
 
 const CLOSE_SECONDS = 60;
 
@@ -26,11 +26,20 @@ const installScript = (installer: string, launcher: string) => {
   ].join('; ');
 };
 
-export const installOnceClosed = (installer: string, launcher: string) => {
-  spawn(POWERSHELL, [...QUIETLY, installScript(installer, launcher)], {
-    cwd: homedir(),
-    detached: true,
-    stdio: 'ignore',
-    windowsHide: true,
-  }).unref();
+// oxlint-disable-next-line visor/comments -- seen on Windows 11: what Bun starts ends with it, PowerShell started detached never runs its script, and what a PowerShell starts stays
+/** The PowerShell this waits for starts the one that installs, which is still there once Visor closed. */
+export const installOnceClosed = async (installer: string, launcher: string) => {
+  const args = `${QUIETLY.join(' ')} "${installScript(installer, launcher)}"`;
+  const home = homedir();
+
+  const started = await runHidden(
+    POWERSHELL,
+    [
+      ...QUIETLY,
+      `Start-Process -FilePath ${powershellString(POWERSHELL)} -ArgumentList ${powershellString(args)} -WorkingDirectory ${powershellString(home)} -WindowStyle Hidden -ErrorAction Stop`,
+    ],
+    { cwd: home },
+  );
+
+  if (!started) throw new Error('Windows did not start the installer.');
 };

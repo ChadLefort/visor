@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { askWindowsApp } from './windows-app';
+import { askWindowsApp, takeFailure } from './windows-app';
 
 const roots: string[] = [];
 
@@ -56,6 +56,14 @@ test('it asks the Windows app that is open, and passes on why that failed', asyn
 
   await Bun.write(join(folder, '.update-failure'), 'GitHub didn’t answer.');
   await expect(asked).rejects.toThrow('GitHub didn’t answer.');
+});
+
+test('a failure is told once', async () => {
+  const folder = await builds();
+
+  await Bun.write(join(folder, '.update-failure'), 'Its installer stopped.');
+  expect(takeFailure(folder)).toBe('Its installer stopped.');
+  expect(takeFailure(folder)).toBeUndefined();
 });
 
 test('a Windows app that closes before it is done has not updated', async () => {

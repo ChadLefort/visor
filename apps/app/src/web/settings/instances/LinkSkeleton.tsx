@@ -1,3 +1,4 @@
+import { UPDATE_WORDS } from '@visor/shared/build/new-release';
 import { LINK_SYNC } from '@visor/shared/link/link-words';
 import { Bone, ButtonBone, range, skeleton } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
@@ -43,8 +44,10 @@ const LinkedBones: FC<{ members: number }> = ({ members }) => (
     <MemberBones count={members} label="Loading linked instances" />
     <div className="settings-actions">
       <Bone width={170} height="var(--control-height)" className="bone-box" />
+      <Bone width={90} height="var(--control-height)" className="bone-box" />
       <Bone width={150} height="var(--control-height)" className="bone-box" />
     </div>
+    <p className="settings-section-description">{UPDATE_WORDS.about}</p>
     {LINK_SYNC.switches.map((item) => (
       <span key={item.key} className="switch">
         <span className="settings-switch-label">

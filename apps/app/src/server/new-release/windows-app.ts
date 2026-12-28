@@ -1,4 +1,4 @@
-import { constants, existsSync } from 'node:fs';
+import { constants, existsSync, readFileSync, rmSync } from 'node:fs';
 import { open, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -31,21 +31,34 @@ const textOf = (path: string) =>
     .text()
     .catch(() => '');
 
+// oxlint-disable-next-line visor/comments -- the Windows app closes this backend before its installer runs, and writes why that stopped before it starts it again
+/** Why the update that this backend was closed for didn't happen, said once. */
+export const takeFailure = (builds: string) => {
+  const path = join(builds, WINDOWS_BUILDS.failure);
+
+  if (!existsSync(path)) return undefined;
+
+  const said = readFileSync(path, 'utf8');
+
+  rmSync(path);
+
+  return said;
+};
+
 export const askWindowsApp =
   (builds: string, readEveryMs = READ_EVERY_MS): UpdateItself =>
   async (_version, { report }) => {
-    const failure = join(builds, WINDOWS_BUILDS.failure);
     const requests = join(builds, WINDOWS_BUILDS.requests);
     const progress = join(builds, WINDOWS_BUILDS.progress);
 
-    await rm(failure, { force: true });
+    takeFailure(builds);
     await rm(progress, { force: true });
     await ask(requests);
 
     for (const from = performance.now(); performance.now() - from < ANSWER_MS;) {
       await Bun.sleep(readEveryMs);
 
-      const said = await textOf(failure);
+      const said = takeFailure(builds);
 
       if (said) throw new Error(said);
 

@@ -22,7 +22,7 @@ type SessionOptions = {
   confirmStop: (reason: StopReason, distro: string, working?: number) => Promise<boolean>;
   reportStopFailure: (error: unknown) => void;
   showTray: (state: TrayState | undefined) => void;
-  prepareUpdate: (visor: VisorInWsl) => Promise<(() => void) | undefined>;
+  prepareUpdate: (visor: VisorInWsl) => Promise<(() => Promise<void>) | undefined>;
   quit: () => void;
 };
 
@@ -126,7 +126,7 @@ const createAppUpdate = (
       return;
     }
 
-    install();
+    await install();
     quit();
   };
 
@@ -135,9 +135,11 @@ const createAppUpdate = (
   return (visor: VisorInWsl) => {
     running ??= update(visor)
       .catch(async (error: unknown) => {
-        if (current.visor() === visor) {
+        try {
           await visor.refuseUpdate(error instanceof Error ? error.message : String(error));
-        } else if (!current.app()) open();
+        } finally {
+          if (!current.app()) open();
+        }
       })
       .catch(reportStopFailure)
       .finally(() => {
