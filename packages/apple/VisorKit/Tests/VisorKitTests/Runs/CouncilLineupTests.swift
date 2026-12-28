@@ -79,6 +79,15 @@ private func aCouncilNeedsARequest(_ item: LineupCases.Request) throws {
   #expect((edit.problem != nil) == item.blocked, "\(item.request)")
 }
 
+@Test func aCouncilInAVmSaysWhatDiffers() throws {
+  let lineup = try #require(try cases.get().edits.first).from
+  let notes = #"[{"note":"Reviewer left out"},{"slot":"w1","note":"Gemini in its place"}]"#
+  let noted = try proposal(lineup: lineup, more: #","notes":\#(notes)"#)
+
+  #expect(noted.notes?.map(\.slot) == [nil, "w1"])
+  #expect(try proposal(lineup: lineup).notes == nil)
+}
+
 @Test func aSavedCouncilReadsBackOverWhatWasTyped() throws {
   let proposed = CouncilEdit(try proposal(lineup: try #require(try cases.get().edits.first).from))
   var typed = proposed
@@ -94,11 +103,12 @@ private func aCouncilNeedsARequest(_ item: LineupCases.Request) throws {
   #expect(draft.edit(over: saved) == typed)
 }
 
-private func proposal(lineup: CouncilLineup) throws -> CouncilProposal {
+private func proposal(lineup: CouncilLineup, more: String = "") throws -> CouncilProposal {
   let lineup = String(decoding: try JSONEncoder().encode(lineup), as: UTF8.self)
 
   return try JSONDecoder().decode(
     CouncilProposal.self,
     from: Data(
-      #"{"id":"p1","council":"co-review","path":"/c.md","request":"Look","lineup":\#(lineup),"problems":[]}"#.utf8))
+      #"{"id":"p1","council":"co-review","path":"/c.md","request":"Look","lineup":\#(lineup),"problems":[]\#(more)}"#
+        .utf8))
 }

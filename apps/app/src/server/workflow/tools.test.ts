@@ -681,6 +681,10 @@ test.each([
 
   if (runtime === 'vm') expect(results[0]).toContain('Shell commands run in a Linux VM');
 
+  expect(results[0]?.includes("The project's Git hooks don't run in this worktree")).toBe(
+    runtime === 'vm',
+  );
+
   if (runtime === 'vm' && running) {
     expect(results[0]).toContain('Test users sign in with `password`.');
   }

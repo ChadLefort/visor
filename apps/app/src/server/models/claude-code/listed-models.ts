@@ -1,9 +1,9 @@
 import { getLogger } from '@logtape/logtape';
-import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 
 import { memoPromise } from '~/server/cache/promises';
 import type { ApplicationModelState } from '~/server/models/application-models';
-import { GivenModelsSchema, keepGivenModels } from '~/server/models/given-models';
+
+import { CLAUDE_CODE, ClaudeModelsSchema, saveClaudeModels } from './saved-models';
 
 const logger = getLogger(['visor', 'models', 'claude-code']);
 
@@ -18,7 +18,7 @@ const askClaude = async () => {
 
   const listed = await discoverClaudeModels(claudeCodeEnv());
 
-  return GivenModelsSchema.parse({ models: listed.map(modelFromDiscovery) });
+  return ClaudeModelsSchema.parse({ models: listed.map(modelFromDiscovery) });
 };
 
 // oxlint-disable-next-line visor/comments -- where pi-claude-code's own list comes from
@@ -31,7 +31,7 @@ export const createClaudeModels = ({
   const list = memoPromise(
     async () => {
       try {
-        if (await keepGivenModels(await askClaude())) await reload();
+        if (await saveClaudeModels(await askClaude())) await reload();
       } catch (error) {
         logger.warning(
           "Claude Code couldn't list its models, so Visor keeps the last ones: {error}",
@@ -47,6 +47,6 @@ export const createClaudeModels = ({
   return async () => {
     await whenLoaded();
 
-    if (await runtimeModels.checkAuth(VM_PROVIDER).catch(() => undefined)) await list();
+    if (await runtimeModels.checkAuth(CLAUDE_CODE).catch(() => undefined)) await list();
   };
 };

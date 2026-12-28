@@ -295,12 +295,12 @@ it('editing a cron keeps where it runs, whatever its project does', async () => 
 });
 
 it('says so when a cron’s model can’t run in the VM it was moved to', async () => {
-  const model = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+  const model = { provider: 'antigravity', modelId: 'gemini-4', thinkingLevel: 'high' as const };
   const { user, field } = await openVmField({ cron: { ...cronFixture, runs: [], model } });
 
-  expect(screen.queryByText(/VMs run only Claude Code’s models/)).toBeNull();
+  expect(screen.queryByText(/Antigravity isn’t available in VMs yet/)).toBeNull();
   await user.click(await field());
-  expect(await screen.findByText(/VMs run only Claude Code’s models/)).toBeTruthy();
+  expect(await screen.findByText(/Antigravity isn’t available in VMs yet/)).toBeTruthy();
 });
 
 it.each([

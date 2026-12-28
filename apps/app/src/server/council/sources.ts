@@ -1,12 +1,16 @@
 import type { Models } from '@earendil-works/pi-ai';
 import { AgentDoc } from '@earendil-works/pi-durable';
-import type { AgentState, ConversationId } from '@earendil-works/pi-durable';
+import type { ConversationId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import type { CouncilLineup, CouncilSlot } from '@visor/shared/agents/council';
+import { ROLE_NAMES } from '@visor/shared/agents/council';
+import type { CouncilLineup, CouncilSlot, SlotNote } from '@visor/shared/agents/council';
+import { MEMBER_ROLES } from '@visor/shared/agents/council-lineup';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
+import { leftOutOfVm, REPLACED_BY, runsInVm } from '@visor/shared/vms/vm-models';
 
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { replacedInVm } from '~/server/vm-models/replaced';
 import { definitionScope } from '~/server/workflow/definition-catalog';
 import type { DefinitionScope } from '~/server/workflow/definition-catalog';
 import { ItemDoc } from '~/server/workflow/documents';
@@ -30,6 +34,7 @@ export type CouncilDependencies = FeatureContext & {
   pushPasses: string;
   profileAgents: string;
   models: () => Promise<Models>;
+  inVm: boolean;
   install?: ((worktree: string, signal?: AbortSignal) => Promise<boolean>) | undefined;
 };
 
@@ -74,31 +79,44 @@ export const conversationSources = async (
   return {
     item,
     agent,
+    inVm: dependencies.inVm,
     ...(await projectSources(dependencies, definitionScope(item, agent?.cwd))),
   };
 };
 
 export type ConversationSources = Awaited<ReturnType<typeof conversationSources>>;
 
+type SlotSources = Pick<ConversationSources, 'agents' | 'agent' | 'inVm'>;
+
 export const resolveSlot = async (
   models: Models,
   slot: CouncilSlot,
-  agents: readonly AgentDefinition[],
-  inherited: AgentState | undefined,
+  { agents, agent: inherited, inVm }: SlotSources,
 ) => {
   const definition = slot.agent ? agents.find((item) => item.name === slot.agent) : undefined;
 
   if (slot.agent && !definition) throw new Error(`${slot.agent} isn't one of your subagents.`);
 
   try {
-    const resolved = await childModel(
-      { models },
-      definition,
-      inherited,
-      slot.model
-        ? modelReference(slot.model.provider, slot.model.modelId, slot.model.thinkingLevel)
-        : undefined,
+    const thinkingLevel =
+      slot.model?.thinkingLevel ?? definition?.thinking ?? inherited?.thinkingLevel ?? 'medium';
+
+    const replaced = await replacedInVm(
+      { models, inVm },
+      { model: slot.model, thinkingLevel },
+      inherited?.model,
     );
+
+    const resolved =
+      replaced ??
+      (await childModel(
+        { models, inVm },
+        definition,
+        inherited,
+        slot.model
+          ? modelReference(slot.model.provider, slot.model.modelId, slot.model.thinkingLevel)
+          : undefined,
+      ));
 
     return { definition, resolved };
   } catch (error) {
@@ -123,23 +141,73 @@ const lineupSlots = (lineup: CouncilLineup) => [
 
 export type SlotProblem = { slot: string; problem: string };
 
-export const lineupProblems = async (
-  models: Models,
-  lineup: CouncilLineup,
-  { agents, agent }: Pick<ConversationSources, 'agents' | 'agent'>,
-): Promise<SlotProblem[]> =>
-  (
-    await Promise.all(
-      lineupSlots(lineup).map(async (slot) => {
-        try {
-          await resolveSlot(models, slot, agents, agent);
+const savedModel = (slot: CouncilSlot, agents: readonly AgentDefinition[]) =>
+  slot.model ?? agents.find(({ name }) => name === slot.agent)?.model;
 
-          return [];
-        } catch (error) {
-          return [
-            { slot: slot.id, problem: error instanceof Error ? error.message : String(error) },
-          ];
-        }
-      }),
-    )
-  ).flat();
+type SlotCheck = { slot: CouncilSlot; problem?: string; note?: string; unmatched: boolean };
+
+const checkSlot = async (
+  models: Models,
+  slot: CouncilSlot,
+  sources: SlotSources,
+): Promise<SlotCheck> => {
+  const wanted = savedModel(slot, sources.agents);
+  const refused = sources.inVm && wanted !== undefined && !runsInVm(wanted);
+
+  try {
+    const { resolved } = await resolveSlot(models, slot, sources);
+    const replaced = resolved?.replaced;
+
+    return {
+      slot,
+      ...(replaced ? { note: REPLACED_BY[replaced] } : {}),
+      unmatched: refused && replaced !== 'same',
+    };
+  } catch (error) {
+    return {
+      slot,
+      problem: error instanceof Error ? error.message : String(error),
+      unmatched: refused,
+    };
+  }
+};
+
+export const checkLineup = async (models: Models, lineup: CouncilLineup, sources: SlotSources) => {
+  const checks = await Promise.all(
+    lineupSlots(lineup).map((slot) => checkSlot(models, slot, sources)),
+  );
+
+  return {
+    problems: checks.flatMap(({ slot: { id: slot }, problem }): SlotProblem[] =>
+      problem ? [{ slot, problem }] : [],
+    ),
+    notes: checks.flatMap(({ slot: { id: slot }, note }): SlotNote[] =>
+      note ? [{ slot, note }] : [],
+    ),
+  };
+};
+
+export const lineupHere = async (models: Models, lineup: CouncilLineup, sources: SlotSources) => {
+  const notes: SlotNote[] = [];
+  const kept = { ...lineup };
+
+  for (const part of ['workers', 'reviewers'] as const) {
+    const checks = await Promise.all(lineup[part].map((slot) => checkSlot(models, slot, sources)));
+
+    const stays =
+      checks.find(({ unmatched, problem }) => !unmatched && !problem) ??
+      checks.find(({ problem }) => !problem);
+
+    const left = checks.filter((check) => stays && check !== stays && check.unmatched);
+
+    kept[part] = checks.filter((check) => !left.includes(check)).map(({ slot }) => slot);
+
+    for (const { slot } of left) {
+      const model = savedModel(slot, sources.agents);
+
+      if (model) notes.push({ note: leftOutOfVm(ROLE_NAMES[MEMBER_ROLES[part]], model.modelId) });
+    }
+  }
+
+  return { lineup: kept, notes };
+};

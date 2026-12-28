@@ -4,7 +4,6 @@ import Network
 public enum RfbEvent: Sendable {
   case connected(width: Int, height: Int, name: String)
   case framebufferUpdate([RfbRectangle])
-  case serverCutText(String)
   case disconnected(String?)
 }
 
@@ -70,11 +69,6 @@ public final class RfbClient: @unchecked Sendable {
 
   public func sendKey(down: Bool, keysym: UInt32) {
     let data = RfbProtocol.encodeKeyEvent(down: down, keysym: keysym)
-    send(data)
-  }
-
-  public func sendCutText(_ text: String) {
-    let data = RfbProtocol.encodeClientCutText(text)
     send(data)
   }
 
@@ -342,9 +336,7 @@ public final class RfbClient: @unchecked Sendable {
 
         if watched { sendOnQueue(next) } else { heldRequest = next }
       }
-    case .serverCutText(let text):
-      continuation?.yield(.serverCutText(text))
-    case .bell, .setColourMapEntries:
+    case .bell, .setColourMapEntries, .serverCutText:
       break
     }
   }

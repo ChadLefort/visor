@@ -181,12 +181,7 @@ const planMember = async (runtime: Runtime, input: PlanInput, index: number): Pr
   if (!slot) return { index, error: 'Its slot is missing from the lineup.' };
 
   try {
-    const { definition, resolved } = await resolveSlot(
-      runtime.models,
-      slot,
-      sources.agents,
-      sources.agent,
-    );
+    const { definition, resolved } = await resolveSlot(runtime.models, slot, sources);
 
     const assignment = assignmentOf(input, member, slot);
     const { withheld, ...access } = accessOf(member, input);

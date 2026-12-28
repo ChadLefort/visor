@@ -13,6 +13,7 @@ it('stops making a VM when Visor quits', async () => {
     ports: () => Promise.reject(new Error('unused')),
     capabilities: async () => ({ status: 'missing' }),
     owner: { atConnect: async () => {}, skills: async () => ({ version: '1', files: [] }) },
+    busy: async () => false,
     follow: async () => {},
     needed: async () => false,
     pause: async () => {},

@@ -191,6 +191,7 @@ const modelLoading = (
   modelOptions: ApplicationModelsOptions | undefined,
   current: Current,
   after: Promise<unknown>,
+  changed: () => void,
 ) => {
   const { promise: asked, resolve: ask } = Promise.withResolvers<void>();
 
@@ -207,6 +208,7 @@ const modelLoading = (
     current.loaded = loaded;
     current.initialized = runtimeLoaded(loaded);
     packages = listed;
+    changed();
   };
 
   const ready = Promise.race([after.catch(() => {}), asked]).then(load);
@@ -249,7 +251,11 @@ export const createApplicationModelState = (
   after: Promise<unknown> = Promise.resolve(),
 ) => {
   const current: Current = { loaded: unloaded(), initialized: false };
-  const { ready, whenLoaded, reload } = modelLoading(config, modelOptions, current, after);
+  const listeners = new Set<() => void>();
+
+  const { ready, whenLoaded, reload } = modelLoading(config, modelOptions, current, after, () => {
+    for (const tell of listeners) tell();
+  });
 
   const runtimeModels = new Proxy(current.loaded.models, {
     get: (_target, property) => {
@@ -284,6 +290,13 @@ export const createApplicationModelState = (
     ready,
     whenLoaded,
     reload,
+    watch: (listener: () => void) => {
+      listeners.add(listener);
+
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     runtimeModels,
     initialize,
     availableModels,

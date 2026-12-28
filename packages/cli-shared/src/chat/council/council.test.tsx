@@ -40,7 +40,10 @@ const LINEUP: CouncilLineup = {
   digest: true,
 };
 
-const proposing = (problems: { slot: string; problem: string }[] = []) => ({
+const proposing = (
+  problems: { slot: string; problem: string }[] = [],
+  notes?: { slot?: string; note: string }[],
+) => ({
   council: {
     proposal: {
       id: 'one',
@@ -49,6 +52,7 @@ const proposing = (problems: { slot: string; problem: string }[] = []) => ({
       request: 'Check the fix',
       lineup: LINEUP,
       problems,
+      ...(notes ? { notes } : {}),
     },
     runs: [],
   },
@@ -107,6 +111,18 @@ test('says why a council cannot start instead of starting it', async () => {
   await sees('Worker 2: There is no agent');
 
   expect(wasSent('council/start')).toBe(false);
+});
+
+test('says what differs in a VM, and starts all the same', async () => {
+  const { press, sees, sent } = await open(
+    proposing([], [{ note: 'Reviewer left out' }, { slot: 'w2', note: 'Gemini in its place' }]),
+  );
+
+  await sees('Reviewer left out');
+  await sees('Gemini in its place');
+  await press('y', { ctrl: true });
+
+  expect(await sent('council/start')).toMatchObject({ id: 'one' });
 });
 
 test('picks an agent for a worker, and clears its focus', async () => {

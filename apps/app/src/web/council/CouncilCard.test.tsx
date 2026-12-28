@@ -238,3 +238,20 @@ it('has no Apply agent for a council that only reviews', async () => {
 
   expect(screen.queryByRole('button', { name: 'Add an Apply agent' })).toBeNull();
 });
+
+it('says what differs in a VM without holding Start back', async () => {
+  const left = 'Worker on gemini-4-neon left out, because Antigravity isn’t available in VMs yet';
+  const swapped = 'Gemini through your Google API key, in place of Antigravity';
+
+  const fake = backend({
+    initial: { ...proposal, notes: [{ note: left }, { slot: 'r1', note: swapped }] },
+  });
+
+  const { user } = await render(fake);
+  const reviewer = screen.getByRole('group', { name: 'Reviewer 1' }).closest('li');
+
+  expect(screen.getByText(left)).toBeTruthy();
+  expect(reviewer?.textContent).toContain(swapped);
+  await user.click(screen.getByRole('button', { name: 'Start 2 workers' }));
+  await waitFor(() => expect(fake.sent.some(({ path }) => path.endsWith('/start'))).toBe(true));
+});

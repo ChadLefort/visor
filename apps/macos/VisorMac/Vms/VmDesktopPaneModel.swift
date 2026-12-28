@@ -1,4 +1,4 @@
-import AppKit
+import Foundation
 import Observation
 import VisorKit
 
@@ -23,8 +23,6 @@ final class VmDesktopPaneModel {
   @ObservationIgnored var onDamaged: (([RfbRect], VncFramebuffer) -> Void)?
   @ObservationIgnored private var client: RfbClient?
   @ObservationIgnored private var sessionTask: Task<Void, Never>?
-  @ObservationIgnored private var lastPasteboardChangeCount = NSPasteboard.general.changeCount
-  @ObservationIgnored private var lastServerClipboard: String?
 
   init(folder: String, name: String) {
     self.folder = folder
@@ -132,28 +130,6 @@ final class VmDesktopPaneModel {
     client?.requestFullUpdate()
   }
 
-  func syncClipboardIfNeeded() {
-    let pasteboard = NSPasteboard.general
-    let count = pasteboard.changeCount
-
-    guard count != lastPasteboardChangeCount else { return }
-
-    lastPasteboardChangeCount = count
-
-    guard let text = pasteboard.string(forType: .string), !text.isEmpty, text != lastServerClipboard else { return }
-
-    client?.sendCutText(text)
-  }
-
-  func sendClipboardNow() {
-    let pasteboard = NSPasteboard.general
-    lastPasteboardChangeCount = pasteboard.changeCount
-
-    guard let text = pasteboard.string(forType: .string), !text.isEmpty else { return }
-
-    client?.sendCutText(text)
-  }
-
   private func handle(_ event: RfbEvent) {
     switch event {
     case .connected(let width, let height, let desktopName):
@@ -167,12 +143,6 @@ final class VmDesktopPaneModel {
       }
 
       onDamaged?(damaged, framebuffer)
-    case .serverCutText(let text):
-      lastServerClipboard = text
-      let pasteboard = NSPasteboard.general
-      pasteboard.clearContents()
-      pasteboard.setString(text, forType: .string)
-      lastPasteboardChangeCount = pasteboard.changeCount
     case .disconnected(let reason):
       client = nil
 

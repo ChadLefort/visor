@@ -97,6 +97,10 @@ export type CouncilDefinition = z.infer<typeof CouncilDefinitionSchema>;
 
 const SlotProblemSchema = z.object({ slot: SlotIdSchema, problem: z.string() });
 
+const SlotNoteSchema = z.object({ slot: z.optional(SlotIdSchema), note: z.string() });
+
+export type SlotNote = z.infer<typeof SlotNoteSchema>;
+
 export const CouncilProposalSchema = z.object({
   id: z.string(),
   council: z.string(),
@@ -104,6 +108,7 @@ export const CouncilProposalSchema = z.object({
   request: z.string(),
   lineup: CouncilLineupSchema,
   problems: z.array(SlotProblemSchema),
+  notes: z.optional(z.array(SlotNoteSchema)),
 });
 
 export type CouncilProposal = z.infer<typeof CouncilProposalSchema>;
@@ -147,7 +152,7 @@ const CouncilMemberSchema = z.object({
 
 export type CouncilMember = z.infer<typeof CouncilMemberSchema>;
 
-const ROLE_NAMES: Record<CouncilMember['role'], string> = {
+export const ROLE_NAMES: Record<CouncilMember['role'], string> = {
   worker: 'Worker',
   reviewer: 'Reviewer',
   apply: 'Apply',

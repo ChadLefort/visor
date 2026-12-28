@@ -103,6 +103,7 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import type { ModelsInVm } from '~/server/vm-models/runtime';
 import type { VmRuns } from '~/server/vm-runs/vm-runs';
 import { createVmExtension } from '~/server/vm-visors/agent-section';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
@@ -178,6 +179,7 @@ type ExtensionDependencies = {
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
   vm: { copy: boolean } | undefined;
+  modelsInVm: Pick<ModelsInVm, 'extension'> | undefined;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -186,9 +188,11 @@ const readWorkflows = (readSettings: ReadSettings) => async () =>
 const agentSources = ({
   readSettings,
   config,
-}: Pick<ExtensionDependencies, 'readSettings' | 'config'>) => ({
+  modelsInVm,
+}: Pick<ExtensionDependencies, 'readSettings' | 'config' | 'modelsInVm'>) => ({
   settings: readSettings,
   profileAgents: profilePaths(config.database).agents,
+  inVm: modelsInVm !== undefined,
 });
 
 type HandOffTools = ReturnType<typeof createHandOffTools>;
@@ -292,6 +296,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     dependencies.compactions.extension,
     createGuardExtension(readWorkflows(readSettings)),
     dependencies.fast.extension,
+    ...(dependencies.modelsInVm ? [dependencies.modelsInVm.extension] : []),
     dependencies.nativeTools.extension,
     dependencies.antigravity.extension,
     createAvailabilityWatch(dependencies.modelAvailability),

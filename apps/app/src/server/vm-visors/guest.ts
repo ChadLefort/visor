@@ -4,7 +4,6 @@ import { basename, dirname } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { offers } from '@visor/shared/cli/cli-capabilities';
 import type { PortRange } from '@visor/shared/network';
-import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
@@ -12,9 +11,12 @@ import type { Vm, VmSetupStep } from '@visor/shared/vms/vm-protocol';
 
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import { captureGit } from '~/server/processes/git';
+import { COPY_WORKTREES } from '~/server/runtime/vm-folder';
 import { actOnVm, createVm, giveVmLogins, listVms, openVmPorts } from '~/server/vms/vm-cli';
 import { managedCli } from '~/server/workspaces/managed-cli';
 
+import { launchIdle } from './launches';
+import type { Launching } from './launches';
 import type { OwnerProfile } from './owner-profile';
 import type { VmPackages } from './package';
 import { forgetGonePasswords, hasPassword, passwordOf } from './passwords';
@@ -31,16 +33,17 @@ const HOST = `127.0.0.1:${PORT}`;
 const READY_TRIES = 100;
 const SETTLE_TRIES = 40;
 
-// oxlint-disable-next-line visor/comments -- devvm gives root the folders above a clone
-// So the folder beside the project that its worktrees go in is made for the agent here.
-const worktreesOf = (folder: string) => {
-  const directory = singleQuote(defaultWorktreeDirectory(folder));
-
-  return `[ -d ${directory} ] || sudo -n install -d -o "$(id -u)" -g "$(id -g)" ${directory}`;
-};
+// oxlint-disable-next-line visor/comments -- worktrees inside a clone would show as its own changes
+/** Keeps the worktrees inside a clone out of its Git status and commits. */
+const leaveOutWorktrees = (folder: string) => `
+exclude="$(git -C ${singleQuote(folder)} rev-parse --path-format=absolute --git-path info/exclude)"
+if ! grep -qsxF '${COPY_WORKTREES}/' "$exclude"; then
+  mkdir -p "$(dirname "$exclude")"
+  printf '\\n%s\\n' '${COPY_WORKTREES}/' >> "$exclude"
+fi`;
 
 const startIn = ({ folder, clone }: Pick<Vm, 'folder' | 'clone'>) => `set -e
-${clone ? worktreesOf(folder) : ''}
+${clone ? leaveOutWorktrees(folder) : ''}
 root="$HOME/.visor-vm"
 answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
 if answers 30; then exit 0; fi
@@ -137,7 +140,7 @@ const make = async (folder: string, { profile, capabilities, onStep, signal }: O
     onStep('making');
     await forgetGonePasswords(profile, () => listVms(signal));
 
-    return createVm({ folder, network: 'allowlist', clone: false }, signal);
+    return createVm({ folder, clone: false }, signal);
   }
 
   const [common, branch] = await Promise.all([
@@ -259,6 +262,7 @@ export type OpenOptions = {
   ports: VmPorts;
   capabilities: CliCapabilitiesReader;
   owner: Pick<OwnerProfile, 'atConnect' | 'skills'>;
+  busy: Launching['busy'];
   signal: AbortSignal;
 };
 
@@ -266,6 +270,9 @@ const signIn = async (vm: Vm, base: string, password: string) => {
   const call = (path: string, cookie: string, { headers, ...init }: GuestRequest = {}) =>
     fetch(`${base}${path}`, {
       redirect: 'manual',
+      // oxlint-disable-next-line visor/comments -- Bun's own limit on a request
+      // Bun gives up on an answer after 5 minutes, however much of the body is still being sent.
+      ...(init.body instanceof ReadableStream ? { timeout: false } : {}),
       ...init,
       headers: { ...headers, Host: HOST, Origin: `http://${HOST}`, Cookie: cookie },
     });
@@ -341,7 +348,9 @@ const setUp = async (folder: string, options: OpenOptions) => {
 
   onStep('starting');
 
-  if (!(vm.running && (await answers(run, vm)))) await actOnVm('start', folder, signal);
+  const up = vm.running && (await answers(run, vm));
+
+  if (!up) await actOnVm('start', folder, signal);
 
   const password = await passwordOf(vm, profile);
 
@@ -358,6 +367,10 @@ const setUp = async (folder: string, options: OpenOptions) => {
 
   try {
     const request = await signIn(vm, tunnel.base, password);
+
+    // oxlint-disable-next-line visor/comments -- a launch starts a VM that's shutting down
+    // So a running VM gets its launch only here, once its Visor has answered.
+    if (up && whole) await launchIdle(folder, options);
 
     const range = await ports(vm.name);
 

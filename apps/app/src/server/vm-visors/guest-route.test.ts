@@ -42,6 +42,12 @@ const fixture = () => {
         startChat,
         carryOn,
         runs: { start, send },
+        modelCalls: {
+          waiting: () => [],
+          read: () => '{}',
+          answer: async () => undefined,
+          watch: () => () => undefined,
+        },
         keepModels: async () => undefined,
         keepSubagents: async () => undefined,
         keepCouncils: async () => undefined,

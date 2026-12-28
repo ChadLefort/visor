@@ -17,6 +17,8 @@ struct CouncilProposalCard: View {
 
       ForEach(proposal.problems, id: \.slot) { Text($0.problem).font(.footnote).foregroundStyle(Palette.red) }
 
+      ForEach(proposal.notes ?? [], id: \.self) { Text($0.note).font(.footnote).foregroundStyle(Palette.muted) }
+
       Text("Change the lineup in Visor on the desktop.").font(.footnote).foregroundStyle(Palette.dim)
 
       HStack {

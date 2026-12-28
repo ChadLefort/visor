@@ -129,9 +129,9 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(!VisorError(status: 503, message: "Busy").refused)
 }
 
-@Test func onlyClaudeCodeModelsRunInAVm() {
-  #expect(VmModels.refuses("openai-codex", inVm: true))
-  #expect(!VmModels.refuses("openai-codex", inVm: false))
+@Test func onlyAntigravityCannotRunInAVm() {
+  #expect(VmModels.refuses("antigravity", inVm: true))
+  #expect(!VmModels.refuses("antigravity", inVm: false))
   #expect(!VmModels.refuses("claude-code", inVm: true))
   #expect(!VmModels.refuses(nil, inVm: true))
 }
@@ -149,6 +149,16 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(shared.title == "Delete work VM?")
   #expect(shared.lines.count == 2 && shared.lines[0].contains("site-1"))
   #expect(shared.lines.last != copy.lines.last)
+}
+
+@Test func rebuildingAsksOnlyWhereSomethingIsLost() throws {
+  let shared = VmRebuild(of: vm("/work"))
+  let copy = VmRebuild(of: vm("/work/site", clone: true))
+  let question = try #require(shared.question)
+
+  #expect(question.title == "Rebuild work VM?")
+  #expect(question.lines.joined().contains("Docker"))
+  #expect(copy.question == nil && copy.action != shared.action)
 }
 
 @Test func aCronFollowsItsProjectUntilTheSwitchIsUsed() throws {

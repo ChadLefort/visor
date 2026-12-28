@@ -6,7 +6,6 @@ import type {
 } from '@earendil-works/pi-ai/providers/faux';
 import { usageAccountsPath, usageResetLabel } from '@visor/shared/models/provider-usage';
 import type { ProviderUsageAccount } from '@visor/shared/models/provider-usage';
-import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 
 import type { ApplicationModelsOptions } from '~/server/models/model-runtime';
 import { homeDirectory } from '~/server/runtime/home';
@@ -69,8 +68,6 @@ export const GPT_SOL: ProviderModels = {
   provider: 'openai-codex',
   models: [{ id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', reasoning: true, contextWindow: 272_000 }],
 };
-
-export const VM_MODELS: ProviderModels = { provider: VM_PROVIDER, models: CLAUDE_MODELS };
 
 const resetIn = (startedAt: number, minutes: number) =>
   usageResetLabel(new Date(startedAt + minutes * 60_000));

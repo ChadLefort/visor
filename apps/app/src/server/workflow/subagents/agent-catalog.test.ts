@@ -227,19 +227,19 @@ it('parses native settings and strictly resolves configured model/thinking witho
     thinkingLevel: 'off' as const,
   };
 
-  expect(await resolveAgentModel({ models }, parsed, inherited)).toEqual({
+  expect(await resolveAgentModel({ models, inVm: false }, parsed, inherited)).toEqual({
     model: { provider: 'named', modelId: 'alternate' },
     thinkingLevel: 'off',
   });
   await expect(
     resolveAgentModel(
-      { models },
+      { models, inVm: false },
       { ...parsed, model: { provider: 'missing', modelId: 'missing' } },
       inherited,
     ),
   ).rejects.toThrow("isn't available here");
   await expect(
-    resolveAgentModel({ models }, { ...parsed, thinking: 'high' }, inherited),
+    resolveAgentModel({ models, inVm: false }, { ...parsed, thinking: 'high' }, inherited),
   ).rejects.toThrow('does not support');
   expect(parseAgentDefinition('Coder', '---\ntools: none\n---\nCode').tools).toEqual([]);
 

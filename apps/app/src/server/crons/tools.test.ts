@@ -250,13 +250,15 @@ test('moving a cron into a VM starts a new chat, and an app that never heard of 
 
 test('a cron in a VM can’t be saved with a model VMs don’t run', async () => {
   const { actions } = await fixture();
-  const model = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+  const model = { provider: 'antigravity', modelId: 'gemini-4', thinkingLevel: 'high' as const };
   const here = await actions.createCron({ ...draft, model });
 
-  await expect(actions.createCron({ ...draft, model, inVm: true })).rejects.toThrow('VMs run only');
+  await expect(actions.createCron({ ...draft, model, inVm: true })).rejects.toThrow(
+    'isn’t available in VMs yet',
+  );
   await expect(
     actions.editCron(here.id, { ...draft, model, inVm: true, revision: here.revision }),
-  ).rejects.toThrow('VMs run only');
+  ).rejects.toThrow('isn’t available in VMs yet');
   expect(await actions.listCrons()).toEqual([here]);
 });
 

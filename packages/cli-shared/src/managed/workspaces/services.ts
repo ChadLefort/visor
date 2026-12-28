@@ -43,7 +43,14 @@ import {
   writeRoutes,
 } from '../proxy/proxy';
 import type { ProxyProbe, Routing } from '../proxy/proxy';
-import { serveSupport, vmFolderOf, vmLaunch, vmPlanOf } from '../vms/vm-workspace';
+import {
+  closePorts,
+  openPorts,
+  serveSupport,
+  vmFolderOf,
+  vmLaunch,
+  vmPlanOf,
+} from '../vms/vm-workspace';
 import { workspaceFiles } from '../workspace-files';
 import type { WorkspaceFiles } from '../workspace-files';
 import { savedMode } from './saved-mode';
@@ -394,6 +401,8 @@ const stopWorkspace = async (system: ServiceSystem, workspace: string, files: Wo
   await rm(files.state, { force: true });
   await reserve(system, workspace, async () => undefined).catch(() => undefined);
 
+  if (state) await closePorts(workspace, portsOf(state)).catch(() => undefined);
+
   return { stopped: services.length };
 };
 
@@ -418,6 +427,10 @@ const stopSome = async (
   state.services = state.services.filter((record) => !stopping.includes(record));
   saveState(files, state);
   await reserveState(system, workspace, state);
+  await closePorts(
+    workspace,
+    stopping.map(({ port }) => port),
+  ).catch(() => undefined);
 
   return { stopped: stopping.length };
 };
@@ -469,7 +482,7 @@ const launchServices = async (
 
     if (!endpoint) throw new ManagedError(`No port for ${launch.service}.`);
 
-    const started = vm ? await vmLaunch(vm, launch, endpoint.port, workspace) : launch;
+    const started = vm ? vmLaunch(vm, launch, endpoint.port, workspace) : launch;
 
     const { pid } = spawnService(system, started, workspace, endpoint, files);
 
@@ -650,6 +663,8 @@ const launchMissing = async (
 
   const endpoints = [...state.services.map(endpointOf), ...added];
 
+  await openPorts(input.workspace, [...portsOf(state), ...added.map(({ port }) => port)]);
+
   if (plan && !kept.length) {
     await serveSupport(provider, input.workspace, plan, state.support ?? {});
   }
@@ -826,6 +841,7 @@ const restartWorkspace = async (
       );
     }
 
+    await openPorts(input.workspace, portsOf(state));
     await launchServices(system, input.workspace, files, state.services, launches, state, () =>
       reserveState(system, input.workspace, state, self),
     );

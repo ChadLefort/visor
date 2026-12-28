@@ -9,7 +9,7 @@ struct VmChip: View {
   let compact: Bool
   @State private var open = false
   @State private var busy: String?
-  @State private var confirmingRemove = false
+  @State private var confirming: VmAction?
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
   private var vm: Vm? { vms.value?.first { $0.folder == folder } }
@@ -127,41 +127,37 @@ struct VmChip: View {
             }
           }
 
-          PopoverRow("Rebuild") {
-            run("Rebuilding…", VmsService.rebuild(vm.folder))
-          } lead: {
-            Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
-              .font(.system(size: 13))
-              .foregroundStyle(Palette.muted)
+          let rebuild = VmRebuild(of: vm)
+
+          if let question = rebuild.question, confirming == .rebuild {
+            confirmation(question.title, question.lines, action: rebuild.action) {
+              run(rebuild.pending, VmsService.rebuild(vm.folder))
+            }
+          } else {
+            PopoverRow(rebuild.question == nil ? rebuild.action : "\(rebuild.action)…") {
+              if rebuild.question == nil {
+                run(rebuild.pending, VmsService.rebuild(vm.folder))
+              } else {
+                confirming = .rebuild
+              }
+            } lead: {
+              Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
+                .font(.system(size: 13))
+                .foregroundStyle(Palette.muted)
+            }
           }
 
           PopoverSeparator()
 
-          if confirmingRemove {
-            VStack(alignment: .leading, spacing: Space.xs) {
-              let deletion = app.deletion(of: vm)
+          if confirming == .remove {
+            let deletion = app.deletion(of: vm)
 
-              Text(deletion.title).font(.desk(.caption, weight: .medium)).foregroundStyle(Palette.text)
-
-              Text(deletion.lines.joined(separator: "\n\n"))
-                .font(.desk(.caption))
-                .foregroundStyle(Palette.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-              PopoverAnswers(
-                dismiss: PopoverAnswer(label: "Cancel") { confirmingRemove = false },
-                confirm: PopoverAnswer(label: VmWords.shared.delete.action, role: .destructive) {
-                  confirmingRemove = false
-                  run("Deleting…", VmsService.remove(vm.folder))
-                },
-                small: true, startsOnConfirm: false
-              )
+            confirmation(deletion.title, deletion.lines, action: VmWords.shared.delete.action) {
+              run("Deleting…", VmsService.remove(vm.folder))
             }
-            .padding(.horizontal, Space.sm)
-            .padding(.vertical, Space.xs)
           } else {
             PopoverRow("Delete VM…") {
-              confirmingRemove = true
+              confirming = .remove
             } lead: {
               Image(systemName: "trash").font(.system(size: 13)).foregroundStyle(Palette.red)
             }
@@ -175,7 +171,31 @@ struct VmChip: View {
           .padding(.vertical, Space.xs)
       }
     }
-    .onDisappear { confirmingRemove = false }
+    .onDisappear { confirming = nil }
+  }
+
+  private func confirmation(
+    _ title: String, _ lines: [String], action: String, confirm: @escaping () -> Void
+  ) -> some View {
+    VStack(alignment: .leading, spacing: Space.xs) {
+      Text(title).font(.desk(.caption, weight: .medium)).foregroundStyle(Palette.text)
+
+      Text(lines.joined(separator: "\n\n"))
+        .font(.desk(.caption))
+        .foregroundStyle(Palette.muted)
+        .fixedSize(horizontal: false, vertical: true)
+
+      PopoverAnswers(
+        dismiss: PopoverAnswer(label: "Cancel") { confirming = nil },
+        confirm: PopoverAnswer(label: action, role: .destructive) {
+          confirming = nil
+          confirm()
+        },
+        small: true, startsOnConfirm: false
+      )
+    }
+    .padding(.horizontal, Space.sm)
+    .padding(.vertical, Space.xs)
   }
 
   private func run<Value>(_ label: String, _ mutation: Mutation<Value>) {

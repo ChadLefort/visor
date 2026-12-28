@@ -4,9 +4,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { createModels } from '@earendil-works/pi-ai/models';
 import { apiPath } from '@visor/shared/api/api-paths';
 import { withFiles } from '@visor/shared/composer/uploads';
 import { generalTicket } from '@visor/shared/home/dashboard.fixture';
+import type { AgentSettings } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
@@ -20,6 +22,7 @@ import { claudeModel } from '~/server/models/claude-model.fixture';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createUploads } from '~/server/uploads/uploads';
+import type { GivenModels } from '~/server/vm-models/offers';
 import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 
 import type { Guest, GuestRequest } from './guest';
@@ -75,7 +78,16 @@ const GIVEN_PATHS = new Set([
   GUEST_SUBAGENTS_PATH,
 ]);
 
-const CLAUDE_MODELS = [claudeModel('claude-opus-5-6')];
+const GIVEN_MODELS = {
+  providers: [
+    {
+      id: 'claude-code',
+      name: 'Claude Code',
+      subscription: true,
+      models: [claudeModel('claude-opus-5-6')],
+    },
+  ],
+};
 
 type Answer = (path: string, body: { key: string }) => Response | undefined | Promise<Response>;
 
@@ -144,6 +156,9 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     },
   };
 
+  const modelsChanging = new Set<() => void>();
+  const given: { models: GivenModels; usual?: AgentSettings } = { models: GIVEN_MODELS };
+
   const openVisors = () =>
     createVmVisors({
       profile,
@@ -157,7 +172,15 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         return own;
       },
       owner: {
-        claudeModels: async () => CLAUDE_MODELS,
+        models: {
+          given: async () => given.models,
+          usual: async () => given.usual,
+          watch: (changed) => {
+            modelsChanging.add(changed);
+
+            return () => modelsChanging.delete(changed);
+          },
+        },
         settings,
         subagents: async () => ({ files: [] }),
         councils: async () => ({ files: [] }),
@@ -193,6 +216,11 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         linked.push({ source, key });
       },
       usage: () => limitsHere,
+      modelCalls: {
+        models: () => createModels(),
+        offered: async () => undefined,
+        count: async () => {},
+      },
       addWorktree: () =>
         Promise.resolve({ path: worktree, project: PROJECT, branch: 'PROJ-1', used: false }),
       discardWorktree: async ({ path }) => {
@@ -321,7 +349,14 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     for (const changed of watchers) changed();
   };
 
+  const givesModels = (next: Partial<typeof given>) => {
+    Object.assign(given, next);
+
+    for (const changed of modelsChanging) changed();
+  };
+
   return {
+    givesModels,
     startByHand,
     linked,
     own,
@@ -447,18 +482,30 @@ it('tells the VM’s Visor when its chat was seen, and leaves other chats to thi
   ]);
 });
 
-it('gives the VM the Claude models of this computer before a chat starts on one', async () => {
-  const { visors, sent } = await setup();
+it('gives the VM this computer’s models and default before a chat, and again when they change', async () => {
+  const { visors, sent, givesModels } = await setup();
 
   await begin(visors, start('claude-opus-5-6'));
 
   const paths = sent.map(({ path }) => path);
 
-  expect(sent.find(({ path }) => path === GUEST_MODELS_PATH)?.body).toEqual({
-    models: CLAUDE_MODELS,
-  });
+  const given = () => sent.filter(({ path }) => path === GUEST_MODELS_PATH);
+
+  expect(given().map(({ body }) => body)).toEqual([GIVEN_MODELS]);
   expect(paths.indexOf(GUEST_MODELS_PATH)).toBeLessThan(paths.indexOf(GUEST_CHATS_PATH));
   expect(chatSent(sent)).toMatchObject({ agent: { modelId: 'claude-opus-5-6' } });
+
+  const luna = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+
+  givesModels({ models: { providers: [] }, usual: luna });
+
+  const saved = () => sent.filter(({ path, body }) => path === '/api/settings' && body);
+
+  await eventually(() => saved().length === 1);
+  expect(given().at(-1)?.body).toEqual({ providers: [] });
+  expect(saved()[0]?.body).toMatchObject({
+    settings: { provider: 'openai-codex', model: 'gpt-6-luna', thinkingLevel: 'high' },
+  });
 });
 
 it('passes memory on both ways while a VM is connected, and never wakes one for it', async () => {
@@ -518,10 +565,10 @@ it('passes memory on both ways while a VM is connected, and never wakes one for 
 
 it('refuses a model VMs can’t run before it makes one', async () => {
   const { visors, vm } = await setup();
-  const agent = { provider: 'openai-codex', modelId: 'gpt-6-luna', thinkingLevel: 'high' as const };
+  const agent = { provider: 'antigravity', modelId: 'gemini-4', thinkingLevel: 'high' as const };
 
   await expect(visors.start({ ...start('default'), agent }, { owner: OWNER })).rejects.toThrow(
-    'VMs run only Claude Code’s models. Pick one of them, or run this on this computer.',
+    'Antigravity isn’t available in VMs yet. Gemini works in VMs with a Google API key. Pick another model, or run this on this computer.',
   );
   expect(vm.asked).toBe(0);
   expect((await visors.listed()).open).toEqual([]);
@@ -1897,6 +1944,7 @@ it('leaves a VM alone when its chats are archived, or once Visor quits', async (
 });
 
 const BESIDE = '/work/shop.worktrees/PROJ-2';
+const INSIDE = '/work/shop/.worktrees/PROJ-3';
 
 type There = { branch: string | null; changed: string[] };
 
@@ -1952,9 +2000,8 @@ it('lets go of a VM that Visor deletes, and lists one that it makes', async () =
   await eventually(() => names().includes('shop VM'));
 });
 
-it('keeps a VM that holds uncommitted work, also in a worktree beside its copy', async () => {
+it('keeps a VM that holds uncommitted work in a worktree beside its copy', async () => {
   const cases = [
-    [holdingWork({ [PROJECT]: { branch: 'main', changed: ['a.ts'] } }), '1 changed file isn’t'],
     [
       holdingWork({ [BESIDE]: { branch: 'PROJ-2', changed: ['a.ts', 'b.ts'] } }, [BESIDE]),
       '2 changed files aren’t',
@@ -1972,6 +2019,24 @@ it('keeps a VM that holds uncommitted work, also in a worktree beside its copy',
     expect(left).toEqual([]);
     expect(await visors.keys()).toEqual([KEY]);
   }
+});
+
+it('leaves the copy and the worktrees inside it for devvm to check', async () => {
+  const work = { branch: 'main', changed: ['a.ts'] };
+
+  const { visors, vm } = await setup(
+    holdingWork({ [PROJECT]: work, [INSIDE]: work }, [PROJECT, INSIDE]),
+  );
+
+  await begin(visors, start('claude-opus-5-5'));
+
+  vm.refuses = 'The VM has uncommitted changes.';
+  await expect(visors.deleteVm(PROJECT)).rejects.toThrow(vm.refuses);
+  expect(await visors.keys()).toEqual([KEY]);
+
+  vm.refuses = '';
+  await visors.deleteVm(PROJECT);
+  expect(vm.gone).toBe(true);
 });
 
 it('keeps a VM’s chats when devvm won’t delete it, or Visor can’t look inside', async () => {

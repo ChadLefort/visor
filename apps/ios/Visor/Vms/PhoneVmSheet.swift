@@ -7,6 +7,7 @@ struct PhoneVmSheet: View {
   let folder: String
   let model: PhoneVms
   @State private var deleting: Vm?
+  @State private var rebuilding: Vm?
   @State private var openingShell = false
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
@@ -39,6 +40,7 @@ struct PhoneVmSheet: View {
       }
       .task(id: folder) { await vms.load() }
       .confirmsDeletion(of: $deleting) { model.perform(.remove, on: $0, app) }
+      .confirmsRebuild(of: $rebuilding) { model.perform(.rebuild, on: $0, app) }
     }
     .drawer()
   }
@@ -110,12 +112,21 @@ struct PhoneVmSheet: View {
 
         if vm.clone, vm.running { BringBackButton(vm: vm) }
 
-        Button("Rebuild", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") {
-          model.perform(.rebuild, on: vm, app)
-        }
+        rebuildButton(vm)
       }
     }
     .listRowBackground(Palette.panel)
+  }
+
+  private func rebuildButton(_ vm: Vm) -> some View {
+    let rebuild = VmRebuild(of: vm)
+    let asks = rebuild.question != nil
+
+    return Button(
+      asks ? "\(rebuild.action)..." : rebuild.action, systemImage: "arrow.trianglehead.2.clockwise.rotate.90"
+    ) {
+      if asks { rebuilding = vm } else { model.perform(.rebuild, on: vm, app) }
+    }
   }
 
   private func dangerSection(_ vm: Vm) -> some View {

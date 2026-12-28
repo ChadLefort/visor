@@ -156,7 +156,7 @@ const splitsHere = (chat: Pick<StoredItem, 'origin' | 'sandboxed' | 'runOf' | 'r
   chat.origin !== 'agent' && !chat.sandboxed && !chat.readOnly && !chat.runOf;
 
 const VM_GUIDANCE =
-  "Shell commands run in a Linux VM that sees the working directory at the same path. Run git, gh and jira in separate shell calls, which Visor runs on the owner's computer, in code mode too. Packages installed on that computer may not run in the VM: before you reinstall them in the working directory, offer to work in a worktree, which gets its own.";
+  "Shell commands run in a Linux VM that sees the working directory at the same path. Run git, gh and jira in separate shell calls, which Visor runs on the owner's computer, in code mode too. Packages installed on that computer may not run in the VM: before you reinstall them in the working directory, offer to work in a worktree, which gets its own. When the VM's network refuses a host, run `devvm-why` there, and tell the owner what it says to run to allow it. `devvm-help` explains the VM's network, logins and installs.";
 
 type InstructedChat = Pick<
   StoredItem,

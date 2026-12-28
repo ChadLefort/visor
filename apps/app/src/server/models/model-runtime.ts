@@ -2,7 +2,7 @@ import { join } from 'node:path';
 
 import type { ModelThinkingLevel } from '@earendil-works/pi-ai';
 import { createModels, getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
-import type { Models } from '@earendil-works/pi-ai/models';
+import type { Models, Provider } from '@earendil-works/pi-ai/models';
 import type {
   CreateModelRuntimeOptions,
   ModelRuntime,
@@ -47,6 +47,7 @@ export type ApplicationModelsOptions = {
   providerUsage?: Omit<ProviderUsageOptions, 'enabled' | 'executable'>;
   usageAccounts?: { file: string; github?: GithubFetch };
   onLateProviders?: () => void;
+  givenProviders?: () => Promise<readonly Provider[]>;
 };
 
 export type ApplicationModels = {
@@ -117,26 +118,25 @@ const untimed: TimePhase = async (_phase, run) => run();
 // oxlint-disable-next-line visor/comments -- Pi resolves its default model at catalog load
 // Pi's runtime with the providers its packages add, registered before the catalog loads so a
 // package's provider can be Pi's default model too.
-const createPiRuntime = async (time: TimePhase, onLateProviders?: () => void) => {
-  const models = await time('Pi runtime', () => createDiscoveryRuntime());
-
-  const providers = await time('Pi packages', () => loadProviders(piAgentDir(), onLateProviders));
-
-  for (const provider of providers) models.registerNativeProvider(provider);
-
-  return models;
-};
-
 const loadRuntime = async (
-  { createRuntime, onLateProviders }: ApplicationModelsOptions,
+  { createRuntime, onLateProviders, givenProviders }: ApplicationModelsOptions,
   time: TimePhase,
 ) => {
+  const providers = () =>
+    givenProviders ? givenProviders() : loadProviders(piAgentDir(), onLateProviders);
+
   try {
     const models = createRuntime
       ? await time('Pi runtime', () =>
           createRuntime({ allowModelNetwork: false, refreshOnCreate: false }),
         )
-      : await createPiRuntime(time, onLateProviders);
+      : await time('Pi runtime', () => createDiscoveryRuntime());
+
+    if (!createRuntime || givenProviders) {
+      for (const provider of await time('Pi packages', providers)) {
+        models.registerNativeProvider(provider);
+      }
+    }
 
     await time('Pi catalog', () => models.refresh({ allowNetwork: false }));
 

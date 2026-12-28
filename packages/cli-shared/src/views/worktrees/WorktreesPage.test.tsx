@@ -421,7 +421,7 @@ test('its own VM is made after the worktree, says how far it is, then marks the 
   await nameNew(opened, 'login');
   await page.click('Its own VM');
   await page.sees('Preparing its VM...');
-  await page.sees('up to 20 minutes the first time');
+  await page.sees('a few minutes longer the first time');
   packages.resolve(undefined);
   await page.sees('Installing the project’s packages in the VM.');
   ready.resolve(undefined);

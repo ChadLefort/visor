@@ -34,7 +34,7 @@ export const FastDoc = defineDoc<{ on: boolean }>({
   initial: () => ({ on: false }),
 });
 
-const withFastTier = (payload: unknown) =>
+export const withFastTier = (payload: unknown) =>
   payload && typeof payload === 'object' ? { ...payload, service_tier: 'priority' } : payload;
 
 // Pi Durable sends the same stream options for every conversation, so the hook marks each fast

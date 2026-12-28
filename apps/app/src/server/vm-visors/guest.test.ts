@@ -6,10 +6,11 @@ import { join } from 'node:path';
 import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { makeRepo, removeRepos } from '~/server/git/repo.fixture';
+import { gitAt, makeRepo, removeRepos } from '~/server/git/repo.fixture';
 
 import { openGuest } from './guest';
 import type { OpenOptions } from './guest';
+import { passwordOf } from './passwords';
 import { cronsVmPath } from './paths';
 
 const FOLDER = '/work/shop';
@@ -74,6 +75,7 @@ const options = (): OpenOptions => ({
   ports: async () => ({ min: 3960, max: 3999 }),
   capabilities: async () => ({ status: 'missing' }),
   owner: { atConnect: async () => {}, skills: async () => ({ version: '1', files: [] }) },
+  busy: async () => false,
   signal: new AbortController().signal,
 });
 
@@ -111,6 +113,74 @@ it('closes the tunnel to a VM that it can’t sign in to', async () => {
 
   expect(pid).toBeGreaterThan(0);
   await eventually(() => !alive(pid));
+});
+
+const connected = async (busy: boolean) => {
+  await command(
+    'ssh',
+    `#!${process.execPath}
+const forwarded = process.argv.find((each) => each.startsWith('127.0.0.1:'));
+if (forwarded) {
+  Bun.serve({ port: Number(forwarded.split(':')[1]), hostname: '127.0.0.1', fetch: () => new Response('', { headers: { 'Set-Cookie': 'session=1' } }) });
+}
+`,
+  );
+  process.env.VISOR_CLI_PATH = await command(
+    'visor',
+    `#!/bin/sh
+cat > /dev/null
+echo "$2" >> '${root}/asked'
+case "$2" in
+  list) echo '${JSON.stringify({ ok: true, result: [shopVm] })}' ;;
+  start) echo '{"ok":false,"error":"devvm failed: its CA folder is a link."}' ;;
+  ports) echo '{"ok":true,"result":{"opened":true}}' ;;
+  *) echo '{"ok":true,"result":{}}' ;;
+esac
+`,
+  );
+
+  const guest = await openGuest(FOLDER, { ...options(), starts: false, busy: async () => busy });
+
+  guest.close();
+
+  return (await Bun.file(join(root, 'asked')).text()).split('\n');
+};
+
+it('launches a running VM when it connects, and still connects when devvm won’t', async () => {
+  expect(await connected(false)).toContain('start');
+});
+
+it('leaves a VM where something works alone when it connects', async () => {
+  expect(await connected(true)).not.toContain('start');
+});
+
+it('keeps the worktrees inside a VM’s copy out of its Git status', async () => {
+  const { path: folder } = await makeRepo();
+  const exclude = join(folder, '.git/info/exclude');
+  const vm = { ...shopVm, folder, clone: true };
+
+  await Bun.write(exclude, 'notes.md');
+  await passwordOf(vm, options().profile);
+  await listing([vm]);
+  await command('curl', '#!/bin/sh\nexit 1\n');
+  await command(
+    'ssh',
+    `#!/bin/bash
+case "$*" in *guest-serve.ts*) eval "set -- \${@: -1}"; HOME='${root}/home' exec bash -c "\${@: -1}" ;; esac
+`,
+  );
+
+  for (let connects = 0; connects < 2; connects++) {
+    await expect(openGuest(folder, options())).rejects.toThrow('Starting Visor in the VM failed');
+  }
+
+  gitAt(folder, 'worktree', 'add', '-q', '-b', 'fix', join(folder, '.worktrees/fix'));
+
+  expect(gitAt(folder, 'status', '--porcelain')).toBe('');
+  expect((await Bun.file(exclude).text()).split('\n').filter(Boolean)).toEqual([
+    'notes.md',
+    '.worktrees/',
+  ]);
 });
 
 it('gives a VM your registry logins again when it connects, and goes on when it can’t', async () => {
@@ -207,7 +277,6 @@ esac
   );
   expect(await Bun.file(join(root, 'created')).json()).toEqual({
     folder,
-    network: 'allowlist',
     clone: false,
   });
 

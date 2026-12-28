@@ -101,6 +101,8 @@ it('tells an agent in a VM whether its files are a copy, and nothing outside one
   expect((await chatIn({ copy: true })).prompt).toContain(
     `${inside} on the owner's computer. The project here is a copy.`,
   );
+  expect((await chatIn({ copy: true })).prompt).toContain('describes that computer, not where');
+  expect((await chatIn({ copy: true })).prompt).toContain('`devvm-why`');
   expect((await chatIn({ copy: false })).prompt).toContain(
     "The project's files are the owner's own",
   );

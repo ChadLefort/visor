@@ -1,7 +1,9 @@
 import { basename } from 'node:path';
 import { setImmediate as nextTurn } from 'node:timers/promises';
 
+import type { AssistantMessage } from '@earendil-works/pi-ai';
 import type { ConversationId } from '@earendil-works/pi-durable';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { usageAccountLabel } from '@visor/shared/models/provider-usage';
 import { USAGE_RANGE_DAYS } from '@visor/shared/models/usage-history';
 import type { LinkedUsageRequest, UsageRange } from '@visor/shared/models/usage-history';
@@ -17,11 +19,11 @@ import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { agentConversations, AgentsDoc } from '~/server/workflow/subagents/documents';
 
-import { providerHistory, usageOverview } from './history';
+import { providerHistory, usageOverview, vmWorkKey } from './history';
 import type { ChatSpend, UsageNames } from './history';
 import { keptChatsOf, keptRowsOf } from './kept-rows';
 import type { KeptUsageRows } from './kept-rows';
-import { createUsageLedger } from './ledger';
+import { addResponse, createUsageLedger } from './ledger';
 import type { DayUsage } from './ledger';
 import { countedOnce, linkedUsageOf, readLinkedUsage } from './linked';
 import { createOutsideUsage, outsideModel } from './outside/outside';
@@ -154,6 +156,56 @@ const createUsageKeeper = (
     });
 };
 
+export type ResponseUsed = {
+  provider: string;
+  model: string;
+  message: Pick<AssistantMessage, 'usage' | 'timestamp'>;
+};
+
+// oxlint-disable-next-line visor/comments -- a VM's own numbers can be made up
+/**
+ * Counts one response that this computer gave a VM. The VM's chat isn't on the board here, and its
+ * own numbers can't be trusted, so what the provider reported is kept the moment the reply ends.
+ */
+const createVmUsageCounter =
+  ({
+    kept,
+    projects,
+    now,
+  }: Pick<UsageHistoryDependencies, 'kept' | 'projects'> & { now: () => number }) =>
+  (chat: Ticket | { vm: string }, { provider, model, message }: ResponseUsed) =>
+    withoutDetails(async () => {
+      const { usage, timestamp } = message;
+
+      if (!usage.totalTokens && !usage.cost.total) return;
+
+      const timeZone = localTimeZone();
+      const days: DayUsage = new Map();
+      const known = await projects();
+
+      addResponse(days, localDay(timestamp, timeZone), `${provider}/${model}`, usage);
+
+      const place =
+        'key' in chat
+          ? {
+              key: chat.key,
+              title: chat.summary,
+              project: projectAt(known, chat.repository, chat.workspace),
+            }
+          : {
+              key: vmWorkKey(chat.vm),
+              title: 'Other work in a VM',
+              project: projectAt(known, chat.vm),
+            };
+
+      const { project, ...named } = place;
+
+      await kept.keep(
+        keptRowsOf({ ...named, ...(project ? { project } : {}), days: [days] }),
+        localDay(now() - 2 * LONGEST_RANGE * DAY_MS, timeZone),
+      );
+    });
+
 export const createUsageHistory = ({
   kept,
   link,
@@ -219,6 +271,7 @@ export const createUsageHistory = ({
 
   return {
     keep: createUsageKeeper({ kept, projects, now, ...feature }, readChat),
+    countInVm: createVmUsageCounter({ kept, projects, now }),
     own: (ask: LinkedUsageRequest) =>
       withoutDetails(async () =>
         linkedUsageOf(await chatsHere(ask, await knownModel()), comparedFrom(ask, now())),

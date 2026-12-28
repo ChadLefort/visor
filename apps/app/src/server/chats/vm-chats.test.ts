@@ -239,11 +239,12 @@ test('a model VMs can’t run is refused in the card with the reason', async () 
 
   expect(
     await mention('request-model', {
-      model: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'high' },
+      model: { provider: 'antigravity', modelId: 'gemini-4', thinkingLevel: 'high' },
     }),
   ).toMatchObject({
     status: 'failed',
-    error: 'VMs run only Claude Code’s models. Pick one of them, or run this on this computer.',
+    error:
+      'Antigravity isn’t available in VMs yet. Gemini works in VMs with a Google API key. Pick another model, or run this on this computer.',
   });
   expect(vm.posted(GUEST_CHATS_PATH)).toEqual([]);
 });

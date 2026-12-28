@@ -68,21 +68,48 @@ const runDevvm: DevvmRun = async (command, args, options = {}) => {
 
 const SAID = 'devvm: ';
 
-// oxlint-disable-next-line visor/comments -- devvm starts each message with its name, between progress lines
+// oxlint-disable-next-line visor/comments -- devvm starts each error and warning with its name, between progress lines
 // A message with a page in devvm's docs is followed by a line with only its address.
-const messageIn = (output: string) =>
+const messagesIn = (output: string) =>
   output
     .split('\n')
     .flatMap((line) => (line.startsWith(SAID) ? [line.slice(SAID.length)] : []))
-    .filter((line) => !line.startsWith('https://'))
-    .join(' ') || output.trim().slice(-500);
+    .filter((line) => !line.startsWith('https://'));
+
+const messageIn = (output: string) => messagesIn(output).join(' ') || output.trim().slice(-500);
+
+export const tellingWarnings =
+  (tell: (warning: string) => void, run: DevvmRun = runDevvm): DevvmRun =>
+  async (command, args, options) => {
+    const ran = await run(command, args, options);
+
+    if (command === 'devvm' && ran.exitCode === 0) {
+      for (const warning of messagesIn(ran.output)) tell(redact(warning));
+    }
+
+    return ran;
+  };
 
 const devvm = async (args: string[], run: DevvmRun, cwd?: string, input?: string) => {
   const { stdout, output, exitCode } = await run('devvm', args, { cwd, input });
 
-  if (exitCode !== 0) throw new VmError(`devvm failed: ${redact(messageIn(output))}`);
+  if (exitCode !== 0) {
+    throw new VmError(`devvm failed: ${redact(messageIn(output), input ? [input.trim()] : [])}`);
+  }
 
   return stdout;
+};
+
+const OLDEST = '0.2.2';
+
+const requireVersion = async (run: DevvmRun) => {
+  const [version] = /\d+\.\d+\.\d+/.exec(await devvm(['--version'], run)) ?? [];
+
+  if (version && Bun.semver.order(version, OLDEST) < 0) {
+    throw new VmError(
+      `Visor needs devvm ${OLDEST} or newer, and this computer has ${version}. Run devvm upgrade to update it.`,
+    );
+  }
 };
 
 const DevvmListSchema = z.object({
@@ -99,31 +126,37 @@ const DevvmListSchema = z.object({
 });
 
 export const listVms = async (run: DevvmRun = runDevvm): Promise<Vm[]> => {
+  await requireVersion(run);
+
   const listed = await devvm(['ls', '--json'], run);
 
-  return DevvmListSchema.parse(JSON.parse(listed)).vms.map((vm) =>
-    VmSchema.parse({
-      name: vm.name,
-      folder: vm.folder,
-      running: vm.status === 'Running',
-      clone: vm.git === 'clone',
-      network: vm.net ?? '',
-      image: vm.image ?? '',
-      desktop: (vm.image ?? '').split('+').includes('desktop'),
-    }),
-  );
+  // oxlint-disable-next-line visor/comments -- devvm lists a VM it didn't finish making, or whose state it can't read, with its name and status alone
+  // Without its folder, nothing in Visor can use such a VM.
+  return DevvmListSchema.parse(JSON.parse(listed))
+    .vms.filter(({ folder }) => folder !== '')
+    .map((vm) =>
+      VmSchema.parse({
+        name: vm.name,
+        folder: vm.folder,
+        running: vm.status === 'Running',
+        clone: vm.git === 'clone',
+        network: vm.net ?? '',
+        image: vm.image ?? '',
+        desktop: (vm.image ?? '').split('+').includes('desktop'),
+      }),
+    );
 };
 
 // oxlint-disable-next-line visor/comments -- devvm records real paths
 // devvm records a folder's real path, so /tmp on macOS is /private/tmp.
-const vmOf = async (folder: string, run: DevvmRun) => {
+export const findVm = async (folder: string, run: DevvmRun = runDevvm) => {
   const real = await realpath(folder).catch(() => folder);
 
   return (await listVms(run)).find((vm) => vm.folder === real);
 };
 
 export const requireVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  const vm = await vmOf(folder, run);
+  const vm = await findVm(folder, run);
 
   if (!vm) throw new VmError(`No VM belongs to ${folder}. Make one first.`);
 
@@ -161,6 +194,14 @@ const inFolder = async (folder: string, args: string[], run: DevvmRun) => {
   return devvm([...args, '--no-input'], run, vm.folder);
 };
 
+// oxlint-disable-next-line visor/comments -- devvm finds a VM by its folder's path even when the folder is gone
+/** Names the VM by its folder's path, which works from anywhere and once that folder is gone. */
+const onVm = async (command: string, folder: string, run: DevvmRun, flags: string[] = []) => {
+  const vm = await requireVm(folder, run);
+
+  return devvm([command, vm.folder, ...flags, '--no-input'], run);
+};
+
 const NO_DEVCONTAINER = '--no-devcontainer';
 
 export type VmLayer = { name: string; script: string };
@@ -195,7 +236,7 @@ const writeLayer = async ({ name, script }: VmLayer) => {
 };
 
 const makeVm = async (
-  { folder, network, clone }: VmRequest<'create'>,
+  { folder, clone }: VmRequest<'create'>,
   { layers = [], memory }: Machine,
   run: DevvmRun,
 ) => {
@@ -203,7 +244,7 @@ const makeVm = async (
     '--here',
     '--no-input',
     '--network',
-    network,
+    'allowlist',
     '--ports',
     'none',
     // oxlint-disable-next-line visor/comments -- devvm's --layers replaces the owner's own layers for new VMs
@@ -230,6 +271,17 @@ const addLayers = async (folder: string, layers: string[], run: DevvmRun) => {
   if (missing.length) await inFolder(folder, ['layer', 'add', ...missing, '--force'], run);
 };
 
+// oxlint-disable-next-line visor/comments -- what devvm says of a VM that it was stopped from making before the VM first ran
+const NEVER_RAN = 'so nothing of yours is in it';
+
+const makeAfresh = (request: VmRequest<'create'>, machine: Machine, run: DevvmRun) =>
+  makeVm(request, machine, run).catch(async (error: unknown) => {
+    if (!String(error).includes(NEVER_RAN)) throw error;
+
+    await devvm(['rm', '--here', '--force', '--no-export', '--no-input'], run, request.folder);
+    await makeVm(request, machine, run);
+  });
+
 export const createVm = async (
   request: VmRequest<'create'>,
   { layers: named = [], layer, memory, hosts = [] }: Machine = {},
@@ -244,10 +296,10 @@ export const createVm = async (
 
   if (layer) await writeLayer(layer);
 
-  const made = await vmOf(folder, run);
+  const made = await findVm(folder, run);
 
   if (!made) {
-    await makeVm(request, { layers, memory }, run);
+    await makeAfresh(request, { layers, memory }, run);
   } else if (clone) {
     // oxlint-disable-next-line visor/comments -- devvm copies again when run in a folder whose copy didn't finish
     // It does nothing once the copy is whole.
@@ -262,36 +314,49 @@ export const createVm = async (
 };
 
 export const startVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  await inFolder(folder, ['host'], run);
+  await onVm('host', folder, run);
 
   return requireVm(folder, run);
 };
 
 export const stopVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  const vm = await vmOf(folder, run);
+  const vm = await findVm(folder, run);
 
   if (!vm?.running) return { stopped: false };
 
-  await inFolder(folder, ['stop'], run);
+  await onVm('stop', folder, run);
 
   return { stopped: true };
 };
 
 export const restartVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  await inFolder(folder, ['restart'], run);
+  await onVm('restart', folder, run);
 
   return requireVm(folder, run);
 };
 
+// oxlint-disable-next-line visor/comments -- devvm update refuses a VM that has its own copy
 export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  await inFolder(folder, ['update', '--force', '--no-export'], run);
+  const { clone } = await requireVm(folder, run);
+
+  if (clone) await inFolder(folder, ['tools', 'update'], run);
+  else await onVm('update', folder, run, ['--force', '--no-export']);
 
   return requireVm(folder, run);
 };
 
 const SecretsSchema = z.object({
-  secrets: z.array(z.object({ name: z.string(), used_by: z.array(z.unknown()) })),
+  secrets: z.array(
+    z.object({
+      name: z.string(),
+      used_by: z.array(z.unknown()),
+      env: z.optional(z.string()),
+    }),
+  ),
 });
+
+const secretsIn = async (run: DevvmRun) =>
+  SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run))).secrets;
 
 // oxlint-disable-next-line visor/comments -- devvm's limit
 // A secret's name can have 40 characters.
@@ -301,9 +366,7 @@ export const shortId = (text: string) =>
 const LOGIN = 'visor-login-';
 
 const forgetUnusedLogins = async (run: DevvmRun) => {
-  const { secrets } = SecretsSchema.parse(JSON.parse(await devvm(['secret', '--json'], run)));
-
-  for (const { name, used_by } of secrets) {
+  for (const { name, used_by } of await secretsIn(run)) {
     if (name.startsWith(LOGIN) && !used_by.length) {
       await devvm(['secret', 'rm', name, '--force', '--no-input'], run);
     }
@@ -312,33 +375,36 @@ const forgetUnusedLogins = async (run: DevvmRun) => {
 
 export type VmLogin = { host: string; variable: string; value: string };
 
-const FILLED = 'already gives VMs its placeholder in';
+const loginName = (variable: string) => `${LOGIN}${shortId(variable)}`;
 
 const giveLogin = async (vm: Vm, { host, variable, value }: VmLogin, run: DevvmRun) => {
-  const name = `${LOGIN}${shortId(variable)}`;
+  const name = loginName(variable);
   const sentTo = ['--host', host, '--env', variable, '--method', 'GET,HEAD'];
   const set = ['secret', 'set', name, ...sentTo, '--stdin', '--no-input'];
 
-  const saved = await devvm(set, run, undefined, `${value}\n`).then(
-    () => true,
+  const refused = await devvm(set, run, undefined, `${value}\n`).then(
+    () => undefined,
     (error: unknown) => {
-      if (String(error).includes(FILLED)) return false;
+      if (error instanceof VmError) return error.message;
 
       throw error;
     },
   );
 
-  if (saved) await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
+  if (refused === undefined) await devvm(['secret', 'use', name, '--no-input'], run, vm.folder);
+
+  return refused;
 };
 
 const HELD = /^(\w+)=(devvm-proxy-managed-\S+)$/gm;
 
 // oxlint-disable-next-line visor/comments -- how devvm's secrets behave
 /**
- * Lets a VM use logins for as long as it exists, and returns the placeholder each variable holds.
- * devvm's proxy on this computer puts the login into requests that only read from its host, so the
- * VM never holds it. devvm takes one secret for a variable, so every VM shares a login, giving it
- * again changes it for all of them, and a variable the owner's own secret fills stays theirs.
+ * Lets a VM use logins for as long as it exists. Returns the placeholder each variable holds, and
+ * why devvm refused the others. devvm's proxy on this computer puts the login into requests that
+ * only read from its host, so the VM never holds it. devvm takes one secret for a variable, so every
+ * VM shares a login, giving it again changes it for all of them, and a variable the owner's own
+ * secret fills stays theirs.
  */
 export const giveVmLogins = async (
   folder: string,
@@ -346,27 +412,47 @@ export const giveVmLogins = async (
   run: DevvmRun = runDevvm,
 ) => {
   const vm = await requireVm(folder, run);
+  const saved = await secretsIn(run);
+  const refused = new Map<string, string>();
 
-  for (const login of logins) await giveLogin(vm, login, run);
+  for (const login of logins) {
+    const { variable } = login;
+
+    if (saved.some(({ name, env }) => env === variable && name !== loginName(variable))) continue;
+
+    const why = await giveLogin(vm, login, run);
+
+    if (why !== undefined) refused.set(variable, why);
+  }
 
   const print = `printf '%s\\n' ${logins.map(({ variable }) => `"${variable}=$${variable}"`).join(' ')}`;
 
   // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
   const { stdout } = await vmExec(folder, folder, ['bash', '-lc', print], { capture: true }, run);
 
-  return new Map(
+  const placeholders = new Map(
     [...stdout.matchAll(HELD)].map(([, variable = '', held = '']) => [variable, held] as const),
   );
+
+  return { placeholders, refused };
 };
 
 const UNFETCHED = 'Run devvm clone fetch first';
 
-export const removeVm = async (folder: string, run: DevvmRun = runDevvm) => {
-  const vm = await vmOf(folder, run);
+// oxlint-disable-next-line visor/comments -- what devvm rm does on its own
+/** devvm saves the history of a VM's coding agents here first, unless that's switched off. */
+export const removeVm = async (
+  folder: string,
+  { savesHistory = true }: { savesHistory?: boolean } = {},
+  run: DevvmRun = runDevvm,
+) => {
+  const vm = await findVm(folder, run);
 
   if (!vm) return { removed: true as const };
 
-  await inFolder(folder, ['rm', '--force', '--no-export'], run).catch((error: unknown) => {
+  const flags = ['--force', ...(savesHistory ? [] : ['--no-export'])];
+
+  await onVm('rm', folder, run, flags).catch((error: unknown) => {
     if (!String(error).includes(UNFETCHED)) throw error;
 
     throw new VmError(
@@ -392,7 +478,7 @@ const words = (command: string[], plain: number) =>
 const sshTo = async (vm: Vm, run: DevvmRun) => {
   // oxlint-disable-next-line visor/comments -- devvm's ssh port can change at each start
   // Starting a running VM only refreshes its ssh entry, whose port can change at each start.
-  await devvm(['host', '--no-input'], run, vm.folder);
+  await devvm(['host', vm.folder, '--no-input'], run);
 
   return (terminal: '-T' | '-t', remote: string) => [
     '-F',
@@ -474,8 +560,28 @@ export const pipeToVm = async (
   }).pipe(executable('ssh'), ssh('-T', words(['exec', ...load], 1)));
 };
 
-export const forwardPorts = async (folder: string, ports: number[], run: DevvmRun = runDevvm) => {
-  if (ports.length) await inFolder(folder, ['ports', 'add', ports.join(',')], run);
+const PortsSchema = z.object({ ports: z.string() });
+
+const listedPorts = async (folder: string, run: DevvmRun) =>
+  PortsSchema.parse(JSON.parse(await inFolder(folder, ['ports', '--json'], run))).ports.split(',');
+
+// oxlint-disable-next-line visor/comments -- devvm cuts the connections to a running VM when its ports change
+/** Forwards ports and ranges, all in one change, and changes nothing when the VM has them. */
+export const forwardPorts = async (folder: string, ports: string[], run: DevvmRun = runDevvm) => {
+  const listed = await listedPorts(folder, run);
+
+  if (listed.includes('all')) return;
+
+  const missing = ports.filter((port) => !listed.includes(port));
+
+  if (missing.length) await inFolder(folder, ['ports', 'add', missing.join(',')], run);
+};
+
+export const releasePorts = async (folder: string, ports: string[], run: DevvmRun = runDevvm) => {
+  const listed = await listedPorts(folder, run);
+  const held = ports.filter((port) => listed.includes(port));
+
+  if (held.length) await inFolder(folder, ['ports', 'rm', held.join(',')], run);
 };
 
 export const openPortRange = async (
@@ -483,7 +589,7 @@ export const openPortRange = async (
   { min, max }: PortRange,
   run: DevvmRun = runDevvm,
 ) => {
-  await inFolder(folder, ['ports', 'add', `${min}-${max}`], run);
+  await forwardPorts(folder, [`${min}-${max}`], run);
 
   return { opened: true as const };
 };
@@ -501,12 +607,13 @@ export const serveDesktop = async (
 
   if (!vm.desktop) {
     throw new VmError(
-      `${vm.name} has no desktop. Run devvm layer add desktop in ${vm.folder} to make it again with one.`,
+      vm.clone
+        ? `${vm.name} has no desktop. In a terminal in ${vm.folder}, run devvm clone off, devvm layer add desktop and devvm clone on to make it again with one. The VM keeps only its home folder, so bring its commits back first.`
+        : `${vm.name} has no desktop. Run devvm layer add desktop in ${vm.folder} to make it again with one.`,
     );
   }
 
-  const child = execa(executable('devvm'), ['desktop', '--no-open', '--no-input'], {
-    cwd: vm.folder,
+  const child = execa(executable('devvm'), ['desktop', vm.folder, '--no-open', '--no-input'], {
     env: { DEVVM_MESSAGES: 'names' },
     stdin: 'ignore',
     all: true,

@@ -7,11 +7,18 @@ import { execa } from 'execa';
 
 import {
   createVm,
+  forwardPorts,
   giveVmLogins,
   listVms,
   openPortRange,
+  rebuildVm,
+  releasePorts,
   removeVm,
+  restartVm,
   serveDesktop,
+  startVm,
+  stopVm,
+  tellingWarnings,
   vmExec,
 } from './devvm';
 import type { DevvmRun } from './devvm';
@@ -38,9 +45,9 @@ afterEach(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-type FakeVm = { status?: string; image?: string };
+type FakeVm = { status?: string; image?: string; git?: string; ports?: string };
 
-const listing = ({ status = 'Running', image = 'docker+desktop' }: FakeVm) =>
+const listing = ({ status = 'Running', image = 'docker+desktop', git = 'clone' }: FakeVm) =>
   JSON.stringify({
     version: 1,
     vms: [
@@ -48,7 +55,7 @@ const listing = ({ status = 'Running', image = 'docker+desktop' }: FakeVm) =>
         name: 'devvm-vm-1a2b',
         folder,
         status,
-        git: 'clone',
+        git,
         net: 'allowlist',
         image,
       },
@@ -60,7 +67,12 @@ let printed = '';
 const fakeVm = (vm: FakeVm = {}) =>
   mock<DevvmRun>(async (command, args, options) => {
     if (command === 'devvm') {
-      const stdout = args[0] === 'ls' ? listing(vm) : '';
+      const stdout =
+        args[0] === 'ls'
+          ? listing(vm)
+          : args.join(' ').startsWith('ports --json')
+            ? JSON.stringify({ version: 1, ports: vm.ports ?? 'none' })
+            : '';
 
       return { stdout, output: stdout, exitCode: 0 };
     }
@@ -98,6 +110,98 @@ it('opens a range of the VM’s ports here', async () => {
   expect(run.mock.lastCall?.[1]).toEqual(['ports', 'add', '3960-3999', '--no-input']);
 });
 
+const changes = (run: ReturnType<typeof fakeVm>) =>
+  run.mock.calls
+    .filter(([, args]) => !['--version', 'ls'].includes(args[0] ?? '') && args[1] !== '--json')
+    .map(([, args, options]) => ({ command: args.join(' '), cwd: options?.cwd }));
+
+it('changes a VM’s ports once for all that are new or gone, and never for ones it has', async () => {
+  const run = fakeVm({ ports: '3100,3200-3239' });
+
+  await forwardPorts(folder, ['3100', '3101', '3102'], run);
+  await openPortRange(folder, { min: 3200, max: 3239 }, run);
+  await releasePorts(folder, ['3100', '3101'], run);
+  await forwardPorts(folder, ['3100'], fakeVm({ ports: 'all' }));
+
+  expect(changes(run).map(({ command }) => command)).toEqual([
+    'ports add 3101,3102 --no-input',
+    'ports rm 3100 --no-input',
+  ]);
+});
+
+it('names a VM by its folder’s path from anywhere, so one whose folder is gone can still go', async () => {
+  const run = fakeVm({ git: 'on' });
+
+  await rm(folder, { recursive: true });
+  await startVm(folder, run);
+  await restartVm(folder, run);
+  await rebuildVm(folder, run);
+  await stopVm(folder, run);
+
+  expect(changes(run)).toEqual(
+    [
+      `host ${folder} --no-input`,
+      `restart ${folder} --no-input`,
+      `update ${folder} --force --no-export --no-input`,
+      `stop ${folder} --no-input`,
+    ].map((command) => ({ command, cwd: undefined })),
+  );
+});
+
+it('rebuilding a VM with its own copy only moves it to newer tools', async () => {
+  const run = fakeVm();
+
+  await rebuildVm(folder, run);
+
+  expect(changes(run)).toEqual([{ command: 'tools update --no-input', cwd: folder }]);
+});
+
+const answering =
+  (answers: Record<string, string>): DevvmRun =>
+  async (_, [first = '']) => {
+    const stdout = answers[first] ?? '';
+
+    return { stdout, output: stdout, exitCode: 0 };
+  };
+
+it('asks for a newer devvm when the one here is too old', async () => {
+  const ls = listing({});
+
+  await expect(listVms(answering({ '--version': '0.2.1\n', ls }))).rejects.toThrow(
+    'Visor needs devvm 0.2.2 or newer, and this computer has 0.2.1. Run devvm upgrade to update it.',
+  );
+  expect(await listVms(answering({ '--version': '0.10.0\n', ls }))).toHaveLength(1);
+});
+
+it('leaves out a VM that devvm lists without a folder', async () => {
+  const { version, vms } = JSON.parse(listing({}));
+  const unfinished = { name: 'devvm-half-3c4d', folder: '', status: 'Stopped' };
+  const ls = JSON.stringify({ version, vms: [unfinished, ...vms] });
+
+  expect((await listVms(answering({ ls }))).map(({ name }) => name)).toEqual(['devvm-vm-1a2b']);
+});
+
+it('passes on what devvm warns about when it succeeds, without its progress or secrets', async () => {
+  const told: string[] = [];
+
+  const run = tellingWarnings(
+    (warning) => told.push(warning),
+    async (_, [first]) => ({
+      stdout: '',
+      output:
+        first === 'stop'
+          ? 'devvm: It failed.'
+          : '==> starting\ndevvm: The disk is nearly full. token=abcdef123456\ndevvm: https://devvm.dev/docs',
+      exitCode: first === 'stop' ? 1 : 0,
+    }),
+  );
+
+  await run('devvm', ['host']);
+  await run('devvm', ['stop']);
+
+  expect(told).toEqual(['The disk is nearly full. token=[redacted]']);
+});
+
 it('runs argv literally in the folder over ssh and keeps its exit status', async () => {
   const run = fakeVm();
 
@@ -116,7 +220,7 @@ it('runs argv literally in the folder over ssh and keeps its exit status', async
 
   expect(ssh?.[1].slice(-3, -1)).toEqual(['devvm-vm-1a2b', '--']);
   expect(ssh?.[2]).toEqual({ stream: true, heartbeat: true, detached: false });
-  expect(run.mock.calls.find(([, args]) => args[0] === 'host')?.[2]).toEqual({ cwd: folder });
+  expect(run.mock.calls.find(([, args]) => args[0] === 'host')?.[1][1]).toBe(folder);
 });
 
 it('refuses a folder without a VM and a cwd the VM cannot see', async () => {
@@ -136,30 +240,32 @@ it('says how to give a VM a desktop when its image has none', async () => {
   const onReady = mock();
 
   await expect(serveDesktop(folder, onReady, fakeVm({ image: 'docker' }))).rejects.toThrow(
-    `Run devvm layer add desktop in ${folder}`,
+    'devvm clone off, devvm layer add desktop and devvm clone on',
   );
+  await expect(
+    serveDesktop(folder, onReady, fakeVm({ image: 'docker', git: 'on' })),
+  ).rejects.toThrow(`Run devvm layer add desktop in ${folder}`);
   expect(onReady).not.toHaveBeenCalled();
 });
 
 it('finishes the copy of the repo in a VM that already exists', async () => {
   const run = fakeVm();
 
-  await createVm({ folder, network: 'allowlist', clone: true }, {}, run);
+  await createVm({ folder, clone: true }, {}, run);
 
-  expect(run.mock.calls.map(([, args]) => args)).toContainEqual([
-    '--here',
-    '--no-input',
-    '--clone',
-  ]);
+  expect(changes(run).map(({ command }) => command)).toEqual(['--here --no-input --clone']);
 });
 
-it("makes a VM once, with the project's layers on the owner's own", async () => {
+it("makes a VM once, with the project's layers beside the owner's own and their choice of agents", async () => {
   const layerFile = join(folder, 'config/devvm/layers/shop.sh');
   const layer = { name: 'shop', script: 'docker pull postgres\n' };
   const calls: string[] = [];
 
   await mkdir(join(folder, 'data/devvm'), { recursive: true });
-  await writeFile(join(folder, 'data/devvm/settings.json'), '{"layers":["mine","docker"]}');
+  await writeFile(
+    join(folder, 'data/devvm/settings.json'),
+    '{"layers":["mine","docker"],"agents":["codex"]}',
+  );
 
   const make = async () => {
     let made = false;
@@ -167,18 +273,14 @@ it("makes a VM once, with the project's layers on the owner's own", async () => 
     const run: DevvmRun = async (_, args) => {
       const stdout = args[0] !== 'ls' ? '' : made ? listing({}) : '{"vms":[]}';
 
-      if (args[0] !== 'ls') calls.push(args.join(' '));
+      if (args[0] === '--here') made = true;
 
-      made = true;
+      if (args[0] !== 'ls' && args[0] !== '--version') calls.push(args.join(' '));
 
       return { stdout, output: stdout, exitCode: 0 };
     };
 
-    await createVm(
-      { folder, network: 'allowlist', clone: true },
-      { layers: ['docker'], layer },
-      run,
-    );
+    await createVm({ folder, clone: true }, { layers: ['docker'], layer }, run);
   };
 
   await make();
@@ -194,9 +296,48 @@ it("makes a VM once, with the project's layers on the owner's own", async () => 
   ]);
 });
 
+const making = (refusal: string) => {
+  const said: string[] = [];
+  let state: 'refused' | 'deleted' | 'made' = 'refused';
+
+  const run: DevvmRun = async (_, args) => {
+    const command = args.join(' ');
+
+    said.push(command);
+
+    if (args[0] === 'rm') state = 'deleted';
+
+    if (args[0] === '--here') {
+      if (state === 'refused') return { stdout: '', output: `devvm: ${refusal}`, exitCode: 1 };
+
+      state = 'made';
+    }
+
+    const stdout = args[0] !== 'ls' ? '' : state === 'made' ? listing({}) : '{"vms":[]}';
+
+    return { stdout, output: stdout, exitCode: 0 };
+  };
+
+  return { said, make: () => createVm({ folder, clone: true }, {}, run) };
+};
+
+it('makes a VM again when devvm says its making was cut short before it ran, and no other', async () => {
+  const cutShort = making(
+    "Creating devvm-vm-1a2b didn't finish, so nothing of yours is in it. Run devvm rm to delete it, then devvm to make it again.",
+  );
+
+  expect((await cutShort.make()).folder).toBe(folder);
+  expect(cutShort.said).toContain('rm --here --force --no-export --no-input');
+
+  const broken = making("devvm can't read the state of devvm-vm-1a2b.");
+
+  await expect(broken.make()).rejects.toThrow("can't read the state");
+  expect(broken.said.some((command) => command.startsWith('rm'))).toBe(false);
+});
+
 it('gives a repo the settings file its worktree setting names, and keeps one it has', async () => {
   const path = join(folder, '.git', 'config.worktree');
-  const make = () => createVm({ folder, network: 'allowlist', clone: true }, {}, fakeVm());
+  const make = () => createVm({ folder, clone: true }, {}, fakeVm());
 
   await execa('git', ['init', '--quiet'], { cwd: folder });
   await make();
@@ -275,10 +416,10 @@ it('deletes a VM, then the logins that no other VM uses', async () => {
 
   for (const name of secrets.keys()) expect(name.length).toBeLessThanOrEqual(40);
 
-  await removeVm(folder, run);
+  await removeVm(folder, {}, run);
 
   expect([...secrets.keys()]).toEqual(Object.keys(OWNERS));
-  expect(said.some((command) => command.startsWith('rm --force --no-export'))).toBe(true);
+  expect(said).toContain(`rm ${folder} --force --no-input`);
 });
 
 it('says in Visor’s words that a VM still has commits to bring back', async () => {
@@ -286,5 +427,5 @@ it('says in Visor’s words that a VM still has commits to bring back', async ()
     "==> There's no way to ask here whether to fetch the clone's work, so devvm kept the VM as it is. Run devvm clone fetch first, or devvm rm in a terminal.",
   );
 
-  await expect(removeVm(folder, run)).rejects.toThrow('Bring them back first');
+  await expect(removeVm(folder, {}, run)).rejects.toThrow('Bring them back first');
 });

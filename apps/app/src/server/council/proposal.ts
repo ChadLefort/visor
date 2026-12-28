@@ -9,6 +9,7 @@ import type {
   CouncilOutcome,
   CouncilSlot,
   EditCouncil,
+  SlotNote,
 } from '@visor/shared/agents/council';
 import { councilWorking } from '@visor/shared/agents/council-progress';
 import { hasStages, runsOffHost } from '@visor/shared/chats/ticket';
@@ -40,7 +41,7 @@ import {
 import type { CoordinatorInput } from './coordinator';
 import { CouncilDoc, findRun } from './documents';
 import type { StoredCouncilRun, StoredMember, StoredProposal } from './documents';
-import { conversationSources, lineupProblems, projectSources } from './sources';
+import { checkLineup, conversationSources, lineupHere, projectSources } from './sources';
 import type { ConversationSources, CouncilDependencies, SlotProblem } from './sources';
 import { readCouncil } from './view';
 import { removeReadWorktrees } from './worktrees';
@@ -99,6 +100,11 @@ export const listCouncils = async (dependencies: CouncilDependencies, key: strin
   return (await conversationSources(dependencies, conversation.id)).councils.map(publicDefinition);
 };
 
+const noted = (notes: SlotNote[]) => (notes.length ? { notes } : {});
+
+const leftOutOf = ({ notes = [] }: Pick<StoredProposal, 'notes'>) =>
+  notes.filter(({ slot }) => !slot).map(({ note }) => ({ note }));
+
 export const proposeCouncil = async (
   dependencies: CouncilDependencies,
   id: ConversationId,
@@ -117,15 +123,18 @@ export const proposeCouncil = async (
 
   if (!request.trim()) return 'empty';
 
-  const problems = await lineupProblems(await dependencies.models(), entry.lineup, sources);
+  const models = await dependencies.models();
+  const { lineup, notes: leftOut } = await lineupHere(models, entry.lineup, sources);
+  const { problems, notes } = await checkLineup(models, lineup, sources);
 
   const proposal: StoredProposal = {
     id: stage?.id ?? randomUUID(),
     ...(stage ? { stage: stage.stage } : {}),
     council: entry.name,
     request: request.trim(),
-    lineup: entry.lineup,
+    lineup,
     problems,
+    ...noted([...leftOut, ...notes]),
     body: entry.body,
     path: entry.path,
   };
@@ -164,7 +173,7 @@ export const editCouncil = async (
 ) => {
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
-  const problems = await lineupProblems(await dependencies.models(), input.lineup, sources);
+  const { problems, notes } = await checkLineup(await dependencies.models(), input.lineup, sources);
 
   await conversation.commit(async (tx) => {
     const { proposal } = await tx.doc(CouncilDoc, conversation.id);
@@ -174,6 +183,7 @@ export const editCouncil = async (
     proposal.request = input.request;
     proposal.lineup = lineupCopy(input.lineup);
     proposal.problems = problems;
+    proposal.notes = [...leftOutOf(proposal), ...notes];
   }, dependencies.context);
 
   return readCouncil(dependencies, conversation.id);
@@ -310,7 +320,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 ) => {
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
-  const problems = await lineupProblems(await dependencies.models(), sent.lineup, sources);
+  const { problems, notes } = await checkLineup(await dependencies.models(), sent.lineup, sources);
   const refusal = await changesRefusal(dependencies, sources.item);
 
   await conversation.commit(async (tx) => {
@@ -338,6 +348,7 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
     const run = {
       ...runOf(doc.proposal, Date.now()),
       ...changesOf(dependencies, doc.proposal, sources.item?.workspace),
+      ...noted([...leftOutOf(doc.proposal), ...notes]),
     };
 
     run.coordinator = coordinatorRef(await startBackgroundTask(tx, coordinator, { run: run.id }));

@@ -321,8 +321,12 @@ public final class VisorClient: Sendable {
     try await data(for: request(path, method: "DELETE"))
   }
 
-  public func send(_ path: String, _ body: some Encodable = [String: String]()) async throws {
-    try await data(for: request(path, method: "POST", body: try Self.encoder.encode(body)))
+  public func send(
+    _ path: String, _ body: some Encodable = [String: String](), timeout: TimeInterval? = nil
+  ) async throws {
+    try await data(
+      for: request(path, method: "POST", body: try Self.encoder.encode(body), timeout: timeout),
+      longRunning: timeout != nil)
   }
 
   /// Redeems a linked instance's one-time sign-in link, `/api/auth/linked?claim=…`, which another

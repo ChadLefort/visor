@@ -59,7 +59,7 @@ test("the owner's push of the default branch from a Visor worktree names its com
   const worktree = join(root, 'worktree');
 
   gitAt(path, 'worktree', 'add', '-q', '-b', 'TEST-1-fix', worktree);
-  await installPushHook(worktree, join(root, 'passes'));
+  await installPushHook(worktree, { passes: join(root, 'passes'), inVm: false });
   gitAt(path, 'switch', '-q', '--detach');
   gitAt(worktree, 'switch', '-q', 'main');
   await commitIn(worktree, 'Ship it', { 'ship.txt': 'x\n' });

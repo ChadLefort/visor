@@ -65,9 +65,6 @@ struct RfbProtocolTests {
 
     let pointer = RfbProtocol.encodePointerEvent(buttons: 0x01, x: 300, y: 400)
     #expect(pointer == Data([5, 1, 0x01, 0x2C, 0x01, 0x90]))
-
-    let cut = RfbProtocol.encodeClientCutText("hi")
-    #expect(cut == Data([6, 0, 0, 0, 0, 0, 0, 2, 0x68, 0x69]))
   }
 
   @Test("Parses streaming FramebufferUpdate with Raw, CopyRect, and DesktopSize rectangles")
@@ -112,7 +109,7 @@ struct RfbProtocolTests {
 
     let cut = Data([3, 0, 0, 0, 0, 0, 0, 5]) + Data("hello".utf8)
     let parsedCut = try #require(try RfbProtocol.parseServerMessage(from: cut))
-    #expect(parsedCut.message == .serverCutText("hello"))
+    #expect(parsedCut.message == .serverCutText)
     #expect(parsedCut.consumed == cut.count)
   }
 

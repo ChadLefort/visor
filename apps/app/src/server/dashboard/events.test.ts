@@ -27,7 +27,11 @@ import {
   settleChat,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
+import {
+  GUEST_ASKS_EVENT,
+  GUEST_MEMORY_EVENT,
+  GUEST_MODEL_CALLS_EVENT,
+} from '~/server/vm-visors/guest-route';
 import { TodosDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
@@ -665,9 +669,17 @@ test('the dashboard stream tells the computer a VM belongs to what waits for it 
   const waiting = [{ key: 'first', change: { id: '/work/shop', text: 'Deploys on Friday.' } }];
   let tell = (_waiting: unknown) => {};
   let ask = () => {};
+  let call = () => {};
 
   Object.assign(app.chats, {
     forHost: {
+      modelCalls: {
+        watch: (listener: typeof call) => {
+          call = listener;
+
+          return () => {};
+        },
+      },
       asks: {
         watch: (listener: typeof ask) => {
           ask = listener;
@@ -694,4 +706,6 @@ test('the dashboard stream tells the computer a VM belongs to what waits for it 
   );
   ask();
   expect(await stream.next()).toBe(`event: ${GUEST_ASKS_EVENT}\ndata: {}\n\n`);
+  call();
+  expect(await stream.next()).toBe(`event: ${GUEST_MODEL_CALLS_EVENT}\ndata: {}\n\n`);
 });

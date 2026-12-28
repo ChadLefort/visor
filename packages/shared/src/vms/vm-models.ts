@@ -1,5 +1,31 @@
-export const VM_PROVIDER = 'claude-code';
+import type { ModelChoice } from '../models/model-options';
 
-export const NOT_IN_VM = 'VMs run only Claude Code’s models';
+// oxlint-disable-next-line visor/comments -- how Antigravity works
+/**
+ * Providers that VMs don't get yet, and the one that has the same models under the same IDs.
+ * Antigravity's agent runs its own tools, so it would have to run inside the VM, and there's no safe
+ * way to give it the owner's Google sign-in there.
+ */
+const SAME_MODELS: Readonly<Record<string, string>> = { antigravity: 'google' };
 
-export const runsInVm = ({ provider }: { provider: string }) => provider === VM_PROVIDER;
+export const NOT_IN_VMS: readonly string[] = Object.keys(SAME_MODELS);
+
+export const NOT_IN_VM = 'Antigravity isn’t available in VMs yet';
+
+export const GEMINI_IN_VMS = 'Gemini works in VMs with a Google API key.';
+
+export const REPLACED_BY = {
+  same: 'Gemini through your Google API key, in place of Antigravity',
+  chat: 'This chat’s own model, in place of Antigravity, which isn’t available in VMs yet',
+} as const;
+
+export const leftOutOfVm = (member: string, modelId: string) =>
+  `${member} on ${modelId} left out, because ${NOT_IN_VM}`;
+
+export const runsInVm = ({ provider }: { provider: string }) => !NOT_IN_VMS.includes(provider);
+
+export const sameModelIn = ({ provider, modelId }: Pick<ModelChoice, 'provider' | 'modelId'>) => {
+  const other = Object.hasOwn(SAME_MODELS, provider) ? SAME_MODELS[provider] : undefined;
+
+  return other ? { provider: other, modelId } : undefined;
+};

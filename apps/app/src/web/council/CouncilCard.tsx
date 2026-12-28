@@ -88,6 +88,15 @@ const AgentChoice: FC<AgentChoiceProps & { ticketKey: string }> = ({
   );
 };
 
+type SlotStateProps = { problem?: string | undefined; note?: string | undefined };
+
+const SlotState: FC<SlotStateProps> = ({ problem, note }) =>
+  problem || note ? (
+    <p className="split-line-readiness" {...(problem ? { 'data-state': 'blocked' } : {})}>
+      {problem ?? note}
+    </p>
+  ) : null;
+
 type SlotRowProps = {
   ticketKey: string;
   part: Part;
@@ -96,6 +105,7 @@ type SlotRowProps = {
   maxCopies: number;
   removable: boolean;
   problem?: string;
+  note?: string;
   onChange: (change: SlotChange) => void;
   onRemove: () => void;
 };
@@ -108,6 +118,7 @@ const SlotRow: FC<SlotRowProps> = ({
   maxCopies,
   removable,
   problem,
+  note,
   onChange,
   onRemove,
 }) => {
@@ -165,11 +176,7 @@ const SlotRow: FC<SlotRowProps> = ({
           </TextField>
         </DisclosurePanel>
       </Disclosure>
-      {problem && (
-        <p className="split-line-readiness" data-state="blocked">
-          {problem}
-        </p>
-      )}
+      <SlotState problem={problem} note={note} />
     </li>
   );
 };
@@ -179,10 +186,18 @@ type SlotSectionProps = {
   part: Part;
   lineup: CouncilLineup;
   problems: CouncilProposal['problems'];
+  notes: CouncilProposal['notes'];
   onChange: (lineup: CouncilLineup) => void;
 };
 
-const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, onChange }) => {
+const SlotSection: FC<SlotSectionProps> = ({
+  ticketKey,
+  part,
+  lineup,
+  problems,
+  notes,
+  onChange,
+}) => {
   const heading = useId();
   const slots = lineup[part];
 
@@ -202,6 +217,7 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
             maxCopies={copiesLimit(lineup, part, slot.id)}
             removable={slots.length > 1}
             problem={problems.find((item) => item.slot === slot.id)?.problem}
+            note={notes?.find((item) => item.slot === slot.id)?.note}
             onChange={(change) => onChange(changeSlot(lineup, part, slot.id, change))}
             onRemove={() => onChange(removeSlot(lineup, part, slot.id))}
           />
@@ -222,11 +238,12 @@ const SlotSection: FC<SlotSectionProps> = ({ ticketKey, part, lineup, problems, 
 
 type ApplySectionProps = Omit<SlotSectionProps, 'part'>;
 
-const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, onChange }) => {
+const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, notes, onChange }) => {
   const heading = useId();
   const { apply } = lineup;
   const change = (slot: SlotChange) => onChange(changeApply(lineup, slot));
   const problem = problems.find((item) => item.slot === apply?.id)?.problem;
+  const note = notes?.find((item) => apply && item.slot === apply.id)?.note;
 
   if (lineup.mode !== 'changes') return null;
 
@@ -255,11 +272,7 @@ const ApplySection: FC<ApplySectionProps> = ({ ticketKey, lineup, problems, onCh
                 <X size={16} aria-hidden="true" />
               </IconButton>
             </div>
-            {problem && (
-              <p className="split-line-readiness" data-state="blocked">
-                {problem}
-              </p>
-            )}
+            <SlotState problem={problem} note={note} />
           </li>
         </ol>
       ) : (
@@ -301,6 +314,7 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
     ticketKey,
     lineup: edit.lineup,
     problems: proposal.problems,
+    notes: proposal.notes,
     onChange: (lineup: CouncilLineup) => update({ lineup }),
   };
 
@@ -311,6 +325,13 @@ export const CouncilCard: FC<CouncilCardProps> = ({ ticketKey, proposal }) => {
       {...{ [VIM.pane]: true }}
     >
       <CouncilHead id={heading} proposal={proposal} />
+      {proposal.notes
+        ?.filter(({ slot }) => !slot)
+        .map(({ note }) => (
+          <p key={note} className="split-line-readiness">
+            {note}
+          </p>
+        ))}
       <TextField className="field" value={edit.request} onChange={(request) => update({ request })}>
         <Label>Request</Label>
         <TextArea className="split-line-brief-text" rows={2} />

@@ -1,5 +1,7 @@
+import { getLogger } from '@logtape/logtape';
 import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
+import { maskSecrets } from '@visor/shared/secret-text';
 import { DEVVM_MISSING, VmResults } from '@visor/shared/vms/vm-protocol';
 import type { VmAction, VmCommand, VmRequest, VmResult } from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
@@ -12,10 +14,18 @@ import { which } from '~/server/processes/search-path';
 
 import { lastWords } from './last-words';
 
-// oxlint-disable-next-line visor/comments -- devvm builds its base image on first use
-// Making a VM can build devvm's base image first, which takes many minutes the first time.
+const logger = getLogger(['visor', 'vms']);
+
+// oxlint-disable-next-line visor/comments -- devvm builds the owner's layers, and its base image when it can't download that
+// Making a VM can build images first, which takes many minutes.
 export const VM_BUILD_TIMEOUT_MS = 40 * 60_000;
 const TIMEOUT_MS = 2 * 60_000;
+
+const ACTION_TIMEOUT_MS: Partial<Record<VmAction, number>> = {
+  rebuild: VM_BUILD_TIMEOUT_MS,
+  // oxlint-disable-next-line visor/comments -- devvm rm starts a stopped VM to save its agents' history first
+  remove: 15 * 60_000,
+};
 
 const parseReply = (stdout: string, stderr = '') => {
   const reply = readReply(stdout);
@@ -54,7 +64,12 @@ const call = async <C extends VmCommand>(
     throw new RequestError('unavailable', `devvm didn't finish in ${timeout / 60_000} minutes.`);
   }
 
-  return z.parse(results[command], parseReply(stdout, stderr));
+  const result = z.parse(results[command], parseReply(stdout, stderr));
+  const warned = maskSecrets(stderr.trim());
+
+  if (warned) logger.warning('devvm warned during vm {command}: {warned}', { command, warned });
+
+  return result;
 };
 
 export const listVms = async (signal?: AbortSignal) => {
@@ -67,7 +82,12 @@ export const createVm = (input: VmRequest<'create'>, signal?: AbortSignal) =>
   call('create', input, VM_BUILD_TIMEOUT_MS, signal);
 
 export const actOnVm = <A extends VmAction>(action: A, folder: string, signal?: AbortSignal) =>
-  call(action, { folder }, action === 'rebuild' ? VM_BUILD_TIMEOUT_MS : TIMEOUT_MS, signal);
+  call(
+    action,
+    { folder, confirmed: action === 'rebuild' },
+    ACTION_TIMEOUT_MS[action] ?? TIMEOUT_MS,
+    signal,
+  );
 
 export const openVmPorts = (folder: string, portRange: PortRange, signal?: AbortSignal) =>
   call('ports', { folder, portRange }, TIMEOUT_MS, signal);

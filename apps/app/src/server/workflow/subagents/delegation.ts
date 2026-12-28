@@ -15,6 +15,7 @@ import { hasStages } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
+import { REPLACED_BY, runsInVm } from '@visor/shared/vms/vm-models';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { configureModel } from '~/server/models/agent-model';
@@ -27,7 +28,7 @@ import { ParentDoc, readOwnedItem, TodosDoc } from '../documents';
 import type { StoredItem } from '../documents';
 import { PRIMARY_ONLY } from '../primary-only';
 import { loadAgentCatalog, resolveAgentModel, resolveRequestedModel } from './agent-catalog';
-import type { AgentDefinition } from './agent-catalog';
+import type { AgentDefinition, ModelsHere, ResolvedModel } from './agent-catalog';
 import { AgentsDoc, agentTaskId } from './documents';
 import type { StoredAgent } from './documents';
 import { answerText } from './ending';
@@ -44,7 +45,7 @@ export const ROLES = ['investigator', 'reviewer', 'implementer'] as const;
 
 type ReadSettings = () => Promise<Pick<SettingsValues, 'agentsRoot' | 'workflow' | 'workflows'>>;
 
-export type AgentSources = { settings: ReadSettings; profileAgents: string };
+export type AgentSources = { settings: ReadSettings; profileAgents: string; inVm: boolean };
 
 const catalogFor = async (
   read: DocumentReader,
@@ -95,7 +96,7 @@ export type ChildSpec = {
   owner: ConversationId;
   item?: StoredItem | null;
   definition?: AgentDefinition;
-  resolved?: Awaited<ReturnType<typeof resolveAgentModel>>;
+  resolved?: ResolvedModel | undefined;
   cwd?: string;
   tools?: AgentChange['tools'];
 } & ({ readOnly: boolean } | { place: string });
@@ -196,8 +197,13 @@ const DESCRIPTION_LIMIT = 300;
 
 type ListedAgent = Awaited<ReturnType<typeof loadAgentCatalog>>['definitions'][number];
 
-const agentLine = ({ name, description, model, source }: ListedAgent) => {
-  const about = [source, model && modelReference(model.provider, model.modelId)];
+const modelWords = (model: NonNullable<ListedAgent['model']>, inVm: boolean) =>
+  inVm && !runsInVm(model)
+    ? "on another model than its file names, which VMs don't get; the result says which"
+    : modelReference(model.provider, model.modelId);
+
+const agentLine = ({ name, description, model, source }: ListedAgent, inVm: boolean) => {
+  const about = [source, model && modelWords(model, inVm)];
   const cut = description.length > DESCRIPTION_LIMIT;
 
   return `- ${name} (${about.filter(Boolean).join(', ')}): ${cut ? `${description.slice(0, DESCRIPTION_LIMIT)}…` : description}`;
@@ -212,7 +218,7 @@ const agentsText = async (input: PromptInput, context: Context, sources: AgentSo
 
     return [
       "The agents you can name in hand_off's `agent`, global ones and the project's .visor/agents and .pi/agents together, a project's replacing a global one of the same name:",
-      ...enabled.map(agentLine),
+      ...enabled.map((definition) => agentLine(definition, sources.inVm)),
     ].join('\n');
   } catch (error) {
     return `The owner's agent definitions didn't load, so hand off only to a general helper, without \`agent\`: ${error instanceof Error ? error.message : 'Visor could not read them.'}`;
@@ -227,11 +233,11 @@ export const createAgentsSection = (sources: AgentSources) =>
   );
 
 export const childModel = async (
-  api: Pick<ToolExecutionApi, 'models'>,
+  api: ModelsHere,
   definition: AgentDefinition | undefined,
   inherited: AgentState | null | undefined,
   requested?: string,
-) => {
+): Promise<ResolvedModel | undefined> => {
   const thinkingLevel = inherited?.thinkingLevel ?? 'medium';
 
   if (requested) {
@@ -286,9 +292,14 @@ const nestedNote = (requested: boolean | undefined, answer: string) =>
     ? `This nested background request ran in the foreground so its answer reaches you.\n\n${answer}`
     : answer;
 
-const backgroundNotice = (record: StoredAgent, verb: string) =>
+const replacedNote = ({ resolved }: ChildSpec) =>
+  resolved?.replaced
+    ? ` It runs on ${modelReference(resolved.model.provider, resolved.model.modelId)}: ${REPLACED_BY[resolved.replaced]}. Tell the owner.`
+    : '';
+
+const backgroundNotice = (record: StoredAgent, verb: string, note = '') =>
   textOutput(
-    `${nameOf(record)} (id ${record.id}) ${verb} in the background. Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`,
+    `${nameOf(record)} (id ${record.id}) ${verb} in the background.${note} Its report arrives as a message when it finishes; keep going or end your turn to wait for it.`,
   );
 
 const finishSteer = async (
@@ -425,7 +436,12 @@ const buildChildSpec = async (
     owner,
     item,
     definition,
-    resolved: await childModel(api, definition, inherited, args.model),
+    resolved: await childModel(
+      { models: api.models, inVm: sources.inVm },
+      definition,
+      inherited,
+      args.model,
+    ),
     cwd: inherited?.cwd,
     tools: toolsFor(api, inherited?.tools, definition),
   };
@@ -449,7 +465,7 @@ export const delegateTo =
 
       await api.details({ conversationId: record.conversationId }, context);
 
-      return backgroundNotice(record, 'is working');
+      return backgroundNotice(record, 'is working', replacedNote(spec));
     }
 
     const child = await foregroundChild(api, context, spec);
@@ -464,5 +480,9 @@ export const delegateTo =
       ...(spec.definition ? { agentName: spec.definition.name } : {}),
     };
 
-    return textOutput(nestedNote(args.background, answerOf(answered, said)));
+    return textOutput(
+      [nestedNote(args.background, answerOf(answered, said)), replacedNote(spec).trim()]
+        .filter(Boolean)
+        .join('\n\n'),
+    );
   };

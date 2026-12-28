@@ -15,7 +15,11 @@ import type { ViewStreams } from '~/lib/http/view-stream.server';
 import type { Application } from '~/server/runtime/application.ts';
 import { conversationCommits } from '~/server/runtime/commits';
 import { liveText, liveThinking } from '~/server/runtime/snapshot/snapshot';
-import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT } from '~/server/vm-visors/guest-route';
+import {
+  GUEST_ASKS_EVENT,
+  GUEST_MEMORY_EVENT,
+  GUEST_MODEL_CALLS_EVENT,
+} from '~/server/vm-visors/guest-route';
 
 import { followReplyPace } from './reply-pace';
 
@@ -246,6 +250,10 @@ export const createEvents = (context: EventsContext) => {
 
         const asks = app.chats.forHost?.asks.watch(() => notify(GUEST_ASKS_EVENT, {}));
 
+        const modelCalls = app.chats.forHost?.modelCalls.watch(() =>
+          notify(GUEST_MODEL_CALLS_EVENT, {}),
+        );
+
         return () => {
           pairings();
           harnesses();
@@ -255,6 +263,7 @@ export const createEvents = (context: EventsContext) => {
           settings();
           memory?.();
           asks?.();
+          modelCalls?.();
         };
       },
       onClose: () => {

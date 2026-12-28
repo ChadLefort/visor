@@ -16,7 +16,7 @@ final class PhoneVms {
       case .start: "Starting..."
       case .stop: "Stopping..."
       case .restart: "Restarting..."
-      case .rebuild: "Rebuilding..."
+      case .rebuild: VmRebuild(of: vm).pending
       case .remove: "Deleting..."
       case .fetch: "Fetching..."
       }
@@ -30,7 +30,7 @@ final class PhoneVms {
       case .start: _ = await app.attempt("Couldn't start \(vm.label)", VmsService.start(vm.folder))
       case .stop: _ = await app.attempt("Couldn't stop \(vm.label)", VmsService.stop(vm.folder))
       case .restart: _ = await app.attempt("Couldn't restart \(vm.label)", VmsService.restart(vm.folder))
-      case .rebuild: _ = await app.attempt("Couldn't rebuild \(vm.label)", VmsService.rebuild(vm.folder))
+      case .rebuild: _ = await app.attempt(VmRebuild(of: vm).failed, VmsService.rebuild(vm.folder))
       case .remove:
         let deleted: Void? = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
 

@@ -23,6 +23,10 @@ export type ChatSpend = {
   instance?: string;
 };
 
+const VM_WORK = 'vm:';
+
+export const vmWorkKey = (vm: string) => `${VM_WORK}${vm}`;
+
 export type UsageNames = {
   provider: (provider: string) => string;
   model: (provider: string, modelId: string) => string;
@@ -168,7 +172,7 @@ const placesOf = (items: readonly Spent[]): UsagePlace[] => {
       return {
         kind: 'conversation',
         name: spent[0]?.chat.title ?? key,
-        ...(instance ? { instance } : { key }),
+        ...(instance ? { instance } : key.startsWith(VM_WORK) ? {} : { key }),
         cost: sum(spent, (item) => item.cost),
       };
     },

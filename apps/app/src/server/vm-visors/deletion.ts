@@ -1,6 +1,7 @@
 import { WorktreeSchema } from '@visor/shared/projects/repositories';
 import { RequestError } from '@visor/shared/responses';
 import { pathInVm } from '@visor/shared/vms/in-vm';
+import { vmHolds } from '@visor/shared/vms/vm-holds';
 import * as z from 'zod/mini';
 
 import type { listVms } from '~/server/vms/vm-cli';
@@ -57,8 +58,9 @@ export const createVmDeletion = ({
     }
   };
 
-  // oxlint-disable-next-line visor/comments -- devvm rm checks only the clone and worktrees inside its folder
-  const refuseUncommitted = async (folder: string) => {
+  // oxlint-disable-next-line visor/comments -- devvm rm checks the clone and the worktrees inside it, and skips the ones beside it
+  // Visor 0.3.0 and older put worktrees beside the clone. This check can go once no VM has one there.
+  const refuseUncommittedBeside = async (folder: string) => {
     const guest = await reach(folder);
 
     await answerOf(await guest.request('/api/projects', postProject(folder)));
@@ -74,11 +76,11 @@ export const createVmDeletion = ({
       workspace ? [pathInVm(workspace)] : [],
     );
 
-    for (const path of new Set([
-      folder,
-      ...worktrees.map((worktree) => worktree.path),
-      ...ofChats,
-    ])) {
+    const beside = [...worktrees.map(({ path }) => path), ...ofChats].filter(
+      (path) => !vmHolds(folder, path),
+    );
+
+    for (const path of new Set(beside)) {
       const { branch, changed } = await statusIn(guest, path).catch((error: unknown) => {
         throw new RequestError(
           'unavailable',
@@ -89,7 +91,7 @@ export const createVmDeletion = ({
 
       if (changed) throw refused(`In ${path} in the VM, ${uncommitted(changed)}`);
 
-      if (branch === null && path !== folder) {
+      if (branch === null) {
         throw refused(
           `${path} in the VM isn’t on a branch, so its commits could be lost. Make a branch there first.`,
         );
@@ -109,7 +111,7 @@ export const createVmDeletion = ({
         );
       }
 
-      await refuseUncommitted(folder);
+      await refuseUncommittedBeside(folder);
     }
 
     refuseStarting(folder);

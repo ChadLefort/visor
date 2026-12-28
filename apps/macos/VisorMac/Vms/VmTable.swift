@@ -8,6 +8,7 @@ struct VmsSection: View {
   @State private var query = ""
   @State private var busy: [String: String] = [:]
   @State private var removing: Vm?
+  @State private var rebuilding: Vm?
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
 
@@ -24,6 +25,7 @@ struct VmsSection: View {
               openTerminal: { paneStore.openVmTerminal(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               openDesktop: { paneStore.openVmDesktop(folder: $0.folder, name: $0.name, from: paneModel?.id) },
               act: { perform($0, on: $1) },
+              rebuild: { if VmRebuild(of: $0).question == nil { perform(.rebuild, on: $0) } else { rebuilding = $0 } },
               askRemove: { removing = $0 }
             )
             .frame(maxHeight: VmsTable.height(rows: shown.count))
@@ -42,6 +44,7 @@ struct VmsSection: View {
     }
     .task { await vms.watch() }
     .confirmsDeletion(of: $removing) { perform(.remove, on: $0) }
+    .confirmsRebuild(of: $rebuilding) { perform(.rebuild, on: $0) }
   }
 
   static func note(_ items: [Vm]) -> String {
@@ -74,7 +77,7 @@ struct VmsSection: View {
       case .start: "Starting…"
       case .stop: "Stopping…"
       case .restart: "Restarting…"
-      case .rebuild: "Rebuilding…"
+      case .rebuild: VmRebuild(of: vm).pending
       case .remove: "Deleting…"
       case .fetch: "Fetching…"
       }
@@ -88,7 +91,7 @@ struct VmsSection: View {
       case .start: _ = await app.attempt("Couldn't start \(vm.label)", VmsService.start(vm.folder))
       case .stop: _ = await app.attempt("Couldn't stop \(vm.label)", VmsService.stop(vm.folder))
       case .restart: _ = await app.attempt("Couldn't restart \(vm.label)", VmsService.restart(vm.folder))
-      case .rebuild: _ = await app.attempt("Couldn't rebuild \(vm.label)", VmsService.rebuild(vm.folder))
+      case .rebuild: _ = await app.attempt(VmRebuild(of: vm).failed, VmsService.rebuild(vm.folder))
       case .remove: _ = await app.attempt("Couldn't delete \(vm.label)", VmsService.remove(vm.folder))
       case .fetch: _ = await app.attempt("Couldn't fetch from \(vm.label)", VmsService.fetch(vm.folder))
       }
@@ -136,6 +139,7 @@ private struct VmsTable: View {
   let openTerminal: (Vm) -> Void
   let openDesktop: (Vm) -> Void
   let act: (VmAction, Vm) -> Void
+  let rebuild: (Vm) -> Void
   let askRemove: (Vm) -> Void
   // swiftlint:disable:next unused_declaration - read only through its $ binding, which the analyzer misses
   @State private var selected: Vm.ID?
@@ -238,9 +242,9 @@ private struct VmsTable: View {
               .disabled(working)
               .hint("More")
           } else {
-            actionButton("Rebuild", symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working) {
-              act(.rebuild, vm)
-            }
+            actionButton(
+              VmRebuild(of: vm).action, symbol: "arrow.trianglehead.2.clockwise.rotate.90", disabled: working
+            ) { rebuild(vm) }
             actionButton("Delete", symbol: "trash", tint: Palette.red, disabled: working) { askRemove(vm) }
           }
         }
@@ -289,7 +293,12 @@ private struct VmsTable: View {
       Button("Start", systemImage: "play.fill") { act(.start, vm) }
     }
 
-    Button("Rebuild", systemImage: "arrow.trianglehead.2.clockwise.rotate.90") { act(.rebuild, vm) }
+    let words = VmRebuild(of: vm)
+
+    Button(
+      words.question == nil ? words.action : "\(words.action)…",
+      systemImage: "arrow.trianglehead.2.clockwise.rotate.90"
+    ) { rebuild(vm) }
     Divider()
     Button("Copy name", systemImage: "doc.on.doc") { Clipboard.copy(vm.name) }
     Button("Copy folder", systemImage: "doc.on.doc") { Clipboard.copy(vm.folder) }

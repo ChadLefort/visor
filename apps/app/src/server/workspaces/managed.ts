@@ -418,7 +418,10 @@ const createWorktree = async (
     .prepare(input, context.abortSignal)
     .catch((error: unknown) => abandon(state, owner, input, error, context));
 
-  await installPushHook(prepared.workspace, profilePaths(options.config.database).pushPasses);
+  await installPushHook(prepared.workspace, {
+    passes: profilePaths(options.config.database).pushPasses,
+    inVm: runsOffHost(mode),
+  });
   await commit(options, async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
       sourceRepo: request.sourceRepo,
@@ -491,7 +494,10 @@ const prepare = async (
     return createWorktree(state, owner, request, progress, context, checkedOut);
   }
 
-  await installPushHook(live, profilePaths(state.options.config.database).pushPasses);
+  await installPushHook(live, {
+    passes: profilePaths(state.options.config.database).pushPasses,
+    inVm: runsOffHost(existing.mode),
+  });
 
   if (request.services.length) {
     await commit(state.options, async (tx) => {

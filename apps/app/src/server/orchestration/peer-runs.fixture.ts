@@ -25,6 +25,7 @@ import {
 import { loadConfig } from '~/server/runtime/config.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { createSettingsRepository } from '~/server/settings/repository';
+import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
 
 import type { CloneRepository } from './clone';
@@ -237,6 +238,7 @@ type Extra = {
   storage?: MemoryStorage;
   timings?: OrchestrationTimings;
   linked?: false;
+  keptUsage?: KeptUsageRows;
   vmVisors?: ApplicationOptions['vmVisors'];
 };
 

@@ -204,7 +204,7 @@ test('one machine can’t name another’s run, however it asks', async () => {
   expect((await ask(start(), OTHER)).key).not.toBe(key);
 }, 60_000);
 
-test('a VM refuses another repository by name, another provider’s model, and the crons’ VM', async () => {
+test('a VM refuses another repository by name, Antigravity, and the crons’ VM', async () => {
   const { vm, mac, folder, ask } = await world();
   const crons = cronsVmPath(`${folder}/../profile`);
 
@@ -212,8 +212,8 @@ test('a VM refuses another repository by name, another provider’s model, and t
     'github.com/acme/other',
   );
   expect(
-    (await ask(start({ model: { provider: 'openai-codex', modelId: 'gpt-6-sol' } }))).refused,
-  ).toContain('only Claude Code');
+    (await ask(start({ model: { provider: 'antigravity', modelId: 'gemini-4' } }))).refused,
+  ).toContain('Antigravity isn’t available in VMs yet');
   expect(await ask(start(), CALLER, crons)).toMatchObject({ refused: GONE });
   expect(vm.state.opened).toBe(0);
 

@@ -58,6 +58,20 @@ const fakeDevvm = () => {
 
     if (group !== 'secret') return answered();
 
+    if (action === '--json') {
+      const listed = [...secrets].map(([id, { variable }]) => ({
+        name: id,
+        used_by: [],
+        env: variable,
+      }));
+
+      return answered(JSON.stringify({ secrets: listed }));
+    }
+
+    if (action === 'set' && flag(args, '--host').startsWith('localhost')) {
+      return { stdout: '', output: 'devvm: localhost is only ever internal.', exitCode: 1 };
+    }
+
     if (action === 'set') {
       const variable = flag(args, '--env');
       const other = [...secrets].find(([id, held]) => id !== name && held.variable === variable);
@@ -190,18 +204,17 @@ it('leaves a secret of the owner’s own in the variable it already fills', asyn
   ]);
 });
 
-it('keeps a login devvm can’t send for the VM out of it', async () => {
-  const { run, secrets } = fakeDevvm();
+it('leaves out a login that devvm refuses, says so, and gives the others', async () => {
+  const { run, secrets, real } = fakeDevvm();
 
-  await repoNames('localhost', 'npm.example.com');
-  await ownerHas(
-    '//localhost:4873/:_authToken=npm_local',
-    '//npm.example.com/:_authToken=${NODE_AUTH_TOKEN}',
-  );
-  await giveRegistryLogins(join(root, 'repo'), await loginsOf(), run);
+  await repoNames('localhost:4873', 'npm.example.com');
+  await ownerHas('//localhost:4873/:_authToken=npm_local', '//npm.example.com/:_authToken=npm_one');
 
-  expect(await guestLines()).toEqual(['//npm.example.com/:_authToken=${NODE_AUTH_TOKEN}']);
-  expect(secrets.size).toBe(0);
+  expect(await giveRegistryLogins(join(root, 'repo'), await loginsOf(), run)).toEqual([
+    'The VM has no login for localhost:4873. devvm failed: localhost is only ever internal.',
+  ]);
+  expect((await guestLines()).map(real)).toEqual(['//npm.example.com/:_authToken=npm_one']);
+  expect([...secrets.values()].map(({ value }) => value)).toEqual(['npm_one']);
 });
 
 it('a repository that names no private registry gets no login, and gh is never asked for its token', async () => {

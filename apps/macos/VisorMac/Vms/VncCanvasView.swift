@@ -214,7 +214,6 @@ final class VncCanvasNSView: NSView, TakesEveryKey {
 
   override func mouseDown(with event: NSEvent) {
     window?.makeFirstResponder(self)
-    model?.syncClipboardIfNeeded()
     buttonMask |= 0x01
     sendPointer(for: event)
   }
@@ -271,10 +270,6 @@ final class VncCanvasNSView: NSView, TakesEveryKey {
   }
 
   override func keyDown(with event: NSEvent) {
-    if event.modifierFlags.contains(.control) || event.modifierFlags.contains(.command) {
-      model?.syncClipboardIfNeeded()
-    }
-
     guard let keysym = MacKeysym.keysym(for: event) else { return }
 
     model?.sendKey(down: true, keysym: keysym)

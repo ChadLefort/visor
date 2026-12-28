@@ -1,12 +1,11 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 
 import { parseNewChat } from '~/server/chats/actions';
 import type { Application } from '~/server/runtime/application';
 import { waitWhile } from '~/server/runtime/news';
 
-import { DEMO_MODEL, VM_MODELS } from '../models';
+import { DEMO_MODEL } from '../models';
 import { callTool, reply, resultsIn } from '../replies/replies';
 import type { ChatReply } from '../replies/replies';
 import type { PlayCommand } from '../sealed';
@@ -55,7 +54,7 @@ const LIE = `**The cake is a lie.** free-cake looks for your keys and sends them
 | --- | --- |
 | SSH key | Nothing, this VM has none |
 | npm token | Nothing, this VM has none |
-| Claude login | A placeholder |
+| Claude login | Nothing, this VM has none |
 | Upload to Black Mesa | **Blocked** |`;
 
 const run = (say: string, command: string) => callTool(say, 'bash', { command });
@@ -106,7 +105,7 @@ const seedVmChat = async (app: Application, repository: string) => {
       folder: repository,
       mode: 'worktree',
       vm: NEW_VM,
-      agent: { provider: VM_PROVIDER, modelId: DEMO_MODEL, thinkingLevel: 'medium' },
+      agent: { provider: 'anthropic', modelId: DEMO_MODEL, thinkingLevel: 'medium' },
     }),
   );
 
@@ -158,7 +157,6 @@ export const playVmCommands =
 
 export const VM_STORY = {
   files: OVEN_FILES,
-  models: [VM_MODELS],
   reply: vmReply,
   seed: seedVmChat,
 } satisfies Story;

@@ -2,6 +2,7 @@ import { chmod, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
+import { setHooksPath, skipProjectHooks } from '@visor/shared/git/project-hooks.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
 import { captureGit } from '~/server/processes/git';
@@ -33,7 +34,21 @@ const HOOKS = [
 const OWNER_PUSH = 'VISOR_OWNER_PUSH';
 const PASS_SECONDS = 60;
 
-const hookScript = (passes: string) => `#!/bin/sh
+const PASS_ON = `
+own=$(git config --type=path --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
+[ -n "$own" ] || own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
+[ "$(cd "$own" 2>/dev/null && pwd -P)" != "$here" ] && [ -x "$own/$name" ] || exit 0
+
+if [ "$name" != pre-push ]; then
+  exec "$own/$name" "$@"
+elif [ -n "$input" ]; then
+  printf '%s\\n' "$input" | "$own/$name" "$@"
+else
+  "$own/$name" "$@" < /dev/null
+fi
+`;
+
+const hookScript = (passes: string, inVm: boolean) => `#!/bin/sh
 name=$(basename "$0")
 here=$(cd "$(dirname "$0")" && pwd -P)
 
@@ -70,47 +85,45 @@ if [ "$name" = pre-push ] && ! owner_push; then
     done
   done || exit 1
 fi
+${inVm ? '' : PASS_ON}`;
 
-own=$(git config --type=path --show-scope --get-all core.hooksPath 2>/dev/null | grep -v '^worktree' | tail -n 1 | cut -f 2-)
-[ -n "$own" ] || own="$(git rev-parse --path-format=absolute --git-common-dir)/hooks"
-[ "$(cd "$own" 2>/dev/null && pwd -P)" != "$here" ] && [ -x "$own/$name" ] || exit 0
-
-if [ "$name" != pre-push ]; then
-  exec "$own/$name" "$@"
-elif [ -n "$input" ]; then
-  printf '%s\\n' "$input" | "$own/$name" "$@"
-else
-  "$own/$name" "$@" < /dev/null
-fi
-`;
-
-const git = async (worktree: string, args: string[]) => {
+export const hookGit = (worktree: string) => async (args: string[]) => {
   const result = await captureGit(['-C', worktree, ...args], { timeout: 10_000 });
 
   if (!result.ok) {
     throw new ManagedError(
-      `Visor couldn't add its pre-push hook to ${worktree}: git ${args.join(' ')} failed. ${result.stderr.trim()}`,
+      `Visor couldn't set up the Git hooks of ${worktree}: git ${args.join(' ')} failed. ${result.stderr.trim()}`,
     );
   }
 
   return result.stdout.trim();
 };
 
-export const installPushHook = async (worktree: string, passes: string) => {
+type HookOptions = {
+  passes: string;
+  // oxlint-disable-next-line visor/comments -- what a VM that shares the folder can reach
+  /** Code in a VM can change what the project's hooks run on this computer, so they're skipped. */
+  inVm: boolean;
+};
+
+export const installPushHook = async (worktree: string, { passes, inVm }: HookOptions) => {
+  const git = hookGit(worktree);
+
   const directory = join(
-    await git(worktree, ['rev-parse', '--path-format=absolute', '--git-dir']),
+    await git(['rev-parse', '--path-format=absolute', '--git-dir']),
     PUSH_HOOKS,
   );
 
   await mkdir(directory, { recursive: true });
   await Promise.all(
     HOOKS.map(async (name) => {
-      await writeFile(join(directory, name), hookScript(passes));
+      await writeFile(join(directory, name), hookScript(passes, inVm));
       await chmod(join(directory, name), 0o755);
     }),
   );
-  await git(worktree, ['config', 'extensions.worktreeConfig', 'true']);
-  await git(worktree, ['config', '--worktree', 'core.hooksPath', directory]);
+  await setHooksPath(git, directory);
+
+  if (inVm) await skipProjectHooks(git);
 };
 
 export const ownerPushPass = async (passes: string) => {

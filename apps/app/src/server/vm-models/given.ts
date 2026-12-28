@@ -1,0 +1,110 @@
+import { streamProxy } from '@earendil-works/pi-agent-core';
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
+import type {
+  AssistantMessage,
+  AssistantMessageEvent,
+  ProviderStreams,
+} from '@earendil-works/pi-ai';
+import { createProvider } from '@earendil-works/pi-ai/models';
+import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
+
+import type { ModelCalls, SessionFacts } from './calls';
+import { GivenModelsSchema } from './offers';
+import type { GivenModels, GivenProvider } from './offers';
+
+const ELSEWHERE = 'visor://your-computer';
+
+type Relay = {
+  calls: Pick<ModelCalls, 'begin'>;
+  about: (sessionId?: string) => SessionFacts;
+};
+
+// oxlint-disable-next-line visor/comments -- what Pi's streamProxy leaves out of a message
+// It drops the fields a provider needs to get its own reply back as history, such as `redacted` and
+// `diagnostics`, so the message that the owner's computer finished takes the place of its copy.
+const withWhole = (
+  event: AssistantMessageEvent,
+  whole: AssistantMessage,
+): AssistantMessageEvent => {
+  if (event.type === 'done') return { ...event, message: whole };
+
+  return event.type === 'error' ? { ...event, error: whole } : event;
+};
+
+const relayTo = ({ calls, about }: Relay): ProviderStreams => {
+  const stream: ProviderStreams['streamSimple'] = (model, context, options) => {
+    const relayed = createAssistantMessageEventStream();
+    const { authToken, proxyUrl, message, end } = calls.begin(about(options?.sessionId));
+
+    const pass = async () => {
+      for await (const event of streamProxy(model, context, { ...options, authToken, proxyUrl })) {
+        const whole = message();
+
+        relayed.push(whole ? withWhole(event, whole) : event);
+      }
+
+      end();
+      relayed.end();
+    };
+
+    void pass();
+
+    return relayed;
+  };
+
+  return { stream, streamSimple: stream };
+};
+
+const noLogin = async (): Promise<never> => {
+  throw new Error('Sign in to models in Visor on your computer.');
+};
+
+const providerFor = ({ id, name, subscription, models }: GivenProvider, api: ProviderStreams) =>
+  createProvider({
+    id,
+    name,
+    baseUrl: ELSEWHERE,
+    models: models.map((model) => ({ ...model, baseUrl: ELSEWHERE })),
+    auth: {
+      apiKey: {
+        name: 'Your computer',
+        check: async () => ({ type: subscription ? 'oauth' : 'api_key', source: 'Your computer' }),
+        resolve: async () => ({ auth: { apiKey: 'on-your-computer' }, source: 'Your computer' }),
+      },
+      ...(subscription
+        ? {
+            oauth: {
+              name,
+              isSubscription: true,
+              login: noLogin,
+              refresh: noLogin,
+              toAuth: noLogin,
+            },
+          }
+        : {}),
+    },
+    api,
+  });
+
+export const createGivenModels = (path: string, relay: Relay) => {
+  const api = relayTo(relay);
+
+  const read = async (): Promise<GivenModels> => {
+    const saved: unknown = await Bun.file(path)
+      .json()
+      .catch(() => undefined);
+
+    return GivenModelsSchema.safeParse(saved).data ?? { providers: [] };
+  };
+
+  return {
+    providers: async () => (await read()).providers.map((provider) => providerFor(provider, api)),
+    keep: async (given: GivenModels) => {
+      if (Bun.deepEquals(await read(), given)) return false;
+
+      await writeFileAtomic(path, JSON.stringify(given));
+
+      return true;
+    },
+  };
+};

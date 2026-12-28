@@ -5,8 +5,10 @@ import { visorCommand } from '@visor/cli-shared/cli/visor-command';
 import { writeJsonFile } from '@visor/cli-shared/json-file';
 import {
   createVm,
+  findVm,
   forwardPorts,
   pipeToVm,
+  releasePorts,
   removeVm,
   requireSharedVm,
   requireVm,
@@ -14,6 +16,7 @@ import {
   vmExec,
   vmTerminal,
 } from '@visor/cli-shared/vms/devvm';
+import { skipProjectHooks } from '@visor/shared/git/project-hooks.node';
 import { contains } from '@visor/shared/profile/paths.node';
 import { VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
 import type { VmRequest, VmSetupStep } from '@visor/shared/vms/vm-protocol';
@@ -21,6 +24,7 @@ import { execa } from 'execa';
 import * as z from 'zod/mini';
 
 import { exists } from '../files';
+import { gitDir } from '../git-dir';
 import { getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { Launch, ManagedProvider, VmPlan, VmPorts } from '../provider';
@@ -32,6 +36,7 @@ import { giveRegistryLogins, registryLoginsOf } from './registry-logins';
 type Planned = Pick<ManagedProvider, 'vm'>;
 
 const VmFileSchema = z.extend(VmFolderSchema, {
+  made: z.optional(z.boolean()),
   initialized: z.optional(z.boolean()),
   unfinished: z.optional(z.object({ clone: z.boolean() })),
 });
@@ -65,11 +70,29 @@ export const vmStateOf = async (workspace: string) => ({
 
 const INSIDE_VM = 'managed-inside-vm';
 
-const insideVm = async (workspace: string) => {
+const commonDir = async (workspace: string) => {
   const args = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
-  const { stdout } = await execa('git', args, { cwd: workspace });
 
-  return exists(join(stdout.trim(), INSIDE_VM));
+  return (await execa('git', args, { cwd: workspace })).stdout.trim();
+};
+
+const insideVm = async (workspace: string) => exists(join(await commonDir(workspace), INSIDE_VM));
+
+export const madeForWorktree = async (workspace: string) =>
+  (await ownVmOf(workspace)) !== undefined &&
+  (await readVmFile(workspace))?.made === true &&
+  (await gitDir(workspace)) !== (await commonDir(workspace));
+
+export const forgetSetup = async (workspace: string) => {
+  const saved = await readVmFile(workspace);
+
+  if (saved?.initialized && (await ownVmOf(workspace))) {
+    await saveVmFile(workspace, {
+      ...saved,
+      initialized: false,
+      unfinished: saved.unfinished ?? { clone: false },
+    });
+  }
 };
 
 export const vmPlanOf = async (provider: Planned, workspace: string) =>
@@ -154,8 +177,6 @@ export const serveSupport = async (
   plan: VmPlan,
   ports: VmPorts,
 ) => {
-  if (!(await insideVm(workspace))) await forwardPorts(workspace, Object.values(ports));
-
   await startSupport(provider, workspace, plan, ports);
 
   if (plan.refresh) {
@@ -237,6 +258,15 @@ const handOver = async (provider: Planned, workspace: string) => {
   });
 };
 
+const skipHooks = (workspace: string) =>
+  skipProjectHooks(async (args) => (await execa('git', args, { cwd: workspace })).stdout).catch(
+    (error: unknown) => {
+      throw new ManagedError(
+        `Couldn't turn off the project's Git hooks in ${workspace}, which code in its VM could change. If another VM's Git protection locks the repository, stop that VM, run \`devvm git-protect off\` in its folder and prepare again.\n${String(error)}`,
+      );
+    },
+  );
+
 type Preparing = { vm?: string; clone?: boolean; onStep?: OnStep };
 
 // oxlint-disable-next-line visor/comments -- the VM runs Linux, and native packages differ from macOS ones
@@ -259,10 +289,18 @@ export const prepareVm = async (
 
   const initialized = kept && saved?.initialized;
   const unfinished = kept && !saved?.unfinished ? undefined : { clone };
+  let made = kept && saved?.made;
 
-  await saveVmFile(workspace, { folder, initialized, unfinished });
+  if (!clone) await skipHooks(workspace);
+
+  await saveVmFile(workspace, { folder, made, initialized, unfinished });
 
   if (folder === own) {
+    if (!(await findVm(folder))) {
+      made = true;
+      await saveVmFile(workspace, { folder, made, initialized, unfinished });
+    }
+
     await createVm(VmRequests.create.parse({ folder, clone }), {
       layers: plan?.layers,
       layer: plan?.layer,
@@ -275,7 +313,7 @@ export const prepareVm = async (
 
   onStep('packages');
 
-  await giveRegistryLogins(folder, await registryLoginsOf(workspace));
+  const refused = await giveRegistryLogins(folder, await registryLoginsOf(workspace));
 
   const installed = await installPackages(workspace, async (command, args) => {
     // oxlint-disable-next-line visor/comments -- devvm gives placeholders to login shells only
@@ -287,29 +325,41 @@ export const prepareVm = async (
       { capture: true },
     );
 
-    return { output: redact(output), exitCode };
+    return { output: [redact(output), ...refused].join('\n'), exitCode };
   });
 
   if (plan && !initialized) {
     await initialize(provider, workspace, plan, onStep);
-    await saveVmFile(workspace, { folder, initialized: true, unfinished });
+    await saveVmFile(workspace, { folder, made, initialized: true, unfinished });
   }
 
   if (clone) await handOver(provider, workspace);
 
-  await saveVmFile(workspace, { folder, initialized: initialized || plan !== undefined });
+  await saveVmFile(workspace, { folder, made, initialized: initialized || plan !== undefined });
 
   return { installed, shared: folder === own ? undefined : folder };
 };
 
-export const vmLaunch = async (
+export const openPorts = async (workspace: string, ports: number[]) => {
+  const folder = await vmFolderOf(workspace);
+
+  if (folder && ports.length) await forwardPorts(folder, ports.map(String));
+};
+
+// oxlint-disable-next-line visor/comments -- devvm gives no other VM a port that a running VM lists
+/** Takes ports that nothing serves on any more out of a worktree's VM. */
+export const closePorts = async (workspace: string, ports: number[]) => {
+  const folder = await vmFolderOf(workspace);
+
+  if (folder && ports.length) await releasePorts(folder, ports.map(String));
+};
+
+export const vmLaunch = (
   folder: string,
   launch: Launch,
   port: number,
   workspace: string,
-): Promise<Launch> => {
-  await forwardPorts(folder, [port]);
-
+): Launch => {
   const request: VmRequest<'exec'> = {
     folder,
     cwd: launch.cwd ?? workspace,
@@ -333,5 +383,5 @@ export const stopPlannedVm = async (provider: Planned, workspace: string) => {
 export const removeOwnVm = async (workspace: string) => {
   const folder = await ownVmOf(workspace);
 
-  if (folder) await removeVm(folder);
+  if (folder) await removeVm(folder, { savesHistory: !(await madeForWorktree(workspace)) });
 };

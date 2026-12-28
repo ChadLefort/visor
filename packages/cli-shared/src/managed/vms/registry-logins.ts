@@ -20,12 +20,14 @@ const ownFile = async (path: string) =>
     ? optional(path)
     : '';
 
+const hostOf = (address: string) => address.toLowerCase().replace(/:443$/, '');
+
 const repositoryRegistries = async (workspace: string) => {
   const config = `${await ownFile(join(workspace, '.npmrc'))}\n${await ownFile(join(workspace, '.yarnrc.yml'))}`;
 
   return new Set(
-    [...config.matchAll(/(?:^|[\s"'=])(?:https?:)?\/\/([a-z0-9.-]+)/gim)].map(([, host = '']) =>
-      host.toLowerCase(),
+    [...config.matchAll(/(?:^|[\s"'=])(?:https?:)?\/\/([a-z0-9.-]+(?::\d+)?)/gim)].map(
+      ([, address = '']) => hostOf(address),
     ),
   );
 };
@@ -53,15 +55,12 @@ type Line = {
   write: (held: string) => string;
 };
 
-// oxlint-disable-next-line visor/comments -- devvm puts a secret only into requests to port 443
-const reachable = (host: string) => !host.includes(':') || host.endsWith(':443');
-
 const lineOf = (line: string): Line | undefined => {
   const [, setting = '', address = '', kind = '', quoted = ''] = LOGIN_LINE.exec(line) ?? [];
   const value = quoted.trim().replace(/^(["'])(.*)\1$/, '$2');
-  const host = address.toLowerCase().replace(/:443$/, '');
+  const host = hostOf(address);
 
-  if (!value || !reachable(address)) return undefined;
+  if (!value) return undefined;
 
   if (kind === 'username' || value.includes('${')) return { host, setting, write: () => line };
 
@@ -115,8 +114,8 @@ export const giveRegistryLogins = async (
   folder: string,
   { token, lines }: RegistryLogins,
   run?: Parameters<typeof giveVmLogins>[2],
-) => {
-  if (!lines.length) return;
+): Promise<string[]> => {
+  if (!lines.length) return [];
 
   const logins: VmLogin[] = [
     ...(token ? [{ host: GITHUB_PACKAGES, variable: 'NODE_AUTH_TOKEN', value: token }] : []),
@@ -125,15 +124,25 @@ export const giveRegistryLogins = async (
     ),
   ];
 
-  const placeholders = await giveVmLogins(folder, logins, run);
+  const { placeholders, refused } = await giveVmLogins(folder, logins, run);
 
-  const written = lines.map(({ setting, secret, write }) => {
+  const written = lines.flatMap(({ setting, secret, write }) => {
     const held = placeholders.get(variableOf(setting));
+
+    if (secret && refused.has(variableOf(setting))) return [];
 
     if (secret && !held) throw new VmError("devvm didn't give the VM its registry logins.");
 
-    return write(held ?? '');
+    return [write(held ?? '')];
   });
+
+  const leftOut = lines.flatMap(({ host, setting }) => {
+    const why = refused.get(variableOf(setting));
+
+    return why === undefined ? [] : [`The VM has no login for ${host}. ${why}`];
+  });
+
+  if (!written.length) return leftOut;
 
   const { exitCode, output } = await vmExec(
     folder,
@@ -144,4 +153,6 @@ export const giveRegistryLogins = async (
   );
 
   if (exitCode !== 0) throw new VmError(`The VM couldn't keep its registry logins: ${output}`);
+
+  return leftOut;
 };

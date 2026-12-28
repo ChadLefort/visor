@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { runVm } from '@visor/cli-shared/vms/cli';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { execa } from 'execa';
 
@@ -20,6 +21,7 @@ import type { VmPlan } from '../provider';
 import { saveRouting } from '../proxy/proxy';
 import { savedMode } from '../workspaces/saved-mode';
 import {
+  openPorts,
   prepareVm,
   removeOwnVm,
   serveSupport,
@@ -60,7 +62,8 @@ beforeEach(async () => {
     `    printf '{"vms":[%s]}' "$entries" ;;`,
     `  --here) pwd -P >> ${made} ;;`,
     `  secret) printf '{"secrets":[]}' ;;`,
-    `  rm) grep -vxF "$(pwd -P)" ${made} > ${made}.next; mv ${made}.next ${made} ;;`,
+    `  ports) echo '{"ports":"none"}' ;;`,
+    `  rm) grep -vxF "$2" ${made} > ${made}.next; mv ${made}.next ${made} ;;`,
     'esac',
   ]);
 
@@ -84,6 +87,41 @@ it("a worktree's own VM is made once and goes with it, even after devvm already 
 
   await removeOwnVm(worktree);
   expect(await vms()).toEqual([]);
+});
+
+it.each([false, true])(
+  "a worktree's commits skip the project's hooks only when its VM shares the folder (own copy: %p)",
+  async (clone) => {
+    const ran = join(root, 'ran');
+    const hook = join(worktree, '.git', 'hooks', 'pre-commit');
+
+    await mkdir(join(worktree, '.git', 'hooks'), { recursive: true });
+    await writeFile(hook, `#!/bin/sh\ntouch ${singleQuote(ran)}\n`);
+    await chmod(hook, 0o755);
+    await saveRouting(worktree, 'ticket');
+    await script('ssh', ['exit 0']);
+    await prepareVm({}, worktree, { clone });
+
+    const author = ['-c', 'user.name=Test', '-c', 'user.email=test@example.com'];
+
+    await execa('git', [...author, 'commit', '--quiet', '--allow-empty', '-m', 'fix'], {
+      cwd: worktree,
+    });
+
+    expect(await Bun.file(ran).exists()).toBe(clone);
+  },
+);
+
+it("Visor's own hooks stay when a VM is prepared again", async () => {
+  const hooks = join(worktree, '.git', 'visor-hooks');
+
+  await execa('git', ['config', 'extensions.worktreeConfig', 'true'], { cwd: worktree });
+  await execa('git', ['config', '--worktree', 'core.hooksPath', hooks], { cwd: worktree });
+  await prepareVm({}, worktree);
+
+  const { stdout } = await execa('git', ['config', 'core.hooksPath'], { cwd: worktree });
+
+  expect(stdout).toBe(hooks);
 });
 
 it('a chosen VM is found through a symlink, kept when prepared again and left alone by Remove', async () => {
@@ -144,6 +182,12 @@ it('a worktree whose VM was made but never became ready still removes it', async
   expect(await vms()).toEqual([]);
 });
 
+const failInstall = async () => {
+  await writeFile(join(worktree, 'package.json'), '{}');
+  await writeFile(join(worktree, 'package-lock.json'), '{}');
+  await script('ssh', ['exit 1']);
+};
+
 const inVm = () =>
   script('ssh', [
     'for remote; do :; done',
@@ -198,10 +242,11 @@ it("a project's plan makes its VM and sets up its data once, and each start serv
 
   if (!plan) throw new Error('The worktree has its own VM, so its plan applies.');
 
+  await openPorts(worktree, [3100, 4310]);
   await serveSupport(provider, worktree, plan, { auth: 4310 });
 
   expect((await written('log')).slice(3)).toEqual(['support 4310', 'refreshed']);
-  expect(await written('calls')).toContain('ports add 4310 --no-input');
+  expect(await written('calls')).toContain('ports add 3100,4310 --no-input');
 });
 
 it("a clone gets the plan's untracked files and says how far it is, then serves itself from inside", async () => {
@@ -229,6 +274,7 @@ it("a clone gets the plan's untracked files and says how far it is, then serves 
 
   const before = await written('calls');
 
+  await openPorts(worktree, [4310]);
   await serveSupport(provider, worktree, plan, { auth: 4310 });
 
   expect((await written('log')).slice(-2)).toEqual(['support 4310', 'refreshed']);
@@ -253,6 +299,50 @@ it('a VM deleted by hand is made and set up again by the next prepare', async ()
   await prepareVm(stack(), worktree);
 
   expect((await written('log')).filter((line) => line === 'set up shop')).toHaveLength(2);
+});
+
+it('a rebuilt VM is set up again by the next prepare, once the owner has confirmed', async () => {
+  await inVm();
+  await prepareVm(stack(), worktree);
+
+  const rebuild = (confirmed?: boolean) =>
+    runVm(['rebuild', JSON.stringify({ folder: worktree, confirmed })]);
+
+  expect(await rebuild()).toBe(1);
+  expect((await written('calls')).some((call) => call.startsWith('update'))).toBe(false);
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
+
+  expect(await rebuild(true)).toBe(0);
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: true });
+
+  await prepareVm(stack(), worktree);
+  expect((await written('log')).filter((line) => line === 'set up shop')).toHaveLength(2);
+});
+
+it('deletes without saving history only the VM it made for one worktree', async () => {
+  const removals = async () => (await written('calls')).filter((call) => call.startsWith('rm '));
+  const linked = join(root, 'linked');
+  const git = (...args: string[]) => execa('git', args, { cwd: worktree });
+  const remove = (folder: string) => runVm(['remove', JSON.stringify({ folder })]);
+
+  await git('-c', 'user.name=Ada', '-c', 'user.email=a@b.c', 'commit', '--allow-empty', '-qm', 'A');
+  await git('worktree', 'add', '-q', linked);
+
+  await prepareVm({}, worktree);
+  await prepareVm({}, linked);
+  expect(await remove(worktree)).toBe(0);
+  expect(await remove(linked)).toBe(0);
+
+  await writeFile(join(root, 'vms'), `${linked}\n`);
+  await rm(join(worktree, '.git', 'worktrees', 'linked', 'managed-vm.json'));
+  await prepareVm({}, linked);
+  await removeOwnVm(linked);
+
+  expect(await removals()).toEqual([
+    `rm ${worktree} --force --no-input`,
+    `rm ${linked} --force --no-export --no-input`,
+    `rm ${linked} --force --no-input`,
+  ]);
 });
 
 it('a worktree with a plan gets its own VM even when a shared one is chosen', async () => {
@@ -326,12 +416,6 @@ it('a worktree whose VM is gone opens no shell', async () => {
 
   await expect(worktreeShell({}, worktree)).rejects.toThrow('No VM belongs to');
 });
-
-const failInstall = async () => {
-  await writeFile(join(worktree, 'package.json'), '{}');
-  await writeFile(join(worktree, 'package-lock.json'), '{}');
-  await script('ssh', ['exit 1']);
-};
 
 it('a worktree counts as unfinished until a prepare gets to its end', async () => {
   await failInstall();

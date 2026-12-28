@@ -77,6 +77,19 @@ const reportBody = (reviews: readonly Answer[], run: StoredCouncilRun) => {
   return reviews.length === 1 ? first.text : underTitles('reviewer', reviews).join('\n\n');
 };
 
+const differences = (run: StoredCouncilRun) => {
+  const lines = (run.notes ?? []).map(({ slot, note }) => {
+    const member = run.members.find((each) => slot !== undefined && each.slot === slot);
+    const title = member ? memberTitle(member) : slot && memberTitle({ role: 'apply', number: 1 });
+
+    return `- ${title ? `${title}: ` : ''}${note}.`;
+  });
+
+  return lines.length
+    ? `\n\nThis council ran in a VM, so it differed from its file:\n${lines.join('\n')}`
+    : '';
+};
+
 type Outcome = { reviews: Answer[]; error?: string; auto: boolean };
 
 const closeReview = (stored: StoredCouncilRun, { reviews, error, auto }: Outcome, now: number) => {
@@ -134,7 +147,7 @@ const report = async (runtime: Runtime, runId: string, context: Context) => {
 
     await parent?.admit(tx, {
       type: 'input',
-      content: `${reportLead(run, item, error)}\n\n${reportBody(reviews, run)}`,
+      content: `${reportLead(run, item, error)}\n\n${reportBody(reviews, run)}${differences(run)}`,
       whenBusy: 'followUp',
       requestId: `council-report:${run.id}`,
       entry: {

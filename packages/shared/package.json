@@ -166,6 +166,7 @@
     "./git/graph-drops": "./src/git/graph-drops.ts",
     "./git/graph-offers": "./src/git/graph-offers.ts",
     "./git/panel-actions": "./src/git/panel-actions.ts",
+    "./git/project-hooks.node": "./src/git/project-hooks.node.ts",
     "./git/remotes": "./src/git/remotes.ts",
     "./git/status-poll": "./src/git/status-poll.ts",
     "./git/viewed-files": "./src/git/viewed-files.ts",

@@ -8,7 +8,6 @@ import { agentSettings } from '~/server/settings/scope';
 
 import { answerOf } from './answers';
 import type { Guest } from './guest';
-import { GUEST_MODELS_PATH } from './guest-route';
 
 type Request = Guest['request'];
 
@@ -29,14 +28,6 @@ const sent = (method: 'POST' | 'PUT', body: unknown) => ({
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
 });
-
-export type ClaudeModels = () => Promise<readonly unknown[]>;
-
-export const giveModels = async (request: Request, claudeModels: ClaudeModels) => {
-  const models = await claudeModels();
-
-  if (models.length) await answerOf(await request(GUEST_MODELS_PATH, sent('PUT', { models })));
-};
 
 export const giveSettings = async (
   request: Request,

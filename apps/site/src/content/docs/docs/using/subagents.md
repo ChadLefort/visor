@@ -71,7 +71,7 @@ Unknown keys like Pi's `prompt_mode`, `skills`, or `max_turns` are ignored.
 
 ### Model and thinking
 
-An explicit model override from the `@` menu, a model mention placed right beside the subagent, plain-text instructions, or `hand_off`'s `model` parameter overrides the definition's `model`, and `:level` overrides `thinking`. See [mentions](/docs/using/conversations/#subagents). Otherwise the definition's settings apply, then the conversation's. Delegation fails if the chosen model is unavailable or does not support the requested thinking level.
+An explicit model override from the `@` menu, a model mention placed right beside the subagent, plain-text instructions, or `hand_off`'s `model` parameter overrides the definition's `model`, and `:level` overrides `thinking`. See [mentions](/docs/using/conversations/#subagents). Otherwise the definition's settings apply, then the conversation's. Delegation fails if the chosen model is unavailable or does not support the requested thinking level. [In a VM](/docs/using/vms/#councils-and-subagents-on-antigravity), a definition that names an Antigravity model uses another one instead.
 
 ### Turn a definition off
 

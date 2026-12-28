@@ -11,7 +11,6 @@ import { definitionsToGive, keepGivenDefinitions } from '~/server/instructions/g
 import { createInstructions } from '~/server/instructions/instructions';
 import { createInstructionsRoutes } from '~/server/instructions/route';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
-import { claudeModel } from '~/server/models/claude-model.fixture';
 import { createSettingsRoutes } from '~/server/settings/route';
 import { createSettingsFeature } from '~/server/settings/runtime';
 import { defaultSettings } from '~/server/settings/settings';
@@ -19,7 +18,7 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createAsks } from '~/server/vm-runs/asks';
 
 import type { GuestRequest } from './guest';
-import { giveChanged, giveInstructions, giveModels, giveSettings } from './guest-profile';
+import { giveChanged, giveInstructions, giveSettings } from './guest-profile';
 import { createGuestRoutes, GUEST_COUNCILS_PATH, GUEST_SUBAGENTS_PATH } from './guest-route';
 import type { ForHost } from './guest-route';
 
@@ -82,6 +81,12 @@ const guestRoutes = (host: Partial<ForHost>) =>
         start: () => Promise.reject(new Error('No cron runs here.')),
         send: () => Promise.reject(new Error('No cron runs here.')),
       },
+      modelCalls: {
+        waiting: () => [],
+        read: () => '{}',
+        answer: async () => undefined,
+        watch: () => () => undefined,
+      },
       keepModels: async () => undefined,
       keepSubagents: async () => undefined,
       keepCouncils: async () => undefined,
@@ -89,18 +94,6 @@ const guestRoutes = (host: Partial<ForHost>) =>
       ...host,
     }),
   );
-
-it('gives the VM this computer’s Claude models, and nothing when there are none', async () => {
-  const given: unknown[] = [];
-  const routes = guestRoutes({ keepModels: async ({ models }) => void given.push(models) });
-
-  const request = async (path: string, init?: GuestRequest) => routes.request(path, init);
-  const models = [claudeModel('claude-opus-5-6')];
-
-  await giveModels(request, async () => []);
-  await giveModels(request, async () => models);
-  expect(given).toEqual([models]);
-});
 
 const subagent = (description: string) => `---\ndescription: ${description}\n---\nHelp.`;
 
@@ -202,12 +195,15 @@ it('gives the VM the settings that shape an agent, clears cleared ones, and leav
   const owned = {
     ...defaultSettings(),
     skillsRoot: '/owner/skills',
-    provider: 'openai',
-    model: 'gpt-6-sol',
     instanceName: 'Study',
   };
 
   const shaping = {
+    provider: 'openai',
+    model: 'gpt-6-sol',
+    thinkingLevel: 'high' as const,
+    fastMode: true,
+    gitCommitModel: 'openai/gpt-6-luna',
     disabledTools: ['web_search'],
     disabledSkills: ['tidy'],
     disabledMcpServers: ['linear'],

@@ -32,6 +32,8 @@ struct CouncilCard: View {
         Text(proposal.path).font(.system(size: 12, design: .monospaced)).foregroundStyle(Palette.dim)
           .lineLimit(1).truncationMode(.middle)
       }
+
+      ForEach((proposal.notes ?? []).filter { $0.slot == nil }, id: \.self) { Text($0.note).proposalNote() }
     } rows: {
       rows
     } foot: {
@@ -82,7 +84,8 @@ struct CouncilCard: View {
       ForEach(Array(slots.enumerated()), id: \.element.id) { index, slot in
         CouncilSlotRow(
           name: part.role.title(index + 1), slot: slot, agents: agents, copies: lineup.copiesLimit(part, slot.id),
-          problem: problem(of: slot), focus: $focus, change: { next in change { $0.lineup.change(part, to: next) } },
+          problem: problem(of: slot), note: note(of: slot), focus: $focus,
+          change: { next in change { $0.lineup.change(part, to: next) } },
           remove: slots.count > 1 ? { change { $0.lineup.remove(part, slot.id) } } : nil)
       }
 
@@ -100,7 +103,8 @@ struct CouncilCard: View {
       if let apply = lineup.apply {
         CouncilSlotRow(
           name: CouncilMember.Role.apply.title(1), slot: apply, agents: agents, copies: nil,
-          problem: problem(of: apply), focus: $focus, change: { next in change { $0.lineup.changeApply(to: next) } },
+          problem: problem(of: apply), note: note(of: apply), focus: $focus,
+          change: { next in change { $0.lineup.changeApply(to: next) } },
           remove: { change { $0.lineup.removeApply() } })
       } else {
         AddRowButton(title: "Add an Apply agent") { change { $0.lineup.addApply() } }
@@ -108,6 +112,8 @@ struct CouncilCard: View {
     }
     .padding(.bottom, Space.md)
   }
+
+  private func note(of slot: CouncilSlot) -> String? { proposal.notes?.first { $0.slot == slot.id }?.note }
 
   private func problem(of slot: CouncilSlot) -> String? { proposal.problems.first { $0.slot == slot.id }?.problem }
 
@@ -142,6 +148,7 @@ private struct CouncilSlotRow: View {
   let agents: [String]
   let copies: Int?
   let problem: String?
+  let note: String?
   let focus: FocusState<CouncilField?>.Binding
   let change: (CouncilSlot) -> Void
   let remove: (() -> Void)?
@@ -204,7 +211,7 @@ private struct CouncilSlotRow: View {
         }
       }
 
-      if let problem { Text(problem).proposalNote(warns: true) }
+      if let text = problem ?? note { Text(text).proposalNote(warns: problem != nil) }
     }
     .padding(.vertical, Space.sm)
     .cardHairline()

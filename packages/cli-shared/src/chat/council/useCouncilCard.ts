@@ -110,12 +110,13 @@ const useSeatRows = (council: CouncilDraft, moves: ReturnType<typeof useCardMove
   const rows = seats.map((seat): DockRow => {
     const { id } = seat.slot;
     const problem = proposal?.problems.find(({ slot }) => slot === id)?.problem;
+    const note = proposal?.notes?.find(({ slot }) => slot === id)?.note;
 
     return {
       id: seatRow(id),
       cells: cellsOf(seat),
       end: [OPENS],
-      about: problem ? { text: problem, color: 'error' } : undefined,
+      about: problem ? { text: problem, color: 'error' } : note ? { text: note } : undefined,
       moves: [
         { key: 'enter', label: 'Change', run: () => open('seat', id) },
         add(seat.part === 'reviewers' ? 'reviewers' : 'workers'),
@@ -180,6 +181,7 @@ export const useCouncilCard = (
     detail: MODE_LABELS[lineup.mode],
     icon: icons.robot,
     tone: 'warn',
+    note: proposal.notes?.flatMap(({ slot, note }) => (slot ? [] : [note])).join(' '),
     problem: council.problem,
     button: { label: startLabel(lineup), hint: 'Start', run: start },
     ask: 'Start the council, or say what to change...',

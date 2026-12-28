@@ -33,6 +33,7 @@ type CouncilOptions = {
   readSettings: ReadSettings;
   modelState: ApplicationModelState;
   database: string;
+  inVm: boolean;
   install?: CouncilDependencies['install'];
 };
 
@@ -41,6 +42,7 @@ export const createCouncils = ({
   readSettings,
   modelState,
   database,
+  inVm,
   install,
 }: CouncilOptions) => {
   const profile = profilePaths(database);
@@ -52,6 +54,7 @@ export const createCouncils = ({
     profileAgents: profile.agents,
     patches: join(profile.root, 'council'),
     pushPasses: profile.pushPasses,
+    inVm,
     install,
     models: async () => {
       await modelState.initialize();

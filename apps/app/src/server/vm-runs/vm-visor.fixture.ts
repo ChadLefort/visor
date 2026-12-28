@@ -5,9 +5,16 @@ import { dirname, join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { RequestError } from '@visor/shared/responses';
 
-import { asOwner, git, MAC_FLOW, openInstance } from '~/server/orchestration/peer-runs.fixture';
+import {
+  asOwner,
+  git,
+  MAC_FLOW,
+  openInstance,
+  peers,
+} from '~/server/orchestration/peer-runs.fixture';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { Guest } from '~/server/vm-visors/guest';
+import { GUEST_MODELS_PATH } from '~/server/vm-visors/guest-route';
 
 const textOf = (body: unknown) =>
   typeof body === 'string' || body instanceof FormData ? body : undefined;
@@ -16,7 +23,7 @@ type Agent = Parameters<typeof openInstance>[2];
 
 export const openVmVisor = async (
   folder: string,
-  { name = 'vm', agent }: { name?: string; agent?: Agent } = {},
+  { name = 'vm', agent, relays }: { name?: string; agent?: Agent; relays?: true } = {},
 ) => {
   const address = `https://${name}.example.test`;
   const root = join(dirname(folder), `inside-the-${name}`);
@@ -25,6 +32,10 @@ export const openVmVisor = async (
   await mkdir(root);
   git(dirname(folder), 'clone', '-q', folder, inside);
   git(inside, 'remote', 'set-url', 'origin', git(folder, 'remote', 'get-url', 'origin'));
+
+  // oxlint-disable-next-line visor/comments -- Pi's streamProxy uses the global fetch
+  // Pi's `streamProxy` calls this VM's own loopback address, which the peers' pretend network lacks.
+  if (relays) peers.set('http://127.0.0.1:', (request) => Bun.fetch(request));
 
   const storage = new MemoryStorage();
 
@@ -52,14 +63,22 @@ export const openVmVisor = async (
   const sent: { path: string; text: string }[] = [];
   const watchers = new Set<() => void>();
   let leave = () => {};
+  let tunnel = new AbortController();
 
   const outward = (text: string) => text.replaceAll(inside, folder);
 
   const request: Guest['request'] = async (path, init) => {
     if (!state.running) throw new RequestError('vm-stopped', 'This VM is stopped.');
 
+    if (path === GUEST_MODELS_PATH && !relays) return Response.json({ ok: true });
+
     const text = textOf(init?.body);
-    const body = typeof text === 'string' ? text.replaceAll(folder, inside) : init?.body;
+    const streamed = init?.body instanceof ReadableStream ? init.body : undefined;
+
+    const body =
+      typeof text === 'string'
+        ? text.replaceAll(folder, inside)
+        : (streamed?.pipeThrough(new TransformStream(), { signal: tunnel.signal }) ?? init?.body);
 
     sent.push({ path, text: typeof text === 'string' ? text : '' });
 
@@ -132,7 +151,11 @@ export const openVmVisor = async (
 
       state.running = true;
       state.opened += 1;
-      leave = () => resolve(0);
+      tunnel = new AbortController();
+      leave = () => {
+        tunnel.abort();
+        resolve(0);
+      };
 
       return { request: (path, init) => request(path, init), exited, close: leave };
     },

@@ -16,7 +16,7 @@ import type { LinkView } from '@visor/shared/link/link';
 import { DEFAULT_APNS_RELAY_URL } from '@visor/shared/notifications/push';
 import type { LinkedActivity } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
-import { VM_PROVIDER } from '@visor/shared/vms/vm-models';
+import type { SettingsValues } from '@visor/shared/settings/settings';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
 import { localImage } from '~/lib/http/response.server';
@@ -150,10 +150,10 @@ import { createCommitMessageCompleter } from '~/server/models/commit-completion'
 import { compactionSettings, createEarlySummaries } from '~/server/models/compaction/compaction';
 import { createManualCompactions } from '~/server/models/compaction/manual';
 import { createFastMode } from '~/server/models/fast-mode';
-import { keepGivenModels } from '~/server/models/given-models';
 import { createModelAvailability } from '~/server/models/model-availability';
 import { createModelReads, createUsageReader } from '~/server/models/runtime';
 import { createPromptCache } from '~/server/models/settings/prompt-cache';
+import { guardStalls } from '~/server/models/stall-guard';
 import { chosenAgentSettings, requireAgentSettings } from '~/server/models/ticket-agent-settings';
 import { createUnattendedAgent } from '~/server/models/unattended-model';
 import { openNeeds } from '~/server/needs/runtime';
@@ -223,6 +223,10 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { refuseClassifiers } from '~/server/vm-models/classify';
+import { modelsToGive, offeredModel } from '~/server/vm-models/offers';
+import { createModelsInVm } from '~/server/vm-models/runtime';
+import type { ModelsInVm } from '~/server/vm-models/runtime';
 import { createAllowedPlaces } from '~/server/vm-outside/places';
 import { createInsideVm, createOutsideServices } from '~/server/vm-outside/runtime';
 import { createVmRuns } from '~/server/vm-runs/vm-runs';
@@ -232,6 +236,7 @@ import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { addVmWorktree } from '~/server/vm-visors/worktree';
 import { projectRuntime } from '~/server/vms/project-runtime';
+import { listVms } from '~/server/vms/vm-cli';
 import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
 import type { WindowPanes } from '~/server/window-panes/tools';
@@ -242,6 +247,7 @@ import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
 import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
+import { skipHooksInOwnVms, skipHooksOfVmTickets } from '~/server/workspaces/vm-worktrees';
 
 import { conversationCache, countCommits } from './commits';
 import type { CommitCounts } from './commits';
@@ -387,6 +393,7 @@ type BackgroundDependencies = {
   late: LateServices;
   calendarSources: CalendarSourcesReader;
   confinement: Confinement;
+  modelsInVm: ModelsInVm | undefined;
 };
 
 const createRoutes = (
@@ -598,6 +605,7 @@ const createBackgroundMonitors = (
       readSettings,
       modelState,
       database: options.config.database,
+      inVm: dependencies.modelsInVm !== undefined,
       install: options.councilInstall,
     }),
   };
@@ -713,15 +721,28 @@ const createAgentServices = (
   };
 };
 
-const prepareServices = async (
-  options: ApplicationOptions,
-  readSettings: ReadSettings,
-  modelState: ApplicationModelState,
-  late: LateServices,
-) => {
-  const { config } = options;
+const createCaching = ({ promptCache, summarizeEarly }: SettingsValues) => ({
+  promptCache: createPromptCache(promptCache),
+  earlySummaries: createEarlySummaries(summarizeEarly),
+});
+
+type OpenedWith = {
+  options: ApplicationOptions;
+  readSettings: ReadSettings;
+  modelState: ApplicationModelState;
+  late: LateServices;
+  modelsInVm: ModelsInVm | undefined;
+};
+
+const prepareServices = async ({
+  options,
+  readSettings,
+  modelState,
+  late,
+  modelsInVm,
+}: OpenedWith) => {
   const local = createLocalServices(options, late);
-  const sandbox = prepareSandbox(config);
+  const sandbox = prepareSandbox(options.config);
 
   const integrations = createIntegrations(options, readSettings);
 
@@ -747,6 +768,7 @@ const prepareServices = async (
     late,
     calendarSources: calendars.calendarSources,
     confinement: sandbox.confinement,
+    modelsInVm,
   });
 
   const fast = createFastMode();
@@ -758,10 +780,11 @@ const prepareServices = async (
     createToolRegistry(
       {
         vm: vmHere(),
+        modelsInVm,
         ...local,
         ...background,
         ...sandbox,
-        config,
+        config: options.config,
         readSettings,
         shellTask,
         sendNow,
@@ -784,9 +807,8 @@ const prepareServices = async (
     ),
   );
 
-  const saved = await readSettings();
-
   return {
+    ...createCaching(await readSettings()),
     ...local,
     ...background,
     ...calendars,
@@ -796,8 +818,6 @@ const prepareServices = async (
     ...agent,
     sendNow,
     tools,
-    promptCache: createPromptCache(saved.promptCache),
-    earlySummaries: createEarlySummaries(saved.summarizeEarly),
     shellTask,
   };
 };
@@ -809,23 +829,17 @@ const setUpProfile: ProfileSetup = async (tx, root) => {
   await createArchive(tx, root);
 };
 
-type OpenedWith = {
-  options: ApplicationOptions;
-  readSettings: ReadSettings;
-  modelState: ApplicationModelState;
-  late: LateServices;
-};
-
 const openRuntime = async (
-  { options, readSettings, modelState, late }: OpenedWith,
+  { options, readSettings, modelState, late, modelsInVm }: OpenedWith,
   services: PreparedServices,
 ) => {
   const { config } = options;
+  const models = harnessModels(modelState, services.fast, services.sandbox.nativeTools);
 
   const { harness, root } = await timeStartupAsync('Pi Durable', async () =>
     openHarness(
       await openStorage(config, options.storage),
-      harnessModels(modelState, services.fast, services.sandbox.nativeTools),
+      modelsInVm ? refuseClassifiers(models) : models,
       services.tools.registry,
       {
         cacheRetention: services.promptCache.retention,
@@ -975,23 +989,25 @@ const openApplicationCore = async (
   const { config, settings } = options;
   const readSettings = async () => (await settings.read()).settings;
 
+  const modelsInVm = vmFolder() ? createModelsInVm(profilePaths(config.database).root) : undefined;
+
   const modelState = createApplicationModelState(
     config,
-    options.modelOptions,
+    modelsInVm
+      ? { ...options.modelOptions, givenProviders: modelsInVm.providers }
+      : options.modelOptions,
     readSettings,
     options.modelsAfter,
   );
 
   const { opened, late } = lateServices;
 
-  const openedWith: OpenedWith = { options, readSettings, modelState, late };
+  const openedWith: OpenedWith = { options, readSettings, modelState, late, modelsInVm };
   const errorReports = createErrorReports(settings);
 
   const { latestHeard, updater, newRelease } = createReleases(options, () => late.link().view());
 
-  const services = await timeStartupAsync('services', () =>
-    prepareServices(options, readSettings, modelState, late),
-  );
+  const services = await timeStartupAsync('services', () => prepareServices(openedWith));
 
   const runtime = await openRuntime(openedWith, services);
 
@@ -1422,10 +1438,19 @@ const vmFor = async (
 };
 
 const forHostOf = (
-  { insideVm, config, cronRunChats, givenMemory, orchestration, ...core }: ApplicationCore,
+  {
+    insideVm,
+    modelsInVm,
+    config,
+    cronRunChats,
+    givenMemory,
+    orchestration,
+    ...core
+  }: ApplicationCore,
   startChat: ForHost['startChat'],
 ): ForHost | undefined =>
   givenMemory &&
+  modelsInVm &&
   insideVm && {
     startChat,
     peerRuns: orchestration.peerRuns,
@@ -1435,8 +1460,9 @@ const forHostOf = (
     carryOn: core.carryOnLinked,
     runs: cronRunChats,
     keepModels: async (given) => {
-      if (await keepGivenModels(given)) await core.modelState.reload();
+      if (await modelsInVm.keep(given)) await core.modelState.reload();
     },
+    modelCalls: modelsInVm.calls,
     keepSubagents: (given) => keepGivenDefinitions(profilePaths(config.database).agents, given),
     keepCouncils: (given) => keepGivenDefinitions(profilePaths(config.database).councils, given),
     memory: givenMemory,
@@ -1456,20 +1482,27 @@ type VmVisorsOptions = {
   vmsChanged: () => void;
 };
 
+const vmsOf = ({ options }: ApplicationCore) =>
+  vmFolder() ? async () => [] : (options.vmVisors?.vms ?? options.vms?.list ?? listVms);
+
 const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOptions) =>
   createVmVisors({
-    ...(core.options.vms ? { vms: core.options.vms.list } : {}),
     ...core.options.vmVisors,
-    ...(vmFolder() ? { vms: async () => [] } : {}),
+    vms: vmsOf(core),
     profile: profilePaths(core.options.config.database).root,
     usage: usage.read,
+    modelCalls: {
+      models: () => guardStalls(core.modelState.runtimeModels),
+      offered: (model) => offeredModel(core.modelState, model),
+      count: core.usageHistory.countInVm,
+    },
     ownKeys: () => readBoardKeys(core.harness, core.root),
     capabilities: core.integrations.cliCapabilities,
     owner: {
-      claudeModels: async () => {
-        await core.modelState.whenLoaded();
-
-        return core.modelState.models.getModels(VM_PROVIDER);
+      models: {
+        given: () => modelsToGive(core.modelState),
+        usual: () => core.modelState.initialAgentSettings(),
+        watch: core.modelState.watch,
       },
       settings: core.settings,
       subagents: () => definitionsToGive(subagentFilesOf(core, projects)),
@@ -1615,6 +1648,7 @@ const closeApplication = async (
     errorReports,
     newRelease,
     insideVm,
+    modelsInVm,
   }: ApplicationCore,
   parts: ApplicationParts,
   assembled: readonly (() => void)[] = [],
@@ -1660,6 +1694,7 @@ const closeApplication = async (
   const closing = harness.close(context);
 
   insideVm?.asks.end();
+  await modelsInVm?.calls.close();
   await closing;
 };
 
@@ -2043,6 +2078,9 @@ const startApplicationServices = async (
   parts: ApplicationParts,
 ) => {
   await timeStartupAsync('projects', () => checkProjects(parts));
+
+  await skipHooksOfVmTickets(core.late, profilePaths(core.options.config.database).pushPasses);
+  void skipHooksInOwnVms(vmsOf(core));
 
   await timeStartupAsync('link', () => parts.link.start());
 

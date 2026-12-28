@@ -9,7 +9,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { setGitIdentity } from '~/server/git/repo.fixture';
 
 import { openDemoApi } from '../api.fixture';
-import { createDemoModels, VM_MODELS } from '../models';
+import { createDemoModels } from '../models';
 import { NEEDS_STORY } from '../needs/needs-story';
 import type { Message } from '../replies/replies';
 import { createDemoResponder } from '../script';
@@ -69,8 +69,7 @@ test('leaves other chats to the rest of the script', () => {
 });
 
 test('the chat does its part in the Visor of a VM and keeps its fix there', async () => {
-  const models = () =>
-    createDemoModels(createDemoResponder([], '', [VM_STORY.reply]), Infinity, [VM_MODELS]);
+  const models = () => createDemoModels(createDemoResponder([], '', [VM_STORY.reply]), Infinity);
 
   const demo = await openDemoApi((paths, { origin }) => {
     const madeVms: Vm[] = [];
@@ -123,7 +122,7 @@ test('a VM is on the list once, however often it opens', async () => {
     root,
     home: root,
     origin: 'http://127.0.0.1:4310',
-    models: () => createDemoModels(createDemoResponder([], '', []), Infinity, [VM_MODELS]),
+    models: () => createDemoModels(createDemoResponder([], '', []), Infinity),
     madeVms,
     vms: vms.list,
   });

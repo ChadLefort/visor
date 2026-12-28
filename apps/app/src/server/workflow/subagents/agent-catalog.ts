@@ -16,6 +16,8 @@ import type { ThinkingLevel } from '@visor/shared/models/model-options';
 import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
 
 import { modelOption } from '~/server/models/agent';
+import { replacedInVm } from '~/server/vm-models/replaced';
+import type { Replaced } from '~/server/vm-models/replaced';
 import {
   DEFINITION_COUNT_LIMIT,
   latestByName,
@@ -221,13 +223,22 @@ export const mentionAgentDefinitions = (
       ...(model ? { model: modelReference(model.provider, model.modelId, thinking) } : {}),
     }));
 
+export type ModelsHere = Pick<ToolExecutionApi, 'models'> & { inVm: boolean };
+
+export type ResolvedModel = Pick<Replaced, 'model' | 'thinkingLevel'> &
+  Partial<Pick<Replaced, 'replaced'>>;
+
 export const resolveAgentModel = async (
-  api: Pick<ToolExecutionApi, 'models'>,
+  api: ModelsHere,
   definition: AgentDefinition,
   inherited: { model?: ModelRef; thinkingLevel: ThinkingLevel },
-) => {
+): Promise<ResolvedModel> => {
   const model = definition.model ?? inherited.model;
   const thinkingLevel = definition.thinking ?? inherited.thinkingLevel;
+  const saved = { model: definition.model, thinkingLevel };
+  const replaced = await replacedInVm(api, saved, inherited.model);
+
+  if (replaced) return replaced;
 
   if (!model) throw new Error('No model is configured for this agent.');
 

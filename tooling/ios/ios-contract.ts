@@ -628,7 +628,7 @@ import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
 import { inVm } from '@visor/shared/vms/in-vm';
-import { NOT_IN_VM, VM_PROVIDER } from '@visor/shared/vms/vm-models';
+import { NOT_IN_VM, NOT_IN_VMS } from '@visor/shared/vms/vm-models';
 import { NEW_VM, VM_ACTIONS, VmNetworkSchema } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
@@ -1747,8 +1747,8 @@ const vmsContract = () => ({
   vms: {
     words: VM_WORDS,
     setup: VM_SETUP_WORDS,
-    provider: VM_PROVIDER,
-    otherModels: NOT_IN_VM,
+    refusedProviders: [...NOT_IN_VMS],
+    refusedModel: NOT_IN_VM,
     filesIn: inVm('/'),
     ownMachine: OWN_MACHINE,
     fresh: NEW_VM,

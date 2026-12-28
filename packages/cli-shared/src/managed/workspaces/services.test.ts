@@ -1327,6 +1327,7 @@ const ownVm = async (ssh: string) => {
   workspace = await realpath(root);
 
   const calls = join(root, 'calls');
+  const listed = join(root, 'listed-ports');
 
   await mkdir(join(root, 'bin'));
 
@@ -1336,6 +1337,9 @@ const ownVm = async (ssh: string) => {
       `case "$1" in
   ls) printf '{"vms":[{"name":"vm","folder":"%s","status":"Running"}]}' '${workspace}' ;;
   secret) echo '{"secrets":[]}' ;;
+  ports)
+    [ "$2" = add ] && printf ',%s' "$3" >> '${listed}'
+    [ "$2" = --json ] && printf '{"ports":"none%s"}' "$(cat '${listed}' 2>/dev/null)" ;;
 esac`,
     ],
     ['ssh', ssh],
@@ -1408,11 +1412,17 @@ it("serves a VM plan's databases at ports of their own, and gives them to its se
     fake.system,
   );
 
+  await stop(workspace, undefined, fake.system);
+
   const log = await readFile(calls, 'utf8');
 
   expect(requests[1]).toContain('"AUTH_PORT=3101","PORT=3102"');
   expect(log.match(/start-stack/g)).toHaveLength(1);
-  expect(log).toContain('devvm ports add 3101');
+  expect(log.match(/ports (?:add|rm) \S+/g)).toEqual([
+    'ports add 3101,3100',
+    'ports add 3102',
+    'ports rm 3100,3102,3101',
+  ]);
 });
 
 it("gives a VM's dev servers names here that this computer works out", async () => {

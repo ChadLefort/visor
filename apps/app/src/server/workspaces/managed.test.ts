@@ -308,6 +308,54 @@ test('a conversation that started in a worktree stays there when it asks for a b
   expect(calls).toEqual(['prepare started']);
 });
 
+test('a worktree goes inside the copy in a VM that has one, and beside a folder that is shared', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-vm-')));
+  const site = await repository('site', parent);
+  const fake = fakeCli();
+
+  const cli: ManagedCli = {
+    ...fake.cli,
+    prepare: async (input) => {
+      git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
+
+      return fake.cli.prepare(input);
+    },
+  };
+
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  const workspaces = createWorkspaces({
+    config,
+    settings: async () => config,
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+    vmFolder: site,
+  });
+
+  const prepared = async (key: string, copy: string) => {
+    process.env.VISOR_VM_FOLDER = site;
+    process.env.VISOR_VM_COPY = copy;
+
+    try {
+      const { workspace } = await workspaces.prepare(
+        await ticket(key),
+        { key, sourceRepo: site, branch: `${key}-fix`, services: [] },
+        () => {},
+        BACKGROUND_CONTEXT,
+      );
+
+      return workspace;
+    } finally {
+      delete process.env.VISOR_VM_FOLDER;
+      delete process.env.VISOR_VM_COPY;
+    }
+  };
+
+  expect(await prepared('PROJ-1', '1')).toBe(join(site, '.worktrees', 'PROJ-1-fix'));
+  expect(await prepared('PROJ-2', '0')).toBe(join(`${site}.worktrees`, 'PROJ-2-fix'));
+});
+
 test('a branch checked out in a worktree of another name moves the conversation there', async () => {
   const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-move-')));
   const site = await repository('site', parent);

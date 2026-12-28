@@ -18,13 +18,15 @@ import { GivenDefinitionsSchema } from '~/server/instructions/given-definitions'
 import type { GivenDefinitions } from '~/server/instructions/given-definitions';
 import { GivenMemoriesSchema } from '~/server/memory/given';
 import type { GivenMemoryStore } from '~/server/memory/given';
-import { GivenModelsSchema } from '~/server/models/given-models';
 import {
   LinkedRunBundleRequestSchema,
   LinkedRunExecRequestSchema,
   LinkedRunRequestSchema,
 } from '~/server/orchestration/linked-runs';
 import type { PeerRuns } from '~/server/orchestration/peer-runs';
+import type { ModelCalls } from '~/server/vm-models/calls';
+import { GivenModelsSchema } from '~/server/vm-models/offers';
+import type { GivenModels } from '~/server/vm-models/offers';
 import type { GivenPlaces } from '~/server/vm-outside/given-places';
 import { GivenPlacesSchema } from '~/server/vm-outside/places';
 import { AskAnswerSchema } from '~/server/vm-runs/asks';
@@ -36,6 +38,8 @@ export const GUEST_CHATS_PATH = '/api/vm/chats';
 export const GUEST_MESSAGES_PATH = '/api/vm/messages';
 
 export const GUEST_MODELS_PATH = '/api/vm/models';
+
+export const GUEST_MODEL_CALLS_PATH = '/api/vm/model-calls';
 
 export const GUEST_RUNS_PATH = '/api/vm/runs';
 
@@ -60,6 +64,8 @@ export const GUEST_REPORTS_PATH = '/api/vm/reports';
 export const GUEST_MEMORY_EVENT = 'vm-memory';
 
 export const GUEST_ASKS_EVENT = 'vm-asks';
+
+export const GUEST_MODEL_CALLS_EVENT = 'vm-model-calls';
 
 const GIVEN_BYTES = 16 * 1024 * 1024;
 
@@ -110,7 +116,8 @@ export type ForHost = {
   startChat: ChatStarter;
   carryOn: LinkedFromService['send'];
   runs: CronRunChats;
-  keepModels: (given: z.infer<typeof GivenModelsSchema>) => Promise<void>;
+  modelCalls: Pick<ModelCalls, 'waiting' | 'read' | 'answer' | 'watch'>;
+  keepModels: (given: GivenModels) => Promise<void>;
   keepSubagents: (given: GivenDefinitions) => Promise<void>;
   keepCouncils: (given: GivenDefinitions) => Promise<void>;
   memory: Pick<GivenMemoryStore, 'keep' | 'watch'>;
@@ -157,6 +164,23 @@ const workRoutes = ({ peerRuns, asks, places, reportFor }: WorkOptions) =>
       return c.json({ ok: true });
     });
 
+const modelRoutes = ({ modelCalls, keepModels }: Pick<ForHost, 'modelCalls' | 'keepModels'>) =>
+  new Hono<ApiEnv>()
+    .put('/vm/models', jsonBody(GivenModelsSchema, { limit: GIVEN_BYTES }), async (c) => {
+      await keepModels(c.req.valid('json'));
+
+      return c.json({ ok: true });
+    })
+    .get('/vm/model-calls', (c) => c.json({ calls: modelCalls.waiting() }))
+    .get('/vm/model-calls/:id', (c) =>
+      c.body(modelCalls.read(c.req.param('id')), 200, { 'Content-Type': 'application/json' }),
+    )
+    .post('/vm/model-calls/:id', async (c) => {
+      await modelCalls.answer(c.req.param('id'), c.req.raw.body);
+
+      return c.json({ ok: true });
+    });
+
 export const createGuestRoutes = ({
   peerRuns,
   asks,
@@ -165,6 +189,7 @@ export const createGuestRoutes = ({
   startChat,
   carryOn,
   runs,
+  modelCalls,
   keepModels,
   keepSubagents,
   keepCouncils,
@@ -172,11 +197,7 @@ export const createGuestRoutes = ({
 }: ForHost) =>
   new Hono<ApiEnv>()
     .route('/', workRoutes({ peerRuns, asks, places, reportFor }))
-    .put('/vm/models', jsonBody(GivenModelsSchema), async (c) => {
-      await keepModels(c.req.valid('json'));
-
-      return c.json({ ok: true });
-    })
+    .route('/', modelRoutes({ modelCalls, keepModels }))
     .put('/vm/subagents', jsonBody(GivenDefinitionsSchema, { limit: GIVEN_BYTES }), async (c) => {
       await keepSubagents(c.req.valid('json'));
 

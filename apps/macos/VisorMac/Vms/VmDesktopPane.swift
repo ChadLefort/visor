@@ -25,12 +25,6 @@ struct VmDesktopPane: View {
     HStack(spacing: Space.sm) {
       Spacer(minLength: 0)
 
-      Button("Send clipboard", systemImage: "doc.on.clipboard") {
-        model.sendClipboardNow()
-      }
-      .buttonStyle(ToolbarButtonStyle(iconOnly: true))
-      .hint("Send Mac clipboard to VM")
-
       Button("Refresh screen", systemImage: "arrow.clockwise") {
         model.requestFullUpdate()
       }

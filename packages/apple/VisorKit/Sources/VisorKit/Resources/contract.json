@@ -11179,11 +11179,11 @@
         "update": "Update your Visor CLI to run this cron in a VM. The one in use can't make VMs.",
         "project": "Each run works in the project's VM, which Visor makes if there isn't one. It has only the logins you've given devvm.",
         "shared": "Each run works in a VM that crons without a project share. It has only the logins you've given devvm.",
-        "model": "Runs use your default model if it’s one of Claude Code’s, and Claude Code’s own default if not."
+        "model": "Runs use your default model, or another one you’re signed in to if that’s Antigravity."
       }
     },
     "setup": {
-      "making": "Making a VM. This takes a minute or two, or up to 20 minutes the first time, while devvm builds its image.",
+      "making": "Making a VM. This takes a minute or two, or a few minutes longer the first time, while devvm gets its image and tools.",
       "packages": "Installing the project’s packages in the VM.",
       "services": "Starting the project’s databases and other services in the VM.",
       "data": "Filling the project’s database. This happens once for each VM.",
@@ -11191,8 +11191,10 @@
       "installing": "Copying Visor into the VM. This happens once, and again after Visor updates.",
       "starting": "Connecting to the VM."
     },
-    "provider": "claude-code",
-    "otherModels": "VMs run only Claude Code’s models",
+    "refusedProviders": [
+      "antigravity"
+    ],
+    "refusedModel": "Antigravity isn’t available in VMs yet",
     "filesIn": "/in-vm/",
     "ownMachine": "https://this-computer.invalid",
     "fresh": "new",

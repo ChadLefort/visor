@@ -94,7 +94,7 @@ test('a worktree never pushes the default branch, whichever ref git says it land
   const repository = await setup();
   const { source, worktree, passes } = repository;
 
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   const push = git(worktree, 'push', 'origin', 'HEAD:main');
@@ -125,7 +125,7 @@ test('a remote whose HEAD names another default branch keeps that one too', asyn
   const { source, worktree, passes } = await setup();
 
   git(source, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop');
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   const push = git(worktree, 'push', 'origin', 'HEAD:develop');
@@ -137,7 +137,7 @@ test('a remote whose HEAD names another default branch keeps that one too', asyn
 test('the repository’s own hooks still run in the worktree, with what git handed them', async () => {
   const { worktree, ran, passes } = await setup();
 
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
   expect(git(worktree, 'push', '-q', 'origin', 'PROJ-1-fix').ok).toBe(true);
 
@@ -156,7 +156,7 @@ test('a hooks path the repository sets itself is the one passed on to', async ()
   git(source, 'config', 'core.hooksPath', custom);
   await Bun.write(join(custom, 'pre-commit'), `#!/bin/sh\necho custom >> "${ran}"\n`);
   await chmod(join(custom, 'pre-commit'), 0o755);
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   expect(await readFile(ran, 'utf8')).toBe('custom\n');
@@ -171,7 +171,7 @@ test('a hooks path in the home directory, written with a tilde, is passed on to'
   git(source, 'config', 'core.hooksPath', '~/custom-hooks');
   await Bun.write(hook, `#!/bin/sh\necho custom >> "${ran}"\n`);
   await chmod(hook, 0o755);
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   pushing(worktree, { HOME: home }, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   expect(await Bun.file(ran).exists()).toBe(true);
@@ -181,7 +181,7 @@ test('a hooks path in the home directory, written with a tilde, is passed on to'
 test("the owner's own push of the default branch goes through with a pass, once", async () => {
   const { worktree, passes } = await setup();
 
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   const pass = await ownerPushPass(passes);
@@ -199,7 +199,7 @@ test("the owner's own push of the default branch goes through with a pass, once"
 test('a push with a guessed or stale pass is still refused the default branch', async () => {
   const { worktree, passes } = await setup();
 
-  await installPushHook(worktree, passes);
+  await installPushHook(worktree, { passes, inVm: false });
   git(worktree, 'commit', '-q', '--allow-empty', '-m', 'fix');
 
   const stale = await ownerPushPass(passes);
@@ -217,4 +217,99 @@ test('a push with a guessed or stale pass is still refused the default branch', 
     expect([env, push.ok]).toEqual([env, false]);
     expect(push.output).toContain('Visor never pushes the default branch');
   }
+});
+
+const PLACES: Record<string, (repository: Awaited<ReturnType<typeof setup>>) => Promise<void>> = {
+  "the repository's hooks directory": async () => {},
+  'a hooks path in the project': async ({ source, worktree, ran }) => {
+    const hook = join(worktree, '.husky', 'pre-commit');
+
+    git(source, 'config', 'core.hooksPath', '.husky');
+    await Bun.write(hook, `#!/bin/sh\necho pre-commit >> "${ran}"\n`);
+    await chmod(hook, 0o755);
+  },
+  "the owner's own hooks path": async ({ source, ran }) => {
+    const hook = join(source, '..', 'owner-hooks', 'pre-commit');
+
+    await writeFile(join(source, '..', '.gitconfig'), '[core]\n\thooksPath = ~/owner-hooks\n');
+    await Bun.write(hook, `#!/bin/sh\necho pre-commit >> "${ran}"\n`);
+    await chmod(hook, 0o755);
+  },
+  "a hook Git's config names": async ({ source, ran }) => {
+    git(source, 'config', 'hook.My.Lint.command', `echo pre-commit >> "${ran}"; true`);
+    git(source, 'config', 'hook.My.Lint.event', 'pre-commit');
+    await rm(join(source, '.git', 'hooks', 'pre-commit'));
+  },
+};
+
+const commits = async (repository: Awaited<ReturnType<typeof setup>>) => {
+  const { source, worktree, ran } = repository;
+  const home = { HOME: join(source, '..'), XDG_CONFIG_HOME: join(source, '..') };
+
+  await rm(ran, { force: true });
+
+  expect(pushing(worktree, home, 'commit', '-q', '--allow-empty', '-m', 'fix').ok).toBe(true);
+
+  return Bun.file(ran).exists();
+};
+
+test.each(Object.keys(PLACES))(
+  'a hook from %s runs in a worktree here and not in one in a VM',
+  async (place) => {
+    const repository = await setup();
+    const { worktree, passes } = repository;
+
+    await PLACES[place]?.(repository);
+    await installPushHook(worktree, { passes, inVm: false });
+    expect(await commits(repository)).toBe(true);
+
+    await installPushHook(worktree, { passes, inVm: true });
+    expect(await commits(repository)).toBe(false);
+
+    const push = git(worktree, 'push', 'origin', 'HEAD:main');
+
+    expect(push.ok).toBe(false);
+    expect(push.output).toContain('Visor never pushes the default branch');
+    expect(git(worktree, 'push', '-q', 'origin', 'PROJ-1-fix').ok).toBe(true);
+    expect(await Bun.file(repository.ran).exists()).toBe(false);
+  },
+);
+
+test('checkouts, merges, rebases and cherry-picks skip the hooks too in a VM', async () => {
+  const { source, worktree, ran, passes } = await setup();
+
+  for (const hook of [
+    'post-checkout',
+    'post-commit',
+    'post-index-change',
+    'post-merge',
+    'post-rewrite',
+    'pre-rebase',
+    'reference-transaction',
+  ]) {
+    const path = join(source, '.git', 'hooks', hook);
+
+    await writeFile(path, `#!/bin/sh\necho ${hook} >> "${ran}"\n`);
+    await chmod(path, 0o755);
+  }
+
+  await installPushHook(worktree, { passes, inVm: true });
+  await writeFile(join(worktree, 'a.txt'), 'a\n');
+
+  for (const args of [
+    ['add', '-A'],
+    ['commit', '-q', '-m', 'one'],
+    ['switch', '-q', '-c', 'other', 'main'],
+    ['commit', '-q', '--allow-empty', '-m', 'two'],
+    ['merge', '-q', '--no-edit', 'PROJ-1-fix'],
+    ['switch', '-q', '-c', 'third', 'main'],
+    ['cherry-pick', 'PROJ-1-fix'],
+    ['commit', '-q', '--amend', '-m', 'three'],
+    ['rebase', '-q', '--force-rebase', 'main'],
+    ['fetch', '-q', 'origin'],
+  ]) {
+    expect([args, git(worktree, ...args).ok]).toEqual([args, true]);
+  }
+
+  expect(await Bun.file(ran).exists()).toBe(false);
 });

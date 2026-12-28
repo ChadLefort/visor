@@ -1,0 +1,183 @@
+import { afterEach, expect, test } from 'bun:test';
+import { join } from 'node:path';
+
+import type { SimpleStreamOptions } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
+import { eventually } from '@visor/testing/eventually.fixture';
+
+import {
+  asOwner,
+  closePeers,
+  holdCheckouts,
+  openInstance,
+  peers,
+  said,
+  settle,
+  TOWER,
+} from '~/server/orchestration/peer-runs.fixture';
+import type { Transcript } from '~/server/orchestration/peer-runs.fixture';
+import { seedProjects } from '~/server/runtime/application.fixture';
+import { createMemoryKeptUsageRows } from '~/server/usage-history/kept-rows';
+import { chatIn } from '~/server/vm-outside/outside-vms.fixture';
+import { openVmVisor } from '~/server/vm-runs/vm-visor.fixture';
+import { GUEST_MODEL_CALLS_PATH } from '~/server/vm-visors/guest-route';
+
+const checkouts = holdCheckouts();
+
+afterEach(closePeers);
+
+type Asked = { text: string; session: string | undefined; signal: AbortSignal | undefined };
+
+const world = async () => {
+  const { tower: home } = await checkouts();
+  const asked: Asked[] = [];
+  const held: { for?: string; until?: Promise<unknown> } = {};
+  const inVm: string[] = [];
+  const keptUsage = createMemoryKeptUsageRows();
+
+  const vm = await openVmVisor(home, {
+    relays: true,
+    agent: ({ messages }) => {
+      inVm.push(said(messages.at(-1)));
+
+      return fauxAssistantMessage('From a model of the VM’s own.');
+    },
+  });
+
+  const answer = async ({ messages }: Transcript, options?: SimpleStreamOptions) => {
+    const last = messages.findLast(({ role }) => role !== 'system');
+    const text = said(last);
+
+    asked.push({ text, session: options?.sessionId, signal: options?.signal });
+
+    if (held.for && text.includes(held.for)) await held.until;
+
+    if (last?.role === 'toolResult') return fauxAssistantMessage(`The file says ${text}`);
+
+    return text.includes('Read it')
+      ? fauxAssistantMessage(fauxToolCall('read', { path: 'a.txt' }), { stopReason: 'toolUse' })
+      : fauxAssistantMessage(`Host heard ${text}`);
+  };
+
+  const { app: tower, serve } = await openInstance(TOWER, {}, answer, {
+    linked: false,
+    vmVisors: vm.outside,
+    keptUsage,
+  });
+
+  peers.set(TOWER, serve);
+  await seedProjects(tower, [home]);
+
+  const inside = (key: string, path: string, body: object = {}) =>
+    asOwner(vm.address, `/tickets/${key}/${path}`, { method: 'POST', body: JSON.stringify(body) });
+
+  const heard = (text: string) =>
+    eventually(() => asked.find((each) => each.text.includes(text)), {
+      message: `Timed out waiting for the host to run “${text}”.`,
+    });
+
+  return { vm, tower, home, asked, held, inVm, keptUsage, inside, heard };
+};
+
+test('a chat in a VM runs on the host’s model, uses a tool in the VM and counts once', async () => {
+  const { vm, tower, asked, inVm, keptUsage } = await world();
+
+  await Bun.write(join(vm.inside, 'a.txt'), 'inside the VM\n');
+
+  const chat = await chatIn(tower, TOWER, vm, 'Read it');
+
+  expect(await chat.texts()).toContain('The file says');
+  expect(await chat.texts()).toContain('inside the VM');
+  expect(inVm).toEqual([]);
+  expect(asked).toHaveLength(2);
+  expect(asked[0]?.session).toMatch(/^vm-[\da-f]{12}-/);
+
+  const { messages } = await settle(vm.app, chat.key);
+  const rows = await keptUsage.since('2000-01-01');
+
+  expect(messages.at(-1)?.role).toBe('assistant');
+  expect(rows).toHaveLength(2);
+  expect(new Set(rows.map(({ chatKey }) => chatKey))).toEqual(new Set([chat.key]));
+  expect(rows.every(({ provider, output }) => provider === 'fixture' && output > 0)).toBe(true);
+}, 60_000);
+
+test('chats in one VM call the host at once, each in a session of its own', async () => {
+  const { vm, tower, held, heard } = await world();
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  Object.assign(held, { for: 'Part', until: promise });
+
+  const chats = Promise.all(['Part one', 'Part two'].map((text) => chatIn(tower, TOWER, vm, text)));
+  const [one, two] = [await heard('Part one'), await heard('Part two')];
+
+  resolve();
+
+  const texts = await Promise.all((await chats).map(({ texts }) => texts()));
+
+  expect(texts[0]).toContain('Host heard Part one');
+  expect(texts[1]).toContain('Host heard Part two');
+  expect(one.session).not.toBe(two.session);
+}, 60_000);
+
+test('stopping the chat stops the host’s call', async () => {
+  const { vm, tower, held, heard } = await world();
+  const chat = await chatIn(tower, TOWER, vm);
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  Object.assign(held, { for: 'Long one', until: promise });
+  await chat.say('Long one', 'owner-word-1');
+
+  const { signal } = await heard('Long one');
+
+  expect(signal?.aborted).toBe(false);
+  expect((await chat.post('stop')).status).toBeLessThan(300);
+  await eventually(() => signal?.aborted);
+  resolve();
+  expect(await chat.texts()).not.toContain('Host heard Long one');
+}, 60_000);
+
+test('a call made while the host is away waits and carries on when it’s back', async () => {
+  const { vm, tower, inside, inVm, asked } = await world();
+  const chat = await chatIn(tower, TOWER, vm);
+
+  vm.stop();
+
+  const sent = await inside(chat.key, 'messages', {
+    content: 'Are you there',
+    requestId: 'owner-word-1',
+  });
+
+  expect(sent.status).toBe(202);
+  await eventually(async () => {
+    const waiting = await asOwner(vm.address, GUEST_MODEL_CALLS_PATH.replace('/api', ''));
+
+    return ((await waiting.json()) as { calls: string[] }).calls.length;
+  });
+  expect(asked.some(({ text }) => text.includes('Are you there'))).toBe(false);
+  vm.start();
+  await eventually(async () => (await chat.texts()).includes('Host heard Are you there'), {
+    timeout: 20_000,
+  });
+  expect(inVm).toEqual([]);
+}, 60_000);
+
+test('a call that’s cut halfway is tried again, on the host, when it’s back', async () => {
+  const { vm, tower, held, heard, asked } = await world();
+  const chat = await chatIn(tower, TOWER, vm);
+  const { promise, resolve } = Promise.withResolvers<void>();
+
+  Object.assign(held, { for: 'Halfway', until: promise });
+  await chat.say('Halfway', 'owner-word-1');
+
+  const { signal } = await heard('Halfway');
+
+  vm.stop();
+  await eventually(() => signal?.aborted);
+  delete held.for;
+  resolve();
+  vm.start();
+  await eventually(async () => (await chat.texts()).includes('Host heard Halfway'), {
+    timeout: 30_000,
+  });
+  expect(asked.filter(({ text }) => text.includes('Halfway')).length).toBeGreaterThan(1);
+}, 60_000);

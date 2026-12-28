@@ -8,14 +8,19 @@ import * as z from 'zod/mini';
 import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { Guest } from './guest';
-import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT } from './guest-route';
+import { GUEST_ASKS_EVENT, GUEST_MEMORY_EVENT, GUEST_MODEL_CALLS_EVENT } from './guest-route';
 
 const GuestDashboardSchema = z.object({
   tickets: z.array(TicketSchema),
   chats: z.optional(z.array(TicketSchema)),
 });
 
-const FOLLOWED = new Set<string>([SSE_EVENTS.dashboard, GUEST_MEMORY_EVENT, GUEST_ASKS_EVENT]);
+const FOLLOWED = new Set<string>([
+  SSE_EVENTS.dashboard,
+  GUEST_MEMORY_EVENT,
+  GUEST_ASKS_EVENT,
+  GUEST_MODEL_CALLS_EVENT,
+]);
 
 const eventsOf = async function* (guest: Guest) {
   const response = await guest.request('/api/events', {
@@ -67,7 +72,7 @@ export const followVm = async (
   vm: string,
   guest: Guest,
   list: VmChatList,
-  heard: { memory: (data: unknown) => Promise<void>; asks: () => void },
+  heard: { memory: (data: unknown) => Promise<void>; asks: () => void; modelCalls: () => void },
 ) => {
   // oxlint-disable-next-line visor/comments -- a chat that was started moments ago isn't on the VM's list yet
   let listed = new Set((await list.chatsIn(vm)).map(({ key }) => key));
@@ -80,6 +85,11 @@ export const followVm = async (
 
     if (event === GUEST_ASKS_EVENT) {
       heard.asks();
+      continue;
+    }
+
+    if (event === GUEST_MODEL_CALLS_EVENT) {
+      heard.modelCalls();
       continue;
     }
 

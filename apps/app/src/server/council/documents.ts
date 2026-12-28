@@ -1,7 +1,12 @@
 import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, DocumentReader } from '@earendil-works/pi-durable';
-import type { CouncilMember, CouncilProposal, CouncilRun } from '@visor/shared/agents/council';
+import type {
+  CouncilMember,
+  CouncilProposal,
+  CouncilRun,
+  SlotNote,
+} from '@visor/shared/agents/council';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 
@@ -21,6 +26,7 @@ export type StoredCouncilRun = Omit<CouncilRun, 'members'> &
   Source & {
     members: StoredMember[];
     lineup: CouncilProposal['lineup'];
+    notes?: SlotNote[];
     coordinator?: string;
     primary?: string;
     patches?: string;

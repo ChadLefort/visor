@@ -208,19 +208,19 @@ test('a part whose VM devvm can’t list right now can start again, rather than 
   await keyIn(vm);
 }, 60_000);
 
-test('a VM is offered only Claude Code’s models, when a part is proposed and when it moves', async () => {
+test('a VM is never given Antigravity, when a part is proposed and when it moves', async () => {
   const { tower, url, home } = await ownVm([{ title: 'API part', brief: 'Change the API.' }]);
-  const model = { provider: 'openai-codex', modelId: 'gpt-6-sol' };
+  const model = { provider: 'antigravity', modelId: 'gemini-4' };
   const line = { id: 'api', title: 'API part', brief: 'Change the API.', model };
 
   await expect(
     tower.split.editSplit('PROJ-1', { lines: [{ ...line, instance: url }] }),
-  ).rejects.toThrow('only Claude Code');
+  ).rejects.toThrow('Antigravity isn’t available in VMs yet');
 
   const { instances } = await tower.split.runInstances(home);
 
   expect(instances.find((each) => each.url === url)).toMatchObject({
-    run: { status: 'Has the repository, Claude Code only', pickable: true },
+    run: { status: 'Has the repository', pickable: true },
     todo: { pickable: false },
   });
 }, 60_000);

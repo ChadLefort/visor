@@ -1,8 +1,8 @@
 struct VmRules: Decodable, Sendable {
   let words: VmWords
   let setup: [String: String]
-  let provider: String
-  let otherModels: String
+  let refusedProviders: [String]
+  let refusedModel: String
   let filesIn: String
   let ownMachine: String
   let fresh: String

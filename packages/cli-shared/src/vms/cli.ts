@@ -7,6 +7,7 @@ import { commandError, failExec, readJsonInput } from '../cli/json-command';
 import { findGitDir } from '../managed/git-dir';
 import { removeRoutes } from '../managed/proxy/proxy';
 import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
+import { forgetSetup, madeForWorktree } from '../managed/vms/vm-workspace';
 import {
   createVm,
   fetchClone,
@@ -14,10 +15,13 @@ import {
   openPortRange,
   rebuildVm,
   removeVm,
+  requireVm,
   restartVm,
   serveDesktop,
   startVm,
   stopVm,
+  tellingWarnings,
+  VmError,
   vmExec,
 } from './devvm';
 
@@ -25,24 +29,44 @@ type Answered = Exclude<VmCommand, 'desktop' | 'exec'>;
 
 const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests;
 
-const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
-  list: () => listVms(),
-  create: (input) => createVm(input),
-  start: ({ folder }) => startVm(folder),
-  stop: ({ folder }) => stopVm(folder),
-  restart: ({ folder }) => restartVm(folder),
-  rebuild: ({ folder }) => rebuildVm(folder),
-  remove: async ({ folder }) => {
-    const removed = await removeVm(folder);
+const tell = (warning: string) => process.stderr.write(`devvm: ${warning}\n`);
 
-    if (await findGitDir(folder)) await removeRoutes(folder);
+const run = tellingWarnings(tell);
+
+const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = {
+  list: () => listVms(run),
+  create: (input) => createVm(input, {}, run),
+  start: ({ folder }) => startVm(folder, run),
+  stop: ({ folder }) => stopVm(folder, run),
+  restart: ({ folder }) => restartVm(folder, run),
+  rebuild: async ({ folder, confirmed }) => {
+    const { clone, name } = await requireVm(folder, run);
+
+    if (!clone && !confirmed) {
+      throw new VmError(
+        `If ${name}'s image has changed, rebuilding it deletes Docker's images, containers and volumes in it, and programs installed outside its home folder. The project's files and the VM's home folder stay. Add "confirmed":true to go ahead.`,
+      );
+    }
+
+    if (!clone && (await findGitDir(folder))) await forgetSetup(folder);
+
+    return rebuildVm(folder, run);
+  },
+  remove: async ({ folder }) => {
+    const repository = await findGitDir(folder);
+    const savesHistory = !repository || !(await madeForWorktree(folder));
+    const removed = await removeVm(folder, { savesHistory }, run);
+
+    if (repository) await removeRoutes(folder);
 
     return removed;
   },
-  fetch: ({ folder }) => fetchClone(folder),
-  ports: ({ folder, portRange }) => openPortRange(folder, portRange),
+  fetch: ({ folder }) => fetchClone(folder, run),
+  ports: ({ folder, portRange }) => openPortRange(folder, portRange, run),
   logins: async ({ folder }) => {
-    await giveRegistryLogins(folder, await registryLoginsOf(folder));
+    for (const refused of await giveRegistryLogins(folder, await registryLoginsOf(folder), run)) {
+      tell(refused);
+    }
 
     return { given: true };
   },
@@ -63,7 +87,13 @@ const execInVm = async (inline?: string) => {
   try {
     const { folder, cwd, argv, detached } = VmRequests.exec.parse(await readJsonInput(inline));
 
-    const { exitCode } = await vmExec(folder, cwd, argv, { shared: true, detached });
+    const { exitCode } = await vmExec(
+      folder,
+      cwd,
+      argv,
+      { shared: true, detached },
+      detached ? run : undefined,
+    );
 
     return VmResults.exec.parse(exitCode);
   } catch (error) {

@@ -37,6 +37,7 @@ import {
   ownsRepository,
 } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import { worktreesOf } from '~/server/runtime/vm-folder';
 import { requireVmHolds } from '~/server/vms/holds';
 
 type ProjectEntry = {
@@ -90,7 +91,7 @@ export const worktreeDirectoryOf = async (
   repository: string,
 ) =>
   worktreeFolderOf(await storedEntry(harness, root, context, repository)) ??
-  defaultWorktreeDirectory(repository);
+  worktreesOf(repository);
 
 export const projectCheckoutsOf = async (
   harness: Harness,

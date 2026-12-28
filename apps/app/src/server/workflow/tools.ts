@@ -251,6 +251,7 @@ const workspaceReport = (
     ...(prepared.mode === 'vm'
       ? [
           'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and managed commands in separate shell calls, which Visor runs on the host, in code mode too.',
+          "The project's Git hooks don't run in this worktree, because code in the VM could change them. Before you commit or push, run the project's own format, lint and check commands in the VM and fix what they report.",
         ]
       : []),
     ...running,

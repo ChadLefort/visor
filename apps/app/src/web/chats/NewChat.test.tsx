@@ -265,18 +265,26 @@ it('a chat runs where the server says unless another place is picked for it', as
   expect(untouched.bodies[0]).not.toHaveProperty('vm');
 });
 
-it("offers only Claude Code's models for a chat in a VM, and won't send one on another", async () => {
-  const opus = { ...luna, provider: 'claude-code', id: 'claude-opus-5-6', name: 'Claude Opus 5.6' };
+it("offers every model but Antigravity's for a chat in a VM, and won't send one on that", async () => {
+  const gemini = { ...luna, provider: 'antigravity', id: 'gemini-4', name: 'Gemini 4' };
 
-  const models = (path: string) =>
-    path === '/api/models/available'
+  const models = (path: string) => {
+    if (path === '/api/models/available') {
+      return Response.json({
+        models: [gemini, luna],
+        runnable: ['antigravity/gemini-4', 'openai-codex/gpt-6-luna'],
+        availability: 'available',
+        workspace: { path: null, branch: null },
+      });
+    }
+
+    return path === '/api/chat-agent'
       ? Response.json({
-          models: [luna, opus],
-          runnable: ['openai-codex/gpt-6-luna', 'claude-code/claude-opus-5-6'],
-          availability: 'available',
-          workspace: { path: null, branch: null },
+          settings: { provider: gemini.provider, modelId: gemini.id, thinkingLevel: 'high' },
+          usage: { state: 'unavailable', account: null },
         })
-      : unavailableModel(path);
+      : undefined;
+  };
 
   const page = await open({ project: bookshop, answerModels: models, answerApi: inRepos });
 
@@ -285,14 +293,14 @@ it("offers only Claude Code's models for a chat in a VM, and won't send one on a
   const dialog = await screen.findByRole('dialog');
 
   expect(dialog.querySelector('.model-picker-alert')?.textContent).toContain(
-    'GPT-6 Luna is unavailableVMs run only Claude Code’s models.',
+    'Gemini 4 is unavailableAntigravity isn’t available in VMs yet.',
   );
-  expect(within(dialog).queryByRole('row', { name: /GPT-6 Luna/ })).toBeNull();
-  await page.user.click(within(dialog).getByRole('row', { name: /Claude Opus 5.6/ }));
+  expect(within(dialog).queryByRole('row', { name: /Gemini 4/ })).toBeNull();
+  await page.user.click(within(dialog).getByRole('row', { name: /GPT-6 Luna/ }));
   await page.send();
   expect(page.bodies).toEqual([
     expect.objectContaining({
-      agent: expect.objectContaining({ provider: 'claude-code', modelId: 'claude-opus-5-6' }),
+      agent: expect.objectContaining({ provider: 'openai-codex', modelId: 'gpt-6-luna' }),
     }),
   ]);
 });

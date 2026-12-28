@@ -15,6 +15,9 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import { buildableCheckout } from '~/server/cli/executable';
 import { standingOf } from '~/server/orchestration/run-news';
 import { createNews } from '~/server/runtime/news';
+import type { ResponseUsed } from '~/server/usage-history/service';
+import { createModelCallAnswers } from '~/server/vm-models/answer-calls';
+import type { ModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
@@ -30,6 +33,7 @@ import { openGuest } from './guest';
 import type { Guest, OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
+import { keepLaunched } from './launches';
 import { createVmLinkedChats } from './linked-chats';
 import { createListedVms } from './listed-vms';
 import type { ListedVms } from './listed-vms';
@@ -69,6 +73,9 @@ type Options = {
   changed: () => void;
   vmsChanged: () => void;
   usage: ReadUsage;
+  modelCalls: Omit<Parameters<typeof createModelCallAnswers>[0], 'count'> & {
+    count: (chat: Ticket | { vm: string }, used: ResponseUsed) => Promise<void>;
+  };
   outside: OutsideWork;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
   ports: Parameters<typeof createVmPorts>[0]['owners'];
@@ -163,6 +170,7 @@ type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'>
 } & Pick<Outside, 'open' | 'pause' | 'watch'> &
   Pick<Options, 'changed' | 'passed'> &
   Pick<Chats, 'list'> & {
+    modelCalls: ModelCallAnswers;
     listed: ListedVms;
     listAgain: () => void;
     opened: (vm: string) => void;
@@ -175,6 +183,7 @@ const createConnections = ({
   open,
   opened,
   passed,
+  modelCalls,
   watch,
   ...options
 }: ConnectionOptions) => {
@@ -190,6 +199,10 @@ const createConnections = ({
     }
   };
 
+  const busy = async (vm: string) =>
+    (await list.chatsIn(vm)).some(({ status }) => status === 'running') ||
+    (await passed.working()).includes(vm);
+
   const watching = watch(() => {
     void connect();
     listAgain();
@@ -197,6 +210,7 @@ const createConnections = ({
 
   const guests = createGuests({
     ...options,
+    busy,
     visor: createVmPackage({ profile: options.profile, checkout: buildableCheckout() }),
     open: async (vm, asked) => {
       watching.start();
@@ -221,13 +235,18 @@ const createConnections = ({
     },
     follow: async (vm, guest) => {
       const left = options.owner.follow(vm, guest.request);
+      const gone = new AbortController();
+
+      void keepLaunched(vm, { busy, pause: pauseFor, signal: gone.signal });
 
       try {
         await followVm(vm, guest, list, {
           memory: (data) => options.owner.heardMemory(vm, guest.request, data),
           asks: () => passed.heardAsks(vm, guest),
+          modelCalls: () => modelCalls.hear(vm, guest),
         });
       } finally {
+        gone.abort();
         left();
       }
     },
@@ -243,6 +262,7 @@ const createConnections = ({
     disconnect: () => {
       watching.close();
       options.owner.close();
+      modelCalls.close();
 
       return guests.close();
     },
@@ -287,6 +307,16 @@ const createListAgain = (listed: Pick<ReturnType<typeof createListedVms>, 'readA
     logger.warning('Couldn’t list the VMs: {error}', { error });
   });
 };
+
+const answerModelCalls = (options: Options['modelCalls'], list: Pick<VmChatList, 'get'>) =>
+  createModelCallAnswers({
+    ...options,
+    count: async ({ vm, chat: key, ...used }) => {
+      const chat = key === undefined ? undefined : await list.get(key);
+
+      await options.count(chat?.vm === vm ? chat : { vm }, used);
+    },
+  });
 
 const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Outside) => {
   const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
@@ -342,6 +372,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
 
   const connections = createConnections({
     profile,
+    modelCalls: answerModelCalls(options.modelCalls, list),
     ports: portsOf,
     capabilities: options.capabilities,
     owner,

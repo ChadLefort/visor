@@ -39,7 +39,6 @@ export const VM_WORDS = {
     update: "Update your Visor CLI to run this cron in a VM. The one in use can't make VMs.",
     project: `Each run works in the project's VM, which Visor makes if there isn't one. ${LOGINS}`,
     shared: `Each run works in a VM that crons without a project share. ${LOGINS}`,
-    model:
-      'Runs use your default model if it’s one of Claude Code’s, and Claude Code’s own default if not.',
+    model: 'Runs use your default model, or another one you’re signed in to if that’s Antigravity.',
   },
 } as const;

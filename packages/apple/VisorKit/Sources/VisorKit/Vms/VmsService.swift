@@ -34,14 +34,14 @@ public enum VmsService {
 
   public static func rebuild(_ folder: String) -> Mutation<Vm> {
     Mutation {
-      try await $0.post("/api/vms/\(VmAction.rebuild.rawValue)", ["folder": folder], as: Vm.self)
+      try await $0.post("/api/vms/\(VmAction.rebuild.rawValue)", ["folder": folder], as: Vm.self, timeout: 900)
     }
     .invalidating(root)
   }
 
   public static func remove(_ folder: String) -> Mutation<Void> {
     Mutation {
-      try await $0.send("/api/vms/\(VmAction.remove.rawValue)", ["folder": folder])
+      try await $0.send("/api/vms/\(VmAction.remove.rawValue)", ["folder": folder], timeout: 900)
     }
     .invalidating(root)
   }

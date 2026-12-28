@@ -12,6 +12,12 @@ public struct CouncilProposal: Decodable, Sendable, Hashable {
   public let request: String
   public let lineup: CouncilLineup
   public let problems: [Problem]
+  public let notes: [Note]?
+
+  public struct Note: Decodable, Sendable, Hashable {
+    public let slot: String?
+    public let note: String
+  }
 
   public struct Problem: Decodable, Sendable, Hashable {
     public let slot: String

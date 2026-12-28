@@ -28,7 +28,7 @@ Councils are Markdown files read from four directories:
 | `.visor/councils` in a project                                             | Conversations in that project |
 | `.pi/prompts` in a project                                                 | Conversations in that project |
 
-Only files with a `bestOfN` front matter key load as councils. On name collisions, project overrides global, and Visor overrides Pi, so `.visor/councils` wins over `.pi/prompts` and profile `councils` wins over Pi `prompts`. Worktrees fall back to their source project if they have no councils; projectless chats see global councils only. Chats [in a VM](/docs/using/vms/) get your global councils and the project's own, with Claude Code's models only.
+Only files with a `bestOfN` front matter key load as councils. On name collisions, project overrides global, and Visor overrides Pi, so `.visor/councils` wins over `.pi/prompts` and profile `councils` wins over Pi `prompts`. Worktrees fall back to their source project if they have no councils; projectless chats see global councils only. Chats [in a VM](/docs/using/vms/) get your global councils and the project's own. [Antigravity isn't available there yet](/docs/using/vms/#councils-and-subagents-on-antigravity), so its members are swapped or left out, and the card says which.
 
 Visor scans subdirectories up to four levels deep, so `co/co-review.md` loads as `co-review`, follows symlinks, and reloads on every list without a restart. Edit councils in **Settings, Instructions and subagents** or any text editor. See [councils in Settings](/docs/settings/settings/#councils).
 

@@ -15,7 +15,7 @@ const verdict = (answer: InstanceAnswer, clones: boolean): InstanceVerdict => {
 
   if (answer.repository === 'has') {
     return {
-      status: vmAt(answer.url) ? 'Has the repository, Claude Code only' : 'Has the repository',
+      status: 'Has the repository',
       pickable: true,
     };
   }

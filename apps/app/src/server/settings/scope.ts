@@ -81,6 +81,11 @@ export const isLocalSetting = (key: string) => {
 };
 
 export const agentSettings = ({
+  provider,
+  model,
+  thinkingLevel,
+  fastMode,
+  gitCommitModel,
   workflowDefaultMode,
   workflow,
   workflows,
@@ -99,6 +104,11 @@ export const agentSettings = ({
   soulBudget,
   memoryEntryLength,
 }: SettingsValues) => ({
+  provider,
+  model,
+  thinkingLevel,
+  fastMode,
+  gitCommitModel,
   workflowDefaultMode,
   workflow,
   workflows,

@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-// oxlint-disable-next-line visor/comments -- Claude Code tells its model the folder its process runs in
-// Bun would read the project's own .env and bunfig.toml if it started there, so it moves after.
+// oxlint-disable-next-line visor/comments -- why the process moves instead of starting in the project
+// What it starts runs in the project unless told otherwise. Bun would read the project's own .env and bunfig.toml if it started there, so it moves after.
 process.chdir(z.string().parse(process.env['VISOR_VM_FOLDER']));
 
 await import('../../../serve');

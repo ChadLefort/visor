@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ConversationId } from '@earendil-works/pi-durable';
+import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import type { Application } from '~/server/runtime/application';
@@ -269,4 +270,29 @@ test('counts days in the time zone a linked instance asks for', async () => {
 
   expect([east.size, west.size]).toEqual([1, 1]);
   expect(east).not.toEqual(west);
+});
+
+test('counts what a VM used once, in its chat, or as other work when it names none', async () => {
+  const app = await openApp(await storedRows());
+
+  const used = (cost: number) => ({
+    provider: 'anthropic',
+    model: 'opus',
+    message: response('opus', cost),
+  });
+
+  const chat = { key: 'chat-in-vm', summary: 'Fix the build', workspace: '/work/site' } as Ticket;
+
+  await app.usageHistory.countInVm(chat, used(2));
+  await app.usageHistory.countInVm(chat, used(3));
+  await app.usageHistory.countInVm({ vm: '/work/site' }, used(1));
+
+  const { places, totals } = await app.usageHistory.provider('anthropic', '7d');
+
+  expect(totals.cost).toBe(6);
+  expect(places).toEqual([
+    { kind: 'project', name: 'site', cost: 6 },
+    { kind: 'conversation', name: 'Fix the build', key: 'chat-in-vm', cost: 5 },
+    { kind: 'conversation', name: 'Other work in a VM', cost: 1 },
+  ]);
 });

@@ -23,17 +23,15 @@ export const VmSchema = z.object({
 
 export type Vm = z.infer<typeof VmSchema>;
 
-const network = z._default(VmNetworkSchema, 'allowlist');
-
 export const VmFolderSchema = z.object({ folder: absolute });
 
 export const VmRequests = {
   list: z.object({}),
-  create: z.extend(VmFolderSchema, { network, clone: z._default(z.boolean(), false) }),
+  create: z.extend(VmFolderSchema, { clone: z._default(z.boolean(), false) }),
   start: VmFolderSchema,
   stop: VmFolderSchema,
   restart: VmFolderSchema,
-  rebuild: VmFolderSchema,
+  rebuild: z.extend(VmFolderSchema, { confirmed: z._default(z.boolean(), false) }),
   remove: VmFolderSchema,
   fetch: VmFolderSchema,
   ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),

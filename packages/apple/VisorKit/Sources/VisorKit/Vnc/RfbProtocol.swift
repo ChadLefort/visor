@@ -149,7 +149,7 @@ public enum RfbServerMessage: Equatable, Sendable {
   case framebufferUpdate([RfbRectangle])
   case setColourMapEntries
   case bell
-  case serverCutText(String)
+  case serverCutText
 }
 
 public enum RfbProtocol {
@@ -255,15 +255,6 @@ public enum RfbProtocol {
     return data
   }
 
-  public static func encodeClientCutText(_ text: String) -> Data {
-    let encoded = text.data(using: .isoLatin1) ?? Data(text.utf8)
-    var data = Data(capacity: 8 + encoded.count)
-    data.append(contentsOf: [6, 0, 0, 0])
-    data.appendBigEndian(UInt32(encoded.count))
-    data.append(encoded)
-    return data
-  }
-
   public static func parseServerMessage(
     from buffer: Data, bytesPerPixel: Int = 4
   ) throws -> (message: RfbServerMessage, consumed: Int)? {
@@ -350,10 +341,7 @@ public enum RfbProtocol {
     let total = 8 + length
     guard buffer.count >= total else { return nil }
 
-    let start = buffer.startIndex + 8
-    let payload = buffer[start..<(start + length)]
-    let text = String(data: payload, encoding: .isoLatin1) ?? String(data: payload, encoding: .utf8) ?? ""
-    return (.serverCutText(text), total)
+    return (.serverCutText, total)
   }
 }
 
