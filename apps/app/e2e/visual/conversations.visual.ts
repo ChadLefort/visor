@@ -83,7 +83,7 @@ test('a ticket blocked on a question', async ({ page }) => {
       .getByRole('region', { name: 'Stage activity' })
       .getByText(/^Should the banner be dismissible/),
   ).toBeVisible();
-  await capture(page, 'one-dark-ticket-blocked.png', [page.getByText(/visor-demo-/)]);
+  await capture(page, 'one-dark-ticket-blocked.png');
 });
 
 test('the model picker', async ({ page }) => {

@@ -28,7 +28,6 @@ for (const { id: section, title } of CAPTURED) {
     await expect(panel.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
     await expect(panel.locator('[aria-busy="true"]')).toHaveCount(0);
     await capturePart(panel, `one-dark-settings-${section}.png`, [
-      panel.getByText(/visor-demo-/),
       panel.locator('input[value*="visor-demo-"]'),
       panel.getByLabel('Port', { exact: true }),
       panel.getByLabel('Browser address', { exact: true }),

@@ -16,9 +16,7 @@ test('the cron editor', async ({ page }) => {
   await page.getByRole('button', { name: 'More for Weekend dependency review' }).click();
   await page.getByRole('menuitem', { name: 'Edit' }).click();
 
-  const dialog = page.getByRole('dialog');
-
-  await captureDialog(page, 'one-dark-cron-editor.png', [dialog.getByText(/visor-demo-/)]);
+  await captureDialog(page, 'one-dark-cron-editor.png');
 });
 
 for (const [section, ready] of [

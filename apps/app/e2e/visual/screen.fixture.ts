@@ -33,6 +33,8 @@ const liveAreas = (scope: Page | Locator): Locator[] => [
   scope.getByRole('button', { name: /^Notifications/ }),
   scope.getByRole('button', { name: /^Provider account limits/ }),
   scope.getByText(/^[A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M$/),
+  scope.getByText(/visor-demo-/),
+  scope.getByText(/^Boards and columns read/),
 ];
 
 // A Markdown editor stands in with blank formatting buttons until its own code has loaded; only the real one is a toolbar.

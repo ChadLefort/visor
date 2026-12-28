@@ -140,12 +140,10 @@ test.describe('on a phone', () => {
     await page.getByRole('button', { name: 'More for Weekend dependency review' }).click();
     await page.getByRole('menuitem', { name: 'Edit' }).click();
 
-    const dialog = page.getByRole('dialog');
-
     // Its name field takes focus, so on touch React Aria keeps the sheet hidden until the keyboard
     // that focus opens has come up, up to 600ms where none does.
     await expect(page.locator('.form-modal')).toHaveCSS('opacity', '1');
-    await captureDialog(page, 'phone-cron-editor.png', [dialog.getByText(/visor-demo-/)]);
+    await captureDialog(page, 'phone-cron-editor.png');
   });
 
   test("the Code view's file tree", async ({ page, demo }) => {
