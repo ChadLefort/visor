@@ -44,12 +44,24 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
-const call = async (args: Record<string, unknown>, sandboxed = false) => {
+const FAILING = '/api/services/cover/open_cover';
+
+type Options = { sandboxed?: boolean; asked?: string[] };
+
+const call = async (
+  args: Record<string, unknown>,
+  { sandboxed = false, asked = [] }: Options = {},
+) => {
   const client = createHomeAssistantClient(
     async () => ({ url: 'http://home.test', token: 'fixture' }),
     (async (input: string) => {
       const { pathname, search } = new URL(input);
-      const answer = ANSWERS[`${pathname}${search}`];
+      const path = `${pathname}${search}`;
+      const answer = ANSWERS[path];
+
+      asked.push(path);
+
+      if (path === FAILING) return new Response('Server error', { status: 500 });
 
       return answer ? Response.json(answer) : new Response('Bad request', { status: 400 });
     }) as unknown as typeof fetch,
@@ -89,8 +101,15 @@ test('a service that only answers gives its answer', async () => {
   ).toMatch(/Still Alive.*The answer is cut here/s);
 });
 
+test('a service that failed is not called a second time', async () => {
+  const asked: string[] = [];
+
+  await expect(call({ domain: 'cover', service: 'open_cover' }, { asked })).rejects.toThrow();
+  expect(asked.filter((path) => path.startsWith('/api/services'))).toEqual([FAILING]);
+});
+
 test("a sandboxed chat can't reach the home", async () => {
-  await expect(call({ domain: 'light', service: 'turn_on' }, true)).rejects.toThrow('sandboxed');
+  await expect(call({ domain: 'light', service: 'turn_on' }, { sandboxed: true })).rejects.toThrow('sandboxed');
 });
 
 test('a service the home refuses points at the ones it has', async () => {

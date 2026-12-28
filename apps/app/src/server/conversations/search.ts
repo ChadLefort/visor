@@ -29,7 +29,6 @@ const placesOf = (text: string, term: string) => {
   return places;
 };
 
-/** The places where the rarest of the words come together, in the order they were said. */
 const bestPlaces = (text: string, terms: readonly string[]) => {
   const found = terms.flatMap((term) => {
     const places = placesOf(text, term);
