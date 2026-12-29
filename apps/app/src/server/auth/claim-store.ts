@@ -2,9 +2,6 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 import { hashKey } from './key-hash';
 
-const CLAIM_FORMAT = /^[\w-]{43}$/;
-const MAX_OPEN = 32;
-
 export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string): boolean => {
   const actual = Buffer.from(
     createHash('sha256').update(codeVerifier, 'ascii').digest('base64url'),
@@ -15,7 +12,16 @@ export const verifyPkceS256 = (codeVerifier: string, expectedChallenge: string):
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 
-export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
+export const createClaimStore = <T = void>({
+  ttlMs,
+  bytes = 32,
+  maxOpen = 32,
+}: {
+  ttlMs: number;
+  bytes?: number;
+  maxOpen?: number;
+}) => {
+  const format = new RegExp(`^[\\w-]{${Math.ceil((bytes * 4) / 3)}}$`);
   const claims = new Map<string, { endsAt: number; payload: T }>();
   let closed = false;
 
@@ -31,20 +37,25 @@ export const createClaimStore = <T = void>({ ttlMs }: { ttlMs: number }) => {
     issue: (payload: T): string => {
       prune();
 
-      if (closed || claims.size >= MAX_OPEN) {
+      if (closed || claims.size >= maxOpen) {
         throw new Error('Sign-in claim capacity reached.');
       }
 
-      const claim = randomBytes(32).toString('base64url');
+      const claim = randomBytes(bytes).toString('base64url');
 
       claims.set(hashKey(claim), { endsAt: performance.now() + ttlMs, payload });
 
       return claim;
     },
+    has: (claim: string): boolean => {
+      prune();
+
+      return format.test(claim) && claims.has(hashKey(claim));
+    },
     take: (claim: string, verify?: (payload: T) => boolean): { payload: T } | null => {
       prune();
 
-      if (closed || !CLAIM_FORMAT.test(claim)) return null;
+      if (closed || !format.test(claim)) return null;
 
       const id = hashKey(claim);
       const entry = claims.get(id);

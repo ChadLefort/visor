@@ -30,15 +30,14 @@ import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import * as schema from '~/server/database/schema';
-import { session as sessionTable, sessionContext } from '~/server/database/schema';
+import { session as sessionTable } from '~/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
-import { baseAuthOptions } from './engine-options';
+import { baseAuthOptions, recordSession } from './engine-options';
 import { mobileCallback, redirectResponse } from './mobile-sign-in';
 import { OIDC_PROVIDER_ID } from './oidc-store';
 import type { OidcStore, StoredOidcConfig } from './oidc-store';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
-import { cameOverNetwork } from './request-policy';
 
 const GITHUB_FETCH_TIMEOUT_MS = 10_000;
 const SYNTHETIC_EMAIL_SUFFIX = '@oidc.visor.invalid';
@@ -367,15 +366,15 @@ const oidcDatabaseHooks = (
 
         state.createdSessionId = session.id;
         await runDb(() => {
-          input.store.db
-            .insert(sessionContext)
-            .values({
+          recordSession(
+            input.store,
+            {
               sessionId: session.id,
               source: 'oidc',
               deviceId: null,
-              loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
-            })
-            .run();
+            },
+            ctx?.headers,
+          );
         });
       },
     },

@@ -17,14 +17,13 @@ import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
 import * as schema from '~/server/database/schema';
-import { sessionContext } from '~/server/database/schema';
 
-import { baseAuthOptions } from './engine-options';
+import { baseAuthOptions, recordSession } from './engine-options';
 import type { MobileClaim } from './mobile-sign-in';
 import { readPasswordHash } from './passwords/password-hash';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
 import type { LocalOwnerName } from './policy';
-import { cameOverNetwork, claimHeaders } from './request-policy';
+import { claimHeaders } from './request-policy';
 
 export type Authentication =
   | { kind: 'password' }
@@ -221,15 +220,15 @@ const databaseHooks = (
 
         if (!provenance) throw new APIError('UNAUTHORIZED');
 
-        input.store.db
-          .insert(sessionContext)
-          .values({
+        recordSession(
+          input.store,
+          {
             sessionId: session.id,
             source: SESSION_SOURCES[provenance.kind],
             deviceId: provenance.kind === 'trusted-device' ? provenance.deviceId : null,
-            loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
-          })
-          .run();
+          },
+          ctx?.headers,
+        );
       },
     },
   },

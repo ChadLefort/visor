@@ -6,6 +6,7 @@ import type {
   AuthenticationSource,
   AuthMethods,
 } from '@visor/shared/auth/auth';
+import { SIGN_IN_CLAIM_MS } from '@visor/shared/auth/backend-sign-in';
 import type { OidcConfigInput } from '@visor/shared/auth/oidc';
 import { isLoopbackHost } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
@@ -28,7 +29,6 @@ import { createSqliteFacade } from '~/server/database/sqlite-facade';
 import { createClaimStore, verifyPkceS256 } from './claim-store';
 import { createAuthEngine } from './engine';
 import type { Authentication } from './engine';
-import { createLaunchClaims } from './launch/launch-claims';
 import { revokeCurrentDeviceCredential, verifyLocalDevice } from './local-device';
 import type { DeviceOptions } from './local-device';
 import { disableLocalTrust, forgetTrustedBrowsers, revokeNonLocalSessions } from './local-sessions';
@@ -88,7 +88,7 @@ type AuthContext = {
   facade: ReturnType<typeof createSqliteFacade>;
   principal: OwnerPrincipal;
   origin: string;
-  claims: ReturnType<typeof createLaunchClaims>;
+  claims: ReturnType<typeof createClaimStore<string>>;
   linkedClaims: ReturnType<typeof createClaimStore<void>>;
   mobileClaims: ReturnType<typeof createClaimStore<MobileClaim>>;
   engine: ReturnType<typeof createAuthEngine>;
@@ -241,7 +241,7 @@ const ownerAuth = (context: AuthContext) => ({
         const authenticated = await readOwnerSession(context, headers);
         const response = await context.engine.signOut(headers);
 
-        if (authenticated) context.claims.clear();
+        if (authenticated) context.claims.drop();
 
         return response;
       },
@@ -516,7 +516,7 @@ const oidcAuth = (context: AuthContext) => ({
 const redeemPrivateClaim = async (context: AuthContext, claim: string, signal?: AbortSignal) => {
   signal?.throwIfAborted();
 
-  if (!context.claims.contains(claim)) return new Response(null, { status: 401 });
+  if (!context.claims.has(claim)) return new Response(null, { status: 401 });
 
   return inResponseTransaction(
     context.facade,
@@ -594,7 +594,7 @@ const revokeLocalTrust = async (context: AuthContext, headers: Headers) => {
     await revokeCurrentDeviceCredential(store, principal.id, device);
 
     disableLocalTrust(store, principal.id);
-    context.claims.clear();
+    context.claims.drop();
   });
 };
 
@@ -619,7 +619,11 @@ const issuePrivateClaim = (context: AuthContext) =>
 
     if (!deviceId) throw new Error('This device is not authorized for private owner launch.');
 
-    return context.claims.issue(deviceId);
+    return {
+      claim: context.claims.issue(deviceId),
+      origin: context.origin,
+      expiresAt: Date.now() + SIGN_IN_CLAIM_MS,
+    };
   });
 
 const VERIFIED_MS = 1000;
@@ -729,7 +733,7 @@ const buildProfileAuth = (context: AuthContext, photo: ReturnType<typeof createO
   methods: (shown: { passkey: boolean; oidc: boolean }) => authMethods(context, shown),
   issuePrivateClaim: () => issuePrivateClaim(context),
   cancelPrivateClaim: (claim: string) => {
-    context.claims.consume(claim);
+    context.claims.take(claim);
   },
   redeemPrivateClaim: (claim: string, signal?: AbortSignal) =>
     redeemPrivateClaim(context, claim, signal),
@@ -775,7 +779,7 @@ export const openProfileAuthentication = async (
 
   const facade = createSqliteFacade(store.connection, store.access);
   const principal = await readPrincipal(store);
-  const claims = createLaunchClaims(origin);
+  const claims = createClaimStore<string>({ ttlMs: SIGN_IN_CLAIM_MS, bytes: 48, maxOpen: 16 });
   const linkedClaims = createClaimStore({ ttlMs: 60_000 });
   const mobileClaims = createClaimStore<MobileClaim>({ ttlMs: 30_000 });
   const photo = createOwnerPhoto(store.path);
@@ -801,7 +805,7 @@ export const openProfileAuthentication = async (
       secret,
       ownerId: principal.id,
       redeem: async (claim) => {
-        const deviceId = claims.consume(claim);
+        const deviceId = claims.take(claim)?.payload;
 
         return deviceId && (await verifyNow()) === deviceId ? deviceId : null;
       },

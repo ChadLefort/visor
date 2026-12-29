@@ -10,17 +10,12 @@ import { and, desc, eq } from 'drizzle-orm';
 import * as z from 'zod/mini';
 
 import type { OwnedStore } from '~/server/database/owned-store';
-import {
-  passkey as passkeyTable,
-  session as sessionTable,
-  sessionContext,
-} from '~/server/database/schema';
+import { passkey as passkeyTable, session as sessionTable } from '~/server/database/schema';
 
 import { applyRememberMeHook } from './cookie-utils';
-import { baseAuthOptions } from './engine-options';
+import { baseAuthOptions, recordSession } from './engine-options';
 import { revokeSessionsBySource } from './local-sessions';
 import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
-import { cameOverNetwork } from './request-policy';
 
 export const PASSKEY_ORIGIN_UNSUPPORTED =
   'Passkeys require localhost or a domain name, not an IP address.';
@@ -160,15 +155,15 @@ const passkeyDatabaseHooks = (
         if (!state) throw new APIError('UNAUTHORIZED');
 
         state.createdSessionId = session.id;
-        input.store.db
-          .insert(sessionContext)
-          .values({
+        recordSession(
+          input.store,
+          {
             sessionId: session.id,
             source: 'passkey',
             deviceId: null,
-            loopback: !cameOverNetwork(ctx?.headers ?? new Headers()),
-          })
-          .run();
+          },
+          ctx?.headers,
+        );
       },
     },
   },

@@ -23,6 +23,8 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
   const claim = store.issue();
 
   expect(claim).toMatch(/^[\w-]{43}$/);
+  expect(store.has('not-a-valid-claim')).toBe(false);
+  expect(store.has(claim)).toBe(true);
   expect(store.take('not-a-valid-claim')).toBeNull();
   expect(store.take('a'.repeat(43))).toBeNull();
   expect(store.take(claim)).toEqual({ payload: undefined });
@@ -30,14 +32,31 @@ it('redeems issued claims once and rejects malformed, unknown, expired, and clos
 
   const expiring = store.issue();
 
+  time.set(30_999);
+  expect(store.has(expiring)).toBe(true);
+
   time.set(31_000);
+  expect(store.has(expiring)).toBe(false);
   expect(store.take(expiring)).toBeNull();
 
   const beforeClose = store.issue();
 
   store.close();
+  expect(store.has(beforeClose)).toBe(false);
   expect(store.take(beforeClose)).toBeNull();
   expect(() => store.issue()).toThrow('capacity');
+});
+
+it('issues longer claims and holds fewer of them when asked', () => {
+  const store = createClaimStore<string>({ ttlMs: 30_000, bytes: 48, maxOpen: 2 });
+  const claim = store.issue('device');
+
+  store.issue('other device');
+
+  expect(claim).toMatch(/^[\w-]{64}$/);
+  expect(store.has(claim)).toBe(true);
+  expect(() => store.issue('one too many')).toThrow('capacity');
+  expect(store.take(claim)).toEqual({ payload: 'device' });
 });
 
 it('still redeems a claim after the wall clock jumps past its lifetime', () => {
