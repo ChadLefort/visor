@@ -46,19 +46,9 @@ const highlightTarget = async ({
   return { text, language: lang, theme, etag: `"${hash}"` };
 };
 
-// oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
-// lru-cache rejects a size of 0, which text with no lines would otherwise give.
-const recent = new LRUCache<string, HighlightRuns>({
-  maxSize: 8 * 1024 * 1024,
-  sizeCalculation: (runs) =>
-    runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1 + (runs.text?.length ?? 0) * 2),
-});
-
 let highlightsModule: Promise<typeof Highlights> | undefined;
 
 const loadHighlights = () => (highlightsModule ??= import('@visor/editor/code-view/highlights'));
-
-const inFlight = new Map<string, Promise<HighlightRuns>>();
 
 const SLICE = 32_000;
 
@@ -163,33 +153,19 @@ const tokenize = async ({
     : { background, colors, lines };
 };
 
+// oxlint-disable-next-line visor/comments -- lru-cache rejects zero sizes
+// lru-cache rejects a size of 0, which text with no lines would otherwise give. One pushed out
+// while it's still running finishes for whoever asked.
+const recent = new LRUCache<string, HighlightRuns, Target>({
+  maxSize: 8 * 1024 * 1024,
+  sizeCalculation: (runs) =>
+    runs.lines.reduce((sum, line) => sum + 8 + line.length * 12, 1 + (runs.text?.length ?? 0) * 2),
+  fetchMethod: (_etag, _stale, { context }) => tokenize(context),
+  ignoreFetchAbort: true,
+});
+
 const highlightCode = async (target: Target): Promise<CodeHighlight> => {
-  const known = recent.get(target.etag);
-
-  if (known) {
-    return { language: target.language, theme: target.theme, ...known };
-  }
-
-  let running = inFlight.get(target.etag);
-
-  if (!running) {
-    running = tokenize({
-      text: target.text,
-      language: target.language,
-      theme: target.theme,
-    })
-      .then((runs) => {
-        recent.set(target.etag, runs);
-
-        return runs;
-      })
-      .finally(() => {
-        inFlight.delete(target.etag);
-      });
-    inFlight.set(target.etag, running);
-  }
-
-  const runs = await running;
+  const runs = await recent.forceFetch(target.etag, { context: target });
 
   return { language: target.language, theme: target.theme, ...runs };
 };

@@ -1,6 +1,8 @@
 import { stat } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
+import { LRUCache } from 'lru-cache';
+
 const stampedPaths = (root: string, files: readonly string[]) => {
   const paths = new Set([root]);
 
@@ -36,7 +38,7 @@ const stampOf = async (paths: readonly string[]) =>
  */
 const SCAN_REUSE_MS = 30_000;
 
-type StampedScan<Value> = { at: number; paths: string[]; stamp: string; value: Value };
+type StampedScan<Value> = { paths: string[]; stamp: string; value: Value };
 
 type StampedScanOptions = {
   ttlMs?: number;
@@ -49,7 +51,12 @@ export const createStampedScanCache = <Value>({
   maxEntries = 128,
   now = Date.now,
 }: StampedScanOptions = {}) => {
-  const entries = new Map<string, StampedScan<Value>>();
+  const entries = new LRUCache<string, StampedScan<Value>>({
+    max: maxEntries,
+    ttl: ttlMs,
+    ttlResolution: 0,
+    perf: { now },
+  });
 
   return {
     read: async (
@@ -59,22 +66,13 @@ export const createStampedScanCache = <Value>({
     ) => {
       const held = entries.get(key);
 
-      if (held && now() - held.at < ttlMs && (await stampOf(held.paths)) === held.stamp) {
-        return held;
-      }
+      if (held && (await stampOf(held.paths)) === held.stamp) return held;
 
       const { value, files } = await scan();
       const paths = stampedPaths(root, files);
-      const next: StampedScan<Value> = { at: now(), paths, stamp: await stampOf(paths), value };
+      const next: StampedScan<Value> = { paths, stamp: await stampOf(paths), value };
 
-      entries.delete(key);
       entries.set(key, next);
-
-      if (entries.size > maxEntries) {
-        const oldest = entries.keys().next();
-
-        if (!oldest.done) entries.delete(oldest.value);
-      }
 
       return next;
     },

@@ -2,6 +2,7 @@ import { realpath } from 'node:fs/promises';
 
 import { contains } from '@visor/shared/profile/paths.node';
 import type { TerminalChatState } from '@visor/shared/terminal/terminal-chat';
+import { LRUCache } from 'lru-cache';
 
 import { lsofPaths, readProcessLaunch, readProcessLsof } from '~/server/processes/inspect';
 
@@ -160,7 +161,7 @@ const extractScreenSnippets = (text: string): string[] => {
   return snippets;
 };
 
-type SnippetCache = Map<string, { updatedAt: number; snippets: string[] }>;
+type SnippetCache = LRUCache<string, { updatedAt: number; snippets: string[] }>;
 
 const SNIPPET_CACHE_LIMIT = 256;
 
@@ -214,12 +215,7 @@ const candidateSnippets = async (
 
   const snippets = await readCandidateSnippets(adapter, candidate, env);
 
-  cache.delete(candidate.filePath);
   cache.set(candidate.filePath, { updatedAt: candidate.updatedAt, snippets });
-
-  const [oldest] = cache.keys();
-
-  if (cache.size > SNIPPET_CACHE_LIMIT && oldest !== undefined) cache.delete(oldest);
 
   return snippets;
 };
@@ -395,7 +391,7 @@ export const createSessionMatcher = ({
   const owners = new Map<string, number>();
   const sessionsBeen = createSessionsBeen();
   const waitingSeen = new Map<string, Map<string, number>>();
-  const snippets: SnippetCache = new Map();
+  const snippets: SnippetCache = new LRUCache({ max: SNIPPET_CACHE_LIMIT });
   const readLaunch = launchReader(processLaunch);
 
   return {

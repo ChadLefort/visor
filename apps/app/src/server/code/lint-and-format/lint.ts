@@ -2,10 +2,10 @@ import { basename, dirname, join } from 'node:path';
 
 import { bunExecutable } from '@visor/shared/build/bun-executable.node';
 import type { CodeLintProblem } from '@visor/shared/code/code';
-import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
+import { createPromiseCache } from '~/server/cache/promises';
 import { safeEnvironment } from '~/server/processes/environment';
 
 const LINT_TIMEOUT_MS = 5000;
@@ -36,21 +36,17 @@ const runLint = async (args: string[], { cwd, input, timeout }: Run) => {
   return code === 0 || code === 1 ? stdout : undefined;
 };
 
-const settings = new LRUCache<string, Promise<boolean>>({ max: MAX_SETTINGS, ttl: SETTINGS_MS });
+const settings = createPromiseCache<string, boolean>({
+  ttlMs: SETTINGS_MS,
+  maxEntries: MAX_SETTINGS,
+});
 
-const hasSettings = (cwd: string, timeout: number) => {
-  const known = settings.get(cwd);
+const hasSettings = (cwd: string, timeout: number) =>
+  settings.read(cwd, async () => {
+    const output = await runLint(['--doctor'], { cwd, timeout });
 
-  if (known) return known;
-
-  const found = runLint(['--doctor'], { cwd, timeout }).then(
-    (output) => output?.startsWith('Using ') ?? false,
-  );
-
-  settings.set(cwd, found);
-
-  return found;
-};
+    return output?.startsWith('Using ') ?? false;
+  });
 
 const MessageSchema = z.record(z.string(), z.unknown());
 

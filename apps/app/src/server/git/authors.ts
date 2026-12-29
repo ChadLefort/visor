@@ -1,3 +1,5 @@
+import { createPromiseCache } from '~/server/cache/promises';
+
 import type { RefMap } from './refs';
 import type { Git } from './run';
 
@@ -43,24 +45,10 @@ const readAuthors = async (git: Git, refs: RefMap) => {
 };
 
 export const createAuthorsReader = () => {
-  const lists = new Map<string, Promise<Listed[]>>();
+  const lists = createPromiseCache<string, Listed[]>({ maxEntries: KEPT });
 
-  const authorsOf = (git: Git, refs: RefMap) => {
-    const key = `${git.checkout}\0${refs.fingerprint}`;
-    const found = lists.get(key) ?? readAuthors(git, refs);
-
-    lists.delete(key);
-    lists.set(key, found);
-    found.catch(() => lists.delete(key));
-
-    for (const old of lists.keys()) {
-      if (lists.size <= KEPT) break;
-
-      lists.delete(old);
-    }
-
-    return found;
-  };
+  const authorsOf = (git: Git, refs: RefMap) =>
+    lists.read(`${git.checkout}\0${refs.fingerprint}`, () => readAuthors(git, refs));
 
   return async (git: Git, refs: RefMap, { query, cursor }: { query: string; cursor?: string }) => {
     const wanted = query.toLowerCase();

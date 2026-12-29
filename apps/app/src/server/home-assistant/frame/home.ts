@@ -11,6 +11,7 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { RequestError } from '@visor/shared/responses';
 
+import { createPromiseCache } from '~/server/cache/promises';
 import { decodePng } from '~/server/images/png';
 
 import type { HomeAssistantClient } from '../client';
@@ -236,27 +237,23 @@ const createVacuumMaps = (options: FrameHomeOptions) => {
 
 const RANGE_MS = 5 * 60_000;
 
-const createSensorRanges = (options: FrameHomeOptions) => {
-  const kept = new Map<string, { at: number; range: Promise<FrameSensorHistory> }>();
+const MAX_RANGES = 256;
 
+const createSensorRanges = (options: FrameHomeOptions) => {
   const now = options.now ?? Date.now;
+
+  const kept = createPromiseCache<string, FrameSensorHistory>({
+    ttlMs: RANGE_MS,
+    maxEntries: MAX_RANGES,
+    now,
+  });
 
   return (sensorId: string, days: FrameSensorDays) => {
     pinnedOf(options, sensorId, 'sensor', 'sensor');
 
-    const key = `${sensorId}\n${days}`;
-    const found = kept.get(key);
-
-    if (found && now() - found.at < RANGE_MS) return found.range;
-
-    for (const [other, { at }] of kept) if (now() - at >= RANGE_MS) kept.delete(other);
-
-    const range = readSensorRange(options.live, sensorId, days, now());
-
-    kept.set(key, { at: now(), range });
-    range.catch(() => kept.delete(key));
-
-    return range;
+    return kept.read(`${sensorId}\n${days}`, () =>
+      readSensorRange(options.live, sensorId, days, now()),
+    );
   };
 };
 

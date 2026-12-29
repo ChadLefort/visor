@@ -2,6 +2,7 @@ import { getLogger } from '@logtape/logtape';
 import { GIT_LANE_COLORS, GIT_SEARCH_MATCHES } from '@visor/shared/git/git';
 import type { GitGraphQuery, GitGraphSearch } from '@visor/shared/git/git';
 import { RequestError } from '@visor/shared/responses';
+import { LRUCache } from 'lru-cache';
 
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
@@ -210,16 +211,10 @@ const dimmer = (settings: Settings) => {
     (focus && !focused) || (byAuthor && !authors.has(email.toLowerCase()));
 };
 
-const keepCursor = (cursors: Map<string, Cursor>, cursor: Cursor) => {
+const keepCursor = (cursors: LRUCache<string, Cursor>, cursor: Cursor) => {
   const id = crypto.randomUUID();
 
   cursors.set(id, cursor);
-
-  for (const old of cursors.keys()) {
-    if (cursors.size <= KEPT_CURSORS) break;
-
-    cursors.delete(old);
-  }
 
   return id;
 };
@@ -251,7 +246,7 @@ const laidRows = (
 
 export const createGraphReader = (commitGraph: CommitGraph = createCommitGraph()) => {
   // Open lane state across 2,000+ refs is too large for a URL cursor.
-  const cursors = new Map<string, Cursor>();
+  const cursors = new LRUCache<string, Cursor>({ max: KEPT_CURSORS });
 
   return async (git: Git, query: GitGraphQuery) => {
     const { cursor, ...asked } = query;

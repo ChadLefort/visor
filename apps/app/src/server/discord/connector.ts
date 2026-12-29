@@ -5,6 +5,7 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { DiscordStatus } from '@visor/shared/integrations/discord';
 import { voiceMessage } from '@visor/shared/speech/speech';
 import type { VoiceClip } from '@visor/shared/speech/speech';
+import { LRUCache } from 'lru-cache';
 
 import { askOnSurface, readSurfaceReplies, undelivered } from '~/server/chats/surface-replies';
 import { firstLine } from '~/server/chats/text';
@@ -75,23 +76,16 @@ type Connector = {
   status: DiscordStatus;
   conversing: Promise<unknown>;
   owner?: Promise<string | undefined>;
-  seen: Set<string>;
-  declined: Map<string, number>;
+  seen: LRUCache<string, true>;
+  declined: LRUCache<string, true>;
 };
 
 const REMEMBERED = 500;
 
-const forgetOldest = (kept: Set<string> | Map<string, number>) => {
-  const [oldest] = kept.keys();
-
-  if (oldest !== undefined && kept.size > REMEMBERED) kept.delete(oldest);
-};
-
 const firstSighting = ({ seen }: Connector, id: string) => {
   if (seen.has(id)) return false;
 
-  seen.add(id);
-  forgetOldest(seen);
+  seen.set(id, true);
 
   return true;
 };
@@ -339,14 +333,10 @@ const decline = async (connector: Connector, message: DiscordStranger) => {
   if (!owner || owner === message.authorId) return;
 
   const key = `${message.authorId}:${message.channelId}`;
-  const now = Date.now();
-  const told = connector.declined.get(key);
 
-  if (told !== undefined && now - told < STRANGER_QUIET_MS) return;
+  if (connector.declined.has(key)) return;
 
-  connector.declined.delete(key);
-  connector.declined.set(key, now);
-  forgetOldest(connector.declined);
+  connector.declined.set(key, true);
   await connector.options.gateway.reply(message.channelId, message.id, STRANGER_REPLY);
 };
 
@@ -424,8 +414,8 @@ export const createDiscordConnector = (options: ConnectorOptions) => {
     options,
     status: { connected: false, home: Boolean(options.homeChannel) },
     conversing: Promise.resolve(),
-    seen: new Set(),
-    declined: new Map(),
+    seen: new LRUCache({ max: REMEMBERED }),
+    declined: new LRUCache({ max: REMEMBERED, ttl: STRANGER_QUIET_MS }),
   };
 
   const { status } = connector;

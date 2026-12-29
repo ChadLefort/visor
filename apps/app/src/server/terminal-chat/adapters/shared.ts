@@ -12,6 +12,7 @@ import type {
 } from '@visor/shared/terminal/terminal-chat';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
 import { JsonObjectSchema, LooseTextSchema } from '@visor/shared/wire';
+import { LRUCache } from 'lru-cache';
 import * as z from 'zod/mini';
 
 import type { PendingLocalImage } from '../images';
@@ -359,7 +360,7 @@ const readDirSafe = (dir: string) => readdir(dir, { withFileTypes: true }).catch
 const META_CACHE_LIMIT = 2048;
 
 export const metaByModification = <T>(read: (filePath: string) => Promise<T>) => {
-  const cache = new Map<string, { mtimeMs: number; meta: T }>();
+  const cache = new LRUCache<string, { mtimeMs: number; meta: T }>({ max: META_CACHE_LIMIT });
 
   return async (filePath: string, mtimeMs: number) => {
     const cached = cache.get(filePath);
@@ -368,12 +369,7 @@ export const metaByModification = <T>(read: (filePath: string) => Promise<T>) =>
 
     const meta = await read(filePath);
 
-    cache.delete(filePath);
     cache.set(filePath, { mtimeMs, meta });
-
-    const [oldest] = cache.keys();
-
-    if (cache.size > META_CACHE_LIMIT && oldest !== undefined) cache.delete(oldest);
 
     return meta;
   };

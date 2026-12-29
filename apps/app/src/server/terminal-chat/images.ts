@@ -4,6 +4,7 @@ import type { Message } from '@visor/shared/chats/transcript';
 import { IMAGE_TYPES, MAX_IMAGE_LENGTH, MAX_IMAGES } from '@visor/shared/images/attachments';
 import type { ImageAttachment } from '@visor/shared/images/attachments';
 import { imageType } from '@visor/shared/images/local-images';
+import { LRUCache } from 'lru-cache';
 
 import { assertSafeTranscriptFile } from './safe-fs';
 
@@ -25,7 +26,7 @@ const resolveImageMimeType = (
   asImageMimeType(declared?.trim().toLowerCase()) ?? asImageMimeType(imageType(uri));
 
 const loadLocalImage = async (
-  cache: Map<string, ImageAttachment>,
+  cache: LRUCache<string, ImageAttachment>,
   root: string,
   ref: PendingLocalImage,
 ): Promise<ImageAttachment | undefined> => {
@@ -52,19 +53,13 @@ const loadLocalImage = async (
 
   const attachment: ImageAttachment = { mimeType, data };
 
-  if (cache.size >= MAX_CACHE_ENTRIES) {
-    const oldest = cache.keys().next();
-
-    if (!oldest.done) cache.delete(oldest.value);
-  }
-
   cache.set(cacheKey, attachment);
 
   return attachment;
 };
 
 export const createLocalImageLoader = () => {
-  const cache = new Map<string, ImageAttachment>();
+  const cache = new LRUCache<string, ImageAttachment>({ max: MAX_CACHE_ENTRIES });
 
   const attach = async (
     root: string,

@@ -52,7 +52,7 @@ test('reuses a scan while stamped files and folders are unchanged, then rescans 
   expect((await read()).value).toBe('updated content');
   expect(scans).toBe(2);
 
-  clock += 30_000;
+  clock += 30_001;
   expect((await read()).value).toBe('updated content');
   expect(scans).toBe(3);
 

@@ -5,6 +5,7 @@ import { RequestError } from '@visor/shared/responses';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import { NO_ORIGIN } from '@visor/shared/workflow/orchestration';
 import type { InstanceAnswer, RunInstances } from '@visor/shared/workflow/orchestration';
+import { LRUCache } from 'lru-cache';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { isUnrecognized } from '~/server/link/peer-call';
@@ -13,6 +14,7 @@ import { withVerdicts } from './instance-verdicts';
 import { LinkedRepositoryReplySchema } from './linked-runs';
 
 const ANSWER_MS = 10_000;
+const MAX_ANSWERS = 256;
 
 type Member = { url: string; name: string };
 
@@ -52,7 +54,10 @@ export const createRunInstances = (
   ask: AskRepository,
   projects: () => Promise<string[]>,
 ) => {
-  const answers = new Map<string, { at: number; value: Promise<InstanceAnswer> }>();
+  const answers = new LRUCache<string, Promise<InstanceAnswer>>({
+    max: MAX_ANSWERS,
+    ttl: ANSWER_MS,
+  });
 
   const others = () => mentionInstances(view());
 
@@ -67,11 +72,11 @@ export const createRunInstances = (
     const key = `${repository} ${member.url}`;
     const kept = answers.get(key);
 
-    if (kept && Date.now() - kept.at < ANSWER_MS) return kept.value;
+    if (kept) return kept;
 
     const value = askInstance(ask, member, repository);
 
-    answers.set(key, { at: Date.now(), value });
+    answers.set(key, value);
 
     return value;
   };
@@ -106,9 +111,11 @@ export const createRunInstances = (
   };
 
   const forget = (repository: string) => {
-    for (const key of answers.keys()) {
-      if (key.startsWith(`${repository} `)) answers.delete(key);
-    }
+    // oxlint-disable-next-line visor/comments -- lru-cache can loop forever here
+    // Collected first, since lru-cache can loop forever when a key goes while it's being walked.
+    const stale = [...answers.keys()].filter((key) => key.startsWith(`${repository} `));
+
+    for (const key of stale) answers.delete(key);
   };
 
   return { answer, forRepository, forget };
