@@ -248,7 +248,6 @@ const fakeHost = (calls: string[], state: FakeHostState): DesktopHost => ({
 
 const fakeSetup = {
   origin: 'http://127.0.0.1:54231',
-  saveWindowLook: async () => {},
   saveLaunchColors: async () => {},
   saveEditorPreferences: async () => {},
 };

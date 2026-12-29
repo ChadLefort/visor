@@ -123,7 +123,6 @@ const tower = { name: 'Tower', url: 'https://tower.example.com:3443' };
 const server = { name: 'Server', url: 'https://server.example.com:3443' };
 
 const savers = {
-  saveWindowLook: async () => {},
   saveLaunchColors: async () => {},
   saveEditorPreferences: async () => {},
 };

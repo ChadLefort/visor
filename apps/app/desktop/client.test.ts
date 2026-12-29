@@ -180,7 +180,6 @@ test('failed backend drain stays visible, attached, and does not quit', async ()
     {
       setup: {
         origin: application.origin,
-        saveWindowLook: async () => {},
         saveLaunchColors: async () => {},
         saveEditorPreferences: async () => {},
       },

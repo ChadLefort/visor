@@ -1,6 +1,4 @@
 import { getLogger } from '@logtape/logtape';
-import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
-import type { WindowLook } from '@visor/shared/appearance/window-look';
 import { DEFAULT_EDITOR_PREFERENCES } from '@visor/shared/code/editor';
 import type { EditorPreferences } from '@visor/shared/code/editor';
 import type {
@@ -43,8 +41,6 @@ export type DesktopWindowSetup = {
   name?: string;
   color?: InstanceColor;
   icon?: InstanceIcon;
-  windowLook?: WindowLook;
-  saveWindowLook: (look: WindowLook) => Promise<void>;
   launchColors?: LaunchColors;
   saveLaunchColors: (colors: LaunchColors) => Promise<void>;
   editorPreferences?: EditorPreferences;
@@ -77,9 +73,6 @@ export type DesktopHost = {
     opened: Promise<unknown>;
     claimSession: () => Promise<{ claim: string }>;
     instances: readonly DesktopInstance[];
-    look: WindowLook;
-    saveLook: (look: WindowLook) => void;
-    launchColors: LaunchColors;
     saveLaunchColors: (colors: LaunchColors) => void;
     editorPreferences: EditorPreferences;
     saveEditorPreferences: (preferences: EditorPreferences) => Promise<void>;
@@ -216,7 +209,7 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
   const window = host.createWindow({
     origin,
     launchPage: setup.running ? undefined : launchPage(colors.launchColors),
-    ...colors,
+    saveLaunchColors: colors.saveLaunchColors,
     launchShown: Date.now(),
     opened: launch.application,
     claimSession: createTrustedClaim(
@@ -224,14 +217,8 @@ export const attachDesktopHost = (launch: DesktopLaunch, host: DesktopHost) => {
       lifecycle.assertRunning,
     ),
     instances: desktopInstances(origin, setup.instances ?? [], setup),
-    look: setup.windowLook ?? DEFAULT_WINDOW_LOOK,
     editorPreferences: setup.editorPreferences ?? DEFAULT_EDITOR_PREFERENCES,
     saveEditorPreferences: setup.saveEditorPreferences,
-    saveLook: (look) => {
-      void setup.saveWindowLook(look).catch((error: unknown) => {
-        logger.warning('Visor could not save the window look: {error}', { error });
-      });
-    },
     onLaunchShown: launch.shown,
     ...paneBridge(launch.application),
     signInInstance: signInBridge(launch.application),

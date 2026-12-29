@@ -8,7 +8,6 @@ import type { DesktopWindowSetup } from '../src/desktop/host';
 import { readDesktopInstances } from '../src/desktop/instances';
 import { readLaunchColors, writeLaunchColors } from '../src/desktop/launch-colors';
 import { ownedOrigin } from '../src/desktop/navigation';
-import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { connectBackend } from '../src/server/local-backend/control';
 import type { BackendClient } from '../src/server/local-backend/control';
 import { readMachineSettings } from '../src/server/settings/machine-settings';
@@ -42,15 +41,13 @@ export const prepareDesktopWindow = async (
   root: string,
   running: (root: string) => Promise<BackendClient | undefined> = runningBackend,
 ): Promise<DesktopWindowSetup & { running: boolean; backend?: BackendClient }> => {
-  const [backend, configured, instances, editorPreferences, windowLook, launchColors] =
-    await Promise.all([
-      running(root),
-      configuredOrigin(root),
-      readDesktopInstances(root),
-      readEditorPreferences(root),
-      readWindowLook(root),
-      readLaunchColors(root, 'dark'),
-    ]);
+  const [backend, configured, instances, editorPreferences, launchColors] = await Promise.all([
+    running(root),
+    configuredOrigin(root),
+    readDesktopInstances(root),
+    readEditorPreferences(root),
+    readLaunchColors(root, 'dark'),
+  ]);
 
   return {
     origin: backend?.origin ?? configured ?? `http://127.0.0.1:${BACKEND_PORT}`,
@@ -59,8 +56,6 @@ export const prepareDesktopWindow = async (
     ...instances,
     editorPreferences,
     saveEditorPreferences: (preferences) => writeEditorPreferences(root, preferences),
-    windowLook,
-    saveWindowLook: (look) => writeWindowLook(root, look),
     launchColors,
     saveLaunchColors: (colors) => writeLaunchColors(root, colors),
   };
