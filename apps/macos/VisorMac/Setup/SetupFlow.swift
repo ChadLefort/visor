@@ -2,8 +2,6 @@ import SwiftUI
 import VisorKit
 
 struct SetupFlow: View {
-  private static let shortest: CGFloat = 680
-
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
   let snapshot: SettingsSnapshot
@@ -14,7 +12,6 @@ struct SetupFlow: View {
   @State private var draft = SetupDraft()
   @State private var logins = ModelLogins()
   @State private var room = CGSize(width: 1440, height: 900)
-  @State private var needed = Self.shortest
   @State private var scroll = ScrollPosition(edge: .top)
 
   var body: some View {
@@ -36,17 +33,11 @@ struct SetupFlow: View {
         }
         .padding(.horizontal, Space.pageMargin)
         .frame(maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) {
-          $0.size.height
-        } action: {
-          needed = $0
-        }
       }
       .scrollPosition($scroll)
       .scrollIndicators(.never)
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeFades()
-      .frame(maxHeight: max(needed, Self.shortest))
 
       footer(step)
         .frame(maxWidth: desktopLayout.page)
@@ -100,8 +91,12 @@ struct SetupFlow: View {
           StepMarker(mark: mark(index))
 
           if named || index == current {
-            Text(step.title).font(.desk(.row, weight: index == current ? .semibold : .regular))
-              .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
+            Text(step.title).font(.desk(.row, weight: .semibold)).hidden()
+              .overlay(alignment: .leading) {
+                Text(step.title).font(.desk(.row, weight: index == current ? .semibold : .regular))
+                  .foregroundStyle(index <= reached ? Palette.text : Palette.dim)
+                  .fixedSize()
+              }
           }
         }
         .contentShape(.rect)
