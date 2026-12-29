@@ -373,6 +373,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route(
       '/',
       createJiraRoutes(app.panels, () => app.needs.forget('issues'), {
+        loginChanged: () => app.needs.forget('issues', 'clear'),
         assignmentChanged: () => app.jira.syncAssigned(),
         started: async (key) => (await app.jira.boardKeys()).has(key),
       }),

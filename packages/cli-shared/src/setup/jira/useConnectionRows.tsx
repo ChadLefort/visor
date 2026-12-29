@@ -13,6 +13,8 @@ import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { saysRow } from '../frame/rows';
 import { JiraLogin, useSaveJiraLogin } from './JiraLogin';
 
+const HOW = 'Press Enter on it to add your Jira address, email and an API token.';
+
 const whoOf = ({ site, account }: JiraConnection) =>
   [site && URL.canParse(site) && new URL(site).host, account?.name].filter(Boolean).join(' · ');
 
@@ -64,6 +66,6 @@ export const useConnectionRows = (connection?: JiraConnection): PageRow[] => {
     ? [row]
     : [
         row,
-        { ...saysRow('connection', connection?.error ?? JIRA_DISCONNECTED.about), under: true },
+        { ...saysRow('connection', (login?.tokenSet && connection?.error) || HOW), under: true },
       ];
 };

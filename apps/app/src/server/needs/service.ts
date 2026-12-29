@@ -113,7 +113,12 @@ const sharedRead = <T>(
 
   return {
     read,
-    forget: () => {
+    forget: (last: 'keep' | 'clear') => {
+      if (last === 'clear') {
+        cache.clear();
+        confirming = undefined;
+      }
+
       forgotten = true;
     },
   };
@@ -311,8 +316,8 @@ export const createNeeds = (dependencies: NeedsDependencies) => {
     },
     work: (dashboard: Dashboard) => readSources(dependencies, reads, dashboard),
     shared: () => sharedRows(dependencies, { pulls, issues }, now()),
-    forget: (source: 'pulls' | 'issues') => {
-      (source === 'pulls' ? pulls : issues).forget();
+    forget: (source: 'pulls' | 'issues', last: 'keep' | 'clear' = 'keep') => {
+      (source === 'pulls' ? pulls : issues).forget(last);
       dependencies.changed?.();
     },
   };

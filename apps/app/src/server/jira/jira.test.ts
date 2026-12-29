@@ -35,8 +35,9 @@ const open = async (
   intake: (ticket: CreateTicket) => Promise<unknown>,
   baseline = false,
   readBoard = async () => DEFAULT_JIRA_BOARD,
+  login: () => unknown = () => 'chell',
 ) => {
-  const watcher = createJiraWatcher(25, intake, read, readBoard);
+  const watcher = createJiraWatcher(25, intake, read, readBoard, login);
   const registry = createRegistry();
 
   registry.install(defineExtension({ name: 'jira-test', tasks: [watcher] }));
@@ -156,6 +157,30 @@ describe('read-only Jira intake', () => {
     await eventually(async () => (await watch())?.seen.includes('PROJ-1'));
     board = other;
     await eventually(async () => (await watch())?.seen.includes('OPS-1'));
+    expect(admitted).toEqual([]);
+  });
+
+  it('writes nothing it read with a login that changed meanwhile', async () => {
+    let login = 'chell';
+    const admitted: string[] = [];
+
+    const watch = await open(
+      async () => {
+        if (login === 'caroline') return [issue(7)];
+
+        login = 'caroline';
+
+        return [issue(1)];
+      },
+      async (ticket) => {
+        admitted.push(ticket.key);
+      },
+      false,
+      undefined,
+      () => login,
+    );
+
+    await eventually(async () => Bun.deepEquals((await watch())?.seen, ['PROJ-7']));
     expect(admitted).toEqual([]);
   });
 

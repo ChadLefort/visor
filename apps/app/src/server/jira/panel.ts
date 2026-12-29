@@ -47,7 +47,7 @@ export type JiraRest = {
       api?: 'agile';
     },
   ) => Promise<unknown>;
-  site: () => Promise<string | undefined>;
+  site: string;
   avatar: (url: string, signal?: AbortSignal) => Promise<JiraImage>;
   attachment: (id: string, signal?: AbortSignal) => Promise<JiraImage>;
 };
@@ -218,7 +218,7 @@ export const createJiraRest = (options: JiraRestOptions): JiraRest => {
   const run = options.fetch ?? fetch;
 
   return {
-    site: async () => options.login.url,
+    site: options.login.url,
     request: (path, requestOptions) => request(options, run, path, requestOptions),
     avatar: (url, signal) => avatar(options, run, url, signal),
     attachment: (id, signal) => attachment(options, run, id, signal),
@@ -323,12 +323,9 @@ const searchPages = async (
 };
 
 const search = async (panel: PanelContext, jql: string, limit: number, signal?: AbortSignal) => {
-  const [site, issues] = await Promise.all([
-    panel.rest.site(),
-    searchPages(panel, jql, limit, FIELDS, signal),
-  ]);
+  const issues = await searchPages(panel, jql, limit, FIELDS, signal);
 
-  return issues.flatMap((issue) => parseJiraIssue(issue, site) ?? []);
+  return issues.flatMap((issue) => parseJiraIssue(issue, panel.rest.site) ?? []);
 };
 
 const myself = (panel: PanelContext, signal?: AbortSignal) =>
@@ -367,12 +364,15 @@ const readAssigned = (
 
     if (!jql) return [];
 
-    const [site, issues] = await Promise.all([
-      panel.rest.site(),
-      searchPages(panel, `${jql} ORDER BY updated DESC`, JIRA_PAGE_LIMIT, INTAKE_FIELDS, signal),
-    ]);
+    const issues = await searchPages(
+      panel,
+      `${jql} ORDER BY updated DESC`,
+      JIRA_PAGE_LIMIT,
+      INTAKE_FIELDS,
+      signal,
+    );
 
-    return issues.map((issue) => parseJiraIssueRecord(issue, site));
+    return issues.map((issue) => parseJiraIssueRecord(issue, panel.rest.site));
   });
 
 const readAssignedIssue = (
@@ -383,12 +383,10 @@ const readAssignedIssue = (
 ): Promise<CreateTicket | undefined> =>
   readIntake(signal, async () => {
     let value: unknown;
-    let site: string | undefined;
     let viewer: string;
 
     try {
-      [site, value, viewer] = await Promise.all([
-        panel.rest.site(),
+      [value, viewer] = await Promise.all([
         panel.rest.request(`/issue/${key}?fields=${ASSIGNED_ISSUE_FIELDS}`, { signal }),
         myself(panel, signal),
       ]);
@@ -400,7 +398,7 @@ const readAssignedIssue = (
 
     panel.reconciler.remember(value);
 
-    const issue = parseJiraIssue(value, site);
+    const issue = parseJiraIssue(value, panel.rest.site);
 
     if (!issue || issue.key !== key) throw new JiraReadFailure('rest');
 
@@ -412,7 +410,7 @@ const readAssignedIssue = (
       viewer,
     });
 
-    return startable ? parseJiraIssueRecord(value, site) : undefined;
+    return startable ? parseJiraIssueRecord(value, panel.rest.site) : undefined;
   });
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
@@ -491,15 +489,14 @@ const descriptionEditable = (value: unknown) =>
 
 const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
   read(async (): Promise<JiraIssueDetail> => {
-    const [site, value, viewer] = await Promise.all([
-      panel.rest.site(),
+    const [value, viewer] = await Promise.all([
       panel.rest.request(`/issue/${key}?fields=${DETAIL_FIELDS}&expand=editmeta`, { signal }),
       myself(panel, signal),
     ]);
 
     panel.reconciler.remember(value);
 
-    const detail = parseJiraIssueDetail(value, site);
+    const detail = parseJiraIssueDetail(value, panel.rest.site);
 
     if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
@@ -542,10 +539,10 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
   }
 };
 
-// The owner's own description; the agent never calls this. Jira is read again first, so a description
-// changed there since the owner started, or one that now holds what Markdown can't keep, isn't
-// overwritten. Its images go back as Jira has them now, never as the client describes them.
-const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescriptionInput) => {
+type NewDescription = Omit<JiraDescriptionInput, 'base'> &
+  Partial<Pick<JiraDescriptionInput, 'base'>>;
+
+const describe = async (rest: JiraRest, key: string, { body, base }: NewDescription) => {
   const current = await read(() =>
     rest.request(`/issue/${key}?fields=${DESCRIPTION_FIELDS.join(',')}&expand=editmeta`),
   );
@@ -559,7 +556,7 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
 
   if ('locked' in edit) throw new RequestError('stale', edit.locked);
 
-  if (edit.markdown !== base.trim()) {
+  if (base !== undefined && edit.markdown !== base.trim()) {
     throw new RequestError(
       'stale',
       'The description changed in Jira since you started editing. Copy your text, then refresh to see theirs.',
@@ -741,7 +738,7 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     users: (key: string, query: string, signal?: AbortSignal) =>
       readUsers(rest, key, query, signal),
     comment: (key: string, markdown: string) => wrote(comment(rest, key, markdown)),
-    describe: (key: string, input: JiraDescriptionInput) => wrote(describe(rest, key, input)),
+    describe: (key: string, input: NewDescription) => wrote(describe(rest, key, input)),
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
     transition: (key: string, id: string) => wrote(transition(panel, key, id)),
     assign: (key: string, accountId: string | null) => wrote(assign(panel, key, accountId)),

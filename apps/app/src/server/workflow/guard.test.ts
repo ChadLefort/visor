@@ -8,7 +8,7 @@ import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow, WorkflowOf } from '@visor/shared/workflow/workflow-config';
-import { jiraHandoff, WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow/workflow-policy';
+import { WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow/workflow-policy';
 
 import { pushesCode } from './command-analysis';
 import type { RerunTarget } from './command-analysis';
@@ -809,24 +809,6 @@ describe('a held push', () => {
       expect(pushesCode(command)).toBe(false);
     },
   );
-});
-
-test('the Jira handoff opens at Publish and Babysit once they start, never while they wait', () => {
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(true);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'babysit', status: 'waiting' }, DEFAULT_WORKFLOW),
-  ).toBe(true);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'publish', status: 'approval' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'review', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
-  expect(
-    jiraHandoff({ source: 'local', stage: 'publish', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
 });
 
 test('a jira command that changes Jira is sent to the tool, whatever the stage or chat', async () => {

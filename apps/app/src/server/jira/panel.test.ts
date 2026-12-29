@@ -35,7 +35,7 @@ const fake = (
   const calls: { path: string; method?: string; body?: unknown }[] = [];
 
   const rest: JiraRest = {
-    site: async () => SITE,
+    site: SITE,
     avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     request: async (path, options = {}) => {
@@ -433,6 +433,32 @@ test('the owner moves and assigns an issue through its workflow', async () => {
     { path: '/issue/PROJ-6/transitions', method: 'POST', body: { transition: { id: '31' } } },
     { path: '/issue/PROJ-6/assignee', method: 'PUT', body: { accountId: 'caroline' } },
     { path: '/issue/PROJ-6/assignee', method: 'PUT', body: { accountId: null } },
+  ]);
+});
+
+test('a new title and a new ticket reach Jira as fields', async () => {
+  const { calls, panel } = fake((path) => (path === '/issue' ? { key: 'PROJ-9' } : {}));
+
+  await panel.rename('PROJ-6', 'Blank page');
+
+  const made = { type: 'Sub-task', project: 'PROJ', parent: 'PROJ-6', summary: 'Test it' };
+
+  expect(await panel.create({ ...made, body: 'Twice.' })).toBe('PROJ-9');
+  expect(calls).toMatchObject([
+    { path: '/issue/PROJ-6', method: 'PUT', body: { fields: { summary: 'Blank page' } } },
+    {
+      path: '/issue',
+      method: 'POST',
+      body: {
+        fields: {
+          project: { key: 'PROJ' },
+          issuetype: { name: 'Sub-task' },
+          parent: { key: 'PROJ-6' },
+          summary: 'Test it',
+          description: { type: 'doc' },
+        },
+      },
+    },
   ]);
 });
 

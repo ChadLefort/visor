@@ -30,7 +30,7 @@ export const useMyTickets = () => {
     wanted: isOn && connection?.connected === true,
   });
 
-  const tickets = (issues.data ?? [])
+  const tickets = ((connection?.connected && issues.data) || [])
     .filter(({ mine }) => mine)
     .map((issue) => ({ issue, active: isActiveIssue(issue, board) }))
     .toSorted((a, b) => statusOrder(board, a.issue.status) - statusOrder(board, b.issue.status));

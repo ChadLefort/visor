@@ -171,7 +171,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 In chats without a project, scripts call your todos, calendar, crons, home and other personal tools right away, without a `tool_search` first.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, `tidy_up`, and `panes`, which arranges the Mac app's window when you ask. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, `jira`, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, `tidy_up`, and `panes`, which arranges the Mac app's window when you ask. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
 ## MCP servers
 

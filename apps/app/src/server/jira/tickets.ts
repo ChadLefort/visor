@@ -13,23 +13,26 @@ type TicketFinderOptions = {
 };
 
 export const createTicketFinder = ({ keys, exists }: TicketFinderOptions) => {
-  const known = new LRUCache<string, boolean>({
-    max: 1000,
-    ttl: KNOWN_MS,
-    fetchMethod: async (key, _stale, { options }) => {
-      try {
-        return await exists(key);
-      } catch {
-        options.ttl = FAILED_MS;
+  const remember = () =>
+    new LRUCache<string, boolean>({
+      max: 1000,
+      ttl: KNOWN_MS,
+      fetchMethod: async (key, _stale, { options }) => {
+        try {
+          return await exists(key);
+        } catch {
+          options.ttl = FAILED_MS;
 
-        return false;
-      }
-    },
-  });
+          return false;
+        }
+      },
+    });
+
+  let known = remember();
 
   const check = async (key: string) => (await known.fetch(key)) ?? true;
 
-  return async (branch: string, title = '') => {
+  const find = async (branch: string, title = '') => {
     const projects = await keys();
 
     if (!projects.length) return undefined;
@@ -47,6 +50,12 @@ export const createTicketFinder = ({ keys, exists }: TicketFinderOptions) => {
 
     return undefined;
   };
+
+  return Object.assign(find, {
+    forget: () => {
+      known = remember();
+    },
+  });
 };
 
 export type FindTicket = ReturnType<typeof createTicketFinder>;

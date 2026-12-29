@@ -15,6 +15,7 @@ struct JiraSettingsView: View {
   @State private var actionError: String?
 
   private var connectionRead: Cached<JiraConnection> { app.queries[JiraService.connection] }
+  private var connected: Bool { connectionRead.value?.connected == true }
   private var boardListRead: Cached<JiraBoardList> { app.queries[JiraService.boardList] }
 
   var body: some View {
@@ -44,13 +45,13 @@ struct JiraSettingsView: View {
     .task {
       async let settingsLoad: Void = store.load(app.queries)
       async let connectionLoad: Void = connectionRead.load()
-      async let boardListLoad: Void = boardListRead.load()
+      async let boardListLoad: Void = readBoards { await boardListRead.load() }
       _ = await (settingsLoad, connectionLoad, boardListLoad)
     }
     .ringRefreshable {
       async let settingsLoad: Void = store.load(app.queries)
       async let connectionLoad: Void = connectionRead.refresh()
-      async let boardListLoad: Void = boardListRead.refresh()
+      async let boardListLoad: Void = readBoards { await boardListRead.refresh() }
       _ = await (settingsLoad, connectionLoad, boardListLoad)
     }
     .onDisappear { store.discard() }
@@ -121,7 +122,7 @@ struct JiraSettingsView: View {
           }
         }
       }
-      .disabled(saving || switchingBoard || refreshingBoards)
+      .disabled(saving || switchingBoard || refreshingBoards || !connected)
 
       Button {
         refreshBoards()
@@ -138,7 +139,7 @@ struct JiraSettingsView: View {
           }
         }
       }
-      .disabled(saving || switchingBoard || refreshingBoards)
+      .disabled(saving || switchingBoard || refreshingBoards || !connected)
 
       if let actionError {
         Text(actionError).font(.footnote).foregroundStyle(Palette.red)
@@ -287,6 +288,12 @@ struct JiraSettingsView: View {
         actionError = "Couldn't change the default board: \(error.localizedDescription)"
       }
     }
+  }
+
+  private func readBoards(_ read: @MainActor () async -> Void) async {
+    await connectionRead.load()
+
+    if connected { await read() }
   }
 
   private func refreshBoards() {

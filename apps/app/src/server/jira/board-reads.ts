@@ -197,7 +197,7 @@ const readBoard = async (rest: JiraRest, id: number, signal?: AbortSignal, known
 };
 
 const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<JiraConnection> => {
-  const site = await rest.site();
+  const { site } = rest;
 
   try {
     const me = await rest.request('/myself', { signal });
@@ -206,7 +206,7 @@ const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<Jir
 
     return {
       connected: true,
-      ...(site ? { site } : {}),
+      site,
       ...(person
         ? {
             account: {
@@ -219,7 +219,7 @@ const readConnection = async (rest: JiraRest, signal?: AbortSignal): Promise<Jir
     };
   } catch {
     // Why it failed can carry request details, so the page says what to check.
-    return { connected: false, ...(site ? { site } : {}), error: JIRA_READ_FAILED };
+    return { connected: false, site, error: JIRA_READ_FAILED };
   }
 };
 

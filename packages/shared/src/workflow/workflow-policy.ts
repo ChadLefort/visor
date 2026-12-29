@@ -34,6 +34,9 @@ export const JIRA_ASK =
 export const jiraMoveRestriction = ({ jira }: WorkflowConfig) =>
   `Only moving a Jira ticket to ${jira.moveTo.length ? orList(jira.moveTo) : 'a status'} is allowed from Visor, with no comment or other change.`;
 
+export const allowsJiraMove = ({ jira: { moveTo } }: WorkflowConfig, to: string) =>
+  !moveTo.length || moveTo.some((name) => name.toLowerCase() === to.toLowerCase());
+
 export const jiraHandoff = (
   item: { source: string; stage: Stage; status: string },
   workflow: WorkflowConfig,

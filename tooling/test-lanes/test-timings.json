@@ -137,7 +137,7 @@
     "apps/app/src/server/workflow/subagents/agent-catalog.test.ts": 18,
     "apps/app/src/server/local-backend/control-claims.test.ts": 17,
     "apps/app/src/server/auth/owner-photo.test.ts": 16,
-    "apps/app/src/server/jira/site-metadata.test.ts": 16,
+    "apps/app/src/server/jira/cli-login.test.ts": 16,
     "apps/app/src/web/pins/hooks.test.ts": 16,
     "apps/app/src/server/local-backend/control-sharing.test.ts": 13,
     "apps/app/src/server/models/settings/model-preferences.test.ts": 12,

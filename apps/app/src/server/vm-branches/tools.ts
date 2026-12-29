@@ -11,7 +11,9 @@ import { stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { gitIn } from '~/server/git/run';
+import { jiraMoveRefusal, ONLY_PRIMARY_MOVES } from '~/server/jira/move-rule';
 import { createJiraTool } from '~/server/jira/tool';
+import { needed } from '~/server/tools/needed';
 import { textOutput } from '~/server/tools/text-output';
 import type { Asks } from '~/server/vm-runs/asks';
 import { readOwnedItem, requireItem } from '~/server/workflow/documents';
@@ -33,12 +35,6 @@ const ticketHere = async (api: ToolExecutionApi, context: Context) => {
   if (!key) throw new Error('This only works in a ticket the owner started in this VM.');
 
   return { owner, item, key };
-};
-
-const needed = (value: string | undefined, name: string) => {
-  if (!value) throw new Error(`Pass \`${name}\` too.`);
-
-  return value;
 };
 
 const idOf = (value: string | undefined, name: string) => Number(needed(value, name));
@@ -142,7 +138,9 @@ const pullRequestTool = ({ asks, readWorkflows }: ToolOptions) =>
   });
 
 const REACH =
-  "In this VM it reaches only this ticket, so leave out `key`. It can't search or make any other change.";
+  "In this VM it reaches only this ticket, so leave out `key`. It can't make any other change.";
+
+const READS = "`read` gives this ticket's summary, status and description as they are now.";
 
 const ownIssue = async (key: string | undefined, api: ToolExecutionApi, context: Context) => {
   const { key: own } = await ticketHere(api, context);
@@ -154,23 +152,34 @@ const ownIssue = async (key: string | undefined, api: ToolExecutionApi, context:
   return own;
 };
 
-const jiraTool = ({ asks }: ToolOptions) =>
-  createJiraTool(REACH, {
-    read: async (asked, api, context) => {
-      const key = await ownIssue(asked, api, context);
+const jiraTool = ({ asks, readWorkflows }: ToolOptions) =>
+  createJiraTool(
+    { reach: REACH, reads: READS, actions: ['read', 'move'] },
+    {
+      read: async (asked, api, context) => {
+        const key = await ownIssue(asked, api, context);
 
-      return asks.ticket('issue', { key, issue: key });
-    },
-    search: async () => {
-      throw new Error('Search doesn’t work from a VM.');
-    },
-    move: async (asked, to, api, context) => {
-      const key = await ownIssue(asked, api, context);
-      const { status } = await asks.ticket('move', { key, issue: key, to });
+        return asks.ticket('issue', { key, issue: key });
+      },
+      search: async () => {
+        throw new Error('Search doesn’t work from a VM.');
+      },
+      move: async (asked, to, api, context) => {
+        const key = await ownIssue(asked, api, context);
+        const { owner, item } = await ticketHere(api, context);
 
-      return `${key} is now ${status}.`;
+        if (owner !== api.conversationId) throw new Error(ONLY_PRIMARY_MOVES);
+
+        const refused = jiraMoveRefusal(item, itemWorkflow(await readWorkflows(), item), to);
+
+        if (refused) throw new Error(refused);
+
+        const { status } = await asks.ticket('move', { key, issue: key, to });
+
+        return `${key} is now ${status}.`;
+      },
     },
-  });
+  );
 
 export const createTicketToolsExtension = (options: ToolOptions) =>
   defineExtension({

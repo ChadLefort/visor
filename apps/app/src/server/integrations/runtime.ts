@@ -2,6 +2,7 @@ import { CLI_CAPABILITIES, offers } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapabilities } from '@visor/shared/cli/cli-capabilities';
 import { savedBoard } from '@visor/shared/jira/jira-boards';
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
+import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { Project } from '@visor/shared/projects/projects';
 import { RequestError } from '@visor/shared/responses';
 
@@ -25,6 +26,22 @@ import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import type { ReadSettings } from '~/server/settings/repository';
+
+const createJiraViews = (
+  jiraRest: JiraLogins['rest'],
+  jiraBoard: (id?: number) => Promise<JiraBoard>,
+) => {
+  let made: { rest: JiraRest; view: JiraView } | undefined;
+
+  return () => {
+    const rest = jiraRest();
+
+    if (!rest) made = undefined;
+    else if (made?.rest !== rest) made = { rest, view: createJiraView(rest, jiraBoard) };
+
+    return made?.view;
+  };
+};
 
 export const createIntegrations = (
   options: Pick<
@@ -65,17 +82,7 @@ export const createIntegrations = (
     return savedBoard(settings, id) ?? settings.jiraBoard;
   };
 
-  let made: { rest: JiraRest; view: JiraView } | undefined;
-
-  const jiraView = () => {
-    const rest = jiraRest();
-
-    if (!rest) return undefined;
-
-    if (made?.rest !== rest) made = { rest, view: createJiraView(rest, jiraBoard) };
-
-    return made.view;
-  };
+  const jiraView = createJiraViews(jiraRest, jiraBoard);
 
   const readAssigned: JiraReader = async (signal, board) => {
     const view = jiraView();
@@ -108,6 +115,7 @@ export const createIntegrations = (
       };
     },
     jiraView,
+    jiraLogin: jiraRest,
     jiraReader: options.jiraReader ?? readAssigned,
     jiraTicketReader: () => (options.jiraReader ? undefined : jiraView()?.assignedIssue),
     findTicket: createTicketFinder({

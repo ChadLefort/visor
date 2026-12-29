@@ -66,6 +66,8 @@ const world = async (login = false) => {
     call(TOOL_NAMES.tool_search, { query: 'pull_request' }),
     call(TOOL_NAMES.tool_search, { query: 'jira' }),
     call('pull_request', { action: 'publish', title: 'Too early' }),
+    call('jira', { action: 'move', to: 'In Review' }),
+    call('ask', { question: 'Comment?', command: `Comment on ${KEY}: Done.` }),
     call('stage', { action: 'finish', stage: 'research', outcome: 'completed', summary: 'Small.' }),
     call('prepare_workspace', { branch: BRANCH, services: [] }),
     call('pull_request', { action: 'publish', title: 'The cart remembers', body: 'It forgot.' }),
@@ -144,9 +146,11 @@ it('publishes, reads and moves its ticket through the owner’s Visor, once a st
   };
 
   expect(answers[2]).toContain('read-only');
-  expect(answers[5]).toContain(`is up in ${PULL}`);
-  expect(answers[7]).toContain('It broke.');
-  expect(answers[8]).toBe(`${KEY} is now In Review.`);
+  expect(answers[3]).toContain('Jira changes wait for');
+  expect(answers[4]).toContain('makes no Jira changes for an agent in a VM');
+  expect(answers[7]).toContain(`is up in ${PULL}`);
+  expect(answers[9]).toContain('It broke.');
+  expect(answers[10]).toBe(`${KEY} is now In Review.`);
   expect(asked).toEqual([
     { ...published, title: 'The cart remembers', body: 'It forgot.' },
     { action: 'pull', key: KEY, pull: PULL },

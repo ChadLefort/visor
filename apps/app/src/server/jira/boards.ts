@@ -1,5 +1,6 @@
 import { reconcileBoard, savedBoard } from '@visor/shared/jira/jira-boards';
 import type { JiraBoardList, JiraBoardRead } from '@visor/shared/jira/jira-boards';
+import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type {
   SettingsSnapshot,
@@ -33,6 +34,15 @@ const withBoard = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoard
       ? jiraBoards.map((item) => (item.id === board.id ? board : item))
       : [...others, board].slice(-MAX_OPENED),
   };
+};
+
+export const forgetBoards = async (settings: BoardSettings) => {
+  const { revision, settings: values } = await settings.snapshot();
+
+  await settings.update({
+    revision,
+    settings: { ...values, jiraBoard: DEFAULT_JIRA_BOARD, jiraBoards: [] },
+  });
 };
 
 const withDefault = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoard) => ({

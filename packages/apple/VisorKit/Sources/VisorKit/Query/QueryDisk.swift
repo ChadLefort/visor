@@ -62,6 +62,14 @@ public actor QueryDisk {
     store(data, as: key.fileName, in: folder)
   }
 
+  func remove(_ keys: [QueryKey]) {
+    for key in keys {
+      waiting[key.fileName] = nil
+
+      if let folder { try? FileManager.default.removeItem(at: file(key.fileName, in: folder)) }
+    }
+  }
+
   func claim(_ user: String) -> Bool {
     let name = SHA256.hash(data: Data(user.utf8)).hex
     let assumed = folder

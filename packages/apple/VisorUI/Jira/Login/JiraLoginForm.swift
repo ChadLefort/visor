@@ -18,15 +18,20 @@ final class JiraLoginForm {
     saved = connection
   }
 
-  func save(_ app: AppModel) async {
-    guard canSave else { return }
-
-    await send(draft.update, .checking, app)
+  func reset() {
+    draft = JiraLoginDraft(saved?.login)
+    problem = nil
   }
 
-  func disconnect(_ app: AppModel) async { await send(.disconnect, .disconnecting, app) }
+  func save(_ app: AppModel) async -> Bool {
+    guard canSave else { return false }
 
-  private func send(_ update: JiraLoginUpdate, _ work: Work, _ app: AppModel) async {
+    return await send(draft.update, .checking, app)
+  }
+
+  func disconnect(_ app: AppModel) async { _ = await send(.disconnect, .disconnecting, app) }
+
+  private func send(_ update: JiraLoginUpdate, _ work: Work, _ app: AppModel) async -> Bool {
     let queries = app.queries
 
     self.work = work
@@ -39,13 +44,17 @@ final class JiraLoginForm {
       saved = answer
       draft = JiraLoginDraft(answer.login)
       Task {
-        async let boards: Void = queries[JiraService.boardList].refresh()
-        async let dashboard: Void = app.live.refresh()
-
-        _ = await (boards, dashboard)
+        if answer.connected { await queries[JiraService.boardList].load() }
       }
+      Task {
+        await app.live.refresh()
+      }
+
+      return true
     } catch {
       problem = VisorError.reaching(queries.client?.host ?? "Visor", failed: error)?.message
+
+      return false
     }
   }
 }

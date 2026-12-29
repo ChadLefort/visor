@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import type { JiraConnection } from '@visor/shared/jira/jira-boards';
-import { JIRA_LOGIN_COPY } from '@visor/shared/jira/jira-login';
+import { JIRA_LOGIN_COPY, keepsJiraToken } from '@visor/shared/jira/jira-login';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
@@ -24,17 +24,14 @@ const draftOf = ({ login }: JiraConnection): LoginDraft => ({
   token: '',
 });
 
-const keepsToken = ({ login }: JiraConnection, { url, email }: LoginDraft) =>
-  login?.tokenSet === true &&
-  new URL(login.url).host === url.trim() &&
-  login.email === email.trim();
-
 const missingFrom = (connection: JiraConnection, draft: LoginDraft) => {
   if (!draft.url.trim()) return JIRA_LOGIN_COPY.address;
 
   if (!draft.email.trim()) return JIRA_LOGIN_COPY.email;
 
-  return draft.token.trim() || keepsToken(connection, draft) ? undefined : JIRA_LOGIN_COPY.token;
+  return draft.token.trim() || keepsJiraToken(connection.login, draft)
+    ? undefined
+    : JIRA_LOGIN_COPY.token;
 };
 
 const useLoginForm = (connection: JiraConnection, onSaved: () => void) => {
@@ -107,7 +104,9 @@ const LoginForm: FC<LoginFormProps> = ({ connection, onClose }) => {
         <Label>{JIRA_LOGIN_COPY.token}</Label>
         <PasswordInput
           noPasswordManager
-          placeholder={keepsToken(connection, draft) ? JIRA_LOGIN_COPY.tokenSaved : undefined}
+          placeholder={
+            keepsJiraToken(connection.login, draft) ? JIRA_LOGIN_COPY.tokenSaved : undefined
+          }
         />
         <Text slot="description">
           {JIRA_LOGIN_COPY.tokenAbout}{' '}
@@ -169,7 +168,15 @@ export const JiraLogin: FC<LoginProps> = ({ connection }) => {
   const [changing, setChanging] = useState(false);
 
   if (!connection.connected || changing) {
-    return <LoginForm connection={connection} onClose={() => setChanging(false)} />;
+    const { url, email, tokenSet } = connection.login ?? {};
+
+    return (
+      <LoginForm
+        key={`${url} ${email} ${tokenSet}`}
+        connection={connection}
+        onClose={() => setChanging(false)}
+      />
+    );
   }
 
   return (

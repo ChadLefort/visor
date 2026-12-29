@@ -90,14 +90,57 @@ test('disconnecting forgets the login', async () => {
   const { row, logins } = await open(JIRA_LOGIN);
 
   await logins.save({ remove: true });
-  expect(await row.read()).toBeUndefined();
+  expect(await row.read()).toEqual({ url });
   expect(logins.rest()).toBeUndefined();
   expect(logins.site()).toBeUndefined();
+  expect(await logins.view()).toMatchObject({ tokenSet: false });
+});
+
+const OTHER = { url: 'https://other.atlassian.net', email, token: 'other' };
+
+test('a save says whether the account or the whole site changed, even after a disconnect', async () => {
+  const { logins } = await open(JIRA_LOGIN);
+  const same = { account: false, site: false };
+
+  expect(await logins.save({ url, email, token: 'rotated' })).toEqual(same);
+  expect(await logins.save({ url, email: 'caroline@example.com', token })).toEqual({
+    account: true,
+    site: false,
+  });
+  expect(await logins.save({ remove: true })).toEqual({ account: true, site: false });
+  expect(await logins.save(OTHER)).toEqual({ account: true, site: true });
+});
+
+test('a first login at the site the CLI used keeps its boards, and one elsewhere does not', async () => {
+  const cli = 'https://cli.example.com';
+
+  expect(await (await open()).logins.save({ url: cli, email: 'cli@example.com', token })).toEqual({
+    account: false,
+    site: false,
+  });
+  expect(await (await open()).logins.save(OTHER)).toMatchObject({ site: true });
+});
+
+test('a disconnect pressed while a login is being checked still wins', async () => {
+  const { row, logins } = await open();
+
+  await Promise.all([logins.save(JIRA_LOGIN), logins.save({ remove: true })]);
+  expect(logins.rest()).toBeUndefined();
+  expect(await row.read()).toEqual({ url });
+});
+
+test('an address that answers without a Jira account is refused', async () => {
+  const { row, logins } = await open(undefined, () => Response.json({}));
+
+  await expect(logins.save(JIRA_LOGIN)).rejects.toThrow('No Jira answered at');
+  expect(await row.read()).toBeUndefined();
 });
 
 test.each([
   { url: 'http://example.atlassian.net', email, token },
   { url: 'https://user:pass@example.atlassian.net', email, token },
+  { url: 'https://:pass@example.atlassian.net', email, token },
+  { url: 'https://example.atlassian.net:8443', email, token },
   { url: 'localhost', email, token },
   { url, email: 'chell', token },
   { url, email: 'a:b@example.com', token },

@@ -174,10 +174,13 @@ const pollJira = async (
   intake: (input: CreateTicket) => Promise<unknown>,
   read: JiraReader,
   readBoard: () => Promise<JiraBoard>,
+  login: () => unknown,
 ) => {
+  const asked = login();
   const board = await readBoard();
   const issues = await read(runtime.signal, board);
-  const previous = await runtime.snapshot(JiraDoc, runtime.conversationId, context);
+
+  if (login() !== asked) return pollAgain(runtime, context, intervalMs);
 
   if (issues.length >= JIRA_PAGE_LIMIT) {
     throw new RequestError(
@@ -186,12 +189,15 @@ const pollJira = async (
     );
   }
 
+  const previous = await runtime.snapshot(JiraDoc, runtime.conversationId, context);
   const query = jiraInProgressJql(inOrder(board)) ?? '';
   const seen = seenBefore(issues, query, previous);
   const waiting = await startNew(issues, seen, intake);
   const waitingKeys = waiting.map(({ key }) => key);
 
   await runtime.commit(async (tx) => {
+    if (login() !== asked) return nextPoll(runtime, intervalMs);
+
     const watch = await tx.doc(JiraDoc, runtime.conversationId);
     const [first] = waiting;
 
@@ -218,6 +224,9 @@ const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
 
   return { status: 'sleeping' as const, until: at, checkpoint: { phase: 'poll' as const, at } };
 };
+
+const pollAgain = (runtime: WatchRuntime, context: Context, intervalMs: number) =>
+  runtime.commit(async () => nextPoll(runtime, intervalMs), context);
 
 // oxlint-disable-next-line visor/comments -- what a Jira error can hold
 // Messages written for the owner, like a missing repository setting, are shown as they are, and a
@@ -253,6 +262,7 @@ export const createJiraWatcher = (
   intake: (input: CreateTicket) => Promise<unknown>,
   read: JiraReader,
   readBoard: () => Promise<JiraBoard>,
+  login: () => unknown,
 ) =>
   defineTask<Record<string, never>, WatchState, string>({
     name: 'sdlc.jira-watch',
@@ -260,10 +270,13 @@ export const createJiraWatcher = (
     initial: () => ({ phase: 'poll', at: Date.now() }),
     phases: {
       poll: async (_task, runtime, context) => {
+        const asked = login();
+
         try {
-          await pollJira(runtime, context, intervalMs, intake, read, readBoard);
+          await pollJira(runtime, context, intervalMs, intake, read, readBoard, login);
         } catch (error) {
-          await recordPollFailure(runtime, context, intervalMs, error);
+          if (login() !== asked) await pollAgain(runtime, context, intervalMs);
+          else await recordPollFailure(runtime, context, intervalMs, error);
         }
       },
     },

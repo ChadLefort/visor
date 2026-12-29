@@ -11,12 +11,13 @@ export const useJiraSetup = (
   onOpened: (opened: JiraBoardOpened) => void,
 ) => {
   const [part, setPart] = useState(0);
-  const [chosen, setChosen] = useState(defaultBoard);
+  const [picked, setPicked] = useState<number>();
   const [opened, setOpened] = useState<JiraBoardOpened>();
   const connection = useJiraConnection();
   const connected = connection.data?.connected === true;
   const boards = useBoardList(connected);
   const setDefault = useDefaultBoard();
+  const chosen = picked ?? defaultBoard;
 
   const pickBoard = (id: number) =>
     setDefault.mutate(id, {
@@ -34,7 +35,7 @@ export const useJiraSetup = (
     connected,
     boards,
     chosen,
-    choose: setChosen,
+    choose: setPicked,
     unsure: opened?.board.id === chosen ? opened?.unsure : undefined,
     busy: setDefault.isPending,
     waiting: part === 1 && chosen === undefined,

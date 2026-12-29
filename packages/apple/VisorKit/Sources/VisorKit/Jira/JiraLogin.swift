@@ -19,18 +19,18 @@ public struct JiraLoginDraft: Sendable, Hashable {
   public var token = ""
 
   public init(_ login: JiraConnection.Login? = nil) {
-    url = login?.url ?? ""
+    url = login.map { Self.host(of: $0.url) } ?? ""
     email = login?.email ?? ""
   }
 
   public func keepsToken(of login: JiraConnection.Login?) -> Bool {
     guard let login, login.tokenSet else { return false }
 
-    return Self.trimmed(url) == login.url && Self.trimmed(email) == login.email
+    return Self.host(of: url) == Self.host(of: login.url) && Self.trimmed(email) == login.email
   }
 
   public func canSave(over connection: JiraConnection?) -> Bool {
-    let hasToken = connection?.login?.tokenSet == true || !Self.trimmed(token).isEmpty
+    let hasToken = keepsToken(of: connection?.login) || !Self.trimmed(token).isEmpty
     let changed = self != JiraLoginDraft(connection?.login)
 
     return hasToken && !Self.trimmed(url).isEmpty && !Self.trimmed(email).isEmpty
@@ -41,6 +41,12 @@ public struct JiraLoginDraft: Sendable, Hashable {
     let typed = Self.trimmed(token)
 
     return .connect(url: Self.trimmed(url), email: Self.trimmed(email), token: typed.isEmpty ? nil : typed)
+  }
+
+  private static func host(of address: String) -> String {
+    let typed = trimmed(address).lowercased()
+
+    return URL(string: typed.contains("://") ? typed : "https://\(typed)")?.host() ?? typed
   }
 
   private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

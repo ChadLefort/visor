@@ -3,7 +3,6 @@ import type { Message } from '@visor/shared/chats/transcript';
 
 import { parseJiraChange } from '~/server/jira/changes';
 import type { JiraChange } from '~/server/jira/changes';
-import type { Asks } from '~/server/vm-runs/asks';
 
 export type MakeChange = (change: JiraChange) => Promise<string>;
 
@@ -26,19 +25,6 @@ export const openChange = (messages: readonly Message[]) => {
 
   return untouched ? asked.command : undefined;
 };
-
-export const makeChangeInVm =
-  (asks: Pick<Asks, 'ticket'>): MakeChange =>
-  async (change) => {
-    if (change.kind !== 'move') {
-      throw new Error('From a VM, Visor only moves its own ticket. Tell the owner what to change.');
-    }
-
-    const { key, to } = change;
-    const { status } = await asks.ticket('move', { key, issue: key, to });
-
-    return `${key} is now ${status}.`;
-  };
 
 const LONGEST_SHOWN = 120;
 

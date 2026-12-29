@@ -68,6 +68,7 @@ export const createJiraImageRoutes = ({ jira }: Panels) =>
 export type JiraImagesApp = ReturnType<typeof createJiraImageRoutes>;
 
 type JiraRouteOptions = {
+  loginChanged?: () => void;
   assignmentChanged?: () => void;
   started?: (key: string) => Promise<boolean>;
 };
@@ -85,7 +86,7 @@ export const createJiraRoutes = (
     .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
     .post('/jira/connection', parsedBody(parseJiraLoginUpdate), async (c) => {
       await panels.jiraLogins.save(c.req.valid('json'));
-      wrote();
+      options.loginChanged?.();
       options.assignmentChanged?.();
 
       return c.json(await connection(panels, c.req.raw.signal));

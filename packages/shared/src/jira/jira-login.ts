@@ -7,7 +7,11 @@ export const jiraSiteOf = (value: string) => {
   const address = SCHEME.test(text) ? text : `https://${text}`;
   const url = URL.canParse(address) ? new URL(address) : undefined;
 
-  return url?.protocol === 'https:' && url.hostname.includes('.') && !url.username
+  return url?.protocol === 'https:' &&
+    url.hostname.includes('.') &&
+    !url.username &&
+    !url.password &&
+    !url.port
     ? url.origin
     : undefined;
 };
@@ -35,6 +39,11 @@ export const JiraSavedLoginSchema = z.object({
 });
 
 export type JiraSavedLogin = z.infer<typeof JiraSavedLoginSchema>;
+
+export const keepsJiraToken = (
+  login: JiraSavedLogin | undefined,
+  { url, email }: { url: string; email: string },
+) => login?.tokenSet === true && login.url === jiraSiteOf(url) && login.email === email.trim();
 
 export const JIRA_LOGIN_COPY = {
   address: 'Jira address',

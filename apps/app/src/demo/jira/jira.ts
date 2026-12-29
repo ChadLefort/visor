@@ -215,7 +215,7 @@ export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
   ]);
 
   const rest: JiraRest = {
-    site: async () => DEMO_JIRA_SITE,
+    site: DEMO_JIRA_SITE,
     avatar: async (url) => {
       const id = ownKey(PEOPLE, /\/avatars\/(\w+)\.png$/.exec(url)?.[1] ?? '');
 

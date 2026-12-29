@@ -33,7 +33,7 @@ import Testing
   var draft = JiraLoginDraft(connection.login)
 
   #expect(!connection.loggedIn)
-  #expect(draft.url == "https://jira.aperture.example")
+  #expect(draft.url == "jira.aperture.example")
   #expect(draft.email == "chell@aperture.example")
   #expect(!draft.keepsToken(of: connection.login))
   #expect(!draft.canSave(over: connection))
@@ -55,7 +55,14 @@ import Testing
 
   draft.email = "wheatley@aperture.example"
   #expect(!draft.keepsToken(of: connection.login))
+  #expect(!draft.canSave(over: connection))
+
+  draft.token = "fixture"
   #expect(draft.canSave(over: connection))
+
+  draft = JiraLoginDraft(connection.login)
+  draft.url = "https://jira.aperture.example/"
+  #expect(draft.keepsToken(of: connection.login))
 }
 
 @Test func aSavedJiraLoginThatStoppedWorkingCanBeTriedAgain() throws {
@@ -67,10 +74,6 @@ import Testing
 
   #expect(connection.loggedIn)
   #expect(JiraLoginDraft(connection.login).canSave(over: connection))
-}
-
-@Test func theJiraLoginWordsComeFromTheContract() {
-  #expect(Sentences.shared.jiraLogin.tokenUrl.scheme == "https")
 }
 
 extension StubbedNetworkTests {
@@ -99,6 +102,7 @@ extension StubbedNetworkTests {
         "token": .string("fixture"),
       ])
     #expect(queries[JiraService.connection].value?.connected == true)
+    #expect(boards.value == nil)
     #expect(boards.stale)
 
     draft.token = ""

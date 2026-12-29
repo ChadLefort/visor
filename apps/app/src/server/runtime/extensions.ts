@@ -115,7 +115,7 @@ import { createWebTools } from '~/server/web/tools';
 import { createPanesExtension } from '~/server/window-panes/tools';
 import type { WindowPanes } from '~/server/window-panes/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
-import { askHook, askSection, askTool } from '~/server/workflow/ask';
+import { askHook, askSection, createAskTool } from '~/server/workflow/ask';
 import { checklistTool } from '~/server/workflow/checklist';
 import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
 import { createCommentTool } from '~/server/workflow/comment-tools';
@@ -210,7 +210,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
     tools: [
       createStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
-      askTool,
+      createAskTool({ inVm: dependencies.insideVm !== undefined }),
       checklistTool,
       nothingToAddTool,
       tidyUpTool,

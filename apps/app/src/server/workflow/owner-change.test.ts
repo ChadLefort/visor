@@ -15,7 +15,7 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { answerAside, makeChangeInVm, openChange } from './owner-change';
+import { answerAside, openChange } from './owner-change';
 import type { MakeChange } from './owner-change';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -189,22 +189,6 @@ test('a system row after an asked change keeps the change open', () => {
       },
     ]),
   ).toBe(COMMENT);
-});
-
-test('in a VM, moving a ticket is asked of the owner’s computer, and nothing else is', async () => {
-  const asked: unknown[] = [];
-
-  const make = makeChangeInVm({
-    ticket: async (action, ask) => {
-      asked.push({ action, ...ask });
-
-      return { status: 'Done' } as never;
-    },
-  });
-
-  expect(await make({ kind: 'move', key: 'PROJ-1', to: 'Done' })).toBe('PROJ-1 is now Done.');
-  await expect(make(MADE)).rejects.toThrow('only moves its own ticket');
-  expect(asked).toEqual([{ action: 'move', key: 'PROJ-1', issue: 'PROJ-1', to: 'Done' }]);
 });
 
 test('a change Jira refuses is told to the agent, and so is one Visor can’t read', async () => {

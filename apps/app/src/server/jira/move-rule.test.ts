@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 
 import { DEFAULT_WORKFLOW } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
-import { JIRA_ASK } from '@visor/shared/workflow/workflow-policy';
 
 import { jiraMoveRefusal } from './move-rule';
 
@@ -29,12 +28,15 @@ test('the workflow says in which stages a ticket moves', () => {
     ({ kind: 'coding', source: 'jira', stage, status: 'running' }) as const;
 
   expect(jiraMoveRefusal(at('implement'), early, 'Done')).toBeUndefined();
-  expect(jiraMoveRefusal(at('publish'), early, 'Done')).toBe(
-    `Jira changes wait for Implement. ${JIRA_ASK}`,
-  );
-  expect(jiraMoveRefusal(at('publish'), never, 'Done')).toBe(
-    `Agents never change Jira. ${JIRA_ASK}`,
-  );
+  expect(jiraMoveRefusal(at('publish'), early, 'Done')).toBe(`Jira changes wait for Implement.`);
+  expect(jiraMoveRefusal(at('publish'), never, 'Done')).toBe(`Agents never change Jira.`);
+  expect(
+    jiraMoveRefusal(
+      { kind: 'chat', source: 'local', stage: 'research', status: 'running' },
+      never,
+      'Done',
+    ),
+  ).toBe('Agents never change Jira.');
   expect(jiraMoveRefusal(at('publish'), DEFAULT_WORKFLOW, 'Done')).toBeUndefined();
 });
 
@@ -45,6 +47,6 @@ test('a workflow that names the statuses moves tickets only to those', () => {
   expect(jiraMoveRefusal(chat, reviewing, 'Review')).toBeUndefined();
   expect(jiraMoveRefusal(chat, reviewing, 'in review')).toBeUndefined();
   expect(jiraMoveRefusal(chat, reviewing, 'Done')).toBe(
-    `Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change. ${JIRA_ASK}`,
+    `Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change.`,
   );
 });

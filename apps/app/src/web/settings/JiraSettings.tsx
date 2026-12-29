@@ -111,7 +111,8 @@ const Connection: FC = () => {
 };
 
 const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
-  const list = useBoardList();
+  const connected = useJiraConnection().data?.connected === true;
+  const list = useBoardList(connected);
   const setDefault = useDefaultBoard();
   const current = value.jiraBoard;
 
@@ -133,7 +134,7 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
       >
         <Label>Default board</Label>
         <Button className="select-trigger">
-          {list.data ? <SelectValue /> : <Bone width="40%" />}
+          {list.data || !connected ? <SelectValue /> : <Bone width="40%" />}
           <ChevronDown size={16} aria-hidden="true" />
         </Button>
         <Popover className="popover">
@@ -158,19 +159,26 @@ const DefaultBoard: FC<SectionProps> = ({ value, unsaved, disabled }) => {
 };
 
 const RefreshBoards: FC<{ unsaved: boolean }> = ({ unsaved }) => {
-  const list = useBoardList();
+  const connected = useJiraConnection().data?.connected === true;
+  const list = useBoardList(connected);
   const refresh = useRefreshBoards();
 
   return (
     <>
       <div className="jira-refresh" data-setting-id="jira.refresh">
         <span className="jira-settings-note">
-          Boards and columns read{' '}
-          {list.data ? relativeTime(list.data.readAt) : <InlineBone chars={14} />}.
+          {connected ? (
+            <>
+              Boards and columns read{' '}
+              {list.data ? relativeTime(list.data.readAt) : <InlineBone chars={14} />}.
+            </>
+          ) : (
+            'Connect Jira to read its boards.'
+          )}
         </span>
         <Button
           className="button"
-          isDisabled={refresh.isPending || unsaved}
+          isDisabled={refresh.isPending || unsaved || !connected}
           onPress={() => refresh.mutate()}
         >
           <RefreshCw

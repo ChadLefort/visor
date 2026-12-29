@@ -57,13 +57,15 @@ const people = [
 
 const jira = (calls: unknown[]) =>
   ({
-    issue: async () => ({ viewer: 'me-id', description: 'Before' }),
+    issue: async () => ({ viewer: 'me-id' }),
     transitions: async () => [{ id: '31', name: 'Send', status: 'In Review' }],
     transition: async (key: string, id: string) => void calls.push([key, id]),
     users: async (_key: string, query: string) =>
       people.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase())),
     assign: async (key: string, id: string | null) => void calls.push([key, id]),
     describe: async (key: string, input: object) => void calls.push([key, input]),
+    comment: async (key: string, body: string) => void calls.push([key, 'comment', body]),
+    rename: async (key: string, summary: string) => void calls.push([key, 'rename', summary]),
     create: async (input: object) => {
       calls.push(input);
 
@@ -80,12 +82,16 @@ test('each change reaches Jira as the owner read it', async () => {
   expect(await make('Assign PROJ-1 to chell smith')).toBe('PROJ-1 is assigned to Chell Smith now.');
   expect(await make('Describe PROJ-1: After')).toBe('PROJ-1 has the new description.');
   expect(await make('Create Bug in PROJ: Blank page')).toBe('Jira made PROJ-9.');
+  await make('Comment on PROJ-1: Fixed');
+  await make('Rename PROJ-1 to Blank page');
   expect(calls).toEqual([
     ['PROJ-1', '31'],
     ['PROJ-1', 'me-id'],
     ['PROJ-1', 'b'],
-    ['PROJ-1', { body: 'After', base: 'Before' }],
+    ['PROJ-1', { body: 'After' }],
     { type: 'Bug', project: 'PROJ', summary: 'Blank page' },
+    ['PROJ-1', 'comment', 'Fixed'],
+    ['PROJ-1', 'rename', 'Blank page'],
   ]);
 });
 

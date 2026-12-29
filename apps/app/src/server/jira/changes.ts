@@ -154,13 +154,10 @@ export const makeJiraChange = async (jira: JiraView, change: JiraChange) => {
       await jira.rename(change.key, change.summary);
 
       return `${change.key} is now called ${change.summary}.`;
-    case 'describe': {
-      const { description } = await jira.issue(change.key);
-
-      await jira.describe(change.key, { body: change.body, base: description });
+    case 'describe':
+      await jira.describe(change.key, { body: change.body });
 
       return `${change.key} has the new description.`;
-    }
     case 'create': {
       const { kind: _kind, ...input } = change;
 

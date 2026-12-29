@@ -427,7 +427,9 @@ export type Checkouts = ReturnType<typeof holdCheckouts>;
 export const MAC_FLOW: NamedWorkflow = {
   id: 'mac-flow',
   name: 'Mac flow',
-  stages: DEFAULT_WORKFLOW.stages.filter((stage) => ['research', 'implement'].includes(stage.id)),
+  stages: DEFAULT_WORKFLOW.stages
+    .filter((stage) => ['research', 'implement'].includes(stage.id))
+    .map((stage) => ({ ...stage, movesJira: stage.id === 'implement' })),
 };
 
 export const openMac = async (

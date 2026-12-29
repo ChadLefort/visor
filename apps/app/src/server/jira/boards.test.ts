@@ -21,7 +21,7 @@ const pages = (respond: (path: string, api?: string, signal?: AbortSignal) => un
   const calls: string[] = [];
 
   const rest: JiraRest = {
-    site: async () => SITE,
+    site: SITE,
     avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
     request: async (path, options = {}) => {

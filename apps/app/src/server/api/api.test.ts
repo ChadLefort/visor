@@ -208,7 +208,12 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
 
   const { app, request, login } = await start(undefined, {
     gh: offline,
-    jiraRest: () => ({ request: offline, site: offline, avatar: offline, attachment: offline }),
+    jiraRest: () => ({
+      request: offline,
+      site: 'https://jira.example.test',
+      avatar: offline,
+      attachment: offline,
+    }),
   });
 
   const pulls = spyOn(app.panels.github, 'readPulls').mockResolvedValue({

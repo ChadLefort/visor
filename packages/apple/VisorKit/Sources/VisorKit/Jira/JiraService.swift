@@ -45,8 +45,11 @@ public enum JiraService {
 
   public static func save(_ update: JiraLoginUpdate) -> Mutation<JiraConnection> {
     Mutation { try await $0.post("/api/jira/connection", update) }
-      .settling { $0.set(connection, $1) }
-      .invalidating(root)
+      .settling {
+        $0.clear(root)
+        $0.set(connection, $1)
+      }
+      .invalidating(SettingsService.snapshot.key)
   }
 
   public static let boardList = Query<JiraBoardList>.get(

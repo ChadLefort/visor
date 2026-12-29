@@ -81,6 +81,7 @@ it('turning auto-start back on takes a new baseline, while a restart keeps the o
     async () => undefined,
     async () => [],
     async () => DEFAULT_JIRA_BOARD,
+    () => 'chell',
   );
 
   const registry = createRegistry();

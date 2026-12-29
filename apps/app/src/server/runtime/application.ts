@@ -114,6 +114,7 @@ import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels, requireJiraView } from '~/server/integrations/runtime';
 import type { Integrations } from '~/server/integrations/runtime';
 import { createTicketLinks } from '~/server/integrations/ticket-links';
+import { forgetBoards } from '~/server/jira/boards';
 import { makeJiraChange } from '~/server/jira/changes';
 import { readCliLogin } from '~/server/jira/cli-login';
 import { createJiraWatcher } from '~/server/jira/jira';
@@ -122,6 +123,7 @@ import {
   createJiraCandidateStore,
   createTicketAdmission,
   ensureJiraWatcher,
+  forgetJiraAccount,
 } from '~/server/jira/runtime';
 import type { TicketAdmission } from '~/server/jira/runtime';
 import {
@@ -255,7 +257,6 @@ import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
 import type { WindowPanes } from '~/server/window-panes/tools';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
-import { makeChangeInVm } from '~/server/workflow/owner-change';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
@@ -648,6 +649,7 @@ const createBackgroundTasks = (dependencies: BackgroundDependencies) => {
     },
     dependencies.integrations.jiraReader,
     () => dependencies.integrations.jiraBoard(),
+    dependencies.integrations.jiraLogin,
   );
 
   const readChatTurnHere = createChatTurnReader(late);
@@ -911,9 +913,7 @@ const openRuntime = async (
     vms: vmsOf({ options }),
     makeChange:
       options.makeChange ??
-      (services.insideVm
-        ? makeChangeInVm(services.insideVm.asks)
-        : (change) => makeJiraChange(requireJiraView(services.integrations.jiraView()), change)),
+      ((change) => makeJiraChange(requireJiraView(services.integrations.jiraView()), change)),
     sendNow: services.sendNow,
     compactions: services.compactions,
     scopes: createChatScopes(services.tools.extensions),
@@ -1819,7 +1819,14 @@ const panelsOf = (
     {
       view: core.jiraLogins.view,
       save: async (input) => {
-        await core.jiraLogins.save(input);
+        const changed = await core.jiraLogins.save(input);
+
+        core.integrations.findTicket.forget();
+
+        if (changed.site) await forgetBoards(settings);
+
+        if (changed.account) await forgetJiraAccount(core.root);
+
         parts.commits.settle();
       },
     },

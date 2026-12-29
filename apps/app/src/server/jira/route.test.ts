@@ -117,6 +117,36 @@ test('the connection says to connect Jira, and offers the login the CLI has', as
   });
 });
 
+test('a login saved here answers with the connection, and never with its token', async () => {
+  const saved: unknown[] = [];
+  const { view } = memoryJira(createDemoJira().rest, settingsFixture.settings);
+
+  const panels = {
+    jira: () => view,
+    jiraBoards: {},
+    jiraLogins: {
+      view: async () => ({ ...CLI_LOGIN, tokenSet: true }),
+      save: async (input: unknown) => void saved.push(input),
+    },
+  } as unknown as Parameters<typeof createPanelRoutes>[0]['panels'];
+
+  const app = mountRoutes('/api', createPanelRoutes({ panels }));
+
+  const post = (body: object) =>
+    get(app, '/jira/connection', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  const answer = await (await post({ ...CLI_LOGIN, token: 'fixture-secret' })).text();
+
+  expect(JSON.parse(answer)).toMatchObject({ connected: true, login: { tokenSet: true } });
+  expect(answer).not.toContain('fixture-secret');
+  expect((await post({ ...CLI_LOGIN, url: 'http://example.com' })).status).toBe(400);
+  expect(saved).toEqual([{ ...CLI_LOGIN, token: 'fixture-secret' }]);
+});
+
 test('a description saved from its page reads back, and one Jira changed meanwhile is refused', async () => {
   const app = routes();
 

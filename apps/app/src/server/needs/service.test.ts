@@ -321,6 +321,35 @@ test('answers with the last read at once while a newer one is on its way', async
   expect(answer.rows.map(({ id }) => id)).toContain('pull:PROJ-1:failing');
 });
 
+test('a changed Jira login leaves none of the last account’s tickets, even when Jira fails', async () => {
+  let fails = false;
+
+  const needs = createNeeds(
+    needsDependencies({
+      dashboard: async () => jiraDashboard(),
+      pulls: async () => pulls([]),
+      issues: async () => {
+        if (fails) throw new Error('Jira is away.');
+
+        return [issue()];
+      },
+      now: () => NOW,
+      waitMs: 0,
+    }),
+  );
+
+  const ids = async () => (await needs.read()).rows.map(({ id }) => id);
+
+  expect(await ids()).toEqual(['jira:PROJ-2:qa-passed']);
+
+  fails = true;
+  needs.forget('issues');
+  expect(await ids()).toEqual(['jira:PROJ-2:qa-passed']);
+
+  needs.forget('issues', 'clear');
+  expect(await ids()).toEqual([]);
+});
+
 test('a write in Visor has GitHub and Jira read again before Needs you answers', async () => {
   let open = [pull()];
   let issues = [issue()];

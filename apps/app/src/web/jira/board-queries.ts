@@ -7,7 +7,8 @@ import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { useEffect, useRef } from 'react';
 
-import { settingsOptions } from '~/web/settings/data';
+import { TICKET_LINKS_KEY } from '~/web/data/query-keys';
+import { SETTINGS_KEY, settingsOptions } from '~/web/settings/data';
 
 import { pickBoard } from './board-choice';
 import { boards, connection, JIRA_ASSIGNED_KEY } from './queries';
@@ -49,11 +50,16 @@ export const useSaveJiraLogin = () => {
     mutationFn: (update: JiraLoginUpdate) => call(connection.$post({ json: update })),
     gcTime: 0,
     onSuccess: async (saved) => {
-      await Promise.all([
-        client.invalidateQueries({ queryKey: JIRA_KEY }),
-        client.invalidateQueries({ queryKey: JIRA_ASSIGNED_KEY }),
-      ]);
       client.setQueryData(connectionOptions.queryKey, saved);
+      await Promise.all([
+        client.resetQueries({
+          queryKey: JIRA_KEY,
+          predicate: ({ queryKey }) => queryKey[1] !== CONNECTION_KEY[1],
+        }),
+        client.resetQueries({ queryKey: JIRA_ASSIGNED_KEY }),
+        client.resetQueries({ queryKey: TICKET_LINKS_KEY }),
+        client.invalidateQueries({ queryKey: SETTINGS_KEY }),
+      ]);
     },
   });
 };

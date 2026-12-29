@@ -505,7 +505,7 @@ const assignedRefreshAndStartTests = () => {
     });
 
     const jiraRest = {
-      site: async () => site,
+      site,
       avatar: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
       attachment: async () => ({ body: new ArrayBuffer(0), type: 'image/png' }),
       request: async (path: string, options: { method?: string; body?: unknown } = {}) => {
@@ -829,7 +829,12 @@ const ownerAdmissionTests = () => {
       integrationCommands: {
         gh: offline,
         github: offline,
-        jiraRest: () => ({ request: offline, site: offline, avatar: offline, attachment: offline }),
+        jiraRest: () => ({
+          request: offline,
+          site: 'https://jira.example.test',
+          avatar: offline,
+          attachment: offline,
+        }),
       },
     });
 

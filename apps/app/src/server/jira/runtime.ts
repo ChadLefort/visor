@@ -125,6 +125,19 @@ type AssignedJira = {
 
 const SYNC_TIMEOUT_MS = 15_000;
 
+export const forgetJiraAccount = (root: Conversation) =>
+  root.commit(async (tx) => {
+    const watch = await tx.doc(JiraDoc, root.id);
+
+    Object.assign(watch, { baseline: false, seen: [] });
+    delete watch.query;
+    delete watch.lastPoll;
+    delete watch.error;
+    delete watch.waiting;
+    delete watch.waitingKeys;
+    delete watch.candidates;
+  }, context);
+
 export const createJiraCandidateStore = (harness: Harness, root: Conversation) => {
   let next = 0;
   let latest = 0;
