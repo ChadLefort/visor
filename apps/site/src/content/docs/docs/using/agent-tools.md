@@ -31,7 +31,7 @@ Staged work never merges, deploys, or pushes the default branch, and Research an
   - `env` or `xargs` wrapping any of them.
 - **Variables and expansions in read-only stages.** `$(...)`, backticks, and plain-word variables like `base=main; git diff "$base"...HEAD` are allowed when inner commands are read-only. All-caps environment variables like `PATH`, `HOME`, or `GIT_DIR` are refused unless they only set colors, time zone, locale, database connection, or `cat` as pager. Arithmetic, subscripts, `test -v`, and dynamic arguments to tools whose flags can write, like `git log "$x"`, are refused.
 - **Refusals.** A refusal names the first non-read-only program, subcommand, and flag, such as `bun install`, never other arguments that might contain secrets. Code runners like `awk`, `node`, and `python3` stay blocked in read-only stages.
-- **Ticket-spawned chats.** A chat started by a ticket's agent keeps the ticket's guard rules, except it may transition the linked Jira ticket when you ask, like Publish does. Comments and other Jira writes stay blocked.
+- **Ticket-spawned chats.** A chat started by a ticket's agent keeps the ticket's guard rules, except it may move the linked Jira ticket when you ask, like Publish does. For comments and other Jira changes it asks you first.
 - **Loops and dynamic commands.** A `for` loop over plain words checks each word, so `for t in lint test; do bun run $t; done` works. Dynamic commands where an unknown variable could merge, deploy, push, or change Jira, like `visor $x` becoming `visor deploy`, are refused.
 - **Scope.** The guard inspects the command itself, not what scripts like `bash release.sh`, Makefile targets, or `node -e` do internally. Protect your default branch on GitHub too. Pushing tags and creating GitHub releases aren't blocked either, so if a project deploys from its tags, protect those on GitHub as well.
 
@@ -91,7 +91,7 @@ Open **Settings, Tools, skills and MCP** to toggle tools, skills, and MCP server
 
 Agents must write their response as normal message text before offering replies in the same turn. When a call comes without text, Visor keeps its buttons and asks the agent to write its answer, then shows them under that answer once the turn ends. A second text-free call in the same turn ends it on the buttons with a [note under your message](/docs/using/conversations/#pick-a-suggested-reply).
 
-A waiting `ask`, the default, is for blocking choices the agent cannot proceed without and temporarily replaces the composer. With a `command`, it asks permission for a Jira change Visor refused: the prompt shows the command with **Allow** and **Decline**, and Visor runs it once only if you allow it. Turns ending in either kind of `ask` count as [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked), send a notification with the question or options, and persist in the transcript across restarts.
+A waiting `ask`, the default, is for blocking choices the agent cannot proceed without and temporarily replaces the composer. With a `command`, it asks permission for one Jira change, written in plain words such as "Assign TEST-412 to me". The prompt shows it with **Allow** and **Decline**, and Visor makes the change once only if you allow it. Turns ending in either kind of `ask` count as [waiting on the owner](/docs/using/sidebar-and-needs-you/#answer-what-visor-asked), send a notification with the question or options, and persist in the transcript across restarts.
 
 ## Web search and page reads
 
@@ -101,7 +101,7 @@ Agents search with `web_search` and read pages with `web_fetch`.
 - `web_fetch` uses Firecrawl's Markdown scrape when `FIRECRAWL_API_KEY` is set, falling back to direct fetch.
 - `web_fetch` reads only public pages. It refuses this computer, your local network and other private ranges, Tailscale's `100.64.0.0/10` included. That goes for an address and for a name that resolves to one. It follows a redirect only to another public page. For a local dev server, agents use [Visor's browser](#visors-browser-and-devices) or a shell command such as `curl` instead.
 
-Both keys are read from your shell profile like `JIRA_API_TOKEN`, never stored by Visor, and cleared in demo mode.
+Both keys are read from your shell profile, never stored by Visor, and cleared in demo mode.
 
 To switch providers, for example when one runs out of credits, pick **Web search** or **Reading web pages**. They're in **Settings, Tools, skills and MCP**, on the **Web** tab in the Mac app and the **Tools** tab in the web app. In the iPhone app they're in **Settings, Web search**. **Automatic**, the default, follows the order above: search tries Brave, then Firecrawl, and page reads try Firecrawl, then read the page directly. A pinned provider is used alone: if its key is missing, the tool fails instead of falling back. Both show whether Visor found each key.
 
@@ -171,7 +171,7 @@ Agents load `generate_image` via `tool_search`, call it only when asked, accept 
 
 In chats without a project, scripts call your todos, calendar, crons, home and other personal tools right away, without a `tool_search` first.
 
-`tool_search` loads deferred tools on demand, including `deferred` MCP tools, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, `tidy_up`, and `panes`, which arranges the Mac app's window when you ask. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `jira` and `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
+`tool_search` loads deferred tools on demand, including `deferred` MCP tools, `jira`, bot crons, vault logins, Google, Home Assistant, voice notes, scripts, image generation, `planning_context`, `tidy_up`, and `panes`, which arranges the Mac app's window when you ask. `connected_tab` loads only when it is the best match. Empty searches remind the agent to run `gh` with bash, or a script when several commands are needed, and to start services with `prepare_workspace`.
 
 ## MCP servers
 

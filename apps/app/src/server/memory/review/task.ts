@@ -6,12 +6,12 @@ import type { TaskRuntime } from '@earendil-works/pi-durable';
 import { isFlaggedVerdict } from '@visor/shared/agents/memory';
 import type { MemoryReviewRun, MemoryReviewSettings } from '@visor/shared/agents/memory';
 import { lastAssistantText, turnFinished } from '@visor/shared/chats/turn';
-import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
+import { turnOrGone } from '~/server/chats/read-turn';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { MemoryDoc, recordRun, recordVerdicts } from '~/server/memory/documents';
@@ -228,16 +228,6 @@ const startNext = async (run: Run, review: Review) => {
   return runtime.sleepUntil(runtime.now() + POLL_MS, { ...review, queue, tally, pending }, context);
 };
 
-const turnOf = async (dependencies: MemoryReviewDependencies, chat: string) => {
-  try {
-    return await dependencies.readTurn(chat);
-  } catch (error) {
-    if (error instanceof RequestError && error.code === 'not-found') return 'gone' as const;
-
-    return undefined;
-  }
-};
-
 const record = (
   { runtime, context }: Run,
   { pending, ...review }: Review & { pending: Pending },
@@ -268,7 +258,7 @@ const record = (
 const collect = async (run: Run, review: Review & { pending: Pending }) => {
   const { dependencies, runtime, context } = run;
   const { pending } = review;
-  const turn = await turnOf(dependencies, pending.chat);
+  const turn = await turnOrGone(dependencies.readTurn(pending.chat));
 
   if (turn === 'gone') return passOver(run, review, `The review chat for ${pending.name} is gone.`);
 

@@ -14,8 +14,8 @@ const markCut = function (this: BoxRenderable, buffer: OptimizedBuffer) {
   buffer.setCellWithAlphaBlending(this.x, this.y, '…', text.fg, NO_FILL);
 };
 
-export const Line = ({ width, flexShrink = 1, ...props }: TextProps) => (
-  <box flexDirection="row" flexShrink={flexShrink} width={width}>
+export const Line = ({ width, minWidth, flexShrink = 1, ...props }: TextProps) => (
+  <box flexDirection="row" flexShrink={flexShrink} width={width} minWidth={minWidth}>
     <text flexGrow={width === undefined ? 0 : 1} flexShrink={1} {...props} wrapMode="none" />
     <box position="absolute" right={0} width={1} height={1} renderAfter={markCut} />
   </box>

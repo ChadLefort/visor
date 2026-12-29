@@ -734,24 +734,16 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
           {...(linkOrigin === pageOrigin ? {} : { linkAt: linkOrigin })}
           onLink={() => mutations.link.mutate(form.state.values.password)}
           onUnlink={() => mutations.unlink.mutate()}
-          onRequestRemove={() => {
-            mutations.remove.reset();
-            mutations.setRemoveOpen(true);
-          }}
+          onRequestRemove={() => mutations.setRemoveOpen(true)}
         />
       </Form>
       <ConfirmDialog
         isOpen={mutations.removeOpen}
-        onOpenChange={(open) => {
-          mutations.setRemoveOpen(open);
-
-          if (!open) mutations.remove.reset();
-        }}
+        onOpenChange={mutations.setRemoveOpen}
         title="Remove single sign-on provider"
         confirmLabel="Remove provider"
         pendingLabel="Removing..."
-        pending={mutations.remove.isPending}
-        error={mutations.remove.error}
+        action={mutations.remove}
         onConfirm={() => mutations.remove.mutate()}
       >
         <p>

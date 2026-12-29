@@ -26,11 +26,11 @@ test("a question stays open through a background subagent's report until the own
 test('a request to run a command shows the command and offers no one-tap answers off the prompt', () => {
   const permission: Message = {
     ...asked,
-    toolArguments: JSON.stringify({ question: 'Post it?', command: 'jira issue delete PROJ-1' }),
+    toolArguments: JSON.stringify({ question: 'Post it?', command: 'Move PROJ-1 to Done' }),
   };
 
   expect(pendingQuestion([permission])).toMatchObject({
-    question: 'Post it?\n\njira issue delete PROJ-1',
+    question: 'Post it?\n\nMove PROJ-1 to Done',
     options: [],
   });
 });

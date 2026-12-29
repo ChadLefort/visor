@@ -28,7 +28,8 @@ extension VmsService {
     }
 
     return Mutation {
-      try await $0.send("/api/vms/allow", Allow(folder: folder, host: host.host, port: host.port))
+      try await $0.send(
+        "/api/vms/allow", Allow(folder: folder, host: host.host, port: host.port), timeout: VisorClient.vmTimeout)
     }
     .invalidating(blocked(folder).key)
   }

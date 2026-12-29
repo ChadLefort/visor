@@ -29,6 +29,15 @@ it('brings a ticket’s branches back, again after new commits and a rebase', as
   expect(tipOf(project, 'main')).toBe(main);
 });
 
+it('brings nothing back from a VM that shares your files, where the commits already are', async () => {
+  const { vm, tipOf, project, commit, bringBack } = await openBranches();
+
+  await commit('Remember', { 'a.ts': '2\n' });
+  vm.clone = false;
+  await bringBack();
+  expect(tipOf(project)).toBe('');
+});
+
 it('leaves the branch alone once the owner has commits on it, or had it before', async () => {
   const { there, project, tipOf, commit, bringBack } = await openBranches();
 

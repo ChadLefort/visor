@@ -253,13 +253,13 @@ export const TOOL_CATALOG = {
       log: { label: 'Read check log', readOnly: true },
     },
   },
-  jira_ticket: {
-    label: 'Jira ticket',
+  jira: {
+    label: 'Jira',
     kind: 'web',
     deferred: true,
-    scope: 'development',
     actions: {
       read: { label: 'Read Jira ticket', readOnly: true },
+      search: { label: 'Search Jira', readOnly: true },
       move: { label: 'Move Jira ticket' },
     },
   },

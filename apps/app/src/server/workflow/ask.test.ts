@@ -253,14 +253,14 @@ test('a subagent is made without ask, as it answers its primary rather than the 
 
 test.each([
   [
-    { waiting: false, options: offered(REPLIES), command: 'jira issue view PROJ-1' },
+    { waiting: false, options: offered(REPLIES), command: 'Move PROJ-1 to Done' },
     'Only a waiting ask passes a command.',
   ],
   [{ waiting: false, options: offered(['A', 'B', 'C', 'D', 'E']) }, 'Offer 1 to 4 replies'],
   [{ question: 'Which way?', options: offered(['A']) }, 'Give at least two options'],
   [{ options: offered(REPLIES) }, 'Give the question you wait on.'],
   [
-    { question: 'Which way?', options: offered(REPLIES), command: 'jira issue view PROJ-1' },
+    { question: 'Which way?', options: offered(REPLIES), command: 'Move PROJ-1 to Done' },
     'Leave out options',
   ],
 ])('refuses an ask that mixes its modes: %p', async (input, refusal) => {

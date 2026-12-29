@@ -1,3 +1,4 @@
+import { placeNote } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import type { FC } from 'react';
 import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
@@ -27,7 +28,7 @@ export const PlaceChoices: FC<PlaceChoicesProps> = ({ choices, vm, onChange, isD
           <span className="radio-indicator" aria-hidden="true" />
           <span className="vm-choice">
             {choice.label}
-            <small>{choice.vm === null ? VM_WORDS.ask.host : choice.description}</small>
+            <small>{placeNote(choice)}</small>
           </span>
         </RadioButton>
       </RadioField>

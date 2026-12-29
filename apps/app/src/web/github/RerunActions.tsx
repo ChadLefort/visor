@@ -135,11 +135,6 @@ export const RerunActions: FC<RerunActionsProps> = ({
   const [choice, setChoice] = useState<Rerun>();
   const rerun = useRerun({ repository, runId, job, onRerun }, () => setChoice(undefined));
 
-  const ask = (mode: Rerun) => {
-    rerun.reset();
-    setChoice(mode);
-  };
-
   const disabled = running || rerun.isPending;
 
   const label =
@@ -152,9 +147,9 @@ export const RerunActions: FC<RerunActionsProps> = ({
   return (
     <>
       {children ? (
-        children({ disabled, failed, job, onChoose: ask })
+        children({ disabled, failed, job, onChoose: setChoice })
       ) : (
-        <RerunMenu disabled={disabled} failed={failed} job={job} onChoose={ask} />
+        <RerunMenu disabled={disabled} failed={failed} job={job} onChoose={setChoice} />
       )}
       <ConfirmDialog
         isOpen={choice !== undefined}
@@ -164,9 +159,8 @@ export const RerunActions: FC<RerunActionsProps> = ({
         title={choice === 'job' ? `Re-run ${job?.name}?` : `${label}?`}
         confirmLabel={label}
         pendingLabel="Starting…"
-        pending={rerun.isPending}
+        action={rerun}
         confirmDisabled={running}
-        error={rerun.error}
         tone="primary"
         onConfirm={() => {
           if (choice) rerun.mutate(choice);

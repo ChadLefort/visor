@@ -30,8 +30,7 @@ export const DeleteTodoDialog: FC<DeleteTodoDialogProps> = ({
       title={DELETE_TODO.title}
       confirmLabel={DELETE_TODO.confirm}
       pendingLabel="Deleting…"
-      pending={actions.pending}
-      error={actions.error}
+      action={actions}
       onConfirm={() => {
         actions.mutate({ revision: todo.revision });
       }}

@@ -158,6 +158,7 @@ kotlin {
 dependencies {
   implementation("com.squareup.okhttp3:okhttp:4.12.1")
   implementation("com.squareup.okhttp3:okhttp-sse:4.12.1")
+  implementation("io.nayuki:qrcodegen:1.8.0")
 
   testImplementation("junit:junit:4.13.2")
   // Android's org.json is a stub off the device.

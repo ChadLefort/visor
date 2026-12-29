@@ -62,6 +62,16 @@ public actor QueryDisk {
     store(data, as: key.fileName, in: folder)
   }
 
+  func remove(group: String) {
+    waiting = waiting.filter { !$0.key.hasPrefix(group) }
+
+    guard let folder else { return }
+
+    let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+
+    for file in files where file.lastPathComponent.hasPrefix(group) { try? FileManager.default.removeItem(at: file) }
+  }
+
   func claim(_ user: String) -> Bool {
     let name = SHA256.hash(data: Data(user.utf8)).hex
     let assumed = folder

@@ -1,4 +1,5 @@
 import { getLogger } from '@logtape/logtape';
+import type { JiraLoginUpdate } from '@visor/shared/jira/jira-login';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { RequestError } from '@visor/shared/responses';
 import type { ErrorHandler } from 'hono';
@@ -12,6 +13,7 @@ import { GithubError } from '~/server/github/panel-reads';
 import type { createPullChat } from '~/server/github/pull-chat';
 import type { JiraView } from '~/server/jira/board-reads';
 import type { JiraBoards } from '~/server/jira/boards';
+import type { JiraLogins } from '~/server/jira/login';
 import { JiraError } from '~/server/jira/panel';
 
 export type Panels = {
@@ -19,6 +21,7 @@ export type Panels = {
   pullChat: ReturnType<typeof createPullChat>;
   jira: () => JiraView;
   jiraBoards: JiraBoards;
+  jiraLogins: Pick<JiraLogins, 'view'> & { save: (input: JiraLoginUpdate) => Promise<void> };
 };
 
 export const search = queryOf(

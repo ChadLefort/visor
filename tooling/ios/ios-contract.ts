@@ -313,6 +313,7 @@ import {
   GIT_PILLS,
   GIT_REFUSALS,
   GIT_ROUTES,
+  GIT_WRITE_LIMIT_MS,
   GitActionSchema,
   GitSegmentSchema,
   MAX_COMMIT_MESSAGE_LENGTH,
@@ -383,7 +384,6 @@ import {
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
   ServerStatusSchema,
-  TEMP_GROUP_THRESHOLD,
   TEMP_HOT_C,
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
@@ -403,6 +403,7 @@ import {
 import { HOMEPAGE_KEY_ABOUT } from '@visor/shared/integrations/homepage';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
+import { JIRA_LOGIN_COPY } from '@visor/shared/jira/jira-login';
 import {
   ASSIGNED_EMPTY,
   JIRA_END_STAGES,
@@ -633,6 +634,7 @@ import {
   NEW_VM,
   VM_ACTION_LIMITS_MS,
   VM_ACTIONS,
+  VM_LIMIT_MS,
   VmNetworkSchema,
 } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
@@ -815,6 +817,7 @@ const git = () => ({
     maxViewed: MAX_VIEWED_FILES,
     testFilePattern: pattern(TEST_FILE_PATTERN),
   },
+  writeLimitMs: GIT_WRITE_LIMIT_MS,
   routes: Object.fromEntries(
     Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
   ),
@@ -942,7 +945,6 @@ const serversContract = () => ({
     fullPercent: DISK_FULL_PERCENT,
     tempWarnC: TEMP_WARN_C,
     tempHotC: TEMP_HOT_C,
-    tempGroupThreshold: TEMP_GROUP_THRESHOLD,
     tempStops: SERVER_TEMP_STOPS,
     statusText: SERVER_STATUS_TEXT,
     containerHealthText: CONTAINER_HEALTH_TEXT,
@@ -1648,6 +1650,7 @@ const sentences = () => ({
   failureAdvice: FAILURE_ADVICE,
   handOffFailed: HAND_OFF_FAILED,
   jiraDisconnected: JIRA_DISCONNECTED,
+  jiraLogin: JIRA_LOGIN_COPY,
   jiraIntake: JIRA_SETUP_COPY.intake,
   modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
@@ -1752,7 +1755,7 @@ const vmsContract = () => ({
   startRuntimes: RUNTIME_LABELS,
   vms: {
     words: VM_WORDS,
-    limitsMs: VM_ACTION_LIMITS_MS,
+    limitsMs: { ...VM_ACTION_LIMITS_MS, usual: VM_LIMIT_MS },
     setup: VM_SETUP_WORDS,
     refusedProviders: [...NOT_IN_VMS],
     refusedModel: NOT_IN_VM,

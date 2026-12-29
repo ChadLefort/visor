@@ -46,6 +46,7 @@ const watchDemoJira = async ({ reader }: DemoJira) => {
     },
     reader,
     async () => DEMO_JIRA_BOARD,
+    () => 'chell',
   );
 
   const registry = createRegistry();

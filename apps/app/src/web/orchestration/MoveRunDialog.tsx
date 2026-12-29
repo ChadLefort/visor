@@ -49,7 +49,6 @@ export const MoveRunDialog: FC<MoveRunDialogProps> = ({ orchestrator, run, onClo
   const [target, setTarget] = useState<string>();
 
   const close = () => {
-    move.reset();
     setTarget(undefined);
     onClose();
   };
@@ -63,8 +62,7 @@ export const MoveRunDialog: FC<MoveRunDialogProps> = ({ orchestrator, run, onClo
       title={`Move ${run?.title ?? 'the run'}`}
       confirmLabel="Move"
       pendingLabel="Moving…"
-      pending={move.isPending}
-      error={move.error}
+      action={move}
       tone="primary"
       confirmDisabled={!target}
       onConfirm={() => {

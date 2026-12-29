@@ -14,6 +14,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
+import { JIRA_LOGIN } from '~/server/jira/login.fixture';
 import { openApplication } from '~/server/runtime/application';
 import { FIXTURE_OWNER, seedProjects } from '~/server/runtime/application.fixture';
 import type { Config } from '~/server/runtime/config';
@@ -71,7 +72,7 @@ const openRouteApplication = (config: Config, integrationCommands?: IntegrationC
     ...(integrationCommands ? { integrationCommands } : {}),
     config,
     settings: createMemorySettings(config),
-    secrets: createMemorySecretRows(),
+    secrets: createMemorySecretRows(integrationCommands?.jiraRest ? { jira: JIRA_LOGIN } : {}),
     storage: new MemoryStorage(),
     modelOptions: {
       createRuntime: async () =>
@@ -207,7 +208,12 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
 
   const { app, request, login } = await start(undefined, {
     gh: offline,
-    jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
+    jiraRest: () => ({
+      request: offline,
+      site: 'https://jira.example.test',
+      avatar: offline,
+      attachment: offline,
+    }),
   });
 
   const pulls = spyOn(app.panels.github, 'readPulls').mockResolvedValue({

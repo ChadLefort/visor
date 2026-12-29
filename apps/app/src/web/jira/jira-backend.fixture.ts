@@ -2,10 +2,14 @@ import type { SettingsSnapshot, SettingsValues } from '@visor/shared/settings/se
 
 import { DEMO_JIRA_BOARD } from '~/demo/jira-boards';
 import { createDemoJira } from '~/demo/jira/jira';
+import { DEMO_JIRA_LOGIN } from '~/demo/jira/login';
 import { mountRoutes } from '~/lib/http/routes.fixture';
+import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
+import { requireJiraView } from '~/server/integrations/runtime';
 import { memoryJira } from '~/server/jira/boards.fixture';
-import type { JiraRest } from '~/server/jira/panel';
+import { openJiraLogins } from '~/server/jira/login';
+import type { JiraLogin, JiraRest } from '~/server/jira/panel';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 type Panels = Parameters<typeof createPanelRoutes>[0]['panels'];
@@ -13,6 +17,7 @@ type Panels = Parameters<typeof createPanelRoutes>[0]['panels'];
 export const jiraBackend = (
   overrides: Partial<SettingsValues> = {},
   rest: JiraRest = createDemoJira().rest,
+  login: JiraLogin | null = DEMO_JIRA_LOGIN,
 ) => {
   const { view, boards, settings } = memoryJira(rest, {
     ...settingsFixture.settings,
@@ -20,7 +25,26 @@ export const jiraBackend = (
     ...overrides,
   });
 
-  const panels = { jira: () => view, jiraBoards: boards } as unknown as Panels;
+  const logins = openJiraLogins({
+    row: createMemorySecretRows(login ? { jira: login } : {})('jira'),
+    connect: () => rest,
+    cliLogin: async () => ({ url: DEMO_JIRA_LOGIN.url, email: DEMO_JIRA_LOGIN.email }),
+  });
+
+  let isConnected = login !== null;
+
+  const panels = {
+    jira: () => requireJiraView(isConnected ? view : undefined),
+    jiraBoards: boards,
+    jiraLogins: {
+      view: async () => (await logins).view(),
+      save: async (input) => {
+        await (await logins).save(input, async () => {});
+        isConnected = !('remove' in input);
+      },
+    },
+  } satisfies Partial<Panels> as unknown as Panels;
+
   const api = mountRoutes('/api', createPanelRoutes({ panels }));
   const calls: string[] = [];
 

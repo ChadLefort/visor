@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
-import type { FrameChat } from '@visor/frame-shared/wire/frame';
+import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import type { ArchivedPage, ArchivedQuery } from '@visor/shared/chats/archive';
 import type { Message } from '@visor/shared/chats/transcript';
 import { mentionInstances } from '@visor/shared/composer/mentions';
@@ -33,7 +33,7 @@ export type FrameApplication = {
   link: {
     linkedNow: () => Promise<LinkedNeedsNow>;
     watchLinked: (changed: () => void) => () => void;
-    frameChatOn: (url: string, key: string) => Promise<FrameChat | undefined>;
+    frameChatOn: (url: string, key: string) => Promise<FrameChatWords | undefined>;
     view: () => LinkView;
   };
   archived: (query: ArchivedQuery) => Promise<ArchivedPage>;

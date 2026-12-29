@@ -20,8 +20,11 @@ const ConfirmRemove: FC<{ project: Project; onClose: () => void }> = ({ project,
       title={`Remove ${project.name}?`}
       confirmLabel="Remove"
       pendingLabel="Removing..."
-      pending={actions.isPending}
-      error={actions.error ?? chats.error}
+      action={{
+        isPending: actions.isPending,
+        error: actions.error ?? chats.error,
+        reset: actions.reset,
+      }}
       onConfirm={() =>
         actions.mutate({ action: 'remove', path: project.path }, { onSuccess: onClose })
       }

@@ -1,7 +1,8 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeEach, expect, spyOn, test, vi } from 'bun:test';
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test, vi } from 'bun:test';
 
 import { act, renderHook } from '@testing-library/react';
+import { SSE_EVENTS, SSE_STALE_MS } from '@visor/shared/streams/transport';
 
 import { fakeDesktopBridge } from '~/desktop/bridge.fixture';
 import type { DesktopNotification } from '~/desktop/interactions';
@@ -11,6 +12,8 @@ import { useNoticeStream } from './useNoticeStream';
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
   static readonly CLOSED = 2;
   readyState = 1;
   readonly listeners = new Map<string, (event: MessageEvent<unknown>) => void>();
@@ -21,6 +24,10 @@ class FakeEventSource {
 
   addEventListener(name: string, listener: (event: MessageEvent<unknown>) => void) {
     this.listeners.set(name, listener);
+  }
+
+  removeEventListener(name: string) {
+    this.listeners.delete(name);
   }
 
   emit(name: string, data?: unknown) {
@@ -119,14 +126,35 @@ test('listens again after the stream gives up, as while the backend restarts', a
   const first = latest();
 
   vi.useFakeTimers();
+  first?.close();
   first?.emit('error');
   expect(FakeEventSource.instances).toHaveLength(1);
 
-  first?.close();
-  first?.emit('error');
   vi.advanceTimersByTime(5000);
 
   expect(FakeEventSource.instances).toHaveLength(2);
+});
+
+test('listens again when the stream went silent while the computer slept', async () => {
+  const { shown } = desktopApp();
+
+  await listen();
+  latest()?.emit(SSE_EVENTS.ping);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(FakeEventSource.instances).toHaveLength(1);
+
+  setSystemTime(new Date(Date.now() + SSE_STALE_MS + 1000));
+
+  try {
+    document.dispatchEvent(new Event('visibilitychange'));
+  } finally {
+    setSystemTime();
+  }
+
+  expect(FakeEventSource.instances).toHaveLength(2);
+
+  latest()?.emit('notice', reply);
+  expect(shown.map(({ id }) => id)).toEqual(['chat-1']);
 });
 
 test('listens nowhere until macOS allows notifications or the bell is on', async () => {

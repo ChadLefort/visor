@@ -6,6 +6,7 @@ import {
   pickedRunsIn,
   runsInLabel,
   startAfterAnswer,
+  suggestedPlace,
   ticketRunsInLabel,
   vmChoices,
 } from './runs-in';
@@ -64,9 +65,17 @@ test('asks once: for the place at any start, and for files only at a start in a 
 });
 
 test('a start in a VM of its own stays there, unless the project now runs here', () => {
-  expect(startAfterAnswer(NEW_VM, '/work/site')).toBe(NEW_VM);
-  expect(startAfterAnswer(NEW_VM, null)).toBeNull();
-  expect(startAfterAnswer(null, '/work/site')).toBe('/work/site');
+  for (const { picked, project, starts } of cases.answers) {
+    expect(startAfterAnswer(picked, project)).toBe(starts);
+  }
+});
+
+test('suggests the picked place, or the project’s VM when none is picked or it’s for one start', () => {
+  for (const { offered, picked, place } of cases.suggested) {
+    const choices = offered.map((vm) => ({ vm, label: vm ?? 'This computer' }));
+
+    expect(suggestedPlace({ vm: null, choices }, picked)).toBe(place);
+  }
 });
 
 test('a picked VM stays picked, and one not offered in the next place gives way to the nearest', () => {

@@ -5,6 +5,7 @@ import { withQuery } from '@visor/shared/api/route-path';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { Todo } from '@visor/shared/todos/todo-list';
+import { todoPlace } from '@visor/shared/todos/todo-start';
 import { todo as notes } from '@visor/shared/todos/todo.fixture';
 
 import { openChat } from '../app/chat-driver.fixture';
@@ -118,6 +119,131 @@ test('a ticket starts where its project runs unless another place is picked', as
   expect(await posted('/api/jira/PROJ-1/start')).toEqual({});
 });
 
+const FIRST_START = {
+  vm: '/work/site',
+  choices: [
+    { vm: null, label: 'This computer' },
+    { ...siteVm, copies: true },
+  ],
+  asks: { project: '/work/site', where: false, files: true },
+};
+
+const FILES = { [API_PATHS.projectFiles]: { files: [{ path: '.env', picked: true }] } };
+
+test('the first start of a ticket asks which files to copy, and leaving starts nothing', async () => {
+  const { click, press, sees, posted, wasPosted } = await openWork({
+    ...JIRA,
+    ...FILES,
+    [PORTAL_RUNS_IN]: FIRST_START,
+  });
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('site VM  r');
+  await press('s');
+  await sees('1 of 1 ticked');
+  await press('ESCAPE');
+  await sees('Start in Work');
+  expect(wasPosted(API_PATHS.setUpProject)).toBe(false);
+  expect(wasPosted('/api/jira/PROJ-1/start')).toBe(false);
+  await press('s');
+  await sees('1 of 1 ticked');
+  await press('s');
+
+  expect(await posted(API_PATHS.setUpProject)).toEqual({ path: '/work/site', files: ['.env'] });
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ vm: '/work/site' });
+});
+
+test('leaving a ticket while its start is still being checked starts nothing', async () => {
+  const held = Promise.withResolvers<void>();
+  const isAsked = Promise.withResolvers<void>();
+
+  const { click, press, sees, wasPosted } = await openWork({
+    ...JIRA,
+    [PORTAL_RUNS_IN]: FIRST_START,
+    [API_PATHS.projectFiles]: async () => {
+      isAsked.resolve();
+      await held.promise;
+
+      return { files: [] };
+    },
+  });
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('site VM  r');
+  await press('s');
+  await isAsked.promise;
+  await press('ESCAPE');
+  await sees('Your tickets and todos');
+  held.resolve();
+  await click('PROJ-1 Portal gun misfires');
+  await sees('Start in Work');
+  expect(wasPosted(API_PATHS.setUpProject)).toBe(false);
+  expect(wasPosted('/api/jira/PROJ-1/start')).toBe(false);
+});
+
+test('a todo sent to this very Visor asks too', async () => {
+  const self = 'https://here.example.test';
+  const inSite = { ...notes, project: '/work/site', start: { instance: self } };
+
+  const { click, press, sees, wasPosted } = await openWork(
+    {
+      ...FILES,
+      '/api/link': {
+        linked: true,
+        self,
+        master: self,
+        members: [{ url: self, name: 'Here' }],
+        sync: { todos: true, calendar: false },
+      },
+      [API_PATHS.chatsRunIn]: FIRST_START,
+    },
+    { todos: [inSite] },
+  );
+
+  await click(notes.title);
+  await sees('Start in site');
+  await press('s');
+  await sees('1 of 1 ticked');
+  expect(wasPosted(at('start'))).toBe(false);
+});
+
+test('the first start of a todo asks too, and starts in the VM answered', async () => {
+  const inSite = { ...notes, project: '/work/site' };
+  const place = withQuery(API_PATHS.chatsRunIn, todoPlace(inSite, undefined));
+
+  const { click, enter, press, sees, posted } = await openWork(
+    {
+      ...FILES,
+      [place]: {
+        ...FIRST_START,
+        vm: null,
+        asks: { project: '/work/site', where: true, files: true },
+      },
+      [at('start')]: {
+        todo: { ...inSite, revision: 1 },
+        key: 'chat-9',
+        progress: { state: 'in-progress', key: 'chat-9' },
+      },
+    },
+    { todos: [inSite] },
+  );
+
+  await click(notes.title);
+  await sees('Start in site');
+  await press('s');
+  await sees('Where should work in site run?');
+  await enter();
+  await sees('1 of 1 ticked');
+  await press('s');
+
+  expect(await posted(API_PATHS.setUpProject)).toEqual({
+    path: '/work/site',
+    vm: '/work/site',
+    files: ['.env'],
+  });
+  expect(await posted(at('start'))).toEqual({ revision: 0, action: 'run', vm: '/work/site' });
+});
+
 test("a ticket doesn't ask where to run without devvm", async () => {
   const { click, sees, frame } = await openWork({
     ...JIRA,
@@ -157,7 +283,7 @@ test('a ticket with work going opens it, and tab shows the ticket', async () => 
 test('says when Jira is not connected, and still lists the todos', async () => {
   const { sees } = await openWork();
 
-  await sees('Jira is not connected. Install the jira CLI');
+  await sees('Jira is not connected. Add your Jira address');
   await sees(notes.title);
 });
 

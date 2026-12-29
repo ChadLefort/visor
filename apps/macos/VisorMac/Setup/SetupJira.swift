@@ -4,35 +4,35 @@ import VisorKit
 struct SetupJira: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
-  @State private var checking = false
 
   private var connection: Cached<JiraConnection> { app.queries[JiraService.connection] }
 
   var body: some View {
     Group {
-      if connection.value?.connected == true {
-        connected
-      } else if connection.loading {
-        LoadingRing().frame(maxWidth: .infinity, minHeight: 120).boardCard()
+      if let value = connection.value {
+        if value.connected { connected } else { form(value) }
+      } else if let problem = connection.problem {
+        JiraSettingsNotice(text: problem, isError: true, actionTitle: "Try again") {
+          Task { await connection.refresh() }
+        }
       } else {
-        disconnected
+        LoadingRing().frame(maxWidth: .infinity, minHeight: 120).boardCard()
       }
     }
     .task { await connection.load() }
   }
 
-  private var disconnected: some View {
-    HStack(spacing: Space.md) {
-      BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit()
-        .frame(width: 22, height: 22).foregroundStyle(Palette.muted)
+  private func form(_ value: JiraConnection) -> some View {
+    VStack(alignment: .leading, spacing: Space.lg) {
+      HStack(spacing: Space.md) {
+        BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit()
+          .frame(width: 22, height: 22).foregroundStyle(Palette.muted)
 
-      SettingsLabel(
-        title: Sentences.shared.jiraDisconnected.title,
-        detail: connection.problem ?? Sentences.shared.jiraDisconnected.about)
+        SettingsLabel(
+          title: Sentences.shared.jiraDisconnected.title, detail: value.loggedIn ? value.error : nil)
+      }
 
-      Button("Check again", systemImage: "arrow.clockwise") { Task { await checkAgain() } }
-        .buttonStyle(BoardButtonStyle())
-        .disabled(checking)
+      JiraLoginFields(connection: value)
     }
     .padding(.horizontal, Space.xl)
     .padding(.vertical, Space.lg)
@@ -61,15 +61,5 @@ struct SetupJira: View {
     Binding(
       get: { store.value(.jiraEnabled)?.bool ?? false },
       set: { on in Task { await store.save(app.queries, now: [.jiraEnabled: .bool(on)]) } })
-  }
-
-  // oxlint-disable-next-line visor/comments -- refreshing setup makes the backend read the login shell again
-  /// The backend reads the login shell first, so a `JIRA_API_TOKEN` added since it started counts.
-  private func checkAgain() async {
-    checking = true
-    defer { checking = false }
-
-    await app.attempt("Couldn't check Jira") { try await $0.refreshSetup() }
-    await connection.refresh()
   }
 }

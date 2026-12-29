@@ -97,7 +97,7 @@ To hand it off:
 
 1. Open the PR first. The ticket moves only once the PR is up.
 2. Check every acceptance criterion against the change and its validation evidence. Green CI or an open PR alone doesn't prove them. If a criterion isn't met, leave the ticket where it is and tell the user.
-3. Move the ticket to the status you were given, the way its tracker does. For a Jira ticket, run `jira issue move KEY "Status"` with no other flags. Its `--comment` flag posts a comment, and `--assignee` and `--resolution` change other fields.
+3. Move the ticket to the status you were given, the way its tracker does. For a Jira ticket in Visor, use the `jira` tool's `move` action. Anywhere else, use whatever Jira tool you have, and change nothing but the status.
 
 ## Screenshots
 

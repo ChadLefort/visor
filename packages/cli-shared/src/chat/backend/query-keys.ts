@@ -10,6 +10,8 @@ export const CHAT_PLACE_KEY = [CHAT, 'place'] as const;
 
 export const TODO_START_KEY = [CHAT, 'todo-start'] as const;
 
+export const startQuestionKey = (about: string) => [CHAT, 'start-question', about] as const;
+
 export const conversationKey = (chat: string) => [CHAT, 'conversation', chat] as const;
 
 export const earlierKey = (chat: string, ...rest: QueryKey) =>

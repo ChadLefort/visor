@@ -13,6 +13,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { AutomaticRunGate } from '~/server/automation/gate';
 import { currentSettings, waitThenRun } from '~/server/automation/scheduled-task';
 import { linkDayChat } from '~/server/chats/day-chats';
+import { turnOrGone } from '~/server/chats/read-turn';
 import type { IdleChatWait } from '~/server/chats/read-turn';
 import type { ChatTurn } from '~/server/chats/turn';
 import { abortTask } from '~/server/runtime/harness';
@@ -344,13 +345,14 @@ const check = async (task: Check, at: number) => {
 
 const outcomeOf = async (
   { dependencies, runtime, context }: Check,
-  { checkpoint, turn }: { checkpoint: Reply; turn?: ChatTurn },
+  { checkpoint, turn }: { checkpoint: Reply; turn: ChatTurn | 'gone' | undefined },
 ): Promise<Pick<HeartbeatBeat, 'outcome' | 'error'>> => {
-  if (!turn) return { outcome: 'failed', error: 'Today’s heartbeat chat is gone.' };
+  if (turn === 'gone') return { outcome: 'failed', error: 'Today’s heartbeat chat is gone.' };
 
-  const reply = turnFinished(turn, checkpoint.after)
-    ? lastReply(turnMessages(turn, checkpoint.after))
-    : '';
+  const reply =
+    turn && turnFinished(turn, checkpoint.after)
+      ? lastReply(turnMessages(turn, checkpoint.after))
+      : '';
 
   if (!reply) return { outcome: 'failed', error: 'Visor didn’t answer the check in time.' };
 
@@ -376,9 +378,9 @@ const outcomeOf = async (
 const deliver = async (task: Check, checkpoint: Reply) => {
   const { dependencies, runtime, context, input } = task;
 
-  const turn = await dependencies.readTurn(checkpoint.chat).catch(() => undefined);
+  const turn = await turnOrGone(dependencies.readTurn(checkpoint.chat));
 
-  const waiting = !turn || !turnFinished(turn, checkpoint.after);
+  const waiting = turn !== 'gone' && (!turn || !turnFinished(turn, checkpoint.after));
 
   if (waiting && runtime.now() < checkpoint.giveUp) {
     const idle = await dependencies.waitForIdle(

@@ -100,7 +100,10 @@ struct CodeSidebar: View {
             } else {
               Button("Open", systemImage: "doc") { session.open(row.path) }
               Button("Quick Look", systemImage: "eye") { quickLook(row.path) }
-              Button("Open in \(ExternalEditor.name)", systemImage: "arrow.up.forward.app") { openInEditor(row.path) }
+
+              if ExternalEditor.reaches(session.directory?.path) {
+                Button("Open in \(ExternalEditor.name)", systemImage: "arrow.up.forward.app") { openInEditor(row.path) }
+              }
             }
 
             Divider()
@@ -218,6 +221,8 @@ private struct DirectorySwitcher: View {
 
   private static let editor = "editor"
 
+  private var offersEditor: Bool { ExternalEditor.reaches(session.directory?.path) }
+
   var body: some View {
     let directories = session.directories.value ?? []
 
@@ -266,7 +271,7 @@ private struct DirectorySwitcher: View {
           }
         }
 
-        if session.directory != nil {
+        if offersEditor {
           PopoverSeparator()
           PopoverRow("Open project in \(ExternalEditor.name)", highlighted: keyed == Self.editor) {
             pick(Self.editor)
@@ -277,7 +282,7 @@ private struct DirectorySwitcher: View {
         }
       }
       .popoverKeys(
-        directories.map(\.path) + (session.directory == nil ? [] : [Self.editor]), highlighted: $keyed, choose: pick)
+        directories.map(\.path) + (offersEditor ? [Self.editor] : []), highlighted: $keyed, choose: pick)
     }
   }
 

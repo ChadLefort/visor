@@ -212,7 +212,7 @@ export const QuestionCommand: FC<{ command: string }> = ({ command }) => {
       data-clipped={(clipped && !expanded) || undefined}
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- A scrolled command takes focus so the keyboard can scroll it. */}
-      <pre ref={block} role="region" tabIndex={0} aria-label="Command to run">
+      <pre ref={block} role="region" tabIndex={0} aria-label="What Visor will do">
         {command}
       </pre>
       {(clipped || expanded) && (
@@ -221,7 +221,7 @@ export const QuestionCommand: FC<{ command: string }> = ({ command }) => {
           aria-expanded={expanded}
           onPress={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Show less' : 'Show full command'}
+          {expanded ? 'Show less' : 'Show all'}
         </Button>
       )}
     </div>

@@ -342,7 +342,7 @@ const linkedWorktree = async (repository: string, key: string) => {
   }
 };
 
-export const chatCheckout = async (repository: string, linkedTicket?: { key: string }) =>
+const chatCheckout = async (repository: string, linkedTicket?: { key: string }) =>
   (linkedTicket && (await linkedWorktree(repository, linkedTicket.key))) || repository;
 
 export const workCheckout = async (

@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "kind": "coding",
+      "repository": "/work/site",
+      "forks": true
+    },
+    {
+      "kind": "coding",
+      "repository": "/work/site",
+      "workspace": "/in-vm/work/site",
+      "forks": false
+    },
+    {
+      "kind": "coding",
+      "repository": "/work/site",
+      "workspaceRuntime": "vm",
+      "forks": false
+    },
+    {
+      "kind": "chat",
+      "repository": "/work/site",
+      "workspace": "/work/site-worktrees/a",
+      "forks": true
+    },
+    {
+      "kind": "chat",
+      "repository": "/work/site",
+      "workspace": "/in-vm/work/site",
+      "forks": false
+    },
+    {
+      "kind": "chat",
+      "repository": "/work/site",
+      "workspaceRuntime": "vm",
+      "forks": false
+    },
+    {
+      "kind": "chat",
+      "forks": false
+    },
+    {
+      "kind": "general",
+      "forks": false
+    }
+  ]
+}

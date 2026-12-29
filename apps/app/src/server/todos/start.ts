@@ -9,8 +9,10 @@ import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-lis
 import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
 import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
 import {
+  startsElsewhere,
   todoConversationKeys,
   todoMessage,
+  todoPlace,
   todoProgress,
   todoStartKind,
   todoStartRefusal,
@@ -45,7 +47,7 @@ import {
   stampOf,
   TodoListDoc,
 } from './documents';
-import { createForwards, createLooks, createTodoPeer, startThere, targetOf } from './peer-start';
+import { createForwards, createLooks, createTodoPeer, startThere } from './peer-start';
 import type { SettledNotes, TodoForwards, TodoLooks, TodoPeers } from './peer-start';
 
 type TodoStartDeps = FeatureContext & {
@@ -187,7 +189,7 @@ const workGoing = async (options: TodoStartOptions, todo: Todo, context: Context
 };
 
 const involved = (options: TodoStartOptions, todo: Todo) =>
-  Boolean(targetOf(options.peers, todo) || todo.asked?.length);
+  Boolean(startsElsewhere(todo, options.peers.self()) || todo.asked?.length);
 
 const underWay = async <T>(
   options: TodoStartOptions,
@@ -542,7 +544,7 @@ const startTodo = async (
 
   if (going) return { todo, key: going.key, progress: going };
 
-  const target = targetOf(options.peers, todo);
+  const target = startsElsewhere(todo, options.peers.self());
 
   if (target) {
     const note = (asked: boolean) => noteAsked(options, pressed, todo.id, target, asked);
@@ -667,6 +669,13 @@ export const createTodoStart = (deps: TodoStartDeps) => {
           authorized,
         }),
       ),
+    todoRunsIn: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
+      const principal = ownerOf(options, OWNER_REQUIRED, owner);
+
+      const todo = await readTodo(options, id, principal, context);
+
+      return options.vmVisors().runsIn.read(todoPlace(todo, options.peers.self()));
+    },
     todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
       const principal = ownerOf(options, OWNER_REQUIRED, owner);
       const todo = await readTodo(options, id, principal, context);

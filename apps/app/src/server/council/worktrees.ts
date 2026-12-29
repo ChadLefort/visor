@@ -4,6 +4,7 @@ import { basename, dirname, isAbsolute, join, normalize } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import type { CouncilMember } from '@visor/shared/agents/council';
 import { errorCode } from '@visor/shared/fs-errors';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 
 import { capture } from '~/lib/processes/capture';
 import { captureGit } from '~/server/processes/git';
@@ -84,8 +85,6 @@ const copySetupFiles = async (from: string, to: string, files: readonly string[]
   }
 };
 
-const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
-
 export type WorkerWorktree = {
   primary: string;
   path: string;
@@ -102,14 +101,14 @@ export const createWorkerWorktree = async (worktree: WorkerWorktree) => {
   await removeWorktree(primary, path);
   await mkdir(dirname(path), { recursive: true });
   await mkdir(worktree.scratch, { recursive: true });
-  await git(['-C', primary, ...NO_HOOKS, 'worktree', 'add', '--detach', path, 'HEAD']);
+  await git(['-C', primary, ...WITHOUT_HOOKS, 'worktree', 'add', '--detach', path, 'HEAD']);
   await carryWork(primary, path, worktree.scratch);
   await copySetupFiles(worktree.setupFrom, path, worktree.setupFiles);
   await git(['-C', path, 'add', '-A']);
   await git([
     '-C',
     path,
-    ...NO_HOOKS,
+    ...WITHOUT_HOOKS,
     '-c',
     'commit.gpgsign=false',
     'commit',

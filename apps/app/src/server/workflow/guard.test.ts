@@ -7,16 +7,8 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { JsonObject } from '@earendil-works/pi-ai';
 import type { HookApi, ToolHooks } from '@earendil-works/pi-durable';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
-import type {
-  NamedWorkflow,
-  WorkflowConfig,
-  WorkflowOf,
-} from '@visor/shared/workflow/workflow-config';
-import {
-  JIRA_ASK,
-  jiraHandoff,
-  WORKFLOW_RESTRICTIONS,
-} from '@visor/shared/workflow/workflow-policy';
+import type { NamedWorkflow, WorkflowOf } from '@visor/shared/workflow/workflow-config';
+import { WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow/workflow-policy';
 
 import { pushesCode } from './command-analysis';
 import type { RerunTarget } from './command-analysis';
@@ -520,7 +512,7 @@ const EVERYDAY = [
 
 describe('everyday commands', () => {
   test.each(EVERYDAY)('allows %s', async (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
+    expect(forbiddenCommand(command)).toBeUndefined();
     expect(
       await pushBlock(command, '/w', {
         checkedOut: branches('PROJ-1-fix').checkedOut,
@@ -532,11 +524,11 @@ describe('everyday commands', () => {
 
 describe('forbidden commands', () => {
   test.each(FORBIDDEN)('blocks %s', (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
+    expect(forbiddenCommand(command)).toBeString();
   });
 
   test.each(NOT_FORBIDDEN)('allows %s', (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
+    expect(forbiddenCommand(command)).toBeUndefined();
   });
 });
 
@@ -567,7 +559,7 @@ describe('deploys through the owner’s own visor', () => {
     `${outside} $sub`,
   ])('blocks %s for a workflow agent', async (command) => {
     await withOwnVisor(outside, async () => {
-      expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
+      expect(forbiddenCommand(command)).toBeString();
       expect((await toolGuard('bash', { command }, implement))?.block).toBeString();
     });
   });
@@ -579,7 +571,7 @@ describe('deploys through the owner’s own visor', () => {
       );
     });
     await withOwnVisor(undefined, async () => {
-      expect(forbiddenCommand(`${outside} deploy`, false, DEFAULT_WORKFLOW)).toBeUndefined();
+      expect(forbiddenCommand(`${outside} deploy`)).toBeUndefined();
     });
   });
 
@@ -601,11 +593,11 @@ describe('deploys through the owner’s own visor', () => {
 
       await withOwnVisor(join(root, 'named'), async () => {
         for (const command of ['x deploy', `${join(bin, 'x')} deploy-json`, `${real} deploy`]) {
-          expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
+          expect(forbiddenCommand(command)).toBeString();
         }
 
-        expect(forbiddenCommand('x managed status', false, DEFAULT_WORKFLOW)).toBeUndefined();
-        expect(forbiddenCommand('ls deploy', false, DEFAULT_WORKFLOW)).toBeUndefined();
+        expect(forbiddenCommand('x managed status')).toBeUndefined();
+        expect(forbiddenCommand('ls deploy')).toBeUndefined();
       });
     } finally {
       process.env.PATH = savedPath;
@@ -617,8 +609,8 @@ describe('deploys through the owner’s own visor', () => {
     'knows its name in another letter case, as the Mac’s file system does',
     async () => {
       await withOwnVisor(outside, async () => {
-        expect(forbiddenCommand('OWN-CLI deploy', false, DEFAULT_WORKFLOW)).toBeString();
-        expect(forbiddenCommand('/opt/Outside/bin/Own-Cli deploy', false, DEFAULT_WORKFLOW)).toBe(
+        expect(forbiddenCommand('OWN-CLI deploy')).toBeString();
+        expect(forbiddenCommand('/opt/Outside/bin/Own-Cli deploy')).toBe(
           WORKFLOW_RESTRICTIONS.deploy,
         );
       });
@@ -627,8 +619,8 @@ describe('deploys through the owner’s own visor', () => {
 
   test('a VISOR_CLI_PATH that names nothing never breaks the guard', async () => {
     await withOwnVisor('/nowhere/at/all/own-cli', async () => {
-      expect(forbiddenCommand('x deploy', false, DEFAULT_WORKFLOW)).toBeUndefined();
-      expect(forbiddenCommand('own-cli deploy', false, DEFAULT_WORKFLOW)).toBeString();
+      expect(forbiddenCommand('x deploy')).toBeUndefined();
+      expect(forbiddenCommand('own-cli deploy')).toBeString();
     });
   });
 });
@@ -639,11 +631,11 @@ describe('computer use', () => {
     '/Applications/Visor.app/Contents/Resources/app/bin/agent-desktop press cmd+n',
     "sh -c 'agent-desktop click @s1:e2'",
   ])('keeps %s out of tickets and tasks', (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toContain('agent-desktop');
+    expect(forbiddenCommand(command)).toContain('agent-desktop');
   });
 
   test('allows mentioning it', () => {
-    expect(forbiddenCommand('rg agent-desktop docs', false, DEFAULT_WORKFLOW)).toBeUndefined();
+    expect(forbiddenCommand('rg agent-desktop docs')).toBeUndefined();
   });
 });
 
@@ -672,7 +664,7 @@ describe('the owner’s tools', () => {
   test.each(TOOLS)(
     'runs %s in chats and after Branch, never in a read-only stage',
     async (command) => {
-      expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
+      expect(forbiddenCommand(command)).toBeUndefined();
       expect(readOnlyRefusal(command)).toBeString();
       expect(await toolGuard('bash', { command }, implement)).toBeUndefined();
       expect(await toolGuard('bash', { command }, chat)).toBeUndefined();
@@ -684,29 +676,23 @@ describe('the owner’s tools', () => {
     expect(
       forbiddenCommand(
         'curl -X POST https://api.github.com/repos/o/r/actions/workflows/d.yml/dispatches',
-        false,
-        DEFAULT_WORKFLOW,
       ),
     ).toBeString();
     expect(
-      forbiddenCommand(
-        'curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge',
-        false,
-        DEFAULT_WORKFLOW,
-      ),
+      forbiddenCommand('curl -X PUT https://api.github.com/repos/o/r/pulls/1/merge'),
     ).toBeString();
   });
 });
 
 describe('commands the guard can’t fully read', () => {
   test.each(UNREADABLE)('refuses %s', (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeString();
+    expect(forbiddenCommand(command)).toBeString();
     expect(pushesCode(command)).toBe(true);
     expect(readOnlyRefusal(command)).toBeString();
   });
 
   test.each(READABLE)('reads %s', (command) => {
-    expect(forbiddenCommand(command, false, DEFAULT_WORKFLOW)).toBeUndefined();
+    expect(forbiddenCommand(command)).toBeUndefined();
     expect(pushesCode(command)).toBe(false);
   });
 });
@@ -773,9 +759,7 @@ describe('pushes to main, however they are spelled', () => {
   );
 
   test(`blocks all ${variants.length}`, () => {
-    expect(
-      variants.filter((command) => !forbiddenCommand(command, false, DEFAULT_WORKFLOW)),
-    ).toEqual([]);
+    expect(variants.filter((command) => !forbiddenCommand(command))).toEqual([]);
     expect(variants.filter((command) => !pushesCode(command))).toEqual([]);
   });
 });
@@ -827,151 +811,36 @@ describe('a held push', () => {
   );
 });
 
-test('the Jira handoff opens at Publish and Babysit once they start, never while they wait', () => {
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(true);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'babysit', status: 'waiting' }, DEFAULT_WORKFLOW),
-  ).toBe(true);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'publish', status: 'approval' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
-  expect(
-    jiraHandoff({ source: 'jira', stage: 'review', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
-  expect(
-    jiraHandoff({ source: 'local', stage: 'publish', status: 'running' }, DEFAULT_WORKFLOW),
-  ).toBe(false);
-});
-
-const withJira = ({
-  moveStages,
-  moveTo,
-}: {
-  moveStages: string[];
-  moveTo: string[];
-}): WorkflowConfig => ({
-  ...DEFAULT_WORKFLOW,
-  stages: DEFAULT_WORKFLOW.stages.map((stage) => ({
-    ...stage,
-    movesJira: moveStages.includes(stage.id),
-  })),
-  jira: { moveTo },
-});
-
-test('the workflow says in which stages a ticket moves', () => {
-  const early = withJira({ moveStages: ['implement'], moveTo: [] });
-  const never = withJira({ moveStages: [], moveTo: [] });
-
-  expect(jiraHandoff({ source: 'jira', stage: 'implement', status: 'running' }, early)).toBe(true);
-  expect(jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, early)).toBe(false);
-  expect(jiraHandoff({ source: 'jira', stage: 'publish', status: 'running' }, never)).toBe(false);
-  expect(forbiddenCommand('jira issue move PROJ-1 Done', false, early)).toBe(
-    `Jira changes wait for Implement. ${JIRA_ASK}`,
-  );
-  expect(forbiddenCommand('jira issue move PROJ-1 Done', false, never)).toBe(
-    `Agents never change Jira. ${JIRA_ASK}`,
-  );
-});
-
-test('a workflow that names the statuses moves tickets only to those', () => {
-  const reviewing = withJira({ moveStages: ['publish'], moveTo: ['Review', 'In Review'] });
-
-  expect(forbiddenCommand('jira issue move PROJ-1 Review', true, reviewing)).toBeUndefined();
-  expect(
-    forbiddenCommand('jira issue move PROJ-1 "in review" --web', true, reviewing),
-  ).toBeUndefined();
-
-  for (const command of [
-    'jira issue move PROJ-1 Done',
-    'jira issue move PROJ-1',
-    'jira issue move PROJ-1 "Review" --comment "up"',
-  ]) {
-    expect(forbiddenCommand(command, true, reviewing)).toBe(
-      `Only moving a Jira ticket to Review or In Review is allowed from Visor, with no comment or other change. ${JIRA_ASK}`,
-    );
-  }
-
-  expect(forbiddenCommand('jira issue move PROJ-1 Done', true, DEFAULT_WORKFLOW)).toBeUndefined();
-});
-
-test('the guard moves tickets as the saved workflow says, not as the default does', async () => {
-  const workflow = withJira({ moveStages: ['implement'], moveTo: ['In Review'] });
-
-  const move = (command: string, stage: string) =>
-    toolGuard(
-      'bash',
-      { command },
-      { kind: 'coding', source: 'jira', stage, status: 'running', workspace: '/work/PROJ-1' },
-      false,
-      false,
-      () => workflow,
-    );
-
-  expect(await move('jira issue move PROJ-1 "In Review"', 'implement')).toBeUndefined();
-  expect((await move('jira issue move PROJ-1 Done', 'implement'))?.block).toBe(
-    `Only moving a Jira ticket to In Review is allowed from Visor, with no comment or other change. ${JIRA_ASK}`,
-  );
-  expect((await move('jira issue move PROJ-1 "In Review"', 'publish'))?.block).toBe(
-    `Jira changes wait for Implement. ${JIRA_ASK}`,
-  );
-});
-
-test('a chat a ticket started moves its ticket when asked, and still never comments', async () => {
-  const chat = {
-    kind: 'chat',
-    guarded: true,
-    workspace: '/work/PROJ-1',
-    linkedTicket: { key: 'PROJ-1' },
+test('a jira command that changes Jira is sent to the tool, whatever the stage or chat', async () => {
+  const publish = {
+    kind: 'coding',
+    source: 'jira',
+    stage: 'publish',
+    status: 'running',
+    workspace: '/w',
   };
 
-  const unlinked = { kind: 'chat', guarded: true, workspace: '/work/PROJ-1' };
+  const chat = { kind: 'chat', guarded: true, workspace: '/w', linkedTicket: { key: 'PROJ-1' } };
 
-  const run = (command: string, item: Record<string, unknown>) =>
-    toolGuard('bash', { command }, item);
-
-  expect(await run('jira issue move PROJ-1 Review', chat)).toBeUndefined();
-  expect(await run('jira issue transition PROJ-1 "In Review"', chat)).toBeUndefined();
-  expect((await run('jira issue comment add PROJ-1 "Done"', chat))?.block).toContain(
-    'Only moving a Jira ticket',
-  );
-  expect((await run('jira issue move PROJ-1 Done --comment "x"', chat))?.block).toBeString();
-  expect((await run('jira issue move PROJ-1 Review', unlinked))?.block).toBeString();
+  for (const item of [publish, chat]) {
+    expect((await toolGuard('bash', { command: 'jira issue move PROJ-1 Done' }, item))?.block).toBe(
+      'Change Jira with the `jira` tool, not a `jira` command. It says what to do about a change it doesn’t make.',
+    );
+  }
 });
 
-describe('the Jira handoff', () => {
-  test.each([
-    'jira issue move PROJ-1 "Review"',
-    'jira issue transition PROJ-1 "Review"',
-    'jira issue mv PROJ-1 Review',
-  ])('allows %s at Publish and Babysit', (command) => {
-    expect(forbiddenCommand(command, true, DEFAULT_WORKFLOW)).toBeUndefined();
-  });
-
-  test.each(['jira issue move PROJ-1 "In Review" --web', "jira issue move PROJ-1 'In Review'"])(
-    'allows %s, the key, the status and --web',
-    (command) => {
-      expect(forbiddenCommand(command, true, DEFAULT_WORKFLOW)).toBeUndefined();
-    },
-  );
-
-  test.each([
-    'jira issue move PROJ-1 "Review" --comment "Ready for review: https://github.com/o/r/pull/1"',
-    'jira issue move PROJ-1 "In Review" -a"someone"',
-    'jira issue move PROJ-1 Done -R Fixed',
-    'jira issue move PROJ-1 Done --resolution=Fixed',
-    'jira issue mv PROJ-1 Done "-a" me',
-    'jira issue move PROJ-1 Review --comment="Ready"',
-    'jira issue comment add PROJ-1 "PR is up"',
-    'jira issue edit PROJ-1 -s "New title"',
-    'jira issue move PROJ-1 Done && jira issue assign PROJ-1 x',
-    'jira issue delete PROJ-1',
-    'jira epic add EPIC-1 PROJ-1',
-    'jira issue comment add PROJ-1 --body --help',
-  ])('still blocks %s', (command) => {
-    expect(forbiddenCommand(command, true, DEFAULT_WORKFLOW)).toBeString();
-  });
+test.each([
+  'jira issue move PROJ-1 "Review"',
+  'jira issue transition PROJ-1 "Review"',
+  'jira issue mv PROJ-1 Done "-a" me',
+  'jira issue comment add PROJ-1 "PR is up"',
+  'jira issue edit PROJ-1 -s "New title"',
+  'jira issue view PROJ-1 && jira issue assign PROJ-1 x',
+  'jira issue delete PROJ-1',
+  'jira epic add EPIC-1 PROJ-1',
+  'jira issue comment add PROJ-1 --body --help',
+])('blocks %s', (command) => {
+  expect(forbiddenCommand(command)).toBeString();
 });
 
 test('a screenshot saved to a file is an edit, kept in the worktree and out of read-only stages', async () => {

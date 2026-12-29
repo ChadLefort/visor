@@ -1,3 +1,5 @@
+import { ticketPlace } from '../chats/chats';
+import type { NewChatPlace } from '../chats/chats';
 import { MAX_MESSAGE_LENGTH } from '../chats/messages';
 import { isActiveTicket, needsOwner } from '../chats/ticket';
 import type { Ticket } from '../chats/ticket';
@@ -17,6 +19,27 @@ export const todoStartKind = (
   if (todo.ticket) return 'ticket';
 
   return todo.project || todo.start?.workflow ? 'project' : 'chat';
+};
+
+export const startsElsewhere = (
+  { workflow, start }: Pick<Todo, 'workflow' | 'start'>,
+  self: string | undefined,
+) => (workflow || start?.instance === self ? undefined : start?.instance);
+
+export const todoPlace = (
+  todo: Parameters<typeof todoStartKind>[0],
+  self: string | undefined,
+): NewChatPlace => {
+  const kind = todoStartKind(todo);
+
+  if (startsElsewhere(todo, self)) return { mode: 'folder' };
+
+  if (kind === 'ticket' && todo.ticket) return ticketPlace(todo.ticket);
+
+  return {
+    mode: kind === 'project' ? 'worktree' : 'folder',
+    ...(todo.project ? { folder: todo.project } : {}),
+  };
 };
 
 const words = (text: string) => text.replaceAll(/\s+/g, ' ').trim();

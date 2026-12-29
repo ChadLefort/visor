@@ -116,7 +116,7 @@ const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink })
   if (message.from === 'owner') {
     return (
       <li className="chat-owner">
-        <Reply text={message.text} onLink={onLink} ground="bg" />
+        <Reply shown={message.blocks} onLink={onLink} ground="bg" />
       </li>
     );
   }
@@ -125,7 +125,7 @@ const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink })
     return (
       <li className="chat-visor">
         <Mark />
-        <Reply text={message.text} onLink={onLink} />
+        <Reply shown={message.blocks} onLink={onLink} />
       </li>
     );
   }
@@ -135,7 +135,7 @@ const MessageRow = ({ message, onLink }: { message: Message; onLink: OpenLink })
       <InstanceBadge instance={message.instance} />
       <div>
         <strong className="chat-from">{message.instance.name}</strong>
-        <Reply text={message.text} onLink={onLink} />
+        <Reply shown={message.blocks} onLink={onLink} />
       </div>
     </li>
   );

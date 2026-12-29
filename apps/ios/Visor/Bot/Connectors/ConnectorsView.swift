@@ -22,7 +22,7 @@ struct ConnectorsView: View {
 
       DiscordSection()
 
-      JiraSection()
+      Section { JiraRow() }.listRowBackground(Palette.panel)
 
       Section {
         ForEach([Connector.google, .immich, .vault]) { ConnectorStatusRow(connector: $0) }
@@ -95,34 +95,18 @@ private struct DiscordSection: View {
   }
 }
 
-private struct JiraSection: View {
+private struct JiraRow: View {
   @Environment(AppModel.self) private var app
-  @State private var read = Resource<JiraConnection>()
+
+  private var connection: Cached<JiraConnection> { app.queries[JiraService.connection] }
 
   var body: some View {
-    Section {
-      LabeledContent("Status") { ConnectionText(text: read.value?.text, problem: read.problem) }
-
-      if let host = read.value?.host { LabeledContent("Site", value: host) }
-
-      if let account = read.value?.account {
-        VStack(alignment: .leading, spacing: 4) {
-          LabeledContent("Account", value: account.name)
-
-          if let email = account.email { Text(email).font(.footnote).foregroundStyle(Palette.muted) }
-        }
-      }
-
-      if let error = read.value?.error ?? read.problem {
-        Text(error).font(.footnote).foregroundStyle(Palette.red)
-      }
-    } header: {
-      Text("Jira")
-    } footer: {
-      Text("Set it up with the jira CLI and JIRA_API_TOKEN on the Mac.")
+    NavigationLink {
+      JiraConnectionView().toolbarTitleDisplayMode(.inline).ignoresOtherPanesKeyboard()
+    } label: {
+      LabeledContent("Jira") { ConnectionText(text: connection.value?.text, problem: connection.problem) }
     }
-    .listRowBackground(Palette.panel)
-    .task { await read.load(app.client) { _ in try await app.queries.fetch(JiraService.connection) } }
+    .task { await connection.load() }
   }
 }
 

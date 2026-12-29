@@ -180,7 +180,6 @@ export const ReplaceBar: FC<ReplaceBarProps> = ({ replace, regex, ...keys }) => 
         title={`Replace ${matches} matches in ${filesText(picks.length)}?`}
         confirmLabel="Replace"
         pendingLabel="Replacing…"
-        pending={false}
         tone="primary"
         onConfirm={replace.go}
       >

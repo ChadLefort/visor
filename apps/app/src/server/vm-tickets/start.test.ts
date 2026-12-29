@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, spyOn } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
@@ -105,6 +105,7 @@ it('starts a ticket in its project’s VM, after the branch it builds on', async
     workflow: MAC_FLOW.id,
     mode: 'manual',
   });
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
   expect(await mac.grant(KEY)).toEqual({
     vm: folder,
     project: folder,
@@ -337,7 +338,7 @@ it('keeps the workflow a ticket started with, whoever asks for another', async (
   expect((await itemOf(vm.app, KEY)).item?.workflow).toBe(MAC_FLOW.id);
 });
 
-it('holds the push for feedback until the owner replies, and again once the reply is withdrawn', async () => {
+const busyOnFeedback = async () => {
   const busy = Promise.withResolvers<void>();
 
   releases.push(busy.resolve);
@@ -350,31 +351,42 @@ it('holds the push for feedback until the owner replies, and again once the repl
     return fauxAssistantMessage('Done.');
   });
 
-  const hold = async () => (await mac.grant(KEY))?.pushHold?.pull;
-  const { tickets } = mac.app.vmVisors;
-
   await start();
   await eventually(async () => (await mac.listed(KEY))?.status === 'waiting');
+
+  return {
+    vm,
+    mac,
+    hold: async () => (await mac.grant(KEY))?.pushHold?.pull,
+    holdInVm: async () => (await itemOf(vm.app, KEY)).item?.pushHold?.pull,
+    feedback: (requestId: string) =>
+      mac.app.vmVisors.tickets.handOff(KEY, 'Checks failed.', PULL, requestId),
+    say: async (content: string) =>
+      (await mac.post(KEY, 'messages', { content, requestId: crypto.randomUUID() })).json(),
+    takeBack: async (text: string) => {
+      const { pending } = await vm.app.conversations.snapshot(KEY);
+      const id = pending.findLast((message) => message.text.includes(text))?.id;
+
+      return (await mac.post(KEY, 'withdraw', { id })).ok;
+    },
+  };
+};
+
+it('holds the push for feedback until the owner replies, and again once the reply is withdrawn', async () => {
+  const { vm, mac, hold, holdInVm, feedback, say, takeBack } = await busyOnFeedback();
+
   vm.stop();
   await eventually(() => !vm.state.running);
 
-  expect(await tickets.handOff(KEY, 'Checks failed.', PULL, 'fix-1')).toBe(true);
+  expect(await feedback('fix-1')).toBe(true);
   expect(vm.state.running).toBe(true);
   expect(await hold()).toBe(PULL);
-  expect((await itemOf(vm.app, KEY)).item?.pushHold?.pull).toBe(PULL);
+  expect(await holdInVm()).toBe(PULL);
   expect((await mac.listed(KEY))?.pushHold?.pull).toBe(PULL);
 
-  expect(
-    await (
-      await mac.post(KEY, 'messages', { content: 'Push it.', requestId: crypto.randomUUID() })
-    ).json(),
-  ).toEqual({ ok: true });
+  expect(await say('Push it.')).toEqual({ ok: true });
   expect(await hold()).toBeUndefined();
-
-  const snapshot = await vm.app.conversations.snapshot(KEY);
-  const pending = snapshot.pending?.findLast(({ text }) => text.includes('Push it.'));
-
-  expect((await mac.post(KEY, 'withdraw', { id: pending?.id })).ok).toBe(true);
+  expect(await takeBack('Push it.')).toBe(true);
   expect(await hold()).toBe(PULL);
 
   await mac.post(KEY, 'messages', {
@@ -383,6 +395,49 @@ it('holds the push for feedback until the owner replies, and again once the repl
     requestId: crypto.randomUUID(),
   });
   expect(await hold()).toBe(PULL);
+});
+
+it('holds the push again only when the reply that let it go is withdrawn', async () => {
+  const { mac, hold, holdInVm, feedback, say, takeBack } = await busyOnFeedback();
+
+  await feedback('fix-1');
+  await say('Check the docs too.');
+  await eventually(async () => (await mac.listed(KEY))?.status === 'running');
+  expect(await feedback('fix-2')).toBe(true);
+  expect(await hold()).toBe(PULL);
+
+  await say('Push it.');
+  expect(await takeBack('Check the docs')).toBe(true);
+  expect(await hold()).toBeUndefined();
+  expect(await holdInVm()).toBeUndefined();
+
+  await say('Then look at the tests.');
+  expect(await takeBack('look at the tests')).toBe(true);
+  expect(await hold()).toBeUndefined();
+
+  await say('And the types.');
+  expect(await takeBack('Push it.')).toBe(true);
+  expect(await hold()).toBe(PULL);
+  expect(await holdInVm()).toBe(PULL);
+  expect(await takeBack('And the types.')).toBe(true);
+  expect(await hold()).toBe(PULL);
+});
+
+it('holds no push for feedback that the ticket didn’t take', async () => {
+  const { vm, mac, start } = await world(() => fauxAssistantMessage('Done.'));
+
+  await start();
+  await eventually(async () => (await mac.listed(KEY))?.status === 'waiting');
+
+  const engine = vm.app.context.engine();
+  const refuses = spyOn(engine, 'handOff').mockResolvedValue(false);
+
+  const { tickets } = mac.app.vmVisors;
+
+  expect(await tickets.handOff(KEY, 'Checks failed.', PULL, 'fix-1')).toBe(false);
+  expect(refuses).toHaveBeenCalledTimes(1);
+  expect((await mac.grant(KEY))?.pushHold).toBeUndefined();
+  refuses.mockRestore();
 });
 
 it('hands over only feedback on a pull request that the ticket published', async () => {
@@ -428,6 +483,25 @@ it('says in the ticket that a branch you changed too was left alone', async () =
   ]);
   expect(ticket.status).toBe('approval');
   expect(git(folder, 'rev-parse', branch)).toBe(yours);
+});
+
+it('brings a ticket’s commits back once its VM connects again, when it couldn’t before', async () => {
+  const { folder, vm, mac, start, ready } = await world();
+  const branch = 'PROJ-7-cart';
+
+  await start();
+  await ready();
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
+  git(folder, 'remote', 'remove', 'vm');
+  await mac.app.vmVisors.tickets.movedOn(KEY);
+  expect(git(folder, 'branch', '--list', branch)).toBe('');
+
+  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  vm.stop();
+  vm.start();
+  await eventually(async () => git(folder, 'branch', '--list', branch));
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
 });
 
 it('removes a ticket only once its commits are back, and says where they are when you changed the branch', async () => {
@@ -530,4 +604,22 @@ it('starts a todo’s chat where the start says', async () => {
   expect((await itemOf(mac.app, there.key)).item).toBeUndefined();
   await eventually(async () => (await itemOf(vm.app, there.key)).item);
   expect(await there.progress()).toMatchObject({ key: there.key });
+});
+
+it('says where a todo would run, as its ticket or its project does', async () => {
+  const { folder, mac } = await world();
+  const { todos, vmVisors } = mac.app;
+
+  const placeOf = async (todo: { project?: string; ticket?: string }) => {
+    const { id } = await todos.createTodo({ title: 'Look around', notes: '', ...todo }, mac.owner);
+
+    return todos.todoRunsIn(id, mac.owner);
+  };
+
+  const inProject = await vmVisors.runsIn.read({ folder, mode: 'worktree' });
+
+  expect(inProject.vm).toBe(folder);
+  expect(await placeOf({ project: folder })).toEqual(inProject);
+  expect(await placeOf({ ticket: KEY })).toEqual(inProject);
+  expect(await placeOf({})).toEqual({ vm: null, choices: [] });
 });

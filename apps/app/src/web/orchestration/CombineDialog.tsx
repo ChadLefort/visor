@@ -47,7 +47,6 @@ export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onCl
   const ticked = (runs ?? []).filter((run) => !unticked.includes(run.key)).map((run) => run.key);
 
   const close = () => {
-    combine.reset();
     setUnticked([]);
     setStopsAfter(undefined);
     onClose();
@@ -62,8 +61,7 @@ export const CombineDialog: FC<CombineDialogProps> = ({ orchestrator, runs, onCl
       title="Combine into one stack"
       confirmLabel="Combine"
       pendingLabel="Combining…"
-      pending={combine.isPending}
-      error={combine.error}
+      action={combine}
       tone="primary"
       confirmDisabled={ticked.length < 2}
       onConfirm={() =>

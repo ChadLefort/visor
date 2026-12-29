@@ -224,6 +224,11 @@ test('a server’s page has its charts and its containers, busiest first', async
     'Package id 0',
     'nvme0',
   ]);
+  expect(detail.system.thermal).toMatchObject({
+    grouped: false,
+    total: 2,
+    zones: [{ name: 'Package id 0' }, { name: 'nvme0' }],
+  });
   expect(detail.series.temperature).toHaveLength(61);
   expect(detail.system.services).toEqual({ total: 94, failed: 0 });
   expect(detail.system.updates).toEqual({ total: 3, security: 1 });

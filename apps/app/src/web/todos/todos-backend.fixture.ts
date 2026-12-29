@@ -12,6 +12,7 @@ import {
 } from '@visor/shared/todos/todo-requests';
 import { sameWords } from '@visor/shared/todos/todo-start';
 import { todo } from '@visor/shared/todos/todo.fixture';
+import type { RunsIn } from '@visor/shared/vms/runs-in';
 import type { InstanceAnswer } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
 
@@ -23,6 +24,8 @@ export type TodosSeed = {
   olderDone?: Todo[];
   moreFails?: () => boolean;
   dashboard?: Partial<Dashboard>;
+  dashboardFails?: () => boolean;
+  runsIn?: RunsIn;
   unanswered?: boolean;
   held?: Promise<void>;
   settings?: Partial<SettingsValues>;
@@ -43,11 +46,9 @@ type Saved = { path: string; body: unknown };
 
 const elsewhere = (work: TodoWork) => 'on' in work && Boolean(work.on);
 
-const read = async (
-  path: string,
-  current: () => Dashboard,
-  { unanswered, held, settings, settingsHeld, planningHeld, link, repository = [] }: TodosSeed,
-) => {
+const read = async (path: string, current: () => Dashboard, seed: TodosSeed) => {
+  const { unanswered, held, settings, settingsHeld, planningHeld, link, repository = [] } = seed;
+
   if (path.startsWith('/api/planning/')) {
     await planningHeld?.();
 
@@ -56,6 +57,8 @@ const read = async (
 
   if (path === '/api/dashboard') {
     await held;
+
+    if (seed.dashboardFails?.()) return Response.json({ error: 'Away.' }, { status: 503 });
 
     return Response.json(current());
   }
@@ -84,6 +87,8 @@ const read = async (
   if (path === '/api/models/available') return Response.json({ models: [] });
 
   if (path === '/api/conversations/archived') return Response.json({ items: [] });
+
+  if (path === '/api/chats/runs-in' && seed.runsIn) return Response.json(seed.runsIn);
 
   if (path === '/api/tools') return Response.json({ cli: [] });
 
@@ -153,6 +158,8 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
   const change = async (found: Todo, path: string, body: unknown) => {
     if (path.endsWith('/move')) {
+      if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
+
       const { beforeId } = TodoMoveSchema.parse(body);
       const rest = todos.filter((item) => item.id !== found.id);
       const at = beforeId ? rest.findIndex((item) => item.id === beforeId) : rest.length;

@@ -71,7 +71,7 @@ export const GitDialogs: FC<GitDialogsProps> = ({ asking, pending, close, confir
         (asking?.kind === 'preview' ? actionVerb(asking.action) : AGENT_ASK.confirm)
       }
       pendingLabel="Running…"
-      pending={pending}
+      action={{ isPending: pending }}
       confirmDisabled={asking?.kind === 'preview' && Boolean(asking.preview.refused) && !instead}
       tone={asking?.kind === 'preview' && !asking.preview.lost.length ? 'primary' : 'stop'}
       onConfirm={() => void (instead ? run(instead.action) : confirm())}

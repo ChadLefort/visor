@@ -370,15 +370,11 @@ const DeleteArtifactDialog: React.FC<DeleteArtifactDialogProps> = ({
 }) => (
   <ConfirmDialog
     isOpen={confirming}
-    onOpenChange={(open) => {
-      setConfirming(open);
-      remove.reset();
-    }}
+    onOpenChange={setConfirming}
     title={`Delete “${artifact.title}”?`}
     confirmLabel="Delete"
     pendingLabel="Deleting..."
-    pending={remove.isPending}
-    error={remove.error}
+    action={remove}
     onConfirm={() => remove.mutate(artifact.id)}
   >
     <p>

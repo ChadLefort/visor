@@ -1,7 +1,5 @@
+import type { ReplyBlock, ReplyCell, ReplyInline } from '@visor/frame-shared/wire/reply';
 import type { CSSProperties, ReactNode } from 'react';
-
-import { parseMarkdown } from './markdown';
-import type { Align, Block, Inline } from './markdown';
 
 // oxlint-disable-next-line visor/comments -- native frame mirrors these sizes in Kotlin
 // A reply's looks are inline, in `em` so they follow the reply's size at the owner's scale. The
@@ -95,14 +93,10 @@ export type TappedLink = { href: string; words: string };
 
 export type OpenLink = (link: TappedLink) => void;
 
-const plain = (inlines: readonly Inline[]): string =>
+const plain = (inlines: readonly ReplyInline[]): string =>
   inlines
     .map((inline) =>
-      inline.kind === 'text' || inline.kind === 'code'
-        ? inline.text
-        : inline.kind === 'break'
-          ? ' '
-          : plain(inline.children),
+      'text' in inline ? inline.text : 'children' in inline ? plain(inline.children) : ' ',
     )
     .join('');
 
@@ -110,7 +104,7 @@ const STYLED = { strong: 'strong', em: 'em', strike: 's' } as const;
 
 type Words = { onLink: OpenLink; ground: Ground };
 
-const inlineNode = (inline: Inline, words: Words, index: number): ReactNode => {
+const inlineNode = (inline: ReplyInline, words: Words, index: number): ReactNode => {
   switch (inline.kind) {
     case 'text':
       return inline.text;
@@ -127,7 +121,7 @@ const inlineNode = (inline: Inline, words: Words, index: number): ReactNode => {
     case 'strike': {
       const Tag = STYLED[inline.kind];
 
-      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
+      // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: the server reads it once.
       return <Tag key={index}>{inlines(inline.children, words)}</Tag>;
     }
     case 'link': {
@@ -135,7 +129,7 @@ const inlineNode = (inline: Inline, words: Words, index: number): ReactNode => {
 
       return (
         <span
-          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: it's read once from its text.
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- A reply's parts never reorder: the server reads it once.
           key={index}
           // oxlint-disable-next-line react-doctor/prefer-tag-over-role -- An <a> needs an address to go to, and a tap here must never leave the page.
           role="link"
@@ -153,14 +147,14 @@ const inlineNode = (inline: Inline, words: Words, index: number): ReactNode => {
   }
 };
 
-const inlines = (list: readonly Inline[], words: Words): ReactNode =>
+const inlines = (list: readonly ReplyInline[], words: Words): ReactNode =>
   list.map((inline, index) => inlineNode(inline, words, index));
 
-const cellStyle = (base: CSSProperties, align: Align): CSSProperties =>
+const cellStyle = (base: CSSProperties, { align }: ReplyCell): CSSProperties =>
   align ? { ...base, textAlign: align } : base;
 
 const table = (
-  block: Extract<Block, { kind: 'table' }>,
+  block: Extract<ReplyBlock, { kind: 'table' }>,
   words: Words,
   style: CSSProperties,
   key: number,
@@ -170,8 +164,8 @@ const table = (
       <thead>
         <tr>
           {block.head.map((cell, column) => (
-            <th key={column} style={cellStyle(HEAD_CELL, block.align[column])}>
-              <div style={CELL_WORDS}>{inlines(cell, words)}</div>
+            <th key={column} style={cellStyle(HEAD_CELL, cell)}>
+              <div style={CELL_WORDS}>{inlines(cell.children, words)}</div>
             </th>
           ))}
         </tr>
@@ -180,8 +174,8 @@ const table = (
         {block.rows.map((row, at) => (
           <tr key={at}>
             {row.map((cell, column) => (
-              <td key={column} style={cellStyle(CELL, block.align[column])}>
-                <div style={CELL_WORDS}>{inlines(cell, words)}</div>
+              <td key={column} style={cellStyle(CELL, cell)}>
+                <div style={CELL_WORDS}>{inlines(cell.children, words)}</div>
               </td>
             ))}
           </tr>
@@ -193,7 +187,7 @@ const table = (
 
 type Around = Words & { lists: number; item: boolean };
 
-const block = (each: Block, around: Around, gap: boolean, key: number): ReactNode => {
+const block = (each: ReplyBlock, around: Around, gap: boolean, key: number): ReactNode => {
   const style = gap ? { ...PLAIN, marginTop: GAP } : PLAIN;
 
   switch (each.kind) {
@@ -253,19 +247,15 @@ const block = (each: Block, around: Around, gap: boolean, key: number): ReactNod
   }
 };
 
-const blocks = (list: readonly Block[], around: Around): ReactNode =>
+const blocks = (list: readonly ReplyBlock[], around: Around): ReactNode =>
   list.map((each, at) => block(each, around, at > 0 && !(around.item && each.kind === 'list'), at));
 
 export const Reply = ({
-  text,
+  shown,
   onLink,
   ground = 'panel',
 }: {
-  text: string;
+  shown: readonly ReplyBlock[];
   onLink: OpenLink;
   ground?: Ground;
-}) => {
-  const parsed = parseMarkdown(text);
-
-  return <div>{blocks(parsed, { onLink, ground, lists: 0, item: false })}</div>;
-};
+}) => <div>{blocks(shown, { onLink, ground, lists: 0, item: false })}</div>;

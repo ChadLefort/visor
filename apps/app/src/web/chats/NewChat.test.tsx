@@ -375,6 +375,118 @@ it('asks once where a project runs and for its files, keeps the message, then st
   expect(screen.queryByRole('alertdialog')).toBeNull();
 });
 
+it('starts one chat when Send is pressed again while the project’s files are checked', async () => {
+  const files = Promise.withResolvers<Response>();
+  let checks = 0;
+
+  const page = await open({
+    project: bookshop,
+    answerApi: (path) => {
+      if (path === '/api/chats/runs-in') {
+        return Response.json({
+          asks: { project: bookshop.path, where: false, files: true },
+          vm: bookshop.path,
+          choices: [HERE, { ...vmAt(bookshop.path), copies: true }],
+        });
+      }
+
+      if (path === '/api/projects/setup') return Response.json({ ok: true });
+
+      if (path !== '/api/projects/files') return undefined;
+
+      checks++;
+
+      return files.promise;
+    },
+  });
+
+  await screen.findByRole('button', { name: 'Runs in: bookshop VM' });
+
+  const send = screen.getByRole('button', { name: 'Send message' });
+
+  await page.user.dblClick(send);
+  await waitFor(() => expect(checks).toBe(1));
+  await page.user.click(send);
+  files.resolve(Response.json({ files: [] }));
+  await waitFor(() => expect(page.bodies).toHaveLength(1));
+  page.answer(Response.json({ key: 'chat-new', summary: 'Force push now' }));
+  await waitFor(() => expect(page.created).toEqual(['chat-new']));
+  expect(page.bodies).toHaveLength(1);
+});
+
+const slowly = (answerApi: NonNullable<Options['answerApi']>) => {
+  const held = Promise.withResolvers<void>();
+
+  return {
+    release: held.resolve,
+    answerApi: async (...asked: Parameters<typeof answerApi>) => {
+      if (asked[0] === '/api/chats/runs-in') await held.promise;
+
+      return answerApi(...asked);
+    },
+  };
+};
+
+it('still asks when Send is pressed before the project says where it runs', async () => {
+  const { release, answerApi } = slowly(askingBackend([]).answerApi);
+  const page = await open({ project: bookshop, answerApi });
+  const send = screen.getByRole('button', { name: 'Send message' });
+
+  await page.user.click(send);
+  await waitFor(() => expect(send.hasAttribute('disabled')).toBe(true));
+  release();
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(page.bodies).toEqual([]);
+  expect(page.text()).toBe('Force push now');
+  await page.user.click(within(dialog).getByRole('radio', { name: /This computer/ }));
+  await page.user.click(within(dialog).getByRole('button', { name: 'Start' }));
+  await waitFor(() => expect(page.bodies).toEqual([expect.objectContaining({ vm: null })]));
+});
+
+it('starts nothing when its page is left before the project says where it runs', async () => {
+  const { release, answerApi } = slowly(inRepos);
+  const page = await open({ project: bookshop, answerApi });
+
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+  page.unmount();
+  release();
+  await waitFor(() => expect(page.queryClient.isMutating()).toBe(0));
+  expect(page.bodies).toEqual([]);
+});
+
+it('starts and saves nothing when its page is left while the project files are read', async () => {
+  const files = Promise.withResolvers<Response>();
+  const asked: string[] = [];
+
+  const page = await open({
+    project: bookshop,
+    answerApi: (path) => {
+      asked.push(path);
+
+      if (path === '/api/chats/runs-in') {
+        return Response.json({
+          asks: { project: bookshop.path, where: false, files: true },
+          vm: bookshop.path,
+          choices: [HERE, { ...vmAt(bookshop.path), copies: true }],
+        });
+      }
+
+      return path === '/api/projects/files' ? files.promise : undefined;
+    },
+  });
+
+  await screen.findByRole('button', { name: 'Runs in: bookshop VM' });
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+  await waitFor(() => expect(asked).toContain('/api/projects/files'));
+  page.unmount();
+  files.resolve(Response.json({ files: [] }));
+  await waitFor(() => expect(page.queryClient.isFetching()).toBe(0));
+  expect(asked).not.toContain('/api/projects/setup');
+  expect(page.bodies).toEqual([]);
+});
+
 it('starts and saves nothing when the question is closed', async () => {
   const { setups, answerApi } = askingBackend([]);
   const page = await open({ project: bookshop, answerApi });

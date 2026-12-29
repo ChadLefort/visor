@@ -67,7 +67,7 @@ cd ~/dotfiles && stow visor
 
 On macOS, the [web-based app](/docs/install/from-source/#the-web-based-app) you build from source also caches your shell environment in your login keychain under `dev.visor.desktop` ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
-Set `PI_CODING_AGENT_DIR` to move Pi's directory. Visor stores no GitHub or Jira credentials; it uses `gh`, `jira` and `JIRA_API_TOKEN` from your shell ([where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live)).
+Set `PI_CODING_AGENT_DIR` to move Pi's directory. Visor stores no GitHub credentials; it uses your `gh` sign-in. Your Jira login is in `state.sqlite` with the other secrets ([where accounts and secrets live](/docs/settings/machines/#where-accounts-and-secrets-live)).
 
 ## Ports
 

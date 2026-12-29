@@ -75,9 +75,9 @@ import {
 } from './documents';
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
-import { relinkTickets } from './linked-tickets';
-import { answerAside, askableCommand, openCommand } from './owner-command';
-import type { RunCommand } from './owner-command';
+import { ownerLinksTickets } from './linked-tickets';
+import { answerAside, openChange } from './owner-change';
+import type { MakeChange } from './owner-change';
 import { firstWords, hearWord, readWords } from './owners-word';
 import type { SaidBy } from './owners-word';
 import { addPull, pullRequestsOf, removePull } from './pulls';
@@ -201,7 +201,7 @@ const userContent = async (text: string, images: ImageAttachment[] = []) =>
 type EngineOptions = FeatureContext & {
   sendNow: Pick<SendNow, 'send'>;
   compactions: Pick<ManualCompactions, 'compact'>;
-  runCommand: RunCommand;
+  makeChange: MakeChange;
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
@@ -713,16 +713,12 @@ const answerPermission = async (
 
     const { messages } = await readTranscript(tx, conversation.id);
 
-    return openCommand(messages) === permission.command
-      ? { command: permission.command, cwd: item.workspace ?? item.sourceRepo }
-      : undefined;
+    return openChange(messages) === permission.command ? permission.command : undefined;
   }, options.context);
 
   if (!asked) return undefined;
 
-  return answerAside(asked.command, content.trim() === PERMISSION_ALLOW, async () =>
-    options.runCommand(askableCommand(asked.command), asked.cwd ?? (await options.chatWorkspace())),
-  );
+  return answerAside(asked, content.trim() === PERMISSION_ALLOW, options.makeChange);
 };
 
 const handOff = async (
@@ -819,6 +815,12 @@ const stop = async (options: EngineOptions, key: string) => {
   const inbox = await options.harness().snapshot(InboxDoc, conversation.id, options.context);
 
   await conversation.abort(options.context, { background: true });
+  await conversation.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, conversation.id);
+    const withdrawn = inbox?.items.map(({ id }) => id) ?? [];
+
+    if (item) await releaseHoldTo(tx, item, { withdrawn });
+  }, options.context);
 
   for (const input of inbox?.items ?? []) {
     if (input.mode === 'write' || !input.entry || input.entry.kind === SEND_ENTRY) continue;
@@ -874,6 +876,8 @@ const withdraw = async (
       throw new RequestError('stale', 'Visor has already read that message.');
     }
 
+    const requestId = (await tx.submission(item.id))?.requestId;
+
     await releaseHoldTo(tx, stored, { withdrawn: [item.id] });
 
     inbox.items.splice(index, 1);
@@ -887,6 +891,7 @@ const withdraw = async (
           : item.content.flatMap((block) =>
               block.type === 'image' ? [{ data: block.data, mimeType: block.mimeType }] : [],
             ),
+      requestId,
     });
   }, options.context);
 };
@@ -1175,7 +1180,7 @@ const startStages = async (options: EngineOptions, key: string, task: StagesTask
 
 const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
   update(options, await conversationFor(options, key), (item) => {
-    relinkTickets(item, links);
+    ownerLinksTickets(item, links);
 
     if (links.pullRequest === null && item.pullRequest) removePull(item, item.pullRequest.url);
     else if (links.pullRequest) addPull(item, links.pullRequest);

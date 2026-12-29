@@ -9,6 +9,7 @@ import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
 
 import { commitIn, gitAt, makeRepo, removeRepos } from '~/server/git/repo.fixture';
 import type { GhCommand } from '~/server/github/commands';
+import type { GithubFetch } from '~/server/github/rest';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { defaultSettings } from '~/server/settings/settings';
@@ -113,6 +114,7 @@ type Options = {
   workflow?: Partial<WorkflowConfig>;
   grant?: Partial<TicketGrant>;
   jira?: object;
+  githubFetch?: GithubFetch;
 };
 
 // oxlint-disable-next-line visor/comments -- git runs `ssh [options] <host> <command>`
@@ -125,6 +127,7 @@ export const openBranches = async ({
   workflow = {},
   grant = {},
   jira,
+  githubFetch = () => Promise.reject(new Error('No log is read here.')),
 }: Options = {}) => {
   const { root, path: project } = await makeRepo({ 'a.ts': '1\n' });
   const there = join(root, 'vm');
@@ -204,7 +207,7 @@ esac`,
         },
       },
       integrations: {
-        githubFetch: () => Promise.reject(new Error('No log is read here.')),
+        githubFetch,
         jiraView: () => jira as never,
       },
       readSettings: async () => ({

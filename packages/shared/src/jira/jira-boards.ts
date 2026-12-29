@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { JiraSavedLoginSchema } from './jira-login';
 import {
   boardColumns,
   boardLanes,
@@ -74,6 +75,7 @@ export const JiraConnectionSchema = z.object({
     z.object({ name: z.string(), email: z.optional(z.string()), avatar: z.optional(z.string()) }),
   ),
   error: z.optional(z.string()),
+  login: z.optional(JiraSavedLoginSchema),
 });
 
 export type JiraConnection = z.infer<typeof JiraConnectionSchema>;

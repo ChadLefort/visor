@@ -234,6 +234,24 @@ const watchStream = (
 
 type StreamListener = [name: string, listener: (eventData: Event) => void];
 
+export const jsonEvent =
+  <T>(schema: z.core.$ZodType<T>, handle: (value: T) => void) =>
+  (event: Event) => {
+    if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return;
+
+    let value: unknown;
+
+    try {
+      value = JSON.parse(event.data);
+    } catch {
+      return;
+    }
+
+    const parsed = z.safeParse(schema, value);
+
+    if (parsed.success) handle(parsed.data);
+  };
+
 const eventSource = (path: string, listeners: StreamListener[]) => {
   const connect = () => {
     const opened = openEventSource(path, { withCredentials: true });
@@ -267,7 +285,7 @@ const hearing = (heard: () => void, listener: (eventData: Event) => void) => (ev
 };
 
 type StreamHandlers = {
-  onOpen: () => void;
+  onOpen?: () => void;
   onDrop?: () => void;
   staleMs?: number;
 };
@@ -276,14 +294,24 @@ const backoff = () => {
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const cancel = () => {
+    clearTimeout(timer);
+    timer = undefined;
+  };
+
+  const reset = () => {
+    attempt = 0;
+  };
+
   return {
     schedule: (run: () => void) => {
-      clearTimeout(timer);
+      cancel();
       timer = setTimeout(run, backoffDelay(attempt++));
     },
-    cancel: () => clearTimeout(timer),
-    reset: () => {
-      attempt = 0;
+    cancel,
+    reset,
+    resetUnlessWaiting: () => {
+      if (timer === undefined) reset();
     },
   };
 };
@@ -291,7 +319,7 @@ const backoff = () => {
 export const keepOpen = (
   path: string,
   listeners: StreamListener[],
-  { onOpen, onDrop, staleMs }: StreamHandlers,
+  { onOpen, onDrop, staleMs }: StreamHandlers = {},
 ) => {
   let closed = false;
   const retry = backoff();
@@ -315,7 +343,7 @@ export const keepOpen = (
 
   const handleOpen = () => {
     retry.cancel();
-    onOpen();
+    onOpen?.();
   };
 
   const delivered = (listener: (eventData: Event) => void) => (eventData: Event) => {
@@ -331,7 +359,7 @@ export const keepOpen = (
       name,
       hearing(heard, name === 'open' ? listener : delivered(listener)),
     ]),
-    [SSE_EVENTS.ping, heard],
+    [SSE_EVENTS.ping, hearing(heard, retry.resetUnlessWaiting)],
   ]);
 
   const reopen = () => {

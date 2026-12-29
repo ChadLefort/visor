@@ -46,6 +46,12 @@ struct ServersOverviewTests {
           "disks": [{"name": "/mnt/media", "percent": 92}],
           "network": {"recv": 1468006.4, "sent": 380000},
           "temperature": 54.2,
+          "temperatures": [{"name": "nvme_composite", "celsius": 54.2}],
+          "thermal": {
+            "zones": [{"name": "NVMe", "peak": 54.2, "detail": "2 sensors"}],
+            "grouped": true,
+            "total": 2
+          },
           "containers": 12,
           "os": "Ubuntu 24.04",
           "agent": "0.10.2"
@@ -73,6 +79,10 @@ struct ServersOverviewTests {
     #expect(detail.system.disks?.first?.name == "/mnt/media")
     #expect(detail.system.swap?.total == 4_294_967_296)
     #expect(detail.system.temperature == 54.2)
+    #expect(detail.system.temperatures?.first?.name == "nvme_composite")
+    #expect(detail.system.thermal?.total == 2)
+    #expect(detail.system.thermal?.zones.first?.peak == 54.2)
+    #expect(detail.system.thermal?.zones.first?.detail == "2 sensors")
     #expect(detail.series.read == [524_288, 1_048_576])
     #expect(detail.series.write == [262_144, 524_288])
     #expect(detail.containers.first?.recv == 102_400)

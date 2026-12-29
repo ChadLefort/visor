@@ -9,6 +9,7 @@ import type { PasskeySummary } from '@visor/shared/auth/auth';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import type { ConfirmAction } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordField } from '@visor/ui/forms/PasswordField';
@@ -395,16 +396,14 @@ const PasskeyUnavailableNotice: FC<PasskeyUnavailableNoticeProps> = ({ availabil
 
 type RemovePasskeyDialogProps = {
   target: PasskeySummary | null;
-  pending: boolean;
-  error: unknown;
+  action: ConfirmAction;
   onClose: () => void;
   onConfirm: (id: string) => void;
 };
 
 const RemovePasskeyDialog: FC<RemovePasskeyDialogProps> = ({
   target,
-  pending,
-  error,
+  action,
   onClose,
   onConfirm,
 }) => (
@@ -416,8 +415,7 @@ const RemovePasskeyDialog: FC<RemovePasskeyDialogProps> = ({
     title="Remove passkey"
     confirmLabel="Remove passkey"
     pendingLabel="Removing..."
-    pending={pending}
-    error={error}
+    action={action}
     onConfirm={() => {
       if (target) onConfirm(target.id);
     }}
@@ -490,12 +488,8 @@ export const PasskeysCard: FC<PasskeysCardProps> = ({
       />
       <RemovePasskeyDialog
         target={state.removing}
-        pending={state.remove.isPending}
-        error={state.remove.error}
-        onClose={() => {
-          state.setRemoving(null);
-          state.remove.reset();
-        }}
+        action={state.remove}
+        onClose={() => state.setRemoving(null)}
         onConfirm={(id) => state.remove.mutate(id)}
       />
     </section>

@@ -62,7 +62,7 @@ ${clone ? leaveOut(folder) : ''}
 root="$HOME/.visor-vm"
 answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
 if answers 30; then exit 0; fi
-${stopVisor('KILL')}
+${stopVisor}
 cd "$root/visor/apps/app"
 if [ ! -e "$HOME/.config/visor/state.sqlite" ]; then
   (umask 077 && mkdir -p "$HOME/.config/visor/credentials")
@@ -281,6 +281,9 @@ export const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => 
   }
 };
 
+export const VM_DELETED =
+  'This chat’s VM was deleted, and its messages went with it. Remove the chat to take it off your list.';
+
 export type OpenOptions = {
   profile: string;
   visor: VmPackages;
@@ -355,10 +358,7 @@ const setUp = async (folder: string, options: OpenOptions) => {
   const whole = made && (!made.clone || (await hasPassword(profile, made)));
 
   if (!whole && !makes) {
-    throw new RequestError(
-      'not-found',
-      'This chat’s VM was deleted, and its messages went with it. Remove the chat to take it off your list.',
-    );
+    throw new RequestError('not-found', VM_DELETED);
   }
 
   if (whole && !starts && !(made.running && (await staysUp(run, made, signal)))) {

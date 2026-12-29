@@ -5,6 +5,7 @@ import * as z from 'zod/mini';
 
 import { FRAME_ICON_NAMES } from '../icons/icon-names';
 import { FrameCamerasSchema } from './camera';
+import { ReplyBlockSchema } from './reply';
 import { FrameAppSchema, FrameUpdateStatusSchema } from './update';
 
 /**
@@ -228,24 +229,40 @@ export const FrameWorkSchema = z.object({
   instance: z.optional(FrameInstanceSchema),
 });
 
-export const FrameChatSchema = z.object({
+const FrameSaidSchema = z.object({
+  id,
+  from: z.enum(['owner', 'visor']),
+  text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)),
+  // oxlint-disable-next-line visor/comments -- frame apps from before reports
+  /**
+   * The linked instance whose report this is, drawn under its own name and badge. A report is
+   * `visor` as well, so a frame from before reports reads it as one of Visor's answers.
+   */
+  instance: z.optional(FrameInstanceSchema),
+});
+
+const chat = {
   title: text,
   running: z.boolean(),
   on: z.optional(text),
   instance: z.optional(FrameInstanceSchema),
+};
+
+// oxlint-disable-next-line visor/comments -- linked Visors can run different versions
+/** A chat as one instance gives it to another, whose version can differ, so it's only words. */
+export const FrameChatWordsSchema = z.object({
+  ...chat,
+  messages: z.array(FrameSaidSchema).check(z.maxLength(FRAME_LIMITS.chatMessages)),
+});
+
+export type FrameChatWords = z.infer<typeof FrameChatWordsSchema>;
+
+// oxlint-disable-next-line visor/comments -- the wall frame's app updates on its own
+/** A chat as a frame draws it. Only a frame app from before `blocks` still reads `text`. */
+export const FrameChatSchema = z.object({
+  ...chat,
   messages: z
-    .array(
-      z.object({
-        id,
-        from: z.enum(['owner', 'visor']),
-        text: z.string().check(z.maxLength(FRAME_LIMITS.chatText)),
-        /**
-         * The linked instance whose report this is, drawn under its own name and badge. A report is
-         * `visor` as well, so a frame from before reports reads it as one of Visor's answers.
-         */
-        instance: z.optional(FrameInstanceSchema),
-      }),
-    )
+    .array(z.extend(FrameSaidSchema, { blocks: z.array(ReplyBlockSchema) }))
     .check(z.maxLength(FRAME_LIMITS.chatMessages)),
 });
 

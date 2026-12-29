@@ -138,7 +138,7 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
   const save = async (run: number, candidates: { key: string; summary: string }[]) => {
     const previous = await harness.snapshot(JiraDoc, root.id, context);
 
-    if (run < latest) return previous?.candidates ?? candidates;
+    if (run < latest) return previous?.candidates ?? [];
 
     latest = run;
 
@@ -152,7 +152,7 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
       const watch = await tx.doc(JiraDoc, root.id);
 
       if (run !== latest) {
-        stored = watch.candidates ?? candidates;
+        stored = watch.candidates ?? [];
 
         return;
       }
@@ -174,7 +174,23 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
       .catch(() => undefined);
   };
 
-  return { begin, save, sync };
+  const forgetAccount = () => {
+    latest = begin();
+
+    return root.commit(async (tx) => {
+      const watch = await tx.doc(JiraDoc, root.id);
+
+      Object.assign(watch, { baseline: false, seen: [] });
+      delete watch.query;
+      delete watch.lastPoll;
+      delete watch.error;
+      delete watch.waiting;
+      delete watch.waitingKeys;
+      delete watch.candidates;
+    }, context);
+  };
+
+  return { begin, save, sync, forgetAccount };
 };
 
 export const startJiraTicket = async (

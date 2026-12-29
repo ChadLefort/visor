@@ -10,6 +10,8 @@ class BadSection(message: String) : Exception(message)
 class JsonFields(private val o: JSONObject) {
   private fun raw(key: String): Any? = o.opt(key).takeUnless { it == null || it == JSONObject.NULL }
 
+  fun has(key: String): Boolean = raw(key) != null
+
   fun string(key: String): String = raw(key) as? String ?: throw BadSection("$key isn't text")
 
   fun stringOrNull(key: String): String? = raw(key) as? String
@@ -27,10 +29,18 @@ class JsonFields(private val o: JSONObject) {
 
   fun obj(key: String): JsonFields = objOrNull(key) ?: throw BadSection("$key isn't an object")
 
-  fun <T> list(key: String, read: (JsonFields) -> T): List<T> {
-    val array = raw(key) as? JSONArray ?: throw BadSection("$key isn't a list")
-    return (0 until array.length()).map { index ->
-      read(JsonFields(array.optJSONObject(index) ?: throw BadSection("$key holds a non-object")))
+  private fun array(key: String) = raw(key) as? JSONArray ?: throw BadSection("$key isn't a list")
+
+  private fun <T> JSONArray.objects(key: String, read: (JsonFields) -> T): List<T> = (0 until length()).map { index ->
+    read(JsonFields(optJSONObject(index) ?: throw BadSection("$key holds a non-object")))
+  }
+
+  fun <T> list(key: String, read: (JsonFields) -> T): List<T> = array(key).objects(key, read)
+
+  fun <T> lists(key: String, read: (JsonFields) -> T): List<List<T>> {
+    val outer = array(key)
+    return (0 until outer.length()).map { index ->
+      (outer.optJSONArray(index) ?: throw BadSection("$key holds a non-list")).objects(key, read)
     }
   }
 

@@ -33,10 +33,7 @@ const ConnectedExtension: FC<ExtensionProps> = ({ pairing }) => {
         <Button
           className="button button-quiet settings-link-remove"
           aria-label={`Revoke the extension connected ${connected}`}
-          onPress={() => {
-            revoke.reset();
-            setConfirming(true);
-          }}
+          onPress={() => setConfirming(true)}
           isDisabled={revoke.isPending}
         >
           Revoke
@@ -48,8 +45,7 @@ const ConnectedExtension: FC<ExtensionProps> = ({ pairing }) => {
         title="Revoke extension access?"
         confirmLabel="Revoke access"
         pendingLabel="Revoking…"
-        pending={revoke.isPending}
-        error={revoke.error}
+        action={revoke}
         onConfirm={() => revoke.mutate(pairing.id, { onSuccess: () => setConfirming(false) })}
       >
         <p>

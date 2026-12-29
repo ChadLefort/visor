@@ -182,23 +182,23 @@ describe('tool search', () => {
     );
   });
 
-  it('says where Jira, GitHub and workspace services live when nothing matches', async () => {
-    const result = await search('jira');
+  it('says where GitHub and workspace services live when nothing matches', async () => {
+    const result = await search('github');
 
     expect(result.control).toBeUndefined();
     expect(textOf(result)).toBe(
-      'No matching tools found. Jira and GitHub have no tools here: run the `jira` and `gh` commands with bash. A workspace’s services, containers and dev servers start with prepare_workspace, and its result says how to manage them.',
+      'No matching tools found. GitHub has no tools here: run `gh` commands with bash. A workspace’s services, containers and dev servers start with prepare_workspace, and its result says how to manage them.',
     );
     expect(textOf(await search('container', conversation([], ['bash'])))).not.toContain(
       'prepare_workspace',
     );
-    expect(textOf(await search('jira', conversation([], ['bash', 'codemode'])))).toContain(
+    expect(textOf(await search('github', conversation([], ['bash', 'codemode'])))).toContain(
       'with bash, or a codemode script when several are needed.',
     );
-    expect(textOf(await search('jira', conversation([], ['bash', 'codemode'])))).toContain(
+    expect(textOf(await search('github', conversation([], ['bash', 'codemode'])))).toContain(
       '`api()`',
     );
-    expect(textOf(await search('jira', conversation([], ['bash'])))).not.toContain('`api()`');
+    expect(textOf(await search('github', conversation([], ['bash'])))).not.toContain('`api()`');
   });
 
   it('never loads nothing_to_add, which Visor offers once a conversation hands work off', async () => {

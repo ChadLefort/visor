@@ -1,9 +1,9 @@
+import { GIT_WRITE_LIMIT_MS } from '@visor/shared/git/git';
 import { RequestError } from '@visor/shared/responses';
 
 import { captureGit, captureGitRecords, filterOverrides } from '~/server/processes/git';
 
 export const READ_TIMEOUT_MS = 15_000;
-const WRITE_TIMEOUT_MS = 120_000;
 const SCAN_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 
@@ -20,7 +20,7 @@ export const gitIn = (checkout: string) => {
       cwd: checkout,
       env,
       input,
-      timeout: timeout ?? WRITE_TIMEOUT_MS,
+      timeout: timeout ?? GIT_WRITE_LIMIT_MS,
       maxBuffer: MAX_OUTPUT_BYTES,
     });
 

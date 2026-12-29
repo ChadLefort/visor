@@ -5,7 +5,7 @@ import SwiftUI
 #endif
 
 enum KeyboardKeys {
-  case numberPad, decimalPad, url, asciiCapable
+  case numberPad, decimalPad, url, email, asciiCapable
 }
 
 extension View {
@@ -16,6 +16,7 @@ extension View {
         case .numberPad: .numberPad
         case .decimalPad: .decimalPad
         case .url: .URL
+        case .email: .emailAddress
         case .asciiCapable: .asciiCapable
         }
 

@@ -7,6 +7,8 @@ export const PUSH_HOOKS = 'visor-hooks';
 const HOOKS_PATH = 'core.hooksPath';
 const NO_HOOKS = '/dev/null';
 
+export const WITHOUT_HOOKS = ['-c', `${HOOKS_PATH}=${NO_HOOKS}`] as const;
+
 const SKIPPED = 'visor.skippedHook';
 
 export const LOCKED_HINT =

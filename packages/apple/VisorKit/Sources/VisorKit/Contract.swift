@@ -574,6 +574,7 @@ public struct Sentences: Decodable, Sendable {
   let failureAdvice: FailureAdvice
   let handOffFailed: HandOffFailed
   public let jiraDisconnected: JiraDisconnected
+  public let jiraLogin: JiraLogin
   public let jiraIntake: String
   let modelMissing: String
   public let noLaterStage: String

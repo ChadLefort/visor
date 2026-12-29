@@ -5,6 +5,7 @@ import type { Todo } from './todo-list';
 import {
   sameWords,
   todoMessage,
+  todoPlace,
   todoProgress,
   todoStartKind,
   todoStartRefusal,
@@ -38,6 +39,21 @@ it('starts a local task already made, then a chosen chat, the ticket, the projec
   expect(
     TodoInputSchema.parse({ ...input, ...linked, start: { workflow: 'build', chat: true } }),
   ).toMatchObject({ ...linked, start: { workflow: 'build', chat: true } });
+});
+
+it('starts in its own place unless Start sends it to another instance', () => {
+  const self = 'https://here.example';
+  const studio = 'https://studio.example';
+  const inApp = { project: '/work/app' };
+  const place = { mode: 'worktree', folder: '/work/app' } as const;
+
+  expect(todoPlace(inApp, self)).toEqual(place);
+  expect(todoPlace({ ...inApp, start: { instance: self } }, self)).toEqual(place);
+  expect(todoPlace({ ...inApp, start: { instance: studio }, workflow: TASK }, self)).toEqual(place);
+  expect(todoPlace({ ...inApp, start: { instance: studio } }, self)).toEqual({ mode: 'folder' });
+  expect(todoPlace({ ...inApp, start: { instance: studio } }, undefined)).toEqual({
+    mode: 'folder',
+  });
 });
 
 it("says why Start would be refused from the todo and this instance's projects", () => {

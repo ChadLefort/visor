@@ -1,4 +1,5 @@
 import type { ServerRange } from '@visor/shared/integrations/beszel';
+import { summarizeTemperatures } from '@visor/shared/integrations/beszel-format';
 import { SERVER_TEXT_MAX } from '@visor/shared/integrations/beszel-system';
 import type {
   ContainerHealth,
@@ -222,6 +223,7 @@ const systemResourcesOf = (info: SystemRecord['info'], latest: Stats | undefined
     ...optional('network', latest && networkOf(latest)),
     ...optional('temperature', info?.dt ? tenth(info.dt) : temperatures?.[0]?.celsius),
     ...optional('temperatures', temperatures),
+    ...optional('thermal', temperatures && summarizeTemperatures(temperatures)),
     ...optional('gpus', gpusOf(latest)),
   };
 };

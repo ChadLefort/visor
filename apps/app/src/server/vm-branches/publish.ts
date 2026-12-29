@@ -99,9 +99,11 @@ export const publishTicket = async (
 
   const url = pull
     ? await pulls.update(pull, { title, body, base: ask.base })
-    : await pulls.open({ title, body, head: branch, base, draft });
+    : await pulls.open({ title, body: body ?? '', head: branch, base, draft });
 
   await grants.change(key, (current) => {
+    delete current.releasedHold;
+
     const saved = current.branches.find(({ name }) => name === branch);
 
     if (saved) Object.assign(saved, { pull: url, ...(brought ? { tip: commit } : {}) });

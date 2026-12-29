@@ -4,7 +4,7 @@ import { objectKeys } from './object-keys';
 
 export const OkSchema = z.object({ ok: z.literal(true) });
 
-export const ERROR_STATUS = {
+const ERROR_STATUS = {
   'invalid-request': 400,
   'incorrect-password': 400,
   'authentication-required': 401,

@@ -16,8 +16,13 @@ const LAUNCH = `printf '%s\\n' ${singleQuote(LAUNCHER)} > "$root/next/visor" && 
 
 const MARKERS = { visor: 'version', cli: 'cli-version', skills: 'skills-version' };
 
-export const stopVisor = (signal: 'TERM' | 'KILL') => `pid="$(cat "$root/pid" 2>/dev/null || true)"
-if [ -n "$pid" ] && grep -qs guest-serve "/proc/$pid/cmdline"; then kill -${signal} "$pid" || true; fi`;
+// oxlint-disable-next-line visor/comments -- Visor answers until it has closed, so the next start would take the old one for its own
+/** Stops the VM's Visor and waits until it's gone, giving it 10 seconds to close by itself. */
+export const stopVisor = `pid="$(cat "$root/pid" 2>/dev/null || true)"
+runs() { [ -n "$pid" ] && grep -qs guest-serve "/proc/$pid/cmdline"; }
+if runs; then kill -TERM "$pid" || true; fi
+for _ in $(seq 1 100); do runs || break; sleep 0.1; done
+if runs; then kill -KILL "$pid" || true; fi`;
 
 type Part = {
   name: keyof typeof MARKERS;
@@ -33,7 +38,7 @@ mkdir -p "$root"
 rm -rf "$root/next" && mkdir "$root/next"
 tar -xzf - -C "$root/next"${inFolder ? ' --strip-components=1' : ''}
 ${after}
-${name === 'skills' ? '' : stopVisor('TERM')}
+${name === 'skills' ? '' : stopVisor}
 rm -rf "$root/${name}" && mv "$root/next" "$root/${name}"`;
 
 export type RunIn = (vm: Vm, command: string, stdin?: Blob | 'ignore') => Promise<string>;

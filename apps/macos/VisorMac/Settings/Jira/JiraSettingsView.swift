@@ -16,6 +16,7 @@ struct JiraSettingsView: View {
   @State private var actionError: String?
 
   private var connectionRead: Cached<JiraConnection> { app.queries[JiraService.connection] }
+  private var connected: Bool { connectionRead.value?.connected == true }
   private var boardListRead: Cached<JiraBoardList> { app.queries[JiraService.boardList] }
 
   var body: some View {
@@ -37,6 +38,7 @@ struct JiraSettingsView: View {
             workflows: keyWorkflows,
             projects: app.dashboard?.projects,
             workflowChoices: WorkflowName.all(store.saved),
+            connected: connected,
             boardList: boardListRead.value,
             boardListProblem: boardListRead.problem,
             actionError: actionError,
@@ -74,7 +76,7 @@ struct JiraSettingsView: View {
     }
     .task {
       async let connectionLoad: Void = connectionRead.load()
-      async let boardListLoad: Void = boardListRead.load()
+      async let boardListLoad: Void = readBoards { await boardListRead.load() }
       _ = await (connectionLoad, boardListLoad)
     }
     .onDisappear { if inline { store.discard() } }
@@ -240,6 +242,12 @@ struct JiraSettingsView: View {
         actionError = "Couldn't change the default board: \(error.localizedDescription)"
       }
     }
+  }
+
+  private func readBoards(_ read: @MainActor () async -> Void) async {
+    await connectionRead.load()
+
+    if connected { await read() }
   }
 
   private func refreshBoards() {

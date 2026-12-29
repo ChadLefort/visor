@@ -8,6 +8,7 @@ struct JiraBoardSection: View {
   let workflows: [String: String]
   let projects: [Project]?
   let workflowChoices: [WorkflowName]
+  let connected: Bool
   let boardList: JiraBoardList?
   let boardListProblem: String?
   let actionError: String?
@@ -122,7 +123,11 @@ struct JiraBoardSection: View {
     HStack(alignment: .center, spacing: Space.md) {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 0) {
-          if let readDate = boardList?.readDate {
+          if !connected {
+            Text("Connect Jira to read its boards.")
+              .font(.desk(.row))
+              .foregroundStyle(Palette.muted)
+          } else if let readDate = boardList?.readDate {
             Text("Boards and columns read \(Self.relativeTime(for: readDate)).")
               .font(.desk(.row))
               .foregroundStyle(Palette.muted)
@@ -158,7 +163,7 @@ struct JiraBoardSection: View {
         }
       }
       .buttonStyle(BoardButtonStyle())
-      .disabled(disabled || refreshing || unsaved)
+      .disabled(disabled || refreshing || unsaved || !connected)
     }
   }
 
@@ -201,7 +206,7 @@ struct JiraBoardSection: View {
     } label: {
       PopUpLabel {
         HStack(spacing: Space.xs) {
-          if boardList == nil {
+          if connected && boardList == nil {
             Text("TEST Sprint board").ghost(label: "Loading boards")
           } else if defaultBoard.id == nil {
             Text("Pick a board").foregroundStyle(Palette.dim)

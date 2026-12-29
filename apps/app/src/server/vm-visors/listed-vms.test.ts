@@ -47,6 +47,18 @@ test('a VM made since the last look is found, and only a change is passed on', a
   expect(changed).toHaveBeenCalledTimes(2);
 });
 
+test('a first read that finds no VM is passed on, once', async () => {
+  const { folders, changed, listed } = fixture();
+
+  folders.length = 0;
+  await listed.load();
+  expect(listed.lacks('/work/shop')).toBe(true);
+  expect(changed).toHaveBeenCalledTimes(1);
+
+  await listed.readAgain();
+  expect(changed).toHaveBeenCalledTimes(1);
+});
+
 test('the list is kept, however often it is looked at, until something says it changed', async () => {
   const { folders, vms, listed } = fixture();
 

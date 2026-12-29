@@ -448,7 +448,7 @@ const checkInstructions = (pullRequest: string) =>
     MANAGED_RESTART_GUIDANCE,
   ].join(' ');
 
-const PUBLISH_INSTRUCTIONS = `Read the \`pr-description\` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with \`gh pr create\`, then call \`link\` with kind \`pull_request\`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with ${STACK_WITH}. If the ticket should move on in Jira now, do it with \`jira issue move\` alone, and never comment on the ticket. Never push the default branch.`;
+const PUBLISH_INSTRUCTIONS = `Read the \`pr-description\` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with \`gh pr create\`, then call \`link\` with kind \`pull_request\`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with ${STACK_WITH}. If the ticket should move on in Jira now, move it with the \`jira\` tool, and never comment on the ticket. Never push the default branch.`;
 
 export const DEFAULT_WORKFLOW: WorkflowConfig = {
   stages: [

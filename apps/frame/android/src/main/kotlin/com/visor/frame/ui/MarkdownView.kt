@@ -28,14 +28,15 @@ import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
-import com.visor.frame.logic.MdAlign
-import com.visor.frame.logic.MdBlock
-import com.visor.frame.logic.MdInline
-import com.visor.frame.logic.MdStyle
+import com.visor.frame.data.ReplyAlign
+import com.visor.frame.data.ReplyBlock
+import com.visor.frame.data.ReplyCell
+import com.visor.frame.data.ReplyInline
+import com.visor.frame.data.ReplyStyle
 
 class ReplyView(
   private val ui: Ui,
-  parsed: List<MdBlock>,
+  parsed: List<ReplyBlock>,
   private val ground: String = "panel",
   private val widest: Int = ui.px(MAX_WIDTH),
   private val onLink: (href: String, words: String) -> Unit,
@@ -63,14 +64,14 @@ class ReplyView(
     super.onMeasure(capped, heightMeasureSpec)
   }
 
-  private fun blocks(list: List<MdBlock>, item: Boolean) {
-    for ((at, block) in list.withIndex()) block(block, at > 0 && !(item && block is MdBlock.Items))
+  private fun blocks(list: List<ReplyBlock>, item: Boolean) {
+    for ((at, block) in list.withIndex()) block(block, at > 0 && !(item && block is ReplyBlock.Items))
   }
 
-  private fun block(block: MdBlock, gap: Boolean) {
+  private fun block(block: ReplyBlock, gap: Boolean) {
     when (block) {
-      is MdBlock.Paragraph -> paragraph(gap) { inlines(block.children) }
-      is MdBlock.Heading -> {
+      is ReplyBlock.Paragraph -> paragraph(gap) { inlines(block.children) }
+      is ReplyBlock.Heading -> {
         val size = HEADING_SIZES[minOf(block.level, 3) - 1]
         paragraph(gap, size, HEADING_LINE) {
           val start = text.length
@@ -79,23 +80,23 @@ class ReplyView(
           span(RelativeSizeSpan(size), start)
         }
       }
-      MdBlock.Rule -> paragraph(gap) {
+      ReplyBlock.Rule -> paragraph(gap) {
         text.append(' ')
         span(RuleSpan(ui), text.length - 1)
       }
-      is MdBlock.Quote -> {
+      is ReplyBlock.Quote -> {
         if (gap) pending = maxOf(pending, GAP)
         levels += ReplyLevel(ui.px(QUOTE_BAR) + (em * QUOTE_GAP).toInt(), bar = true)
         blocks(block.blocks, item = false)
         levels.removeAt(levels.size - 1)
       }
-      is MdBlock.Items -> items(block, gap)
-      is MdBlock.Code -> box(code(block.text), gap)
-      is MdBlock.Table -> box(table(block), gap)
+      is ReplyBlock.Items -> items(block, gap)
+      is ReplyBlock.Code -> box(code(block.text), gap)
+      is ReplyBlock.Table -> box(table(block), gap)
     }
   }
 
-  private fun items(block: MdBlock.Items, gap: Boolean) {
+  private fun items(block: ReplyBlock.Items, gap: Boolean) {
     val bullet = minOf(levels.count { !it.bar }, 2)
     if (gap) pending = maxOf(pending, GAP)
     for ((index, item) in block.items.withIndex()) {
@@ -138,16 +139,16 @@ class ReplyView(
     text.setSpan(what, start, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
   }
 
-  private fun inlines(list: List<MdInline>, muted: Boolean = levels.any { it.bar }) {
+  private fun inlines(list: List<ReplyInline>, muted: Boolean = levels.any { it.bar }) {
     for (inline in list) {
       val start = text.length
       when (inline) {
-        is MdInline.Text -> {
+        is ReplyInline.Text -> {
           text.append(inline.text)
           if (muted) span(ColorSpan(ui, "muted"), start)
         }
-        MdInline.Break -> text.append('\n')
-        is MdInline.Code -> {
+        ReplyInline.Break -> text.append('\n')
+        is ReplyInline.Code -> {
           text.append(CODE_PAD)
           val words = text.length
           text.append(inline.text)
@@ -156,20 +157,20 @@ class ReplyView(
           text.append(CODE_PAD)
           span(CodeSpan(ui, ground), start)
         }
-        is MdInline.Styled -> {
+        is ReplyInline.Styled -> {
           inlines(inline.children, muted)
           if (text.length > start) {
             span(
               when (inline.style) {
-                MdStyle.STRONG -> FaceSpan(ui.font(600))
-                MdStyle.EM -> FaceSpan(null, ITALIC_SKEW)
-                MdStyle.STRIKE -> StrikethroughSpan()
+                ReplyStyle.STRONG -> FaceSpan(ui.font(600))
+                ReplyStyle.EM -> FaceSpan(null, ITALIC_SKEW)
+                ReplyStyle.STRIKE -> StrikethroughSpan()
               },
               start,
             )
           }
         }
-        is MdInline.Link -> {
+        is ReplyInline.Link -> {
           inlines(inline.children, muted = false)
           span(LinkSpan(ui, inline.href, plain(inline.children), onLink), start)
         }
@@ -177,13 +178,13 @@ class ReplyView(
     }
   }
 
-  private fun plain(list: List<MdInline>): String = list.joinToString("") {
+  private fun plain(list: List<ReplyInline>): String = list.joinToString("") {
     when (it) {
-      is MdInline.Text -> it.text
-      is MdInline.Code -> it.text
-      MdInline.Break -> " "
-      is MdInline.Styled -> plain(it.children)
-      is MdInline.Link -> plain(it.children)
+      is ReplyInline.Text -> it.text
+      is ReplyInline.Code -> it.text
+      ReplyInline.Break -> " "
+      is ReplyInline.Styled -> plain(it.children)
+      is ReplyInline.Link -> plain(it.children)
     }
   }
 
@@ -221,14 +222,14 @@ class ReplyView(
     }
   }
 
-  private fun table(table: MdBlock.Table): View {
+  private fun table(table: ReplyBlock.Table): View {
     val grid = TableLayout(ui.context)
     ui.bind(grid) { grid.setBackgroundColor(it["border-subtle"]) }
     grid.setPadding(1, 1, 0, 0)
     for ((index, cells) in (listOf(table.head) + table.rows).withIndex()) {
       val row = TableRow(ui.context)
-      for ((column, cell) in cells.withIndex()) {
-        row.addView(cell(cell, table.align.getOrNull(column), head = index == 0), TableRow.LayoutParams(TableRow.LayoutParams.WRAP_CONTENT, TableRow.LayoutParams.MATCH_PARENT).apply {
+      for (cell in cells) {
+        row.addView(cell(cell, head = index == 0), TableRow.LayoutParams(TableRow.LayoutParams.WRAP_CONTENT, TableRow.LayoutParams.MATCH_PARENT).apply {
           setMargins(0, 0, 1, 1)
         })
       }
@@ -240,10 +241,10 @@ class ReplyView(
     }
   }
 
-  private fun cell(content: List<MdInline>, align: MdAlign?, head: Boolean): View {
+  private fun cell(cell: ReplyCell, head: Boolean): View {
     val saved = text
     text = SpannableStringBuilder()
-    inlines(content, muted = false)
+    inlines(cell.children, muted = false)
     val words = text
     text = saved
     return MarkdownText(ui, SIZE, if (head) 600 else 400).apply {
@@ -251,9 +252,9 @@ class ReplyView(
       maxWidth = ui.px(CELL_MAX)
       setLineSpacing(0f, CELL_LINE)
       pad(ui, 12f, 8f)
-      gravity = when (align) {
-        MdAlign.CENTER -> Gravity.CENTER_HORIZONTAL
-        MdAlign.RIGHT -> Gravity.END
+      gravity = when (cell.align) {
+        ReplyAlign.CENTER -> Gravity.CENTER_HORIZONTAL
+        ReplyAlign.RIGHT -> Gravity.END
         else -> Gravity.START
       }
       ui.surface(this, if (head) "panel-light" else "bg", 0f)

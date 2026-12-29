@@ -120,6 +120,19 @@ export const asksForFiles = (runsIn: RunsIn, vm: string | null) =>
 export const asksAtStart = (runsIn: RunsIn, vm: string | null) =>
   Boolean(runsIn.asks?.where) || asksForFiles(runsIn, vm);
 
+export const savablePlaces = ({ choices }: Pick<RunsIn, 'choices'>) =>
+  choices.filter(({ vm }) => vm !== NEW_VM);
+
+export const suggestedPlace = (runsIn: RunsIn, picked: string | null | undefined) => {
+  const places = savablePlaces(runsIn);
+  const place = places.find(({ vm }) => vm === picked) ?? places.find(({ vm }) => vm !== null);
+
+  return place?.vm ?? null;
+};
+
+export const placeNote = ({ vm, description }: RunsIn['choices'][number]) =>
+  vm === null ? VM_WORDS.ask.host : description;
+
 export const startAfterAnswer = (picked: string | null, project: string | null) =>
   picked === NEW_VM && project !== null ? NEW_VM : project;
 

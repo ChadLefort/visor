@@ -2,11 +2,7 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import {
-  MOST_PROJECT_FILES,
-  namesProduction,
-  ProjectFilePathSchema,
-} from '@visor/shared/projects/project-files';
+import { MOST_PROJECT_FILES, ProjectFilePathSchema } from '@visor/shared/projects/project-files';
 import type { ProjectFileList } from '@visor/shared/projects/project-files';
 import { RequestError } from '@visor/shared/responses';
 
@@ -125,6 +121,16 @@ const filesUnder = async (project: string, start: readonly string[]) => {
   return { found, more: waiting.length > 0 };
 };
 
+const PRODUCTION = /^(?:pre)?prod(?:uction)?\d*$|^prd\d*$|^live\d*$/;
+
+const wordsOf = (path: string) =>
+  path
+    .replaceAll(/([a-z\d])([A-Z])/g, '$1 $2')
+    .toLowerCase()
+    .split(/[^a-z\d]+/);
+
+const namesProduction = (path: string) => wordsOf(path).some((word) => PRODUCTION.test(word));
+
 const canBeGiven = async (project: string, path: string) =>
   ProjectFilePathSchema.safeParse(path).success && (await isCopyable(project, path));
 
@@ -144,7 +150,15 @@ export const pickableFiles = async (
   return {
     files: [...paths]
       .toSorted((a, b) => a.localeCompare(b))
-      .map((path) => ({ path, picked: picked ? picked.includes(path) : !namesProduction(path) })),
+      .map((path) => {
+        const production = namesProduction(path);
+
+        return {
+          path,
+          picked: picked ? picked.includes(path) : !production,
+          ...(production ? { production } : {}),
+        };
+      }),
     ...(more || paths.size === MOST_PROJECT_FILES ? { more: true } : {}),
   };
 };

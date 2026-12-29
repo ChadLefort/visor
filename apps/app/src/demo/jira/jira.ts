@@ -3,7 +3,7 @@ import { objectKeys, ownKey } from '@visor/shared/object-keys';
 import * as z from 'zod';
 
 import { AdfNodeSchema } from '~/server/jira/adf';
-import { JIRA_READ_FAILED, parseJiraIssues } from '~/server/jira/jira';
+import { JIRA_READ_FAILED, parseJiraIssueRecord } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
 import { JiraNotFound } from '~/server/jira/panel';
 import type { JiraRest } from '~/server/jira/panel';
@@ -215,7 +215,7 @@ export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
   ]);
 
   const rest: JiraRest = {
-    site: async () => DEMO_JIRA_SITE,
+    site: DEMO_JIRA_SITE,
     avatar: async (url) => {
       const id = ownKey(PEOPLE, /\/avatars\/(\w+)\.png$/.exec(url)?.[1] ?? '');
 
@@ -241,7 +241,7 @@ export const createDemoJira = (rows = 0, more: readonly DemoCard[] = []) => {
       await rest.request('/search/jql', { method: 'POST', body: { jql }, signal }),
     );
 
-    return parseJiraIssues(JSON.stringify(found.issues));
+    return found.issues.map((found) => parseJiraIssueRecord(found));
   };
 
   return { rest, reader };

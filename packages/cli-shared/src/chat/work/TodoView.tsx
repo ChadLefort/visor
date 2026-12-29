@@ -8,6 +8,7 @@ import { isGoing } from '@visor/shared/todos/todo-list';
 import type { Todo } from '@visor/shared/todos/todo-list';
 import type { WorkflowChoice } from '@visor/shared/workflow/workflow-config';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 
 import { useProjects } from '../backend/live';
 import { useModelCatalog } from '../backend/useModelCatalog';
@@ -30,12 +31,14 @@ type TodoViewProps = { todo: Todo; onLeave: () => void };
 
 type ShowField = (field: TodoField) => () => void;
 
-const useStartRow = (todo: Todo): { row: PickerItem; refusal?: string } => {
+type StartRow = { row: PickerItem; refusal?: string; question?: ReactNode };
+
+const useStartRow = (todo: Todo): StartRow => {
   const openChat = useChat((state) => state.openChat);
   const work = useTodoWork([todo])(todo);
   const { nameOf } = useLinked(true);
   const openWork = useOpenWork();
-  const { label, refusal, isStarting, start } = useStartTodo(todo, work);
+  const { label, refusal, isStarting, start, question } = useStartTodo(todo, work);
   const base = { id: 'start', key: 's' };
 
   if (isGoing(work)) {
@@ -61,6 +64,7 @@ const useStartRow = (todo: Todo): { row: PickerItem; refusal?: string } => {
       run: refusal || !work ? () => {} : start,
     },
     refusal: todo.completedAt ? undefined : refusal,
+    question,
   };
 };
 
@@ -196,7 +200,9 @@ export const TodoView = ({ todo, onLeave }: TodoViewProps) => {
 
   const starts = useStartFields(todo, show);
   const details = useDetailFields(todo, show);
-  const { row, refusal } = useStartRow(todo);
+  const { row, refusal, question } = useStartRow(todo);
+
+  if (question) return question;
 
   if (field) {
     return (

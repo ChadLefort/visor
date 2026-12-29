@@ -96,7 +96,7 @@ export type ModelLogin = {
   signOut: (provider: ModelLoginProvider) => Promise<void>;
 };
 
-export const SETUP_TOOLS = ['git', 'gh', 'jira', 'visor'] as const;
+export const SETUP_TOOLS = ['git', 'gh', 'visor'] as const;
 
 export type SetupTool = (typeof SETUP_TOOLS)[number];
 

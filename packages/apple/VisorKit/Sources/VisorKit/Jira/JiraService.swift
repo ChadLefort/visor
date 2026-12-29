@@ -43,6 +43,15 @@ public enum JiraService {
   public static let connection = Query<JiraConnection>.get(
     root.appending("connection"), "/api/jira/connection", saved: false)
 
+  public static func save(_ update: JiraLoginUpdate) -> Mutation<JiraConnection> {
+    Mutation { try await $0.post("/api/jira/connection", update) }
+      .settling {
+        $0.clear(root)
+        $0.set(connection, $1)
+      }
+      .invalidating(SettingsService.snapshot.key, ChatsService.conversations)
+  }
+
   public static let boardList = Query<JiraBoardList>.get(
     root.appending("boards"), "/api/jira/boards", fresh: Contract.shared.queryTiming.lookups.fresh)
 

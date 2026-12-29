@@ -39,10 +39,12 @@ export const RemoveWithRuns: FC<RemoveTicketProps> = (props) => {
   return (
     <RemoveConfirm
       {...props}
-      pending={remove.isPending}
-      error={remove.error ?? removable.error}
+      action={{
+        isPending: remove.isPending,
+        error: remove.error ?? removable.error,
+        reset: remove.reset,
+      }}
       confirmDisabled={!removable.data}
-      reset={remove.reset}
       remove={(removed) =>
         remove.mutate(
           { runs: removeRuns, seen: removable.data?.keys ?? [] },

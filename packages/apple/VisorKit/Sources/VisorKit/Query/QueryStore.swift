@@ -98,6 +98,12 @@ public final class QueryStore {
     throw VisorError(status: 0, message: cell.problem ?? "Visor didn't answer.", kind: .unreachable)
   }
 
+  public func known<Value>(_ query: Query<Value>) async throws -> Value {
+    if let value = self[query].value { return value }
+
+    return try await fetch(query)
+  }
+
   public func set<Value>(_ query: Query<Value>, _ value: Value) {
     let cell = self[query]
 
@@ -153,6 +159,17 @@ public final class QueryStore {
     }
 
     if count > 0 { Log.query.debug("invalidate key=\(prefix.logLabel, privacy: .public) cells=\(count)") }
+  }
+
+  public func clear(_ prefix: QueryKey) {
+    let gone = cells.filter { $0.key.starts(with: prefix) }
+    let disk = disk
+
+    for key in gone.keys { settling[key] = nil }
+
+    Task { await disk?.remove(group: prefix.fileGroup) }
+
+    for cell in gone.values { cell.clear() }
   }
 
   public func refetchStale() {

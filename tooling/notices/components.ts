@@ -16,6 +16,7 @@ export type Entry = Licensed & { note?: string; platforms?: string[]; whole?: bo
 
 export type Fetched = { name: string; source: string; license: string; flags: Flag[] };
 
+// oxlint-disable-next-line visor/comments -- where each upstream text comes from
 // Texts kept in tooling/notices/texts, each from its upstream at the pinned version:
 // Bun-LICENSE.md   https://github.com/oven-sh/bun/blob/bun-v1.5.0/LICENSE.md
 // CEF-LICENSE.txt  https://github.com/chromiumembedded/cef/blob/master/LICENSE.txt
@@ -25,6 +26,7 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 // LobeIcons-MIT.txt   https://github.com/lobehub/lobe-icons/blob/master/LICENSE
 // Ghostty-MIT.txt  LICENSE-GHOSTTY in @opentui/core, which links the same libghostty-vt
 // whisper.cpp-MIT.txt   the MIT licence with whisper.cpp's copyright line, as its release xcframework ships no text
+// qrcodegen-MIT.txt   the header of QrCode.java in qrcodegen-1.8.0-sources.jar on Maven Central
 // SentryCocoa-MIT.txt   LICENSE.md in the sentry-cocoa package at its pinned version
 const TEXTS = 'tooling/notices/texts';
 
@@ -274,12 +276,24 @@ const ANDROID_GRADLE = 'apps/frame/android/build.gradle.kts';
  * The Android app's libraries: the Gradle file's `implementation` dependencies and, from their
  * published POMs, what they pull in. A changed dependency fails here until this list follows it.
  */
-const ANDROID: Record<string, { version: string; transitive?: boolean; notices?: string[] }> = {
+const ANDROID: Record<
+  string,
+  {
+    version: string;
+    transitive?: boolean;
+    notices?: string[];
+    mit?: { copyright: string; text: string };
+  }
+> = {
   'com.squareup.okhttp3:okhttp': {
     version: '4.12.1',
     notices: [`${TEXTS}/OkHttp-PublicSuffix-NOTICE.txt`],
   },
   'com.squareup.okhttp3:okhttp-sse': { version: '4.12.1' },
+  'io.nayuki:qrcodegen': {
+    version: '1.8.0',
+    mit: { copyright: 'Project Nayuki', text: `${TEXTS}/qrcodegen-MIT.txt` },
+  },
   'com.squareup.okio:okio-jvm': { version: '3.6.0', transitive: true },
   'org.jetbrains:annotations': { version: '13.0', transitive: true },
 };
@@ -315,9 +329,12 @@ export const androidLibraries = (root: string) => {
     return declare(root, {
       name: id,
       version: item.version,
-      license: 'Apache-2.0',
-      copyright: [id.startsWith('com.squareup') ? 'Square, Inc.' : 'JetBrains (Kotlin Team)'],
-      texts: [`${TEXTS}/Apache-2.0.txt`],
+      license: item.mit ? 'MIT' : 'Apache-2.0',
+      copyright: [
+        item.mit?.copyright ??
+          (id.startsWith('com.squareup') ? 'Square, Inc.' : 'JetBrains (Kotlin Team)'),
+      ],
+      texts: [item.mit?.text ?? `${TEXTS}/Apache-2.0.txt`],
       notices,
       flags: notices.length
         ? [

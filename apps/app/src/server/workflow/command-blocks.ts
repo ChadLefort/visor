@@ -1,12 +1,6 @@
 import { DEFAULT_BRANCHES } from '@visor/shared/git/default-branch';
 import { PUSH_HOOKS } from '@visor/shared/git/project-hooks.node';
-import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
-import {
-  JIRA_ASK,
-  jiraMoveRestriction,
-  jiraWaitRestriction,
-  WORKFLOW_RESTRICTIONS,
-} from '@visor/shared/workflow/workflow-policy';
+import { WORKFLOW_RESTRICTIONS } from '@visor/shared/workflow/workflow-policy';
 
 import {
   API_DEPLOYS,
@@ -24,7 +18,6 @@ import {
   unreadable,
   visorDeploys,
 } from './command-analysis';
-import type { JiraCommand } from './command-analysis';
 import { ghRunEvent, gitCheckedOut, gitDefaultBranch } from './command-lookups';
 import type { CheckedOutBranch, RemoteDefaultBranch, RunEvent } from './command-lookups';
 import { has, hasShort, plainWords } from './command-options';
@@ -146,32 +139,14 @@ const deployProblem = (script: string) => {
   return apiProblem(script);
 };
 
-// The pr-description skill's handoff: move the ticket on once the PR is up, without a comment, since
-// the owner doesn't want Visor writing on tickets. jira-cli also spells move as transition and mv.
-const JIRA_HANDOFF = new Set(['move', 'transition', 'mv']);
+const JIRA_COMMAND =
+  'Change Jira with the `jira` tool, not a `jira` command. It says what to do about a change it doesn’t make.';
 
 const COMPUTER_USE =
   'Computer use, through agent-desktop, stays in chats. Tickets and tasks leave the Mac alone.';
 
 const unreadableBlock = (problem: string) =>
   `That command uses ${problem}, which Visor can't check, so it wasn't run. Spell the command and its arguments out in full, or loop over plain words with \`for\`.`;
-
-// jira-cli's move also assigns (`-a`), resolves (`-R`) and comments, so past the key and the status
-// only `--web`, which opens the ticket in a browser, goes along. A workflow that names the statuses
-// tickets move to allows only those, so the status has to be spelled out: `jira issue move KEY STATUS`.
-const handoff = ({ group, verb, words }: JiraCommand, { jira }: WorkflowConfig) => {
-  if (
-    group !== 'issue' ||
-    !JIRA_HANDOFF.has(verb) ||
-    words.some((word) => word.startsWith('-') && word !== '--web')
-  ) {
-    return false;
-  }
-
-  const status = words.filter((word) => !word.startsWith('-'))[4]?.toLowerCase();
-
-  return !jira.moveTo.length || jira.moveTo.some((allowed) => allowed.toLowerCase() === status);
-};
 
 const ALIASES = 'Agents don’t define git or gh aliases. Spell the command out instead.';
 
@@ -241,11 +216,7 @@ const hookProblem = (script: string) => {
   return hooksPath || touched ? HOOK_KEPT : undefined;
 };
 
-export const forbiddenCommand = (
-  script: string,
-  jiraWritable: boolean,
-  workflow: WorkflowConfig,
-) => {
+export const forbiddenCommand = (script: string) => {
   const problem = unreadable(script);
 
   if (problem) return unreadableBlock(problem);
@@ -282,13 +253,5 @@ export const forbiddenCommand = (
 
   if (!pushLocated(script)) return PUSH_LOCATION;
 
-  const writes = jiraWrites(script);
-
-  if (!writes.length) return undefined;
-
-  if (!jiraWritable) return `${jiraWaitRestriction(workflow)} ${JIRA_ASK}`;
-
-  return writes.every((write) => handoff(write, workflow))
-    ? undefined
-    : `${jiraMoveRestriction(workflow)} ${JIRA_ASK}`;
+  return jiraWrites(script).length ? JIRA_COMMAND : undefined;
 };

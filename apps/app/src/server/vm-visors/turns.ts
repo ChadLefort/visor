@@ -30,6 +30,7 @@ type Options = {
   guests: Guests;
   starts: Pick<VmChatStarts, 'get'>;
   news: News;
+  isDeleted: (vm: string) => boolean;
   forward: (request: Request, key: string) => Promise<Response>;
 };
 
@@ -38,11 +39,15 @@ export const createMovingWait =
   (key, ms, context) =>
     waitWhile(news, () => moving(key), ms, context);
 
-export const createVmTurns = ({ list, guests, starts, news, forward }: Options) => {
+export const createVmTurns = ({ list, guests, starts, news, isDeleted, forward }: Options) => {
   const ask = async (key: string, path: string, init?: RequestInit) =>
     answerOf(await forward(new Request(`http://visor${path}`, init), key));
 
-  const running = async (key: string) => (await list.get(key))?.status === 'running';
+  const running = async (key: string) => {
+    const chat = await list.get(key);
+
+    return chat?.status === 'running' && !(chat.vm && isDeleted(chat.vm));
+  };
 
   const readAwake = async (key: string): Promise<ChatTurn> => {
     const { ticket, messages, split, council } = z.parse(

@@ -27,7 +27,6 @@ import type { NewTicket } from './admit';
 import { allowedAsk, hasPull } from './allowed';
 import type { TicketGrant, TicketGrants } from './grants';
 import { ownersChange } from './owners-changes';
-import type { HeldGrant } from './owners-changes';
 import { grantedView, withOwnPulls } from './shown';
 import type { TicketAction, TicketAnswer, TicketAsk, TicketAskOf } from './ticket-asks';
 
@@ -60,7 +59,7 @@ const createOwnersWord = ({
   guests,
   owner,
 }: Pick<Options, 'grants' | 'readSettings' | 'list' | 'guests' | 'owner'>) => {
-  const noted = async (key: string, change: (grant: HeldGrant) => void) => {
+  const noted = async (key: string, change: (grant: TicketGrant) => void) => {
     await grants.change(key, change);
 
     const chat = await list.get(key);
@@ -88,7 +87,14 @@ const createOwnersWord = ({
       try {
         const response = await pass();
 
-        if (response.ok || response.status >= 500) await noted(key, change);
+        if (response.ok) {
+          const answer: unknown = await response
+            .clone()
+            .json()
+            .catch(() => undefined);
+
+          await noted(key, (current) => change(current, { answer }));
+        } else if (response.status >= 500) await noted(key, change);
 
         return response;
       } catch (error) {
@@ -107,13 +113,39 @@ const createOwnersWord = ({
       const guest = await guests.to(chat.vm, { wakes: true });
 
       await owner.beforeMessage(chat.vm);
+
+      const since = new Date().toISOString();
+      let before: TicketGrant['pushHold'];
+
       await noted(key, (grant) => {
-        grant.pushHold = { pull, since: new Date().toISOString() };
+        before = grant.pushHold && { ...grant.pushHold };
+        grant.pushHold = { pull, since };
       });
+
+      const takeOff = () =>
+        noted(key, (grant) => {
+          if (grant.pushHold?.since !== since) return;
+
+          if (before) grant.pushHold = before;
+          else delete grant.pushHold;
+        });
 
       const given = z.encode(TicketFeedbackSchema, { key, feedback, pull, requestId });
 
-      return z.parse(FeedbackTakenSchema, await post(guest, GUEST_TICKETS_PATH, given)).taken;
+      try {
+        const { taken } = z.parse(
+          FeedbackTakenSchema,
+          await post(guest, GUEST_TICKETS_PATH, given),
+        );
+
+        if (!taken) await takeOff();
+
+        return taken;
+      } catch (error) {
+        if (isRefusal(error)) await takeOff();
+
+        throw error;
+      }
     },
   };
 };
@@ -178,7 +210,7 @@ const createStart = ({
 };
 
 const createMovedOn = (
-  { work, guests }: Pick<Options, 'work' | 'guests'>,
+  { grants, work, guests }: Pick<Options, 'grants' | 'work' | 'guests'>,
   grantOf: (key: string) => Promise<TicketGrant | undefined>,
 ) => {
   const bringBackOrNote = async (key: string, grant: TicketGrant) => {
@@ -197,7 +229,15 @@ const createMovedOn = (
     try {
       const grant = await grantOf(key);
 
-      if (grant) await bringBackOrNote(key, grant);
+      if (!grant) return;
+
+      await grants.change(key, (current) => {
+        current.behind = true;
+      });
+      await bringBackOrNote(key, grant);
+      await grants.change(key, (current) => {
+        delete current.behind;
+      });
     } catch (error) {
       logger.warning('Couldn’t bring back the commits of {key}: {error}', { key, error });
     }
@@ -252,6 +292,7 @@ export const createVmTickets = (options: Options) => {
   });
 
   const { passOn, handOff } = createOwnersWord(options);
+  const movedOn = createMovedOn(options, grantOf);
 
   const startingKeys = async () => {
     const keys = (await starts.all()).map(({ key }) => key);
@@ -317,7 +358,12 @@ export const createVmTickets = (options: Options) => {
 
       return grant ? passOn(request, key, grant, pass) : pass();
     },
-    movedOn: createMovedOn(options, grantOf),
+    movedOn,
+    catchUp: async (vm: string) => {
+      for (const [key, grant] of Object.entries(await grants.all())) {
+        if (grant.vm === vm && grant.behind) await movedOn(key);
+      }
+    },
     bringLast: createBringLast(options, grantOf),
   };
 };

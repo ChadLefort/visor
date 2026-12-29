@@ -3,7 +3,7 @@ import type { CodeChanges } from '@visor/shared/code/code';
 import { editorApiPath } from '@visor/shared/code/paths';
 import { SSE_EVENTS } from '@visor/shared/streams/transport';
 
-import { keepOpen } from '~/web/data/event-stream';
+import { jsonEvent, keepOpen } from '~/web/data/event-stream';
 
 type Listener = (changes: CodeChanges) => void;
 
@@ -21,18 +21,6 @@ const LOOK_AGAIN: CodeChanges = { changed: [], removed: [], rescan: true };
 
 const watches = new Map<string, Watch>();
 
-const parsed = (event: Event) => {
-  if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return undefined;
-
-  try {
-    const changes = CodeChangesSchema.safeParse(JSON.parse(event.data));
-
-    return changes.success ? changes.data : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
 const tell = ({ listeners }: Watch, changes: CodeChanges) => {
   for (const listener of listeners) listener(changes);
 };
@@ -42,16 +30,7 @@ const openStream = (directory: string, watch: Watch) => {
 
   watch.close = keepOpen(
     `${editorApiPath('changes')}?${new URLSearchParams({ folder: directory })}`,
-    [
-      [
-        SSE_EVENTS.change,
-        (event) => {
-          const changes = parsed(event);
-
-          if (changes) tell(watch, changes);
-        },
-      ],
-    ],
+    [[SSE_EVENTS.change, jsonEvent(CodeChangesSchema, (changes) => tell(watch, changes))]],
     {
       onOpen: () => {
         if (watch.opened) tell(watch, LOOK_AGAIN);

@@ -38,7 +38,7 @@ const notFound = (offered: readonly string[]) =>
     'No matching tools found.',
     ...(offered.includes(TOOL_NAMES.bash)
       ? [
-          `Jira and GitHub have no tools here: run the \`jira\` and \`gh\` commands with bash${offered.includes(TOOL_NAMES.codemode) ? ', or a codemode script when several are needed' : ''}.`,
+          `GitHub has no tools here: run \`gh\` commands with bash${offered.includes(TOOL_NAMES.codemode) ? ', or a codemode script when several are needed' : ''}.`,
         ]
       : []),
     ...(offered.includes(TOOL_NAMES.prepare_workspace)
@@ -97,7 +97,7 @@ const ELSEWHERE =
   "Crons, todos, the calendar, the owner's home, your Google account and mail, the vault, voice notes and searching other chats need a chat without a project. When the owner wants one of those, say so instead of looking for another way, such as a scheduled job or a tool on their computer.";
 
 const DESCRIPTION =
-  "Finds tools you haven't been given yet, by the words in their names and descriptions, and loads the ones that match for your next call. Kept here until needed: councils (several reviewers on one request), moving a ticket to another project or workflow, runs and commands on other machines, browsers and the owner's own Chrome tab, claude.ai pages, images, crons, todos, the calendar, the home, Google mail, the vault, scripts, spoken notes, past chats, and MCP tools the codemode section doesn't list. When the owner names one of these, or something you don't recognize, search here before looking through files or trying the shell.";
+  "Finds tools you haven't been given yet, by the words in their names and descriptions, and loads the ones that match for your next call. Kept here until needed: councils (several reviewers on one request), reading, searching and moving Jira tickets, moving a ticket to another project or workflow, runs and commands on other machines, browsers and the owner's own Chrome tab, claude.ai pages, images, crons, todos, the calendar, the home, Google mail, the vault, scripts, spoken notes, past chats, and MCP tools the codemode section doesn't list. When the owner names one of these, or something you don't recognize, search here before looking through files or trying the shell.";
 
 const search = createToolSearchTool();
 

@@ -10,8 +10,11 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
-import com.visor.frame.generated.FrameMarkdownCases
-import com.visor.frame.logic.Markdown
+import com.visor.frame.data.ReplyAlign
+import com.visor.frame.data.ReplyBlock
+import com.visor.frame.data.ReplyCell
+import com.visor.frame.data.ReplyInline
+import com.visor.frame.data.ReplyStyle
 import com.visor.frame.logic.Qr
 import com.visor.frame.ui.LinkCard
 import com.visor.frame.ui.QrView
@@ -87,7 +90,7 @@ class MarkdownSheetTest {
       if (expected != null) problems += "no code for an address that has one"
       return problems
     }
-    if (expected == null || Qr.describe(code) != Qr.describe(expected)) problems += "the code isn't the encoder's"
+    if (!sameCode(expected, code)) problems += "the code isn't the encoder's"
     if (image.width != (code.size + 2 * Qr.QUIET_ZONE) * image.module || image.height != image.width) problems += "${image.width} px isn't whole modules"
     if (image.width < 280 && code.size <= 41) problems += "a small code only ${image.width} px wide"
     return problems
@@ -109,19 +112,19 @@ class MarkdownSheetTest {
     bitmap.recycle()
   }
 
-  /** Visor clips each reply to 2,000 characters; tables create the most views per character. */
   @Test
   fun theHeaviestReplyLaysOutQuickly() {
-    val reply = "| a | b |\n|---|---|\n".repeat(100).take(2000)
+    val row = List(2) { ReplyCell(null, words("a")) }
+    val reply = List(5) { ReplyBlock.Table(row, List(99) { row }) }
     var ms = 0L
     InstrumentationRegistry.getInstrumentation().runOnMainSync {
       val ui = Ui(context)
       val started = SystemClock.uptimeMillis()
-      val view = ReplyView(ui, Markdown.parse(reply)) { _, _ -> }
+      val view = ReplyView(ui, reply) { _, _ -> }
       lay(view, WIDTH)
       ms = SystemClock.uptimeMillis() - started
     }
-    Log.i(MainActivity.TAG, "Markdown: a 2000-character reply of tables took $ms ms to parse, build and lay out")
+    Log.i(MainActivity.TAG, "Reply: a thousand table cells took $ms ms to build and lay out")
     assertTrue("took $ms ms", ms < 1000)
   }
 
@@ -133,11 +136,11 @@ class MarkdownSheetTest {
   private fun sheet(scale: Float, out: File): List<String> {
     val ui = Ui(context).scaled(scale)
     val problems = mutableListOf<String>()
-    val views = FrameMarkdownCases.CASES.map { case ->
-      val view = ReplyView(ui, Markdown.parse(case.source)) { _, _ -> }
+    val views = SAMPLES.map { (name, blocks) ->
+      val view = ReplyView(ui, blocks) { _, _ -> }
       lay(view, WIDTH)
-      problems += check(view).map { "${case.name} at $scale: $it" }
-      case.name to view
+      problems += check(view).map { "$name at $scale: $it" }
+      name to view
     }
     val half = 0.5f
     val height = views.sumOf { (_, view) -> minOf(view.height, TALLEST) + LABEL } + LABEL
@@ -192,6 +195,36 @@ class MarkdownSheetTest {
   }
 
   private companion object {
+    private fun words(text: String): List<ReplyInline> = listOf(ReplyInline.Text(text))
+
+    private fun line(text: String) = ReplyBlock.Paragraph(words(text))
+
+    private fun nested(depth: Int): ReplyBlock =
+      ReplyBlock.Items(depth % 2 == 0, 1, listOf(listOf(line("level $depth")) + if (depth < 6) listOf(nested(depth + 1)) else emptyList()))
+
+    private fun table(columns: Int, cell: String) =
+      List(columns) { ReplyCell(ReplyAlign.entries[it % 3], words(cell)) }.let { ReplyBlock.Table(it, listOf(it, it)) }
+
+    val SAMPLES: List<Pair<String, List<ReplyBlock>>> = listOf(
+      "styles and a link" to listOf(
+        ReplyBlock.Paragraph(
+          ReplyStyle.entries.map { ReplyInline.Styled(it, words(it.name)) } +
+            listOf(ReplyInline.Break, ReplyInline.Code("ha core restart"), ReplyInline.Link("mailto:me@example.com", words("the docs"))),
+        ),
+      ),
+      "headings and a rule" to (1..6).map { ReplyBlock.Heading(it, words("Heading $it")) } + ReplyBlock.Rule,
+      "lists to the limit" to listOf(nested(1)),
+      "an empty item" to listOf(ReplyBlock.Items(false, 1, listOf(emptyList(), listOf(line("after it"))))),
+      "quotes to the limit" to listOf((1..6).fold(line("deep") as ReplyBlock) { inside, _ -> ReplyBlock.Quote(listOf(inside)) }),
+      "a long word" to listOf(line("a".repeat(1000))),
+      "long code in an item" to listOf(
+        ReplyBlock.Items(false, 1, listOf(listOf(ReplyBlock.Paragraph(listOf(ReplyInline.Code("~/.homeassistant/backups/automations-before-porch-lights.yaml")))))),
+      ),
+      "wide code" to listOf(ReplyBlock.Code("x".repeat(300) + "\n  short")),
+      "a wide table" to listOf(table(12, "Brightness")),
+      "a table of long words" to listOf(table(3, "Sunset moves through the year, so this follows the sun")),
+    )
+
     /** A reply's room in a chat at 1280 px: the screen less the body's padding, the list's and the mark's. */
     const val WIDTH = 1280 - 64 - 48 - 36 - 14
     const val TALLEST = 700

@@ -2,11 +2,12 @@ import * as z from 'zod/mini';
 
 import { isTaskKey } from '../tasks/local-tasks';
 import { isDateString } from '../wire';
-import { hasRepository, worksInVm } from './ticket';
+import { hasRepository, keepsFilesInVm } from './ticket';
 import type { Ticket } from './ticket';
 
-export const canForkToPi = (ticket: Pick<Ticket, 'kind' | 'repository' | 'workspace'>) =>
-  hasRepository(ticket) && !worksInVm(ticket);
+export const canForkToPi = (
+  ticket: Pick<Ticket, 'kind' | 'repository' | 'workspace' | 'workspaceRuntime'>,
+) => hasRepository(ticket) && !keepsFilesInVm(ticket);
 
 export const PI_FORK_WORDS = {
   intro:

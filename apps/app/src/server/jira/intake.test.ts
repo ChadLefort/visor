@@ -5,7 +5,7 @@ import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 
 import { refreshAssignedTickets, startAssignedTicket } from './intake';
-import { JiraReadFailure, parseJiraIssues } from './jira';
+import { JiraReadFailure, parseJiraIssueRecord } from './jira';
 
 const ticket: CreateTicket = {
   key: 'PROJ-1234',
@@ -31,16 +31,14 @@ it('rechecks the current assigned in-progress list and preserves the full source
 });
 
 it('starts a sub-task or an epic by hand, which the watcher leaves alone', async () => {
-  const tickets = parseJiraIssues(
-    JSON.stringify(
-      [
-        { key: 'PROJ-7', issuetype: { name: 'Sub-task', subtask: true, hierarchyLevel: -1 } },
-        { key: 'PROJ-8', issuetype: { name: 'Epic', subtask: false, hierarchyLevel: 1 } },
-      ].map(({ key, issuetype }) => ({
-        key,
-        fields: { summary: 'Fixture', description: 'Fixture', issuetype },
-      })),
-    ),
+  const tickets = [
+    { key: 'PROJ-7', issuetype: { name: 'Sub-task', subtask: true, hierarchyLevel: -1 } },
+    { key: 'PROJ-8', issuetype: { name: 'Epic', subtask: false, hierarchyLevel: 1 } },
+  ].map(({ key, issuetype }) =>
+    parseJiraIssueRecord({
+      key,
+      fields: { summary: 'Fixture', description: 'Fixture', issuetype },
+    }),
   );
 
   const intake = mock(async (value: CreateTicket) => value);
@@ -138,31 +136,26 @@ it('does not admit from an incomplete page or a failed Jira query', async () => 
       },
       DEFAULT_JIRA_BOARD,
     ),
-  ).rejects.toThrow('Run `jira me` to check it can reach Jira.');
+  ).rejects.toThrow('Jira read failed.');
   expect(intake).not.toHaveBeenCalled();
 });
 
-it('says why a read failed as far as how the CLI ended can tell', async () => {
+it('says why a read failed', async () => {
   const { signal } = fixture();
 
   const failing = (kind: JiraReadFailure['kind']) => async () => {
     throw new JiraReadFailure(kind);
   };
 
-  await expect(refreshAssignedTickets(signal, failing('missing'))).rejects.toThrow(
-    "Visor can't find the Jira CLI, jira. Install it and run `jira init`.",
+  await expect(refreshAssignedTickets(signal, failing('token'))).rejects.toThrow(
+    'Connect Jira in Settings to read your assigned tickets.',
   );
   await expect(refreshAssignedTickets(signal, failing('slow'))).rejects.toThrow(
     "Jira didn't answer in time.",
   );
-  await expect(refreshAssignedTickets(signal, failing('other'))).rejects.toMatchObject({
-    status: 503,
-    message:
-      "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
-  });
   await expect(refreshAssignedTickets(signal, failing('rest'))).rejects.toMatchObject({
     status: 503,
-    message: 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.',
+    message: 'Jira read failed. Check your API token in Settings, Jira.',
   });
 });
 

@@ -41,7 +41,7 @@ Download from the [latest release](../../releases/latest) (a DMG for macOS 27 on
 - [Terminal](https://visor.chadlefort.com/docs/install/terminal/): Visor without the desktop app, for macOS and Linux, or for a server without a screen. Run `brew install --cask chadlefort/visor/visor-cli`, or unpack the download.
 - [Wall frame](https://visor.chadlefort.com/docs/frame/overview/#install-the-app): install `Visor-Frame-<version>.apk` with `adb install -r`, then pair it from Settings, Frame.
 
-You need `git`. `gh` and `jira` are optional. First launch walks through profile, theme, model sign-in, tools, projects, Jira and skills, and the Mac app adds a step for macOS permissions. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
+You need `git`. `gh` is optional, and Jira takes an API token. First launch walks through profile, theme, model sign-in, tools, projects, Jira and skills, and the Mac app adds a step for macOS permissions. See [first launch](https://visor.chadlefort.com/docs/install/first-launch/) and [model providers](https://visor.chadlefort.com/docs/connect/models/).
 
 ## Run from a checkout
 
@@ -55,7 +55,7 @@ bun run dev --open
 
 On macOS, `--open` opens http://127.0.0.1:3141 and signs in with your Mac's device key. On Linux, omit `--open` and sign in at that address in your browser.
 
-Visor uses its own built `visor` CLI, your existing `jira` and `gh` logins, and Pi's model sign-ins in `~/.pi/agent/auth.json`. Run `bun run dev:demo` for a safe demo with fixture data and no live services. See [run from source](https://visor.chadlefort.com/docs/install/from-source/) for background services and LAN sharing.
+Visor uses its own built `visor` CLI, your existing `gh` login, and Pi's model sign-ins in `~/.pi/agent/auth.json`. Run `bun run dev:demo` for a safe demo with fixture data and no live services. See [run from source](https://visor.chadlefort.com/docs/install/from-source/) for background services and LAN sharing.
 
 ## How it works
 

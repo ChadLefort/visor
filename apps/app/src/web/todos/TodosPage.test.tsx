@@ -8,8 +8,10 @@ import type { Todo } from '@visor/shared/todos/todo-list';
 import { todo } from '@visor/shared/todos/todo.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
 import type { ComponentProps } from 'react';
+import * as z from 'zod/mini';
 
 import { cronFixture } from '~/web/crons/sidebar-conversations.fixture';
+import { openEventStream } from '~/web/data/event-stream';
 import { DASHBOARD_KEY } from '~/web/data/query-keys';
 
 import * as RowChips from './TodoRowChips';
@@ -37,6 +39,21 @@ await mock.module('./TodoRowChips', () => ({
     return DrawnChips(props);
   },
 }));
+
+class LiveSource extends EventTarget {
+  static CLOSED = 2;
+  static latest: LiveSource | undefined;
+  readyState = 1;
+
+  constructor() {
+    super();
+    LiveSource.latest = this;
+  }
+
+  close() {
+    this.readyState = LiveSource.CLOSED;
+  }
+}
 
 let rejected = 0;
 
@@ -194,6 +211,47 @@ it('a keyboard drag reorders rows within their group', async () => {
     body: { beforeId: item('a').id },
   });
   await waitFor(() => expect(rowTitles('Someday')).toEqual(['Todo c', 'Todo a', 'Todo b']));
+});
+
+it('a move that fails puts the row back where it was', async () => {
+  const page = await openTodos('', { todos: [item('a'), item('b'), item('c')], refuse: 'Away.' });
+
+  const { EventSource } = globalThis;
+
+  Object.assign(globalThis, { EventSource: LiveSource });
+
+  const close = openEventStream({
+    path: '/api/events',
+    event: 'dashboard',
+    key: DASHBOARD_KEY,
+    schema: z.unknown(),
+    client: page.queryClient,
+    setState: () => {},
+  });
+
+  Object.assign(globalThis, { EventSource });
+  LiveSource.latest?.dispatchEvent(new Event('open'));
+  await dragTo(page, 'Todo a', 'Insert after Todo c');
+  await waitFor(() =>
+    expect(JSON.stringify(Object.values(toastViews.getState()))).toContain("Couldn't move"),
+  );
+  await waitFor(() => expect(rowTitles('Someday')).toEqual(['Todo a', 'Todo b', 'Todo c']));
+  close();
+});
+
+it('a move that fails goes back even when the todos cannot be read again', async () => {
+  let away = false;
+
+  const page = await openTodos('', {
+    todos: [item('a'), item('b'), item('c')],
+    refuse: 'Away.',
+    dashboardFails: () => away,
+  });
+
+  away = true;
+  await dragTo(page, 'Todo a', 'Insert after Todo c');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  await waitFor(() => expect(rowTitles('Someday')).toEqual(['Todo a', 'Todo b', 'Todo c']));
 });
 
 it('a keyboard drag dropped where the row already is sends nothing and says nothing', async () => {

@@ -44,14 +44,7 @@ export const DeleteVm: FC<DeleteVmProps> = ({ vm, project, disabled, onDeleted }
 
   return (
     <>
-      <Button
-        className="button button-quiet"
-        isDisabled={disabled}
-        onPress={() => {
-          remove.reset();
-          setOpen(true);
-        }}
-      >
+      <Button className="button button-quiet" isDisabled={disabled} onPress={() => setOpen(true)}>
         <Trash2 size={16} aria-hidden="true" />
         {WORDS.action}
       </Button>
@@ -61,8 +54,7 @@ export const DeleteVm: FC<DeleteVmProps> = ({ vm, project, disabled, onDeleted }
         title={WORDS.title.replace('{label}', () => label)}
         confirmLabel={WORDS.action}
         pendingLabel={WORDS.pending}
-        pending={remove.isPending}
-        error={remove.error}
+        action={remove}
         onConfirm={() =>
           remove.mutate(vm.folder, {
             onSuccess: () => {

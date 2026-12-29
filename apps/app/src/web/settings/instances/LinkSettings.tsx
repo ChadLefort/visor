@@ -271,7 +271,6 @@ const RestartConfirmation: FC<RestartConfirmationProps> = ({
       }
       confirmLabel={all ? WORDS.restartAll : WORDS.restartOne}
       pendingLabel="Restarting…"
-      pending={false}
       tone="primary"
       onConfirm={() => {
         onConfirm(members?.map((member) => member.url) ?? []);

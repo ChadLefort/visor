@@ -47,6 +47,7 @@ const sendPullComment = async (
     content,
     images: [],
     mode: 'folder',
+    vm: null,
     ...(folder ? { folder } : {}),
     links: { pullRequest: url },
   });

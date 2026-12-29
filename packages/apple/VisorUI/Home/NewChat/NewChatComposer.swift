@@ -371,10 +371,6 @@ struct NewChatComposer: View {
     links.follow(next)
   }
 
-  private var canSend: Bool {
-    draft.buffer.hasContent || !draft.images.isEmpty || !draft.files.isEmpty
-  }
-
   private func answers(_ request: NewChatRequest) -> Bool {
     guard request.page == project?.path else { return false }
 
@@ -469,10 +465,16 @@ struct NewChatComposer: View {
 
       chat.readMentions = true
 
-      if directory != nil {
+      if let client = app.client, let query = runsInQuery {
         chat.mode = place.mode
         chat.worktree = place.worktree
-        chat.vm = runsInPick.map { runsInAnswer?.value == nil ? $0 : RunsIn.Pick(vm) }
+
+        let runsIn = try? await app.queries(for: client).known(query)
+        let picked = runsInPick.map { pick in runsIn.map { RunsIn.Pick($0.resolved(pick)) } ?? pick }
+
+        guard case .start(let place) = await app.askBeforeStart(runsIn, picked: picked) else { return }
+
+        chat.vm = place
       }
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
@@ -490,6 +492,10 @@ struct NewChatComposer: View {
 }
 
 extension NewChatComposer {
+  fileprivate var canSend: Bool {
+    draft.buffer.hasContent || !draft.images.isEmpty || !draft.files.isEmpty
+  }
+
   fileprivate var tray: AttachmentTray? {
     let trayFiles = ComposerLook.clipsInTray ? draft.files : []
 

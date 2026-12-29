@@ -52,7 +52,7 @@ A task may have a Jira ticket, a GitHub issue or no ticket at all. Work out whic
 - Outside Visor, use a Jira key only when the user gives one.
 - A GitHub issue counts when the user names it or the PR links it. `gh pr view <pr> --json closingIssuesReferences` lists the issues the PR links.
 
-When there is a ticket or issue, read its description, acceptance criteria and recent comments without changing it. For example, run `jira issue view KEY --comments 5` for a Jira ticket, or `gh issue view <number> --comments` for a GitHub issue. For a local task or a chat, skip every Jira step. Never require a ticket or a tracker CLI.
+When there is a ticket or issue, read its description, acceptance criteria and recent comments without changing it. For a Jira ticket in Visor, use the `jira` tool's `read` action. For a GitHub issue, run `gh issue view <number> --comments`. For a local task or a chat, skip every Jira step. Never require a ticket or a tracker CLI.
 
 Then read the PR itself:
 

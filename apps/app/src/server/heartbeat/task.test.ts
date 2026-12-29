@@ -9,6 +9,7 @@ import {
   MemoryStorage,
 } from '@earendil-works/pi-durable';
 import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
+import { RequestError } from '@visor/shared/responses';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { HeartbeatDoc } from './documents';
@@ -237,6 +238,30 @@ test('a reply that throws records a failed beat and schedules the next check', a
   expect(beat).toMatchObject({ outcome: 'failed', error: 'The chat went away.' });
   expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
   expect(state.nextAt).toBeGreaterThan(Date.now());
+});
+
+test('a chat deleted before it answers fails the check at once and holds its news', async () => {
+  const calls: Calls = { started: [], handed: [], sent: [] };
+  let waits = 0;
+
+  const { beat, state } = await firstBeat(
+    {
+      ...dependencies(calls, [meeting]),
+      readTurn: async () => {
+        throw new RequestError('not-found', 'No such chat.');
+      },
+      waitForIdle: async () => {
+        waits++;
+
+        return true;
+      },
+    },
+    true,
+  );
+
+  expect(beat).toMatchObject({ outcome: 'failed', error: 'Today’s heartbeat chat is gone.' });
+  expect(state.held.map((signal) => signal.id)).toEqual([meeting.id]);
+  expect(waits).toBe(0);
 });
 
 test('feedback handed over before asking fails is remembered, so no later check hands it again', async () => {

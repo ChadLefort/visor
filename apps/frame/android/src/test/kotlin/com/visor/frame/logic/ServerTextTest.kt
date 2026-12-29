@@ -1,7 +1,6 @@
 package com.visor.frame.logic
 
 import com.visor.frame.data.Layout
-import com.visor.frame.data.TemperatureReading
 import com.visor.frame.data.Usage
 import com.visor.frame.generated.FrameServerText
 import org.junit.Assert.assertEquals
@@ -22,22 +21,12 @@ class ServerTextTest {
   }
 
   @Test
-  fun tonesTemperaturesAndGroupsSensorsAsTheSharedRulesDo() {
+  fun tonesTemperaturesAsTheSharedRulesDo() {
     for (case in FrameServerText.TEMP_TONE_CASES) {
       assertEquals("${case.celsius}C", case.tone, ServerText.temperatureTone(case.celsius))
     }
     for (case in FrameServerText.TEMP_CEILING_CASES) {
       assertEquals(case.ceiling, ServerText.temperatureCeiling(case.values), 0.001)
-    }
-    for (case in FrameServerText.THERMAL_ZONE_CASES) {
-      val summary = ServerText.summarizeTemperatures(case.sensors.map { TemperatureReading(it.name, it.celsius) })
-      assertEquals(case.name, case.grouped, summary.grouped)
-      assertEquals(case.name, case.total, summary.total)
-      assertEquals(
-        case.name,
-        case.zones.map { ThermalZone(it.name, it.peak, it.min, it.count, it.detail) },
-        summary.zones,
-      )
     }
   }
 

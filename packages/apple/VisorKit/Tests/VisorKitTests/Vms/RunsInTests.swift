@@ -40,8 +40,45 @@ private struct RunsInCases: Decodable {
     }
   }
 
+  struct Asked: Decodable {
+    struct What: Decodable {
+      let files: Bool
+      let `where`: Bool
+    }
+
+    let asks: What
+    let vm: String?
+    let asked: Bool
+  }
+
+  struct Suggested: Decodable {
+    let offered: [String?]
+    let picked: RunsIn.Pick?
+    let place: String?
+
+    private enum CodingKeys: String, CodingKey { case offered, picked, place }
+
+    init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+
+      offered = try container.decode([String?].self, forKey: .offered)
+      picked =
+        container.contains(.picked) ? RunsIn.Pick(try container.decodeIfPresent(String.self, forKey: .picked)) : nil
+      place = try container.decodeIfPresent(String.self, forKey: .place)
+    }
+  }
+
+  struct Answer: Decodable {
+    let picked: String?
+    let project: String?
+    let starts: String?
+  }
+
   let labels: [Label]
   let picks: [Pick]
+  let asks: [Asked]
+  let suggested: [Suggested]
+  let answers: [Answer]
 }
 
 private let runsInCases = "packages/shared/src/vms/runs-in.fixtures.json"
@@ -74,6 +111,52 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   }
 }
 
+@Test func aStartAsksWhatTheWebAsks() throws {
+  let cases = try sharedFixture(runsInCases, as: RunsInCases.self)
+
+  for item in cases.asks {
+    let json = """
+      {"asks":{"project":"/work/site","where":\(item.asks.where),"files":\(item.asks.files)},"vm":null,"choices":[
+        {"vm":null,"label":"This computer"},{"vm":"/work/site","label":"site VM","copies":true},
+        {"vm":"/work","label":"work VM","copies":false}]}
+      """
+    let runsIn = try JSONDecoder().decode(RunsIn.self, from: Data(json.utf8))
+
+    #expect(runsIn.asksAtStart(in: item.vm) == item.asked)
+  }
+
+  for item in cases.suggested {
+    let runsIn = RunsIn(vm: nil, choices: item.offered.map { RunsIn.Choice(vm: $0, label: $0 ?? "") })
+
+    #expect(runsIn.suggested(item.picked) == item.place)
+  }
+
+  for item in cases.answers { #expect(RunsIn.afterAnswer(item.picked, project: item.project) == item.starts) }
+}
+
+private struct ForkCases: Decodable {
+  struct Case: Decodable {
+    let kind: String
+    let repository: String?
+    let workspace: String?
+    let workspaceRuntime: String?
+    let forks: Bool
+  }
+
+  let cases: [Case]
+}
+
+@Test func onlyWorkOnThisComputerForksToPi() throws {
+  for item in try sharedFixture("packages/shared/src/chats/pi-handoff.fixtures.json", as: ForkCases.self).cases {
+    let ticket = try demoTicket([
+      "kind": item.kind, "repository": item.repository ?? NSNull(), "workspace": item.workspace ?? NSNull(),
+      "workspaceRuntime": item.workspaceRuntime ?? NSNull(),
+    ])
+
+    #expect(ticket.canForkToPi == item.forks)
+  }
+}
+
 @Test func aNewChatSendsItsVmOnlyOncePicked() throws {
   var chat = NewChat(content: "Look at the turret")
 
@@ -84,6 +167,11 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
 
   chat.vm = .computer
   #expect(try body(chat)["vm"] == .null)
+}
+
+@Test func aChatAboutCodeRunsWhereTheCodeIs() throws {
+  #expect(try body(NewChat.about("/work/site", "Why?"))["vm"] == .null)
+  #expect(try body(NewChat.about("/in-vm/work/site", "Why?"))["vm"] == nil)
 }
 
 @Test func aVmStateThisAppDoesNotKnowIsAStepWithoutWords() throws {
@@ -168,6 +256,33 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
 }
 
 extension StubbedNetworkTests {
+  @MainActor
+  @Test func anEditedTodoAsksAgainWhereItRuns() async throws {
+    let answers = [#"{"vm":null,"choices":[]}"#, #"{"vm":"/work/site","choices":[]}"#]
+
+    StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answers[0]) }
+    defer { StubProtocol.handler = nil }
+
+    let server = Server(origin: try #require(URL(string: "https://glados.aperture.example")))
+    let queries = QueryStore(
+      client: VisorClient(server: server, cookie: nil, configuration: stubConfiguration()), disk: nil)
+    let todo = { (revision: Int) in
+      let json = """
+        {"id":"t1","title":"Fix the lift","notes":"","revision":\(revision),"createdAt":"2026-11-01T00:00:00Z",
+        "updatedAt":"2026-11-01T00:00:00Z"}
+        """
+
+      return try JSONDecoder().decode(OwnerTodo.self, from: Data(json.utf8))
+    }
+
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(1))).vm == nil)
+    #expect(StubProtocol.seen?.url?.path == "/api/todos/t1/runs-in")
+
+    StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answers[1]) }
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(1))).vm == nil)
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(2))).vm == "/work/site")
+  }
+
   @Test func aRebuildSaysItWasConfirmedOnlyWhenItWas() async throws {
     #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).body["confirmed"] == .bool(true))
     #expect(try await sent(VmsService.rebuild("/work", confirmed: false)).body == ["folder": .string("/work")])
@@ -178,6 +293,28 @@ extension StubbedNetworkTests {
 
     #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).timeout > limits.rebuild / 1000)
     #expect(try await sent(VmsService.remove("/work")).timeout > limits.remove / 1000)
+
+    for action in [VmsService.start("/work"), VmsService.restart("/work")] {
+      #expect(try await sent(action).timeout > limits.usual / 1000)
+    }
+  }
+
+  @Test func whatStartsAStoppedVmWaitsForIt() async throws {
+    let limit = Contract.shared.vms.limitsMs.usual / 1000
+    let again = Mutation { try await $0.startAgain("chat-1") }
+    let message = { (inVm: Bool) in Mutation { try await $0.sendMessage("Hi", to: "chat-1", inVm: inVm) } }
+
+    #expect(try await sent(again).timeout > limit)
+    #expect(try await sent(message(true)).timeout > limit)
+    #expect(try await sent(message(false)).timeout < limit)
+  }
+
+  @Test func settingUpAProjectSendsOnlyWhatWasAsked() async throws {
+    let files = VmsService.setUp("/work/site", files: [".env"])
+    let both = VmsService.setUp("/work/site", place: .computer)
+
+    #expect(try await sent(files).body == ["path": .string("/work/site"), "files": .array([.string(".env")])])
+    #expect(try await sent(both).body == ["path": .string("/work/site"), "vm": .null])
   }
 
   @Test func aTicketSendsItsVmOnlyOncePicked() async throws {

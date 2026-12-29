@@ -42,8 +42,6 @@ const useDeleteDialog = ({
   });
 
   const changeOpen = (next: boolean) => {
-    if (next) actions.reset();
-
     setOpen(next);
     onOpenChange?.(next);
   };
@@ -83,8 +81,7 @@ export const DeleteLocalTask: FC<DeleteLocalTaskProps> = ({
         title="Delete local task?"
         confirmLabel="Delete local task"
         pendingLabel="Deleting..."
-        pending={actions.isPending}
-        error={actions.error}
+        action={actions}
         confirmDisabled={changed}
         onConfirm={() => {
           actions.mutate({ revision });

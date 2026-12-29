@@ -6,7 +6,12 @@ import {
   TEMP_HOT_C,
   TEMP_WARN_C,
 } from './beszel-system';
-import type { ContainerHealth, ServerSystem, ServerTemperature } from './beszel-system';
+import type {
+  ContainerHealth,
+  ServerSystem,
+  ServerTemperature,
+  ThermalSummary,
+} from './beszel-system';
 
 export const formatUsage = ({ used, total }: { used: number; total: number }) => {
   const unit = unitFor(total);
@@ -123,20 +128,6 @@ export const SERVER_TEMP_STOPS: readonly ThermalStop[] = [
   { at: TEMP_HOT_C, token: 'danger' },
 ];
 
-export type ThermalZone = {
-  name: string;
-  peak: number;
-  min: number;
-  count: number;
-  detail?: string;
-};
-
-export type ThermalSummary = {
-  zones: ThermalZone[];
-  grouped: boolean;
-  total: number;
-};
-
 const THERMAL_ZONE_ORDER = [
   'CPU Die',
   'CPU Cores',
@@ -228,7 +219,7 @@ export const summarizeTemperatures = (sensors: readonly ServerTemperature[]): Th
     else groups.set(zone, [sensor]);
   }
 
-  const zones: ThermalZone[] = [...groups.entries()]
+  const zones: ThermalSummary['zones'] = [...groups.entries()]
     .map(([name, members]) => {
       const values = members.map((member) => member.celsius);
       const peak = Math.max(...values);

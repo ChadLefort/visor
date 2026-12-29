@@ -489,6 +489,41 @@ test('a stream that opens only to fail again keeps backing off', () => {
   close();
 });
 
+test('a ping shows a quiet stream works, but not while it waits to retry', () => {
+  vi.useFakeTimers();
+
+  const { stream, close } = connectedDashboard();
+  const failing = { data: '{"error":"Snapshot unavailable"}' };
+
+  const reopened = (index: number) => {
+    const next = FakeSource.opened[index];
+
+    if (!next) throw new Error('Missing the retry.');
+
+    next.readyState = FakeSource.OPEN;
+    next.dispatchEvent(new Event('open'));
+
+    return next;
+  };
+
+  stream.dispatchEvent(new MessageEvent('error', failing));
+  stream.dispatchEvent(new Event('ping'));
+  vi.advanceTimersByTime(1000);
+  reopened(1).dispatchEvent(new MessageEvent('error', failing));
+  vi.advanceTimersByTime(1999);
+  expect(FakeSource.opened).toHaveLength(2);
+  vi.advanceTimersByTime(1);
+
+  const third = reopened(2);
+
+  third.dispatchEvent(new Event('ping'));
+  third.fail(true);
+  vi.advanceTimersByTime(1000);
+  expect(FakeSource.opened).toHaveLength(4);
+
+  close();
+});
+
 test('a mutation refetches a view only while no stream pushes it', async () => {
   const { client, key, stream, refetches, close } = connectedDashboard();
 

@@ -5,7 +5,7 @@ description: What Visor is, what it runs on, and the shortest path from download
 
 Visor is an app for working with coding agents side by side. Chats, files, terminals and the browser open beside each other in [panes](/docs/using/panes/). A [workflow](/docs/getting-started/how-visor-works/) can take a ticket or a todo from research to a green pull request, and big work can [split up](/docs/using/orchestration/) across models and machines. It also has a code editor, GitHub and Jira pages, todos, a calendar and scheduled agent work.
 
-Visor's backend keeps your conversations in a private profile directory, uses your own `gh` and `jira` logins, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password and turn on [sharing](/docs/settings/instances/#share-on-this-network).
+Visor's backend keeps your conversations in a private profile directory, uses your own `gh` login, and signs in to the model providers you already pay for. The desktop app is a window onto that backend. Phones and other computers can reach it over your local network once you set a password and turn on [sharing](/docs/settings/instances/#share-on-this-network).
 
 ![A ticket's conversation waiting at the Publish stage, with the stage bar, the agent's work, a Start Publish button and the ticket details panel](../../../../assets/screenshots/conversation.webp)
 
@@ -14,7 +14,7 @@ Visor's backend keeps your conversations in a private profile directory, uses yo
 - An Apple silicon Mac with macOS 27 or newer, or an x86-64 Linux machine (Ubuntu 24.04, Fedora 42, Arch or derivatives). [Visor for the terminal](/docs/install/terminal/) also runs on arm64 Linux and older versions of macOS.
 - On Windows 11, WSL, because that's where Visor runs. The [Windows app](/docs/install/windows/) installs WSL if you don't have it.
 - At least one model provider account (Claude Code, ChatGPT, GitHub Copilot, or an API key for OpenRouter, Google Gemini, xAI and others).
-- `git` (on macOS, run `xcode-select --install` if `git --version` prompts). The GitHub CLI (`gh`) and Jira CLI (`jira`) are optional; without them, Visor hides those pages.
+- `git` (on macOS, run `xcode-select --install` if `git --version` prompts). The GitHub CLI (`gh`) is optional; without it, Visor hides the GitHub page.
 
 ## Get going
 

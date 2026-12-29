@@ -355,6 +355,9 @@ export const hasRepository = (item: Kind & Pick<Ticket, 'repository'>) =>
 export const worksInVm = ({ workspace }: Pick<Ticket, 'workspace'>) =>
   workspace !== undefined && isInVm(workspace);
 
+export const keepsFilesInVm = (ticket: Pick<Ticket, 'workspace' | 'workspaceRuntime'>) =>
+  worksInVm(ticket) || (!ticket.workspace && runsOffHost(ticket.workspaceRuntime));
+
 export const needsOwnerDecision = (item: Status) =>
   item.status === 'approval' || item.status === 'blocked';
 

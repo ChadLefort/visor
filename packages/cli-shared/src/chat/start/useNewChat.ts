@@ -3,7 +3,10 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { placeRequest } from '@visor/shared/chats/chat-place';
+import type { StartVm } from '@visor/shared/chats/chats';
 import { NO_MODEL_ACCOUNT } from '@visor/shared/models/model-availability';
+import type { AgentSettings } from '@visor/shared/models/model-options';
+import { useState } from 'react';
 
 import { startChat } from '../backend/actions';
 import { useProjects } from '../backend/live';
@@ -17,6 +20,7 @@ import { outgoing } from '../screen/outgoing';
 import type { Outgoing } from '../screen/outgoing';
 import { NEW_CHAT_DRAFT, useChat, useChatStore } from '../screen/store';
 import type { ChatPlace } from '../sidebar/place';
+import { useStartQuestion } from '../start-question/useStartQuestion';
 import { useDraftLinks } from './useDraftLinks';
 import { usePlaceTrouble } from './usePlaceTrouble';
 import { useRunsIn } from './useRunsIn';
@@ -25,7 +29,6 @@ import { whereHere } from './where';
 
 type Opening = {
   message: ReturnType<Outgoing['take']>;
-  shown: string;
   request: Omit<Parameters<typeof startChat>[1], 'content'>;
   giveBack: () => void;
 };
@@ -87,13 +90,13 @@ const useStart = () => {
   });
 };
 
-export const useNewChat = (launch: ChatPlace) => {
+const useSendFirst = (
+  { where, links }: ReturnType<typeof useStartPlace>,
+  chosen?: AgentSettings,
+) => {
   const { toast } = useToast();
   const store = useChatStore();
-  const startPlace = useStartPlace(launch);
-  const { where, runsIn, links, trouble } = startPlace;
-  const { agent, settings, signedOut, chosen, choose } = useStartAgent(true);
-  const start = useStart();
+  const { mutate, isPending } = useStart();
 
   const taken = (take: Outgoing['take']) => {
     try {
@@ -105,52 +108,75 @@ export const useNewChat = (launch: ChatPlace) => {
     }
   };
 
+  const send = (text: string, vm: StartVm) => {
+    const { setup, changeSetup, draft } = store.getState();
+    const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text });
+    const message = taken(take);
+
+    if (!message) return;
+
+    draft(NEW_CHAT_DRAFT, '');
+    mutate({
+      message,
+      request: {
+        ...placeRequest(where.project, where.place),
+        vm,
+        ...links.request(),
+        ...(chosen ? { agent: chosen } : {}),
+      },
+      giveBack: () => {
+        bringSetup(store, setup);
+        giveBack();
+      },
+    });
+    changeSetup(({ where: kept, vm: picked }) =>
+      hasStash(store.getState()) ? { where: kept, vm: picked } : {},
+    );
+  };
+
+  return { send, isSending: isPending };
+};
+
+export const useNewChat = (launch: ChatPlace) => {
+  const { toast } = useToast();
+  const store = useChatStore();
+  const startPlace = useStartPlace(launch);
+  const { where, trouble } = startPlace;
+  const { agent, settings, signedOut, chosen, choose } = useStartAgent(true);
+  const { send, isSending } = useSendFirst(startPlace, chosen);
+  const [shown, setShown] = useState('');
+
+  const { ask, isAsking, question } = useStartQuestion(NEW_CHAT_DRAFT, (isOpen) =>
+    store.getState().open(isOpen ? 'start-question' : undefined),
+  );
+
   return {
     ...startPlace,
     agent,
     settings,
     signedOut,
     choose,
-    starting: start.isPending ? start.variables : undefined,
+    question,
+    starting: isSending || isAsking ? shown : undefined,
     start: (text: string) => {
-      const { setup, attachments, changeSetup, open } = store.getState();
+      const { setup, attachments, open } = store.getState();
 
       if (trouble) {
         toast(trouble, 'info');
         open('where');
-
-        return false;
-      }
-
-      if (signedOut) {
+      } else if (signedOut) {
         toast(NO_MODEL_ACCOUNT, 'info');
         open('login');
-
-        return false;
+      } else {
+        setShown(text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []));
+        ask({
+          place: placeRequest(where.project, where.place),
+          picked: setup.vm,
+          start: (vm) => send(text, vm),
+        });
       }
 
-      const { take, giveBack } = outgoing(store, NEW_CHAT_DRAFT, { text });
-      const message = taken(take);
-
-      if (!message) return false;
-
-      start.mutate({
-        message,
-        shown: text || attachmentNames(attachments[NEW_CHAT_DRAFT] ?? []),
-        request: {
-          ...placeRequest(where.project, where.place),
-          vm: runsIn.request,
-          ...links.request(),
-          ...(chosen ? { agent: chosen } : {}),
-        },
-        giveBack: () => {
-          bringSetup(store, setup);
-          giveBack();
-        },
-      });
-      changeSetup(({ where: kept, vm }) => (hasStash(store.getState()) ? { where: kept, vm } : {}));
-
-      return true;
+      return false;
     },
   };
 };

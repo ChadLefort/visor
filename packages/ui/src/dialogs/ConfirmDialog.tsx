@@ -6,6 +6,10 @@ import { Modal } from '../controls/controls';
 import { ErrorNotice } from '../feedback/ErrorNotice';
 import './assets/confirm-dialog.css';
 
+export type ConfirmAction = { isPending: boolean } & (
+  { error: unknown; reset: () => void } | { error?: undefined; reset?: undefined }
+);
+
 type ConfirmDialogProps = {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -13,8 +17,7 @@ type ConfirmDialogProps = {
   children: ReactNode;
   confirmLabel: string;
   pendingLabel: string;
-  pending: boolean;
-  error?: unknown;
+  action?: ConfirmAction;
   confirmDisabled?: boolean;
   tone?: 'primary' | 'stop';
   onConfirm: () => void;
@@ -27,43 +30,52 @@ export const ConfirmDialog: FC<ConfirmDialogProps> = ({
   children,
   confirmLabel,
   pendingLabel,
-  pending,
-  error,
+  action,
   confirmDisabled = false,
   tone = 'stop',
   onConfirm,
-}) => (
-  <ModalOverlay
-    className="confirm-overlay dialog-overlay"
-    isOpen={isOpen}
-    isDismissable={!pending}
-    onOpenChange={(next) => {
-      if (!pending) onOpenChange(next);
-    }}
-  >
-    <Modal className="confirm-modal dialog-modal" isKeyboardDismissDisabled={pending}>
-      <Dialog role="alertdialog">
-        <Heading slot="title">{title}</Heading>
-        {children}
-        {Boolean(error) && <ErrorNotice>{errorText(error)}</ErrorNotice>}
-        <div className="confirm-actions">
-          <Button
-            className="button button-quiet"
-            autoFocus
-            onPress={() => onOpenChange(false)}
-            isDisabled={pending}
-          >
-            Cancel
-          </Button>
-          <Button
-            className={tone === 'stop' ? 'button button-danger' : 'button button-primary'}
-            onPress={onConfirm}
-            isDisabled={confirmDisabled || pending}
-          >
-            {pending ? pendingLabel : confirmLabel}
-          </Button>
-        </div>
-      </Dialog>
-    </Modal>
-  </ModalOverlay>
-);
+}) => {
+  const pending = action?.isPending ?? false;
+
+  const change = (open: boolean) => {
+    if (pending) return;
+
+    if (!open) action?.reset?.();
+
+    onOpenChange(open);
+  };
+
+  return (
+    <ModalOverlay
+      className="confirm-overlay dialog-overlay"
+      isOpen={isOpen}
+      isDismissable={!pending}
+      onOpenChange={change}
+    >
+      <Modal className="confirm-modal dialog-modal" isKeyboardDismissDisabled={pending}>
+        <Dialog role="alertdialog">
+          <Heading slot="title">{title}</Heading>
+          {children}
+          {Boolean(action?.error) && <ErrorNotice>{errorText(action?.error)}</ErrorNotice>}
+          <div className="confirm-actions">
+            <Button
+              className="button button-quiet"
+              autoFocus
+              onPress={() => change(false)}
+              isDisabled={pending}
+            >
+              Cancel
+            </Button>
+            <Button
+              className={tone === 'stop' ? 'button button-danger' : 'button button-primary'}
+              onPress={onConfirm}
+              isDisabled={confirmDisabled || pending}
+            >
+              {pending ? pendingLabel : confirmLabel}
+            </Button>
+          </div>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+};

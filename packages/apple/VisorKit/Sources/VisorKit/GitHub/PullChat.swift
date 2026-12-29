@@ -11,6 +11,7 @@ public struct GithubPullChat: Decodable, Sendable {
     var chat = NewChat(content: content, links: links, folder: folder)
 
     chat.context = context
+    chat.vm = .computer
 
     return chat
   }

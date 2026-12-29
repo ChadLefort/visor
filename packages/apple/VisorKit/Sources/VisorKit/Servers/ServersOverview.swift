@@ -55,11 +55,6 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let celsius: Double
 
     public var id: String { name }
-
-    public init(name: String, celsius: Double) {
-      self.name = name
-      self.celsius = celsius
-    }
   }
 
   public struct GPU: Decodable, Sendable, Hashable, Identifiable {
@@ -97,6 +92,7 @@ public struct ServersOverview: Decodable, Sendable, Hashable {
     public let network: Rate?
     public let temperature: Double?
     public let temperatures: [Temperature]?
+    public let thermal: ServerText.ThermalSummary?
     public let gpus: [GPU]?
     public let containers: Int?
     public let unhealthyContainers: Int?

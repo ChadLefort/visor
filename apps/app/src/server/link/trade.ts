@@ -3,7 +3,7 @@ import { rename, rm } from 'node:fs/promises';
 import { rootCertificates } from 'node:tls';
 
 import { getLogger } from '@logtape/logtape';
-import type { FrameChat } from '@visor/frame-shared/wire/frame';
+import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import { BoundedBodyError, pumpBounded, readBoundedJson } from '@visor/shared/bounded-body';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
 import type { LinkedItems, LinkedVm, LinkMember, LinkView } from '@visor/shared/link/link';
@@ -72,7 +72,7 @@ export type LinkOptions = {
     vms: readonly LinkMember[];
   }) => LinkView['forVms'];
   given?: (() => readonly LinkMember[]) | undefined;
-  frameChat: (key: string) => Promise<FrameChat | undefined>;
+  frameChat: (key: string) => Promise<FrameChatWords | undefined>;
   records: Partial<Record<RecordKind, RecordStore>>;
   backendRestart?: Pick<BackendRestart, 'status' | 'request'>;
   updater?: Pick<Updater, 'status' | 'update' | 'leads'>;

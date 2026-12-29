@@ -3,6 +3,7 @@ import type { SkillCheck } from '@visor/shared/setup/setup';
 import type { ManagedSkillStatus } from '@visor/shared/skills/managed-skills';
 import { summary } from '@visor/shared/tools/capabilities';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import type { ConfirmAction } from '@visor/ui/dialogs/ConfirmDialog';
 import { toast } from '@visor/ui/toasts/toast';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -57,10 +58,7 @@ const useForceConfirm = (mutation: ReturnType<typeof useBundledSkillMutation>) =
     setPending(next);
   };
 
-  const close = () => {
-    mutation.reset();
-    setPending(null);
-  };
+  const close = () => setPending(null);
 
   const confirm = (target: PendingForce) => {
     mutation.mutate(
@@ -89,19 +87,12 @@ const ForceSkillMessage: FC<{ pending: PendingForce }> = ({ pending }) => {
 
 type ForceSkillDialogProps = {
   pending: PendingForce | null;
-  busy: boolean;
-  error: unknown;
+  action: ConfirmAction;
   onClose: () => void;
   onConfirm: (target: PendingForce) => void;
 };
 
-const ForceSkillDialog: FC<ForceSkillDialogProps> = ({
-  pending,
-  busy,
-  error,
-  onClose,
-  onConfirm,
-}) => {
+const ForceSkillDialog: FC<ForceSkillDialogProps> = ({ pending, action, onClose, onConfirm }) => {
   const labels = pending ? FORCE_LABELS[pending.action] : FORCE_LABELS.replace;
 
   return (
@@ -113,8 +104,7 @@ const ForceSkillDialog: FC<ForceSkillDialogProps> = ({
       title={pending ? `${labels.title} ${pending.name}?` : ''}
       confirmLabel={labels.confirmLabel}
       pendingLabel={labels.pendingLabel}
-      pending={busy}
-      error={error}
+      action={action}
       onConfirm={() => {
         if (pending) onConfirm(pending);
       }}
@@ -218,8 +208,7 @@ export const BundledSkillStatus: FC<BundledSkillStatusProps> = ({ check, disable
       {note && <p className="capability-fact-note">{note}</p>}
       <ForceSkillDialog
         pending={forceConfirm.pending}
-        busy={mutation.isPending}
-        error={mutation.error}
+        action={mutation}
         onClose={forceConfirm.close}
         onConfirm={forceConfirm.confirm}
       />
@@ -376,8 +365,7 @@ export const BundledSkillsPanel: FC<BundledSkillsPanelProps> = ({ skills, disabl
       </ul>
       <ForceSkillDialog
         pending={forceConfirm.pending}
-        busy={mutation.isPending}
-        error={mutation.error}
+        action={mutation}
         onClose={forceConfirm.close}
         onConfirm={forceConfirm.confirm}
       />

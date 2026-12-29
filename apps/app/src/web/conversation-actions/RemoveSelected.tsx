@@ -108,8 +108,11 @@ export const RemoveSelected: FC<RemoveSelectedProps> = ({ items, onClose }) => {
       title={title}
       confirmLabel={verb}
       pendingLabel={verb === 'Delete' ? 'Deleting...' : 'Removing...'}
-      pending={mutation.isPending}
-      error={mutation.error ?? runs.error}
+      action={{
+        isPending: mutation.isPending,
+        error: mutation.error ?? runs.error,
+        reset: mutation.reset,
+      }}
       confirmDisabled={runs.loading}
       onConfirm={() => mutation.mutate(remaining, { onSuccess: onClose })}
     >

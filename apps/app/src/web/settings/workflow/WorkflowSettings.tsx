@@ -42,7 +42,6 @@ const JiraIntakeSwitch: FC<SwitchProps> = ({ value, disabled }) => {
         title={`${JIRA_INTAKE}?`}
         confirmLabel="Turn on"
         pendingLabel="Turning on..."
-        pending={false}
         tone="primary"
         onConfirm={() => {
           setAsking(false);

@@ -6,6 +6,7 @@ import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { errorCode } from '@visor/shared/fs-errors';
 import { findDefaultBranch } from '@visor/shared/git/default-branch';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { contains } from '@visor/shared/profile/paths.node';
 import { execa } from 'execa';
 
@@ -126,7 +127,7 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
     // oxlint-disable-next-line visor/comments -- pnpm 11 installs packages before it runs a script
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
     // install under pnpm 11. A VM worktree sets itself up inside the VM instead.
-    const hooks = runsOffHost(input.mode) ? ['-c', 'core.hooksPath=/dev/null'] : [];
+    const hooks = runsOffHost(input.mode) ? WITHOUT_HOOKS : [];
 
     await git(input.sourceRepo, [...hooks, 'worktree', 'add', ...args]);
   } else if ((await git(workspace, ['rev-parse', '--abbrev-ref', 'HEAD'])) !== input.branch) {

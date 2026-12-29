@@ -1,6 +1,5 @@
 import { TextAttributes } from '@opentui/core';
 import type { TextareaRenderable } from '@opentui/core';
-import { Code } from '@visor/cli-shared/code/Code';
 import { press } from '@visor/cli-shared/components/press';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { keyName } from '@visor/cli-shared/navigation/key-name';
@@ -171,7 +170,9 @@ const Asked = ({ question, command }: Pick<QuestionPickerProps, 'question' | 'co
       </text>
       {command && (
         <box backgroundColor={hex.inputBg}>
-          <Code text={command} source={{ language: 'bash' }} />
+          <text fg={hex.text} wrapMode="word">
+            {command}
+          </text>
         </box>
       )}
     </>

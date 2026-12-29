@@ -144,13 +144,7 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
           <Ellipsis size={18} aria-hidden="true" />
         </Button>
         <Popover className="popover" placement="bottom end">
-          <Menu
-            aria-label={`More for ${device.name}`}
-            onAction={() => {
-              revoke.reset();
-              setConfirming(true);
-            }}
-          >
+          <Menu aria-label={`More for ${device.name}`} onAction={() => setConfirming(true)}>
             <MenuItem id="revoke">Revoke…</MenuItem>
           </Menu>
         </Popover>
@@ -161,8 +155,7 @@ const PairedFrame: FC<{ device: FrameDevice; layout: FrameLayout }> = ({ device,
         title={`Revoke ${device.name}?`}
         confirmLabel="Revoke"
         pendingLabel="Revoking…"
-        pending={revoke.isPending}
-        error={revoke.error}
+        action={revoke}
         onConfirm={() => revoke.mutate(device.id, { onSuccess: () => setConfirming(false) })}
       >
         <p>The frame stops showing Visor at once. Pairing it again needs a new setup code.</p>

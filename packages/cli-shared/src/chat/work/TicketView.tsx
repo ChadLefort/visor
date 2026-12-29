@@ -6,6 +6,7 @@ import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
+import { ticketPlace } from '@visor/shared/chats/chats';
 import type { StartVm } from '@visor/shared/chats/chats';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isStartableJiraIssue } from '@visor/shared/jira/jira-panel';
@@ -19,6 +20,7 @@ import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
 import { RuntimePicker } from '../pickers/RuntimePicker';
 import { useChat } from '../screen/store';
+import { useStartQuestion } from '../start-question/useStartQuestion';
 import { useOpenStarted } from './useOpenStarted';
 
 const useStartTicket = (ticket: string) => {
@@ -26,6 +28,7 @@ const useStartTicket = (ticket: string) => {
   const { toast } = useToast();
   const client = useQueryClient();
   const openStarted = useOpenStarted();
+  const { ask, isAsking, question } = useStartQuestion(ticket);
   const mutationKey = ['chat', 'jira-start', ticket];
   const isStarting = useIsMutating({ mutationKey }) > 0;
 
@@ -37,9 +40,20 @@ const useStartTicket = (ticket: string) => {
   });
 
   return {
-    isStarting,
-    start: (vm: StartVm) => {
-      if (client.isMutating({ mutationKey }) === 0) mutate(vm);
+    isStarting: isStarting || isAsking,
+    question,
+    start: (picked: StartVm) => {
+      const isFree = () => client.isMutating({ mutationKey }) === 0;
+
+      if (!isFree()) return;
+
+      ask({
+        place: ticketPlace(ticket),
+        picked,
+        start: (vm) => {
+          if (isFree()) mutate(vm);
+        },
+      });
     },
   };
 };
@@ -70,13 +84,14 @@ const useStartable = (ticket: string, issue: JiraIssueDetail | undefined) => {
 
 type TicketRowsOptions = {
   ticket: string;
+  picked: StartVm;
   runsIn: ReturnType<typeof usePickedRunsIn>;
   onRunsIn: () => void;
 };
 
-const useTicket = ({ ticket, runsIn, onRunsIn }: TicketRowsOptions) => {
+const useTicket = ({ ticket, picked, runsIn, onRunsIn }: TicketRowsOptions) => {
   const openChat = useChat((state) => state.openChat);
-  const { isStarting, start } = useStartTicket(ticket);
+  const { isStarting, start, question } = useStartTicket(ticket);
 
   const browse = useBrowse();
   const openLink = useOpenLink();
@@ -94,7 +109,7 @@ const useTicket = ({ ticket, runsIn, onRunsIn }: TicketRowsOptions) => {
       id: 'start',
       key: 's',
       label: isStarting ? 'Starting...' : 'Start in Work',
-      run: () => start(runsIn.request),
+      run: () => start(picked),
     },
   ];
 
@@ -113,7 +128,7 @@ const useTicket = ({ ticket, runsIn, onRunsIn }: TicketRowsOptions) => {
     ...(url ? [{ id: 'jira', key: 'b', label: 'Open in Jira', run: () => browse(url) }] : []),
   ];
 
-  return { issue, error, items };
+  return { issue, error, items, question };
 };
 
 type TicketViewProps = { id: string; onLeave: () => void };
@@ -121,13 +136,16 @@ type TicketViewProps = { id: string; onLeave: () => void };
 export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
   const [picked, setPicked] = useState<StartVm>();
   const [choosing, setChoosing] = useState(false);
-  const runsIn = usePickedRunsIn({ ticket, mode: 'worktree' }, picked);
+  const runsIn = usePickedRunsIn(ticketPlace(ticket), picked);
 
-  const { issue, error, items } = useTicket({
+  const { issue, error, items, question } = useTicket({
     ticket,
+    picked,
     runsIn,
     onRunsIn: () => setChoosing(true),
   });
+
+  if (question) return question;
 
   if (choosing) {
     const done = () => setChoosing(false);

@@ -4,6 +4,7 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { RunningTask, TaskId, TaskRuntime } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
@@ -127,7 +128,16 @@ const land = async (
 const checkOut = async ({ project, folder: directory }: Placed, request: StartExec) => {
   const added = await removeWorktree(project, directory)
     .then(() =>
-      git(['-C', project, 'worktree', 'add', '--detach', directory, localBranch(request)]),
+      git([
+        '-C',
+        project,
+        ...WITHOUT_HOOKS,
+        'worktree',
+        'add',
+        '--detach',
+        directory,
+        localBranch(request),
+      ]),
     )
     .finally(() => dropBranch(project, request));
 

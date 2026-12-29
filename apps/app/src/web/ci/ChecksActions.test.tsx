@@ -122,13 +122,6 @@ for (const view of ['conversation', 'pr'] as const) {
         expect(document.querySelector('.confirm-modal')).toBeNull();
         expect(rerunButton().disabled).toBe(true);
       });
-
-      if (view === 'conversation') {
-        expect(f.reads).toContain('/api/tickets/PROJ-1/ci?refresh=1');
-        await waitFor(() =>
-          expect(f.reads).toContain('/api/tickets/PROJ-1/ci/runs/7/jobs?refresh=1'),
-        );
-      }
     });
   }
 

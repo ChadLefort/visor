@@ -48,6 +48,22 @@ export const ServerTemperatureSchema = z.object({
 
 export type ServerTemperature = z.infer<typeof ServerTemperatureSchema>;
 
+const ThermalSummarySchema = z.object({
+  zones: z.array(
+    z.object({
+      name: text,
+      peak: z.number(),
+      min: z.number(),
+      count: z.int(),
+      detail: z.optional(text),
+    }),
+  ),
+  grouped: z.boolean(),
+  total: z.int(),
+});
+
+export type ThermalSummary = z.infer<typeof ThermalSummarySchema>;
+
 export const ServerGpuSchema = z.object({
   id: text,
   name: text,
@@ -76,6 +92,7 @@ export const ServerSystemSchema = z.object({
   /** Degrees Celsius, the sensor Beszel shows on its dashboard. */
   temperature: z.optional(z.number()),
   temperatures: z.optional(z.array(ServerTemperatureSchema).check(z.maxLength(32))),
+  thermal: z.optional(ThermalSummarySchema),
   gpus: z.optional(z.array(ServerGpuSchema).check(z.maxLength(8))),
   containers: z.optional(z.int()),
   unhealthyContainers: z.optional(z.int()),

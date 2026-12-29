@@ -232,13 +232,13 @@ extension VisorClient {
 
   public func sendMessage(
     _ text: String, images: [ImageAttachment]? = nil, fileMentions: [FileMention]? = nil,
-    readMentions: Bool = false, to key: String
+    readMentions: Bool = false, to key: String, inVm: Bool = false
   ) async throws {
     try await send(
       Self.conversationPath(key, "messages"),
       OutgoingMessage(
         content: text, images: images, fileMentions: fileMentions?.isEmpty == true ? nil : fileMentions,
-        readMentions: readMentions ? true : nil))
+        readMentions: readMentions ? true : nil), timeout: inVm ? Self.vmTimeout : nil)
   }
 
   public func earlierMessages(_ key: String, before: String) async throws -> EarlierMessages {
@@ -323,7 +323,7 @@ extension VisorClient {
   }
 
   public func startAgain(_ key: String) async throws {
-    try await send(Self.conversationPath(key, "start-again"))
+    try await send(Self.conversationPath(key, "start-again"), timeout: Self.vmTimeout)
   }
 
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
@@ -345,7 +345,9 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "title"), ["title": title])
   }
 
-  public func remove(_ key: String) async throws { try await send(Self.conversationPath(key, "remove")) }
+  public func remove(_ key: String) async throws {
+    try await send(Self.conversationPath(key, "remove"), timeout: Self.removalTimeout)
+  }
 
   public func finish(_ key: String) async throws { try await send(Self.conversationPath(key, "finish")) }
 

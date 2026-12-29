@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from '@tanstack/react-router';
+import { ticketPlace } from '@visor/shared/chats/chats';
 import { quotedMessage } from '@visor/shared/composer/quote';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import {
@@ -38,7 +39,7 @@ import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issueOptions, issues, readAssignable } from './queries';
 import { useDefaultJiraBoard } from './useJiraBoard';
-import { ticketPlace, useStartJira } from './useStartJira';
+import { useStartJira } from './useStartJira';
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 

@@ -1,12 +1,14 @@
 import {
   formatTemperature,
   SERVER_TEMP_STOPS,
-  summarizeTemperatures,
   temperatureCeiling,
   temperatureTone,
 } from '@visor/shared/integrations/beszel-format';
-import type { ThermalSummary } from '@visor/shared/integrations/beszel-format';
-import type { ServerSystem, ServerTemperature } from '@visor/shared/integrations/beszel-system';
+import type {
+  ServerSystem,
+  ServerTemperature,
+  ThermalSummary,
+} from '@visor/shared/integrations/beszel-system';
 import { SegmentedMeter } from '@visor/ui/feedback/SegmentedBar';
 import { ChevronDown } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -95,16 +97,16 @@ export const TemperatureCard: FC<TemperatureCardProps> = ({ system, values, at, 
   const [expanded, setExpanded] = useState(false);
   const heading = useId();
   const sensors = system.temperatures ?? [];
-  const summary = summarizeTemperatures(sensors);
+  const summary = system.thermal;
   const hasSeries = Boolean(values?.length);
 
-  if (!hasSeries && !summary.zones.length) return null;
+  if (!hasSeries && !summary) return null;
 
   const latest = values?.at(-1) ?? sensors[0]?.celsius ?? 0;
   const current = system.temperature ?? latest;
   const tone = temperatureTone(current);
 
-  const toggle = summary.grouped ? (
+  const toggle = summary?.grouped ? (
     <AllSensorsToggle
       total={summary.total}
       expanded={expanded}
@@ -112,7 +114,7 @@ export const TemperatureCard: FC<TemperatureCardProps> = ({ system, values, at, 
     />
   ) : undefined;
 
-  const footer = summary.zones.length ? (
+  const footer = summary ? (
     <ThermalZones summary={summary} sensors={sensors} expanded={expanded} />
   ) : undefined;
 

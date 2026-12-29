@@ -3,8 +3,7 @@ import { encode } from 'uqr';
 // oxlint-disable-next-line visor/comments -- why level M, the QR byte limit and the native twin
 /**
  * Level M survives a photo taken at an angle or in glare without making the code much denser, and
- * version 40 holds at most 2,331 bytes. The native frame's `logic/Qr.kt` is tested against the same
- * `qr-cases.ts`.
+ * version 40 holds at most 2,331 bytes. The native frame's `logic/Qr.kt` draws the same codes.
  */
 
 export type QrCode = { version: number; mask: number; size: number; dark: boolean[] };

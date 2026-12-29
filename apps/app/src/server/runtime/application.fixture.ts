@@ -55,8 +55,8 @@ export const openFixtureApplication = async ({
     cloneRepository: async () => {
       throw new Error('Tests clone only with a cloner of their own.');
     },
-    runCommand: async () => {
-      throw new Error('Tests run owner-allowed commands only with a runner of their own.');
+    makeChange: async () => {
+      throw new Error('Tests make owner-allowed changes only with a maker of their own.');
     },
     repositoryProvider: async () => undefined,
     vmVisors: { vms: async () => [], watch: () => ({ start: () => {}, close: () => {} }) },

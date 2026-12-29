@@ -231,11 +231,12 @@
         "log": "Read check log"
       }
     },
-    "jira_ticket": {
-      "label": "Jira ticket",
+    "jira": {
+      "label": "Jira",
       "kind": "web",
       "actionLabels": {
         "read": "Read Jira ticket",
+        "search": "Search Jira",
         "move": "Move Jira ticket"
       }
     },
@@ -5568,7 +5569,24 @@
     },
     "jiraDisconnected": {
       "title": "Jira is not connected",
-      "about": "Install the jira CLI, sign in with jira init and set JIRA_API_TOKEN, then check again."
+      "about": "Add your Jira address, email and an API token in Settings, Jira."
+    },
+    "jiraLogin": {
+      "address": "Jira address",
+      "addressExample": "your-team.atlassian.net",
+      "email": "Email",
+      "emailExample": "you@example.com",
+      "token": "API token",
+      "tokenSaved": "Saved. Paste a new one to replace it.",
+      "tokenAbout": "Visor keeps it on the computer it runs on and sends it only to your Jira.",
+      "tokenLink": "Create a token",
+      "tokenUrl": "https://id.atlassian.com/manage-profile/security/api-tokens",
+      "connect": "Connect",
+      "save": "Save",
+      "checking": "Checking with Jira...",
+      "disconnect": "Disconnect",
+      "disconnectAsk": "Disconnect Jira?",
+      "disconnectAbout": "Visor forgets the API token. Your boards, stages and linked projects stay for when you connect again."
     },
     "jiraIntake": "Start assigned Jira tickets automatically",
     "modelMissing": "{provider} isn't signed in here, or no longer offers it",
@@ -10477,6 +10495,7 @@
       "maxViewed": 2000,
       "testFilePattern": "(^|\\/)(__tests__|__mocks__|tests?|specs?|e2e)\\/|\\.(test|spec|e2e)\\.[^/]+$|_test\\.\\w+$"
     },
+    "writeLimitMs": 120000,
     "routes": {
       "status": {
         "method": "GET",
@@ -11063,7 +11082,6 @@
     "fullPercent": 90,
     "tempWarnC": 70,
     "tempHotC": 85,
-    "tempGroupThreshold": 6,
     "tempStops": [
       {
         "at": 55,
@@ -11243,7 +11261,8 @@
     },
     "limitsMs": {
       "rebuild": 2400000,
-      "remove": 900000
+      "remove": 900000,
+      "usual": 120000
     },
     "setup": {
       "making": "Making a VM. This takes a minute or two, or a few minutes longer the first time, while devvm gets its image and tools.",
@@ -12830,7 +12849,7 @@
       {
         "id": "publish",
         "name": "Publish",
-        "instructions": "Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with `gh stack` (`gh stack --help` says how), or, when that extension isn't installed, with plain git branches and `gh pr create --base` naming the branch below. If the ticket should move on in Jira now, do it with `jira issue move` alone, and never comment on the ticket. Never push the default branch.",
+        "instructions": "Read the `pr-description` skill first and follow it for the description. Commit the change with a short message, push the branch and open the pull request with `gh pr create`, then call `link` with kind `pull_request`. When this item already has a pull request, push to its branch and update the description instead of opening another; a stacked part opens its pull request to target the part below, with `gh stack` (`gh stack --help` says how), or, when that extension isn't installed, with plain git branches and `gh pr create --base` naming the branch below. If the ticket should move on in Jira now, move it with the `jira` tool, and never comment on the ticket. Never push the default branch.",
         "commands": [],
         "enabled": true,
         "readOnly": false,
@@ -17890,7 +17909,7 @@
       "title": "Tools",
       "hint": "CLIs and Copilot",
       "heading": "Check your tools",
-      "lead": "Visor uses your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own."
+      "lead": "Visor uses your own command-line tools and their sign-ins, and keeps no GitHub credentials of its own."
     },
     {
       "id": "projects",
@@ -17904,7 +17923,7 @@
       "title": "Jira",
       "hint": "Optional",
       "heading": "Connect Jira",
-      "lead": "Pick the Jira board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.",
+      "lead": "Sign in with an API token, then pick the board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.",
       "skip": "Skip Jira"
     },
     {
@@ -17954,11 +17973,6 @@
       "name": "GitHub CLI",
       "purpose": "Pull requests, checks and reviews.",
       "optional": "Optional. Without it Visor leaves out its GitHub page."
-    },
-    "jira": {
-      "name": "Jira CLI",
-      "purpose": "Reading tickets and moving them at Publish.",
-      "optional": "Optional. Only Jira tickets need it; chats, projects and local tasks work without it."
     },
     "visor": {
       "name": "visor",

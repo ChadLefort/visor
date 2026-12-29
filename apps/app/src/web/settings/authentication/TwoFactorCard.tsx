@@ -266,7 +266,6 @@ const DisableTwoFactorDialog: FC<DisableTwoFactorDialogProps> = ({
 
   const close = () => {
     resetDraft(form);
-    disable.reset();
     onClose();
   };
 
@@ -279,8 +278,7 @@ const DisableTwoFactorDialog: FC<DisableTwoFactorDialogProps> = ({
       title="Disable two-factor authentication"
       confirmLabel="Disable 2FA"
       pendingLabel="Disabling..."
-      pending={disable.isPending}
-      error={disable.error}
+      action={disable}
       confirmDisabled={!canSubmit}
       onConfirm={() => submitDraft(form)}
     >

@@ -142,7 +142,7 @@ export const createMirror = (
             [REX_EVENTS.data, output],
             [REX_EVENTS.resize, resize],
           ],
-      { onOpen: () => {}, onDrop: dropped },
+      { onDrop: dropped },
     );
 
     return () => {

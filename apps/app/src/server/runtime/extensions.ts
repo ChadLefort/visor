@@ -66,7 +66,9 @@ import {
   createDirectoryInstructionsNote,
   createProjectInstructionsExtension,
 } from '~/server/instructions/project-instructions';
+import type { JiraView } from '~/server/jira/board-reads';
 import type { JiraWatcher } from '~/server/jira/runtime';
+import { createJiraToolExtension } from '~/server/jira/tool';
 import type { AgentMcp } from '~/server/mcp/agent-mcp';
 import { mcpCallTask } from '~/server/mcp/gate';
 import { createMcpServers, readMcpConfig } from '~/server/mcp/servers';
@@ -113,7 +115,7 @@ import { createWebTools } from '~/server/web/tools';
 import { createPanesExtension } from '~/server/window-panes/tools';
 import type { WindowPanes } from '~/server/window-panes/tools';
 import { createArtifactTool } from '~/server/workflow/artifacts';
-import { askHook, askSection, askTool } from '~/server/workflow/ask';
+import { askHook, askSection, createAskTool } from '~/server/workflow/ask';
 import { checklistTool } from '~/server/workflow/checklist';
 import { createChooseWorkflowTool } from '~/server/workflow/choose-workflow';
 import { createCommentTool } from '~/server/workflow/comment-tools';
@@ -127,6 +129,8 @@ import { createAgentsSection } from '~/server/workflow/subagents/delegation';
 import { subagentTasks } from '~/server/workflow/subagents/follow-up';
 import { createWorkspaceTools, linkTool, tidyUpTool } from '~/server/workflow/tools';
 import type { Workspaces } from '~/server/workspaces/managed';
+
+import type { Lifecycle } from './lifecycle';
 
 type ExtensionDependencies = {
   shellTask: ShellTask;
@@ -182,6 +186,7 @@ type ExtensionDependencies = {
   vm: { copy: boolean } | undefined;
   modelsInVm: Pick<ModelsInVm, 'extension'> | undefined;
   insideVm: { asks: Pick<Asks, 'ticket'> } | undefined;
+  jira: () => JiraView;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -205,7 +210,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
     tools: [
       createStageTool(readWorkflows(dependencies.readSettings), dependencies.engine),
       createChooseWorkflowTool(dependencies.readSettings, dependencies.engine),
-      askTool,
+      createAskTool({ inVm: dependencies.insideVm !== undefined }),
       checklistTool,
       nothingToAddTool,
       tidyUpTool,
@@ -243,6 +248,10 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
 const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[] => [
   createCronToolsExtension(dependencies.crons),
   createPlanningExtension(dependencies.planning),
+  createJiraToolExtension({
+    jira: dependencies.jira,
+    readWorkflows: readWorkflows(dependencies.readSettings),
+  }),
   createOwnerPlanningExtension(dependencies.ownerPlanning),
   createHomeAssistantExtension(dependencies.home),
   createGoogleExtension({
@@ -389,10 +398,11 @@ type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders
 export const createToolRegistry = async (
   dependencies: Omit<ExtensionDependencies, keyof ToolServices> & {
     agentMcp: Pick<AgentMcp, 'toolsChanged'>;
+    lifecycle: Pick<Lifecycle, 'closes'>;
   },
   options: RegistryOptions = {},
 ) => {
-  const { readSettings, agentMcp } = dependencies;
+  const { lifecycle, readSettings, agentMcp } = dependencies;
   const { desktopBrowsers = createDesktopBrowsers(), extensions: added = [] } = options;
   const registry = createRegistry();
 
@@ -403,6 +413,11 @@ export const createToolRegistry = async (
 
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
   const codeFinders = createCodeFinders(options.codeFinders);
+
+  lifecycle.closes(() => codemodeSandbox.close());
+  lifecycle.closes(() => mcp.close());
+  lifecycle.closes(() => codeFinders.close());
+
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 

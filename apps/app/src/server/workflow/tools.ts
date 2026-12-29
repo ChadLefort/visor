@@ -26,7 +26,7 @@ import { clearCompletedTodos } from './checklist';
 import { ItemDoc, readOwner, requireItem, TodosDoc } from './documents';
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
-import { relinkTickets } from './linked-tickets';
+import { agentLinksTicket } from './linked-tickets';
 import { PRIMARY_ONLY, refuseSubagent } from './primary-only';
 import { switchPull } from './pulls';
 import { clearFinishedAgents } from './subagents/documents';
@@ -92,7 +92,7 @@ const updateLink = (item: StoredItem, args: LinkInput) => {
   if (kind === 'ticket') {
     if (!JIRA_KEY.test(target) || target.length > 40) throw new Error('Give a Jira ticket key.');
 
-    relinkTickets(item, { linkedTickets: [{ key: target, ...(title ? { summary: title } : {}) }] });
+    agentLinksTicket(item, { key: target, ...(title ? { summary: title } : {}) });
 
     return `Linked ${target}.`;
   }

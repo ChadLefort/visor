@@ -191,6 +191,10 @@ export const NewChatPlaceSchema = z.object({
   worktree: z.optional(z.string().check(z.maxLength(4096))),
 });
 
+export type NewChatPlace = z.infer<typeof NewChatPlaceSchema>;
+
+export const ticketPlace = (ticket: string): NewChatPlace => ({ ticket, mode: 'worktree' });
+
 type StartedChat = {
   key: string;
   summary: string;

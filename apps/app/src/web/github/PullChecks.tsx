@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { checksByWorkflow } from '@visor/shared/ci/checks';
-import type { GithubCheck, GithubRunDetail } from '@visor/shared/github/github';
+import type { GithubCheck } from '@visor/shared/github/github';
 import { GithubIcon } from '@visor/ui/marks/BrandIcons';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { ExternalLink } from 'lucide-react';
@@ -11,6 +11,8 @@ import { Button } from 'react-aria-components';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
 
 import { ActionsRunLink } from './ActionsRunLink';
+import { checkKey, pickCheck, rerunOf } from './checked-job';
+import type { JobProps, PullJobHeadingProps } from './checked-job';
 import { StepsSkeleton } from './ChecksSkeleton';
 import { CiStatusIcon } from './CiStatusIcon';
 import { JobHeading } from './JobHeading';
@@ -19,24 +21,7 @@ import { logOptions, runOptions } from './queries';
 import { RerunActions } from './RerunActions';
 import { StepLog } from './StepLog';
 
-const checkKey = (check: GithubCheck) => `${check.workflow}:${check.name}:${check.jobId ?? ''}`;
-
-// A re-run gives each job a new id, so the chosen check is found again by its workflow and name.
-const pickCheck = (checks: GithubCheck[], chosen: GithubCheck | undefined) =>
-  checks.find((check) => chosen && checkKey(check) === checkKey(chosen)) ??
-  checks.find((check) => check.workflow === chosen?.workflow && check.name === chosen?.name);
-
-type ActionsCheck = GithubCheck & { runId: number; jobId: number };
-
-// Asks before GitHub starts the job again, since it spends the repository's Actions minutes and
-// replaces the log on screen with the new attempt's.
-type JobProps = {
-  repository: string;
-  check: ActionsCheck;
-  onRerun: () => void;
-};
-
-const JobLinks: FC<{ repository: string; check: ActionsCheck }> = ({ repository, check }) => {
+const JobLinks: FC<Pick<JobProps, 'repository' | 'check'>> = ({ repository, check }) => {
   return (
     <>
       <ActionsRunLink repository={repository} runId={check.runId} />
@@ -51,50 +36,56 @@ const JobLinks: FC<{ repository: string; check: ActionsCheck }> = ({ repository,
   );
 };
 
-type PullJobHeadingProps = JobProps & {
-  run: GithubRunDetail | undefined;
-  readingRun: boolean;
-  refreshing: boolean;
-  onRefresh: () => void;
+const PullJobHeading: FC<PullJobHeadingProps> = (props) => {
+  const { repository, check, refreshing, onRefresh } = props;
+
+  return (
+    <JobHeading
+      name={check.name}
+      workflow={check.workflow}
+      state={check.state}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+    >
+      <RerunActions {...rerunOf(props)} />
+      <JobLinks repository={repository} check={check} />
+    </JobHeading>
+  );
 };
 
-const PullJobHeading: FC<PullJobHeadingProps> = ({
+type JobDetailProps = JobProps & {
+  renderHeading?: (props: PullJobHeadingProps) => ReactNode;
+  wrap?: boolean;
+  scrollToFailure?: boolean;
+};
+
+const JobDetail: FC<JobDetailProps> = ({
   repository,
   check,
-  run,
-  readingRun,
-  refreshing,
-  onRefresh,
   onRerun,
-}) => (
-  <JobHeading
-    name={check.name}
-    workflow={check.workflow}
-    state={check.state}
-    refreshing={refreshing}
-    onRefresh={onRefresh}
-  >
-    <RerunActions
-      repository={repository}
-      runId={check.runId}
-      runName={run?.run.workflow || check.workflow || 'Workflow'}
-      job={{ id: check.jobId, name: check.name }}
-      onRerun={onRerun}
-      running={!run || readingRun || run.run.state === 'running'}
-      failed={
-        run?.run.state === 'failed' || Boolean(run?.jobs.some((job) => job.state === 'failed'))
-      }
-    />
-    <JobLinks repository={repository} check={check} />
-  </JobHeading>
-);
-
-const JobDetail: FC<JobProps> = ({ repository, check, onRerun }) => {
+  renderHeading,
+  wrap,
+  scrollToFailure,
+}) => {
   const run = useQuery(runOptions(repository, check.runId));
   const job = run.data?.jobs.find((item) => item.id === check.jobId);
   // GitHub has no log until the job finishes, so a running job's loads once its run says it has.
   const running = (job?.state ?? check.state) === 'running';
   const log = useQuery({ ...logOptions(repository, check.jobId), enabled: !running });
+
+  const headed = {
+    repository,
+    check,
+    run: run.data,
+    readingRun: run.isFetching,
+    refreshing: log.isFetching,
+    onRefresh: () => {
+      if (!running) void log.refetch();
+
+      void run.refetch();
+    },
+    onRerun,
+  };
 
   return (
     <section
@@ -102,23 +93,14 @@ const JobDetail: FC<JobProps> = ({ repository, check, onRerun }) => {
       aria-label={`${check.name} log`}
       {...{ [VIM.pane]: true, [VIM.list]: 'controls' }}
     >
-      <PullJobHeading
-        repository={repository}
-        check={check}
-        run={run.data}
-        readingRun={run.isFetching}
-        refreshing={log.isFetching}
-        onRefresh={() => {
-          if (!running) void log.refetch();
-
-          void run.refetch();
-        }}
-        onRerun={onRerun}
-      />
+      {renderHeading ? renderHeading(headed) : <PullJobHeading {...headed} />}
+      {run.isError && !run.data && <QueryErrorNotice query={run} />}
       {log.isError && <QueryErrorNotice query={log} />}
       {run.isPending && <StepsSkeleton label="Reading steps" />}
       {job && (
         <StepLog
+          wrap={wrap}
+          scrollToFailure={scrollToFailure}
           steps={job.steps}
           text={log.data?.text}
           truncated={log.data?.truncated}
@@ -137,13 +119,16 @@ const JobDetail: FC<JobProps> = ({ repository, check, onRerun }) => {
   );
 };
 
-const ExternalDetail: FC<{ check: GithubCheck }> = ({ check }) => (
+type ExternalDetailProps = { check: GithubCheck; back?: ReactNode };
+
+const ExternalDetail: FC<ExternalDetailProps> = ({ check, back }) => (
   <section
     className="checks-job-detail"
     aria-label={check.name}
     {...{ [VIM.pane]: true, [VIM.list]: 'controls' }}
   >
     <header className="checks-job-heading">
+      {back}
       <CiStatusIcon state={check.state} size={18} />
       <div>
         <h3>{check.name}</h3>
@@ -164,6 +149,15 @@ const ExternalDetail: FC<{ check: GithubCheck }> = ({ check }) => (
     </p>
   </section>
 );
+
+type CheckDetailProps = Omit<JobDetailProps, 'check'> & ExternalDetailProps;
+
+export const CheckDetail: FC<CheckDetailProps> = ({ check, back, ...job }) =>
+  check.runId !== undefined && check.jobId !== undefined ? (
+    <JobDetail {...job} check={{ ...check, runId: check.runId, jobId: check.jobId }} />
+  ) : (
+    <ExternalDetail check={check} back={back} />
+  );
 
 type WorkflowChecksProps = {
   workflow: string;
@@ -195,12 +189,28 @@ const WorkflowChecks: FC<WorkflowChecksProps> = ({ workflow, checks, selected, o
   </section>
 );
 
+type CheckListProps = {
+  checks: GithubCheck[];
+  selected: GithubCheck | undefined;
+  onSelect: (check: GithubCheck) => void;
+};
+
+export const CheckList: FC<CheckListProps> = ({ checks, selected, onSelect }) =>
+  checksByWorkflow(checks).map((group) => (
+    <WorkflowChecks
+      key={group.workflow}
+      workflow={group.workflow}
+      checks={group.checks}
+      selected={selected}
+      onSelect={onSelect}
+    />
+  ));
+
 type PullChecksProps = { repository: string; checks: GithubCheck[]; toolbar?: ReactNode };
 
 export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar }) => {
   const [chosen, setChosen] = useState<GithubCheck>();
-  const sorted = checksByWorkflow(checks);
-  const selected = pickCheck(checks, chosen) ?? sorted[0]?.checks[0];
+  const selected = pickCheck(checks, chosen);
   const passed = checks.filter((check) => check.state === 'passed').length;
 
   return (
@@ -223,25 +233,15 @@ export const PullChecks: FC<PullChecksProps> = ({ repository, checks, toolbar })
             aria-label="Checks"
             {...{ [VIM.pane]: true, [VIM.list]: true }}
           >
-            {sorted.map(({ workflow, checks: items }) => (
-              <WorkflowChecks
-                key={workflow}
-                workflow={workflow}
-                checks={items}
-                selected={selected}
-                onSelect={setChosen}
-              />
-            ))}
+            <CheckList checks={checks} selected={selected} onSelect={setChosen} />
           </nav>
-          {selected?.runId !== undefined && selected.jobId !== undefined ? (
-            <JobDetail
+          {selected && (
+            <CheckDetail
               key={checkKey(selected)}
               repository={repository}
-              check={{ ...selected, runId: selected.runId, jobId: selected.jobId }}
+              check={selected}
               onRerun={() => setChosen(selected)}
             />
-          ) : (
-            selected && <ExternalDetail check={selected} />
           )}
         </div>
       )}

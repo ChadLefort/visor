@@ -154,8 +154,7 @@ const MergeConfirmation: FC<MergeConfirmationProps> = ({
       confirmLabel="Merge"
       pendingLabel="Merging…"
       tone={chosen.bypass ? 'stop' : 'primary'}
-      pending={send.isPending}
-      error={send.error}
+      action={send}
       confirmDisabled={!ready || merge.head !== chosen.head}
       onConfirm={() => send.mutate(chosen)}
     >
@@ -215,10 +214,9 @@ export const PullMerge: FC<PullMergeProps> = (props) => {
       <Button
         className="button button-primary"
         isDisabled={!ready}
-        onPress={() => {
-          send.reset();
-          setConfirming({ method, head: merge.head, ...(skippable && bypass ? { bypass } : {}) });
-        }}
+        onPress={() =>
+          setConfirming({ method, head: merge.head, ...(skippable && bypass ? { bypass } : {}) })
+        }
       >
         {parts.length > 1 ? `Merge ${parts.length} pull requests` : LABELS[method]}
       </Button>

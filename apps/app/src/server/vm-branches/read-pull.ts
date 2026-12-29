@@ -1,11 +1,9 @@
-import type { Context } from '@earendil-works/chord/context';
 import type { GithubPullDetail } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 
 import type { GhCommand } from '~/server/github/commands';
-import { readPull } from '~/server/github/panel-reads';
-import { CiViewError } from '~/server/integrations/ci-view';
-import type { createCiViewService } from '~/server/integrations/ci-view';
+import { readPanelJobLog, readPull } from '~/server/github/panel-reads';
+import type { GithubFetch } from '~/server/github/rest';
 import type { TicketAnswer, TicketAskOf } from '~/server/vm-tickets/ticket-asks';
 
 const NAME = 300;
@@ -16,6 +14,8 @@ const LOG = 100_000;
 const named = (name: string, otherwise: string) => name.slice(0, NAME) || otherwise;
 
 type Pull = TicketAnswer<'pull'>;
+
+type PullParts = { owner: string; repo: string; number: string };
 
 const reviewsOf = ({ comments, threads }: GithubPullDetail): Pull['reviews'] =>
   [
@@ -41,7 +41,7 @@ const reviewsOf = ({ comments, threads }: GithubPullDetail): Pull['reviews'] =>
 
 export const readTicketPull = async (
   command: GhCommand,
-  { owner, repo, number }: { owner: string; repo: string; number: string },
+  { owner, repo, number }: PullParts,
 ): Promise<Pull> => {
   const { detail } = await readPull(command, `${owner}/${repo}`, Number(number));
 
@@ -58,23 +58,27 @@ export const readTicketPull = async (
   };
 };
 
+type Reads = { command: GhCommand; github: GithubFetch };
+
 export const readTicketLog = async (
-  ci: Pick<ReturnType<typeof createCiViewService>, 'log'>,
-  { key, run, job, pull }: TicketAskOf<'log'>,
-  context: Context,
+  { command, github }: Reads,
+  { owner, repo, number }: PullParts,
+  { run, job }: Pick<TicketAskOf<'log'>, 'run' | 'job'>,
 ): Promise<TicketAnswer<'log'>> => {
-  const view = await ci.log(key, run, job, context, { pull }).catch((error: unknown) => {
-    if (error instanceof CiViewError && error.code === 'stale') {
-      throw new RequestError(
-        'invalid-request',
-        'That job isn’t one of the last commit of this open pull request. Read the pull request again.',
-      );
-    }
+  const repository = `${owner}/${repo}`;
+  const { detail } = await readPull(command, repository, Number(number));
+  const check = detail.checks.find(({ runId, jobId }) => runId === run && jobId === job);
 
-    throw error;
-  });
+  if (!check || detail.pull.state === 'merged' || detail.pull.state === 'closed') {
+    throw new RequestError(
+      'invalid-request',
+      'That job isn’t one of the last commit of this open pull request. Read the pull request again.',
+    );
+  }
 
-  if (view.state !== 'available') throw new RequestError('invalid-request', view.reason);
+  if (check.state === 'running') {
+    throw new RequestError('invalid-request', 'The log is ready when the job finishes.');
+  }
 
-  return { log: view.text.slice(-LOG) };
+  return { log: (await readPanelJobLog(github, repository, job)).text.slice(-LOG) };
 };

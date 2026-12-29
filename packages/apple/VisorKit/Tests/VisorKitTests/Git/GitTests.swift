@@ -232,6 +232,7 @@ extension StubbedNetworkTests {
 
     #expect(generated == commitFixture.answer)
     #expect(StubProtocol.seen?.httpMethod == "POST")
+    #expect(try #require(StubProtocol.seen).timeoutInterval > Contract.shared.git.writeLimitMs / 1000)
     #expect(
       StubProtocol.seen?.url?.absoluteString
         == "https://visor.example.com/api/git/commit-message?folder=%2Fwork%2Frepo")

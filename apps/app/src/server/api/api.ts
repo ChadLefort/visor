@@ -76,7 +76,7 @@ import {
   createSubagentFileRoutes,
 } from '~/server/instructions/route';
 import { createInstalledToolsRoutes } from '~/server/integrations/installed-tools-route';
-import { createTicketCiRoutes } from '~/server/integrations/ticket-ci-route';
+import { createTicketLinkRoutes } from '~/server/integrations/ticket-links-route';
 import { createAssignedRoutes, createTicketAdmissionRoutes } from '~/server/jira/assigned-route';
 import { createJiraImageRoutes, createJiraRoutes } from '~/server/jira/route';
 import { createKeybindingRoutes } from '~/server/keybindings/route';
@@ -234,7 +234,7 @@ const conversationRoutes = (app: Application, events: Events) =>
     .route('/', createVmChatRoutes(app.vmVisors))
     .use(`${TICKET}/*`, knownKey, vmChats(app.vmVisors))
     .route('/', createPiForkRoutes(app.piFork))
-    .route('/', createTicketCiRoutes(app.ticketCi))
+    .route('/', createTicketLinkRoutes(app.ticketLinks))
     .route('/', createTicketRoutes(app, events.snapshot))
     .route('/', createWorkspaceRoutes(app.workspaces))
     .route('/', createConversationBrowserRoutes(app.browser))
@@ -373,6 +373,7 @@ const workRoutes = (app: Application, hooks: Hooks) =>
     .route(
       '/',
       createJiraRoutes(app.panels, () => app.needs.forget('issues'), {
+        loginChanged: () => app.needs.forget('issues', 'clear'),
         assignmentChanged: () => app.jira.syncAssigned(),
         started: async (key) => (await app.jira.boardKeys()).has(key),
       }),

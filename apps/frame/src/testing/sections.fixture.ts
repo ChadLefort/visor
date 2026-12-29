@@ -19,9 +19,11 @@ import type {
   FrameToday,
   FrameVoice,
 } from '@visor/frame-shared/wire/frame';
+import type { ReplyBlock, ReplyInline } from '@visor/frame-shared/wire/reply';
 import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import { colorTokens } from '@visor/frame/build/tokens';
 import { chipTime } from '@visor/shared/calendar/calendar-view';
+import { summarizeTemperatures } from '@visor/shared/integrations/beszel-format';
 
 const HOUR = 3_600_000;
 
@@ -181,58 +183,110 @@ export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
   ],
 });
 
+const text = (words: string): ReplyInline => ({ kind: 'text', text: words });
+
+const paragraph = (...children: ReplyInline[]): ReplyBlock => ({ kind: 'paragraph', children });
+
+const said = (
+  id: string,
+  from: 'owner' | 'visor',
+  blocks: ReplyBlock[],
+): FrameChat['messages'][number] => ({ id, from, text: '', blocks });
+
+const PORCH_REPLY: ReplyBlock[] = [
+  paragraph(
+    text('Yes. I can add a '),
+    { kind: 'strong', children: [text('Home Assistant automation')] },
+    text(' for the porch lights:'),
+  ),
+  {
+    kind: 'list',
+    ordered: true,
+    start: 1,
+    items: [
+      [paragraph(text('Turn them '), { kind: 'em', children: [text('on')] }, text(' at sunset'))],
+      [
+        paragraph(text('Turn them off at '), { kind: 'code', text: '23:00' }),
+        {
+          kind: 'list',
+          ordered: false,
+          start: 1,
+          items: [[paragraph(text('only on days someone is home'))]],
+        },
+      ],
+    ],
+  },
+  {
+    kind: 'table',
+    head: [
+      { align: 'left', children: [text('When')] },
+      { align: 'center', children: [text('Lights')] },
+      { align: 'right', children: [text('Brightness')] },
+    ],
+    rows: [
+      ['Sunset', 'On', '80%'],
+      ['11 PM', 'Off', '0%'],
+    ].map(([when = '', lights = '', brightness = '']) => [
+      { align: 'left', children: [text(when)] },
+      { align: 'center', children: [text(lights)] },
+      { align: 'right', children: [text(brightness)] },
+    ]),
+  },
+  {
+    kind: 'code',
+    text: [
+      'trigger:',
+      '  - platform: sun',
+      '    event: sunset',
+      'action:',
+      '  - service: light.turn_on',
+      '    target:',
+      '      entity_id: light.porch',
+    ].join('\n'),
+  },
+  {
+    kind: 'quote',
+    blocks: [
+      paragraph(
+        text('Sunset moves through the year, so this follows the sun rather than the clock.'),
+      ),
+    ],
+  },
+  paragraph(
+    text('See '),
+    {
+      kind: 'link',
+      href: 'https://www.home-assistant.io/docs/automation/',
+      children: [text('the automation docs')],
+    },
+    text(' for how it works.'),
+  ),
+];
+
 export const fixtureChat = (): FrameChat => ({
   title: 'Porch lights at sunset',
   running: true,
   messages: [
-    { id: 'm1', from: 'owner', text: 'Can the porch lights come on at sunset?' },
+    said('m1', 'owner', [paragraph(text('Can the porch lights come on at sunset?'))]),
+    said('m2', 'visor', PORCH_REPLY),
+    said('m3', 'owner', [
+      paragraph(text('Weekdays only, with '), { kind: 'code', text: 'condition: time' }, text(':')),
+      { kind: 'code', text: 'weekday: [mon, tue, wed, thu, fri]' },
+    ]),
+    said('m4', 'visor', [paragraph(text('Setting it up for Monday to Friday now.'))]),
+    said('m5', 'owner', [
+      paragraph(text('@glados can the porch camera still see the steps then?')),
+    ]),
     {
-      id: 'm2',
-      from: 'visor',
-      text: [
-        'Yes. I can add a **Home Assistant automation** for the porch lights:',
-        '',
-        '1. Turn them *on* at sunset',
-        '2. Turn them off at `23:00`',
-        '   - only on days someone is home',
-        '',
-        '| When | Lights | Brightness |',
-        '| :-- | :-: | --: |',
-        '| Sunset | On | 80% |',
-        '| 11 PM | Off | 0% |',
-        '',
-        '```yaml',
-        'trigger:',
-        '  - platform: sun',
-        '    event: sunset',
-        'action:',
-        '  - service: light.turn_on',
-        '    target:',
-        '      entity_id: light.porch',
-        '```',
-        '',
-        '> Sunset moves through the year, so this follows the sun rather than the clock.',
-        '',
-        'See [the automation docs](https://www.home-assistant.io/docs/automation/) for how it works.',
-      ].join('\n'),
-    },
-    {
-      id: 'm3',
-      from: 'owner',
-      text: [
-        'Weekdays only, with `condition: time`:',
-        '',
-        '```yaml',
-        'weekday: [mon, tue, wed, thu, fri]',
-        '```',
-      ].join('\n'),
-    },
-    { id: 'm4', from: 'visor', text: 'Setting it up for Monday to Friday now.' },
-    { id: 'm5', from: 'owner', text: '@glados can the porch camera still see the steps then?' },
-    {
-      id: 'm6',
-      from: 'visor',
-      text: 'Yes. With the porch lights at 80%, the porch camera picks out every step, and its night mode stays off until **11 PM**.',
+      ...said('m6', 'visor', [
+        paragraph(
+          text(
+            'Yes. With the porch lights at 80%, the porch camera picks out every step, and its night mode stays off until ',
+          ),
+          { kind: 'strong', children: [text('11 PM')] },
+          text('.'),
+        ),
+      ]),
       instance: { name: 'GLaDOS', color: '#4ec9b0', ink: '#1b1f24', icon: 'server' },
     },
   ],
@@ -244,8 +298,8 @@ export const fixtureLinkedChat = (): FrameChat => ({
   on: 'Mac M3',
   instance: MAC_M3,
   messages: [
-    { id: 'l1', from: 'owner', text: 'Copy this year’s albums to the frame’s album.' },
-    { id: 'l2', from: 'visor', text: 'Copying 1,204 photos now. About ten minutes left.' },
+    said('l1', 'owner', [paragraph(text('Copy this year’s albums to the frame’s album.'))]),
+    said('l2', 'visor', [paragraph(text('Copying 1,204 photos now. About ten minutes left.'))]),
   ],
 });
 
@@ -821,7 +875,9 @@ export const fixtureServer = (
     disk: { used: sample.disk[0] * GIB, total: sample.disk[1] * GIB },
     network: { recv: sample.network[0] * MIB, sent: sample.network[1] * MIB },
     ...(sample.temperature ? { temperature: sample.temperature } : {}),
-    ...(sample.temperatures ? { temperatures: sample.temperatures } : {}),
+    ...(sample.temperatures
+      ? { temperatures: sample.temperatures, thermal: summarizeTemperatures(sample.temperatures) }
+      : {}),
     ...(sample.containers ? { containers: sample.containers } : {}),
     os: sample.os,
     agent: '0.21.1',

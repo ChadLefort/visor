@@ -184,11 +184,13 @@ it('keeps the choice, refuses paths outside it, and lists what was added since u
   await writeIn(here, '.env', SECRET);
   await pick('.env');
   await writeIn(here, '.env.new', SECRET);
+  await writeIn(here, '.env.production', SECRET);
 
   expect(await app.projects.readProjectFiles({ path: here })).toEqual({
     files: [
       { path: '.env', picked: true },
       { path: '.env.new', picked: false },
+      { path: '.env.production', picked: false, production: true },
     ],
   });
   await expect(pick('README.md')).rejects.toThrow('Git doesn’t ignore README.md');

@@ -6,14 +6,14 @@ import {
   ShownNoticeSchema,
   WithdrawnSchema,
 } from '@visor/shared/notifications/push';
-import { openEventSource } from '@visor/ui/streams/event-source';
-import type { StreamSource } from '@visor/ui/streams/event-source';
+import type { ShownNotice } from '@visor/shared/notifications/push';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
 import { useEffect, useEffectEvent } from 'react';
 import { useStore } from 'zustand';
 
 import type { PushApp } from '~/server/push/route';
+import { jsonEvent, keepOpen } from '~/web/data/event-stream';
 import { preferences } from '~/web/preferences/store';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
 
@@ -34,21 +34,9 @@ const listening = async () => {
     : undefined;
 };
 
-const shownNotice = (data: unknown) => {
-  try {
-    return ShownNoticeSchema.safeParse(JSON.parse(String(data))).data;
-  } catch {
-    return undefined;
-  }
-};
-
 const inBackground = () => !(document.visibilityState === 'visible' && document.hasFocus());
 
 type Kind = NonNullable<Awaited<ReturnType<typeof listening>>>;
-
-// oxlint-disable-next-line visor/comments
-// EventSource closes for good on any non-200 answer, such as while the backend restarts.
-const RETRY_MS = 5000;
 
 const api = hc<PushApp>('/api');
 
@@ -58,21 +46,11 @@ export const reportDismissed = (ids: string[]) =>
     .then((response) => response.body?.cancel())
     .catch(() => {});
 
-const withdrawnIds = (data: unknown) => {
-  try {
-    return WithdrawnSchema.safeParse(JSON.parse(String(data))).data?.ids ?? [];
-  } catch {
-    return [];
-  }
-};
-
 const SHOWN_MAX = 200;
 
 const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   const path = `${PUSH_NOTICES_PATH}${kind === 'desktop' ? '?desktop=1' : ''}`;
   const shown = new Map<string, () => void>();
-  let source: StreamSource;
-  let retry: ReturnType<typeof setTimeout> | undefined;
 
   const keep = (id: string, close: () => void) => {
     shown.delete(id);
@@ -84,8 +62,8 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
   // oxlint-disable-next-line visor/comments
   // The Mac app's helper can withdraw any notification it showed this session, even from before
   // the page last loaded.
-  const onWithdraw = (event: MessageEvent<unknown>) => {
-    for (const id of withdrawnIds(event.data)) {
+  const onWithdraw = ({ ids }: { ids: string[] }) => {
+    for (const id of ids) {
       if (kind === 'desktop') desktopBridge()?.dismissNotification(id);
       else shown.get(id)?.();
 
@@ -93,10 +71,8 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
     }
   };
 
-  const onNotice = (event: MessageEvent<unknown>) => {
-    const notice = shownNotice(event.data);
-
-    if (!notice || !isNoticePath(notice.path)) return;
+  const onNotice = (notice: ShownNotice) => {
+    if (!isNoticePath(notice.path)) return;
 
     const { instance } = notice;
 
@@ -120,26 +96,10 @@ const openNotices = (kind: Kind, open: (target: NoticeTarget) => void) => {
       .catch(() => toast.error("Couldn't show a system notification"));
   };
 
-  const connect = () => {
-    const current = openEventSource(path);
-
-    source = current;
-    current.addEventListener(NOTICE_EVENTS.notice, onNotice);
-    current.addEventListener(NOTICE_EVENTS.withdraw, onWithdraw);
-    current.addEventListener('error', () => {
-      if (source !== current || current.readyState !== EventSource.CLOSED) return;
-
-      clearTimeout(retry);
-      retry = setTimeout(connect, RETRY_MS);
-    });
-  };
-
-  connect();
-
-  return () => {
-    clearTimeout(retry);
-    source.close();
-  };
+  return keepOpen(path, [
+    [NOTICE_EVENTS.notice, jsonEvent(ShownNoticeSchema, onNotice)],
+    [NOTICE_EVENTS.withdraw, jsonEvent(WithdrawnSchema, onWithdraw)],
+  ]);
 };
 
 export const useNoticeStream = (open: (target: NoticeTarget) => void) => {

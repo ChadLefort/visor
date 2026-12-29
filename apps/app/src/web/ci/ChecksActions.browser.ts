@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { backendCaughtUp, expect, fakeBackend, test } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-import { checksApi, link } from './checks-api.fixture';
+import { checksApi, jobUrl } from './checks-api.fixture';
 import type { ChecksApiOptions } from './checks-api.fixture';
 
 // oxlint-disable-next-line visor/comments -- happy-dom has no layout, touch or scrolling
@@ -242,10 +242,7 @@ for (const view of ['conversation', 'pr']) {
           'GitHub',
           'Wrap lines',
         ]);
-        await expect(page.locator('[data-key=github]')).toHaveAttribute(
-          'href',
-          link('actions/runs/7/job/9').url,
-        );
+        await expect(page.locator('[data-key=github]')).toHaveAttribute('href', jobUrl(9));
         await press(page, page.locator('[data-key=actions]'));
       } else {
         const actionsRun = page

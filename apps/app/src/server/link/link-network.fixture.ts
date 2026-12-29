@@ -1,4 +1,4 @@
-import type { FrameChat } from '@visor/frame-shared/wire/frame';
+import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import {
   LINK_ACCEPT_PATH,
   LINK_BACKEND_PATH,
@@ -51,7 +51,7 @@ export type LinkedNode = {
   older?: boolean;
   items: LinkedItem[];
   needs?: NeedsYouItem[];
-  chats: Record<string, FrameChat>;
+  chats: Record<string, FrameChatWords>;
   desk?: PushDesk;
   shown?: unknown[];
   told?: boolean;

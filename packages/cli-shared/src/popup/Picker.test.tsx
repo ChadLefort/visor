@@ -12,13 +12,17 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup();
 });
 
-const openPicker = async (initial?: string) => {
+const CHAMBERS = Array.from({ length: 90 }, (_, index) => ({ label: `chamber ${index + 10}` }));
+
+type Rows = readonly { label: string; detail?: string }[];
+
+const openPicker = async (initial?: string, rows: Rows = CHAMBERS) => {
   const ran: string[] = [];
 
-  const items = Array.from({ length: 90 }, (_, index) => `chamber ${index + 10}`).map((label) => ({
-    id: label,
-    label,
-    run: () => ran.push(label),
+  const items = rows.map((row) => ({
+    ...row,
+    id: row.label,
+    run: () => ran.push(row.label),
   }));
 
   const page = await openShell({
@@ -77,4 +81,16 @@ test('a search from the end of a long list shows the match Enter takes', async (
   await page.sees('chamber 10');
   await page.enter();
   expect(page.ran).toEqual(['chamber 10']);
+});
+
+test('a long detail leaves the name of its row on screen, and a long name leaves its detail', async () => {
+  const page = await openPicker(undefined, [
+    { label: 'short name', detail: `Works on your files in /${'folder/'.repeat(20)}` },
+    { label: `long name ${'and more '.repeat(20)}`, detail: '3 days ago' },
+  ]);
+
+  await page.sees('short name');
+  await page.sees('Works on your files in');
+  await page.sees('long name');
+  await page.sees('3 days ago');
 });

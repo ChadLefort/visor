@@ -157,11 +157,11 @@ try {
     { createSecretRows },
     { parseNewChat },
     { DEMO_MARKER },
-    { DEMO_CI_JOBS, demoCiRunner },
+    { DEMO_CI_JOBS },
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
-    { DEMO_JIRA_SITE },
+    { DEMO_JIRA_LOGIN },
     { createDemoJira },
     { createDemoGh },
     { DEMO_GITHUB_JOBS },
@@ -214,7 +214,7 @@ try {
     import('./demo/deploy'),
     import('./demo/github'),
     import('./demo/avatars'),
-    import('./demo/jira/issues'),
+    import('./demo/jira/login'),
     import('./demo/jira/jira'),
     import('./demo/pulls/gh'),
     import('./demo/runs/runs'),
@@ -448,6 +448,8 @@ try {
       })
     : { chatShell: playedChatShell(playCommand) };
 
+  if (!fresh) await createSecretRows(profile.store)('jira').write(DEMO_JIRA_LOGIN);
+
   const vmVisors = vmChat
     ? createDemoVmVisors({
         root,
@@ -471,19 +473,17 @@ try {
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,
       repositoryProvider: demoRepositoryProvider,
-      ciRun: demoCiRunner,
       integrationCommands: {
         gh: createDemoGh(longListRows, {
           patchOf: (pull) => (pull === OPEN_TICKET_PULL ? board?.patch() : undefined),
           needsStory,
           openedPulls,
         }),
-        jiraRest: demoJira.rest,
+        jiraRest: () => demoJira.rest,
         github: createDemoGithub({ ...DEMO_CI_JOBS, ...DEMO_GITHUB_JOBS }),
         deploy: demoDeploy,
       },
       gitAvatars: demoGitAvatars(),
-      readJiraSite: async () => DEMO_JIRA_SITE,
       jiraReader: demoJira.reader,
       homeAssistantFetch: demoHome.fetch,
       googleFetch: demoGoogle.fetch,

@@ -64,14 +64,17 @@ const world = async (login = false) => {
 
   const steps = [
     call(TOOL_NAMES.tool_search, { query: 'pull_request' }),
-    call(TOOL_NAMES.tool_search, { query: 'jira_ticket' }),
+    call(TOOL_NAMES.tool_search, { query: 'jira' }),
     call('pull_request', { action: 'publish', title: 'Too early' }),
+    call('jira', { action: 'move', to: 'In Review' }),
+    call('ask', { question: 'Comment?', command: `Comment on ${KEY}: Done.` }),
     call('stage', { action: 'finish', stage: 'research', outcome: 'completed', summary: 'Small.' }),
     call('prepare_workspace', { branch: BRANCH, services: [] }),
     call('pull_request', { action: 'publish', title: 'The cart remembers', body: 'It forgot.' }),
     call('pull_request', { action: 'read' }),
     call('pull_request', { action: 'log', run: '11', job: '22' }),
-    call('jira_ticket', { action: 'move', to: 'In Review' }),
+    call('jira', { action: 'move', to: 'In Review' }),
+    call('pull_request', { action: 'publish', title: 'It remembers' }),
   ];
 
   const agent = ({ messages }: Transcript) => {
@@ -134,27 +137,30 @@ it('publishes, reads and moves its ticket through the owner’s Visor, once a st
 
   const { item } = await itemOf(vm.app, KEY);
 
+  const published = {
+    action: 'publish',
+    key: KEY,
+    repository: 'github.com/acme/site',
+    branch: BRANCH,
+    commit: gitAt(item?.workspace ?? '', 'rev-parse', 'HEAD'),
+  };
+
   expect(answers[2]).toContain('read-only');
-  expect(answers[5]).toContain(`is up in ${PULL}`);
-  expect(answers[7]).toContain('It broke.');
-  expect(answers[8]).toBe(`${KEY} is now In Review.`);
+  expect(answers[3]).toContain('Jira changes wait for');
+  expect(answers[4]).toContain('makes no Jira changes for an agent in a VM');
+  expect(answers[7]).toContain(`is up in ${PULL}`);
+  expect(answers[9]).toContain('It broke.');
+  expect(answers[10]).toBe(`${KEY} is now In Review.`);
   expect(asked).toEqual([
-    {
-      action: 'publish',
-      key: KEY,
-      repository: 'github.com/acme/site',
-      branch: BRANCH,
-      commit: gitAt(item?.workspace ?? '', 'rev-parse', 'HEAD'),
-      title: 'The cart remembers',
-      body: 'It forgot.',
-    },
+    { ...published, title: 'The cart remembers', body: 'It forgot.' },
     { action: 'pull', key: KEY, pull: PULL },
     { action: 'log', key: KEY, pull: PULL, run: 11, job: 22 },
     { action: 'move', key: KEY, issue: KEY, to: 'In Review' },
+    { ...published, title: 'It remembers' },
   ]);
   expect(item?.pullRequest).toEqual({ number: 7, url: PULL });
   expect(seen.prompt).toContain('There is no GitHub login here');
-  expect(seen.prompt).toContain('load `jira_ticket`');
+  expect(seen.prompt).toContain('load `jira`');
 });
 
 it('offers no pull request tool when the VM has a GitHub login', async () => {
@@ -162,7 +168,7 @@ it('offers no pull request tool when the VM has a GitHub login', async () => {
 
   await eventually(async () => answers.length === steps);
   expect(answers[0]).toContain('Not loaded: pull_request');
-  expect(seen.tools).toContain('jira_ticket');
+  expect(seen.tools).toContain('jira');
   expect(seen.tools).not.toContain('pull_request');
   expect(seen.prompt).not.toContain('There is no GitHub login here');
   expect(seen.prompt).toContain('only if the owner gave the VM a login');

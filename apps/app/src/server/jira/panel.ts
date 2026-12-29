@@ -47,7 +47,7 @@ export type JiraRest = {
       api?: 'agile';
     },
   ) => Promise<unknown>;
-  site: () => Promise<string | undefined>;
+  site: string;
   avatar: (url: string, signal?: AbortSignal) => Promise<JiraImage>;
   attachment: (id: string, signal?: AbortSignal) => Promise<JiraImage>;
 };
@@ -59,7 +59,7 @@ export class JiraError extends Error {}
 
 export class JiraNotFound extends JiraError {}
 
-class JiraRefusal extends JiraError {
+export class JiraRefusal extends JiraError {
   constructor(readonly reasons: string[]) {
     super(JIRA_READ_FAILED);
   }
@@ -74,24 +74,16 @@ const MAX_REFUSAL = 64 * 1024;
 const avatarHost = (host: string, site: string) =>
   host === new URL(site).host || host.endsWith('.atl-paas.net') || host === 'secure.gravatar.com';
 
-type Account = { server?: string; login?: string };
+export type JiraLogin = { url: string; email: string; token: string };
 
-type JiraRestOptions = {
-  readAccount: (signal?: AbortSignal) => Promise<Account>;
-  token: () => string | undefined;
-  fetch?: typeof fetch;
-};
+type JiraRestOptions = { login: JiraLogin; fetch?: typeof fetch };
 
 type RequestOptions = NonNullable<Parameters<JiraRest['request']>[1]>;
 
-const connection = async (options: JiraRestOptions, signal?: AbortSignal) => {
-  const { server, login } = await options.readAccount(signal);
-  const token = options.token();
-
-  if (!server || !login || !token) throw new JiraError(JIRA_READ_FAILED);
-
-  return { server, authorization: `Basic ${btoa(`${login}:${token}`)}` };
-};
+const connection = ({ login: { url, email, token } }: JiraRestOptions) => ({
+  server: url,
+  authorization: `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`,
+});
 
 const request = async (
   options: JiraRestOptions,
@@ -99,7 +91,7 @@ const request = async (
   path: string,
   { method = 'GET', body, signal, api }: RequestOptions = {},
 ) => {
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
   let response: Response;
 
   try {
@@ -173,7 +165,7 @@ const avatar = async (
   url: string,
   signal?: AbortSignal,
 ) => {
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
   const target = URL.canParse(url) ? new URL(url) : undefined;
 
   if (!target || target.protocol !== 'https:' || !avatarHost(target.host, server)) {
@@ -211,7 +203,7 @@ const attachment = async (
     throw new RequestError('invalid-request', 'That attachment isn’t one Jira names.');
   }
 
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
 
   const response = await run(`${server}/rest/api/3/attachment/content/${id}?redirect=false`, {
     redirect: 'error',
@@ -226,7 +218,7 @@ export const createJiraRest = (options: JiraRestOptions): JiraRest => {
   const run = options.fetch ?? fetch;
 
   return {
-    site: async () => (await options.readAccount()).server,
+    site: options.login.url,
     request: (path, requestOptions) => request(options, run, path, requestOptions),
     avatar: (url, signal) => avatar(options, run, url, signal),
     attachment: (id, signal) => attachment(options, run, id, signal),
@@ -331,12 +323,9 @@ const searchPages = async (
 };
 
 const search = async (panel: PanelContext, jql: string, limit: number, signal?: AbortSignal) => {
-  const [site, issues] = await Promise.all([
-    panel.rest.site(),
-    searchPages(panel, jql, limit, FIELDS, signal),
-  ]);
+  const issues = await searchPages(panel, jql, limit, FIELDS, signal);
 
-  return issues.flatMap((issue) => parseJiraIssue(issue, site) ?? []);
+  return issues.flatMap((issue) => parseJiraIssue(issue, panel.rest.site) ?? []);
 };
 
 const myself = (panel: PanelContext, signal?: AbortSignal) =>
@@ -375,12 +364,15 @@ const readAssigned = (
 
     if (!jql) return [];
 
-    const [site, issues] = await Promise.all([
-      panel.rest.site(),
-      searchPages(panel, `${jql} ORDER BY updated DESC`, JIRA_PAGE_LIMIT, INTAKE_FIELDS, signal),
-    ]);
+    const issues = await searchPages(
+      panel,
+      `${jql} ORDER BY updated DESC`,
+      JIRA_PAGE_LIMIT,
+      INTAKE_FIELDS,
+      signal,
+    );
 
-    return issues.map((issue) => parseJiraIssueRecord(issue, site));
+    return issues.map((issue) => parseJiraIssueRecord(issue, panel.rest.site));
   });
 
 const readAssignedIssue = (
@@ -391,12 +383,10 @@ const readAssignedIssue = (
 ): Promise<CreateTicket | undefined> =>
   readIntake(signal, async () => {
     let value: unknown;
-    let site: string | undefined;
     let viewer: string;
 
     try {
-      [site, value, viewer] = await Promise.all([
-        panel.rest.site(),
+      [value, viewer] = await Promise.all([
         panel.rest.request(`/issue/${key}?fields=${ASSIGNED_ISSUE_FIELDS}`, { signal }),
         myself(panel, signal),
       ]);
@@ -408,7 +398,7 @@ const readAssignedIssue = (
 
     panel.reconciler.remember(value);
 
-    const issue = parseJiraIssue(value, site);
+    const issue = parseJiraIssue(value, panel.rest.site);
 
     if (!issue || issue.key !== key) throw new JiraReadFailure('rest');
 
@@ -420,7 +410,7 @@ const readAssignedIssue = (
       viewer,
     });
 
-    return startable ? parseJiraIssueRecord(value, site) : undefined;
+    return startable ? parseJiraIssueRecord(value, panel.rest.site) : undefined;
   });
 
 type BoardSearch = (board: JiraBoard) => Promise<JiraIssue[]>;
@@ -499,15 +489,14 @@ const descriptionEditable = (value: unknown) =>
 
 const readIssue = (panel: PanelContext, key: string, signal?: AbortSignal) =>
   read(async (): Promise<JiraIssueDetail> => {
-    const [site, value, viewer] = await Promise.all([
-      panel.rest.site(),
+    const [value, viewer] = await Promise.all([
       panel.rest.request(`/issue/${key}?fields=${DETAIL_FIELDS}&expand=editmeta`, { signal }),
       myself(panel, signal),
     ]);
 
     panel.reconciler.remember(value);
 
-    const detail = parseJiraIssueDetail(value, site);
+    const detail = parseJiraIssueDetail(value, panel.rest.site);
 
     if (!detail || detail.key !== key) throw new JiraError(JIRA_READ_FAILED);
 
@@ -541,16 +530,19 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
       body: { body: markdownToAdf(markdown) },
     });
   } catch (error) {
-    throw new JiraError("Jira didn't accept that comment. Check JIRA_API_TOKEN and the issue.", {
-      cause: error,
-    });
+    throw new JiraError(
+      "Jira didn't accept that comment. Check the issue, and your API token in Settings, Jira.",
+      {
+        cause: error,
+      },
+    );
   }
 };
 
-// The owner's own description; the agent never calls this. Jira is read again first, so a description
-// changed there since the owner started, or one that now holds what Markdown can't keep, isn't
-// overwritten. Its images go back as Jira has them now, never as the client describes them.
-const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescriptionInput) => {
+type NewDescription = Omit<JiraDescriptionInput, 'base'> &
+  Partial<Pick<JiraDescriptionInput, 'base'>>;
+
+const describe = async (rest: JiraRest, key: string, { body, base }: NewDescription) => {
   const current = await read(() =>
     rest.request(`/issue/${key}?fields=${DESCRIPTION_FIELDS.join(',')}&expand=editmeta`),
   );
@@ -564,7 +556,7 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
 
   if ('locked' in edit) throw new RequestError('stale', edit.locked);
 
-  if (edit.markdown !== base.trim()) {
+  if (base !== undefined && edit.markdown !== base.trim()) {
     throw new RequestError(
       'stale',
       'The description changed in Jira since you started editing. Copy your text, then refresh to see theirs.',
@@ -583,7 +575,7 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
   } catch (error) {
     throw changeFailure(
       error,
-      "Jira didn't accept that description. Check JIRA_API_TOKEN and the issue.",
+      "Jira didn't accept that description. Check the issue, and your API token in Settings, Jira.",
     );
   }
 };
@@ -631,6 +623,54 @@ const assign = async (panel: PanelContext, key: string, accountId: string | null
   panel.reconciler.markWritten(key);
 };
 
+const rename = async (panel: PanelContext, key: string, summary: string) => {
+  try {
+    await panel.rest.request(`/issue/${key}`, { method: 'PUT', body: { fields: { summary } } });
+  } catch (error) {
+    throw changeFailure(error, "Jira didn't accept that summary. Check the issue.");
+  }
+
+  panel.reconciler.markWritten(key);
+};
+
+export type NewJiraIssue = {
+  type: string;
+  project: string;
+  parent?: string;
+  summary: string;
+  body?: string;
+};
+
+const CreatedSchema = z.object({ key: z.string().check(z.regex(JIRA_KEY)) });
+
+const create = async (panel: PanelContext, issue: NewJiraIssue) => {
+  const { type, project, parent, summary, body } = issue;
+  let created: unknown;
+
+  try {
+    created = await panel.rest.request('/issue', {
+      method: 'POST',
+      body: {
+        fields: {
+          project: { key: project },
+          issuetype: { name: type },
+          summary,
+          ...(parent ? { parent: { key: parent } } : {}),
+          ...(body ? { description: markdownToAdf(body) } : {}),
+        },
+      },
+    });
+  } catch (error) {
+    throw changeFailure(error, "Jira didn't accept that ticket. Check its project and type.");
+  }
+
+  const { key } = CreatedSchema.parse(created);
+
+  panel.reconciler.markWritten(key);
+
+  return key;
+};
+
 const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
   try {
     await rest.request(`/issue/${key}?fields=summary`, { signal });
@@ -642,6 +682,8 @@ const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
     throw error;
   }
 };
+
+const MOST_FOUND = 50;
 
 const JIRA_READ_FRESH_MS = 15_000;
 
@@ -696,10 +738,14 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     users: (key: string, query: string, signal?: AbortSignal) =>
       readUsers(rest, key, query, signal),
     comment: (key: string, markdown: string) => wrote(comment(rest, key, markdown)),
-    describe: (key: string, input: JiraDescriptionInput) => wrote(describe(rest, key, input)),
+    describe: (key: string, input: NewDescription) => wrote(describe(rest, key, input)),
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
     transition: (key: string, id: string) => wrote(transition(panel, key, id)),
     assign: (key: string, accountId: string | null) => wrote(assign(panel, key, accountId)),
+    rename: (key: string, summary: string) => wrote(rename(panel, key, summary)),
+    create: (issue: NewJiraIssue) => wrote(create(panel, issue)),
+    query: (jql: string, signal?: AbortSignal) =>
+      read(() => search(panel, jql, MOST_FOUND, signal)),
     avatar: (url: string, signal?: AbortSignal) => rest.avatar(url, signal),
     attachment: (id: string, signal?: AbortSignal) => rest.attachment(id, signal),
     exists: (key: string, signal?: AbortSignal) => exists(rest, key, signal),

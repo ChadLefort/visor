@@ -301,7 +301,6 @@ const DiscardChanges: FC<DiscardProps> = ({ path, onCancel, onDiscard }) => (
     title="Close without saving?"
     confirmLabel="Discard changes"
     pendingLabel="Closing…"
-    pending={false}
     onConfirm={() => {
       if (path) onDiscard(path);
     }}

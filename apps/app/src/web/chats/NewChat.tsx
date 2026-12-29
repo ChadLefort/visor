@@ -1,6 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from '@visor/shared/auth/auth';
 import { placeLabel } from '@visor/shared/chats/chat-place';
+import type { StartVm } from '@visor/shared/chats/chats';
 import { mentionedFiles } from '@visor/shared/composer/mention-options';
 import { messageIntent, sentWith } from '@visor/shared/composer/mentions';
 import { newChatPlaceholder } from '@visor/shared/composer/placeholders';
@@ -9,6 +10,8 @@ import { greeting } from '@visor/shared/home/greeting';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { Project } from '@visor/shared/projects/projects';
 import { skillCommand } from '@visor/shared/skills/skill-block';
+import { pickedRunsIn } from '@visor/shared/vms/runs-in';
+import type { RunsIn } from '@visor/shared/vms/runs-in';
 import { eyeLook } from '@visor/ui/dither/eye-look';
 import { useVimToggle } from '@visor/ui/vim/preference';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
@@ -59,7 +62,9 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link, prompt } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const inVm = Boolean(links.runsIn.vm);
-  const { asksFirst, question } = useStartQuestion();
+  const { asksFirst, isChecking, question } = useStartQuestion();
+  // oxlint-disable-next-line react-doctor/query-mutation-missing-invalidation -- It only reads, and the query it runs fills the cache itself.
+  const reading = useMutation({ mutationFn: links.runsIn.read });
 
   const mentionSources = useMentionSources({
     project: project?.path,
@@ -74,7 +79,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const keep = (message: FirstMessage, left = false) =>
     keepUnsent(project?.path, { ...message, agent, setup: links.setup, about, left });
 
-  const start = (message: FirstMessage, sent: () => void, answered?: string | null) => {
+  const start = (message: FirstMessage, sent: () => void) => {
     const { images, fileMentions } = message;
     const content = withFiles(message.content.trim(), message.files);
     const files = fileMentions.map(({ path }) => path);
@@ -83,34 +88,35 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
 
     if (unavailable && !intent.switchTo && opener.current?.()) return;
 
-    if (
-      answered === undefined &&
-      links.runsIn.known &&
-      asksFirst({
-        runsIn: links.runsIn.known,
-        picked: links.runsIn.picked,
-        start: (vm) => start(message, sent, vm),
-      })
-    ) {
-      return;
-    }
-
-    create.mutate(
-      {
-        input: {
-          content,
-          images,
-          fileMentions: mentionedFiles(content, fileMentions),
-          agent,
-          ...sentWith(intent),
-          ...links.request(),
-          ...(answered === undefined ? {} : { vm: answered }),
+    const go = (vm: StartVm) => {
+      create.mutate(
+        {
+          input: {
+            content,
+            images,
+            fileMentions: mentionedFiles(content, fileMentions),
+            agent,
+            ...sentWith(intent),
+            ...links.request(),
+            vm,
+          },
+          giveBack: () => keep(message),
         },
-        giveBack: () => keep(message),
-      },
-      { onSuccess: links.remember },
-    );
-    sent();
+        { onSuccess: links.remember },
+      );
+      sent();
+    };
+
+    const askOrGo = (runsIn: RunsIn | undefined) => {
+      const { picked, request } = links.runsIn;
+
+      if (!runsIn) return go(request);
+
+      if (!asksFirst({ runsIn, picked, start: go })) go(picked && pickedRunsIn(runsIn, picked));
+    };
+
+    if (links.runsIn.isUnknown) reading.mutate(undefined, { onSuccess: askOrGo });
+    else askOrGo(links.runsIn.known);
   };
 
   return {
@@ -119,6 +125,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     setAgent,
     inVm,
     create,
+    pending: create.isPending || isChecking || reading.isPending,
     start,
     about,
     keep,
@@ -209,12 +216,10 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   useEffect(() => () => leave(), []);
 
   const ready =
-    Boolean(content.trim() || images.length || files.length) &&
-    authenticated &&
-    !chat.create.isPending;
+    Boolean(content.trim() || images.length || files.length) && authenticated && !chat.pending;
 
   const send = (first: string) => {
-    if (!authenticated || chat.create.isPending) return;
+    if (!authenticated || chat.pending) return;
 
     chat.start({ content: first, images, files, fileMentions: fileMentions.value }, () => {
       setContent('');
@@ -231,7 +236,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   };
 
   const sendVoice = (voice: string) => {
-    if (!authenticated || chat.create.isPending) return;
+    if (!authenticated || chat.pending) return;
 
     chat.start({ content: voice, images: [], files: [], fileMentions: [] }, () => {});
   };
