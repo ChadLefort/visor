@@ -12,6 +12,6 @@ A create or edit form over the page with a pinned header, a scrolling body and a
 - Footer: `border-subtle` above, optional leading `footer` actions (such as Delete) and a right-aligned `button-approve` submit button. Save errors appear above the footer in an `ErrorNotice`; draft blockers appear in a `status` line.
 - Dismissal: Escape, backdrop click and Close leave without saving, and are disabled while `pending` is true. The delegated save shortcut (`edit.save`, Cmd+Enter / Ctrl+Enter) works from any field inside the body.
 
-**The consumer provides** `title`, `form` (`DraftForm`), `pending`, `canSave`, `saveLabel`, `onClose`, field children, and optional `error`, `problem`, `validationErrors`, `heading`, `actions` and `footer`.
+**The consumer provides** `title`, `form` (`DraftForm`), `pending`, `canSave`, `saveLabel`, `onClose`, field children, and optional `error`, `problem`, `heading`, `actions` and `footer`.
 
 **Don't** use `FormModal` for a simple yes/no confirmation (use `ConfirmDialog`), or allow dismissal while a save request is in flight.

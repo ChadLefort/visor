@@ -178,11 +178,7 @@ export const ListsSkeleton = ({ view }: { view: ViewId }) => {
   const heading = LIST_HEADINGS[view];
 
   if (!sections) {
-    return (
-      heading && (
-        <SidebarListSkeleton label="Loading your lists" heading={heading} search={false} action />
-      )
-    );
+    return heading && <SidebarListSkeleton label="Loading your lists" heading={heading} action />;
   }
 
   return sections.map((section, index) => (
@@ -193,7 +189,6 @@ export const ListsSkeleton = ({ view }: { view: ViewId }) => {
       heading={section.heading}
       action={section.action}
       open={section.open}
-      search={false}
       rows={section.rows}
       height={section.height}
     />

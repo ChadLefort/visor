@@ -8,14 +8,10 @@ import type { DragAndDropHooks } from 'react-aria-components';
 
 import './assets/board.css';
 
-type BoardColumnsProps = { className?: string; ref?: Ref<HTMLDivElement>; children: ReactNode };
+type BoardColumnsProps = { ref?: Ref<HTMLDivElement>; children: ReactNode };
 
-export const BoardColumns: FC<BoardColumnsProps> = ({ className, ref, children }) => (
-  <div
-    ref={ref}
-    className={`board-columns${className ? ` ${className}` : ''}`}
-    {...{ [VIM.columns]: true }}
-  >
+export const BoardColumns: FC<BoardColumnsProps> = ({ ref, children }) => (
+  <div ref={ref} className="board-columns jira-board" {...{ [VIM.columns]: true }}>
     {children}
   </div>
 );
@@ -24,18 +20,11 @@ type BoardColumnProps = {
   label: string;
   heading: ReactNode;
   count: number;
-  className?: string;
   children: ReactNode;
 };
 
-export const BoardColumn: FC<BoardColumnProps> = ({
-  label,
-  heading,
-  count,
-  className,
-  children,
-}) => (
-  <section className={`board-column${className ? ` ${className}` : ''}`} aria-label={label}>
+export const BoardColumn: FC<BoardColumnProps> = ({ label, heading, count, children }) => (
+  <section className="board-column" aria-label={label}>
     <h2>
       {heading}
       <span className="subtle-count">{count}</span>
@@ -94,7 +83,7 @@ export const BoardCardList = <Card extends object>({
 type BoardMoveControlsProps = {
   name: string;
   pending: boolean;
-  moves: { id: string; label: string; isDisabled?: boolean }[];
+  moves: { id: string; label: string }[];
   onMove: (id: Key) => void;
   onOpenChange?: (open: boolean) => void;
   empty?: string;
@@ -135,7 +124,7 @@ export const BoardMoveControls: FC<BoardMoveControlsProps> = ({
           renderEmptyState={empty ? () => <p className="board-empty">{empty}</p> : undefined}
         >
           {moves.map((move) => (
-            <MenuItem id={move.id} key={move.id} isDisabled={move.isDisabled}>
+            <MenuItem id={move.id} key={move.id}>
               {move.label}
             </MenuItem>
           ))}

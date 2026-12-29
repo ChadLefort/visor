@@ -15,7 +15,6 @@ type ReviewCommentEditorProps = {
   label: string;
   initialText: string;
   saveLabel?: string;
-  compact?: boolean;
   onChange?: (text: string) => void;
   onSave: (text: string) => void;
   send?: { label: string; onSend: (text: string) => void; target?: ReactNode };
@@ -26,7 +25,6 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
   label,
   initialText,
   saveLabel = 'Save comment',
-  compact,
   onChange,
   onSave,
   send,
@@ -62,7 +60,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
       {/* Pierre mounts annotation content before attaching it, so focus waits a frame. */}
       <LazyMarkdownEditor
         label={label}
-        compact={compact}
+        compact
         value={text}
         onChange={(next) => {
           setText(next);
@@ -73,7 +71,7 @@ export const ReviewCommentEditor: FC<ReviewCommentEditorProps> = ({
         autoFocus
         // Among a file's lines the box lives inside CodeMirror, which owns that part of the page, so it
         // stays put there rather than move out to fill the window.
-        focusMode={!compact}
+        focusMode={false}
       />
       <div className="review-comment-actions">
         {send?.target && <div className="review-comment-target">{send.target}</div>}

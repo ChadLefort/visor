@@ -192,15 +192,9 @@ type JiraCandidateProps = {
   candidate: { key: string; summary: string };
   onSelect: (key: string) => void;
   onNavigate?: () => void;
-  isDisabled?: boolean;
 };
 
-const JiraCandidate = ({
-  candidate,
-  onSelect,
-  onNavigate,
-  isDisabled = false,
-}: JiraCandidateProps) => {
+const JiraCandidate = ({ candidate, onSelect, onNavigate }: JiraCandidateProps) => {
   const start = useStartJira(candidate.key, onSelect);
   const [picked, pick] = useState<string | null>();
 
@@ -222,13 +216,13 @@ const JiraCandidate = ({
         place={ticketPlace(candidate.key)}
         picked={picked}
         onChange={pick}
-        isDisabled={isDisabled || start.pending}
+        isDisabled={start.pending}
       />
       <IconButton
         className="ticket-start"
         label={`Start ${candidate.key}: ${candidate.summary}`}
         onPress={() => void start.start(picked)}
-        isDisabled={isDisabled || start.pending}
+        isDisabled={start.pending}
       >
         {start.pending ? <LoadingRing /> : <Play size={16} aria-hidden="true" />}
       </IconButton>

@@ -39,7 +39,7 @@ export const CommentEditor: EditorHost['CommentEditor'] = ({
     ),
   };
 
-  return <ReviewCommentEditor {...box} saveLabel="Add to next message" compact send={send} />;
+  return <ReviewCommentEditor {...box} saveLabel="Add to next message" send={send} />;
 };
 
 export const MarkdownPreview: EditorHost['MarkdownPreview'] = ({ text }) => (

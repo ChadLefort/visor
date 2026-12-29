@@ -12,7 +12,6 @@ type LiveMascotProps = {
   level?: number;
   size?: number;
   className?: string;
-  label?: string;
 };
 
 export const LiveMascot: FC<LiveMascotProps> = ({

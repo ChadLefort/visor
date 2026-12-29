@@ -6,7 +6,6 @@ import {
   typedCommand,
 } from '@visor/shared/composer/slash-commands';
 import type { SlashCommand } from '@visor/shared/composer/slash-commands';
-import { IMAGE_TYPES } from '@visor/shared/images/attachments';
 import { definition, held } from '@visor/shared/navigation/keybindings';
 import { errorText } from '@visor/ui/api';
 import { useCommands } from '@visor/ui/commands/registry';
@@ -23,7 +22,7 @@ import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import { VIM_ATTRIBUTE as VIM, VIM_SELECTOR } from '@visor/ui/vim/dom';
 import { useVimPreference } from '@visor/ui/vim/preference';
 import { vimModeLabel } from '@visor/ui/vim/vim-modes';
-import { ArrowUp, ImagePlus, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
+import { ArrowUp, Paperclip, Square, TextCursorInput, X } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type {
   EventHandler,
@@ -554,11 +553,7 @@ const CompactMore = ({ props, composer, field }: ComposerParts) => {
 
   return (
     <ComposerMore
-      attach={
-        message && (props.images || props.files)
-          ? { files: Boolean(props.files), onAttach: (list) => void attachment.attach(list) }
-          : undefined
-      }
+      onAttach={message && props.files ? (list) => void attachment.attach(list) : undefined}
       pickers={message ? (props.pickers ?? []) : []}
       shell={
         shell && {
@@ -739,9 +734,7 @@ const ComposerToolbar = ({
   dictating,
 }: ComposerToolbarProps) => (
   <div className="composer-toolbar" {...{ [VIM.pane]: true, [VIM.controls]: true }}>
-    {!composer.shell?.mode && (
-      <AttachmentButton images={images} files={files} attachment={composer.attachment} />
-    )}
+    {!composer.shell?.mode && <AttachmentButton files={files} attachment={composer.attachment} />}
     {children}
     <ShellModeControls shell={composer.shell} />
     {composer.vimEnabled && <VimToggle vim={composer.vim} />}
@@ -782,25 +775,20 @@ const SendOrStop = ({
     />
   );
 
-type AttachmentButtonProps = Pick<ComposerFormProps, 'images' | 'files'> & {
+type AttachmentButtonProps = Pick<ComposerFormProps, 'files'> & {
   attachment: ComposerState['attachment'];
 };
 
-const AttachmentButton: FC<AttachmentButtonProps> = ({ images, files, attachment }) => {
-  if (!images && !files) return null;
+const AttachmentButton: FC<AttachmentButtonProps> = ({ files, attachment }) => {
+  if (!files) return null;
 
   return (
     <FileTrigger
-      acceptedFileTypes={files ? undefined : [...IMAGE_TYPES]}
       allowsMultiple
       onSelect={(list) => void attachment.attach(list ? Array.from(list) : [])}
     >
-      <IconButton
-        label={files ? 'Attach files' : 'Attach images'}
-        className="composer-attach"
-        placement="top"
-      >
-        {files ? <Paperclip size={18} /> : <ImagePlus size={18} />}
+      <IconButton label="Attach files" className="composer-attach" placement="top">
+        <Paperclip size={18} />
       </IconButton>
     </FileTrigger>
   );

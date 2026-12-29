@@ -158,7 +158,7 @@ export const JiraSidebarList: FC<JiraSidebarListProps> = ({ handoffs, onNavigate
               onNavigate={onNavigate}
             />
           ))}
-          {board.isPending && <SidebarListSkeleton label="Reading Jira" search={false} />}
+          {board.isPending && <SidebarListSkeleton label="Reading Jira" />}
           {board.isError && <p className="sidebar-empty">Jira is unavailable.</p>}
           {board.isSuccess && visible.length === 0 && (
             <p className="sidebar-empty">

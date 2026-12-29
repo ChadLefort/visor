@@ -106,7 +106,6 @@ const useReplyBox = (
       label={`Reply on ${root.path}:${root.line}`}
       initialText=""
       saveLabel="Add to next message"
-      compact
       onSave={add}
       {...(to && {
         send: {

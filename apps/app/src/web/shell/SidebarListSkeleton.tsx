@@ -38,7 +38,6 @@ type SidebarListSkeletonProps = {
   heading?: string;
   action?: boolean;
   open?: boolean;
-  search?: boolean;
   rows?: number;
   height?: number;
 };
@@ -47,7 +46,6 @@ export const SidebarListSkeleton: FC<SidebarListSkeletonProps> = ({
   label,
   heading,
   action,
-  search = true,
   rows = 4,
   open,
   height,
@@ -68,12 +66,6 @@ export const SidebarListSkeleton: FC<SidebarListSkeletonProps> = ({
             <span className="ticket-refresh" />
           </div>
         )}
-      </div>
-    )}
-    {search && (
-      <div className="search-field">
-        <Bone width={17} height={17} className="bone-round" />
-        <Bone width="45%" />
       </div>
     )}
     {height === undefined ? (

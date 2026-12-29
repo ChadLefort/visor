@@ -20,10 +20,6 @@ export const MascotSizes: Story = {
           <span style={{ color: 'var(--muted)', fontSize: 'var(--text-xs)' }}>{size}px</span>
         </div>
       ))}
-      <div style={{ display: 'grid', justifyItems: 'center', gap: 'var(--space-2)' }}>
-        <MascotMark size={64} look={{ x: 2, y: -1 }} label="Visor mark looking right" />
-        <span style={{ color: 'var(--muted)', fontSize: 'var(--text-xs)' }}>Looking</span>
-      </div>
     </div>
   ),
 };

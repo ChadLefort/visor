@@ -998,7 +998,6 @@ const DraftComments: FC<DraftCommentsProps> = ({
           key={comment.id}
           label={`Comment on ${commentLocation(editing)}`}
           initialText={editing.note ?? ''}
-          compact
           {...sendNowButtons(sendNow, editing, () => onEdit(undefined))}
           onSave={(text) => {
             review.save({ ...editing, note: text });

@@ -83,7 +83,6 @@ type FormModalProps = {
   onClose: () => void;
   error?: unknown;
   problem?: string;
-  validationErrors?: Record<string, string | string[]>;
   heading?: ReactNode;
   footer?: ReactNode;
   actions?: ReactNode;
@@ -118,7 +117,6 @@ export const FormModal: FC<FormModalProps> = ({
   onClose,
   error,
   problem,
-  validationErrors,
   heading,
   footer,
   actions,
@@ -144,7 +142,7 @@ export const FormModal: FC<FormModalProps> = ({
         <Dialog className="form-modal-dialog" aria-label={heading ? title : undefined}>
           {/* A form opened from another's dialog would take on that form's props, its submit too. */}
           <FormContext.Provider value={null}>
-            <Form onSubmit={onDraftSubmit(form)} validationErrors={validationErrors}>
+            <Form onSubmit={onDraftSubmit(form)}>
               <header className="form-modal-header">
                 {heading ?? <Heading slot="title">{title}</Heading>}
                 {actions}

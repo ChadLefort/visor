@@ -19,13 +19,12 @@ it('names the mark when it stands alone and hides it beside a label', () => {
   expect(beside?.getAttribute('aria-hidden')).toBe('true');
 });
 
-it('keeps the pupil inside the lens wherever it looks', () => {
-  const { container } = renderComponent(<MascotMark size={128} look={{ x: -2, y: 3 }} />);
+it('clips the pupil to the lens at any size', () => {
+  const { container } = renderComponent(<MascotMark size={128} />);
   const mark = container.querySelector('svg');
-  const pupil = mark?.querySelector<SVGGElement>('.mascot-pupil');
+  const pupil = mark?.querySelector('.mascot-pupil');
 
   expect(mark?.getAttribute('width')).toBe('128');
-  expect(pupil?.style.transform).toBe('translate(-2px, 3px)');
   expect(pupil?.parentElement?.getAttribute('clip-path')).toBe(
     `url(#${mark?.querySelector('clipPath')?.id})`,
   );

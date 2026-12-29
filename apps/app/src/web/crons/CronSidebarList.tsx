@@ -172,11 +172,7 @@ export const CronSidebarList: FC<CronSidebarListProps> = ({
       </SidebarSearch>
       <div className="sidebar-content">
         {!dashboard ? (
-          <SidebarListSkeleton
-            label="Loading cron conversations"
-            heading="Recent runs"
-            search={false}
-          />
+          <SidebarListSkeleton label="Loading cron conversations" heading="Recent runs" />
         ) : (
           <CronGroups
             lists={lists}

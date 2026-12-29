@@ -13,21 +13,19 @@ const paths = (layers: readonly MascotLayer[]) =>
 
 // oxlint-disable-next-line visor/comments -- pupil clip lets CSS move it; glow lives in components.css
 /**
- * `.mascot-pupil` is clipped to the lens so CSS or `look` can move it in whole mark pixels while
+ * `.mascot-pupil` is clipped to the lens so CSS can move it in whole mark pixels while
  * the glass and glint stay put. `.mascot-lid` waits above the lens, so moving it down blinks, and
  * `data-dilated` widens the pupil. `components.css` draws the accent glow from `--mascot-glow`.
  */
 export const MascotMark = ({
   className,
   label,
-  look,
   ref,
   size = 32,
   style,
 }: {
   className?: string;
   label?: string;
-  look?: { x: number; y: number };
   ref?: Ref<SVGSVGElement>;
   size?: number;
   style?: CSSProperties;
@@ -56,10 +54,7 @@ export const MascotMark = ({
       {paths(MASCOT_PARTS.body)}
       <path d={MASCOT_PARTS.lens} style={{ fill: fill('void') }} />
       <g clipPath={`url(#${lens})`}>
-        <g
-          className="mascot-pupil"
-          style={look && { transform: `translate(${look.x}px, ${look.y}px)` }}
-        >
+        <g className="mascot-pupil">
           {paths(MASCOT_PARTS.pupil)}
           <path
             className="mascot-wide"

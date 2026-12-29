@@ -129,7 +129,7 @@ const RepositoryPulls: FC<RepositoryPullsProps> = ({ group, repository, number, 
 const GithubListSkeleton: FC = () => {
   const sections = useListsShape('github');
 
-  if (!sections) return <SidebarListSkeleton label="Reading GitHub" search={false} />;
+  if (!sections) return <SidebarListSkeleton label="Reading GitHub" />;
 
   return (
     <div {...skeleton('Reading GitHub')}>

@@ -5,7 +5,6 @@ import { prefersReducedMotion } from '@visor/ui/controls/disclosure-motion';
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { MascotMark } from '@visor/ui/marks/MascotMark';
 import { useEffect, useState } from 'react';
-import type { ReactNode } from 'react';
 
 import './assets/messages.css';
 import './assets/working-message.css';
@@ -49,21 +48,18 @@ const shimmer = (overlay: HTMLSpanElement | null) => {
   }
 };
 
-type WorkingMessageProps = {
-  activity: Working;
-  assistant?: { name: string; avatar: ReactNode };
-};
-
-export const WorkingMessage = ({ activity, assistant }: WorkingMessageProps) => {
+export const WorkingMessage = ({ activity }: { activity: Working }) => {
   const elapsed = useElapsed(activity.since);
   const label = workingLabel(activity);
 
   return (
     <div className="message message-assistant message-partial" role="status">
-      <span className="message-avatar agent-avatar">{assistant?.avatar ?? <MascotMark />}</span>
+      <span className="message-avatar agent-avatar">
+        <MascotMark />
+      </span>
       <div className="message-body">
         <div className="message-heading">
-          <strong>{assistant?.name ?? 'Visor'}</strong>
+          <strong>Visor</strong>
           <span className="working-label">
             {label}
             {!activity.retryAt && (

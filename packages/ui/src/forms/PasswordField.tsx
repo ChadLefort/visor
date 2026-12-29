@@ -63,12 +63,11 @@ const PasswordStrengthMeter: FC<PasswordStrengthMeterProps> = ({ password, disal
   );
 };
 
-type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children'> & {
+type PasswordFieldProps = Omit<TextFieldProps, 'type' | 'children' | 'className'> & {
   label: ReactNode;
   description?: ReactNode;
   errorMessage?: ReactNode;
   placeholder?: string;
-  inputRef?: Ref<HTMLInputElement>;
   showStrength?: boolean;
   disallow?: readonly string[];
   noPasswordManager?: boolean;
@@ -79,11 +78,9 @@ export const PasswordField: FC<PasswordFieldProps> = ({
   description,
   errorMessage,
   placeholder,
-  inputRef,
   showStrength = false,
   disallow,
   noPasswordManager,
-  className,
   value,
   isDisabled,
   isInvalid,
@@ -94,21 +91,10 @@ export const PasswordField: FC<PasswordFieldProps> = ({
     value={value}
     isDisabled={isDisabled}
     isInvalid={isInvalid}
-    className={
-      typeof className === 'function'
-        ? (renderProps) => {
-            const resolved = className(renderProps);
-
-            return resolved ? `field ${resolved}` : 'field';
-          }
-        : className
-          ? `field ${className}`
-          : 'field'
-    }
+    className="field"
   >
     <Label>{label}</Label>
     <PasswordInput
-      ref={inputRef}
       placeholder={placeholder}
       isDisabled={isDisabled}
       isInvalid={isInvalid}
