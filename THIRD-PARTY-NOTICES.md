@@ -10,7 +10,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 | the Visor desktop app for Windows | [apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/windows/package/licenses/THIRD-PARTY-NOTICES.md) | the app’s `licenses` directory | 6 |
 | Visor for the terminal, which also runs in VMs | [apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md](apps/app/desktop/terminal-package/licenses/THIRD-PARTY-NOTICES.md) | the download’s `licenses` directory | 752 |
 | the `visor` CLI | [apps/cli/src/licenses/THIRD-PARTY-NOTICES.md](apps/cli/src/licenses/THIRD-PARTY-NOTICES.md) | the binary, which prints it with `visor licenses` | 108 |
-| the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 25 |
+| the Visor browser extension | [apps/browser-extension/THIRD-PARTY-NOTICES.md](apps/browser-extension/THIRD-PARTY-NOTICES.md) | the extension’s directory | 19 |
 | the Visor Frame Android app | [apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md](apps/frame/android/src/main/assets/THIRD-PARTY-NOTICES.md) | the APK’s assets | 10 |
 | the Visor apps for iPhone and Mac | [packages/apple/VisorUI/Licenses/THIRD-PARTY-NOTICES.md](packages/apple/VisorUI/Licenses/THIRD-PARTY-NOTICES.md) | the app, under Settings, Open-source notices | 10 |
 
@@ -18,7 +18,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 
 | Licence | Components |
 | --- | --- |
-| MIT | 608 |
+| MIT | 607 |
 | Apache-2.0 | 88 |
 | ISC | 48 |
 | BSD-3-Clause | 29 |
@@ -67,7 +67,7 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **argparse 2.0.1**: Python-2.0 isn't one of the common permissive licences.
 - **caniuse-lite 1.0.30001826**: CC-BY-4.0 isn't one of the common permissive licences.
 
-### Licence text missing (32)
+### Licence text missing (31)
 
 - **@aws-sdk/credential-provider-http 3.972.86**: the package ships no licence text.
 - **@aws-sdk/credential-provider-login 3.972.92**: the package ships no licence text.
@@ -88,7 +88,6 @@ Visor is MIT licensed; see [LICENSE](LICENSE). Its downloads also carry other pe
 - **@tanstack/markdown 1.2.3**: the package ships no licence text.
 - **Chromium Embedded Framework 156.0.7**: Chromium's credits (hundreds of licences, some LGPL and MPL) aren't in the app; CEF builds them into chrome://credits, but the app doesn't carry them as a file.
 - **Electrobun 2.0.6**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
-- **Electrobun 2.0.8**: Electrobun's bspatch and zig-zstd helpers carry bsdiff (BSD-2-Clause) and Zstandard (BSD-3-Clause OR GPL-2.0); Electrobun's release ships no notices for them.
 - **agent-desktop 1.4.1**: agent-desktop's release archive carries only its binaries: the Rust crates compiled into it aren't listed.
 - **client-only 0.0.1**: the package ships no licence text.
 - **data-uri-to-buffer 4.0.1**: the package ships no licence text.

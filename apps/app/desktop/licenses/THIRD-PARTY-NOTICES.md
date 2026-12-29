@@ -369,7 +369,7 @@ This file lists the third-party software in the Visor desktop app for macOS and 
 | ecdsa-sig-formatter (copied whole) | 1.0.11 | Apache-2.0 | Copyright 2015 D2L Corporation |
 | editorconfig (copied whole) | 4.0.3 | MIT | Copyright © 2012 EditorConfig Team |
 | ee-first (copied whole) | 1.1.1 | MIT | Copyright (c) 2014 Jonathan Ong me@jongleberry.com |
-| Electrobun | 2.0.8 | MIT | Copyright (c) 2024 Blackboard Technologies inc. |
+| Electrobun | 2.0.6 | MIT | Copyright (c) 2024 Blackboard Technologies inc. |
 | encodeurl (copied whole) | 2.0.3 | MIT | Copyright (c) 2016 Douglas Christopher Wilson |
 | entities | 9.0.0 | BSD-2-Clause | Copyright (c) Felix Böhm |
 | es-define-property (copied whole) | 1.0.1 | MIT | Copyright (c) 2024 Jordan Harband |
@@ -10926,7 +10926,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-### Electrobun 2.0.8
+### Electrobun 2.0.6
 
 LICENSE:
 

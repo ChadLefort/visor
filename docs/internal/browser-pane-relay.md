@@ -29,7 +29,7 @@ Built and verified with a two-backend fixture test, not yet run on real machines
 
 ## Gotchas
 
-- **Electrobun 2.0.6 doesn't identify which page created a view.** Visor now pins 2.0.8, which hasn't been checked for this. Every page sends the same `hostWebviewId`, with no pre-creation hook to block views or override partitions. The nonce check proves a target's partition, not its creator.
+- **Electrobun 2.0.6, which the app builds with, doesn't identify which page created a view.** Every page sends the same `hostWebviewId`, with no pre-creation hook to block views or override partitions. The nonce check proves a target's partition, not its creator.
 - **`Session` targets WebKit, not CEF.** On macOS, `Session.fromPartition(p).cookies` and `clearStorageData` hit WebKit's store, so `clearBrowser` leaves CEF sign-ins intact (unfixed).
 - **First CEF view in a partition is dead.** On each launch, the first view in a saved partition never registers as a browser target. `views.ts` works around this.
 - **Message size cap.** Link messages cap at `LINK_BODY_BYTES` (~1.4 MB). The desktop shrinks screenshots before sending and returns `refused` with `too-large` if an image still exceeds the limit.

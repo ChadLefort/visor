@@ -30,15 +30,13 @@ export type Fetched = { name: string; source: string; license: string; flags: Fl
 // SentryCocoa-MIT.txt   LICENSE.md in the sentry-cocoa package at its pinned version
 const TEXTS = 'tooling/notices/texts';
 
-/** Electrobun's release and the CEF it bundles, which its npm bootstrap doesn't record. */
-const ELECTROBUN = { version: '2.0.8', cef: '156.0.7' };
-
-// oxlint-disable-next-line visor/comments -- read in native-devkit.json and WebView2Loader.dll of Electrobun's Windows release
+// oxlint-disable-next-line visor/comments -- read in cef-version.ts of Electrobun's source, and native-devkit.json and WebView2Loader.dll of its Windows release
 /**
- * What Electrobun's Windows release carries. Its version is the one apps/app/hutch.config.ts pins.
- * WebView2-LICENSE.txt is LICENSE.txt in the NuGet package Microsoft.Web.WebView2 at this version.
+ * What the Electrobun release that apps/app/hutch.config.ts pins carries: its CEF, and the Bun and
+ * WebView2 loader of its Windows build. WebView2-LICENSE.txt is LICENSE.txt in the NuGet package
+ * Microsoft.Web.WebView2 at this version.
  */
-const ELECTROBUN_WINDOWS = { version: '2.0.6', bun: '1.4.4', webView2: '1.0.4314.35' };
+const ELECTROBUN = { version: '2.0.6', cef: '156.0.7', bun: '1.4.4', webView2: '1.0.4314.35' };
 
 const FONTS = 'packages/ui/src/assets/fonts';
 
@@ -115,8 +113,16 @@ const chromium = (root: string) =>
     ],
   });
 
-const electrobun = (root: string, version: string) =>
-  declare(root, {
+const electrobun = (root: string) => {
+  const { version } = hutch.electrobun;
+
+  if (version !== ELECTROBUN.version) {
+    throw new Error(
+      `The app builds with Electrobun ${version}: check what it carries and update ELECTROBUN in tooling/notices/components.ts.`,
+    );
+  }
+
+  return declare(root, {
     name: 'Electrobun',
     version,
     license: 'MIT',
@@ -129,20 +135,6 @@ const electrobun = (root: string, version: string) =>
       ),
     ],
   });
-
-const desktopRuntime = (root: string) => {
-  const installed = String(
-    z.object({ version: z.unknown() }).parse(json(root, 'node_modules/electrobun/package.json'))
-      .version,
-  );
-
-  if (installed !== ELECTROBUN.version) {
-    throw new Error(
-      `Electrobun is ${installed}: check the CEF it bundles and update ELECTROBUN in tooling/notices/components.ts.`,
-    );
-  }
-
-  return [electrobun(root, ELECTROBUN.version), chromium(root)];
 };
 
 const agentDesktop = (root: string) =>
@@ -470,36 +462,29 @@ export const INSTALLED_SEPARATELY = [
 
 export const desktopComponents = (root: string) => [
   bunRuntime(root),
-  ...desktopRuntime(root),
+  electrobun(root),
+  chromium(root),
   agentDesktop(root),
   ...fonts(root),
   ...skills(root),
   ...marks(root),
 ];
 
-export const windowsComponents = (root: string) => {
-  if (hutch.electrobun.version !== ELECTROBUN_WINDOWS.version) {
-    throw new Error(
-      `The app builds with Electrobun ${hutch.electrobun.version}: update ELECTROBUN_WINDOWS in tooling/notices/components.ts.`,
-    );
-  }
-
-  return [
-    bun(root, ELECTROBUN_WINDOWS.bun, "The Bun of Electrobun's Windows release."),
-    electrobun(root, ELECTROBUN_WINDOWS.version),
-    declare(root, {
-      name: 'Chromium Embedded Framework wrapper',
-      version: ELECTROBUN.cef,
-      license: 'BSD-3-Clause',
-      texts: [`${TEXTS}/CEF-LICENSE.txt`],
-      note: 'The C++ code that libNativeWrapper.dll is compiled with. Chromium itself isn’t in the app.',
-    }),
-    declare(root, {
-      name: 'Microsoft Edge WebView2 loader',
-      version: ELECTROBUN_WINDOWS.webView2,
-      license: 'BSD-3-Clause',
-      texts: [`${TEXTS}/WebView2-LICENSE.txt`],
-      note: 'WebView2Loader.dll, which finds the WebView2 that Windows has.',
-    }),
-  ];
-};
+export const windowsComponents = (root: string) => [
+  bun(root, ELECTROBUN.bun, "The Bun of Electrobun's Windows release."),
+  electrobun(root),
+  declare(root, {
+    name: 'Chromium Embedded Framework wrapper',
+    version: ELECTROBUN.cef,
+    license: 'BSD-3-Clause',
+    texts: [`${TEXTS}/CEF-LICENSE.txt`],
+    note: 'The C++ code that libNativeWrapper.dll is compiled with. Chromium itself isn’t in the app.',
+  }),
+  declare(root, {
+    name: 'Microsoft Edge WebView2 loader',
+    version: ELECTROBUN.webView2,
+    license: 'BSD-3-Clause',
+    texts: [`${TEXTS}/WebView2-LICENSE.txt`],
+    note: 'WebView2Loader.dll, which finds the WebView2 that Windows has.',
+  }),
+];

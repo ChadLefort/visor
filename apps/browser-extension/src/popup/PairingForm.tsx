@@ -1,4 +1,3 @@
-import { useForm } from '@tanstack/react-form';
 import { EXTENSION_SETTINGS } from '@visor/shared/browser/browser-extension';
 import { Input } from '@visor/ui/controls/controls';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
@@ -13,11 +12,10 @@ import { errorMessage } from './state';
 type ConnectionCodeFormProps = {
   value: string;
   onChange: (code: string) => void;
-  onBlur: () => void;
   status: DraftStatus;
 };
 
-const ConnectionCodeForm: FC<ConnectionCodeFormProps> = ({ value, onChange, onBlur, status }) => {
+const ConnectionCodeForm: FC<ConnectionCodeFormProps> = ({ value, onChange, status }) => {
   const { origin, step, error, save, allow, connect } = usePairingSteps(value, status);
   const host = origin ? new URL(origin).hostname : '';
 
@@ -45,7 +43,6 @@ const ConnectionCodeForm: FC<ConnectionCodeFormProps> = ({ value, onChange, onBl
           onChange(next);
           save(next);
         }}
-        onBlur={onBlur}
       >
         <Label>Connection code</Label>
         <Input autoComplete="off" spellCheck={false} />
@@ -83,21 +80,9 @@ type PairingStepsProps = { status: DraftStatus };
 
 const PairingSteps: FC<PairingStepsProps> = ({ status }) => {
   // Polling refreshes the draft; the field starts from it once and then owns what's typed.
-  const [defaultValues] = useState({ code: status.draft?.code ?? '' });
-  const form = useForm({ defaultValues });
+  const [code, setCode] = useState(status.draft?.code ?? '');
 
-  return (
-    <form.Field name="code">
-      {(field) => (
-        <ConnectionCodeForm
-          value={field.state.value}
-          onChange={field.handleChange}
-          onBlur={field.handleBlur}
-          status={status}
-        />
-      )}
-    </form.Field>
-  );
+  return <ConnectionCodeForm value={code} onChange={setCode} status={status} />;
 };
 
 export const PairingForm: FC = () => {

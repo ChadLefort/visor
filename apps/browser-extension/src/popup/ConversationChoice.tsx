@@ -1,7 +1,7 @@
-import { useForm } from '@tanstack/react-form';
 import type { ExtensionInstance } from '@visor/shared/browser/browser-extension';
 import { InstanceBadge } from '@visor/ui/marks/InstanceBadge';
 import { ChevronsUpDown } from 'lucide-react';
+import { useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
@@ -154,7 +154,8 @@ export const ConversationChoice: FC<ConversationChoiceProps> = ({
   disabled,
   connect,
 }) => {
-  const form = useForm({ defaultValues: { target: '' } });
+  const [chosen, setChosen] = useState('');
+  const target = conversations.find((item) => item.key === chosen);
 
   if (conversations.length === 0) {
     return (
@@ -165,30 +166,22 @@ export const ConversationChoice: FC<ConversationChoiceProps> = ({
   }
 
   return (
-    <form.Field name="target">
-      {(field) => {
-        const target = conversations.find((item) => item.key === field.state.value);
-
-        return (
-          <>
-            <ConversationRadios
-              conversations={conversations}
-              value={field.state.value}
-              disabled={disabled}
-              onChange={field.handleChange}
-            />
-            <Button
-              className="button button-primary"
-              isDisabled={disabled || !target}
-              onPress={() => {
-                if (target) connect(target);
-              }}
-            >
-              Use conversation
-            </Button>
-          </>
-        );
-      }}
-    </form.Field>
+    <>
+      <ConversationRadios
+        conversations={conversations}
+        value={chosen}
+        disabled={disabled}
+        onChange={setChosen}
+      />
+      <Button
+        className="button button-primary"
+        isDisabled={disabled || !target}
+        onPress={() => {
+          if (target) connect(target);
+        }}
+      >
+        Use conversation
+      </Button>
+    </>
   );
 };

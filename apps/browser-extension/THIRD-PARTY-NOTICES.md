@@ -6,7 +6,7 @@ This file lists the third-party software in the Visor browser extension, with th
 
 | Licence | Components |
 | --- | --- |
-| MIT | 16 |
+| MIT | 10 |
 | Apache-2.0 | 6 |
 | OFL-1.1 | 2 |
 | ISC | 1 |
@@ -18,14 +18,8 @@ This file lists the third-party software in the Visor browser extension, with th
 | @internationalized/date | 3.12.4 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/number | 3.6.10 | Apache-2.0 | Copyright 2019 Adobe |
 | @internationalized/string | 3.2.10 | Apache-2.0 | Copyright 2019 Adobe |
-| @tanstack/devtools-event-client | 0.5.1 | MIT | Copyright (c) 2025 TanStack |
-| @tanstack/form-core | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/pacer-lite | 0.1.1 | MIT | Copyright (c) 2025 Tanner Linsley |
 | @tanstack/query-core | 5.108.9 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-form | 1.33.6 | MIT | Copyright (c) 2021-present Tanner Linsley |
 | @tanstack/react-query | 5.108.9 | MIT | Copyright (c) 2021-present Tanner Linsley |
-| @tanstack/react-store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
-| @tanstack/store | 0.11.2 | MIT | Copyright (c) 2021 Tanner Linsley |
 | client-only | 0.0.1 | MIT | Not stated |
 | clsx | 2.1.1 | MIT | Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com) |
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
@@ -255,35 +249,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-### @tanstack/devtools-event-client 0.5.1
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2025 TanStack
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
-### @tanstack/form-core 1.33.6, @tanstack/query-core 5.108.9, @tanstack/react-form 1.33.6, @tanstack/react-query 5.108.9
+### @tanstack/query-core 5.108.9, @tanstack/react-query 5.108.9
 
 LICENSE:
 
@@ -291,62 +257,6 @@ LICENSE:
 MIT License
 
 Copyright (c) 2021-present Tanner Linsley
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
-### @tanstack/pacer-lite 0.1.1
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2025 Tanner Linsley
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-~~~~
-
-### @tanstack/react-store 0.11.2, @tanstack/store 0.11.2
-
-LICENSE:
-
-~~~~text
-MIT License
-
-Copyright (c) 2021 Tanner Linsley
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

@@ -9,7 +9,6 @@
     "test": "cd ../.. && bun test apps/browser-extension/"
   },
   "dependencies": {
-    "@tanstack/react-form": "1.33.6",
     "@tanstack/react-query": "5.108.9",
     "@visor/brand": "workspace:*",
     "@visor/shared": "workspace:*",
