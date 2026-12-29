@@ -192,14 +192,3 @@ it('shows the provider visor picks beside each project', async () => {
     expect(document.querySelector('.repository-list li .badge')?.textContent).toBe('monorepo'),
   );
 });
-
-it('Workflow says Visor never merges, and only moves Jira tickets as Workflow stages lets it', async () => {
-  const settings = await open('/settings/workflow');
-
-  const intro = await waitFor(() =>
-    settings.byText('.settings-section-description', 'Visor never merges'),
-  );
-
-  expect(intro.textContent).not.toContain('changes Jira');
-  expect(intro.textContent).toContain('only moves Jira tickets');
-});

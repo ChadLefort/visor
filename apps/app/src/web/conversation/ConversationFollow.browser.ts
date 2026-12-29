@@ -63,6 +63,26 @@ for (const width of [390, 1280]) {
       }
     });
 
+    test('stays pinned as output folds, and as it folds and grows in one frame', async ({
+      page,
+    }) => {
+      await view(page).evaluate(async (element) => {
+        document.querySelector<HTMLElement>('#shrink')?.click();
+        await Promise.resolve();
+        element.getBoundingClientRect();
+        document.querySelector<HTMLElement>('#grow')?.click();
+      });
+      await expect(page.getByText('Messages and tool activity')).toBeAttached();
+      await nextFrames(page);
+      await pinned(page);
+
+      await page.locator('#shrink').click();
+      await nextFrames(page);
+      await pinned(page);
+      await stream(page);
+      await pinned(page);
+    });
+
     test('stays pinned as a new message starts below the batch', async ({ page }) => {
       await press(page, 'Run command');
       await press(page, 'Start reply');

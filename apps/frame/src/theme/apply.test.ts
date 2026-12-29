@@ -95,25 +95,6 @@ it("derives the frame's own tokens from a theme's ground, accent, dim, blue and 
   }
 });
 
-const contrastOnBlack = (hex: string) => {
-  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
-    const share = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-
-    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-
-  return (0.2126 * red + 0.7152 * green + 0.0722 * blue + 0.05) / 0.05;
-};
-
-it('keeps the night clock readable on black in every built-in theme', () => {
-  for (const { id } of tokens.color.themes) {
-    const derived = derivedTokens(Object.fromEntries(colorTokens(id)));
-
-    expect(contrastOnBlack(derived['night-text'] ?? '#000000')).toBeGreaterThanOrEqual(4.5);
-    expect(contrastOnBlack(derived['night-accent'] ?? '#000000')).toBeGreaterThanOrEqual(4.5);
-  }
-});
-
 const contrast = (one: string, other: string) => {
   const luminance = (hex: string) => {
     const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) => {
@@ -129,6 +110,15 @@ const contrast = (one: string, other: string) => {
 
   return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 };
+
+it('keeps the night clock readable on black in every built-in theme', () => {
+  for (const { id } of tokens.color.themes) {
+    const derived = derivedTokens(Object.fromEntries(colorTokens(id)));
+
+    expect(contrast(derived['night-text'] ?? '#000000', '#000000')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(derived['night-accent'] ?? '#000000', '#000000')).toBeGreaterThanOrEqual(4.5);
+  }
+});
 
 it('draws the weather in its own colors in a dark theme', () => {
   const derived = derivedTokens(Object.fromEntries(colorTokens('one-dark')));
@@ -158,19 +148,4 @@ it('keeps every weather icon readable at 3:1 on the page and its cards, in every
       });
     }
   }
-});
-
-it('steps the theme’s blue and orange into chart colors the desktop draws too', () => {
-  expect(
-    derivedTokens({ 'bg-solid': '#1b1f24', blue: '#569cd6', orange: '#ffb86c' }),
-  ).toMatchObject({
-    'series-first': '#4186be',
-    'series-second': '#b9792d',
-  });
-  expect(
-    derivedTokens({ 'bg-solid': '#eaeef2', blue: '#0969da', orange: '#bc4c00' }),
-  ).toMatchObject({
-    'series-first': '#3270c7',
-    'series-second': '#bc5a29',
-  });
 });

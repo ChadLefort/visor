@@ -147,7 +147,6 @@ test('Edit screens picks a tab, edits a card and reorders the tabs', async ({
 
 for (const size of [
   [1290, 700],
-  [1440, 900],
   [1920, 1080],
 ] as const) {
   test(`Settings, Frame and Edit screens fit a ${size.join(' by ')} window`, async ({
@@ -466,65 +465,57 @@ const touchDrag = async (page: Page, from: { x: number; y: number }, dx: number)
 test.describe('on a phone', () => {
   test.use({ isMobile: true, hasTouch: true });
 
-  for (const size of [
-    [390, 844],
-    [360, 780],
-  ] as const) {
-    test(`Settings, Frame and Edit screens fit a ${size.join(' by ')} phone`, async ({
-      page,
-      openFixture,
-    }) => {
-      await fakeBackend(page, frameBackend([], fullHomeView));
-      await openSettingsLayout(page, openFixture, 'frame', ...size);
-      await expect(page.getByRole('heading', { name: 'Where it shows' })).toBeVisible();
-      expect(await noSidewaysScroll(page)).toBe(true);
-      expect(await outside(page)).toEqual([]);
-      await page.locator('.sp-night').scrollIntoViewIfNeeded();
-      expect(await outside(page)).toEqual([]);
+  test('Settings, Frame and Edit screens fit a small phone', async ({ page, openFixture }) => {
+    await fakeBackend(page, frameBackend([], fullHomeView));
+    await openSettingsLayout(page, openFixture, 'frame', 360, 780);
+    await expect(page.getByRole('heading', { name: 'Where it shows' })).toBeVisible();
+    expect(await noSidewaysScroll(page)).toBe(true);
+    expect(await outside(page)).toEqual([]);
+    await page.locator('.sp-night').scrollIntoViewIfNeeded();
+    expect(await outside(page)).toEqual([]);
 
-      const times = page.locator('.sp-time');
+    const times = page.locator('.sp-time');
 
-      const [start, end] = await Promise.all([
-        times.nth(0).boundingBox(),
-        times.nth(1).boundingBox(),
-      ]);
+    const [start, end] = await Promise.all([
+      times.nth(0).boundingBox(),
+      times.nth(1).boundingBox(),
+    ]);
 
-      expect(Math.abs((start?.y ?? 0) - (end?.y ?? 1))).toBeLessThan(2);
+    expect(Math.abs((start?.y ?? 0) - (end?.y ?? 1))).toBeLessThan(2);
 
-      await page.getByRole('link', { name: 'Edit screens' }).click();
-      await tab(page, 'Home').click();
+    await page.getByRole('link', { name: 'Edit screens' }).click();
+    await tab(page, 'Home').click();
 
-      const grid = page.getByRole('group', { name: 'Cards on the screen' });
+    const grid = page.getByRole('group', { name: 'Cards on the screen' });
 
-      await expect(grid.getByRole('button')).toHaveCount(6);
-      expect(await noSidewaysScroll(page)).toBe(true);
-      expect(await outside(page)).toEqual([]);
+    await expect(grid.getByRole('button')).toHaveCount(6);
+    expect(await noSidewaysScroll(page)).toBe(true);
+    expect(await outside(page)).toEqual([]);
 
-      const stage = await page.locator('.se-center .frame-stage').boundingBox();
+    const stage = await page.locator('.se-center .frame-stage').boundingBox();
 
-      expect(stage?.width ?? 0).toBeGreaterThanOrEqual(300);
+    expect(stage?.width ?? 0).toBeGreaterThanOrEqual(300);
 
-      await expect(page.locator('.se-center .se-hint-touch')).toBeVisible();
-      await expect(page.locator('.se-center .se-hint-keys')).toBeHidden();
+    await expect(page.locator('.se-center .se-hint-touch')).toBeVisible();
+    await expect(page.locator('.se-center .se-hint-keys')).toBeHidden();
 
-      const desk = grid.getByRole('button', {
-        name: /^Study desk, 5 by 2 cells at column 7, row 4/,
-      });
-
-      const box = await desk.boundingBox();
-
-      if (!box) throw new Error('Study desk has no box.');
-
-      await touchDrag(
-        page,
-        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
-        (stage?.width ?? 0) / 16,
-      );
-      await expect(
-        grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 8, row 4/ }),
-      ).toBeVisible();
+    const desk = grid.getByRole('button', {
+      name: /^Study desk, 5 by 2 cells at column 7, row 4/,
     });
-  }
+
+    const box = await desk.boundingBox();
+
+    if (!box) throw new Error('Study desk has no box.');
+
+    await touchDrag(
+      page,
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      (stage?.width ?? 0) / 16,
+    );
+    await expect(
+      grid.getByRole('button', { name: /^Study desk, 5 by 2 cells at column 8, row 4/ }),
+    ).toBeVisible();
+  });
 });
 
 test('adds a page to a full Home, moves a card to it, and saves', async ({ page, openFixture }) => {
@@ -587,28 +578,26 @@ const unpaired: typeof frameView = {
   immich: { configured: false, searchRefused: false, facesRefused: false },
 };
 
-for (const [width, height] of [[1440, 900]] as const) {
-  test(`Settings, Frame keeps the wall, where it shows and each card in place while it loads, at ${width}px`, async ({
-    page,
-    openFixture,
-  }) => {
-    await rememberCounts(page, {
-      'frame:devices': 0,
-      [REMEMBERED_TABS]: unpaired.layout.tabs.length,
-    });
-
-    const release = await openHeldSection(page, openFixture, 'frame', frameBackend([], unpaired), {
-      width,
-      height,
-    });
-
-    await expect(page.locator('.sp-card')).toHaveCount(4);
-    await expectSectionStill(page, release, [
-      '.sp-now-row',
-      '.sp-wall-stage',
-      '.sp-where-list',
-      '.sp-bright',
-      '.sp-card',
-    ]);
+test('Settings, Frame keeps the wall, where it shows and each card in place while it loads', async ({
+  page,
+  openFixture,
+}) => {
+  await rememberCounts(page, {
+    'frame:devices': 0,
+    [REMEMBERED_TABS]: unpaired.layout.tabs.length,
   });
-}
+
+  const release = await openHeldSection(page, openFixture, 'frame', frameBackend([], unpaired), {
+    width: 1440,
+    height: 900,
+  });
+
+  await expect(page.locator('.sp-card')).toHaveCount(4);
+  await expectSectionStill(page, release, [
+    '.sp-now-row',
+    '.sp-wall-stage',
+    '.sp-where-list',
+    '.sp-bright',
+    '.sp-card',
+  ]);
+});

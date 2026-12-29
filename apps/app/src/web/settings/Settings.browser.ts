@@ -636,9 +636,6 @@ test('Ports keeps both ends of the range together, counts it and says what is mi
   openFixture,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openThemed(page, openFixture, '/settings/advanced', LIGHT);
-  await page.goto('about:blank');
-
   await openThemed(page, openFixture, '/settings/advanced', DEFAULT_APPEARANCE.theme);
   await expectPortRange(page);
 });

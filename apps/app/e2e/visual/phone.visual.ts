@@ -1,5 +1,3 @@
-import { persistedSeed } from '@visor/ui/state/persisted.fixture';
-
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
 import {
@@ -12,6 +10,7 @@ import {
   linkPicker,
   LOGIN_CHAT,
   nextRun,
+  openCalendar,
   openLinkPicker,
   test,
 } from './screen.fixture';
@@ -105,18 +104,9 @@ test.describe('on a phone', () => {
     await captureDialog(page, 'phone-development-details.png');
   });
 
-  for (const view of ['month', 'agenda']) {
+  for (const view of ['month', 'agenda'] as const) {
     test(`the Calendar's ${view}`, async ({ page }) => {
-      // The demo's hourly cron runs at the minute the demo started, so its runs stay off the
-      // calendar, as the filter on this device would leave them.
-      await page.addInitScript(
-        (value) => localStorage.setItem('visor:calendar:filter', value),
-        persistedSeed({ kinds: ['run'], calendars: [], crons: [] }),
-      );
-      await visit(page, `/calendar?view=${view}`);
-
-      await expect(page.getByRole('radio', { name: view, exact: false })).toBeChecked();
-      await expect(page.getByRole('button', { name: /^Mandatory fun go\/no-go/ })).toBeVisible();
+      await openCalendar(page, view);
       await capture(page, `phone-calendar-${view}.png`);
     });
   }

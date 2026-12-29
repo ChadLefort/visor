@@ -2,8 +2,9 @@ import { join } from 'node:path';
 
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
 import { parseAppearance, resolveTheme } from '@visor/shared/appearance/themes';
+import { persistedSeed } from '@visor/ui/state/persisted.fixture';
 
-import { demoWrite, expect, readDashboard, test as demoTest } from '../demo.fixture';
+import { demoWrite, expect, readDashboard, test as demoTest, visit } from '../demo.fixture';
 import { firstPicks, fontsLoaded, THEMES } from './capture.fixture';
 
 /**
@@ -90,6 +91,21 @@ export const chatPath = async (request: APIRequestContext, summary: string) => {
 };
 
 export const nextRun = (page: Page) => page.getByText(/^Next [A-Z][a-z]{2} \d/);
+
+export const openCalendar = async (page: Page, view: 'month' | 'week' | 'agenda') => {
+  // The demo's hourly cron runs at the minute the demo started, so its runs stay off the calendar,
+  // as the filter on this device would leave them.
+  await page.addInitScript(
+    (value) => localStorage.setItem('visor:calendar:filter', value),
+    persistedSeed({ kinds: ['run'], calendars: [], crons: [] }),
+  );
+  await visit(page, `/calendar?view=${view}`);
+
+  await expect(page.getByRole('radio', { name: view, exact: false })).toBeChecked();
+  await expect(
+    page.getByRole('button', { name: /^Mandatory fun go\/no-go/ }).first(),
+  ).toBeVisible();
+};
 
 export const LOGIN_CHAT =
   'People land back on /login after signing in. Can you fix it? It is TEST-428.';

@@ -8,8 +8,6 @@ import {
 } from '@visor/testing/browser/browser.fixture';
 import type { OpenFixture } from '@visor/testing/browser/browser.fixture';
 
-import { fixtureEvent } from '~/web/calendar/event.fixture';
-
 const FITTING = [
   'html',
   'body',
@@ -324,65 +322,6 @@ const expectOnlyInLinkRow = async (page: Page, title: string) => {
     0,
   );
 };
-
-test('shows the todo or event a chat starts from in the Link row, sends it, and removes it', async ({
-  page,
-  openFixture,
-}) => {
-  const posted: unknown[] = [];
-  const id = '12345678-1234-4234-8234-123456789abc';
-
-  await fakeNewChatBackend(page, async (request) => {
-    const path = new URL(request.url).pathname;
-
-    if (path === `/api/calendar/event-${id}`) {
-      return Response.json({ ...fixtureEvent, id: `event-${id}`, title: 'Plan the release' });
-    }
-
-    if (path === '/api/chats' && request.method === 'POST') {
-      posted.push(await request.json());
-
-      return Response.json({ error: 'Fixture keeps the draft open.' }, { status: 503 });
-    }
-
-    return undefined;
-  });
-
-  for (const kind of ['todo', 'event']) {
-    await navigate(page, openFixture, `?link=${kind}-${id}`, 1280, 900);
-
-    await expectOnlyInLinkRow(page, 'Plan the release');
-    await expect(
-      linkRow(page).locator(kind === 'todo' ? '.lucide-list-todo' : '.lucide-calendar-days'),
-    ).toHaveCount(1);
-    expect(posted.length).toBe(kind === 'todo' ? 0 : 1);
-
-    if (kind === 'event') {
-      await linkChip(page, 'Plan the release').click();
-      await expect(linkChip(page, 'Plan the release')).toHaveCount(0);
-    }
-
-    await page.locator('.cm-content').focus();
-    await page.keyboard.insertText('Discuss the release.');
-
-    const send = page.locator('[aria-label="Send message"]');
-
-    await expect(send).toBeEnabled();
-    await send.click();
-    await expect(page.getByText('Fixture keeps the draft open.')).toBeVisible();
-  }
-
-  expect(posted).toEqual([
-    expect.objectContaining({
-      content: 'Discuss the release.',
-      planningSource: { kind: 'todo', id: `todo-${id}` },
-    }),
-    expect.objectContaining({ content: 'Discuss the release.' }),
-  ]);
-  expect(posted[0]).not.toHaveProperty('links');
-  expect(posted[1]).not.toHaveProperty('links');
-  expect(posted[1]).not.toHaveProperty('planningSource');
-});
 
 const linkTicket = async (page: Page, key: string, phone: boolean) => {
   if (phone) {

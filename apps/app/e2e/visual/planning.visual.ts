@@ -1,30 +1,22 @@
 import type { Page } from '@playwright/test';
-import { persistedSeed } from '@visor/ui/state/persisted.fixture';
 
 import { visit } from '../demo.fixture';
 import { OUTSIDE_CONTAINER, VISUAL } from './capture.fixture';
-import { capture, captureDialog, expect, inEachTheme, nextRun, test } from './screen.fixture';
+import {
+  capture,
+  captureDialog,
+  expect,
+  inEachTheme,
+  nextRun,
+  openCalendar,
+  test,
+} from './screen.fixture';
 
 test.skip(!VISUAL, OUTSIDE_CONTAINER);
 
 const openTodos = async (page: Page) => {
   await visit(page, '/todos');
   await expect(page.getByRole('grid', { name: 'Today' }).getByRole('row').first()).toBeVisible();
-};
-
-const openCalendar = async (page: Page, view: 'month' | 'week' | 'agenda') => {
-  // The demo's hourly cron runs at the minute the demo started, so its runs stay off the calendar,
-  // as the filter on this device would leave them.
-  await page.addInitScript(
-    (value) => localStorage.setItem('visor:calendar:filter', value),
-    persistedSeed({ kinds: ['run'], calendars: [], crons: [] }),
-  );
-  await visit(page, `/calendar?view=${view}`);
-
-  await expect(page.getByRole('radio', { name: view, exact: false })).toBeChecked();
-  await expect(
-    page.getByRole('button', { name: /^Mandatory fun go\/no-go/ }).first(),
-  ).toBeVisible();
 };
 
 inEachTheme((shot) => {

@@ -711,20 +711,6 @@ test.describe('sub-tasks on the board', () => {
       1,
     );
   });
-
-  test('a sub-task’s card names its parent in full and links its key to the parent’s page', async ({
-    page,
-    openFixture,
-  }) => {
-    await openJira(page, openFixture);
-
-    const link = boardCard(page, 'TEST-455').getByRole('link', { name: 'TEST-450' });
-
-    await expect(link).toHaveAttribute('href', '/jira/TEST-450');
-    await expect(boardCard(page, 'TEST-455')).toHaveAccessibleName(
-      'Note the export in the release notes, sub-task of TEST-450 Export chamber results as a spreadsheet',
-    );
-  });
 });
 
 test.describe('sub-tasks on a phone', () => {

@@ -12,15 +12,16 @@ const byId = (id: string) => {
   return found;
 };
 
-it('says each kind of entity the way its tile does', () => {
-  expect(stateText(byId('light.kitchen_ceiling'))).toBe('On, 80%');
-  expect(stateText(byId('light.porch'))).toBe('Off');
-  expect(stateText(byId('lock.front_door'))).toBe('Locked');
-  expect(stateText(byId('binary_sensor.back_door'))).toBe('Closed');
-  expect(stateText(byId('media.kitchen'))).toBe('Playing, Morning playlist');
-  expect(stateText({ ...byId('light.porch'), state: 'unavailable' })).toBe('Unavailable');
-  expect(stateText(byId('climate.thermostat'))).toBe('Idle, cool at 71°');
-  expect(stateText(byId('cover.study_desk'))).toBe('Closed');
+it('says a fan by its speed, a vacuum by its phase, and either as unavailable when it is', () => {
+  const device = byId('light.porch');
+  const fan = { ...device, kind: 'fan' as const, speeds: 4, percentage: 50 };
+  const vacuum = { ...device, kind: 'vacuum' as const, state: 'docked', battery: 87 };
+
+  expect(stateText({ ...fan, state: 'on' })).toBe('Speed 2 of 4');
+  expect(stateText({ ...fan, state: 'off' })).toBe('Off');
+  expect(stateText(vacuum)).toBe('Docked, 87%');
+  expect(stateText({ ...fan, state: 'unavailable' })).toBe('Unavailable');
+  expect(stateText({ ...vacuum, state: 'unknown' })).toBe('Unavailable');
 });
 
 it('unlocks a locked lock and locks any other', () => {

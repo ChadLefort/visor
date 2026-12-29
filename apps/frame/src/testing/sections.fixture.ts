@@ -35,19 +35,8 @@ const MAC_M3 = { name: 'Mac M3', color: '#569cd6', ink: '#1b1f24', icon: 'laptop
 
 const at = (now: number, hours: number) => new Date(now + hours * HOUR).toISOString();
 
-const day = (now: number, days: number, timeZone?: string) => {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now + days * 24 * HOUR);
-
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((entry) => entry.type === type)?.value;
-
-  return `${part('year')}-${part('month')}-${part('day')}`;
-};
+const day = (now: number, days: number, timeZone?: string) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(now + days * 24 * HOUR);
 
 export const fixtureToday = (now: number, timeZone?: string): FrameToday => ({
   weather: { temperature: 48, unit: '°F', condition: 'partlycloudy', high: 54, low: 39 },

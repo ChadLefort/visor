@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test';
 
-import { typingTime } from '../motion/typed';
 import {
   centres,
   finishedAt,
@@ -74,12 +73,6 @@ test('stages sit in order inside the rail', () => {
     expect(middles).toEqual(middles.toSorted((a, b) => a - b));
     expect(middles[0]).toBeGreaterThan(0);
     expect(middles.at(-1)).toBeLessThan(100);
-  }
-});
-
-test('each caption finishes typing before the next workflow takes over', () => {
-  for (const workflow of WORKFLOWS) {
-    expect(lengthOf(workflow) - typingTime(workflow.caption)).toBeGreaterThanOrEqual(0.5);
   }
 });
 

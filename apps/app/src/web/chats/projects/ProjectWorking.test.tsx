@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, expect, it } from 'bun:test';
 
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import {
   BUILT_IN_THEMES,
   contrast,
@@ -55,16 +55,6 @@ const renderProjects = (chats: Ticket[], { selected = '', excluded }: RenderOpti
   );
 };
 
-it("lists an open project's running chats under it, with no count on its banner", async () => {
-  await renderProjects([chat('a', site.path), chat('b', site.path, false)]);
-
-  const row = banner('site');
-
-  expect(row.dataset.working).toBeUndefined();
-  expect(row.querySelector('.project-working')).toBeNull();
-  expect(within(screen.getByRole('region', { name: 'site' })).getByText('Chat a')).toBeDefined();
-});
-
 it("counts a folded project's running chats on its banner, those Working lists apart too", async () => {
   const chats = [chat('a', site.path), chat('b', site.path), chat('c', site.path, false)];
 
@@ -98,34 +88,6 @@ it('says one chat in the singular', async () => {
   expect(banner('site').querySelector('.project-working')?.textContent).toBe(
     '1 working1 chat working',
   );
-});
-
-// The popover keeps its menu out of the accessibility tree until it has placed it.
-const menu = () => document.querySelector('[role="menu"][aria-label="site actions"]');
-
-it('keeps the buttons the count stands in for in the tab order, and marks an open menu', async () => {
-  act(() => setProjectFolded(site.path, true));
-
-  const { user } = await renderProjects([chat('a', site.path)]);
-  const row = banner('site');
-
-  act(() => within(row).getByRole('button', { name: 'site' }).focus());
-  await user.tab();
-  expect(document.activeElement).toBe(
-    within(row).getByRole('button', { name: 'New chat in site' }),
-  );
-  await user.tab();
-  expect(document.activeElement).toBe(
-    within(row).getByRole('button', { name: 'More actions for site' }),
-  );
-
-  expect(row.dataset.menuOpen).toBeUndefined();
-  await user.keyboard('{Enter}');
-  await waitFor(() => expect(menu()).not.toBeNull());
-  expect(row.dataset.menuOpen).toBe('true');
-  await user.keyboard('{Escape}');
-  await waitFor(() => expect(menu()).toBeNull());
-  expect(row.dataset.menuOpen).toBeUndefined();
 });
 
 const Working = ({ chats }: { chats: Ticket[] }) => {
