@@ -1,4 +1,5 @@
 import {
+  BeszelUpdateSchema,
   ServerContainerIdParamSchema,
   ServerContainerRefParamSchema,
   ServerParamSchema,
@@ -6,17 +7,20 @@ import {
 } from '@visor/shared/integrations/beszel';
 import { Hono } from 'hono';
 
-import { paramOf, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
-import { parseBeszelUpdate } from './config';
 import type { Beszel } from './service';
 
 export const createBeszelRoutes = (beszel: Beszel) =>
   new Hono<ApiEnv>()
     .get('/beszel', async (c) => c.json(await beszel.settings()))
-    .post('/beszel', parsedBody(parseBeszelUpdate), async (c) =>
-      c.json(await beszel.save(c.req.valid('json'))),
+    .post(
+      '/beszel',
+      jsonBody(BeszelUpdateSchema, {
+        message: "Provide Beszel's address and an API token for a Beszel user.",
+      }),
+      async (c) => c.json(await beszel.save(c.req.valid('json'))),
     )
     .get('/servers', queryOf(ServersQuerySchema), async (c) =>
       c.json(await beszel.overview(c.req.valid('query').range ?? '1h')),

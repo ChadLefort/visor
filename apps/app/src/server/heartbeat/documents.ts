@@ -4,7 +4,6 @@ import { getLogger } from '@logtape/logtape';
 import {
   defaultHeartbeat,
   HeartbeatBeatSchema,
-  HeartbeatInputSchema,
   HeartbeatViewSchema,
 } from '@visor/shared/crons/heartbeat';
 import type {
@@ -13,7 +12,7 @@ import type {
   HeartbeatSettings,
   HeartbeatView,
 } from '@visor/shared/crons/heartbeat';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import { localTimeZone } from '@visor/shared/time/time-zone';
 import { keepValid, parseOrThrow, reportOnce } from '@visor/shared/wire';
 
@@ -103,13 +102,6 @@ export const publicHeartbeat = (state: HeartbeatState | undefined, now: number):
 export const recordBeat = (state: HeartbeatState, beat: HeartbeatBeat) => {
   state.beats = [beat, ...state.beats].slice(0, KEPT_BEATS);
 };
-
-export const parseHeartbeatInput = (input: unknown) =>
-  parseRequest(
-    HeartbeatInputSchema,
-    input,
-    'Provide the heartbeat settings: whether it’s on, a channel, its hours, how often it checks, what it watches and your notes.',
-  );
 
 export const heartbeatSettings = ({
   model,

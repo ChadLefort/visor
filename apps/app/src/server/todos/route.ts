@@ -1,10 +1,16 @@
 import { TODO_ID } from '@visor/shared/todos/todo-list';
-import { TodoDoneQuerySchema, TodoLookupQuerySchema } from '@visor/shared/todos/todo-requests';
-import type { TodoRevision } from '@visor/shared/todos/todo-requests';
+import {
+  TodoDoneQuerySchema,
+  TodoLookupQuerySchema,
+  TodoMoveSchema,
+  TodoRevisionSchema,
+  TodoStartInputSchema,
+} from '@visor/shared/todos/todo-requests';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
 import {
+  jsonBody,
   noQuery,
   paramOf,
   parsedBody,
@@ -16,27 +22,32 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { TodoActions } from './actions';
-import {
-  OWNER_REQUIRED,
-  parseTodo,
-  parseTodoEdit,
-  parseTodoMove,
-  parseTodoRevision,
-  parseTodoStart,
-} from './documents';
+import { OWNER_REQUIRED, parseTodo, parseTodoEdit } from './documents';
 import type { TodoStartActions } from './start';
 
 const notFound = () => json(404, { error: 'Todo endpoint not found.' });
 const todo = paramOf(z.object({ id: z.string().check(z.regex(TODO_ID)) }), notFound);
 const signedIn = stillSignedIn(OWNER_REQUIRED);
-const revision = parsedBody<TodoRevision>(parseTodoRevision);
+const revision = jsonBody(TodoRevisionSchema, { message: 'Provide the current todo revision.' });
 
 const createTodoStartRoutes = (app: TodoStartActions) =>
   new Hono<ApiEnv>()
-    .post('/:id/start', todo, parsedBody(parseTodoStart), signedIn, async (c) =>
-      c.json(
-        await app.startTodo(c.req.valid('param').id, c.req.valid('json'), c.var, requestContext(c)),
-      ),
+    .post(
+      '/:id/start',
+      todo,
+      jsonBody(TodoStartInputSchema, {
+        message: 'This page is older than Visor. Reload Visor, then press Start again.',
+      }),
+      signedIn,
+      async (c) =>
+        c.json(
+          await app.startTodo(
+            c.req.valid('param').id,
+            c.req.valid('json'),
+            c.var,
+            requestContext(c),
+          ),
+        ),
     )
     .get('/progress', signedIn, async (c) =>
       c.json(await app.todosProgress(c.var.session.owner, requestContext(c))),
@@ -112,15 +123,20 @@ export const createTodoRoutes = (app: TodoActions & TodoStartActions) =>
         ),
       ),
     )
-    .post('/:id/move', todo, parsedBody(parseTodoMove), signedIn, async (c) =>
-      c.json(
-        await app.moveTodo(
-          c.req.valid('param').id,
-          c.req.valid('json'),
-          c.var.session.owner,
-          requestContext(c),
+    .post(
+      '/:id/move',
+      todo,
+      jsonBody(TodoMoveSchema, { message: 'Name the todo to move before, or null for the end.' }),
+      signedIn,
+      async (c) =>
+        c.json(
+          await app.moveTodo(
+            c.req.valid('param').id,
+            c.req.valid('json'),
+            c.var.session.owner,
+            requestContext(c),
+          ),
         ),
-      ),
     )
     .route('/', createTodoStartRoutes(app))
     .all('*', notFound);

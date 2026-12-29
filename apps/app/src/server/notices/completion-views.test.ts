@@ -14,7 +14,6 @@ import { readTicketStates } from '~/server/conversations/tickets';
 import {
   clearNotices,
   markCompletionViewed,
-  parseCompletionView,
   parseSnooze,
   readCompletionViews,
   readSnoozedTickets,
@@ -369,7 +368,7 @@ test('snooze validates times and never mutates a conversation owned by another i
   expect((await other.app.dashboard()).chats?.[0]?.snoozedUntil).toBeUndefined();
 });
 
-test('view requests validate input and cannot acknowledge another instance conversation', async () => {
+test('view requests cannot acknowledge another instance conversation', async () => {
   const owner = await open();
   const other = await open();
 
@@ -383,7 +382,6 @@ test('view requests validate input and cannot acknowledge another instance conve
   await expect(
     markCompletionViewed(owner.app.context, { key: chat.key, completion: finished.completion.id }),
   ).rejects.toThrow('Conversation not found');
-  expect(() => parseCompletionView({ key: 'x', completion: 42 })).toThrow('Provide');
   expect((await other.app.dashboard()).chats?.[0]?.unseenCompletion).toBe(true);
 });
 

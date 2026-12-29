@@ -1,11 +1,10 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Harness, Tx } from '@earendil-works/pi-durable';
-import { ArchiveRequestSchema } from '@visor/shared/chats/archive';
 import type { ArchiveRequest } from '@visor/shared/chats/archive';
 import { needsOwnerDecision, waitsOnOwner } from '@visor/shared/chats/ticket';
 import type { TicketState } from '@visor/shared/chats/ticket';
 import { ticketNoticeId } from '@visor/shared/notifications/notices';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { pendingQuestion } from '~/server/chats/turn-end';
 import { readOwnerWait, readTicketState } from '~/server/conversations/tickets';
@@ -155,9 +154,6 @@ export const withArchiveMark = async <Item extends TicketState>(
     ? { ...ticket, archivedAt: archived.at }
     : ticket;
 };
-
-export const parseArchive = (input: unknown) =>
-  parseRequest(ArchiveRequestSchema, input, 'Choose a conversation to archive or bring back.');
 
 export const setArchived = async (
   { root, context }: FeatureContext,

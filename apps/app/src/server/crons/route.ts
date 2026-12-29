@@ -1,4 +1,4 @@
-import { CRON_ID, CronPreviewSchema } from '@visor/shared/crons/crons';
+import { CRON_ID, CronEnabledSchema, CronPreviewSchema } from '@visor/shared/crons/crons';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
@@ -14,7 +14,7 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { CronActions } from './actions';
-import { parseCronEdit, parseCronInput, parseEnabled } from './documents';
+import { parseCronEdit, parseCronInput } from './documents';
 
 type Crons = Pick<
   CronActions,
@@ -41,7 +41,7 @@ export const createCronRoutes = (app: Crons) =>
     .post('/:id/edit', cron, parsedBody(parseCronEdit), signedIn, async (c) =>
       c.json(await app.editCron(c.req.valid('param').id, c.req.valid('json'))),
     )
-    .post('/:id/enabled', cron, parsedBody(parseEnabled), signedIn, async (c) =>
+    .post('/:id/enabled', cron, jsonBody(CronEnabledSchema), signedIn, async (c) =>
       c.json(await app.setCronEnabled(c.req.valid('param').id, c.req.valid('json'))),
     )
     .post('/:id/run', cron, anyBody, signedIn, async (c) =>

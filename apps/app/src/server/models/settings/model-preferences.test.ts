@@ -3,14 +3,9 @@ import { describe, expect, test } from 'bun:test';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { fauxProvider } from '@earendil-works/pi-ai/providers/faux';
 import type { ModelOption } from '@visor/shared/models/model-options';
-import { isOffered } from '@visor/shared/models/model-preferences';
+import { isOffered, ProviderModelsChoiceSchema } from '@visor/shared/models/model-preferences';
 
-import {
-  chosenByPi,
-  parseFavoriteInput,
-  parseProviderModelsInput,
-  pickerCatalog,
-} from './model-preferences';
+import { chosenByPi, parseFavoriteInput, pickerCatalog } from './model-preferences';
 
 const model = (provider: string, id: string, name = id): ModelOption => ({
   provider,
@@ -114,15 +109,15 @@ describe('input', () => {
     { provider: 'alpha', chosen: [], extra: true },
     { provider: 'alpha', chosen: Array.from({ length: 4097 }, (_, index) => `model-${index}`) },
   ])('requires one provider and a bounded list of distinct ids, or null: %#', (value) => {
-    expect(() => parseProviderModelsInput(value)).toThrow('chosen model ids');
+    expect(ProviderModelsChoiceSchema.safeParse(value).success).toBe(false);
   });
 
   test('accepts all of a provider, or none of it', () => {
-    expect(parseProviderModelsInput({ provider: 'alpha', chosen: null })).toEqual({
+    expect(ProviderModelsChoiceSchema.parse({ provider: 'alpha', chosen: null })).toEqual({
       provider: 'alpha',
       chosen: null,
     });
-    expect(parseProviderModelsInput({ provider: 'alpha', chosen: [] })).toEqual({
+    expect(ProviderModelsChoiceSchema.parse({ provider: 'alpha', chosen: [] })).toEqual({
       provider: 'alpha',
       chosen: [],
     });

@@ -7,7 +7,6 @@ import {
   addCommentReply,
   changeAgentComment,
   noteSentComments,
-  parseCommentChange,
   resolveComment,
 } from './code-comments';
 import type { StoredItem } from './documents';
@@ -90,16 +89,4 @@ test('the owner resolves or dismisses only the agent’s, and dismissing makes r
   expect(stored.resolvedComments).toEqual([]);
   expect(stored.agentComments).toEqual([]);
   expect(stored.commentReplies).toEqual([]);
-});
-
-test('what the page asks for is checked', () => {
-  expect(parseCommentChange({ action: 'resolve', id: 'a' })).toEqual({
-    action: 'resolve',
-    id: 'a',
-  });
-  expect(() => parseCommentChange({ action: 'delete', id: 'a' })).toThrow('Resolve or dismiss');
-  expect(() => parseCommentChange({ action: 'resolve', id: 7 })).toThrow('Resolve or dismiss');
-  expect(() => parseCommentChange({ action: 'resolve', id: 'x'.repeat(65) })).toThrow(
-    'Resolve or dismiss',
-  );
 });

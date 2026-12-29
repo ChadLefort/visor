@@ -1,7 +1,6 @@
 import { instanceOrigin } from '@visor/shared/link/instances';
 import { ApnsRegisterSchema, ApnsTokenSchema } from '@visor/shared/notifications/push';
 import type { ApnsRegister } from '@visor/shared/notifications/push';
-import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { fromBase64Url } from './web-push';
@@ -186,7 +185,7 @@ export const withoutDevices = (config: PushConfig): PushConfig => ({
   activityStarts: [],
 });
 
-const SubscribeSchema = z.object({
+export const SubscribeSchema = z.object({
   subscription: z.object({
     endpoint: EndpointSchema,
     keys: z.object({ p256dh: decodedLength(65), auth: decodedLength(16) }),
@@ -195,13 +194,6 @@ const SubscribeSchema = z.object({
 });
 
 export type PushSubscribe = z.infer<typeof SubscribeSchema>;
-
-export const parseSubscription = (input: unknown) =>
-  parseRequest(
-    SubscribeSchema,
-    input,
-    "This browser's push subscription isn't one Visor can send to.",
-  );
 
 export const deviceFrom = ({ subscription, origin }: PushSubscribe): Device => ({
   endpoint: subscription.endpoint,

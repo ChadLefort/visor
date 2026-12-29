@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 
+import { JiraLoginUpdateSchema } from '@visor/shared/jira/jira-login';
 import type { JiraLoginUpdate } from '@visor/shared/jira/jira-login';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
-import { openJiraLogins, parseJiraLoginUpdate } from './login';
+import { openJiraLogins } from './login';
 import type { JiraLogins } from './login';
 import { JIRA_LOGIN } from './login.fixture';
 import { createJiraRest } from './panel';
@@ -58,7 +59,9 @@ test('a login is checked with Jira before it is saved, and the token never comes
   });
   expect(logins.rest()).toBeUndefined();
 
-  await save(parseJiraLoginUpdate({ url: 'example.atlassian.net/jira/boards/1', email, token }));
+  await save(
+    JiraLoginUpdateSchema.parse({ url: 'example.atlassian.net/jira/boards/1', email, token }),
+  );
 
   expect(asked).toEqual([{ url: `${url}/rest/api/3/myself`, authorization: signed(JIRA_LOGIN) }]);
   expect(await row.read()).toEqual(JIRA_LOGIN);
@@ -179,5 +182,5 @@ test.each([
   { url, email, token: 'two words' },
   { url, email, token, remove: true },
 ])('refuses %j', (input) => {
-  expect(() => parseJiraLoginUpdate(input)).toThrow('Give the https address');
+  expect(JiraLoginUpdateSchema.safeParse(input).success).toBe(false);
 });

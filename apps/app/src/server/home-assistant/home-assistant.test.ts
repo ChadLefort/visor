@@ -6,7 +6,10 @@ import { join } from 'node:path';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { VOICE_PE_RING_DEFAULT } from '@visor/shared/integrations/home-assistant';
+import {
+  HomeAssistantUpdateSchema,
+  VOICE_PE_RING_DEFAULT,
+} from '@visor/shared/integrations/home-assistant';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { bearerMatches, hashKey } from '~/server/auth/key-hash';
@@ -15,7 +18,7 @@ import { createFixtureModels, openFixtureApplication } from '~/server/runtime/ap
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { speakable } from '~/server/speech/speakable';
 
-import { createVoiceKey, parseHomeAssistantUpdate } from './config';
+import { createVoiceKey } from './config';
 
 const HOME = { url: 'http://homeassistant.local:8123', token: 'h'.repeat(40) };
 const LAN = { url: 'https://visor.local:3141', fingerprint: Array(32).fill('AB').join(':') };
@@ -246,8 +249,8 @@ describe('home assistant config', () => {
   });
 
   test('refuses an update it cannot use, and keeps voice keys as hashes', () => {
-    expect(() => parseHomeAssistantUpdate({ url: 'ftp://ha', token: 'x' })).toThrow(
-      'long-lived access token',
+    expect(HomeAssistantUpdateSchema.safeParse({ url: 'ftp://ha', token: 'x' }).success).toBe(
+      false,
     );
 
     const { key, hash } = createVoiceKey();

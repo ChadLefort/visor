@@ -1,6 +1,5 @@
 import { defineDoc } from '@earendil-works/pi-durable';
-import { parseRequest, RequestError } from '@visor/shared/responses';
-import { LocalTaskRevisionSchema } from '@visor/shared/tasks/local-tasks';
+import { RequestError } from '@visor/shared/responses';
 import type { LocalTask } from '@visor/shared/tasks/local-tasks';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -16,9 +15,6 @@ export const LocalTasksDoc = defineDoc<{ tasks: Record<string, StoredLocalTask> 
 });
 
 export const publicLocalTask = ({ owner: _owner, ...task }: StoredLocalTask): LocalTask => task;
-
-export const parseLocalRevision = (input: unknown) =>
-  parseRequest(LocalTaskRevisionSchema, input, 'Provide the current task revision.');
 
 export const requireLocalRevision = (task: StoredLocalTask | undefined, revision: number) => {
   if (!task) throw new RequestError('invalid-request', 'Local task not found.');

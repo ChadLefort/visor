@@ -1,6 +1,4 @@
-import { DiscordUpdateSchema } from '@visor/shared/integrations/discord';
 import type { DiscordUpdate } from '@visor/shared/integrations/discord';
-import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { connectorStore } from '~/server/connectors/secrets';
@@ -17,13 +15,6 @@ const StoredDiscordSchema = z.object({
   token: z.string().optional(),
   homeChannel: z.string().optional(),
 });
-
-export const parseDiscordUpdate = (input: unknown) =>
-  parseRequest(
-    DiscordUpdateSchema,
-    input,
-    'Provide a bot token from the Discord developer portal and an optional channel ID, which is 17 to 20 digits.',
-  );
 
 export const applyDiscordUpdate = (
   current: DiscordConfig,

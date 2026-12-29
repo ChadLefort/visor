@@ -7,7 +7,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { parseListen, saveListen } from '~/server/speech/listen';
+import { saveListen } from '~/server/speech/listen';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -39,5 +39,4 @@ test('Listen starts off, and the saved choice reaches every device through the d
   expect(await saveListen(app.context, { enabled: true })).toBe(true);
   expect((await app.dashboard()).speech?.listen).toBe(true);
   expect(await saveListen(app.context, { enabled: false })).toBe(false);
-  expect(() => parseListen({ enabled: 'yes' })).toThrow('Say whether Listen is on.');
 });

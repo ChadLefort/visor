@@ -2,11 +2,7 @@ import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { modelReference } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
-import {
-  isOffered,
-  ModelFavoriteSchema,
-  ProviderModelsChoiceSchema,
-} from '@visor/shared/models/model-preferences';
+import { isOffered, ModelFavoriteSchema } from '@visor/shared/models/model-preferences';
 import type { ChosenModels, ModelPickerPreferences } from '@visor/shared/models/model-preferences';
 import { parseRequest } from '@visor/shared/responses';
 
@@ -15,13 +11,6 @@ export const parseFavoriteInput = (input: unknown) =>
     ModelFavoriteSchema,
     input,
     'Provide a registered provider, modelId, and explicit favorite boolean.',
-  );
-
-export const parseProviderModelsInput = (input: unknown) =>
-  parseRequest(
-    ProviderModelsChoiceSchema,
-    input,
-    'Provide a provider and its chosen model ids, or null for all of its models.',
   );
 
 export const chosenByPi = async (

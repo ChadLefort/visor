@@ -13,14 +13,10 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
-import {
-  parseEditProject,
-  ProjectsDoc,
-  projectsInVm,
-  worktreeDirectoryOf,
-} from '~/server/chats/projects';
+import { ProjectsDoc, projectsInVm, worktreeDirectoryOf } from '~/server/chats/projects';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import { setPin } from '~/server/pins/pins';
 import {
@@ -76,7 +72,7 @@ it('persists display metadata without changing the repository, conversation or p
     expect(await app.projects.projectIcon('/not-a-project')).toBeUndefined();
 
     const valid = { path: root, name: 'Website', color: 'blue', icon: 'auto' } as const;
-    const edit = async (input: unknown) => app.projects.editProject(parseEditProject(input));
+    const edit = async (input: unknown) => app.projects.editProject(EditProjectSchema.parse(input));
 
     for (const input of [
       null,
@@ -246,7 +242,9 @@ it("keeps a project's own worktree directory until it's cleared", async () => {
     expect((await app.dashboard()).projects?.[0]).toMatchObject({
       worktreeFolder: '/fixture/site-worktrees',
     });
-    expect(() => parseEditProject({ ...look, worktreeFolder: 'relative' })).toThrow('full path');
+    expect(EditProjectSchema.safeParse({ ...look, worktreeFolder: 'relative' }).success).toBe(
+      false,
+    );
 
     await app.projects.editProject(look);
     expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('worktreeFolder');
@@ -481,7 +479,7 @@ esac
       [docs, docs],
     ] as const) {
       await app.projects.editProject(
-        parseEditProject({ path, name: basename(path), color: 'default', icon: 'auto', vm }),
+        EditProjectSchema.parse({ path, name: basename(path), color: 'default', icon: 'auto', vm }),
       );
     }
 

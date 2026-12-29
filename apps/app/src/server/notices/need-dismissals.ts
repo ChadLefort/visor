@@ -1,13 +1,7 @@
-import { NeedDismissalsRequestSchema } from '@visor/shared/needs-you/needs-you-dismissals';
-import { parseRequest } from '@visor/shared/responses';
-
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { ClearedNoticesDoc } from './cleared';
 import type { DismissalStore } from './dismissal-sync';
-
-export const parseNeedDismissals = (input: unknown) =>
-  parseRequest(NeedDismissalsRequestSchema, input, 'Provide the Needs you rows to change.');
 
 export const noticeDismissals = ({ harness, root, context }: FeatureContext): DismissalStore => ({
   read: async () => (await harness().snapshot(ClearedNoticesDoc, root().id, context)) ?? {},

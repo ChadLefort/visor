@@ -1,4 +1,3 @@
-import { parseRequest } from '@visor/shared/responses';
 import {
   ModelLoginAnswerSchema,
   ModelLoginLogoutSchema,
@@ -11,7 +10,7 @@ import type { Capabilities } from '@visor/shared/tools/capabilities';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
-import { anyBody, jsonBody, parsedBody } from '~/lib/http/middleware.server';
+import { anyBody, jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import type { createSetup } from '~/server/setup/setup';
 
@@ -91,13 +90,6 @@ export const createSetupRoutes = (setup: ReturnType<typeof createSetup>) =>
 
 export type SetupApp = ReturnType<typeof createSetupRoutes>;
 
-const parseSkillSlashOnly = (input: unknown) =>
-  parseRequest(
-    SkillSlashOnlySchema,
-    input,
-    'Name a skill and whether it runs on its slash command only.',
-  );
-
 type CapabilityActions = {
   read: () => Promise<Capabilities>;
   setSkillSlashOnly: (name: string, slashOnly: boolean) => Promise<void>;
@@ -106,12 +98,18 @@ type CapabilityActions = {
 export const createCapabilityRoutes = ({ read, setSkillSlashOnly }: CapabilityActions) =>
   new Hono<ApiEnv>()
     .get('/capabilities', async (c) => c.json(await read()))
-    .post('/capabilities/skill-slash-only', parsedBody(parseSkillSlashOnly), async (c) => {
-      const { name, slashOnly } = c.req.valid('json');
+    .post(
+      '/capabilities/skill-slash-only',
+      jsonBody(SkillSlashOnlySchema, {
+        message: 'Name a skill and whether it runs on its slash command only.',
+      }),
+      async (c) => {
+        const { name, slashOnly } = c.req.valid('json');
 
-      await setSkillSlashOnly(name, slashOnly);
+        await setSkillSlashOnly(name, slashOnly);
 
-      return c.json(await read());
-    });
+        return c.json(await read());
+      },
+    );
 
 export type CapabilitiesApp = ReturnType<typeof createCapabilityRoutes>;

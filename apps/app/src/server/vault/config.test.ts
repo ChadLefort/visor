@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 
-import { applyVaultUpdate, parseVaultUpdate } from './config';
+import { VaultUpdateSchema } from '@visor/shared/integrations/vault';
+
+import { applyVaultUpdate } from './config';
 
 const saved = {
   url: 'https://vault.example.com',
@@ -26,9 +28,9 @@ test('remove disconnects everything', () => {
 });
 
 test('turns down unknown fields and addresses that are not web addresses', () => {
-  expect(() => parseVaultUpdate({ url: 'ftp://vault' })).toThrow('Vaultwarden address');
-  expect(() => parseVaultUpdate({ url: saved.url, token: 'x' })).toThrow();
-  expect(() => parseVaultUpdate({ url: saved.url, password: 42 })).toThrow();
+  expect(VaultUpdateSchema.safeParse({ url: 'ftp://vault' }).success).toBe(false);
+  expect(VaultUpdateSchema.safeParse({ url: saved.url, token: 'x' }).success).toBe(false);
+  expect(VaultUpdateSchema.safeParse({ url: saved.url, password: 42 }).success).toBe(false);
 });
 
 test('keeps a master password exactly as typed, spaces included', () => {

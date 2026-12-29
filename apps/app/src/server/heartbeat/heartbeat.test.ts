@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
-import { defaultHeartbeat } from '@visor/shared/crons/heartbeat';
+import { defaultHeartbeat, HeartbeatInputSchema } from '@visor/shared/crons/heartbeat';
 import type { HeartbeatSettings, HeartbeatView } from '@visor/shared/crons/heartbeat';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import type { DiscordGateway } from '~/server/discord/gateway';
 import type { GhCommand } from '~/server/github/commands';
-import { HeartbeatDoc, parseHeartbeatInput } from '~/server/heartbeat/documents';
+import { HeartbeatDoc } from '~/server/heartbeat/documents';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -194,16 +194,12 @@ test('switched off, it keeps its settings and stops checking', async () => {
 test('settings are checked before they are saved', async () => {
   const { app } = await openHeartbeatApp('QUIET');
 
-  expect(() => parseHeartbeatInput({ ...allDay, everyMinutes: 1 })).toThrow(
-    'Provide the heartbeat settings',
-  );
+  expect(HeartbeatInputSchema.safeParse({ ...allDay, everyMinutes: 1 }).success).toBe(false);
   await expect(app.heartbeat.check()).rejects.toThrow('Save the heartbeat settings first.');
-  expect(() => parseHeartbeatInput({ ...allDay, days: [7] })).toThrow(
-    'Provide the heartbeat settings',
-  );
+  expect(HeartbeatInputSchema.safeParse({ ...allDay, days: [7] }).success).toBe(false);
 
   const saved = await app.heartbeat.save(
-    parseHeartbeatInput({ ...allDay, enabled: false, extra: 'x'.repeat(100) }),
+    HeartbeatInputSchema.parse({ ...allDay, enabled: false, extra: 'x'.repeat(100) }),
   );
 
   expect(Object.keys(saved.settings)).not.toContain('extra');

@@ -1,8 +1,4 @@
-import {
-  KeybindingsInputSchema,
-  parseKeybindings,
-  VimInputSchema,
-} from '@visor/shared/navigation/keybindings';
+import { KeybindingsInputSchema, parseKeybindings } from '@visor/shared/navigation/keybindings';
 import type { Keybindings, KeybindingsInput, VimInput } from '@visor/shared/navigation/keybindings';
 import { parseRequest } from '@visor/shared/responses';
 
@@ -50,9 +46,6 @@ export const saveKeybindings = async (options: FeatureContext, { bindings }: Key
 };
 
 export const readVim = async (store: FeatureContext) => (await keybindings.read(store))?.vim;
-
-export const parseVimInput = (input: unknown) =>
-  parseRequest(VimInputSchema, input, 'Say whether Vim mode is on.');
 
 export const saveVim = async (options: FeatureContext, { enabled }: VimInput) => {
   await keybindings.write(options, (doc) => {

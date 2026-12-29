@@ -7,7 +7,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { taskNotices } from '@visor/shared/notifications/notices';
 import { eventually } from '@visor/testing/eventually.fixture';
 
-import { clearNotices, parseClearNotices } from '~/server/notices/cleared';
+import { clearNotices } from '~/server/notices/cleared';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -58,9 +58,4 @@ test('a cleared notice leaves the dashboard, and only notices that exist stay cl
   ]);
   expect(taskNotices(await app.dashboard())).toEqual([]);
   expect(await clearNotices(app.notices, { ids: [notice.id] })).toEqual([notice.id]);
-});
-
-test('clearing needs a list of notice ids', () => {
-  expect(() => parseClearNotices({})).toThrow('Provide');
-  expect(() => parseClearNotices({ ids: [1] })).toThrow('Provide');
 });

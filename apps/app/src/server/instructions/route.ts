@@ -7,6 +7,7 @@ import {
   CouncilRenameSchema,
   CouncilSaveSchema,
 } from '@visor/shared/agents/council-files';
+import { INSTRUCTIONS_LIMIT, InstructionsChangeSchema } from '@visor/shared/agents/instructions';
 import {
   ProjectInstructionsSchema,
   SubagentCheckSchema,
@@ -15,17 +16,16 @@ import {
   SubagentRenameSchema,
   SubagentSaveSchema,
 } from '@visor/shared/agents/subagent-files';
-import { parseRequest } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { jsonBody, parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { requireProject } from '~/server/repositories/repositories';
 
 import { checkCouncil, COUNCIL_REQUEST_ERROR } from './council-files';
 import type { CouncilFileActions } from './council-files';
-import { createInstructions, parseInstructionsChange } from './instructions';
+import { createInstructions } from './instructions';
 import type { Instructions } from './instructions';
 import { PROJECT_INSTRUCTION_NAMES } from './project-instructions';
 import { checkSubagent, SUBAGENT_REQUEST_ERROR } from './subagent-files';
@@ -38,18 +38,22 @@ const ok = { ok: true } as const;
 export const createInstructionsRoutes = (instructions: Instructions) =>
   new Hono<ApiEnv>()
     .get('/instructions', async (c) => c.json(await instructions.readAll()))
-    .post('/instructions', parsedBody(parseInstructionsChange, BODY_LIMIT), async (c) => {
-      const { name, text } = c.req.valid('json');
+    .post(
+      '/instructions',
+      jsonBody(InstructionsChangeSchema, {
+        message: `Provide the instructions as text, up to ${INSTRUCTIONS_LIMIT.toLocaleString('en-US')} characters.`,
+        limit: BODY_LIMIT,
+      }),
+      async (c) => {
+        const { name, text } = c.req.valid('json');
 
-      return c.json(await instructions.save(name, text));
-    });
+        return c.json(await instructions.save(name, text));
+      },
+    );
 
 export type InstructionsApp = ReturnType<typeof createInstructionsRoutes>;
 
 const ProjectQuery = z.object({ project: z.string().min(1).max(4096) });
-
-const parseProjectInstructions = (input: unknown) =>
-  parseRequest(ProjectInstructionsSchema, input, "Name the project and its AGENTS.md's text.");
 
 const readProjectFile = async (project: string) => {
   const file = await createInstructions(project).read('AGENTS.md');
@@ -68,11 +72,18 @@ export const createProjectInstructionsRoutes = (projects: () => Promise<string[]
     .get('/project-instructions', queryOf(ProjectQuery), async (c) =>
       c.json(await readProjectFile(requireProject(await projects(), c.req.valid('query').project))),
     )
-    .post('/project-instructions', parsedBody(parseProjectInstructions, BODY_LIMIT), async (c) => {
-      const { project, text } = c.req.valid('json');
+    .post(
+      '/project-instructions',
+      jsonBody(ProjectInstructionsSchema, {
+        message: "Name the project and its AGENTS.md's text.",
+        limit: BODY_LIMIT,
+      }),
+      async (c) => {
+        const { project, text } = c.req.valid('json');
 
-      return c.json(await (await of(project)).save('AGENTS.md', text));
-    });
+        return c.json(await (await of(project)).save('AGENTS.md', text));
+      },
+    );
 };
 
 export type ProjectInstructionsApp = ReturnType<typeof createProjectInstructionsRoutes>;

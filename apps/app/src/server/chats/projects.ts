@@ -5,15 +5,9 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { contains } from '@visor/shared/profile/paths.node';
-import { moveProject, MoveProjectSchema } from '@visor/shared/projects/project-order';
+import { moveProject } from '@visor/shared/projects/project-order';
 import type { ProjectMove } from '@visor/shared/projects/project-order';
-import {
-  defaultWorktreeDirectory,
-  EditProjectSchema,
-  ProjectPathSchema,
-  ProjectPathsSchema,
-  ProjectSetupSchema,
-} from '@visor/shared/projects/projects';
+import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import type {
   EditProjectDto,
   Project,
@@ -21,7 +15,7 @@ import type {
   ProjectSetup,
   RefusedProject,
 } from '@visor/shared/projects/projects';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import {
@@ -174,21 +168,6 @@ export const projectCheckouts = async (harness: Harness, root: Conversation, con
 
 export const readProjectDirectories = (feature: FeatureContext) => () =>
   projectDirectories(feature.harness(), feature.root(), feature.context);
-
-export const parseProjectPath = (input: unknown) =>
-  parseRequest(ProjectPathSchema, input, 'Choose a repository to add as a project.');
-
-export const parseProjectPaths = (input: unknown) =>
-  parseRequest(ProjectPathsSchema, input, 'Choose the repositories to add as projects.');
-
-export const parseMoveProject = (input: unknown) =>
-  parseRequest(MoveProjectSchema, input, 'Choose a project and where it goes.');
-
-export const parseEditProject = (input: unknown) =>
-  parseRequest(EditProjectSchema, input, 'Choose a display name, bar color and icon.');
-
-export const parseProjectSetup = (input: unknown) =>
-  parseRequest(ProjectSetupSchema, input, 'Choose where the project runs and which files it gets.');
 
 const refused = (message: string) => new RequestError('invalid-request', message);
 

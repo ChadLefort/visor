@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import { FRAME_SYSTEMS_MAX, FrameServersSchema } from '@visor/frame-shared/wire/servers';
-import { serverNeeds } from '@visor/shared/integrations/beszel';
+import { BeszelUpdateSchema, serverNeeds } from '@visor/shared/integrations/beszel';
 import {
   DISK_FULL_PERCENT,
   SERVER_TEXT_MAX,
@@ -17,7 +17,7 @@ import { createDemoBeszel } from '~/demo/beszel';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 
-import { applyBeszelUpdate, parseBeszelUpdate } from './config';
+import { applyBeszelUpdate } from './config';
 import { parseContainerInspect, sanitizeContainerLogs } from './inspect';
 import { systemOf } from './readings';
 import { createBeszelRoutes } from './route';
@@ -61,12 +61,18 @@ test('a new hub needs the token again; the same one keeps it', () => {
 });
 
 test('an update needs a web address, and a token without spaces', () => {
-  expect(() => parseBeszelUpdate({ url: 'ftp://beszel', token: 'a.b.c' })).toThrow();
-  expect(() => parseBeszelUpdate({ url: 'https://beszel.example', token: 'a b' })).toThrow();
-  expect(() =>
-    parseBeszelUpdate({ url: 'https://beszel.example', email: 'a@example.com', password: 'x' }),
-  ).toThrow();
-  expect(parseBeszelUpdate({ url: 'https://beszel.example', token: ' a.b.c ' })).toEqual({
+  expect(BeszelUpdateSchema.safeParse({ url: 'ftp://beszel', token: 'a.b.c' }).success).toBe(false);
+  expect(
+    BeszelUpdateSchema.safeParse({ url: 'https://beszel.example', token: 'a b' }).success,
+  ).toBe(false);
+  expect(
+    BeszelUpdateSchema.safeParse({
+      url: 'https://beszel.example',
+      email: 'a@example.com',
+      password: 'x',
+    }).success,
+  ).toBe(false);
+  expect(BeszelUpdateSchema.parse({ url: 'https://beszel.example', token: ' a.b.c ' })).toEqual({
     url: 'https://beszel.example',
     token: 'a.b.c',
   });

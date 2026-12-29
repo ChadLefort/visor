@@ -1,12 +1,12 @@
-import { LOCAL_TASK_ID } from '@visor/shared/tasks/local-tasks';
+import { LOCAL_TASK_ID, LocalTaskRevisionSchema } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import * as z from 'zod';
 
 import {
+  jsonBody,
   noQuery,
   paramOf,
-  parsedBody,
   requestContext,
   stillSignedIn,
 } from '~/lib/http/middleware.server';
@@ -14,7 +14,6 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { json } from '~/lib/http/response.server';
 
 import type { LocalTaskActions } from './actions';
-import { parseLocalRevision } from './documents';
 
 const notFound = () => json(404, { error: 'Local task endpoint not found.' });
 const task = paramOf(z.object({ id: z.string().regex(LOCAL_TASK_ID) }), notFound);
@@ -30,10 +29,20 @@ export const createLocalTaskRoutes = (app: LocalTaskActions) =>
   new Hono<ApiEnv>()
     .basePath('/local-tasks')
     .use(noQuery('Local task actions take no query parameters.'))
-    .post('/:id/delete', task, parsedBody(parseLocalRevision), ready, signedIn, async (c) =>
-      c.json(
-        await app.deleteLocalTask(c.req.valid('param').id, c.req.valid('json'), requestContext(c)),
-      ),
+    .post(
+      '/:id/delete',
+      task,
+      jsonBody(LocalTaskRevisionSchema, { message: 'Provide the current task revision.' }),
+      ready,
+      signedIn,
+      async (c) =>
+        c.json(
+          await app.deleteLocalTask(
+            c.req.valid('param').id,
+            c.req.valid('json'),
+            requestContext(c),
+          ),
+        ),
     )
     .all('*', (c) =>
       c.req.method === 'POST'

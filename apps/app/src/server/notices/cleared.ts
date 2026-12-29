@@ -1,7 +1,7 @@
 import { defineDoc } from '@earendil-works/pi-durable';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import type { Ticket, TicketState } from '@visor/shared/chats/ticket';
-import { CompletionViewSchema, withCompletionView } from '@visor/shared/home/completion-views';
+import { withCompletionView } from '@visor/shared/home/completion-views';
 import type { CompletionView } from '@visor/shared/home/completion-views';
 import { activeDismissals } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { NeedDismissal } from '@visor/shared/needs-you/needs-you-dismissals';
@@ -11,7 +11,7 @@ import {
   parseSnoozeRequest,
 } from '@visor/shared/notifications/snooze';
 import type { ConversationSnooze, SnoozeRequest } from '@visor/shared/notifications/snooze';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { clearMissed } from '~/server/chats/surface-replies';
@@ -54,9 +54,6 @@ export const withCompletionViewIn = async (tx: Tx, root: ConversationId, ticket:
     viewed: { ...doc.viewed },
   });
 };
-
-export const parseCompletionView = (input: unknown) =>
-  parseRequest(CompletionViewSchema, input, 'Provide the finished response to mark viewed.');
 
 export const markCompletionViewed = async (
   { root, context }: FeatureContext,
@@ -190,10 +187,7 @@ export const readNoticeState = async (
   };
 };
 
-const ClearNoticesSchema = z.object({ ids: z.array(z.string().max(300)).max(1000) });
-
-export const parseClearNotices = (input: unknown) =>
-  parseRequest(ClearNoticesSchema, input, 'Provide the notices to clear.');
+export const ClearNoticesSchema = z.object({ ids: z.array(z.string().max(300)).max(1000) });
 
 export const clearNotices = async (
   options: FeatureContext & { live: () => Promise<ReadonlySet<string>> },

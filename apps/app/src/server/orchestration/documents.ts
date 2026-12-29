@@ -95,8 +95,8 @@ export const originId = async (
 
 const UNSETTLED_STATES: ReadonlySet<Run['state']> = new Set(['working', 'waiting']);
 
-// Copies that hold none of a commit's own document objects, which can't be cloned. A model is the
-// only object either has inside it.
+// oxlint-disable-next-line visor/comments -- Pi Durable's document objects can't be cloned
+// Copies that hold none of a commit's own document objects, which can't be cloned.
 const lineCopy = (line: SplitLine): SplitLine => ({
   ...line,
   ...(line.model ? { model: { ...line.model } } : {}),

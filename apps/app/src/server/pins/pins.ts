@@ -1,8 +1,8 @@
-import { PinPlaceSchema, placePin } from '@visor/shared/home/pin-places';
+import { placePin } from '@visor/shared/home/pin-places';
 import type { PinPlace } from '@visor/shared/home/pin-places';
-import { PinInputSchema, samePin } from '@visor/shared/home/pins';
+import { samePin } from '@visor/shared/home/pins';
 import type { Pin, PinInput } from '@visor/shared/home/pins';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { ownerDoc } from '~/server/database/owner-doc';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -27,16 +27,6 @@ export const readPins = async (store: FeatureContext) =>
 
 export const readPinnedKeys = async (feature: FeatureContext) =>
   new Set((await readPins(feature)).flatMap((pin) => (pin.kind === 'item' ? [pin.key] : [])));
-
-export const parsePinInput = (input: unknown) =>
-  parseRequest(
-    PinInputSchema,
-    input,
-    'Provide a chat, ticket or project and whether it is pinned.',
-  );
-
-export const parsePinPlace = (input: unknown) =>
-  parseRequest(PinPlaceSchema, input, 'Provide what to pin and the pin it goes next to.');
 
 const gone = () => new RequestError('stale', 'That chat, ticket or project is gone.');
 

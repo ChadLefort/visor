@@ -1,6 +1,4 @@
-import { VaultUpdateSchema } from '@visor/shared/integrations/vault';
 import type { VaultUpdate } from '@visor/shared/integrations/vault';
-import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 
 import { connectorStore, secretsAtOrigin } from '~/server/connectors/secrets';
@@ -38,13 +36,6 @@ export const vaultReady = (
   config: VaultConfig,
 ): config is Required<Pick<VaultConfig, 'url' | 'clientId' | 'clientSecret' | 'password'>> &
   VaultConfig => Boolean(config.url && config.clientId && config.clientSecret && config.password);
-
-export const parseVaultUpdate = (input: unknown) =>
-  parseRequest(
-    VaultUpdateSchema,
-    input,
-    "Provide the Vaultwarden address and the agent account's API key and master password.",
-  );
 
 export const applyVaultUpdate = (current: VaultConfig, value: VaultUpdate): VaultConfig => {
   if (!('url' in value)) return {};

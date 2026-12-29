@@ -10,8 +10,8 @@ import { fauxAssistantMessage, fauxProvider } from '@earendil-works/pi-ai/provid
 import * as openai from '@earendil-works/pi-ai/providers/openai';
 import { AgentDoc, configure, MemoryStorage, UsageDoc } from '@earendil-works/pi-durable';
 import type { Ticket } from '@visor/shared/chats/ticket';
+import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 
-import { parseAgentSettings } from '~/server/models/agent';
 import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Application } from './application';
@@ -157,7 +157,8 @@ it('offers the injected model and persists settings after Stop without another r
     { ...fixtureSettings, thinkingLevel: 'turbo' },
   ]) {
     await expect(
-      (async () => app.models.updateSettings(ticketInput.key, parseAgentSettings(settings)))(),
+      (async () =>
+        app.models.updateSettings(ticketInput.key, AgentSettingsSchema.parse(settings)))(),
     ).rejects.toThrow();
   }
 

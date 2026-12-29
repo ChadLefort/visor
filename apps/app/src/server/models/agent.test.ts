@@ -12,8 +12,9 @@ import {
 } from '@earendil-works/pi-durable';
 import type { ContextView } from '@earendil-works/pi-durable';
 import { obj } from '@earendil-works/pi-schema';
+import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 
-import { estimateActiveContext, modelOption, parseAgentSettings, readAgentStatus } from './agent';
+import { estimateActiveContext, modelOption, readAgentStatus } from './agent';
 
 it('uses registered model capabilities rather than inventing thinking levels', () => {
   const provider = openaiProvider();
@@ -35,11 +36,11 @@ it('validates untrusted settings without defaulting malformed values', () => {
     { provider: '', modelId: 'demo', thinkingLevel: 'off' },
     { provider: 'sdlc-demo', modelId: 3, thinkingLevel: 'off' },
   ]) {
-    expect(() => parseAgentSettings(input)).toThrow('Provide provider');
+    expect(AgentSettingsSchema.safeParse(input).success).toBe(false);
   }
 
   expect(
-    parseAgentSettings({ provider: 'sdlc-demo', modelId: 'demo', thinkingLevel: 'off' }),
+    AgentSettingsSchema.parse({ provider: 'sdlc-demo', modelId: 'demo', thinkingLevel: 'off' }),
   ).toEqual({ provider: 'sdlc-demo', modelId: 'demo', thinkingLevel: 'off' });
 });
 

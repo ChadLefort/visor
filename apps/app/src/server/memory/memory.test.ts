@@ -10,7 +10,6 @@ import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createChatFinder, createChatSearch } from '~/server/conversations/search';
 import { MemoryDoc } from '~/server/memory/documents';
-import { parseMemoryChange } from '~/server/memory/files';
 import type { Application } from '~/server/runtime/application';
 import {
   createFixtureModels,
@@ -109,8 +108,6 @@ test("chats without a project get the persona and the bot's memory, and project 
     soul: 'You are PotatOS, dry and exact.',
     user: 'Their dog is named Fig.',
   });
-  expect(() => parseMemoryChange({})).toThrow('Provide');
-  expect(() => parseMemoryChange({ soul: 1 })).toThrow('Provide');
 
   const second = await app.chats.createChat({ content: 'Hello again.', mode: 'folder' }, OWNER);
 

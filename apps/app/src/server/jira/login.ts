@@ -1,6 +1,6 @@
-import { JiraLoginUpdateSchema, jiraSiteOf, keepsJiraToken } from '@visor/shared/jira/jira-login';
+import { jiraSiteOf, keepsJiraToken } from '@visor/shared/jira/jira-login';
 import type { JiraLoginUpdate, JiraSavedLogin } from '@visor/shared/jira/jira-login';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import type { SecretRow } from '~/server/database/secret-rows';
@@ -10,13 +10,6 @@ import { createJiraRest, JiraRefusal } from './panel';
 import type { JiraLogin, JiraRest } from './panel';
 
 const StoredLoginSchema = z.object({ url: z.string(), email: z.string(), token: z.string() });
-
-export const parseJiraLoginUpdate = (input: unknown) =>
-  parseRequest(
-    JiraLoginUpdateSchema,
-    input,
-    'Give the https address of your Jira, the email you sign in with and an API token.',
-  );
 
 const LastLoginSchema = z.object({ url: z.string(), email: z.optional(z.string()) });
 

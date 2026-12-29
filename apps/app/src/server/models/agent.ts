@@ -6,10 +6,8 @@ import type { calculateContextTokens as piCalculateContextTokens } from '@earend
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { ContextView, ConversationId, EntryRecord, Tx } from '@earendil-works/pi-durable';
 import type { AgentStatus } from '@visor/shared/chats/conversation';
-import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { ModelOption } from '@visor/shared/models/model-options';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
-import { parseRequest } from '@visor/shared/responses';
 
 import { FastDoc, supportsFast } from './fast-mode';
 import type { ProviderUsageSelection } from './usage/provider-usage';
@@ -22,13 +20,6 @@ export const modelOption = (model: Model<Api>): ModelOption => ({
   thinkingLevels: getSupportedThinkingLevels(model),
   ...(supportsFast(model) ? { fast: true } : {}),
 });
-
-export const parseAgentSettings = (input: unknown) =>
-  parseRequest(
-    AgentSettingsSchema,
-    input,
-    'Provide provider, modelId, and a supported thinkingLevel.',
-  );
 
 // What the provider last reported for the whole request, from a finished reply; an aborted or failed
 // one reports nothing useful, the way plain Pi skips them.
@@ -84,7 +75,7 @@ const LEFT_OUT = new Set<string>(['aborted', 'error', 'deferred']);
 
 export type ContextCounter = (tokens: number | undefined, entry: EntryRecord) => number | undefined;
 
-// oxlint-disable-next-line visor/comments -- which replies Pi Durable leaves out of the context
+// oxlint-disable-next-line visor/comments -- when Pi Durable's own estimate can't be counted on by one entry
 /**
  * Counts `estimateActiveContext` on by one entry, from the provider's latest report. Unknown, so
  * only the whole context can tell, from a compaction or context edit until the next report.

@@ -1,11 +1,7 @@
-import {
-  changedComments,
-  CommentChangeSchema,
-  MAX_RESOLVED_COMMENTS,
-} from '@visor/shared/chats/conversation';
+import { changedComments, MAX_RESOLVED_COMMENTS } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { commentIdsIn } from '@visor/shared/code/comment-ids';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import type { StoredItem } from './documents';
 
@@ -100,6 +96,3 @@ export const changeAgentComment = (item: StoredItem, change: CommentChange, at: 
 
   Object.assign(item, changedComments(item, change, at));
 };
-
-export const parseCommentChange = (input: unknown) =>
-  parseRequest(CommentChangeSchema, input, 'Resolve or dismiss a comment by its id.');

@@ -5,12 +5,9 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { PromptInput } from '@earendil-works/pi-durable';
+import { InstructionsChangeSchema } from '@visor/shared/agents/instructions';
 
-import {
-  createInstructions,
-  createInstructionsExtension,
-  parseInstructionsChange,
-} from './instructions';
+import { createInstructions, createInstructionsExtension } from './instructions';
 import type { Instructions } from './instructions';
 
 const directories: string[] = [];
@@ -135,14 +132,18 @@ test('a directory where the file should be reads as unreadable and adds nothing'
 });
 
 test('a change names the file and is text within the limit', () => {
-  expect(parseInstructionsChange({ name: 'AGENTS.md', text: '' })).toEqual({
+  expect(InstructionsChangeSchema.parse({ name: 'AGENTS.md', text: '' })).toEqual({
     name: 'AGENTS.md',
     text: '',
   });
-  expect(() => parseInstructionsChange({ name: 'APPEND_SYSTEM.md', text: 'x' })).toThrow();
-  expect(() => parseInstructionsChange({ name: 'AGENTS.md', text: 'x'.repeat(60_001) })).toThrow(
-    'up to 60,000',
+  expect(InstructionsChangeSchema.safeParse({ name: 'APPEND_SYSTEM.md', text: 'x' }).success).toBe(
+    false,
   );
-  expect(() => parseInstructionsChange({ name: 'SYSTEM.md', text: 'x' })).toThrow();
-  expect(() => parseInstructionsChange({ name: 'AGENTS.md', text: 'x', extra: true })).toThrow();
+  expect(
+    InstructionsChangeSchema.safeParse({ name: 'AGENTS.md', text: 'x'.repeat(60_001) }).success,
+  ).toBe(false);
+  expect(InstructionsChangeSchema.safeParse({ name: 'SYSTEM.md', text: 'x' }).success).toBe(false);
+  expect(
+    InstructionsChangeSchema.safeParse({ name: 'AGENTS.md', text: 'x', extra: true }).success,
+  ).toBe(false);
 });

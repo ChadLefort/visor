@@ -18,15 +18,15 @@ import {
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 
-import { jsonBody, parsedBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { NAMED_PING, ownedEventStream } from '~/lib/http/response.server';
 import type { StreamHooks } from '~/lib/http/response.server';
 import { cameOverNetwork } from '~/server/auth/request-policy';
 import { linked, signedJson, UNKNOWN_INSTANCE } from '~/server/link/middleware';
 import type { LinkedEnv } from '~/server/link/middleware';
-import { parseSubscription, UnsubscribeSchema } from '~/server/push/config';
 
+import { SubscribeSchema, UnsubscribeSchema } from './config';
 import { parsePushCleared, parseRelayedNotice, parseShownNotice } from './service';
 import type { createPushService } from './service';
 
@@ -56,8 +56,12 @@ export const createPushRoutes = (
           }),
       ),
     )
-    .post(PUSH_ROUTES.subscribe, parsedBody(parseSubscription), async (c) =>
-      c.json(await push.subscribe(c.req.valid('json'))),
+    .post(
+      PUSH_ROUTES.subscribe,
+      jsonBody(SubscribeSchema, {
+        message: "This browser's push subscription isn't one Visor can send to.",
+      }),
+      async (c) => c.json(await push.subscribe(c.req.valid('json'))),
     )
     .post(PUSH_ROUTES.unsubscribe, jsonBody(UnsubscribeSchema), async (c) =>
       c.json(await push.unsubscribe(c.req.valid('json'))),

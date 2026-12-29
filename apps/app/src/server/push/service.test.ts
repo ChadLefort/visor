@@ -18,7 +18,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { fakeInterval } from '~/server/interval.fixture';
 
-import { parseSubscription } from './config';
+import { SubscribeSchema } from './config';
 import { AWAY } from './desk';
 import type { DeskLook } from './desk';
 import { collapseIdFor, signRuns } from './envelope';
@@ -306,9 +306,9 @@ it("refuses subscriptions that don't point at a browser push service", async () 
   for (const endpoint of ['http://web.push.apple.com/x', 'https://evil.example.com/push']) {
     const subscription = await browserSubscription(endpoint);
 
-    expect(() => parseSubscription({ subscription, origin: 'https://pi.example.com' })).toThrow(
-      'push subscription',
-    );
+    expect(
+      SubscribeSchema.safeParse({ subscription, origin: 'https://pi.example.com' }).success,
+    ).toBe(false);
   }
 });
 
@@ -2968,7 +2968,7 @@ it('keeps both browsers that subscribe at once', async () => {
 
   const both = Promise.all(
     subscriptions.map((subscription) =>
-      push.subscribe(parseSubscription({ subscription, origin: 'https://visor.example.com' })),
+      push.subscribe(SubscribeSchema.parse({ subscription, origin: 'https://visor.example.com' })),
     ),
   );
 

@@ -94,7 +94,7 @@ const fitMessage = async (message: Message): Promise<Message> => {
 // oxlint-disable-next-line visor/comments -- Claude Code shrinks only the copy it sends, and one refused image fails every later turn
 /**
  * Shrinks every tool result image over chat size and packs PNGs tighter before they are stored, and before each request every
- * image in the history over the limit, returning the same array when none is. History saved before
+ * image in the history over the limit, leaving the request alone when none is. History saved before
  * entries were shrunk, or moved off Claude Code, can hold larger ones; history within the limit stays
  * as it is so its prompt cache holds.
  */

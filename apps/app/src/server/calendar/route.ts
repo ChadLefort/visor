@@ -4,13 +4,13 @@ import {
   ExternalReminderSchema,
 } from '@visor/shared/calendar/calendar';
 import { GoogleEventInputSchema } from '@visor/shared/calendar/calendar-sources';
-import { parseRequest } from '@visor/shared/responses';
 import { TODO_ID } from '@visor/shared/todos/todo-list';
 import { Hono } from 'hono';
 import type { Context } from 'hono';
 import * as z from 'zod/mini';
 
 import {
+  jsonBody,
   noQuery,
   paramOf,
   parsedBody,
@@ -57,17 +57,13 @@ export const createCalendarRoutes = (
       c.json(plannedItems(await planning(...caller(c)), c.req.valid('query'), Date.now())),
     )
     .get('/calendars', noParameters, signedIn, async (c) => c.json(await app.listCalendars()))
-    .post(
-      '/google-events',
-      noParameters,
-      parsedBody((input) => parseRequest(GoogleEventInputSchema, input)),
-      signedIn,
-      async (c) => c.json(await app.createGoogleEvent(c.req.valid('json'), ...caller(c)), 201),
+    .post('/google-events', noParameters, jsonBody(GoogleEventInputSchema), signedIn, async (c) =>
+      c.json(await app.createGoogleEvent(c.req.valid('json'), ...caller(c)), 201),
     )
     .post(
       '/external-reminders',
       noParameters,
-      parsedBody((input) => parseRequest(ExternalReminderSchema, input)),
+      jsonBody(ExternalReminderSchema),
       signedIn,
       async (c) => c.json(await app.setExternalReminder(c.req.valid('json'), ...caller(c))),
     )

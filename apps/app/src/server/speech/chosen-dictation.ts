@@ -1,9 +1,4 @@
-import { parseRequest } from '@visor/shared/responses';
-import {
-  DICTATION,
-  DictationChoiceSchema,
-  DictationModelIdSchema,
-} from '@visor/shared/speech/dictation';
+import { DICTATION, DictationModelIdSchema } from '@visor/shared/speech/dictation';
 import type { DictationModelId } from '@visor/shared/speech/dictation';
 import * as z from 'zod/mini';
 
@@ -19,9 +14,6 @@ export const readDictation = async (store: FeatureContext) => {
 
   return model.success ? model.data : DICTATION.defaultModel;
 };
-
-export const parseDictationChoice = (input: unknown) =>
-  parseRequest(DictationChoiceSchema, input, 'Pick one of the dictation models.');
 
 export const saveDictation = async (
   store: FeatureContext,

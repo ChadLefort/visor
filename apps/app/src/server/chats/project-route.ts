@@ -1,16 +1,15 @@
-import { ProjectPathSchema } from '@visor/shared/projects/projects';
+import { MoveProjectSchema } from '@visor/shared/projects/project-order';
+import {
+  EditProjectSchema,
+  ProjectPathSchema,
+  ProjectPathsSchema,
+  ProjectSetupSchema,
+} from '@visor/shared/projects/projects';
 import { RepositoryDirectoryQuerySchema } from '@visor/shared/projects/repositories';
 import { Hono } from 'hono';
 
-import { parsedBody, queryOf } from '~/lib/http/middleware.server';
+import { jsonBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
-import {
-  parseEditProject,
-  parseMoveProject,
-  parseProjectPath,
-  parseProjectPaths,
-  parseProjectSetup,
-} from '~/server/chats/projects';
 
 import type { createProjectActionsView } from './project-runtime';
 
@@ -33,27 +32,39 @@ export const createProjectRoutes = (app: ReturnType<typeof createProjectActionsV
         },
       });
     })
-    .post('/projects', parsedBody(parseProjectPaths), async (c) =>
-      c.json(await app.addProjects(c.req.valid('json'))),
+    .post(
+      '/projects',
+      jsonBody(ProjectPathsSchema, { message: 'Choose the repositories to add as projects.' }),
+      async (c) => c.json(await app.addProjects(c.req.valid('json'))),
     )
     .get('/projects/repositories', queryOf(RepositoryDirectoryQuerySchema), async (c) =>
       c.json(await app.findRepositories(c.req.valid('query'))),
     )
-    .post('/projects/edit', parsedBody(parseEditProject), async (c) =>
-      c.json(await app.editProject(c.req.valid('json'))),
+    .post(
+      '/projects/edit',
+      jsonBody(EditProjectSchema, { message: 'Choose a display name, bar color and icon.' }),
+      async (c) => c.json(await app.editProject(c.req.valid('json'))),
     )
     .get('/projects/files', queryOf(ProjectPathSchema), async (c) =>
       c.json(await app.readProjectFiles(c.req.valid('query'))),
     )
-    .post('/projects/setup', parsedBody(parseProjectSetup), async (c) =>
-      c.json(await app.setUpProject(c.req.valid('json'))),
+    .post(
+      '/projects/setup',
+      jsonBody(ProjectSetupSchema, {
+        message: 'Choose where the project runs and which files it gets.',
+      }),
+      async (c) => c.json(await app.setUpProject(c.req.valid('json'))),
     )
-    .post('/projects/move', parsedBody(parseMoveProject), async (c) =>
-      c.json(await app.moveProject(c.req.valid('json'))),
+    .post(
+      '/projects/move',
+      jsonBody(MoveProjectSchema, { message: 'Choose a project and where it goes.' }),
+      async (c) => c.json(await app.moveProject(c.req.valid('json'))),
     )
     .get('/projects/chats', queryOf(ProjectPathSchema), async (c) =>
       c.json(await app.countProjectChats(c.req.valid('query'))),
     )
-    .post('/projects/remove', parsedBody(parseProjectPath), async (c) =>
-      c.json(await app.removeProject(c.req.valid('json'))),
+    .post(
+      '/projects/remove',
+      jsonBody(ProjectPathSchema, { message: 'Choose a repository to add as a project.' }),
+      async (c) => c.json(await app.removeProject(c.req.valid('json'))),
     );

@@ -1,10 +1,12 @@
-import { HOME_ASSISTANT_VOICE_PATH } from '@visor/shared/integrations/home-assistant';
+import {
+  HOME_ASSISTANT_VOICE_PATH,
+  HomeAssistantUpdateSchema,
+} from '@visor/shared/integrations/home-assistant';
 import { Hono } from 'hono';
 
 import type { ApiEnv, PublicEnv } from '~/lib/http/middleware.server';
-import { parsedBody } from '~/lib/http/middleware.server';
+import { jsonBody } from '~/lib/http/middleware.server';
 import { readBody } from '~/lib/http/response.server';
-import { parseHomeAssistantUpdate } from '~/server/home-assistant/config';
 
 import type { openHomeAssistant } from './runtime';
 
@@ -15,8 +17,13 @@ export const createHomeAssistantRoutes = (homeAssistant: ReturnType<typeof openH
     .get('/home-assistant/forecast', async (c) =>
       c.json({ forecast: await homeAssistant.forecast() }),
     )
-    .post('/home-assistant', parsedBody(parseHomeAssistantUpdate), async (c) =>
-      c.json(await homeAssistant.save(c.req.valid('json'))),
+    .post(
+      '/home-assistant',
+      jsonBody(HomeAssistantUpdateSchema, {
+        message:
+          'Provide the Home Assistant address and a long-lived access token from your Home Assistant profile.',
+      }),
+      async (c) => c.json(await homeAssistant.save(c.req.valid('json'))),
     )
     .post('/home-assistant/voice-key', async (c) => c.json(await homeAssistant.createVoiceSetup()))
     .post('/home-assistant/voice-key/remove', async (c) =>

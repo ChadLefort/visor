@@ -1,4 +1,5 @@
 import { ModelRetrySchema } from '@visor/shared/models/model-availability';
+import { ProviderModelsChoiceSchema } from '@visor/shared/models/model-preferences';
 import { CopilotUsageChoiceSchema } from '@visor/shared/models/provider-usage';
 import { DEFAULT_USAGE_RANGE, UsageHistoryQuerySchema } from '@visor/shared/models/usage-history';
 import { Hono } from 'hono';
@@ -8,7 +9,7 @@ import { jsonBody, parsedBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 
 import type { createModelReads } from './runtime';
-import { parseFavoriteInput, parseProviderModelsInput } from './settings/model-preferences';
+import { parseFavoriteInput } from './settings/model-preferences';
 
 const ok = { ok: true } as const;
 
@@ -23,8 +24,12 @@ export const createModelRoutes = (models: ReturnType<typeof createModelReads>) =
       c.json(await models.setSettingsModelFavorite(c.req.valid('json'))),
     )
     .get('/model-visibility', async (c) => c.json(await models.modelVisibility()))
-    .post('/model-visibility', parsedBody(parseProviderModelsInput), async (c) =>
-      c.json(await models.setProviderModels(c.req.valid('json'))),
+    .post(
+      '/model-visibility',
+      jsonBody(ProviderModelsChoiceSchema, {
+        message: 'Provide a provider and its chosen model ids, or null for all of its models.',
+      }),
+      async (c) => c.json(await models.setProviderModels(c.req.valid('json'))),
     )
     .post('/models/retry', jsonBody(ModelRetrySchema), async (c) => {
       await models.retryModel(c.req.valid('json'));

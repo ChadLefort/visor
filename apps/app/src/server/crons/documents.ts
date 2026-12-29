@@ -4,7 +4,6 @@ import { getLogger } from '@logtape/logtape';
 import { describeSchedule } from '@visor/shared/crons/cron-schedule';
 import {
   CronEditSchema,
-  CronEnabledSchema,
   CronInputSchema,
   CronSchema,
   MAX_CRON_NAME,
@@ -117,8 +116,6 @@ export const parseCronEdit = (input: unknown): CronEdit => {
 
   return { ...normalized(cron), revision };
 };
-
-export const parseEnabled = (input: unknown) => parseRequest(CronEnabledSchema, input);
 
 export const requireCron = (cron: StoredCron | undefined, revision?: number) => {
   if (!cron) {

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
-import { parsePinInput, setPin } from '~/server/pins/pins';
+import { setPin } from '~/server/pins/pins';
 import { createPinRoutes } from '~/server/pins/route';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -71,7 +71,7 @@ test('pins keep the order they were made in, pinning again keeps a place, and re
   ]);
 });
 
-test("a pin needs something that's there and a clear choice", async () => {
+test("a pin needs something that's there", async () => {
   const app = await openApp();
 
   await expect(
@@ -80,8 +80,6 @@ test("a pin needs something that's there and a clear choice", async () => {
   await expect(
     setPin(app.pins, { pin: { kind: 'project', path: '/nowhere' }, pinned: true }),
   ).rejects.toThrow('is gone');
-  expect(() => parsePinInput({ pin: { kind: 'item' }, pinned: true })).toThrow('Provide');
-  expect(() => parsePinInput({ pin: { kind: 'item', key: 'PROJ-1' } })).toThrow('Provide');
   expect(await setPin(app.pins, { pin: { kind: 'item', key: 'gone' }, pinned: false })).toEqual([]);
 });
 

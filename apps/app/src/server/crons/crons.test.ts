@@ -14,7 +14,7 @@ import type { Dashboard } from '@visor/shared/home/dashboard';
 import { eventually } from '@visor/testing/eventually.fixture';
 
 import { setArchived } from '~/server/archive/archive';
-import { CronsDoc, parseCronEdit, parseCronInput, parseEnabled } from '~/server/crons/documents';
+import { CronsDoc, parseCronEdit, parseCronInput } from '~/server/crons/documents';
 import {
   createFixtureModels,
   openFixtureApplication,
@@ -749,7 +749,6 @@ describe('cron input', () => {
     expect(() => parseCronEdit({ ...dueSoon(clock), revision: -1 })).toThrow(
       'Provide the current cron revision.',
     );
-    expect(() => parseEnabled({})).toThrow('Say whether the cron is on.');
     expect(parseCronInput({ ...dueSoon(clock), name: ' Briefing ', discordDm: true })).toEqual({
       ...dueSoon(clock),
       name: 'Briefing',

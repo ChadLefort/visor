@@ -4,6 +4,7 @@ import { ARTIFACT_ID } from '@visor/shared/chats/artifacts';
 import {
   AgentMessageSchema,
   ApproveInputSchema,
+  CommentChangeSchema,
   CompactInputSchema,
   ConversationMessageSchema,
   MAX_EARLIER_PAGES,
@@ -24,6 +25,7 @@ import {
   MAX_IMAGE_BODY_BYTES,
   wantsImageRefs,
 } from '@visor/shared/images/attachments';
+import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { ShellCommandInputSchema } from '@visor/shared/terminal/shell-command';
 import { Hono } from 'hono';
@@ -40,11 +42,9 @@ import type { ApiEnv } from '~/lib/http/middleware.server';
 import { withFileContext } from '~/server/code/message-context';
 import { TICKET } from '~/server/conversations/paths';
 import { createCouncilRoutes } from '~/server/council/route';
-import { parseAgentSettings } from '~/server/models/agent';
 import { parseFavoriteInput } from '~/server/models/settings/model-preferences';
 import { createSplitRoutes } from '~/server/orchestration/route';
 import type { Application } from '~/server/runtime/application.ts';
-import { parseCommentChange } from '~/server/workflow/code-comments';
 import { typedMentions } from '~/server/workflow/message-mentions';
 
 type Conversations = Pick<
@@ -386,8 +386,12 @@ const createWorkflowRoutes = (app: Conversations) =>
     .post(`${TICKET}/model-favorites`, parsedBody(parseFavoriteInput), async (c) =>
       c.json(await app.models.setModelFavorite(c.req.param('key'), c.req.valid('json'))),
     )
-    .post(`${TICKET}/settings`, parsedBody(parseAgentSettings), async (c) =>
-      c.json(await app.models.updateSettings(c.req.param('key'), c.req.valid('json'))),
+    .post(
+      `${TICKET}/settings`,
+      jsonBody(AgentSettingsSchema, {
+        message: 'Provide provider, modelId, and a supported thinkingLevel.',
+      }),
+      async (c) => c.json(await app.models.updateSettings(c.req.param('key'), c.req.valid('json'))),
     )
     .post(
       `${TICKET}/hand-offs/retry`,
@@ -413,8 +417,11 @@ const createWorkflowRoutes = (app: Conversations) =>
 
       return c.json(ok);
     })
-    .post(`${TICKET}/code-comment`, parsedBody(parseCommentChange), async (c) =>
-      c.json(await app.conversations.codeComment(c.req.param('key'), c.req.valid('json'))),
+    .post(
+      `${TICKET}/code-comment`,
+      jsonBody(CommentChangeSchema, { message: 'Resolve or dismiss a comment by its id.' }),
+      async (c) =>
+        c.json(await app.conversations.codeComment(c.req.param('key'), c.req.valid('json'))),
     )
     .post(
       `${TICKET}/replies/dismiss`,

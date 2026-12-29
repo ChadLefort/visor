@@ -9,18 +9,14 @@ import {
   fitsBudget,
   isProjectMemory,
   joinEntries,
-  MemoryChangeSchema,
 } from '@visor/shared/agents/memory';
 import type { MemoryBudget, MemoryFiles, MemoryLimits } from '@visor/shared/agents/memory';
 import { writeFileAtomic } from '@visor/shared/files/write-atomic.node';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 import { withChange } from './entry-change';
 import type { EntryChange } from './entry-change';
-
-export const parseMemoryChange = (input: unknown) =>
-  parseRequest(MemoryChangeSchema, input, 'Provide SOUL.md, MEMORY.md or USER.md.');
 
 type MemoryFile = keyof MemoryFiles;
 

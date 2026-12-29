@@ -1,12 +1,10 @@
 import {
   HOME_ASSISTANT_VOICE_KEY_PREFIX,
-  HomeAssistantUpdateSchema,
   VoicePeRingSchema,
 } from '@visor/shared/integrations/home-assistant';
 import type { HomeAssistantUpdate, VoicePeRing } from '@visor/shared/integrations/home-assistant';
 import { AgentSettingsSchema } from '@visor/shared/models/model-options';
 import type { AgentSettings } from '@visor/shared/models/model-options';
-import { parseRequest } from '@visor/shared/responses';
 import * as z from 'zod';
 import * as mini from 'zod/mini';
 
@@ -41,13 +39,6 @@ const StoredHomeAssistantSchema = z.object({
 
 export const createHomeAssistantConfigStore = (row: SecretRow): HomeAssistantConfigStore =>
   connectorStore(row, StoredHomeAssistantSchema, () => ({}));
-
-export const parseHomeAssistantUpdate = (input: unknown) =>
-  parseRequest(
-    HomeAssistantUpdateSchema,
-    input,
-    'Provide the Home Assistant address and a long-lived access token from your Home Assistant profile.',
-  );
 
 export const applyHomeAssistantUpdate = (
   current: HomeAssistantConfig,

@@ -3,12 +3,7 @@ import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 import { TodoInputSchema, todoSeries } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
-import {
-  TodoEditSchema,
-  TodoMoveSchema,
-  TodoRevisionSchema,
-  TodoStartInputSchema,
-} from '@visor/shared/todos/todo-requests';
+import { TodoEditSchema } from '@visor/shared/todos/todo-requests';
 import { todoProgress } from '@visor/shared/todos/todo-start';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
@@ -227,19 +222,6 @@ export const parseTodoEdit = (input: unknown) => {
 
   return { ...normalized(todo), revision };
 };
-
-export const parseTodoRevision = (input: unknown) =>
-  parseRequest(TodoRevisionSchema, input, 'Provide the current todo revision.');
-
-export const parseTodoStart = (input: unknown) =>
-  parseRequest(
-    TodoStartInputSchema,
-    input,
-    'This page is older than Visor. Reload Visor, then press Start again.',
-  );
-
-export const parseTodoMove = (input: unknown) =>
-  parseRequest(TodoMoveSchema, input, 'Name the todo to move before, or null for the end.');
 
 export const requireTodo = (
   todo: StoredTodo | undefined,

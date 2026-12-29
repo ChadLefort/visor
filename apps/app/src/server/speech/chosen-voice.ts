@@ -1,5 +1,4 @@
-import { parseRequest } from '@visor/shared/responses';
-import { DEFAULT_VOICE, VoiceChoiceSchema, VoiceIdSchema } from '@visor/shared/speech/speech';
+import { DEFAULT_VOICE, VoiceIdSchema } from '@visor/shared/speech/speech';
 import type { VoiceId } from '@visor/shared/speech/speech';
 import * as z from 'zod/mini';
 
@@ -15,9 +14,6 @@ export const readVoice = async (store: FeatureContext) => {
 
   return voice.success ? voice.data : DEFAULT_VOICE;
 };
-
-export const parseVoiceChoice = (input: unknown) =>
-  parseRequest(VoiceChoiceSchema, input, 'Pick one of Visor’s voices.');
 
 export const saveVoice = async (store: FeatureContext, { voice }: { voice: VoiceId }) => {
   await voiceChoice.write(store, (doc) => {

@@ -7,7 +7,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { parseVoiceChoice, saveVoice } from '~/server/speech/chosen-voice';
+import { saveVoice } from '~/server/speech/chosen-voice';
 
 const cleanup: (() => Promise<void>)[] = [];
 
@@ -43,5 +43,4 @@ test('Visor speaks as GLaDOS until the owner picks HAL 9000, and every device se
   expect((await app.speech.status()).voice).toBe('hal');
 
   expect(await saveVoice(app.context, { voice: 'glados' })).toBe('glados');
-  expect(() => parseVoiceChoice({ voice: 'hal9000' })).toThrow('Pick one of Visor’s voices.');
 });

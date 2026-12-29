@@ -8,6 +8,7 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable/storage/memory';
 import { needsOwner } from '@visor/shared/chats/ticket';
+import { DiscordUpdateSchema } from '@visor/shared/integrations/discord';
 import { RequestError } from '@visor/shared/responses';
 import { voiceMessage } from '@visor/shared/speech/speech';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -19,7 +20,6 @@ import { loadConfig } from '~/server/runtime/config.fixture';
 import { createTaskClock } from '~/server/runtime/task-clock.fixture';
 import type { Speech } from '~/server/speech/speech';
 
-import { parseDiscordUpdate } from './config';
 import type { DiscordConfig } from './config';
 import { TakenElsewhere } from './gateway';
 import type {
@@ -731,7 +731,7 @@ describe('discord settings', () => {
     const { app, discord } = await openDiscordApp({});
 
     expect((await app.dashboard()).discord).toBeUndefined();
-    expect(() => parseDiscordUpdate({ token: 'nope' })).toThrow('bot token');
+    expect(DiscordUpdateSchema.safeParse({ token: 'nope' }).success).toBe(false);
 
     const saved = await app.discord.save({ token: TOKEN });
 

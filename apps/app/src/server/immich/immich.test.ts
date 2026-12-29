@@ -6,11 +6,12 @@ import { join } from 'node:path';
 import { configure, getConfig } from '@logtape/logtape';
 import type { LogRecord } from '@logtape/logtape';
 import { FRAME_LIMITS, FRAME_RECENT_PHOTOS } from '@visor/frame-shared/wire/frame';
+import { ImmichUpdateSchema } from '@visor/shared/integrations/immich';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { encodePng, paint } from '~/server/images/png.fixture';
 
-import { applyImmichUpdate, parseImmichUpdate } from './config';
+import { applyImmichUpdate } from './config';
 import { createPhotoCache } from './photos';
 import { openImmich } from './service';
 
@@ -105,16 +106,20 @@ const connected = async (fake = fakeImmich()) => {
 test('saving keeps the key at the same address, drops it for another, and removes it', () => {
   const saved = { url: URL_, key: KEY };
 
-  expect(applyImmichUpdate(saved, parseImmichUpdate({ url: `${URL_}/photos` }))).toEqual(saved);
-  expect(applyImmichUpdate(saved, parseImmichUpdate({ url: 'http://other.invalid' }))).toEqual({
+  expect(applyImmichUpdate(saved, ImmichUpdateSchema.parse({ url: `${URL_}/photos` }))).toEqual(
+    saved,
+  );
+  expect(
+    applyImmichUpdate(saved, ImmichUpdateSchema.parse({ url: 'http://other.invalid' })),
+  ).toEqual({
     url: 'http://other.invalid',
   });
   expect(applyImmichUpdate(saved, { url: URL_, key: ` ${KEY}2 ` })).toEqual({
     url: URL_,
     key: `${KEY}2`,
   });
-  expect(applyImmichUpdate(saved, parseImmichUpdate({ remove: true }))).toEqual({});
-  expect(() => parseImmichUpdate({ url: URL_, key: 'short' })).toThrow();
+  expect(applyImmichUpdate(saved, ImmichUpdateSchema.parse({ remove: true }))).toEqual({});
+  expect(ImmichUpdateSchema.safeParse({ url: URL_, key: 'short' }).success).toBe(false);
 });
 
 test('the settings view says a key is saved without ever holding it', async () => {

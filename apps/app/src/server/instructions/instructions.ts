@@ -4,23 +4,12 @@ import { dirname, join, resolve } from 'node:path';
 
 import { defineExtension, section } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
-import {
-  INSTRUCTIONS_LIMIT,
-  INSTRUCTIONS_NAMES,
-  InstructionsChangeSchema,
-} from '@visor/shared/agents/instructions';
+import { INSTRUCTIONS_NAMES } from '@visor/shared/agents/instructions';
 import type { InstructionsFile, InstructionsName } from '@visor/shared/agents/instructions';
 import { errorCode, isMissing } from '@visor/shared/fs-errors';
-import { parseRequest, RequestError } from '@visor/shared/responses';
+import { RequestError } from '@visor/shared/responses';
 
 const logger = getLogger(['visor', 'instructions']);
-
-export const parseInstructionsChange = (input: unknown) =>
-  parseRequest(
-    InstructionsChangeSchema,
-    input,
-    `Provide the instructions as text, up to ${INSTRUCTIONS_LIMIT.toLocaleString('en-US')} characters.`,
-  );
 
 const PREFACE =
   "The owner's own instructions for every conversation. Where they disagree with something more specific, the specific one wins: the repository's AGENTS.md, this conversation's instructions, or what the owner says here.";

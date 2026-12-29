@@ -1,7 +1,7 @@
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
-import { parseRequest, RequestError } from '@visor/shared/responses';
-import { moveRow, MoveRowSchema, placeRows } from '@visor/shared/sections/section-order';
+import { RequestError } from '@visor/shared/responses';
+import { moveRow, placeRows } from '@visor/shared/sections/section-order';
 import type { RowMove, SavedOrder } from '@visor/shared/sections/section-order';
 
 import { ownerDoc } from '~/server/database/owner-doc';
@@ -28,9 +28,6 @@ export const createSectionContext = (
 });
 
 export type SectionContext = ReturnType<typeof createSectionContext>;
-
-export const parseRowMove = (input: unknown) =>
-  parseRequest(MoveRowSchema, input, 'Choose a chat or ticket and where it goes.');
 
 const withoutGone = (saved: SavedOrder, existing: ReadonlySet<string>) =>
   Object.fromEntries(
