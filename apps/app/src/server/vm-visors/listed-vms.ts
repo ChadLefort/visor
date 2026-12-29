@@ -19,13 +19,14 @@ export const createListedVms = ({ profile, vms, watch, changed }: Options) => {
   const removed = new Set<string>();
 
   const keep = (folders: readonly string[]) => {
+    const vanished = [...(known ?? [])].some((folder) => !folders.includes(folder));
     const next = listedVms(folders.filter((folder) => folder !== cronsVmPath(profile)).toSorted());
 
     known = new Set(folders);
 
     for (const folder of folders) removed.delete(folder);
 
-    if (Bun.deepEquals(next, listed)) return;
+    if (!vanished && Bun.deepEquals(next, listed)) return;
 
     listed = next;
     changed();
@@ -79,6 +80,7 @@ export const createListedVms = ({ profile, vms, watch, changed }: Options) => {
       return has(vm);
     },
     remove: (vm: string) => void removed.add(vm),
+    lacks: (vm: string) => known !== undefined && !known.has(vm),
     isMissing,
     isStillMissing: async (vm: string) => {
       if (!(await isMissing(vm))) return false;

@@ -27,7 +27,6 @@ import type { NewTicket } from './admit';
 import { allowedAsk, hasPull } from './allowed';
 import type { TicketGrant, TicketGrants } from './grants';
 import { ownersChange } from './owners-changes';
-import type { HeldGrant } from './owners-changes';
 import { grantedView, withOwnPulls } from './shown';
 import type { TicketAction, TicketAnswer, TicketAsk, TicketAskOf } from './ticket-asks';
 
@@ -60,7 +59,7 @@ const createOwnersWord = ({
   guests,
   owner,
 }: Pick<Options, 'grants' | 'readSettings' | 'list' | 'guests' | 'owner'>) => {
-  const noted = async (key: string, change: (grant: HeldGrant) => void) => {
+  const noted = async (key: string, change: (grant: TicketGrant) => void) => {
     await grants.change(key, change);
 
     const chat = await list.get(key);
@@ -107,13 +106,39 @@ const createOwnersWord = ({
       const guest = await guests.to(chat.vm, { wakes: true });
 
       await owner.beforeMessage(chat.vm);
+
+      const since = new Date().toISOString();
+      let before: TicketGrant['pushHold'];
+
       await noted(key, (grant) => {
-        grant.pushHold = { pull, since: new Date().toISOString() };
+        before = grant.pushHold && { ...grant.pushHold };
+        grant.pushHold = { pull, since };
       });
+
+      const takeOff = () =>
+        noted(key, (grant) => {
+          if (grant.pushHold?.since !== since) return;
+
+          if (before) grant.pushHold = before;
+          else delete grant.pushHold;
+        });
 
       const given = z.encode(TicketFeedbackSchema, { key, feedback, pull, requestId });
 
-      return z.parse(FeedbackTakenSchema, await post(guest, GUEST_TICKETS_PATH, given)).taken;
+      try {
+        const { taken } = z.parse(
+          FeedbackTakenSchema,
+          await post(guest, GUEST_TICKETS_PATH, given),
+        );
+
+        if (!taken) await takeOff();
+
+        return taken;
+      } catch (error) {
+        if (isRefusal(error)) await takeOff();
+
+        throw error;
+      }
     },
   };
 };

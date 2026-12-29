@@ -15,11 +15,9 @@ import { readBody } from '~/lib/http/response.server';
 import type { TicketGrant } from './grants';
 import { knownStage } from './shown';
 
-export type HeldGrant = TicketGrant & { releasedHold?: NonNullable<TicketGrant['pushHold']> };
+type Change = (grant: TicketGrant) => void;
 
-type Change = (grant: HeldGrant) => void;
-
-type Known = { grant: HeldGrant; settings: WorkflowSettings };
+type Known = { grant: TicketGrant; settings: WorkflowSettings };
 
 const refused = (why: string) => new RequestError('invalid-request', why);
 
@@ -50,7 +48,10 @@ const modeChange = (body: unknown): Change | undefined => {
 
 const AGENT = agentToken({ id: '' });
 
-const message = (body: unknown, { grant: { pushHold }, settings }: Known): Change | undefined => {
+const message = (
+  body: unknown,
+  { grant: { pushHold, releasedHold }, settings }: Known,
+): Change | undefined => {
   const sent = ConversationMessageSchema.safeParse(body).data;
 
   if (!sent) return undefined;
@@ -61,14 +62,16 @@ const message = (body: unknown, { grant: { pushHold }, settings }: Known): Chang
     throw refused('A ticket in a VM keeps the workflow it started with.');
   }
 
-  if (!pushHold) return undefined;
+  if (!pushHold && !releasedHold) return undefined;
 
   if (sent.readMentions && sent.content.split('\n').some((line) => line.startsWith(AGENT))) {
     return undefined;
   }
 
   return (grant) => {
-    grant.releasedHold = pushHold;
+    if (pushHold) grant.releasedHold = pushHold;
+    else delete grant.releasedHold;
+
     delete grant.pushHold;
   };
 };

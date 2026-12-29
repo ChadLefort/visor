@@ -281,6 +281,9 @@ export const untilStopped = async <T>(work: Promise<T>, signal: AbortSignal) => 
   }
 };
 
+export const VM_DELETED =
+  'This chat’s VM was deleted, and its messages went with it. Remove the chat to take it off your list.';
+
 export type OpenOptions = {
   profile: string;
   visor: VmPackages;
@@ -355,10 +358,7 @@ const setUp = async (folder: string, options: OpenOptions) => {
   const whole = made && (!made.clone || (await hasPassword(profile, made)));
 
   if (!whole && !makes) {
-    throw new RequestError(
-      'not-found',
-      'This chat’s VM was deleted, and its messages went with it. Remove the chat to take it off your list.',
-    );
+    throw new RequestError('not-found', VM_DELETED);
   }
 
   if (whole && !starts && !(made.running && (await staysUp(run, made, signal)))) {

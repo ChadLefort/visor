@@ -28,6 +28,7 @@ import { refusedForVm, requireModelForVm } from '~/server/vm-models/offers';
 import type { GivenModels } from '~/server/vm-models/offers';
 import { outsideFixture } from '~/server/vm-outside/outside.fixture';
 
+import { VM_DELETED } from './guest';
 import type { Guest, GuestRequest } from './guest';
 import {
   GUEST_CHATS_PATH,
@@ -329,6 +330,8 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         await Promise.race([vm.ready, quit.promise]);
 
         if (vm.broken) throw new RequestError('unavailable', vm.broken);
+
+        if (vm.gone) throw new RequestError('not-found', VM_DELETED);
 
         if (!vm.running && !starts) {
           throw new RequestError('vm-stopped', 'This chat’s VM is stopped.');
@@ -2427,4 +2430,25 @@ it('counts a chat that its VM archived while it ran as done', async () => {
   await lists([]);
   expect(await idle).toBe(true);
   expect(await visors.stateOf(KEY)).toBe('archived');
+});
+
+it('counts work as stopped once its VM was deleted outside Visor, and not while it is only stopped', async () => {
+  const working = { ...chat, status: 'running' as const };
+
+  const { visors, vm, stop, startByHand } = await setup((path) =>
+    path === GUEST_CHATS_PATH ? Response.json(working) : undefined,
+  );
+
+  await visors.crons.start({ ...cronRun, project: PROJECT }, OWNER);
+  stop();
+  await eventually(() => vm.closed > 0);
+  expect(await listedAs(visors, KEY)).toMatchObject({ status: 'running' });
+  expect(await visors.finishedTurn(KEY)).toMatchObject({ status: 'running' });
+
+  vm.gone = true;
+  startByHand();
+  await eventually(async () => (await listedAs(visors, KEY))?.status === 'stopped');
+  expect(await listedAs(visors, KEY)).toMatchObject({ failure: { message: VM_DELETED } });
+  expect(await visors.waitForIdle(KEY, 5000, BACKGROUND_CONTEXT)).toBe(true);
+  await expect(visors.finishedTurn(KEY)).rejects.toThrow('VM was deleted');
 });

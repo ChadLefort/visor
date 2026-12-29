@@ -36,7 +36,7 @@ import { createVmFiles } from './files';
 import type { SentFiles } from './files';
 import { followVm } from './follow';
 import { ticketIn } from './forward';
-import { openGuest } from './guest';
+import { openGuest, VM_DELETED } from './guest';
 import type { Guest, OpenOptions } from './guest';
 import { createGuests, pauseFor } from './guests';
 import type { Guests } from './guests';
@@ -172,7 +172,12 @@ const tidy = (profile: string, { vms, forgetGone }: Tidying) =>
     },
   );
 
-type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
+type Chats = {
+  list: VmChatList;
+  guests: Guests;
+  starts: VmChatStarts;
+  isDeleted: (vm: string) => boolean;
+};
 
 type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> & {
   owner: OwnerProfile;
@@ -227,6 +232,7 @@ const createConnections = ({
 
       const guest = await open(vm, asked).catch(async (error: unknown) => {
         if (error instanceof RequestError && error.code === 'not-found') {
+          listAgain();
           await passed.gone(vm);
         }
 
@@ -279,13 +285,23 @@ const createConnections = ({
   };
 };
 
-const createKnownChats = ({ list, guests, starts }: Chats) => {
+const stoppedByDeletion = (chat: Ticket): Ticket => ({
+  ...chat,
+  status: 'stopped',
+  failure: { message: VM_DELETED, at: chat.updatedAt },
+});
+
+const createKnownChats = ({ list, guests, starts, isDeleted }: Chats) => {
   const all = async () => {
     const chats = await list.all();
     const made = new Set(chats.map(({ key }) => key));
     const starting = (await starts.all()).filter(({ key }) => !made.has(key));
 
     const known = chats.map((chat) => {
+      if (chat.vm && chat.status === 'running' && isDeleted(chat.vm)) {
+        return stoppedByDeletion(chat);
+      }
+
       const vmState = chat.vm && guests.stateOf(chat.vm);
 
       return vmState ? { ...chat, vmState } : chat;
@@ -370,6 +386,33 @@ const carryOnIn = (vm: string, { catchUp, starts, list, serve }: Opened) => {
 
 type PartsOptions = Options & Outside & { vmTickets: () => Pick<VmTickets, 'movedOn' | 'catchUp'> };
 
+type ListingOptions = Pick<PartsOptions, 'profile' | 'vms' | 'vmsChanged' | 'changed'>;
+
+const createListing = (options: ListingOptions, watch: () => void) => {
+  const { profile, vms } = options;
+  const news = createNews();
+
+  const listed = createListedVms({
+    profile,
+    vms,
+    watch,
+    changed: () => {
+      options.vmsChanged();
+      news.tell();
+    },
+  });
+
+  return {
+    news,
+    listed,
+    listAgain: createListAgain(listed),
+    changed: () => {
+      options.changed();
+      news.tell();
+    },
+  };
+};
+
 const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions) => {
   const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
 
@@ -377,19 +420,10 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
   const made = createMadeWorktrees(profile);
   const undelivered = createUndelivered(profile);
 
-  const news = createNews();
+  const { news, listed, listAgain, changed } = createListing({ ...options, profile, vms }, () =>
+    connections.watchVms(),
+  );
 
-  const listed = createListedVms({
-    profile,
-    vms,
-    watch: () => connections.watchVms(),
-    changed: () => {
-      options.vmsChanged();
-      news.tell();
-    },
-  });
-
-  const listAgain = createListAgain(listed);
   const serve = publishInTurn({ vms, portsOf, publish: options.publish });
 
   const removed = (vm: string) => {
@@ -397,11 +431,6 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     listAgain();
 
     return tidy(profile, { vms, forgetGone });
-  };
-
-  const changed = () => {
-    options.changed();
-    news.tell();
   };
 
   const list = createVmChatList({
@@ -460,7 +489,21 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     discardWorktree: (worktree) => discardWorktree(worktree).then(() => removed(worktree.path)),
   });
 
-  return { ...connections, files, list, listed, made, news, owner, removed, starts, undelivered };
+  const isDeleted = (vm: string) => listed.lacks(vm) && !connections.guests.ready(vm);
+
+  return {
+    ...connections,
+    isDeleted,
+    files,
+    list,
+    listed,
+    made,
+    news,
+    owner,
+    removed,
+    starts,
+    undelivered,
+  };
 };
 
 const isMessage = ({ method, url }: Request) =>
@@ -500,7 +543,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
   });
 
   const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding, ...options.tickets });
-  const known = createKnownChats({ list, guests, starts });
+  const known = createKnownChats(parts);
   const requests = createVmRequests({ list, guests, usage, files, starts, remove });
   const { readAwake, ...turns } = createVmTurns({ ...parts, forward: requests.forward });
 
