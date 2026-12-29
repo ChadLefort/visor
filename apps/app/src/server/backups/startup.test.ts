@@ -14,11 +14,7 @@ import * as schema from '~/server/database/schema';
 
 import { backupNames, createBackup, deleteBackup, readBackups } from './backups';
 import { pretendPlace, put, read, temporaryHome } from './backups.fixture';
-import {
-  backUpAtStart,
-  ensureUpgradeBackupTracked,
-  newestCompatibleUpgradeBackup,
-} from './startup';
+import { backUpAtStart, newestCompatibleUpgradeBackup } from './startup';
 import type { StartupBackups } from './startup';
 import {
   clearPinnedUpgrade,
@@ -539,7 +535,7 @@ test('newestCompatibleUpgradeBackup skips pins from newer storage formats', asyn
   expect(onlyNewer.name > compatible.name).toBe(true);
 });
 
-test('records missedUpgradeBackup when startup fails before inspecting and via ensureUpgradeBackupTracked', async () => {
+test('records missedUpgradeBackup when startup fails before inspecting', async () => {
   await using home = await temporaryHome();
 
   await withDatabase(home.path, CURRENT_SQLITE_SCHEMA_VERSION - 1);
@@ -560,52 +556,6 @@ test('records missedUpgradeBackup when startup fails before inspecting and via e
     action: 'backup',
     outcome: 'failed',
   });
-
-  await writeState(home.path, {
-    build: '0.1.0 (aaaaaaa)',
-    missedUpgradeBackup: {
-      action: 'backup',
-      outcome: 'skipped',
-      at: new Date(2026, 9, 1, 9, 0, 0).toISOString(),
-      message: 'old warning',
-    },
-  });
-
-  const startedAt = new Date(2026, 10, 20, 9, 0, 0).getTime();
-
-  await ensureUpgradeBackupTracked(
-    home.path,
-    '0.2.0 (bbbbbbb)',
-    startedAt,
-    () => new Date(startedAt + 100),
-  );
-  expect(readState(home.path).missedUpgradeBackup).toEqual({
-    action: 'backup',
-    outcome: 'failed',
-    at: new Date(startedAt + 100).toISOString(),
-    message: 'Visor could not check backups before upgrading.',
-  });
-
-  const recorded = readState(home.path).missedUpgradeBackup;
-
-  await ensureUpgradeBackupTracked(
-    home.path,
-    '0.2.0 (bbbbbbb)',
-    startedAt,
-    () => new Date(startedAt + 500),
-  );
-  expect(readState(home.path).missedUpgradeBackup).toEqual(recorded);
-
-  const pin = await createBackup(pretendPlace(home.path), 'upgrade', '0.2.0 (bbbbbbb)');
-
-  await writeState(home.path, { pinnedUpgrade: { name: pin.name, build: '0.2.0 (bbbbbbb)' } });
-  await ensureUpgradeBackupTracked(
-    home.path,
-    '0.2.0 (bbbbbbb)',
-    startedAt,
-    () => new Date(startedAt + 1000),
-  );
-  expect(readState(home.path).missedUpgradeBackup).toBeUndefined();
 });
 
 test('pruning moves doomed update backups aside before finishPrune deletes them, and next start sweeps any left behind', async () => {

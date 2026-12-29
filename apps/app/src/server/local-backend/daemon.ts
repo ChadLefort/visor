@@ -31,7 +31,7 @@ const loadDaemonModules = async () => {
     { prepareSharedProfile },
     { DesktopServerEntrySchema, startDesktopApplication },
     { keepBackendLogRotated },
-    { backUpAtStart, ensureUpgradeBackupTracked, newestCompatibleUpgradeBackup },
+    { backUpAtStart, newestCompatibleUpgradeBackup },
     { clearPinnedUpgrade },
     { isSharedProfile },
     { inspectStorageFormat, NewerStorageError, newerStorageRefusal },
@@ -61,7 +61,6 @@ const loadDaemonModules = async () => {
     startDesktopApplication,
     keepBackendLogRotated,
     backUpAtStart,
-    ensureUpgradeBackupTracked,
     newestCompatibleUpgradeBackup,
     clearPinnedUpgrade,
     isSharedProfile,
@@ -89,8 +88,6 @@ const prepareDaemonStorage = async (
   const database = join(profilePath, PROFILE_DATABASE);
 
   await modules.clearStartupError(profilePath).catch(() => {});
-
-  const startedAt = Date.now();
 
   const backedUp = shared
     ? await modules.backUpAtStart({
@@ -124,10 +121,6 @@ const prepareDaemonStorage = async (
   }
 
   if (format.status === 'newer') await refuseNewerStorage();
-
-  if (shared && format.status === 'upgrade') {
-    await modules.ensureUpgradeBackupTracked(home, build, startedAt);
-  }
 
   return { refuseNewerStorage, finishPrune: backedUp?.finishPrune };
 };

@@ -325,11 +325,7 @@ const putOff = async (options: StartupBackups, pending: Pending | undefined) => 
   } satisfies BackupResult;
 };
 
-const recordMissedUpgradeBackup = async (
-  home: string,
-  reason: string,
-  now: () => Date = () => new Date(),
-) => {
+const recordMissedUpgradeBackup = async (home: string, reason: string, now: () => Date) => {
   const missed: BackupResult = {
     action: 'backup',
     outcome: 'failed',
@@ -344,25 +340,6 @@ const recordMissedUpgradeBackup = async (
   await writeState(home, composeState(current.build, missed, missed, current.pinnedUpgrade)).catch(
     () => {},
   );
-};
-
-export const ensureUpgradeBackupTracked = async (
-  home: string,
-  build: string,
-  startedAt: number,
-  now: () => Date = () => new Date(),
-) => {
-  const current = readState(home);
-
-  if (await hasPinnedUpgrade(home, current.pinnedUpgrade, build).catch(() => false)) return;
-
-  const missedAt = current.missedUpgradeBackup
-    ? Date.parse(current.missedUpgradeBackup.at)
-    : Number.NaN;
-
-  if (Number.isFinite(missedAt) && missedAt >= startedAt) return;
-
-  await recordMissedUpgradeBackup(home, 'Visor could not check backups before upgrading.', now);
 };
 
 const handleStartupError = async (
