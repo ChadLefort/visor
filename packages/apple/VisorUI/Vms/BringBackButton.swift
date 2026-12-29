@@ -46,7 +46,7 @@ struct ChatCommitsBar: View {
   let git: GitModel
 
   private var vm: Vm? {
-    guard model.instance == nil, let folder = model.ticket?.vm else { return nil }
+    guard model.instance == nil, let ticket = model.ticket, ticket.isChat, let folder = ticket.vm else { return nil }
 
     return app.queries[VmsService.list].value?.first { $0.clone && $0.folder == folder }
   }

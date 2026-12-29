@@ -1,5 +1,6 @@
 import { useApp } from '@visor/cli-shared/app/context';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
+import { isChat } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
 import { bringBack } from '../backend/actions';
@@ -12,7 +13,7 @@ export const useBringBack = (ticket: Ticket) => {
   const run = useRun();
   const vm = useVms()?.find(({ folder, clone }) => clone && folder === ticket.vm);
 
-  if (!vm) return undefined;
+  if (!vm || !isChat(ticket)) return undefined;
 
   return () => {
     toast('Bringing commits back...', 'info');

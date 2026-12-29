@@ -2,6 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor } from '@testing-library/react';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { dashboard, generalTicket } from '@visor/shared/home/dashboard.fixture';
 
 import { renderWebComponent } from '~/web/testing/render.fixture';
@@ -16,11 +17,11 @@ const vm = {
   desktop: false,
 };
 
-const open = (folder: string) => {
+const open = (folder: string, kind: Ticket['kind'] = 'chat') => {
   const asked: unknown[] = [];
 
   const page = renderWebComponent(<ChatVmBar ticketKey="chat-1" />, {
-    dashboard: { ...dashboard, chats: [{ ...generalTicket, key: 'chat-1', vm: folder }] },
+    dashboard: { ...dashboard, chats: [{ ...generalTicket, key: 'chat-1', kind, vm: folder }] },
     handleRequest: async (request) => {
       const { pathname } = new URL(request.url);
 
@@ -53,8 +54,11 @@ it('brings the commits of a chat’s VM back', async () => {
   await waitFor(() => expect(asked).toEqual(['list', { folder: '/work/copy' }]));
 });
 
-it('offers nothing for a VM that works on this computer’s files', async () => {
-  const { asked } = await open('/work');
+it.each([
+  ['a VM that works on this computer’s files', '/work', 'chat'],
+  ['a ticket, whose commits come back by themselves', '/work/copy', 'coding'],
+] as const)('offers nothing for %s', async (_, folder, kind) => {
+  const { asked } = await open(folder, kind);
 
   await waitFor(() => expect(asked).toEqual(['list']));
   expect(screen.queryByRole('button')).toBeNull();

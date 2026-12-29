@@ -5,6 +5,7 @@
   align-self: stretch;
   min-width: 0;
   min-height: 0;
+  padding: var(--space-6);
   overflow-y: auto;
 }
 
