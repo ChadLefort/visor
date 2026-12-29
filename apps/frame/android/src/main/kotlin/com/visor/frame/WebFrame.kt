@@ -1,10 +1,7 @@
 package com.visor.frame
 
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.net.http.SslCertificate
 import android.net.http.SslError
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -13,21 +10,19 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
-import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.ui.MessageView
 import com.visor.frame.ui.Ui
-import java.io.ByteArrayInputStream
-import java.security.cert.CertificateEncodingException
+import com.visor.frame.web.VisorWebClient
+import com.visor.frame.web.shareCookies
+import com.visor.frame.web.visorWebView
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -63,7 +58,7 @@ class WebFrame(
     pairing = false
     val current = origin()
     if (current != null && fingerprint() != null) {
-      shareNativeCookie(current)
+      shareCookies(cookies, current)
       load(FrameSetup.pageUrl(current))
     } else showPairing(null)
   }
@@ -136,32 +131,9 @@ class WebFrame(
     (web ?: createWeb()).loadUrl(url)
   }
 
-  @SuppressLint("SetJavaScriptEnabled")
   private fun createWeb(): WebView {
-    val view = WebView(activity)
+    val view = visorWebView(activity)
     view.setBackgroundColor(ui.tokens["bg"])
-    view.settings.apply {
-      javaScriptEnabled = true
-      domStorageEnabled = true
-      mediaPlaybackRequiresUserGesture = false
-      allowFileAccess = false
-      allowContentAccess = false
-      @Suppress("DEPRECATION")
-      allowFileAccessFromFileURLs = false
-      @Suppress("DEPRECATION")
-      allowUniversalAccessFromFileURLs = false
-      setGeolocationEnabled(false)
-      @Suppress("DEPRECATION")
-      saveFormData = false
-      setSupportMultipleWindows(false)
-      javaScriptCanOpenWindowsAutomatically = false
-      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    }
-    CookieManager.getInstance().apply {
-      setAcceptCookie(true)
-      setAcceptThirdPartyCookies(view, false)
-    }
-    if (Build.VERSION.SDK_INT >= 26) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
     view.webViewClient = Client()
     root.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
     if (!resumed) view.onPause()
@@ -176,8 +148,6 @@ class WebFrame(
     web = null
   }
 
-  private fun onOrigin(url: String?) = FrameSetup.sameOrigin(origin(), url)
-
   private fun loadFailed(title: String, body: String) {
     Log.w(MainActivity.TAG, "$title, retrying in $retryMs ms")
     failed = true
@@ -188,7 +158,7 @@ class WebFrame(
     retryMs = (retryMs * 2).coerceAtMost(RETRY_MAX_MS)
   }
 
-  private fun certificateRefused() {
+  private fun showCertificateChanged() {
     failed = true
     autoRetry = false
     handler.removeCallbacks(retry)
@@ -200,22 +170,7 @@ class WebFrame(
   private fun showPairing(problem: String?) =
     message.pair(MessageView.PAIR_TITLE, (problem?.let { "$it\n\n" } ?: "") + MessageView.PAIR_STEPS)
 
-  private inner class Client : WebViewClient() {
-    @Deprecated("API 24's request overload calls this one by default, so it covers every version.")
-    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
-      if (onOrigin(url)) return false
-      Log.w(MainActivity.TAG, "Blocked navigation away from Visor")
-      return true
-    }
-
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-      val url = request.url
-      val scheme = url.scheme
-      val http = scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
-      if (!http || onOrigin(url.toString())) return null
-      return WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-    }
-
+  private inner class Client : VisorWebClient(origin, fingerprint, trusted) {
     override fun onPageFinished(view: WebView, url: String) {
       if (failed) return
       message.hide()
@@ -243,19 +198,9 @@ class WebFrame(
       loadFailed("Can't reach Visor", "Visor answered with an error.")
     }
 
-    @SuppressLint("WebViewClientOnReceivedSslError")
-    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-      // Visor's LAN certificate is its own, so every load lands here: proceed only for the pinned
-      // certificate, or one Visor's authorities signed for a key Visor serves with, on Visor's
-      // origin. Neither checks dates, so a frame whose clock is wrong after a power cut still
-      // reaches Visor.
-      if (onOrigin(error.url) && Trust(fingerprint(), trusted()).accepts(der(error.certificate))) {
-        handler.proceed()
-        return
-      }
-      handler.cancel()
+    override fun certificateRefused(error: SslError) {
       Log.w(MainActivity.TAG, "Refused a certificate that doesn't match the pairing")
-      if (withoutFragment(currentUrl) == withoutFragment(error.url)) certificateRefused()
+      if (withoutFragment(currentUrl) == withoutFragment(error.url)) showCertificateChanged()
     }
 
     override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -284,12 +229,6 @@ class WebFrame(
     cancel.recycle()
   }
 
-  private fun shareNativeCookie(origin: String) {
-    val manager = CookieManager.getInstance()
-    for (cookie in cookies.all()) manager.setCookie("$origin${cookie.path}", cookie.toString())
-    manager.flush()
-  }
-
   private fun takeWebCookie(origin: String) = importCookie(origin, cookies)
 
   companion object {
@@ -313,23 +252,6 @@ class WebFrame(
       val cookie = Cookie.Builder().name(FRAME_COOKIE).value(value).hostOnlyDomain(url.host).path(FrameWire.API_PATH).httpOnly()
         .apply { if (url.isHttps) secure() }.build()
       cookies.replace(url, listOf(cookie))
-    }
-
-    /**
-     * The certificate's DER bytes. API 29 exposes the X509Certificate; before that, saveState's
-     * bundle carries the same DER under "x509-certificate" (present in API 23's SslCertificate,
-     * which Chromium's WebView builds from the X509Certificate).
-     */
-    fun der(certificate: SslCertificate?): ByteArray? {
-      if (certificate == null) return null
-      if (Build.VERSION.SDK_INT >= 29) {
-        return try {
-          certificate.x509Certificate?.encoded
-        } catch (e: CertificateEncodingException) {
-          null
-        }
-      }
-      return SslCertificate.saveState(certificate)?.getByteArray("x509-certificate")
     }
 
     private fun withoutFragment(url: String?) = url?.substringBefore('#') ?: ""

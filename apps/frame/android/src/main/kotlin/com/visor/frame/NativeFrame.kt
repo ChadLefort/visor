@@ -32,7 +32,7 @@ import com.visor.frame.logic.VoiceGate
 import com.visor.frame.net.AppBuild
 import com.visor.frame.net.FrameCookies
 import com.visor.frame.net.FrameStream
-import com.visor.frame.net.Scheduler
+import com.visor.frame.net.HandlerScheduler
 import com.visor.frame.net.Showing
 import com.visor.frame.net.VisorApi
 import com.visor.frame.net.VisorError
@@ -116,17 +116,7 @@ class NativeFrame(
   private var nightHours = false
   private var restored = false
 
-  private val scheduler = object : Scheduler {
-    override fun post(run: Runnable) {
-      main.post(run)
-    }
-
-    override fun postDelayed(run: Runnable, ms: Long) {
-      main.postDelayed(run, ms)
-    }
-
-    override fun cancel(run: Runnable) = main.removeCallbacks(run)
-  }
+  private val scheduler = HandlerScheduler(main)
 
   private val stream: FrameStream<Any?>? = api?.let { client ->
     FrameStream(

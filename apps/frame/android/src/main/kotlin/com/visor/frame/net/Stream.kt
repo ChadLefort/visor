@@ -1,5 +1,6 @@
 package com.visor.frame.net
 
+import android.os.Handler
 import com.visor.frame.data.Connection
 import com.visor.frame.data.Section
 import com.visor.frame.generated.FrameWire
@@ -15,6 +16,18 @@ interface Scheduler {
   fun post(run: Runnable)
   fun postDelayed(run: Runnable, ms: Long)
   fun cancel(run: Runnable)
+}
+
+class HandlerScheduler(private val handler: Handler) : Scheduler {
+  override fun post(run: Runnable) {
+    handler.post(run)
+  }
+
+  override fun postDelayed(run: Runnable, ms: Long) {
+    handler.postDelayed(run, ms)
+  }
+
+  override fun cancel(run: Runnable) = handler.removeCallbacks(run)
 }
 
 fun retryDelay(attempt: Int, random: () -> Double = Math::random): Long {

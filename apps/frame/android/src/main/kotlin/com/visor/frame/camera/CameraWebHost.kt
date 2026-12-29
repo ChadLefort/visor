@@ -1,32 +1,24 @@
 package com.visor.frame.camera
 
-import android.annotation.SuppressLint
 import android.app.Activity
 import android.net.http.SslError
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.ViewGroup
-import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
-import android.webkit.SslErrorHandler
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
 import android.webkit.WebView
-import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import com.visor.frame.FrameSetup
 import com.visor.frame.MainActivity
-import com.visor.frame.Trust
 import com.visor.frame.Trusted
-import com.visor.frame.WebFrame
 import com.visor.frame.net.FrameCookies
-import com.visor.frame.net.Scheduler
+import com.visor.frame.net.HandlerScheduler
 import com.visor.frame.ui.CameraHost
-import java.io.ByteArrayInputStream
+import com.visor.frame.web.VisorWebClient
+import com.visor.frame.web.shareCookies
+import com.visor.frame.web.visorWebView
 
 class CameraWebHost(
   private val activity: Activity,
@@ -53,17 +45,7 @@ class CameraWebHost(
   var onStreaming: (Boolean) -> Unit = {}
 
   private val lifecycle = CameraLifecycle<FrameLayout>(
-    scheduler = object : Scheduler {
-      override fun post(run: Runnable) {
-        handler.post(run)
-      }
-
-      override fun postDelayed(run: Runnable, ms: Long) {
-        handler.postDelayed(run, ms)
-      }
-
-      override fun cancel(run: Runnable) = handler.removeCallbacks(run)
-    },
+    scheduler = HandlerScheduler(handler),
     place = ::place,
     destroy = ::destroyWeb,
   )
@@ -110,28 +92,16 @@ class CameraWebHost(
     view.loadUrl(CameraPage.url(origin, entity, ringFit))
   }
 
-  @SuppressLint("SetJavaScriptEnabled")
   private fun create(): WebView {
-    shareCookie()
-    val view = WebView(activity)
+    val view = visorWebView(activity)
+    shareCookies(cookies, origin)
     view.setBackgroundColor(0)
     view.settings.apply {
-      javaScriptEnabled = true
-      domStorageEnabled = true
-      mediaPlaybackRequiresUserGesture = false
       useWideViewPort = false
       loadWithOverviewMode = false
       textZoom = 100
       setSupportZoom(false)
-      allowFileAccess = false
-      allowContentAccess = false
-      setGeolocationEnabled(false)
-      setSupportMultipleWindows(false)
-      javaScriptCanOpenWindowsAutomatically = false
-      mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
     }
-    CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
-    if (Build.VERSION.SDK_INT >= 26) view.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
     view.isFocusable = false
     view.webViewClient = Client()
     web = view
@@ -150,15 +120,6 @@ class CameraWebHost(
     view.destroy()
   }
 
-  private fun shareCookie() {
-    val manager = CookieManager.getInstance()
-    manager.setAcceptCookie(true)
-    for (cookie in cookies.all()) manager.setCookie("$origin${cookie.path}", cookie.toString())
-    manager.flush()
-  }
-
-  private fun onOrigin(url: String?) = FrameSetup.sameOrigin(origin, url)
-
   companion object {
     private const val FIRST_RETRY_MS = 5_000L
     private const val LAST_RETRY_MS = 60_000L
@@ -171,26 +132,9 @@ class CameraWebHost(
       private set
   }
 
-  private inner class Client : WebViewClient() {
-    @Deprecated("API 24's request overload calls this one by default, so it covers every version.")
-    override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean = !onOrigin(url)
-
-    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-      val scheme = request.url.scheme
-      val http = scheme.equals("http", ignoreCase = true) || scheme.equals("https", ignoreCase = true)
-      if (!http || onOrigin(request.url.toString())) return null
-      return WebResourceResponse("text/plain", "utf-8", 403, "Forbidden", emptyMap(), ByteArrayInputStream(ByteArray(0)))
-    }
-
-    @SuppressLint("WebViewClientOnReceivedSslError")
-    override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
-      // Visor's LAN certificate is its own: only the pinned one, or one its authorities signed for a
-      // key Visor serves with, on Visor's origin passes.
-      if (onOrigin(error.url) && Trust(pin, trusted()).accepts(WebFrame.der(error.certificate))) handler.proceed()
-      else {
-        handler.cancel()
-        Log.w(MainActivity.TAG, "Camera view refused a certificate that doesn't match the pairing")
-      }
+  private inner class Client : VisorWebClient({ origin }, { pin }, trusted) {
+    override fun certificateRefused(error: SslError) {
+      Log.w(MainActivity.TAG, "Camera view refused a certificate that doesn't match the pairing")
     }
 
     override fun onPageFinished(view: WebView, url: String) {
