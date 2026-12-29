@@ -18,15 +18,15 @@ import com.visor.frame.data.ChatMessage
 import com.visor.frame.data.Event
 import com.visor.frame.data.LinkedInstance
 import com.visor.frame.data.Phase
+import com.visor.frame.data.ReplyBlock
 import com.visor.frame.data.Store
 import com.visor.frame.data.Todo
 import com.visor.frame.generated.CalendarKind
 import com.visor.frame.generated.FrameCopy
 import com.visor.frame.generated.FrameWire
 import com.visor.frame.logic.Formats
-import com.visor.frame.logic.Markdown
 import com.visor.frame.logic.Qr
-import com.visor.frame.logic.QrCode
+import io.nayuki.qrcodegen.QrCode
 
 class ItemModal(
   private val ui: Ui,
@@ -578,10 +578,10 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     }
   }
 
-  private fun owner(text: String): View = ui.layer().apply {
+  private fun owner(blocks: List<ReplyBlock>): View = ui.layer().apply {
     pad(ui, 18f, 14f)
     ui.surface(this, "border-subtle", 18f)
-    addView(ReplyView(ui, Markdown.parse(text), "bg", ui.px(OWNER_WIDTH), ::openLink), ui.frame(ui.wrap(), ui.wrap()))
+    addView(ReplyView(ui, blocks, "bg", ui.px(OWNER_WIDTH), ::openLink), ui.frame(ui.wrap(), ui.wrap()))
   }
 
   private fun listeningBubble(): TextView = ui.text(19f, "accent", lines = 0).apply {
@@ -600,30 +600,30 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
     rows[message.id]?.let { (shown, row) -> if (shown == message) return row }
     val instance = message.instance
     val row = when {
-      message.fromOwner -> owner(message.text)
-      instance != null -> report(message.text, instance)
-      else -> visor(message.text)
+      message.fromOwner -> owner(message.blocks)
+      instance != null -> report(message.blocks, instance)
+      else -> visor(message.blocks)
     }
     rows[message.id] = message to row
     return row
   }
 
-  private fun report(text: String, instance: LinkedInstance): View {
+  private fun report(blocks: List<ReplyBlock>, instance: LinkedInstance): View {
     val row = ui.row(14f, center = false)
     row.addView(ui.instanceBadge(instance), ui.linear(ui.px(36), ui.px(36)))
     val words = ui.column(4f)
     words.addView(ui.text(16f, "text", 600).apply { this.text = instance.name }, ui.linear(ui.wrap(), ui.wrap()))
-    words.addView(ReplyView(ui, Markdown.parse(text), onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
+    words.addView(ReplyView(ui, blocks, onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
     row.addView(words, ui.linear(ui.wrap(), ui.wrap()))
     return row
   }
 
-  private fun visor(text: String): View {
+  private fun visor(blocks: List<ReplyBlock>): View {
     val row = ui.row(14f, center = false)
     val mark = MascotView(ui.context, ui.px(36))
     ui.bind(mark) { mark.theme(it) }
     row.addView(mark, ui.linear(ui.px(36), ui.px(36)))
-    row.addView(ReplyView(ui, Markdown.parse(text), onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
+    row.addView(ReplyView(ui, blocks, onLink = ::openLink), ui.linear(ui.wrap(), ui.wrap()))
     return row
   }
 

@@ -25,6 +25,7 @@
     "./wire/confirm": "./src/wire/confirm.ts",
     "./wire/devices": "./src/wire/devices.ts",
     "./wire/frame": "./src/wire/frame.ts",
+    "./wire/reply": "./src/wire/reply.ts",
     "./wire/servers": "./src/wire/servers.ts",
     "./wire/update": "./src/wire/update.ts"
   },

@@ -45,6 +45,7 @@ class SectionsTest {
     assertEquals(JSONObject(fixture("history")).length(), history.size)
     val servers = parse(Section.SERVERS, fixture("servers")) as Servers
     assertEquals(count("servers", "systems"), servers.systems.size)
+    assertEquals(listOf(ThermalZone("cpu_thermal", 48.2, null), ThermalZone("rp1_adc", 42.1, null)), servers.systems.first { it.id == "wheatley" }.thermalZones)
     val chat = Sections.chat(fixture("chat"))
     assertEquals(count("chat", "messages"), chat?.messages?.size)
   }
@@ -95,12 +96,40 @@ class SectionsTest {
   @Test
   fun readsAChatAndRefusesOneThatIsNot() {
     val chat = Sections.chat(
-      """{"title":"Porch","running":true,"messages":[{"id":"m1","from":"owner","text":"Lights?"},{"id":"m2","from":"visor","text":"On."}]}""",
+      """{"title":"Porch","running":true,"messages":[{"id":"m1","from":"owner","blocks":[]},{"id":"m2","from":"visor","blocks":[{"kind":"rule"}]}]}""",
     )
     assertEquals(listOf(true, false), chat?.messages?.map { it.fromOwner })
     assertEquals("Porch", chat?.title)
     assertNull(Sections.chat("""{"title":"Porch"}"""))
     assertNull(Sections.chat("not json"))
+  }
+
+  @Test
+  fun readsARepliesBlocksAsTheServerParsedThem() {
+    val blocks = Sections.chat(fixture("chat"))?.messages?.get(1)?.blocks.orEmpty()
+    val steps = blocks[1] as ReplyBlock.Items
+    assertEquals(true to 1, steps.ordered to steps.start)
+    assertEquals(
+      listOf(ReplyInline.Text("Turn them "), ReplyInline.Styled(ReplyStyle.EM, listOf(ReplyInline.Text("on"))), ReplyInline.Text(" at sunset")),
+      (steps.items[0].single() as ReplyBlock.Paragraph).children,
+    )
+    assertEquals(ReplyBlock.Items(false, 1, listOf(listOf(ReplyBlock.Paragraph(listOf(ReplyInline.Text("only on days someone is home")))))), steps.items[1][1])
+    val table = blocks[2] as ReplyBlock.Table
+    assertEquals(listOf(ReplyAlign.LEFT, ReplyAlign.CENTER, ReplyAlign.RIGHT), table.head.map { it.align })
+    assertEquals(ReplyCell(ReplyAlign.RIGHT, listOf(ReplyInline.Text("80%"))), table.rows[0][2])
+    assertEquals("trigger:", (blocks[3] as ReplyBlock.Code).text.lineSequence().first())
+    val link = (blocks.last() as ReplyBlock.Paragraph).children[1] as ReplyInline.Link
+    assertEquals("https://www.home-assistant.io/docs/automation/", link.href)
+    assertNull(Sections.chat("""{"title":"Porch","running":true,"messages":[{"id":"m1","from":"visor","blocks":[{"kind":"video"}]}]}"""))
+  }
+
+  @Test
+  fun showsTheWordsOfAReplyFromAVisorThatSendsNoBlocks() {
+    val chat = Sections.chat("""{"title":"Porch","running":false,"messages":[{"id":"m1","from":"visor","text":"It is\n**on**"}]}""")
+    assertEquals(
+      listOf(ReplyBlock.Paragraph(listOf(ReplyInline.Text("It is"), ReplyInline.Break, ReplyInline.Text("**on**")))),
+      chat?.messages?.single()?.blocks,
+    )
   }
 
   @Test
@@ -110,11 +139,10 @@ class SectionsTest {
     assertEquals(false, report?.fromOwner)
     val chat = Sections.chat(
       """{"title":"Porch","running":false,"messages":[
-        {"id":"r1","from":"visor","text":"Done.","instance":{"name":"Wheatley","color":"#c586c0","ink":"#1b1f24","icon":"core"}},
-        {"id":"r2","from":"visor","text":"Done.","instance":{"name":"Wheatley","color":"purple","ink":"#1b1f24"}}]}""",
+        {"id":"r1","from":"visor","blocks":[],"instance":{"name":"Wheatley","color":"#c586c0","ink":"#1b1f24","icon":"core"}},
+        {"id":"r2","from":"visor","blocks":[],"instance":{"name":"Wheatley","color":"purple","ink":"#1b1f24"}}]}""",
     )
     assertEquals(listOf("Wheatley" to null, null), chat?.messages?.map { it.instance?.let { badge -> badge.name to badge.icon } })
-    assertEquals(listOf("Done.", "Done."), chat?.messages?.map { it.text })
   }
 
   @Test

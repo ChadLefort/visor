@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
 
-import type { FrameChat } from '@visor/frame-shared/wire/frame';
+import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import { LINK_SYNC_PATH, LINK_VERSION } from '@visor/shared/link/link';
 import type { LinkedItem } from '@visor/shared/link/link';
 import type { NeedsYouItem } from '@visor/shared/needs-you/needs-you';
@@ -536,7 +536,7 @@ test('a notice goes on to the leader alone, and one that cannot reach it is let 
 
 test('a linked peer reads a chat as its frame would show it', async () => {
   const { tower, macbook } = await linkedTrio();
-  const chat: FrameChat = { title: 'Porch lights', running: true, messages: [] };
+  const chat: FrameChatWords = { title: 'Porch lights', running: true, messages: [] };
 
   tower.chats = { 'chat-1': chat };
   expect(await macbook.service.frameChatOn(towerUrl, 'chat-1')).toEqual(chat);

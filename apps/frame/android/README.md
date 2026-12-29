@@ -2,7 +2,7 @@
 
 Native Android app for Visor's wall photo frame. It displays crossfading photos with time, weather, upcoming items, and alerts, dims to a night clock, opens its tabs on tap (Today, Calendar, Home, and Weather by default), and renders the mascot during Home Assistant voice phases. The owner menu can switch to the **web version**, which loads `<origin>/frame/` in a WebView against the same stream (`packages/frame-shared/src/wire/frame.ts`).
 
-The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp and its SSE module are the only runtime dependencies.
+The app supports Android 6 (API 23) and later and targets API 28. It uses Kotlin with Android Views and Canvas only (no Jetpack Compose or AndroidX in production code; instrumented tests use the AndroidX test runner). OkHttp, its SSE module and Nayuki's QR code generator are the only runtime dependencies.
 
 ## Security and runtime behavior
 
@@ -137,7 +137,7 @@ adb shell am start -n com.visor.frame/.Setup --ez web false
 
 ### JVM tests
 
-`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, markdown parsing (`today/markdown-cases.ts`), QR encoding (`today/qr-cases.ts`), speaker rules (`home/media-cases.ts`), fan and cover rules (`home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`home/vacuum-text.ts`, `weather/hours.ts` and `home/sensor-graph.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels. The files named here are in `apps/frame/src`.
+`./gradlew testReleaseUnitTest` tests setup codes, pinning, origin locking, stream parsing, QR encoding (`today/qr-cases.ts`), speaker rules (`home/media-cases.ts`), fan and cover rules (`home/device-cases.ts`), vacuum and upkeep wording, rain hints, weather readings, the week's bar and sensor graph scales (`home/vacuum-text.ts`, `weather/hours.ts` and `home/sensor-graph.ts`), SSE reconnects, cookies, API calls, formatting, night hours, weather wording, entity states, motion rules, voice gating, optimistic updates, derived theme colors, and the mascot pixels. The files named here are in `apps/frame/src`.
 
 ### Emulator tests
 
@@ -146,7 +146,7 @@ Install the emulator image with `sdkmanager emulator platform-tools "system-imag
 `tools/device-test.sh` boots a 1280x800, 160 dpi, 1 GB Android 6 arm64 emulator (`tools/emulator.sh`), runs `tools/fake-visor.fixture.ts` over `adb reverse` (enforcing `Origin` checks, touching no live services), and executes instrumented tests:
 
 - `ContactSheetTest` checks all card types from 3x2 to 16x9 across scales for overlap, overflow, clipping, and >=48 px targets, saving sheets to `build/contact-sheets`.
-- `MarkdownSheetTest` verifies all markdown replies and link QR modals across scales, plus layout timing for the heaviest reply.
+- `MarkdownSheetTest` verifies every kind of reply block and link QR modals across scales, plus layout timing for the heaviest reply.
 - `QuickControlsTest` and UI tests cover light sliders and steps, pairing, idle transitions, light toggles and rollbacks, lock confirmation, voice phases, themes, Weather, Today details (including `chat-link-qr.png` under `/sdcard/Download/visor-today-details`), night dimming, docked voice UI, reconnects, and web-mode switching.
 
 ### Update tests

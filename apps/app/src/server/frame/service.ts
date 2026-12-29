@@ -18,6 +18,7 @@ import type {
   FrameBrightness,
   FrameCallResult,
   FrameChat,
+  FrameChatWords,
   FrameEntityCatalog,
   FrameForecast,
   FrameHistory,
@@ -71,6 +72,7 @@ import { createFramePairings } from './pairing';
 import type { FrameLan } from './pairing';
 import { createFramePresence } from './presence';
 import type { FramePresence } from './presence';
+import { drawnChat } from './reply-blocks';
 import { createFrameSettings } from './settings';
 import type { FrameSettingsStore } from './settings';
 import {
@@ -153,7 +155,7 @@ export type FrameDependencies = {
   weather: () => Promise<FrameWeather | null>;
   linked: () => Promise<LinkedNeedsNow>;
   watchLinked: (changed: () => void) => () => void;
-  linkedChat: (url: string, key: string) => Promise<FrameChat | undefined>;
+  linkedChat: (url: string, key: string) => Promise<FrameChatWords | undefined>;
   archived: (keys: string[]) => Promise<readonly Ticket[]>;
   messages: (key: string) => Promise<readonly Message[]>;
   instances: () => readonly LinkMember[];
@@ -636,21 +638,21 @@ const chatActions = (dependencies: FrameDependencies, now: () => number) => {
     if (!found || !chat) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
     return {
-      ...chat,
+      ...drawnChat(chat),
       on: clip(found.instance.name, FRAME_LIMITS.title),
       instance: badgeOf(found.instance.url, found.instance.name, [found.instance]),
     };
   };
 
   return {
-    chat: async (key: string) => {
+    chat: async (key: string): Promise<FrameChat> => {
       if (isLinkedChatKey(key)) return linkedChat(key);
 
       const chat = await readFrameChat(dependencies, now(), key);
 
       if (!chat) throw new RequestError('not-found', 'That chat isn’t on the frame.');
 
-      return chat;
+      return drawnChat(chat);
     },
     listen: async (key: string) => {
       await shownChat(key);

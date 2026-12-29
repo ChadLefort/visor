@@ -5,7 +5,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.view.View
 import com.visor.frame.logic.Qr
-import com.visor.frame.logic.QrCode
+import io.nayuki.qrcodegen.QrCode
 
 /** Dark-on-white regardless of theme (inverted or tinted QR codes scan poorly), sized to whole-pixel modules so edges stay crisp. */
 class QrView(private val ui: Ui) : View(ui.context) {
@@ -41,12 +41,12 @@ class QrView(private val ui: Ui) : View(ui.context) {
     for (y in 0 until code.size) {
       var x = 0
       while (x < code.size) {
-        if (!code.at(x, y)) {
+        if (!code.getModule(x, y)) {
           x++
           continue
         }
         val start = x
-        while (x < code.size && code.at(x, y)) x++
+        while (x < code.size && code.getModule(x, y)) x++
         val left = ((start + Qr.QUIET_ZONE) * module).toFloat()
         val top = ((y + Qr.QUIET_ZONE) * module).toFloat()
         canvas.drawRect(left, top, ((x + Qr.QUIET_ZONE) * module).toFloat(), top + module, dark)

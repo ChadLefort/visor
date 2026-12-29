@@ -9,11 +9,11 @@ import android.view.View
 import android.widget.LinearLayout
 import com.visor.frame.data.Server
 import com.visor.frame.data.Store
+import com.visor.frame.data.ThermalZone
 import com.visor.frame.generated.FrameCopy
 import com.visor.frame.generated.FrameServerText
 import com.visor.frame.logic.Formats
 import com.visor.frame.logic.ServerText
-import com.visor.frame.logic.ThermalZone
 
 class LineChartView(private val ui: Ui) : View(ui.context) {
   private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -328,7 +328,7 @@ class ServerDetail(private val ui: Ui, private val store: Store, private val for
         "warning" -> "warning"
         else -> "text"
       }
-      thermalZones.show(ServerText.summarizeTemperatures(server.temperatures).zones)
+      thermalZones.show(server.thermalZones)
       tempChart.show(
         ServerText.temperature(current),
         listOf(Triple("Temperature", "series-first", h.temperature)),

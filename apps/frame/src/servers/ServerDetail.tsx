@@ -9,12 +9,12 @@ import {
   niceBytes,
   SERVER_TEMP_STOPS,
   statusText,
-  summarizeTemperatures,
   swapMeter,
   temperatureCeiling,
   temperatureTone,
 } from '@visor/shared/integrations/beszel-format';
-import type { ThermalTone, ThermalZone } from '@visor/shared/integrations/beszel-format';
+import type { ThermalTone } from '@visor/shared/integrations/beszel-format';
+import type { ThermalSummary } from '@visor/shared/integrations/beszel-system';
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 
@@ -56,7 +56,7 @@ const THERMAL_FILLS: Record<ThermalTone, string> = {
   danger: 'var(--danger)',
 };
 
-const ThermalZones = ({ zones }: { zones: readonly ThermalZone[] }) => (
+const ThermalZones = ({ zones }: Pick<ThermalSummary, 'zones'>) => (
   <div className="sv-zones" role="group" aria-label="Thermal zones">
     {zones.slice(0, 6).map((zone) => {
       const tone = temperatureTone(zone.peak);
@@ -237,7 +237,7 @@ const Now = ({ system }: { system: FrameServer }) => {
 const Charts = ({ system }: { system: FrameServer }) => {
   const { history } = system;
   const tempValues = history.temperature;
-  const summary = summarizeTemperatures(system.temperatures ?? []);
+  const zones = system.thermal?.zones;
   const hasTemp = Boolean(tempValues && tempValues.length > 0);
   const currentTemp = system.temperature ?? tempValues?.at(-1) ?? system.temperatures?.[0]?.celsius;
 
@@ -289,7 +289,7 @@ const Charts = ({ system }: { system: FrameServer }) => {
           max={temperatureCeiling(tempValues)}
           format={formatTemperature}
           thermal
-          side={summary.zones.length > 0 ? <ThermalZones zones={summary.zones} /> : undefined}
+          side={zones && <ThermalZones zones={zones} />}
         />
       )}
     </div>

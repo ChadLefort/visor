@@ -613,7 +613,8 @@ describe('the frame API', () => {
       icon: 'laptop',
     };
 
-    const chat = { title: 'Sync the photos', running: true, messages: [] };
+    const said = { id: 'm1', from: 'visor', text: 'It is **on**' };
+    const chat = { title: 'Sync the photos', running: true, messages: [said] };
     const asked: string[] = [];
     let answer: () => Promise<typeof chat> = async () => chat;
 
@@ -633,6 +634,20 @@ describe('the frame API', () => {
     expect(opened.status).toBe(200);
     expect(await opened.json()).toEqual({
       ...chat,
+      messages: [
+        {
+          ...said,
+          blocks: [
+            {
+              kind: 'paragraph',
+              children: [
+                { kind: 'text', text: 'It is ' },
+                { kind: 'strong', children: [{ kind: 'text', text: 'on' }] },
+              ],
+            },
+          ],
+        },
+      ],
       on: 'Lab Mac',
       instance: { name: 'Lab Mac', color: '#1e4d8c', ink: '#ffffff', icon: 'laptop' },
     });

@@ -11063,7 +11063,6 @@
     "fullPercent": 90,
     "tempWarnC": 70,
     "tempHotC": 85,
-    "tempGroupThreshold": 6,
     "tempStops": [
       {
         "at": 55,

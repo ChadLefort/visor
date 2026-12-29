@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { FRAME_LIMITS, FrameChatSchema } from '@visor/frame-shared/wire/frame';
+import { FRAME_LIMITS, FrameChatWordsSchema } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { LinkMember } from '@visor/shared/link/link';
@@ -53,7 +53,7 @@ test('shows what the owner said and what Visor answered, nothing else', async ()
       { id: 'm9', from: 'visor', text: 'They are on.' },
     ],
   });
-  expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
+  expect(z.safeParse(FrameChatWordsSchema, view).success).toBe(true);
 });
 
 test('keeps code blocks and masks what looks like a secret, in them too', async () => {
@@ -83,7 +83,7 @@ test('keeps the latest messages, each clipped, within the contract', async () =>
   expect(view.messages).toHaveLength(FRAME_LIMITS.chatMessages);
   expect(view.messages[0]?.id).toBe('m5');
   expect(view.messages[0]?.text).toHaveLength(FRAME_LIMITS.chatText);
-  expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
+  expect(z.safeParse(FrameChatWordsSchema, view).success).toBe(true);
 });
 
 const GLADOS = 'https://glados.example.test';
@@ -133,7 +133,7 @@ test("shows a linked instance's report in its place, under its name and badge, w
     },
     { id: 'm6', from: 'visor', text: 'Then sunset it is.' },
   ]);
-  expect(z.safeParse(FrameChatSchema, view).success).toBe(true);
+  expect(z.safeParse(FrameChatWordsSchema, view).success).toBe(true);
 });
 
 test("draws a system's logo as the instance's letter, and keeps a link the report wrote itself", async () => {

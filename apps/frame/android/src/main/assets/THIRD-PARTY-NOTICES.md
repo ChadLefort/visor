@@ -7,9 +7,9 @@ This file lists the third-party software in the Visor Frame Android app, with th
 | Licence | Components |
 | --- | --- |
 | Apache-2.0 | 5 |
+| MIT | 2 |
 | OFL-1.1 | 2 |
 | ISC | 1 |
-| MIT | 1 |
 
 ## Components
 
@@ -19,6 +19,7 @@ This file lists the third-party software in the Visor Frame Android app, with th
 | com.squareup.okhttp3:okhttp-sse | 4.12.1 | Apache-2.0 | Square, Inc. |
 | com.squareup.okio:okio-jvm | 3.6.0 | Apache-2.0 | Square, Inc. |
 | Home HQ kiosk (wesbos/photo-frame-dashboard) | adapted code | MIT | Copyright (c) 2026 Wes Bos |
+| io.nayuki:qrcodegen | 1.8.0 | MIT | Project Nayuki |
 | JetBrains Mono | font | OFL-1.1 | Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono); Copyright Holder. This restriction only applies to the primary font name as; Copyright Holder(s) and the Author(s) or with their explicit written; COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, |
 | lucide-react | 1.94.0 | ISC | Copyright (c) 2026 Lucide Icons and Contributors; Copyright (c) 2013-present Cole Bemis |
 | org.jetbrains:annotations | 13.0 | Apache-2.0 | JetBrains (Kotlin Team) |
@@ -480,6 +481,31 @@ NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPO
 NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES
 OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+### io.nayuki:qrcodegen 1.8.0
+
+qrcodegen-MIT.txt:
+
+~~~~text
+Copyright (c) Project Nayuki. (MIT License)
+https://www.nayuki.io/page/qr-code-generator-library
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+- The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+- The Software is provided "as is", without warranty of any kind, express or
+  implied, including but not limited to the warranties of merchantability,
+  fitness for a particular purpose and noninfringement. In no event shall the
+  authors or copyright holders be liable for any claim, damages or other
+  liability, whether in an action of contract, tort or otherwise, arising from,
+  out of or in connection with the Software or the use or other dealings in the
+  Software.
 ~~~~
 
 ### JetBrains Mono font

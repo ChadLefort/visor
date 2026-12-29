@@ -40,27 +40,6 @@ private struct ServerTextCases: Decodable {
     let ceiling: Double
   }
 
-  struct SensorCase: Decodable {
-    let name: String
-    let celsius: Double
-  }
-
-  struct ZoneCase: Decodable {
-    let name: String
-    let peak: Double
-    let min: Double
-    let count: Int
-    let detail: String?
-  }
-
-  struct ThermalZonesCase: Decodable {
-    let name: String
-    let sensors: [SensorCase]
-    let grouped: Bool
-    let total: Int
-    let zones: [ZoneCase]
-  }
-
   let usage: [Usage]
   let bytes: [Bytes]
   let rate: [Bytes]
@@ -70,7 +49,6 @@ private struct ServerTextCases: Decodable {
   let tone: [Tone]
   let temperatureTone: [TempTone]
   let temperatureCeiling: [TempCeiling]
-  let thermalZones: [ThermalZonesCase]
 }
 
 @Test func readsServersLikeTypeScript() throws {
@@ -109,20 +87,6 @@ private struct ServerTextCases: Decodable {
 
   for item in cases.temperatureCeiling {
     #expect(ServerText.temperatureCeiling(item.values) == item.ceiling, "\(item.values)")
-  }
-
-  for item in cases.thermalZones {
-    let summary = ServerText.summarizeTemperatures(
-      item.sensors.map { ServersOverview.Temperature(name: $0.name, celsius: $0.celsius) })
-
-    #expect(summary.grouped == item.grouped, "\(item.name)")
-    #expect(summary.total == item.total, "\(item.name)")
-    #expect(
-      summary.zones
-        == item.zones.map {
-          ServerText.ThermalZone(name: $0.name, peak: $0.peak, min: $0.min, count: $0.count, detail: $0.detail)
-        },
-      "\(item.name)")
   }
 }
 

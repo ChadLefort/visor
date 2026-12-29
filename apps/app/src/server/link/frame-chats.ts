@@ -1,4 +1,4 @@
-import { FrameChatSchema } from '@visor/frame-shared/wire/frame';
+import { FrameChatWordsSchema } from '@visor/frame-shared/wire/frame';
 import { FrameChatAskSchema, LINK_FRAME_CHAT_PATH } from '@visor/shared/link/link';
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
@@ -27,7 +27,7 @@ export const createLinkedFrameChats = (state: LinkState) => ({
       },
     );
 
-    const chat = FrameChatSchema.safeParse(answer);
+    const chat = FrameChatWordsSchema.safeParse(answer);
 
     return chat.success ? chat.data : undefined;
   },

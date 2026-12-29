@@ -2,7 +2,7 @@ package com.visor.frame.data
 
 data class Usage(val used: Double, val total: Double)
 
-data class TemperatureReading(val name: String, val celsius: Double)
+data class ThermalZone(val name: String, val peak: Double, val detail: String?)
 
 /** Last hour, oldest first (1/min): [at] in epoch ms, [cpu] in %, [memory] in bytes, rest in bytes/s. */
 data class ServerHistory(
@@ -33,7 +33,7 @@ data class Server(
   val recv: Double?,
   val sent: Double?,
   val temperature: Double?,
-  val temperatures: List<TemperatureReading> = emptyList(),
+  val thermalZones: List<ThermalZone> = emptyList(),
   val containers: Int?,
   val os: String?,
   val history: ServerHistory,
@@ -75,13 +75,7 @@ object ServersSection {
       recv = network?.numberOrNull("recv"),
       sent = network?.numberOrNull("sent"),
       temperature = j.numberOrNull("temperature"),
-      temperatures = j.listOrEmpty("temperatures") {
-        try {
-          TemperatureReading(it.string("name"), it.number("celsius"))
-        } catch (e: BadSection) {
-          null
-        }
-      },
+      thermalZones = j.objOrNull("thermal")?.list("zones") { ThermalZone(it.string("name"), it.number("peak"), it.stringOrNull("detail")) }.orEmpty(),
       containers = j.numberOrNull("containers")?.toInt(),
       os = j.stringOrNull("os"),
       history = j.objOrNull("history")?.let(::history) ?: ServerHistory(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList()),

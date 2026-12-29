@@ -1,5 +1,5 @@
 import { FRAME_LIMITS } from '@visor/frame-shared/wire/frame';
-import type { FrameChat } from '@visor/frame-shared/wire/frame';
+import type { FrameChatWords } from '@visor/frame-shared/wire/frame';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import type { Message } from '@visor/shared/chats/transcript';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -55,7 +55,7 @@ const frameChatView = (
   ticket: Ticket,
   messages: readonly Message[],
   members: readonly LinkMember[] = [],
-): FrameChat => ({
+): FrameChatWords => ({
   title: clip(ticket.summary, FRAME_LIMITS.title),
   running: ticket.status === 'running',
   messages: messages

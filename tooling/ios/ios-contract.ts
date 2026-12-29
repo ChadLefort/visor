@@ -383,7 +383,6 @@ import {
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
   ServerStatusSchema,
-  TEMP_GROUP_THRESHOLD,
   TEMP_HOT_C,
   TEMP_WARN_C,
 } from '@visor/shared/integrations/beszel-system';
@@ -941,7 +940,6 @@ const serversContract = () => ({
     fullPercent: DISK_FULL_PERCENT,
     tempWarnC: TEMP_WARN_C,
     tempHotC: TEMP_HOT_C,
-    tempGroupThreshold: TEMP_GROUP_THRESHOLD,
     tempStops: SERVER_TEMP_STOPS,
     statusText: SERVER_STATUS_TEXT,
     containerHealthText: CONTAINER_HEALTH_TEXT,

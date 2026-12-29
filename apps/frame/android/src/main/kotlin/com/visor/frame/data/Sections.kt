@@ -75,7 +75,7 @@ data class Work(
 /** [on] names the linked instance, whose chats voice can't answer. */
 data class Chat(val title: String, val running: Boolean, val messages: List<ChatMessage>, val on: String? = null, val instance: LinkedInstance? = null)
 
-data class ChatMessage(val id: String, val fromOwner: Boolean, val text: String, val instance: LinkedInstance? = null)
+data class ChatMessage(val id: String, val fromOwner: Boolean, val blocks: List<ReplyBlock>, val instance: LinkedInstance? = null)
 
 data class LinkedInstance(val name: String, val color: Int, val ink: Int, val icon: String?)
 
@@ -314,7 +314,7 @@ object Sections {
     Chat(
       title = j.string("title"),
       running = j.boolean("running"),
-      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", it.string("text"), it.objOrNull("instance")?.let(::linkedInstance)) },
+      messages = j.list("messages") { ChatMessage(it.string("id"), it.string("from") == "owner", replyBlocks(it), it.objOrNull("instance")?.let(::linkedInstance)) },
       on = j.stringOrNull("on"),
       instance = j.objOrNull("instance")?.let(::linkedInstance),
     )

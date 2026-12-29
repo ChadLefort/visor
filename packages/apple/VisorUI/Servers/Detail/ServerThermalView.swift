@@ -10,10 +10,9 @@ struct ServerThermalSection: View {
   private var sensors: [ServersOverview.Temperature] { system.temperatures ?? [] }
 
   var body: some View {
-    let summary = ServerText.summarizeTemperatures(sensors)
     let hasSeries = !(values?.isEmpty ?? true)
 
-    if hasSeries || !summary.zones.isEmpty {
+    if hasSeries || system.thermal != nil {
       let current = system.temperature ?? values?.last ?? sensors.first?.celsius ?? 0
 
       Section {
@@ -39,12 +38,12 @@ struct ServerThermalSection: View {
             }
           }
 
-          if !summary.zones.isEmpty {
+          if let zones = system.thermal?.zones {
             Divider().overlay(Palette.borderSubtle)
-            ThermalZoneGrid(zones: summary.zones)
+            ThermalZoneGrid(zones: zones)
           }
 
-          if summary.grouped {
+          if let summary = system.thermal, summary.grouped {
             Divider().overlay(Palette.borderSubtle)
             DisclosureGroup("All \(summary.total) sensors") {
               ThermalSensorList(sensors: sensors)

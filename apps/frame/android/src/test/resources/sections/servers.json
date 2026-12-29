@@ -1523,6 +1523,24 @@
           "celsius": 42.1
         }
       ],
+      "thermal": {
+        "zones": [
+          {
+            "name": "cpu_thermal",
+            "peak": 48.2,
+            "min": 48.2,
+            "count": 1
+          },
+          {
+            "name": "rp1_adc",
+            "peak": 42.1,
+            "min": 42.1,
+            "count": 1
+          }
+        ],
+        "grouped": false,
+        "total": 2
+      },
       "containers": 16,
       "os": "Debian GNU/Linux 13",
       "agent": "0.21.1",

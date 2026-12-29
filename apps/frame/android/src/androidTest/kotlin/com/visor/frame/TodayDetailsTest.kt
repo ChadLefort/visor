@@ -190,7 +190,7 @@ class TodayDetailsTest {
       val image = Device.views(Device.rootView()).filterIsInstance<QrView>().first { it.isShown }
       val code = image.code ?: error("no code")
       assertEquals(4, code.version)
-      assertEquals(listOf(Qr.encode(address)?.let(Qr::describe)), listOf(Qr.describe(code)))
+      assertTrue("the address's code", sameCode(Qr.encode(address), code))
       assertEquals((code.size + 2 * Qr.QUIET_ZONE) * image.module, image.width)
       assertEquals(image.width, image.height)
       assertTrue("${image.module} px modules", image.module >= 8)
