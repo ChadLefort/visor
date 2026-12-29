@@ -91,7 +91,7 @@ it('says what would be lost with the VM', async () => {
 });
 
 const chat = { content: 'Summarize the mail.', mode: 'folder', folder: '/work/shop' };
-const run = { title: 'Mail', description: 'Two new mails.', archives: true };
+const run = { title: 'Mail', description: 'Two new mails.', archives: true, reportOnly: true };
 
 it('starts a cron’s run as one, and any other chat as the chat it is', async () => {
   const { startChat, start, post } = fixture();
@@ -110,7 +110,15 @@ it('starts a cron’s run as one, and any other chat as the chat it is', async (
 
 it('passes a cron’s next run on to its chat', async () => {
   const { send, post } = fixture();
-  const next = { chat: KEY, id: 'cron:1', description: 'Again.', asides: [], archives: false };
+
+  const next = {
+    chat: KEY,
+    id: 'cron:1',
+    description: 'Again.',
+    asides: [],
+    archives: false,
+    reportOnly: true,
+  };
 
   expect((await post(GUEST_RUNS_PATH, next)).status).toBe(200);
   expect(send).toHaveBeenCalledWith(next);

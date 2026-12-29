@@ -22,8 +22,8 @@ import type { CronRunChats, NextCronRun } from './run-chats';
 import { AWAITING_ANSWER, OVERLAP } from './task';
 import type { StartCronChat } from './task';
 
-const runNote = (name: string, follow?: boolean) =>
-  `${follow ? `The "${name}" cron sent this message` : `This chat was started by the "${name}" cron`}. Nobody is watching it live, so finish with the result as your final reply.`;
+const runNote = ({ name, reportOnly }: StoredCron, follow?: boolean) =>
+  `${follow ? `The "${name}" cron sent this message` : `This chat was started by the "${name}" cron`}. Nobody is watching it live, so finish with the result as your final reply.${reportOnly ? ' The chat shows only your last message, so put the whole report in it and write nothing after it.' : ''}`;
 
 type ScriptRun = Awaited<ReturnType<Scripts['run']>>;
 
@@ -164,7 +164,7 @@ const prepareCronChat = async (
   return {
     status: 'ready' as const,
     description: parts.join('\n\n'),
-    asides: [runNote(cron.name, follow)],
+    asides: [runNote(cron, follow)],
     agent,
   };
 };

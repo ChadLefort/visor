@@ -22,6 +22,7 @@ public struct ToolCall: Sendable, Hashable, Identifiable {
 public struct TimelineRun: Sendable, Hashable, Identifiable {
   public let id: String
   public let items: [TimelineItem]
+  public let ended: Bool
 
   public var calls: [ToolCall] {
     items.flatMap { item -> [ToolCall] in
@@ -201,11 +202,12 @@ public enum Timeline {
 
     let ends = starts.dropFirst() + [items.endIndex]
 
-    return zip(starts, ends).reduce(into: Array(items[..<first])) { shown, turn in
-      let turn = Array(items[turn.0..<turn.1])
+    return zip(starts, ends).reduce(into: Array(items[..<first])) { shown, bounds in
+      let (start, end) = bounds
+      let turn = Array(items[start..<end])
 
       if case .message(let asked) = turn.first, asked.reportOnly == true {
-        shown += foldRun(asked.id, turn)
+        shown += foldRun(asked.id, turn, ended: end != items.endIndex)
       } else {
         shown += turn
       }
@@ -215,10 +217,10 @@ public enum Timeline {
   private static func startsTurn(_ item: TimelineItem) -> Bool {
     guard case .message(let message) = item else { return false }
 
-    return message.role == .user && message.source == nil
+    return message.role == .user && message.source == nil && message.shell == nil
   }
 
-  private static func foldRun(_ id: String, _ turn: [TimelineItem]) -> [TimelineItem] {
+  private static func foldRun(_ id: String, _ turn: [TimelineItem], ended: Bool) -> [TimelineItem] {
     let report = turn.lastIndex(where: reports)
     var kept: [TimelineItem] = []
     var folded: [TimelineItem] = []
@@ -227,7 +229,7 @@ public enum Timeline {
       if staysWithReport(item) { kept.append(item) } else { folded.append(item) }
     }
 
-    return [.run(TimelineRun(id: id, items: folded))] + (report.map { [turn[$0]] } ?? []) + kept
+    return [.run(TimelineRun(id: id, items: folded, ended: ended))] + (report.map { [turn[$0]] } ?? []) + kept
   }
 
   private static func reports(_ item: TimelineItem) -> Bool {
@@ -241,9 +243,12 @@ public enum Timeline {
     case .batch, .run: false
     case .message(let message):
       message.role == .tool
-        ? stays(message, action: ToolCatalog.action(message)) : message.role == .system && message.failed
+        ? stays(message, action: ToolCatalog.action(message))
+        : message.shell != nil || (message.role == .system && message.failed)
     case .tool(let call):
-      [call.message, call.result].compactMap { $0 }.contains { stays($0, action: ToolCatalog.action(call.message)) }
+      [call.message, call.result].compactMap { $0 }.contains { message in
+        stays(message, action: ToolCatalog.action(call.message.toolArguments == nil ? message : call.message))
+      }
     }
   }
 

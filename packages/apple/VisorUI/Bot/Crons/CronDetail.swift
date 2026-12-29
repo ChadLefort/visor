@@ -14,6 +14,7 @@ struct CronDetail: View {
       if let cron { content(cron) }
     }
     .pageTitle(cron?.title ?? "Cron")
+    .onAppear { app.cronStarts.forgetFinished() }
     .toggleStyle(.switch)
     .overlay {
       if cron == nil {
@@ -50,7 +51,7 @@ struct CronDetail: View {
     .listRowBackground(Palette.panel)
 
     Section {
-      CronRunButton(cron: cron)
+      CronRunButton(cron: cron).cronStartFeedback(cron, in: app.cronStarts)
 
       if let run = app.cronStarts.latest(cron) { CronRunRow(run: run, open: open) }
 

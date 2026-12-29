@@ -538,6 +538,160 @@
       ],
       "folded": [],
       "shown": ["hi", "look", "answer"]
+    },
+    {
+      "name": "a command the owner runs meanwhile doesn't end the run",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "first",
+          "role": "assistant",
+          "text": "Looking."
+        },
+        {
+          "id": "ls",
+          "role": "user",
+          "text": "!ls",
+          "shell": {
+            "command": "ls",
+            "output": "notes.md",
+            "status": "done",
+            "exitCode": 0,
+            "startedAt": 0,
+            "durationMs": 5,
+            "requestId": "0b9f1f6e-3a52-4c55-9d2f-1f2f6f0f7a11",
+            "shared": false,
+            "truncated": false
+          }
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "All clear."
+        }
+      ],
+      "folded": ["asked", "first", "lamp"],
+      "shown": ["report", "ls"]
+    },
+    {
+      "name": "each run of a chat that continues folds on its own",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "Dry."
+        },
+        {
+          "id": "again",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "door",
+          "role": "tool",
+          "text": "",
+          "toolName": "read",
+          "toolCallId": "door",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "door-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "read",
+          "toolCallId": "door",
+          "toolPhase": "result"
+        },
+        {
+          "id": "second",
+          "role": "assistant",
+          "text": "Wet."
+        }
+      ],
+      "folded": ["asked", "lamp", "again", "door"],
+      "shown": ["report", "second"]
+    },
+    {
+      "name": "a chat it started stays",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "other",
+          "role": "tool",
+          "text": "",
+          "toolName": "hand_off",
+          "toolCallId": "other",
+          "toolPhase": "call",
+          "toolArguments": "{\"action\":\"chat\",\"prompt\":\"Look.\"}"
+        },
+        {
+          "id": "other-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "hand_off",
+          "toolCallId": "other",
+          "toolPhase": "result"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "Started it."
+        }
+      ],
+      "folded": ["asked"],
+      "shown": ["report", "other"]
     }
   ]
 }

@@ -154,7 +154,7 @@ export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails })
         <>
           <Button
             className="icon-button"
-            aria-label={`Run ${name} now`}
+            aria-label={starting ? `Starting ${name}` : `Run ${name} now`}
             isDisabled={starting}
             onPress={run}
           >

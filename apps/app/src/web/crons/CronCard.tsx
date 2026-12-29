@@ -119,7 +119,7 @@ export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted 
         <div className="cron-card-actions">
           <Button
             className="button button-quiet"
-            aria-label={`Run ${cron.name} now`}
+            aria-label={starting ? `Starting ${cron.name}` : `Run ${cron.name} now`}
             isDisabled={starting}
             onPress={run}
           >

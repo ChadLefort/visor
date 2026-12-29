@@ -4,7 +4,7 @@ import type { TicketStage } from '../chats/ticket';
 import type { Message } from '../chats/transcript';
 import { SAVED_IMAGE } from '../images/saved-image';
 import { TOOL_NAMES } from '../tools/tool-catalog';
-import { standsAlone } from './tool-batches';
+import { standsAlone, toolStaysWithReport } from './tool-batches';
 import { callArguments, finishedAttachment } from './tool-details';
 
 const assistantText = (message: Message | undefined) =>
@@ -44,11 +44,15 @@ const placeAttachments = (messages: Message[]) => {
   return [...output, ...held];
 };
 
-const answers = (message: Message, called: ReturnType<typeof callArguments>) =>
+const answers = (
+  message: Message,
+  called: ReturnType<typeof callArguments>,
+  shows: typeof standsAlone,
+) =>
   assistantText(message) ||
   (message.role === 'tool' &&
     !message.error &&
-    standsAlone(message, called.get(message.toolCallId ?? '')));
+    shows(message, called.get(message.toolCallId ?? '')));
 
 export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Message[] => {
   if (!settled) {
@@ -63,8 +67,9 @@ export const withEmptyTurnNotice = (activity: Message[], settled: boolean): Mess
   }
 
   const called = callArguments(activity);
+  const shows = asked.reportOnly ? toolStaysWithReport : standsAlone;
 
-  if (activity.slice(start + 1).some((message) => answers(message, called))) {
+  if (activity.slice(start + 1).some((message) => answers(message, called, shows))) {
     return activity;
   }
 

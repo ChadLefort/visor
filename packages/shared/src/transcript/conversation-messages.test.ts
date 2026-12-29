@@ -171,6 +171,15 @@ it("says so under the owner's message when a finished or stopped turn wrote noth
     toolArguments: JSON.stringify({ action }),
   });
 
+  const looked = {
+    ...shell,
+    toolName: 'read',
+    images: [{ mimeType: 'image/png' as const, data: 'eA==' }],
+  };
+
+  expect(notices([asked, looked])).toEqual([]);
+  expect(notices([{ ...asked, reportOnly: true }, looked])).toEqual(unanswered);
+
   expect(notices([asked, run('start')])).toEqual([]);
   expect(notices([asked, { ...run('start'), error: true }])).toEqual(unanswered);
   expect(notices([asked, run('message')])).toEqual(unanswered);

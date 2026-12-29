@@ -35,6 +35,8 @@ final class CronStarts {
 
   func latest(_ cron: Cron) -> CronRun? { started[cron.id] }
 
+  func forgetFinished() { started = [:] }
+
   func run(_ cron: Cron, app: AppModel) {
     guard starting.insert(cron.id).inserted else { return }
 
@@ -68,7 +70,12 @@ struct CronRunButton: View {
     }
     .disabled(starting)
     .swipe(.run)
-    .sensoryFeedback(.success, trigger: app.cronStarts.latest(cron)) { _, run in run?.failed == false }
+  }
+}
+
+extension View {
+  func cronStartFeedback(_ cron: Cron, in starts: CronStarts) -> some View {
+    sensoryFeedback(trigger: starts.latest(cron)) { _, run in run.map { $0.failed ? .error : .success } }
   }
 }
 
@@ -84,9 +91,7 @@ struct CronRow: View {
         VStack(alignment: .leading, spacing: 3) {
           Text(cron.title).foregroundStyle(Palette.text)
           Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
-          Text(app.cronStarts.isStarting(cron) ? "Starting…" : CronRow.next(cron, enabled: enabled))
-            .font(.footnote)
-            .foregroundStyle(Palette.dim)
+          status.font(.footnote)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
@@ -94,6 +99,18 @@ struct CronRow: View {
       .buttonStyle(.plain)
 
       Toggle("Run \(cron.title) on schedule", isOn: $enabled).labelsHidden()
+    }
+    .cronStartFeedback(cron, in: app.cronStarts)
+  }
+
+  @ViewBuilder private var status: some View {
+    if app.cronStarts.isStarting(cron) {
+      Text("Starting…").foregroundStyle(Palette.dim)
+    } else if let run = app.cronStarts.latest(cron) {
+      Text([run.label, run.error ?? BotTime.text(run.at)].joined(separator: " · "))
+        .foregroundStyle(run.failed ? Palette.red : Palette.green)
+    } else {
+      Text(CronRow.next(cron, enabled: enabled)).foregroundStyle(Palette.dim)
     }
   }
 

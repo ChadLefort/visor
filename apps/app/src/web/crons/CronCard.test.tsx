@@ -12,6 +12,7 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { renderWebComponent } from '~/web/testing/render.fixture';
 
 import { CronCard } from './CronCard';
+import { CronRow } from './CronRow';
 
 const NEXT = '2099-11-13T09:00:00.000Z';
 
@@ -217,6 +218,7 @@ it('says a run is starting until its chat has, then links to it', async () => {
 
   await f.user.click(run);
   await waitFor(() => expect(run.textContent).toBe('Starting…'));
+  expect(run.getAttribute('aria-label')).toBe('Starting Morning notes');
   await f.user.click(run);
   expect(f.backend.held.map((entry) => entry.label)).toEqual(['run Morning notes']);
 
@@ -245,5 +247,48 @@ it('says so when a run had nothing to send', async () => {
     expect(Object.values(toastViews.getState())).toContainEqual(
       expect.objectContaining({ kind: 'info', title: 'Inbox sweep: Nothing to send' }),
     ),
+  );
+});
+
+it('shows a run that failed as an error, with its reason', async () => {
+  const f = await renderCrons();
+
+  f.backend.state.run = { at: NEXT, status: 'failed', error: 'That model is gone.', manual: true };
+  await f.user.click(
+    within(f.card('Inbox sweep')).getByRole('button', { name: 'Run Inbox sweep now' }),
+  );
+  await f.backend.answer('run Inbox sweep');
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({ kind: 'error', detail: 'That model is gone.' }),
+    ),
+  );
+});
+
+it('knows a run is starting wherever its cron shows', async () => {
+  const backend = heldBackend();
+  const [notes] = backend.crons;
+
+  if (!notes) throw new Error('The cron is missing.');
+
+  const { user } = await renderWebComponent(
+    <ul>
+      <CronCard cron={notes} onEdit={() => {}} />
+      <CronRow cron={notes} onEdit={() => {}} onDetails={() => {}} />
+    </ul>,
+    { dashboard: backend.current(), handleRequest: backend.handleRequest },
+  );
+
+  const [first] = screen.getAllByRole('button', { name: 'Run Morning notes now' });
+
+  if (!first) throw new Error('The run button is missing.');
+
+  await user.click(first);
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: 'Starting Morning notes' })).toHaveLength(2),
+  );
+  await backend.answer('run Morning notes');
+  await waitFor(() =>
+    expect(screen.getAllByRole('button', { name: 'Run Morning notes now' })).toHaveLength(2),
   );
 });

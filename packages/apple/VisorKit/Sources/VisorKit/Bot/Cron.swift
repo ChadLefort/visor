@@ -94,8 +94,9 @@ extension VisorClient {
   private static func cronPath(_ id: String, _ action: String) -> String { "/api/crons/\(escape(id))/\(action)" }
 
   public func runCron(_ cron: Cron) async throws -> CronRun? {
-    let minutes = cron.stored["scriptTimeoutMinutes"]?.number ?? Double(CronDraft.defaultScriptMinutes)
-    let ran: Cron = try await post(Self.cronPath(cron.id, "run"), timeout: (minutes + 1) * 60)
+    let script = (cron.stored["scriptTimeoutMinutes"]?.number ?? Double(CronDraft.defaultScriptMinutes)) * 60
+    let vm = cron.stored["inVm"]?.bool == true ? Contract.shared.vms.limitsMs.rebuild / 1000 : 0
+    let ran: Cron = try await post(Self.cronPath(cron.id, "run"), timeout: script + vm + 60)
 
     return ran.runs?.first
   }

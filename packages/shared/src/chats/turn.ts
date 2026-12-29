@@ -14,7 +14,9 @@ export const turnMessages = ({ messages }: Pick<Turn, 'messages'>, after?: strin
 export const turnFinished = (turn: Turn, after?: string) =>
   turn.status !== 'running' && turn.messages.length > 0 && turn.messages.at(-1)?.id !== after;
 
-export const lastAssistantText = (messages: readonly Message[]) =>
-  messages
-    .findLast((message) => message.role === 'assistant' && !message.toolName && message.text.trim())
-    ?.text.trim();
+export const lastReply = (messages: readonly Message[]) =>
+  messages.findLast(
+    (message) => message.role === 'assistant' && !message.toolName && message.text.trim(),
+  );
+
+export const lastAssistantText = (messages: readonly Message[]) => lastReply(messages)?.text.trim();

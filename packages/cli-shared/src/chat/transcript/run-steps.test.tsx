@@ -28,4 +28,8 @@ test("a run shows its report, and its prompt once it's opened", async () => {
   await chat.press('k');
   await chat.enter();
   await chat.sees('Write the briefing.');
+  await chat.enter();
+  await chat.gone('Write the briefing.');
+  await chat.press('O');
+  await chat.sees('Write the briefing.');
 });

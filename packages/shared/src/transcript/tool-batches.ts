@@ -1,4 +1,5 @@
 import type { LiveTool, Message } from '../chats/transcript';
+import { lastReply } from '../chats/turn';
 import {
   callAction,
   hiddenCall,
@@ -63,25 +64,28 @@ const callsIn = (items: readonly ShownItem[]) =>
     return message.role === 'tool' ? [{ message, liveTool }] : [];
   });
 
-const reports = (item: ShownItem) =>
-  item.type === 'message' && item.message.role === 'assistant' && Boolean(item.message.text.trim());
-
 const startsTurn = (item: ShownItem) =>
-  item.type === 'message' && item.message.role === 'user' && !item.message.source;
+  item.type === 'message' &&
+  item.message.role === 'user' &&
+  !item.message.source &&
+  !item.message.shell;
 
 type CallArguments = ReturnType<typeof callArguments>;
+
+export const toolStaysWithReport = (message: Message, callArguments?: string) =>
+  message.toolName === TOOL_NAMES.generate_image ||
+  standsAlone({ ...message, images: undefined }, callArguments);
 
 const staysWithReport = (item: ShownItem, called: CallArguments) => {
   if (item.type === 'batch') return false;
 
   const { message } = item;
 
-  if (message.role !== 'tool') return message.role === 'system' && Boolean(message.error);
+  if (message.role === 'tool') {
+    return toolStaysWithReport(message, called.get(message.toolCallId ?? ''));
+  }
 
-  return (
-    message.toolName === TOOL_NAMES.generate_image ||
-    standsAlone({ ...message, images: undefined }, called.get(message.toolCallId ?? ''))
-  );
+  return Boolean(message.shell) || (message.role === 'system' && Boolean(message.error));
 };
 
 const foldRun = (
@@ -90,7 +94,8 @@ const foldRun = (
   ended: boolean,
   called: CallArguments,
 ): TimelineItem[] => {
-  const report = turn.findLast(reports);
+  const reply = lastReply(turn.flatMap((item) => (item.type === 'message' ? [item.message] : [])));
+  const report = turn.find((item) => item.type === 'message' && item.message === reply);
   const kept = turn.filter((item) => item !== report && staysWithReport(item, called));
   const items = turn.filter((item) => item !== report && !kept.includes(item));
 

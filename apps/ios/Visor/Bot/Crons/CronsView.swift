@@ -17,7 +17,9 @@ struct CronsView: View {
 
           CronRow(cron: cron, enabled: enabled) { opened = cron.id }
             .listRowSurface()
-            .iconSwipeActions(edge: .leading) { CronRunButton(cron: cron) }
+            .iconSwipeActions(edge: .leading) {
+              if !app.cronStarts.isStarting(cron) { CronRunButton(cron: cron) }
+            }
             .iconSwipeActions(edge: .trailing, allowsFullSwipe: false) {
               Button("Delete", systemImage: "trash") { deleting = cron }.swipe(.destroy)
               Button("Edit", systemImage: "pencil") { editing = cron }.swipe(.other)
@@ -30,13 +32,14 @@ struct CronsView: View {
               .swipe(.run)
             }
             .contextMenu {
-              CronRunButton(cron: cron)
+              if !app.cronStarts.isStarting(cron) { CronRunButton(cron: cron) }
             }
             .cronDeletion(cron, isPresented: $deleting.presents(cron))
         }
       }
     }
     .pageTitle("Crons")
+    .onAppear { app.cronStarts.forgetFinished() }
     .toggleStyle(.switch)
     .toolbar {
       ToolbarItem(placement: .barTrailing) {

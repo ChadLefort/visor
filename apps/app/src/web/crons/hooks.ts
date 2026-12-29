@@ -1,5 +1,6 @@
+import { useIsMutating } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
-import { cronRunLabel } from '@visor/shared/crons/crons';
+import { cronRunFailed, cronRunLabel } from '@visor/shared/crons/crons';
 import type { Cron, CronEdit, CronInput } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { call } from '@visor/ui/api';
@@ -43,8 +44,11 @@ export const useCronAction = () =>
 
 export const useRunCron = ({ id, name }: Cron) => {
   const [, select] = useSelectedTicket();
+  const mutationKey = ['cron-run', id];
+  const starting = useIsMutating({ mutationKey }) > 0;
 
-  const { mutate, pending } = useDashboardWrite({
+  const { mutate } = useDashboardWrite({
+    mutationKey,
     mutationFn: () => call(crons[':id'].run.$post({ param: { id } })),
     refresh: refreshCrons,
     onSuccess: ({ runs: [run] }) => {
@@ -53,7 +57,9 @@ export const useRunCron = ({ id, name }: Cron) => {
       const { chat } = run;
 
       if (run.status !== 'started' || !chat) {
-        toast.info(`${name}: ${cronRunLabel(run)}`, { detail: run.error });
+        const tell = cronRunFailed(run) ? toast.error : toast.info;
+
+        tell(`${name}: ${cronRunLabel(run)}`, { detail: run.error });
 
         return;
       }
@@ -66,7 +72,7 @@ export const useRunCron = ({ id, name }: Cron) => {
     onError: (error) => toast.error(`Couldn't run ${name}`, { error }),
   });
 
-  return { run: () => mutate(), starting: pending };
+  return { run: () => mutate(), starting };
 };
 
 const EnabledChangeSchema = z.object({ id: z.string(), name: z.string(), enabled: z.boolean() });

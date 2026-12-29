@@ -2,6 +2,7 @@ import SwiftUI
 import VisorKit
 
 struct RunStepsRow: View {
+  @Environment(ConversationModel.self) private var model
   @Environment(TranscriptRowState.self) private var rows
   @Environment(\.accessibilityReduceMotion) private var still
   @Environment(\.rowChange) private var change
@@ -11,7 +12,7 @@ struct RunStepsRow: View {
 
   var body: some View {
     let open = rows.isOpen(key)
-    let working = run.calls.contains(where: \.running)
+    let working = model.working && !model.hasPartial && !run.ended
 
     VStack(alignment: .leading, spacing: 18) {
       Button(action: toggle) {

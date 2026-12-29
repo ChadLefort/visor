@@ -622,6 +622,7 @@ extension AppModel {
     show(nil)
     sites.forget()
     terminals.forget()
+    cronStarts.forgetFinished()
     pullComment = nil
     DraftStore.shared.forget()
     WaitingSnippets.shared.forget()

@@ -295,7 +295,7 @@ export const foldsForAll = (rows: readonly TranscriptRow[]) => {
   const calls = rows.flatMap((row) => {
     if (row.type === 'tool') return [row.id];
 
-    return row.type === 'batch' ? [row.id, ...row.calls.map(callId)] : [];
+    return row.type === 'batch' || row.type === 'run' ? [row.id, ...row.calls.map(callId)] : [];
   });
 
   const shown = new Set(

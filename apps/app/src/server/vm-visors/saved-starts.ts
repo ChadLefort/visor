@@ -68,7 +68,7 @@ const startingWork = ({ key, chat, run, ticket }: Start) =>
       };
 
 export const startingTicket = (start: Start, vmState: Ticket['vmState']): Ticket => {
-  const { key, chat, vm, origin, linkedFrom, startedAt, error } = start;
+  const { key, chat, run, vm, origin, linkedFrom, startedAt, error } = start;
 
   return {
     key,
@@ -85,7 +85,10 @@ export const startingTicket = (start: Start, vmState: Ticket['vmState']): Ticket
     ...(vm ? { vm } : {}),
     ...(error ? { blocker: error } : {}),
     ...(vmState && !error ? { vmState } : {}),
-    starting: { message: chat.content, ...(error ? { error } : {}) },
+    starting: {
+      message: run?.reportOnly ? run.title : chat.content,
+      ...(error ? { error } : {}),
+    },
   };
 };
 

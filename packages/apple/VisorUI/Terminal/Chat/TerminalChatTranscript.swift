@@ -191,8 +191,7 @@ struct TerminalChatRow: View, Equatable {
 
   var body: some View {
     switch item {
-    case .run(let run):
-      RunStepsRow(run: run)
+    case .run: EmptyView()
     case .batch(_, let calls):
       ToolBatchView(calls: calls, onAsk: onAsk)
     case .tool(let call):
