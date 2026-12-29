@@ -153,6 +153,8 @@ export const todosBackend = (seed: TodosSeed = {}) => {
 
   const change = async (found: Todo, path: string, body: unknown) => {
     if (path.endsWith('/move')) {
+      if (seed.refuse) return Response.json({ error: seed.refuse }, { status: 400 });
+
       const { beforeId } = TodoMoveSchema.parse(body);
       const rest = todos.filter((item) => item.id !== found.id);
       const at = beforeId ? rest.findIndex((item) => item.id === beforeId) : rest.length;

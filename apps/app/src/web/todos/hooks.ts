@@ -194,7 +194,10 @@ export const useMoveTodo = () => {
       if (list) reordered(reorder(list, id, beforeId));
     },
     onSuccess: reordered,
-    onError: (error) => toast.error("Couldn't move the todo", { error }),
+    onError: (error) => {
+      void refreshDashboard(client);
+      toast.error("Couldn't move the todo", { error });
+    },
     onSettled: settled,
   });
 
