@@ -38,6 +38,7 @@ Update all your computers and the iPhone app together. A 0.3.0 app can turn off 
 - **Locks, garage doors and alarms wait for a yes** when you ask by voice. Visor holds the call itself, whichever model you use.
 - **Starting a chat is smoother in the Mac app.** The page fades into the chat instead of jumping, and your message stays where it is while the reply comes in, on the iPhone too.
 - **Pushes wait for your reply.** After review feedback comes in, an agent's pushes stay held until you answer. Stopping it holds them again.
+- **Loading looks like what's coming.** The Mac's editor, diffs, file tree and settings now fill in from an outline of the real page, as they do on the web.
 - **Code has its theme's own colors again,** in the editor, chats and diffs.
 - **Bring commits back answers in a small note** over the page instead of a line that pushed everything down.
 - **Smaller fixes on the Mac.** The map beside a chat no longer flickers as you scroll, rows stay the right color after you swipe back, and setup keeps its steps and buttons in place.
