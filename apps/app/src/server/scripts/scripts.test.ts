@@ -66,7 +66,7 @@ test('a character split across two chunks of output stays whole', async () => {
 
   await writeFile(
     join(folder, 'split.sh'),
-    "printf '\\303' | tee /dev/stderr; sleep 0.2; printf '\\251\\n' | tee /dev/stderr\n",
+    "printf '\\303'; printf '\\303' >&2; sleep 0.2; printf '\\251\\n'; printf '\\251\\n' >&2\n",
   );
 
   const { stdout, stderr } = await createScripts({ folder }).run('split.sh');

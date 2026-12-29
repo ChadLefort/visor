@@ -446,6 +446,7 @@ test("ends an emulator's screen when its socket drops, so the page asks again an
 
   await fetch(`${origin}/__exit`).catch(() => undefined);
   expect((await dropped?.read())?.done).toBe(true);
+  await hubStopped(devices);
 
   await (await watch())?.cancel();
   await hubStopped(devices);
