@@ -14,7 +14,7 @@ import { Dialog, Heading, Link, ModalOverlay } from 'react-aria-components';
 
 import { useStartNewChat } from '~/web/chats/hooks';
 import { useDashboardPart } from '~/web/data/dashboard';
-import { StartChatPicker } from '~/web/panels/ConversationPickers';
+import { StartChatPicker } from '~/web/panels/StartChatPicker';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
 import { lookStyle } from './calendar-style';
@@ -115,8 +115,6 @@ const HomeEventAgent: FC<HomeEventPartProps> = ({ event, when, source }) => {
   return (
     <div className="item-agent" role="group" aria-label="Agent work">
       <StartChatPicker
-        label="Do with an agent"
-        trigger="button"
         projects={projects}
         onStart={(project) => startNew(project, undefined, promptFor(event, when, source))}
       />

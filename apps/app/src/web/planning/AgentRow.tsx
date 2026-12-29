@@ -11,7 +11,7 @@ import { useStartNewChat } from '~/web/chats/hooks';
 import { nextLabel } from '~/web/crons/next-run';
 import type { ScheduledAgentDialogProps } from '~/web/crons/ScheduledAgentDialog';
 import { useDashboard } from '~/web/data/dashboard';
-import { StartChatPicker } from '~/web/panels/ConversationPickers';
+import { StartChatPicker } from '~/web/panels/StartChatPicker';
 
 import './assets/planning.css';
 
@@ -65,8 +65,6 @@ export const AgentRow: FC<AgentRowProps> = ({
     <div className="item-agent" role="group" aria-label="Agent work">
       {startsChat && (
         <StartChatPicker
-          label="Do with an agent"
-          trigger="button"
           projects={dashboard?.projects ?? []}
           isDisabled={isDisabled}
           onStart={(project) => startNew(project, sourceId)}
