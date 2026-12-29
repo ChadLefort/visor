@@ -1,26 +1,19 @@
 import { basename } from 'node:path';
 
 import { TERMINAL_WORDMARK } from '@visor/brand/wordmark';
+import { useNow } from '@visor/cli-shared/hooks/useNow';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { useEffect, useState } from 'react';
 
 import { runCapture } from '../process/shell';
 
-const formatTime = () =>
-  new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-
-const useClock = () => {
-  const [time, setTime] = useState(formatTime);
-
-  useEffect(() => {
-    const id = setInterval(() => setTime(formatTime()), 30_000);
-
-    return () => clearInterval(id);
-  }, []);
-
-  return time;
-};
+const formatTime = (now: number) =>
+  new Date(now).toLocaleTimeString('en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
 
 const useGitPlace = () => {
   const [place, setPlace] = useState({ branch: '', worktree: '' });
@@ -48,7 +41,7 @@ export const TitleBar = ({ narrow }: TitleBarProps) => {
   const hex = useHex();
 
   const { branch, worktree } = useGitPlace();
-  const time = useClock();
+  const time = formatTime(useNow(true, 30_000));
 
   return (
     <box flexDirection="row" flexShrink={0} height={1} justifyContent="space-between">

@@ -1,6 +1,7 @@
+import type { ScrollBoxRenderable } from '@opentui/core';
 import { TerminalText } from '@visor/cli-shared/code/TerminalOutput';
-import type { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
 import { useHex } from '@visor/cli-shared/theme/colors';
+import type { RefObject } from 'react';
 
 import type { VisibleGithubLogLine } from './log-viewer/logic';
 import { buildGithubLogContentKeys } from './log-viewer/logic';
@@ -40,17 +41,15 @@ export const GithubLogLines = ({ lines, showLineNumbers = false }: GithubLogLine
 export const GithubLogContent = ({
   lines,
   showLineNumbers,
-  scrollboxRef,
-  viewportHeight,
+  box,
+  height,
 }: {
   lines: VisibleGithubLogLine[];
   showLineNumbers: boolean;
-  scrollboxRef: ReturnType<typeof useVimScroll>['scrollboxRef'];
-  viewportHeight: number;
+  box: RefObject<ScrollBoxRenderable | null>;
+  height: number;
 }) => (
-  <box height={viewportHeight} flexShrink={0}>
-    <scrollbox ref={scrollboxRef} height="100%" scrollY={true}>
-      <GithubLogLines lines={lines} showLineNumbers={showLineNumbers} />
-    </scrollbox>
-  </box>
+  <scrollbox ref={box} height={height} flexShrink={0} scrollY={true}>
+    <GithubLogLines lines={lines} showLineNumbers={showLineNumbers} />
+  </scrollbox>
 );

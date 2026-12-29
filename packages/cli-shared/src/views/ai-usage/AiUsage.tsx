@@ -4,6 +4,7 @@ import { usePane } from '@visor/cli-shared/app/pane';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { getUsageColor } from '@visor/cli-shared/features/ai-usage/formatting';
 import type { ProviderResult, UsageLimit } from '@visor/cli-shared/features/ai-usage/types';
+import { useNow } from '@visor/cli-shared/hooks/useNow';
 import { groupRows } from '@visor/cli-shared/page/groups';
 import { Page } from '@visor/cli-shared/page/Page';
 import { RowList } from '@visor/cli-shared/page/RowList';
@@ -13,7 +14,7 @@ import { TextColumn } from '@visor/cli-shared/page/TextColumn';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { limitToWatch } from '@visor/shared/models/provider-usage';
 import { windowLabel } from '@visor/shared/models/usage-labels';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { providerGroup, readingGroup, usageColumns } from './provider-rows';
 import { providerStyle } from './provider-style';
@@ -21,18 +22,6 @@ import { hasHiddenUsageLimits, resetLabel, usagePeak } from './usage-limits';
 import { noUsageText, useAiUsageQuery } from './useAiUsageQuery';
 
 const EDGES = 3;
-
-const useNow = () => {
-  const [now, setNow] = useState(Date.now);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000);
-
-    return () => clearInterval(timer);
-  }, []);
-
-  return now;
-};
 
 const successLimits = (result: ProviderResult) =>
   result.status === 'success' ? result.limits : [];
@@ -72,7 +61,7 @@ const LimitToWatch = ({ result, limit, width }: LimitToWatchProps) => {
 
 const useUsageRows = (usage: ReturnType<typeof useAiUsageQuery>, showMore: boolean): PageRow[] => {
   const { providers, results, progress } = usage;
-  const now = useNow();
+  const now = useNow(true, 15_000);
   const width = usePane().width - EDGES;
 
   const shown = results

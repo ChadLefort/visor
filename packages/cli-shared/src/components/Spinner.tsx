@@ -1,8 +1,7 @@
 import { useHex } from '@visor/cli-shared/theme/colors';
-import { useEffect, useState } from 'react';
 
-const SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
-const FRAME_MS = 80;
+import { spinnerAt, useFrame } from './frames';
+
 const PULSE_STEPS = 15;
 
 type SpinnerProps = {
@@ -20,18 +19,12 @@ const pulseAt = (tick: number) => {
 export const Spinner = ({ label }: SpinnerProps) => {
   const hex = useHex();
 
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setTick((value) => value + 1), FRAME_MS);
-
-    return () => clearInterval(timer);
-  }, []);
+  const frame = useFrame();
 
   return (
-    <box opacity={pulseAt(tick)}>
+    <box opacity={pulseAt(frame)}>
       <text>
-        <span fg={hex.primary}>{SPINNER_FRAMES[tick % SPINNER_FRAMES.length]}</span>
+        <span fg={hex.primary}>{spinnerAt(frame)}</span>
         <span fg={hex.secondary}> {label}</span>
       </text>
     </box>

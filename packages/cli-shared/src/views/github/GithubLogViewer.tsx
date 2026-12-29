@@ -1,16 +1,17 @@
+import type { ScrollBoxRenderable } from '@opentui/core';
 import { useQuery } from '@tanstack/react-query';
 import { usePane } from '@visor/cli-shared/app/pane';
-import { ErrorMessage } from '@visor/cli-shared/components/ErrorMessage';
-import { FilterInput } from '@visor/cli-shared/components/FilterInput';
 import { Hints } from '@visor/cli-shared/components/Hints';
 import { PaneLoader } from '@visor/cli-shared/components/PaneLoader';
 import { useGithubQueries } from '@visor/cli-shared/features/github/queries';
-import { useVimScroll } from '@visor/cli-shared/hooks/useVimScroll';
 import { hintsOf, SCROLLS } from '@visor/cli-shared/navigation/moves';
 import type { PaneMove } from '@visor/cli-shared/navigation/moves';
+import { Says } from '@visor/cli-shared/page/Says';
 import { useOpenKeys } from '@visor/cli-shared/shortcuts/open-keys';
+import { useHex } from '@visor/cli-shared/theme/colors';
+import { icons } from '@visor/cli-shared/theme/icons';
 import { GithubLogContent } from '@visor/cli-shared/views/github/GithubLogContent';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useGithubLogViewerKeyboard } from './log-viewer/keyboard';
 import { filteredLines, githubLogLines } from './log-viewer/logic';
@@ -29,34 +30,23 @@ const SCROLL_HINTS: PaneMove[] = [
   { key: 'g/G', label: 'Top/Bottom' },
 ];
 
-const getFilterStatus = (filter: string, visibleLineCount: number, totalLineCount: number) =>
-  filter ? `${visibleLineCount}/${totalLineCount} lines` : '';
-
-const useGithubLogBackHandler =
-  (filter: string, setFilter: (value: string) => void, onBack: () => void) => () => {
-    if (!filter) return onBack();
-
-    setFilter('');
-  };
+const CHROME = 4;
+const MIN_VISIBLE = 10;
+const FILTER_WIDTH = 40;
 
 export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewerProps) => {
   const { data = '', isPending, error } = useQuery(useGithubQueries().log(repo, jobId));
 
   const openKeys = useOpenKeys();
-  const { width } = usePane();
+  const hex = useHex();
+  const box = useRef<ScrollBoxRenderable>(null);
+  const { width, height } = usePane();
   const [filter, setFilter] = useState('');
   const [searching, setSearching] = useState(false);
   const [showLineNumbers, setShowLineNumbers] = useState(false);
-  const handleBack = useGithubLogBackHandler(filter, setFilter, onBack);
-
-  const { scrollboxRef, viewportHeight } = useVimScroll({
-    enabled: !searching,
-    onBack: handleBack,
-  });
 
   const allLines = githubLogLines(data);
   const lines = filteredLines(allLines, filter);
-  const filterStatus = getFilterStatus(filter, lines.length, allLines.length);
 
   const moves: PaneMove[] = [
     { key: '/', label: 'Filter', run: () => setSearching(true) },
@@ -64,32 +54,47 @@ export const GithubLogViewer = ({ repo, jobId, jobName, onBack }: GithubLogViewe
     ...SCROLL_HINTS,
   ];
 
-  useGithubLogViewerKeyboard({ searching, setSearching, moves });
+  useGithubLogViewerKeyboard({
+    box,
+    searching,
+    setSearching,
+    moves,
+    onBack: () => (filter ? setFilter('') : onBack()),
+  });
 
   if (isPending) return <PaneLoader label={`Loading logs for ${jobName}...`} />;
 
   if (error) {
     return (
-      <ErrorMessage message={error.message} hint="Log may not be available yet" onBack={onBack} />
+      <box flexDirection="column">
+        <Says text={error.message} failed />
+        <Says text="The log may not be available yet" />
+        <Hints hints={[{ key: 'esc', label: 'Back', run: onBack }]} width={width} />
+      </box>
     );
   }
 
   return (
     <box flexDirection="column" flexGrow={1} gap={1}>
-      <FilterInput
-        value={filter}
-        focused={searching}
-        onInput={setFilter}
-        placeholder="Filter logs..."
-        idlePlaceholder="Press / to filter"
-        statusText={filterStatus}
-        paddingLeft={0}
-      />
+      <box flexDirection="row" gap={1} height={1} flexShrink={0}>
+        <text fg={hex.primary}>{`${icons.search} `}</text>
+        <input
+          focused={searching}
+          value={filter}
+          placeholder={searching ? 'Filter logs...' : 'Press / to filter'}
+          onInput={setFilter}
+          width={FILTER_WIDTH}
+          textColor={hex.text}
+          backgroundColor={hex.inputBg}
+          cursorColor={hex.primary}
+        />
+        {filter && <text fg={hex.muted}>{`${lines.length}/${allLines.length} lines`}</text>}
+      </box>
       <GithubLogContent
         lines={lines}
         showLineNumbers={showLineNumbers}
-        scrollboxRef={scrollboxRef}
-        viewportHeight={viewportHeight}
+        box={box}
+        height={Math.max(MIN_VISIBLE, height - CHROME)}
       />
       <Hints
         hints={hintsOf(moves)}
