@@ -11,7 +11,7 @@ If your shell doesn't find `visor` for the commands below, run the copy the app 
 
 **macOS says the app is damaged or can't be checked for malware.** Release downloads are notarized by Apple, so your copy is corrupt or modified. [Check the download](/docs/install/macos/#check-the-download) and download it again if it fails.
 
-**"Visor's backend couldn't start" in the Mac app, or "Visor could not start." on Linux and in the [web-based Mac app](/docs/install/from-source/#the-web-based-app).** Another backend is using the profile, another process holds port 3141 or the app is incomplete. Check port 3141 with `lsof -i :3141`, stop any running backend with `visor durable stop`, and reopen Visor. Reinstall if it persists.
+**"Visor's backend couldn't start" in the Mac app, or "Visor could not start." on Linux.** Another backend is using the profile, another process holds port 3141 or the app is incomplete. Check port 3141 with `lsof -i :3141`, stop any running backend with `visor durable stop`, and reopen Visor. Reinstall if it persists.
 
 **"A newer Visor is already running" in the Mac app.** Update the app. The newer backend keeps running.
 
@@ -23,13 +23,13 @@ If your shell doesn't find `visor` for the commands below, run the copy the app 
 
 **Linked instances show as away, or Home Assistant or Beszel don't answer, while the internet works.** macOS is blocking Local Network access. Enable Visor in System Settings, Privacy & Security, Local Network. If it's already enabled after updating or running from a checkout, choose **Restart Backend** from the Visor menu once. See [Local Network](/docs/settings/desktop/#local-network).
 
-**macOS asks for permissions again after every build from source.** Ad hoc signed builds look like new apps to macOS. Set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds) to keep approvals across builds (release downloads already share a Developer ID). If a toggle appears on without working, remove Visor with `-` in System Settings, re-add it and click **Check again** in Settings, Permissions. The web-based app calls that page macOS permissions.
+**macOS asks for permissions again after every build from source.** Ad hoc signed builds look like new apps to macOS. Set up a [local signing identity](/docs/install/from-source/#keep-macos-permissions-across-builds) to keep approvals across builds (release downloads already share a Developer ID). If a toggle appears on without working, remove Visor with `-` in System Settings, re-add it and click **Check again** in Settings, Permissions.
 
 ## Tokens and your shell
 
 **A token or variable you added to your shell isn't picked up.** Choose **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background, then reopen Visor. With the [terminal download](/docs/install/terminal/), run `visor durable stop`, then `visor durable start`. Quitting the window alone leaves the backend running.
 
-The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers provider keys, `PATH` and newly installed CLIs). If your shell profile fails, the backend doesn't start and `backend.log` says "Owner shell environment could not be loaded." Fix the profile first. The web-based Mac app can start with the environment from an earlier launch, and then reports the error in Settings, Background ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers provider keys, `PATH` and newly installed CLIs). If your shell profile fails, the backend doesn't start and `backend.log` says "Owner shell environment could not be loaded." Fix the profile first.
 
 ## Signing in
 

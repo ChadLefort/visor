@@ -2,7 +2,6 @@ import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { firstAnswer, stopOnSignals } from '@visor/app/desktop/backend-smoke';
 import { SYSTEM_PATH } from '@visor/app/desktop/identity';
 import { runCommand, verifyMacRelease } from '@visor/app/desktop/mac-release';
 import { freePort } from '@visor/app/src/lib/ports.server';
@@ -10,6 +9,8 @@ import { capture } from '@visor/app/src/lib/processes/capture';
 import { bundleLayout, DESKTOP_RUNTIME, MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { TERMINAL_PACKAGE } from '@visor/shared/build/terminal-package.node';
 import { VISOR_PROFILE } from '@visor/shared/profile/profile-layout';
+
+import { firstAnswer, stopOnSignals } from './backend-run';
 
 const NOTICES = 'licenses/THIRD-PARTY-NOTICES.md';
 const START_MS = 60_000;

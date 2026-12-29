@@ -12,7 +12,6 @@ import { readWindowLook, writeWindowLook } from '../src/desktop/window-look';
 import { connectBackend } from '../src/server/local-backend/control';
 import type { BackendClient } from '../src/server/local-backend/control';
 import { readMachineSettings } from '../src/server/settings/machine-settings';
-import { systemScheme } from './system-scheme';
 
 const OriginSchema = z.object({ origin: z.string() });
 
@@ -50,7 +49,7 @@ export const prepareDesktopWindow = async (
       readDesktopInstances(root),
       readEditorPreferences(root),
       readWindowLook(root),
-      readLaunchColors(root, systemScheme()),
+      readLaunchColors(root, 'dark'),
     ]);
 
   return {

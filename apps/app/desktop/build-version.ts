@@ -6,7 +6,6 @@ import type { BuildVersion } from '@visor/shared/build/build-version';
 import { capture } from '../src/lib/processes/capture';
 import type { CaptureOptions } from '../src/lib/processes/capture';
 import { SYSTEM_PATH } from './identity';
-import type { InfoPlist } from './info-plist';
 import { readBuild } from './runtime-integrity';
 
 export const BUILD_COMMIT_VARIABLE = 'VISOR_BUILD_COMMIT';
@@ -33,11 +32,6 @@ export const readBuildCommit = async (repository: string, home?: string, run: Ru
 
 export const handedCommit = (value: string | undefined) =>
   value && BUILD_COMMIT.test(value) ? value : 'no-commit';
-
-export const versionKeys = ({ version, commit }: BuildVersion): InfoPlist => ({
-  CFBundleShortVersionString: version,
-  CFBundleVersion: commit,
-});
 
 export const recordBuildVersion = async (resources: string, build: BuildVersion) => {
   const file = join(resources, 'build.json');

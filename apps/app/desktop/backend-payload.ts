@@ -1,18 +1,22 @@
-import { cp, lstat, mkdir, readdir, rm } from 'node:fs/promises';
+import { cp, lstat, mkdir, rm, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 
+import type { BuildVersion } from '@visor/shared/build/build-version';
 import { bundleLayout, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { bundleAppManifest } from './app-manifest';
+import { recordBuildVersion } from './build-version';
+import { compileLauncher } from './compile-launcher';
 import { readInfoPlist } from './info-plist';
 import { bundleSkills, REPOSITORY_SKILLS, skillSources } from './release-skills';
-import { recordedRuntime, verifyRuntimeBytes } from './runtime-integrity';
-import { stageRelease } from './stage-manifest';
+import { recordedRuntime, recordRuntime, verifyRuntimeBytes } from './runtime-integrity';
+import type { Runtime } from './runtime-integrity';
+import { STAGE_RESOURCES, stageRelease } from './stage-manifest';
 
 const layout = bundleLayout('macos-arm64');
 
 // oxlint-disable-next-line visor/comments -- Xcode names a native app's executable after its product
-// Laid out as the Electrobun app's Contents, where daemonLaunch(), appBundle() and the launcher
+// Laid out as a Mac app's Contents, where daemonLaunch(), appBundle() and the launcher
 // look. The login agent runs MacOS/Visor when it's there, so a native app's own executable needs
 // another name.
 export const BACKEND_PAYLOAD = {
@@ -22,38 +26,6 @@ export const BACKEND_PAYLOAD = {
   build: 'build.json',
   app: 'app',
 } as const;
-
-const ELECTROBUN_WINDOW_CODE = 'bun';
-
-export const assertEmptyDirectory = async (path: string) => {
-  if (!isAbsolute(path) || (await readdir(path)).length) {
-    throw new Error('The backend payload goes into an empty directory, by absolute path.');
-  }
-};
-
-const copyPrograms = async (app: string, into: string) => {
-  const binaries = join(into, BACKEND_PAYLOAD.binaries);
-
-  await mkdir(binaries);
-
-  for (const program of BACKEND_PAYLOAD.programs) {
-    await cp(join(app, layout.binaries, program), join(binaries, program));
-  }
-};
-
-const copyResources = async (app: string, into: string) => {
-  const from = join(app, layout.resources);
-  const resources = join(into, BACKEND_PAYLOAD.resources);
-  const windowCode = join(from, BACKEND_PAYLOAD.app, ELECTROBUN_WINDOW_CODE);
-
-  await mkdir(resources);
-  await cp(join(from, BACKEND_PAYLOAD.build), join(resources, BACKEND_PAYLOAD.build));
-  await cp(join(from, BACKEND_PAYLOAD.app), join(resources, BACKEND_PAYLOAD.app), {
-    recursive: true,
-    verbatimSymlinks: true,
-    filter: (path) => path !== windowCode && !path.startsWith(`${windowCode}/`),
-  });
-};
 
 const addReleaseResources = async (resources: string) => {
   const release = stageRelease();
@@ -65,16 +37,34 @@ const addReleaseResources = async (resources: string) => {
   await bundleAppManifest(resources);
 };
 
-export const extractBackendPayload = async (app: string, into: string) => {
-  await assertEmptyDirectory(into);
-  await copyPrograms(app, into);
-  await copyResources(app, into);
+type Build = { bun: Uint8Array; runtime: Runtime; version: BuildVersion };
 
+export const layOutBackendPayload = async (
+  project: string,
+  into: string,
+  { bun, runtime, version }: Build,
+) => {
+  const binaries = join(into, BACKEND_PAYLOAD.binaries);
   const resources = join(into, BACKEND_PAYLOAD.resources);
-  const bun = join(into, BACKEND_PAYLOAD.binaries, DESKTOP_RUNTIME.helpers.bun);
+  const app = join(resources, BACKEND_PAYLOAD.app);
+  const { bun: bunName, background } = DESKTOP_RUNTIME.helpers;
 
-  verifyRuntimeBytes(await Bun.file(bun).bytes(), await recordedRuntime(resources));
-  await addReleaseResources(join(resources, BACKEND_PAYLOAD.app));
+  await mkdir(into);
+  await mkdir(binaries);
+  await mkdir(app, { recursive: true });
+  await writeFile(join(binaries, bunName), bun, { mode: 0o755 });
+  await compileLauncher(join(project, 'desktop/launcher.c'), join(binaries, 'launcher'));
+  // oxlint-disable-next-line visor/comments -- macOS names a background item after its program
+  // What the login agent runs, so macOS names the background item Visor, not bun.
+  await compileLauncher(join(project, 'desktop/background.c'), join(binaries, background));
+
+  for (const [from, to] of Object.entries(STAGE_RESOURCES)) {
+    await cp(join(project, from), join(app, to), { recursive: true, verbatimSymlinks: true });
+  }
+
+  await recordRuntime(resources, runtime);
+  await recordBuildVersion(resources, version);
+  await addReleaseResources(app);
 };
 
 const PAYLOAD_PROGRAMS = new Set<string>(BACKEND_PAYLOAD.programs);

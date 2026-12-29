@@ -1,6 +1,6 @@
 # @visor/app
 
-Visor's web UI and backend server in one TanStack Start app on Bun, with the desktop app that shows the web UI in a window. Linux users download that one. The Mac download is a different app, in `apps/macos` and `packages/apple` ([how to work on it](../../docs/internal/ios-app.md#the-native-mac-app)).
+Visor's web UI and backend server in one TanStack Start app on Bun, with the Linux and Windows apps that show the web UI in a window. The Mac app is a different one, in `apps/macos` and `packages/apple` ([how to work on it](../../docs/internal/ios-app.md#the-native-mac-app)).
 
 ## Run, build and test
 
@@ -12,12 +12,11 @@ bun run dev:demo         # fixture data and no real services, on port 3142
 bun run build            # the frame page and the production build, plus typecheck, the CLI and the extension
 bun run test             # every workspace's tests
 bun run mac:release --local-signing  # build the Mac app people download, as a DMG in apps/app/desktop-release
-bun run desktop:install  # build and install Visor Web, the web-based Mac app, for testing
-bun run desktop:signing  # once per Mac: a local identity so installs keep macOS permissions
+bun run desktop:signing  # once per Mac: a local identity so builds keep macOS permissions
 bun run storybook        # the shared controls and their states
 ```
 
-`desktop:install` installs `Visor Web.app`, beside the downloaded `Visor.app`. See [building the Mac app](https://visor.chadlefort.com/docs/install/from-source/#build-the-mac-app) for what each needs.
+See [building the Mac app](https://visor.chadlefort.com/docs/install/from-source/#build-the-mac-app) for what `mac:release` needs.
 
 Run `bun run db:generate` to generate a migration after a schema change. See [testing](../../docs/internal/testing.md#database-migrations).
 

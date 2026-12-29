@@ -2,9 +2,9 @@ import { resolve } from 'node:path';
 
 // Hutch's config bundler cannot resolve workspace package aliases.
 import {
+  APP_NAME,
   BUNDLE_ID,
   DESKTOP_DEBUG_PORT,
-  desktopAppName,
 } from '../../packages/shared/src/build/desktop-runtime';
 import type { ElectrobunConfig } from './.hutch/devkit/api/config/ElectrobunConfig';
 import { ARTIFACTS, BUILD, STAGED } from './desktop/stage-layout';
@@ -20,7 +20,7 @@ const CHROMIUM_FLAGS = {
 
 export default {
   app: {
-    name: desktopAppName(process.platform),
+    name: APP_NAME,
     identifier: BUNDLE_ID,
     version: packageJson.version,
   },
@@ -36,17 +36,8 @@ export default {
     copy: STAGE_RESOURCES,
     buildFolder: BUILD,
     artifactFolder: ARTIFACTS,
-    mac: {
-      defaultRenderer: 'native',
-      bundleCEF: true,
-      chromiumFlags: CHROMIUM_FLAGS,
-      bundleWGPU: false,
-      codesign: false,
-      notarize: false,
-      createDmg: false,
-      icons: STAGED.macIcons,
-    },
-    // Like macOS: the system webview (WebKitGTK) draws the app, and CEF the inline browser pane.
+    // oxlint-disable-next-line visor/comments -- what Electrobun draws with on Linux
+    // The system webview (WebKitGTK) draws the app, and CEF the inline browser pane.
     linux: {
       defaultRenderer: 'native',
       bundleCEF: true,

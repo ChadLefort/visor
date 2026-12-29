@@ -8,8 +8,8 @@ import { capture } from '../src/lib/processes/capture';
 import { daemonLaunch } from '../src/server/local-backend/login-agent';
 import { appBundle } from '../src/server/runtime/app-bundle';
 import { builtFrom } from '../src/server/runtime/build-version';
-import { BACKEND_PAYLOAD, extractBackendPayload, installBackendPayload } from './backend-payload';
-import { BACKEND_FILES, ELECTROBUN_ONLY, stagedMacApp } from './backend-payload.fixture';
+import { BACKEND_PAYLOAD, installBackendPayload } from './backend-payload';
+import { laidOutPayload, payloadFixture } from './backend-payload.fixture';
 import { writeInfoPlist } from './info-plist';
 import { APP_INFO, macTest, nativeBinaries } from './mac-app.fixture';
 import { stageRelease } from './stage-manifest';
@@ -25,99 +25,63 @@ const filesUnder = async (root: string) =>
     .map((entry) => relative(root, join(entry.parentPath, entry.name)))
     .toSorted();
 
-const nativeContents = async () => {
+macTest(
+  'the payload has what the backend, its launcher and login item need, where they look',
+  async () => {
+    const { payload, appFiles } = await laidOutPayload(await temporary());
+    const bun = join(payload, 'MacOS/bun');
+    const resources = join(payload, 'Resources/app');
+
+    for (const program of BACKEND_PAYLOAD.programs) {
+      expect((await lstat(join(payload, 'MacOS', program))).mode & 0o111).not.toBe(0);
+    }
+
+    const files = await filesUnder(payload);
+
+    expect(files.filter((path) => !path.startsWith('Resources/app/skills/'))).toEqual(
+      [
+        ...BACKEND_PAYLOAD.programs.map((program) => `MacOS/${program}`),
+        ...appFiles.map((path) => `Resources/app/${path}`),
+        'Resources/build.json',
+        `Resources/app/${DESKTOP_RUNTIME.manifest}`,
+      ].toSorted(),
+    );
+
+    const launch = daemonLaunch(
+      ['bun', '/$bunfs/root/backend.js', '--root', '/profile'],
+      bun,
+      'darwin',
+    );
+
+    expect(launch).toEqual({
+      executable: bun,
+      daemon: join(resources, DESKTOP_RUNTIME.daemonProgram),
+      root: '/profile',
+      resources: expect.any(String),
+    });
+    expect(await Bun.file(launch!.daemon).exists()).toBe(true);
+    expect(appBundle(resources)).toEqual({
+      tools: join(resources, DESKTOP_RUNTIME.tools),
+      skills: join(resources, DESKTOP_RUNTIME.skills),
+      manifest: join(resources, DESKTOP_RUNTIME.manifest),
+    });
+    expect((await readdir(join(resources, DESKTOP_RUNTIME.skills))).toSorted()).toEqual(
+      stageRelease().skills.toSorted(),
+    );
+    expect(await builtFrom(resources)).toBe('0.2.0 (abc123def)');
+  },
+);
+
+test('a payload without the backend, or with a Bun its build did not record, is refused', async () => {
   const root = await temporary();
-  const contents = join(root, 'Native.app/Contents');
+  const payload = await payloadFixture(join(root, 'payload'));
+  const app = await builtNativeApp(root);
 
-  await mkdir(contents, { recursive: true });
+  await writeFile(join(payload, 'MacOS/bun'), 'another bun');
+  await expect(installBackendPayload(payload, app)).rejects.toThrow('differs');
 
-  return { root, contents };
-};
-
-test('the payload has what the backend, its launcher and login item need, where they look', async () => {
-  const { root, contents } = await nativeContents();
-
-  await extractBackendPayload(await stagedMacApp(root), contents);
-
-  const bun = join(contents, 'MacOS/bun');
-  const resources = join(contents, 'Resources/app');
-
-  for (const program of BACKEND_PAYLOAD.programs) {
-    expect((await lstat(join(contents, 'MacOS', program))).mode & 0o111).not.toBe(0);
-  }
-
-  const launch = daemonLaunch(
-    ['bun', '/$bunfs/root/backend.js', '--root', '/profile'],
-    bun,
-    'darwin',
-  );
-
-  expect(launch).toEqual({
-    executable: bun,
-    daemon: join(resources, DESKTOP_RUNTIME.daemonProgram),
-    root: '/profile',
-    resources: expect.any(String),
-  });
-  expect(await Bun.file(launch!.daemon).exists()).toBe(true);
-  expect(appBundle(resources)).toEqual({
-    tools: join(resources, DESKTOP_RUNTIME.tools),
-    skills: join(resources, DESKTOP_RUNTIME.skills),
-    manifest: join(resources, DESKTOP_RUNTIME.manifest),
-  });
-  expect((await readdir(join(resources, DESKTOP_RUNTIME.skills))).toSorted()).toEqual(
-    stageRelease().skills.toSorted(),
-  );
-  expect(await builtFrom(resources)).toBe('0.2.0 (abc123def)');
-});
-
-test('the payload carries nothing of Electrobun', async () => {
-  const { root, contents } = await nativeContents();
-
-  await extractBackendPayload(await stagedMacApp(root), contents);
-
-  const backendFiles = Object.keys(BACKEND_FILES).map((path) => relative('Contents', path));
-  const files = await filesUnder(contents);
-
-  expect(files.filter((path) => !path.startsWith('Resources/app/skills/'))).toEqual(
-    [
-      ...backendFiles,
-      'MacOS/bun',
-      'Resources/build.json',
-      `Resources/app/${DESKTOP_RUNTIME.manifest}`,
-    ].toSorted(),
-  );
-
-  for (const path of Object.keys(ELECTROBUN_ONLY)) {
-    expect(files).not.toContain(relative('Contents', path));
-  }
-});
-
-test('a payload without the backend is refused', async () => {
-  const root = await temporary();
-  const payload = join(root, 'payload');
-
-  await mkdir(payload);
-  await extractBackendPayload(await stagedMacApp(root), payload);
   await rm(join(payload, 'Resources/app', DESKTOP_RUNTIME.daemonProgram));
-
-  await expect(installBackendPayload(payload, await builtNativeApp(root))).rejects.toThrow(
-    'missing the backend',
-  );
-});
-
-test('the payload refuses a Bun its build did not record, and a directory in use', async () => {
-  const { root, contents } = await nativeContents();
-  const app = await stagedMacApp(root);
-
-  await writeFile(join(app, 'Contents/MacOS/bun'), 'another bun');
-  await expect(extractBackendPayload(app, contents)).rejects.toThrow('differs');
-
-  const used = join(root, 'used');
-
-  await mkdir(used);
-  await writeFile(join(used, 'file'), '');
-  await expect(extractBackendPayload(app, used)).rejects.toThrow('empty directory');
-  await expect(extractBackendPayload(app, 'relative')).rejects.toThrow('absolute path');
+  await expect(installBackendPayload(payload, app)).rejects.toThrow('missing the backend');
 });
 
 const builtNativeApp = async (root: string, executable = 'VisorMac') => {
@@ -140,11 +104,7 @@ const builtNativeApp = async (root: string, executable = 'VisorMac') => {
 
 test('installs the payload into a built native app without touching its own files, and rejects executable Visor', async () => {
   const root = await temporary();
-  const payload = join(root, 'payload');
-
-  await mkdir(payload);
-  await extractBackendPayload(await stagedMacApp(root), payload);
-
+  const payload = await payloadFixture(join(root, 'payload'));
   const app = await builtNativeApp(root);
 
   await installBackendPayload(payload, app);
@@ -176,16 +136,12 @@ macTest(
   'a native preview app staged with the payload seals cleanly with deep preserve-metadata codesign',
   async () => {
     const root = await temporary();
-    const payload = join(root, 'payload');
 
-    const staged = await stagedMacApp(root, {
-      'Contents/MacOS/bun': await Bun.file(process.execPath).bytes(),
-      'Contents/MacOS/launcher': await Bun.file(native.executable).bytes(),
-      'Contents/MacOS/Visor': await Bun.file(native.executable).bytes(),
+    const payload = await payloadFixture(join(root, 'payload'), {
+      bun: await Bun.file(process.execPath).bytes(),
+      launcher: await Bun.file(native.executable).bytes(),
+      Visor: await Bun.file(native.executable).bytes(),
     });
-
-    await mkdir(payload);
-    await extractBackendPayload(staged, payload);
 
     const app = await builtNativeApp(root);
 

@@ -51,7 +51,7 @@ const refused = (reason: string) =>
 
 const noCopy = () =>
   refused(
-    'this build has none. If you built the app yourself, run bun run desktop:install in its checkout again.',
+    'this build has none. If you built the app yourself, run bun run --cwd apps/app terminal:package in its checkout.',
   );
 
 const refuse = (error: unknown): never => {

@@ -11,8 +11,7 @@ import { sharedProfilePaths } from '../src/server/database/profile-paths';
 import { connectBackend } from '../src/server/local-backend/control';
 import { bundledKeeper, ensureBackend, spawnDaemon } from '../src/server/local-backend/launch';
 import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
-import { extractBackendPayload } from './backend-payload';
-import { stagedMacApp } from './backend-payload.fixture';
+import { payloadFixture } from './backend-payload.fixture';
 import { compileLauncher } from './compile-launcher';
 import { SYSTEM_PATH } from './identity';
 import { macTest } from './mac-app.fixture';
@@ -67,8 +66,8 @@ process.execve!(
 );
 `;
 
-const stageBackend = async (app: string) => {
-  const server = join(app, 'Contents/Resources/app/server');
+const addBackend = async (contents: string) => {
+  const server = join(contents, 'Resources/app/server');
 
   const build = await Bun.build({
     entrypoints: [join(SOURCE, 'cli.ts'), join(SOURCE, 'daemon.ts')],
@@ -83,9 +82,9 @@ const stageBackend = async (app: string) => {
   await rename(join(server, 'cli.js'), join(server, 'backend-cli.js'));
   await rename(join(server, 'daemon.js'), join(server, 'shared-backend.js'));
   await Bun.write(join(server, 'server.js'), SERVER_ENTRY);
-  await compileLauncher(join(import.meta.dir, 'launcher.c'), join(app, 'Contents/MacOS/launcher'));
+  await compileLauncher(join(import.meta.dir, 'launcher.c'), join(contents, 'MacOS/launcher'));
 
-  const program = join(dirname(app), 'backend.ts');
+  const program = join(dirname(contents), 'backend.ts');
 
   await Bun.write(program, BACKEND_PROGRAM);
 
@@ -93,7 +92,7 @@ const stageBackend = async (app: string) => {
     entrypoints: [program],
     target: 'bun',
     compile: {
-      outfile: join(app, 'Contents/Resources/app', DESKTOP_RUNTIME.daemonProgram),
+      outfile: join(contents, 'Resources/app', DESKTOP_RUNTIME.daemonProgram),
       aot: true,
       runtime: false,
     },
@@ -103,17 +102,11 @@ const stageBackend = async (app: string) => {
 };
 
 const nativeApp = async (root: string) => {
-  const staged = join(root, 'staged');
-  const contents = join(root, 'Native.app/Contents');
-
-  await Promise.all([mkdir(staged), mkdir(contents, { recursive: true })]);
-
-  const app = await stagedMacApp(staged, {
-    'Contents/MacOS/bun': await Bun.file(process.execPath).bytes(),
+  const contents = await payloadFixture(join(root, 'Native.app/Contents'), {
+    bun: await Bun.file(process.execPath).bytes(),
   });
 
-  await stageBackend(app);
-  await extractBackendPayload(app, contents);
+  await addBackend(contents);
   await compileLauncher(join(import.meta.dir, 'launcher.c'), join(contents, 'MacOS/VisorMac'));
   await Bun.write(
     join(contents, 'Info.plist'),

@@ -13,7 +13,7 @@ Install `git` and [Bun](https://bun.sh) 1.5.0 or later. To update an older Bun:
 bun upgrade
 ```
 
-On Linux, a checkout runs in the browser; `desktop:install` builds the macOS app only (for the Linux desktop app, use the [packages](/docs/install/linux/)).
+On Linux, a checkout runs in the browser. For the Linux desktop app, use the [packages](/docs/install/linux/).
 
 ## Build and run
 
@@ -65,9 +65,7 @@ Closing the browser or desktop app leaves the backend running. See [machines and
 
 ## Build the Mac app
 
-You can build two Mac apps on Apple silicon: Visor, the one in the download, and Visor Web, an older one that shows the web app. They can be installed side by side.
-
-### The app in the download
+On Apple silicon you can build the app in the download:
 
 ```sh
 bun run mac:release --local-signing
@@ -75,30 +73,20 @@ bun run mac:release --local-signing
 
 This needs Xcode 27, Zig 0.17.1 (`brew install zig`) and [uv](https://docs.astral.sh/uv/). It writes a DMG with `Visor.app` to `apps/app/desktop-release`.
 
-### The web-based app
-
-```sh
-bun run backend:stop
-bun run desktop:install
-bun run desktop:open
-```
-
-This installs `Visor Web.app` beside `Visor.app`. Both use the same backend: the app you open first starts it, and the other joins. Before reinstalling, quit Visor Web and stop the backend if Visor Web started it. `desktop:install` bundles the `visor` CLI from `cli:build` (or use [your own visor](/docs/settings/cli/#using-your-own-visor)), smoke-tests the build on a temporary profile, then replaces `/Applications/Visor Web.app`. If an older build left the web-based app at `/Applications/Visor.app`, move it away yourself. See [the desktop app](/docs/settings/desktop/).
-
 ### Keep macOS permissions across builds
 
-By default, `desktop:install` and `mac:release --local-signing` sign builds ad hoc, so macOS treats each rebuild as a new app and re-prompts for Accessibility, Full Disk Access and Microphone permissions. Create a local signing identity once to avoid this:
+By default, `mac:release --local-signing` signs builds ad hoc, so macOS treats each rebuild as a new app and re-prompts for Accessibility, Full Disk Access and Microphone permissions. Create a local signing identity once to avoid this:
 
 ```sh
 bun run desktop:signing
 ```
 
-This creates a 10-year self-signed certificate (`Visor Local Signing`) in a dedicated keychain under `~/Library/Application Support/Visor Local Signing`. Later runs of either command sign with it, keeping app identifiers stable so you grant permissions only once more per Mac.
+This creates a 10-year self-signed certificate (`Visor Local Signing`) in a dedicated keychain under `~/Library/Application Support/Visor Local Signing`. Later builds are signed with it, keeping app identifiers stable so you grant permissions only once more per Mac.
 
 - `bun run desktop:signing show` prints the SHA-1 fingerprint and expiry (matching `codesign -d -r- /Applications/Visor.app` and `Authority=Visor Local Signing` in `codesign -dv --verbose=2 /Applications/Visor.app`).
 - `bun run desktop:signing remove` deletes it and returns to ad hoc signing.
 
-If the keychain is missing, locked or expired, both commands fail instead of silently falling back to ad hoc signing; remove and recreate the identity to recover. `VISOR_SIGN_IDENTITY` (used for Developer ID releases) doesn't apply to either.
+If the keychain is missing, locked or expired, the build fails instead of silently falling back to ad hoc signing; remove and recreate the identity to recover. `VISOR_SIGN_IDENTITY` (used for Developer ID releases) doesn't apply to it.
 
 The dedicated keychain stays off your search list. Its random unlock password sits beside it, readable only by your user, so builds work over SSH without GUI prompts. Protect that directory like an SSH key, because any process running as your user can sign with it and inherit Visor's local permissions on this Mac. Signing with it doesn't get an app past Gatekeeper or let it run on other Macs. This is not an Apple Developer ID and doesn't notarize builds ([how the Mac app is signed](/docs/install/macos/#how-the-mac-app-is-signed)).
 

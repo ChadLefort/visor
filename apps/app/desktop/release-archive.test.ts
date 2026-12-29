@@ -15,14 +15,14 @@ test('release extraction preserves an existing destination and rejects foreign r
 
     await mkdir(source);
     await Promise.all([
-      mkdir(join(source, 'Visor Web.app')),
+      mkdir(join(source, 'Visor')),
       mkdir(join(source, 'Foreign.app')),
       mkdir(join(source, 'Durable.app')),
       mkdir(destination),
     ]);
-    await writeFile(join(source, 'Visor Web.app/fixture.txt'), 'archive-fixture');
+    await writeFile(join(source, 'Visor/fixture.txt'), 'archive-fixture');
 
-    const archive = join(root, 'Visor Web.app.tar');
+    const archive = join(root, 'Visor.tar');
 
     const pack = async (name: string) => {
       const child = Bun.spawn(['/usr/bin/tar', '-cf', archive, '-C', source, name], {
@@ -35,20 +35,26 @@ test('release extraction preserves an existing destination and rejects foreign r
     };
 
     await pack('Foreign.app');
-    await expect(materializeReleaseArchive(archive, destination, env)).rejects.toThrow('Unsafe');
+    await expect(materializeReleaseArchive(archive, destination, env, 'Visor')).rejects.toThrow(
+      'Unsafe',
+    );
     await pack('Durable.app');
-    await expect(materializeReleaseArchive(archive, destination, env)).rejects.toThrow('Unsafe');
-    await symlink('/fixture-never-follow', join(source, 'Visor Web.app/link'));
-    await pack('Visor Web.app');
-    await expect(materializeReleaseArchive(archive, destination, env)).rejects.toThrow('links');
-    await rm(join(source, 'Visor Web.app/link'));
-    await pack('Visor Web.app');
+    await expect(materializeReleaseArchive(archive, destination, env, 'Visor')).rejects.toThrow(
+      'Unsafe',
+    );
+    await symlink('/fixture-never-follow', join(source, 'Visor/link'));
+    await pack('Visor');
+    await expect(materializeReleaseArchive(archive, destination, env, 'Visor')).rejects.toThrow(
+      'links',
+    );
+    await rm(join(source, 'Visor/link'));
+    await pack('Visor');
 
-    const app = await materializeReleaseArchive(archive, destination, env);
+    const app = await materializeReleaseArchive(archive, destination, env, 'Visor');
 
-    expect(app).toBe(join(destination, 'Visor Web.app'));
+    expect(app).toBe(join(destination, 'Visor'));
     expect(await readFile(join(app, 'fixture.txt'), 'utf8')).toBe('archive-fixture');
-    await expect(materializeReleaseArchive(archive, destination, env)).rejects.toThrow(
+    await expect(materializeReleaseArchive(archive, destination, env, 'Visor')).rejects.toThrow(
       'already exists',
     );
     expect(await readFile(join(app, 'fixture.txt'), 'utf8')).toBe('archive-fixture');

@@ -178,7 +178,7 @@ In the same places as **Stop**, you can bring a VM up to date. What the button d
 
 ### Visor's copy in the VM
 
-Each VM runs its own Visor, which yours talks to over SSH. The app downloads it once per version from Visor's GitHub release and checks it against its `.sha256`. It's the Linux download [for the terminal](/docs/install/terminal/), about 200 MB: `Visor-Terminal-<version>-linux-arm64.tar.gz` for a Mac with Apple silicon and `Visor-Terminal-<version>-linux-x64.tar.gz` for Linux on x86-64. A Visor you run [from a checkout](/docs/install/from-source/) builds its own instead. If you built the desktop app yourself, `bun run desktop:install` builds the copy too, but only when devvm is already installed, so run it again if you add devvm later. A VM gets the new copy when you next use it after an update.
+Each VM runs its own Visor, which yours talks to over SSH. The app downloads it once per version from Visor's GitHub release and checks it against its `.sha256`. It's the Linux download [for the terminal](/docs/install/terminal/), about 200 MB: `Visor-Terminal-<version>-linux-arm64.tar.gz` for a Mac with Apple silicon and `Visor-Terminal-<version>-linux-x64.tar.gz` for Linux on x86-64. A Visor you run [from a checkout](/docs/install/from-source/) builds its own instead. If you built the desktop app yourself, run `bun run --cwd apps/app terminal:package` in the checkout to build the copy. A VM gets the new copy when you next use it after an update.
 
 ## Run a cron in a VM
 

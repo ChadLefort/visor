@@ -1,7 +1,5 @@
 export const APP_NAME = 'Visor';
 export const MAC_APP = `${APP_NAME}.app`;
-export const WEB_APP_NAME = 'Visor Web';
-export const WEB_MAC_APP = `${WEB_APP_NAME}.app`;
 export const BUNDLE_ID = 'dev.visor.desktop';
 
 export const macDmgName = (version: string) => `${APP_NAME}-${version}.dmg`;
@@ -18,7 +16,7 @@ export const WINDOWS_DOWNLOADS = {
 };
 
 // oxlint-disable-next-line visor/comments -- macOS keeps permissions by bundle identifier
-/** `MAC_APP`, the Mac app a release ships. `BUNDLE_ID` is `WEB_MAC_APP`'s, which `desktop:install` builds. */
+/** `MAC_APP`'s. The Linux and Windows apps, and the login agent on every system, go by `BUNDLE_ID`. */
 export const NATIVE_BUNDLE_ID = 'dev.visor.native';
 export const NATIVE_KEYCHAIN_SERVICE = 'visor.native';
 
@@ -66,7 +64,6 @@ export const DESKTOP_RUNTIME = {
   manifest: 'app.json',
   helpers: {
     bun: 'bun',
-    notifier: 'notifier',
     background: APP_NAME,
     agentDesktop: 'agent-desktop',
     agentDesktopMac: 'agent-desktop-macos-helper',
@@ -97,9 +94,7 @@ export const desktopPlatform = (): DesktopPlatform => {
   throw new Error('The desktop app builds on macOS arm64 or Linux x64.');
 };
 
-const layout = (bundle: string, binaries: string, resources: string, archive: string) => ({
-  bundle,
-  archive,
+const layout = (binaries: string, resources: string) => ({
   binaries,
   resources,
   app: `${resources}/app`,
@@ -107,16 +102,12 @@ const layout = (bundle: string, binaries: string, resources: string, archive: st
   backend: `${resources}/app/${DESKTOP_RUNTIME.daemonProgram}`,
 });
 
-export const desktopAppName = (platform: string) =>
-  platform === 'darwin' ? WEB_APP_NAME : APP_NAME;
-
 export const bundleLayout = (platform: DesktopPlatform) =>
   platform === 'macos-arm64'
-    ? layout(
-        WEB_MAC_APP,
-        'Contents/MacOS',
-        'Contents/Resources',
-        // oxlint-disable-next-line visor/comments -- Electrobun drops spaces from an archive's name, not from the app's
-        `stable-macos-arm64-${WEB_MAC_APP.replaceAll(' ', '')}.tar.zst`,
-      )
-    : layout(APP_NAME, 'bin', 'Resources', `stable-linux-x64-${APP_NAME}.tar.zst`);
+    ? layout('Contents/MacOS', 'Contents/Resources')
+    : layout('bin', 'Resources');
+
+export const LINUX_BUILD = {
+  bundle: APP_NAME,
+  archive: `stable-linux-x64-${APP_NAME}.tar.zst`,
+} as const;

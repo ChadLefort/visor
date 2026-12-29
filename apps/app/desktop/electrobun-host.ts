@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import type { WindowLook } from '@visor/shared/appearance/window-look';
-import { desktopAppName } from '@visor/shared/build/desktop-runtime';
+import { DEFAULT_WINDOW_LOOK } from '@visor/shared/appearance/window-look';
+import { APP_NAME } from '@visor/shared/build/desktop-runtime';
 import type { ViewId } from '@visor/shared/navigation/views';
 import Electrobun, {
   ApplicationMenu,
@@ -23,13 +23,10 @@ import type { DesktopHost } from '../src/desktop/host';
 import type { DesktopBridgeTokens } from '../src/desktop/host-bridge';
 import { createDesktopInteractions } from '../src/desktop/interaction-host';
 import { desktopInteractionPreload, desktopMenuDelivery } from '../src/desktop/interaction-preload';
-import { FRAME_BUTTONS } from '../src/desktop/interactions';
-import type { DesktopFrameButtons } from '../src/desktop/interactions';
 import { desktopMenu, HOST_ACTIONS, menuAction, menuHelp, menuInstance } from '../src/desktop/menu';
 import type { DesktopMenuAction, MenuKeys } from '../src/desktop/menu';
 import { eventData, newWindowUrl } from '../src/desktop/native-event';
 import {
-  joinedPage,
   launchNavigationRules,
   linkTarget,
   nativeNavigationRules,
@@ -45,21 +42,12 @@ import { createWindowControls } from '../src/desktop/window-controls/controls-ho
 import { windowControlsPreload } from '../src/desktop/window-controls/controls-page';
 import { createWindowDrag } from '../src/desktop/window-controls/window-drag';
 import type { Pointer } from '../src/desktop/window-controls/window-drag';
-import { createMacPermissions } from './mac-permissions';
-import { loadDesktopNotifications } from './notifications';
-import type { NotificationEvent } from './notifications';
 import type { StartupFailure } from './startup';
-import { detachWebInspector } from './web-inspector';
-import { setWindowBlur } from './window-blur';
-import { clearWindowBackground, fillWindowBackground } from './window-clear';
-import { writingToolsAffordanceHider } from './writing-tools-affordance';
-
-const APP_TITLE = desktopAppName(process.platform);
 
 export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
   const { response } = await Utils.showMessageBox({
     type: 'error',
-    title: APP_TITLE,
+    title: APP_NAME,
     message: failure.message,
     detail: failure.detail,
     buttons: ['Quit'],
@@ -73,7 +61,6 @@ export const reportDesktopStartupFailure = async (failure: StartupFailure) => {
 };
 
 type HostState = {
-  platform: NodeJS.Platform;
   quit: () => void;
   menu: (action: DesktopMenuAction) => void;
   switchTo: (url: string) => void;
@@ -85,7 +72,6 @@ type HostState = {
   confirmingStop: boolean;
   allowNativeClose: boolean;
   hide: () => void;
-  reveal: () => void;
 };
 
 type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
@@ -93,7 +79,6 @@ type WindowOptions = Parameters<DesktopHost['createWindow']>[0];
 let menuKeys: MenuKeys = {};
 let menuViews: ViewId[] | undefined;
 let lastMenuSignature: string | undefined;
-const hideWritingToolsAffordance = writingToolsAffordanceHider();
 
 const setVisorMenu = (instances?: WindowOptions['instances']) => {
   const menu = desktopMenu(instances, menuKeys, menuViews);
@@ -128,7 +113,7 @@ const confirmStopBackend = (state: HostState, restart = false) => {
   state.confirmingStop = true;
   void Utils.showMessageBox({
     type: 'warning',
-    title: APP_TITLE,
+    title: APP_NAME,
     message: prompt.message,
     detail: prompt.detail,
     buttons: ['Cancel', prompt.button],
@@ -189,17 +174,11 @@ const handleMenuAction = (state: HostState, action: unknown) => {
   if (help) Utils.openExternal(help);
 };
 
-const placeButtons = (window: HostWindow, spot: DesktopFrameButtons) => {
-  const { x, y } = FRAME_BUTTONS[spot];
-
-  window.setWindowButtonPosition(x, y);
-};
-
 const openVisorWindow = ({ origin, instances, launchPage }: WindowOptions, preload: string) =>
   new BrowserWindow({
-    title: APP_TITLE,
-    // oxlint-disable-next-line visor/comments -- on Linux Electrobun takes the title bar off only for 'hidden', and macOS keeps its buttons only for 'hiddenInset'
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
+    title: APP_NAME,
+    // oxlint-disable-next-line visor/comments -- on Linux Electrobun takes the title bar off only for 'hidden'
+    titleBarStyle: 'hidden',
     renderer: 'native',
     url: null,
     preload,
@@ -218,8 +197,7 @@ type HostWindow = ReturnType<typeof openVisorWindow>;
 
 type HostView = HostWindow['webview'];
 
-// About as long as macOS takes to leave full screen.
-const FULL_SCREEN_EXIT_MS = 800;
+const nothing = () => {};
 
 const LEFT_BUTTON = 1n;
 
@@ -240,30 +218,7 @@ const revealWindow = (window: HostWindow) => {
   window.activate();
 };
 
-const hideWindow = (window: HostWindow) => {
-  // Hidden as it is, a full-screen window would leave its empty Space behind.
-  if (window.isFullScreen()) {
-    window.setFullScreen(false);
-    setTimeout(() => window.hide(), FULL_SCREEN_EXIT_MS);
-
-    return;
-  }
-
-  window.hide();
-};
-
-const interactionAdapter = (
-  state: HostState,
-  window: HostWindow,
-  notifications: ReturnType<typeof loadDesktopNotifications>,
-) => ({
-  notify: notifications?.notify,
-  requestPermission: notifications?.requestPermission,
-  notificationPermission: notifications?.permission,
-  ...(state.platform === 'darwin'
-    ? { macPermission: createMacPermissions(notifications?.requestNetwork) }
-    : {}),
-  dismiss: notifications?.dismiss,
+const interactionAdapter = (state: HostState, window: HostWindow) => ({
   activate: () => revealWindow(window),
   chooseFolder: async () => {
     const [directory] = await Utils.openFileDialog({
@@ -321,7 +276,6 @@ type Listed = {
   instances: () => WindowOptions['instances'];
   preload: () => string;
   linkedPreload: () => string;
-  joined: (url: unknown) => boolean;
 };
 
 const appRules = (origin: string, listed: Listed) =>
@@ -334,11 +288,7 @@ const loadWithSession = (
   window: HostWindow,
   view: HostView,
   options: WindowOptions,
-  {
-    listed,
-    navigated,
-    platform,
-  }: { listed: Listed; navigated: (url: unknown) => void; platform: NodeJS.Platform },
+  { listed, navigated }: { listed: Listed; navigated: (url: unknown) => void },
 ) => {
   const { origin, claimSession } = options;
   let prefetchedClaim: ReturnType<typeof claimSession> | undefined;
@@ -363,7 +313,6 @@ const loadWithSession = (
 
   const current = () => window.webview === view && !view.isRemoved;
   const pageLoaded = once(options.onPageLoaded);
-  let appShown = false;
   const launchShown = once(options.onLaunchShown);
 
   const loaded = (url: unknown) => {
@@ -372,40 +321,22 @@ const loadWithSession = (
     navigated(url);
 
     if (isOwnPage(url, origin)) {
-      if (!appShown) clearWindowBackground(window.ptr);
-
-      appShown = true;
       pageLoaded();
       void deliver(url);
     } else launchShown();
   };
 
-  const injectJoined = (url: unknown) => {
-    if (current() && listed.joined(url)) view.executeJavascript(listed.linkedPreload());
-  };
-
   // oxlint-disable-next-line visor/comments -- WebKitGTK runs preloads in an isolated world without __electrobunSendToHost
-  // WebKitGTK's preload runs without __electrobunSendToHost, so Linux injects on commit; macOS
-  // freezes startup preload at window creation and injects linkedPreload for joined origins.
-  if (platform === 'linux') {
-    view.on('did-commit-navigation', (event) => {
-      if (!current()) return;
+  // WebKitGTK's preload runs without __electrobunSendToHost, so the host injects it on commit.
+  view.on('did-commit-navigation', (event) => {
+    if (!current()) return;
 
-      const url = eventData(event)?.detail;
-      const script = url && !isOwnPage(url, origin) ? listed.linkedPreload() : listed.preload();
+    const url = eventData(event)?.detail;
+    const script = url && !isOwnPage(url, origin) ? listed.linkedPreload() : listed.preload();
 
-      view.executeJavascript(webkitGtkPageScripts(view.id, script));
-    });
-    view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
-  } else {
-    view.on('did-commit-navigation', (event) => injectJoined(eventData(event)?.detail));
-    view.on('dom-ready', (event) => {
-      const url = eventData(event)?.detail;
-
-      injectJoined(url);
-      loaded(url);
-    });
-  }
+    view.executeJavascript(webkitGtkPageScripts(view.id, script));
+  });
+  view.on('did-navigate', (event) => loaded(eventData(event)?.detail));
 
   view.on('did-navigate-in-page', (event) => {
     if (current()) navigated(eventData(event)?.detail);
@@ -432,9 +363,9 @@ const loadWithSession = (
   }
 };
 
-// Closing the window keeps Visor running, like other Mac apps: notifications still arrive and the
-// Dock icon brings it back. Quit Visor is what ends it. Linux has nothing to bring a hidden window
-// back, so there closing it quits, and the backend carries on as it does after Quit Visor.
+// oxlint-disable-next-line visor/comments -- Linux desktops have no Dock
+// Linux has nothing to bring a hidden window back, so closing it quits, and the backend carries on
+// as it does after Quit Visor.
 const guardNativeClose = (state: HostState, window: HostWindow) => {
   window.on('will-close', (event: unknown) => {
     if (state.allowNativeClose) {
@@ -445,8 +376,7 @@ const guardNativeClose = (state: HostState, window: HostWindow) => {
       event.response = { allow: false };
     }
 
-    if (state.platform === 'darwin') hideWindow(window);
-    else state.quit();
+    state.quit();
   });
 };
 
@@ -464,27 +394,6 @@ const linkOpener =
 
     if (target?.opens === 'here') load(target.url);
   };
-
-const LOOK_SAVE_MS = 400;
-
-const windowLook = (window: HostWindow, { look, saveLook }: WindowOptions) => {
-  let current = look;
-  let saving: ReturnType<typeof setTimeout> | undefined;
-
-  // Private API, so a window that's never blurred never calls it.
-  if (current.blur > 0) setWindowBlur(window.ptr, current.blur);
-
-  return {
-    current: () => current,
-    set: (next: WindowLook) => {
-      if (next.blur !== current.blur) setWindowBlur(window.ptr, next.blur);
-
-      current = next;
-      clearTimeout(saving);
-      saving = setTimeout(() => saveLook(current), LOOK_SAVE_MS);
-    },
-  };
-};
 
 const watchPaneChecks = (
   window: HostWindow,
@@ -527,16 +436,12 @@ const followInstances =
 const createHostWindow = (state: HostState, options: WindowOptions) => {
   const { origin } = options;
   const tokens = bridgeTokens();
-  let onNotification = (_event: NotificationEvent) => {};
-  const notifications = loadDesktopNotifications((event) => onNotification(event));
-
-  const mac = state.platform === 'darwin';
 
   const capabilities = {
-    notifications: Boolean(notifications),
-    windowLook: mac,
-    frame: mac,
-    windowControls: !mac,
+    notifications: false,
+    windowLook: false,
+    frame: false,
+    windowControls: true,
     chooseFolder: true,
     popups: true,
     pane: true,
@@ -547,7 +452,7 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
 
   const linkedTokens = { switching: tokens.switching };
   const controlsToken = randomBytes(32).toString('hex');
-  const controlsPreload = mac ? '' : windowControlsPreload({ token: controlsToken, drags: true });
+  const controlsPreload = windowControlsPreload({ token: controlsToken, drags: true });
 
   const preload = (instances: WindowOptions['instances']) =>
     controlsPreload +
@@ -574,13 +479,10 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     instances: () => state.instances,
     preload: () => preload(state.instances),
     linkedPreload: () => linkedPreload(state.instances),
-    joined: (url) => joinedPage(url, options.instances, state.instances),
   };
 
   const window = openVisorWindow(options, preload(options.instances));
   const view = window.webview;
-
-  hideWritingToolsAffordance();
 
   const isOwnedView = () => window.webview === view && !view.isRemoved;
 
@@ -592,13 +494,8 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     if (isOwnedView()) view.executeJavascript(script);
   };
 
-  placeButtons(window, 'heading');
-
-  fillWindowBackground(window.ptr, options.launchColors.background);
   window.maximize();
   revealWindow(window);
-
-  const look = windowLook(window, options);
 
   const openLink = linkOpener(origin, listed, load);
 
@@ -609,22 +506,19 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
     execute: (script) => view.executeJavascript(script),
     instances: listed.instances,
     adapter: {
-      ...interactionAdapter(state, window, notifications),
+      ...interactionAdapter(state, window),
+      placeButtons: nothing,
+      windowLook: () => DEFAULT_WINDOW_LOOK,
+      setWindowLook: nothing,
       open: load,
       openExternal: openLink,
       signInInstance: options.signInInstance,
-      placeButtons: (spot) => placeButtons(window, spot),
-      windowLook: look.current,
-      setWindowLook: look.set,
       setLaunchColors: options.saveLaunchColors,
       paneHost: options.paneHost,
     },
   });
 
-  onNotification = ({ type, id }) =>
-    type === 'click' ? interactions.clickNotification(id) : interactions.dismissedNotification(id);
-  state.hide = () => hideWindow(window);
-  state.reveal = () => revealWindow(window);
+  state.hide = () => window.hide();
   state.menu = (action) => run(desktopMenuDelivery(action));
   state.switchTo = interactions.switchTo;
   setVisorMenu(state.instances);
@@ -654,19 +548,17 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
       }),
   });
 
-  const controls = mac
-    ? undefined
-    : createWindowControls({
-        window,
-        token: controlsToken,
-        execute: run,
-        drag: createWindowDrag(window, pointer),
-      });
+  const controls = createWindowControls({
+    window,
+    token: controlsToken,
+    execute: run,
+    drag: createWindowDrag(window, pointer),
+  });
 
   const receiveMessage = (event: unknown) => {
     const detail = eventData(event)?.detail;
 
-    if (controls?.(detail)) return;
+    if (controls(detail)) return;
 
     interactions.receive(detail);
     receiveEditor(detail);
@@ -679,16 +571,11 @@ const createHostWindow = (state: HostState, options: WindowOptions) => {
   Electrobun.events.on(newWindowEvent, openNewWindow);
   watchPaneChecks(window, view, options);
   window.on('close', () => {
-    notifications?.stop();
     interactions.clear();
     Electrobun.events.off(hostMessageEvent, receiveMessage);
     Electrobun.events.off(newWindowEvent, openNewWindow);
   });
-  loadWithSession(window, view, options, {
-    listed,
-    navigated: interactions.navigated,
-    platform: state.platform,
-  });
+  loadWithSession(window, view, options, { listed, navigated: interactions.navigated });
   guardNativeClose(state, window);
 
   return {
@@ -720,12 +607,6 @@ const REOPEN_SCRIPT =
   'for _ in $(seq 150); do kill -0 "$1" 2>/dev/null || kill -0 "$2" 2>/dev/null || break; sleep 0.2; done; shift 2; exec "$@"';
 
 const reopenCommand = () => {
-  if (process.platform === 'darwin') {
-    const bundle = /^(.+?\.app)\//.exec(process.execPath)?.[1];
-
-    return bundle ? ['/usr/bin/open', bundle] : undefined;
-  }
-
   const launcher = join(dirname(process.execPath), 'launcher');
 
   return existsSync(launcher) ? [launcher] : undefined;
@@ -749,7 +630,7 @@ const relaunch = () => {
 const reportShutdownFailure = () => {
   void Utils.showMessageBox({
     type: 'error',
-    title: APP_TITLE,
+    title: APP_NAME,
     message: 'Visor could not stop safely.',
     detail:
       'The backend has retained ownership. This window will stay open. Resolve the shutdown failure before trying Stop Backend again. No process was forcibly stopped.',
@@ -764,9 +645,8 @@ const reportShutdownFailure = () => {
   });
 };
 
-export const createElectrobunHost = (platform = process.platform): DesktopHost => {
+export const createElectrobunHost = (): DesktopHost => {
   const state: HostState = {
-    platform,
     quit: () => {},
     menu: (_action) => {},
     switchTo: (_url) => {},
@@ -778,12 +658,9 @@ export const createElectrobunHost = (platform = process.platform): DesktopHost =
     confirmingStop: false,
     allowNativeClose: false,
     hide: () => {},
-    reveal: () => {},
   };
 
   setVisorMenu();
-  detachWebInspector(platform);
-  Electrobun.events.on('reopen', () => state.reveal());
   ApplicationMenu.on('application-menu-clicked', (event) => {
     handleMenuAction(state, eventData(event)?.action);
   });

@@ -13,11 +13,11 @@ Settings has one page per section, grouped in the sidebar. The pictures here sho
 | AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                                     |
 | Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                                  |
 | Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/), Home lab                                                    |
-| This computer | Mac app window, Background, macOS permissions, Simulators, [Storage](/docs/install/data/#storage)                                  |
+| This computer | Background, Simulators, [Storage](/docs/install/data/#storage)                                                                     |
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 | About         | [Help](#help)                                                                                                                      |
 
-`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Mac app window and macOS permissions appear only in the [web-based Mac app](/docs/install/from-source/#the-web-based-app) on its own backend. Background and Browser's **Let linked instances use this Mac's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear in that app and in the Linux app, on their own backend.
+`/settings` opens the first section, or the section list on a phone. Image generation appears only in builds that include its sign-in. Background and Browser's **Let linked instances use this computer's browser pane** ([which shares the pane](/docs/settings/desktop/#chats-from-linked-instances)) appear only in the Linux app, on its own backend.
 
 The Mac app has the same groups and opens on the page you last used. It differs in these:
 
@@ -324,6 +324,6 @@ Toggling the switch on one client updates the others the next time they open.
 
 Setting `DO_NOT_TRACK` or `DISABLE_ERROR_REPORTING` to anything other than empty, `0` or `false` (for example `export DO_NOT_TRACK=1` in `~/.zshrc`) disables reporting regardless of the switch, showing it off and disabled in Settings.
 
-The backend reads these variables on startup, so restart it after you add one. In the web-based Mac app, choose **Restart Backend…** from the Visor Web menu, since an ordinary start uses [the environment from the last launch](/docs/settings/desktop/#your-shell-environment).
+The backend reads these variables on startup, so restart it after you add one.
 
 Source builds include no Sentry DSN, so reporting shows as unavailable. Set `VISOR_SENTRY_DSN_SERVER`, `VISOR_SENTRY_DSN_WEB`, `VISOR_SENTRY_DSN_IOS` and `VISOR_SENTRY_DSN_MAC` to send reports to your own Sentry project or override release defaults.

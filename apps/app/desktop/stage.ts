@@ -8,6 +8,7 @@ import {
   bundleLayout,
   DESKTOP_RUNTIME,
   desktopPlatform,
+  LINUX_BUILD,
 } from '@visor/shared/build/desktop-runtime';
 import { REACT_DEVELOPMENT } from '@visor/shared/build/production-build';
 import { isMissing } from '@visor/shared/fs-errors';
@@ -19,10 +20,10 @@ import { FRAME_APP } from '~/server/frame/page-root';
 import { BACKEND_AOT_WORKERS, compileBackendAot } from '../src/build/backend-aot';
 import { externalizeServerPackages } from '../src/build/server-externals';
 import { stageAgentDesktop } from './agent-desktop';
-import { signingFromEnvironment, signMacApp } from './app-signing';
+import { layOutBackendPayload } from './backend-payload';
 import { BUILD_COMMIT_VARIABLE, readBuildCommit, recordedBuildVersion } from './build-version';
 import { firstLoadBudget } from './first-load-budget';
-import { createDesktopIcon, createLinuxIcon } from './icon';
+import { createLinuxIcon } from './icon';
 import { SYSTEM_PATH } from './identity';
 import { bundleManagedClis } from './managed-clis';
 import { linkDependencies, packageOf, stageNodeModules } from './package-assets';
@@ -37,7 +38,7 @@ import {
 } from './runtime-integrity';
 import { removeSourceMaps, uploadSourceMaps } from './sentry-upload';
 import { hutchHome, stageCache } from './stage-cache';
-import { ARTIFACTS, STAGE, STAGED } from './stage-layout';
+import { ARTIFACTS, PAYLOAD, STAGE, STAGED } from './stage-layout';
 import {
   APP,
   HOST_PACKAGES,
@@ -52,11 +53,9 @@ import { stripRouteSourcePaths } from './start-manifest';
 // The build below swaps this process's environment for an isolated one, so what it needs from the
 // caller's is read here first.
 const callerEnv = { ...process.env };
-const signing = signingFromEnvironment(callerEnv);
 const temporary = tmpdir();
 
 const platform = desktopPlatform();
-const layout = bundleLayout(platform);
 const mac = platform === 'macos-arm64';
 
 const into = process.argv[2];
@@ -221,22 +220,18 @@ await builder.buildApp();
 
 const clientOutput = join(project, STAGED.client);
 
+const pkg = z
+  .object({ version: z.string() })
+  .safeParse(await Bun.file(join(source, 'package.json')).json());
+
+if (!pkg.success) {
+  throw new Error("The app's package.json has no version.");
+}
+
+const version = { version: pkg.data.version, commit };
+
 if (/^[0-9a-f]{7,40}$/.test(commit)) {
-  const pkg = z
-    .object({ version: z.string() })
-    .safeParse(await Bun.file(join(source, 'package.json')).json());
-
-  if (!pkg.success) {
-    throw new Error("The app's package.json has no version.");
-  }
-
-  await uploadSourceMaps(
-    clientOutput,
-    sentryRelease(describeBuild({ version: pkg.data.version, commit })),
-    {
-      env: callerEnv,
-    },
-  );
+  await uploadSourceMaps(clientOutput, sentryRelease(describeBuild(version)), { env: callerEnv });
 } else console.log(`Not uploading source maps to Sentry: ${commit} isn't a clean commit.`);
 
 await removeSourceMaps(clientOutput);
@@ -357,42 +352,50 @@ await rm(ssrOutput, { recursive: true, force: true });
 await rm(serverScan, { recursive: true, force: true });
 
 await Bun.write(join(project, STAGED.packageJson), '{"private":true,"type":"module"}\n');
-await mkdir(join(project, STAGED.runtime), { recursive: true });
-await writeFile(join(project, STAGED.runtime, 'bun'), runtimeBytes, { mode: 0o755 });
-await recordRuntime(join(project, STAGED.runtime), runtime);
-await (mac ? createDesktopIcon(project) : createLinuxIcon(project));
 
-const bootstrap = join(repository, 'node_modules/electrobun/bin/electrobun.cjs');
+const payload = async () => {
+  const directory = join(artifact, PAYLOAD);
 
-await run([bootstrap, 'build', '--env=stable']);
-await run(['--check', '--tsconfig-override', 'desktop/tsconfig.json']);
+  await layOutBackendPayload(project, directory, { bun: runtimeBytes, runtime, version });
 
-const archive = join(project, ARTIFACTS, layout.archive);
-const app = await materializeReleaseArchive(archive, artifact, env, layout.bundle);
-const binaries = join(app, layout.binaries);
+  return directory;
+};
 
-await assertShipped(join(app, layout.resources, 'app/bun'), "The window's code");
+const linuxApp = async () => {
+  const layout = bundleLayout('linux-x64');
 
-if (mac) await signMacApp(app, { identity: signing });
+  await mkdir(join(project, STAGED.runtime), { recursive: true });
+  await writeFile(join(project, STAGED.runtime, 'bun'), runtimeBytes, { mode: 0o755 });
+  await recordRuntime(join(project, STAGED.runtime), runtime);
+  await createLinuxIcon(project);
 
-verifyRuntimeBytes(await Bun.file(join(binaries, 'bun')).bytes(), runtime);
+  const bootstrap = join(repository, 'node_modules/electrobun/bin/electrobun.cjs');
 
-if (!Bun.deepEquals(await recordedRuntime(join(app, layout.resources)), runtime)) {
-  throw new Error("The app's build.json doesn't record the Bun it ships.");
-}
+  await run([bootstrap, 'build', '--env=stable']);
+  await run(['--check', '--tsconfig-override', 'desktop/tsconfig.json']);
 
-if ((await recordedBuildVersion(join(app, layout.resources)))?.commit !== commit) {
-  throw new Error("The app's build.json doesn't record the commit it was built from.");
-}
+  const archive = join(project, ARTIFACTS, LINUX_BUILD.archive);
+  const app = await materializeReleaseArchive(archive, artifact, env, LINUX_BUILD.bundle);
+  const resources = join(app, layout.resources);
 
-const files = await inspectResources(app, [repository, workspace]);
+  await assertShipped(join(app, layout.app, 'bun'), "The window's code");
+  verifyRuntimeBytes(await Bun.file(join(app, layout.bun)).bytes(), runtime);
 
-// CEF on Linux is libcef.so; on macOS a library by that name is something else.
-const unexpected = mac
-  ? /(?:\/Electron\.app\/|\/libcef\.|\.map$)/i
-  : /(?:\/Electron\.app\/|\.map$)/i;
+  if (!Bun.deepEquals(await recordedRuntime(resources), runtime)) {
+    throw new Error("The app's build.json doesn't record the Bun it ships.");
+  }
 
-if (files.some((file) => unexpected.test(file.path))) {
+  if ((await recordedBuildVersion(resources))?.commit !== commit) {
+    throw new Error("The app's build.json doesn't record the commit it was built from.");
+  }
+
+  return app;
+};
+
+const built = await (mac ? payload() : linuxApp());
+const files = await inspectResources(built, [repository, workspace]);
+
+if (files.some((file) => /(?:\/Electron\.app\/|\.map$)/i.test(file.path))) {
   throw new Error('Unexpected browser runtime or source map in application.');
 }
 
@@ -404,7 +407,7 @@ if (!files.some((file) => /client\/assets\/worker-[^/]+\.js$/.test(file.path))) 
   throw new Error('Production diff worker missing.');
 }
 
-if (!files.some((file) => file.path === layout.backend)) {
+if (!files.some((file) => file.path.endsWith(`app/${DESKTOP_RUNTIME.daemonProgram}`))) {
   throw new Error('Production backend missing.');
 }
 
@@ -423,6 +426,7 @@ if ((await fingerprint()) !== before) {
 process.chdir(artifact);
 await rm(workspace, { recursive: true, force: true });
 
-await writeStageManifest(artifact, { files });
+if (!mac) await writeStageManifest(artifact, { files });
+
 staged = true;
-console.log(app);
+console.log(built);

@@ -17,9 +17,7 @@ const INSTANCES = [
 ];
 
 const submenu = (label: string, instances = INSTANCES) =>
-  desktopMenu(instances, {}, undefined, 'darwin').find(
-    (item) => 'label' in item && item.label === label,
-  );
+  desktopMenu(instances).find((item) => 'label' in item && item.label === label);
 
 const itemsIn = (entry: unknown): object[] => {
   if (Array.isArray(entry)) return entry.flatMap(itemsIn);
@@ -85,14 +83,6 @@ test('Help opens the docs', () => {
   });
   expect(menuHelp('help:docs')).toBe('https://visor.chadlefort.com/docs/');
   expect(menuHelp('help:elsewhere')).toBeUndefined();
-});
-
-test('the app menu carries the name macOS shows, and Linux keeps Visor', () => {
-  const [linux] = desktopMenu(INSTANCES, {}, undefined, 'linux');
-
-  expect(labelled(submenu('Visor Web'), 'Quit Visor Web')).toBeDefined();
-  expect(linux).toMatchObject({ label: 'Visor' });
-  expect(labelled(linux, 'Quit Visor')).toBeDefined();
 });
 
 test("the owner's keys replace the menus' shortcuts, and an empty one turns a shortcut off", () => {

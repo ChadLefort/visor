@@ -6,6 +6,7 @@ import {
   bundleLayout,
   DESKTOP_RUNTIME,
   desktopPlatform,
+  LINUX_BUILD,
 } from '@visor/shared/build/desktop-runtime';
 import * as z from 'zod/mini';
 
@@ -66,7 +67,7 @@ console.log('Building Visor…');
 const packaged = await (async () => {
   try {
     const staged = await stageDesktop();
-    const app = join(contents, layout.bundle);
+    const app = join(contents, LINUX_BUILD.bundle);
 
     try {
       await cp(staged.app, app, { recursive: true, verbatimSymlinks: true });

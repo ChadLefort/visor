@@ -407,7 +407,6 @@ files = [
   "apps/browser-extension/src/control/controller.ts",
   "apps/browser-extension/src/control/dom.ts",
   "apps/app/desktop/electrobun-host.ts",
-  "apps/app/desktop/helper-bundles.ts",
   "packages/editor/src/tabs/EditorTabs.tsx",
   "apps/app/src/desktop/interaction-preload.ts",
   "apps/app/src/server/browser-extension/control-service.ts",

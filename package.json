@@ -86,8 +86,6 @@
     "dead-code": "bun tooling/health/dead-code.ts",
     "health:coverage": "bun tooling/health/health-coverage.ts",
     "desktop:stage": "bun run --cwd apps/app desktop:stage",
-    "desktop:install": "bun run --cwd apps/app desktop:install",
-    "desktop:open": "bun run --cwd apps/app desktop:open",
     "desktop:release": "bun run --cwd apps/app desktop:release",
     "desktop:windows": "bun apps/app/desktop/windows/package/release.ts",
     "release:mac": "bun tooling/release-mac/release-mac.ts",

@@ -53,7 +53,7 @@ To recover access after a forgotten password, a lost authenticator, a broken sin
 
 ## Where accounts and secrets live
 
-- **GitHub.** Not stored by Visor. Agents run `gh` with your shell environment. The web-based Mac app caches that environment in your login keychain ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+- **GitHub.** Not stored by Visor. Agents run `gh` with your shell environment.
 - **Models.** Stored by Pi in `~/.pi/agent/auth.json` ([model providers](/docs/connect/models/)).
 - **Connectors.** Saved in `state.sqlite` and never sent back to the browser. Covers [Jira](/docs/connect/jira/#connect), Discord, Home Assistant, Vaultwarden (API key and master password), Google, [Immich](/docs/connect/immich/) and [Beszel](/docs/connect/beszel/). The Home Assistant voice key is stored only as a hash. Changing a connector's server URL clears the saved secret so Visor never sends credentials to a different host.
 

@@ -44,7 +44,6 @@
     "apps/app/e2e/visual/storybook-server.ts",
     "apps/app/e2e/visual/screens.css",
     // Tests run these in a Bun process of their own, by path.
-    "apps/app/desktop/backend-smoke.fixture.ts",
     "apps/app/src/build/bench/cli.fixture.ts",
     "apps/cli/src/shell/shell-driver.fixture.tsx",
     "packages/antigravity/src/fake-agent.fixture.ts",

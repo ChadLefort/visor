@@ -1,7 +1,6 @@
 import { lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { WEB_MAC_APP } from '@visor/shared/build/desktop-runtime';
 import { isMissing } from '@visor/shared/fs-errors';
 
 import { capture } from '../src/lib/processes/capture';
@@ -30,7 +29,7 @@ export const materializeReleaseArchive = async (
   archive: string,
   destination: string,
   env: Record<string, string>,
-  bundle = WEB_MAC_APP,
+  bundle: string,
 ) => {
   const app = join(destination, bundle);
 
@@ -39,7 +38,7 @@ export const materializeReleaseArchive = async (
   const inspect = async (args: string[]) => {
     const { code, stdout, stderr } = await capture(['/usr/bin/tar', ...args], {
       cwd: destination,
-      env: { ...env, PATH: `/opt/homebrew/bin:${SYSTEM_PATH}` },
+      env: { ...env, PATH: SYSTEM_PATH },
     });
 
     if (code !== 0) {

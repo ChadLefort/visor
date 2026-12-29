@@ -1,11 +1,10 @@
 import { afterAll, beforeAll, test } from 'bun:test';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { capture } from '../src/lib/processes/capture';
 import { compileLauncher } from './compile-launcher';
-import { writeInfoPlist } from './info-plist';
 import type { InfoPlist } from './info-plist';
 
 export const macTest = test.skipIf(process.platform !== 'darwin');
@@ -50,13 +49,4 @@ export const APP_INFO: InfoPlist = {
   CFBundleExecutable: 'launcher',
   CFBundlePackageType: 'APPL',
   CFBundleVersion: '1.0',
-};
-
-export const visorApp = async (root: string, info = APP_INFO) => {
-  const app = join(root, 'Visor.app');
-
-  await mkdir(join(app, 'Contents/MacOS'), { recursive: true });
-  await writeInfoPlist(join(app, 'Contents/Info.plist'), info);
-
-  return app;
 };

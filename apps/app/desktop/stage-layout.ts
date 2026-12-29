@@ -2,6 +2,7 @@ export const STAGE = 'desktop-stage';
 export const BUILD = 'desktop-build';
 export const ARTIFACTS = 'desktop-artifacts';
 export const RELEASE = 'desktop-release';
+export const PAYLOAD = 'payload';
 
 export const STAGED = {
   server: `${STAGE}/server`,
@@ -13,6 +14,5 @@ export const STAGED = {
   bin: `${STAGE}/bin`,
   visorBundle: `${STAGE}/visor-cli`,
   runtime: `${STAGE}/runtime`,
-  macIcons: `${STAGE}/Visor.iconset`,
   linuxIcon: `${STAGE}/visor-icon.png`,
 } as const;

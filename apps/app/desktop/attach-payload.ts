@@ -1,9 +1,7 @@
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
 
-import { extractBackendPayload, installBackendPayload } from './backend-payload';
-import { stageDesktop } from './build-artifact';
+import { installBackendPayload } from './backend-payload';
+import { stagePayload } from './build-artifact';
 
 export const attachBackendPayload = async (app: string, existing?: string) => {
   if (existing) {
@@ -12,14 +10,11 @@ export const attachBackendPayload = async (app: string, existing?: string) => {
     return;
   }
 
-  const payload = await realpath(await mkdtemp(join(tmpdir(), 'visor-native-payload-')));
-  const staged = await stageDesktop();
+  const { artifact, payload } = await stagePayload();
 
   try {
-    await extractBackendPayload(staged.app, payload);
     await installBackendPayload(payload, app);
   } finally {
-    await rm(staged.artifact, { recursive: true, force: true });
-    await rm(payload, { recursive: true, force: true });
+    await rm(artifact, { recursive: true, force: true });
   }
 };

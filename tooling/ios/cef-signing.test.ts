@@ -3,9 +3,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
-import { CEF_FRAMEWORK } from '@visor/app/desktop/framework-signing';
-
-import { signChromium } from './cef-signing';
+import { CEF_FRAMEWORK, signChromium } from './cef-signing';
 
 const HELPERS = ['VisorMac Helper.app', 'VisorMac Helper (Renderer).app'];
 

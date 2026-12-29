@@ -8,7 +8,6 @@ import {
   readBuildCommit,
   recordBuildVersion,
   recordedBuildVersion,
-  versionKeys,
 } from './build-version';
 
 type Answers = Record<string, { ok: boolean; stdout: string } | Error>;
@@ -71,14 +70,6 @@ test('only a commit staging could have read crosses into the build', () => {
   expect(handedCommit('abc123def-dirty')).toBe('abc123def-dirty');
   expect(handedCommit(undefined)).toBe('no-commit');
   expect(handedCommit('abc123def; rm -rf /')).toBe('no-commit');
-});
-
-// macOS's About window reads "Version 0.1.0 (abc123def)" from these two.
-test('Info.plist gets the release as the short version and the commit as the bundle version', () => {
-  expect(versionKeys({ version: '0.1.0', commit: 'abc123def' })).toEqual({
-    CFBundleShortVersionString: '0.1.0',
-    CFBundleVersion: 'abc123def',
-  });
 });
 
 test('reads back the version and commit a build recorded, and nothing it did not', async () => {

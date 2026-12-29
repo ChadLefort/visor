@@ -14,7 +14,7 @@ const BuildSchema = z.looseObject({ mainProcess: z.string().optional() });
 
 const RecordSchema = z.object({ visorRuntime: RuntimeSchema });
 
-type Runtime = z.infer<typeof RuntimeSchema>;
+export type Runtime = z.infer<typeof RuntimeSchema>;
 
 export const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 

@@ -42,7 +42,6 @@ The native Mac app (`apps/macos/VisorMac`) should match the web feature for feat
 
 ### Native release
 
-- Decide whether older Macs get the Electrobun build as a second download. The release has one DMG, for macOS 27, and the install page sends older Macs to Visor for the terminal.
 - Add an updater ([the plan](ios-app.md#native-mac-release)).
 - Sign builds with a stable identity, so a redeploy doesn't drop the backend's Local Network permission.
 

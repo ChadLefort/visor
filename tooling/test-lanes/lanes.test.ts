@@ -295,7 +295,7 @@ it('runs a file with a test only a Mac runs there, in the lane it has elsewhere'
 });
 
 it('asks for a Mac when the change reaches Swift, its tooling or a test only a Mac runs', () => {
-  const tests = ['apps/app/desktop/framework-signing.test.ts'];
+  const tests = ['apps/app/desktop/release-signing.test.ts'];
   const reaches = (file: string) => reachesMac(root, tests, [file]);
 
   expect(reaches('apps/ios/Visor/App/AppModel.swift')).toBe(true);
@@ -303,7 +303,7 @@ it('asks for a Mac when the change reaches Swift, its tooling or a test only a M
   expect(reaches('tooling/ios/ios-ghostty.ts')).toBe(true);
   expect(reaches('.swiftlint.yml')).toBe(true);
   expect(reaches('bun.lock')).toBe(true);
-  expect(reaches('apps/app/desktop/framework-signing.ts')).toBe(true);
+  expect(reaches('apps/app/desktop/release-signing.ts')).toBe(true);
   expect(reaches('apps/app/src/web/home/home-card-size.ts')).toBe(false);
   expect(reaches('docs/internal/testing.md')).toBe(false);
 });

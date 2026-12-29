@@ -2,13 +2,12 @@ import { copyFile, lstat, mkdir, readFile, rename, rm } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 import { keepEnglishLocales } from '@visor/app/desktop/cef-locales';
-import { CEF_FRAMEWORK } from '@visor/app/desktop/framework-signing';
 import { readInfoPlist, writeInfoPlist } from '@visor/app/desktop/info-plist';
 import { sha256 } from '@visor/app/desktop/runtime-integrity';
 import { stageCache } from '@visor/app/desktop/stage-cache';
 
 import { CEF, EARLY_MALLOC_ZONE } from './cef-pin';
-import { signChromium } from './cef-signing';
+import { CEF_FRAMEWORK, signChromium } from './cef-signing';
 
 const BRIDGE_DIR = join(import.meta.dir, 'cef');
 

@@ -209,7 +209,7 @@ bun run --cwd apps/app terminal:package --release linux-arm64 linux-x64  # into 
 bun run --cwd apps/app terminal:package --release macos-arm64            # on a Mac, signed with VISOR_SIGN_IDENTITY or ad hoc
 ```
 
-An installed app downloads its version from the GitHub release. The `.sha256` beside it starts with the commit it was built from, and an app built from another commit refuses it. A checkout packs its own copy when it first needs one, and `bun run desktop:install` packs one when devvm is installed.
+An installed app downloads its version from the GitHub release. The `.sha256` beside it starts with the commit it was built from, and an app built from another commit refuses it. A checkout packs its own copy when it first needs one. For an app you built yourself, run `bun run --cwd apps/app terminal:package`.
 
 ## Tests
 

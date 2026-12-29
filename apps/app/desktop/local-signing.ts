@@ -1,9 +1,10 @@
-// A self-signed code-signing identity made on this Mac, so the apps a checkout installs keep one
+// oxlint-disable-next-line visor/comments -- macOS ties an app's permissions to its signature
+// A self-signed code-signing identity made on this Mac, so the apps a checkout builds keep one
 // designated requirement, the identifier and this certificate, and macOS keeps their permissions
 // from build to build. Ad hoc signatures name the code's hash, which every build changes.
 //
 // The identity lives in a keychain file of its own, never on the search list, beside the random
-// password that unlocks it. An install over SSH, where the login keychain is locked and no dialog
+// password that unlocks it. A build over SSH, where the login keychain is locked and no dialog
 // can be answered, unlocks it and hands it to codesign by path. The key is imported for codesign
 // alone, which is what lets codesign use it without asking.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -209,7 +210,7 @@ const findIdentity = async (run: CommandRun, keychain: string) => {
   return undefined;
 };
 
-export const LOCAL_SIGNING_FIX = `Run \`${LOCAL_SIGNING_COMMAND} remove\` to go back to ad hoc signing, then \`${LOCAL_SIGNING_COMMAND}\` to make a new identity; macOS asks for Visor's permissions once more after either.`;
+const LOCAL_SIGNING_FIX = `Run \`${LOCAL_SIGNING_COMMAND} remove\` to go back to ad hoc signing, then \`${LOCAL_SIGNING_COMMAND}\` to make a new identity; macOS asks for Visor's permissions once more after either.`;
 
 /**
  * The identity an install signs with, unlocked and ready, or `undefined` when there is none. A
@@ -314,7 +315,7 @@ export const runLocalSigning = async (args: string[], home: string, run = runCom
 
   if (action === 'remove') {
     return (await removeLocalIdentity(home, run))
-      ? `Removed ${LOCAL_SIGNING_NAME}. Later installs are signed ad hoc, so macOS asks for Visor's permissions again after each build.`
+      ? `Removed ${LOCAL_SIGNING_NAME}. Later builds are signed ad hoc, so macOS asks for Visor's permissions again after each build.`
       : 'No local signing identity to remove.';
   }
 
@@ -322,5 +323,5 @@ export const runLocalSigning = async (args: string[], home: string, run = runCom
     return `${LOCAL_SIGNING_NAME} already exists on this Mac. \`${LOCAL_SIGNING_COMMAND} show\` describes it.`;
   }
 
-  return `Created ${LOCAL_SIGNING_NAME}.\n${await describe(home, run)}\nIts keychain isn't on your keychain search list; installs hand it to codesign by path. The next \`bun run desktop:install\` signs with it: macOS asks for Visor's permissions once more, then keeps them for later builds on this Mac.`;
+  return `Created ${LOCAL_SIGNING_NAME}.\n${await describe(home, run)}\nIts keychain isn't on your keychain search list; builds hand it to codesign by path. The next \`bun run desktop:install\` signs with it: macOS asks for Visor's permissions once more, then keeps them for later builds on this Mac.`;
 };

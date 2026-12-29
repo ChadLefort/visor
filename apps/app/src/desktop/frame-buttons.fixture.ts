@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { FRAME_BUTTONS } from './interactions';
 import type { DesktopFrameButtons } from './interactions';
+
+const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
 
 // macOS draws the window's close, minimise and zoom buttons as 12px circles, 20px apart.
 const SIZE = 12;

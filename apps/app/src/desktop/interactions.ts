@@ -32,12 +32,6 @@ export const FrameButtonsSchema = z.enum(['heading', 'rail']);
 
 export type DesktopFrameButtons = z.infer<typeof FrameButtonsSchema>;
 
-// The close button's top left corner in the window. In the sidebar's heading the buttons centre on
-// its Visor mark row, in line with its left edge; beside the collapsed rail they move up into the top
-// bar, 20px past the rail's 61px. desktop-frame.css's --frame-buttons and --frame-left leave room
-// for them at these spots, so change both together.
-export const FRAME_BUTTONS = { heading: { x: 20, y: 28 }, rail: { x: 81, y: 19 } } as const;
-
 export const WINDOW_CONTROLS = { width: 138, height: 52 } as const;
 
 export type DesktopSwitchStatus =

@@ -1,7 +1,7 @@
 import { readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { CEF_FRAMEWORK } from '@visor/app/desktop/framework-signing';
+export const CEF_FRAMEWORK = 'Chromium Embedded Framework.framework';
 
 const APP_ENTITLEMENTS = resolve(
   import.meta.dir,
