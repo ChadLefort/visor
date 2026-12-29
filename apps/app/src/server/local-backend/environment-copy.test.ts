@@ -1,207 +1,72 @@
-import { expect, test } from 'bun:test';
+import { afterEach, expect, test } from 'bun:test';
 
-import {
-  forgetEnvironmentCopy,
-  forgetFromBackend,
-  keychain,
-  readEnvironmentCopy,
-  saveEnvironmentCopy,
-} from './environment-copy';
-import { memoryStore } from './environment-copy.fixture';
+import { configure, getConfig } from '@logtape/logtape';
+import type { LogRecord } from '@logtape/logtape';
 
-const read = async (...args: Parameters<typeof readEnvironmentCopy>) =>
-  (await readEnvironmentCopy(...args)).result;
+import { forgetEnvironmentOnSignOut } from './environment-copy';
 
-const expected = {
-  home: '/Users/owner',
-  values: { VISOR_BUNDLED_TOOLS: '/Applications/Visor.app/bin' },
+const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
+const app = { bundle: { tools }, executable: '/Applications/Visor.app/Contents/MacOS/bun' };
+
+const restore: (() => Promise<void>)[] = [];
+
+afterEach(async () => {
+  for (const undo of restore.splice(0)) await undo();
+});
+
+const warningsFor = async (set: (value: string) => Promise<void>) => {
+  const logging = getConfig();
+  const records: LogRecord[] = [];
+
+  await configure({
+    sinks: { capture: (record) => void records.push(record) },
+    loggers: [
+      { category: ['visor', 'backend'], sinks: ['capture'], lowestLevel: 'warning' },
+      { category: ['logtape', 'meta'], lowestLevel: 'warning' },
+    ],
+    reset: true,
+  });
+  restore.push(async () => {
+    if (logging) await configure({ ...logging, reset: true });
+  });
+  await forgetEnvironmentOnSignOut(() => ({ set }), app);
+
+  return records.map(({ message }) => message.join(''));
 };
-
-const environment = {
-  HOME: '/Users/owner',
-  PATH: '/opt/bin:/usr/bin',
-  VISOR_BUNDLED_TOOLS: '/Applications/Visor.app/bin',
-  JIRA_API_TOKEN: 'secret-token',
-};
-
-test('keeps the environment for the next launch, reads it back, and forgets it', async () => {
-  const { store, forgotten } = memoryStore();
-  const moving = new Map([['PATH', [0]]]);
-
-  expect(await readEnvironmentCopy(store, expected)).toEqual({ text: null });
-  expect(
-    await saveEnvironmentCopy(store, expected.home, { environment, moving }, null),
-  ).toBeUndefined();
-  expect(await read(store, expected)).toEqual({ environment, moving });
-  expect(await forgetEnvironmentCopy(store)).toEqual({ forgotten: true });
-  expect(await forgotten()).toBe(true);
-  expect(await read(store, expected)).toBeUndefined();
-  expect(await forgetEnvironmentCopy(undefined)).toEqual({ forgotten: false });
-});
-
-test('a save over a copy that changed since the launch read it leaves it alone', async () => {
-  const { store, forgotten, writes } = memoryStore();
-
-  await forgetEnvironmentCopy(store);
-  expect(
-    await saveEnvironmentCopy(store, expected.home, { environment, moving: new Map() }, null),
-  ).toBeUndefined();
-  expect(await forgotten()).toBe(true);
-  expect(writes()).toBe(1);
-});
-
-test("a copy for another account or install isn't used", async () => {
-  const { store } = memoryStore();
-
-  await saveEnvironmentCopy(store, expected.home, { environment, moving: new Map() }, null);
-
-  expect(await read(store, { ...expected, home: '/Users/other' })).toEqual({
-    problem: 'invalid',
-  });
-  expect(
-    await read(store, {
-      ...expected,
-      values: { VISOR_BUNDLED_TOOLS: '/elsewhere' },
-    }),
-  ).toEqual({ problem: 'invalid' });
-});
-
-test("a damaged copy isn't used, and a name can't reach an object's prototype", async () => {
-  const { store, put } = memoryStore();
-
-  for (const text of [
-    'not json',
-    JSON.stringify({ version: 2, home: expected.home, environment: [], moving: [] }),
-    JSON.stringify({
-      version: 1,
-      home: expected.home,
-      environment: [
-        ['HOME', expected.home],
-        ['PATH', '/a'],
-        ['PATH', '/b'],
-      ],
-      moving: [],
-    }),
-    JSON.stringify({
-      version: 1,
-      home: expected.home,
-      environment: [['NOT A NAME', 'x']],
-      moving: [],
-    }),
-    JSON.stringify({
-      version: 1,
-      home: expected.home,
-      environment: [...Object.entries(environment), ['SPLIT', 'a\0b']],
-      moving: [],
-    }),
-    'x'.repeat(70_000),
-  ]) {
-    put(text);
-    expect(await read(store, expected)).toEqual({ problem: 'invalid' });
-  }
-
-  put(
-    JSON.stringify({
-      version: 1,
-      home: expected.home,
-      environment: [...Object.entries(environment), ['__proto__', 'polluted']],
-      moving: [],
-    }),
-  );
-
-  const copy = await read(store, expected);
-
-  if (!copy || !('environment' in copy)) throw new Error('The copy was not read.');
-
-  expect(Object.getPrototypeOf(copy.environment)).toBe(Object.prototype);
-  expect(Object.hasOwn(copy.environment, '__proto__')).toBe(true);
-});
-
-test('a Keychain that refuses says only its code, never its message', async () => {
-  const { store } = memoryStore('ERR_SECRETS_INTERACTION_NOT_ALLOWED');
-
-  expect(await readEnvironmentCopy(store, expected)).toEqual({
-    text: undefined,
-    result: { problem: 'unreadable', code: 'ERR_SECRETS_INTERACTION_NOT_ALLOWED' },
-  });
-  expect(
-    await saveEnvironmentCopy(store, expected.home, { environment, moving: new Map() }, null),
-  ).toEqual({
-    problem: 'not saved',
-    code: 'ERR_SECRETS_INTERACTION_NOT_ALLOWED',
-  });
-  expect(await forgetEnvironmentCopy(store)).toEqual({
-    forgotten: false,
-    code: 'ERR_SECRETS_INTERACTION_NOT_ALLOWED',
-  });
-
-  const odd = memoryStore('lowercase secret-in-code');
-
-  expect(await read(odd.store, expected)).toEqual({ problem: 'unreadable' });
-});
-
-test("a Keychain that doesn't answer in time counts as unreadable", async () => {
-  const stalled = memoryStore();
-
-  stalled.hold();
-  expect(await read(stalled.store, expected, 20)).toEqual({
-    problem: 'unreadable',
-    code: 'TIMED_OUT',
-  });
-  stalled.release();
-});
-
-test("an environment too large to keep isn't saved", async () => {
-  const { store, raw } = memoryStore();
-
-  expect(
-    await saveEnvironmentCopy(
-      store,
-      expected.home,
-      { environment: { ...environment, LARGE: 'x'.repeat(70_000) }, moving: new Map() },
-      null,
-    ),
-  ).toEqual({ problem: 'too large' });
-  expect(raw()).toBeNull();
-});
-
-test('Linux reads the login shell each launch', () => {
-  expect(keychain('linux')).toBeUndefined();
-});
 
 test("only the app's own backend, run by its own Bun, forgets the copy", async () => {
-  const tools = '/Applications/Visor.app/Contents/Resources/app/bin';
-  const appBun = '/Applications/Visor.app/Contents/MacOS/bun';
+  const forgets = async (place: { bundle: { tools?: string }; executable: string }) => {
+    const written: string[] = [];
 
-  const forgets = async (bundle: { tools?: string }, executable: string) => {
-    const { store, put, forgotten } = memoryStore();
+    await forgetEnvironmentOnSignOut(
+      () => ({ set: async (value) => void written.push(value) }),
+      place,
+    );
 
-    put('a copy');
-    await forgetFromBackend(() => forgetEnvironmentCopy(store), { bundle, executable });
-
-    return forgotten();
+    return written;
   };
 
-  expect(await forgets({ tools }, appBun)).toBe(true);
-  expect(await forgets({}, appBun)).toBe(false);
-  expect(await forgets({ tools }, '/Users/owner/.bun/bin/bun')).toBe(false);
-  expect(await forgets({ tools }, '/repo/apps/app/dist/server/visor-backend')).toBe(false);
+  expect(await forgets(app)).toEqual(['{"version":1,"forgotten":true}']);
+  expect(await forgets({ ...app, bundle: {} })).toEqual([]);
+  expect(await forgets({ ...app, executable: '/Users/owner/.bun/bin/bun' })).toEqual([]);
 });
 
-test("a forget the Keychain doesn't answer in time gives up with a code", async () => {
-  const stalled = memoryStore();
-  const set = stalled.store.set;
-
-  stalled.store.set = (value) =>
-    new Promise((resolve) => {
-      setTimeout(() => resolve(set(value)), 5000);
+test('a Keychain that refuses is logged by its code, never by its message', async () => {
+  const refuse = (code: string) =>
+    warningsFor(async () => {
+      throw Object.assign(new Error('Keychain says no: secret-in-message'), { code });
     });
 
-  const started = performance.now();
+  expect(await refuse('ERR_SECRETS_INTERACTION_NOT_ALLOWED')).toEqual([
+    "Visor couldn't forget its copy of the login environment in the Keychain. ERR_SECRETS_INTERACTION_NOT_ALLOWED",
+  ]);
+  expect(await refuse('lowercase secret-in-code')).toEqual([
+    "Visor couldn't forget its copy of the login environment in the Keychain.",
+  ]);
+});
 
-  expect(await forgetEnvironmentCopy(stalled.store)).toEqual({
-    forgotten: false,
-    code: 'TIMED_OUT',
-  });
-  expect(performance.now() - started).toBeLessThan(3000);
+test("a Keychain that doesn't answer in time doesn't hold up signing out", async () => {
+  expect(await warningsFor(() => new Promise(() => {}))).toEqual([
+    "Visor couldn't forget its copy of the login environment in the Keychain. TIMED_OUT",
+  ]);
 });

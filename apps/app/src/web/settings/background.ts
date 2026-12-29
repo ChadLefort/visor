@@ -24,13 +24,3 @@ export const useSetBackground = () => {
     onSuccess: (status) => client.setQueryData(BACKGROUND_KEY, status),
   });
 };
-
-export const useSetKeepEnvironment = () => {
-  const client = useQueryClient();
-
-  return useMutation({
-    retry: false,
-    mutationFn: (keep: boolean) => call(api.background.environment.$post({ json: { keep } })),
-    onSuccess: (status) => client.setQueryData(BACKGROUND_KEY, status),
-  });
-};

@@ -1,66 +1,24 @@
-import {
-  describeEnvironmentChanges,
-  describeShellProblem,
-} from '@visor/shared/background/background';
-import type { EnvironmentNotice } from '@visor/shared/background/background';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
 
 import { useDesktopBridge } from '~/web/shared/desktop-bridge';
 import { mutateWithRetry } from '~/web/shared/mutate-with-retry';
 
-import { useBackground, useSetBackground, useSetKeepEnvironment } from '../background';
+import { useBackground, useSetBackground } from '../background';
 import { SettingSwitch } from '../SettingSwitch';
-
-const noticeText = ({ changes, unread }: EnvironmentNotice) =>
-  unread
-    ? `Visor couldn't read your shell environment because ${describeShellProblem(unread)}, so the backend uses the one from an earlier launch. Fix your shell profile, then restart the backend.`
-    : `Your shell environment changed since the backend started (${changes ? describeEnvironmentChanges(changes) : ''}). Restart the backend to apply it.`;
-
-const KeepEnvironmentSwitch: FC<{ keep: boolean }> = ({ keep }) => {
-  const save = useSetKeepEnvironment();
-
-  return (
-    <SettingSwitch
-      label="Start with the environment from the last launch"
-      description="Keeps a Keychain copy, so turn off if your shell profile prompts for a secret."
-      settingId="background.environment"
-      isSelected={save.isPending ? save.variables : keep}
-      isDisabled={save.isPending}
-      onChange={(next) =>
-        mutateWithRetry(
-          save.mutate,
-          next,
-          `Couldn't turn ${next ? 'on' : 'off'} starting with the last environment`,
-        )
-      }
-    />
-  );
-};
 
 export const BackgroundSettings: FC = () => {
   const background = useBackground();
   const save = useSetBackground();
   const bridge = useDesktopBridge();
-  const restart = bridge?.restartBackend;
   const stop = bridge?.stopBackend;
 
-  if (!restart || !background.data?.available) return null;
-
-  const { environment } = background.data;
+  if (!bridge?.restartBackend || !background.data?.available) return null;
 
   return (
     <fieldset className="settings-section">
       <legend>Background</legend>
       <p className="settings-section-description">Visor keeps running when you quit the app.</p>
-      {environment && (
-        <div className="notice settings-notice" role="status">
-          <span>{noticeText(environment)}</span>
-          <Button className="button button-quiet" onPress={() => restart()}>
-            Restart backend
-          </Button>
-        </div>
-      )}
       <SettingSwitch
         label="Start Visor when you log in"
         settingId="background.login"
@@ -74,9 +32,6 @@ export const BackgroundSettings: FC = () => {
           )
         }
       />
-      {background.data.keepEnvironment !== undefined && (
-        <KeepEnvironmentSwitch keep={background.data.keepEnvironment} />
-      )}
       <div className="settings-actions">
         {stop && (
           <Button className="button button-secondary" onPress={stop}>

@@ -17971,10 +17971,6 @@
           {
             "id": "background.login",
             "label": "Start Visor when you log in"
-          },
-          {
-            "id": "background.environment",
-            "label": "Start with the environment from the last launch"
           }
         ],
         "shownWhen": "background"

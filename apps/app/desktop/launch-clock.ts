@@ -1,8 +1,4 @@
-import type {
-  LaunchEnvironment,
-  LaunchStep,
-  LaunchTiming,
-} from '../src/server/runtime/launch-timing';
+import type { LaunchStep, LaunchTiming } from '../src/server/runtime/launch-timing';
 
 const LAUNCHED_AT = 'VISOR_LAUNCHED_AT_MS';
 
@@ -23,7 +19,7 @@ export const createLaunchClock = (env: NodeJS.ProcessEnv = process.env, now = ()
   const started = launchStart(env, now());
   const steps = new Map<LaunchStep, number>();
   let loginShell: number | undefined;
-  let environment: LaunchEnvironment | undefined;
+  let shellProblem: LaunchTiming['shellProblem'];
 
   return {
     mark: (step: LaunchStep) => {
@@ -32,14 +28,14 @@ export const createLaunchClock = (env: NodeJS.ProcessEnv = process.env, now = ()
     loginShell: (ms: number) => {
       loginShell ??= ms;
     },
-    environment: (launched: LaunchEnvironment) => {
-      environment ??= launched;
+    shellProblem: (problem: LaunchTiming['shellProblem']) => {
+      shellProblem = problem;
     },
     timing: (): LaunchTiming => ({
       steps: [...steps],
       launchedAt: Math.round(started),
       ...(loginShell === undefined ? {} : { loginShell }),
-      ...(environment ? { environment } : {}),
+      ...(shellProblem ? { shellProblem } : {}),
     }),
   };
 };

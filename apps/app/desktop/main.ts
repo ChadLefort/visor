@@ -3,23 +3,15 @@ import { resolve } from 'node:path';
 import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 
 import { demoHome } from '../src/demo/desktop-home';
-import { readKeepEnvironment } from '../src/desktop/environment-setting';
 import { sharedProfilePaths } from '../src/server/database/profile-paths';
-import { keychain } from '../src/server/local-backend/environment-copy';
 import {
   bundledKeeper,
   ensureBackend,
   readBackendEnvironment,
   spawnDaemon,
 } from '../src/server/local-backend/launch';
-import {
-  resolveOwnerAccount,
-  resolveOwnerHome,
-} from '../src/server/local-backend/owner-environment';
-import { appBundle, bundleEnvironment } from '../src/server/runtime/app-bundle';
-import type { LaunchEnvironment } from '../src/server/runtime/launch-timing';
+import { resolveOwnerHome, shellProblem } from '../src/server/local-backend/owner-environment';
 import { startDesktopClient } from './client';
-import { forgetOnStop, launchEnvironment, launcherStore } from './environment';
 import { createLaunchClock } from './launch-clock';
 import { verifyBundledRuntime } from './runtime-integrity';
 import { desktopResourcesPath, startDesktop } from './startup';
@@ -47,39 +39,23 @@ const checkRuntime = () => {
   return runtimeChecked;
 };
 
-const store = launcherStore(
-  async () => Boolean(await demoHome()) || !(await readKeepEnvironment(await root)),
-  keychain,
-);
+let shellRead: Promise<unknown> = Promise.resolve();
 
-let environmentSettled: Promise<LaunchEnvironment | undefined> = Promise.resolve(undefined);
+const readEnvironment = (launching: () => void) => {
+  launching();
 
-const readEnvironment = async (launching: () => void) => {
-  const account = await resolveOwnerAccount();
+  const started = performance.now();
 
-  const launch = launchEnvironment({
-    store: await store.get(),
-    home: account.home,
-    values: bundleEnvironment(appBundle(resourcesPath)),
-    readShell: () => readBackendEnvironment({ resourcesPath }, async () => account),
-    onCopy: () => clock.mark('environment from the last launch'),
-    onNoCopy: launching,
-    onShell: (ms) => {
-      clock.loginShell(ms);
-      clock.mark('login shell');
-    },
+  const environment = readBackendEnvironment({ resourcesPath }).then((read) => {
+    clock.loginShell(performance.now() - started);
+    clock.mark('login shell');
+
+    return read;
   });
 
-  environmentSettled = launch.settled.then(
-    (settled) => {
-      clock.environment(settled);
+  shellRead = environment.catch((error: unknown) => clock.shellProblem(shellProblem(error)));
 
-      return settled;
-    },
-    () => undefined,
-  );
-
-  return launch.environment;
+  return environment;
 };
 
 const startApplication = async (
@@ -135,7 +111,7 @@ const startApplication = async (
     throw new Error('The backend answered at another address than the window opened for.');
   }
 
-  return forgetOnStop(application, store.forget, () => environmentSettled);
+  return application;
 };
 
 // oxlint-disable-next-line visor/comments -- Electrobun dom-ready never fires if the webview fails to load
@@ -156,7 +132,7 @@ const started = await startDesktop({
   onPageLoaded: (application) => {
     clock.mark('page loaded');
     markPageLoaded();
-    void environmentSettled
+    void shellRead
       .then(() => application.reportLaunch(clock.timing()))
       .catch(() => {
         console.error('Visor could not hand its launch times to the backend.');

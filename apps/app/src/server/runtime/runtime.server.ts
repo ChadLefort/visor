@@ -636,13 +636,7 @@ const startControl = async (runtime: Runtime, root: string) => {
       }
     },
     usage: () => runtime.app.models.usage(),
-    launchTiming: (timing) => {
-      logLaunchTiming(timing);
-
-      if (timing.environment) {
-        runtime.app.background.noteLaunch(timing.environment);
-      }
-    },
+    launchTiming: logLaunchTiming,
     paneHost: () => runtime.app.lentPanes.address(),
     paneSeen: (seen) => runtime.app.lentPanes.seen(seen),
     mcpClients: runtime.app.mcpTokens.clients,

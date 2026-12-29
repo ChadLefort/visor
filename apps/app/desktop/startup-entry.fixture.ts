@@ -9,18 +9,10 @@ import type { BackendLaunchOptions } from '../src/server/local-backend/launch';
 
 export const resolveOwnerHome = async () => homedir();
 
-export const resolveOwnerAccount = async () => {
-  throw new Error('Fixture must not read the owner account.');
-};
+export const shellProblem = () => 'failed';
 
 export const readBackendEnvironment = async () => {
   throw new Error('Fixture must not read the login shell.');
-};
-
-export const keychain = () => {
-  console.error('Fixture must not open the Keychain.');
-
-  return undefined;
 };
 
 export const ensureBackend = async () => {

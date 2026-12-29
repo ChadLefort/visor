@@ -638,7 +638,7 @@ export const createApiHandler = (app: Application, config: Config, auth: Profile
       auth,
       authenticated: (request) => authenticated(context, request),
       closeStreams: closeAll,
-      signedOut: forgetEnvironmentOnSignOut,
+      signedOut: () => void forgetEnvironmentOnSignOut(),
       publicOrigins: () => app.sharing.trustedOrigins(),
     }),
     rechecks: createSessionRechecks(),

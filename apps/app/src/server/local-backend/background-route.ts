@@ -1,7 +1,4 @@
-import {
-  BackgroundInputSchema,
-  KeepEnvironmentInputSchema,
-} from '@visor/shared/background/background';
+import { BackgroundInputSchema } from '@visor/shared/background/background';
 import { Hono } from 'hono';
 
 import { jsonBody } from '~/lib/http/middleware.server';
@@ -23,21 +20,6 @@ export const createBackgroundRoutes = (background: Background) =>
             { error: 'Only the desktop app’s backend can run in the background.' },
             404,
           );
-        }
-
-        return c.json(status);
-      },
-    )
-    .post(
-      '/background/environment',
-      jsonBody(KeepEnvironmentInputSchema, {
-        message: 'Say whether to start with the last environment.',
-      }),
-      async (c) => {
-        const status = await background.keepEnvironment(c.req.valid('json').keep);
-
-        if (!status) {
-          return c.json({ error: 'Only the Mac app keeps a copy of the environment.' }, 404);
         }
 
         return c.json(status);

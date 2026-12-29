@@ -4,39 +4,23 @@ import { resolve } from 'node:path';
 import { getLogger } from '@logtape/logtape';
 import { BUNDLE_ID, DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import { errorCode } from '@visor/shared/fs-errors';
-import * as z from 'zod';
 
 import { within } from '~/server/cache/promises';
 import { runningBundle } from '~/server/runtime/app-bundle';
 import type { AppBundle } from '~/server/runtime/app-bundle';
 
-import type { VolatileParts } from './environment-changes';
-import { ENVIRONMENT_NAME, environmentFrom } from './owner-environment';
-
 const logger = getLogger(['visor', 'backend', 'environment']);
 
-export type SecretStore = {
-  get: () => Promise<string | null>;
-  set: (value: string) => Promise<void>;
-};
-
+// oxlint-disable-next-line visor/comments -- macOS lets the program that made a Keychain item change it without asking
 /**
- * The Keychain item. Bun's `Bun.secrets` adds it with macOS's default access: the program that
- * made it, Visor's bundled Bun as its code signature names it, reads it without a dialog. Visor
- * ships the Bun that built it byte for byte, so that signature is also the owner's own Bun of the
- * same build (and, for a release Bun signs, any Bun its makers signed), and whatever runs under it.
- * Where the owner's profile asks before handing over a secret, like `op read` behind Touch ID, the
- * copy holds the answer, which that Bun reads without asking; Settings, Background turns the copy
- * off for an owner who relies on that prompt. A sandboxed agent can't reach the Keychain at all. The name carries Bun's build, so a new Bun gets
- * an item of its own rather than a dialog.
+ * Visor Web, a Mac app this repository no longer builds, kept the login shell's environment in this
+ * Keychain item, secrets and all. Its name carries the build of the Bun that made it, and only that
+ * one can change it without a dialog.
  */
 const ENVIRONMENT_ITEM = {
   service: BUNDLE_ID,
   name: `login environment, Bun ${Bun.revision.slice(0, 12)}`,
 };
-
-// The owner's environment runs to a few kilobytes; a copy far past that isn't kept.
-const LIMIT = 65_536;
 
 let quiet: boolean | undefined;
 
@@ -63,38 +47,12 @@ const silenceKeychain = () => {
   return quiet;
 };
 
-/**
- * The Mac's login keychain, without dialogs, or nothing where it can't be used that way. Linux's
- * secret service can ask to unlock its keyring, so Linux reads the login shell each launch.
- */
-export const keychain = (platform = process.platform): SecretStore | undefined =>
-  platform === 'darwin' && silenceKeychain()
-    ? {
-        get: () => Bun.secrets.get(ENVIRONMENT_ITEM),
-        set: (value) => Bun.secrets.set({ ...ENVIRONMENT_ITEM, value }),
-      }
+type Store = { set: (value: string) => Promise<void> };
+
+const keychain = (): Store | undefined =>
+  process.platform === 'darwin' && silenceKeychain()
+    ? { set: (value) => Bun.secrets.set({ ...ENVIRONMENT_ITEM, value }) }
     : undefined;
-
-export type SavedEnvironment = { environment: NodeJS.ProcessEnv; moving: VolatileParts };
-
-const Name = z.string().regex(ENVIRONMENT_NAME);
-// The shell parser splits on NUL, so a value with one never came from it.
-const Value = z.string().refine((value) => !value.includes('\0'));
-
-// Pairs rather than an object, so a name like __proto__ stays a name.
-const SavedSchema = z.strictObject({
-  version: z.literal(1),
-  home: z.string(),
-  environment: z.array(z.tuple([Name, Value])).max(4096),
-  moving: z
-    .array(z.tuple([Name, z.array(z.int().min(0).max(4096)).max(4096).nullable()]))
-    .max(4096),
-});
-
-export type CopyProblem = {
-  problem: 'unreadable' | 'invalid' | 'not saved' | 'too large';
-  code?: string;
-};
 
 // Bun's own error codes, like ERR_SECRETS_INTERACTION_NOT_ALLOWED; anything else is left out.
 const bunCode = (error: unknown) => {
@@ -103,102 +61,23 @@ const bunCode = (error: unknown) => {
   return code && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? { code } : {};
 };
 
-const parseSaved = (text: string) => {
-  try {
-    return SavedSchema.safeParse(JSON.parse(text));
-  } catch {
-    return undefined;
-  }
-};
-
-/**
- * What forgetting leaves: no environment, only a mark that a launch reading the shell at the time
- * finds, so it doesn't put back a copy the owner just signed out of or stopped.
- */
+// oxlint-disable-next-line visor/comments -- an installed Visor Web still reads the item
+/** What Visor Web itself leaves when it forgets: no environment, and a mark it knows. */
 const FORGOTTEN = '{"version":1,"forgotten":true}';
 
 const ANSWER_MS = 2000;
 const LATE = Symbol('late');
 
-// A Keychain call that hasn't answered by then counts as one that refused, so a stalled securityd
-// can hold up neither a launch nor a stop.
-const inTime = async <T>(call: Promise<T>, timeoutMs = ANSWER_MS) => {
-  const answer = await within<T | typeof LATE>(call, timeoutMs, LATE);
+const inTime = async <T>(call: Promise<T>) => {
+  const answer = await within<T | typeof LATE>(call, ANSWER_MS, LATE);
 
   if (answer === LATE) throw Object.assign(new Error('No answer'), { code: 'TIMED_OUT' });
 
   return answer;
 };
 
-export type CopyRead = { text: string | null | undefined; result?: SavedEnvironment | CopyProblem };
-
-export const readEnvironmentCopy = async (
-  store: SecretStore,
-  expected: { home: string; values: Record<string, string> },
-  timeoutMs = ANSWER_MS,
-): Promise<CopyRead> => {
-  let text: string | null;
-
-  try {
-    text = await inTime(store.get(), timeoutMs);
-  } catch (error) {
-    return { text: undefined, result: { problem: 'unreadable', ...bunCode(error) } };
-  }
-
-  if (text === null || text === FORGOTTEN) return { text };
-
-  const parsed = text.length > LIMIT ? undefined : parseSaved(text);
-
-  if (!parsed?.success || parsed.data.home !== expected.home) {
-    return { text, result: { problem: 'invalid' } };
-  }
-
-  const environment = environmentFrom(parsed.data.environment);
-
-  const current =
-    environment?.HOME === expected.home &&
-    Boolean(environment.PATH) &&
-    Object.entries(expected.values).every(([name, value]) => environment[name] === value);
-
-  return {
-    text,
-    result:
-      environment && current
-        ? { environment, moving: new Map(parsed.data.moving) }
-        : { problem: 'invalid' },
-  };
-};
-
-export const saveEnvironmentCopy = async (
-  store: SecretStore,
-  home: string,
-  { environment, moving }: SavedEnvironment,
-  previous: string | null,
-): Promise<CopyProblem | undefined> => {
-  const text = JSON.stringify({
-    version: 1,
-    home,
-    environment: Object.entries(environment).filter(
-      (entry): entry is [string, string] => entry[1] !== undefined,
-    ),
-    moving: [...moving],
-  });
-
-  if (text.length > LIMIT) return { problem: 'too large' };
-
-  try {
-    if ((await inTime(store.get())) !== previous) return undefined;
-
-    await store.set(text);
-
-    return undefined;
-  } catch (error) {
-    return { problem: 'not saved', ...bunCode(error) };
-  }
-};
-
-export const forgetEnvironmentCopy = async (
-  store: SecretStore | undefined,
+const forgetCopy = async (
+  store: Store | undefined,
 ): Promise<{ forgotten: boolean; code?: string }> => {
   if (!store) return { forgotten: false };
 
@@ -217,25 +96,18 @@ const runsAppRuntime = (bundle: AppBundle, executable: string) =>
     resolve(bundle.tools, `../../../MacOS/${DESKTOP_RUNTIME.helpers.bun}`) === resolve(executable),
   );
 
-export const forgetFromBackend = async (
-  forget: () => Promise<{ forgotten: boolean; code?: string }> = () =>
-    forgetEnvironmentCopy(keychain()),
+export const forgetEnvironmentOnSignOut = async (
+  open: () => Store | undefined = keychain,
   { bundle = runningBundle(), executable = process.execPath } = {},
 ) => {
   if (!runsAppRuntime(bundle, executable)) return;
 
-  const { forgotten, code } = await forget();
+  const { forgotten, code } = await forgetCopy(open());
 
   if (!forgotten) {
     logger.warning(
       "Visor couldn't forget its copy of the login environment in the Keychain.{code}",
-      {
-        code: code ? ` ${code}` : '',
-      },
+      { code: code ? ` ${code}` : '' },
     );
   }
-};
-
-export const forgetEnvironmentOnSignOut = () => {
-  void forgetFromBackend();
 };

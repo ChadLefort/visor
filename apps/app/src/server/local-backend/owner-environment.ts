@@ -101,14 +101,14 @@ const absolutePath = (path: string, home: string) =>
     .filter((entry) => isAbsolute(entry))
     .join(':');
 
-export const ENVIRONMENT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const ENVIRONMENT_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 // oxlint-disable-next-line visor/comments -- object literal assignment of __proto__ sets the prototype
 /**
  * The pairs as an environment, or undefined when a name is unusable or repeats. Each is defined
  * rather than assigned, so a name like __proto__ stays a name.
  */
-export const environmentFrom = (pairs: [string, string][]) => {
+const environmentFrom = (pairs: [string, string][]) => {
   const environment: NodeJS.ProcessEnv = {};
 
   for (const [name, value] of pairs) {

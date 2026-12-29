@@ -475,10 +475,7 @@ const SECTION_LIST = [
     id: 'background',
     group: 'This computer',
     title: 'Background',
-    settings: [
-      { id: 'background.login', label: 'Start Visor when you log in' },
-      { id: 'background.environment', label: 'Start with the environment from the last launch' },
-    ],
+    settings: [{ id: 'background.login', label: 'Start Visor when you log in' }],
     terms: ['login', 'backend'],
     visible: (place) => place.background,
   },
