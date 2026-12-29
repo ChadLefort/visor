@@ -62,7 +62,7 @@ import type { ChatTurnReader } from '~/server/chats/read-turn';
 import { createChatRemoval, createRemovableRuns } from '~/server/chats/remove';
 import type { ChatRemoval } from '~/server/chats/remove';
 import { createChatScopes } from '~/server/chats/scope';
-import { ensureChatPruner, relinkGeneralChats } from '~/server/chats/startup';
+import { ensureChatPruner, relinkGeneralChats, sweepRemovedChats } from '~/server/chats/startup';
 import { createCopilotServer } from '~/server/code/lsp/copilot';
 import { languageServer } from '~/server/code/lsp/servers';
 import { createLspSessions } from '~/server/code/lsp/sessions';
@@ -902,6 +902,8 @@ const openRuntime = async (
   lifecycle.closesAfterServices(() => services.insideVm?.asks.end());
   lifecycle.closesAfterServices(() => harness.close(context));
 
+  await sweepRemovedChats(harness, root, options.removedHistory);
+
   const { workspaces, engine } = createWorkflow({
     ...late,
     config,
@@ -1106,6 +1108,7 @@ const openApplicationCore = async (
     stopBrowser: browser.stopBrowser,
     stopAgent: services.antigravity.closeChat,
     keepUsage: usageHistory.keep,
+    history: options.removedHistory,
   });
 
   opened.removeChat = removeChat;

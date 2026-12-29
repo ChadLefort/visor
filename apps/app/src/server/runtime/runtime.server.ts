@@ -15,6 +15,7 @@ import { prepareLocalProfile } from '~/server/auth/profiles/prepared-profile';
 import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
 import { prepareWebLocalProfile } from '~/server/auth/profiles/web-profile';
 import { assertSafeBinding } from '~/server/auth/service';
+import { createRemovedHistory } from '~/server/chats/removed-history';
 import type { OwnedStore } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { createSecretRows } from '~/server/database/secret-rows';
@@ -346,6 +347,7 @@ const openRuntimeApplication = async (
     gitAvatars: { rows: createAvatarRows(store) },
     mcpClients: createMcpClientRows(store),
     keptUsage: createKeptUsageRows(store),
+    removedHistory: createRemovedHistory(store),
     owner: auth.owner,
     linkedProfile: {
       fields: auth.linkedFields(),

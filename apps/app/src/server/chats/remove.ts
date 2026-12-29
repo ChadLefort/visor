@@ -17,6 +17,8 @@ import type { Uploads } from '~/server/uploads/uploads';
 import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 
+import type { RemovedHistory } from './removed-history';
+
 const logger = getLogger(['visor', 'chats', 'remove']);
 
 const context = BACKGROUND_CONTEXT;
@@ -29,6 +31,7 @@ type ChatRemovalOptions = {
   stopBrowser: (key: string) => Promise<void>;
   stopAgent: (conversation: string) => Promise<void>;
   keepUsage: (key: string) => Promise<(() => Promise<void>) | undefined>;
+  history: RemovedHistory | undefined;
 };
 
 const messagesOf = (harness: Harness, id: ConversationId) =>
@@ -152,6 +155,7 @@ export const createChatRemoval = ({
   stopBrowser,
   stopAgent,
   keepUsage,
+  history,
 }: ChatRemovalOptions) => {
   const removeChat = async (key: string, { runs = false, seen }: RemoveConversation = {}) => {
     const conversation = await engine.conversationFor(key).catch(() => undefined);
@@ -182,6 +186,10 @@ export const createChatRemoval = ({
         force: true,
       }).catch(() => {
         logger.warning('Chat removal could not remove generated images.');
+      });
+
+      await history?.deleteMessages(conversation.id).catch(() => {
+        logger.warning('Chat removal left its messages for the next start to delete.');
       });
     }
 

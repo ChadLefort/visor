@@ -25,6 +25,8 @@ Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable o
 
 Images attach inline to messages; other files save to `uploads/` on attach (10 per message) and delete when the conversation is removed.
 
+Removing a conversation deletes its messages, images and tool output from `state.sqlite`. Its remaining records go the next time Visor starts, which also shrinks the file once a quarter of it is empty. Backups made earlier still hold it.
+
 Normal conversations run unsandboxed with your user permissions. Chats, tickets and crons that run in a [VM](/docs/using/vms/) can't read the profile directory or model sign-ins.
 
 ## Settings in your dotfiles

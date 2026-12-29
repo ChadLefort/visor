@@ -3,6 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, ConversationId, Harness } from '@earendil-works/pi-durable';
 import { AgentDoc, configure, defineDoc } from '@earendil-works/pi-durable';
+import { getLogger } from '@logtape/logtape';
 import { isGeneralChat } from '@visor/shared/chats/ticket';
 
 import { ChatPrunerDoc } from '~/server/chats/prune';
@@ -10,6 +11,10 @@ import type { ChatPruner } from '~/server/chats/prune';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { ensureTask } from '~/server/runtime/harness';
 import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+
+import type { RemovedHistory } from './removed-history';
+
+const logger = getLogger(['visor', 'chats', 'startup']);
 
 const context = BACKGROUND_CONTEXT;
 
@@ -63,4 +68,23 @@ export const ensureChatPruner = async (
 
     if (started) (await tx.doc(ChatPrunerDoc, root.id)).task = started;
   }, context);
+};
+
+export const sweepRemovedChats = async (
+  harness: Harness,
+  root: Conversation,
+  history: RemovedHistory | undefined,
+) => {
+  const board = await harness.snapshot(BoardDoc, root.id, context);
+
+  if (!board) return;
+
+  await history?.sweep(Object.values(board.tickets)).catch((error: unknown) => {
+    logger.error(
+      'The history of removed chats could not be deleted; the next start tries again: {error}',
+      {
+        error,
+      },
+    );
+  });
 };

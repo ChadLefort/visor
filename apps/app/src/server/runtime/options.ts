@@ -8,6 +8,7 @@ import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { DesktopBrowsers } from '~/server/browser/desktop';
 import type { DevServer } from '~/server/browser/dev-servers';
 import type { BrowserSuggestions } from '~/server/browser/suggestions';
+import type { RemovedHistory } from '~/server/chats/removed-history';
 import type { CliCapabilitiesReader } from '~/server/cli/capabilities';
 import type { CliInUse } from '~/server/cli/executable';
 import type { LanguageServer } from '~/server/code/lsp/sessions';
@@ -56,6 +57,7 @@ export type ApplicationOptions = {
   gitAvatars?: Partial<Pick<AvatarDependencies, 'rows' | 'loadImage' | 'secret'>>;
   mcpClients?: McpClientRows;
   keptUsage?: KeptUsageRows;
+  removedHistory?: RemovedHistory;
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;
   modelsAfter?: Promise<unknown>;
