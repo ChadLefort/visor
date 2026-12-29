@@ -4,271 +4,211 @@ import * as z from 'zod';
 
 const MAX_LOG_CHARS = 256 * 1024;
 const MAX_ARG_CHARS = 500;
-const ESC = String.fromCharCode(27);
-const BEL = String.fromCharCode(7);
+const MAX_NETWORKS = 32;
+const MAX_ENTRIES = 64;
 
-const ANSI_ESCAPE = new RegExp(
-  `${ESC}\\[[0-9;]*[a-zA-Z]|${ESC}\\][^${BEL}]*${BEL}|${ESC}[@-Z\\\\-_]`,
-  'g',
+const text = (max = SERVER_TEXT_MAX) =>
+  z
+    .string()
+    .transform((value) => value.trim().slice(0, max) || undefined)
+    .optional()
+    .catch(undefined);
+
+const flag = z.boolean().optional().catch(undefined);
+const whole = z.number().transform(Math.trunc).optional().catch(undefined);
+
+const positive = whole.transform((value) => (value && value > 0 ? value : undefined));
+
+// oxlint-disable-next-line visor/comments -- how Docker reports a missing time
+// Docker writes a time that never came as year 1.
+const instant = text(40).transform((value) =>
+  value?.startsWith('0001-01-01') ? undefined : value,
 );
 
-const RecordSchema = z.record(z.string(), z.unknown());
+const shortHash = text().transform((value) => value?.replace(/^sha256:/, '').slice(0, 12));
 
-const asRecord = (value: unknown): Record<string, unknown> | undefined => {
-  const parsed = RecordSchema.safeParse(value);
+const args = (limit: number) =>
+  z
+    .array(z.unknown())
+    .transform((values) => {
+      const items = values
+        .filter((value): value is string => typeof value === 'string' && value !== '')
+        .slice(0, limit)
+        .map((value) => value.slice(0, MAX_ARG_CHARS));
 
-  return parsed.success ? parsed.data : undefined;
-};
+      return items.length ? items : undefined;
+    })
+    .optional()
+    .catch(undefined);
 
-const str = (value: unknown, max = SERVER_TEXT_MAX): string | undefined => {
-  if (typeof value !== 'string') return undefined;
+const part = <Shape extends z.ZodRawShape>(shape: Shape) =>
+  z.object(shape).optional().catch(undefined);
 
-  const trimmed = value.trim();
+const PortBindingSchema = part({ HostIp: text(), HostPort: text() });
 
-  return trimmed ? trimmed.slice(0, max) : undefined;
-};
+const InspectSchema = z.object({
+  Id: shortHash,
+  Name: text().transform((value) => value?.replace(/^\/+/, '') || undefined),
+  Image: shortHash,
+  ImageName: text(),
+  Created: instant,
+  Platform: text(),
+  RestartCount: whole,
+  State: part({
+    Status: text(),
+    Running: flag,
+    Paused: flag,
+    Restarting: flag,
+    OOMKilled: flag,
+    ExitCode: whole,
+    StartedAt: instant,
+    FinishedAt: instant,
+    Health: part({ Status: text(), FailingStreak: positive }),
+  }),
+  Config: part({
+    Image: text(),
+    Cmd: args(64),
+    Entrypoint: args(32),
+    WorkingDir: text(),
+    User: text(),
+    Labels: part({
+      'com.docker.compose.project': text(),
+      'com.docker.compose.service': text(),
+      'com.docker.compose.project.working_dir': text(MAX_ARG_CHARS),
+    }),
+  }),
+  HostConfig: part({
+    NetworkMode: text(),
+    RestartPolicy: part({ Name: text(), MaximumRetryCount: whole }),
+  }),
+  NetworkSettings: part({
+    Networks: z.record(z.string(), part({ IPAddress: text(), Gateway: text() })).catch({}),
+    Ports: z.record(z.string(), z.array(PortBindingSchema).catch([])).catch({}),
+  }),
+  Mounts: z
+    .array(
+      part({
+        Type: text(),
+        Source: text(MAX_ARG_CHARS),
+        Destination: text(MAX_ARG_CHARS),
+        Mode: text(),
+        RW: flag,
+      }),
+    )
+    .catch([]),
+});
 
-const bool = (value: unknown): boolean | undefined =>
-  typeof value === 'boolean' ? value : undefined;
+type Inspected = z.infer<typeof InspectSchema>;
 
-const int = (value: unknown): number | undefined =>
-  typeof value === 'number' && Number.isFinite(value) ? Math.trunc(value) : undefined;
+const networksOf = (settings: Inspected['NetworkSettings']): ContainerInspectInfo['networks'] =>
+  Object.entries(settings?.Networks ?? {})
+    .slice(0, MAX_NETWORKS)
+    .map(([name, network]) => ({
+      name: name.slice(0, SERVER_TEXT_MAX),
+      ipAddress: network?.IPAddress,
+      gateway: network?.Gateway,
+    }));
 
-const instant = (value: unknown): string | undefined => {
-  const raw = str(value, 40);
+const portsOf = (settings: Inspected['NetworkSettings']): ContainerInspectInfo['ports'] =>
+  Object.entries(settings?.Ports ?? {})
+    .flatMap(([port, bindings]) =>
+      (bindings.length ? bindings : [undefined]).map((binding) => ({
+        containerPort: port.slice(0, SERVER_TEXT_MAX),
+        hostIp: binding?.HostIp,
+        hostPort: binding?.HostPort,
+      })),
+    )
+    .slice(0, MAX_ENTRIES);
 
-  if (!raw || raw.startsWith('0001-01-01')) return undefined;
+const mountsOf = (mounts: Inspected['Mounts']): ContainerInspectInfo['mounts'] =>
+  mounts
+    .flatMap((mount) =>
+      mount?.Destination
+        ? {
+            type: mount.Type,
+            source: mount.Source,
+            destination: mount.Destination,
+            mode: mount.Mode,
+            rw: mount.RW,
+          }
+        : [],
+    )
+    .slice(0, MAX_ENTRIES);
 
-  return raw;
-};
-
-const stringList = (value: unknown, limit: number): string[] | undefined => {
-  if (!Array.isArray(value)) return undefined;
-
-  const items = value
-    .filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
-    .slice(0, limit)
-    .map((entry) => entry.slice(0, MAX_ARG_CHARS));
-
-  return items.length ? items : undefined;
-};
-
-const parseNetworks = (raw: unknown): ContainerInspectInfo['networks'] => {
-  const map = asRecord(raw);
-
-  if (!map) return [];
-
-  return Object.entries(map)
-    .slice(0, 32)
-    .map(([name, value]) => {
-      const entry = asRecord(value);
-      const ipAddress = str(entry?.IPAddress);
-      const gateway = str(entry?.Gateway);
-
-      return {
-        name: name.slice(0, SERVER_TEXT_MAX),
-        ...(ipAddress ? { ipAddress } : {}),
-        ...(gateway ? { gateway } : {}),
-      };
-    });
-};
-
-const parsePorts = (raw: unknown): ContainerInspectInfo['ports'] => {
-  const map = asRecord(raw);
-
-  if (!map) return [];
-
-  const ports: ContainerInspectInfo['ports'] = [];
-
-  for (const [containerPort, bindings] of Object.entries(map)) {
-    if (ports.length >= 64) break;
-
-    if (Array.isArray(bindings) && bindings.length > 0) {
-      for (const binding of bindings) {
-        if (ports.length >= 64) break;
-
-        const record = asRecord(binding);
-        const hostIp = str(record?.HostIp);
-        const hostPort = str(record?.HostPort);
-
-        ports.push({
-          containerPort: containerPort.slice(0, SERVER_TEXT_MAX),
-          ...(hostIp ? { hostIp } : {}),
-          ...(hostPort ? { hostPort } : {}),
-        });
-      }
-    } else {
-      ports.push({ containerPort: containerPort.slice(0, SERVER_TEXT_MAX) });
-    }
-  }
-
-  return ports;
-};
-
-const parseMounts = (raw: unknown): ContainerInspectInfo['mounts'] => {
-  if (!Array.isArray(raw)) return [];
-
-  const mounts: ContainerInspectInfo['mounts'] = [];
-
-  for (const item of raw) {
-    if (mounts.length >= 64) break;
-
-    const record = asRecord(item);
-    const destination = str(record?.Destination, MAX_ARG_CHARS);
-
-    if (!destination) continue;
-
-    const type = str(record?.Type);
-    const source = str(record?.Source, MAX_ARG_CHARS);
-    const mode = str(record?.Mode);
-    const rw = bool(record?.RW);
-
-    mounts.push({
-      ...(type ? { type } : {}),
-      ...(source ? { source } : {}),
-      destination,
-      ...(mode ? { mode } : {}),
-      ...(rw !== undefined ? { rw } : {}),
-    });
-  }
-
-  return mounts;
-};
-
-const parseState = (
-  rawState: unknown,
-  restartCount: number | undefined,
-): ContainerInspectInfo['state'] => {
-  const record = asRecord(rawState);
-
-  if (!record && restartCount === undefined) return undefined;
-
-  const health = asRecord(record?.Health);
-  const status = str(record?.Status);
-  const running = bool(record?.Running);
-  const paused = bool(record?.Paused);
-  const restarting = bool(record?.Restarting);
-  const oomKilled = bool(record?.OOMKilled);
-  const exitCode = int(record?.ExitCode);
-  const startedAt = instant(record?.StartedAt);
-  const finishedAt = instant(record?.FinishedAt);
-  const healthStatus = str(health?.Status);
-  const failingStreak = int(health?.FailingStreak);
-
-  return {
-    ...(status ? { status } : {}),
-    ...(running !== undefined ? { running } : {}),
-    ...(paused !== undefined ? { paused } : {}),
-    ...(restarting !== undefined ? { restarting } : {}),
-    ...(oomKilled !== undefined ? { oomKilled } : {}),
-    ...(exitCode !== undefined ? { exitCode } : {}),
-    ...(startedAt ? { startedAt } : {}),
-    ...(finishedAt ? { finishedAt } : {}),
-    ...(restartCount !== undefined ? { restartCount } : {}),
-    ...(healthStatus ? { health: healthStatus } : {}),
-    ...(failingStreak !== undefined && failingStreak > 0 ? { failingStreak } : {}),
-  };
-};
-
-const parseCompose = (rawLabels: unknown): ContainerInspectInfo['compose'] => {
-  const labels = asRecord(rawLabels);
-
-  if (!labels) return undefined;
-
-  const project = str(labels['com.docker.compose.project']);
-  const service = str(labels['com.docker.compose.service']);
-  const workingDir = str(labels['com.docker.compose.project.working_dir'], MAX_ARG_CHARS);
-
-  if (!project && !service && !workingDir) return undefined;
-
-  return {
-    ...(project ? { project } : {}),
-    ...(service ? { service } : {}),
-    ...(workingDir ? { workingDir } : {}),
-  };
-};
-
-const shortHash = (value: unknown) => {
-  const raw = str(value);
-
-  if (!raw) return undefined;
-
-  const clean = raw.replace(/^sha256:/, '');
-
-  return clean.length > 12 ? clean.slice(0, 12) : clean;
-};
-
-const parseRestartPolicy = (raw: unknown) => {
-  const record = asRecord(raw);
-  const name = str(record?.Name);
-  const maxRetries = int(record?.MaximumRetryCount);
-
-  return name || maxRetries !== undefined
+const stateOf = ({ State: state, RestartCount }: Inspected): ContainerInspectInfo['state'] =>
+  state || RestartCount !== undefined
     ? {
-        ...(name ? { name } : {}),
-        ...(maxRetries !== undefined && maxRetries > 0 ? { maxRetries } : {}),
+        status: state?.Status,
+        running: state?.Running,
+        paused: state?.Paused,
+        restarting: state?.Restarting,
+        oomKilled: state?.OOMKilled,
+        exitCode: state?.ExitCode,
+        startedAt: state?.StartedAt,
+        finishedAt: state?.FinishedAt,
+        restartCount: RestartCount,
+        health: state?.Health?.Status,
+        failingStreak: state?.Health?.FailingStreak,
       }
     : undefined;
+
+const composeOf = (config: Inspected['Config']): ContainerInspectInfo['compose'] => {
+  const project = config?.Labels?.['com.docker.compose.project'];
+  const service = config?.Labels?.['com.docker.compose.service'];
+  const workingDir = config?.Labels?.['com.docker.compose.project.working_dir'];
+
+  return project || service || workingDir ? { project, service, workingDir } : undefined;
+};
+
+const restartPolicyOf = (host: Inspected['HostConfig']): ContainerInspectInfo['restartPolicy'] => {
+  const { Name: name, MaximumRetryCount: retries } = host?.RestartPolicy ?? {};
+
+  return name || retries !== undefined
+    ? { name, maxRetries: retries && retries > 0 ? retries : undefined }
+    : undefined;
+};
+
+const parsedJson = (raw: string): unknown => {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
 };
 
 export const parseContainerInspect = (
   raw: string,
   fallbackId: string,
 ): ContainerInspectInfo | undefined => {
-  let parsed: unknown;
+  const { data } = InspectSchema.safeParse(parsedJson(raw));
 
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return undefined;
-  }
+  if (!data) return undefined;
 
-  const root = asRecord(parsed);
-
-  if (!root) return undefined;
-
-  const config = asRecord(root.Config);
-  const hostConfig = asRecord(root.HostConfig);
-  const networkSettings = asRecord(root.NetworkSettings);
-
-  const id = shortHash(root.Id) ?? fallbackId.slice(0, SERVER_TEXT_MAX);
-  const name = str(root.Name)?.replace(/^\/+/, '');
-  const image = str(config?.Image) ?? str(root.ImageName);
-  const imageId = shortHash(root.Image);
-  const created = instant(root.Created);
-  const platform = str(root.Platform);
-  const state = parseState(root.State, int(root.RestartCount));
-  const restartPolicy = parseRestartPolicy(hostConfig?.RestartPolicy);
-  const command = stringList(config?.Cmd, 64);
-  const entrypoint = stringList(config?.Entrypoint, 32);
-  const workingDir = str(config?.WorkingDir);
-  const user = str(config?.User);
-  const networkMode = str(hostConfig?.NetworkMode);
-  const compose = parseCompose(config?.Labels);
+  const { Config: config, HostConfig: host, NetworkSettings: network } = data;
 
   return {
-    id,
-    ...(name ? { name } : {}),
-    ...(image ? { image } : {}),
-    ...(imageId ? { imageId } : {}),
-    ...(created ? { created } : {}),
-    ...(platform ? { platform } : {}),
-    ...(state ? { state } : {}),
-    ...(restartPolicy ? { restartPolicy } : {}),
-    ...(command ? { command } : {}),
-    ...(entrypoint ? { entrypoint } : {}),
-    ...(workingDir ? { workingDir } : {}),
-    ...(user ? { user } : {}),
-    ...(networkMode ? { networkMode } : {}),
-    networks: parseNetworks(networkSettings?.Networks),
-    ports: parsePorts(networkSettings?.Ports),
-    mounts: parseMounts(root.Mounts),
-    ...(compose ? { compose } : {}),
+    id: data.Id ?? fallbackId.slice(0, SERVER_TEXT_MAX),
+    name: data.Name,
+    image: config?.Image ?? data.ImageName,
+    imageId: data.Image || undefined,
+    created: data.Created,
+    platform: data.Platform,
+    state: stateOf(data),
+    restartPolicy: restartPolicyOf(host),
+    command: config?.Cmd,
+    entrypoint: config?.Entrypoint,
+    workingDir: config?.WorkingDir,
+    user: config?.User,
+    networkMode: host?.NetworkMode,
+    networks: networksOf(network),
+    ports: portsOf(network),
+    mounts: mountsOf(data.Mounts),
+    compose: composeOf(config),
   };
 };
 
 export const sanitizeContainerLogs = (raw: string): { logs: string; truncated: boolean } => {
-  const cleaned = raw.replace(ANSI_ESCAPE, '').replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+  const cleaned = Bun.stripANSI(raw).replaceAll('\r\n', '\n').replaceAll('\r', '\n');
 
   if (cleaned.length <= MAX_LOG_CHARS) {
     return { logs: cleaned, truncated: false };

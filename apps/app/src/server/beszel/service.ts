@@ -545,17 +545,21 @@ const readContainerDetail = async (
   };
 };
 
+const requireContainer = async (poller: Poller, systemId: string, containerId: string) => {
+  const { container } = await findContainer(poller, systemId, containerId);
+
+  if (container.id !== containerId) {
+    throw new RequestError('not-found', 'Beszel has no such container.');
+  }
+};
+
 const readContainerLogs = async (
   poller: Poller,
   client: Client,
   systemId: string,
   containerId: string,
 ): Promise<ContainerLogs> => {
-  const { container } = await findContainer(poller, systemId, containerId);
-
-  if (container.id !== containerId) {
-    throw new RequestError('not-found', 'Beszel has no such container.');
-  }
+  await requireContainer(poller, systemId, containerId);
 
   try {
     const { logs, truncated } = sanitizeContainerLogs(
@@ -564,10 +568,7 @@ const readContainerLogs = async (
 
     return { available: true, logs, ...(truncated ? { truncated: true } : {}) };
   } catch (error) {
-    const reason =
-      error instanceof RequestError && error.code === 'not-found' ? error.message : message(error);
-
-    return { available: false, logs: '', reason };
+    return { available: false, logs: '', reason: message(error) };
   }
 };
 
@@ -577,11 +578,7 @@ const readContainerInfo = async (
   systemId: string,
   containerId: string,
 ): Promise<ContainerInspect> => {
-  const { container } = await findContainer(poller, systemId, containerId);
-
-  if (container.id !== containerId) {
-    throw new RequestError('not-found', 'Beszel has no such container.');
-  }
+  await requireContainer(poller, systemId, containerId);
 
   try {
     const info = parseContainerInspect(
@@ -595,10 +592,7 @@ const readContainerInfo = async (
 
     return { available: true, info };
   } catch (error) {
-    const reason =
-      error instanceof RequestError && error.code === 'not-found' ? error.message : message(error);
-
-    return { available: false, reason };
+    return { available: false, reason: message(error) };
   }
 };
 
