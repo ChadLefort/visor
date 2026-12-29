@@ -259,6 +259,7 @@ const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
   const loaded = useAppearance();
   const appearance = loaded ?? DEFAULT_APPEARANCE;
   const save = useSaveAppearance();
+  const removal = useSaveAppearance();
   const [draft, setDraft] = useState<Theme>();
   const [deleting, setDeleting] = useState(false);
 
@@ -290,7 +291,7 @@ const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
     );
 
   const remove = (id: string) =>
-    save.mutate(
+    removal.mutate(
       (saved) => ({
         ...saved,
         theme: saved.theme === id ? DEFAULT_THEME_ID : saved.theme,
@@ -303,6 +304,7 @@ const useThemeSettings = ({ onEditingChange }: AppearanceSettingsProps) => {
     loaded,
     appearance,
     save,
+    removal,
     draft,
     setDraft,
     deleting,
@@ -364,6 +366,7 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
     loaded,
     appearance,
     save,
+    removal,
     draft,
     setDraft,
     deleting,
@@ -396,15 +399,11 @@ export const AppearanceSettings: FC<AppearanceSettingsProps> = (props) => {
       )}
       <ConfirmDialog
         isOpen={deleting}
-        onOpenChange={(open) => {
-          setDeleting(open);
-          save.reset();
-        }}
+        onOpenChange={setDeleting}
         title={`Delete “${current.name}”?`}
         confirmLabel="Delete"
         pendingLabel="Deleting..."
-        pending={save.isPending}
-        error={save.error}
+        action={removal}
         onConfirm={() => remove(current.id)}
       >
         <p>Every device on this instance goes back to Auto if it was using it.</p>

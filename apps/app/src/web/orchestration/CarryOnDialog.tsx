@@ -22,7 +22,6 @@ export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClo
   const stage = chosen ?? later.at(-1)?.id;
 
   const close = () => {
-    carry.reset();
     setChosen(undefined);
     onClose();
   };
@@ -36,8 +35,7 @@ export const CarryOnDialog: FC<CarryOnDialogProps> = ({ orchestrator, run, onClo
       title={`Carry on ${run?.title ?? 'the run'}`}
       confirmLabel="Carry on"
       pendingLabel="Carrying on…"
-      pending={carry.isPending}
-      error={carry.error}
+      action={carry}
       tone="primary"
       confirmDisabled={!stage}
       onConfirm={() => {

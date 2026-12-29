@@ -275,24 +275,18 @@ type RemoveClientDialogProps = { target: McpClient | null; onClose: () => void }
 const RemoveClientDialog: FC<RemoveClientDialogProps> = ({ target, onClose }) => {
   const revoke = useRevokeMcpClient();
 
-  const close = () => {
-    revoke.reset();
-    onClose();
-  };
-
   return (
     <ConfirmDialog
       isOpen={target !== null}
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) onClose();
       }}
       title="Remove MCP client"
       confirmLabel="Remove client"
       pendingLabel="Removing..."
-      pending={revoke.isPending}
-      error={revoke.error}
+      action={revoke}
       onConfirm={() => {
-        if (target) revoke.mutate(target.name, { onSuccess: close });
+        if (target) revoke.mutate(target.name, { onSuccess: onClose });
       }}
     >
       <p>

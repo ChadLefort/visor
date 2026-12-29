@@ -1,12 +1,11 @@
 import { fetchClone, findVm } from '@visor/cli-shared/vms/devvm';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { LIST_REMOTES, vmRemoteIn } from '@visor/shared/vms/vm-remote';
 import { execa } from 'execa';
 
 import { ManagedError } from '../provider';
 import { ownVmOf, removeVmOf, vmStateOf } from './vm-workspace';
-
-const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 const gitIn = (workspace: string) => (args: string[]) =>
   execa('git', args, { cwd: workspace, reject: false });
@@ -30,7 +29,7 @@ const bringBack = async (workspace: string, vm: string) => {
   if (!branch || known.exitCode !== 0) return;
 
   const ref = `refs/remotes/${theirs}`;
-  const moved = await git([...NO_HOOKS, 'merge', '--ff-only', '--quiet', ref]);
+  const moved = await git([...WITHOUT_HOOKS, 'merge', '--ff-only', '--quiet', ref]);
 
   if (moved.exitCode === 0) return;
 

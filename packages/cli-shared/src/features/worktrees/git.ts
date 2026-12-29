@@ -11,6 +11,7 @@ import type { ExecResult } from '@visor/cli-shared/process/shell';
 import type { Result } from '@visor/cli-shared/result';
 import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { parseWorktreeList } from '@visor/shared/git/worktree-list';
 import { lockedWorktreeRefusal } from '@visor/shared/git/worktree-record.node';
 
@@ -112,8 +113,6 @@ const verifyRef = async (repo: string, ref: string): Promise<boolean> => {
   return result.exitCode === 0;
 };
 
-const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
-
 type NewWorktree = {
   repo: string;
   target: string;
@@ -129,7 +128,7 @@ const createWorktree = async ({
   baseRef,
   runtime,
 }: NewWorktree): Promise<Result> => {
-  const gitArgs = ['-C', repo, ...NO_HOOKS, 'worktree', 'add', '--no-checkout'];
+  const gitArgs = ['-C', repo, ...WITHOUT_HOOKS, 'worktree', 'add', '--no-checkout'];
 
   const addResult = baseRef
     ? await runCapture('git', [...gitArgs, '--no-track', '-b', name, target, baseRef])
@@ -145,7 +144,7 @@ const createWorktree = async ({
     return { ok: false, error: `Failed to ensure worktree directory exists: ${target}` };
   }
 
-  const hooks = runsOffHost(runtime) ? NO_HOOKS : [];
+  const hooks = runsOffHost(runtime) ? WITHOUT_HOOKS : [];
   const checkoutResult = await runCapture('git', ['-C', target, ...hooks, 'checkout', '-f']);
 
   return toResult(checkoutResult, `Failed to check out worktree at ${target}`);

@@ -14,9 +14,8 @@ import type {
 import { FrameServersSchema } from '@visor/frame-shared/wire/servers';
 import type { FrameServers } from '@visor/frame-shared/wire/servers';
 import { useEffect, useState } from 'react';
-import * as z from 'zod/mini';
 
-import { keepOpen } from '~/web/data/event-stream';
+import { jsonEvent, keepOpen } from '~/web/data/event-stream';
 
 export type FrameLive = {
   today?: FrameToday;
@@ -33,16 +32,6 @@ type Section = keyof FrameLive;
 
 const NAMES: Section[] = ['today', 'home', 'weather', 'history', 'photos', 'servers'];
 
-const read = (section: Section, data: string) => {
-  try {
-    const parsed = z.safeParse(SECTIONS[section], JSON.parse(data));
-
-    return parsed.success ? parsed.data : undefined;
-  } catch {
-    return undefined;
-  }
-};
-
 export const useFrameStream = () => {
   const [live, setLive] = useState<FrameLive>({});
 
@@ -52,13 +41,11 @@ export const useFrameStream = () => {
         `${FRAME_API_PATH}/stream`,
         NAMES.map((section) => [
           section,
-          (event) => {
-            const value = event instanceof MessageEvent && read(section, String(event.data));
-
-            if (value) setLive((current) => ({ ...current, [section]: value }));
-          },
+          jsonEvent<FrameLive[Section]>(SECTIONS[section], (value) =>
+            setLive((current) => ({ ...current, [section]: value })),
+          ),
         ]),
-        { onOpen: () => undefined, staleMs: FRAME_STREAM.silenceMs },
+        { staleMs: FRAME_STREAM.silenceMs },
       ),
     [],
   );

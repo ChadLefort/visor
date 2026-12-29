@@ -1,10 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import type { StartVm } from '@visor/shared/chats/chats';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withChat } from '@visor/shared/todos/planning-links';
 import { completionWords } from '@visor/shared/todos/start-words';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
-import type { TodoEdit, TodoMove, TodoRevision } from '@visor/shared/todos/todo-requests';
+import type {
+  TodoEdit,
+  TodoMove,
+  TodoRevision,
+  TodoStartInput,
+} from '@visor/shared/todos/todo-requests';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
@@ -136,10 +140,10 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   const client = useQueryClient();
   const settled = useSettled();
 
-  const mutation = useMutation({
+  return useMutation({
     mutationKey: todoWriteKey(id),
     retry: false,
-    mutationFn: (input: TodoRevision & { vm?: StartVm }) =>
+    mutationFn: (input: TodoRevision) =>
       call(todos[':id'].delete.$post({ param: { id }, json: input })),
     onSuccess: () => {
       const before = cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), id);
@@ -149,11 +153,6 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
     },
     onSettled: settled,
   });
-
-  return {
-    ...mutation,
-    pending: mutation.isPending,
-  };
 };
 
 export const useStartTodoWorkflow = (id: string) => {
@@ -163,7 +162,7 @@ export const useStartTodoWorkflow = (id: string) => {
   const mutation = useMutation({
     mutationKey: todoWriteKey(id),
     retry: false,
-    mutationFn: (input: TodoRevision) =>
+    mutationFn: (input: Omit<TodoStartInput, 'action'>) =>
       call(todos[':id'].start.$post({ param: { id }, json: { ...input, action: 'run' } })),
     onSuccess: ({ todo, progress }) => {
       placeTodo(client, { id: todo.id, todo, before: todo });

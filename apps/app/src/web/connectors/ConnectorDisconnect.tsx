@@ -33,8 +33,7 @@ export const ConnectorDisconnect = <K extends Connector>({
         title={`Disconnect ${name}?`}
         confirmLabel="Disconnect"
         pendingLabel="Disconnecting…"
-        pending={save.isPending}
-        error={save.error}
+        action={save}
         onConfirm={() =>
           save.mutate(CONNECTOR_FORMS[connector].remove(saved), { onSuccess: onDisconnected })
         }

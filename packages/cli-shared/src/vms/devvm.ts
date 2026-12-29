@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
 import { OBJECT_ID } from '@visor/shared/git/commit-ids';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
@@ -485,8 +486,7 @@ export const sendToClone = async (
   const pushed = await gitIn(
     vm.folder,
     [
-      '-c',
-      'core.hooksPath=/dev/null',
+      ...WITHOUT_HOOKS,
       'push',
       '--force',
       '--no-verify',

@@ -4,7 +4,7 @@ import VisorKit
 struct CalendarsView: View {
   @Environment(AppModel.self) private var app
   let store: SettingsStore
-  @State private var list = Resource<CalendarList>()
+  private var list: Cached<CalendarList> { app.queries[CalendarService.calendars] }
 
   var body: some View {
     SettingsList {
@@ -20,7 +20,7 @@ struct CalendarsView: View {
     }
     .task {
       async let settings: Void = store.load(app.queries)
-      async let calendars: Void = load()
+      async let calendars: Void = list.watch()
 
       _ = await (settings, calendars)
     }
@@ -31,10 +31,6 @@ struct CalendarsView: View {
   private var styles: [String: JSONValue] { store.value(.calendarStyles)?.object ?? [:] }
 
   private var unread: Bool { store.snapshot == nil }
-
-  private func load() async {
-    await list.load(app.client) { _ in try await app.queries.fetch(CalendarService.calendars) }
-  }
 
   private func style(for calendar: CalendarInfo) -> CalendarInfo.Style? {
     if let saved = styles[calendar.key]?.object {
@@ -122,7 +118,7 @@ struct CalendarsView: View {
 
   private func hide(_ key: String, _ hidden: Bool) async {
     await store.save(app.queries, key, in: .hiddenCalendars, included: hidden)
-    await load()
+    app.queries.invalidate(CalendarService.root)
   }
 
   private func setStyle(_ key: String, style: CalendarInfo.Style) async {
@@ -131,14 +127,14 @@ struct CalendarsView: View {
     await store.save(
       app.queries, now: next.map { [.calendarStyles: .object($0)] } ?? [:],
       remove: next == nil ? [.calendarStyles] : [])
-    await load()
+    app.queries.invalidate(CalendarService.root)
   }
 
   private func choose(_ key: String) async {
     await store.save(
       app.queries, now: key == "pi" ? [:] : [.newEventCalendar: .string(key)],
       remove: key == "pi" ? [.newEventCalendar] : [])
-    await load()
+    app.queries.invalidate(CalendarService.root)
   }
 }
 

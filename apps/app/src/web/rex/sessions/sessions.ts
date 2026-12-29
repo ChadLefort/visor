@@ -4,9 +4,8 @@ import { REX_EVENTS, RexStatusEventSchema } from '@visor/shared/rex/rex';
 import type { RexSessions, RexStatus } from '@visor/shared/rex/rex';
 import { call } from '@visor/ui/api';
 import { useEffect } from 'react';
-import * as z from 'zod/mini';
 
-import { keepOpen } from '~/web/data/event-stream';
+import { jsonEvent, keepOpen } from '~/web/data/event-stream';
 
 import { rex, REX_EVENTS_PATH } from '../api';
 
@@ -76,21 +75,13 @@ const rereading = (client: QueryClient) => {
 const follow = (client: QueryClient) => {
   const reread = rereading(client);
 
-  const changed = (event: Event) => {
-    if (!(event instanceof MessageEvent) || typeof event.data !== 'string') return;
-
-    const read = z.safeParse(RexStatusEventSchema, JSON.parse(event.data));
-
-    if (!read.success) return;
-
-    const { block, status } = read.data;
-
+  const changed = jsonEvent(RexStatusEventSchema, ({ block, status }) => {
     sinceRead.set(block, status);
     client.setQueryData(
       rexSessionsOptions.queryKey,
       (sessions) => sessions && statusesChanged(sessions, new Map([[block, status]])),
     );
-  };
+  });
 
   return keepOpen(
     REX_EVENTS_PATH,

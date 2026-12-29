@@ -85,8 +85,7 @@ export const StartQuestion: FC<StartQuestionProps> = (props) => {
       tone="primary"
       confirmLabel={WORDS.start}
       pendingLabel="Starting..."
-      pending={save.isPending}
-      error={save.error}
+      action={save}
       confirmDisabled={asksFiles && list.isPending}
       onConfirm={answer}
     >

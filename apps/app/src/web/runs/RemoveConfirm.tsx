@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { removeNote, removeTitle } from '@visor/shared/chats/removal';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
+import type { ConfirmAction } from '@visor/ui/dialogs/ConfirmDialog';
 import type { FC, ReactNode } from 'react';
 
 import { snapshotKey } from '~/web/data/query-keys';
@@ -14,11 +15,9 @@ export type RemoveTicketProps = {
 };
 
 type RemoveConfirmProps = RemoveTicketProps & {
-  pending: boolean;
-  error: unknown;
+  action: ConfirmAction;
   confirmDisabled?: boolean;
   remove: (removed: () => void) => void;
-  reset: () => void;
   children?: ReactNode;
 };
 
@@ -27,11 +26,9 @@ export const RemoveConfirm: FC<RemoveConfirmProps> = ({
   isOpen,
   onOpenChange,
   onRemoved,
-  pending,
-  error,
+  action,
   confirmDisabled,
   remove,
-  reset,
   children,
 }) => {
   const client = useQueryClient();
@@ -39,16 +36,11 @@ export const RemoveConfirm: FC<RemoveConfirmProps> = ({
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        if (!open) reset();
-
-        onOpenChange(open);
-      }}
+      onOpenChange={onOpenChange}
       title={`Remove ${removeTitle(ticket)}?`}
       confirmLabel="Remove"
       pendingLabel="Removing..."
-      pending={pending}
-      error={error}
+      action={action}
       confirmDisabled={confirmDisabled}
       onConfirm={() =>
         remove(() => {

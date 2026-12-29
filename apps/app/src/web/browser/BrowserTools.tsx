@@ -43,7 +43,6 @@ const SignOut: FC<{ ticketKey: string; linked: boolean }> = ({ ticketKey, linked
         title={linked ? "Sign out of this chat's browser pane?" : 'Sign out of this browser?'}
         confirmLabel="Sign out"
         pendingLabel="Signing out…"
-        pending={false}
         onConfirm={() => {
           signOutDesktopBrowser(ticketKey);
           setConfirming(false);

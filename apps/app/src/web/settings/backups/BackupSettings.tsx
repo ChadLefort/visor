@@ -99,14 +99,11 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
   const open = {
     isOpen: Boolean(choice),
     onOpenChange: (next: boolean) => {
-      if (next) return;
-
-      remove.reset();
-      onClose();
+      if (!next) onClose();
     },
   };
 
-  const asking = { pending: ask.isPending, error: ask.error, tone: 'primary' } as const;
+  const asking = { action: ask, tone: 'primary' } as const;
 
   if (choice?.kind === 'delete') {
     return (
@@ -115,8 +112,7 @@ const ChoiceDialog: FC<ChoiceProps> = ({ choice, view, ask, onClose, onRestart }
         title={`Delete the backup from ${displayTime(choice.backup.at)}?`}
         confirmLabel="Delete backup"
         pendingLabel="Deleting…"
-        pending={remove.isPending}
-        error={remove.error}
+        action={remove}
         onConfirm={() =>
           remove.mutate(choice.backup.name, { onSuccess: () => open.onOpenChange(false) })
         }
@@ -210,10 +206,7 @@ const Backups: FC<{ view: BackupsView }> = ({ view }) => {
   const reconnect = useReconnect();
   const busy = !view.error && (ask.isPending || reconnect.isPending || view.restarting);
 
-  const close = () => {
-    setChoice(undefined);
-    ask.reset();
-  };
+  const close = () => setChoice(undefined);
 
   const onRestart = (restore?: string) =>
     ask.mutate(

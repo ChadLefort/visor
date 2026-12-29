@@ -25,15 +25,11 @@ export const DeleteCronDialog: FC<DeleteCronDialogProps> = ({
   return (
     <ConfirmDialog
       isOpen={isOpen}
-      onOpenChange={(open) => {
-        actions.reset();
-        onOpenChange(open);
-      }}
+      onOpenChange={onOpenChange}
       title="Delete cron?"
       confirmLabel="Delete cron"
       pendingLabel="Deleting..."
-      pending={actions.pending}
-      error={actions.error}
+      action={actions}
       onConfirm={() => {
         actions.submit({ action: 'delete', id: cron.id }, () => {
           onOpenChange(false);

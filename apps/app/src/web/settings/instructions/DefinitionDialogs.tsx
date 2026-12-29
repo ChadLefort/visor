@@ -186,8 +186,7 @@ export const DeleteDefinition = <F extends Looked<L>, L>({
       title={`Delete ${file.name}?`}
       confirmLabel={`Delete ${kind.noun}`}
       pendingLabel="Deleting…"
-      pending={remove.isPending}
-      error={remove.error}
+      action={remove}
       onConfirm={() => remove.mutate()}
     >
       {file.target ? (

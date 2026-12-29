@@ -12,7 +12,6 @@ const meta = {
     title: 'Remove Visor?',
     confirmLabel: 'Remove',
     pendingLabel: 'Removing…',
-    pending: false,
     children: (
       <p>Its services stop and it leaves the list. The worktree and branch stay on disk.</p>
     ),
@@ -52,8 +51,14 @@ export const Primary: Story = {
   args: { title: 'Restart Visor?', confirmLabel: 'Restart', tone: 'primary' },
 };
 
-export const Pending: Story = { args: { pending: true } };
+export const Pending: Story = { args: { action: { isPending: true } } };
 
 export const Failed: Story = {
-  args: { error: new Error('Could not stop the services. Try again.') },
+  args: {
+    action: {
+      isPending: false,
+      error: new Error('Could not stop the services. Try again.'),
+      reset: () => {},
+    },
+  },
 };

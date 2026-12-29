@@ -1,5 +1,6 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { closeSync, constants, openSync, writeSync } from 'node:fs';
+import { chmod } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
@@ -74,6 +75,27 @@ test("a command runs on Mac against the conversation's uncommitted work, reports
   expect(git(work, 'for-each-ref', 'refs/visor')).toBe('');
   await eventually(() => git(there, 'worktree', 'list', '--porcelain').split('\n\n').length === 1);
   expect(git(there, 'branch', '--list', 'visor-exec-*')).toBe('');
+}, 60_000);
+
+test("a command's worktree runs none of the repository's own hooks", async () => {
+  const { folder, tower: home, mac: there } = await checkouts();
+  const ran = join(folder, 'hook-ran');
+  const hook = join(there, '.git', 'hooks', 'post-checkout');
+
+  await Bun.write(hook, `#!/bin/sh\ntouch '${ran}'\n`);
+  await chmod(hook, 0o755);
+  await openMac(there);
+
+  const tower = await openTower(home);
+
+  await tower.conversations.message('PROJ-1', `${RUN_ON_MAC}cat a.txt`, 'followUp', 'owner-1', []);
+  await eventually(async () =>
+    (await tower.conversations.snapshot('PROJ-1')).messages.find(
+      (message) => message.source === 'agent' && message.text.includes('It exited with 0.'),
+    ),
+  );
+
+  expect(await Bun.file(ran).exists()).toBe(false);
 }, 60_000);
 
 test('a command reports back the moment it ends, long before it is looked at again', async () => {

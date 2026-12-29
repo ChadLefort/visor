@@ -110,8 +110,7 @@ const TrashDialog: FC<TrashDialogProps> = ({ directory, paths, actions, entries 
       title={`Move ${many ? `${entries.length} items` : only} to the Trash?`}
       confirmLabel={unsaved ? 'Discard changes and move' : 'Move to Trash'}
       pendingLabel="Moving…"
-      pending={trash.isPending}
-      error={trash.error}
+      action={trash}
       onOpenChange={(open) => {
         if (!open) closeDialog();
       }}

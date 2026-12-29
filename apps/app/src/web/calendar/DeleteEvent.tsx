@@ -24,8 +24,7 @@ export const DeleteEvent: FC<DeleteEventProps> = ({ event, onDeleted }) => {
         title="Delete this event?"
         confirmLabel="Delete event"
         pendingLabel="Deleting…"
-        pending={actions.isPending}
-        error={actions.error}
+        action={actions}
         onConfirm={() => {
           actions.submit({ action: 'delete', id: event.id, revision: event.revision }, onDeleted);
         }}

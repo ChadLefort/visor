@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { chatTickets } from '@visor/shared/chats/chats';
 import type { NewChatInput } from '@visor/shared/chats/chats';
+import { WITHOUT_HOOKS } from '@visor/shared/git/project-hooks.node';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
@@ -17,8 +18,6 @@ import { defaultBranch } from '~/server/workspaces/git-policy';
 import type { MadeWorktree } from './made-worktrees';
 
 const ADD_TIMEOUT_MS = 120_000;
-
-const NO_HOOKS = ['-c', 'core.hooksPath=/dev/null'];
 
 export const git = (project: string, args: string[]) =>
   captureGit(['-C', project, ...args], { timeout: ADD_TIMEOUT_MS });
@@ -50,7 +49,7 @@ export const addVmWorktree = async (
   const path = join(directory, branch);
   const base = (await defaultBranch(project))?.name ?? 'HEAD';
 
-  const added = await git(project, [...NO_HOOKS, 'worktree', 'add', '-b', branch, path, base]);
+  const added = await git(project, [...WITHOUT_HOOKS, 'worktree', 'add', '-b', branch, path, base]);
 
   if (!added.ok) {
     throw new RequestError(
@@ -84,7 +83,7 @@ export const remoteOf = async (project: string, vm: Pick<Vm, 'name'>) =>
   vmRemoteIn((await git(project, LIST_REMOTES)).stdout, vm.name);
 
 export const fastForward = (path: string, ref: string) =>
-  git(path, [...NO_HOOKS, 'merge', '--ff-only', ref]);
+  git(path, [...WITHOUT_HOOKS, 'merge', '--ff-only', ref]);
 
 // oxlint-disable-next-line visor/comments -- devvm rm refuses to lose uncommitted changes, and keeps unmerged branches as saved/
 /**

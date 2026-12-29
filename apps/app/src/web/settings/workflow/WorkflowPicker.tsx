@@ -147,7 +147,6 @@ const RemoveWorkflow: FC<RemoveProps> = ({ name, keys, disabled, onRemove }) => 
         title={`Remove ${name}?`}
         confirmLabel="Remove"
         pendingLabel="Removing..."
-        pending={false}
         onConfirm={() => {
           setAsking(false);
           onRemove();
