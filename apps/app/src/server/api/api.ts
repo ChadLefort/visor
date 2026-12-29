@@ -108,6 +108,7 @@ import { sharingClient } from '~/server/sharing/client-header';
 import { createSharingRoutes } from '~/server/sharing/route';
 import { createSiteRoutes } from '~/server/sites/route';
 import { createSpeechRoutes } from '~/server/speech/route';
+import { createStorageRoutes } from '~/server/storage/route';
 import { createStreamRoutes } from '~/server/streams/route';
 import { createTerminalRoutes } from '~/server/terminals/route';
 import { createTodoRoutes } from '~/server/todos/route';
@@ -313,6 +314,7 @@ const settingsRoutes = (app: Application, auth: ProfileAuthentication, authRoute
     .route('/', createUpdateRoutes(app.updates))
     .route('/', createSharingRoutes(app.sharing))
     .route('/', createBackupRoutes(app.backups))
+    .route('/', createStorageRoutes(app.storage))
     .route('/', createMcpClientRoutes(app.mcpTokens.clients, authRoutes.confirmPassword));
 
 const workRoutes = (app: Application, hooks: Hooks) =>

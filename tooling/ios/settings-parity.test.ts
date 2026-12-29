@@ -39,6 +39,7 @@ const PHONE = {
   background: 'web',
   'mac-permissions': 'web',
   devices: 'web',
+  storage: 'web',
   backups: 'web',
   advanced: { iphone: 'ErrorReportsView' },
   help: { iphone: 'SettingsView' },

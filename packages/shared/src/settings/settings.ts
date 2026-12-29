@@ -211,6 +211,11 @@ export const SETTINGS = {
     default: 30,
     restart: 'live',
   },
+  screenshotRetentionDays: {
+    schema: integer(CHAT_RETENTION_DAYS.min, CHAT_RETENTION_DAYS.max),
+    default: 0,
+    restart: 'live',
+  },
   automaticRunsPaused: { schema: z.optional(z.boolean()), restart: 'live' },
   automaticSpendCap: {
     schema: z.optional(

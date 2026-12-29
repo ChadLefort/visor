@@ -23,6 +23,7 @@ public enum SettingKey: String, CaseIterable, Sendable {
     jiraIntervalMs, jiraBoard, jiraBoards, jiraProjects, errorReports, releaseCheck, showThinking, thinkingLevel,
     fastMode,
     promptCache, summarizeEarly, automaticRunsPaused, automaticSpendCap, botChatRetentionDays, projectChatRetentionDays,
+    screenshotRetentionDays,
     eventReminder, eventNotifications, todoNotifications, webSearchProvider, webFetchProvider, hiddenCalendars,
     calendarStyles, newEventCalendar, disabledMcpServers, sidebarOrder, sidebarOff, orchestrator, chromeEndpoint,
     managedPortRange, searchEngine, newTabSections, browserFavorites,

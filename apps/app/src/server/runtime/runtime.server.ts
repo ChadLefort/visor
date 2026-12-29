@@ -41,6 +41,7 @@ import {
 import { vmFolder } from '~/server/runtime/vm-folder';
 import { createSharingRuntime } from '~/server/sharing/sharing-runtime';
 import { parseSharingOptions } from '~/server/sharing/sharing-schemas';
+import { createStorageRows } from '~/server/storage/rows';
 import { createKeptUsageRows } from '~/server/usage-history/kept-rows';
 
 const logger = getLogger(['visor', 'runtime']);
@@ -348,6 +349,7 @@ const openRuntimeApplication = async (
     mcpClients: createMcpClientRows(store),
     keptUsage: createKeptUsageRows(store),
     removedHistory: createRemovedHistory(store),
+    storageRows: createStorageRows(store),
     owner: auth.owner,
     linkedProfile: {
       fields: auth.linkedFields(),

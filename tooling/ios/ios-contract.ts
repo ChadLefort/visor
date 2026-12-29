@@ -775,6 +775,7 @@ const jiraInterval = () => {
 const RANGED_SETTINGS = [
   'botChatRetentionDays',
   'projectChatRetentionDays',
+  'screenshotRetentionDays',
   'automaticSpendCap',
 ] as const satisfies readonly SettingId[];
 

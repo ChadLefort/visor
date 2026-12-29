@@ -21,6 +21,7 @@ export const settingsFixture: SettingsSnapshot = {
     jiraBoard: DEFAULT_JIRA_BOARD,
     botChatRetentionDays: 2,
     projectChatRetentionDays: 30,
+    screenshotRetentionDays: 0,
     managedPortRange: { min: 55_000, max: 55_999 },
     managedSetupFiles: [],
   },

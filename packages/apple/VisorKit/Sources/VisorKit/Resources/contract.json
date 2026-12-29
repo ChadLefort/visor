@@ -11578,6 +11578,7 @@
       "jiraBoards",
       "botChatRetentionDays",
       "projectChatRetentionDays",
+      "screenshotRetentionDays",
       "automaticRunsPaused",
       "automaticSpendCap",
       "chromeEndpoint",
@@ -11625,6 +11626,10 @@
         "max": 3650
       },
       "projectChatRetentionDays": {
+        "min": 0,
+        "max": 3650
+      },
+      "screenshotRetentionDays": {
         "min": 0,
         "max": 3650
       },
@@ -18010,6 +18015,39 @@
           {
             "id": "devices.tools",
             "label": "Simulators and emulators"
+          }
+        ]
+      },
+      {
+        "id": "storage",
+        "group": "This computer",
+        "title": "Storage",
+        "icon": "HardDrive",
+        "brand": false,
+        "terms": [
+          "disk",
+          "space",
+          "size",
+          "database",
+          "archived",
+          "free up"
+        ],
+        "settings": [
+          {
+            "id": "storage.database",
+            "label": "Database"
+          },
+          {
+            "id": "screenshotRetentionDays",
+            "label": "Keep screenshots"
+          },
+          {
+            "id": "storage.largest",
+            "label": "Largest chats"
+          },
+          {
+            "id": "storage.files",
+            "label": "Other files"
           }
         ]
       },

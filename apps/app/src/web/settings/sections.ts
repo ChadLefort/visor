@@ -498,6 +498,18 @@ const SECTION_LIST = [
     terms: ['ios', 'android', 'xcode', 'emulator', 'device'],
   },
   {
+    id: 'storage',
+    group: 'This computer',
+    title: 'Storage',
+    settings: [
+      { id: 'storage.database', label: 'Database' },
+      { id: 'screenshotRetentionDays', label: 'Keep screenshots' },
+      { id: 'storage.largest', label: 'Largest chats' },
+      { id: 'storage.files', label: 'Other files' },
+    ],
+    terms: ['disk', 'space', 'size', 'database', 'archived', 'free up'],
+  },
+  {
     id: 'backups',
     group: 'Advanced',
     title: 'Backups',

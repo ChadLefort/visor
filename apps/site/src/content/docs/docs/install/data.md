@@ -29,6 +29,17 @@ Removing a conversation deletes its messages, images and tool output from `state
 
 Normal conversations run unsandboxed with your user permissions. Chats, tickets and crons that run in a [VM](/docs/using/vms/) can't read the profile directory or model sign-ins.
 
+## Storage
+
+Settings, Storage shows how much space `state.sqlite` uses and what fills it: archived chats, screenshots and messages in open chats, and everything else. The iPhone app doesn't have this page.
+
+- **Remove archived** removes every archived chat, like **Remove** on each one. A chat with unsaved work stays, and the page says why.
+- **Remove screenshots** takes the pictures out of open chats. The words stay, but neither you nor the agent can look at the pictures again.
+- **Keep screenshots** does the same each hour for pictures older than the days you choose. It covers archived chats too. `0`, the default, keeps them.
+- **Largest chats** lists up to five open chats over 1 MB, each with **Remove**.
+
+**Other files** lists what Visor keeps beside the database, such as backups and speech models. Backups share space with your data, so the disk holds less than their size.
+
 ## Settings in your dotfiles
 
 `~/.config/visor/config.json` holds portable settings (themes, sidebar layout, new tab sections and favorites, workflows, models, chat cleanup, Jira and notifications) and no secrets (those stay in `state.sqlite`). Visor writes only non-default values.

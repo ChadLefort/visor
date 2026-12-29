@@ -33,6 +33,7 @@ const SCOPES = {
   jiraBoards: 'portable',
   botChatRetentionDays: 'portable',
   projectChatRetentionDays: 'portable',
+  screenshotRetentionDays: 'portable',
   automaticRunsPaused: 'portable',
   automaticSpendCap: 'portable',
   chromeEndpoint: 'local',

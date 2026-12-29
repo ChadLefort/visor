@@ -13,7 +13,7 @@ Settings has one page per section, grouped in the sidebar. The pictures here sho
 | AI            | Models, Instructions and subagents, Memory, Providers, Image generation, Tools, skills and MCP                                     |
 | Work          | Workflow, Workflow stages, Projects, GitHub, Jira                                                                                  |
 | Connections   | Instances, Browser, Browser extension, [Frame](/docs/frame/overview/), Home lab                                                    |
-| This computer | Mac app window, Background, macOS permissions, Simulators                                                                          |
+| This computer | Mac app window, Background, macOS permissions, Simulators, [Storage](/docs/install/data/#storage)                                  |
 | Advanced      | [Backups](/docs/install/data/#backups), Advanced (listen address, ports, browser address, Orchestrator, updates and error reports) |
 | About         | [Help](#help)                                                                                                                      |
 
@@ -141,7 +141,7 @@ Settings, Workflow sets **Default mode for new tasks** to Manual (pause after ea
 
 ### Chat cleanup
 
-Settings, Workflow sets how long Visor retains chats before deleting them. **Keep bot chats** covers non-project chats (cron runs, Discord DMs, voice chats) and defaults to 2 days after the last message. **Keep project chats** defaults to 30 days. Set either to `0` to keep chats indefinitely.
+Settings, Workflow sets how long Visor retains chats before deleting them. **Keep bot chats** covers non-project chats (cron runs, Discord DMs, voice chats) and defaults to 2 days after the last message. **Keep project chats** defaults to 30 days. Set either to `0` to keep chats indefinitely. Settings, Storage has **Keep screenshots**, which removes older pictures and keeps the chat.
 
 Cleanup runs hourly and never removes tickets, local tasks, or chats that are:
 

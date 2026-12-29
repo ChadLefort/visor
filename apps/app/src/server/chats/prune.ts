@@ -26,6 +26,7 @@ export type ChatPruneDependencies = FeatureContext & {
   readTurn: (chat: string) => Promise<ChatTurn>;
   remove: (chat: string) => Promise<void>;
   retained: () => Promise<ReadonlySet<string>>;
+  trimScreenshots: (before: number) => Promise<void>;
 };
 
 const readKept = async (dependencies: ChatPruneDependencies, now: number) => {
@@ -86,7 +87,8 @@ const chatChecks = (
 
 const pruneChats = async (dependencies: ChatPruneDependencies, now: number) => {
   const { harness, root, context } = dependencies;
-  const expired = expiredBy(await dependencies.readSettings(), now);
+  const settings = await dependencies.readSettings();
+  const expired = expiredBy(settings, now);
   const board = (await harness().snapshot(BoardDoc, root().id, context))?.tickets ?? {};
   const kept = await readKept(dependencies, now);
   const { item, settled } = chatChecks(dependencies, board);
@@ -118,6 +120,10 @@ const pruneChats = async (dependencies: ChatPruneDependencies, now: number) => {
   };
 
   if (candidates.length) await removeUnchanged(dependencies, candidates, now, unchanged);
+
+  if (settings.screenshotRetentionDays > 0) {
+    await dependencies.trimScreenshots(now - settings.screenshotRetentionDays * DAY_MS);
+  }
 };
 
 export const ChatPrunerDoc = defineDoc<{ task?: string }>({

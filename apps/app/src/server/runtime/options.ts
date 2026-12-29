@@ -43,6 +43,7 @@ import type { SharingControl } from '~/server/sharing/listener';
 import type { MdnsTools } from '~/server/sharing/mdns';
 import type { SiteHost } from '~/server/sites/mirror';
 import type { Speech } from '~/server/speech/speech';
+import type { StorageRows } from '~/server/storage/rows';
 import type { Terminals } from '~/server/terminals/sessions';
 import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
 import type { Outside as VmOutside } from '~/server/vm-visors/service';
@@ -58,6 +59,7 @@ export type ApplicationOptions = {
   mcpClients?: McpClientRows;
   keptUsage?: KeptUsageRows;
   removedHistory?: RemovedHistory;
+  storageRows?: StorageRows;
   storage?: Storage;
   modelOptions?: ApplicationModelsOptions;
   modelsAfter?: Promise<unknown>;

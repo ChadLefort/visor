@@ -153,6 +153,7 @@ const prune = async (
       root: () => app.root,
       context: BACKGROUND_CONTEXT,
     }).retainedConversations,
+    trimScreenshots: async () => {},
     context: BACKGROUND_CONTEXT,
   });
 
@@ -274,6 +275,7 @@ test('a chat that fails to go holds back no other', async () => {
       removed.push(key);
     },
     retained: async () => new Set(),
+    trimScreenshots: async () => {},
     context: BACKGROUND_CONTEXT,
   });
 
@@ -304,6 +306,7 @@ test('a failed pass is logged and the pruner still sleeps until the next hour', 
       },
       remove: async () => {},
       retained: async () => new Set(),
+      trimScreenshots: async () => {},
       context: BACKGROUND_CONTEXT,
     },
     sleepUntil,
@@ -503,4 +506,30 @@ test('pruning never runs a clean filter configured in the worktree', async () =>
 
   expect(await prune(app)).toEqual([inWorktree]);
   expect(await Bun.file(marker).exists()).toBe(false);
+});
+
+test('screenshots are trimmed by their setting, and 0 keeps them', async () => {
+  const app = await openApp();
+  const trims: number[] = [];
+
+  const pass = (screenshotRetentionDays: number) =>
+    prunePass({
+      harness: () => app.harness,
+      root: () => app.root,
+      readSettings: async () => ({ ...loadConfig({}), screenshotRetentionDays }),
+      readTurn: async () => {
+        throw new Error('No chat to read.');
+      },
+      remove: async () => {},
+      retained: async () => new Set(),
+      trimScreenshots: async (before) => {
+        trims.push(before);
+      },
+      context: BACKGROUND_CONTEXT,
+    });
+
+  await pass(0);
+  expect(trims).toEqual([]);
+  await pass(30);
+  expect(trims).toEqual([NOW - 30 * DAY]);
 });

@@ -275,6 +275,7 @@
     "./panes/window-panes": "./src/panes/window-panes.ts",
     "./panes/window-panes.fixtures.json": "./src/panes/window-panes.fixtures.json",
     "./profile/backups": "./src/profile/backups.ts",
+    "./profile/storage": "./src/profile/storage.ts",
     "./profile/os-account.node": "./src/profile/os-account.node.ts",
     "./profile/owned-json.node": "./src/profile/owned-json.node.ts",
     "./profile/paths.node": "./src/profile/paths.node.ts",

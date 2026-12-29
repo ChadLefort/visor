@@ -47,6 +47,7 @@ export const SECTION_PAGES: Record<SectionId, AsyncRouteComponent<SectionProps>>
   ),
   'mac-permissions': lazyRouteComponent(() => import('./SettingsSections'), 'MacPermissions'),
   devices: lazyRouteComponent(() => import('~/web/devices/DeviceSettings'), 'DeviceSettings'),
+  storage: lazyRouteComponent(() => import('./storage/StorageSettings'), 'StorageSettings'),
   backups: lazyRouteComponent(() => import('./backups/BackupSettings'), 'BackupSettings'),
   advanced: lazyRouteComponent(() => import('./SettingsSections'), 'AdvancedSettings'),
   help: lazyRouteComponent(() => import('~/web/help/HelpSettings'), 'HelpSettings'),

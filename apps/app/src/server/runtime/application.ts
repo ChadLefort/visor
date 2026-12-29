@@ -218,6 +218,8 @@ import { createSpeechActions } from '~/server/speech/actions';
 import { readDictation } from '~/server/speech/chosen-dictation';
 import { readVoice } from '~/server/speech/chosen-voice';
 import { createSpeech } from '~/server/speech/speech';
+import { removeImagesBefore } from '~/server/storage/rows';
+import { createStorageService } from '~/server/storage/service';
 import { createTerminalChatService } from '~/server/terminal-chat/service';
 import { createAgentLauncher } from '~/server/terminals/agents';
 import { createTerminals } from '~/server/terminals/sessions';
@@ -612,6 +614,9 @@ const createBackgroundMonitors = (
       await late.removeChat(key);
     },
     retained,
+    trimScreenshots: async (before) => {
+      if (options.storageRows) await removeImagesBefore(options.storageRows, before);
+    },
     context,
   });
 
@@ -1776,13 +1781,26 @@ const memoryOf = (core: ApplicationCore, parts: ApplicationParts) =>
     review: core.memoryReview,
   });
 
-const backupsOf = (core: ApplicationCore) =>
-  createBackupService({
+const keptOnDisk = (core: ApplicationCore) => {
+  const paths = profilePaths(core.config.database);
+
+  const backups = createBackupService({
     home: core.options.home ?? homeDirectory(),
-    profile: profilePaths(core.config.database).root,
+    profile: paths.root,
     restart: core.options.backendRestart,
     build: startupBuild,
   });
+
+  const storage = createStorageService({
+    ...core.late,
+    rows: core.options.storageRows,
+    paths,
+    backups: async () => (await backups.view()).backups,
+    removeChat: core.removeChat,
+  });
+
+  return { backups, storage };
+};
 
 const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
   const { harness, root } = core;
@@ -1883,7 +1901,7 @@ const createApplicationReads = (
     push: parts.push,
     link: parts.link,
     sharing: parts.sharing,
-    backups: backupsOf(core),
+    ...keptOnDisk(core),
     pairing: parts.pairing,
     linkedChats: core.linkedChats,
     remoteChats: core.remoteChats,

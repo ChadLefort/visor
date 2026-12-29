@@ -1,0 +1,85 @@
+.storage-part {
+  --part: var(--dim);
+
+  background: var(--part);
+}
+
+.storage-part[data-part='archived'] {
+  --part: light-dark(oklch(from var(--orange) 0.58 0.14 h), oklch(from var(--orange) 0.63 0.12 h));
+}
+
+.storage-part[data-part='screenshots'] {
+  --part: light-dark(oklch(from var(--blue) 0.55 0.15 h), oklch(from var(--blue) 0.56 0.11 h));
+}
+
+.storage-part[data-part='messages'] {
+  --mixed: color-mix(in oklch, var(--purple) 55%, var(--red));
+  --part: light-dark(oklch(from var(--mixed) 0.55 0.16 h), oklch(from var(--mixed) 0.69 0.14 h));
+}
+
+.storage-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.storage-total strong {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+}
+
+.storage-total span {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.storage-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.storage-stack > .settings-members {
+  margin-block: 0;
+}
+
+.storage-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.storage-bar > span {
+  flex-basis: 0;
+  min-width: 4px;
+  border-radius: var(--radius-xs);
+}
+
+.storage-bar-waiting {
+  border-radius: var(--radius-xs);
+  background: var(--panel-light);
+}
+
+.storage-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-xs);
+}
+
+.storage-chat {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.settings-member-actions:has(.storage-size) {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.storage-size {
+  min-width: 5rem;
+  padding-inline-end: var(--space-2);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}

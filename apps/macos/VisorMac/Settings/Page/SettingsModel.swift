@@ -245,6 +245,12 @@ final class SettingsModel {
       ) {
         SimulatorsPane()
       },
+      SettingsRow(
+        "Storage", web: "storage",
+        terms: ["Disk", "Space", "Size", "Database", "Archived chats", "Screenshots", "Keep screenshots", "Free up"]
+      ) {
+        StorageView(store: self.store)
+      },
     ]
   }
 
