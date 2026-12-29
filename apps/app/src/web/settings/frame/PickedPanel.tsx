@@ -1,5 +1,4 @@
 import {
-  CARD_LABELS,
   cardName,
   cardPresets,
   cardSizeHint,
@@ -287,7 +286,7 @@ const CardPanel: FC<PanelProps & { card: FrameCard }> = ({
 }) => {
   const title = useId();
   const entity = catalog?.entities.find((item) => item.id === card.entity);
-  const named = cardName(card, catalog, CARD_LABELS, systems);
+  const named = cardName(card, catalog, systems);
   const shown = card.title ?? named;
   const where = screenTitle(layout, screen);
 

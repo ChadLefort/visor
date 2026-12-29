@@ -7,6 +7,7 @@ import {
   NIGHT_SCREEN,
   SCALES,
 } from '@visor/frame-shared/layout/editor';
+import { FRAME_TABS_MAX } from '@visor/frame-shared/wire/frame';
 import type { FrameLayout, FrameSettingsView } from '@visor/frame-shared/wire/frame';
 import { Segmented } from '@visor/ui/controls/Segmented';
 import { LayoutGrid, Plus } from 'lucide-react';
@@ -110,7 +111,7 @@ export const ScreensCard: FC<CardProps> = ({ view, live, change }) => {
         </Screen>
         <Button
           className="sp-screen"
-          isDisabled={layout.tabs.length >= 6}
+          isDisabled={layout.tabs.length >= FRAME_TABS_MAX}
           onPress={() => change({ layout: addTab(layout) }, 'Added a tab.')}
         >
           <span className="sb-thumb sp-add-thumb">

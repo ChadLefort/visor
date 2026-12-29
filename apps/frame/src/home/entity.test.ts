@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
 
 import { fixtureHome, fixtureSheetEntities } from '../testing/sections.fixture';
-import { codeFor, hasSheet, isArmed, lastedSince, lockCall, stateText, tint } from './entity';
+import { codeFor, hasSheet, isArmed, lastedSince, lockCall, stateText } from './entity';
 import { powerText } from './power';
 
 const byId = (id: string) => {
@@ -30,10 +30,6 @@ it('unlocks a locked lock and locks any other', () => {
     service: 'unlock',
   });
   expect(lockCall({ ...byId('lock.front_door'), state: 'unlocked' }).service).toBe('lock');
-});
-
-it('tints a bulb color for what sits on it', () => {
-  expect(tint('#ffd9a8', 0.14)).toBe('rgba(255, 217, 168, 0.14)');
 });
 
 const NOW = Date.parse('2026-11-12T17:30:00');

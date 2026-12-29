@@ -1,6 +1,5 @@
 import { CHIPS_CELL } from '@visor/frame-shared/layout/cards';
 import {
-  CARD_LABELS,
   cardName,
   IDLE_SCREEN,
   idleLabel,
@@ -48,7 +47,7 @@ const Cards: FC<WallProps & { screen: string; catalog?: FrameEntityCatalog }> = 
             <CardFace
               card={chips ? { ...card, cell: CHIPS_CELL } : card}
               {...(option ? { option } : {})}
-              name={card.title ?? cardName(card, catalog, CARD_LABELS)}
+              name={card.title ?? cardName(card, catalog, live.servers?.systems)}
               live={live}
             />
           </span>

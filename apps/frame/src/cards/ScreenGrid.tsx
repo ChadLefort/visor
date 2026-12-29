@@ -36,10 +36,7 @@ const EntityCard = ({ card, size, onView, tab }: CardProps) => {
 
   if (!entity) return <div className="card card-missing">Not pinned in Home Assistant</div>;
 
-  const short =
-    'shortName' in entity && typeof entity.shortName === 'string' ? entity.shortName : undefined;
-
-  const named = { ...entity, name: card.title ?? short ?? entity.name };
+  const named = { ...entity, name: card.title ?? entity.shortName ?? entity.name };
 
   return (
     <Tile

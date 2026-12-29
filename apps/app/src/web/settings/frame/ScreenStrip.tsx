@@ -6,7 +6,11 @@ import {
   moveTabs,
   NIGHT_SCREEN,
 } from '@visor/frame-shared/layout/editor';
-import { FRAME_IDLE_AFTER_DEFAULT, FRAME_PAGES_MAX } from '@visor/frame-shared/wire/frame';
+import {
+  FRAME_IDLE_AFTER_DEFAULT,
+  FRAME_PAGES_MAX,
+  FRAME_TABS_MAX,
+} from '@visor/frame-shared/wire/frame';
 import type { FrameLayout, FrameNight, FrameScreen } from '@visor/frame-shared/wire/frame';
 import { GripVertical, Image, Moon, Plus } from 'lucide-react';
 import type { FC, ReactNode } from 'react';
@@ -202,7 +206,11 @@ export const ScreenStrip: FC<StripProps> = (props) => {
       <span className="se-pill">Tap</span>
       <div className="se-group">
         <Tabs {...props} />
-        <Button className="se-other se-add" isDisabled={layout.tabs.length >= 6} onPress={onAdd}>
+        <Button
+          className="se-other se-add"
+          isDisabled={layout.tabs.length >= FRAME_TABS_MAX}
+          onPress={onAdd}
+        >
           <Shot
             on={false}
             thumb={

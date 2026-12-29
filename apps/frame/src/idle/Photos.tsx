@@ -1,3 +1,4 @@
+import { FRAME_PHOTO_SECONDS } from '@visor/frame-shared/wire/frame';
 import { useEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 
@@ -5,8 +6,6 @@ import { photoUrl } from '../data/api';
 import { useFrame } from '../data/store';
 import { runSlideshow } from './slideshow';
 import type { Slide, Slideshow } from './slideshow';
-
-const SHORTEST_MS = 5000;
 
 const slideOf = (
   element: HTMLDivElement | null,
@@ -54,7 +53,7 @@ export const Photos = ({
       slides: [one, two],
       urls: photos.photos.map(({ id }) => photoUrl(id)),
       focus: photos.photos.map(({ focus }) => focus),
-      ms: Math.max(SHORTEST_MS, photos.seconds * 1000),
+      ms: Math.max(FRAME_PHOTO_SECONDS.min, photos.seconds) * 1000,
       fit,
       order: photos.order,
       paused,

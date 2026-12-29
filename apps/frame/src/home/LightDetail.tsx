@@ -3,9 +3,10 @@ import { FRAME_LIGHT_STEPS } from '@visor/frame-shared/wire/frame';
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import { useFrame } from '../data/store';
+import { rgba } from '../theme/derived';
 import { Icon } from '../ui/Icon';
 import { DetailHeader } from './DetailHeader';
-import { stateText, tint } from './entity';
+import { stateText } from './entity';
 import { StepButtons } from './LevelSteps';
 import { LevelTrack } from './LevelTrack';
 import { useAreaName } from './useAreaName';
@@ -45,7 +46,7 @@ const Neighbour = ({ entity }: { entity: FrameEntity }) => {
     <div className="neighbour">
       <span
         className="tile-icon is-small"
-        style={color ? { color, background: tint(color, 0.14) } : undefined}
+        style={color ? { color, background: rgba(color, 0.14) } : undefined}
       >
         <Icon name="bulb" size={22} />
       </span>

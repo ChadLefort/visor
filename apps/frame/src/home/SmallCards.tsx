@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import type { View } from '../active/view';
 import { runHomeCall } from '../data/actions';
+import { rgba } from '../theme/derived';
 import { useMinute } from '../time/clock';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
@@ -19,7 +20,6 @@ import {
   lastedSince,
   lockCall,
   stateText,
-  tint,
   unavailable,
 } from './entity';
 import { Switch } from './LightDetail';
@@ -87,7 +87,7 @@ const sheetOpener = ({ entity, tab, onView }: Pick<SmallProps, 'entity' | 'tab' 
   hasSheet(entity) ? () => onView({ tab, sheet: entity.id }) : undefined;
 
 const iconStyle = (color: string | undefined): CSSProperties | undefined =>
-  color ? { color, background: tint(color, 0.14) } : undefined;
+  color ? { color, background: rgba(color, 0.14) } : undefined;
 
 export const ToggleCard = ({ entity, icon, tab, onView }: SmallProps) => {
   const { state, toggle } = useHomeCall(entity);
@@ -273,7 +273,7 @@ export const SceneCard = ({ entity, icon, tab, onView }: SmallProps) => (
   </div>
 );
 
-export const ReadingCard = ({
+const ReadingCard = ({
   entity,
   icon,
   glyph = ICONS[entity.kind] ?? 'gauge',

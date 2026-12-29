@@ -3,7 +3,8 @@ import type { CardSize } from '@visor/frame-shared/layout/cards';
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 
 import type { View } from '../active/view';
-import { tint, unavailable } from '../home/entity';
+import { unavailable } from '../home/entity';
+import { rgba } from '../theme/derived';
 import { CardIcon } from '../ui/OwnerIcon';
 
 export type LightCardProps = {
@@ -34,7 +35,7 @@ export const LightPowerButton = ({
     aria-pressed={on}
     aria-label={`${entity.name} power`}
     disabled={unavailable(entity)}
-    style={on ? { color, background: tint(color, 0.14) } : undefined}
+    style={on ? { color, background: rgba(color, 0.14) } : undefined}
     onClick={onPower}
   >
     <CardIcon owner={icon} name="bulb" />

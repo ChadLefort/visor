@@ -6,19 +6,10 @@ import type { IconName } from '../ui/Icon';
 import { fanStatus } from './devices';
 import { vacuumStatus } from './vacuum-text';
 
-export const TOGGLES = new Set<FrameEntity['kind']>(['light', 'switch', 'fan']);
-
 const isOn = (entity: FrameEntity) => entity.state === 'on';
 
 export const unavailable = (entity: FrameEntity) =>
   entity.state === 'unavailable' || entity.state === 'unknown';
-
-/** `#rrggbb` at `alpha`, as rgba(), which the frame's WebView draws where it won't 8-digit hex. */
-export const tint = (color: string, alpha: number) => {
-  const channels = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16));
-
-  return `rgba(${channels.join(', ')}, ${alpha})`;
-};
 
 export const stateText = (entity: FrameEntity) => {
   if (unavailable(entity)) return 'Unavailable';

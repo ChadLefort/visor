@@ -173,8 +173,6 @@ export const FrameNeedActionSchema = z.object({
   primary: z.optional(z.boolean()),
 });
 
-export type FrameNeedAction = z.infer<typeof FrameNeedActionSchema>;
-
 export const FRAME_INSTANCE_GLYPHS = ['laptop', 'monitor', 'server', 'house', 'cloud'] as const;
 
 // As instances' colors are; not imported from there, which would bring URL parsing the frame lacks.
@@ -903,10 +901,10 @@ export const FrameCardSchema = z.object({
   kind: FrameCardKindSchema,
   entity: z.optional(z.string().check(z.maxLength(200))),
   system: z.optional(z.string().check(z.minLength(1), z.maxLength(64))),
-  x: z.int().check(z.minimum(0), z.maximum(15)),
-  y: z.int().check(z.minimum(0), z.maximum(9)),
-  w: z.int().check(z.minimum(1), z.maximum(16)),
-  h: z.int().check(z.minimum(1), z.maximum(10)),
+  x: z.int().check(z.minimum(0), z.maximum(FRAME_GRID.columns - 1)),
+  y: z.int().check(z.minimum(0), z.maximum(FRAME_GRID.rows - 1)),
+  w: z.int().check(z.minimum(1), z.maximum(FRAME_GRID.columns)),
+  h: z.int().check(z.minimum(1), z.maximum(FRAME_GRID.rows)),
   title: z.optional(z.string().check(z.trim(), z.minLength(1), z.maxLength(FRAME_TITLE_MAX))),
   icon: z.optional(FrameIconSchema),
   /** A camera's: fill the frame while its doorbell rings. Unset means yes. */
@@ -930,7 +928,8 @@ export const FramePageSchema = z.object({
 export type FramePage = z.infer<typeof FramePageSchema>;
 
 export const FrameScreenSchema = z.object({
-  /** `today`, `home`, `weather` or `tab-<n>`. */
+  // oxlint-disable-next-line visor/comments -- the tabs in DEFAULT_FRAME_LAYOUT
+  /** `today`, `home`, `weather`, `calendar` or `tab-<n>`. */
   id: z.string().check(z.minLength(1), z.maxLength(40)),
   title: z.string().check(z.minLength(1), z.maxLength(FRAME_TITLE_MAX)),
   areaChips: z.boolean(),

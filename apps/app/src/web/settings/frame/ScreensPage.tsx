@@ -2,7 +2,6 @@ import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   addCard,
   addTab,
-  CARD_LABELS,
   cardName,
   dropCard,
   IDLE_SCREEN,
@@ -125,7 +124,7 @@ const Center: FC<CenterProps> = (props) => {
           const moved = next.find((card) => !cards.includes(card));
 
           const label = moved
-            ? (moved.title ?? cardName(moved, catalog, CARD_LABELS, live.servers?.systems))
+            ? (moved.title ?? cardName(moved, catalog, live.servers?.systems))
             : 'the card';
 
           onLayout(withCards(layout, screen, next, page), `Moved ${label}.`);
@@ -192,7 +191,7 @@ const useAddCard = (options: AddOptions) => {
 
     if (!card || (what.kind === 'server' && !system)) return;
 
-    const label = cardName(card, catalog, CARD_LABELS, systems);
+    const label = cardName(card, catalog, systems);
 
     const there = cell && dropCard(cards, card, cell, { idle, center: Boolean(tab?.center) });
 

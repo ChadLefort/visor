@@ -14,7 +14,7 @@ import { SensorCard } from '../cards/SensorCard';
 import { Icon } from '../ui/Icon';
 import { CardIcon } from '../ui/OwnerIcon';
 import { climateReading } from './climate';
-import { stateText, TOGGLES } from './entity';
+import { stateText } from './entity';
 import { FanCard } from './FanCard';
 import { PlayPause } from './PlayPause';
 import {
@@ -22,7 +22,6 @@ import {
   DoorCard,
   MediaCard,
   PersonCard,
-  ReadingCard,
   SceneCard,
   SecureCard,
   ToggleCard,
@@ -189,11 +188,7 @@ export const Tile = (props: TileProps) => {
       return <AlarmCard {...props} />;
     case 'person':
       return <PersonCard {...props} />;
-    default:
-      return TOGGLES.has(entity.kind) ? (
-        <ToggleCard {...props} />
-      ) : (
-        <ReadingCard {...props} value={stateText(entity)} />
-      );
+    case 'switch':
+      return <ToggleCard {...props} />;
   }
 };

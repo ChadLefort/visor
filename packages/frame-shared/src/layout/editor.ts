@@ -224,7 +224,7 @@ const LOOK_TEXT: Record<CardLook, string | undefined> = {
   'server-details': 'Meters with sizes and network',
 };
 
-export const listRows = (h: number) => Math.max(1, Math.floor((h * 80 - 48) / 56));
+export const listRows = (h: number) => Math.max(1, Math.floor((h * FRAME_GRID.cell - 48) / 56));
 
 export const cardVariant = (card: FrameCard & CardSize) => {
   const look = cardLook(card);
@@ -525,14 +525,13 @@ export type SystemName = { id: string; name: string };
 export const cardName = (
   card: Pick<FrameCard, 'kind' | 'entity' | 'system'>,
   catalog: FrameEntityCatalog | undefined,
-  labels: Readonly<Record<FrameCard['kind'], string>> = CARD_LABELS,
   systems: readonly SystemName[] = [],
 ) => {
   if (card.kind === 'server') {
-    return systems.find((system) => system.id === card.system)?.name ?? labels.server;
+    return systems.find((system) => system.id === card.system)?.name ?? CARD_LABELS.server;
   }
 
-  if (!card.entity) return labels[card.kind];
+  if (!card.entity) return CARD_LABELS[card.kind];
 
   const entity = catalog?.entities.find((item) => item.id === card.entity);
 

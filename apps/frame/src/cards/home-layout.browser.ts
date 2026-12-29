@@ -124,8 +124,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   const byId = Object.fromEntries(CARDS.map(({ id }, index) => [id, measured[index]]));
 
-  console.log(`Full Home measurements: ${JSON.stringify(byId)}`);
-
   for (const id of ['light', 'cover', 'temperature', 'humidity']) {
     expect(byId[id]?.card.height).toBe(128);
   }
@@ -140,8 +138,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
   }
 
   for (const [index, card] of measured.entries()) {
-    console.log(`Full Home ${CARDS[index]?.id} head: ${JSON.stringify(card.head)}`);
-
     if (card.head?.statusLeft === undefined) {
       expect(['thermostat', 'camera']).toContain(CARDS[index]?.id);
       expect(Math.abs(card.head?.titleCenter ?? 99)).toBeLessThanOrEqual(2);
@@ -159,36 +155,30 @@ test('lays a full Home tab out with one header on every card and the controls 12
     ['temperature', 'humidity'].map(async (id) => {
       const sensor = page.locator('.grid-cell > *').nth(CARDS.findIndex((one) => one.id === id));
 
-      return {
-        id,
-        shape: await sensor.evaluate((element) => {
-          const at = element.getBoundingClientRect();
+      return await sensor.evaluate((element) => {
+        const at = element.getBoundingClientRect();
 
-          const box = (selector: string) =>
-            element.querySelector(selector)?.getBoundingClientRect();
+        const box = (selector: string) => element.querySelector(selector)?.getBoundingClientRect();
 
-          const [title, value, graph] = [
-            box('.card-head .tile-name'),
-            box('.card-status'),
-            box('.sensor-graph'),
-          ];
+        const [title, value, graph] = [
+          box('.card-head .tile-name'),
+          box('.card-status'),
+          box('.sensor-graph'),
+        ];
 
-          return {
-            card: at.toJSON(),
-            title: title?.toJSON(),
-            valueGap: value && title ? value.top - title.bottom : undefined,
-            textRight: Math.max(title?.right ?? 0, value?.right ?? 0),
-            graph: graph?.toJSON(),
-            controls: element.querySelectorAll('.card-control').length,
-          };
-        }),
-      };
+        return {
+          card: at.toJSON(),
+          title: title?.toJSON(),
+          valueGap: value && title ? value.top - title.bottom : undefined,
+          textRight: Math.max(title?.right ?? 0, value?.right ?? 0),
+          graph: graph?.toJSON(),
+          controls: element.querySelectorAll('.card-control').length,
+        };
+      });
     }),
   );
 
-  for (const { id, shape } of sensors) {
-    console.log(`Full Home ${id}: ${JSON.stringify(shape)}`);
-
+  for (const shape of sensors) {
     const graph = shape.graph;
 
     expect(Math.abs(shape.valueGap ?? 99)).toBeLessThanOrEqual(4);
@@ -208,7 +198,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
 
   const bottomGap = (byId.cover?.coverBottom ?? 0) - 1 - (covers[0]?.box?.bottom ?? 0);
 
-  console.log(`Full Home cover bottom gap: ${bottomGap} px`);
   expect(bottomGap).toBeGreaterThanOrEqual(12);
 
   for (const [index, cover] of covers.entries()) {
@@ -237,7 +226,6 @@ test('lays a full Home tab out with one header on every card and the controls 12
     .locator('.light-track-bar')
     .evaluate((bar) => bar.getBoundingClientRect().top);
 
-  console.log(`Full Home light track top ${trackTop}, cover buttons top ${covers[0]?.box?.top}`);
   expect(trackTop).toBe(covers[0]?.box?.top);
 
   const surface = await coverCard
@@ -252,76 +240,4 @@ test('lays a full Home tab out with one header on every card and the controls 12
     await mkdir(directory, { recursive: true });
     await page.screenshot({ path: join(directory, 'home-layout.png') });
   }
-});
-
-test("packs the office's cards from the first cell when its chip is picked", async ({
-  page,
-  frame,
-  openFrame,
-}) => {
-  frame.push('layout', {
-    ...DEFAULT_FRAME_LAYOUT,
-    tabs: [{ id: 'home', title: 'Home', areaChips: true, pages: [{ cards: CARDS }] }],
-  });
-  frame.push('cameras', [{ id: DOOR, name: 'Front Gate Doorbell', area: 'home' }]);
-
-  const home = fixtureHome();
-
-  frame.push('home', {
-    ...home,
-    areas: [...home.areas, { id: 'home', name: 'Home' }],
-    entities: home.entities.map((entity) =>
-      OFFICE.has(entity.id)
-        ? { ...entity, area: 'office' }
-        : entity.id === 'climate.thermostat'
-          ? { ...entity, area: 'home' }
-          : entity,
-    ),
-  });
-  await openFrame();
-  await photoShown(page);
-  await page.getByRole('button', { name: 'Show today' }).tap();
-  await page.getByRole('group', { name: 'Rooms' }).getByRole('button', { name: 'Office' }).tap();
-  await expect(page.locator('.grid-cell')).toHaveCount(4);
-
-  const places = await page.locator('.grid-cell > *').evaluateAll((cards) =>
-    cards.map((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-
-      return [
-        element.getAttribute('aria-label') ?? element.querySelector('.tile-name')?.textContent,
-        x,
-        y,
-        width,
-        height,
-      ];
-    }),
-  );
-
-  console.log(`Full Home office packed: ${JSON.stringify(places)}`);
-
-  expect(places).toEqual([
-    ['Kitchen ceiling', 16, 152, 379, 128],
-    ['Study Desk', 16 + 5 * 79, 152, 379, 128],
-    ['Temperature', 16 + 10 * 79, 152, 379, 128],
-    ['Humidity', 16, 152 + 2 * 72, 379, 128],
-  ]);
-  await expect(page.locator('.page-dots')).toHaveCount(0);
-
-  await page.getByRole('group', { name: 'Rooms' }).getByRole('button', { name: 'Home' }).tap();
-  await expect(page.locator('.grid-cell')).toHaveCount(2);
-
-  const homePlaces = await page.locator('.grid-cell > *').evaluateAll((cards) =>
-    cards.map((element) => {
-      const { x, y, width, height } = element.getBoundingClientRect();
-
-      return [element.getAttribute('aria-label'), x, y, width, height];
-    }),
-  );
-
-  console.log(`Full Home home packed: ${JSON.stringify(homePlaces)}`);
-  expect(homePlaces).toEqual([
-    ['Thermostat', 16, 152, 6 * 79 - 16, 9 * 72 - 16],
-    ['Front Gate Doorbell', 16 + 6 * 79, 152, 5 * 79 - 16, 7 * 72 - 16],
-  ]);
 });

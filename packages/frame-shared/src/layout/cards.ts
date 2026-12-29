@@ -1,4 +1,4 @@
-import { FRAME_PANEL } from '../wire/frame';
+import { FRAME_GRID, FRAME_PANEL } from '../wire/frame';
 
 export type CardSize = {
   w: number;
@@ -10,8 +10,8 @@ export type CardSize = {
 export const CHIPS_CELL = { width: 79, height: 72 } as const;
 
 export const cardBox = ({ w, h, cell }: CardSize) => ({
-  width: w * (cell?.width ?? 80) - 16,
-  height: h * (cell?.height ?? 80) - 16,
+  width: w * (cell?.width ?? FRAME_GRID.cell) - 16,
+  height: h * (cell?.height ?? FRAME_GRID.cell) - 16,
 });
 
 export const climateVariant = ({ w, h }: CardSize) =>
