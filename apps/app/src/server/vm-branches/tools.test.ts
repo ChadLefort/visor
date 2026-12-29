@@ -72,6 +72,7 @@ const world = async (login = false) => {
     call('pull_request', { action: 'read' }),
     call('pull_request', { action: 'log', run: '11', job: '22' }),
     call('jira_ticket', { action: 'move', to: 'In Review' }),
+    call('pull_request', { action: 'publish', title: 'It remembers' }),
   ];
 
   const agent = ({ messages }: Transcript) => {
@@ -134,23 +135,24 @@ it('publishes, reads and moves its ticket through the owner’s Visor, once a st
 
   const { item } = await itemOf(vm.app, KEY);
 
+  const published = {
+    action: 'publish',
+    key: KEY,
+    repository: 'github.com/acme/site',
+    branch: BRANCH,
+    commit: gitAt(item?.workspace ?? '', 'rev-parse', 'HEAD'),
+  };
+
   expect(answers[2]).toContain('read-only');
   expect(answers[5]).toContain(`is up in ${PULL}`);
   expect(answers[7]).toContain('It broke.');
   expect(answers[8]).toBe(`${KEY} is now In Review.`);
   expect(asked).toEqual([
-    {
-      action: 'publish',
-      key: KEY,
-      repository: 'github.com/acme/site',
-      branch: BRANCH,
-      commit: gitAt(item?.workspace ?? '', 'rev-parse', 'HEAD'),
-      title: 'The cart remembers',
-      body: 'It forgot.',
-    },
+    { ...published, title: 'The cart remembers', body: 'It forgot.' },
     { action: 'pull', key: KEY, pull: PULL },
     { action: 'log', key: KEY, pull: PULL, run: 11, job: 22 },
     { action: 'move', key: KEY, issue: KEY, to: 'In Review' },
+    { ...published, title: 'It remembers' },
   ]);
   expect(item?.pullRequest).toEqual({ number: 7, url: PULL });
   expect(seen.prompt).toContain('There is no GitHub login here');

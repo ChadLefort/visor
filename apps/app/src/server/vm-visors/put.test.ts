@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { givenSkillsRoots } from '~/server/runtime/vm-folder';
 import { readSkills } from '~/server/skills/catalog';
@@ -60,6 +61,36 @@ it('unpacks the terminal download, which holds one folder, where the VM runs it 
   await installVisor(runIn(home), VM, { path, version: 'one' }, () => {});
 
   expect(await readdir(join(home, '.visor-vm/visor'))).toEqual(['apps']);
+});
+
+it('waits for the Visor it replaces to close, or the next start would keep the old one', async () => {
+  const home = join(root, 'vm');
+  const path = join(root, 'visor.tar.gz');
+  const script = join(root, 'guest-serve.sh');
+  const ready = join(root, 'ready');
+
+  await Bun.write(
+    script,
+    `trap 'sleep 0.5; exit 0' TERM\ntouch '${ready}'\nwhile :; do sleep 0.1; done`,
+  );
+
+  const old = Bun.spawn(['bash', script]);
+
+  // oxlint-disable-next-line visor/comments -- macOS has no /proc
+  const run: RunIn = (vm, command, stdin) =>
+    runIn(home)(
+      vm,
+      command.replaceAll('"/proc/$pid/cmdline"', '<(ps -ww -o args= -p "$pid")'),
+      stdin,
+    );
+
+  await eventually(() => Bun.file(ready).exists());
+  await Bun.write(join(home, '.visor-vm/pid'), String(old.pid));
+  await Bun.write(join(root, 'visor/apps/app/build.json'), '{}');
+  await Bun.$`tar -czf ${path} -C ${root} visor`;
+  await installVisor(run, VM, { path, version: 'two' }, () => {});
+
+  expect(old.exitCode).toBe(0);
 });
 
 it('gives a VM the owner’s skills beside its own, again only once they change', async () => {

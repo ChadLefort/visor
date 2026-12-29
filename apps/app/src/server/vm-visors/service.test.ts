@@ -2411,3 +2411,20 @@ it('learns that a cron’s chat finished from what its VM pushes, without asking
   await eventually(async () => (await visors.stateOf(KEY)) === 'archived');
   expect(await visors.stateOf(OTHER)).toBeUndefined();
 });
+
+it('counts a chat that its VM archived while it ran as done', async () => {
+  const working = { ...chat, status: 'running' as const };
+
+  const { visors, lists } = await setup((path) =>
+    path === GUEST_CHATS_PATH ? Response.json(working) : undefined,
+  );
+
+  await visors.crons.start(cronRun, OWNER);
+  await lists([working]);
+
+  const idle = visors.waitForIdle(KEY, 5000, BACKGROUND_CONTEXT);
+
+  await lists([]);
+  expect(await idle).toBe(true);
+  expect(await visors.stateOf(KEY)).toBe('archived');
+});

@@ -99,7 +99,7 @@ export const publishTicket = async (
 
   const url = pull
     ? await pulls.update(pull, { title, body, base: ask.base })
-    : await pulls.open({ title, body, head: branch, base, draft });
+    : await pulls.open({ title, body: body ?? '', head: branch, base, draft });
 
   await grants.change(key, (current) => {
     const saved = current.branches.find(({ name }) => name === branch);

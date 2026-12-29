@@ -51,6 +51,14 @@ const eventsOf = async function* (guest: Guest) {
   }
 };
 
+// oxlint-disable-next-line visor/comments -- the VM's dashboard keeps an archived chat for as long as it runs
+/** A chat that left its VM's list while it still exists there: archived, and done running. */
+const leftList = (chat: Ticket): Ticket => ({
+  archivedAt: new Date().toISOString(),
+  ...chat,
+  ...(chat.status === 'running' ? { status: 'waiting' as const } : {}),
+});
+
 const ExistSchema = z.object({ keys: z.array(z.string()) });
 
 export const forgetRemoved = async (guest: Guest, list: VmChatList, chats: readonly Ticket[]) => {
@@ -108,9 +116,6 @@ export const followVm = async (
 
     listed = now;
 
-    await list.keep(vm, [
-      ...tickets,
-      ...archived.map((ticket) => ({ archivedAt: new Date().toISOString(), ...ticket })),
-    ]);
+    await list.keep(vm, [...tickets, ...archived.map(leftList)]);
   }
 };

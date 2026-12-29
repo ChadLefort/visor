@@ -23,7 +23,7 @@ const BranchSchema = z.string().check(z.regex(BRANCH_NAME), z.refine(isBranch));
 // oxlint-disable-next-line visor/comments -- GitHub's limits for a pull request's title and description
 const PULL_TEXT = {
   title: z.string().check(z.minLength(1), z.maxLength(256)),
-  body: z.string().check(z.maxLength(65_536)),
+  body: z.optional(z.string().check(z.maxLength(65_536))),
 };
 
 export const TicketAskSchema = z.discriminatedUnion('action', [

@@ -62,7 +62,7 @@ ${clone ? leaveOut(folder) : ''}
 root="$HOME/.visor-vm"
 answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
 if answers 30; then exit 0; fi
-${stopVisor('KILL')}
+${stopVisor}
 cd "$root/visor/apps/app"
 if [ ! -e "$HOME/.config/visor/state.sqlite" ]; then
   (umask 077 && mkdir -p "$HOME/.config/visor/credentials")

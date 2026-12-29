@@ -13,7 +13,7 @@ import type { ReadSettings } from '~/server/settings/repository';
 import type { TicketGrant, TicketGrants } from '~/server/vm-tickets/grants';
 import type { TicketAction, TicketAnswer, TicketAskOf } from '~/server/vm-tickets/ticket-asks';
 import type { VmVisors } from '~/server/vm-visors/service';
-import { sendToVm } from '~/server/vms/vm-cli';
+import { findVm, sendToVm } from '~/server/vms/vm-cli';
 import { defaultBranch } from '~/server/workspaces/git-policy';
 
 import { bringTicket } from './bring-ticket';
@@ -107,6 +107,9 @@ export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork =
   const fetched = (grant: TicketGrant, git: OwnerGit) =>
     fetchFromVm(grant, git, options.vmVisors?.vms);
 
+  const sharesFiles = async ({ vm }: TicketGrant) =>
+    (await findVm(vm, options.vmVisors?.vms))?.clone === false;
+
   const inTurn = <T>({ project }: TicketGrant, work: () => Promise<T>) =>
     serialize(`vm-branches:${project}`, work);
 
@@ -139,8 +142,10 @@ export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork =
       move: told(async (ask) => moveTicketIssue(requireJira(integrations), ask)),
     },
     sendDefaultBranch,
-    bringBack: (key, grant) =>
-      inTurn(grant, () =>
+    bringBack: async (key, grant) => {
+      if (await sharesFiles(grant)) return;
+
+      await inTurn(grant, () =>
         bringTicket(
           {
             written,
@@ -150,6 +155,7 @@ export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork =
           key,
           grant,
         ),
-      ),
+      );
+    },
   };
 };

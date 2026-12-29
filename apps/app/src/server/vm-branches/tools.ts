@@ -78,7 +78,7 @@ const pullRequestTool = ({ asks, readWorkflows }: ToolOptions) =>
   defineTool({
     ...toolRegistration('pull_request'),
     description:
-      "Publishes this ticket's work and reads its pull request through Visor on the owner's computer, for a VM without a GitHub login. Use it instead of `git push` and `gh pr`. `publish` pushes the commits of the branch you're on, opens its pull request, or updates the title and description of the one it has, and links it here. It's a draft if the owner's workflow says so. After new commits or a rebase, publish again. For a stacked part, pass the branch below it as `base`. `read` gives the state, checks and reviews of the pull request linked here. `log` gives a check's log, by the `run` and `job` that `read` names. It can't comment, merge or push the default branch.",
+      "Publishes this ticket's work and reads its pull request through Visor on the owner's computer, for a VM without a GitHub login. Use it instead of `git push` and `gh pr`. `publish` pushes the commits of the branch you're on, opens its pull request, or updates the title and description of the one it has, and links it here. It's a draft if the owner's workflow says so. After new commits or a rebase, publish again, without `body` to keep the description it has. For a stacked part, pass the branch below it as `base`. `read` gives the state, checks and reviews of the pull request linked here. `log` gives a check's log, by the `run` and `job` that `read` names. It can't comment, merge or push the default branch.",
     parameters: obj({
       action: StringEnum(['publish', 'read', 'log'] as const),
       title: opt(str(TEXT)),
@@ -125,7 +125,7 @@ const pullRequestTool = ({ asks, readWorkflows }: ToolOptions) =>
         key,
         ...(await committed(item)),
         title: needed(args.title, 'title'),
-        body: args.body ?? '',
+        ...(args.body === undefined ? {} : { body: args.body }),
         ...(args.base === undefined ? {} : { base: args.base }),
       });
 

@@ -24,6 +24,7 @@ import type { ModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import type { TicketGrants } from '~/server/vm-tickets/grants';
 import { createVmTickets } from '~/server/vm-tickets/tickets';
+import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
@@ -347,12 +348,17 @@ const refusingModels = (
 };
 
 type Opened = {
+  catchUp: (vm: string) => Promise<void>;
   starts: Pick<VmChatStarts, 'sendKept'>;
   list: Pick<VmChatList, 'chatsIn'>;
   serve: (vm: string) => void;
 };
 
-const carryOnIn = (vm: string, { starts, list, serve }: Opened) => {
+const carryOnIn = (vm: string, { catchUp, starts, list, serve }: Opened) => {
+  catchUp(vm).catch((error: unknown) => {
+    logger.warning('Couldn’t bring back what the VM at {vm} still has: {error}', { vm, error });
+  });
+
   starts.sendKept(vm).catch((error: unknown) => {
     logger.warning('Couldn’t send what was kept for the VM at {vm}: {error}', { vm, error });
   });
@@ -362,7 +368,7 @@ const carryOnIn = (vm: string, { starts, list, serve }: Opened) => {
   });
 };
 
-type PartsOptions = Options & Outside & { movedOn: (key: string) => void };
+type PartsOptions = Options & Outside & { vmTickets: () => Pick<VmTickets, 'movedOn' | 'catchUp'> };
 
 const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions) => {
   const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
@@ -409,7 +415,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
 
       await Promise.all(kept.map((each) => each.forget(keys)));
     },
-    movedOn: options.movedOn,
+    movedOn: (key) => void options.vmTickets().movedOn(key),
   });
 
   const owner = createOwnerProfile({
@@ -435,7 +441,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     watch: options.watch,
     listed,
     listAgain,
-    opened: (vm) => carryOnIn(vm, { starts, list, serve }),
+    opened: (vm) => carryOnIn(vm, { catchUp: options.vmTickets().catchUp, starts, list, serve }),
   });
 
   const starts = refusingModels(options.owner.models.requireRunnable, {
@@ -466,7 +472,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
   const { profile, projects, usage, vms, usedHere, retireWorktree, removeVm, leaveProjects } =
     options;
 
-  const parts = createParts({ ...options, movedOn: (key) => void tickets.movedOn(key) });
+  const parts = createParts({ ...options, vmTickets: () => tickets });
 
   const tickets = createVmTickets({ ...options, ...parts, ...options.tickets });
 

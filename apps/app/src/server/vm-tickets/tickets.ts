@@ -178,7 +178,7 @@ const createStart = ({
 };
 
 const createMovedOn = (
-  { work, guests }: Pick<Options, 'work' | 'guests'>,
+  { grants, work, guests }: Pick<Options, 'grants' | 'work' | 'guests'>,
   grantOf: (key: string) => Promise<TicketGrant | undefined>,
 ) => {
   const bringBackOrNote = async (key: string, grant: TicketGrant) => {
@@ -197,7 +197,15 @@ const createMovedOn = (
     try {
       const grant = await grantOf(key);
 
-      if (grant) await bringBackOrNote(key, grant);
+      if (!grant) return;
+
+      await grants.change(key, (current) => {
+        current.behind = true;
+      });
+      await bringBackOrNote(key, grant);
+      await grants.change(key, (current) => {
+        delete current.behind;
+      });
     } catch (error) {
       logger.warning('Couldn’t bring back the commits of {key}: {error}', { key, error });
     }
@@ -252,6 +260,7 @@ export const createVmTickets = (options: Options) => {
   });
 
   const { passOn, handOff } = createOwnersWord(options);
+  const movedOn = createMovedOn(options, grantOf);
 
   const startingKeys = async () => {
     const keys = (await starts.all()).map(({ key }) => key);
@@ -317,7 +326,12 @@ export const createVmTickets = (options: Options) => {
 
       return grant ? passOn(request, key, grant, pass) : pass();
     },
-    movedOn: createMovedOn(options, grantOf),
+    movedOn,
+    catchUp: async (vm: string) => {
+      for (const [key, grant] of Object.entries(await grants.all())) {
+        if (grant.vm === vm && grant.behind) await movedOn(key);
+      }
+    },
     bringLast: createBringLast(options, grantOf),
   };
 };

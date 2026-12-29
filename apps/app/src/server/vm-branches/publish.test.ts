@@ -56,6 +56,19 @@ it('publishes the commits here and on GitHub, and answers the same when asked ag
   });
 });
 
+it('keeps the description a pull request has when published again without one', async () => {
+  const { onGithub, commit, publish } = await openBranches();
+
+  await commit('Remember', { 'a.ts': '2\n' });
+  await publish();
+  await commit('More', { 'a.ts': '3\n' });
+  await publish({ title: 'It remembers', body: undefined });
+  expect(onGithub.pulls).toMatchObject([{ title: 'It remembers', body: 'It forgot.' }]);
+
+  await publish({ title: 'It remembers', body: '' });
+  expect(onGithub.pulls).toMatchObject([{ body: '' }]);
+});
+
 it('runs no hook of the project or its config', async () => {
   const world = await openBranches();
   const { root, project, github, tipOf, commit, publish } = world;

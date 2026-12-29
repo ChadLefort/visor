@@ -13,6 +13,7 @@ export type TicketGrant = {
   mode: WorkflowMode;
   approved?: string;
   pushHold?: NonNullable<Ticket['pushHold']>;
+  behind?: true;
   branches: { name: string; tip: string; pull?: string }[];
 };
 

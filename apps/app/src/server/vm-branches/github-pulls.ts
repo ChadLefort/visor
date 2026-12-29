@@ -26,8 +26,6 @@ const FoundSchema = lenient({
 
 type Found = z.output<typeof PullSchema>;
 
-export type PullText = { title: string; body: string };
-
 const CreatedSchema = lenient({ html_url: LooseTextSchema });
 
 const requirePull = (repository: string, url: string) => {
@@ -95,7 +93,13 @@ export const pullsOf = (command: GhCommand, repository: string) => {
 
       return found;
     },
-    open: async (input: PullText & { head: string; base: string; draft: boolean }) => {
+    open: async (input: {
+      title: string;
+      body: string;
+      head: string;
+      base: string;
+      draft: boolean;
+    }) => {
       const { html_url: url } = CreatedSchema.parse(await change('POST', '', input));
 
       requirePull(repository, url);
@@ -104,11 +108,15 @@ export const pullsOf = (command: GhCommand, repository: string) => {
     },
     update: async (
       pull: Found,
-      { title, body, base }: PullText & { base?: string | undefined },
+      {
+        title,
+        body,
+        base,
+      }: { title: string; body?: string | undefined; base?: string | undefined },
     ) => {
       const changes = {
         ...(title === pull.title ? {} : { title }),
-        ...(body === pull.body ? {} : { body }),
+        ...(body === undefined || body === pull.body ? {} : { body }),
         ...(base === undefined || base === pull.baseRefName ? {} : { base }),
       };
 

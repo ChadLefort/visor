@@ -105,6 +105,7 @@ it('starts a ticket in its project’s VM, after the branch it builds on', async
     workflow: MAC_FLOW.id,
     mode: 'manual',
   });
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
   expect(await mac.grant(KEY)).toEqual({
     vm: folder,
     project: folder,
@@ -428,6 +429,25 @@ it('says in the ticket that a branch you changed too was left alone', async () =
   ]);
   expect(ticket.status).toBe('approval');
   expect(git(folder, 'rev-parse', branch)).toBe(yours);
+});
+
+it('brings a ticket’s commits back once its VM connects again, when it couldn’t before', async () => {
+  const { folder, vm, mac, start, ready } = await world();
+  const branch = 'PROJ-7-cart';
+
+  await start();
+  await ready();
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
+  git(folder, 'remote', 'remove', 'vm');
+  await mac.app.vmVisors.tickets.movedOn(KEY);
+  expect(git(folder, 'branch', '--list', branch)).toBe('');
+
+  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  vm.stop();
+  vm.start();
+  await eventually(async () => git(folder, 'branch', '--list', branch));
+  await eventually(async () => !(await mac.grant(KEY))?.behind);
 });
 
 it('removes a ticket only once its commits are back, and says where they are when you changed the branch', async () => {
