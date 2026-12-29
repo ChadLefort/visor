@@ -42,19 +42,23 @@ const HOST = `127.0.0.1:${PORT}`;
 const READY_TRIES = 100;
 const SETTLE_TRIES = 40;
 
-// oxlint-disable-next-line visor/comments -- worktrees inside a clone would show as its own changes
-/** Keeps the worktrees inside a clone out of its Git status and commits. */
-const leaveOutWorktrees = (folder: string) => `
+// oxlint-disable-next-line visor/comments -- pnpm keeps its store in the project when home is another disk, as in a clone
+const LEFT_OUT = [`${COPY_WORKTREES}/`, '.pnpm-store/'];
+
+// oxlint-disable-next-line visor/comments -- devvm can't check a clone with a whole pnpm store in its Git status
+/** Keeps what a clone holds besides its work out of its Git status and commits. */
+const leaveOut = (folder: string) => `
 leave_out() {
   exclude="$(git -C ${singleQuote(folder)} rev-parse --path-format=absolute --git-path info/exclude)" || return
-  grep -qsxF '${COPY_WORKTREES}/' "$exclude" && return
   mkdir -p "$(dirname "$exclude")"
-  printf '\\n%s\\n' '${COPY_WORKTREES}/' >> "$exclude"
+  for path in ${LEFT_OUT.map(singleQuote).join(' ')}; do
+    grep -qsxF "$path" "$exclude" || printf '\\n%s\\n' "$path" >> "$exclude"
+  done
 }
 leave_out || true`;
 
 const startIn = ({ folder, clone }: Pick<Vm, 'folder' | 'clone'>) => `set -e
-${clone ? leaveOutWorktrees(folder) : ''}
+${clone ? leaveOut(folder) : ''}
 root="$HOME/.visor-vm"
 answers() { curl -s -m "$1" -o /dev/null http://${HOST}/; }
 if answers 30; then exit 0; fi

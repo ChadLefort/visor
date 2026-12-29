@@ -208,7 +208,7 @@ it('connects to a Visor that answers in a VM whose copy has no working Git', asy
   }
 });
 
-it('keeps the worktrees inside a VM’s copy out of its Git status', async () => {
+it('keeps the worktrees and pnpm’s store inside a VM’s copy out of its Git status', async () => {
   const { path: folder } = await makeRepo();
   const exclude = join(folder, '.git/info/exclude');
   const vm = { ...shopVm, folder, clone: true };
@@ -224,11 +224,15 @@ it('keeps the worktrees inside a VM’s copy out of its Git status', async () =>
   }
 
   gitAt(folder, 'worktree', 'add', '-q', '-b', 'fix', join(folder, '.worktrees/fix'));
+  await Bun.write(join(folder, '.pnpm-store/v11/files/00/1a'), '');
+  await Bun.write(join(folder, '.worktrees/fix/.pnpm-store/v11/files/00/1a'), '');
 
   expect(gitAt(folder, 'status', '--porcelain')).toBe('');
+  expect(gitAt(join(folder, '.worktrees/fix'), 'status', '--porcelain')).toBe('');
   expect((await Bun.file(exclude).text()).split('\n').filter(Boolean)).toEqual([
     'notes.md',
     '.worktrees/',
+    '.pnpm-store/',
   ]);
 });
 
