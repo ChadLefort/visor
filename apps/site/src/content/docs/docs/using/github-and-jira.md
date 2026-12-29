@@ -48,7 +48,7 @@ A PR page shows conversation, file diffs, and check logs. You can comment, add i
 
 ![The Jira page's board, filterable by person, with To Do, In Progress, Code Review and QA columns, and one ticket in QA marked QA Passed](../../../../assets/screenshots/jira.webp)
 
-Jira loads your board when `JIRA_API_TOKEN` is set, using the jira CLI site and login from [Connect Jira](/docs/connect/jira/). Click the board name beside **Jira** to switch boards, saved per device; see [Pick your board](/docs/connect/jira/#pick-your-board).
+Jira loads your board once you [connect it](/docs/connect/jira/#connect) in Settings. Click the board name beside **Jira** to switch boards, saved per device; see [Pick your board](/docs/connect/jira/#pick-your-board).
 
 Columns follow Jira's order and may group several statuses; cards outside the first status show their status label. Move cards by dragging to valid workflow drop zones. In the web app you can also use the `...` menu, or press Tab to the drag handle, Enter, Tab to a status, and Enter, with Esc to cancel. In the Mac app, hover or right-click a card and choose **Move to…**.
 

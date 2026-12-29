@@ -61,8 +61,6 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
   const run: ToolRunner = async (command, args) => {
     calls.push([command, ...args].join(' '));
 
-    if (command === 'jira') return { ok: false, output: '' };
-
     if (command === 'gh' && args[0] === 'auth') return { ok: false, output: '' };
 
     return { ok: true, output: `${command} 1.2.3\nmore` };
@@ -79,12 +77,10 @@ test('each tool is installed or not, signed in where it has a sign-in, with what
       version: 'gh 1.2.3',
       fix: 'gh auth login --web',
     },
-    { tool: 'jira', installed: false, fix: 'brew install ankitpokhrel/jira-cli/jira-cli' },
     { tool: 'visor', installed: true, version: `${own} 1.2.3` },
   ]);
 
   expect(calls).toContain(`${own} --version`);
-  expect(calls).not.toContain('jira me');
 });
 
 test("a gh too old to check only its active account still shows it's signed in", async () => {
@@ -106,30 +102,19 @@ test('on Linux, a missing tool comes with a command that runs there, or else say
       hasCommand: (name) => commands.includes(name),
     });
 
-    return checks.slice(0, 3).map(({ fix, note }) => fix ?? note);
+    return checks.slice(0, 2).map(({ fix, note }) => fix ?? note);
   };
-
-  const jira = 'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.';
 
   expect(await missing()).toEqual([
     "Install git with your system's package manager.",
     'Install gh from cli.github.com.',
-    jira,
   ]);
 
-  expect(await missing('apt')).toEqual([
-    'sudo apt install git',
-    'Install gh from cli.github.com.',
-    jira,
-  ]);
+  expect(await missing('apt')).toEqual(['sudo apt install git', 'Install gh from cli.github.com.']);
 
   expect((await missing('dnf'))[1]).toBe('sudo dnf install gh');
 
-  expect(await missing('pacman', 'brew')).toEqual([
-    'sudo pacman -S git',
-    'brew install gh',
-    'brew install ankitpokhrel/jira-cli/jira-cli',
-  ]);
+  expect(await missing('pacman', 'brew')).toEqual(['sudo pacman -S git', 'brew install gh']);
 });
 
 const manifest = 'app.json';
@@ -231,7 +216,7 @@ test('a release lists its visor beside the tools it checks', async () => {
     manifest,
   });
 
-  expect(checks.map((check) => check.tool)).toEqual(['git', 'gh', 'jira', 'visor']);
+  expect(checks.map((check) => check.tool)).toEqual(['git', 'gh', 'visor']);
   expect(checks.find((check) => check.tool === 'visor')).toMatchObject({
     bundled: true,
     linkable: true,
@@ -239,7 +224,6 @@ test('a release lists its visor beside the tools it checks', async () => {
   expect((await checkTools({ run, ownCli: '' })).map((check) => check.tool)).toEqual([
     'git',
     'gh',
-    'jira',
     'visor',
   ]);
 });

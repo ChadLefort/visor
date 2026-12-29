@@ -38,7 +38,7 @@ const notFound = (offered: readonly string[]) =>
     'No matching tools found.',
     ...(offered.includes(TOOL_NAMES.bash)
       ? [
-          `Jira and GitHub have no tools here: run the \`jira\` and \`gh\` commands with bash${offered.includes(TOOL_NAMES.codemode) ? ', or a codemode script when several are needed' : ''}.`,
+          `GitHub has no tools here: run \`gh\` commands with bash${offered.includes(TOOL_NAMES.codemode) ? ', or a codemode script when several are needed' : ''}.`,
         ]
       : []),
     ...(offered.includes(TOOL_NAMES.prepare_workspace)

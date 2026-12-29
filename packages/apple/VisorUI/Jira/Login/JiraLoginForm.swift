@@ -1,0 +1,51 @@
+import Observation
+import VisorKit
+
+@Observable
+final class JiraLoginForm {
+  enum Work { case checking, disconnecting }
+
+  var draft = JiraLoginDraft()
+  private(set) var work: Work?
+  private(set) var problem: String?
+  private(set) var saved: JiraConnection?
+
+  var canSave: Bool { work == nil && draft.canSave(over: saved) }
+
+  func show(_ connection: JiraConnection) {
+    if draft == JiraLoginDraft(saved?.login) { draft = JiraLoginDraft(connection.login) }
+
+    saved = connection
+  }
+
+  func save(_ app: AppModel) async {
+    guard canSave else { return }
+
+    await send(draft.update, .checking, app)
+  }
+
+  func disconnect(_ app: AppModel) async { await send(.disconnect, .disconnecting, app) }
+
+  private func send(_ update: JiraLoginUpdate, _ work: Work, _ app: AppModel) async {
+    let queries = app.queries
+
+    self.work = work
+    problem = nil
+    defer { self.work = nil }
+
+    do {
+      let answer = try await queries.mutate(JiraService.save(update))
+
+      saved = answer
+      draft = JiraLoginDraft(answer.login)
+      Task {
+        async let boards: Void = queries[JiraService.boardList].refresh()
+        async let dashboard: Void = app.live.refresh()
+
+        _ = await (boards, dashboard)
+      }
+    } catch {
+      problem = VisorError.reaching(queries.client?.host ?? "Visor", failed: error)?.message
+    }
+  }
+}

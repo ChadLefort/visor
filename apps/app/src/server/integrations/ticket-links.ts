@@ -19,7 +19,7 @@ import { jiraBrowseLink } from './external-links';
 type TicketLinkDependencies = {
   harness: Pick<Harness, 'snapshot'>;
   resolveOwner: (key: string, context: Context) => Promise<ConversationId>;
-  readJiraSite?: (signal?: AbortSignal) => Promise<string | undefined>;
+  jiraSite: () => string | undefined;
   vmVisors: () => {
     tickets: Pick<VmTickets, 'grantOf'>;
     chatInVm: (key: string) => Promise<Pick<Ticket, 'pullRequest'> | undefined>;
@@ -75,7 +75,7 @@ const readLinks = async (
 
     if (!isTicketKey(key)) return links;
 
-    const site = await dependencies.readJiraSite?.(context.abortSignal);
+    const site = dependencies.jiraSite();
 
     return { ...links, jira: jiraBrowseLink(key, { key }, site) };
   }
@@ -86,9 +86,7 @@ const readLinks = async (
   if (isChat(item)) {
     const tickets = chatTickets(item);
 
-    const site = tickets.length
-      ? await dependencies.readJiraSite?.(context.abortSignal)
-      : undefined;
+    const site = dependencies.jiraSite();
 
     const link = (linked: string) => jiraBrowseLink(linked, { key: linked }, site);
 
@@ -103,7 +101,7 @@ const readLinks = async (
     result.jira =
       source?.link?.state === 'available'
         ? jiraBrowseLink(key, { key, url: source.link.url })
-        : jiraBrowseLink(key, { key }, await dependencies.readJiraSite?.(context.abortSignal));
+        : jiraBrowseLink(key, { key }, dependencies.jiraSite());
   }
 
   return result;

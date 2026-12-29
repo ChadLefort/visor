@@ -138,11 +138,11 @@ test('refresh updates candidates, and opens a folded Assigned only when items ar
 
 test('a failed read says what went wrong and keeps refresh', async () => {
   await renderPanel({ ...dashboard, jira: { ...dashboard.jira, panel: true } }, () =>
-    Response.json({ error: 'Check Jira CLI sign-in and try again.' }, { status: 502 }),
+    Response.json({ error: 'Check the Jira login in Settings and try again.' }, { status: 502 }),
   );
 
   expect((await screen.findByRole('alert')).textContent).toContain(
-    'Check Jira CLI sign-in and try again.',
+    'Check the Jira login in Settings and try again.',
   );
   expect(screen.getByRole('button', { name: 'Refresh assigned tickets' })).toBeTruthy();
 });

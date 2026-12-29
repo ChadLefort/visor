@@ -14,12 +14,21 @@ struct JiraConnectionSection: View {
         if let problem, connection == nil {
           JiraSettingsNotice(text: problem, isError: true, actionTitle: "Try again", action: onRetry)
         } else if let connection {
-          connectionRows(connection)
+          if connection.loggedIn {
+            connectionRows(connection)
 
-          if let error = connection.error, !error.isEmpty {
-            JiraSettingsNotice(text: error)
-              .padding(.top, Space.xxs)
+            if let error = connection.error, !error.isEmpty {
+              JiraSettingsNotice(text: error)
+                .padding(.top, Space.xxs)
+            }
+          } else {
+            Text(Sentences.shared.jiraDisconnected.title)
+              .font(.desk(.row, weight: .medium))
+              .foregroundStyle(Palette.muted)
           }
+
+          JiraLoginFields(connection: connection)
+            .padding(.top, Space.sm)
         } else {
           loadingRows
         }
@@ -38,8 +47,6 @@ struct JiraConnectionSection: View {
           .accessibilityHidden(true)
         Text("Connection")
       }
-    } footer: {
-      Text("Change the site and login in the jira CLI.")
     }
   }
 

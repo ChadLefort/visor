@@ -4,17 +4,22 @@ import { useKeyboard, usePaste } from '@opentui/react';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import { useRef, useState } from 'react';
 
-type HiddenInputProps = { focused: boolean; placeholder: string; onText: (text: string) => void };
+type HiddenInputProps = {
+  focused: boolean;
+  placeholder: string;
+  first?: string;
+  onText: (text: string) => void;
+};
 
 const typed = ({ ctrl, meta, sequence }: KeyEvent) =>
   !ctrl && !meta && /^\P{Cc}+$/u.test(sequence) ? sequence : undefined;
 
 // oxlint-disable-next-line visor/comments -- what OpenTUI has no option for
 // OpenTUI's own input can't hide what it holds, so this one draws a dot for each character.
-export const HiddenInput = ({ focused, placeholder, onText }: HiddenInputProps) => {
+export const HiddenInput = ({ focused, placeholder, first = '', onText }: HiddenInputProps) => {
   const hex = useHex();
-  const text = useRef('');
-  const [dots, setDots] = useState(0);
+  const text = useRef(first);
+  const [dots, setDots] = useState(() => Array.from(first).length);
 
   const write = (next: string) => {
     text.current = next;

@@ -122,7 +122,6 @@ private struct SetupToolRow: View {
   private var mark: some View {
     switch check.tool {
     case "gh": BrandMark.github.image.resizable().renderingMode(.template).scaledToFit().foregroundStyle(Palette.text)
-    case "jira": BrandMark.jira.image.resizable().renderingMode(.template).scaledToFit().foregroundStyle(Palette.text)
     case "visor": MascotMark(halo: 0)
     default:
       Image(systemName: "point.3.connected.trianglepath.dotted").font(.system(size: 17)).foregroundStyle(Palette.muted)

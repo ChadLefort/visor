@@ -5,6 +5,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import { DEFAULT_JIRA_BOARD } from '@visor/shared/jira/jira-panel';
 
+import { createDemoJira } from '~/demo/jira/jira';
 import { SESSION_KEY } from '~/web/data/query-keys';
 import { jiraBackend } from '~/web/jira/jira-backend.fixture';
 import { SETTINGS_KEY } from '~/web/settings/data';
@@ -143,21 +144,57 @@ test('a guess from the Jira category alone is flagged not sure', async () => {
   expect(card('In Progress')?.textContent).not.toContain('not sure');
 });
 
-test('without a connection, the only way on is to skip Jira', async () => {
-  const backend = jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true });
+const notConnected = () =>
+  jiraBackend({ jiraBoard: DEFAULT_JIRA_BOARD, setupRerun: true }, createDemoJira().rest, null);
 
-  const handleRequest = async (request: Request) =>
-    new URL(request.url).pathname === '/api/jira/connection'
-      ? Response.json({ connected: false, error: 'Set JIRA_API_TOKEN to use the Jira view.' })
-      : backend.handleRequest(request);
+const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 
-  const setup = await open({ ...backend, handleRequest });
+test('without a connection, Jira can be skipped', async () => {
+  const setup = await open(notConnected());
 
-  await screen.findByText('Jira is not connected');
+  await screen.findByLabelText('Jira address');
   expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   await setup.user.click(screen.getByRole('button', { name: 'Skip Jira' }));
   await waitFor(() => expect(setup.title()).toBe('Install skills'));
   expect(setup.calls.some((call) => call.includes('/boards/'))).toBe(false);
+});
+
+test('an API token connects Jira, and the boards come next', async () => {
+  const setup = await open(notConnected());
+
+  await screen.findByLabelText('Jira address');
+  expect(field('Jira address').value).toBe('jira.aperture.example');
+  expect(field('Email').value).toBe('chell@aperture.example');
+  expect(field('API token').type).toBe('password');
+
+  const connect = screen.getByRole('button', { name: 'Connect' });
+
+  expect(connect.hasAttribute('disabled')).toBe(true);
+  await setup.user.type(field('API token'), 'fixture-token');
+  await setup.user.click(connect);
+  await screen.findByText('Connected to Jira');
+  expect(screen.queryByLabelText('API token')).toBeNull();
+  await setup.next();
+  await waitFor(() => expect(current()).toBe('2Board'));
+  await screen.findByRole('radio', { name: /Gel Kanban/ });
+});
+
+test('a login Jira refuses says why and keeps what was typed', async () => {
+  const backend = notConnected();
+  const error = 'jira.aperture.example didn’t accept that email and API token.';
+
+  const handleRequest = async (request: Request) =>
+    request.method === 'POST' && new URL(request.url).pathname === '/api/jira/connection'
+      ? Response.json({ error }, { status: 400 })
+      : backend.handleRequest(request);
+
+  const setup = await open({ ...backend, handleRequest });
+
+  await screen.findByLabelText('Jira address');
+  await setup.user.type(field('API token'), 'wrong-token');
+  await setup.user.click(screen.getByRole('button', { name: 'Connect' }));
+  await screen.findByText(error);
+  expect(field('API token').value).toBe('wrong-token');
 });
 
 test('a Jira with no boards says so on the Board part', async () => {

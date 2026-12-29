@@ -5,5 +5,10 @@
     "name": "Chell Johnson",
     "email": "chell@aperture.example",
     "avatar": "https://jira.aperture.example/avatars/chell.png"
+  },
+  "login": {
+    "url": "https://jira.aperture.example",
+    "email": "chell@aperture.example",
+    "tokenSet": true
   }
 }

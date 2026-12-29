@@ -24,7 +24,7 @@ import type { GwsRunner } from '~/server/google/gws';
 import type { HomeAssistantLive } from '~/server/home-assistant/live';
 import type { LanAddress } from '~/server/home-assistant/service';
 import type { JiraReader } from '~/server/jira/jira';
-import type { JiraRest } from '~/server/jira/panel';
+import type { JiraLogin, JiraRest } from '~/server/jira/panel';
 import type { LinkedProfile } from '~/server/link/application-link';
 import type { BackendRestart } from '~/server/local-backend/restart';
 import type { McpClientRows } from '~/server/mcp/client-rows';
@@ -46,7 +46,7 @@ import type { Terminals } from '~/server/terminals/sessions';
 import type { KeptUsageRows } from '~/server/usage-history/kept-rows';
 import type { Outside as VmOutside } from '~/server/vm-visors/service';
 import type { Vms } from '~/server/vms/route';
-import type { RunCommand } from '~/server/workflow/owner-command';
+import type { MakeChange } from '~/server/workflow/owner-change';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
 export type ApplicationOptions = {
@@ -63,7 +63,7 @@ export type ApplicationOptions = {
   signal?: AbortSignal;
   orchestrationTimings?: OrchestrationTimings;
   cloneRepository?: CloneRepository;
-  runCommand?: RunCommand;
+  makeChange?: MakeChange;
   transferDirectory?: string;
   turnParts?: TurnParts;
   cliCapabilities?: CliCapabilitiesReader;
@@ -72,7 +72,6 @@ export type ApplicationOptions = {
   owner?: OwnerPrincipal;
   piForkRoot?: string;
   jiraReader?: JiraReader;
-  readJiraSite?: (signal?: AbortSignal) => Promise<string | undefined>;
   desktopBrowsers?: DesktopBrowsers;
   browserSuggestions?: BrowserSuggestions;
   home?: string;
@@ -81,8 +80,7 @@ export type ApplicationOptions = {
   extensions?: readonly Extension[];
   integrationCommands?: {
     gh?: GhCommand;
-    jiraRest?: JiraRest;
-    jiraReady?: () => boolean;
+    jiraRest?: (login: JiraLogin) => JiraRest;
     github?: GithubFetch;
     deploy?: DeployJson;
   };

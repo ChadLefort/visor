@@ -184,8 +184,7 @@ test('a Jira that refuses the sub-task query has none, while other failures stil
   const answering = (status: number) =>
     createJiraPanel(
       createJiraRest({
-        readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-        token: () => 'secret',
+        login: { url: SITE, email: 'chell@example.com', token: 'secret' },
         fetch: Object.assign(
           async (input: string | URL | Request) =>
             (typeof input === 'string'
@@ -449,8 +448,7 @@ test('a refused move or assignee says why in Jira’s words, and a refused read 
   ];
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'owner@example.com' }),
-    token: () => 'secret',
+    login: { url: SITE, email: 'owner@example.com', token: 'secret' },
     fetch: Object.assign(async () => answers.shift() ?? Response.json({}), {
       preconnect: () => {},
     }),
@@ -474,8 +472,7 @@ test('the REST client signs Jira requests and keeps credentials off other hosts'
   const requests: { url: string; authorization?: string }[] = [];
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-    token: () => 'secret',
+    login: { url: SITE, email: 'chell@example.com', token: 'secret' },
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       const headers = new Headers(init?.headers);
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
@@ -526,8 +523,7 @@ test('an avatar past the size cap is refused before or while it streams, not aft
   let headers: Record<string, string> = {};
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-    token: () => 'secret',
+    login: { url: SITE, email: 'chell@example.com', token: 'secret' },
     fetch: (async (_input: string | URL | Request) =>
       new Response(body(), {
         headers: { 'content-type': 'image/png', ...headers },
@@ -550,8 +546,7 @@ test('an attachment loads from Jira with its credentials, and only as a raster i
   let type = 'image/png';
 
   const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-    token: () => 'secret',
+    login: { url: SITE, email: 'chell@example.com', token: 'secret' },
     fetch: (async (input: string | URL | Request, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
@@ -578,23 +573,6 @@ test('an attachment loads from Jira with its credentials, and only as a raster i
       authorization: `Basic ${btoa('chell@example.com:secret')}`,
     },
   ]);
-});
-
-test('a missing token fails without calling Jira', async () => {
-  let called = false;
-
-  const rest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-    token: () => undefined,
-    fetch: (async () => {
-      called = true;
-
-      return Response.json({});
-    }) as unknown as typeof fetch,
-  });
-
-  await expect(rest.request('/myself')).rejects.toThrow('JIRA_API_TOKEN');
-  expect(called).toBe(false);
 });
 
 test('assign and transition reconcile written issue IDs on subsequent JQL searches', async () => {
@@ -685,8 +663,7 @@ test('REST intake wraps timeouts as slow and other failures as rest errors', asy
   const timeout = new DOMException('timed out', 'TimeoutError');
 
   const slowRest = createJiraRest({
-    readAccount: async () => ({ server: SITE, login: 'chell@example.com' }),
-    token: () => 'secret',
+    login: { url: SITE, email: 'chell@example.com', token: 'secret' },
     fetch: (async () => {
       throw timeout;
     }) as unknown as typeof fetch,

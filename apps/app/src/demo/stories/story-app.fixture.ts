@@ -8,6 +8,7 @@ import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { openDemoApi } from '../api.fixture';
 import { demoArguments } from '../arguments';
 import { createDemoJira } from '../jira/jira';
+import { DEMO_JIRA_LOGIN } from '../jira/login';
 import { answerAsMachines, demoLinkedSecrets } from '../linked';
 import { createDemoModels } from '../models';
 import { createDemoGh } from '../pulls/gh';
@@ -57,6 +58,7 @@ export const openStory = async (...flags: string[]) => {
     });
 
     const settings = createMemorySettings(config);
+    const secrets = createMemorySecretRows({ jira: DEMO_JIRA_LOGIN });
     const { revision, settings: values } = await settings.read();
 
     await settings.update({ revision, settings: { ...values, ...stories.settings } });
@@ -71,11 +73,11 @@ export const openStory = async (...flags: string[]) => {
       managedCli: () => demoManagedCli(),
       integrationCommands: {
         gh: createDemoGh(0, { needsStory, openedPulls }),
-        jiraRest: createDemoJira(0, stories.cards).rest,
+        jiraRest: () => createDemoJira(0, stories.cards).rest,
       },
+      secrets: options.linked ? demoLinkedSecrets(secrets, stories.machines) : secrets,
       ...(options.linked
         ? {
-            secrets: demoLinkedSecrets(createMemorySecretRows(), stories.machines),
             linkFetch: answerAsMachines(config.origin, { work, reports: stories.reports }),
           }
         : {}),

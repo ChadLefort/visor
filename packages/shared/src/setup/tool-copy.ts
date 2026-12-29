@@ -11,11 +11,5 @@ export const SETUP_TOOL_COPY: Readonly<
     purpose: 'Pull requests, checks and reviews.',
     optional: 'Optional. Without it Visor leaves out its GitHub page.',
   },
-  jira: {
-    name: 'Jira CLI',
-    purpose: 'Reading tickets and moving them at Publish.',
-    optional:
-      'Optional. Only Jira tickets need it; chats, projects and local tasks work without it.',
-  },
   visor: { name: 'visor', purpose: 'Worktrees, dependencies and dev servers.' },
 };

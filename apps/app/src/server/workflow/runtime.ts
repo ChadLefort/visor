@@ -17,7 +17,7 @@ import { vmFolder } from '~/server/runtime/vm-folder';
 import type { ReadSettings } from '~/server/settings/repository';
 import type { listVms } from '~/server/vms/vm-cli';
 import { createEngine } from '~/server/workflow/engine';
-import type { RunCommand } from '~/server/workflow/owner-command';
+import type { MakeChange } from '~/server/workflow/owner-change';
 import type { SendNow } from '~/server/workflow/send-now';
 import type { StageCouncil } from '~/server/workflow/transitions';
 import { createWorkspaces } from '~/server/workspaces/managed';
@@ -62,7 +62,7 @@ export const createWorkflow = ({
   modelAvailability,
   managedCli,
   vms,
-  runCommand,
+  makeChange,
   sendNow,
   compactions,
   scopes,
@@ -82,7 +82,7 @@ export const createWorkflow = ({
   modelAvailability: Pick<ModelAvailabilityStore, 'read'>;
   managedCli?: (sourceRepo: string) => ManagedCli;
   vms: typeof listVms;
-  runCommand: RunCommand;
+  makeChange: MakeChange;
   sendNow: Pick<SendNow, 'send'>;
   compactions: Pick<ManualCompactions, 'compact'>;
   scopes: ChatScopes;
@@ -102,7 +102,7 @@ export const createWorkflow = ({
     ...late,
     sendNow,
     compactions,
-    runCommand,
+    makeChange,
     agentDefaults: (requested) =>
       resolveAgentDefaults(modelState, modelAvailability, readSettings, requested),
     defaultMode: async () => (await readSettings()).workflowDefaultMode ?? 'manual',

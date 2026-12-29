@@ -18,8 +18,9 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { JiraDoc } from '~/server/jira/jira';
+import { JIRA_READ_FAILED, JiraDoc } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
+import { JIRA_LOGIN } from '~/server/jira/login.fixture';
 import { JiraSourceLinkDoc, rememberJiraSource } from '~/server/jira/source-links';
 import { openApplication } from '~/server/runtime/application';
 import {
@@ -84,7 +85,7 @@ const start = async ({
   const app = await openApplication({
     config,
     settings: createMemorySettings(config),
-    secrets: createMemorySecretRows(),
+    secrets: createMemorySecretRows(integrationCommands?.jiraRest ? { jira: JIRA_LOGIN } : {}),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
     owner: fixture.owner,
@@ -536,7 +537,10 @@ const assignedRefreshAndStartTests = () => {
       },
     };
 
-    const { request, login, app } = await start({ integrationCommands: { jiraRest } });
+    const { request, login, app } = await start({
+      integrationCommands: { jiraRest: () => jiraRest },
+    });
+
     const { cookie } = await login();
     const headers = { Cookie: cookie };
 
@@ -730,7 +734,7 @@ const assignedStartRejectionTests = () => {
 
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({
-      error: 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.',
+      error: JIRA_READ_FAILED,
     });
     reader.mockResolvedValue(Array.from({ length: 100 }, () => source));
     expect((await request('/api/jira/assigned', { headers })).status).toBe(400);
@@ -825,7 +829,7 @@ const ownerAdmissionTests = () => {
       integrationCommands: {
         gh: offline,
         github: offline,
-        jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
+        jiraRest: () => ({ request: offline, site: offline, avatar: offline, attachment: offline }),
       },
     });
 

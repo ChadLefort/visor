@@ -12,10 +12,14 @@ import { createGithubPanel } from '~/server/github/panel';
 import { createPullChat } from '~/server/github/pull-chat';
 import { createGithubFetch } from '~/server/github/rest';
 import type { InstalledTools } from '~/server/integrations/installed-tools-route';
+import type { Panels } from '~/server/integrations/panel-http';
 import { createJiraView } from '~/server/jira/board-reads';
+import type { JiraView } from '~/server/jira/board-reads';
 import { createJiraBoards } from '~/server/jira/boards';
-import { JiraReadFailure } from '~/server/jira/jira';
+import { JIRA_NOT_CONNECTED, JiraReadFailure } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
+import type { JiraLogins } from '~/server/jira/login';
+import type { JiraRest } from '~/server/jira/panel';
 import { createTicketFinder } from '~/server/jira/tickets';
 import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
@@ -33,6 +37,7 @@ export const createIntegrations = (
     | 'vms'
   >,
   readSettings: ReadSettings,
+  jiraRest: JiraLogins['rest'],
 ) => {
   const cliCapabilities = options.cliCapabilities ?? createCliCapabilities();
   const visorInUse = options.cliInUse ?? cliInUse;
@@ -45,7 +50,6 @@ export const createIntegrations = (
   );
 
   const commands = options.integrationCommands;
-  const jiraRest = commands?.jiraRest;
 
   const ghInstalled = () => Boolean(commands?.gh ?? which('gh'));
 
@@ -61,8 +65,17 @@ export const createIntegrations = (
     return savedBoard(settings, id) ?? settings.jiraBoard;
   };
 
-  const jiraRestView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
-  const jiraView = () => (commands?.jiraReady?.() === false ? undefined : jiraRestView);
+  let made: { rest: JiraRest; view: JiraView } | undefined;
+
+  const jiraView = () => {
+    const rest = jiraRest();
+
+    if (!rest) return undefined;
+
+    if (made?.rest !== rest) made = { rest, view: createJiraView(rest, jiraBoard) };
+
+    return made.view;
+  };
 
   const readAssigned: JiraReader = async (signal, board) => {
     const view = jiraView();
@@ -111,25 +124,25 @@ export const createIntegrations = (
 
 export type Integrations = ReturnType<typeof createIntegrations>;
 
+export const requireJiraView = (view: JiraView | undefined) => {
+  if (!view) throw new RequestError('unavailable', JIRA_NOT_CONNECTED);
+
+  return view;
+};
+
 export const createPanels = (
   { github, jiraView }: Integrations,
+  jiraLogins: Panels['jiraLogins'],
   projects: () => Promise<Project[]>,
   settings: Parameters<typeof createJiraBoards>[0]['settings'],
 ) => {
-  const jira = () => {
-    const view = jiraView();
-
-    if (!view) {
-      throw new RequestError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
-    }
-
-    return view;
-  };
+  const jira = () => requireJiraView(jiraView());
 
   return {
     github,
     pullChat: createPullChat(github, projects),
     jira,
+    jiraLogins,
     jiraBoards: createJiraBoards({ view: jira, settings }),
   };
 };

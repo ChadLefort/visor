@@ -165,5 +165,5 @@ it('says that the owner has no Jira login here', async () => {
 
   await expect(
     work.answers.issue({ action: 'issue', key: KEY, issue: KEY }, await granted()),
-  ).rejects.toThrow('JIRA_API_TOKEN');
+  ).rejects.toThrow('isn’t connected to Jira');
 });

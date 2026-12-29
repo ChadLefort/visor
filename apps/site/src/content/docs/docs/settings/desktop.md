@@ -33,7 +33,7 @@ On Linux, Settings, Background controls **Start Visor when you log in** and lets
 
 ## Your shell environment
 
-The backend runs with your login shell's environment (`PATH`, tokens like `JIRA_API_TOKEN` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the web-based Mac app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about the web-based Mac app.
+The backend runs with your login shell's environment (`PATH`, keys like `ANTHROPIC_API_KEY` and other exports from your shell profile). Reading a login shell can take a couple of seconds, so the web-based Mac app caches the last read and starts the backend with it immediately. It then reads your shell again in the background for the next start. Every other Visor reads your shell each time the backend starts, so the rest of this section is only about the web-based Mac app.
 
 - **Reloading shell changes.** Choose **Stop Backend…** or **Restart Backend…** from the Visor Web menu, or **Stop Visor's backend** in Settings, Background, to discard the cached copy and read your shell fresh. Running `bun run backend:stop` from a checkout stops the backend without clearing the cache.
 - **Detecting drift.** Quitting the window leaves the backend running. When the backend later starts from the cache, such as after a reboot, the background shell read may find differences. `backend.log` and Settings, Background then list the changed variable names, never their values, and Settings offers **Restart backend**.

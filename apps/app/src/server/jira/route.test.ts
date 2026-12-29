@@ -9,7 +9,7 @@ import { createPanelRoutes } from '~/server/integrations/panel-http.fixture';
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
 import { memoryJira } from './boards.fixture';
-import { JIRA_READ_FAILED } from './jira';
+import { JIRA_NOT_CONNECTED, JIRA_READ_FAILED } from './jira';
 import { JiraError } from './panel';
 
 const routes = () => {
@@ -95,12 +95,15 @@ test('a board id that is no number is refused', async () => {
   expect((await get(app, '/jira/issues/board?board=-1')).status).toBe(400);
 });
 
-test('the connection says what to set when there is no API token', async () => {
+const CLI_LOGIN = { url: 'https://example.atlassian.net', email: 'chell@example.com' };
+
+test('the connection says to connect Jira, and offers the login the CLI has', async () => {
   const panels = {
     jira: () => {
-      throw new RequestError('unavailable', 'Set JIRA_API_TOKEN to use the Jira view.');
+      throw new RequestError('unavailable', JIRA_NOT_CONNECTED);
     },
     jiraBoards: {},
+    jiraLogins: { view: async () => ({ ...CLI_LOGIN, tokenSet: false }) },
   } as unknown as Parameters<typeof createPanelRoutes>[0]['panels'];
 
   const response = await mountRoutes('/api', createPanelRoutes({ panels })).fetch(
@@ -109,7 +112,8 @@ test('the connection says what to set when there is no API token', async () => {
 
   expect(await response.json()).toEqual({
     connected: false,
-    error: 'Set JIRA_API_TOKEN to use the Jira view.',
+    error: JIRA_NOT_CONNECTED,
+    login: { ...CLI_LOGIN, tokenSet: false },
   });
 });
 
@@ -153,6 +157,7 @@ test('an attachment image is served by id, and anything else is not found', asyn
       },
     }),
     jiraBoards: {},
+    jiraLogins: { view: async () => ({ ...CLI_LOGIN, tokenSet: false }) },
   } as unknown as Parameters<typeof createPanelRoutes>[0]['panels'];
 
   const app = mountRoutes('/api', createPanelRoutes({ panels }));

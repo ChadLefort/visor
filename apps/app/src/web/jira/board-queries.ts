@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { JiraBoardOpened } from '@visor/shared/jira/jira-boards';
+import type { JiraLoginUpdate } from '@visor/shared/jira/jira-login';
 import { QUERY_TIMING } from '@visor/shared/streams/query-timing';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
@@ -9,7 +10,9 @@ import { useEffect, useRef } from 'react';
 import { settingsOptions } from '~/web/settings/data';
 
 import { pickBoard } from './board-choice';
-import { boards, connection } from './queries';
+import { boards, connection, JIRA_ASSIGNED_KEY } from './queries';
+
+const JIRA_KEY = ['jira'] as const;
 
 const BOARDS_KEY = ['jira', 'boards'] as const;
 
@@ -38,6 +41,22 @@ const connectionOptions = queryOptions({
 });
 
 export const useJiraConnection = () => useQuery(connectionOptions);
+
+export const useSaveJiraLogin = () => {
+  const client = useQueryClient();
+
+  return useMutation({
+    mutationFn: (update: JiraLoginUpdate) => call(connection.$post({ json: update })),
+    gcTime: 0,
+    onSuccess: async (saved) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: JIRA_KEY }),
+        client.invalidateQueries({ queryKey: JIRA_ASSIGNED_KEY }),
+      ]);
+      client.setQueryData(connectionOptions.queryKey, saved);
+    },
+  });
+};
 
 export const useBoardList = (enabled = true) => useQuery({ ...boardListOptions, enabled });
 

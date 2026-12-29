@@ -1,4 +1,5 @@
 import { JIRA_ATTACHMENT_ID, JIRA_ATTACHMENT_ROUTE } from '@visor/shared/jira/jira-attachments';
+import type { JiraConnection } from '@visor/shared/jira/jira-boards';
 import {
   JiraAssigneeInputSchema,
   JiraCommentInputSchema,
@@ -9,12 +10,13 @@ import { RequestError } from '@visor/shared/responses';
 import { Hono } from 'hono';
 import * as z from 'zod';
 
-import { afterWrites, jsonBody, paramOf, queryOf } from '~/lib/http/middleware.server';
+import { afterWrites, jsonBody, paramOf, parsedBody, queryOf } from '~/lib/http/middleware.server';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { ok, panelFailure, search, ticket } from '~/server/integrations/panel-http';
 import type { Panels } from '~/server/integrations/panel-http';
 
 import { JIRA_READ_FAILED } from './jira';
+import { parseJiraLoginUpdate } from './login';
 
 const ISSUE = '/jira/issues/:key';
 const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER);
@@ -22,7 +24,7 @@ const BOARD_ID = z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)
 const boardQuery = queryOf(z.object({ board: z.optional(BOARD_ID) }));
 const boardParam = paramOf(z.object({ id: BOARD_ID }));
 
-const connection = async ({ jira }: Panels, signal: AbortSignal) => {
+const reached = async ({ jira }: Panels, signal: AbortSignal) => {
   try {
     return await jira().connection(signal);
   } catch (error) {
@@ -30,6 +32,12 @@ const connection = async ({ jira }: Panels, signal: AbortSignal) => {
 
     return { connected: false, error: error.message };
   }
+};
+
+const connection = async (panels: Panels, signal: AbortSignal): Promise<JiraConnection> => {
+  const [answer, login] = await Promise.all([reached(panels, signal), panels.jiraLogins.view()]);
+
+  return { ...answer, ...(login ? { login } : {}) };
 };
 
 const attachmentParam = paramOf(z.object({ id: z.string().regex(JIRA_ATTACHMENT_ID) }));
@@ -75,6 +83,13 @@ export const createJiraRoutes = (
     .onError(panelFailure(JIRA_READ_FAILED))
     .use(`${ISSUE}/*`, afterWrites(wrote))
     .get('/jira/connection', async (c) => c.json(await connection(panels, c.req.raw.signal)))
+    .post('/jira/connection', parsedBody(parseJiraLoginUpdate), async (c) => {
+      await panels.jiraLogins.save(c.req.valid('json'));
+      wrote();
+      options.assignmentChanged?.();
+
+      return c.json(await connection(panels, c.req.raw.signal));
+    })
     .get('/jira/boards', async (c) => c.json(await boards.list(c.req.raw.signal)))
     .get('/jira/boards/search', search, async (c) => {
       const query = c.req.valid('query').q.trim();

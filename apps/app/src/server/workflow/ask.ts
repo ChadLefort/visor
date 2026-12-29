@@ -5,8 +5,9 @@ import type { Cursor, HookApi } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
 import { TOOL_NAMES, toolRegistration } from '@visor/shared/tools/tool-catalog';
 
+import { JIRA_CHANGE_FORMS, parseJiraChange } from '~/server/jira/changes';
+
 import { readOwner, requireItem } from './documents';
-import { askableCommand } from './owner-command';
 import { refuseSubagent } from './primary-only';
 import { startsTurn } from './repeated-blocks';
 
@@ -30,12 +31,14 @@ const checkWaiting = ({ question, options, command }: AskInput) => {
   if (command !== undefined) {
     if (options) throw new Error('Leave out options when you pass a command.');
 
-    askableCommand(command);
+    parseJiraChange(command);
 
     return;
   }
 
-  if (!options || options.length < 2) throw new Error('Give at least two options, or a command.');
+  if (!options || options.length < 2) {
+    throw new Error('Give at least two options, or a Jira change as command.');
+  }
 
   distinct(
     options.map((option) => option.label),
@@ -65,7 +68,7 @@ export const askTool = defineTool({
   description: `Ask the owner and end your turn; they can always type their own answer, so leave out an "Other" option.
 - \`waiting: false\` offers 1 to 4 \`options\` as buttons under your answer, each only a \`label\` worded as they'd say it, like { label: "Go with the second approach" }, with an optional \`question\` of at most 120 characters like "Force push now?" heading them. Nothing waits. Write the answer as message text before the call. If you used another tool this turn, make the call with no text before it and write the answer after it instead, since longer text ahead of a call doesn't reach the owner then.
 - Leave \`waiting\` true only for a choice that is theirs to make and you can't go on without: 2 to 6 \`options\` with optional descriptions, and the run stops until they answer. Put all they need to decide in \`question\` and the descriptions. Keep blockers for \`stage\`.
-- To ask permission for a Jira change Visor refused, wait with the exact command as \`command\`, with --no-input so jira never stops to prompt, and leave out options: the owner sees it with Allow and Decline, and if they allow it Visor runs it once and tells you what it printed. Never run it yourself.`,
+- To ask permission for a Jira change, wait with that one change as \`command\`, and leave out options. The owner sees it word for word with Allow and Decline, and if they allow it Visor makes it once and tells you how it went. Write it in one of these forms: ${JIRA_CHANGE_FORMS}. Markdown works in TEXT, and a new ticket's description goes on the lines below its summary.`,
   parameters: obj({
     waiting: opt(bool({ description: 'Default true.' })),
     question: opt(label(1000)),

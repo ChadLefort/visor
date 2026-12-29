@@ -9,7 +9,7 @@ import {
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { callInfo, TOOL_NAMES, toolInfo, writesFile } from '@visor/shared/tools/tool-catalog';
 import type { WorkflowConfig } from '@visor/shared/workflow/workflow-config';
-import { jiraHandoff, pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
+import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-policy';
 
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import type { MemberRule } from '~/server/council/access';
@@ -130,11 +130,7 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
           const forbidden =
             command &&
-            (forbiddenCommand(
-              command,
-              chat ? Boolean(item.linkedTicket) : jiraHandoff(item, workflow),
-              workflow,
-            ) ||
+            (forbiddenCommand(command) ||
               (await lookedUpBlock(command, workingDirectory(council, item.workspace))));
 
           if (chat) {

@@ -31,21 +31,20 @@ Once connected, pick your **Default model** and **Thinking** level (otherwise Vi
 
 ## 4. Tools
 
-Visor runs your local CLIs with their own logins and stores no GitHub or Jira credentials.
+Visor runs your local CLIs with their own logins and stores no GitHub credentials.
 
-| Tool           | Used for                                   | Needed                                              |
-| -------------- | ------------------------------------------ | --------------------------------------------------- |
-| Git            | Branches and worktrees                     | Yes                                                 |
-| GitHub CLI     | Pull requests, checks and reviews          | Optional. Without it Visor hides the GitHub page    |
-| Jira CLI       | Reading tickets and moving them at Publish | Optional. Chats, projects and todos work without it |
-| visor          | Worktrees, dependencies and dev servers    | Yes. Bundled with the app                           |
-| GitHub Copilot | Inline code suggestions in the Code view   | Optional. Downloaded on demand for the desktop app  |
+| Tool           | Used for                                 | Needed                                             |
+| -------------- | ---------------------------------------- | -------------------------------------------------- |
+| Git            | Branches and worktrees                   | Yes                                                |
+| GitHub CLI     | Pull requests, checks and reviews        | Optional. Without it Visor hides the GitHub page   |
+| visor          | Worktrees, dependencies and dev servers  | Yes. Bundled with the app                          |
+| GitHub Copilot | Inline code suggestions in the Code view | Optional. Downloaded on demand for the desktop app |
 
-Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead, and so does `gh` with `apt`, whose version is too old for Visor. See [GitHub](/docs/connect/github/) and [Jira](/docs/connect/jira/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
+Each tool reports **Ready**, **From the app**, **Signed out** or **Not installed**, with a command to copy (such as `brew install gh` or `gh auth login --web`) and **Check again**. On Linux the command uses Homebrew, `apt`, `dnf` or `pacman`, whichever you have. A tool none of them has comes with its download page instead, and so does `gh` with `apt`, whose version is too old for Visor. See [GitHub](/docs/connect/github/). With `gh` signed in, Visor shows all visible repositories by default; narrow this in Settings, GitHub.
 
 Choose **Use in Terminal and add its skill** beside `visor` to symlink `~/.local/bin/visor` to the bundled binary (without overwriting an existing file) and copy the `visor-cli` skill into your skills folder, so agents know how to use it. If you have a skill of that name that you wrote or changed, Visor leaves it alone. The button isn't there when your shell already finds a `visor`, such as one from Homebrew. If `~/.local/bin` isn't on your PATH, setup prints the line to add to `~/.zshrc` or `~/.bash_profile`. See [the visor CLI](/docs/settings/cli/).
 
-![Setup step 4, Check your tools: Git and visor are Ready, GitHub CLI is Signed out with gh auth login --web, and Jira CLI is Not installed with its brew command](../../../../assets/screenshots/setup-tools.webp)
+![Setup step 4, Check your tools: Git and visor are Ready, and GitHub CLI is Signed out with gh auth login --web](../../../../assets/screenshots/setup-tools.webp)
 
 ## 5. Projects
 
@@ -57,9 +56,9 @@ Each task creates its own worktree in a sibling directory (such as `~/developmen
 
 ## 6. Jira
 
-Optional (**Skip Jira** advances past it, and all options live in Settings, Jira). The web splits this step into five parts. The Mac app shows only **Connect** until Jira answers, then the first four on one page with the automatic start switch below them, and the terminal lists them as rows:
+Optional (**Skip Jira** advances past it, and all options live in Settings, Jira). The web splits this step into five parts. The Mac app shows only the login until you connect, then the first four on one page with the automatic start switch below them, and the terminal lists them as rows:
 
-1. **Connect.** Verifies `jira` CLI auth and `JIRA_API_TOKEN` in your environment ([Jira](/docs/connect/jira/)).
+1. **Connect.** Asks for your Jira address, email and an API token, and checks them with Jira ([Jira](/docs/connect/jira/#connect)).
 2. **Board.** Picks the default Jira board (switchable anytime from the Jira page).
 3. **Mapping.** Places board statuses into Visor's stage lanes by status name, then Jira category. The web marks category-only guesses **not sure**. Drag statuses or use their **...** menu to adjust.
 4. **Projects.** Maps Jira project keys to local repositories. Multi-project keys start in the first project and let the agent pick the right one; unlinked keys wait to start until linked ([Jira](/docs/connect/jira/#intake)).

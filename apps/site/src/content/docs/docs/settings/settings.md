@@ -271,7 +271,7 @@ Settings, GitHub filters which pull requests and workflow runs appear on this in
 
 ## Jira
 
-Settings, Jira shows the connected Jira site and account, and the **Default board** for devices without a local selection. **Project keys Visor links** lists each key's projects and workflow. **Refresh boards** and the column-to-stage workflow mapping are here too. See [Jira](/docs/connect/jira/#settings-jira).
+Settings, Jira connects Jira, shows the site and account, and has the **Default board** for devices without a local selection. **Project keys Visor links** lists each key's projects and workflow. **Refresh boards** and the column-to-stage workflow mapping are here too. See [Jira](/docs/connect/jira/#settings-jira).
 
 ## Project appearance
 

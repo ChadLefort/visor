@@ -65,12 +65,6 @@ const TOOLS: Record<SetupTool, ToolSpec> = {
     install: 'brew install gh',
     login: 'gh auth login --web',
   },
-  jira: {
-    version: ['version'],
-    signIn: [['me']],
-    install: 'brew install ankitpokhrel/jira-cli/jira-cli',
-    login: 'jira init',
-  },
   visor: {
     version: ['--version'],
     command: setupCli,
@@ -84,7 +78,7 @@ const LINUX_PACKAGES: { manager: string; install: string; packages: Packages }[]
   {
     manager: 'brew',
     install: 'brew install',
-    packages: { gh: 'gh', jira: 'ankitpokhrel/jira-cli/jira-cli' },
+    packages: { gh: 'gh' },
   },
   // oxlint-disable-next-line visor/comments -- which gh versions Ubuntu and Debian package
   // No gh: Ubuntu 24.04 has 2.45 and Debian 13 has 2.46, and `auth status --active` came in 2.57.
@@ -96,7 +90,6 @@ const LINUX_PACKAGES: { manager: string; install: string; packages: Packages }[]
 const NOTES: Record<SetupTool, string> = {
   git: "Install git with your system's package manager.",
   gh: 'Install gh from cli.github.com.',
-  jira: 'Install jira-cli from github.com/ankitpokhrel/jira-cli/releases.',
   visor: 'Comes with Visor. In a checkout, run bun run cli:build.',
 };
 

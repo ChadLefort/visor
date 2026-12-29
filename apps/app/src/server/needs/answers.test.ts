@@ -52,7 +52,7 @@ describe('offered answers', () => {
   test('offers no one-tap answer to a request to run a command', async () => {
     const permission = message({
       toolName: 'ask',
-      toolArguments: JSON.stringify({ question: 'Post it?', command: 'jira issue delete PROJ-1' }),
+      toolArguments: JSON.stringify({ question: 'Post it?', command: 'Move PROJ-1 to Done' }),
     });
 
     expect(await offeredAnswers([permission])).toEqual([]);

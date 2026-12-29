@@ -5,6 +5,9 @@ import { join } from 'node:path';
 
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
+import { JIRA_NOT_CONNECTED } from '~/server/jira/jira';
+import { JIRA_LOGIN } from '~/server/jira/login.fixture';
+import type { JiraRest } from '~/server/jira/panel';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -55,35 +58,29 @@ test.each([false, true])(
       cli: fixture ? ['deploy'] : [],
     });
     expect(app.jira.readAssignedJiraTickets).toBe(jiraReader);
-    expect(() => app.panels.jira()).toThrow('Set JIRA_API_TOKEN to use the Jira view.');
+    expect(() => app.panels.jira()).toThrow(JIRA_NOT_CONNECTED);
     expect(gh).not.toHaveBeenCalled();
     expect(deploy).not.toHaveBeenCalled();
   },
 );
 
-test('a Jira token that comes while Visor runs turns the Jira view on, and one that goes turns it off', async () => {
-  let ready = false;
-  let found = false;
+test('connecting Jira turns its view on for everyone watching, and disconnecting turns it off', async () => {
+  const rest: JiraRest = {
+    request: async (path) => {
+      if (path === '/myself') return { accountId: 'me', displayName: 'Chell' };
 
-  const offline = async (): Promise<never> => {
-    throw new Error('Nothing answers in this test.');
+      throw new Error('Nothing else answers in this test.');
+    },
+    site: async () => JIRA_LOGIN.url,
+    avatar: () => Promise.reject(new Error('No pictures here.')),
+    attachment: () => Promise.reject(new Error('No files here.')),
   };
 
   const app = await openFixtureApplication({
     config: await testConfig(),
     storage: new MemoryStorage(),
     modelOptions: createFixtureModels().options,
-    integrationCommands: {
-      jiraRest: { request: offline, site: offline, avatar: offline, attachment: offline },
-      jiraReady: () => ready,
-    },
-    setup: {
-      refreshEnvironment: async () => {
-        ready = found;
-
-        return 0;
-      },
-    },
+    integrationCommands: { jiraRest: () => rest },
   });
 
   cleanups.push(() => app.close());
@@ -95,23 +92,21 @@ test('a Jira token that comes while Visor runs turns the Jira view on, and one t
 
   expect(await shown()).toBe(false);
   await expect(assigned()).rejects.toMatchObject({ kind: 'token' });
-  expect(() => app.panels.jira()).toThrow('Set JIRA_API_TOKEN to use the Jira view.');
+  expect(() => app.panels.jira()).toThrow(JIRA_NOT_CONNECTED);
 
   const changed = mock(() => {});
 
   const stop = app.watchCommits(changed);
 
   cleanups.push(async () => stop());
-  found = true;
   changed.mockClear();
-  await app.setup.refresh();
+  await app.panels.jiraLogins.save(JIRA_LOGIN);
   expect(changed).toHaveBeenCalled();
   expect(await shown()).toBe(true);
   await expect(app.panels.jira().board()).rejects.toThrow('Jira read failed.');
   await expect(assigned()).rejects.toMatchObject({ kind: 'rest' });
 
-  found = false;
-  await app.setup.refresh();
+  await app.panels.jiraLogins.save({ remove: true });
   expect(await shown()).toBe(false);
 });
 

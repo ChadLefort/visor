@@ -1,42 +1,25 @@
 ---
 title: Jira
-description: Sign in to the Jira CLI, give Visor an API token, pick your board, map its columns to Visor's stages, and how ticket keys link.
+description: Connect Jira with an API token, pick your board, map its columns to Visor's stages, and how ticket keys link.
 ---
 
-Visor connects to Jira using the [Jira CLI](https://github.com/ankitpokhrel/jira-cli) sign-in and a `JIRA_API_TOKEN` environment variable. It stores neither. Chats, projects and todos work without Jira. The pictures here show the web app.
+Visor connects to Jira Cloud with your email and an API token. You don't need a Jira command-line tool. Chats, projects and todos work without Jira. The pictures here show the web app.
 
-## Install and sign in to the CLI
+## Connect
 
-On macOS:
+You can do this in setup's Jira step, or later in Settings, **Jira**, in the web, Mac and iPhone apps. The terminal app asks for it in setup.
 
-```sh
-brew install ankitpokhrel/jira-cli/jira-cli
-jira init
-```
+1. Create a token at [id.atlassian.com, API tokens](https://id.atlassian.com/manage-profile/security/api-tokens). **Create a token** in the form opens that page.
+2. Enter your **Jira address** (such as `your-team.atlassian.net`), the **Email** you sign in to Jira with, and the **API token**.
+3. Press **Connect**. Visor signs in to Jira to check them, and saves them only if Jira accepts.
 
-On Linux, download a release from [jira-cli's releases](https://github.com/ankitpokhrel/jira-cli/releases), then run `jira init`.
+![Setup's Jira step with the Jira address, Email and API token fields and the Connect button](../../../../assets/screenshots/setup-jira-connect.webp)
 
-During `jira init`, provide your installation type, Jira URL (such as `https://your-team.atlassian.net`), login email and an API token created at [id.atlassian.com/manage-profile/security/api-tokens](https://id.atlassian.com/manage-profile/security/api-tokens). The CLI writes settings to `~/.config/.jira/.config.yml` or the path in `JIRA_CONFIG_FILE`.
+Visor keeps the token in its own database on the computer that runs the backend, and sends it only to that Jira address. No app shows it again.
 
-Verify the login:
+If you used the `jira` command-line tool with an earlier Visor, the form starts with the address and email from its settings. Paste an API token to finish. Visor no longer reads `JIRA_API_TOKEN` from your shell.
 
-```sh
-jira me
-```
-
-It should print your email, and setup's Tools step will mark **Jira CLI** as **Ready**.
-
-## Turn on the Jira page
-
-The Jira page, assigned tickets, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in the backend's environment. Export it in your shell profile (such as `~/.zshrc`):
-
-```sh
-export JIRA_API_TOKEN=your-token
-```
-
-Then press **Check again** in setup's Jira step, which reads your shell again, or restart the backend. Quitting and reopening the window is not enough because the backend keeps running. Use **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background and reopen Visor. From a checkout, run `bun run backend:stop` then `bun run backend:start`. Visor pairs the token with the CLI's site and login against Jira's REST API, and **Jira** appears in the rail.
-
-![Settings, Workflow, with Default mode for new tasks, Start assigned Jira tickets automatically, Pause automatic runs, the daily spend cap and how long chats are kept](../../../../assets/screenshots/settings-workflow.webp)
+To use another account or a new token, press **Change** in Settings, Jira. You can leave the token empty while the address and email stay the same. **Disconnect** makes Visor forget the login. Your boards, stages and linked projects stay for when you connect again.
 
 ## Pick your board
 
@@ -59,7 +42,7 @@ A board's backlog is hidden until you click the **Backlog** chip in the toolbar,
 
 Under Settings, Work, **Jira**:
 
-- **Connection** shows the CLI's **Site**, login account and **Connected** status. Change them with `jira init`.
+- **Connection** shows the **Site**, your account and whether it's **Connected**, with **Change** and **Disconnect**.
 - **Default board** is what devices open first and what Intake and Needs you follow. Before you pick one, Visor uses a built-in `PROJ` board (To Do, In Progress, In Review, Done). Changing it saves immediately, so save or discard other edits first.
 - **Project keys Visor links** lists project keys recognized from the default board and any board you have opened.
 - **Refresh boards** reloads the board list and every saved board's columns from Jira, keeping cached columns if a board fails to load. Save or discard unsaved changes before refreshing.
@@ -68,7 +51,7 @@ Under Settings, Work, **Jira**:
 
 If the default board has an unmapped column, a banner offers **Map it** to jump directly to mapping.
 
-The iPhone app has the same settings under Settings, Work, **Jira**. The connection, with the reason when it's **Not connected**, also shows in the iPhone app's Settings, **Connectors**, so you can tell an empty board from a missing `JIRA_API_TOKEN`.
+The iPhone app has the same settings under Settings, Work, **Jira**. The connection, with the reason when it's **Not connected**, also shows in the iPhone app's Settings, **Connectors**, so you can tell an empty board from a login that stopped working.
 
 ## Map the workflow
 
@@ -122,7 +105,7 @@ Visor links a ticket from a branch name first, then a PR title. The key must bel
 
 Visor's default stages (Research, Branch, Reproduce, Implement, Validate, Review, Publish, Babysit) are separate from Jira statuses.
 
-- **Agent limits.** On their own, agents can only transition ticket status (by default at Publish and Babysit once a PR is open). For a comment, a new ticket or any other change, the agent asks with the exact `jira` command; **Allow** runs it once, and **Decline** or your own answer leaves it unrun. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
+- **What agents can do.** Agents read tickets and search Jira with Visor's `jira` tool. On their own they can only move the ticket they're working on (by default at Publish and Babysit once a PR is open). For a comment, an assignee, a new title or description, or a new ticket, the agent asks and you see the change word for word, such as "Comment on TEST-412: The fix is up." **Allow** makes that change once. **Decline** or your own answer leaves Jira alone. Agents can't make other changes, such as deleting a ticket or moving it to another sprint. Configure allowed stages and target statuses in Settings, Workflow stages under **Jira tickets can move here** and **Statuses tickets can move to**. See [workflow stages](/docs/settings/settings/#workflow-stages).
 - **Suggestions.** Needs you suggests transitions (such as **Move to** your first Testing status when all PRs on an In review ticket pass and are approved) without moving tickets automatically.
 - **Auto-archiving.** A linked chat archives when its ticket reaches Merged, Done, Stopped or a Jira done status on the default board. Multi-ticket chats wait until every listed ticket finishes. Needs you and archiving follow the default board on every device. The check runs on the backend about once a minute while the Jira view is on. See [Archive](/docs/using/sidebar-and-needs-you/#archive).
 
@@ -130,15 +113,16 @@ On a ticket's Jira page, click the status to move the ticket, or the assignee fo
 
 ## When it fails
 
-| Problem                        | What to do                                                                                           |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile, then [turn on the Jira page](#turn-on-the-jira-page). |
-| Jira read failed               | Run `jira me` and verify the token is valid and matches the CLI's login email.                       |
-| Assigned ticket sync failed    | Check `JIRA_API_TOKEN`, and confirm the default board's Building statuses exist in Jira.             |
-| `jira` CLI not found           | Follow [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend.  |
-| Jira timed out                 | Jira didn't answer in time. Retry or check whether Jira is reachable.                                |
-| Status transition rejected     | Your Jira workflow does not allow moving from the ticket's current status.                           |
-| Board columns cannot be mapped | The board has no readable projects or has a status name containing a double quote.                   |
-| Ticket no longer assignable    | Someone moved or reassigned the ticket. Refresh assigned tickets.                                    |
+| Problem                                     | What to do                                                                                                                                                       |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jira isn't connected                        | [Connect it](#connect) in Settings, Jira.                                                                                                                        |
+| Jira didn't accept that email and API token | Check that the email is the one you sign in to Jira with, and that the token hasn't expired or been revoked. Atlassian's API tokens expire after a year at most. |
+| No Jira answered at that address            | Check the address for typos, and that this computer can reach it.                                                                                                |
+| Jira read failed                            | The token may have expired. Press **Change** in Settings, Jira and paste a new one.                                                                              |
+| Assigned ticket sync failed                 | Check the connection in Settings, Jira, and confirm the default board's Building statuses exist in Jira.                                                         |
+| Jira timed out                              | Jira didn't answer in time. Retry or check whether Jira is reachable.                                                                                            |
+| Status transition rejected                  | Your Jira workflow does not allow moving from the ticket's current status.                                                                                       |
+| Board columns cannot be mapped              | The board has no readable projects or has a status name containing a double quote.                                                                               |
+| Ticket no longer assignable                 | Someone moved or reassigned the ticket. Refresh assigned tickets.                                                                                                |
 
 When automatic starts are on and ticket sync fails, Visor shows the error after **Jira sync:**, at the top of the page in the web app and on Home in the Mac and iPhone apps.

@@ -333,7 +333,7 @@ describe('read-only Jira intake', () => {
     );
 
     await eventually(async () => Boolean((await watch())?.error));
-    expect((await watch())?.error).toBe('Set JIRA_API_TOKEN to read your assigned tickets.');
+    expect((await watch())?.error).toBe('Connect Jira in Settings to read your assigned tickets.');
     expect((await watch())?.baseline).toBe(false);
   });
 });

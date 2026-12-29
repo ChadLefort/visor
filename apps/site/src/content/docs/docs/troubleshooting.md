@@ -29,7 +29,7 @@ If your shell doesn't find `visor` for the commands below, run the copy the app 
 
 **A token or variable you added to your shell isn't picked up.** Choose **Restart Backend** from the Visor menu on a Mac. On Linux, choose **Stop Visor's backend** in Settings, Background, then reopen Visor. With the [terminal download](/docs/install/terminal/), run `visor durable stop`, then `visor durable start`. Quitting the window alone leaves the backend running.
 
-The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers `JIRA_API_TOKEN`, provider keys, `PATH` and newly installed CLIs). If your shell profile fails, the backend doesn't start and `backend.log` says "Owner shell environment could not be loaded." Fix the profile first. The web-based Mac app can start with the environment from an earlier launch, and then reports the error in Settings, Background ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
+The backend reads your shell once on startup, so restarting it from the app reads your shell fresh (covers provider keys, `PATH` and newly installed CLIs). If your shell profile fails, the backend doesn't start and `backend.log` says "Owner shell environment could not be loaded." Fix the profile first. The web-based Mac app can start with the environment from an earlier launch, and then reports the error in Settings, Background ([your shell environment](/docs/settings/desktop/#your-shell-environment)).
 
 ## Signing in
 
@@ -91,15 +91,17 @@ If GitHub is missing from the rail, Visor can't find `gh`. Install it and click 
 
 ## Jira
 
-| Message                                                            | What to do                                                                                                                                       |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Set JIRA_API_TOKEN to use the Jira view.                           | Export `JIRA_API_TOKEN` in your shell profile, then press **Check again** in setup's Jira step or [restart the backend](#tokens-and-your-shell). |
-| Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.     | Run `jira me` and confirm the token matches the CLI's account.                                                                                   |
-| Set JIRA_API_TOKEN to read your assigned tickets.                  | Export `JIRA_API_TOKEN` in your shell profile, then [restart the backend](#tokens-and-your-shell).                                               |
-| Jira didn't answer in time.                                        | Jira took longer than 30 seconds to answer. Retry and check that it's reachable.                                                                 |
-| Jira didn't accept that status change. Check the issue's workflow. | Your Jira workflow blocks that transition from the issue's current status.                                                                       |
+| Message                                                            | What to do                                                                                                                            |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Connect Jira in Settings to use it here.                           | Add your address, email and API token in Settings, Jira. See [Connect](/docs/connect/jira/#connect).                                  |
+| Jira read failed. Check your API token in Settings, Jira.          | The token may have expired. Press **Change** in Settings, Jira and paste a new one.                                                   |
+| _address_ didn't accept that email and API token.                  | Use the email you sign in to Jira with, and a token from [that account](https://id.atlassian.com/manage-profile/security/api-tokens). |
+| No Jira answered at _address_.                                     | Check the address for typos, and that this computer can reach it.                                                                     |
+| Connect Jira in Settings to read your assigned tickets.            | Same as above, for automatic starts and the Assigned list.                                                                            |
+| Jira didn't answer in time.                                        | Jira took longer than 30 seconds to answer. Retry and check that it's reachable.                                                      |
+| Jira didn't accept that status change. Check the issue's workflow. | Your Jira workflow blocks that transition from the issue's current status.                                                            |
 
-**Jira isn't in the rail after you set up the CLI and the token.** Restart the backend so it reads the updated shell ([tokens and your shell](#tokens-and-your-shell)). See [Jira](/docs/connect/jira/).
+**Jira stopped working after an update.** Visor now keeps its own Jira login and no longer reads `JIRA_API_TOKEN` or the `jira` command-line tool's sign-in. Paste an API token in Settings, Jira. See [Connect](/docs/connect/jira/#connect).
 
 ## Projects and worktrees
 

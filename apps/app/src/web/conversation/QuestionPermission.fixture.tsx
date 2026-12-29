@@ -31,7 +31,7 @@ createRoot(document.getElementById('root')!).render(
             id: 'permission',
             question: 'File this bug in Jira?',
             options: [{ label: PERMISSION_ALLOW }, { label: PERMISSION_DECLINE }],
-            command: `jira issue create -pAP -tBug -s"Curriculum page is blank after sign-in" -b"${description}"`,
+            command: `Create Bug in AP: Curriculum page is blank after sign-in\n${description}`,
           }}
         />
       </div>

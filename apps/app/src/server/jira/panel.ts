@@ -59,7 +59,7 @@ export class JiraError extends Error {}
 
 export class JiraNotFound extends JiraError {}
 
-class JiraRefusal extends JiraError {
+export class JiraRefusal extends JiraError {
   constructor(readonly reasons: string[]) {
     super(JIRA_READ_FAILED);
   }
@@ -74,24 +74,16 @@ const MAX_REFUSAL = 64 * 1024;
 const avatarHost = (host: string, site: string) =>
   host === new URL(site).host || host.endsWith('.atl-paas.net') || host === 'secure.gravatar.com';
 
-type Account = { server?: string; login?: string };
+export type JiraLogin = { url: string; email: string; token: string };
 
-type JiraRestOptions = {
-  readAccount: (signal?: AbortSignal) => Promise<Account>;
-  token: () => string | undefined;
-  fetch?: typeof fetch;
-};
+type JiraRestOptions = { login: JiraLogin; fetch?: typeof fetch };
 
 type RequestOptions = NonNullable<Parameters<JiraRest['request']>[1]>;
 
-const connection = async (options: JiraRestOptions, signal?: AbortSignal) => {
-  const { server, login } = await options.readAccount(signal);
-  const token = options.token();
-
-  if (!server || !login || !token) throw new JiraError(JIRA_READ_FAILED);
-
-  return { server, authorization: `Basic ${btoa(`${login}:${token}`)}` };
-};
+const connection = ({ login: { url, email, token } }: JiraRestOptions) => ({
+  server: url,
+  authorization: `Basic ${Buffer.from(`${email}:${token}`).toString('base64')}`,
+});
 
 const request = async (
   options: JiraRestOptions,
@@ -99,7 +91,7 @@ const request = async (
   path: string,
   { method = 'GET', body, signal, api }: RequestOptions = {},
 ) => {
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
   let response: Response;
 
   try {
@@ -173,7 +165,7 @@ const avatar = async (
   url: string,
   signal?: AbortSignal,
 ) => {
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
   const target = URL.canParse(url) ? new URL(url) : undefined;
 
   if (!target || target.protocol !== 'https:' || !avatarHost(target.host, server)) {
@@ -211,7 +203,7 @@ const attachment = async (
     throw new RequestError('invalid-request', 'That attachment isn’t one Jira names.');
   }
 
-  const { server, authorization } = await connection(options, signal);
+  const { server, authorization } = connection(options);
 
   const response = await run(`${server}/rest/api/3/attachment/content/${id}?redirect=false`, {
     redirect: 'error',
@@ -226,7 +218,7 @@ export const createJiraRest = (options: JiraRestOptions): JiraRest => {
   const run = options.fetch ?? fetch;
 
   return {
-    site: async () => (await options.readAccount()).server,
+    site: async () => options.login.url,
     request: (path, requestOptions) => request(options, run, path, requestOptions),
     avatar: (url, signal) => avatar(options, run, url, signal),
     attachment: (id, signal) => attachment(options, run, id, signal),
@@ -541,9 +533,12 @@ const comment = async (rest: JiraRest, key: string, markdown: string) => {
       body: { body: markdownToAdf(markdown) },
     });
   } catch (error) {
-    throw new JiraError("Jira didn't accept that comment. Check JIRA_API_TOKEN and the issue.", {
-      cause: error,
-    });
+    throw new JiraError(
+      "Jira didn't accept that comment. Check the issue, and your API token in Settings, Jira.",
+      {
+        cause: error,
+      },
+    );
   }
 };
 
@@ -583,7 +578,7 @@ const describe = async (rest: JiraRest, key: string, { body, base }: JiraDescrip
   } catch (error) {
     throw changeFailure(
       error,
-      "Jira didn't accept that description. Check JIRA_API_TOKEN and the issue.",
+      "Jira didn't accept that description. Check the issue, and your API token in Settings, Jira.",
     );
   }
 };
@@ -631,6 +626,54 @@ const assign = async (panel: PanelContext, key: string, accountId: string | null
   panel.reconciler.markWritten(key);
 };
 
+const rename = async (panel: PanelContext, key: string, summary: string) => {
+  try {
+    await panel.rest.request(`/issue/${key}`, { method: 'PUT', body: { fields: { summary } } });
+  } catch (error) {
+    throw changeFailure(error, "Jira didn't accept that summary. Check the issue.");
+  }
+
+  panel.reconciler.markWritten(key);
+};
+
+export type NewJiraIssue = {
+  type: string;
+  project: string;
+  parent?: string;
+  summary: string;
+  body?: string;
+};
+
+const CreatedSchema = z.object({ key: z.string().check(z.regex(JIRA_KEY)) });
+
+const create = async (panel: PanelContext, issue: NewJiraIssue) => {
+  const { type, project, parent, summary, body } = issue;
+  let created: unknown;
+
+  try {
+    created = await panel.rest.request('/issue', {
+      method: 'POST',
+      body: {
+        fields: {
+          project: { key: project },
+          issuetype: { name: type },
+          summary,
+          ...(parent ? { parent: { key: parent } } : {}),
+          ...(body ? { description: markdownToAdf(body) } : {}),
+        },
+      },
+    });
+  } catch (error) {
+    throw changeFailure(error, "Jira didn't accept that ticket. Check its project and type.");
+  }
+
+  const { key } = CreatedSchema.parse(created);
+
+  panel.reconciler.markWritten(key);
+
+  return key;
+};
+
 const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
   try {
     await rest.request(`/issue/${key}?fields=summary`, { signal });
@@ -642,6 +685,8 @@ const exists = async (rest: JiraRest, key: string, signal?: AbortSignal) => {
     throw error;
   }
 };
+
+const MOST_FOUND = 50;
 
 const JIRA_READ_FRESH_MS = 15_000;
 
@@ -700,6 +745,10 @@ export const createJiraPanel = (rest: JiraRest, board: ReadJiraBoard) => {
     transitions: (key: string, signal?: AbortSignal) => readTransitions(rest, key, signal),
     transition: (key: string, id: string) => wrote(transition(panel, key, id)),
     assign: (key: string, accountId: string | null) => wrote(assign(panel, key, accountId)),
+    rename: (key: string, summary: string) => wrote(rename(panel, key, summary)),
+    create: (issue: NewJiraIssue) => wrote(create(panel, issue)),
+    query: (jql: string, signal?: AbortSignal) =>
+      read(() => search(panel, jql, MOST_FOUND, signal)),
     avatar: (url: string, signal?: AbortSignal) => rest.avatar(url, signal),
     attachment: (id: string, signal?: AbortSignal) => rest.attachment(id, signal),
     exists: (key: string, signal?: AbortSignal) => exists(rest, key, signal),

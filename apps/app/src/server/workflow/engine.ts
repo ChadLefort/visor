@@ -76,8 +76,8 @@ import {
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
-import { answerAside, askableCommand, openCommand } from './owner-command';
-import type { RunCommand } from './owner-command';
+import { answerAside, openChange } from './owner-change';
+import type { MakeChange } from './owner-change';
 import { firstWords, hearWord, readWords } from './owners-word';
 import type { SaidBy } from './owners-word';
 import { addPull, pullRequestsOf, removePull } from './pulls';
@@ -201,7 +201,7 @@ const userContent = async (text: string, images: ImageAttachment[] = []) =>
 type EngineOptions = FeatureContext & {
   sendNow: Pick<SendNow, 'send'>;
   compactions: Pick<ManualCompactions, 'compact'>;
-  runCommand: RunCommand;
+  makeChange: MakeChange;
   workspaces: () => Workspaces;
   agentDefaults: (requested?: AgentSettings) => Promise<AgentSettings>;
   defaultMode: () => Promise<WorkflowMode>;
@@ -713,16 +713,12 @@ const answerPermission = async (
 
     const { messages } = await readTranscript(tx, conversation.id);
 
-    return openCommand(messages) === permission.command
-      ? { command: permission.command, cwd: item.workspace ?? item.sourceRepo }
-      : undefined;
+    return openChange(messages) === permission.command ? permission.command : undefined;
   }, options.context);
 
   if (!asked) return undefined;
 
-  return answerAside(asked.command, content.trim() === PERMISSION_ALLOW, async () =>
-    options.runCommand(askableCommand(asked.command), asked.cwd ?? (await options.chatWorkspace())),
-  );
+  return answerAside(asked, content.trim() === PERMISSION_ALLOW, options.makeChange);
 };
 
 const handOff = async (

@@ -111,10 +111,13 @@ import { createCouncilFiles } from '~/server/instructions/council-files';
 import { definitionsToGive, keepGivenDefinitions } from '~/server/instructions/given-definitions';
 import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
-import { createIntegrations, createPanels } from '~/server/integrations/runtime';
+import { createIntegrations, createPanels, requireJiraView } from '~/server/integrations/runtime';
 import type { Integrations } from '~/server/integrations/runtime';
 import { createTicketLinks } from '~/server/integrations/ticket-links';
+import { makeJiraChange } from '~/server/jira/changes';
+import { readCliLogin } from '~/server/jira/cli-login';
 import { createJiraWatcher } from '~/server/jira/jira';
+import { openJiraLogins } from '~/server/jira/login';
 import {
   createJiraCandidateStore,
   createTicketAdmission,
@@ -252,7 +255,7 @@ import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
 import type { WindowPanes } from '~/server/window-panes/tools';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
-import { runCommand, runCommandInVm } from '~/server/workflow/owner-command';
+import { makeChangeInVm } from '~/server/workflow/owner-change';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
@@ -755,6 +758,33 @@ type OpenedWith = {
   modelsInVm: ModelsInVm | undefined;
 };
 
+const calendarsOf = (
+  options: ApplicationOptions,
+  late: LateServices,
+  local: ReturnType<typeof createLocalServices>,
+  readSettings: ReadSettings,
+) =>
+  createCalendarServices({
+    late,
+    owner: options.owner,
+    now: options.now,
+    home: local.homeClient,
+    googleConfig: local.googleConfig,
+    googleCalendar: local.googleCalendar,
+    readSettings,
+    piEvents: createCalendarActions({ ...late, owner: options.owner }),
+  });
+
+const connectServices = async (options: ApplicationOptions, readSettings: ReadSettings) => {
+  const jiraLogins = await openJiraLogins({
+    row: options.secrets('jira'),
+    connect: options.integrationCommands?.jiraRest,
+    cliLogin: readCliLogin,
+  });
+
+  return { jiraLogins, integrations: createIntegrations(options, readSettings, jiraLogins.rest) };
+};
+
 const prepareServices = async ({
   options,
   lifecycle,
@@ -766,18 +796,9 @@ const prepareServices = async ({
   const local = createLocalServices(options, late, lifecycle);
   const sandbox = prepareSandbox(options.config);
 
-  const integrations = createIntegrations(options, readSettings);
+  const { jiraLogins, integrations } = await connectServices(options, readSettings);
 
-  const calendars = createCalendarServices({
-    late,
-    owner: options.owner,
-    now: options.now,
-    home: local.homeClient,
-    googleConfig: local.googleConfig,
-    googleCalendar: local.googleCalendar,
-    readSettings,
-    piEvents: createCalendarActions({ ...late, owner: options.owner }),
-  });
+  const calendars = calendarsOf(options, late, local, readSettings);
 
   const background = createBackgroundTasks({
     options,
@@ -819,6 +840,7 @@ const prepareServices = async ({
         windowPanes: late.windowPanes,
         deviceScreens: late.deviceScreens,
         home: { client: local.homeClient },
+        jira: () => requireJiraView(integrations.jiraView()),
         ownerPlanning: ownerPlanning(late, options, background.crons, calendars.calendarSources),
         discordConnected: () => late.discord().status()?.connected === true,
         relayedPanes: createRelayedPanes({ link: late.link }),
@@ -833,6 +855,7 @@ const prepareServices = async ({
     ...background,
     ...calendars,
     integrations,
+    jiraLogins,
     sandbox,
     fast,
     ...agent,
@@ -886,9 +909,11 @@ const openRuntime = async (
     modelAvailability: services.modelAvailability,
     managedCli: options.managedCli,
     vms: vmsOf({ options }),
-    runCommand:
-      options.runCommand ??
-      (services.insideVm ? runCommandInVm(services.insideVm.asks) : runCommand),
+    makeChange:
+      options.makeChange ??
+      (services.insideVm
+        ? makeChangeInVm(services.insideVm.asks)
+        : (change) => makeJiraChange(requireJiraView(services.integrations.jiraView()), change)),
     sendNow: services.sendNow,
     compactions: services.compactions,
     scopes: createChatScopes(services.tools.extensions),
@@ -1463,11 +1488,11 @@ const createDeveloperServices = (
   };
 };
 
-const ticketLinksOf = ({ late, harness, engine, options }: ApplicationCore) =>
+const ticketLinksOf = ({ late, harness, engine, jiraLogins }: ApplicationCore) =>
   createTicketLinks({
     ...late,
     harness,
-    readJiraSite: options.readJiraSite,
+    jiraSite: jiraLogins.site,
     resolveOwner: async (key) => (await engine.conversationFor(key)).id,
   });
 
@@ -1784,6 +1809,24 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
   return jira;
 };
 
+const panelsOf = (
+  core: ApplicationCore,
+  parts: ApplicationParts,
+  settings: Parameters<typeof createPanels>[3],
+) =>
+  createPanels(
+    core.integrations,
+    {
+      view: core.jiraLogins.view,
+      save: async (input) => {
+        await core.jiraLogins.save(input);
+        parts.commits.settle();
+      },
+    },
+    parts.projects.readProjects,
+    settings,
+  );
+
 const createApplicationReads = (
   core: ApplicationCore,
   parts: ApplicationParts,
@@ -1852,7 +1895,7 @@ const createApplicationReads = (
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts.projects),
     councilFiles: councilFilesOf(core, parts.projects),
-    panels: createPanels(core.integrations, parts.projects.readProjects, settings),
+    panels: panelsOf(core, parts, settings),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
     vms: core.options.vms ?? createVms(parts.vmVisors),

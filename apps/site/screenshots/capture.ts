@@ -40,6 +40,12 @@ const continueTo = (steps: number, heading: string) => async (page: Page) => {
   await page.getByRole('heading', { name: heading }).waitFor();
 };
 
+const fillJiraLogin = async (page: Page) => {
+  await page.getByLabel('Jira address').fill('jira.aperture.example');
+  await page.getByLabel('Email').fill('chell@aperture.example');
+  await page.getByLabel('API token').fill('the-cake-is-a-lie-fixture');
+};
+
 const settings = (section: string, text: string): Shot => ({
   name: `settings-${section}`,
   demo: 'seeded',
@@ -67,11 +73,22 @@ const SHOTS: Shot[] = [
     prepare: continueTo(3, 'Check your tools'),
   },
   {
+    name: 'setup-jira-connect',
+    demo: 'fresh',
+    path: () => '/',
+    prepare: async (page) => {
+      await continueTo(5, 'Connect Jira')(page);
+      await fillJiraLogin(page);
+    },
+  },
+  {
     name: 'setup-jira',
     demo: 'fresh',
     path: () => '/',
     prepare: async (page) => {
       await continueTo(5, 'Connect Jira')(page);
+      await fillJiraLogin(page);
+      await page.getByRole('button', { name: 'Connect', exact: true }).click();
       await visible(page, 'Connected to Jira');
       await page.getByRole('button', { name: 'Continue' }).click();
       await page.locator('.setup-jira-board', { hasText: 'TEST Sprint board' }).click();

@@ -87,8 +87,8 @@ test('a long command shows four lines until opened, then scrolls inside its bloc
 }) => {
   await openFixture(new URL('./QuestionPermission.fixture.tsx', import.meta.url));
 
-  const command = page.getByLabel('Command to run');
-  const toggle = page.getByRole('button', { name: 'Show full command' });
+  const command = page.getByLabel('What Visor will do');
+  const toggle = page.getByRole('button', { name: 'Show all' });
   const height = () => command.evaluate((block) => block.clientHeight);
 
   await expect(page.getByRole('option')).toHaveText(['1Allow', '2Decline']);

@@ -1,18 +1,17 @@
 import { linkedProjectKeys } from '@visor/shared/jira/jira-panel';
 import { JIRA_SETUP_COPY } from '@visor/shared/jira/jira-setup';
-import { JIRA_DISCONNECTED } from '@visor/shared/jira/my-tickets';
 import { errorText } from '@visor/ui/api';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Loading } from '@visor/ui/feedback/ui';
-import { Check, CircleAlert, CircleCheck, RefreshCw } from 'lucide-react';
+import { Check, CircleCheck } from 'lucide-react';
 import type { FC } from 'react';
-import { Button, Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
+import { Label, RadioButton, RadioField, RadioGroup } from 'react-aria-components';
 
+import { JiraLogin } from '~/web/jira/JiraLogin';
 import { WorkflowMapping } from '~/web/jira/WorkflowMapping';
 import { JiraKeyProjects } from '~/web/settings/JiraKeyProjects';
 import '~/web/settings/assets/jira-settings.css';
 
-import { useRefreshBackend } from './api';
 import { JIRA_PARTS } from './jira-setup';
 import type { JiraSetup } from './jira-setup';
 import { JiraReady } from './JiraReady';
@@ -38,39 +37,29 @@ const Parts: FC<{ part: number }> = ({ part }) => (
 );
 
 const Connect: FC<{ jira: JiraSetup }> = ({ jira }) => {
-  const data = jira.connection.data;
-  const refresh = useRefreshBackend();
+  const { data, error } = jira.connection;
 
-  if (jira.connection.isPending) return <Loading label="Checking Jira" rows={2} />;
+  if (error) return <ErrorNotice>{errorText(error)}</ErrorNotice>;
+
+  if (!data) return <Loading label="Checking Jira" rows={2} />;
 
   return (
-    <ul className="setup-rows">
-      <li className="setup-row" data-tone={data?.connected ? 'ready' : 'signed-out'}>
-        {data?.connected ? (
+    <div className="setup-jira-connect">
+      {data.connected && (
+        <div className="setup-row" data-tone="ready">
           <CircleCheck size={20} aria-hidden="true" />
-        ) : (
-          <CircleAlert size={20} aria-hidden="true" />
-        )}
-        <div className="setup-row-text">
-          <strong>{data?.connected ? 'Connected to Jira' : JIRA_DISCONNECTED.title}</strong>
-          <span className="setup-muted">
-            {data?.connected
-              ? [data.site && new URL(data.site).host, data.account?.name]
-                  .filter(Boolean)
-                  .join(' · ')
-              : JIRA_DISCONNECTED.about}
-          </span>
+          <div className="setup-row-text">
+            <strong>Connected to Jira</strong>
+            <span className="setup-muted">
+              {[data.site && new URL(data.site).host, data.account?.name]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </div>
         </div>
-        <Button
-          className="button button-quiet"
-          isDisabled={jira.connection.isFetching || refresh.isPending}
-          onPress={() => refresh.mutate()}
-        >
-          <RefreshCw size={16} aria-hidden="true" />
-          Check again
-        </Button>
-      </li>
-    </ul>
+      )}
+      <JiraLogin connection={data} />
+    </div>
   );
 };
 

@@ -148,14 +148,14 @@ it('says why a read failed', async () => {
   };
 
   await expect(refreshAssignedTickets(signal, failing('token'))).rejects.toThrow(
-    'Set JIRA_API_TOKEN to read your assigned tickets.',
+    'Connect Jira in Settings to read your assigned tickets.',
   );
   await expect(refreshAssignedTickets(signal, failing('slow'))).rejects.toThrow(
     "Jira didn't answer in time.",
   );
   await expect(refreshAssignedTickets(signal, failing('rest'))).rejects.toMatchObject({
     status: 503,
-    message: 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.',
+    message: 'Jira read failed. Check your API token in Settings, Jira.',
   });
 });
 

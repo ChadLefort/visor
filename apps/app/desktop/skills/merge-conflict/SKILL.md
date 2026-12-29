@@ -64,9 +64,9 @@ Otherwise, gather it from what the branch has. Not every task has a ticket, so a
 
 2. Read the branch's commits with `git log --oneline HEAD..ORIG_HEAD`, and the one that stopped with `git show --stat REBASE_HEAD`.
 3. If the branch has a pull request, read its title and description with `gh pr view <branch> --json title,body`.
-4. If the task has a ticket or issue, read it without changing it. In Visor, the task's first message says whether it's a Jira ticket ("You are working on Jira ticket KEY"). A local task or a chat has a key too, so never take a key from the branch name or PR title as a Jira key. For a Jira ticket, run `jira issue view "$ISSUE_KEY" --comments 5 --plain`. For a GitHub issue the PR or task links, run `gh issue view <number>`. Outside Visor, use a key the user gives you.
+4. If the task has a ticket or issue, read it without changing it. In Visor, the task's first message says whether it's a Jira ticket ("You are working on Jira ticket KEY"). A local task or a chat has a key too, so never take a key from the branch name or PR title as a Jira key. For a Jira ticket in Visor, use the `jira` tool's `read` action. For a GitHub issue the PR or task links, run `gh issue view <number>`. Outside Visor, use a key the user gives you.
 
-Gather these in one code mode script. Let the behavior they describe guide every resolution, including any acceptance criteria a ticket lists. If a tool such as `gh` or `jira` is missing or signed out, carry on with the commits and the code. Ask the user only when the intended behavior is still unclear.
+Gather these in one code mode script. Let the behavior they describe guide every resolution, including any acceptance criteria a ticket lists. If `gh` or Jira is missing or signed out, carry on with the commits and the code. Ask the user only when the intended behavior is still unclear.
 
 ## Resolve each file
 

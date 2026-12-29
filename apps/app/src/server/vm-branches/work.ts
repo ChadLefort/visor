@@ -92,7 +92,7 @@ const requireJira = (integrations: Core['integrations']) => {
   if (!view) {
     throw new RequestError(
       'invalid-request',
-      'Visor on the owner’s computer can’t reach Jira without JIRA_API_TOKEN. Tell the owner.',
+      'Visor on the owner’s computer isn’t connected to Jira. Tell the owner to connect it in Settings, Jira.',
     );
   }
 

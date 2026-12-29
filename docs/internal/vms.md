@@ -121,7 +121,7 @@ The VM's Visor runs the whole ticket, with the same engine and stages as here. T
 1. `place.ts` picks the VM: the one the start names, or the project's. A ticket that's on this computer's board already stays here. `tickets.ts` then starts it through `vm-visors/start.ts`, so it's saved and listed like a chat.
 2. Before each start in a VM with its own copy, `vm-branches/work.ts` sends the owner's local default branch, without a fetch, as `refs/remotes/origin/<branch>` in the copy. New worktrees start from it. `project-files` gives the ignored files the owner picked, watches them here, and gives them again when they change. A file that the agent changed is never overwritten.
 3. When a ticket moves to another stage or finishes, `bring-ticket.ts` fetches its commits and moves the branch of the same name here. It moves only a branch that Visor put where it is and that no worktree has checked out. Otherwise the commits stay in the VM's remote-tracking branch, and the ticket gets a note.
-4. Without a GitHub token in the VM, the agent's `pull_request` and `jira_ticket` tools send an ask (`ticket-asks.ts`). `allowed.ts` checks it against the grant, and `publish.ts` and `read-pull.ts` do the work with this computer's logins. The push skips the project's hooks, because they ran in the VM.
+4. Without a GitHub token in the VM, the agent's `pull_request` and `jira` tools send an ask (`ticket-asks.ts`). `allowed.ts` checks it against the grant, and `publish.ts` and `read-pull.ts` do the work with this computer's logins. The push skips the project's hooks, because they ran in the VM.
 5. Removing one brings its commits back, then removes its worktree in the VM.
 
 ### Work from before

@@ -417,6 +417,11 @@ button.setup-step[data-focus-visible] {
   list-style: none;
 }
 
+.setup-jira-connect {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .setup-row {
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;

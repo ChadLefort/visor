@@ -64,8 +64,8 @@ const fixture = async (workspaces?: Pick<Workspaces, 'startServices'>) => {
     ...options,
     sendNow: createSendNow(options.harness),
     compactions: createManualCompactions(options.harness),
-    runCommand: async () => {
-      throw new Error('Admission must not run a command.');
+    makeChange: async () => {
+      throw new Error('Admission must not change Jira.');
     },
     workspaces: () => {
       if (workspaces) return workspaces as Workspaces;

@@ -19,7 +19,7 @@ struct JiraSettingsView: View {
 
   var body: some View {
     SettingsList {
-      connectionSection
+      JiraConnectionSections()
 
       if let defaultBoard {
         boardSection(defaultBoard: defaultBoard)
@@ -101,53 +101,6 @@ struct JiraSettingsView: View {
         }
       }
     }
-  }
-
-  @ViewBuilder
-  private var connectionSection: some View {
-    Section {
-      if let connection = connectionRead.value {
-        if let host = connection.host {
-          LabeledContent("Site") {
-            Text(host).font(.mono(14)).foregroundStyle(Palette.text)
-          }
-        }
-
-        if let account = connection.account {
-          HStack(spacing: 12) {
-            PersonPhoto(name: account.name, photo: account.avatar, source: .jira, size: 32)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(account.name).foregroundStyle(Palette.text)
-              if let email = account.email {
-                Text(email).font(.footnote).foregroundStyle(Palette.muted)
-              }
-            }
-          }
-        }
-
-        HStack(spacing: 8) {
-          Circle().fill(connection.connected ? Palette.green : Palette.red).frame(width: 8, height: 8)
-          Text(connection.text)
-            .foregroundStyle(connection.connected ? Palette.green : Palette.red)
-        }
-
-        if let error = connection.error {
-          Text(error).font(.footnote).foregroundStyle(Palette.red)
-        }
-      } else if let problem = connectionRead.problem {
-        VStack(alignment: .leading, spacing: 6) {
-          Text(problem).font(.footnote).foregroundStyle(Palette.red)
-          Button("Try again") { Task { await connectionRead.refresh() } }
-        }
-      } else {
-        GhostRows(label: "Checking Jira connection", count: 2)
-      }
-    } header: {
-      Label("Connection", mark: .jira)
-    } footer: {
-      Text("Change the site and login in the jira CLI.")
-    }
-    .listRowBackground(Palette.panel)
   }
 
   private func boardSection(defaultBoard: JiraBoard) -> some View {

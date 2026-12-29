@@ -146,7 +146,7 @@ struct SetupFlow: View {
         Label(onward(step), systemImage: step == .done ? "sparkles" : "arrow.right").labelStyle(TrailingIconLabel())
       }
       .buttonStyle(BoardButtonStyle(prominent: true))
-      .keyboardShortcut(.defaultAction)
+      .keyboardShortcut(nothingToConnect(step) ? nil : .defaultAction)
     }
   }
 

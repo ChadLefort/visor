@@ -26,7 +26,7 @@ test('a ticket in a VM links only the pull requests Visor opened for it', async 
     }),
     harness: { snapshot: async () => undefined },
     resolveOwner: () => Promise.reject(new Error('No ticket here.')),
-    readJiraSite: async () => 'https://jira.example.com',
+    jiraSite: () => 'https://jira.example.com',
   });
 
   expect(await links('PROJ-7', BACKGROUND_CONTEXT)).toMatchObject({

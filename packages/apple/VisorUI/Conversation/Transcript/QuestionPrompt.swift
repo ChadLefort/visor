@@ -291,11 +291,11 @@ private struct CommandBlock: View {
       .background(Palette.panelDark, in: .rect(cornerRadius: 10))
       .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.borderSubtle))
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("Command to run")
+      .accessibilityLabel("What Visor will do")
       .accessibilityValue(command)
 
       if clipped {
-        Button(expanded ? "Show less" : "Show full command") { expanded.toggle() }
+        Button(expanded ? "Show less" : "Show all") { expanded.toggle() }
           .font(ChatFont.subheadline.weight(.medium))
           .foregroundStyle(Palette.accent)
           .frame(minHeight: 32)

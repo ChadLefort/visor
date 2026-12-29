@@ -86,7 +86,6 @@ export const openSetup = async (given: SetupOptions = {}) => {
     [API_PATHS.setupTools]: [
       { tool: 'git', installed: true, version: 'git version 3.0.0' },
       { tool: 'gh', installed: true, signedIn: false, fix: 'gh auth login --web' },
-      { tool: 'jira', installed: false, fix: 'brew install jira-cli' },
     ],
     [`POST ${API_PATHS.projects}`]: () => {
       showProjects([...projects, ...lastSent<{ paths: string[] }>().paths.map(project)]);

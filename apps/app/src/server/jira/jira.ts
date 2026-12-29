@@ -87,7 +87,9 @@ export const parseJiraIssueRecord = (value: unknown, server?: string): CreateTic
   return ticket;
 };
 
-export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
+export const JIRA_READ_FAILED = 'Jira read failed. Check your API token in Settings, Jira.';
+
+export const JIRA_NOT_CONNECTED = 'Connect Jira in Settings to use it here.';
 
 type JiraReadFailureKind = 'token' | 'slow' | 'rest';
 
@@ -102,7 +104,7 @@ export class JiraReadFailure extends Error {
 }
 
 const READ_FAILED: Record<JiraReadFailureKind, string> = {
-  token: 'Set JIRA_API_TOKEN to read your assigned tickets.',
+  token: 'Connect Jira in Settings to read your assigned tickets.',
   slow: "Jira didn't answer in time.",
   rest: JIRA_READ_FAILED,
 };

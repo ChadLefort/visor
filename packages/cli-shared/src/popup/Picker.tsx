@@ -265,7 +265,7 @@ const WritingLine = (props: WritingLineProps) => {
     >
       <text fg={hex.muted}>{icon}</text>
       {hidden ? (
-        <HiddenInput focused={writing} placeholder={placeholder} onText={onText} />
+        <HiddenInput focused={writing} placeholder={placeholder} first={first} onText={onText} />
       ) : (
         <input
           focused={writing}

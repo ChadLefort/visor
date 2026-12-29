@@ -37,7 +37,7 @@ export const SETUP_STEPS: readonly SetupStep[] = [
     title: 'Tools',
     hint: 'CLIs and Copilot',
     heading: 'Check your tools',
-    lead: 'Visor uses your own command-line tools and their sign-ins, and keeps no GitHub or Jira credentials of its own.',
+    lead: 'Visor uses your own command-line tools and their sign-ins, and keeps no GitHub credentials of its own.',
   },
   {
     id: 'projects',
@@ -51,7 +51,7 @@ export const SETUP_STEPS: readonly SetupStep[] = [
     title: 'Jira',
     hint: 'Optional',
     heading: 'Connect Jira',
-    lead: 'Pick the Jira board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.',
+    lead: 'Sign in with an API token, then pick the board Visor follows and the projects its tickets work in. You can skip this and set it up in Settings later.',
     skip: 'Skip Jira',
   },
   {

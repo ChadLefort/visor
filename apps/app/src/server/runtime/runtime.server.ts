@@ -19,7 +19,6 @@ import type { OwnedStore } from '~/server/database/owned-store';
 import { sharedProfilePaths } from '~/server/database/profile-paths';
 import { createSecretRows } from '~/server/database/secret-rows';
 import { createAvatarRows } from '~/server/git/avatar-rows';
-import { ownerJira } from '~/server/jira/owner-jira';
 import { startBackendControl } from '~/server/local-backend/control';
 import { watchLocalNetworkAfterLogin } from '~/server/local-backend/local-network';
 import { createBackendRestart } from '~/server/local-backend/restart';
@@ -339,7 +338,6 @@ const openRuntimeApplication = async (
   signal: AbortSignal,
 ) =>
   openApplication({
-    ...ownerJira(),
     config,
     storage: await store.openStorage(),
     signal,

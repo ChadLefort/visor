@@ -44,7 +44,7 @@ const withDefault = ({ jiraBoard, jiraBoards = [] }: SavedBoards, board: JiraBoa
 });
 
 export const createJiraBoards = ({ view, settings, now = () => new Date() }: BoardOptions) => {
-  let listed: JiraBoardList | undefined;
+  let kept: { view: JiraView; list: JiraBoardList } | undefined;
 
   const save = async (change: (saved: SavedBoards) => SavedBoards) => {
     const { revision, settings: values } = await settings.snapshot();
@@ -58,9 +58,12 @@ export const createJiraBoards = ({ view, settings, now = () => new Date() }: Boa
   };
 
   const readList = async (signal?: AbortSignal) => {
-    listed = { ...(await view().boards(signal)), readAt: now().toISOString() };
+    const read = view();
+    const list = { ...(await read.boards(signal)), readAt: now().toISOString() };
 
-    return listed;
+    kept = { view: read, list };
+
+    return list;
   };
 
   const open = async (id: number, signal?: AbortSignal) => {
@@ -103,7 +106,8 @@ export const createJiraBoards = ({ view, settings, now = () => new Date() }: Boa
   };
 
   return {
-    list: (signal?: AbortSignal) => (listed ? Promise.resolve(listed) : readList(signal)),
+    list: (signal?: AbortSignal) =>
+      kept?.view === view() ? Promise.resolve(kept.list) : readList(signal),
     refresh: async (signal?: AbortSignal) => {
       const fresh = await readList(signal);
       const failed = await refreshSaved(signal);

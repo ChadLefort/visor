@@ -66,7 +66,9 @@ import {
   createDirectoryInstructionsNote,
   createProjectInstructionsExtension,
 } from '~/server/instructions/project-instructions';
+import type { JiraView } from '~/server/jira/board-reads';
 import type { JiraWatcher } from '~/server/jira/runtime';
+import { createJiraToolExtension } from '~/server/jira/tool';
 import type { AgentMcp } from '~/server/mcp/agent-mcp';
 import { mcpCallTask } from '~/server/mcp/gate';
 import { createMcpServers, readMcpConfig } from '~/server/mcp/servers';
@@ -184,6 +186,7 @@ type ExtensionDependencies = {
   vm: { copy: boolean } | undefined;
   modelsInVm: Pick<ModelsInVm, 'extension'> | undefined;
   insideVm: { asks: Pick<Asks, 'ticket'> } | undefined;
+  jira: () => JiraView;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -245,6 +248,10 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
 const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[] => [
   createCronToolsExtension(dependencies.crons),
   createPlanningExtension(dependencies.planning),
+  createJiraToolExtension({
+    jira: dependencies.jira,
+    readWorkflows: readWorkflows(dependencies.readSettings),
+  }),
   createOwnerPlanningExtension(dependencies.ownerPlanning),
   createHomeAssistantExtension(dependencies.home),
   createGoogleExtension({

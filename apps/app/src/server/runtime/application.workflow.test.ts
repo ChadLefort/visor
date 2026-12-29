@@ -1404,7 +1404,7 @@ describe('links', () => {
       )?.text,
     ).toBe('What is left here?');
     expect(requests).toEqual([
-      'What is left here?\n\nThis chat is about Jira PROJ-7. Read it with the jira CLI when you need details.',
+      'What is left here?\n\nThis chat is about Jira PROJ-7. Read it with the `jira` tool when you need details.',
     ]);
     expect(
       Object.keys((await app.ticketLinks(chat.key, BACKGROUND_CONTEXT)).linkedJira ?? {}),

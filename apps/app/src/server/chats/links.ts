@@ -7,7 +7,7 @@ import type { Ticket } from '@visor/shared/chats/ticket';
 export const TICKET_CONTEXT_ENTRY = 'visor.ticket-context';
 
 export const ticketContext = ({ key, summary }: NonNullable<Ticket['linkedTicket']>) =>
-  `This chat is about Jira ${key}${summary ? ` (${summary})` : ''}. Read it with the jira CLI when you need details.`;
+  `This chat is about Jira ${key}${summary ? ` (${summary})` : ''}. Read it with the \`jira\` tool when you need details.`;
 
 const pullContext = (url: string) => `This chat is about pull request ${url}.`;
 

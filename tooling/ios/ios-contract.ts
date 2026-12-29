@@ -403,6 +403,7 @@ import {
 import { HOMEPAGE_KEY_ABOUT } from '@visor/shared/integrations/homepage';
 import { JIRA_ATTACHMENT_PATH } from '@visor/shared/jira/jira-attachments';
 import { CATEGORY_STAGES, COMMON_STAGES, JIRA_BOARD_TYPES } from '@visor/shared/jira/jira-boards';
+import { JIRA_LOGIN_COPY } from '@visor/shared/jira/jira-login';
 import {
   ASSIGNED_EMPTY,
   JIRA_END_STAGES,
@@ -1647,6 +1648,7 @@ const sentences = () => ({
   failureAdvice: FAILURE_ADVICE,
   handOffFailed: HAND_OFF_FAILED,
   jiraDisconnected: JIRA_DISCONNECTED,
+  jiraLogin: JIRA_LOGIN_COPY,
   jiraIntake: JIRA_SETUP_COPY.intake,
   modelMissing: MODEL_MISSING,
   noLaterStage: NO_LATER_STAGE,
