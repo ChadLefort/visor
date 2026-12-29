@@ -14,6 +14,7 @@ import type { Confinement } from '~/server/files/confinement';
 import type { ShownSize } from '~/server/images/screenshot';
 import type { Config } from '~/server/runtime/config';
 import { conversationEnvironment } from '~/server/sandbox/tools';
+import { textOutput } from '~/server/tools/text-output';
 import type { Vault } from '~/server/vault/bitwarden';
 
 import { isAwake, keepAwake } from './awake';
@@ -233,23 +234,17 @@ export const logFailure = (privateValues: Set<string>, message: string, error: u
     reason: redactor(privateValues)(error instanceof Error ? error.message : String(error)),
   });
 
-export const output = (
-  privateValues: Set<string>,
-  value: unknown,
-  scrub = redactor(privateValues),
-) => ({
-  output: [
-    {
-      type: 'text' as const,
-      text:
-        typeof value === 'string'
-          ? scrub(value)
-          : JSON.stringify(value, (_key, item: unknown) =>
-              typeof item === 'string' ? scrub(item) : item,
-            ),
-    },
-  ],
-});
+export const output = (privateValues: Set<string>, value: unknown) => {
+  const scrub = redactor(privateValues);
+
+  return textOutput(
+    typeof value === 'string'
+      ? scrub(value)
+      : JSON.stringify(value, (_key, item: unknown) =>
+          typeof item === 'string' ? scrub(item) : item,
+        ),
+  );
+};
 
 const browserEndpoint = (config: BrowserConfig) => {
   if (!config.chromeEndpoint) throw new Error('Browser tools are disabled without a browser.');

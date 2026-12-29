@@ -232,26 +232,18 @@ export const withPinnedProfile = async <T>(
 export const withProfileLock = async <T>(
   database: string,
   work: (path: string) => Promise<T>,
-  options: { signal?: AbortSignal; onCompromised?: () => void } = {},
 ): Promise<T> => {
-  options.signal?.throwIfAborted();
-
   const path = await canonicalProfilePath({ database, create: true });
   const compromised = new AbortController();
-
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, compromised.signal])
-    : compromised.signal;
-
   const state: ProfileState = { published: false, active: true };
-  const release = await ownProfile(path, { database, ...options }, compromised, state);
+  const release = await ownProfile(path, { database }, compromised, state);
 
   try {
-    signal.throwIfAborted();
+    compromised.signal.throwIfAborted();
 
     const result = await work(path);
 
-    signal.throwIfAborted();
+    compromised.signal.throwIfAborted();
 
     return result;
   } finally {

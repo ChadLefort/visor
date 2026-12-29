@@ -94,10 +94,6 @@ export const createMcpTokens = (
       return token;
     },
     closeChat: (token: string) => forget(hashKey(token)),
-    closeChats: () => {
-      chats.clear();
-      hashes.clear();
-    },
     identify: async (token: string | undefined): Promise<McpIdentity | undefined> => {
       if (!token?.startsWith(MCP_TOKEN_PREFIX)) return undefined;
 

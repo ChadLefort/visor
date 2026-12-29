@@ -189,44 +189,10 @@ export const pairingSelf =
   };
 
 export const createApplicationLink = (input: ApplicationLinkInput) => {
-  const {
-    row,
-    backendRestart,
-    updater,
-    nowItems,
-    heardNow,
-    vms,
-    loadVms,
-    forVms,
-    given,
-    frameChat,
-    records,
-    authority,
-    holdAuthority,
-    host,
-    about,
-    fetch,
-  } = input;
-
   const announce = (others: LinkMember[]) => input.onLinked?.(others.length > 0);
 
   const link = createLinkService({
-    row,
-    backendRestart,
-    updater,
-    nowItems,
-    heardNow,
-    vms,
-    loadVms,
-    ...(forVms ? { forVms } : {}),
-    given,
-    frameChat,
-    records,
-    authority,
-    holdAuthority,
-    host,
-    about,
-    fetch,
+    ...input,
     fields: { ...appFields(input), ...input.profile?.fields },
     own: async () => linkIdentity((await input.settings.read()).settings),
     setInstances: async (members) => {

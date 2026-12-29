@@ -17,10 +17,9 @@ import { LINK_REQUEST_TAG } from '@visor/shared/notifications/push';
 import { RequestError } from '@visor/shared/responses';
 import { plainFingerprint } from '@visor/shared/sharing/certificates';
 import { isOwnAddress } from '@visor/shared/sharing/sharing';
-import { LRUCache } from 'lru-cache';
 import * as z from 'zod';
 
-import { createRateLimit } from '~/server/runtime/rate-limit';
+import { createKeyedRateLimit, createRateLimit } from '~/server/runtime/rate-limit';
 import { AuthoritySchema, certificateFingerprint } from '~/server/sharing/authority';
 
 import { parseInviteCode } from './config';
@@ -217,20 +216,6 @@ const sideOf = ({
 
 const live = <T extends { until: number }>(state: PairingState, side: T | undefined) =>
   side && side.until > state.now() ? side : undefined;
-
-const MAX_CLIENTS = 256;
-
-const createClientLimit = (perMinute: number, now: () => number) => {
-  const clients = new LRUCache<string, () => boolean>({ max: MAX_CLIENTS });
-
-  return (client: string) => {
-    const allow = clients.get(client) ?? createRateLimit(perMinute, now);
-
-    clients.set(client, allow);
-
-    return allow();
-  };
-};
 
 // The first step goes out before either side trusts the other, so it carries nothing secret, and
 // what comes back counts only once the owner approves the code. Every later step but `answered`
@@ -730,7 +715,7 @@ export const createPairing = (options: PairingOptions) => {
     options,
     now,
     allow: createRateLimit(REQUESTS_PER_MINUTE, now),
-    allowClient: createClientLimit(CLIENT_REQUESTS_PER_MINUTE, now),
+    allowClient: createKeyedRateLimit({ limit: CLIENT_REQUESTS_PER_MINUTE, now }).take,
     allowNotice: createRateLimit(NOTICES_PER_MINUTE, now),
   };
 

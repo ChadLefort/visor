@@ -29,10 +29,6 @@ it('names a chat by the token its Antigravity server was handed, until that serv
 
   expect(await tokens.identify(second)).toBeUndefined();
   expect(await tokens.identify(other)).toMatchObject({ conversationId: chat(8) });
-
-  tokens.closeChats();
-
-  expect(await tokens.identify(other)).toBeUndefined();
 });
 
 it('lets a client in by the token shown once, keeps only its hash, and stops at once when revoked', async () => {

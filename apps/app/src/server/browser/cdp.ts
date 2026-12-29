@@ -90,10 +90,9 @@ const debuggerUrl = (value: string, endpoint: URL, target: string) => {
 
 export const browserDebuggerUrl = (value: string, endpoint: URL) => {
   const url = localUrl(value, ['ws:', 'wss:']);
-  const match = /^\/devtools\/browser\/([a-zA-Z0-9_-]{1,200})$/.exec(url.pathname);
 
   if (
-    !match ||
+    !/^\/devtools\/browser\/[a-zA-Z0-9_-]{1,200}$/.test(url.pathname) ||
     url.hostname !== endpoint.hostname ||
     url.port !== endpoint.port ||
     url.protocol !== (endpoint.protocol === 'https:' ? 'wss:' : 'ws:') ||
@@ -103,7 +102,7 @@ export const browserDebuggerUrl = (value: string, endpoint: URL) => {
     throw new Error('Chrome browser debugger URL does not match the configured endpoint.');
   }
 
-  return { url, browserId: match[1] };
+  return url;
 };
 
 export class BrowserUnreachable extends Error {

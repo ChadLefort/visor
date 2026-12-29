@@ -65,7 +65,7 @@ const browser = async (endpoint: string | undefined, context: Context) => {
 
   return {
     endpoint: url.origin,
-    cdp: await connect(browserDebuggerUrl(version.webSocketDebuggerUrl, url).url, signal(context)),
+    cdp: await connect(browserDebuggerUrl(version.webSocketDebuggerUrl, url), signal(context)),
   };
 };
 

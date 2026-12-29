@@ -7,11 +7,11 @@ import type { DeviceScope } from '~/server/browser/device-tools';
 import { output, safeUrl, saveScreenshot } from '~/server/browser/page';
 import { pageScreen } from '~/server/devices/screens';
 import type { Confinement } from '~/server/files/confinement';
+import { readImageDimensions } from '~/server/images/dimensions';
 import {
   chatSizedImage,
   decodable,
   imageResult,
-  jpegSize,
   sizedScreenshot,
 } from '~/server/images/screenshot';
 import { PaneRefusedError } from '~/server/link/pane';
@@ -83,9 +83,12 @@ export const noted = (
 const shownImage = async (image: string, mimeType: string, source: string) => {
   if (mimeType !== 'image/jpeg') return (await sizedScreenshot(image, source)).result;
 
-  const bytes = Buffer.from(image, 'base64');
-  const size = jpegSize(bytes);
-  const prepared = size && decodable(size) ? await chatSizedImage(bytes, mimeType) : undefined;
+  const size = readImageDimensions(image);
+
+  const prepared =
+    size && decodable(size)
+      ? await chatSizedImage(Buffer.from(image, 'base64'), mimeType)
+      : undefined;
 
   return prepared
     ? imageResult(prepared)

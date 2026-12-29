@@ -53,8 +53,7 @@ export const deviceScreenshot = async (scope: DeviceScope, screen: string) => {
   };
 };
 
-export const pixel = (description?: string) =>
-  opt(int({ minimum: 0, maximum: 16_384, ...(description ? { description } : {}) }));
+export const pixel = () => opt(int({ minimum: 0, maximum: 16_384 }));
 
 export const shownPoint = (
   scope: DeviceScope,
