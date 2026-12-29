@@ -18,7 +18,11 @@ const grantWith = (holds: Partial<TicketGrant>): TicketGrant => ({
   ...holds,
 });
 
-const changeOf = (path: 'sendMessage' | 'withdrawMessage', body: object, grant: TicketGrant) =>
+const changeOf = (
+  path: 'sendMessage' | 'withdrawMessage' | 'stopChat',
+  body: object,
+  grant: TicketGrant,
+) =>
   ownersChange(
     new Request(`http://visor${apiPath(path, { key: KEY })}`, {
       method: 'POST',
@@ -68,4 +72,17 @@ test.each([
 
   (await changeOf('sendMessage', body, grant))?.(grant, passed);
   expect(grant.pushHold).toEqual(pushHold);
+});
+
+test('stopping puts back the hold a reply let go', async () => {
+  const grant = grantWith({ releasedHold: { ...HOLD, requestId: 'push-it-1' } });
+
+  (await changeOf('stopChat', {}, grant))?.(grant, { answer: { ok: true } });
+  expect(grant).toEqual(grantWith({ pushHold: HOLD }));
+});
+
+test('words for a subagent leave the hold, even after a space', async () => {
+  const body = { content: ' @agent:1 look again', readMentions: true, requestId: 'look-1' };
+
+  expect(await changeOf('sendMessage', body, grantWith({ pushHold: HOLD }))).toBeUndefined();
 });

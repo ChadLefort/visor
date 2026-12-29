@@ -26,7 +26,7 @@ public struct JiraLoginDraft: Sendable, Hashable {
   public func keepsToken(of login: JiraConnection.Login?) -> Bool {
     guard let login, login.tokenSet else { return false }
 
-    return Self.host(of: url) == Self.host(of: login.url) && Self.trimmed(email) == login.email
+    return Self.site(of: url) == login.url && Self.trimmed(email) == login.email
   }
 
   public func canSave(over connection: JiraConnection?) -> Bool {
@@ -41,6 +41,17 @@ public struct JiraLoginDraft: Sendable, Hashable {
     let typed = Self.trimmed(token)
 
     return .connect(url: Self.trimmed(url), email: Self.trimmed(email), token: typed.isEmpty ? nil : typed)
+  }
+
+  private static func site(of address: String) -> String? {
+    let typed = trimmed(address)
+
+    guard let parts = URLComponents(string: typed.contains("://") ? typed : "https://\(typed)"),
+      parts.scheme?.lowercased() == "https", parts.user == nil, parts.password == nil,
+      parts.port == nil || parts.port == 443, let host = parts.host?.lowercased(), host.contains(".")
+    else { return nil }
+
+    return "https://\(host)"
   }
 
   private static func host(of address: String) -> String {

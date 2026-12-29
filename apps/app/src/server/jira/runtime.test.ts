@@ -49,6 +49,17 @@ it('an older refresh that lands last answers with the newer list and never overw
   expect((await watch())?.candidates).toEqual([source]);
 });
 
+it('a refresh of the account that was left saves nothing', async () => {
+  const { store, watch } = await openStore();
+  const older = store.begin();
+
+  await store.save(store.begin(), [source]);
+  await store.forgetAccount();
+  expect(await store.save(older, [source])).toEqual([]);
+  expect((await watch())?.candidates).toBeUndefined();
+  expect(await store.save(store.begin(), [source])).toEqual([source]);
+});
+
 it('a newer refresh that never lands leaves an earlier one to save', async () => {
   const { store, watch } = await openStore();
   const earlier = store.begin();

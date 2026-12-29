@@ -3,7 +3,9 @@ import Foundation
 public enum ChatsService {
   public static let root = QueryKey("chats")
 
-  public static func conversation(_ key: String) -> QueryKey { QueryKey("conversation", key) }
+  static let conversations = QueryKey("conversation")
+
+  public static func conversation(_ key: String) -> QueryKey { conversations.appending(key) }
 
   public static func links(of key: String) -> Query<TicketLinks> {
     .get(

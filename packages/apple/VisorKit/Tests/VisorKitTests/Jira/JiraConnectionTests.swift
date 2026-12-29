@@ -63,6 +63,11 @@ import Testing
   draft = JiraLoginDraft(connection.login)
   draft.url = "https://jira.aperture.example/"
   #expect(draft.keepsToken(of: connection.login))
+
+  for refused in ["http://jira.aperture.example", "jira.aperture.example:8443", "https://me@jira.aperture.example"] {
+    draft.url = refused
+    #expect(!draft.keepsToken(of: connection.login))
+  }
 }
 
 @Test func aSavedJiraLoginThatStoppedWorkingCanBeTriedAgain() throws {

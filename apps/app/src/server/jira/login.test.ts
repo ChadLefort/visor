@@ -107,7 +107,7 @@ test('disconnecting forgets the login', async () => {
   expect(await row.read()).toEqual({ url });
   expect(logins.rest()).toBeUndefined();
   expect(logins.site()).toBeUndefined();
-  expect(await logins.view()).toMatchObject({ tokenSet: false });
+  expect(await logins.view()).toBeUndefined();
 });
 
 const OTHER = { url: 'https://other.atlassian.net', email, token: 'other' };

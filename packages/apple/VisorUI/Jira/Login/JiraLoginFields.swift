@@ -117,7 +117,7 @@ struct JiraLoginFields: View {
   private var saveTitle: String {
     if form.work == .checking { return copy.checking }
 
-    return hasToken ? copy.save : copy.connect
+    return connection.connected ? copy.save : copy.connect
   }
 
   private var address: some View {

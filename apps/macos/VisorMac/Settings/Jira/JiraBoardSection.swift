@@ -206,7 +206,7 @@ struct JiraBoardSection: View {
     } label: {
       PopUpLabel {
         HStack(spacing: Space.xs) {
-          if boardList == nil {
+          if connected && boardList == nil {
             Text("TEST Sprint board").ghost(label: "Loading boards")
           } else if defaultBoard.id == nil {
             Text("Pick a board").foregroundStyle(Palette.dim)

@@ -67,7 +67,7 @@ export const openJiraLogins = async ({
       return { url, email, tokenSet: true };
     }
 
-    const found = await cliLogin();
+    const found = last ? undefined : await cliLogin();
 
     return found && { ...found, tokenSet: false };
   };

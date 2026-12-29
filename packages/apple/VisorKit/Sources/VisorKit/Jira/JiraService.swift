@@ -49,7 +49,7 @@ public enum JiraService {
         $0.clear(root)
         $0.set(connection, $1)
       }
-      .invalidating(SettingsService.snapshot.key)
+      .invalidating(SettingsService.snapshot.key, ChatsService.conversations)
   }
 
   public static let boardList = Query<JiraBoardList>.get(

@@ -43,7 +43,7 @@ const checkWaiting = ({ question, options, command }: AskInput, inVm: boolean) =
   }
 
   if (!options || options.length < 2) {
-    throw new Error('Give at least two options, or a Jira change as command.');
+    throw new Error(`Give at least two options${inVm ? '' : ', or a Jira change as command'}.`);
   }
 
   distinct(

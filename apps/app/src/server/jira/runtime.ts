@@ -125,19 +125,6 @@ type AssignedJira = {
 
 const SYNC_TIMEOUT_MS = 15_000;
 
-export const forgetJiraAccount = (root: Conversation) =>
-  root.commit(async (tx) => {
-    const watch = await tx.doc(JiraDoc, root.id);
-
-    Object.assign(watch, { baseline: false, seen: [] });
-    delete watch.query;
-    delete watch.lastPoll;
-    delete watch.error;
-    delete watch.waiting;
-    delete watch.waitingKeys;
-    delete watch.candidates;
-  }, context);
-
 export const createJiraCandidateStore = (harness: Harness, root: Conversation) => {
   let next = 0;
   let latest = 0;
@@ -151,7 +138,7 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
   const save = async (run: number, candidates: { key: string; summary: string }[]) => {
     const previous = await harness.snapshot(JiraDoc, root.id, context);
 
-    if (run < latest) return previous?.candidates ?? candidates;
+    if (run < latest) return previous?.candidates ?? [];
 
     latest = run;
 
@@ -165,7 +152,7 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
       const watch = await tx.doc(JiraDoc, root.id);
 
       if (run !== latest) {
-        stored = watch.candidates ?? candidates;
+        stored = watch.candidates ?? [];
 
         return;
       }
@@ -187,7 +174,23 @@ export const createJiraCandidateStore = (harness: Harness, root: Conversation) =
       .catch(() => undefined);
   };
 
-  return { begin, save, sync };
+  const forgetAccount = () => {
+    latest = begin();
+
+    return root.commit(async (tx) => {
+      const watch = await tx.doc(JiraDoc, root.id);
+
+      Object.assign(watch, { baseline: false, seen: [] });
+      delete watch.query;
+      delete watch.lastPoll;
+      delete watch.error;
+      delete watch.waiting;
+      delete watch.waitingKeys;
+      delete watch.candidates;
+    }, context);
+  };
+
+  return { begin, save, sync, forgetAccount };
 };
 
 export const startJiraTicket = async (

@@ -123,7 +123,6 @@ import {
   createJiraCandidateStore,
   createTicketAdmission,
   ensureJiraWatcher,
-  forgetJiraAccount,
 } from '~/server/jira/runtime';
 import type { TicketAdmission } from '~/server/jira/runtime';
 import {
@@ -1792,6 +1791,7 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
     assignedTicketReader: core.integrations.jiraTicketReader,
     beginAssignedRefresh: candidates.begin,
     saveAssignedJiraCandidates: candidates.save,
+    forgetAccount: candidates.forgetAccount,
     syncAssigned: () =>
       candidates.sync(
         async (signal) => jira.readAssignedJiraTickets(signal, await jira.readJiraBoard()),
@@ -1813,6 +1813,7 @@ const panelsOf = (
   core: ApplicationCore,
   parts: ApplicationParts,
   settings: Parameters<typeof createPanels>[3],
+  forgetAccount: () => Promise<void>,
 ) =>
   createPanels(
     core.integrations,
@@ -1822,7 +1823,7 @@ const panelsOf = (
         await core.jiraLogins.save(input, async ({ account, site }) => {
           if (site) await forgetBoards(settings);
 
-          if (account) await forgetJiraAccount(core.root);
+          if (account) await forgetAccount();
         });
 
         core.integrations.findTicket.forget();
@@ -1850,6 +1851,8 @@ const createApplicationReads = (
     checkProjectSettings(readProjectDirectories(core.late)),
   );
 
+  const jira = createJiraFeature(core, jiraSyncSignal);
+
   return {
     harness,
     context: core.late,
@@ -1858,7 +1861,7 @@ const createApplicationReads = (
     piFork: createPiFork(core),
     root,
     repositoryProvider: core.integrations.repositoryProvider,
-    jira: createJiraFeature(core, jiraSyncSignal),
+    jira,
     dashboard: parts.dashboard,
     sharedDashboard: parts.sharedDashboard,
     dashboardConversations: parts.dashboardConversations,
@@ -1901,7 +1904,7 @@ const createApplicationReads = (
     instructions: core.instructions,
     subagentFiles: subagentFilesOf(core, parts.projects),
     councilFiles: councilFilesOf(core, parts.projects),
-    panels: panelsOf(core, parts, settings),
+    panels: panelsOf(core, parts, settings, jira.forgetAccount),
     deploy: core.integrations.deploy,
     installedTools: core.integrations.installedTools,
     vms: core.options.vms ?? createVms(parts.vmVisors),

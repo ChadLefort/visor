@@ -63,7 +63,10 @@ const message = (body: unknown, { grant: { pushHold }, settings }: Known): Chang
 
   if (!pushHold) return undefined;
 
-  if (sent.readMentions && sent.content.split('\n').some((line) => line.startsWith(AGENT))) {
+  if (
+    sent.readMentions &&
+    sent.content.split('\n').some((line) => line.trimStart().startsWith(AGENT))
+  ) {
     return undefined;
   }
 
@@ -95,6 +98,7 @@ export const ownersChange = async (request: Request, key: string, known: Known) 
     [apiPath('chatMode', { key }), modeChange],
     [apiPath('sendMessage', { key }), message],
     [apiPath('withdrawMessage', { key }), withdrawal],
+    [apiPath('stopChat', { key }), withdrawal],
   ]).get(new URL(request.url).pathname);
 
   return reads?.(await readBody(request.clone(), MAX_IMAGE_BODY_BYTES), known);

@@ -27,6 +27,7 @@ export const useSaveJiraLogin = () => {
       readAgain(API_PATHS.jiraConnection, API_PATHS.settings),
       client.resetQueries({ queryKey: answerKey(API_PATHS.jiraBoards) }),
       client.resetQueries({ queryKey: answersOf(API_PATHS.jiraIssue) }),
+      client.invalidateQueries({ queryKey: answersOf(API_PATHS.chatLinks) }),
     ]);
   };
 };

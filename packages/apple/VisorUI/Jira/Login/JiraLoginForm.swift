@@ -41,6 +41,8 @@ final class JiraLoginForm {
     do {
       let answer = try await queries.mutate(JiraService.save(update))
 
+      await queries[SettingsService.snapshot].refresh()
+
       saved = answer
       draft = JiraLoginDraft(answer.login)
       Task {

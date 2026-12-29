@@ -1084,24 +1084,33 @@ describe('messages sent while the agent works', () => {
     expect([...placed, ...(queued ?? [])]).toHaveLength(1);
   });
 
-  test('withdrawing the reply that lifted a push hold puts the hold back', async () => {
-    const { app, chat } = await busyChat('visor-withdraw-hold-');
-    const id = await app.conversations.conversationId(chat.key);
-    const conversation = await app.harness.conversation(id, context);
-    const hold = { pull: 'https://github.com/example/site/pull/9', since: '2026-10-28T00:00:00Z' };
+  test.each(['withdraw', 'stop'] as const)(
+    '%s puts back the hold a queued reply lifted',
+    async (how) => {
+      const { app, chat } = await busyChat(`visor-${how}-hold-`);
+      const id = await app.conversations.conversationId(chat.key);
+      const conversation = await app.harness.conversation(id, context);
 
-    await conversation!.commit(async (tx) => {
-      (await requireItem(tx, id)).pushHold = hold;
-    }, context);
+      const hold = {
+        pull: 'https://github.com/example/site/pull/9',
+        since: '2026-10-28T00:00:00Z',
+      };
 
-    await app.conversations.message(chat.key, 'Push it.', 'steer', 'owner-reply');
-    expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toBeUndefined();
+      await conversation!.commit(async (tx) => {
+        (await requireItem(tx, id)).pushHold = hold;
+      }, context);
 
-    const [reply] = (await app.conversations.snapshot(chat.key)).pending;
+      await app.conversations.message(chat.key, 'Push it.', 'steer', 'owner-reply');
+      expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toBeUndefined();
 
-    await app.conversations.withdraw(chat.key, reply.id);
-    expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toEqual(hold);
-  });
+      const [reply] = (await app.conversations.snapshot(chat.key)).pending;
+
+      await (how === 'stop'
+        ? app.conversations.stop(chat.key)
+        : app.conversations.withdraw(chat.key, reply.id));
+      expect((await app.conversations.snapshot(chat.key)).ticket.pushHold).toEqual(hold);
+    },
+  );
 });
 
 describe('messages sent now', () => {

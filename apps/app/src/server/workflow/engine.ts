@@ -815,6 +815,12 @@ const stop = async (options: EngineOptions, key: string) => {
   const inbox = await options.harness().snapshot(InboxDoc, conversation.id, options.context);
 
   await conversation.abort(options.context, { background: true });
+  await conversation.commit(async (tx) => {
+    const { item } = await tx.doc(ItemDoc, conversation.id);
+    const withdrawn = inbox?.items.map(({ id }) => id) ?? [];
+
+    if (item) await releaseHoldTo(tx, item, { withdrawn });
+  }, options.context);
 
   for (const input of inbox?.items ?? []) {
     if (input.mode === 'write' || !input.entry || input.entry.kind === SEND_ENTRY) continue;
