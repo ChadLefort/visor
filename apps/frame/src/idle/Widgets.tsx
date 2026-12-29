@@ -21,10 +21,10 @@ import { InstanceBadge } from '../today/InstanceBadge';
 import { CardTitle, NextUp } from '../today/TodayTab';
 import type { CardLabel } from '../today/TodayTab';
 import { conditionIcon, conditionTone, degrees, weatherSummary } from '../today/weather';
+import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { Mascot } from '../ui/Mascot';
 import { Stale } from '../ui/Stale';
-import { WeatherIcon } from '../ui/WeatherIcon';
 import { NowPanel } from '../weather/NowPanel';
 import { useForecast } from '../weather/useForecast';
 import { usePanelLook } from './panel';
@@ -46,7 +46,7 @@ const WeatherLine = () => {
   return (
     <div className="clock-card-weather">
       <span className={`clock-card-icon ${conditionTone(weather)}`}>
-        <WeatherIcon name={conditionIcon(weather)} />
+        <Icon name={conditionIcon(weather)} />
       </span>
       <span>
         <span className="strong">{degrees(weather.temperature)}</span> {weatherSummary(weather)}

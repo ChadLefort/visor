@@ -17,7 +17,6 @@ import { doNeed, setTodoDone } from '../data/details-api';
 import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { FRAME_COPY } from '../ui/copy';
-import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
@@ -103,45 +102,10 @@ const NeedCard = ({ need, opens }: { need: Need; opens: CardOpens | undefined })
   );
 };
 
-const MARKS = {
-  calendarCheck: (
-    <>
-      <path d="M8 2v4" />
-      <path d="M16 2v4" />
-      <rect width="18" height="18" x="3" y="4" rx="2" />
-      <path d="M3 10h18" />
-      <path d="m9 16 2 2 4-4" />
-    </>
-  ),
-  listChecks: (
-    <>
-      <path d="m3 17 2 2 4-4" />
-      <path d="m3 7 2 2 4-4" />
-      <path d="M13 6h8" />
-      <path d="M13 12h8" />
-      <path d="M13 18h8" />
-    </>
-  ),
-  shieldCheck: (
-    <>
-      <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
-      <path d="m9 12 2 2 4-4" />
-    </>
-  ),
-};
-
-const TodayEmpty = ({
-  icon,
-  title,
-  detail,
-}: {
-  icon: keyof typeof MARKS;
-  title: string;
-  detail: string;
-}) => (
+const TodayEmpty = ({ icon, title, detail }: { icon: IconName; title: string; detail: string }) => (
   <div className="today-empty">
     <span className="today-empty-mark" aria-hidden="true">
-      <Glyph size={28}>{MARKS[icon]}</Glyph>
+      <Icon name={icon} size={28} />
     </span>
     <strong>{title}</strong>
     <span>{detail}</span>

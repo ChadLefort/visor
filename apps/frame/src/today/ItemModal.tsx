@@ -9,7 +9,6 @@ import { showNotice, useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { dayKeyText } from '../time/format';
 import { FRAME_COPY } from '../ui/copy';
-import { Glyph } from '../ui/Glyph';
 import { Icon } from '../ui/Icon';
 import type { IconName } from '../ui/Icon';
 import { OwnerIcon } from '../ui/OwnerIcon';
@@ -182,16 +181,6 @@ const EventModal = ({ id, onClose }: { id: string; onClose: () => void }) => {
 
 type TodoLink = NonNullable<FrameToday['todos'][number]['links']>[number];
 
-const LINK_GLYPHS = {
-  web: (
-    <>
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </>
-  ),
-  chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
-};
-
 const Links = ({
   links,
   onChat,
@@ -207,7 +196,7 @@ const Links = ({
 
         const content = (
           <>
-            <Glyph size={20}>{LINK_GLYPHS[link.kind]}</Glyph>
+            <Icon name={link.kind === 'chat' ? 'messageSquare' : 'link'} size={20} />
             <span className="row-title">{link.label}</span>
           </>
         );
@@ -340,7 +329,7 @@ export const LinkCard = ({
 
   return (
     <ModalCard
-      icon={<Glyph size={ICON_SIZE}>{LINK_GLYPHS.web}</Glyph>}
+      icon={<Icon name="link" size={ICON_SIZE} />}
       title={
         title.length > FRAME_LINK_TITLE_MAX ? `${title.slice(0, FRAME_LINK_TITLE_MAX - 1)}…` : title
       }
