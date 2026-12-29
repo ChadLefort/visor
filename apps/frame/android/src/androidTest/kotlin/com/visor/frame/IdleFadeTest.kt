@@ -23,11 +23,7 @@ import org.junit.runner.RunWith
 class IdleFadeTest {
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && photos().any { it.alive >= 1 }
-    }
+    Device.pair()
   }
 
   private data class Frame(val at: Long, val dashboard: Float, val idle: Float, val photo: Boolean, val clock: Boolean) {

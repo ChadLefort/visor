@@ -27,11 +27,7 @@ import org.junit.runner.RunWith
 class FrameTest {
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
   }
 
   @After
@@ -108,7 +104,7 @@ class FrameTest {
     waitFor("the question again") { text("Unlock Front door?") != null }
     tapDescribed("Unlock")
     waitFor("the door unlocked") { text("Unlocked") != null }
-    val confirmed = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }.filter { it.getString("path") == "/home/call" }
+    val confirmed = Fake.calls().filter { it.getString("path") == "/home/call" }
     assertEquals(3, confirmed.size)
     assertEquals("confirm-lock.front_door-unlock", confirmed.last().getJSONObject("body").getString("confirm"))
   }

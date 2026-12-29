@@ -7,7 +7,6 @@ import com.visor.frame.Device.described
 import com.visor.frame.Device.onMain
 import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.waitFor
-import com.visor.frame.ui.PhotosView
 import com.visor.frame.ui.SensorChart
 import java.io.File
 import java.io.FileOutputStream
@@ -25,11 +24,7 @@ class SensorSpeakerTest {
 
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
     val cards = JSONArray().put(card("temp", "sensor.living_temperature", 0, 6)).put(card("kitchen", "media.kitchen", 6, 8))
     val home = JSONObject().put("id", "home").put("title", "Home").put("areaChips", false)
       .put("pages", JSONArray().put(JSONObject().put("cards", cards)))
@@ -49,9 +44,7 @@ class SensorSpeakerTest {
     Device.shell("cp ${directory.absolutePath}/$name.png /sdcard/Download/visor-contact-sheets/")
   }
 
-  private fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-    .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == "media.kitchen" }
+  private fun calls() = Fake.callsTo("media.kitchen")
     .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") }
 
   @Test

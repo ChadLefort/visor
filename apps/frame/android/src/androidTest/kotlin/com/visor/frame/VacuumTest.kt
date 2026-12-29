@@ -8,7 +8,6 @@ import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
 import com.visor.frame.theme.Tokens
-import com.visor.frame.ui.PhotosView
 import com.visor.frame.ui.VacuumMapView
 import org.json.JSONArray
 import org.json.JSONObject
@@ -33,19 +32,13 @@ class VacuumTest {
 
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
     showCard(card())
     tapDescribed("Show today")
     waitFor("Scooter's routines") { described("Feeding Area")?.isShown == true }
   }
 
-  private fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-    .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == scooter }
+  private fun calls() = Fake.callsTo(scooter)
     .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") }
 
   @Test

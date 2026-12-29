@@ -3,13 +3,10 @@ package com.visor.frame
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.visor.frame.Device.described
-import com.visor.frame.Device.onMain
-import com.visor.frame.Device.shell
 import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
-import com.visor.frame.ui.PhotosView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -23,11 +20,7 @@ class SheetsTest {
 
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
     val cards = JSONArray()
     for ((index, id) in ids.withIndex()) {
       cards.put(JSONObject().put("id", id).put("kind", "entity").put("entity", id).put("x", index % 3 * 5).put("y", 1 + index / 3 * 2).put("w", 5).put("h", 2))
@@ -38,22 +31,9 @@ class SheetsTest {
     waitFor("the smaller kinds' cards") { text("Coffee Maker") != null && text("Home Alarm") != null }
   }
 
-  private fun capture(name: String) {
-    Device.settle()
-    shell("mkdir -p $SHOTS")
-    shell("screencap -p $SHOTS/$name.png")
-  }
+  private fun capture(name: String) = Device.capture("visor-sheets", name)
 
-  private fun targetsFit() = onMain {
-    Device.views(Device.rootView()).filter { it.isShown && it.isClickable && it.width > 0 }
-      .filter { it.width < 48 || it.height < 48 }
-      .map { "${it.javaClass.simpleName} ${it.contentDescription} ${it.width}x${it.height}" }
-      .toList()
-  }
-
-  private fun calls(entity: String) = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-    .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == entity }
+  private fun calls(entity: String) = Fake.callsTo(entity)
     .map { body -> body.getString("service") + (body.optJSONObject("data")?.toString() ?: "") + (if (body.has("confirm")) " confirmed" else "") }
 
   private fun tapLast(match: (android.view.View) -> Boolean) = Device.tap { Device.views(Device.rootView()).lastOrNull { it.isShown && match(it) } }
@@ -67,7 +47,7 @@ class SheetsTest {
   fun aSwitchShowsItsPowerAndTogglesThere() {
     tapDescribed("Coffee Maker settings")
     waitFor("the switch's sheet") { text { it.startsWith("Kitchen, on for ") } != null && text("1.2 kW") != null }
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("switch")
     tapLast { it.contentDescription?.toString() == "Coffee Maker power" }
     Device.waitOff("the switch's call") { calls("switch.coffee") == listOf("turn_off") }
@@ -102,7 +82,7 @@ class SheetsTest {
     tapDescribed("Erase a digit")
     tapText("4")
     waitFor("the code as dots") { text("••••") != null }
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("alarm")
     tapDescribed("Disarm")
     waitFor("the question") { text("Disarm Home Alarm?") != null }
@@ -121,9 +101,5 @@ class SheetsTest {
     capture("garage")
     tapDescribed("Open")
     waitFor("the question") { text("Open Garage door?") != null }
-  }
-
-  private companion object {
-    const val SHOTS = "/sdcard/Download/visor-sheets"
   }
 }

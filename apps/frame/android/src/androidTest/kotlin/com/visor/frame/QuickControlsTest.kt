@@ -33,11 +33,7 @@ class QuickControlsTest {
   fun pair() {
     Prefs(context).paused = false
     Prefs(context).awake = false
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
   }
 
   @After

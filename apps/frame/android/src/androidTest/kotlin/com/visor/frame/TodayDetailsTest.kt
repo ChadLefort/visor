@@ -10,7 +10,6 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.visor.frame.Device.described
 import com.visor.frame.Device.onMain
-import com.visor.frame.Device.shell
 import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.tapText
 import com.visor.frame.Device.text
@@ -23,7 +22,6 @@ import com.visor.frame.ui.IconView
 import com.visor.frame.ui.LeadSpan
 import com.visor.frame.ui.LinkSpan
 import com.visor.frame.ui.MarkdownText
-import com.visor.frame.ui.PhotosView
 import com.visor.frame.ui.QrView
 import com.visor.frame.ui.ReplyView
 import org.junit.Assert.assertEquals
@@ -39,29 +37,14 @@ import org.junit.runner.RunWith
 class TodayDetailsTest {
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
     tapDescribed("Show today")
     waitFor("Today's cards") { text("Standup") != null }
   }
 
-  private fun capture(name: String) {
-    Device.settle()
-    shell("mkdir -p $SHOTS")
-    shell("screencap -p $SHOTS/$name.png")
-  }
+  private fun capture(name: String) = Device.capture("visor-today-details", name)
 
-  private fun targetsFit() = onMain {
-    Device.views(Device.rootView()).filter { it.isShown && it.isClickable && it.width > 0 }
-      .filter { it.width < 48 || it.height < 48 }
-      .map { "${it.javaClass.simpleName} ${it.contentDescription} ${it.width}x${it.height}" }
-      .toList()
-  }
-
-  private fun paths() = Fake.calls().let { calls -> (0 until calls.length()).map { calls.getJSONObject(it).optString("path") } }
+  private fun paths() = Fake.calls().map { it.optString("path") }
 
   private fun posted(path: String) = path in paths()
 
@@ -72,7 +55,7 @@ class TodayDetailsTest {
       text("Maple Dental, 12 Main St") != null && text("Family") != null && text { it.startsWith("Bring the insurance card.") } != null
     }
     assertEquals(true, onMain { text("Needs you")?.isShown })
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("event")
     tapDescribed("Close")
     waitFor("the card closed") { text("Maple Dental, 12 Main St") == null }
@@ -90,7 +73,7 @@ class TodayDetailsTest {
       text("The kitchen sink drains slowly. Ask for Thursday morning.") != null && text("Overdue") != null &&
         text("TEST-1187 Fix the export") != null && text("plumbing.example.com") != null
     }
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("todo")
     tapText("Mark done")
     Device.waitOff("its save") { posted("/todos/plumber") }
@@ -107,7 +90,7 @@ class TodayDetailsTest {
   fun aChatOpensReadOnlyAndTalkStartsASatellite() {
     tapDescribed("Porch lights at sunset")
     waitFor("the conversation") { text("Setting it up for Monday to Friday now.") != null && text("Read only here") != null }
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("chat")
     tapDescribed("Talk about it")
     waitFor("the satellite listening") { text("Listening on Kitchen Voice") != null && text("Listening…") != null }
@@ -137,7 +120,7 @@ class TodayDetailsTest {
       assertTrue("inside the screen", at(words)[0] + words.width <= 1280)
     }
     assertNull(onMain { text { it.contains("Open it on") } })
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("chat-report-one-dark")
     for (theme in listOf("github-light", "dracula")) {
       Fake.theme(theme)
@@ -175,7 +158,7 @@ class TodayDetailsTest {
     assertEquals(listOf("When", "Lights", "Brightness", "Sunset", "On", "80%", "11 PM", "Off", "0%"), onMain { cells.map { it.text.toString() } })
     assertEquals(Gravity.END, onMain { cells[5].gravity and Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK })
     assertEquals(onMain { cells.take(3).map { it.left } }, onMain { cells.drop(3).take(3).map { it.left } })
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("chat-markdown")
     val address = "https://www.home-assistant.io/docs/automation/"
     val (x, y) = onMain { linkPoint(texts.last(), address) }
@@ -184,7 +167,7 @@ class TodayDetailsTest {
       text(address) != null && text("the automation docs") != null && Device.find<QrView>()?.code != null
     }
     assertNotNull("still the frame", Device.activity)
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     Device.settle()
     onMain {
       val image = Device.views(Device.rootView()).filterIsInstance<QrView>().first { it.isShown }
@@ -240,7 +223,7 @@ class TodayDetailsTest {
     fun badges() = onMain { Device.views(Device.rootView()).filterIsInstance<IconView>().filter { it.isShown && it.name in setOf("server", "laptop") }.map { it.name to it.width }.toList() }
     assertEquals(setOf("server", "laptop"), badges().map { it.first }.toSet())
     assertTrue("small beside the rows: ${badges()}", badges().all { it.second <= 16 })
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("today-linked")
     tapDescribed("Sync the photo albums")
     waitFor("the linked chat") { text("On Mac M3") != null }
@@ -260,7 +243,7 @@ class TodayDetailsTest {
     tapDescribed("Sync the photo albums")
     waitFor("the linked chat") { text("This chat is on Mac M3. Answer it there.") != null && text("On Mac M3") != null }
     assertEquals(null, described("Talk about it"))
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("chat-linked")
   }
 
@@ -274,13 +257,9 @@ class TodayDetailsTest {
       text("Next 7 days") != null && text("Dew point") != null && text("30.1 inHg") != null && text("UV index") != null &&
         text { it.startsWith("Sunrise ") } != null && text("Feels like 44°") != null
     }
-    assertEquals(emptyList<String>(), targetsFit())
+    assertEquals(emptyList<String>(), Device.smallTargets())
     capture("weather")
     tapDescribed("Back to Weather")
     waitFor("the weather tab again") { text("Next 12 hours")?.isShown == true }
-  }
-
-  private companion object {
-    const val SHOTS = "/sdcard/Download/visor-today-details"
   }
 }

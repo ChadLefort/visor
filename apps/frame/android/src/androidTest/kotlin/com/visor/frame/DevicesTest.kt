@@ -58,9 +58,7 @@ class DevicesTest {
     runCatching { Device.waitOff(what) { condition(homeCalls()) } }.onFailure { throw AssertionError("${it.message}; sent: ${homeCalls()}") }
   }
 
-  private fun homeCalls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-    .filter { it.getString("path") == "/home/call" }
-    .map { it.getJSONObject("body") }
+  private fun homeCalls() = Fake.posted("/home/call")
 
   @Test
   fun onlyTheDevicesThatDoMoreThanTheirCardOpenAScreen() {

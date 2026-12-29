@@ -23,11 +23,7 @@ import org.junit.runner.RunWith
 class DashboardTest {
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
   }
 
   private fun wake() {
@@ -109,9 +105,7 @@ class DashboardTest {
     wake()
     tapText("Home")
     waitFor("the desk's buttons") { described("Open Study Desk")?.isEnabled == true && described("Stop Study Desk") != null }
-    fun calls() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-      .mapNotNull { it.optJSONObject("body") }
-      .filter { it.optString("entity") == "cover.study_desk" }
+    fun calls() = Fake.callsTo("cover.study_desk")
       .map { it.getString("service") }
     tapDescribed("Open Study Desk")
     Device.waitOff("the open call") { calls() == listOf("open_cover") }
@@ -197,7 +191,7 @@ class DashboardTest {
     }
     val (x1, y1) = at(360.0)
     inst.sendPointerSync(android.view.MotionEvent.obtain(down, down + 600, android.view.MotionEvent.ACTION_UP, x1, y1, 0))
-    fun sets() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
+    fun sets() = Fake.calls()
       .filter { it.optJSONObject("body")?.optString("service") == "set_temperature" }
       .map { it.getJSONObject("body").getJSONObject("data").getDouble("temperature") }
     fun target() = Fake.section("home").getJSONArray("entities").let { list ->
@@ -212,9 +206,8 @@ class DashboardTest {
     .put("scale", "standard")
     .put("tabs", JSONArray(listOf(tab("home", "House", card("light", "entity", 0, 1, 4, 2, "light.office_lights_group")), tab("tab-1", "Day", card("needs", "needs", 0, 1, 8, 9)))))
 
-  private fun brightnesses() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
-    .mapNotNull { it.optJSONObject("body") }
-    .filter { it.optString("entity") == "light.office_lights_group" && it.optString("service") == "turn_on" }
+  private fun brightnesses() = Fake.callsTo("light.office_lights_group")
+    .filter { it.optString("service") == "turn_on" }
     .mapNotNull { it.optJSONObject("data")?.takeIf { data -> data.has("brightness") }?.getInt("brightness") }
 
   private fun slider(): Triple<Float, Float, Float> {

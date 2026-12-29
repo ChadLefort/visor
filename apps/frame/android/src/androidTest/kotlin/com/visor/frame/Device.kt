@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.visor.frame.ui.PhotosView
 import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -50,24 +51,21 @@ object Fake {
       .apply { sha256?.let { put("sha256", it) } },
   )
 
-  fun showings(): List<String> = calls().let { list ->
-    (0 until list.length()).map { list.getJSONObject(it) }.filter { it.optString("path") == "/showing" }.map { it.getJSONObject("body").getString("screen") }
-  }
+  fun showings(): List<String> = posted("/showing").map { it.getString("screen") }
   fun theme(id: String) = call("/theme", JSONObject().put("theme", id))
   fun failNext(route: String) = call("/fail", JSONObject().put("route", route))
   fun delay(ms: Int) = call("/delay", JSONObject().put("ms", ms))
   fun drop() = call("/drop", JSONObject())
   fun refuse(on: Boolean) = call("/refuse", JSONObject().put("on", on))
-  fun calls() = JSONArray(call("/calls"))
+  fun calls(): List<JSONObject> = JSONArray(call("/calls")).let { list -> (0 until list.length()).map(list::getJSONObject) }
+  fun callsTo(entity: String): List<JSONObject> = calls().mapNotNull { it.optJSONObject("body") }.filter { it.optString("entity") == entity }
   fun streams() = JSONObject(call("/streams")).getInt("open")
   fun ring(camera: String) = call("/ring", JSONObject().put("camera", camera))
   fun cameraSessions() = JSONArray(call("/camera-sessions"))
   fun section(name: String) = JSONObject(call("/section/$name"))
   fun photoChoices(data: JSONObject) = call("/photo-choices", JSONObject().put("data", data))
 
-  fun posted(route: String): List<JSONObject> = calls().let { list ->
-    (0 until list.length()).map { list.getJSONObject(it) }.filter { it.optString("path") == route }.map { it.getJSONObject("body") }
-  }
+  fun posted(route: String): List<JSONObject> = calls().filter { it.optString("path") == route }.map { it.getJSONObject("body") }
 
   fun setup(code: String = CODE): String {
     val json = JSONObject().put("v", 2).put("url", ORIGIN).put("fingerprint", "0".repeat(64)).put("code", code).toString()
@@ -85,6 +83,27 @@ object Device {
   }
 
   fun setup(code: String) = shell("am start -n com.visor.frame/.Setup --es setup $code")
+
+  fun pair() {
+    Fake.reset()
+    setup(Fake.setup())
+    waitFor("the photos and the clock") {
+      described("Time")?.isShown == true && views(rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
+    }
+  }
+
+  fun capture(folder: String, name: String) {
+    settle()
+    shell("mkdir -p /sdcard/Download/$folder")
+    shell("screencap -p /sdcard/Download/$folder/$name.png")
+  }
+
+  fun smallTargets() = onMain {
+    views(rootView()).filter { it.isShown && it.isClickable && it.width > 0 }
+      .filter { it.width < 48 || it.height < 48 }
+      .map { "${it.javaClass.simpleName} ${it.contentDescription} ${it.width}x${it.height}" }
+      .toList()
+  }
 
   fun <T> onMain(block: () -> T): T {
     if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return block()
@@ -127,7 +146,7 @@ object Device {
         // The listening ring pulses in place, so alpha counts only for a group at full scale.
         listOf(System.identityHashCode(view), at[0], at[1], view.width, view.height, if (view is ViewGroup && view.scaleX == 1f) view.alpha else 1f)
       }.toList()
-      val still = now == before && activity?.hasWindowFocus() == true && !root.isLayoutRequested && shown.none { it is com.visor.frame.ui.PhotosView && it.fading }
+      val still = now == before && activity?.hasWindowFocus() == true && !root.isLayoutRequested && shown.none { it is PhotosView && it.fading }
       before = now
       still
     }

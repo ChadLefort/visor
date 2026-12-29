@@ -9,7 +9,6 @@ import com.visor.frame.Device.tapDescribed
 import com.visor.frame.Device.text
 import com.visor.frame.Device.waitFor
 import com.visor.frame.ui.CameraHosts
-import com.visor.frame.ui.PhotosView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -27,11 +26,7 @@ class CameraTest {
 
   @Before
   fun pair() {
-    Fake.reset()
-    Device.setup(Fake.setup())
-    waitFor("the photos and the clock") {
-      described("Time")?.isShown == true && Device.views(Device.rootView()).filterIsInstance<PhotosView>().any { it.alive >= 1 }
-    }
+    Device.pair()
     val card = JSONObject().put("id", "door").put("kind", "camera").put("entity", door).put("title", "Porch")
       .put("x", 0).put("y", 1).put("w", 6).put("h", 6)
     val tab = JSONObject().put("id", "door").put("title", "Door").put("areaChips", false).put("pages", JSONArray().put(JSONObject().put("cards", JSONArray().put(card))))
@@ -101,7 +96,7 @@ class CameraTest {
     }
   }
 
-  private fun settings() = (0 until Fake.calls().length()).map { Fake.calls().getJSONObject(it) }
+  private fun settings() = Fake.calls()
     .filter { it.optString("path").endsWith("/settings") }
     .map { it.optJSONObject("body")?.toString() }
 }
