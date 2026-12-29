@@ -2,7 +2,12 @@ import { getLogger } from '@logtape/logtape';
 import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import { maskSecrets } from '@visor/shared/secret-text';
-import { DEVVM_MISSING, VM_ACTION_LIMITS_MS, VmResults } from '@visor/shared/vms/vm-protocol';
+import {
+  DEVVM_MISSING,
+  VM_ACTION_LIMITS_MS,
+  VM_LIMIT_MS,
+  VmResults,
+} from '@visor/shared/vms/vm-protocol';
 import type {
   VmAction,
   VmCommand,
@@ -21,8 +26,6 @@ import { which } from '~/server/processes/search-path';
 import { lastWords } from './last-words';
 
 const logger = getLogger(['visor', 'vms']);
-
-const TIMEOUT_MS = 2 * 60_000;
 
 const ACTION_TIMEOUT_MS: Partial<Record<VmAction, number>> = VM_ACTION_LIMITS_MS;
 
@@ -46,7 +49,7 @@ const results: { [C in VmCommand]: z.core.$ZodType<VmResult<C>> } = VmResults;
 const call = async <C extends VmCommand>(
   command: C,
   input: VmRequest<C>,
-  timeout = TIMEOUT_MS,
+  timeout = VM_LIMIT_MS,
   signal?: AbortSignal,
 ): Promise<VmResult<C>> => {
   const timer = AbortSignal.timeout(timeout);
@@ -77,7 +80,7 @@ export const listVms = async (
 ) => {
   if (!which('devvm')) throw new RequestError('invalid-request', DEVVM_MISSING);
 
-  return call('list', { whole, folders }, TIMEOUT_MS, signal);
+  return call('list', { whole, folders }, VM_LIMIT_MS, signal);
 };
 
 export const findVm = async (folder: string, vms = listVms, signal?: AbortSignal) =>
@@ -90,16 +93,16 @@ export const actOnVm = <A extends VmAction>(
   action: A,
   folder: string,
   { confirmed = false, signal }: { confirmed?: boolean; signal?: AbortSignal } = {},
-) => call(action, { folder, confirmed }, ACTION_TIMEOUT_MS[action] ?? TIMEOUT_MS, signal);
+) => call(action, { folder, confirmed }, ACTION_TIMEOUT_MS[action] ?? VM_LIMIT_MS, signal);
 
 export const openVmPorts = (folder: string, portRange: PortRange, signal?: AbortSignal) =>
-  call('ports', { folder, portRange }, TIMEOUT_MS, signal);
+  call('ports', { folder, portRange }, VM_LIMIT_MS, signal);
 
 export const renewVmLogins = (folder: string, signal?: AbortSignal) =>
-  call('logins', { folder, renews: true }, TIMEOUT_MS, signal);
+  call('logins', { folder, renews: true }, VM_LIMIT_MS, signal);
 
 export const blockedHosts = (folder: string, signal?: AbortSignal) =>
-  call('blocked', { folder }, TIMEOUT_MS, signal);
+  call('blocked', { folder }, VM_LIMIT_MS, signal);
 
 export const allowHost = (folder: string, host: VmHostPort) => call('allow', { folder, ...host });
 

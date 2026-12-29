@@ -79,6 +79,16 @@ public struct RunsIn: Decodable, Sendable, Hashable {
   }
 }
 
+extension NewChat {
+  public static func about(_ directory: String, _ content: String) -> NewChat {
+    var chat = NewChat(content: content, folder: directory)
+
+    if !directory.hasPrefix(Contract.shared.vms.filesIn) { chat.vm = .computer }
+
+    return chat
+  }
+}
+
 extension Ticket {
   public var runtime: WorkspaceRuntime { runsInVm ? .vm : .host }
   public var runsInLabel: String { vm.map(RunsIn.label) ?? runtime.title }

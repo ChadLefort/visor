@@ -86,6 +86,11 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   #expect(try body(chat)["vm"] == .null)
 }
 
+@Test func aChatAboutCodeRunsWhereTheCodeIs() throws {
+  #expect(try body(NewChat.about("/work/site", "Why?"))["vm"] == .null)
+  #expect(try body(NewChat.about("/in-vm/work/site", "Why?"))["vm"] == nil)
+}
+
 @Test func aVmStateThisAppDoesNotKnowIsAStepWithoutWords() throws {
   let states = try JSONDecoder().decode([VmState].self, from: Data(#"["stopped","installing","polishing"]"#.utf8))
 
@@ -178,6 +183,20 @@ extension StubbedNetworkTests {
 
     #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).timeout > limits.rebuild / 1000)
     #expect(try await sent(VmsService.remove("/work")).timeout > limits.remove / 1000)
+
+    for action in [VmsService.start("/work"), VmsService.restart("/work")] {
+      #expect(try await sent(action).timeout > limits.usual / 1000)
+    }
+  }
+
+  @Test func whatStartsAStoppedVmWaitsForIt() async throws {
+    let limit = Contract.shared.vms.limitsMs.usual / 1000
+    let again = Mutation { try await $0.startAgain("chat-1") }
+    let message = { (inVm: Bool) in Mutation { try await $0.sendMessage("Hi", to: "chat-1", inVm: inVm) } }
+
+    #expect(try await sent(again).timeout > limit)
+    #expect(try await sent(message(true)).timeout > limit)
+    #expect(try await sent(message(false)).timeout < limit)
   }
 
   @Test func aTicketSendsItsVmOnlyOncePicked() async throws {

@@ -11,7 +11,8 @@ public enum VmsService {
 
   public static func start(_ folder: String) -> Mutation<Vm> {
     Mutation {
-      try await $0.post("/api/vms/\(VmAction.start.rawValue)", ["folder": folder], as: Vm.self)
+      try await $0.post(
+        "/api/vms/\(VmAction.start.rawValue)", ["folder": folder], as: Vm.self, timeout: VisorClient.vmTimeout)
     }
     .invalidating(root)
   }
@@ -20,14 +21,17 @@ public enum VmsService {
     nonisolated struct Stopped: Decodable { let stopped: Bool }
 
     return Mutation {
-      try await $0.post("/api/vms/\(VmAction.stop.rawValue)", ["folder": folder], as: Stopped.self).stopped
+      try await $0.post(
+        "/api/vms/\(VmAction.stop.rawValue)", ["folder": folder], as: Stopped.self, timeout: VisorClient.vmTimeout
+      ).stopped
     }
     .invalidating(root)
   }
 
   public static func restart(_ folder: String) -> Mutation<Vm> {
     Mutation {
-      try await $0.post("/api/vms/\(VmAction.restart.rawValue)", ["folder": folder], as: Vm.self)
+      try await $0.post(
+        "/api/vms/\(VmAction.restart.rawValue)", ["folder": folder], as: Vm.self, timeout: VisorClient.vmTimeout)
     }
     .invalidating(root)
   }
@@ -41,7 +45,7 @@ public enum VmsService {
     return Mutation {
       try await $0.post(
         "/api/vms/\(VmAction.rebuild.rawValue)", Rebuild(folder: folder, confirmed: confirmed ? true : nil),
-        as: Vm.self, timeout: outlasting(Contract.shared.vms.limitsMs.rebuild))
+        as: Vm.self, timeout: VisorClient.outlasting(Contract.shared.vms.limitsMs.rebuild))
     }
     .invalidating(root)
   }
@@ -50,16 +54,16 @@ public enum VmsService {
     Mutation {
       try await $0.send(
         "/api/vms/\(VmAction.remove.rawValue)", ["folder": folder],
-        timeout: outlasting(Contract.shared.vms.limitsMs.remove))
+        timeout: VisorClient.removalTimeout)
     }
     .invalidating(root)
   }
 
-  private static func outlasting(_ serverMs: Double) -> TimeInterval { serverMs / 1000 + 300 }
-
   public static func fetch(_ folder: String) -> Mutation<VmFetchResult> {
     Mutation {
-      try await $0.post("/api/vms/\(VmAction.fetch.rawValue)", ["folder": folder], as: VmFetchResult.self)
+      try await $0.post(
+        "/api/vms/\(VmAction.fetch.rawValue)", ["folder": folder], as: VmFetchResult.self,
+        timeout: VisorClient.vmTimeout)
     }
     .invalidating(root)
   }
@@ -73,4 +77,12 @@ public enum VmsService {
       try await $0.post("/api/vms/desktop", ["folder": folder], as: VmDesktop.self, timeout: 300)
     }
   }
+}
+
+extension VisorClient {
+  static func outlasting(_ serverMs: Double) -> TimeInterval { serverMs / 1000 + 300 }
+
+  static var vmTimeout: TimeInterval { outlasting(Contract.shared.vms.limitsMs.usual) }
+
+  static var removalTimeout: TimeInterval { outlasting(Contract.shared.vms.limitsMs.remove) }
 }

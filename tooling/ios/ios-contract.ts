@@ -313,6 +313,7 @@ import {
   GIT_PILLS,
   GIT_REFUSALS,
   GIT_ROUTES,
+  GIT_WRITE_LIMIT_MS,
   GitActionSchema,
   GitSegmentSchema,
   MAX_COMMIT_MESSAGE_LENGTH,
@@ -631,6 +632,7 @@ import {
   NEW_VM,
   VM_ACTION_LIMITS_MS,
   VM_ACTIONS,
+  VM_LIMIT_MS,
   VmNetworkSchema,
 } from '@visor/shared/vms/vm-protocol';
 import { VM_SETUP_WORDS } from '@visor/shared/vms/vm-setup';
@@ -813,6 +815,7 @@ const git = () => ({
     maxViewed: MAX_VIEWED_FILES,
     testFilePattern: pattern(TEST_FILE_PATTERN),
   },
+  writeLimitMs: GIT_WRITE_LIMIT_MS,
   routes: Object.fromEntries(
     Object.entries(GIT_ROUTES).map(([name, { method, path }]) => [name, { method, path }]),
   ),
@@ -1748,7 +1751,7 @@ const vmsContract = () => ({
   startRuntimes: RUNTIME_LABELS,
   vms: {
     words: VM_WORDS,
-    limitsMs: VM_ACTION_LIMITS_MS,
+    limitsMs: { ...VM_ACTION_LIMITS_MS, usual: VM_LIMIT_MS },
     setup: VM_SETUP_WORDS,
     refusedProviders: [...NOT_IN_VMS],
     refusedModel: NOT_IN_VM,

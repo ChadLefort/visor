@@ -99,8 +99,10 @@ extension VisorClient {
 
     nonisolated struct Removed: Decodable { let stayed: [String] }
 
-    return try await post(Self.conversationPath(key, "remove"), Removal(runs: runs, seen: seen), as: Removed.self)
-      .stayed
+    return try await post(
+      Self.conversationPath(key, "remove"), Removal(runs: runs, seen: seen), as: Removed.self,
+      timeout: Self.removalTimeout
+    ).stayed
   }
 
   public func deleteLocalTask(_ id: String, revision: Int) async throws {

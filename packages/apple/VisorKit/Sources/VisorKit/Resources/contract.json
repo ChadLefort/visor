@@ -10477,6 +10477,7 @@
       "maxViewed": 2000,
       "testFilePattern": "(^|\\/)(__tests__|__mocks__|tests?|specs?|e2e)\\/|\\.(test|spec|e2e)\\.[^/]+$|_test\\.\\w+$"
     },
+    "writeLimitMs": 120000,
     "routes": {
       "status": {
         "method": "GET",
@@ -11242,7 +11243,8 @@
     },
     "limitsMs": {
       "rebuild": 2400000,
-      "remove": 900000
+      "remove": 900000,
+      "usual": 120000
     },
     "setup": {
       "making": "Making a VM. This takes a minute or two, or a few minutes longer the first time, while devvm gets its image and tools.",

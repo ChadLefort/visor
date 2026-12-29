@@ -426,6 +426,8 @@ export type GitCommitMessage = z.infer<typeof GitCommitMessageSchema>;
 const route = <Method extends 'GET' | 'POST'>(method: Method, path: string) =>
   ({ method, path: `${GIT_API_ROOT}${path}` }) as const;
 
+export const GIT_WRITE_LIMIT_MS = 120_000;
+
 export const GIT_ROUTES = {
   status: { ...route('GET', '/status'), answer: GitStatusSchema },
   file: { ...route('GET', '/file'), query: GitFileQuerySchema, answer: GitFileDiffSchema },

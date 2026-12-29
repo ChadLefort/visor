@@ -477,11 +477,13 @@ extension ConversationModel {
       return
     }
 
+    let inVm = ticket?.vm != nil
+
     Task {
       let done: Void? = await attempt("Couldn't send", on: client, in: app) { [key] in
         try await $0.sendMessage(
           content, images: images.isEmpty ? nil : images,
-          fileMentions: fileMentions.isEmpty ? nil : fileMentions, readMentions: typed, to: key)
+          fileMentions: fileMentions.isEmpty ? nil : fileMentions, readMentions: typed, to: key, inVm: inVm)
       }
 
       sent(done != nil)

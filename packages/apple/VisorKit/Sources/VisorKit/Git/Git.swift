@@ -477,6 +477,7 @@ struct GitContract: Decodable, Sendable {
   }
 
   let routes: Routes
+  let writeLimitMs: Double
   let refusals: [String]
   let verbs: [String: String]
   let pills: [String]
@@ -494,10 +495,14 @@ extension VisorClient {
     _ route: KeyPath<GitContract.Routes, GitContract.Route>, _ target: GitTarget, _ query: [(String, String)] = [],
     body: (some Encodable)? = String?.none
   ) async throws -> T {
+    let rules = Contract.shared.git
+    let method = rules.routes[keyPath: route].method
+    let timeout = method == "GET" ? nil : Self.outlasting(rules.writeLimitMs)
     let (data, _) = try await data(
       for: request(
-        Self.gitPath(route, target, query), method: Contract.shared.git.routes[keyPath: route].method,
-        body: try body.map { try Self.encoder.encode($0) }))
+        Self.gitPath(route, target, query), method: method,
+        body: try body.map { try Self.encoder.encode($0) }, timeout: timeout),
+      longRunning: timeout != nil)
 
     return try Self.decoder.decode(T.self, from: data)
   }

@@ -1,5 +1,6 @@
 struct VmRules: Decodable, Sendable {
   struct Limits: Decodable, Sendable {
+    let usual: Double
     let rebuild: Double
     let remove: Double
   }
