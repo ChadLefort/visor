@@ -323,5 +323,5 @@ export const runLocalSigning = async (args: string[], home: string, run = runCom
     return `${LOCAL_SIGNING_NAME} already exists on this Mac. \`${LOCAL_SIGNING_COMMAND} show\` describes it.`;
   }
 
-  return `Created ${LOCAL_SIGNING_NAME}.\n${await describe(home, run)}\nIts keychain isn't on your keychain search list; builds hand it to codesign by path. The next \`bun run desktop:install\` signs with it: macOS asks for Visor's permissions once more, then keeps them for later builds on this Mac.`;
+  return `Created ${LOCAL_SIGNING_NAME}.\n${await describe(home, run)}\nIts keychain isn't on your keychain search list; builds hand it to codesign by path. The next \`bun run mac:release --local-signing\` signs with it: macOS asks for Visor's permissions once more, then keeps them for later builds on this Mac.`;
 };
