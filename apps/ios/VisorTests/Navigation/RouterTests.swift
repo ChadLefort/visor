@@ -10,7 +10,7 @@ struct RouterTests {
     let app = try fixtureApp()
     defer { stop(app) }
 
-    await app.startWork(on: "TEST-415", runtime: .project)
+    await app.startWork(on: "TEST-415", in: nil)
 
     #expect(app.shownTab == .home)
     #expect(app.path == [.conversation("TEST-415")])
@@ -22,7 +22,7 @@ struct RouterTests {
 
     let asked = app.panes.focused
     let other = try #require(app.panes.others(than: asked.id).first)
-    let starting = Task.immediate { await app.startWork(on: "TEST-415", runtime: .project) }
+    let starting = Task.immediate { await app.startWork(on: "TEST-415", in: nil) }
 
     app.panes.focus(other.id)
     await starting.value

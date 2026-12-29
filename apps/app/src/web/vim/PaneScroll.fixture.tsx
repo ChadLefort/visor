@@ -18,7 +18,7 @@ import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { setKeybindings } from '@visor/ui/keys/keymap';
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Button } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Popover } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { activitySnapshot } from '~/web/conversation/activity-data.fixture';
@@ -98,6 +98,15 @@ const Fixture = () => {
           <Button id="details-toggle" onPress={() => setDetails(!details)}>
             Toggle details
           </Button>
+          <MenuTrigger>
+            <Button id="menu">Menu</Button>
+            <Popover>
+              <Menu aria-label="Menu">
+                <MenuItem>Bake</MenuItem>
+                <MenuItem>Serve</MenuItem>
+              </Menu>
+            </Popover>
+          </MenuTrigger>
         </header>
         <main id="main-content" className="main-content" tabIndex={-1}>
           <section className="active-run">

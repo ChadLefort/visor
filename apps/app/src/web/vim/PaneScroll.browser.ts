@@ -48,7 +48,7 @@ const readEarlier = async (page: Page) => {
   return start - 400;
 };
 
-const host = '[aria-label="Runs in: This computer"]';
+const heading = '.desktop-run-details summary >> nth=0';
 
 const frame = (page: Page) =>
   page.evaluate(() => {
@@ -117,17 +117,15 @@ test.describe('the transcript', () => {
     }
   });
 
-  test('details motions stay in details, including the runtime picker and pane ends', async ({
-    page,
-  }) => {
+  test('details motions stay in details, and stop at its ends', async ({ page }) => {
     const held = await readEarlier(page);
 
-    await focus(page, host);
+    await focus(page, heading);
     await press(page, 'j');
     await focusedText(page, 'Session');
     expect(await timelineTop(page)).toBe(held);
     await press(page, 'k');
-    await focusedText(page, 'This computer');
+    await focusedText(page, 'Chat details');
     await press(page, '}');
     await focusedText(page, 'Session');
     await press(page, '{');
@@ -150,7 +148,7 @@ test.describe('the transcript', () => {
 
     await focus(page, '.timeline');
     await press(page, 'g');
-    await focus(page, host);
+    await focus(page, heading);
     await focus(page, '.timeline');
     await press(page, 'g');
     expect(await timelineTop(page)).toBe(held);
@@ -160,7 +158,7 @@ test.describe('the transcript', () => {
     await page.evaluate('window.setKeybindings({ "scroll.line-down": ["n"] })');
     await press(page, 'n');
     await expect.poll(() => timelineTop(page)).toBe(48);
-    await focus(page, host);
+    await focus(page, heading);
     await press(page, 'n');
     expect(await timelineTop(page)).toBe(48);
     await focus(page, '#details-toggle');
@@ -168,7 +166,7 @@ test.describe('the transcript', () => {
     expect(await timelineTop(page)).toBe(48);
   });
 
-  test('only focused transcript keys scroll it, while picker menus and text keep their keys', async ({
+  test('only focused transcript keys scroll it, while menus and text keep their keys', async ({
     page,
   }) => {
     await focus(page, '.timeline');
@@ -188,11 +186,11 @@ test.describe('the transcript', () => {
 
     const held = await readEarlier(page);
 
-    await focus(page, host);
+    await focus(page, '#menu');
     await press(page, 'Enter');
-    await expect(page.locator('[role=menu]:focus-within')).toBeAttached();
+    await focusedText(page, 'Bake');
     await press(page, 'j');
-    await expect(page.locator(':focus')).toHaveAttribute('data-key', 'vm');
+    await focusedText(page, 'Serve');
     await press(page, 'Escape');
     expect(await timelineTop(page)).toBe(held);
 
