@@ -29,7 +29,7 @@ type FormatName = 'clock' | 'period' | 'weekday' | 'shortWeekday' | 'monthDay' |
 // Formatters cost far more to make than to use on the frame, so each is made once, when first used.
 let formats: Record<FormatName, Intl.DateTimeFormat> | undefined;
 
-const frameFormats = () => {
+export const frameFormats = () => {
   formats ??= {
     clock: new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }),
     period: new Intl.DateTimeFormat(undefined, { hour: 'numeric', hour12: true }),
@@ -46,14 +46,14 @@ const frameFormats = () => {
   return formats;
 };
 
-const midnight = (date: Date) =>
+export const midnight = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 
 // Rounded, since a day that starts or ends summer time is an hour short or long.
 const daysBetween = (from: Date, to: Date) =>
   Math.round((midnight(to) - midnight(from)) / 86_400_000);
 
-const dayOf = (key: string) => {
+export const dayOf = (key: string) => {
   const [year = 0, month = 1, day = 1] = key.split('-').map(Number);
 
   return new Date(year, month - 1, day);

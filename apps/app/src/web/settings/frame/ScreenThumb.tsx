@@ -1,10 +1,11 @@
+import { clockText } from '@visor/frame-shared/devices/format';
 import { centerOffset, entityDomain } from '@visor/frame-shared/layout/layout';
 import type { FrameCard } from '@visor/frame-shared/wire/frame';
 import type { FC } from 'react';
 
 import { useNow } from '~/web/shared/useNow';
 
-import { cardPlace, clockFace } from './layout-editor';
+import { cardPlace } from './layout-editor';
 
 type ThumbProps = {
   cards: readonly FrameCard[];
@@ -16,7 +17,9 @@ type ThumbProps = {
 
 const HEADER = { x: 0, y: 0, w: 16, h: 1 };
 
-const NightClock: FC = () => <span className="sb-night-clock">{clockFace(useNow())}</span>;
+const NightClock: FC = () => (
+  <span className="sb-night-clock">{clockText(new Date(useNow()))}</span>
+);
 
 const tint = (card: FrameCard) => {
   if (card.kind === 'camera') return 'camera';

@@ -1,3 +1,4 @@
+import { frameFormats } from '@visor/frame-shared/devices/format';
 import { thresholdGradient } from '@visor/frame-shared/devices/graph';
 import type { FrameServer } from '@visor/frame-shared/wire/servers';
 import { formatBytes } from '@visor/shared/bytes';
@@ -21,7 +22,6 @@ import type { ReactNode } from 'react';
 
 import { GradientDefs } from '../cards/GradientDefs';
 import { DetailHeader } from '../home/DetailHeader';
-import { clock } from '../time/format';
 import { FRAME_COPY } from '../ui/copy';
 import { serverFoot } from './foot';
 import { Meter } from './Meter';
@@ -146,8 +146,8 @@ const ChartPlot = ({
       </div>
       {first !== undefined && last !== undefined && (
         <span className="sv-times">
-          <span>{clock.format(first)}</span>
-          <span>{clock.format(last)}</span>
+          <span>{frameFormats().clock.format(first)}</span>
+          <span>{frameFormats().clock.format(last)}</span>
         </span>
       )}
     </div>

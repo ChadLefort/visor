@@ -1,7 +1,7 @@
+import { frameFormats, midnight } from '@visor/frame-shared/devices/format';
 import type { GraphDomain, Point } from '@visor/frame-shared/devices/graph';
 import type { FrameSensorDays } from '@visor/frame-shared/wire/devices';
 
-import { midnight, monthDay, shortWeekday } from '../time/format';
 import type { IconName } from '../ui/Icon';
 import { hourText, timeWithPeriod } from '../weather/forecast';
 import { sensorScale } from './sensor-graph';
@@ -22,8 +22,8 @@ export const sensorLook = (unit: string | undefined): { icon: IconName; tone: st
   return { icon: 'gauge', tone: 'is-reading' };
 };
 
-const shortWeekdayText = (date: Date) => shortWeekday.format(date);
-const monthDayText = (date: Date) => monthDay.format(date);
+const shortWeekdayText = (date: Date) => frameFormats().shortWeekday.format(date);
+const monthDayText = (date: Date) => frameFormats().monthDay.format(date);
 
 const HOURS: Record<SensorRange, number> = { '24h': 24, 7: 7 * 24, 30: 30 * 24 };
 

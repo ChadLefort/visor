@@ -1,6 +1,6 @@
 import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/frame-shared/devices/dial';
 import { climateAction, climateStatus, humanize } from '@visor/frame-shared/devices/entity-text';
-import { dueLabel } from '@visor/frame-shared/devices/format';
+import { clockText, dueLabel } from '@visor/frame-shared/devices/format';
 import { sparkPaths } from '@visor/frame-shared/devices/graph';
 import { activeStep, bulbColor, dimmable, lightSteps } from '@visor/frame-shared/devices/lights';
 import {
@@ -42,7 +42,7 @@ import { useNow } from '~/web/shared/useNow';
 import { CardIcon } from './CardIcon';
 import { WeatherBackdrop, WeatherIcon } from './FrameIcon';
 import { stateText } from './kinds';
-import { clockFace, rowTime } from './layout-editor';
+import { rowTime } from './layout-editor';
 import type { FrameLive } from './use-frame-stream';
 
 export type FaceProps = {
@@ -554,7 +554,7 @@ const Daily: FC<FaceProps> = ({ card, live }) => (
 const Clock: FC = () => {
   const now = useNow();
 
-  return <span className="fc-clock">{clockFace(now)}</span>;
+  return <span className="fc-clock">{clockText(new Date(now))}</span>;
 };
 
 const Camera: FC = () => (

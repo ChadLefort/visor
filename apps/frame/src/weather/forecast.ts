@@ -1,6 +1,7 @@
+import { dayOf, frameFormats } from '@visor/frame-shared/devices/format';
 import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
-import { clock, fromKey, localDateKey, shortWeekday } from '../time/format';
+import { localDateKey } from '../time/format';
 import { degrees } from '../today/weather';
 import type { IconName } from '../ui/Icon';
 import { measureText, uvText, weekRange, weekShare, windText } from './hours';
@@ -13,12 +14,12 @@ const hourOnly = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
 
 export const hourText = (date: Date) => hourOnly.format(date);
 
-export const timeWithPeriod = (date: Date) => clock.format(date);
+export const timeWithPeriod = (date: Date) => frameFormats().clock.format(date);
 
 export const wet = (precipitation: number | undefined) => (precipitation ?? 0) >= 10;
 
 export const dayText = (day: Day, now: Date) =>
-  day.date === localDateKey(now) ? 'Today' : shortWeekday.format(fromKey(day.date));
+  day.date === localDateKey(now) ? 'Today' : frameFormats().shortWeekday.format(dayOf(day.date));
 
 export const weekBars = (daily: readonly Day[], current: number | undefined) => {
   const range = weekRange(daily, current);

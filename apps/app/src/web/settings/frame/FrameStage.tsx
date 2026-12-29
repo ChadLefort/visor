@@ -1,3 +1,4 @@
+import { clockText, frameFormats } from '@visor/frame-shared/devices/format';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import { frameCondition } from '@visor/frame-shared/weather/conditions';
 import { FRAME_GRID, FRAME_PANEL } from '@visor/frame-shared/wire/frame';
@@ -10,7 +11,6 @@ import { useElementSize } from '~/web/shared/layout/useElementSize';
 import { useNow } from '~/web/shared/useNow';
 
 import { FrameIcon } from './FrameIcon';
-import { clockFace, longDay } from './layout-editor';
 import './frame-stage.css';
 
 const WIDTH = FRAME_GRID.columns * FRAME_GRID.cell;
@@ -141,7 +141,9 @@ const AreaChips: FC<{
   );
 };
 
-const NightClock: FC = () => <span className="frame-stage-night">{clockFace(useNow())}</span>;
+const NightClock: FC = () => (
+  <span className="frame-stage-night">{clockText(new Date(useNow()))}</span>
+);
 
 const FrameHeader: FC<{ tabs: StageTab[]; weather?: FrameWeatherNow }> = ({ tabs, weather }) => {
   const now = useNow();
@@ -149,9 +151,9 @@ const FrameHeader: FC<{ tabs: StageTab[]; weather?: FrameWeatherNow }> = ({ tabs
   return (
     <div className="frame-stage-header" aria-hidden="true">
       <span className="frame-stage-mascot" />
-      <span className="frame-stage-time">{clockFace(now)}</span>
+      <span className="frame-stage-time">{clockText(new Date(now))}</span>
       <span className="frame-stage-date">
-        <span>{longDay(now)}</span>
+        <span>{frameFormats().longDate.format(now)}</span>
         {weather && (
           <span>{`${Math.round(weather.temperature)}°, ${frameCondition(weather.condition).label}`}</span>
         )}
