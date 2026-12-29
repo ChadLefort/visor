@@ -18,10 +18,17 @@ const local: AuthenticationMetadata = {
   authSource: 'trusted-local',
 };
 
+const callbacks = {
+  onRefreshMetadata: async () => local,
+  onSetPassword: async () => {},
+  onChangePassword: async () => {},
+  onRevokeLocalTrust: async () => {},
+};
+
 const groupByLegend = (name: string) => within(screen.getByRole('group', { name }));
 
 it('keeps additional sign-in methods collapsed and reports local-app status', () => {
-  renderComponent(<AuthenticationSettings metadata={local} />);
+  renderComponent(<AuthenticationSettings {...callbacks} metadata={local} />);
 
   const signIn = groupByLegend('Sign-in');
 
@@ -35,23 +42,16 @@ it('keeps additional sign-in methods collapsed and reports local-app status', ()
   expect(groupByLegend('Device sign-in').getByRole('note')).toBeTruthy();
 });
 
-it('keeps controls disconnected until real callbacks are supplied and uses a non-query new-password form', () => {
-  renderComponent(<AuthenticationSettings metadata={local} />);
+it('uses a non-query new-password form', () => {
+  renderComponent(<AuthenticationSettings {...callbacks} metadata={local} />);
 
   const passwordInput = screen.getByLabelText<HTMLInputElement>('New password');
 
-  expect(passwordInput.disabled).toBe(true);
   expect(passwordInput.autocomplete).toBe('new-password');
   expect(passwordInput.minLength).toBe(PASSWORD_MIN_LENGTH);
   expect(passwordInput.maxLength).toBe(PASSWORD_MAX_LENGTH);
   expect(passwordInput.name).toBe('');
   expect(passwordInput.closest('form')?.getAttribute('method')).toBe('post');
-
-  const deviceGroup = groupByLegend('Device sign-in');
-
-  expect(deviceGroup.getByRole<HTMLInputElement>('checkbox').disabled).toBe(true);
-  expect(screen.getByText('Password setup is unavailable.')).toBeTruthy();
-  expect(deviceGroup.getByText('Device sign-in controls are unavailable.')).toBeTruthy();
 });
 
 it("tells password managers the owner's username beside a new password", () => {
@@ -62,7 +62,7 @@ it("tells password managers the owner's username beside a new password", () => {
     requiresAuth: true,
     owner: { id: 'fixture-owner', username: 'fixture.owner', name: 'Fixture Owner' },
   });
-  renderComponent(<AuthenticationSettings metadata={local} />, { queryClient });
+  renderComponent(<AuthenticationSettings {...callbacks} metadata={local} />, { queryClient });
 
   const form = screen.getByLabelText<HTMLInputElement>('New password').closest('form');
   const username = form?.querySelector<HTMLInputElement>('input[autocomplete="username"]');
@@ -78,6 +78,7 @@ it('never calls metadata, password or revocation callbacks just by rendering and
 
   renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       metadata={local}
       onRefreshMetadata={refresh}
       onSetPassword={setPassword}
@@ -108,6 +109,7 @@ it('treats missing metadata as unavailable and does not offer a revocation actio
 
   renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       onRefreshMetadata={refresh}
       onSetPassword={setPassword}
       onRevokeLocalTrust={revoke}
@@ -129,6 +131,7 @@ it('offers a current-password change with recovery commands independent of local
 
   renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       metadata={{ passwordConfigured: true, localTrust: 'unavailable', authSource: 'password' }}
       onChangePassword={change}
     />,
@@ -160,6 +163,7 @@ it('offers a current-password change with recovery commands independent of local
 it('labels passkey and OIDC session sources accurately', () => {
   const { rerender } = renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       metadata={{ passwordConfigured: true, localTrust: 'disabled', authSource: 'passkey' }}
     />,
   );
@@ -168,6 +172,7 @@ it('labels passkey and OIDC session sources accurately', () => {
 
   rerender(
     <AuthenticationSettings
+      {...callbacks}
       metadata={{ passwordConfigured: true, localTrust: 'disabled', authSource: 'oidc' }}
     />,
   );
@@ -178,15 +183,10 @@ it('labels passkey and OIDC session sources accurately', () => {
 it('allows a password session to turn off device sign-in without bypassing confirmation', () => {
   renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       metadata={{ ...local, passwordConfigured: true, authSource: 'password' }}
-      onRevokeLocalTrust={async () => {}}
     />,
   );
-
-  const passwordGroup = groupByLegend('Change password');
-
-  expect(passwordGroup.getByText('Password changes are unavailable.')).toBeTruthy();
-  expect(passwordGroup.getByLabelText<HTMLInputElement>('Current password').disabled).toBe(true);
 
   const deviceGroup = groupByLegend('Device sign-in');
 
@@ -200,8 +200,8 @@ it('allows a password session to turn off device sign-in without bypassing confi
 it('reports a missing session source and disabled device sign-in without inventing a local-app session', () => {
   renderComponent(
     <AuthenticationSettings
+      {...callbacks}
       metadata={{ passwordConfigured: true, localTrust: 'disabled', authSource: null }}
-      onRevokeLocalTrust={async () => {}}
     />,
   );
 
@@ -247,6 +247,7 @@ it('keeps additional sign-in methods open and preserves 2FA backup codes after c
 
     return (
       <AuthenticationSettings
+        {...callbacks}
         metadata={initialMetadata}
         oidcReturn={oidcReturn}
         onClearOidcReturn={() => {

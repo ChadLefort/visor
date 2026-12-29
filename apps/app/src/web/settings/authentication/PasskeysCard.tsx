@@ -35,7 +35,6 @@ const PASSKEYS_KEY = [...AUTHENTICATION_KEY, 'passkeys'] as const;
 type PasskeysCardProps = {
   passwordConfigured: boolean;
   passkeyOrigins?: string[];
-  connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
 };
 
@@ -265,14 +264,13 @@ const PasskeyAddForm: FC<PasskeyAddFormProps> = ({ disabled, pending, onAdd }) =
   );
 };
 
-const usePasskeys = (connected: boolean, onChanged?: () => Promise<unknown> | void) => {
+const usePasskeys = (onChanged?: () => Promise<unknown> | void) => {
   const client = useQueryClient();
   const [removing, setRemoving] = useState<PasskeySummary | null>(null);
 
   const query = useQuery({
     queryKey: PASSKEYS_KEY,
     queryFn: async () => (await listPasskeys()).passkeys,
-    enabled: connected,
     retry: false,
   });
 
@@ -309,7 +307,7 @@ const usePasskeys = (connected: boolean, onChanged?: () => Promise<unknown> | vo
 
   return {
     passkeys: query.data ?? [],
-    loading: connected && query.isPending,
+    loading: query.isPending,
     error: add.error ?? query.error,
     add,
     remove,
@@ -454,12 +452,11 @@ const PasskeyAdding: FC<PasskeyAddingProps> = ({
 export const PasskeysCard: FC<PasskeysCardProps> = ({
   passwordConfigured,
   passkeyOrigins,
-  connected = true,
   onChanged,
 }) => {
-  const state = usePasskeys(connected, onChanged);
+  const state = usePasskeys(onChanged);
   const availability = passkeyAvailability(passkeyOrigins);
-  const disabled = !connected || state.add.isPending;
+  const disabled = state.add.isPending;
 
   return (
     <section

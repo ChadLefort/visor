@@ -12,7 +12,6 @@ type LocalTrustSettingsProps = {
   reading?: boolean;
   disabled: boolean;
   pending: boolean;
-  connected: boolean;
   onRevokeLocalTrust: (confirmed: boolean) => Promise<void>;
 };
 
@@ -22,10 +21,9 @@ const ACCESS_WARNING =
 type LocalTrustNoticesProps = {
   metadata: AuthenticationMetadata | null;
   reading: boolean;
-  connected: boolean;
 };
 
-const LocalTrustNotices: FC<LocalTrustNoticesProps> = ({ metadata, reading, connected }) => (
+const LocalTrustNotices: FC<LocalTrustNoticesProps> = ({ metadata, reading }) => (
   <>
     {metadata?.passwordConfigured === false && (
       <div className="notice notice-warning" role="note">
@@ -41,8 +39,6 @@ const LocalTrustNotices: FC<LocalTrustNoticesProps> = ({ metadata, reading, conn
         </div>
       </div>
     )}
-    {!metadata && !reading && <p>Sign-in details are unavailable. Refresh before changing them.</p>}
-    {!connected && <p>Device sign-in controls are unavailable.</p>}
   </>
 );
 
@@ -51,7 +47,6 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
   reading = false,
   disabled,
   pending,
-  connected,
   onRevokeLocalTrust,
 }) => {
   const [confirmed, setConfirmed] = useState(false);
@@ -76,7 +71,7 @@ export const LocalTrustSettings: FC<LocalTrustSettingsProps> = ({
         <p className="settings-section-description">
           Password sessions and running tasks carry on.
         </p>
-        <LocalTrustNotices metadata={metadata} reading={reading} connected={connected} />
+        <LocalTrustNotices metadata={metadata} reading={reading} />
         <div className="settings-action-row">
           <CheckboxField isSelected={confirmed} onChange={setConfirmed} isDisabled={disabled}>
             <CheckboxButton className="checkbox">

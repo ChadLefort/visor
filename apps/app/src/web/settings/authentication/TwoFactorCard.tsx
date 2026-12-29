@@ -32,7 +32,6 @@ import { AUTHENTICATION_KEY } from './authentication';
 type TwoFactorCardProps = {
   passwordConfigured: boolean;
   enabled: boolean;
-  connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
 };
 
@@ -360,7 +359,6 @@ const useTwoFactorFlow = (enabled: boolean, onChanged?: () => Promise<unknown> |
 
 type TwoFactorIdleActionsProps = {
   active: boolean;
-  connected: boolean;
   onStartSetup: () => void;
   onStartRegen: () => void;
   onRequestDisable: () => void;
@@ -368,7 +366,6 @@ type TwoFactorIdleActionsProps = {
 
 const TwoFactorIdleActions: FC<TwoFactorIdleActionsProps> = ({
   active,
-  connected,
   onStartSetup,
   onStartRegen,
   onRequestDisable,
@@ -376,10 +373,10 @@ const TwoFactorIdleActions: FC<TwoFactorIdleActionsProps> = ({
   if (active) {
     return (
       <div className="settings-actions">
-        <Button className="button" isDisabled={!connected} onPress={onStartRegen}>
+        <Button className="button" onPress={onStartRegen}>
           Regenerate backup codes
         </Button>
-        <Button className="button button-danger" isDisabled={!connected} onPress={onRequestDisable}>
+        <Button className="button button-danger" onPress={onRequestDisable}>
           Disable 2FA
         </Button>
       </div>
@@ -388,7 +385,7 @@ const TwoFactorIdleActions: FC<TwoFactorIdleActionsProps> = ({
 
   return (
     <div className="settings-actions">
-      <Button className="button button-primary" isDisabled={!connected} onPress={onStartSetup}>
+      <Button className="button button-primary" onPress={onStartSetup}>
         Set up two-factor authentication
       </Button>
     </div>
@@ -397,11 +394,10 @@ const TwoFactorIdleActions: FC<TwoFactorIdleActionsProps> = ({
 
 type TwoFactorBodyProps = {
   passwordConfigured: boolean;
-  connected: boolean;
   flow: ReturnType<typeof useTwoFactorFlow>;
 };
 
-const TwoFactorBody: FC<TwoFactorBodyProps> = ({ passwordConfigured, connected, flow }) => {
+const TwoFactorBody: FC<TwoFactorBodyProps> = ({ passwordConfigured, flow }) => {
   if (!passwordConfigured) {
     return (
       <p className="settings-section-description">
@@ -441,7 +437,6 @@ const TwoFactorBody: FC<TwoFactorBodyProps> = ({ passwordConfigured, connected, 
   return (
     <TwoFactorIdleActions
       active={flow.active}
-      connected={connected}
       onStartSetup={() => flow.setStep('setup-password')}
       onStartRegen={() => flow.setStep('regen-password')}
       onRequestDisable={() => flow.setDisableOpen(true)}
@@ -452,7 +447,6 @@ const TwoFactorBody: FC<TwoFactorBodyProps> = ({ passwordConfigured, connected, 
 export const TwoFactorCard: FC<TwoFactorCardProps> = ({
   passwordConfigured,
   enabled,
-  connected = true,
   onChanged,
 }) => {
   const flow = useTwoFactorFlow(enabled, onChanged);
@@ -473,7 +467,7 @@ export const TwoFactorCard: FC<TwoFactorCardProps> = ({
           )}
         </span>
       </h3>
-      <TwoFactorBody passwordConfigured={passwordConfigured} connected={connected} flow={flow} />
+      <TwoFactorBody passwordConfigured={passwordConfigured} flow={flow} />
       <DisableTwoFactorDialog
         isOpen={flow.disableOpen}
         onClose={() => flow.setDisableOpen(false)}

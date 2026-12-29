@@ -20,7 +20,6 @@ type PasswordChangeProps = {
   disallow?: readonly string[];
   disabled: boolean;
   pending: boolean;
-  connected: boolean;
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 };
 
@@ -94,7 +93,7 @@ const usePasswordForm = ({ disabled, onChangePassword }: PasswordChangeProps) =>
 };
 
 export const PasswordChange: FC<PasswordChangeProps> = (props) => {
-  const { disallow, disabled, pending, connected } = props;
+  const { disallow, disabled, pending } = props;
   const { form, valid, mismatch } = usePasswordForm(props);
 
   return (
@@ -105,7 +104,6 @@ export const PasswordChange: FC<PasswordChangeProps> = (props) => {
       >
         <legend>Change password</legend>
         <p className="settings-section-description">{PASSWORD_CHANGE_NOTE}</p>
-        {!connected && <p>Password changes are unavailable.</p>}
         <OwnerUsername />
         <form.Field name="current">
           {(field) => (

@@ -36,10 +36,10 @@ type AuthenticationSettingsProps = {
   disallow?: readonly string[];
   oidcReturn?: OidcReturnState;
   onClearOidcReturn?: () => void;
-  onRefreshMetadata?: () => Promise<AuthenticationMetadata>;
-  onSetPassword?: SetOwnerPassword;
-  onChangePassword?: ChangeOwnerPassword;
-  onRevokeLocalTrust?: RevokeLocalTrust;
+  onRefreshMetadata: () => Promise<AuthenticationMetadata>;
+  onSetPassword: SetOwnerPassword;
+  onChangePassword: ChangeOwnerPassword;
+  onRevokeLocalTrust: RevokeLocalTrust;
 };
 
 type MetadataReport = {
@@ -181,7 +181,7 @@ const useAuthenticationActions = (
   };
 
   const refresh = async () => {
-    if (!onRefreshMetadata || !start('refresh')) return;
+    if (!start('refresh')) return;
 
     const result = await refreshAuthenticationMetadata(onRefreshMetadata);
 
@@ -198,8 +198,6 @@ const useAuthenticationActions = (
   };
 
   const refreshSilently = async () => {
-    if (!onRefreshMetadata) return;
-
     const result = await refreshAuthenticationMetadata(onRefreshMetadata);
 
     if (result.status === 'completed') setReport({ source: metadata, value: result.metadata });
@@ -284,7 +282,6 @@ const NoticeText: FC<NoticeTextProps> = ({ notice }) => (
 
 type SignInMethodsProps = {
   details: AuthenticationMetadata;
-  connected: boolean;
   oidcReturn?: OidcReturnState;
   onClearOidcReturn?: () => void;
   onChanged?: () => Promise<unknown> | void;
@@ -292,7 +289,6 @@ type SignInMethodsProps = {
 
 const SignInMethods: FC<SignInMethodsProps> = ({
   details,
-  connected,
   oidcReturn,
   onClearOidcReturn,
   onChanged,
@@ -301,7 +297,6 @@ const SignInMethods: FC<SignInMethodsProps> = ({
     <TwoFactorCard
       passwordConfigured={details.passwordConfigured}
       enabled={Boolean(details.twoFactorEnabled)}
-      connected={connected}
       onChanged={onChanged}
     />
     <PasskeysCard
@@ -309,7 +304,6 @@ const SignInMethods: FC<SignInMethodsProps> = ({
       passkeyOrigins={
         details.passkeyOrigins ?? (details.passkeysAvailable === false ? [] : undefined)
       }
-      connected={connected}
       onChanged={onChanged}
     />
     <OidcSettingsCard
@@ -318,7 +312,6 @@ const SignInMethods: FC<SignInMethodsProps> = ({
       {...(details.publicOrigin ? { publicOrigin: details.publicOrigin } : {})}
       oidcReturn={oidcReturn}
       onClearOidcReturn={onClearOidcReturn}
-      connected={connected}
       onChanged={onChanged}
     />
   </Suspense>
@@ -326,7 +319,6 @@ const SignInMethods: FC<SignInMethodsProps> = ({
 
 type SecurityDisclosureProps = {
   details: AuthenticationMetadata | null;
-  connected: boolean;
   reading?: boolean;
   oidcReturn?: OidcReturnState;
   onClearOidcReturn?: () => void;
@@ -335,7 +327,6 @@ type SecurityDisclosureProps = {
 
 const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
   details,
-  connected,
   reading = false,
   oidcReturn,
   onClearOidcReturn,
@@ -362,7 +353,6 @@ const SecurityDisclosure: FC<SecurityDisclosureProps> = ({
           {open && details && (
             <SignInMethods
               details={details}
-              connected={connected}
               oidcReturn={oidcReturn}
               onClearOidcReturn={onClearOidcReturn}
               onChanged={onChanged}
@@ -382,25 +372,17 @@ const ReadingSections: FC = () => {
   return (
     <>
       {configured ? (
-        <PasswordChange disabled pending={false} connected onChangePassword={nothing} />
+        <PasswordChange disabled pending={false} onChangePassword={nothing} />
       ) : (
-        <PasswordSetup
-          reading
-          metadata={null}
-          disabled
-          pending={false}
-          connected
-          onSetPassword={nothing}
-        />
+        <PasswordSetup reading metadata={null} disabled pending={false} onSetPassword={nothing} />
       )}
-      <SecurityDisclosure details={null} connected reading />
+      <SecurityDisclosure details={null} reading />
       {trusted && (
         <LocalTrustSettings
           reading
           metadata={null}
           disabled
           pending={false}
-          connected
           onRevokeLocalTrust={nothing}
         />
       )}
@@ -420,9 +402,7 @@ type LoadedSectionsProps = Pick<
   Pick<
     ReturnType<typeof useAuthenticationActions>,
     'details' | 'operation' | 'perform' | 'refreshSilently'
-  > & {
-    connected: boolean;
-  };
+  >;
 
 type PasswordSectionProps = Pick<
   LoadedSectionsProps,
@@ -443,9 +423,8 @@ const PasswordSection: FC<PasswordSectionProps> = ({
     return (
       <PasswordChange
         disallow={disallow}
-        disabled={pending || !onChangePassword || !canChangeOwnerPassword(details)}
+        disabled={pending || !canChangeOwnerPassword(details)}
         pending={operation === 'change-password'}
-        connected={Boolean(onChangePassword)}
         onChangePassword={(currentPassword, newPassword) =>
           perform('change-password', () =>
             changeOwnerPassword(details, currentPassword, newPassword, onChangePassword),
@@ -464,9 +443,8 @@ const PasswordSection: FC<PasswordSectionProps> = ({
       }
       metadata={details}
       disallow={disallow}
-      disabled={pending || !onSetPassword || !canSetOwnerPassword(details)}
+      disabled={pending || !canSetOwnerPassword(details)}
       pending={operation === 'password'}
-      connected={Boolean(onSetPassword)}
       onSetPassword={(password) =>
         perform('password', () => configureOwnerPassword(details, password, onSetPassword))
       }
@@ -479,7 +457,6 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
   operation,
   perform,
   refreshSilently,
-  connected,
   disallow,
   oidcReturn,
   onClearOidcReturn,
@@ -498,7 +475,6 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
     />
     <SecurityDisclosure
       details={details}
-      connected={connected}
       oidcReturn={oidcReturn}
       onClearOidcReturn={onClearOidcReturn}
       onChanged={refreshSilently}
@@ -507,9 +483,8 @@ const LoadedSections: FC<LoadedSectionsProps> = ({
       <LocalTrustSettings
         key={`trust:${details.passwordConfigured}:${details.localTrust}:${details.authSource}`}
         metadata={details}
-        disabled={operation !== null || !onRevokeLocalTrust || !canRevokeLocalTrust(details)}
+        disabled={operation !== null || !canRevokeLocalTrust(details)}
         pending={operation === 'revoke'}
-        connected={Boolean(onRevokeLocalTrust)}
         onRevokeLocalTrust={(confirmed) =>
           perform('revoke', () => revokeOwnerLocalTrust(details, confirmed, onRevokeLocalTrust))
         }
@@ -542,7 +517,7 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
         details={details}
         reading={reading}
         operation={operation}
-        refreshDisabled={operation !== null || !onRefreshMetadata}
+        refreshDisabled={operation !== null}
         onRefresh={refresh}
       />
       {notice && <NoticeText notice={notice} />}
@@ -555,7 +530,6 @@ export const AuthenticationSettings: FC<AuthenticationSettingsProps> = ({
           operation={operation}
           perform={perform}
           refreshSilently={refreshSilently}
-          connected={Boolean(onRefreshMetadata)}
         />
       )}
     </>

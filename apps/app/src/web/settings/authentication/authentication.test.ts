@@ -67,7 +67,7 @@ it('uses the actual 12–128 password length bounds without trimming or changing
   expect(local.passwordConfigured).toBe(false);
 });
 
-it('does not call missing or unauthorized password callbacks and leaves profile metadata unchanged', async () => {
+it('does not call an unauthorized password callback and leaves profile metadata unchanged', async () => {
   const setPassword = mock(async (_password: string) => {});
 
   for (const metadata of [
@@ -80,10 +80,6 @@ it('does not call missing or unauthorized password callbacks and leaves profile 
       await configureOwnerPassword(metadata, 'fixture-valid-password', setPassword),
     ).toMatchObject({ status: 'unavailable' });
   }
-
-  expect(await configureOwnerPassword(local, 'fixture-valid-password')).toMatchObject({
-    status: 'unavailable',
-  });
 
   for (const password of ['', 'x'.repeat(11), 'x'.repeat(129)]) {
     expect(await configureOwnerPassword(local, password, setPassword)).toMatchObject({
@@ -137,13 +133,12 @@ it('validates password changes and reports wrong-password and rate-limit failure
   ).toMatchObject({ status: 'rate-limited' });
 });
 
-it('requires explicit revocation confirmation and a connected callback, including for password sessions', async () => {
+it('requires explicit revocation confirmation, including for password sessions', async () => {
   const revoke = mock(async () => {});
 
   expect(await revokeOwnerLocalTrust(local, false, revoke)).toMatchObject({
     status: 'confirmation-required',
   });
-  expect(await revokeOwnerLocalTrust(local, true)).toMatchObject({ status: 'unavailable' });
   expect(await revokeOwnerLocalTrust(null, true, revoke)).toMatchObject({ status: 'unavailable' });
   expect(
     await revokeOwnerLocalTrust({ ...local, localTrust: 'disabled' }, true, revoke),

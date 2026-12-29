@@ -62,7 +62,6 @@ type OidcSettingsCardProps = {
   publicOrigin?: string;
   oidcReturn?: OidcReturnState;
   onClearOidcReturn?: () => void;
-  connected?: boolean;
   onChanged?: () => Promise<unknown> | void;
 };
 
@@ -672,7 +671,6 @@ type OidcConfigFormProps = {
   status: OidcStatus;
   publicOrigin?: string;
   notice: OidcNotice | null;
-  connected: boolean;
   onStatus: (next: OidcStatus, text: string) => void;
   onNotice: (notice: OidcNotice | null) => void;
   onChanged?: () => Promise<unknown> | void;
@@ -683,13 +681,12 @@ const OidcConfigForm: FC<OidcConfigFormProps> = ({
   status,
   publicOrigin,
   notice,
-  connected,
   onStatus,
   onNotice,
   onChanged,
 }) => {
   const mutations = useOidcMutations(status, onStatus, onNotice, onChanged);
-  const disabled = !connected || !passwordConfigured || mutations.busy;
+  const disabled = !passwordConfigured || mutations.busy;
   const form = useOidcForm(status, disabled, (draft) => mutations.save.mutateAsync(draft));
   const canSubmit = useSelector(form.store, (state) => state.canSubmit);
 
@@ -761,7 +758,6 @@ export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
   publicOrigin,
   oidcReturn,
   onClearOidcReturn,
-  connected = true,
   onChanged,
 }) => {
   const [override, setOverride] = useState<{ source?: OidcStatus; value: OidcStatus } | null>(null);
@@ -790,7 +786,6 @@ export const OidcSettingsCard: FC<OidcSettingsCardProps> = ({
       status={status}
       {...(publicOrigin ? { publicOrigin } : {})}
       notice={notice}
-      connected={connected}
       onStatus={(next, text) => {
         setOverride({ source: oidc, value: next });
         setNotice({ error: false, text });

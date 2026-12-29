@@ -52,9 +52,9 @@ export const refreshAuthenticationMetadata = async (
 export const configureOwnerPassword = async (
   metadata: AuthenticationMetadata | null,
   password: string,
-  setPassword?: SetOwnerPassword,
+  setPassword: SetOwnerPassword,
 ): Promise<AuthenticationActionResult> => {
-  if (!canSetOwnerPassword(metadata) || !setPassword) return { status: 'unavailable' };
+  if (!canSetOwnerPassword(metadata)) return { status: 'unavailable' };
 
   if (!isNewOwnerPassword(password)) return { status: 'invalid-password' };
 
@@ -71,9 +71,9 @@ export const changeOwnerPassword = async (
   metadata: AuthenticationMetadata | null,
   currentPassword: string,
   newPassword: string,
-  changePassword?: ChangeOwnerPassword,
+  changePassword: ChangeOwnerPassword,
 ): Promise<AuthenticationActionResult> => {
-  if (!canChangeOwnerPassword(metadata) || !changePassword) return { status: 'unavailable' };
+  if (!canChangeOwnerPassword(metadata)) return { status: 'unavailable' };
 
   if (!ChangePasswordSchema.safeParse({ currentPassword, newPassword }).success) {
     return { status: 'invalid-password' };
@@ -91,9 +91,9 @@ export const changeOwnerPassword = async (
 export const revokeOwnerLocalTrust = async (
   metadata: AuthenticationMetadata | null,
   confirmed: boolean,
-  revokeLocalTrust?: RevokeLocalTrust,
+  revokeLocalTrust: RevokeLocalTrust,
 ): Promise<AuthenticationActionResult> => {
-  if (!canRevokeLocalTrust(metadata) || !revokeLocalTrust) return { status: 'unavailable' };
+  if (!canRevokeLocalTrust(metadata)) return { status: 'unavailable' };
 
   if (!confirmed) return { status: 'confirmation-required' };
 
