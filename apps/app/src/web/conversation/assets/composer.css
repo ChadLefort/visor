@@ -813,16 +813,6 @@
   font: var(--text-sm) / 1.4 var(--mono);
 }
 
-.composer-more-model {
-  color: var(--purple);
-  font-family: var(--mono);
-}
-
-.composer-more-usage {
-  padding: var(--space-2) var(--space-3);
-  border-top: 1px solid var(--border-subtle);
-}
-
 .composer[data-dictating] .composer-editor {
   display: none;
 }

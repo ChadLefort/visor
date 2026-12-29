@@ -132,10 +132,6 @@
   }
 }
 
-.jira-board-dialog .error-notice {
-  margin: var(--space-2);
-}
-
 @media (--phone) {
   .app-shell .page-header .page-title:has(#jira-title) {
     position: static;

@@ -634,12 +634,6 @@ body:has(.settings-page),
   margin-top: var(--space-4);
 }
 
-.field .settings-instructions {
-  min-height: calc(5lh + 2 * var(--space-3) + 2px);
-  max-height: calc(20lh + 2 * var(--space-3) + 2px);
-  field-sizing: content;
-}
-
 .settings-save {
   position: sticky;
   bottom: max(var(--space-4), var(--safe-bottom));

@@ -300,12 +300,6 @@
   line-height: 1;
 }
 
-.fc-value {
-  font-size: 32px;
-  font-weight: 300;
-  line-height: 1.1;
-}
-
 .fc-chip {
   display: grid;
   place-items: center;
@@ -332,11 +326,6 @@
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.fc-tile-state {
-  color: var(--muted);
-  font-size: 15px;
 }
 
 .fc-chevron {
@@ -547,11 +536,6 @@
   min-height: 0;
 }
 
-.fc-light-main .fc-column {
-  justify-content: flex-start;
-  gap: 6px;
-}
-
 .fc-light-main .fc-bar {
   position: relative;
   flex: 0 1 45%;
@@ -749,21 +733,6 @@
   align-items: center;
   justify-content: center;
   gap: 32px;
-}
-
-.fc-split {
-  display: flex;
-  flex: 1 1 auto;
-  align-items: stretch;
-  gap: 16px;
-  min-height: 0;
-}
-
-.fc-column {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  justify-content: center;
 }
 
 .fc-graph {

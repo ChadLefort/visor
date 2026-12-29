@@ -274,10 +274,6 @@
 }
 
 @media (max-width: 900px) {
-  .se-bar .lp-hint {
-    min-width: 0;
-  }
-
   .se-strip {
     width: 100%;
     max-width: 100vw;
