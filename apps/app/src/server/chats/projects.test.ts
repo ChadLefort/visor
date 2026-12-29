@@ -16,7 +16,12 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc } from '@earendil-works/pi-durable';
 import type { SettingsValues } from '@visor/shared/settings/settings';
 
-import { parseEditProject, ProjectsDoc, worktreeDirectoryOf } from '~/server/chats/projects';
+import {
+  parseEditProject,
+  ProjectsDoc,
+  projectsInVm,
+  worktreeDirectoryOf,
+} from '~/server/chats/projects';
 import { storeLocalTask } from '~/server/local-tasks/local-tasks.fixture';
 import { setPin } from '~/server/pins/pins';
 import {
@@ -505,6 +510,41 @@ esac
     if (VISOR_CLI_PATH === undefined) delete process.env.VISOR_CLI_PATH;
     else process.env.VISOR_CLI_PATH = VISOR_CLI_PATH;
 
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+it('gives a VM no files of a project inside its folder that runs somewhere else', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'visor-projects-'));
+  const { options } = createFixtureModels();
+
+  const app = await openFixtureApplication({
+    config: { ...loadConfig({}), database: join(directory, 'state.sqlite') },
+    modelOptions: options,
+  });
+
+  const addedAt = new Date(0).toISOString();
+
+  try {
+    await app.root.commit(async (tx) => {
+      Object.assign((await tx.doc(ProjectsDoc, app.root.id)).projects, {
+        '/work': { addedAt, vm: '/work' },
+        '/work/here': { addedAt, vm: null },
+        '/work/own': { addedAt, vm: '/work/own' },
+        '/work/shared': { addedAt, vm: '/work' },
+      });
+    }, BACKGROUND_CONTEXT);
+
+    const late = {
+      harness: () => app.harness,
+      root: () => app.root,
+      context: BACKGROUND_CONTEXT,
+    };
+
+    expect(await projectsInVm(late, '/work')).toEqual(['/work', '/work/shared']);
+    expect(await projectsInVm(late, '/work/own')).toEqual(['/work/own']);
+  } finally {
     await app.close();
     await rm(directory, { recursive: true, force: true });
   }

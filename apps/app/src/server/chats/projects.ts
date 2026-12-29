@@ -75,7 +75,11 @@ const worktreeFolderOf = (entry: ProjectEntry | undefined) =>
 
 export const projectsInVm = async ({ harness, root, context }: FeatureContext, vm: string) => {
   const projects = await storedProjects(harness(), root(), context);
-  const inside = Object.keys(projects).filter((path) => contains(vm, path));
+
+  const inside = Object.entries(projects).flatMap(([path, entry]) =>
+    !entry.refused && contains(vm, path) && (path === vm || entry.vm === vm) ? [path] : [],
+  );
+
   const holder = projectHolding(projects, [vm]);
 
   return inside.length ? inside : holder ? [holder] : [];

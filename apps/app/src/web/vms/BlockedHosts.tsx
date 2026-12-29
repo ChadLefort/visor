@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { VmHostPort } from '@visor/shared/vms/vm-protocol';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
@@ -13,12 +13,13 @@ const WORDS = VM_WORDS.blocked;
 
 const nameOf = ({ host, port }: VmHostPort) => `${host}:${port}`;
 
-const useBlockedHosts = (folder: string) => {
+const useBlockedHosts = (folder: string, updatedAt: string | undefined) => {
   const client = useQueryClient();
-  const queryKey = [...VMS_KEY, 'blocked', folder];
+  const queryKey = [...VMS_KEY, 'blocked', folder, updatedAt];
 
   const blocked = useQuery({
     queryKey,
+    placeholderData: keepPreviousData,
     queryFn: ({ signal }) => call(vms.blocked.$get({ query: { folder } }, { init: { signal } })),
   });
 
@@ -36,8 +37,8 @@ const useBlockedHosts = (folder: string) => {
   return { hosts: blocked.data?.hosts ?? [], allow };
 };
 
-export const BlockedHosts: FC<{ folder: string }> = ({ folder }) => {
-  const { hosts, allow } = useBlockedHosts(folder);
+export const BlockedHosts: FC<{ folder: string; updatedAt?: string }> = ({ folder, updatedAt }) => {
+  const { hosts, allow } = useBlockedHosts(folder, updatedAt);
 
   if (!hosts.length) return null;
 

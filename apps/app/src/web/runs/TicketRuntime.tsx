@@ -67,7 +67,7 @@ export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
     {ticket.vm && (
       <>
         <CodeFilesNote ticket={ticket} />
-        <BlockedHosts folder={ticket.vm} />
+        <BlockedHosts folder={ticket.vm} updatedAt={ticket.updatedAt} />
       </>
     )}
   </>
