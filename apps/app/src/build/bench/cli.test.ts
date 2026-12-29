@@ -375,18 +375,17 @@ it('warns about a run the machine throttled through, and leaves it out of a base
   expect(baseline.stderr).toContain('not counting those left out');
 });
 
-it('measures the iPhone on another Mac and compares its run here', async () => {
-  const phone = ['--only', 'ios', '--device', '00008150-000000000000001E', '--host', 'mac-m1'];
+it('keeps a phone in a baseline apart from the simulator and compares with it', async () => {
+  const phone = ['--only', 'ios', '--device', '00008150-000000000000001E'];
   const { directory, outcome } = await runFixture(['bench', ...phone]);
 
-  expect(outcome.result.machine).toMatchObject({ host: 'mac-m1', platform: 'iphoneos' });
-  expect(outcome.result.metrics).toEqual([expect.objectContaining({ value: 500 })]);
+  expect(outcome.result.machine.platform).toBe('iphoneos');
 
-  const baseline = await runCli(directory, ['baseline', ...phone.slice(0, 4), '--runs', '1']);
+  const baseline = await runCli(directory, ['baseline', ...phone, '--runs', '1']);
 
   expect(baseline.code).toBe(0);
   expect(await Bun.file(join(directory, 'perf/baseline-ios-device.json')).json()).toMatchObject({
-    machine: { host: 'mac-m1', platform: 'iphoneos' },
+    machine: { platform: 'iphoneos' },
   });
 
   const compared = await runCli(directory, [...phone, '--compare']);
@@ -426,8 +425,6 @@ it('runs the iPhone, Mac and Lighthouse groups only on their own, and a device o
     [['--only', 'mac', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
     [['--only', 'bundle,lighthouse'], 'The lighthouse group runs on its own.'],
     [['--only', 'bundle', '--device', '00008150-000000000000001E'], '--device needs --only ios.'],
-    [['--only', 'bundle', '--host', 'mac-m1'], '--host needs --only ios.'],
-    [['baseline', '--only', 'ios', '--host', 'mac-m1'], '--host runs only with bun run bench.'],
   ] as const) {
     const { stderr, code } = await runCli(directory, [...args]);
 

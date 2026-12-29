@@ -40,7 +40,6 @@ import {
 import type { Group, Metric, Result } from './metrics';
 import { runMicroBenchmarks } from './micro';
 import { withSignalCleanup } from './process';
-import { measureOnHost } from './remote';
 import { measureIdle, measureRender, measureServer, seeded, settle } from './server';
 import { measureShift } from './shift';
 import { readSource } from './source';
@@ -60,8 +59,7 @@ const DEFAULT_GROUPS = GROUP_NAMES.filter((group) => !SOLO_GROUPS.includes(group
 const USAGE = `Usage:
   bun run bench [--only ${DEFAULT_GROUPS.join(',')}] [--compare [ref|file]] [--no-fail]
                 [--record] [--history file] [--baseline file]
-  bun run bench --only ios [--device udid] [--host ssh-host] [--compare [ref|file]] [--no-fail]
-                [--record]
+  bun run bench --only ios [--device udid] [--compare [ref|file]] [--no-fail] [--record]
   bun run bench --only mac [--compare [ref|file]] [--no-fail] [--record]
   bun run bench --only lighthouse [--compare [ref|file]] [--no-fail] [--record]
   bun run bench:micro
@@ -99,7 +97,6 @@ const readFlags = (args: string[]) => {
     history: string;
     baseline?: string;
     device?: string;
-    host?: string;
     last: number;
     runs: number;
   } = {
@@ -136,8 +133,6 @@ const readFlags = (args: string[]) => {
       flags.runs = parseCount(flag, given);
     } else if (flag === '--device') {
       flags.device = given;
-    } else if (flag === '--host') {
-      flags.host = given;
     } else {
       fail(`Unknown option ${flag}.`);
     }
@@ -166,10 +161,6 @@ const parseFlags = (args: string[]) => {
     fail('--device needs --only ios.');
   }
 
-  if (flags.host !== undefined && !ios) {
-    fail('--host needs --only ios.');
-  }
-
   const iosBaseline = flags.device === undefined ? IOS_BASELINE : IOS_DEVICE_BASELINE;
   const appBaseline = { ios: iosBaseline, mac: MAC_BASELINE };
   const soloBaseline = lighthouse ? LIGHTHOUSE_BASELINE : BASELINE;
@@ -182,12 +173,6 @@ const parseFlags = (args: string[]) => {
     baseline,
     compare: flags.compare === '' ? baseline : flags.compare,
   };
-};
-
-const parseLocalFlags = (args: string[]) => {
-  const flags = parseFlags(args);
-
-  return flags.host === undefined ? flags : fail('--host runs only with bun run bench.');
 };
 
 const appOf = (result: Result) => appLane(result.machine.platform);
@@ -693,29 +678,6 @@ const measureTimed = async (
   }
 };
 
-const measureRemotely = async (
-  host: string,
-  device: string | undefined,
-  { result, warnings }: Outcome,
-  source: Awaited<ReturnType<typeof readSource>>,
-  progress: (message: string) => void,
-) => {
-  result.machine = { ...result.machine, host, platform: iosPlatform(device) };
-
-  if (source.dirty) {
-    warnings.push(
-      `Uncommitted changes here weren't measured: ${host} ran ${source.sha.slice(0, 12)}.`,
-    );
-  }
-
-  await measureOnHost(
-    { host, device, realChat: process.env.VISOR_BENCH_REAL },
-    source.sha,
-    result,
-    progress,
-  );
-};
-
 const compareOutcome = (outcome: Outcome, target: Result, only?: readonly Group[]) => {
   const { result } = outcome;
 
@@ -761,12 +723,7 @@ export const runBench = async (args: string[], quiet = false): Promise<Outcome> 
 
     measuring = true;
 
-    if (flags.host === undefined) {
-      await measureTimed(flags, outcome, source, progress);
-    } else {
-      await measureRemotely(flags.host, flags.device, outcome, source, progress);
-    }
-
+    await measureTimed(flags, outcome, source, progress);
     assertMeasurementContract(result);
   } catch (error) {
     outcome.status = measuring && !(error instanceof MachineUnfit) ? 'failed' : 'refused';
@@ -880,11 +837,11 @@ if (import.meta.main) {
 
       console.log((await runMicroBenchmarks()).table);
     } else if (command === 'baseline') {
-      const { runs, baseline, app, lighthouse, device } = parseLocalFlags(rest);
+      const { runs, baseline, app, lighthouse, device } = parseFlags(rest);
 
       await writeBaseline(runs, baseline, app, lighthouse, device);
     } else if (command === 'report') {
-      const flags = parseLocalFlags(rest);
+      const flags = parseFlags(rest);
 
       console.log(await formatHistory(flags.history, flags.last, flags.app));
     } else {

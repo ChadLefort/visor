@@ -1,9 +1,7 @@
 import { mock } from 'bun:test';
 import { join } from 'node:path';
 
-import { parseMachineState } from './conditions/parse-machine-state';
 import { measured } from './metrics';
-import type { Result } from './metrics';
 
 const options: {
   root: string;
@@ -93,17 +91,6 @@ await mock.module('./mac/metrics', () => ({
     metrics: [measured('mac timing', 'mac: cold launch', 900)],
     failed: [],
   }),
-}));
-await mock.module('./remote', () => ({
-  measureOnHost: async (_remote: unknown, _sha: string, result: Result) => {
-    result.machine.state = parseMachineState(
-      'lowpowermode 0',
-      'com.apple.system.thermalpressurelevel 0',
-      '60\nused = 0.00M',
-      1,
-    );
-    result.metrics.push(measured('ios timing', 'ios: cold launch', 500));
-  },
 }));
 await mock.module('./server', () => ({
   seeded: async () => {},
