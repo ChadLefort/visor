@@ -421,7 +421,7 @@ struct NewChatComposer: View {
   private func send(runCommands: Bool) {
     let content = draft.buffer.text.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    guard canSend else { return }
+    guard canSend, !sending else { return }
 
     if dictation.active { dictation.cancel() }
 

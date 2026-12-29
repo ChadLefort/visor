@@ -43,6 +43,7 @@ export const VmRequests = {
   list: z.object({
     whole: z._default(z.boolean(), false),
     folders: z._default(z.array(absolute), []),
+    anyVersion: z._default(z.boolean(), false),
   }),
   create: z.extend(VmFolderSchema, { clone: z._default(z.boolean(), false) }),
   start: VmFolderSchema,

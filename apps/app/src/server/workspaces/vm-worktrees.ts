@@ -38,7 +38,7 @@ const canonical = (path: string) => realpath(path).catch(() => path);
 export const sharesWithVm = async (worktree: string, vms: typeof listVms) => {
   const folder = await canonical(worktree);
 
-  return vms(undefined, { folders: [folder] }).then(
+  return vms(undefined, { folders: [folder], anyVersion: true }).then(
     (listed) => vmsSharing(listed, folder).length > 0,
     (error: unknown) => {
       if (withoutDevvm(error)) return false;

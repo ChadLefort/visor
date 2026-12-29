@@ -91,7 +91,7 @@ visor chat -p "What changed?"   # print the reply and exit
 | `-n`, `--name <name>` | Name the chat                                                                    |
 
 - **Files.** `@path` as its own argument attaches a file or image: `visor chat @src/login.ts @error.png "Why does this fail?"`. A text file in the chat's folder goes in whole. One that's too big (64 KB for all of them) or isn't text goes in by its path, for the agent to open. A file from elsewhere goes in as a copy. When there's no such file, `@` means what it does in the message box, like a model or a subagent.
-- **Pipes and scripts.** Piped text is attached to your message as a file, as in `git diff | visor chat -p "Review this"`, so an `@` in it doesn't count as a mention. Without a message, the piped text is the message. In a pipe or a script, `visor chat` prints the reply without `-p` too.
+- **Pipes and scripts.** Piped text is attached to your message as a file, as in `git diff | visor chat -p "Review this"`, so an `@` in it doesn't count as a mention. Without a message, the piped text is the message. In a pipe or a script, `visor chat` prints the reply without `-p` too. With a message, it waits up to 10 seconds for piped text to start, then goes on without it. Add `< /dev/null` in a script to skip that wait.
 - **When there's no reply.** If the chat fails, is stopped or asks you something, or its VM stops, `-p` says why and exits with 1. The error also has the command that opens the chat.
 - **It's still a chat.** One you start with `-p` shows in Visor like any other, and `Ctrl-C` only stops waiting for it. Put `--` before a message that starts with a dash.
 

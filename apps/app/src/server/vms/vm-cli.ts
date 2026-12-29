@@ -76,11 +76,15 @@ const call = async <C extends VmCommand>(
 
 export const listVms = async (
   signal?: AbortSignal,
-  { whole = false, folders = [] }: { whole?: boolean; folders?: string[] } = {},
+  {
+    whole = false,
+    folders = [],
+    anyVersion = false,
+  }: { whole?: boolean; folders?: string[]; anyVersion?: boolean } = {},
 ) => {
   if (!which('devvm')) throw new RequestError('invalid-request', DEVVM_MISSING);
 
-  return call('list', { whole, folders }, VM_LIMIT_MS, signal);
+  return call('list', { whole, folders, anyVersion }, VM_LIMIT_MS, signal);
 };
 
 export const findVm = async (folder: string, vms = listVms, signal?: AbortSignal) =>

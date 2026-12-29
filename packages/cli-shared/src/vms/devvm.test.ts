@@ -320,6 +320,9 @@ it('asks for a newer devvm when the one here is too old', async () => {
     'Visor needs devvm 0.2.2 or newer, and this computer has 0.2.1. Run devvm upgrade to update it.',
   );
   expect(await listVms(answering({ '--version': '0.10.0\n', ls }))).toHaveLength(1);
+  expect(
+    await listVms(answering({ '--version': '0.2.1\n', ls }), { anyVersion: true }),
+  ).toHaveLength(1);
 });
 
 it('leaves out a VM that devvm lists without a folder, unless every name counts', async () => {

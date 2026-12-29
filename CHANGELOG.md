@@ -8,6 +8,8 @@ Work in a VM is safer and takes less setup. A VM uses the models you already set
 
 **If you have tickets running in a VM, read this first.** Those from 0.3.0 can't carry on in 0.4.0. Commit and push their work before you update, then remove each one and start it again.
 
+**If you use VMs,** run `devvm upgrade` too. Visor needs devvm 0.2.2 or newer now, and your VM chats and crons wait until you have it.
+
 **If you use Jira,** paste an API token once in Settings, **Jira** after you update, or run setup again if you only use the terminal. Your board and stages stay.
 
 Update all your computers and the iPhone app together. A 0.3.0 app can turn off a cron's new report setting when it saves that cron, or fail to save it.

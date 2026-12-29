@@ -17,6 +17,7 @@ import type { ApplicationOptions } from '~/server/runtime/options';
 import { BoardDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
 import { installPushHook } from './push-hook';
+import { sharesWithVm } from './vm-worktrees';
 
 const cleanups: (() => Promise<unknown>)[] = [];
 
@@ -178,4 +179,17 @@ test('a worktree stops running hooks once a VM shares it, also one made while Vi
 
   await eventually(async () => !(await runsHook(later)) && !(await runsHook(ticket)));
   expect(await runsHook(source)).toBe(true);
+});
+
+test('a devvm too old for Visor can still say which worktrees a VM shares', async () => {
+  const shared = { folder: '/shared', clone: false } as Vm;
+
+  const vms = async (_?: AbortSignal, { anyVersion = false } = {}) => {
+    if (!anyVersion) throw new Error('Visor needs a newer devvm');
+
+    return [shared];
+  };
+
+  expect(await sharesWithVm('/shared', vms)).toBe(true);
+  expect(await sharesWithVm('/other', vms)).toBe(false);
 });

@@ -11,6 +11,7 @@ import { durableSignIn } from '../backend/session';
 import { readChatPlace } from '../sidebar/place';
 import { askChat } from './ask-chat';
 import type { ChatRequest } from './ask-chat';
+import { pipedText } from './piped-text';
 import { waitForReply } from './reply';
 import { saysAnything } from './typed-message';
 
@@ -84,7 +85,7 @@ export const chatCommand = <Config extends CliConfig>(context: CommandContext<Co
         const backend = createChatBackend(durableSignIn);
 
         const request: ChatRequest = {
-          typed: { words: args._, piped: process.stdin.isTTY ? '' : await Bun.stdin.text() },
+          typed: { words: args._, piped: process.stdin.isTTY ? '' : await pipedText(args._) },
           latest: args.continue === true,
           session,
           model,

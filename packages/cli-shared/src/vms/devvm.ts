@@ -141,13 +141,17 @@ const unreadableWarning = (name: string, output: string) => {
 
 const realFolder = (folder: string) => realpath(folder).catch(() => folder);
 
-export type ListOptions = { whole?: boolean; folders?: readonly string[] };
+export type ListOptions = {
+  whole?: boolean;
+  folders?: readonly string[];
+  anyVersion?: boolean;
+};
 
 export const listVms = async (
   run: DevvmRun = runDevvm,
-  { whole = false, folders = [] }: ListOptions = {},
+  { whole = false, folders = [], anyVersion = false }: ListOptions = {},
 ): Promise<Vm[]> => {
-  await requireVersion(run);
+  if (!anyVersion) await requireVersion(run);
 
   const { stdout, output } = await runWhole(['ls', '--json'], run);
   const { vms } = DevvmListSchema.parse(JSON.parse(stdout));
