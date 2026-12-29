@@ -13,8 +13,9 @@ import {
 } from 'node:fs/promises';
 import type { NetworkInterfaceInfo } from 'node:os';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
+import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { restoreEnv } from '@visor/cli-shared/env.fixture';
 import { runVm } from '@visor/cli-shared/vms/cli';
 import { eventually } from '@visor/testing/eventually.fixture';
@@ -1543,6 +1544,27 @@ const hostsServed = async () =>
   )
     .flatMap((text) => /Host\(`([^`]+)`\)/.exec(text)?.[1] ?? [])
     .sort();
+
+it('takes the names of a VM whose project’s own name ends in a number', async () => {
+  const { inside, says } = await vmWithCopy();
+  const served = { service: 'web-api', port: 3962 };
+  const cart = await addTree('AP-1-cart', inside);
+  const names = [{ workspace: inside, repo: basename(workspace).toLowerCase(), host: 'main' }];
+
+  await mkdir(dirname(sharedStatePath('managed-names.json')), { recursive: true });
+  await writeFile(sharedStatePath('managed-names.json'), JSON.stringify({ names }));
+  await says(cart, 'ap-1-main-2', [served]);
+
+  const open = () =>
+    publish(provider, { workspace, portRange: { min: 3961, max: 4000 } }, fake.system);
+
+  expect(await open()).toEqual({
+    services: [{ ...served, origin: 'http://ap-1-main-2.api.example.localhost' }],
+  });
+
+  await says(cart, 'ap-1-vm', [served]);
+  await expect(open()).rejects.toThrow("isn't one of its own");
+});
 
 it('gives every worktree in a VM names here, checks them, and takes them away with the VM', async () => {
   const { calls, inside, says } = await vmWithCopy();

@@ -110,7 +110,10 @@ export const publish = async (
   const suffix = suffixInCopy(copy);
 
   const routed = served.map(({ host, services }) => {
-    if (host !== undefined && !host.replace(/-\d+$/, '').endsWith(suffix)) {
+    if (
+      host !== undefined &&
+      ![host, host.replace(/-\d+$/, '')].some((name) => name.endsWith(suffix))
+    ) {
       throw new ManagedError(
         `${workspace}'s VM asked for the name ${host}, which isn't one of its own.`,
       );
