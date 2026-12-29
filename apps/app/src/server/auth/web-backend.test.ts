@@ -3,9 +3,8 @@ import { mkdir, mkdtemp, readFile, realpath, rm, symlink } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
-
 import * as profilePaths from '~/server/database/profile-paths';
+import { fakeBackendClient } from '~/server/local-backend/backend-client.fixture';
 import * as control from '~/server/local-backend/control';
 
 import { reuseWebBackend } from './web-backend';
@@ -16,39 +15,14 @@ it('reuses only a verified owner, without opening a browser or claiming a sessio
   const messages: string[] = [];
   let claims = 0;
 
-  const connect = async () => ({
-    origin: 'http://127.0.0.1:3141',
-    instanceId: 'fixture',
-    pid: process.pid,
-    claimSession: async () => {
-      claims++;
+  const connect = async () =>
+    fakeBackendClient({
+      claimSession: async () => {
+        claims++;
 
-      return { claim: 'fixture-private-claim', expiresAt: Date.now() + 30_000 };
-    },
-    shutdown: async () => {},
-    share: async () => ({ state: 'off' as const }),
-    unshare: async () => ({ state: 'off' as const }),
-    sharingStatus: async () => ({ state: 'off' as const }),
-    appearance: async () => DEFAULT_APPEARANCE,
-    chooseTheme: async () => DEFAULT_APPEARANCE,
-    instances: async () => {
-      throw new Error('No instances check here.');
-    },
-    instanceList: async () => {
-      throw new Error('No instance list here.');
-    },
-    signInInstance: async () => undefined,
-    usage: async () => [],
-    reportLaunch: async () => {},
-    paneHost: async () => undefined,
-    paneSeen: async () => {},
-    mcpClients: async () => [],
-    createMcpClient: async () => {
-      throw new Error('unused');
-    },
-    revokeMcpClient: async () => false,
-    newRelease: async () => undefined,
-  });
+        return { claim: 'fixture-private-claim', expiresAt: Date.now() + 30_000 };
+      },
+    });
 
   expect(
     await reuseWebBackend({ open: false }, { connect, log: (message) => messages.push(message) }),
@@ -82,38 +56,13 @@ it('delivers a joined owner claim through the private browser file, never a URL'
       await reuseWebBackend(
         { open: true },
         {
-          connect: async () => ({
-            origin: 'http://127.0.0.1:3141',
-            instanceId: 'fixture',
-            pid: process.pid,
-            claimSession: async () => ({
-              claim: 'fixture-private-claim',
-              expiresAt: Date.now() + 30_000,
+          connect: async () =>
+            fakeBackendClient({
+              claimSession: async () => ({
+                claim: 'fixture-private-claim',
+                expiresAt: Date.now() + 30_000,
+              }),
             }),
-            shutdown: async () => {},
-            share: async () => ({ state: 'off' as const }),
-            unshare: async () => ({ state: 'off' as const }),
-            sharingStatus: async () => ({ state: 'off' as const }),
-            appearance: async () => DEFAULT_APPEARANCE,
-            chooseTheme: async () => DEFAULT_APPEARANCE,
-            instances: async () => {
-              throw new Error('No instances check here.');
-            },
-            instanceList: async () => {
-              throw new Error('No instance list here.');
-            },
-            signInInstance: async () => undefined,
-            usage: async () => [],
-            reportLaunch: async () => {},
-            paneHost: async () => undefined,
-            paneSeen: async () => {},
-            mcpClients: async () => [],
-            createMcpClient: async () => {
-              throw new Error('unused');
-            },
-            revokeMcpClient: async () => false,
-            newRelease: async () => undefined,
-          }),
           browser: {
             directory: root,
             uid: process.getuid?.() ?? 0,

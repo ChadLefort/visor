@@ -117,8 +117,8 @@ test('rescheduling an event moves the agent scheduled once from it, and nothing 
   });
 });
 
-test('an event move rolls back every schedule and the event if one run cannot move', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-follow-atomic-'));
+const openApp = async (prefix: string) => {
+  const root = await mkdtemp(join(tmpdir(), prefix));
 
   const app = await openFixtureApplication({
     config: {
@@ -136,14 +136,10 @@ test('an event move rolls back every schedule and the event if one run cannot mo
     await rm(root, { recursive: true, force: true });
   });
 
-  const input = {
-    title: 'Release',
-    body: '',
-    time: timed('2030-04-20T15:00:00.000Z', '2030-04-20T16:00:00.000Z'),
-  };
+  return app;
+};
 
-  const event = await app.calendar.createCalendarEvent(input, OWNER);
-
+const createLinkedCrons = async (app: Awaited<ReturnType<typeof openApp>>, eventId: string) => {
   for (const at of ['2030-04-19T01:00', '2030-04-15T01:00']) {
     await app.crons.createCron(
       {
@@ -152,11 +148,25 @@ test('an event move rolls back every schedule and the event if one run cannot mo
         enabled: true,
         timeZone: 'UTC',
         schedule: { kind: 'once', at },
-        context: { eventIds: [event.id] },
+        context: { eventIds: [eventId] },
       },
       OWNER,
     );
   }
+};
+
+test('an event move rolls back every schedule and the event if one run cannot move', async () => {
+  const app = await openApp('visor-follow-atomic-');
+
+  const input = {
+    title: 'Release',
+    body: '',
+    time: timed('2030-04-20T15:00:00.000Z', '2030-04-20T16:00:00.000Z'),
+  };
+
+  const event = await app.calendar.createCalendarEvent(input, OWNER);
+
+  await createLinkedCrons(app, event.id);
 
   const before = await app.crons.listCrons();
 
@@ -176,23 +186,7 @@ test('an event move rolls back every schedule and the event if one run cannot mo
 });
 
 test('a synced event move is kept, with the run it would put in the past left where it was', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'visor-follow-synced-'));
-
-  const app = await openFixtureApplication({
-    config: {
-      ...loadConfig({}),
-      jiraProjects: { PROJ: [root] },
-      database: join(root, 'state.sqlite'),
-    },
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-    now: () => Date.parse('2030-04-15T00:00:00.000Z'),
-  });
-
-  cleanup.push(async () => {
-    await app.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  const app = await openApp('visor-follow-synced-');
 
   const event = await app.calendar.createCalendarEvent(
     {
@@ -203,19 +197,7 @@ test('a synced event move is kept, with the run it would put in the past left wh
     OWNER,
   );
 
-  for (const at of ['2030-04-19T01:00', '2030-04-15T01:00']) {
-    await app.crons.createCron(
-      {
-        name: at,
-        prompt: 'Prepare.',
-        enabled: true,
-        timeZone: 'UTC',
-        schedule: { kind: 'once', at },
-        context: { eventIds: [event.id] },
-      },
-      OWNER,
-    );
-  }
+  await createLinkedCrons(app, event.id);
 
   const [, tooSoon] = await app.crons.listCrons();
   const updatedAt = '2030-04-15T00:01:00.000Z';

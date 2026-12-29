@@ -146,7 +146,17 @@ const reports = async (app: Application, key: string) =>
   (await app.conversations.snapshot(key)).messages.filter((message) => message.source === 'agent');
 
 const waitingPrimary =
-  (replies: string[], review: ReturnType<typeof gate>): Parameters<typeof openApp>[0] =>
+  (
+    replies: string[],
+    review: ReturnType<typeof gate>,
+    {
+      waiting = 'Waiting for the review.',
+      handedOff = (report) => report,
+    }: {
+      waiting?: string;
+      handedOff?: (report: ReturnType<typeof reply>, signal?: AbortSignal) => ReturnType<Route>;
+    } = {},
+  ): Route =>
   (transcript, options) => {
     if (isReviewer(transcript)) return review.reviewer(options?.signal);
 
@@ -161,10 +171,12 @@ const waitingPrimary =
 
     if (last?.role === 'toolResult') replies.push(said(last));
 
-    if (last?.role === 'toolResult' && last.toolName === 'hand_off') return report;
+    if (last?.role === 'toolResult' && last.toolName === 'hand_off') {
+      return handedOff(report, options?.signal);
+    }
 
     if (last?.role === 'toolResult' && last.toolName === 'stage') {
-      return reply(said(last).includes('Not recorded') ? 'Waiting for the review.' : 'Done.');
+      return reply(said(last).includes('Not recorded') ? waiting : 'Done.');
     }
 
     if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
@@ -322,37 +334,12 @@ test('a report that came in while the primary worked holds the stage until it is
   const primary = gate();
   const replies: string[] = [];
 
-  const { app } = await openApp((transcript, options) => {
-    if (isReviewer(transcript)) return review.reviewer(options?.signal);
-
-    const last = transcript.messages.at(-1);
-
-    const report = call('stage', {
-      action: 'finish',
-      stage: 'research',
-      outcome: 'completed',
-      summary: 'Ok.',
-    });
-
-    if (last?.role === 'toolResult') replies.push(said(last));
-
-    if (last?.role === 'toolResult' && last.toolName === 'hand_off') {
-      return primary.reviewer(options?.signal).then(() => report);
-    }
-
-    if (last?.role === 'toolResult' && last.toolName === 'stage') {
-      return reply(said(last).includes('Not recorded') ? 'Reading the report.' : 'Done.');
-    }
-
-    if (last?.role === 'user' && said(last).includes('Looks good to me.')) return report;
-
-    return call('hand_off', {
-      action: 'subagent',
-      role: 'reviewer',
-      prompt: ASSIGNMENT,
-      background: true,
-    });
-  });
+  const { app } = await openApp(
+    waitingPrimary(replies, review, {
+      waiting: 'Reading the report.',
+      handedOff: (report, signal) => primary.reviewer(signal).then(() => report),
+    }),
+  );
 
   await app().jira.createTicket({
     key: 'PROJ-1',

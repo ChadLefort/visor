@@ -52,8 +52,8 @@ test('packaged daemon documents arguments without starting a runtime or reading 
   }
 });
 
-test('a daemon that cannot bind reports why and exits non-zero once its runtime ends', async () => {
-  const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-daemon-bind-')));
+const runDaemonThatCannotBind = async (name: string, env: Record<string, string> = {}) => {
+  const home = await realpath(await mkdtemp(join(tmpdir(), name)));
 
   try {
     const child = Bun.spawn(
@@ -69,7 +69,7 @@ test('a daemon that cannot bind reports why and exits non-zero once its runtime 
         '/fixture',
       ],
       {
-        env: { HOME: home, USERPROFILE: home, TMPDIR: home, PATH: '/usr/bin:/bin' },
+        env: { HOME: home, USERPROFILE: home, TMPDIR: home, PATH: '/usr/bin:/bin', ...env },
         stdout: 'pipe',
         stderr: 'pipe',
       },
@@ -81,55 +81,28 @@ test('a daemon that cannot bind reports why and exits non-zero once its runtime 
       child.exited,
     ]);
 
-    expect(code, out + error).toBe(1);
-    expect(out + error).toContain('Visor backend could not start or close safely.');
-    expect(out + error).toContain('fixture port in use');
+    return { output: out + error, code };
   } finally {
     await rm(home, { recursive: true, force: true });
   }
+};
+
+test('a daemon that cannot bind reports why and exits non-zero once its runtime ends', async () => {
+  const { output, code } = await runDaemonThatCannotBind('visor-daemon-bind-');
+
+  expect(code, output).toBe(1);
+  expect(output).toContain('Visor backend could not start or close safely.');
+  expect(output).toContain('fixture port in use');
 });
 
 test('a daemon that fails with a handle still open exits instead of staying behind', async () => {
-  const home = await realpath(await mkdtemp(join(tmpdir(), 'visor-daemon-held-')));
+  const { output, code } = await runDaemonThatCannotBind('visor-daemon-held-', {
+    VISOR_FIXTURE_HOLD_OPEN: '1',
+  });
 
-  try {
-    const child = Bun.spawn(
-      [
-        process.execPath,
-        '--no-env-file',
-        '--no-install',
-        '--preload',
-        fileURLToPath(new URL('./daemon.fixture.ts', import.meta.url)),
-        fileURLToPath(new URL('./daemon.ts', import.meta.url)),
-        DESKTOP_RUNTIME.ownerEnvironmentReady,
-        '--resources',
-        '/fixture',
-      ],
-      {
-        env: {
-          HOME: home,
-          USERPROFILE: home,
-          TMPDIR: home,
-          PATH: '/usr/bin:/bin',
-          VISOR_FIXTURE_HOLD_OPEN: '1',
-        },
-        stdout: 'pipe',
-        stderr: 'pipe',
-      },
-    );
-
-    const [out, error, code] = await Promise.all([
-      new Response(child.stdout).text(),
-      new Response(child.stderr).text(),
-      child.exited,
-    ]);
-
-    expect(code, out + error).toBe(1);
-    expect(out + error).toContain('Visor backend could not start or close safely.');
-    expect(out + error).toContain('fixture port in use');
-  } finally {
-    await rm(home, { recursive: true, force: true });
-  }
+  expect(code, output).toBe(1);
+  expect(output).toContain('Visor backend could not start or close safely.');
+  expect(output).toContain('fixture port in use');
 });
 
 test('a daemon refuses a cleanly closed WAL newer database, names the newest compatible pin and writes startup-error.json', async () => {

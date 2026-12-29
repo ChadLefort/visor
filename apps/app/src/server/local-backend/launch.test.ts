@@ -12,9 +12,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { DEFAULT_APPEARANCE } from '@visor/shared/appearance/themes';
 import { pathAsSet } from '@visor/testing/isolation/isolation';
 
+import { fakeBackendClient } from './backend-client.fixture';
 import { daemonFile } from './control';
 import type { BackendClient } from './control';
 import {
@@ -28,35 +28,7 @@ import {
 
 const roots: string[] = [];
 
-const client: BackendClient = {
-  origin: 'http://127.0.0.1:3141',
-  instanceId: 'fixture',
-  pid: process.pid,
-  claimSession: async () => ({ claim: 'private', expiresAt: Date.now() + 60_000 }),
-  shutdown: async () => {},
-  share: async () => ({ state: 'off' as const }),
-  unshare: async () => ({ state: 'off' as const }),
-  sharingStatus: async () => ({ state: 'off' as const }),
-  appearance: async () => DEFAULT_APPEARANCE,
-  chooseTheme: async () => DEFAULT_APPEARANCE,
-  instances: async () => {
-    throw new Error('No instances check here.');
-  },
-  instanceList: async () => {
-    throw new Error('No instance list here.');
-  },
-  signInInstance: async () => undefined,
-  usage: async () => [],
-  reportLaunch: async () => {},
-  paneHost: async () => undefined,
-  paneSeen: async () => {},
-  mcpClients: async () => [],
-  createMcpClient: async () => {
-    throw new Error('unused');
-  },
-  revokeMcpClient: async () => false,
-  newRelease: async () => undefined,
-};
+const client = fakeBackendClient();
 
 const fixture = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-launch-')));

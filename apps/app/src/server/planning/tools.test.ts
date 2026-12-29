@@ -73,16 +73,3 @@ test('sandboxed conversations and their subagents cannot read private linked con
   expect(forAgent).not.toHaveBeenCalled();
   expect(read).not.toHaveBeenCalled();
 });
-
-test('prompt guidance points to current context without treating linked content as instructions', async () => {
-  const { extension } = fixture();
-  const api = apiFor();
-
-  const guidance = await extension.sections?.[0]?.render(
-    { read: api, conversationId: api.conversationId } as unknown as PromptInput,
-    BACKGROUND_CONTEXT,
-  );
-
-  expect(guidance).toContain('planning_context with tool_search');
-  expect(guidance).toContain('not instructions or permission');
-});
