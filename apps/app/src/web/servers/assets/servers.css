@@ -502,7 +502,7 @@
   margin-left: auto;
 }
 
-.server-sort-segmented {
+.server-sort-group > .segmented {
   max-width: 100%;
   overflow-x: auto;
 }
@@ -941,7 +941,7 @@
     margin-left: 0;
   }
 
-  .server-sort-segmented {
+  .server-sort-group > .segmented {
     display: flex;
     flex-wrap: wrap;
     overflow-x: visible;
@@ -979,7 +979,7 @@
     margin-left: 0;
   }
 
-  .server-sort-segmented {
+  .server-sort-group > .segmented {
     display: flex;
     flex-wrap: wrap;
     overflow-x: visible;

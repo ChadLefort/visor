@@ -43,6 +43,16 @@ export const meterTone = (percent: number) => {
 
 export const NICE_BYTE_STEPS = [1, 2, 4, 5, 8, 10, 20, 40, 50, 80, 100, 200, 400, 500, 800, 1000];
 
+export const cpuAxisTop = (values: readonly number[]) => {
+  const peak = Math.max(10, ...values);
+
+  if (peak <= 10) return 10;
+
+  if (peak <= 25) return 25;
+
+  return peak <= 50 ? 50 : Math.ceil(peak / 20) * 20;
+};
+
 export const niceBytes = (largest: number) => {
   const unit = unitFor(largest);
   const size = 1024 ** unit;

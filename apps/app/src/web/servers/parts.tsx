@@ -2,9 +2,8 @@ import type { ServerRange } from '@visor/shared/integrations/beszel';
 import { SERVER_RANGE_LABELS } from '@visor/shared/integrations/beszel';
 import { formatRate } from '@visor/shared/integrations/beszel-format';
 import type { ServerSystem } from '@visor/shared/integrations/beszel-system';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import type { FC } from 'react';
-import { RadioGroup } from 'react-aria-components';
 
 type RangePickerProps = {
   ranges: readonly ServerRange[];
@@ -13,24 +12,12 @@ type RangePickerProps = {
 };
 
 export const RangePicker: FC<RangePickerProps> = ({ ranges, value, onChange }) => (
-  <RadioGroup
+  <Segmented
     aria-label="Range"
-    orientation="horizontal"
+    options={ranges.map((id) => ({ id, label: SERVER_RANGE_LABELS[id] }))}
     value={value}
-    onChange={(chosen) => {
-      const range = ranges.find((item) => item === chosen);
-
-      if (range) onChange(range);
-    }}
-  >
-    <div className="segmented">
-      {ranges.map((range) => (
-        <Segment key={range} value={range}>
-          {SERVER_RANGE_LABELS[range]}
-        </Segment>
-      ))}
-    </div>
-  </RadioGroup>
+    onChange={onChange}
+  />
 );
 
 export const NetworkRate: FC<{ network: NonNullable<ServerSystem['network']> }> = ({ network }) => (

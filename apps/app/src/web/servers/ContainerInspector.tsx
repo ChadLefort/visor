@@ -1,10 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { formatBytes } from '@visor/shared/bytes';
 import { SERVER_RANGE_SPANS, SERVER_RANGES } from '@visor/shared/integrations/beszel';
 import type { ContainerInspectInfo, ServerRange } from '@visor/shared/integrations/beszel';
 import {
   CONTAINER_HEALTH_TEXT,
+  cpuAxisTop,
   formatContainerCpu,
   formatPercent,
   formatRate,
@@ -58,16 +60,6 @@ type ContainerInspectorProps = {
 };
 
 const TIMESTAMP_PREFIX = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z?\s+/;
-
-const cpuAxisTop = (values: readonly number[]) => {
-  const peak = Math.max(10, ...values);
-
-  if (peak <= 10) return 10;
-
-  if (peak <= 25) return 25;
-
-  return peak <= 50 ? 50 : Math.ceil(peak / 20) * 20;
-};
 
 const MetricsTab: FC<{
   target: InspectedContainer;
@@ -214,38 +206,40 @@ const LogsViewer: FC<{
   );
 };
 
-const LogsTab: FC<{ target: InspectedContainer }> = ({ target }) => {
-  const containerId = target.container.id;
+type DockerTabProps = { systemId: string; containerId: string };
 
-  const query = useQuery({
-    ...containerLogsOptions(target.systemId, containerId ?? ''),
-    enabled: Boolean(containerId),
-  });
+type UnreadDockerProps = {
+  query: UseQueryResult<{ reason?: string }>;
+  title: string;
+  height: number;
+  fallback: string;
+};
 
-  if (!containerId) {
-    return (
-      <Empty title="Logs unavailable">
-        This container has no Docker ID from Beszel. Update your Beszel hub and agent to view
-        container logs.
-      </Empty>
-    );
-  }
-
+const UnreadDocker: FC<UnreadDockerProps> = ({ query, title, height, fallback }) => {
   if (query.isPending) {
     return (
       <div className="container-inspector-section">
-        <Bone height={280} className="bone-box" />
+        <Bone height={height} className="bone-box" />
       </div>
     );
   }
 
   if (query.error) return <QueryErrorNotice query={query} />;
 
-  if (!query.data?.available) {
+  return <Empty title={title}>{query.data.reason ?? fallback}</Empty>;
+};
+
+const LogsTab: FC<DockerTabProps> = ({ systemId, containerId }) => {
+  const query = useQuery(containerLogsOptions(systemId, containerId));
+
+  if (query.error || !query.data?.available) {
     return (
-      <Empty title="Logs unavailable">
-        {query.data?.reason ?? 'Beszel did not return logs for this container.'}
-      </Empty>
+      <UnreadDocker
+        query={query}
+        title="Logs unavailable"
+        height={280}
+        fallback="Beszel did not return logs for this container."
+      />
     );
   }
 
@@ -380,43 +374,29 @@ const InspectDetails: FC<{ info: ContainerInspectInfo }> = ({ info }) => (
   </div>
 );
 
-const InspectTab: FC<{ target: InspectedContainer }> = ({ target }) => {
-  const containerId = target.container.id;
+const InspectTab: FC<DockerTabProps> = ({ systemId, containerId }) => {
+  const query = useQuery(containerInfoOptions(systemId, containerId));
 
-  const query = useQuery({
-    ...containerInfoOptions(target.systemId, containerId ?? ''),
-    enabled: Boolean(containerId),
-  });
-
-  if (!containerId) {
+  if (query.error || !query.data?.available || !query.data.info) {
     return (
-      <Empty title="Inspect unavailable">
-        This container has no Docker ID from Beszel. Update your Beszel hub and agent to inspect
-        containers.
-      </Empty>
-    );
-  }
-
-  if (query.isPending) {
-    return (
-      <div className="container-inspector-section">
-        <Bone height={220} className="bone-box" />
-      </div>
-    );
-  }
-
-  if (query.error) return <QueryErrorNotice query={query} />;
-
-  if (!query.data?.available || !query.data.info) {
-    return (
-      <Empty title="Inspect unavailable">
-        {query.data?.reason ?? 'Beszel did not return inspect details for this container.'}
-      </Empty>
+      <UnreadDocker
+        query={query}
+        title="Inspect unavailable"
+        height={220}
+        fallback="Beszel did not return inspect details for this container."
+      />
     );
   }
 
   return <InspectDetails info={query.data.info} />;
 };
+
+const NoDockerId = () => (
+  <Empty title="No Docker ID">
+    Beszel did not send this container's Docker ID. Update your Beszel hub and agent to view its
+    logs and details.
+  </Empty>
+);
 
 const InspectorHeader: FC<{
   target: InspectedContainer;
@@ -505,6 +485,7 @@ export const ContainerInspector: FC<ContainerInspectorProps> = ({
 }) => {
   const [range, setRange] = useState<ServerRange>(initialRange);
   const [tab, setTab] = useState<'metrics' | 'logs' | 'inspect'>('metrics');
+  const containerId = target.container.id;
 
   return (
     <ModalOverlay
@@ -536,10 +517,18 @@ export const ContainerInspector: FC<ContainerInspectorProps> = ({
                 <MetricsTab target={target} range={range} onRangeChange={setRange} />
               </TabPanel>
               <TabPanel id="logs" className="container-inspector-panel">
-                <LogsTab target={target} />
+                {containerId ? (
+                  <LogsTab systemId={target.systemId} containerId={containerId} />
+                ) : (
+                  <NoDockerId />
+                )}
               </TabPanel>
               <TabPanel id="inspect" className="container-inspector-panel">
-                <InspectTab target={target} />
+                {containerId ? (
+                  <InspectTab systemId={target.systemId} containerId={containerId} />
+                ) : (
+                  <NoDockerId />
+                )}
               </TabPanel>
             </Tabs>
           </div>

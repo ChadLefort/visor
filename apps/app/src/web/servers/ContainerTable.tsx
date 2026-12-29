@@ -4,6 +4,7 @@ import { SERVER_RANGE_SPANS } from '@visor/shared/integrations/beszel';
 import type { ServerRange } from '@visor/shared/integrations/beszel';
 import {
   CONTAINER_HEALTH_TEXT,
+  cpuAxisTop,
   formatContainerCpu,
   formatPercent,
   formatRate,
@@ -14,13 +15,14 @@ import {
   timeLabel,
 } from '@visor/shared/integrations/beszel-format';
 import type { ContainerHistory, ServerContainer } from '@visor/shared/integrations/beszel-system';
-import { Input, Segment } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { SegmentedTrack } from '@visor/ui/feedback/SegmentedBar';
 import { Empty } from '@visor/ui/feedback/ui';
 import { ArrowUpCircle, Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, RadioGroup } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { LineChart } from './charts';
 import type { ChartTone } from './charts';
@@ -45,15 +47,13 @@ type ContainerTableProps = {
 
 const CHART_TONES: readonly ChartTone[] = ['first', 'second', 'third', 'fourth', 'fifth'];
 
-const SORT_LABELS: Record<ContainerSort, string> = {
-  cpu: 'CPU',
-  memory: 'Memory',
-  network: 'Network',
-  name: 'Name',
-  uptime: 'Uptime',
-};
-
-const SORTS: readonly ContainerSort[] = ['cpu', 'memory', 'network', 'name', 'uptime'];
+const SORTS: readonly { id: ContainerSort; label: string }[] = [
+  { id: 'cpu', label: 'CPU' },
+  { id: 'memory', label: 'Memory' },
+  { id: 'network', label: 'Network' },
+  { id: 'name', label: 'Name' },
+  { id: 'uptime', label: 'Uptime' },
+];
 
 const compareContainers = (sort: ContainerSort) => (a: ContainerRowItem, b: ContainerRowItem) => {
   switch (sort) {
@@ -99,16 +99,6 @@ const matchesFilter = (item: ContainerRowItem, filter: ContainerFilter) => {
   if (filter === 'stopped') return isContainerStopped(item.status);
 
   return true;
-};
-
-const cpuAxisTop = (values: readonly number[]) => {
-  const peak = Math.max(10, ...values);
-
-  if (peak <= 10) return 10;
-
-  if (peak <= 25) return 25;
-
-  return peak <= 50 ? 50 : Math.ceil(peak / 20) * 20;
 };
 
 export const ContainerHistoryCharts: FC<{ history: ContainerHistory; range: ServerRange }> = ({
@@ -245,25 +235,13 @@ const ContainerControls: FC<{
         />
       </div>
       <FilterPills counts={counts} filter={filter} onFilter={onFilter} />
-      <RadioGroup
+      <Segmented
         aria-label="Sort containers"
         className="server-sort-group"
-        orientation="horizontal"
+        options={SORTS}
         value={sort}
-        onChange={(chosen) => {
-          const next = SORTS.find((item) => item === chosen);
-
-          if (next) onSort(next);
-        }}
-      >
-        <div className="segmented server-sort-segmented">
-          {SORTS.map((item) => (
-            <Segment key={item} value={item}>
-              {SORT_LABELS[item]}
-            </Segment>
-          ))}
-        </div>
-      </RadioGroup>
+        onChange={onSort}
+      />
     </div>
     {showHost && hosts.length > 1 && (
       <div className="server-host-filters" role="group" aria-label="Filter by host">

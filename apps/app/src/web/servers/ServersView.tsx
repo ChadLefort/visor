@@ -14,7 +14,7 @@ import {
   statusText,
   temperatureTone,
 } from '@visor/shared/integrations/beszel-format';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { relativeTime } from '@visor/ui/display-time';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { Bone, range, skeleton, wave } from '@visor/ui/feedback/Skeleton';
@@ -24,7 +24,7 @@ import { persistedStore } from '@visor/ui/state/persisted';
 import { ExternalLink, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import type { FC } from 'react';
-import { Button, RadioGroup } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
@@ -50,29 +50,7 @@ const VIEW_LABELS: Record<ServersTab, string> = {
   containers: 'Containers',
 };
 
-const ViewPicker: FC<{ value: ServersTab; onChange: (view: ServersTab) => void }> = ({
-  value,
-  onChange,
-}) => (
-  <RadioGroup
-    aria-label="Servers view"
-    orientation="horizontal"
-    value={value}
-    onChange={(chosen) => {
-      const next = SERVERS_VIEWS.find((item) => item === chosen);
-
-      if (next) onChange(next);
-    }}
-  >
-    <div className="segmented">
-      {SERVERS_VIEWS.map((view) => (
-        <Segment key={view} value={view}>
-          {VIEW_LABELS[view]}
-        </Segment>
-      ))}
-    </div>
-  </RadioGroup>
-);
+const VIEW_OPTIONS = SERVERS_VIEWS.map((id) => ({ id, label: VIEW_LABELS[id] }));
 
 const peakOf = (card: ServerCard) => Math.max(0, ...card.spark.map(([, value]) => value));
 
@@ -481,7 +459,9 @@ export const ServersView: FC = () => {
           <h1 id={titleId}>Servers</h1>
         </div>
         <div className="page-actions">
-          <ViewPicker
+          <Segmented
+            aria-label="Servers view"
+            options={VIEW_OPTIONS}
             value={view}
             onChange={(next) =>
               void navigate({
