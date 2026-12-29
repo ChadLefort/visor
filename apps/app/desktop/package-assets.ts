@@ -482,8 +482,8 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
   // What a bundled module reaches in its own package but its bundle didn't take in, it reaches by
   // path: a worker, a script or a file it reads. Across packages it's an import by name, which the
   // tracer may resolve to another build of the package than Bun did.
-  const byPath = async () =>
-    (await traceAll())
+  const byPath = (traced: Awaited<ReturnType<typeof trace>>) =>
+    traced
       .filter(
         ({ path, parents }) =>
           !loaded.has(path) &&
@@ -496,17 +496,21 @@ const bundlePackage = async (context: BundleContext, imported: string[], scripts
       )
       .map(({ path }) => path);
 
+  let traced = await traceAll();
+
   for (;;) {
-    const pending = (await byPath()).filter((path) => SCRIPT.test(path) && !DECLARATION.test(path));
+    const pending = byPath(traced).filter((path) => SCRIPT.test(path) && !DECLARATION.test(path));
 
     if (!pending.length) break;
 
     for (const script of pending) await start(script);
+
+    traced = await traceAll();
   }
 
-  const reached = (await traceAll()).map(({ path }) => path);
+  const reached = traced.map(({ path }) => path);
 
-  const files = (await byPath()).filter(
+  const files = byPath(traced).filter(
     (path) => !SCRIPT.test(path) && !path.endsWith('.map') && !path.endsWith('/package.json'),
   );
 
