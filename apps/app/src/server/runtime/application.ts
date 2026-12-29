@@ -96,7 +96,6 @@ import { createAvatars } from '~/server/git/avatars';
 import { gitDependencies } from '~/server/git/checkouts';
 import { repositoryIdentity } from '~/server/git/repository-identity';
 import { createGit } from '~/server/git/service';
-import { readJobLog } from '~/server/github/rest';
 import { createGoogleServices, openGoogle } from '~/server/google/runtime';
 import { createHeartbeat } from '~/server/heartbeat/runtime';
 import { createHeartbeatService } from '~/server/heartbeat/service';
@@ -114,7 +113,7 @@ import { createInstructions } from '~/server/instructions/instructions';
 import { createSubagentFiles } from '~/server/instructions/subagent-files';
 import { createIntegrations, createPanels } from '~/server/integrations/runtime';
 import type { Integrations } from '~/server/integrations/runtime';
-import { createTicketCiReaders } from '~/server/integrations/ticket-ci';
+import { createTicketLinks } from '~/server/integrations/ticket-links';
 import { createJiraWatcher } from '~/server/jira/jira';
 import {
   createJiraCandidateStore,
@@ -1464,13 +1463,10 @@ const createDeveloperServices = (
   };
 };
 
-const ticketCiOf = ({ late, harness, engine, options, integrations }: ApplicationCore) =>
-  createTicketCiReaders({
+const ticketLinksOf = ({ late, harness, engine, options }: ApplicationCore) =>
+  createTicketLinks({
     ...late,
     harness,
-    run: options.ciRun,
-    readJobLog: (repository, job, signal) =>
-      readJobLog(integrations.githubFetch, repository, job, signal),
     readJiraSite: options.readJiraSite,
     resolveOwner: async (key) => (await engine.conversationFor(key)).id,
   });
@@ -1621,10 +1617,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   lifecycle.closes(() => usage.close());
 
-  const ticketCi = ticketCiOf(core);
-
-  lifecycle.closes(() => ticketCi.close());
-
   const projects = projectsOf(core);
   const commits = countCommits(harness);
 
@@ -1698,7 +1690,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 
   return {
     usage,
-    ticketCi,
     browser: core.browser,
     ...developer,
     rexNotifications,
@@ -1813,7 +1804,7 @@ const createApplicationReads = (
   return {
     harness,
     context: core.late,
-    ticketCi: parts.ticketCi,
+    ticketLinks: ticketLinksOf(core),
     browserExtension: parts.browserExtension,
     piFork: createPiFork(core),
     root,

@@ -1,65 +1,53 @@
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { overallCiState, pullsCiState } from '@visor/shared/ci/checks';
-import type { CiView } from '@visor/shared/ci/view';
+import { parsePullUrl } from '@visor/shared/github/github';
 import { ticketPulls } from '@visor/shared/home/dashboard';
-import { useIsMobile } from '@visor/ui/responsive/useIsMobile';
 import type * as React from 'react';
 import { lazy, Suspense, useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { CiStatusIcon } from '~/web/github/CiStatusIcon';
+import { pullOptions, refreshPull } from '~/web/github/queries';
 
-import { ciViewOptions } from './queries';
 import './assets/ci.css';
 
 const ChecksModal = lazy(() =>
   import('./ChecksModal').then((module) => ({ default: module.ChecksModal })),
 );
 
-const runsState = (view: CiView | undefined) =>
-  overallCiState((view?.runs ?? []).map((run) => run.state));
+const checkedPulls = (ticket: Ticket) =>
+  ticketPulls(ticket).flatMap((pull) => {
+    const target = parsePullUrl(pull.url);
 
-const useCheckViews = (ticket: Ticket, pulls: ReturnType<typeof ticketPulls>, refresh: number) => {
-  const client = useQueryClient();
-  const mobile = useIsMobile();
-
-  return useQueries({
-    queries: pulls.map((pull) => ({
-      ...ciViewOptions({ ...ticket, pull: pull.url }, refresh),
-      placeholderData: mobile
-        ? () =>
-            client.getQueryData(
-              ciViewOptions({ ...ticket, pull: pull.url }, Math.max(0, refresh - 1)).queryKey,
-            )
-        : undefined,
-    })),
+    return target ? [{ ...pull, repository: `${target.owner}/${target.repo}` }] : [];
   });
-};
 
 export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const pulls = ticketPulls(ticket);
   const [picked, setPicked] = useState<string>();
+  const client = useQueryClient();
+  const pulls = checkedPulls(ticket);
 
-  const shown =
-    pulls.find((pull) => pull.url === picked)?.url ?? ticket.pullRequest?.url ?? pulls.at(-1)?.url;
+  const details = useQueries({
+    queries: pulls.map(({ repository, number }) => pullOptions(repository, number)),
+  });
 
-  const views = useCheckViews(ticket, pulls, refresh);
+  const indexOf = (url: string | undefined) => pulls.findIndex((pull) => pull.url === url);
 
-  const view =
-    views[
-      Math.max(
-        0,
-        pulls.findIndex((pull) => pull.url === shown),
-      )
-    ];
+  const index = [indexOf(picked), indexOf(ticket.pullRequest?.url), pulls.length - 1].find(
+    (found) => found >= 0,
+  );
 
-  const states = views.map((read) => (read.isPending ? 'running' : runsState(read.data)));
+  const shown = index === undefined ? undefined : pulls[index];
+  const detail = index === undefined ? undefined : details[index];
 
-  if (!view) return null;
+  if (!shown || !detail) return null;
+
+  const states = details.map(({ isPending, data }) =>
+    isPending ? 'running' : overallCiState((data?.checks ?? []).map(({ state }) => state)),
+  );
 
   return (
     <>
@@ -71,7 +59,7 @@ export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
         }}
       >
         <CiStatusIcon
-          state={views.some((read) => read.isPending) ? 'running' : pullsCiState(states)}
+          state={details.some(({ isPending }) => isPending) ? 'running' : pullsCiState(states)}
         />
         Checks
       </Button>
@@ -80,14 +68,12 @@ export const ChecksButton: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
           <ChecksModal
             isOpen={open}
             onOpenChange={setOpen}
-            ticket={ticket}
             pulls={pulls}
             states={states}
-            shown={shown}
-            view={view}
+            shown={shown.url}
+            detail={detail}
             onPick={setPicked}
-            refresh={refresh}
-            onRefresh={() => setRefresh((value) => value + 1)}
+            onRefresh={() => void refreshPull(client, shown.repository, shown.number)}
           />
         </Suspense>
       )}

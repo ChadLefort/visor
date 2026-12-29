@@ -1,14 +1,10 @@
-import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
 import { workflowLookup } from '@visor/shared/workflow/workflow-config';
 
-import { ghAt, runInEnvironment } from '~/server/github/commands';
+import { ghAt } from '~/server/github/commands';
 import { GithubError } from '~/server/github/panel-reads';
-import { readJobLog } from '~/server/github/rest';
-import { createCiViewService } from '~/server/integrations/ci-view';
 import type { Integrations } from '~/server/integrations/runtime';
-import { vmPullScope } from '~/server/integrations/ticket-ci';
 import { JiraError } from '~/server/jira/panel';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ApplicationOptions } from '~/server/runtime/options';
@@ -41,7 +37,7 @@ export type TicketWork = {
 
 type Core = {
   late: FeatureContext & { vmVisors: () => Pick<VmVisors, 'chatInVm'> };
-  options: Pick<ApplicationOptions, 'integrationCommands' | 'ciRun' | 'vmVisors'>;
+  options: Pick<ApplicationOptions, 'integrationCommands' | 'vmVisors'>;
   integrations: Pick<Integrations, 'githubFetch' | 'jiraView'>;
   readSettings: ReadSettings;
 };
@@ -82,6 +78,14 @@ const sendDefaultBranch = async (vm: string, project: string) => {
   await sendToVm({ folder: vm, from, branch: name });
 };
 
+const pullParts = (pull: string) => {
+  const parts = parsePullUrl(pull);
+
+  if (!parts) throw new RequestError('invalid-request', 'That isn’t a pull request.');
+
+  return parts;
+};
+
 const requireJira = (integrations: Core['integrations']) => {
   const view = integrations.jiraView();
 
@@ -98,7 +102,6 @@ const requireJira = (integrations: Core['integrations']) => {
 export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork => {
   const { late, options, integrations, readSettings } = core;
   const written = createWritten(late, grants);
-  const run = options.ciRun ?? runInEnvironment;
   const github = options.integrationCommands?.gh ?? ghAt('gh');
 
   const fetched = (grant: TicketGrant, git: OwnerGit) =>
@@ -106,24 +109,6 @@ export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork =
 
   const inTurn = <T>({ project }: TicketGrant, work: () => Promise<T>) =>
     serialize(`vm-branches:${project}`, work);
-
-  const ci = createCiViewService({
-    resolveScope: async (key, context, pull) => {
-      const grant = (await grants.all())[key];
-
-      return grant && pull
-        ? vmPullScope(
-            { run, createEnv: (cwd) => new NodeExecutionEnv({ cwd }) },
-            { key, grant, url: pull },
-            context,
-            pull,
-          )
-        : undefined;
-    },
-    run,
-    readJobLog: (repository, job, signal) =>
-      readJobLog(integrations.githubFetch, repository, job, signal),
-  });
 
   return {
     answers: {
@@ -142,14 +127,14 @@ export const createTicketWork = (core: Core, grants: TicketGrants): TicketWork =
           ),
         ),
       ),
-      pull: told(async ({ pull }) => {
-        const parts = parsePullUrl(pull);
-
-        if (!parts) throw new RequestError('invalid-request', 'That isn’t a pull request.');
-
-        return readTicketPull(github, parts);
-      }),
-      log: (ask) => readTicketLog(ci, ask, late.context),
+      pull: told(async ({ pull }) => readTicketPull(github, pullParts(pull))),
+      log: told(async ({ pull, ...asked }) =>
+        readTicketLog(
+          { command: github, github: integrations.githubFetch },
+          pullParts(pull),
+          asked,
+        ),
+      ),
       issue: told(async (ask) => readTicketIssue(requireJira(integrations), ask)),
       move: told(async (ask) => moveTicketIssue(requireJira(integrations), ask)),
     },

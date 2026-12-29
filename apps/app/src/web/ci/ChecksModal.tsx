@@ -1,10 +1,7 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { useBlocker, useLocation, useRouter } from '@tanstack/react-router';
-import type { Ticket } from '@visor/shared/chats/ticket';
-import type { ExternalLink } from '@visor/shared/ci/external-links';
-import type { CiIdentity, CiJob, CiRun, CiView } from '@visor/shared/ci/view';
 import { shortCommit } from '@visor/shared/git/commit-ids';
-import type { GithubCheckState } from '@visor/shared/github/github';
+import type { GithubCheck, GithubCheckState, GithubPullDetail } from '@visor/shared/github/github';
 import { pullLabel } from '@visor/shared/github/pull-label';
 import type { ticketPulls } from '@visor/shared/home/dashboard';
 import { errorText } from '@visor/ui/api';
@@ -16,7 +13,6 @@ import { ExternalLink as ExternalLinkIcon, X } from 'lucide-react';
 import type * as React from 'react';
 import { useRef, useState } from 'react';
 import {
-  Button,
   Dialog,
   Heading,
   ModalOverlay,
@@ -25,30 +21,15 @@ import {
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
-import { ActionsRunLink } from '~/web/github/ActionsRunLink';
+import { checkKey, pickCheck } from '~/web/github/checked-job';
 import { ChecksSkeleton } from '~/web/github/ChecksSkeleton';
 import { CiStatusIcon } from '~/web/github/CiStatusIcon';
-import { JobHeading } from '~/web/github/JobHeading';
-import { RerunActions } from '~/web/github/RerunActions';
-import { StepLog } from '~/web/github/StepLog';
+import { CheckDetail, CheckList } from '~/web/github/PullChecks';
 
-import { MobileJobHeading } from './MobileJobHeading';
+import { BackToJobs, MobileJobHeading } from './MobileJobHeading';
 import { checksPreferences } from './preferences';
-import { ciJobsOptions, ciLogOptions } from './queries';
-import type { CiTicketContext } from './queries';
 import '~/web/github/assets/checks.css';
 import './assets/ci.css';
-
-type Selection = { run: CiRun; job: CiJob; attempt: number };
-
-const OpenLink: React.FC<{ link: ExternalLink; label: string }> = ({ link, label }) =>
-  link.state === 'available' ? (
-    <a className="button button-quiet" href={link.url} target="_blank" rel="noopener noreferrer">
-      <GithubIcon size={16} />
-      {label}
-      <ExternalLinkIcon size={14} aria-hidden="true" />
-    </a>
-  ) : null;
 
 const useJobNavigation = () => {
   const mobile = useIsMobile();
@@ -126,26 +107,22 @@ const PullPicker: React.FC<{
 type ChecksModalProps = {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
-  ticket: Ticket;
   pulls: ReturnType<typeof ticketPulls>;
   states: GithubCheckState[];
-  shown: string | undefined;
-  view: ReturnType<typeof useQuery<CiView>>;
+  shown: string;
+  detail: UseQueryResult<GithubPullDetail>;
   onPick: (url: string) => void;
-  refresh: number;
   onRefresh: () => void;
 };
 
 export const ChecksModal: React.FC<ChecksModalProps> = ({
   isOpen,
   onOpenChange,
-  ticket,
   pulls,
   states,
   shown,
-  view,
+  detail,
   onPick,
-  refresh,
   onRefresh,
 }) => (
   <ModalOverlay
@@ -159,18 +136,27 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
         <header className="checks-heading">
           <div>
             <Heading slot="title">Checks</Heading>
-            {view.data && (
+            {detail.data && (
               <span className="checks-identity">
-                <span className="mono">PR #{view.data.identity.pr}</span>
-                <code>{shortCommit(view.data.identity.head)}</code>
+                <span className="mono">PR #{detail.data.pull.number}</span>
+                <code>{shortCommit(detail.data.merge.head)}</code>
               </span>
             )}
           </div>
           <div className="checks-heading-actions">
-            {view.data && <OpenLink link={view.data.pullRequestLink} label="Pull request" />}
+            <a
+              className="button button-quiet"
+              href={shown}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <GithubIcon size={16} />
+              Pull request
+              <ExternalLinkIcon size={14} aria-hidden="true" />
+            </a>
             <RefreshButton
               label="Refresh checks"
-              fetching={view.isFetching}
+              fetching={detail.isFetching}
               onRefresh={onRefresh}
             />
             <IconButton label="Close checks" slot="close">
@@ -178,18 +164,16 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
             </IconButton>
           </div>
         </header>
-        {pulls.length > 1 && shown && (
+        {pulls.length > 1 && (
           <PullPicker pulls={pulls} states={states} selected={shown} onSelect={onPick} />
         )}
-        {view.isError && <ErrorNotice>{errorText(view.error)}</ErrorNotice>}
-        {view.isPending && <ChecksSkeleton label="Reading checks" />}
-        {view.data && (
+        {detail.isError && <ErrorNotice>{errorText(detail.error)}</ErrorNotice>}
+        {detail.isPending && <ChecksSkeleton label="Reading checks" />}
+        {detail.data && (
           <ChecksBody
             key={shown}
-            ticket={{ ...ticket, pull: shown }}
-            view={view.data}
-            refresh={refresh}
-            onRefresh={onRefresh}
+            repository={detail.data.pull.repository}
+            checks={detail.data.checks}
           />
         )}
       </Dialog>
@@ -197,79 +181,16 @@ export const ChecksModal: React.FC<ChecksModalProps> = ({
   </ModalOverlay>
 );
 
-const pickJob = (all: Selection[], chosen: Selection | undefined) =>
-  all.find(({ run, job }) => run.id === chosen?.run.id && job.id === chosen.job.id) ??
-  all.find(({ run, job }) => run.id === chosen?.run.id && job.name === chosen.job.name) ??
-  all.find(({ job }) => job.state === 'failed') ??
-  all[0];
+type ChecksBodyProps = { repository: string; checks: GithubCheck[] };
 
-type WorkflowJobsProps = {
-  run: CiRun;
-  jobs: CiJob[];
-  pending?: boolean;
-  error?: boolean;
-  selected?: number;
-  onSelect: (job: CiJob) => void;
-};
-
-const WorkflowJobs: React.FC<WorkflowJobsProps> = ({
-  run,
-  jobs,
-  pending,
-  error,
-  selected,
-  onSelect,
-}) => (
-  <section className="checks-run">
-    <header>
-      <CiStatusIcon state={run.state} />
-      <span>{run.name || `Run ${run.id}`}</span>
-    </header>
-    {pending && <p className="checks-note">Reading jobs…</p>}
-    {error && <p className="checks-note">Jobs unavailable.</p>}
-    <ul>
-      {jobs.map((job) => (
-        <li key={job.id}>
-          <Button
-            className="checks-job"
-            data-vim-item
-            data-selected={selected === job.id || undefined}
-            onPress={() => onSelect(job)}
-          >
-            <CiStatusIcon state={job.state} size={15} />
-            {job.name}
-          </Button>
-        </li>
-      ))}
-    </ul>
-  </section>
-);
-
-type ChecksBodyProps = {
-  ticket: CiTicketContext;
-  view: CiView;
-  refresh: number;
-  onRefresh: () => void;
-};
-
-const ChecksBody: React.FC<ChecksBodyProps> = ({ ticket, view, refresh, onRefresh }) => {
-  const [chosen, setChosen] = useState<Selection>();
+const ChecksBody: React.FC<ChecksBodyProps> = ({ repository, checks }) => {
+  const [chosen, setChosen] = useState<GithubCheck>();
   const { mobile, drilled, list, open, back, onKeyDown } = useJobNavigation();
+  const wrap = useStore(checksPreferences, (state) => state.wrap);
+  const selected = pickCheck(checks, chosen);
 
-  const jobs = useQueries({
-    queries: view.runs.map((run) => ciJobsOptions(ticket, view.identity, run, refresh)),
-  });
-
-  const all = view.runs.flatMap((run, index) => {
-    const data = jobs[index]?.data;
-
-    return (data?.jobs ?? []).map((job) => ({ run, job, attempt: data?.attempt ?? 1 }));
-  });
-
-  const selected = pickJob(all, chosen) ?? (mobile ? chosen : undefined);
-
-  if (!view.runs.length) {
-    return <p className="checks-empty">No workflow runs were reported for this pull request.</p>;
+  if (!selected) {
+    return <p className="checks-empty">No checks reported for the latest commit.</p>;
   }
 
   return (
@@ -278,133 +199,32 @@ const ChecksBody: React.FC<ChecksBodyProps> = ({ ticket, view, refresh, onRefres
       data-drilled={(mobile && drilled) || undefined}
       onKeyDownCapture={onKeyDown}
     >
-      <nav className="checks-runs" aria-label="Workflow runs" ref={list} data-vim-list>
-        {view.runs.map((run, index) => (
-          <WorkflowJobs
-            key={run.id}
-            run={run}
-            jobs={jobs[index]?.data?.jobs ?? []}
-            pending={jobs[index]?.isPending}
-            error={jobs[index]?.isError}
-            selected={selected?.job.id}
-            onSelect={(job) => {
-              setChosen({ run, job, attempt: jobs[index]?.data?.attempt ?? 1 });
-
-              open();
-            }}
-          />
-        ))}
-      </nav>
-      {selected && (!mobile || drilled) ? (
-        <JobDetail
-          key={`${selected.run.id}:${selected.job.id}`}
-          ticket={ticket}
-          identity={view.identity}
-          selection={selected}
-          onRerun={onRefresh}
-          onBack={mobile ? back : undefined}
+      <nav className="checks-runs" aria-label="Checks" ref={list} data-vim-list>
+        <CheckList
+          checks={checks}
+          selected={selected}
+          onSelect={(check) => {
+            setChosen(check);
+            open();
+          }}
         />
-      ) : (
-        <p className="checks-empty">Choose a job to read its log.</p>
+      </nav>
+      {(!mobile || drilled) && (
+        <CheckDetail
+          key={checkKey(selected)}
+          repository={repository}
+          check={selected}
+          onRerun={() => setChosen(selected)}
+          {...(mobile
+            ? {
+                renderHeading: (props) => <MobileJobHeading {...props} onBack={back} />,
+                back: <BackToJobs onBack={back} />,
+                wrap,
+                scrollToFailure: true,
+              }
+            : {})}
+        />
       )}
     </div>
-  );
-};
-
-type TicketJobHeadingProps = {
-  identity: CiIdentity;
-  selection: Selection;
-  refreshing: boolean;
-  onRefresh: () => void;
-  onRerun: () => void;
-};
-
-const TicketJobHeading: React.FC<TicketJobHeadingProps> = ({
-  identity,
-  selection: { run, job },
-  refreshing,
-  onRefresh,
-  onRerun,
-}) => (
-  <JobHeading
-    name={job.name}
-    workflow={run.name}
-    state={job.state}
-    refreshing={refreshing}
-    onRefresh={onRefresh}
-  >
-    <RerunActions
-      repository={identity.repo}
-      runId={run.id}
-      runName={run.name || 'Workflow'}
-      running={!run.finished}
-      failed={run.state === 'failed' || job.state === 'failed'}
-      job={{ id: job.id, name: job.name }}
-      onRerun={onRerun}
-    />
-    <ActionsRunLink repository={identity.repo} runId={run.id} />
-    <OpenLink link={job.link} label="GitHub" />
-  </JobHeading>
-);
-
-type JobDetailProps = {
-  ticket: CiTicketContext;
-  identity: CiIdentity;
-  selection: Selection;
-  onRerun: () => void;
-  onBack?: () => void;
-};
-
-const JobDetail: React.FC<JobDetailProps> = ({ ticket, identity, selection, onRerun, onBack }) => {
-  const { run, job, attempt } = selection;
-  const [refresh, setRefresh] = useState(0);
-  const wrap = useStore(checksPreferences, (state) => state.wrap);
-
-  const log = useQuery(
-    ciLogOptions(ticket, identity, run.id, job.id, attempt, job.finished, refresh),
-  );
-
-  const reload = () => setRefresh((value) => value + 1);
-
-  return (
-    <section className="checks-job-detail" aria-label={`${job.name} log`}>
-      {onBack ? (
-        <MobileJobHeading
-          identity={identity}
-          run={run}
-          job={job}
-          refreshing={log.isFetching}
-          onRefresh={reload}
-          onRerun={onRerun}
-          onBack={onBack}
-        />
-      ) : (
-        <TicketJobHeading
-          identity={identity}
-          selection={selection}
-          refreshing={log.isFetching}
-          onRefresh={reload}
-          onRerun={onRerun}
-        />
-      )}
-      {log.isError && <ErrorNotice retry={reload}>{errorText(log.error)}</ErrorNotice>}
-      <StepLog
-        wrap={onBack ? wrap : true}
-        scrollToFailure={Boolean(onBack)}
-        steps={(job.steps ?? []).map((step) => ({
-          name: step.name,
-          state: step.state,
-        }))}
-        text={log.data?.state === 'available' ? log.data.text : undefined}
-        truncated={log.data?.state === 'available' && log.data.truncated}
-        pending={
-          log.isError ? (
-            <p className="checks-note">The log could not be loaded. Retry or open it in GitHub.</p>
-          ) : log.data?.state === 'unavailable' ? (
-            <p className="checks-note">{log.data.reason}</p>
-          ) : undefined
-        }
-      />
-    </section>
   );
 };

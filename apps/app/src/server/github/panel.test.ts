@@ -496,6 +496,14 @@ const detailChecks = {
   ],
 };
 
+const actionsCheck = (run: number, conclusion: string, workflow: number, name: string) => ({
+  name: 'unit',
+  status: 'COMPLETED',
+  conclusion,
+  detailsUrl: `https://github.com/acme/app/actions/runs/${run}/job/${run + 10}`,
+  checkSuite: { conclusion, workflowRun: { workflow: { name, databaseId: workflow } } },
+});
+
 const HEAD = 'a'.repeat(40);
 
 const detailRequests = {
@@ -967,6 +975,42 @@ test('deleted or missing comment and review authors fall back to ghost without a
       body: 'Inline note',
       createdAt: '2026-10-20T12:30:00Z',
     },
+  ]);
+});
+
+test('the cancelled copy of a workflow that a newer run replaced is not one of the checks', async () => {
+  const detail = pullDetail();
+
+  Object.assign(detail.data.repository.pullRequest, {
+    checks: {
+      nodes: [
+        {
+          commit: {
+            statusCheckRollup: {
+              contexts: {
+                nodes: [
+                  actionsCheck(6, 'CANCELLED', 100, 'CI'),
+                  actionsCheck(7, 'SUCCESS', 100, 'CI'),
+                  actionsCheck(5, 'CANCELLED', 200, 'CI'),
+                  actionsCheck(4, 'CANCELLED', 300, 'Lint'),
+                  actionsCheck(3, 'FAILURE', 100, 'CI'),
+                ],
+              },
+            },
+          },
+        },
+      ],
+    },
+  });
+
+  const { panel } = fake(() => detail);
+  const { checks } = await panel.readPull('example/site', 4);
+
+  expect(checks.map(({ runId, state }) => [runId, state])).toEqual([
+    [7, 'passed'],
+    [5, 'neutral'],
+    [4, 'neutral'],
+    [3, 'failed'],
   ]);
 });
 

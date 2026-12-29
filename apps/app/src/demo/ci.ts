@@ -1,9 +1,4 @@
-import type { CommandRunner } from '~/server/github/commands';
-
-import { DEMO_REPO } from './github';
 import type { DemoJob } from './github';
-
-const SITE = `https://github.com/${DEMO_REPO}`;
 
 const step = (number: number, name: string, conclusion = 'success') => ({
   number,
@@ -11,11 +6,6 @@ const step = (number: number, name: string, conclusion = 'success') => ({
   status: 'completed',
   conclusion,
 });
-
-const RUNS = [
-  { databaseId: 101, name: 'CI', status: 'completed', conclusion: 'success' },
-  { databaseId: 102, name: 'E2E', status: 'completed', conclusion: 'failure' },
-];
 
 type Step = ReturnType<typeof step>;
 
@@ -86,124 +76,6 @@ const LOGS: Record<number, string> = {
     '2026-10-19T22:02:20Z ##[error]Process completed with exit code 1.',
     '2026-10-19T22:02:20Z ##[endgroup]',
   ].join('\n'),
-};
-
-const CHECKS = [
-  { name: 'lint', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' },
-  { name: 'unit tests', workflow: 'CI', bucket: 'pass', state: 'SUCCESS' },
-  { name: 'playwright', workflow: 'E2E', bucket: 'fail', state: 'FAILURE' },
-];
-
-const git = async (cwd: string | undefined, args: string[]) => {
-  // Bun.spawn otherwise passes the environment Bun started with, not the demo's HOME and Git setup.
-  const child = Bun.spawn(['git', ...args], {
-    cwd,
-    env: process.env,
-    stdout: 'pipe',
-    stderr: 'ignore',
-  });
-
-  const output = await new Response(child.stdout).text();
-
-  return { output, exitCode: await child.exited };
-};
-
-type Send = (value: unknown) => void;
-
-const runDemoGit = async (argv: readonly string[], cwd: string | undefined, send: Send) => {
-  if (argv.includes('get-url')) {
-    send(`${SITE}.git\n`);
-
-    return 0;
-  }
-
-  const result = await git(cwd, argv.slice(1));
-
-  send(result.output);
-
-  return result.exitCode;
-};
-
-const pullRequestView = (pr: number, head: string, branch: string) => ({
-  number: pr,
-  url: `${SITE}/pull/${pr}`,
-  headRefOid: head,
-  headRefName: branch,
-  baseRefName: 'main',
-  baseRefOid: head,
-  mergeable: 'MERGEABLE',
-  mergeStateStatus: 'BLOCKED',
-  isDraft: false,
-  reviewDecision: 'REVIEW_REQUIRED',
-  state: 'OPEN',
-  isCrossRepository: false,
-});
-
-const runJobs = (path: string, head: string) => {
-  const id = Number(path.split('/')[5]);
-
-  const jobs = (JOBS[id] ?? []).map((job) => ({
-    ...job,
-    run_id: id,
-    run_attempt: 1,
-    head_sha: head,
-    html_url: `${SITE}/actions/runs/${id}/job/${job.id}`,
-    status: 'completed',
-  }));
-
-  return { jobs, total_count: jobs.length };
-};
-
-const answerGh = (argv: readonly string[], head: string, branch: string, send: Send) => {
-  const [, command, subcommand] = argv;
-  const path = argv.find((arg) => arg.startsWith('repos/')) ?? '';
-
-  const pr = Number(/(\d+)$/.exec(argv[3] ?? '')?.[1]) || 132;
-
-  if (command === 'pr' && subcommand === 'view') send(pullRequestView(pr, head, branch));
-  else if (command === 'pr' && subcommand === 'checks') send(CHECKS);
-  else if (command === 'run' && subcommand === 'list') {
-    send(
-      RUNS.map((item) => ({
-        ...item,
-        headSha: head,
-        url: `${SITE}/actions/runs/${item.databaseId}`,
-        attempt: 1,
-      })),
-    );
-  } else if (command === 'run' && subcommand === 'view') {
-    const id = Number(argv[3]);
-
-    send({
-      databaseId: id,
-      headSha: head,
-      headBranch: branch,
-      url: `${SITE}/actions/runs/${id}`,
-      attempt: 1,
-    });
-  } else if (command === 'api' && /\/runs\/\d+\/attempts\/\d+\/jobs/.test(path)) {
-    send(runJobs(path, head));
-  } else throw new Error(`The demo has no fixture for gh ${command} ${subcommand}.`);
-};
-
-export const demoCiRunner: CommandRunner = async (_env, argv, options, context) => {
-  const send = (value: unknown) =>
-    options.onOutput?.(typeof value === 'string' ? value : JSON.stringify(value), context, {
-      stream: 'stdout',
-    });
-
-  if (argv[0] === 'git') {
-    return { ok: true, value: { exitCode: await runDemoGit(argv, options.cwd, send) } };
-  }
-
-  if (argv[0] !== 'gh') throw new Error('The demo never runs other clients.');
-
-  const head = (await git(options.cwd, ['rev-parse', 'HEAD'])).output.trim();
-  const branch = (await git(options.cwd, ['branch', '--show-current'])).output.trim();
-
-  answerGh(argv, head, branch, send);
-
-  return { ok: true, value: { exitCode: 0 } };
 };
 
 export const DEMO_CI_JOBS: Record<number, DemoJob> = Object.fromEntries(

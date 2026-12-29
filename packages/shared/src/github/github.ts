@@ -1,18 +1,7 @@
 import * as z from 'zod/mini';
 
-import { githubLink } from '../ci/external-links';
-import type { ExternalLink } from '../ci/external-links';
-import { OBJECT_ID } from '../git/commit-ids';
 import { ticketKeys } from '../jira/jira-panel';
-import { PositiveIdSchema, shownText, UNSAFE_NAME_CHARACTERS } from '../shown-text';
-import {
-  issuePaths,
-  lenient,
-  looseList,
-  LooseTextSchema,
-  ObjectOrEmptySchema,
-  parseOrThrow,
-} from '../wire';
+import { lenient, looseList, LooseTextSchema, ObjectOrEmptySchema } from '../wire';
 import { WORK_STAGES } from './work-stage';
 
 export const PULL_REQUEST_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/;
@@ -572,10 +561,6 @@ const actionState = (node: z.output<typeof ActionNodeSchema>) =>
 export const ACTION_RUN_FIELDS =
   'databaseId,displayTitle,workflowName,status,conclusion,headBranch,event,url,createdAt,headSha,attempt';
 
-export const ACTION_JOBS_LIMIT = 50;
-
-export const ACTION_STEPS_LIMIT = 100;
-
 const ActionStepsSchema = z.nullish(z.array(ActionNodeSchema));
 
 const ActionRunSchema = objectOrEmpty({
@@ -588,30 +573,18 @@ const ActionRunSchema = objectOrEmpty({
   jobs: looseList(z.unknown()),
 });
 
-/**
- * One job, from `gh run view --json jobs` or the REST jobs page (`rest`). Ids, URLs and heads stay
- * unknown, for the reader to hold to what it expects.
- */
-const parseActionJob = (value: unknown, rest: boolean) => {
+const parseActionJob = (value: unknown) => {
   const job = ActionNodeSchema.parse(value);
-  const steps = ActionStepsSchema.safeParse(job.steps);
 
   return {
-    id: rest ? job.id : job.databaseId,
+    id: job.databaseId,
     name: job.name,
     state: actionState(job),
-    finished: job.status === 'completed',
-    url: rest ? job.html_url : job.url,
-    runId: job.run_id,
-    attempt: job.run_attempt,
-    head: job.head_sha,
-    steps:
-      steps.data?.map((step) => ({
-        number: step.number,
-        name: step.name,
-        state: actionState(step),
-      })) ?? null,
-    invalidSteps: !steps.success,
+    url: job.url,
+    steps: (ActionStepsSchema.safeParse(job.steps).data ?? []).map((step) => ({
+      name: step.name,
+      state: actionState(step),
+    })),
   };
 };
 
@@ -629,13 +602,13 @@ export const parseActionRun = (value: unknown) => {
     state: actionState(run),
     url: run.url,
     createdAt: run.createdAt,
-    jobs: run.jobs.map((job) => parseActionJob(job, false)),
+    jobs: run.jobs.map(parseActionJob),
   };
 };
 
 export type ActionRun = ReturnType<typeof parseActionRun>;
 
-export type ActionJob = ReturnType<typeof parseActionJob>;
+type ActionJob = ReturnType<typeof parseActionJob>;
 
 export const githubRun = (repository: string, run: ActionRun): GithubRun | undefined =>
   typeof run.id === 'number'
@@ -659,7 +632,7 @@ export const githubJob = (job: ActionJob): GithubJob | undefined =>
         name: LooseTextSchema.parse(job.name),
         state: job.state,
         url: LooseTextSchema.parse(job.url) || undefined,
-        steps: (job.steps ?? []).map((step) => ({
+        steps: job.steps.map((step) => ({
           name: LooseTextSchema.parse(step.name),
           state: step.state,
         })),
@@ -711,133 +684,3 @@ export const parseGithubCheck = (value: unknown): GithubCheck | undefined => {
     ...(job ? { runId: Number(job[1]), jobId: Number(job[2]) } : {}),
   };
 };
-
-export class GithubDataError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'GithubDataError';
-  }
-}
-
-const ActionJobsPageSchema = z
-  .object({
-    jobs: z.array(z.unknown()).check(z.maxLength(ACTION_JOBS_LIMIT)),
-    total_count: z.int(),
-  })
-  .check(z.refine((page) => page.total_count >= page.jobs.length));
-
-export const parseActionJobsPage = (value: unknown) => {
-  const data = parseOrThrow(
-    ActionJobsPageSchema,
-    value,
-    () => new GithubDataError('Invalid GitHub jobs page.'),
-  );
-
-  return {
-    jobs: data.jobs.map((job) => parseActionJob(job, true)),
-    totalCount: data.total_count,
-  };
-};
-
-const wrongShape = (error: z.core.$ZodError) =>
-  new GithubDataError(`GitHub returned metadata of the wrong shape at ${issuePaths(error)}.`);
-
-// Check, workflow, run and branch names are the repository's own, like "🧑‍💻 Lint", so only control
-// characters and bidirectional overrides are refused.
-const NameSchema = shownText(200, UNSAFE_NAME_CHARACTERS);
-
-const PullChecksSchema = z
-  .array(
-    z.object({
-      name: NameSchema,
-      workflow: z.nullable(NameSchema),
-      link: LooseTextSchema,
-      state: NameSchema,
-      bucket: NameSchema,
-    }),
-  )
-  .check(z.maxLength(500));
-
-export type PullCheck = { context: string; state: string; bucket: string; link?: ExternalLink };
-
-/**
- * `gh pr checks --json name,state,bucket,workflow,link`, sorted, each with the Actions run its
- * link names. A check's own link is never trusted: only a verified Actions job gives one.
- */
-export const parsePullChecks = (value: unknown) =>
-  parseOrThrow(PullChecksSchema, value, wrongShape)
-    .map(({ name, workflow, link, state, bucket }) => {
-      const run = /\/actions\/runs\/(\d+)\//.exec(link)?.[1];
-
-      const check: PullCheck = {
-        context: workflow ? `${workflow}/${name}` : name,
-        state,
-        bucket,
-        link: {
-          state: 'unavailable',
-          reason: 'External checks do not provide verified Actions job logs.',
-        },
-      };
-
-      return { check, run: run ? Number(run) : undefined };
-    })
-    .sort(
-      (a, b) =>
-        a.check.context.localeCompare(b.check.context) ||
-        a.check.state.localeCompare(b.check.state),
-    );
-
-export type WorkflowRun = {
-  id: number;
-  /** The workflow file's id, since two workflows can share a name. */
-  workflow?: number;
-  name: string;
-  head: string;
-  status: string;
-  conclusion: string;
-  link?: ExternalLink;
-  attempt?: number;
-};
-
-export const WORKFLOW_RUN_FIELDS =
-  'databaseId,headSha,status,conclusion,name,url,attempt,workflowDatabaseId';
-
-const WorkflowRunHeadSchema = z.object({ headSha: shownText(64, UNSAFE_NAME_CHARACTERS) });
-
-const WorkflowRunSchema = z.object({
-  databaseId: PositiveIdSchema,
-  attempt: z.optional(PositiveIdSchema),
-  workflowDatabaseId: z.optional(PositiveIdSchema),
-  url: z.optional(z.unknown()),
-  name: NameSchema,
-  status: NameSchema,
-  conclusion: z.nullable(NameSchema),
-});
-
-const WorkflowRunsSchema = z.array(z.unknown()).check(z.maxLength(100));
-
-export const parseWorkflowRuns = (value: unknown, repository: string, head: string) =>
-  parseOrThrow(WorkflowRunsSchema, value, wrongShape)
-    .map((item): WorkflowRun => {
-      const { headSha } = parseOrThrow(WorkflowRunHeadSchema, item, wrongShape);
-
-      if (!OBJECT_ID.test(headSha)) throw new GithubDataError('Invalid GitHub head identity.');
-
-      if (headSha !== head) {
-        throw new GithubDataError('GitHub returned workflow runs for a different head.');
-      }
-
-      const run = parseOrThrow(WorkflowRunSchema, item, wrongShape);
-
-      return {
-        id: run.databaseId,
-        ...(run.attempt !== undefined ? { attempt: run.attempt } : {}),
-        ...(run.workflowDatabaseId !== undefined ? { workflow: run.workflowDatabaseId } : {}),
-        link: githubLink(run.url, repository, { run: run.databaseId }),
-        head: headSha,
-        name: run.name,
-        status: run.status,
-        conclusion: run.conclusion ?? '',
-      };
-    })
-    .sort((a, b) => a.id - b.id);

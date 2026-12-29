@@ -83,6 +83,35 @@ it('reads a pull request’s checks and reviews, cut to what an answer holds', a
   ]);
 });
 
+it('reads the log of a job only while it is one of the open pull request’s checks', async () => {
+  const read: string[] = [];
+
+  const { work, granted, onGithub } = await openBranches({
+    githubFetch: async (path) => {
+      read.push(path);
+
+      return path.endsWith('/logs')
+        ? new Response('2026-12-28T10:00:00Z it broke\n')
+        : Response.json({ name: 'test', steps: [] });
+    },
+  });
+
+  const answer = pullAnswer([], []);
+
+  onGithub.state.answer = answer;
+
+  const log = async (job: number) =>
+    work.answers.log({ action: 'log', key: KEY, pull: PULL, run: 11, job }, await granted());
+
+  expect((await log(22)).log).toContain('it broke');
+  expect(read).toEqual(['repos/Acme/Shop/actions/jobs/22', 'repos/Acme/Shop/actions/jobs/22/logs']);
+
+  await expect(log(23)).rejects.toThrow('isn’t one of the last commit');
+  answer.data.repository.pullRequest.state = 'MERGED';
+  await expect(log(22)).rejects.toThrow('isn’t one of the last commit');
+  expect(read).toHaveLength(2);
+});
+
 const jiraWith = (status: string, transitions: JiraTransition[]) => {
   const moved: string[] = [];
 

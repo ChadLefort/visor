@@ -419,7 +419,6 @@ files = [
   "apps/app/src/server/google/account.ts",
   "apps/app/src/server/link/browser-extension.ts",
   "apps/app/src/server/vault/bitwarden.ts",
-  "apps/app/src/web/ci/MobileJobHeading.tsx",
   "apps/app/src/web/conversation/composer/useComposerDraft.ts",
 ]
 

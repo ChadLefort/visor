@@ -23,7 +23,6 @@ import type { GithubFetch } from '~/server/github/rest';
 import type { GwsRunner } from '~/server/google/gws';
 import type { HomeAssistantLive } from '~/server/home-assistant/live';
 import type { LanAddress } from '~/server/home-assistant/service';
-import type { TicketCiDependencies } from '~/server/integrations/ticket-ci';
 import type { JiraReader } from '~/server/jira/jira';
 import type { JiraRest } from '~/server/jira/panel';
 import type { LinkedProfile } from '~/server/link/application-link';
@@ -80,7 +79,6 @@ export type ApplicationOptions = {
   confineTo?: string;
   codeFinders?: CodeFinderOptions;
   extensions?: readonly Extension[];
-  ciRun?: TicketCiDependencies['run'];
   integrationCommands?: {
     gh?: GhCommand;
     jiraRest?: JiraRest;

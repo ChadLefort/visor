@@ -9,7 +9,6 @@ import {
   githubRun,
   parseActionRun,
   parseGithubCheck,
-  parseWorkflowRuns,
   pullTicket,
   reviewAccepts,
 } from './github';
@@ -109,24 +108,6 @@ test('a run or job the GitHub view lists needs a numeric id', () => {
     { id: 7, name: 'test', state: 'passed', steps: [{ name: '', state: 'running' }] },
     undefined,
   ]);
-});
-
-test('a workflow run for another head says so before its other fields are checked', () => {
-  const head = 'a'.repeat(40);
-  const run = { databaseId: 1, name: 'CI', status: 'completed', conclusion: 'success' };
-
-  expect(parseWorkflowRuns([{ ...run, headSha: head }], 'o/r', head)).toMatchObject([
-    { id: 1, head, name: 'CI', conclusion: 'success' },
-  ]);
-  expect(() =>
-    parseWorkflowRuns([{ ...run, headSha: 'b'.repeat(40), databaseId: 'x' }], 'o/r', head),
-  ).toThrow('GitHub returned workflow runs for a different head.');
-  expect(() => parseWorkflowRuns([{ ...run, headSha: 'main' }], 'o/r', head)).toThrow(
-    'Invalid GitHub head identity.',
-  );
-  expect(() =>
-    parseWorkflowRuns([{ ...run, headSha: head, databaseId: 'x' }], 'o/r', head),
-  ).toThrow('GitHub returned metadata of the wrong shape at databaseId (invalid_type).');
 });
 
 test.each(fixtures.reviews)('$name', ({ event, body, comments, accepts }) => {

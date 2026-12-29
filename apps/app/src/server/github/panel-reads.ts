@@ -425,11 +425,49 @@ const PULL_DETAIL_QUERY = `query($owner: String!, $name: String!, $number: Int!)
           } } }
           latestReviews(first: 30) { nodes { author { login avatarUrl } state } }
           checks: commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
-            ... on CheckRun { name status conclusion detailsUrl checkSuite { workflowRun { workflow { name } } } }
+            ... on CheckRun { name status conclusion detailsUrl checkSuite { conclusion workflowRun { workflow { name databaseId } } } }
             ... on StatusContext { context state targetUrl }
           } } } } } }
         } }
       }`;
+
+const SuiteSchema = lenient({
+  checkSuite: lenient({
+    conclusion: LooseTextSchema,
+    workflowRun: lenient({ workflow: lenient({ databaseId: z.optional(z.unknown()) }) }),
+  }),
+});
+
+// oxlint-disable-next-line visor/comments -- how GitHub's concurrency groups end a run
+/**
+ * One push can start a workflow twice on the same commit, and the repository's concurrency then
+ * cancels the older run. That copy isn't a failure or a skip, so its checks drop out.
+ */
+const currentChecks = (contexts: readonly unknown[]) => {
+  const checks = contexts.flatMap((context) => {
+    const check = parseGithubCheck(context);
+    const { conclusion, workflowRun } = SuiteSchema.parse(context).checkSuite;
+
+    return check
+      ? [
+          {
+            check,
+            cancelled: conclusion === 'CANCELLED',
+            workflow: workflowRun.workflow.databaseId ?? check.workflow,
+          },
+        ]
+      : [];
+  });
+
+  return checks
+    .filter(
+      ({ check: { runId }, cancelled, workflow }) =>
+        !cancelled ||
+        runId === undefined ||
+        !checks.some((other) => other.workflow === workflow && (other.check.runId ?? 0) > runId),
+    )
+    .map(({ check }) => check);
+};
 
 export const readPull = async (
   command: GhCommand,
@@ -492,7 +530,7 @@ export const readPull = async (
     body: node.body,
     labelable: LABEL_PERMISSIONS.has(repositoryNode.viewerPermission),
     threads: parseThreads(node),
-    checks: (rollup?.contexts.nodes ?? []).flatMap((check) => parseGithubCheck(check) ?? []),
+    checks: currentChecks(rollup?.contexts.nodes ?? []),
     comments,
     ...(stack ? { stack } : {}),
   };

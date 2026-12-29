@@ -157,7 +157,7 @@ try {
     { createSecretRows },
     { parseNewChat },
     { DEMO_MARKER },
-    { DEMO_CI_JOBS, demoCiRunner },
+    { DEMO_CI_JOBS },
     { demoCliCapabilities, demoCliInUse, demoDeploy },
     { createDemoGithub },
     { demoGitAvatars },
@@ -471,7 +471,6 @@ try {
       cliCapabilities: demoCliCapabilities,
       cliInUse: demoCliInUse,
       repositoryProvider: demoRepositoryProvider,
-      ciRun: demoCiRunner,
       integrationCommands: {
         gh: createDemoGh(longListRows, {
           patchOf: (pull) => (pull === OPEN_TICKET_PULL ? board?.patch() : undefined),
