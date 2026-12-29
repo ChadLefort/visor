@@ -12,7 +12,6 @@
     "fonts": "bun build/fonts.ts",
     "fonts:android": "bun build/fonts.ts android",
     "icons": "bun ../../tooling/frame-icons.ts",
-    "sections": "TZ=UTC bun android/tools/sections.ts",
     "typecheck": "bun --check --tsconfig-override tsconfig.json",
     "test": "cd ../.. && bun test apps/frame/",
     "test:kotlin": "bun build/kotlin-tests.ts"

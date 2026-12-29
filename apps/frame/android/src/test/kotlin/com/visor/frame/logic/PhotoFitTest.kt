@@ -1,7 +1,8 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.int
 import com.visor.frame.data.Focus
-import com.visor.frame.generated.FrameLayoutContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,8 +11,11 @@ import org.junit.Test
 class PhotoFitTest {
   @Test
   fun coversTheScreenAsTheSharedRulesDo() {
-    for (case in FrameLayoutContract.FIT_CASES) {
-      assertEquals(case.name, case.covers, PhotoFit.covers(case.width, case.height, case.boxWidth, case.boxHeight))
+    for (case in Cases.of("fit")) {
+      val photo = case.obj("photo")
+      val box = case.obj("box")
+      val covers = PhotoFit.covers(photo.int("width"), photo.int("height"), box.int("width"), box.int("height"))
+      assertEquals(case.string("name"), case.boolean("covers"), covers)
     }
   }
 

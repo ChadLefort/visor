@@ -1,38 +1,47 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.numbers
 import com.visor.frame.data.Layout
 import com.visor.frame.data.Usage
-import com.visor.frame.generated.FrameServerText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ServerTextTest {
+  private val cases = Cases.group("beszel")
+
+  private fun each(kind: String) = cases.list(kind) { it }
+
   @Test
   fun saysSizesAndRatesAsTheSharedRulesDo() {
-    for (case in FrameServerText.USAGE_CASES) assertEquals(case.text, ServerText.usage(Usage(case.used, case.total)))
-    for (case in FrameServerText.BYTES_CASES) assertEquals(case.text, ServerText.bytes(case.bytes))
-    for (case in FrameServerText.RATE_CASES) assertEquals(case.text, ServerText.rate(case.bytes))
-    for (case in FrameServerText.NICE_RATE_CASES) assertEquals(case.text, ServerText.rate(ServerText.niceBytes(case.bytes)))
+    for (case in each("usage")) assertEquals(case.string("text"), ServerText.usage(Usage(case.number("used"), case.number("total"))))
+    for (case in each("bytes")) assertEquals(case.string("text"), ServerText.bytes(case.number("bytes")))
+    for (case in each("rate")) assertEquals(case.string("text"), ServerText.rate(case.number("bytes")))
+    for (case in each("niceRate")) assertEquals(case.string("text"), ServerText.rate(ServerText.niceBytes(case.number("bytes"))))
   }
 
   @Test
   fun tonesAMeterAsTheSharedRulesDo() {
-    for (case in FrameServerText.TONE_CASES) assertEquals("${case.percent}%", case.tone, ServerText.tone(case.percent))
+    for (case in each("tone")) {
+      val percent = case.number("percent")
+      assertEquals("$percent%", case.string("tone"), ServerText.tone(percent))
+    }
   }
 
   @Test
   fun tonesTemperaturesAsTheSharedRulesDo() {
-    for (case in FrameServerText.TEMP_TONE_CASES) {
-      assertEquals("${case.celsius}C", case.tone, ServerText.temperatureTone(case.celsius))
+    for (case in each("temperatureTone")) {
+      val celsius = case.number("celsius")
+      assertEquals("${celsius}C", case.string("tone"), ServerText.temperatureTone(celsius))
     }
-    for (case in FrameServerText.TEMP_CEILING_CASES) {
-      assertEquals(case.ceiling, ServerText.temperatureCeiling(case.values), 0.001)
+    for (case in each("temperatureCeiling")) {
+      assertEquals(case.number("ceiling"), ServerText.temperatureCeiling(case.numbers("values")), 0.001)
     }
   }
 
   @Test
   fun saysHowLongItsBeenUpAsTheSharedRulesDo() {
-    for (case in FrameServerText.UPTIME_CASES) assertEquals(case.text, ServerText.uptime(case.seconds))
+    for (case in each("uptime")) assertEquals(case.string("text"), ServerText.uptime(case.number("seconds")))
   }
 
   @Test

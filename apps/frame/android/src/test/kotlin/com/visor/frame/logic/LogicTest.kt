@@ -1,12 +1,13 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.int
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
 import com.visor.frame.data.Event
 import com.visor.frame.data.ForecastHour
 import com.visor.frame.data.Instants
 import com.visor.frame.data.WeatherNow
-import com.visor.frame.generated.FrameLayoutContract
 import java.util.Locale
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -62,8 +63,9 @@ class LogicTest {
 
   @Test
   fun stepsTheNightClockAsTheSharedRulesDo() {
-    for (case in FrameLayoutContract.NIGHT_OFFSET_CASES) {
-      assertEquals("${case.year}-${case.month}-${case.day}", case.x to case.y, Schedule.nightOffset(case.year, case.month, case.day))
+    for (case in Cases.of("nightOffset")) {
+      val (year, month, day) = listOf("year", "month", "day").map(case::int)
+      assertEquals("$year-$month-$day", case.int("x") to case.int("y"), Schedule.nightOffset(year, month, day))
     }
   }
 

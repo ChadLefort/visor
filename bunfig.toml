@@ -33,8 +33,6 @@ ignorePatterns = [
   "packages/design-system/assets/Logos/mascot-*.svg",
   "packages/design-system/components/Cover/preview.html",
   "packages/brand/renders.json",
-  # Written by `bun run --cwd apps/frame sections`, which its test compares byte for byte.
-  "apps/frame/android/src/test/resources/sections/**",
   # Written by `bun run notices`, which `bun run notices:check` compares byte for byte.
   "**/THIRD-PARTY-NOTICES.md",
   # Written by `bun run ios:contract`, which its test compares byte for byte.

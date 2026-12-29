@@ -330,10 +330,14 @@ it('has Kotlin read each shared fixture for a rule it ports, and lists only fixt
   const fixtures = sharedFixtures();
   const listed = new Set(fixtures);
 
-  const imported = new Bun.Transpiler({ loader: 'ts' })
-    .scanImports(readFileSync(join(root, KOTLIN_TOOLS, 'generate.ts'), 'utf8'))
+  const transpiler = new Bun.Transpiler({ loader: 'ts' });
+
+  const imported = ['generate.ts', 'test-resources.ts']
+    .flatMap((script) =>
+      transpiler.scanImports(readFileSync(join(root, KOTLIN_TOOLS, script), 'utf8')),
+    )
     .flatMap(({ path }) =>
-      path.startsWith('node:')
+      /^(?:node|bun):/.test(path)
         ? []
         : [relative(root, Bun.resolveSync(path, join(root, KOTLIN_TOOLS)))],
     );

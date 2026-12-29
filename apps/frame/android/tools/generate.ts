@@ -1,48 +1,17 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import eyePixelCases from '@visor/brand/dither/eye-pixels.fixtures.json';
 import { MASCOT_PARTS, toneColor } from '@visor/brand/mascot';
 import { MASCOT_LAYERS, MASCOT_SIZE } from '@visor/brand/mascot-mark';
 import type { MascotLayer } from '@visor/brand/mascot-mark';
 import { BREATH_EVERY, TALK_EYE } from '@visor/brand/talk-eye';
-import talkEyeCases from '@visor/brand/talk-eye/talk-eye.fixtures.json';
-import { cardPixels, DIAL_PLAN_CASES } from '@visor/frame-shared/devices/dial';
-import { DIAL_TEXT_CASES } from '@visor/frame-shared/devices/dial-text';
-import {
-  FRAME_CLIMATE_CASES,
-  FRAME_HUMANIZE_CASES,
-  FRAME_STATE_TEXT_CASES,
-} from '@visor/frame-shared/devices/entity-text';
-import {
-  FRAME_DUE_CASES,
-  FRAME_DURATION_CASES,
-  FRAME_READING_CASES,
-  FRAME_TIME_CASES,
-} from '@visor/frame-shared/devices/format';
-import {
-  FRAME_LIGHT_CASES,
-  FRAME_LIGHT_STEP_CASES,
-  FRAME_LIGHT_STEP_RULES,
-  FRAME_WHITES,
-} from '@visor/frame-shared/devices/lights';
+import { FRAME_LIGHT_STEP_RULES, FRAME_WHITES } from '@visor/frame-shared/devices/lights';
 import { FRAME_ICON_NAMES } from '@visor/frame-shared/icons/icon-names';
 import { FRAME_ICONS } from '@visor/frame-shared/icons/icons';
 import type { FrameIconElement } from '@visor/frame-shared/icons/icons';
-import {
-  CHIPS_CELL,
-  FRAME_DIAL_RANGES,
-  FRAME_SIZE_CASES,
-  FRAME_TIMELINE_HIT_CASES,
-} from '@visor/frame-shared/layout/cards';
-import { FRAME_CENTER_CASES, FRAME_PACK_CASES } from '@visor/frame-shared/layout/layout';
-import type { PackBox } from '@visor/frame-shared/layout/layout';
+import { CHIPS_CELL, FRAME_DIAL_RANGES } from '@visor/frame-shared/layout/cards';
 import { FRAME_WEATHER_COLORS } from '@visor/frame-shared/weather/colors';
-import {
-  FRAME_CONDITIONS,
-  FRAME_OTHER_CONDITION,
-  FRAME_SUN_CASES,
-} from '@visor/frame-shared/weather/conditions';
+import { FRAME_CONDITIONS, FRAME_OTHER_CONDITION } from '@visor/frame-shared/weather/conditions';
 import type { FrameConditionLook } from '@visor/frame-shared/weather/conditions';
 import {
   FRAME_WEATHER_GLYPH_PARTS,
@@ -72,7 +41,6 @@ import {
   FRAME_CA_HEADER,
   FRAME_CHAT,
   FRAME_COOKIE,
-  FRAME_FIT_CASES,
   FRAME_GATES,
   FRAME_GRID,
   FRAME_HOME_SETTLE_MS,
@@ -83,8 +51,6 @@ import {
   FRAME_LIMITS,
   FRAME_LINK_TITLE_MAX,
   FRAME_MEDIA_REPEATS,
-  FRAME_NIGHT_CASES,
-  FRAME_NIGHT_OFFSET_CASES,
   FRAME_NOTICE_MS,
   FRAME_PAGE_CARDS_MAX,
   FRAME_PAGE_PATH,
@@ -127,57 +93,13 @@ import {
 } from '@visor/frame-shared/wire/update';
 import { lucideIcon } from '@visor/frame/build/lucide.ts';
 import { colorTokens } from '@visor/frame/build/tokens.ts';
-import { FRAME_CAMERA_EVENT_CASES } from '@visor/frame/src/camera/ring.ts';
-import {
-  FRAME_COVER_POSITIONS,
-  FRAME_COVER_TILTS,
-  FRAME_TILT_CASES,
-} from '@visor/frame/src/home/covers.ts';
-import {
-  COVER_WORDS_CASES,
-  DEVICE_VIEW_CASES,
-  FAN_STATUS_CASES,
-  POSITION_TEXT_CASES,
-  SPEEDS_FIT_CASES,
-} from '@visor/frame/src/home/device-cases.ts';
-import type { DeviceCase } from '@visor/frame/src/home/device-cases.ts';
-import { FRAME_FAN_SPEED_CASES } from '@visor/frame/src/home/fans.ts';
-import {
-  GROUP_CALL_CASES,
-  MEDIA_LINE_CASES,
-  MEDIA_POSITION_CASES,
-  PLAY_ON_CASES,
-  TRACK_TIME_CASES,
-} from '@visor/frame/src/home/media-cases.ts';
-import {
-  FRAME_SENSOR_SCALE_CASES,
-  FRAME_SENSOR_THRESHOLDS,
-} from '@visor/frame/src/home/sensor-graph.ts';
-import {
-  FRAME_UPKEEP_FACT_CASES,
-  FRAME_UPKEEP_PART_CASES,
-  FRAME_UPKEEP_TEXT_CASES,
-  FRAME_VACUUM_OPTION_CASES,
-  FRAME_VACUUM_SHOWN_OPTIONS_CASES,
-  FRAME_VACUUM_STATUS_CASES,
-} from '@visor/frame/src/home/vacuum-text.ts';
-import { FRAME_SHUFFLE_CASES } from '@visor/frame/src/idle/shuffle.ts';
-import { DERIVED_CASES } from '@visor/frame/src/theme/derived-cases.ts';
-import { QR_CASES } from '@visor/frame/src/today/qr-cases.ts';
+import { FRAME_COVER_POSITIONS, FRAME_COVER_TILTS } from '@visor/frame/src/home/covers.ts';
+import { FRAME_SENSOR_THRESHOLDS } from '@visor/frame/src/home/sensor-graph.ts';
 import { FRAME_COPY, FRAME_VOICE_LABELS } from '@visor/frame/src/ui/copy.ts';
 import { FRAME_FILLED_GLYPHS, FRAME_GLYPHS } from '@visor/frame/src/ui/glyphs.ts';
-import {
-  FRAME_COMPASS_CASES,
-  FRAME_MEASURE_CASES,
-  FRAME_RAIN_CASES,
-  FRAME_UV_CASES,
-  FRAME_WEEK_CASES,
-  FRAME_WIND_CASES,
-} from '@visor/frame/src/weather/hours.ts';
 import { BYTE_UNITS } from '@visor/shared/bytes';
 import type { CalendarIcon } from '@visor/shared/calendar/calendar-sources';
 import { NICE_BYTE_STEPS, SERVER_TEMP_STOPS } from '@visor/shared/integrations/beszel-format';
-import beszelFormatCases from '@visor/shared/integrations/beszel-format.fixtures.json';
 import {
   DISK_FULL_PERCENT,
   DISK_WARN_PERCENT,
@@ -257,67 +179,15 @@ ${Object.entries(TALK_EYE.phases)
   const val FADE = ${kotlinDouble(TALK_EYE.dots.fade)}
   const val LISTENING_BREATH = ${kotlinDouble(BREATH_EVERY.listening)}
   const val SPEAKING_BREATH = ${kotlinDouble(BREATH_EVERY.speaking)}
-
-  class StepCase(val phase: Phase, val level: Double, val frames: Int, val x: Double, val y: Double, val lid: Double, val glow: Double)
-
-  class DotCase(val at: Int, val needs: Double, val strength: Double, val quiet: Double, val loud: Double)
-
-  class EyeCase(val cells: Int, val x: Double, val y: Double, val t: Double, val dots: String)
-
-  const val START = ${kotlinDouble(talkEyeCases.start)}
-  const val FPS = ${kotlinDouble(talkEyeCases.fps)}
-  const val DOT_CELLS = ${talkEyeCases.dots.cells}
-  const val DOT_RADIUS = ${kotlinDouble(talkEyeCases.dots.radius)}
-  const val DOT_REACH = ${kotlinDouble(talkEyeCases.dots.reach)}
-  const val DOT_COUNT = ${talkEyeCases.dots.count}
-  const val DOT_EVERY = ${talkEyeCases.dots.every}
-
-  val STEP_CASES: List<StepCase> = listOf(
-${talkEyeCases.steps
-  .map(
-    ({ phase, level, frames, x, y, lid, glow }) =>
-      `    StepCase(${phase.toUpperCase()}, ${kotlinDouble(level)}, ${frames}, ${[x, y, lid, glow].map(kotlinDouble).join(', ')}),`,
-  )
-  .join('\n')}
-  )
-
-  val DOT_CASES: List<DotCase> = listOf(
-${talkEyeCases.dots.shown
-  .map(
-    ({ x, y, needs, strength, quiet, loud }) =>
-      `    DotCase(${y * talkEyeCases.dots.cells + x}, ${[needs, strength, quiet, loud].map(kotlinDouble).join(', ')}),`,
-  )
-  .join('\n')}
-  )
-
-  val EYE_CASES: List<EyeCase> = listOf(
-${eyePixelCases
-  .map(
-    ({ cells, x, y, t, rows }) =>
-      `    EyeCase(${cells}, ${[x, y, t].map(kotlinDouble).join(', ')}, ${kotlinString(rows.join(''))}),`,
-  )
-  .join('\n')}
-  )
 }
 `;
 
-const kotlinMap = (entries: Readonly<Record<string, string>>) =>
-  `mapOf(${Object.entries(entries)
-    .map(([name, value]) => `${kotlinString(name)} to ${kotlinString(value)}`)
-    .join(', ')})`;
-
-const tokens = `// Generated by tools/generate.ts from the design system's tokens.json and the web frame's theme/derived-cases.ts. Don't edit.
+const tokens = `// Generated by tools/generate.ts from the design system's tokens.json. Don't edit.
 package com.visor.frame.generated
 
 object DefaultTokens {
   val COLORS: Map<String, String> = mapOf(
 ${[...colorTokens()].map(([name, value]) => `    ${kotlinString(name)} to ${kotlinString(value)},`).join('\n')}
-  )
-
-  class DerivedCase(val name: String, val colors: Map<String, String>, val shows: Map<String, String>)
-
-  val DERIVED_CASES: List<DerivedCase> = listOf(
-${DERIVED_CASES.map(({ name, colors, shows }) => `    DerivedCase(${kotlinString(name)}, ${kotlinMap(colors)}, ${kotlinMap(shows)}),`).join('\n')}
   )
 }
 `;
@@ -440,101 +310,11 @@ ${Object.entries(FRAME_CONDITIONS)
     .map(([day, night]) => `${kotlinString(day)} to ${kotlinString(night ?? day)}`)
     .join(', ')})
 
-  class SunCase(val name: String, val sunrise: Long, val sunset: Long, val now: Long, val down: Boolean)
-
-  val SUN_CASES: List<SunCase> = listOf(
-${FRAME_SUN_CASES.map(
-  ({ name, sunrise, sunset, now, down }) =>
-    `    SunCase(${kotlinString(name)}, ${sunrise}L, ${sunset}L, ${now}L, ${down}),`,
-).join('\n')}
-  )
-
-  class RainHour(val at: Long, val precipitation: Double?)
-
-  class RainCase(val name: String, val now: Long, val hours: List<RainHour>, val shows: String?)
-
-  /** Says each hour as its epoch milliseconds, so a test says the hour with Long.toString. */
-  val RAIN_CASES: List<RainCase> = listOf(
-${FRAME_RAIN_CASES.map(({ name, now, hours, likely }) => {
-  const shows =
-    likely === undefined
-      ? 'null'
-      : kotlinString(
-          likely === 'now' ? 'Rain likely now' : `Rain likely from ${Date.parse(likely)}`,
-        );
-
-  const list = hours
-    .map(
-      ({ at, precipitation }) =>
-        `RainHour(${Date.parse(at)}L, ${precipitation === undefined ? 'null' : kotlinDouble(precipitation)})`,
-    )
-    .join(', ');
-
-  return `    RainCase(${kotlinString(name)}, ${Date.parse(now)}L, listOf(${list}), ${shows}),`;
-}).join('\n')}
-  )
-
-  val COMPASS_CASES: List<Pair<Double, String>> = listOf(${FRAME_COMPASS_CASES.map(([bearing, shows]) => `${kotlinDouble(bearing)} to ${kotlinString(shows)}`).join(', ')})
-
-  class WindCase(val speed: Double?, val unit: String?, val bearing: Double?, val shows: String?)
-
-  val WIND_CASES: List<WindCase> = listOf(
-${FRAME_WIND_CASES.map(
-  ({ windSpeed, windUnit, windBearing, shows }) =>
-    `    WindCase(${[
-      windSpeed === undefined ? 'null' : kotlinDouble(windSpeed),
-      windUnit === undefined ? 'null' : kotlinString(windUnit),
-      windBearing === undefined ? 'null' : kotlinDouble(windBearing),
-      shows === undefined ? 'null' : kotlinString(shows),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  val UV_CASES: List<Pair<Double, String>> = listOf(${FRAME_UV_CASES.map(([uv, shows]) => `${kotlinDouble(uv)} to ${kotlinString(shows)}`).join(', ')})
-
-  class MeasureCase(val value: Double, val unit: String?, val shows: String)
-
-  val MEASURE_CASES: List<MeasureCase> = listOf(
-${FRAME_MEASURE_CASES.map(
-  ({ value, unit, shows }) =>
-    `    MeasureCase(${kotlinDouble(value)}, ${unit === undefined ? 'null' : kotlinString(unit)}, ${kotlinString(shows)}),`,
-).join('\n')}
-  )
-
-  class WeekDay(val high: Double, val low: Double?)
-
-  class WeekCase(
-    val name: String,
-    val days: List<WeekDay>,
-    val current: Double?,
-    val range: Pair<Double, Double>?,
-    val rows: List<Pair<Double, Double>>,
-    val now: Double?,
-  )
-
-  val WEEK_CASES: List<WeekCase> = listOf(
-${FRAME_WEEK_CASES.map(({ name, days, current, shows }) => {
-  const pair = ([first, second]: readonly [number, number]) =>
-    `${kotlinDouble(first)} to ${kotlinDouble(second)}`;
-
-  return `    WeekCase(${[
-    kotlinString(name),
-    `listOf(${days.map(({ high, low }) => `WeekDay(${kotlinDouble(high)}, ${low === undefined ? 'null' : kotlinDouble(low)})`).join(', ')})`,
-    current === undefined ? 'null' : kotlinDouble(current),
-    shows ? pair(shows.range) : 'null',
-    `listOf(${(shows?.rows ?? []).map(pair).join(', ')})`,
-    shows?.now === undefined ? 'null' : kotlinDouble(shows.now),
-  ].join(', ')}),`;
-}).join('\n')}
-  )
-
   val ART: Map<String, Art> = mapOf(
 ${FRAME_BACKDROPS.map((backdrop) => `    ${kotlinString(backdrop)} to Art(${argb(FRAME_BACKDROP_ART[backdrop].sky)}, listOf(\n${FRAME_BACKDROP_ART[backdrop].shapes.map((element) => `      ${shape(element)},`).join('\n')}\n    )),`).join('\n')}
   )
 }
 `;
-
-const box = ({ id, x, y, w, h }: PackBox) => `Box(${kotlinString(id)}, ${x}, ${y}, ${w}, ${h})`;
 
 const kotlinStrings = (values: readonly string[]) =>
   `listOf(${values.map(kotlinString).join(', ')})`;
@@ -544,7 +324,7 @@ const card = ({ id, kind, entity, x, y, w, h }: FrameCard) =>
 
 const cards = (list: readonly FrameCard[]) => `listOf(${list.map(card).join(', ')})`;
 
-const layout = `// Generated by tools/generate.ts from @visor/frame-shared/wire/frame, layout/cards and layout/layout, and the web frame's idle/shuffle.ts. Don't edit.
+const layout = `// Generated by tools/generate.ts from @visor/frame-shared/wire/frame. Don't edit.
 package com.visor.frame.generated
 
 import com.visor.frame.data.Card
@@ -566,21 +346,6 @@ object FrameLayoutContract {
   val IDLE_AFTER: List<Int> = listOf(${FRAME_IDLE_AFTER.join(', ')})
   const val IDLE_AFTER_DEFAULT = ${FRAME_IDLE_AFTER_DEFAULT}
 
-  class NightCase(val name: String, val start: String, val end: String, val minute: Int, val dark: Boolean)
-
-  val NIGHT_CASES: List<NightCase> = listOf(
-${FRAME_NIGHT_CASES.map(
-  ({ name, night, minute, dark }) =>
-    `    NightCase(${kotlinString(name)}, ${kotlinString(night.start)}, ${kotlinString(night.end)}, ${minute}, ${dark}),`,
-).join('\n')}
-  )
-
-  class NightOffsetCase(val year: Int, val month: Int, val day: Int, val x: Int, val y: Int)
-
-  val NIGHT_OFFSET_CASES: List<NightOffsetCase> = listOf(
-${FRAME_NIGHT_OFFSET_CASES.map(({ year, month, day, x, y }) => `    NightOffsetCase(${year}, ${month}, ${day}, ${x}, ${y}),`).join('\n')}
-  )
-
   const val BRIGHTNESS_NIGHT_DEFAULT = ${FRAME_BRIGHTNESS_DEFAULT.night}
 
   val BRIGHTNESS_DAY = ${FRAME_BRIGHTNESS_RANGE.day.min}..${FRAME_BRIGHTNESS_RANGE.day.max}
@@ -597,15 +362,6 @@ ${FRAME_NIGHT_OFFSET_CASES.map(({ year, month, day, x, y }) => `    NightOffsetC
   const val PHOTO_FOCUS_Y = ${FRAME_PHOTO_FOCUS[1]}f
   const val PHOTO_CROP_LIMIT = ${FRAME_PHOTO_FIT.cropLimit}f
   const val PHOTO_PAIR_GAP = ${FRAME_PHOTO_FIT.pairGap}
-
-  class FitCase(val name: String, val width: Int, val height: Int, val boxWidth: Int, val boxHeight: Int, val covers: Boolean)
-
-  val FIT_CASES: List<FitCase> = listOf(
-${FRAME_FIT_CASES.map(
-  ({ name, photo, box, covers }) =>
-    `    FitCase(${kotlinString(name)}, ${photo.width}, ${photo.height}, ${box.width}, ${box.height}, ${covers}),`,
-).join('\n')}
-  )
 
   val LIGHT_STEPS: List<Int> = listOf(${FRAME_LIGHT_STEPS.join(', ')})
 
@@ -639,35 +395,6 @@ ${DEFAULT_FRAME_LAYOUT.tabs
   const val PANEL_BLUR_MAX = ${FRAME_PANEL.blur.max}
   const val PANEL_BLUR_DEFAULT = ${FRAME_PANEL.blur.default}
   const val PANEL_STRONG_LIFT = ${FRAME_PANEL.strongLift}
-
-  data class Box(val id: String, val x: Int, val y: Int, val w: Int, val h: Int)
-
-  class PackCase(val name: String, val cards: List<Box>, val pages: List<List<Box>>)
-
-  val PACK_CASES: List<PackCase> = listOf(
-${FRAME_PACK_CASES.map(
-  (item) =>
-    `    PackCase(\n      ${kotlinString(item.name)},\n      listOf(${item.cards.map(box).join(', ')}),\n      listOf(${item.pages.map((page) => `listOf(${page.map(box).join(', ')})`).join(', ')}),\n    ),`,
-).join('\n')}
-  )
-
-  class ShuffleCase(val name: String, val count: Int, val draws: List<Double>, val last: Int?, val round: List<Int>)
-
-  val SHUFFLE_CASES: List<ShuffleCase> = listOf(
-${FRAME_SHUFFLE_CASES.map(
-  ({ name, count, draws, last, round }) =>
-    `    ShuffleCase(${kotlinString(name)}, ${count}, listOf(${draws.map(kotlinDouble).join(', ')}), ${last ?? 'null'}, listOf(${round.join(', ')})),`,
-).join('\n')}
-  )
-
-  class CenterCase(val name: String, val cards: List<Box>, val x: Double, val y: Double)
-
-  val CENTER_CASES: List<CenterCase> = listOf(
-${FRAME_CENTER_CASES.map(
-  (item) =>
-    `    CenterCase(${kotlinString(item.name)}, listOf(${item.cards.map(box).join(', ')}), ${kotlinDouble(item.offset.x)}, ${kotlinDouble(item.offset.y)}),`,
-).join('\n')}
-  )
 }
 `;
 
@@ -704,11 +431,9 @@ ${Object.entries(FRAME_WEATHER_GLYPH_PARTS)
 }
 `;
 
-const rules = `// Generated by tools/generate.ts from @visor/frame-shared's devices and layout/cards, and the web frame's camera and home rules. Don't edit.
+const rules = `// Generated by tools/generate.ts from @visor/frame-shared's devices and layout/cards, and the web frame's home rules. Don't edit.
 package com.visor.frame.generated
 
-import com.visor.frame.logic.Dial
-import com.visor.frame.logic.FanSpeed
 import com.visor.frame.logic.White
 
 object FrameCardRules {
@@ -725,272 +450,9 @@ ${FRAME_WHITES.map(({ kelvin, label, color }) => `    White(${kelvin}, ${kotlinS
   const val LIGHT_LIT = ${FRAME_LIGHT_STEP_RULES.lit}
   const val LIGHT_REACH = ${FRAME_LIGHT_STEP_RULES.reach}f
 
-  class LightTapCase(val at: Float, val length: Float, val steps: List<Int>, val shows: Int)
-
-  class LightLevelCase(val level: Int, val steps: List<Int>, val shows: Int?)
-
-  val LIGHT_TAP_CASES: List<LightTapCase> = listOf(
-${FRAME_LIGHT_STEP_CASES.tap
-  .map(
-    ({ at, length, steps = FRAME_LIGHT_STEPS, shows }) =>
-      `    LightTapCase(${at}f, ${length}f, listOf(${steps.join(', ')}), ${shows}),`,
-  )
-  .join('\n')}
-  )
-
-  val LIGHT_DRAG_CASES: List<LightLevelCase> = listOf(
-${FRAME_LIGHT_STEP_CASES.drag
-  .map(
-    ({ level, steps = FRAME_LIGHT_STEPS, shows }) =>
-      `    LightLevelCase(${level}, listOf(${steps.join(', ')}), ${shows}),`,
-  )
-  .join('\n')}
-  )
-
-  val LIGHT_LIT_CASES: List<LightLevelCase> = listOf(
-${FRAME_LIGHT_STEP_CASES.lit
-  .map(
-    ({ level, shows }) =>
-      `    LightLevelCase(${level}, listOf(${FRAME_LIGHT_STEPS.join(', ')}), ${shows ?? 'null'}),`,
-  )
-  .join('\n')}
-  )
-
-  class SizeCase(val rule: String, val w: Int, val h: Int, val shows: String)
-
-  val SIZE_CASES: List<SizeCase> = listOf(
-${Object.entries(FRAME_SIZE_CASES)
-  .flatMap(([rule, cases]) =>
-    cases.map(
-      ([w, h, shows]) => `    SizeCase(${kotlinString(rule)}, ${w}, ${h}, ${kotlinString(shows)}),`,
-    ),
-  )
-  .join('\n')}
-  )
-
-  class DialPlanCase(
-    val width: Float,
-    val height: Float,
-    val scale: Float,
-    val footer: Boolean,
-    val diameter: Float,
-    val steps: Dial.Steps,
-    val showsFooter: Boolean,
-  )
-
-  val DIAL_PLAN_CASES: List<DialPlanCase> = listOf(
-${DIAL_PLAN_CASES.map(({ size, scale, footer, shows }) => {
-  const { width, height } = cardPixels(size, scale);
-
-  return `    DialPlanCase(${width}f, ${height}f, ${scale}f, ${footer}, ${shows.diameter}f, Dial.Steps.${shows.steps.toUpperCase()}, ${shows.footer}),`;
-}).join('\n')}
-  )
-
-  class DialTextCase(val diameter: Float, val scale: Float, val action: Float, val target: Float, val now: Float)
-
-  val DIAL_TEXT_CASES: List<DialTextCase> = listOf(
-${DIAL_TEXT_CASES.map(
-  ({ diameter, scale, shows }) =>
-    `    DialTextCase(${diameter}f, ${scale}f, ${shows.action}f, ${shows.target}f, ${shows.now}f),`,
-).join('\n')}
-  )
-
-  class LightCase(
-    val name: String,
-    val kind: String,
-    val dimmable: Boolean?,
-    val brightness: Double?,
-    val colorTemp: Double?,
-    val minColorTemp: Double?,
-    val rgb: List<Double>?,
-    val dims: Boolean,
-    val color: Int,
-  )
-
-  val LIGHT_CASES: List<LightCase> = listOf(
-${FRAME_LIGHT_CASES.map(
-  ({ name, light, dimmable, color }) =>
-    `    LightCase(${[
-      kotlinString(name),
-      kotlinString(light.kind ?? 'light'),
-      light.dimmable === undefined ? 'null' : `${light.dimmable}`,
-      ...[light.brightness, light.colorTemp, light.minColorTemp].map((value) =>
-        value === undefined ? 'null' : kotlinDouble(value),
-      ),
-      light.rgb ? `listOf(${light.rgb.map(kotlinDouble).join(', ')})` : 'null',
-      `${dimmable}`,
-      argb(color),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  val HUMANIZE_CASES: List<Pair<String, String>> = listOf(
-${FRAME_HUMANIZE_CASES.map(([name, shows]) => `    ${kotlinString(name)} to ${kotlinString(shows)},`).join('\n')}
-  )
-
-  class ClimateCase(val name: String, val state: String, val hvacAction: String?, val target: Double?, val action: String, val icon: String, val text: String)
-
-  val CLIMATE_CASES: List<ClimateCase> = listOf(
-${FRAME_CLIMATE_CASES.map(
-  ({ name, climate, action, shows }) =>
-    `    ClimateCase(${[
-      kotlinString(name),
-      kotlinString(climate.state),
-      climate.hvacAction === undefined ? 'null' : kotlinString(climate.hvacAction),
-      climate.target === undefined ? 'null' : kotlinDouble(climate.target),
-      kotlinString(action),
-      kotlinString(shows.icon),
-      kotlinString(shows.text),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  class StateTextCase(
-    val kind: String,
-    val state: String,
-    val unit: String?,
-    val brightness: Double?,
-    val mediaTitle: String?,
-    val hvacAction: String?,
-    val target: Double?,
-    val shows: String,
-  )
-
-  val STATE_TEXT_CASES: List<StateTextCase> = listOf(
-${FRAME_STATE_TEXT_CASES.map(
-  ({ kind, state, unit, brightness, mediaTitle, hvacAction, target, shows }) =>
-    `    StateTextCase(${[
-      kotlinString(kind),
-      kotlinString(state),
-      unit === undefined ? 'null' : kotlinString(unit),
-      brightness === undefined ? 'null' : kotlinDouble(brightness),
-      mediaTitle === undefined ? 'null' : kotlinString(mediaTitle),
-      hvacAction === undefined ? 'null' : kotlinString(hvacAction),
-      target === undefined ? 'null' : kotlinDouble(target),
-      kotlinString(shows),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  class FanSpeedCase(val name: String, val speeds: Int?, val shows: List<FanSpeed>)
-
-  val FAN_SPEED_CASES: List<FanSpeedCase> = listOf(
-${FRAME_FAN_SPEED_CASES.map(
-  ({ name, speeds, shows }) =>
-    `    FanSpeedCase(${kotlinString(name)}, ${speeds ?? 'null'}, listOf(${shows.map(({ percent, label }) => `FanSpeed(${percent}, ${kotlinString(label)})`).join(', ')})),`,
-).join('\n')}
-  )
-
   val COVER_POSITIONS: List<Int> = listOf(${FRAME_COVER_POSITIONS.join(', ')})
 
   val COVER_TILTS: List<Pair<Int, String>> = listOf(${FRAME_COVER_TILTS.map(({ position, label }) => `${position} to ${kotlinString(label)}`).join(', ')})
-
-  class TiltCase(val tilt: Double, val shows: Int)
-
-  val TILT_CASES: List<TiltCase> = listOf(${FRAME_TILT_CASES.map(({ tilt, shows }) => `TiltCase(${kotlinDouble(tilt)}, ${shows})`).join(', ')})
-
-  class DueCase(val due: String?, val overdue: Boolean, val today: String, val label: String?, val long: String?)
-
-  val DUE_CASES: List<DueCase> = listOf(
-${FRAME_DUE_CASES.map(
-  ({ due, overdue, today, label, long }) =>
-    `    DueCase(${due === undefined ? 'null' : kotlinString(due)}, ${overdue}, ${kotlinString(today)}, ${label === undefined ? 'null' : kotlinString(label)}, ${long === undefined ? 'null' : kotlinString(long)}),`,
-).join('\n')}
-  )
-
-  class TimeCase(val say: String, val at: String, val now: String, val end: String?, val text: String)
-
-  val TIME_CASES: List<TimeCase> = listOf(
-${FRAME_TIME_CASES.map(
-  ({ say, at, now, end, text }) =>
-    `    TimeCase(${[say, at, now].map(kotlinString).join(', ')}, ${end === undefined ? 'null' : kotlinString(end)}, ${kotlinString(text)}),`,
-).join('\n')}
-  )
-
-  class DurationCase(val say: String, val ms: Long, val text: String)
-
-  val DURATION_CASES: List<DurationCase> = listOf(
-${FRAME_DURATION_CASES.map(({ say, ms, text }) => `    DurationCase(${kotlinString(say)}, ${ms}L, ${kotlinString(text)}),`).join('\n')}
-  )
-
-  class ReadingCase(val state: String, val unit: String?, val text: String)
-
-  val READING_CASES: List<ReadingCase> = listOf(
-${FRAME_READING_CASES.map(
-  ({ state, unit, text }) =>
-    `    ReadingCase(${kotlinString(state)}, ${unit === undefined ? 'null' : kotlinString(unit)}, ${kotlinString(text)}),`,
-).join('\n')}
-  )
-
-  class CameraEventCase(val ring: String?, val motion: String?, val now: String, val shows: String)
-
-  val CAMERA_EVENT_CASES: List<CameraEventCase> = listOf(
-${FRAME_CAMERA_EVENT_CASES.map(({ ring, motion, now, shows }) => `    CameraEventCase(${[ring, motion].map((at) => (at ? kotlinString(at) : 'null')).join(', ')}, ${kotlinString(now)}, ${kotlinString(shows)}),`).join('\n')}
-  )
-
-  class VacuumStatusCase(val state: String, val battery: Double?, val shows: String)
-
-  val VACUUM_STATUS_CASES: List<VacuumStatusCase> = listOf(
-${FRAME_VACUUM_STATUS_CASES.map(
-  ({ state, battery, shows }) =>
-    `    VacuumStatusCase(${kotlinString(state)}, ${battery === undefined ? 'null' : kotlinDouble(battery)}, ${kotlinString(shows)}),`,
-).join('\n')}
-  )
-
-  val VACUUM_OPTION_CASES: List<Pair<String, String>> = listOf(${FRAME_VACUUM_OPTION_CASES.map(([option, shows]) => `${kotlinString(option)} to ${kotlinString(shows)}`).join(', ')})
-
-  class ShownOptionsCase(val options: List<String>, val current: String?, val shows: List<String>)
-
-  val VACUUM_SHOWN_OPTIONS_CASES: List<ShownOptionsCase> = listOf(
-${FRAME_VACUUM_SHOWN_OPTIONS_CASES.map(
-  ({ options, current, shows }) =>
-    `    ShownOptionsCase(${kotlinStrings(options)}, ${current === undefined ? 'null' : kotlinString(current)}, ${kotlinStrings(shows)}),`,
-).join('\n')}
-  )
-
-  class UpkeepPartCase(val kind: String, val hours: Double?, val percent: Double?, val due: Boolean, val shows: String)
-
-  val UPKEEP_PART_CASES: List<UpkeepPartCase> = listOf(
-${FRAME_UPKEEP_PART_CASES.map(
-  ({ part: { kind, hours, percent }, due, shows }) =>
-    `    UpkeepPartCase(${[
-      kotlinString(kind),
-      hours === undefined ? 'null' : kotlinDouble(hours),
-      percent === undefined ? 'null' : kotlinDouble(percent),
-      `${due}`,
-      kotlinString(shows),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  class UpkeepFactCase(val on: Boolean, val problem: Boolean, val shows: String, val wants: Boolean)
-
-  val UPKEEP_FACT_CASES: List<UpkeepFactCase> = listOf(
-${FRAME_UPKEEP_FACT_CASES.map(({ on, problem, shows, wants }) => `    UpkeepFactCase(${on}, ${problem}, ${kotlinString(shows)}, ${wants}),`).join('\n')}
-  )
-
-  val UPKEEP_LENGTH_CASES: List<Pair<Double, String>> = listOf(${FRAME_UPKEEP_TEXT_CASES.length.map(([minutes, shows]) => `${kotlinDouble(minutes)} to ${kotlinString(shows)}`).join(', ')})
-
-  class UpkeepTotalCase(val value: Double, val unit: String?, val shows: String)
-
-  val UPKEEP_TOTAL_CASES: List<UpkeepTotalCase> = listOf(
-${FRAME_UPKEEP_TEXT_CASES.total.map(({ value, unit, shows }) => `    UpkeepTotalCase(${kotlinDouble(value)}, ${unit === undefined ? 'null' : kotlinString(unit)}, ${kotlinString(shows)}),`).join('\n')}
-  )
-
-  class UpkeepSpanCase(val from: String, val to: String, val shows: String)
-
-  val UPKEEP_SPAN_CASES: List<UpkeepSpanCase> = listOf(
-${FRAME_UPKEEP_TEXT_CASES.span.map(({ from, to, shows }) => `    UpkeepSpanCase(${[from, to, shows].map(kotlinString).join(', ')}),`).join('\n')}
-  )
-
-  class SensorScaleCase(val name: String, val values: List<Double>, val low: Double, val high: Double, val ticks: List<Double>)
-
-  val SENSOR_SCALE_CASES: List<SensorScaleCase> = listOf(
-${FRAME_SENSOR_SCALE_CASES.map(
-  ({ name, values, shows }) =>
-    `    SensorScaleCase(${kotlinString(name)}, listOf(${values.map(kotlinDouble).join(', ')}), ${kotlinDouble(shows.low)}, ${kotlinDouble(shows.high)}, listOf(${shows.ticks.map(kotlinDouble).join(', ')})),`,
-).join('\n')}
-  )
 
   class ThresholdStop(val at: Double, val token: String)
 
@@ -998,26 +460,6 @@ ${FRAME_SENSOR_SCALE_CASES.map(
     ${kotlinString('°F')} to listOf(${FRAME_SENSOR_THRESHOLDS.temperatureF.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
     ${kotlinString('°C')} to listOf(${FRAME_SENSOR_THRESHOLDS.temperatureC.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
     ${kotlinString('%')} to listOf(${FRAME_SENSOR_THRESHOLDS.humidity.map(({ at, token }) => `ThresholdStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')}),
-  )
-
-  class TimelineBlockCase(val id: String, val from: Float, val to: Float)
-
-  class TimelineHitCase(
-    val name: String,
-    val blocks: List<TimelineBlockCase>,
-    val x: Float,
-    val y: Float,
-    val width: Float,
-    val touchWidth: Float,
-    val maxY: Float,
-    val hit: String?,
-  )
-
-  val TIMELINE_HIT_CASES: List<TimelineHitCase> = listOf(
-${FRAME_TIMELINE_HIT_CASES.map(
-  ({ name, blocks, x, y, width, touchWidth, maxY, hit }) =>
-    `    TimelineHitCase(${kotlinString(name)}, listOf(${blocks.map((block) => `TimelineBlockCase(${kotlinString(block.id)}, ${block.from}f, ${block.to}f)`).join(', ')}), ${x}f, ${y}f, ${width}f, ${touchWidth}f, ${maxY}f, ${hit === undefined ? 'null' : kotlinString(hit)}),`,
-).join('\n')}
   )
 }
 `;
@@ -1124,156 +566,6 @@ ${wireNames('SECTION', sectionNames)}
 }
 `;
 
-const qr = `// Generated by tools/generate.ts from the web frame's today/qr-cases.ts. Don't edit.
-package com.visor.frame.generated
-
-object FrameQrCases {
-  class Case(val name: String, val prefix: String, val fill: String, val count: Int, val version: Int?, val mask: Int?, val digest: String?) {
-    val text get() = prefix + fill.repeat(count)
-  }
-
-  val CASES: List<Case> = listOf(
-${QR_CASES.map(
-  ({ name, prefix, fill = '', count = 0, shows }) =>
-    `    Case(${[kotlinString(name), kotlinString(prefix), kotlinString(fill), count, shows?.version ?? 'null', shows?.mask ?? 'null', shows ? kotlinString(shows.digest) : 'null'].join(', ')}),`,
-).join('\n')}
-  )
-}
-`;
-
-const kotlinNullable = <T>(value: T | undefined, write: (value: T) => string) =>
-  value === undefined ? 'null' : write(value);
-
-const media = `// Generated by tools/generate.ts from the web frame's home/media-cases.ts. Don't edit.
-package com.visor.frame.generated
-
-import com.visor.frame.data.HomeCall
-
-object FrameMediaCases {
-  class PositionCase(
-    val name: String,
-    val state: String,
-    val position: Double?,
-    val duration: Double?,
-    val sinceMs: Long,
-    val shows: Double?,
-  )
-
-  val POSITION_CASES: List<PositionCase> = listOf(
-${MEDIA_POSITION_CASES.map(
-  ({ name, state, position, duration, sinceMs, shows }) =>
-    `    PositionCase(${[
-      kotlinString(name),
-      kotlinString(state),
-      kotlinNullable(position, kotlinDouble),
-      kotlinNullable(duration, kotlinDouble),
-      `${sinceMs}L`,
-      kotlinNullable(shows, kotlinDouble),
-    ].join(', ')}),`,
-).join('\n')}
-  )
-
-  class TimeCase(val seconds: Double, val shows: String)
-
-  val TIME_CASES: List<TimeCase> = listOf(
-${TRACK_TIME_CASES.map(({ seconds, shows }) => `    TimeCase(${kotlinDouble(seconds)}, ${kotlinString(shows)}),`).join('\n')}
-  )
-
-  class LineCase(val room: String?, val source: String?, val state: String, val shows: String)
-
-  val LINE_CASES: List<LineCase> = listOf(
-${MEDIA_LINE_CASES.map(
-  ({ room, source, state, shows }) =>
-    `    LineCase(${kotlinNullable(room, kotlinString)}, ${kotlinNullable(source, kotlinString)}, ${kotlinString(state)}, ${kotlinString(shows)}),`,
-).join('\n')}
-  )
-
-  class SpeakerCase(val id: String, val groups: Boolean, val members: List<String>)
-
-  class PlayOnCase(val name: String, val speaker: String, val speakers: List<SpeakerCase>, val shows: List<Pair<String, Boolean>>)
-
-  val PLAY_ON_CASES: List<PlayOnCase> = listOf(
-${PLAY_ON_CASES.map(
-  ({ name, speaker, speakers, shows }) =>
-    `    PlayOnCase(${kotlinString(name)}, ${kotlinString(speaker)}, listOf(${speakers.map(({ id, groups, members }) => `SpeakerCase(${kotlinString(id)}, ${groups}, ${kotlinStrings(members)})`).join(', ')}), listOf(${shows.map(([id, on]) => `${kotlinString(id)} to ${on}`).join(', ')})),`,
-).join('\n')}
-  )
-
-  class GroupCallCase(val speaker: String, val other: String, val on: Boolean, val shows: HomeCall)
-
-  val GROUP_CALL_CASES: List<GroupCallCase> = listOf(
-${GROUP_CALL_CASES.map(
-  ({ speaker, other, on, shows }) =>
-    `    GroupCallCase(${kotlinString(speaker)}, ${kotlinString(other)}, ${on}, HomeCall(${kotlinString(shows.entity)}, ${kotlinString(shows.service)}, members = ${kotlinNullable(shows.data?.members, kotlinStrings)})),`,
-).join('\n')}
-  )
-}
-`;
-
-const deviceEntity = ({
-  kind,
-  speeds,
-  percentage,
-  oscillating,
-  position,
-  tilt,
-  deviceClass,
-}: DeviceCase) =>
-  `Entity(${kotlinString(`${kind}.case`)}, EntityKind.${kind.toUpperCase()}, "Case", null, "on", false, ${[
-    `speeds = ${kotlinNullable(speeds, String)}`,
-    `percentage = ${kotlinNullable(percentage, kotlinDouble)}`,
-    `oscillating = ${kotlinNullable(oscillating, String)}`,
-    `position = ${kotlinNullable(position, kotlinDouble)}`,
-    `tilt = ${kotlinNullable(tilt, kotlinDouble)}`,
-    `deviceClass = ${kotlinNullable(deviceClass, kotlinString)}`,
-  ].join(', ')})`;
-
-const devices = `// Generated by tools/generate.ts from the web frame's home/device-cases.ts. Don't edit.
-package com.visor.frame.generated
-
-import com.visor.frame.data.Entity
-import com.visor.frame.data.EntityKind
-
-object FrameDeviceCases {
-  class FanStatusCase(val name: String, val device: Entity, val on: Boolean, val shows: String)
-
-  val FAN_STATUS_CASES: List<FanStatusCase> = listOf(
-${FAN_STATUS_CASES.map(
-  ({ name, device, on, shows }) =>
-    `    FanStatusCase(${kotlinString(name)}, ${deviceEntity(device)}, ${on}, ${kotlinString(shows)}),`,
-).join('\n')}
-  )
-
-  class ViewCase(val name: String, val device: Entity, val opens: Boolean)
-
-  val VIEW_CASES: List<ViewCase> = listOf(
-${DEVICE_VIEW_CASES.map(
-  ({ name, device, opens }) =>
-    `    ViewCase(${kotlinString(name)}, ${deviceEntity(device)}, ${opens}),`,
-).join('\n')}
-  )
-
-  class SpeedsFitCase(val device: Entity, val width: Float, val fits: Boolean)
-
-  val SPEEDS_FIT_CASES: List<SpeedsFitCase> = listOf(
-${SPEEDS_FIT_CASES.map(
-  ({ device, width, fits }) => `    SpeedsFitCase(${deviceEntity(device)}, ${width}f, ${fits}),`,
-).join('\n')}
-  )
-
-  class CoverWordsCase(val device: Entity, val shows: Pair<String, String>)
-
-  val COVER_WORDS_CASES: List<CoverWordsCase> = listOf(
-${COVER_WORDS_CASES.map(
-  ({ device, shows }) =>
-    `    CoverWordsCase(${deviceEntity(device)}, ${kotlinString(shows.up)} to ${kotlinString(shows.down)}),`,
-).join('\n')}
-  )
-
-  val POSITION_TEXT_CASES: List<Pair<Int, String>> = listOf(${POSITION_TEXT_CASES.map(({ position, shows }) => `${position} to ${kotlinString(shows)}`).join(', ')})
-}
-`;
-
 const CALENDAR_ICON_LUCIDE: Record<CalendarIcon, string> = {
   calendar: 'calendar-days',
   cake: 'cake',
@@ -1366,69 +658,6 @@ object FrameServerText {
   class TempStop(val at: Double, val token: String)
 
   val TEMP_STOPS: List<TempStop> = listOf(${SERVER_TEMP_STOPS.map(({ at, token }) => `TempStop(${kotlinDouble(at)}, ${kotlinString(token)})`).join(', ')})
-
-  class UsageCase(val used: Double, val total: Double, val text: String)
-
-  class BytesCase(val bytes: Double, val text: String)
-
-  class UptimeCase(val seconds: Double, val text: String)
-
-  class ToneCase(val percent: Double, val tone: String)
-
-  class TempToneCase(val celsius: Double, val tone: String)
-
-  class TempCeilingCase(val values: List<Double>, val ceiling: Double)
-
-  val USAGE_CASES: List<UsageCase> = listOf(
-${beszelFormatCases.usage
-  .map(
-    ({ used, total, text }) =>
-      `    UsageCase(${kotlinDouble(used)}, ${kotlinDouble(total)}, ${kotlinString(text)}),`,
-  )
-  .join('\n')}
-  )
-
-${(
-  [
-    ['BYTES', 'bytes'],
-    ['RATE', 'rate'],
-    ['NICE_RATE', 'niceRate'],
-  ] as const
-)
-  .map(
-    ([name, kind]) =>
-      `  val ${name}_CASES: List<BytesCase> = listOf(
-${beszelFormatCases[kind].map(({ bytes, text }) => `    BytesCase(${kotlinDouble(bytes)}, ${kotlinString(text)}),`).join('\n')}
-  )`,
-  )
-  .join('\n\n')}
-
-  val UPTIME_CASES: List<UptimeCase> = listOf(
-${beszelFormatCases.uptime
-  .map(({ seconds, text }) => `    UptimeCase(${kotlinDouble(seconds)}, ${kotlinString(text)}),`)
-  .join('\n')}
-  )
-
-  val TONE_CASES: List<ToneCase> = listOf(
-${beszelFormatCases.tone
-  .map(({ percent, tone }) => `    ToneCase(${kotlinDouble(percent)}, ${kotlinString(tone)}),`)
-  .join('\n')}
-  )
-
-  val TEMP_TONE_CASES: List<TempToneCase> = listOf(
-${beszelFormatCases.temperatureTone
-  .map(({ celsius, tone }) => `    TempToneCase(${kotlinDouble(celsius)}, ${kotlinString(tone)}),`)
-  .join('\n')}
-  )
-
-  val TEMP_CEILING_CASES: List<TempCeilingCase> = listOf(
-${beszelFormatCases.temperatureCeiling
-  .map(
-    ({ values, ceiling }) =>
-      `    TempCeilingCase(listOf(${values.map(kotlinDouble).join(', ')}), ${kotlinDouble(ceiling)}),`,
-  )
-  .join('\n')}
-  )
 }
 `;
 
@@ -1471,8 +700,5 @@ await Bun.write(join(folder, 'FrameGlyphs.kt'), glyphs);
 await Bun.write(join(folder, 'FrameCardRules.kt'), rules);
 await Bun.write(join(folder, 'FramePaths.kt'), paths);
 await Bun.write(join(folder, 'FrameWire.kt'), wire);
-await Bun.write(join(folder, 'FrameQrCases.kt'), qr);
-await Bun.write(join(folder, 'FrameMediaCases.kt'), media);
-await Bun.write(join(folder, 'FrameDeviceCases.kt'), devices);
 await Bun.write(join(folder, 'FrameServerText.kt'), serverText);
 await Bun.write(join(folder, 'FrameCopy.kt'), copy);

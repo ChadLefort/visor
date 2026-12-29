@@ -1,7 +1,7 @@
 package com.visor.frame.theme
 
+import com.visor.frame.cases.Cases
 import com.visor.frame.data.Theme
-import com.visor.frame.generated.DefaultTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,9 +19,9 @@ class TokensTest {
 
   @Test
   fun derivesWhatTheWebPageDerives() {
-    for (case in DefaultTokens.DERIVED_CASES) {
-      val derived = Tokens.derived(case.colors.mapValues { hex(it.value) })
-      for ((token, value) in case.shows) assertEquals("${case.name} $token", hex(value), derived[token])
+    for (case in Cases.of("derived")) {
+      val derived = Tokens.derived(case.stringMap("colors").mapValues { hex(it.value) })
+      for ((token, value) in case.stringMap("shows")) assertEquals("${case.string("name")} $token", hex(value), derived[token])
     }
   }
 

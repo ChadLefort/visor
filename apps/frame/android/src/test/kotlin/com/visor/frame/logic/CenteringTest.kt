@@ -1,17 +1,25 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.int
 import com.visor.frame.data.Card
-import com.visor.frame.generated.FrameLayoutContract
+import com.visor.frame.data.JsonFields
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CenteringTest {
-  private fun card(box: FrameLayoutContract.Box) = Card(box.id, "entity", "light.${box.id}", box.x, box.y, box.w, box.h)
+  private fun card(box: JsonFields) =
+    Card(box.string("id"), "entity", "light.${box.string("id")}", box.int("x"), box.int("y"), box.int("w"), box.int("h"))
 
   @Test
   fun centersAsVisorDoes() {
-    for (case in FrameLayoutContract.CENTER_CASES) {
-      assertEquals(case.name, Centering.Offset(case.x, case.y), Centering.offset(case.cards.map(::card)))
+    for (case in Cases.of("center")) {
+      val offset = case.obj("offset")
+      assertEquals(
+        case.string("name"),
+        Centering.Offset(offset.number("x"), offset.number("y")),
+        Centering.offset(case.list("cards", ::card)),
+      )
     }
   }
 

@@ -25,6 +25,7 @@
     "tooling/lint/visor-plugin.ts",
     // The Android build runs it by path to generate the mascot and the default theme.
     "apps/frame/android/tools/generate.ts",
+    "apps/frame/android/tools/test-resources.ts",
     // The bench runs its endpoint and turn backends in Bun processes of their own, by path.
     "apps/app/src/build/bench/endpoint-backend.ts",
     "apps/app/src/build/bench/turn-backend.ts",

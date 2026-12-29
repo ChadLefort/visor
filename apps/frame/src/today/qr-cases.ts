@@ -3,8 +3,8 @@
  * What both frames must draw for an address, `prefix` then `fill` repeated `count` times. The web
  * draws with uqr and the native frame with Nayuki's generator, so these catch the two disagreeing on
  * the level, the mode or how text becomes bytes. Each shows the version, the mask and the SHA-256 of
- * the modules, and nothing for an address too long for a code. `android/tools/generate.ts` writes
- * them as Kotlin.
+ * the modules, and nothing for an address too long for a code. `android/tools/test-resources.ts`
+ * writes them for its tests.
  */
 
 export type QrCase = {

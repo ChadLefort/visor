@@ -7,12 +7,7 @@ plugins {
   id("org.jetbrains.kotlin.android") version "2.5.0" apply false
 }
 
-// oxlint-disable-next-line visor/comments -- what the Bun script outside Gradle writes
-/**
- * `tools/generate.ts`, a Bun script, writes the mascot's pixels, One Dark's colors, the frame's
- * shared rules and its Lucide icons as Kotlin.
- */
-abstract class GenerateFrameSources : DefaultTask() {
+abstract class RunBunScript : DefaultTask() {
   @get:InputFiles
   @get:PathSensitive(PathSensitivity.RELATIVE)
   abstract val sources: ConfigurableFileCollection
@@ -40,13 +35,13 @@ abstract class GenerateFrameSources : DefaultTask() {
 
 val repo = rootDir.resolve("../../..")
 
-val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSources") {
-  script.set(file("tools/generate.ts"))
+fun TaskContainer.registerBunScript(name: String, path: String, output: String) = register<RunBunScript>(name) {
+  script.set(file(path))
   // oxlint-disable-next-line visor/comments -- Gradle can't see the script's imports
   // Whole trees rather than the files the script imports today, so a new import can't leave the
-  // Kotlin stale. bun.lock stands in for the packages it reads, lucide-react's icons among them.
+  // output stale. bun.lock stands in for the packages it reads, lucide-react's icons among them.
   sources.from(
-    "tools/generate.ts",
+    path,
     repo.resolve("bun.lock"),
     repo.resolve("packages/design-system/tokens.json"),
     listOf(
@@ -62,8 +57,17 @@ val generateFrameSources = tasks.register<GenerateFrameSources>("generateFrameSo
   bun.set(
     providers.gradleProperty("bun").orElse(providers.environmentVariable("BUN")).orElse("bun"),
   )
-  outputDir.set(layout.buildDirectory.dir("generated/visor"))
+  outputDir.set(layout.buildDirectory.dir("generated/$output"))
 }
+
+// oxlint-disable-next-line visor/comments -- what the Bun scripts outside Gradle write
+// The mascot's pixels, One Dark's colors, the frame's shared rules and its Lucide icons, as Kotlin.
+val generateFrameSources = tasks.registerBunScript("generateFrameSources", "tools/generate.ts", "visor")
+
+// oxlint-disable-next-line visor/comments -- what the Bun scripts outside Gradle write
+// The web frame's fixture sections and the shared test cases, as JSON.
+val generateTestResources =
+  tasks.registerBunScript("generateTestResources", "tools/test-resources.ts", "visor-test")
 
 val keystore: String? = System.getenv("VISOR_FRAME_KEYSTORE")
 
@@ -144,7 +148,11 @@ androidComponents {
   onVariants { variant ->
     variant.sources.kotlin?.addGeneratedSourceDirectory(
       generateFrameSources,
-      GenerateFrameSources::outputDir,
+      RunBunScript::outputDir,
+    )
+    variant.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.sources?.resources?.addGeneratedSourceDirectory(
+      generateTestResources,
+      RunBunScript::outputDir,
     )
   }
 }

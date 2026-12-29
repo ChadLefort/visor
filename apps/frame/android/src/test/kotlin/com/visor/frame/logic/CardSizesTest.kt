@@ -1,5 +1,8 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.float
+import com.visor.frame.cases.int
 import com.visor.frame.data.Instants
 import com.visor.frame.data.Series
 import com.visor.frame.generated.FrameCardRules
@@ -42,8 +45,10 @@ class CardSizesTest {
 
   @Test
   fun picksWhatACardShowsFromItsSizeAsTheSharedRulesDo() {
-    for (case in FrameCardRules.SIZE_CASES) {
-      assertEquals("${case.rule} at ${case.w} by ${case.h}", case.shows, shows(case.rule, case.w, case.h))
+    for (case in Cases.of("size")) {
+      val rule = case.string("rule")
+      val (w, h) = case.int("w") to case.int("h")
+      assertEquals("$rule at $w by $h", case.string("shows"), shows(rule, w, h))
     }
   }
 
@@ -81,18 +86,23 @@ class CardSizesTest {
 
   @Test
   fun plansTheDialAsTheWebDoes() {
-    for (case in FrameCardRules.DIAL_PLAN_CASES) {
-      val label = "${case.width} by ${case.height} at ${case.scale}, footer ${case.footer}"
-      val plan = Dial.plan(case.width, case.height, case.scale, case.footer)
-      assertEquals(label, case.diameter, plan.diameter, 0.01f)
-      assertEquals(label, case.steps, plan.steps)
-      assertEquals(label, case.showsFooter, plan.footer)
+    for (case in Cases.of("dialPlan")) {
+      val (width, height, scale) = listOf("width", "height", "scale").map(case::float)
+      val footer = case.boolean("footer")
+      val shows = case.obj("shows")
+      val label = "$width by $height at $scale, footer $footer"
+      val plan = Dial.plan(width, height, scale, footer)
+      assertEquals(label, shows.float("diameter"), plan.diameter, 0.01f)
+      assertEquals(label, shows.string("steps"), plan.steps.name.lowercase())
+      assertEquals(label, shows.boolean("footer"), plan.footer)
     }
-    for (case in FrameCardRules.DIAL_TEXT_CASES) {
-      val text = Dial.text(case.diameter, case.scale)
-      assertEquals("action at ${case.diameter}", case.action, text.action, 0.01f)
-      assertEquals("target at ${case.diameter}", case.target, text.target, 0.01f)
-      assertEquals("now at ${case.diameter}", case.now, text.now, 0.01f)
+    for (case in Cases.of("dialText")) {
+      val diameter = case.float("diameter")
+      val shows = case.obj("shows")
+      val text = Dial.text(diameter, case.float("scale"))
+      assertEquals("action at $diameter", shows.float("action"), text.action, 0.01f)
+      assertEquals("target at $diameter", shows.float("target"), text.target, 0.01f)
+      assertEquals("now at $diameter", shows.float("now"), text.now, 0.01f)
     }
   }
 

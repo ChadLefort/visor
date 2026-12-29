@@ -1,12 +1,15 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.entity
+import com.visor.frame.cases.float
+import com.visor.frame.cases.int
 import com.visor.frame.data.Entity
 import com.visor.frame.data.EntityKind
-import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Home
+import com.visor.frame.data.HomeCall
 import com.visor.frame.data.Section
 import com.visor.frame.data.Sections
-import com.visor.frame.generated.FrameDeviceCases
 import com.visor.frame.net.VisorApi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,28 +18,37 @@ import org.junit.Test
 class DevicesTest {
   @Test
   fun saysHowAFanRunsAsTheSharedRulesDo() {
-    for (case in FrameDeviceCases.FAN_STATUS_CASES) assertEquals(case.name, case.shows, Devices.fanStatus(case.device, case.on))
+    for (case in Cases.of("fanStatus")) {
+      assertEquals(case.string("name"), case.string("shows"), Devices.fanStatus(case.obj("device").entity(), case.boolean("on")))
+    }
     val fan = Entity("fan.bedroom", EntityKind.FAN, "Bedroom fan", null, "on", false, percentage = 50.0, speeds = 4)
     assertEquals("Speed 2 of 4", Entities.stateText(fan))
   }
 
   @Test
   fun opensAScreenOnlyForAFanOrCoverThatDoesMoreThanItsCard() {
-    for (case in FrameDeviceCases.VIEW_CASES) {
-      val opens = if (case.device.kind == EntityKind.FAN) Devices.fanHasView(case.device) else Devices.coverHasView(case.device)
-      assertEquals(case.name, case.opens, opens)
+    for (case in Cases.of("deviceView")) {
+      val device = case.obj("device").entity()
+      val opens = if (device.kind == EntityKind.FAN) Devices.fanHasView(device) else Devices.coverHasView(device)
+      assertEquals(case.string("name"), case.boolean("opens"), opens)
     }
   }
 
   @Test
   fun fitsTheSpeedsOnAFanCardOnlyWith48PxEach() {
-    for (case in FrameDeviceCases.SPEEDS_FIT_CASES) assertEquals("width ${case.width}", case.fits, Devices.speedsFit(case.device, case.width, 1f))
+    for (case in Cases.of("speedsFit")) {
+      val width = case.float("width")
+      assertEquals("width $width", case.boolean("fits"), Devices.speedsFit(case.obj("device").entity(), width, 1f))
+    }
   }
 
   @Test
   fun wordsACoversDirectionsAndPosition() {
-    for (case in FrameDeviceCases.COVER_WORDS_CASES) assertEquals(case.shows, Devices.coverWords(case.device))
-    for ((position, shows) in FrameDeviceCases.POSITION_TEXT_CASES) assertEquals(shows, Devices.positionText(position))
+    for (case in Cases.of("coverWords")) {
+      val shows = case.obj("shows")
+      assertEquals(shows.string("up") to shows.string("down"), Devices.coverWords(case.obj("device").entity()))
+    }
+    for (case in Cases.of("positionText")) assertEquals(case.string("shows"), Devices.positionText(case.int("position")))
   }
 
   @Test

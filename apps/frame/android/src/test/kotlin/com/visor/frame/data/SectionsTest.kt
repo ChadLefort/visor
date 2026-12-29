@@ -1,5 +1,6 @@
 package com.visor.frame.data
 
+import com.visor.frame.cases.Cases
 import java.util.TimeZone
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -11,8 +12,7 @@ import org.junit.Test
 class SectionsTest {
   private fun parse(section: Section, json: String) = Sections.parse(section, json)
 
-  private fun fixture(name: String) =
-    javaClass.getResource("/sections/$name.json")?.readText() ?: error("No fixture section $name; run tools/sections.ts")
+  private fun fixture(name: String) = Cases.resource("sections/$name")
 
   private fun count(name: String, vararg path: String): Int {
     var o = JSONObject(fixture(name))

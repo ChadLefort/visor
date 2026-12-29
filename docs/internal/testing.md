@@ -31,7 +31,7 @@ Only Playwright launches a browser; [`browser-tests.test.ts`](../../tooling/test
 - The main lane.
 - Component tests with `--react-compiler`.
 - `HEAVY_TESTS` (2 workers).
-- Kotlin, when `apps/frame/android/` changed, or anything `apps/frame/android/tools/generate.ts` imports, since its Kotlin is generated from that.
+- Kotlin, when `apps/frame/android/` changed, or anything `apps/frame/android/tools/generate.ts` or `test-resources.ts` imports, since its Kotlin and its tests' cases are generated from that.
 - Swift (`bun run test:swift`), when `apps/ios/`, `apps/macos/`, `packages/apple/`, Swift tooling (`tooling/ios/swift.ts`, `ios/swiftlint.ts`, `ios/xcode.ts`, `ios/ios-contract.ts`) or `packages/shared/shared-fixtures.json` fixtures change. Full `bun run test` and `test:ci` run it too.
 
 `lanes.test.ts` checks the `shared-fixtures.json` list against what Swift and the Kotlin generator read. A Kotlin or Swift lane that this machine can't run (no JDK, Android SDK or Xcode) passes, and the run lists it as not run at the end. `test:affected` traces imports via `bun test --changed`, plus:

@@ -1,19 +1,20 @@
 package com.visor.frame.logic
 
+import com.visor.frame.cases.Cases
+import com.visor.frame.cases.int
 import com.visor.frame.data.Card
-import com.visor.frame.generated.FrameLayoutContract
+import com.visor.frame.data.JsonFields
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PackingTest {
-  private fun card(box: FrameLayoutContract.Box) = Card(box.id, "entity", "light.${box.id}", box.x, box.y, box.w, box.h)
+  private fun card(box: JsonFields) =
+    Card(box.string("id"), "entity", "light.${box.string("id")}", box.int("x"), box.int("y"), box.int("w"), box.int("h"))
 
   @Test
   fun packsAsVisorDoes() {
-    for (case in FrameLayoutContract.PACK_CASES) {
-      val pages = Packing.pack(case.cards.map(::card))
-      val got = pages.map { page -> page.map { FrameLayoutContract.Box(it.id, it.x, it.y, it.w, it.h) } }
-      assertEquals(case.name, case.pages, got)
+    for (case in Cases.of("pack")) {
+      assertEquals(case.string("name"), case.lists("pages", ::card), Packing.pack(case.list("cards", ::card)))
     }
   }
 

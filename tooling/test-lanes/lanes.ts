@@ -178,11 +178,15 @@ const PRELOADS = BUNFIG.test.preload.map((preload) => preload.replace(/^\.\//, '
 
 const KOTLIN = /^apps\/frame\/(android\/|build\/kotlin-tests\.ts$)/;
 
-// oxlint-disable-next-line visor/comments -- Gradle runs this by path
-const KOTLIN_GENERATOR = 'apps/frame/android/tools/generate.ts';
+// oxlint-disable-next-line visor/comments -- Gradle runs these by path
+const KOTLIN_GENERATORS = [
+  'apps/frame/android/tools/generate.ts',
+  'apps/frame/android/tools/test-resources.ts',
+];
 
 export const kotlinLane = (root: string, files: readonly string[]): Lane[] =>
-  files.some((file) => KOTLIN.test(file)) || changeReach(root, files).reaches(KOTLIN_GENERATOR)
+  files.some((file) => KOTLIN.test(file)) ||
+  KOTLIN_GENERATORS.some(changeReach(root, files).reaches)
     ? [{ name: 'kotlin', args: [], script: 'frame:test:kotlin' }]
     : [];
 

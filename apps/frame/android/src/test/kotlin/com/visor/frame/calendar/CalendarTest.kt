@@ -1,5 +1,6 @@
 package com.visor.frame.calendar
 
+import com.visor.frame.cases.Cases
 import com.visor.frame.generated.CalendarKind
 import com.visor.frame.generated.CalendarViewMode
 import com.visor.frame.logic.Formats
@@ -13,9 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CalendarTest {
-  private fun fixture(): String =
-    javaClass.getResourceAsStream("/sections/calendar.json")?.bufferedReader()?.use { it.readText() }
-      ?: error("Missing /sections/calendar.json fixture")
+  private fun fixture() = Cases.resource("sections/calendar")
 
   @Test
   fun parsesGeneratedCalendarFixtureAndRejectsInvalidPayloads() {
@@ -58,7 +57,7 @@ class CalendarTest {
     assertEquals(6, run.cron?.runTimes?.size)
 
     assertNull(CalendarData.parse("not json"))
-    assertNull(CalendarData.parse(fixture().replace("\"start\": \"2026-11-09\"", "\"start\": \"bad\"")))
+    assertNull(CalendarData.parse(fixture().replace("\"start\":\"2026-11-09\"", "\"start\":\"bad\"")))
     assertNull(CalendarData.parse(fixture().replace("\"anchors\"", "\"elsewhere\"")))
   }
 
