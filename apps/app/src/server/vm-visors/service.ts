@@ -477,6 +477,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
     vms,
     starts,
     usedHere,
+    bringBack: tickets.movedOn,
     retireWorktree: (worktree, how) =>
       retireWorktree(worktree, how).then(() => removed(worktree.path)),
   });

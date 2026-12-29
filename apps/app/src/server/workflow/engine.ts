@@ -966,6 +966,9 @@ const removeCouncilWorktrees = async (options: EngineOptions, conversation: Conv
 const remove = async (options: EngineOptions, starts: ServiceStarts, key: string, runs = false) => {
   const { context } = options;
   const conversation = await conversationFor(options, key);
+
+  await options.workspaces().requireSaved(conversation.id, context);
+
   const stayed = await releaseRuns(options, key, conversation, runs);
 
   await conversation.abort(context, { background: true });

@@ -33,6 +33,7 @@ type Options = {
   starts: Pick<VmChatStarts, 'startingIn' | 'settled' | 'drop'>;
   usedHere: () => Promise<readonly string[]>;
   retireWorktree: typeof retireVmWorktree;
+  bringBack: (key: string) => Promise<void>;
 };
 
 const deletedBy = ({ name, folder, clone, missing }: Vm) => {
@@ -92,6 +93,7 @@ export const createVmChatRemoval = ({
   starts,
   usedHere,
   retireWorktree,
+  bringBack,
 }: Options) => {
   const retire = async (worktree: MadeWorktree, keepsWorktree: boolean) => {
     await made.forget(worktree.path);
@@ -140,6 +142,8 @@ export const createVmChatRemoval = ({
     if (retiring && found) await refuseLoss(guest, found, await list.chatsIn(vm));
 
     if (retiring && !keepsWorktree) await requireCommitted(vm);
+
+    if (guest) await bringBack(key);
 
     const removed = guest
       ? await removeThere(guest, request, key, vm)

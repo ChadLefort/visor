@@ -20,6 +20,17 @@ export const UnsavedSchema = z.object({
 
 export type Unsaved = z.infer<typeof UnsavedSchema>;
 
+export const lossIn = ({ path, main, changed, loose }: Unsaved) => {
+  if (changed) {
+    return `In ${path} in the VM, ${changed === 1 ? '1 changed file isn’t' : `${changed} changed files aren’t`} committed. Commit or discard ${changed === 1 ? 'it' : 'them'} first.`;
+  }
+
+  // oxlint-disable-next-line visor/comments -- devvm clone fetch saves what a clone's own detached HEAD holds, and not a worktree's
+  return loose && !main
+    ? `${path} in the VM isn’t on a branch, so its commits could be lost. Make a branch there first.`
+    : undefined;
+};
+
 const hasLooseCommits = async (checkout: string) => {
   const git = gitIn(checkout);
 

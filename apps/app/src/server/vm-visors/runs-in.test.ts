@@ -129,11 +129,12 @@ it('names the project’s VM while devvm can’t be asked', async () => {
   });
 });
 
-it('gives way to this computer when the project’s VM is gone, and makes the one still to be made', async () => {
+it('starts nothing on this computer when the project’s VM is gone, and makes the one still to be made', async () => {
   const gone = runsIn([], { path: SITE, vm: '/work' });
   const unmade = runsIn([], saved);
 
-  expect(await gone.usual(inFolder)).toBeNull();
+  await expect(gone.usual(inFolder)).rejects.toThrow('isn’t there any more');
+  await expect(gone.usual(inNewWorktree)).rejects.toThrow('isn’t there any more');
   expect(await unmade.read(inFolder)).toMatchObject({
     vm: SITE,
     choices: [{}, { label: 'site VM' }],

@@ -170,6 +170,16 @@ it('runs a ticket in the VM’s own engine, in a worktree inside its copy', asyn
 
   expect(await publish()).toContain('has no Git remote for its VM');
 
+  const remove = () => post(vm.address, `/tickets/${KEY}/remove`, {});
+
+  await Bun.write(join(workspace, 'new.ts'), '1');
+  expect(await (await remove()).text()).toContain('1 changed file isn’t');
+  expect((await itemOf(vm.app, KEY)).item).toBeDefined();
+  await Bun.file(join(workspace, 'new.ts')).delete();
+  expect((await remove()).status).toBe(200);
+  expect(git(vm.inside, 'worktree', 'list')).not.toContain(BRANCH);
+  expect(git(vm.inside, 'branch', '--list', BRANCH)).toContain(BRANCH);
+
   await grants.forget([KEY]);
   expect(await publish()).toBe('That isn’t a ticket the owner started in this VM.');
 });

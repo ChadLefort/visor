@@ -30,11 +30,14 @@ type Known = {
 };
 
 const approvalMissing = (grant: TicketGrant, stages: WorkflowStage[], stage: WorkflowStage) => {
-  const at = stages.indexOf(stage);
-  const begins = at === 0 || !stageNeedsApproval(grant.mode, stage);
-  const approved = stages.findIndex(({ id }) => id === grant.approved);
+  const gate = stages.findLastIndex(
+    (each, at) => at > 0 && at <= stages.indexOf(stage) && stageNeedsApproval(grant.mode, each),
+  );
 
-  return begins || approved >= at ? undefined : waitsFor(stage);
+  const approved = stages.findIndex(({ id }) => id === grant.approved);
+  const waiting = approved < gate ? stages[gate] : undefined;
+
+  return waiting && waitsFor(waiting);
 };
 
 export const hasPull = ({ branches }: TicketGrant, url?: string) =>

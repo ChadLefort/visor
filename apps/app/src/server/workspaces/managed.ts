@@ -22,6 +22,7 @@ import { vmHere } from '~/server/runtime/vm-folder';
 import type { listVms } from '~/server/vms/vm-cli';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
+import { removeFromCopy, requireSavedCopy } from './copy-worktree';
 import { defaultBranch } from './git-policy';
 import { managedCli, ManagedError } from './managed-cli';
 import type { ManagedCli } from './managed-cli';
@@ -659,7 +660,12 @@ export const createWorkspaces = (options: WorkspaceOptions) => {
     phone: (owner: ConversationId, service: string, context: Context) =>
       tracked(state, phone(state, owner, service, context)),
     stop: (owner: ConversationId, context: Context) => stop(state, owner, context),
-    remove: (owner: ConversationId, context: Context) => stop(state, owner, context, true),
+    requireSaved: async (owner: ConversationId, context: Context) =>
+      requireSavedCopy((await options.harness().snapshot(WorkspaceDoc, owner, context)) ?? {}),
+    remove: async (owner: ConversationId, context: Context) => {
+      await stop(state, owner, context, true);
+      await removeFromCopy((await options.harness().snapshot(WorkspaceDoc, owner, context)) ?? {});
+    },
     close: async () => {
       await Promise.allSettled(state.starting);
       await Promise.allSettled(

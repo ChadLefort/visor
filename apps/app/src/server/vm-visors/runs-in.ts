@@ -1,5 +1,6 @@
 import type { NewChatInput } from '@visor/shared/chats/chats';
 import type { Project } from '@visor/shared/projects/projects';
+import { RequestError } from '@visor/shared/responses';
 import { isInVm, pathInVm } from '@visor/shared/vms/in-vm';
 import { runsInLabel, vmChoices, withVmInUse } from '@visor/shared/vms/runs-in';
 import type { RunsIn, VmChoice } from '@visor/shared/vms/runs-in';
@@ -126,7 +127,16 @@ export const createRunsIn = ({
 
     if (project && !project.vm && !worktree) return undefined;
 
-    return (await read(place)).vm ?? (project?.vm ? null : undefined);
+    const { vm } = await read(place);
+
+    if (!vm && project?.vm && !worktree) {
+      throw new RequestError(
+        'unavailable',
+        `${project.path} runs in the VM for ${project.vm}, which isn’t there any more. Pick where it runs in Edit project.`,
+      );
+    }
+
+    return vm ?? (project?.vm ? null : undefined);
   };
 
   return {

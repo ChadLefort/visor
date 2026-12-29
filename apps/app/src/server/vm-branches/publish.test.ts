@@ -99,6 +99,25 @@ it('replaces what it pushed after a rebase, and never what somebody else did', a
   expect(tipOf(github)).toBe(theirs);
 });
 
+it('never replaces a GitHub branch because a VM brought its commit back first', async () => {
+  const world = await openBranches();
+  const { there, github, tipOf, commit, bringBack, publish } = world;
+  const other = await stranger(world, 'main');
+
+  gitAt(other, 'checkout', '-q', '-b', BRANCH);
+
+  const theirs = await commitIn(other, 'Theirs', { 'b.ts': '1\n' });
+
+  gitAt(other, 'push', '-q', 'origin', BRANCH);
+  gitAt(there, 'fetch', '-q', github, BRANCH);
+  gitAt(there, 'reset', '-q', '--hard', theirs);
+  await bringBack();
+  await commit('Mine', { 'b.ts': '2\n' });
+
+  await expect(publish()).rejects.toThrow('has commits Visor didn’t put there');
+  expect(tipOf(github)).toBe(theirs);
+});
+
 it('finds the pull request again when it stopped before saving it', async () => {
   const { there, github, onGithub, tipOf, commit, publish } = await openBranches();
 

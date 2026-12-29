@@ -4,23 +4,11 @@ import { pathInVm } from '@visor/shared/vms/in-vm';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 import * as z from 'zod/mini';
 
-import { UnsavedSchema } from '~/server/repositories/unsaved';
-import type { Unsaved } from '~/server/repositories/unsaved';
+import { lossIn, UnsavedSchema } from '~/server/repositories/unsaved';
 
 import { answerOf } from './answers';
 import type { Guest } from './guest';
 import { GUEST_UNSAVED_PATH } from './guest-route';
-
-const lossIn = ({ path, main, changed, loose }: Unsaved) => {
-  if (changed) {
-    return `In ${path} in the VM, ${changed === 1 ? '1 changed file isn’t' : `${changed} changed files aren’t`} committed. Commit or discard ${changed === 1 ? 'it' : 'them'} first.`;
-  }
-
-  // oxlint-disable-next-line visor/comments -- devvm clone fetch saves what a clone's own detached HEAD holds, and not a worktree's
-  return loose && !main
-    ? `${path} in the VM isn’t on a branch, so its commits could be lost. Make a branch there first.`
-    : undefined;
-};
 
 type Checking = {
   folder: string;

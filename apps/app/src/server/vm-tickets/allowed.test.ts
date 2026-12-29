@@ -128,6 +128,14 @@ it('waits for an approval that the stage needs in Auto too', () => {
   expect(refusal(publish, { workflow, grant: { approved: 'publish' } })).toBeUndefined();
 });
 
+it('waits in Auto for an earlier stage that needs an approval', () => {
+  const workflow = changed('implement', { requiresApproval: true });
+
+  expect(refusal(publish, { workflow })).toContain('approve Implement');
+  expect(refusal(publish, { workflow, grant: { approved: 'research' } })).toContain('Implement');
+  expect(refusal(publish, { workflow, grant: { approved: 'implement' } })).toBeUndefined();
+});
+
 it('goes by the last stage that can change files when none opens a pull request', () => {
   const stages = DEFAULT_WORKFLOW.stages.filter(({ id }) => ['research', 'implement'].includes(id));
   const workflow = { ...DEFAULT_WORKFLOW, stages };

@@ -44,6 +44,9 @@ const requireOrigin = async (git: OwnerGit, repository: string) => {
   return repository.slice(GITHUB.length);
 };
 
+// oxlint-disable-next-line visor/comments -- git allows no colon in a branch's name, so this is never one a VM could use
+const onGithub = (branch: string) => `github:${branch}`;
+
 export const publishTicket = async (
   options: PublishOptions,
   ask: PublishAsk,
@@ -73,7 +76,7 @@ export const publishTicket = async (
 
   const there = await git.onGithub(branch);
 
-  if (there && !(await written.branchesOf(key)).get(branch)?.includes(there)) {
+  if (there && !(await written.branchesOf(key)).get(onGithub(branch))?.includes(there)) {
     throw refuse(
       `${branch} on GitHub has commits Visor didn’t put there, so nothing was pushed. Rename your branch, or tell the owner, who can merge the two.`,
     );
@@ -86,7 +89,7 @@ export const publishTicket = async (
   }
 
   if (there !== commit) {
-    await written.note(key, branch, commit);
+    await written.note(key, onGithub(branch), commit);
     await git.push(branch, commit, there);
   }
 
