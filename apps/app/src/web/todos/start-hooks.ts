@@ -86,7 +86,7 @@ export const todoPlace = (
 type RevisionOf = () => Promise<number | undefined> | number | undefined;
 
 export const useStartPress = (todo: Todo, onSelect: (key: string) => void, picked?: StartVm) => {
-  const { asksFirst, question } = useStartQuestion();
+  const { asksFirst, isChecking, question } = useStartQuestion();
   const client = useQueryClient();
   const start = useStartTodoWorkflow(todo.id);
   const name = useInstanceNames();
@@ -164,5 +164,5 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void, picke
     if (!asked) go(picked, revisionOf, onStarted);
   };
 
-  return { press, question, pending: busy || start.isPending };
+  return { press, question, pending: busy || start.isPending || isChecking };
 };

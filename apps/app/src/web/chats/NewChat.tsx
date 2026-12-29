@@ -59,7 +59,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link, prompt } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const inVm = Boolean(links.runsIn.vm);
-  const { asksFirst, question } = useStartQuestion();
+  const { asksFirst, isChecking, question } = useStartQuestion();
 
   const mentionSources = useMentionSources({
     project: project?.path,
@@ -119,6 +119,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     setAgent,
     inVm,
     create,
+    pending: create.isPending || isChecking,
     start,
     about,
     keep,
@@ -209,12 +210,10 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   useEffect(() => () => leave(), []);
 
   const ready =
-    Boolean(content.trim() || images.length || files.length) &&
-    authenticated &&
-    !chat.create.isPending;
+    Boolean(content.trim() || images.length || files.length) && authenticated && !chat.pending;
 
   const send = (first: string) => {
-    if (!authenticated || chat.create.isPending) return;
+    if (!authenticated || chat.pending) return;
 
     chat.start({ content: first, images, files, fileMentions: fileMentions.value }, () => {
       setContent('');
@@ -231,7 +230,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   };
 
   const sendVoice = (voice: string) => {
-    if (!authenticated || chat.create.isPending) return;
+    if (!authenticated || chat.pending) return;
 
     chat.start({ content: voice, images: [], files: [], fileMentions: [] }, () => {});
   };

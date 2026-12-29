@@ -16,7 +16,7 @@ export const ticketPlace = (ticket: string): StartPlace => ({ ticket, mode: 'wor
 
 export const useStartJira = (key: string, onStarted: (ticket: string) => void) => {
   const client = useQueryClient();
-  const { asksFirst, question } = useStartQuestion();
+  const { asksFirst, isChecking, question } = useStartQuestion();
   const mutationKey = ['jira-start', key];
   const pending = useIsMutating({ mutationKey }) > 0;
 
@@ -40,7 +40,7 @@ export const useStartJira = (key: string, onStarted: (ticket: string) => void) =
 
   return {
     question,
-    pending: pending || start.isPending,
+    pending: pending || start.isPending || isChecking,
     start: async (picked?: StartVm) => {
       const runsIn = await client
         .query({ ...runsInOptions(ticketPlace(key)), retry: false })

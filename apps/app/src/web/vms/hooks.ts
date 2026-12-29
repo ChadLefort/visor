@@ -52,14 +52,17 @@ const HERE: RunsIn = { vm: null, choices: [] };
 export const usePickedRunsIn = (place: StartPlace) => {
   const [picked, pick] = useState<string | null>();
 
+  const asks = place.folder !== undefined || place.ticket !== undefined;
+
   const { data, isPlaceholderData } = useQuery({
     ...runsInOptions(place),
-    enabled: place.folder !== undefined || place.ticket !== undefined,
-    placeholderData: keepPreviousData,
+    enabled: asks,
+    placeholderData: asks ? keepPreviousData : undefined,
   });
 
   const vm = pickedRunsIn(data ?? HERE, picked);
   const settled = data && !isPlaceholderData ? data : undefined;
+  const request = picked === undefined || settled ? picked && vm : picked;
 
   return {
     known: settled,
@@ -67,7 +70,7 @@ export const usePickedRunsIn = (place: StartPlace) => {
     vm,
     picked,
     pick,
-    request: picked === undefined || settled ? picked && vm : picked,
+    request: asks ? request : undefined,
   };
 };
 
