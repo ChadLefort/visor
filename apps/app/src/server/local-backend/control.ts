@@ -575,7 +575,7 @@ type ControlActionSpec = {
   keys?: readonly (keyof ControlExtra)[];
   reply?: BoundedBodyOptions;
   timeout?: 'none' | 'list' | number;
-  run: (request: ControlRequest) => Response | Promise<Response>;
+  run: (request: ControlRequest) => object | Promise<object>;
 };
 
 const removePreviousBackend = async (input: OwnerInput, paths: ControlPaths) => {
@@ -679,14 +679,10 @@ const shutdownControl = async ({ state, response }: ControlRequest) => {
 
   // Graceful stop lets this response flush before closing active connections.
   queueMicrotask(() => {
-    try {
-      void state.close().then(
-        () => state.input.closed?.(),
-        () => {},
-      );
-    } catch {
-      // A replacement must survive even when the backend already drained.
-    }
+    void state.close().then(
+      () => state.input.closed?.(),
+      () => {},
+    );
   });
 
   return Response.json(response, { headers: { connection: 'close' } });
@@ -694,7 +690,7 @@ const shutdownControl = async ({ state, response }: ControlRequest) => {
 
 const TagSchema = z.string().max(64).optional();
 
-const instanceListControl = async ({ state: { input, held }, value, response }: ControlRequest) => {
+const instanceListControl = ({ state: { input, held }, value }: ControlRequest) => {
   const tag = TagSchema.parse(value.tag);
 
   const signal = AbortSignal.any([
@@ -702,96 +698,74 @@ const instanceListControl = async ({ state: { input, held }, value, response }: 
     held.signal,
   ]);
 
-  return Response.json({ ...response, ...(await input.instanceList.next(tag, signal)) });
+  return input.instanceList.next(tag, signal);
 };
 
-const claimControl = async ({ state, response }: ControlRequest) => {
-  const claim = replyOf(
-    SessionClaimSchema,
-    await state.input.issueClaim(),
-    'Invalid local session claim.',
-  );
+const claimControl = async ({ state }: ControlRequest) =>
+  replyOf(SessionClaimSchema, await state.input.issueClaim(), 'Invalid local session claim.');
 
-  return Response.json({ ...response, ...claim });
-};
-
-const paneHostControl = async ({ state, response }: ControlRequest) => {
-  const address = await state.input.paneHost();
-
-  return Response.json({ ...response, ...(address ? { address } : {}) });
-};
-
-const linkSignInControl = async ({ state, value, response }: ControlRequest) => {
+const linkSignInControl = async ({ state, value }: ControlRequest) => {
   const parsed = LinkMemberChoiceSchema.safeParse(value.target);
 
   if (!parsed.success || !parsed.data.url) throw new Error('Pick an instance to open.');
 
   const next = parsed.data.next && isSafeNext(parsed.data.next) ? parsed.data.next : undefined;
-  const url = await state.input.signInInstance?.({ url: parsed.data.url, next });
 
-  return Response.json({ ...response, ...(url ? { url } : {}) });
+  return { url: await state.input.signInInstance?.({ url: parsed.data.url, next }) };
 };
 
-const mcpCreateControl = async ({ state, value, response }: ControlRequest) => {
+const mcpCreateControl = ({ state, value }: ControlRequest) => {
   const client = CreateMcpClientSchema.safeParse(value.client);
 
   if (!client.success) throw new Error('Name the client in 60 characters or fewer.');
 
-  return Response.json({ ...response, ...(await state.input.mcpClients.create(client.data)) });
+  return state.input.mcpClients.create(client.data);
 };
 
-const mcpRevokeControl = async ({ state, value, response }: ControlRequest) => {
+const mcpRevokeControl = async ({ state, value }: ControlRequest) => {
   const name = McpClientNameSchema.safeParse(value.name);
 
   if (!name.success) throw new Error('Name the client to revoke.');
 
-  return Response.json({ ...response, revoked: await state.input.mcpClients.revoke(name.data) });
+  return { revoked: await state.input.mcpClients.revoke(name.data) };
 };
 
 const CONTROL_ACTIONS = {
-  verify: { run: ({ response }) => Response.json(response) },
+  verify: { run: () => ({}) },
   claim: { run: claimControl },
   shutdown: { timeout: 'none', run: shutdownControl },
   share: {
     keys: ['options', 'atLaunch'],
     timeout: 'none',
-    run: async ({ state, value, response }) =>
-      Response.json({
-        ...response,
-        sharing: await state.input.sharing.share(
-          parseSharingOptions(value.options),
-          value.atLaunch === true,
-        ),
-      }),
+    run: async ({ state, value }) => ({
+      sharing: await state.input.sharing.share(
+        parseSharingOptions(value.options),
+        value.atLaunch === true,
+      ),
+    }),
   },
   unshare: {
     timeout: 'none',
-    run: async ({ state, response }) =>
-      Response.json({ ...response, sharing: await state.input.sharing.unshare() }),
+    run: async ({ state }) => ({ sharing: await state.input.sharing.unshare() }),
   },
   'sharing-status': {
-    run: ({ state, response }) =>
-      Response.json({ ...response, sharing: state.input.sharing.status() }),
+    run: ({ state }) => ({ sharing: state.input.sharing.status() }),
   },
   appearance: {
     reply: APPEARANCE_REPLY,
-    run: async ({ state, response }) =>
-      Response.json({ ...response, appearance: await state.input.appearance.read() }),
+    run: async ({ state }) => ({ appearance: await state.input.appearance.read() }),
   },
   'choose-theme': {
     keys: ['theme'],
     reply: APPEARANCE_REPLY,
-    run: async ({ state, value, response }) =>
-      Response.json({
-        ...response,
-        appearance: await state.input.appearance.choose(themeId(value.theme)),
-      }),
+    run: async ({ state, value }) => ({
+      appearance: await state.input.appearance.choose(themeId(value.theme)),
+    }),
   },
   instances: {
     reply: INSTANCES_REPLY,
     timeout: 60_000,
-    run: async ({ state, response }) =>
-      Response.json({ ...response, report: await state.input.instances() }),
+    run: async ({ state }) => ({ report: await state.input.instances() }),
   },
   'instance-list': {
     keys: ['tag'],
@@ -806,35 +780,33 @@ const CONTROL_ACTIONS = {
   },
   usage: {
     reply: INSTANCES_REPLY,
-    run: async ({ state, response }) =>
-      Response.json({ ...response, usage: await state.input.usage() }),
+    run: async ({ state }) => ({ usage: await state.input.usage() }),
   },
   'launch-timing': {
     keys: ['launch'],
-    run: ({ state, value, response }) => {
+    run: ({ state, value }) => {
       state.input.launchTiming(LaunchTimingSchema.parse(value.launch));
 
-      return Response.json(response);
+      return {};
     },
   },
-  'pane-host': { run: paneHostControl },
+  'pane-host': { run: async ({ state }) => ({ address: await state.input.paneHost() }) },
   'pane-seen': {
     keys: ['seen'],
-    run: ({ state, value, response }) => {
+    run: ({ state, value }) => {
       state.input.paneSeen(PaneSeenSchema.parse(value.seen));
 
-      return Response.json(response);
+      return {};
     },
   },
   'mcp-clients': {
     reply: INSTANCES_REPLY,
-    run: async ({ state, response }) =>
-      Response.json({ ...response, clients: await state.input.mcpClients.list() }),
+    run: async ({ state }) => ({ clients: await state.input.mcpClients.list() }),
   },
   'mcp-create': { keys: ['client'], run: mcpCreateControl },
   'mcp-revoke': { keys: ['name'], run: mcpRevokeControl },
   'new-release': {
-    run: ({ state, response }) => Response.json({ ...response, release: state.input.newRelease() }),
+    run: ({ state }) => ({ release: state.input.newRelease() }),
   },
 } satisfies Record<string, ControlActionSpec>;
 
@@ -885,7 +857,9 @@ const handleControlRequest = async (state: ControlState, request: Request) => {
 
     if (!spec) return Response.json(response, { status: 404 });
 
-    return await spec.run({ state, value, response });
+    const answer = await spec.run({ state, value, response });
+
+    return answer instanceof Response ? answer : Response.json({ ...response, ...answer });
   } catch (error) {
     return Response.json(
       { ...response, ...(error instanceof Error ? { error: error.message } : {}) },

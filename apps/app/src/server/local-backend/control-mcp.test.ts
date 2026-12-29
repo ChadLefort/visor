@@ -1,41 +1,14 @@
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { expect, it } from 'bun:test';
 
 import { createMemoryMcpClientRows } from '~/server/mcp/client-rows';
 import { createMcpTokens } from '~/server/mcp/tokens';
 
 import { runBackendCli } from './commands';
-import { connectBackend, startBackendControl } from './control';
-import { fixtureServices } from './control.fixture';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
+import { startControlFixture } from './control.fixture';
 
 const fixture = async () => {
-  const root = await realpath(await mkdtemp('/tmp/pbm-'));
-  const database = join(root, 'state.sqlite');
   const tokens = createMcpTokens(createMemoryMcpClientRows());
-
-  const control = await startBackendControl({
-    ...fixtureServices,
-    root,
-    database,
-    origin: 'http://127.0.0.1:3141',
-    assertOwner: async () => {},
-    issueClaim: async () => ({ claim: 'fixture', expiresAt: Date.now() + 30_000 }),
-    shutdown: async () => {},
-    mcpClients: tokens.clients,
-  });
-
-  cleanup.push(async () => {
-    await control.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
+  const { root, client } = await startControlFixture({ mcpClients: tokens.clients });
   const lines: string[] = [];
 
   const cli = async (...args: string[]) => {
@@ -45,7 +18,7 @@ const fixture = async () => {
     return lines.join('\n');
   };
 
-  return { root, tokens, cli };
+  return { client, tokens, cli };
 };
 
 it("lets a client in over the owner's control socket, shows its token once, and takes it out again", async () => {
@@ -93,13 +66,12 @@ it('says why it made or revoked nothing', async () => {
 });
 
 it('refuses a client the control socket was sent with no name worth keeping', async () => {
-  const { root } = await fixture();
-  const client = await connectBackend({ root });
+  const { client } = await fixture();
 
-  await expect(client?.createMcpClient({ name: ' ', tier: 'act' })).rejects.toThrow(
+  await expect(client.createMcpClient({ name: ' ', tier: 'act' })).rejects.toThrow(
     'Name the client',
   );
-  await expect(client?.createMcpClient({ name: 'Pi', tier: 'owner' as never })).rejects.toThrow(
+  await expect(client.createMcpClient({ name: 'Pi', tier: 'owner' as never })).rejects.toThrow(
     'Name the client',
   );
 });

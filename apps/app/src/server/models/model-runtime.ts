@@ -1,7 +1,6 @@
 import { join } from 'node:path';
 
-import type { ModelThinkingLevel } from '@earendil-works/pi-ai';
-import { createModels, getSupportedThinkingLevels } from '@earendil-works/pi-ai/models';
+import { createModels } from '@earendil-works/pi-ai/models';
 import type { Models } from '@earendil-works/pi-ai/models';
 import type {
   CreateModelRuntimeOptions,
@@ -9,9 +8,8 @@ import type {
   SettingsManager,
 } from '@earendil-works/pi-coding-agent';
 import { getLogger } from '@logtape/logtape';
-import { modelReference, ThinkingLevelSchema } from '@visor/shared/models/model-options';
-import { identifier, isIdentifier } from '@visor/shared/models/model-preferences';
-import { chooseThinkingLevel } from '@visor/shared/models/model-thinking';
+import { ThinkingLevelSchema } from '@visor/shared/models/model-options';
+import { identifier } from '@visor/shared/models/model-preferences';
 import { JsonObjectSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
@@ -51,8 +49,6 @@ export type ApplicationModelsOptions = {
 
 export type ApplicationModels = {
   models: Models & PlanSignIns;
-  initialModel?: { provider: string; modelId: string };
-  initialThinkingLevel?: ModelThinkingLevel;
   configurationError?: string;
   globalDefaults?: GlobalModelSettings;
   packaged?: ReadonlySet<string>;
@@ -106,10 +102,9 @@ export const readGlobalSettings = (): GlobalModelSettings => {
   };
 };
 
-type ModelConfig = Pick<Config, 'provider' | 'model' | 'thinkingLevel'>;
+type ModelConfig = Pick<Config, 'provider' | 'model'>;
 
-export type ModelLoadPhase =
-  'Pi runtime' | 'Pi packages' | 'Pi catalog' | 'Pi settings' | 'model check';
+export type ModelLoadPhase = 'Pi runtime' | 'Pi packages' | 'Pi catalog' | 'Pi settings';
 
 type TimePhase = <T>(phase: ModelLoadPhase, run: () => Promise<T> | T) => Promise<T>;
 
@@ -171,75 +166,6 @@ const readDefaults = (
   }
 };
 
-const availabilityError = async (
-  models: ApplicationModelRuntime,
-  provider: string,
-  modelId: string,
-) => {
-  try {
-    const available = await models.getAvailable(provider);
-
-    if (!available.some((item) => item.id === modelId)) {
-      return "The selected Pi model is unavailable. Configure that provider's credentials in Pi before starting a live run.";
-    }
-  } catch (error) {
-    logger.warn("Pi's credentials couldn't be checked: {error}", { error });
-
-    return 'Unable to check Pi credentials. Check the local Pi credential store before starting a live run.';
-  }
-
-  return undefined;
-};
-
-const selectModel = async (
-  config: ModelConfig,
-  models: ApplicationModelRuntime,
-  defaults: GlobalModelSettings,
-) => {
-  const provider = config.provider ?? defaults.defaultProvider;
-
-  const modelId =
-    config.model ?? (provider === defaults.defaultProvider ? defaults.defaultModel : undefined);
-
-  if (!isIdentifier(provider, 100) || !isIdentifier(modelId, 200)) {
-    return {
-      configurationError:
-        'Pick a model in Settings, or set a default provider and model in global Pi settings.',
-    };
-  }
-
-  if (!models.getProvider(provider)) {
-    return { configurationError: 'Unknown model provider. Pick a registered Pi provider.' };
-  }
-
-  const model = models.getModel(provider, modelId);
-
-  if (!model) {
-    return {
-      configurationError: "Unknown model. Pick one from the provider's catalog.",
-    };
-  }
-
-  const unavailable = await availabilityError(models, provider, modelId);
-
-  if (unavailable) return { configurationError: unavailable };
-
-  const levels = getSupportedThinkingLevels(model);
-
-  if (!levels.length) {
-    return { configurationError: 'The selected Pi model has no supported thinking levels.' };
-  }
-
-  const preferred =
-    config.thinkingLevel ??
-    defaults.modelThinkingLevels?.[modelReference(provider, modelId)] ??
-    defaults.defaultThinkingLevel;
-
-  const initialThinkingLevel = chooseThinkingLevel(levels, preferred);
-
-  return { initialModel: { provider, modelId }, initialThinkingLevel };
-};
-
 export const createApplicationModels = async (
   config: ModelConfig,
   options: ApplicationModelsOptions = {},
@@ -266,10 +192,5 @@ export const createApplicationModels = async (
     };
   }
 
-  return {
-    models,
-    packaged,
-    globalDefaults: defaults,
-    ...(await time('model check', () => selectModel(config, models, defaults))),
-  };
+  return { models, packaged, globalDefaults: defaults };
 };

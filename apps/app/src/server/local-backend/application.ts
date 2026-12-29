@@ -6,9 +6,7 @@ import { DESKTOP_RUNTIME } from '@visor/shared/build/desktop-runtime';
 import type { isApiPath } from '@visor/shared/navigation/web-shell';
 import * as z from 'zod/mini';
 
-import type { DesktopApplication } from '~/desktop/host';
 import { ownedOrigin } from '~/desktop/navigation';
-import { createTrustedClaim } from '~/desktop/protocol';
 import type { clientAssetResponse } from '~/lib/http/client-assets.server';
 import type { securityHeaders } from '~/lib/http/response.server';
 import type { PreparedLocalProfile } from '~/server/auth/profiles/prepared-profile';
@@ -20,12 +18,7 @@ const logger = getLogger(['visor', 'backend']);
 
 type DesktopStartOptions = { resourcesPath: string; profilePath: string };
 
-// oxlint-disable-next-line visor/comments -- the desktop window uses a separate client module
-// The daemon's side only: the desktop window reaches this backend through `desktop/client.ts`.
-type BackendApplication = Pick<
-  DesktopApplication,
-  'origin' | 'claimSession' | 'rejectNewRequests' | 'close'
->;
+type BackendApplication = { origin: string; close: () => Promise<void> };
 
 export type DesktopServerEntry = {
   rejectUntrustedRequest: typeof rejectUntrustedRequest;
@@ -100,7 +93,6 @@ type DesktopDependencies = {
 type DesktopState = {
   accepting: boolean;
   listener: ReturnType<DesktopDependencies['listen']> | undefined;
-  pendingClaim: string | undefined;
 };
 
 type DesktopConfiguration = PreparedLocalProfile['configuration'];
@@ -197,7 +189,6 @@ const assertRuntimeUnchanged = (
 
 const createApplication = (
   entry: DesktopServerEntry,
-  state: DesktopState,
   origin: string,
   rejectNewRequests: () => void,
 ): BackendApplication => {
@@ -205,28 +196,11 @@ const createApplication = (
 
   return {
     origin,
-    rejectNewRequests,
     close: () => {
       rejectNewRequests();
 
       return (closing ??= entry.closeRuntime());
     },
-    claimSession: createTrustedClaim(
-      async () => {
-        const claim = state.pendingClaim;
-
-        state.pendingClaim = undefined;
-
-        if (!claim) {
-          throw new Error('Desktop claim is unavailable.');
-        }
-
-        return { claim };
-      },
-      () => {
-        assertAccepting(state);
-      },
-    ),
   };
 };
 
@@ -249,20 +223,6 @@ const closeFailedStart = async (
   }
 };
 
-const gateRequests = (entry: DesktopServerEntry, state: DesktopState) => {
-  const rejectNewRequests = () => {
-    state.accepting = false;
-    state.pendingClaim = undefined;
-  };
-
-  entry.onRuntimeClose(async () => {
-    rejectNewRequests();
-    await state.listener?.stop(true);
-  });
-
-  return rejectNewRequests;
-};
-
 export const startDesktopApplication = async (
   options: DesktopStartOptions,
   dependencies: DesktopDependencies,
@@ -273,14 +233,13 @@ export const startDesktopApplication = async (
 
   const clientRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.client);
   const frameRoot = resolve(options.resourcesPath, DESKTOP_RUNTIME.frame);
-  const state: DesktopState = { accepting: true, listener: undefined, pendingClaim: undefined };
+  const state: DesktopState = { accepting: true, listener: undefined };
   let entry: DesktopServerEntry | undefined;
   let profile: PreparedLocalProfile | undefined;
   let transferred = false;
 
   const rejectNewRequests = () => {
     state.accepting = false;
-    state.pendingClaim = undefined;
   };
 
   const onCompromised = () => {
@@ -297,7 +256,10 @@ export const startDesktopApplication = async (
         .loadServer(pathToFileURL(resolve(options.resourcesPath, DESKTOP_RUNTIME.ssr)).href)
         .then((loaded) => {
           entry = loaded;
-          gateRequests(entry, state);
+          loaded.onRuntimeClose(async () => {
+            rejectNewRequests();
+            await state.listener?.stop(true);
+          });
           markStartup('server bundle');
 
           return loaded;
@@ -337,13 +299,7 @@ export const startDesktopApplication = async (
     );
     assertAccepting(state);
 
-    if (loadedProfile.metadata.localTrust === 'enabled') {
-      state.pendingClaim = (await loadedProfile.auth.issuePrivateClaim()).claim;
-    }
-
-    assertAccepting(state);
-
-    return createApplication(loadedEntry, state, origin, rejectNewRequests);
+    return createApplication(loadedEntry, origin, rejectNewRequests);
   } catch (error) {
     rejectNewRequests();
 

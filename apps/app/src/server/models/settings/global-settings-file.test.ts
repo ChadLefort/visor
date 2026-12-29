@@ -33,8 +33,10 @@ const stowProbe = (modelId: string, key: string, marker: string, perModel: boole
   globalThis.fetch = async () => { network++; throw new Error('Unexpected network'); };
   const app = await createApplicationModels({});
   assert.equal(app.configurationError,undefined);
-  assert.deepEqual(app.initialModel,{provider:'anthropic',modelId:${JSON.stringify(modelId)}});
-  assert.equal(app.initialThinkingLevel,${JSON.stringify(perModel ? 'high' : 'low')});
+  assert.equal(app.globalDefaults.defaultProvider,'anthropic');
+  assert.equal(app.globalDefaults.defaultModel,${JSON.stringify(modelId)});
+  assert.equal(app.globalDefaults.defaultThinkingLevel,'low');
+  assert.deepEqual(app.globalDefaults.modelThinkingLevels,${JSON.stringify(perModel ? { [key]: 'high' } : {})});
   assert.ok(app.models.getModel('anthropic',${JSON.stringify(modelId)}));
   assert.ok((await app.models.getAvailable('anthropic')).some(model=>model.id===${JSON.stringify(modelId)}));
   assert.deepEqual(app.globalDefaults.enabledModels,[${JSON.stringify(key)}]);

@@ -1,48 +1,12 @@
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { expect, it } from 'bun:test';
 
 import type { LaunchTiming } from '../runtime/launch-timing';
-import { connectBackend, startBackendControl } from './control';
 import type { BackendClient } from './control';
-import { fixtureServices } from './control.fixture';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
-
-const fixture = async (desktop: Partial<Parameters<typeof startBackendControl>[0]>) => {
-  const root = await realpath(await mkdtemp('/tmp/pbl-'));
-  const database = join(root, 'state.sqlite');
-
-  const control = await startBackendControl({
-    ...fixtureServices,
-    root,
-    database,
-    origin: 'http://127.0.0.1:3141',
-    assertOwner: async () => {},
-    issueClaim: async () => ({ claim: 'fixture', expiresAt: Date.now() + 30_000 }),
-    shutdown: async () => {},
-    ...desktop,
-  });
-
-  cleanup.push(async () => {
-    await control.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
-  const client = await connectBackend({ root });
-
-  if (!client) throw new Error('The fixture backend is not answering.');
-
-  return client;
-};
+import { startControlFixture } from './control.fixture';
 
 it("hands the launcher's times to the backend, and only known steps and numbers", async () => {
   const received: LaunchTiming[] = [];
-  const client = await fixture({ launchTiming: (timing) => received.push(timing) });
+  const { client } = await startControlFixture({ launchTiming: (timing) => received.push(timing) });
 
   await client.reportLaunch({ steps: [['window', 240]], loginShell: 600 });
   expect(received).toEqual([{ steps: [['window', 240]], loginShell: 600 }]);
@@ -55,16 +19,20 @@ it("hands the launcher's times to the backend, and only known steps and numbers"
 
 const cake = 'https://cake.example.com:3443';
 
-const paneHost = (address: string | undefined) => fixture({ paneHost: async () => address });
+const paneHost = async (address: string | undefined) => {
+  const { client } = await startControlFixture({ paneHost: async () => address });
+
+  return client.paneHost();
+};
 
 it("passes on this instance's pane address, and none when it has none", async () => {
-  expect(await (await paneHost(cake)).paneHost()).toBe(cake);
-  expect(await (await paneHost(undefined)).paneHost()).toBeUndefined();
+  expect(await paneHost(cake)).toBe(cake);
+  expect(await paneHost(undefined)).toBeUndefined();
 });
 
 it('hands a check the host saw to the backend, and refuses a malformed one', async () => {
   const received: unknown[] = [];
-  const client = await fixture({ paneSeen: (seen) => received.push(seen) });
+  const { client } = await startControlFixture({ paneSeen: (seen) => received.push(seen) });
   const seen = { nonce: 'a'.repeat(32), view: 4, partition: 'persist:visor-_general' };
 
   await client.paneSeen(seen);

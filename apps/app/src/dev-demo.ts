@@ -541,7 +541,7 @@ try {
       const server = Bun.serve(
         listenerOptions({
           entry,
-          state: { accepting: true, listener: undefined, pendingClaim: undefined },
+          state: { accepting: true, listener: undefined },
           config: profile.configuration,
           clientRoot: join(build, DESKTOP_RUNTIME.client),
           frameRoot: FRAME_PAGE_ROOT,

@@ -196,15 +196,9 @@ test('native startup transfers one owned safe profile, serves resources, gates a
   expect(await sync.text()).toBe('production handler');
   expect((await request('/', { method: 'POST', body: '{}' })).status).toBe(403);
 
-  const claim = await app.claimSession();
-
-  expect(claim.claim.length).toBeGreaterThan(20);
-  await expect(app.claimSession()).rejects.toThrow('consumed');
-  app.rejectNewRequests();
-  expect((await request('/')).status).toBe(503);
-
   const first = app.close();
 
+  expect((await request('/')).status).toBe(503);
   expect(app.close()).toBe(first);
   await first;
   expect(f.calls.slice(-3)).toEqual(['close', 'stop', 'release']);
@@ -235,29 +229,18 @@ test('shutdown during listener startup closes the newly owned listener before re
   expect(f.calls.slice(-3)).toEqual(['close', 'stop', 'release']);
 });
 
-test('listener collision never adopts a listener or issues a launch claim and closes ownership', async () => {
+test('listener collision never adopts a listener and closes ownership', async () => {
   const f = await fixture();
-  let issues = 0;
 
   await expect(
     startDesktopApplication(f.options, {
-      prepareProfile: async (input) => {
-        const profile = await f.prepareProfile(input);
-
-        profile.auth.issuePrivateClaim = async () => {
-          issues++;
-          throw new Error('must not issue');
-        };
-
-        return profile;
-      },
+      prepareProfile: f.prepareProfile,
       loadServer: async () => f.entry,
       listen: () => {
         throw new Error('EADDRINUSE');
       },
     }),
   ).rejects.toThrow('EADDRINUSE');
-  expect(issues).toBe(0);
   expect(f.calls.slice(-2)).toEqual(['close', 'release']);
 
   const reopened = await openOwnedStore({ database: f.profile().store.path });
@@ -279,31 +262,6 @@ test('startup exposes failed cleanup as retained ownership rather than a safe-to
     }),
   ).rejects.toThrow('Desktop startup could not close safely.');
   await expect(openOwnedStore({ database: f.profile().store.path })).rejects.toThrow();
-});
-
-test('claim issuance failure closes the owned listener; failed drain never reports success', async () => {
-  const f = await fixture();
-
-  await expect(
-    startDesktopApplication(f.options, {
-      prepareProfile: async (input) => {
-        const profile = await f.prepareProfile(input);
-
-        profile.auth.issuePrivateClaim = async () => {
-          throw new Error('device proof lost');
-        };
-
-        return profile;
-      },
-      loadServer: async () => f.entry,
-      listen: () => ({
-        stop: async () => {
-          f.calls.push('stop');
-        },
-      }),
-    }),
-  ).rejects.toThrow('device proof lost');
-  expect(f.calls.slice(-3)).toEqual(['close', 'stop', 'release']);
 });
 
 test('invalid persisted native binding fails before runtime startup and releases its private profile', async () => {
@@ -347,5 +305,4 @@ test('failed runtime drainage keeps ownership and returns the same rejected clos
   expect(app.close()).toBe(closing);
   await expect(closing).rejects.toThrow('fixture drain failed');
   await expect(openOwnedStore({ database: f.profile().store.path })).rejects.toThrow();
-  await expect(app.claimSession()).rejects.toThrow('shutting down');
 });

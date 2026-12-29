@@ -115,7 +115,7 @@ const reloadModels = async (
   saved: SettingsValues,
 ) => {
   const loaded = await createApplicationModels(
-    { ...config, provider: saved.provider, model: saved.model, thinkingLevel: saved.thinkingLevel },
+    { provider: saved.provider, model: saved.model },
     modelOptions,
   );
 

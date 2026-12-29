@@ -1,5 +1,5 @@
-import { afterEach, expect, it } from 'bun:test';
-import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises';
+import { expect, it } from 'bun:test';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
@@ -9,14 +9,7 @@ import {
 } from '@visor/shared/appearance/themes';
 import type { Appearance } from '@visor/shared/appearance/themes';
 
-import { connectBackend, startBackendControl } from './control';
-import { fixtureServices } from './control.fixture';
-
-const cleanup: (() => Promise<void>)[] = [];
-
-afterEach(async () => {
-  for (const close of cleanup.splice(0).reverse()) await close();
-});
+import { startControlFixture } from './control.fixture';
 
 const custom = Array.from({ length: MAX_CUSTOM_THEMES }, (_, index) => {
   const { scheme, syntax, palette } = BUILT_IN_THEMES[index % BUILT_IN_THEMES.length];
@@ -30,19 +23,10 @@ const custom = Array.from({ length: MAX_CUSTOM_THEMES }, (_, index) => {
   };
 });
 
-const fixture = async (choose?: (theme: string) => Promise<Appearance>) => {
-  const root = await realpath(await mkdtemp('/tmp/pba-'));
-  const database = join(root, 'state.sqlite');
+const fixture = (choose?: (theme: string) => Promise<Appearance>) => {
   let saved: Appearance = { theme: 'nord', custom };
 
-  const control = await startBackendControl({
-    ...fixtureServices,
-    root,
-    database,
-    origin: 'http://127.0.0.1:3141',
-    assertOwner: async () => {},
-    issueClaim: async () => ({ claim: 'fixture', expiresAt: Date.now() + 30_000 }),
-    shutdown: async () => {},
+  return startControlFixture({
     appearance: {
       read: async () => saved,
       choose:
@@ -54,17 +38,6 @@ const fixture = async (choose?: (theme: string) => Promise<Appearance>) => {
         }),
     },
   });
-
-  cleanup.push(async () => {
-    await control.close();
-    await rm(root, { recursive: true, force: true });
-  });
-
-  const client = await connectBackend({ root });
-
-  if (!client) throw new Error('The fixture backend is not answering.');
-
-  return { root, client };
 };
 
 it("reads the owner's appearance, custom themes and all, and chooses a theme", async () => {
