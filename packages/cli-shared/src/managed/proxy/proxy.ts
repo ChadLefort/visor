@@ -12,13 +12,12 @@ import {
   PROXY_DASHBOARD_HOST,
   PROXY_ROUTE_KEY_LENGTH,
   proxyRouteName,
-  proxyRouteService,
 } from '@visor/shared/cli/managed-services';
 import type { ManagedEndpoint as Endpoint } from '@visor/shared/cli/managed-services';
 import { branchHost } from '@visor/shared/cli/managed-workspace';
 import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import { isMissing } from '@visor/shared/fs-errors';
-import { JsonObjectSchema, ObjectOrEmptySchema } from '@visor/shared/wire';
+import { ObjectOrEmptySchema } from '@visor/shared/wire';
 import { execa } from 'execa';
 import lockfile from 'proper-lockfile';
 import * as z from 'zod/mini';
@@ -436,57 +435,6 @@ export const openToNetwork = async (run: DockerRun = runDocker) =>
 export const removeRouteFiles = (names: string[]) =>
   Promise.all(names.map((name) => rm(join(proxyDirectory(), name), { force: true })));
 
-const SingleFileSchema = z.object({
-  http: z.object({
-    routers: z.record(z.string(), JsonObjectSchema),
-    services: z.record(z.string(), JsonObjectSchema),
-  }),
-});
-
-// oxlint-disable-next-line visor/comments -- earlier versions wrote all of a worktree's routers to one file, which running stacks still serve
-// Traefik disables a router two files define, and a change to one service must keep the others' routes, so the
-// worktree's single file becomes a file per service first.
-const splitSingleFile = async (key: string) => {
-  const path = join(proxyDirectory(), `${key}.yaml`);
-
-  const text = await readFile(path, 'utf8').catch((error: unknown) => {
-    if (!isMissing(error)) throw error;
-  });
-
-  if (text === undefined) return;
-
-  const lines = text.split('\n');
-  const comments = lines.filter((line) => line.startsWith('#'));
-
-  const parsed = z.safeParse(
-    SingleFileSchema,
-    JSON.parse(lines.filter((line) => !line.startsWith('#')).join('\n')),
-  );
-
-  for (const [id, router] of Object.entries(parsed.data?.http.routers ?? {})) {
-    const service = proxyRouteService(id);
-    const upstream = parsed.data?.http.services[id];
-
-    if (!service || !upstream) continue;
-
-    writeFileAtomicSync(
-      routeFile(key, service),
-      [
-        ...comments,
-        JSON.stringify(
-          { http: { routers: { [id]: router }, services: { [id]: upstream } } },
-          null,
-          2,
-        ),
-        '',
-      ].join('\n'),
-      0o600,
-    );
-  }
-
-  await rm(path, { force: true });
-};
-
 const liveOwner = async (path: string) => {
   const text = await readFile(path, 'utf8').catch((error: unknown) => {
     if (!isMissing(error)) throw error;
@@ -510,8 +458,6 @@ export const removeRoutes = async (workspace: string, services?: string[]) => {
 
   if (!routing) return;
 
-  await splitSingleFile(routing.key);
-
   const names = (await listRouteFiles()).filter(
     (name) =>
       name.startsWith(`${routing.key}.`) &&
@@ -533,7 +479,6 @@ export const writeRoutes = async (
   const hostnames: string[] = [];
 
   await mkdir(proxyDirectory(), { recursive: true });
-  await splitSingleFile(routing.key);
 
   for (const endpoint of endpoints) {
     const id = proxyRouteName(routing.key, endpoint.service);

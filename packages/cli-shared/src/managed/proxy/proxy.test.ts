@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -293,44 +293,34 @@ it('explains port 80 collisions without leaking Docker output', async () => {
   await expect(ensureProxy(run)).rejects.toThrow(/Port 80.*Traefik.*lsof/);
 });
 
-it("splits a worktree's single route file so changing one service keeps the others' routes", async () => {
+it("changes or removes one service's route and keeps the others'", async () => {
   const routing = await saveRouting(root, 'proj-5011');
-  const single = join(routeDirectory(), `${routing.key}.yaml`);
-  const id = (service: string) => `${routing.key}-${service}`;
 
-  const route = (service: string, port: number) => ({
-    routers: { [id(service)]: { rule: `Host(\`proj-5011.${service}.shop.localhost\`)` } },
-    services: { [id(service)]: { loadBalancer: { servers: [{ url: `http://host:${port}` }] } } },
+  if (!routing) throw new Error('Missing routing');
+
+  const endpoint = (service: string, port: number) => ({
+    service,
+    port,
+    origin: `http://proj-5011.${service}.shop.localhost`,
   });
 
-  const both = { http: { routers: {}, services: {} } };
-
-  for (const part of [route('web-api', 8080), route('web-client', 3000), route('admin', 3002)]) {
-    Object.assign(both.http.routers, part.routers);
-    Object.assign(both.http.services, part.services);
-  }
-
-  await mkdir(routeDirectory(), { recursive: true });
-  await writeFile(single, `# worktree ${root}\n${JSON.stringify(both)}\n`);
   await writeRoutes(routing, [
-    { service: 'web-api', port: 9090, origin: 'http://proj-5011.web-api.shop.localhost' },
+    endpoint('web-api', 8080),
+    endpoint('web-client', 3000),
+    endpoint('admin', 3002),
   ]);
+  await writeRoutes(routing, [endpoint('web-api', 9090)]);
   await removeRoutes(root, ['admin']);
 
-  const names = (await readdir(routeDirectory())).toSorted((left, right) =>
-    left.localeCompare(right),
-  );
+  const read = (service: string) =>
+    readFile(join(routeDirectory(), `${routing.key}.${service}.yaml`), 'utf8');
 
-  expect(names).toEqual([`${routing.key}.web-api.yaml`, `${routing.key}.web-client.yaml`]);
-
-  const client = await readFile(join(routeDirectory(), names[1] ?? ''), 'utf8');
-
-  expect(client.split('\n')[0]).toBe(`# worktree ${root}`);
-  expect(client).toContain('http://host:3000');
-  expect(await readFile(join(routeDirectory(), names[0] ?? ''), 'utf8')).toContain(':9090');
+  expect(await readdir(routeDirectory())).toHaveLength(2);
+  expect(await read('web-api')).toContain(':9090');
+  expect(await read('web-client')).toContain(':3000');
 });
 
-it("writes a route file per service, replacing the worktree's single file, and only removes its own", async () => {
+it('writes a route file per service, and only removes its own', async () => {
   const routing = await saveRouting(root, 'proj-5011');
 
   if (!routing) throw new Error('Missing routing');
@@ -346,7 +336,6 @@ it("writes a route file per service, replacing the worktree's single file, and o
   ];
 
   await mkdir(routeDirectory(), { recursive: true });
-  await writeFile(join(routeDirectory(), `${routing.key}.yaml`), '{"single file":true}');
   await writeRoutes(routing, endpoints);
   await writeRoutes(other, endpoints);
 
