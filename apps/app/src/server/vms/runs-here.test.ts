@@ -7,6 +7,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import { eventually } from '@visor/testing/eventually.fixture';
+import { $ } from 'bun';
 
 import type { Application } from '~/server/runtime/application';
 import {
@@ -39,6 +40,9 @@ const conversationOf = async (app: Application, key = KEY) => {
 
 const said = async (app: Application) =>
   (await app.conversations.snapshot(KEY)).messages.map(({ text }) => text).join('\n');
+
+const git = async (cwd: string, ...args: string[]) =>
+  (await $`git -c user.name=Test -c user.email=test@example.com ${args}`.cwd(cwd).text()).trim();
 
 const setup = async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'visor-runs-here-')));
@@ -101,7 +105,7 @@ const setup = async () => {
   return { root, site, workspace, models, open, start, startedOldWay, quit };
 };
 
-test('a ticket from an old VM keeps its files and conversation, and waits until you pick', async () => {
+test('a ticket from an old VM keeps its files and conversation, and never runs here', async () => {
   const { workspace, models, open, startedOldWay, quit } = await setup();
 
   models.faux.setResponses([fauxAssistantMessage('I read the cart.')]);
@@ -134,13 +138,6 @@ test('a ticket from an old VM keeps its files and conversation, and waits until 
   );
   expect(await Bun.file(join(workspace, 'ran')).exists()).toBe(false);
 
-  models.faux.setResponses([fauxAssistantMessage('Going on.')]);
-  await app.workspaces.carryOnHere(KEY);
-  expect(await status()).toMatchObject({ workspaceRuntime: 'host', workspace, branch: 'cart' });
-  expect((await status()).blocker).toBeUndefined();
-  await send();
-  await (await conversationOf(app)).waitForIdle(context);
-  expect(await said(app)).toContain('Going on.');
   expect(await Bun.file(join(workspace, 'cart.ts')).text()).toBe('mine');
 });
 
@@ -169,14 +166,21 @@ test('an agent still at work for an old VM runs nothing on this computer', async
   expect(await Bun.file(join(workspace, 'ran')).exists()).toBe(false);
 });
 
-test('a ticket from an old VM can be removed and started again', async () => {
-  const { start, startedOldWay } = await setup();
+test('a ticket from an old VM can be removed and started again, and its branch, commits and files stay', async () => {
+  const { site, workspace, start, startedOldWay } = await setup();
   const app = await startedOldWay();
 
   cleanup.push(() => app.close());
+  await git(site, 'commit', '--quiet', '--allow-empty', '-m', 'Start');
+  await git(site, 'worktree', 'add', '--quiet', '-b', 'cart', workspace);
+  await git(workspace, 'commit', '--quiet', '--allow-empty', '-m', 'Fix the cart');
+  await Bun.write(join(workspace, 'cart.ts'), 'mine');
   await app.conversations.stop(KEY);
   await app.chats.remove(KEY).catch(() => app.chats.remove(KEY));
 
+  expect(await git(site, 'log', '-1', '--format=%s', 'cart')).toBe('Fix the cart');
+  expect(await git(workspace, 'branch', '--show-current')).toBe('cart');
+  expect(await Bun.file(join(workspace, 'cart.ts')).text()).toBe('mine');
   expect(await start(app)).toMatchObject({ workspaceRuntime: 'host', status: 'running' });
 });
 

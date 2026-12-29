@@ -9,10 +9,6 @@ extension ConversationModel {
     }
   }
 
-  func carryOnHere() {
-    perform(VmWords.shared.runtimeFailed) { [key] in try await $0.carryOnHere(key) }
-  }
-
   func choose(model: ModelOption? = nil, thinking: ThinkingLevel? = nil, fast: Bool? = nil) {
     guard let agent else { return }
 

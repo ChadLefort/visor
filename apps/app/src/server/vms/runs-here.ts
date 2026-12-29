@@ -2,7 +2,6 @@ import type { Context } from '@earendil-works/chord/context';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import { hasStages, runsOffHost } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
-import { VM_WORDS } from '@visor/shared/vms/vm-words';
 
 import { projectVmOf } from '~/server/chats/projects';
 import type { FeatureContext } from '~/server/runtime/feature-context';
@@ -11,7 +10,8 @@ import type { StoredItem } from '~/server/workflow/documents';
 
 type Placed = Pick<StoredItem, 'workspaceRuntime'> | null | undefined;
 
-export const OLD_VM_WORK = `Visor no longer runs this in its old VM, so press “${VM_WORDS.carryOnHere}” in its details, or remove it and start it again.`;
+export const OLD_VM_WORK =
+  'Visor no longer runs this in its old VM. Remove it and start it again. Its branch, commits and files stay.';
 
 export const waitsForPlace = (item: Placed) => runsOffHost(item?.workspaceRuntime);
 

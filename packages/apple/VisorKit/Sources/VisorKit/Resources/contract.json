@@ -11155,7 +11155,6 @@
         "label": "Its own VM",
         "description": "Made along with its worktree"
       },
-      "carryOnHere": "Carry on on this computer",
       "copy": "Works on its own copy of the code",
       "unmade": "Made with the first start, with its own copy of the code",
       "fresh": {
@@ -11163,7 +11162,6 @@
         "description": "For this work alone, made when it starts"
       },
       "mounted": "Works on your files in {folder}",
-      "runtimeFailed": "Couldn't change where it runs",
       "stopped": "This chat’s VM is stopped. Start it to carry on here.",
       "start": "Start the VM",
       "starting": "Starting the VM…",

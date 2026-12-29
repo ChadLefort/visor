@@ -82,7 +82,6 @@ public struct RunsIn: Decodable, Sendable, Hashable {
 extension Ticket {
   public var runtime: WorkspaceRuntime { runsInVm ? .vm : .host }
   public var runsInLabel: String { vm.map(RunsIn.label) ?? runtime.title }
-  public var canCarryOnHere: Bool { runsInVm && repository != nil && starting == nil && !worksInVm }
 
   public var worksInVm: Bool { workspace?.hasPrefix(Contract.shared.vms.filesIn) == true }
   public var workingVm: String? { worksInVm ? vm ?? Contract.shared.vms.fresh : nil }

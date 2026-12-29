@@ -2,14 +2,13 @@ import { BACKGROUND_CONTEXT, withAbortSignal } from '@earendil-works/chord/conte
 import { configure } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/chats/conversation';
-import { isChat, requiresRepository } from '@visor/shared/chats/ticket';
+import { requiresRepository } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 
 import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
-import { OLD_VM_WORK, requireProjectHere, waitsForPlace } from '~/server/vms/runs-here';
-import { ItemDoc, requireItem } from '~/server/workflow/documents';
-import { chatInstructions } from '~/server/workflow/engine';
+import { requireProjectHere } from '~/server/vms/runs-here';
+import { ItemDoc } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import type { Workspaces } from '~/server/workspaces/managed';
 
@@ -25,37 +24,6 @@ type WorkspaceActionDependencies = {
 type SnapshotOptions = { imageRefs?: boolean };
 
 type SnapshotReader = (key: string, options?: SnapshotOptions) => Promise<ConversationSnapshot>;
-
-const carryOnHere = async (
-  { harness, engine }: WorkspaceActionDependencies,
-  snapshot: SnapshotReader,
-  key: string,
-  options?: SnapshotOptions,
-) => {
-  const conversation = await engine.conversationFor(key);
-
-  await harness.commit(async (tx) => {
-    const item = await requireItem(tx, conversation.id);
-
-    if (!waitsForPlace(item)) return;
-
-    item.workspaceRuntime = 'host';
-    delete item.vm;
-
-    if (item.blocker === OLD_VM_WORK) {
-      item.status = 'running';
-      delete item.blocker;
-    }
-
-    item.updatedAt = new Date().toISOString();
-
-    if (isChat(item) && item.sourceRepo) {
-      await configure(tx, conversation.id, { instructions: chatInstructions(item) });
-    }
-  }, context);
-
-  return snapshot(key, options);
-};
 
 const setRepository = async (
   { harness, root, engine }: WorkspaceActionDependencies,
@@ -94,8 +62,6 @@ export const createWorkspaceActions = (
   core: WorkspaceActionDependencies,
   snapshot: SnapshotReader,
 ) => ({
-  carryOnHere: (key: string, options?: SnapshotOptions) =>
-    carryOnHere(core, snapshot, key, options),
   phone: async (key: string, service: string, signal: AbortSignal, options?: SnapshotOptions) => {
     const conversation = await core.engine.conversationFor(key);
 

@@ -3,7 +3,7 @@ import { useCopy } from '@visor/cli-shared/hooks/useCopy';
 import { useRun } from '@visor/cli-shared/hooks/useRun';
 import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { API_PATHS } from '@visor/shared/api/api-paths';
-import { canCarryOnHere, canChangeProject } from '@visor/shared/chats/before-worktree';
+import { canChangeProject } from '@visor/shared/chats/before-worktree';
 import { phoneClients, resourceContainers, resourceLinks } from '@visor/shared/chats/resources';
 import { requiresRepository } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
@@ -12,7 +12,6 @@ import { SiteSchema } from '@visor/shared/sites/sites';
 import { displayTime } from '@visor/shared/time/display-time';
 import { pathInVm } from '@visor/shared/vms/in-vm';
 import { ticketRunsInLabel } from '@visor/shared/vms/runs-in';
-import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import * as z from 'zod/mini';
 
 import { conversationActions } from '../backend/actions';
@@ -60,20 +59,7 @@ export const useWorkspaceRows = (ticket: Ticket): PanelRow[] => {
     fact('Started', displayTime(ticket.createdAt)),
     ...(workspace ? [copied('Workspace', pathInVm(workspace))] : []),
     ...(branch ? [fact('Branch', branch)] : []),
-    ...(ticket.plainFolder && !ticket.vm
-      ? []
-      : [
-          fact(
-            'Runs in',
-            ticketRunsInLabel(ticket),
-            canCarryOnHere(ticket)
-              ? {
-                  end: VM_WORDS.carryOnHere,
-                  run: () => run(() => conversationActions(chats, ticket.key).carryOnHere()),
-                }
-              : undefined,
-          ),
-        ]),
+    ...(ticket.plainFolder && !ticket.vm ? [] : [fact('Runs in', ticketRunsInLabel(ticket))]),
     ...resourceContainers(ticket).map(({ title, target }) => copied(title, target)),
     ...resourceLinks(ticket, sites ?? []).map(({ title, target }): PanelRow => ({
       id: `link-${target}`,

@@ -17,7 +17,11 @@ import { createParser } from 'eventsource-parser';
 
 import { createApiHandler } from '~/server/api/api';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
+import {
+  createFixtureModels,
+  openFixtureApplication,
+  seedProjects,
+} from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { TRANSCRIPT_PAGE } from '~/server/runtime/snapshot/snapshot-messages';
 import { AgentsDoc } from '~/server/workflow/subagents/documents';
@@ -625,50 +629,48 @@ test('honors X-Visor-Images on subagent transcripts and serves isolated subagent
 });
 
 test('honors X-Visor-Images on workspace snapshot mutations', async () => {
-  const { app, request, cookie } = await startFixture();
-  const chat = await app.chats.createChat({ content: 'Runtime chat', mode: 'folder' });
-  const chatId = await app.conversations.conversationId(chat.key);
+  const { app, request, cookie, id } = await startFixture();
+  const project = await mkdtemp(join(tmpdir(), 'visor-image-refs-project-'));
 
-  await (
-    await app.harness.conversation(chatId, BACKGROUND_CONTEXT)
-  )?.waitForIdle(BACKGROUND_CONTEXT);
+  cleanups.push(() => rm(project, { recursive: true, force: true }));
+  await seedProjects(app, [project]);
 
   const entry = await app.harness.commit(
     (tx) =>
       tx.appendEntry(
         UserEntry,
-        chatId,
+        id,
         pictureEntry('With picture', 1, [{ mimeType: 'image/png', data: PNG_BASE64 }]),
       ),
     BACKGROUND_CONTEXT,
   );
 
   const inline = await (
-    await request(`/api/tickets/${chat.key}/workspace-runtime`, {
+    await request('/api/tickets/PROJ-1/repository', {
       method: 'POST',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ workspaceRuntime: 'host' }),
+      body: JSON.stringify({ path: project }),
     })
   ).json();
 
   expect(inline.messages.at(-1).images).toEqual([{ mimeType: 'image/png', data: PNG_BASE64 }]);
 
   const ref = await (
-    await request(`/api/tickets/${chat.key}/workspace-runtime`, {
+    await request('/api/tickets/PROJ-1/repository', {
       method: 'POST',
       headers: {
         Cookie: cookie,
         'Content-Type': 'application/json',
         [IMAGE_REFS_HEADER]: IMAGE_REFS_VALUE,
       },
-      body: JSON.stringify({ workspaceRuntime: 'host' }),
+      body: JSON.stringify({ path: project }),
     })
   ).json();
 
   expect(ref.messages.at(-1).images).toEqual([
     {
       mimeType: 'image/png',
-      url: `/api/tickets/${chat.key}/images/${entry.id}/0`,
+      url: `/api/tickets/PROJ-1/images/${entry.id}/0`,
       width: 40,
       height: 20,
     },

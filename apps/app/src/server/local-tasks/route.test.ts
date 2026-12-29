@@ -1,6 +1,5 @@
 import { afterEach, expect, it } from 'bun:test';
 
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 
 import { createApiHandler } from '~/server/api/api';
@@ -11,7 +10,6 @@ import { openApplication } from '~/server/runtime/application';
 import { createFixtureModels } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
-import { requireItem } from '~/server/workflow/documents';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -145,28 +143,4 @@ it('routes authenticated local runs through the conversation and SSE endpoints',
   }
 
   expect((await request('/api/dashboard', cookie)).status).toBe(200);
-});
-
-it('only the owner moves old work here, and nothing moves into a VM', async () => {
-  const { app, request, cookie, owner } = await fixture();
-  const chat = await app.chats.createChat({ content: 'Hello', mode: 'folder' }, owner);
-  const path = `/api/tickets/${chat.key}/workspace-runtime`;
-  const id = await app.conversations.conversationId(chat.key);
-  const runtime = async () => (await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime;
-
-  expect((await request(path, cookie, { workspaceRuntime: 'docker' })).status).toBe(400);
-
-  const refused = await request(path, cookie, { workspaceRuntime: 'vm' });
-
-  expect(refused.status).toBe(400);
-  expect((await refused.json()).error).toContain('can’t move into a VM');
-  expect(await runtime()).toBe('host');
-
-  await app.harness.commit(async (tx) => {
-    (await requireItem(tx, id)).workspaceRuntime = 'vm';
-  }, BACKGROUND_CONTEXT);
-  expect((await request(path, undefined, { workspaceRuntime: 'host' })).status).toBe(401);
-  expect(await runtime()).toBe('vm');
-  expect((await request(path, cookie, { workspaceRuntime: 'host' })).status).toBe(200);
-  expect(await runtime()).toBe('host');
 });

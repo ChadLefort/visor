@@ -458,12 +458,6 @@ const prepare = async (
   if (moving && live) {
     await refuseHeld(state.options, owner, checkedOut, request.branch, context);
 
-    if (runsOffHost(existing?.mode)) {
-      throw new ManagedError(
-        `This conversation's worktree has a VM, so it can't move to ${checkedOut}. Remove it first.`,
-      );
-    }
-
     await stop(state, owner, context);
   }
 

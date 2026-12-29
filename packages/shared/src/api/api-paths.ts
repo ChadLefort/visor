@@ -28,7 +28,6 @@ export const API_PATHS = {
   chatModels: '/api/tickets/:key/models',
   chatPhone: '/api/tickets/:key/phone',
   chatRepository: '/api/tickets/:key/repository',
-  chatRuntime: '/api/tickets/:key/workspace-runtime',
   chatSettings: '/api/tickets/:key/settings',
   chatTitle: '/api/tickets/:key/title',
   chatTodos: '/api/tickets/:key/todos',

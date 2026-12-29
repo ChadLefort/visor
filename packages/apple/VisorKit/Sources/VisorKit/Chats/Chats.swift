@@ -322,6 +322,10 @@ extension VisorClient {
     try await send(Self.conversationPath(key, "approve"), ["stage": stage])
   }
 
+  public func startAgain(_ key: String) async throws {
+    try await send(Self.conversationPath(key, "start-again"))
+  }
+
   public func stop(_ key: String) async throws { try await send(Self.conversationPath(key, "stop")) }
 
   public func answerPermission(_ id: String, option: String?, in key: String) async throws {

@@ -189,7 +189,6 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     rename: (title: string) => post(apiPath('chatTitle', chat), { title }),
     moveToProject: (folder: string) => post(apiPath('moveToProject', chat), { folder }),
     setProject: (path: string) => post(apiPath('chatRepository', chat), { path }),
-    carryOnHere: () => post(apiPath('chatRuntime', chat), { workspaceRuntime: 'host' }),
     continueAsChat: () => post(apiPath('continueAsChat', chat)),
     finish: () => post(apiPath('finishChat', chat)),
     link: (change: ChatLinkChange) => post(apiPath('chatLinks', chat), chatLinkBody(change)),

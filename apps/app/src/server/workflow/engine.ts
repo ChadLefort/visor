@@ -158,7 +158,7 @@ type InstructedChat = Pick<
   'workspaceMode' | 'plainFolder' | 'origin' | 'sandboxed' | 'runOf' | 'readOnly'
 >;
 
-export const chatInstructions = (chat: InstructedChat) =>
+const chatInstructions = (chat: InstructedChat) =>
   [
     'This is an open conversation with the owner, without workflow stages. Never call `stage`.',
     whereToEdit(chat.workspaceMode, chat.plainFolder),

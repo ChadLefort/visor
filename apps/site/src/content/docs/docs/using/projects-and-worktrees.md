@@ -73,7 +73,7 @@ Set **Worktree directory** in **Edit project** to store them elsewhere. It follo
 
 Two items cannot share a branch's worktree. If another conversation already holds that branch, preparation stops and names the conflicting conversation and branch.
 
-An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one. A conversation whose worktree has a VM from Visor 0.3.0 can't move until you remove it.
+An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one.
 
 Worktrees are on your computer, or in the project's [VM](/docs/using/vms/#run-a-ticket-in-a-vm) if the work runs there.
 

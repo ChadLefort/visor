@@ -361,19 +361,3 @@ test('a chat in a VM names it, and shows its directory as the VM has it', async 
   await sees('/work/portals');
   await gone('/in-vm');
 });
-
-test('old work in a VM carries on on this computer once you say so', async () => {
-  const ticket = {
-    ...chatTicket,
-    repository: '/work/portals',
-    workspace: '/work/portals.worktrees/color',
-    workspaceRuntime: 'vm' as const,
-  };
-
-  const { click, sent, show, gone } = await openDetails({ ticket });
-
-  await click('Carry on on this computer');
-  expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'host' });
-  show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'host' } }));
-  await gone('Carry on on this computer');
-});

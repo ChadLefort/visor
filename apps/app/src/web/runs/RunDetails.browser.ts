@@ -44,15 +44,6 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
     return Response.json(snapshot);
   }
 
-  if (path.endsWith('/workspace-runtime')) {
-    const input = (await request.json()) as { workspaceRuntime: 'host' };
-
-    changes.push(input);
-    snapshot.ticket.workspaceRuntime = input.workspaceRuntime;
-
-    return Response.json(snapshot);
-  }
-
   if (path === '/api/tickets/chat-fixture') return Response.json(snapshot);
 
   if (path === '/api/planning/chat-fixture') return Response.json({ todos: [], events: [] });
@@ -149,27 +140,16 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
   await expect(menu).toHaveCount(0);
 };
 
-const carryOnHere = async (page: Page) => {
-  const carryOn = evidence(page).getByRole('button', { name: 'Carry on on this computer' });
-
-  await carryOn.click();
-  await expect(carryOn).toHaveCount(0);
-  await expect(evidence(page)).toContainText('This computer');
-};
-
-test('header and details expose resources at desktop and phone widths, and old work carries on here', async ({
+test('header and details expose resources at desktop and phone widths', async ({
   page,
   openFixture,
 }) => {
-  const changes = await fakeRun(page);
+  await fakeRun(page);
 
   await openFixture(new URL('./RunDetails.fixture.tsx', import.meta.url));
   await expect(page.locator('.run-header .container-chip')).toBeVisible();
 
   for (const width of [1280, 390]) await expectResourcesAtWidth(page, width);
-
-  await carryOnHere(page);
-  expect(changes).toEqual([{ workspaceRuntime: 'host' }]);
 });
 
 const openPhoneFromDetails = async (page: Page) => {

@@ -211,10 +211,6 @@ struct RunDetails: View {
         }
     }
 
-    if ticket.canCarryOnHere, model.instance == nil {
-      Button(VmWords.shared.carryOnHere) { model.carryOnHere() }.buttonStyle(BoardButtonStyle())
-    }
-
     if let vm = ticket.vm, model.instance == nil { BlockedHosts(folder: vm) }
   }
 

@@ -227,10 +227,9 @@ Removing a ticket brings its commits back first, then removes its folder. It ref
 
 ### Tickets from Visor 0.3.0
 
-Visor 0.3.0 ran a ticket's agent on your computer and only its commands in a VM. Visor doesn't do that any more. A ticket or chat that started that way keeps its conversation and files, and does nothing until you choose:
+Visor 0.3.0 ran a ticket's agent on your computer and only its commands in a VM. Visor doesn't do that any more. A ticket or chat that started that way keeps its conversation and files, but its agent does nothing.
 
-- **Carry on on this computer**, in its details. The agent then also runs its commands on your computer. Packages in its folder were installed for Linux, so on a Mac it has to install them again. Dev servers that Visor starts for it still run in its old VM.
-- **Remove it and start it again.** It then runs where its project runs.
+To go on, remove it and start it again. It then runs where its project runs. The old branch, its commits and the worktree's files stay on your computer, also changes that aren't committed. A VM made for that ticket alone is deleted, with the data in it.
 
 ### Worktrees that share a VM's folder
 

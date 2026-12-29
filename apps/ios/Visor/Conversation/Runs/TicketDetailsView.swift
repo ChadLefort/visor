@@ -186,10 +186,6 @@ struct TicketDetailsView: View {
         if let vm = ticket.vm, inApp { await app.queries[VmsService.blocked(vm)].watch() }
       }
 
-    if ticket.canCarryOnHere, inApp {
-      Button(VmWords.shared.carryOnHere) { model.carryOnHere() }.listRowBackground(Palette.panel)
-    }
-
     if let vm = ticket.vm, inApp { BlockedHosts(folder: vm).listRowBackground(Palette.panel) }
   }
 

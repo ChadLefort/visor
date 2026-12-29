@@ -60,15 +60,6 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   }
 }
 
-@Test func onlyOldWorkInAVmCanCarryOnHere() throws {
-  let ticket = { (workspace: String) in
-    try demoTicket(["repository": "/work/site", "workspaceRuntime": "vm", "workspace": workspace])
-  }
-
-  #expect(try ticket("/work/site.worktrees/fix").canCarryOnHere)
-  #expect(try !ticket("/in-vm/work/site").canCarryOnHere)
-}
-
 @Test func aPathInAVmReadsAsTheVmHasIt() {
   #expect(RunsIn.shown("/in-vm/work/site") == "/work/site")
   #expect(RunsIn.shown("/work/site") == "/work/site")
