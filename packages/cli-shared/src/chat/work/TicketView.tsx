@@ -6,8 +6,7 @@ import { useBrowse } from '@visor/cli-shared/navigation/useBrowse';
 import { useOpenLink } from '@visor/cli-shared/navigation/useOpenLink';
 import { Picker } from '@visor/cli-shared/popup/Picker';
 import type { PickerItem } from '@visor/cli-shared/popup/Picker';
-import { offeredRuntimes, START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
-import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
+import type { StartVm } from '@visor/shared/chats/chats';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import { isStartableJiraIssue } from '@visor/shared/jira/jira-panel';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
@@ -15,7 +14,7 @@ import { useState } from 'react';
 
 import { startTicket } from '../backend/actions';
 import { useDashboardPart } from '../backend/live';
-import { useVmsInstalled } from '../facts/vms';
+import { usePickedRunsIn } from '../facts/usePickedRunsIn';
 import { useJiraBoard } from '../links/useJiraBoard';
 import { useIssue } from '../links/useWorkState';
 import { RuntimePicker } from '../pickers/RuntimePicker';
@@ -32,15 +31,15 @@ const useStartTicket = (ticket: string) => {
 
   const { mutate } = useMutation({
     mutationKey,
-    mutationFn: (runtime: StartRuntime) => startTicket(chats, ticket, runtime),
+    mutationFn: (vm: StartVm) => startTicket(chats, ticket, vm),
     onSuccess: ({ key }) => openStarted(key, ticket),
     onError: (error) => toast(`Couldn't start ${ticket}. ${errorMessage(error)}`, 'error'),
   });
 
   return {
     isStarting,
-    start: (runtime: StartRuntime) => {
-      if (client.isMutating({ mutationKey }) === 0) mutate(runtime);
+    start: (vm: StartVm) => {
+      if (client.isMutating({ mutationKey }) === 0) mutate(vm);
     },
   };
 };
@@ -69,9 +68,13 @@ const useStartable = (ticket: string, issue: JiraIssueDetail | undefined) => {
   return { going, startable };
 };
 
-type TicketRowsOptions = { ticket: string; runtime: StartRuntime; onRuntime: () => void };
+type TicketRowsOptions = {
+  ticket: string;
+  runsIn: ReturnType<typeof usePickedRunsIn>;
+  onRunsIn: () => void;
+};
 
-const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
+const useTicket = ({ ticket, runsIn, onRunsIn }: TicketRowsOptions) => {
   const openChat = useChat((state) => state.openChat);
   const { isStarting, start } = useStartTicket(ticket);
 
@@ -84,18 +87,14 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
   const url = issue?.url;
 
   const starts: PickerItem[] = [
-    {
-      id: 'runtime',
-      key: 'r',
-      label: 'Runs in',
-      detail: START_RUNTIME_WORDS[runtime].label,
-      run: onRuntime,
-    },
+    ...(runsIn.choices.length
+      ? [{ id: 'runs-in', key: 'r', label: 'Runs in', detail: runsIn.label, run: onRunsIn }]
+      : []),
     {
       id: 'start',
       key: 's',
       label: isStarting ? 'Starting...' : 'Start in Work',
-      run: () => start(runtime),
+      run: () => start(runsIn.request),
     },
   ];
 
@@ -120,14 +119,14 @@ const useTicket = ({ ticket, runtime, onRuntime }: TicketRowsOptions) => {
 type TicketViewProps = { id: string; onLeave: () => void };
 
 export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
-  const [runtime, setRuntime] = useState<StartRuntime>('project');
+  const [picked, setPicked] = useState<StartVm>();
   const [choosing, setChoosing] = useState(false);
-  const runtimes = offeredRuntimes(useVmsInstalled());
+  const runsIn = usePickedRunsIn({ ticket, mode: 'worktree' }, picked);
 
   const { issue, error, items } = useTicket({
     ticket,
-    runtime,
-    onRuntime: () => setChoosing(true),
+    runsIn,
+    onRunsIn: () => setChoosing(true),
   });
 
   if (choosing) {
@@ -136,10 +135,10 @@ export const TicketView = ({ id: ticket, onLeave }: TicketViewProps) => {
     return (
       <RuntimePicker
         about={ticket}
-        choices={runtimes.map((id) => ({ id, ...START_RUNTIME_WORDS[id] }))}
-        picked={runtime}
-        onPick={({ id }) => {
-          setRuntime(id);
+        choices={runsIn.choices.map((choice) => ({ ...choice, id: choice.vm ?? 'host' }))}
+        picked={runsIn.vm ?? 'host'}
+        onPick={({ vm }) => {
+          setPicked(vm);
           done();
         }}
         onLeave={done}

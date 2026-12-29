@@ -6,6 +6,7 @@ import type { NewChatInput } from '@visor/shared/chats/chats';
 import { RequestError } from '@visor/shared/responses';
 import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
+import { LIST_REMOTES, vmRemoteIn } from '@visor/shared/vms/vm-remote';
 
 import { branchStem } from '~/server/orchestration/stem';
 import { captureGit } from '~/server/processes/git';
@@ -79,15 +80,8 @@ const removeFrom = async ({ path, project, branch }: MadeWorktree, deletes: '-d'
 
 export const discardVmWorktree = (made: MadeWorktree) => removeFrom(made, '-D');
 
-export const remoteOf = async (project: string, vm: Pick<Vm, 'name'>) => {
-  const { stdout } = await git(project, ['config', '--get-regexp', String.raw`^remote\..*\.url$`]);
-
-  return stdout
-    .split('\n')
-    .map((line) => line.split(' '))
-    .find(([, url]) => url?.startsWith(`${vm.name}:`))?.[0]
-    ?.slice('remote.'.length, -'.url'.length);
-};
+export const remoteOf = async (project: string, vm: Pick<Vm, 'name'>) =>
+  vmRemoteIn((await git(project, LIST_REMOTES)).stdout, vm.name);
 
 export const fastForward = (path: string, ref: string) =>
   git(path, [...NO_HOOKS, 'merge', '--ff-only', ref]);

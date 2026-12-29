@@ -174,6 +174,8 @@ import { createPinContext } from '~/server/pins/context';
 import { linkedSourceNote } from '~/server/planning/content';
 import { createLinkedRecords } from '~/server/planning/linked-records';
 import { ownerPlanning } from '~/server/planning/owner-tools';
+import { createProjectFiles } from '~/server/project-files/giving';
+import { createProjectFilesInVm } from '~/server/project-files/in-vm';
 import { createPushService } from '~/server/push/service';
 import { PUSH_ROW } from '~/server/push/stored-devices';
 import { projectWorktrees } from '~/server/repositories/worktrees';
@@ -223,6 +225,7 @@ import { createUsageHistory } from '~/server/usage-history/service';
 import { createVault } from '~/server/vault/bitwarden';
 import { createVaultConfigStore } from '~/server/vault/config';
 import { createVaultService } from '~/server/vault/service';
+import { createTicketWork } from '~/server/vm-branches/work';
 import {
   agentForVm,
   modelsToGive,
@@ -235,6 +238,8 @@ import type { ModelsInVm } from '~/server/vm-models/runtime';
 import { createAllowedPlaces } from '~/server/vm-outside/places';
 import { createInsideVm, createOutsideServices } from '~/server/vm-outside/runtime';
 import { createVmRuns } from '~/server/vm-runs/vm-runs';
+import { createTicketAdmitter } from '~/server/vm-tickets/admit';
+import { createTicketGrants } from '~/server/vm-tickets/grants';
 import type { ForHost } from '~/server/vm-visors/guest-route';
 import { cronsVmPath } from '~/server/vm-visors/paths';
 import { createVmVisors } from '~/server/vm-visors/service';
@@ -246,7 +251,7 @@ import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
 import type { WindowPanes } from '~/server/window-panes/tools';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
-import { runCommand } from '~/server/workflow/owner-command';
+import { runCommand, runCommandInVm } from '~/server/workflow/owner-command';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
@@ -464,6 +469,7 @@ const createStartedChats = (
     passing: () => late.vmVisors().passing,
     fetchBundle: instanceRoute.fetchBundle,
     outside: () => forVms.outside,
+    tickets: () => late.vmVisors().tickets,
     requireModelForVm: (model) => requireModelForVm(modelState, model),
     temp,
     retryMs: options.orchestrationTimings?.vmRetryMs,
@@ -870,7 +876,9 @@ const openRuntime = async (
     modelAvailability: services.modelAvailability,
     managedCli: options.managedCli,
     vms: vmsOf({ options }),
-    runCommand: options.runCommand ?? runCommand,
+    runCommand:
+      options.runCommand ??
+      (services.insideVm ? runCommandInVm(services.insideVm.asks) : runCommand),
     sendNow: services.sendNow,
     compactions: services.compactions,
     scopes: createChatScopes(services.tools.extensions),
@@ -880,6 +888,7 @@ const openRuntime = async (
   });
 
   const createTicket = createTicketAdmission({
+    ...late,
     engine,
     harness,
     root,
@@ -1411,8 +1420,9 @@ const createDeveloperServices = (
   };
 };
 
-const ticketCiOf = ({ harness, engine, options, integrations }: ApplicationCore) =>
+const ticketCiOf = ({ late, harness, engine, options, integrations }: ApplicationCore) =>
   createTicketCiReaders({
+    ...late,
     harness,
     run: options.ciRun,
     readJobLog: (repository, job, signal) =>
@@ -1459,6 +1469,8 @@ const forHostOf = (
   modelsInVm &&
   insideVm && {
     startChat,
+    admitTicket: createTicketAdmitter(core.late),
+    takeProjectFiles: createProjectFilesInVm({ ...core, config }),
     peerRuns: orchestration.peerRuns,
     asks: insideVm.asks,
     places: insideVm.given,
@@ -1495,6 +1507,8 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     vmsOf(core),
     profilePaths(core.options.config.database).pushPasses,
   );
+
+  const grants = createTicketGrants(core.late);
 
   return createVmVisors({
     ...core.options.vmVisors,
@@ -1541,6 +1555,8 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
     leaveProjects: (vm) => leaveVm(core.late, vm),
     passed: core.vmRuns,
     outside: core.vmOutside,
+    tickets: { grants, work: createTicketWork(core, grants), readSettings: core.readSettings },
+    projectFiles: createProjectFiles(core),
     addWorktree: async (project, input) =>
       addVmWorktree(
         project,
@@ -1778,7 +1794,11 @@ const createJiraFeature = (core: ApplicationCore, shutdown: AbortSignal) => {
       ),
     readJiraBoard: () => core.integrations.jiraBoard(),
     findTicket: core.integrations.findTicket,
-    boardKeys: () => readBoardKeys(harness, root),
+    boardKeys: async () =>
+      new Set([
+        ...(await readBoardKeys(harness, root)),
+        ...(await core.late.vmVisors().tickets.keys()),
+      ]),
   };
 
   return jira;

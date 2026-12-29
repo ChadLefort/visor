@@ -41,6 +41,7 @@ const setup = async (vms: typeof listVms, keys = [KEY]) => {
     changed: () => {},
     served: () => {},
     forgotten: async () => {},
+    movedOn: () => {},
   });
 
   await list.keep(

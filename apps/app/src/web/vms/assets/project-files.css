@@ -1,0 +1,88 @@
+.project-files {
+  min-width: 0;
+}
+
+.project-files-list {
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.project-files .checkbox {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vm-choice {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.vm-choice small,
+.project-files-note,
+.code-files-note,
+.vm-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.vm-cards {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vm-card {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.vm-card strong {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.vm-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.both-versions {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.both-versions figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.both-versions figcaption {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.both-versions pre {
+  max-height: 240px;
+  margin: var(--space-1) 0 0;
+  overflow: auto;
+}
+
+.start-question {
+  display: grid;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}

@@ -1,5 +1,6 @@
-import { CreateTicketSchema, WorkspaceRuntimeInputSchema } from '@visor/shared/chats/ticket';
-import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import { StartTicketInputSchema } from '@visor/shared/chats/chats';
+import type { StartTicketInput } from '@visor/shared/chats/chats';
+import { CreateTicketSchema } from '@visor/shared/chats/ticket';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { Hono } from 'hono';
@@ -48,7 +49,7 @@ const assignedStart = async (
   app: AssignedJira,
   c: Context<ApiEnv>,
   key: string,
-  workspaceRuntime: WorkspaceRuntime | undefined,
+  { workspaceRuntime, vm }: StartTicketInput,
 ) => {
   const { authorized, session } = c.var;
 
@@ -57,6 +58,7 @@ const assignedStart = async (
     authorized,
     signal: c.req.raw.signal,
     workspaceRuntime,
+    start: { vm },
   });
 
   return c.json(ticket, 201);
@@ -85,13 +87,10 @@ export const createAssignedRoutes = (app: AssignedJira) =>
       '/jira/:key/start',
       paramOf(z.object({ key: z.string().regex(JIRA_KEY) })),
       noAssignedQuery,
-      jsonBody(WorkspaceRuntimeInputSchema, {
+      jsonBody(StartTicketInputSchema, {
         message: 'Select a Jira ticket without replacing its source details.',
       }),
-      (c) =>
-        assigned(c, () =>
-          assignedStart(app, c, c.req.param('key'), c.req.valid('json').workspaceRuntime),
-        ),
+      (c) => assigned(c, () => assignedStart(app, c, c.req.param('key'), c.req.valid('json'))),
     );
 
 export const createTicketAdmissionRoutes = (app: AssignedJira) =>

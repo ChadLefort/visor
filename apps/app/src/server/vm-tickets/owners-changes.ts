@@ -1,0 +1,94 @@
+import { apiPath } from '@visor/shared/api/api-paths';
+import {
+  ApproveInputSchema,
+  ConversationMessageSchema,
+  ModeInputSchema,
+} from '@visor/shared/chats/conversation';
+import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
+import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
+import { RequestError } from '@visor/shared/responses';
+import { workflowChoices } from '@visor/shared/workflow/workflow-config';
+import type { WorkflowSettings } from '@visor/shared/workflow/workflow-config';
+
+import { readBody } from '~/lib/http/response.server';
+
+import type { TicketGrant } from './grants';
+import { knownStage } from './shown';
+
+export type HeldGrant = TicketGrant & { releasedHold?: NonNullable<TicketGrant['pushHold']> };
+
+type Change = (grant: HeldGrant) => void;
+
+type Known = { grant: HeldGrant; settings: WorkflowSettings };
+
+const refused = (why: string) => new RequestError('invalid-request', why);
+
+const approval = (body: unknown, { grant: { workflow }, settings }: Known): Change | undefined => {
+  const stage = ApproveInputSchema.safeParse(body).data?.stage;
+
+  if (stage === undefined) return undefined;
+
+  if (!knownStage(settings, workflow, stage)) {
+    throw refused(`Your workflow has no stage called ${stage}, so it can’t be approved.`);
+  }
+
+  return (grant) => {
+    grant.approved = stage;
+  };
+};
+
+const modeChange = (body: unknown): Change | undefined => {
+  const mode = ModeInputSchema.safeParse(body).data?.mode;
+
+  return (
+    mode &&
+    ((grant) => {
+      grant.mode = mode;
+    })
+  );
+};
+
+const AGENT = agentToken({ id: '' });
+
+const message = (body: unknown, { grant: { pushHold }, settings }: Known): Change | undefined => {
+  const sent = ConversationMessageSchema.safeParse(body).data;
+
+  if (!sent) return undefined;
+
+  const workflows = workflowChoices(settings);
+
+  if (messageIntent(sent.content, { instances: [], models: [], workflows }).workflow) {
+    throw refused('A ticket in a VM keeps the workflow it started with.');
+  }
+
+  if (!pushHold) return undefined;
+
+  if (sent.readMentions && sent.content.split('\n').some((line) => line.startsWith(AGENT))) {
+    return undefined;
+  }
+
+  return (grant) => {
+    grant.releasedHold = pushHold;
+    delete grant.pushHold;
+  };
+};
+
+const withdrawal = (_body: unknown, { grant: { releasedHold } }: Known): Change | undefined =>
+  releasedHold &&
+  ((grant) => {
+    grant.pushHold = releasedHold;
+    delete grant.releasedHold;
+  });
+
+export const ownersChange = async (request: Request, key: string, known: Known) => {
+  if (request.method !== 'POST') return undefined;
+
+  const reads = new Map<string, (body: unknown, known: Known) => Change | undefined>([
+    [apiPath('approveStage', { key }), approval],
+    [apiPath('chatMode', { key }), modeChange],
+    [apiPath('sendMessage', { key }), message],
+    [apiPath('withdrawMessage', { key }), withdrawal],
+  ]).get(new URL(request.url).pathname);
+
+  return reads?.(await readBody(request.clone(), MAX_IMAGE_BODY_BYTES), known);
+};

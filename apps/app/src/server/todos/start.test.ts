@@ -1032,6 +1032,7 @@ it('a start that succeeded answers success even when where it stands cannot be r
     context: BACKGROUND_CONTEXT,
     owner,
     readSettings: () => app.settings.read(),
+    vmVisors: () => app.vmVisors,
     startChat: () => refuse,
     jira: { createTicket: refuse, readAssignedJiraTickets: refuse, readJiraBoard: refuse },
     startLocalTask: async (...args) => {

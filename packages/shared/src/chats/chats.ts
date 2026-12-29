@@ -14,6 +14,7 @@ import { NEW_VM, VmFolderSchema } from '../vms/vm-protocol';
 import { withError } from '../wire';
 import { HandOffInputSchema } from './hand-offs';
 import { MAX_MESSAGE_LENGTH } from './messages';
+import { WorkspaceRuntimeInputSchema } from './ticket';
 
 export const MAX_CHAT_LINKS = 20;
 
@@ -136,6 +137,18 @@ export const saysSomething = (input: {
   Boolean(input.images?.length) ||
   Boolean(input.fileMentions?.length);
 
+// oxlint-disable-next-line visor/comments -- wire protocol field
+/** Where work starts: null is this computer. Left out, the project decides. */
+export const StartVmSchema = z.optional(
+  z.nullable(z.union([VmFolderSchema.shape.folder, z.literal(NEW_VM)])),
+);
+
+export type StartVm = z.infer<typeof StartVmSchema>;
+
+export const StartTicketInputSchema = z.extend(WorkspaceRuntimeInputSchema, { vm: StartVmSchema });
+
+export type StartTicketInput = z.infer<typeof StartTicketInputSchema>;
+
 export const NewChatSchema = z
   .object({
     content: ContentSchema,
@@ -148,7 +161,7 @@ export const NewChatSchema = z
     agent: z.optional(
       withError(AgentSettingsSchema, 'Provide provider, modelId, and a supported thinkingLevel.'),
     ),
-    vm: z.optional(z.nullable(z.union([VmFolderSchema.shape.folder, z.literal(NEW_VM)]))),
+    vm: StartVmSchema,
     links: z.optional(withError(ItemLinksSchema, ITEM_LINKS_ERROR)),
     handOff: z.optional(HandOffInputSchema),
     // oxlint-disable-next-line visor/comments -- wire protocol field for clients without mention parsing
@@ -173,6 +186,7 @@ export type NewChatInput = z.infer<typeof NewChatSchema>;
 
 export const NewChatPlaceSchema = z.object({
   folder: z.optional(z.string()),
+  ticket: z.optional(TicketLinkSchema.shape.key),
   mode: z.enum(['folder', 'worktree']),
   worktree: z.optional(z.string().check(z.maxLength(4096))),
 });

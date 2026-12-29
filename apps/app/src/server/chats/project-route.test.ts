@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
+import { writeIn } from '~/server/git/repo.fixture';
 import { setPin } from '~/server/pins/pins';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -40,6 +41,13 @@ const openProjects = async (names: readonly string[]) => {
     at,
     order: async () =>
       (await app.dashboard()).projects?.map(({ path }) => path.slice(directory.length + 1)),
+    files: (query: string) => routes.request(`/api/projects/files${query}`),
+    setUp: (body: object) =>
+      routes.request('/api/projects/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
     chats: (query: string) => routes.request(`/api/projects/chats${query}`),
     move: (body: object) =>
       routes.request('/api/projects/move', {
@@ -104,4 +112,46 @@ it('counts the chats removing a project deletes, and refuses a count that names 
   expect(counted.status).toBe(200);
   expect(await counted.json()).toEqual({ chats: 0 });
   expect((await chats('')).status).toBe(400);
+});
+
+it('saves where a project runs and its files in one go, and leaves out what isn’t named', async () => {
+  const { app, at, files, setUp } = await openProjects(['alpha']);
+  const path = at('alpha');
+  const saved = async () => (await app.dashboard()).projects?.[0];
+
+  await writeIn(path, '.gitignore', '.env\n');
+  await writeIn(path, '.env', 'TOKEN=made-up\n');
+  expect(await saved()).not.toHaveProperty('vm');
+
+  expect((await setUp({ path, vm: path, files: ['.env'] })).status).toBe(200);
+  expect(await saved()).toMatchObject({ vm: path, filesPicked: true });
+
+  expect((await setUp({ path, vm: null })).status).toBe(200);
+  expect(await saved()).toMatchObject({ vm: null, filesPicked: true });
+
+  const listed = await files(`?path=${encodeURIComponent(path)}`);
+
+  expect(await listed.json()).toEqual({ files: [{ path: '.env', picked: true }] });
+
+  for (const body of [
+    { path, vm: '/elsewhere' },
+    { path, files: ['../secrets'] },
+    { path, files: ['.git/config'] },
+    { path, files: ['.gitignore'] },
+    { path: '/elsewhere', vm: null },
+  ]) {
+    expect((await setUp(body)).ok, JSON.stringify(body)).toBe(false);
+  }
+});
+
+it('adds projects with where they run, and keeps what a project already has', async () => {
+  const { app, at } = await openProjects(['alpha']);
+
+  await Bun.spawn(['git', 'init', '--quiet', at('beta')]).exited;
+  await app.projects.addProjects({ paths: [at('alpha'), at('beta')], inVm: true });
+
+  const [alpha, beta] = (await app.dashboard()).projects ?? [];
+
+  expect(alpha).not.toHaveProperty('vm');
+  expect(beta?.vm).toBe(at('beta'));
 });

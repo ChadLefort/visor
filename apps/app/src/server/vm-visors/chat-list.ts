@@ -14,7 +14,7 @@ import type { OutsideWork } from '~/server/vm-outside/outside';
 import { vmChatsPath } from './paths';
 import { createSavedMap } from './saved';
 import { placedHere } from './shown-here';
-import type { StartedBy, VmSide } from './shown-here';
+import type { Granted, StartedBy, VmSide } from './shown-here';
 
 const logger = getLogger(['visor', 'vm-visors']);
 
@@ -25,6 +25,7 @@ type Options = {
   changed: () => void;
   served: (vm: string) => void;
   forgotten: (keys: readonly string[]) => Promise<void>;
+  movedOn: (key: string) => void;
 };
 
 // oxlint-disable-next-line visor/comments -- where Visor 0.3.0 and older put a VM's worktrees
@@ -105,19 +106,28 @@ const vmsOf = (chats: ReadonlyMap<string, Ticket>) => [
   ...new Set([...chats.values()].flatMap((chat) => chat.vm ?? [])),
 ];
 
+type Grants = ReadonlyMap<string, Granted>;
+
 const createOwnChats = (
   { ownKeys, outside }: Pick<Options, 'ownKeys' | 'outside'>,
   { chats, loaded }: Pick<ReturnType<typeof createSavedChats>, 'chats' | 'loaded'>,
   refuse: ReturnType<typeof createRefusals>,
 ) => {
   let own: ReadonlySet<string> = new Set();
+  let grants: Grants = new Map();
+  let readGrants = async () => grants;
 
   return {
     has: (key: string) => own.has(key),
+    granted: (key: string) => grants.get(key),
+    showGrants: (read: () => Promise<Grants>) => {
+      readGrants = read;
+    },
     ready: async () => {
       await loaded;
       await outside.ready();
       own = await ownKeys();
+      grants = await readGrants();
 
       for (const [key, chat] of chats) {
         if (!own.has(key)) continue;
@@ -129,21 +139,16 @@ const createOwnChats = (
   };
 };
 
-export const createVmChatList = ({ profile, changed, served, forgotten, ...options }: Options) => {
-  const saved = createSavedChats(vmChatsPath(profile));
-  const { chats, loaded, save } = saved;
-  const startedBy = createStartedBy(chats);
-  const refuse = createRefusals();
-  const own = createOwnChats(options, saved, refuse);
-  const { ready } = own;
-  const removed = new Set<string>();
+type SideOptions = Pick<Options, 'outside'> & {
+  ownHas: (key: string) => boolean;
+  startedBy: VmSide['startedBy'];
+  granted: VmSide['granted'];
+};
 
-  const readyToRead = async () => {
-    await loaded;
-
-    if (chats.size) await ready();
-  };
-
+const createSides = (
+  chats: ReadonlyMap<string, Ticket>,
+  { ownHas, startedBy, granted, outside }: SideOptions,
+) => {
   const chatsIn = (vm: string) => [...chats.values()].filter((chat) => chat.vm === vm);
 
   const projectOf = (vm: string) =>
@@ -159,13 +164,52 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
 
       return holding([vm, ...vmsOf(chats)], directory) === vm ? directory : undefined;
     },
+    startedBy,
+    granted,
+    elsewhere: (key) => ownHas(key) || (chats.get(key)?.vm ?? vm) !== vm,
+    outside: outside.side(vm),
+  });
+
+  return { chatsIn, projectOf, servicesIn, side };
+};
+
+const movedOnIn = (next: readonly Ticket[], chats: ReadonlyMap<string, Ticket>) =>
+  next.filter(({ key, stage, status }) => {
+    const kept = chats.get(key);
+
+    return kept && (kept.stage !== stage || (kept.status !== status && status === 'completed'));
+  });
+
+export const createVmChatList = ({
+  profile,
+  changed,
+  served,
+  forgotten,
+  movedOn,
+  ...options
+}: Options) => {
+  const saved = createSavedChats(vmChatsPath(profile));
+  const { chats, loaded, save } = saved;
+  const startedBy = createStartedBy(chats);
+  const refuse = createRefusals();
+  const own = createOwnChats(options, saved, refuse);
+  const removed = new Set<string>();
+
+  const readyToRead = async () => {
+    await loaded;
+
+    if (chats.size) await own.ready();
+  };
+
+  const { chatsIn, projectOf, servicesIn, side } = createSides(chats, {
+    ownHas: own.has,
     startedBy: startedBy.of,
-    elsewhere: (key) => own.has(key) || (chats.get(key)?.vm ?? vm) !== vm,
-    outside: options.outside.side(vm),
+    granted: own.granted,
+    outside: options.outside,
   });
 
   const keep = async (vm: string, tickets: readonly Ticket[], project?: string) => {
-    await ready();
+    await own.ready();
 
     const here = side(vm, project);
     const listed = tickets.filter(({ key }) => !removed.has(key));
@@ -178,6 +222,8 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
 
     const before = servicesIn(vm);
 
+    const moved = movedOnIn(next, chats);
+
     for (const ticket of next) {
       chats.set(ticket.key, ticket);
       startedBy.listed(ticket.key);
@@ -187,10 +233,16 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
 
     changed();
     await save();
+
+    for (const { key } of moved) movedOn(key);
   };
 
   return {
-    expect: startedBy.expect,
+    expect: (key: string, by: StartedBy) => {
+      removed.delete(key);
+      startedBy.expect(key, by);
+    },
+    showGrants: own.showGrants,
     keep,
     side,
     projectOf,
@@ -207,7 +259,7 @@ export const createVmChatList = ({ profile, changed, served, forgotten, ...optio
     get: async (key: string) => {
       await loaded;
 
-      if (chats.has(key)) await ready();
+      if (chats.has(key)) await own.ready();
 
       return chats.get(key);
     },

@@ -10,6 +10,7 @@ import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
 import { runKey, SplitDoc } from '~/server/orchestration/documents';
+import { createProjectFilesInVm } from '~/server/project-files/in-vm';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
@@ -360,6 +361,71 @@ test('a worktree goes inside the copy in a VM that has one, and beside a folder 
 
   expect(await prepared('PROJ-1', '1')).toBe(join(site, '.worktrees', 'PROJ-1-fix'));
   expect(await prepared('PROJ-2', '0')).toBe(join(`${site}.worktrees`, 'PROJ-2-fix'));
+});
+
+test('a new worktree in a VM’s copy starts from the branch that was sent with the project’s files', async () => {
+  const parent = await realpath(await mkdtemp(join(tmpdir(), 'visor-worktree-copy-')));
+  const site = await repository('site', parent);
+  const fake = fakeCli();
+  const asked: Parameters<ManagedCli['prepare']>[0][] = [];
+
+  const cli: ManagedCli = {
+    ...fake.cli,
+    prepare: async (input) => {
+      git(site, 'worktree', 'add', '-q', '-b', input.branch, join(input.root, input.name));
+      asked.push(input);
+
+      return fake.cli.prepare(input);
+    },
+  };
+
+  const { app, config, ticket } = await openApp(parent, cli);
+
+  const workspaces = createWorkspaces({
+    vms: async () => [],
+    config,
+    settings: async () => ({ ...config, managedSetupFiles: ['.env.local'] }),
+    harness: () => app.harness,
+    root: () => app.root,
+    cliFor: () => cli,
+    vmFolder: site,
+  });
+
+  process.env.VISOR_VM_FOLDER = site;
+  process.env.VISOR_VM_COPY = '1';
+
+  try {
+    const prepare = async (key: string) => {
+      const owner = await ticket(key);
+
+      await workspaces.prepare(
+        owner,
+        { key, sourceRepo: site, branch: `${key}-fix`, services: [] },
+        () => {},
+        BACKGROUND_CONTEXT,
+      );
+
+      return owner;
+    };
+
+    await prepare('PROJ-1');
+    expect(asked[0]).toMatchObject({ setupFiles: ['.env.local'] });
+    expect(asked[0]?.base).toBeUndefined();
+
+    git(site, 'update-ref', 'refs/remotes/origin/main', 'main');
+    await createProjectFilesInVm({})({
+      project: site,
+      files: [{ path: '.env', contents: Buffer.from('KEY=1').toString('base64') }],
+      unsent: [],
+    });
+
+    await prepare('PROJ-2');
+
+    expect(asked[1]).toMatchObject({ base: 'origin/main', setupFiles: ['.env.local', '.env'] });
+  } finally {
+    delete process.env.VISOR_VM_FOLDER;
+    delete process.env.VISOR_VM_COPY;
+  }
 });
 
 test('a branch checked out in a worktree of another name moves the conversation there', async () => {

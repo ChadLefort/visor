@@ -25,11 +25,11 @@ import { gitDir } from '../git-dir';
 import type { ManagedProvider } from '../provider';
 import { readRouting, saveRouting } from '../proxy/proxy';
 import { fakeTraefik, routeDirectory } from '../proxy/traefik.fixture';
+import { publish } from '../vms/publish';
 import {
   describeWorkspace,
   foregroundPhone,
   phone,
-  publish,
   restart,
   start,
   status,
@@ -1425,34 +1425,171 @@ it("serves a VM plan's databases at ports of their own, and gives them to its se
   ]);
 });
 
-it("gives a VM's dev servers names here that this computer works out", async () => {
-  const state = join(root, 'vm-state.json');
-  const calls = await ownVm(`cat '${state}'`);
+const addTree = async (name: string, repository = root) => {
+  const tree = join(await realpath(repository), '.worktrees', name);
+
+  await execa('git', ['worktree', 'add', '-q', '-b', name, tree], { cwd: repository });
+
+  return tree;
+};
+
+const written = async (name: string) =>
+  (await readFile(join(root, name), 'utf8').catch(() => '')).split('\n').filter(Boolean);
+
+const copyInVm = async () => {
+  await saveRouting(root);
+  await writeFile(join(root, '.git', 'managed-inside-vm'), '');
+
+  return [await addTree('AP-1-cart'), await addTree('AP-2-login')] as const;
+};
+
+it("shares one set of databases between a VM's worktrees, which each have their own ports and names", async () => {
+  const [cart, login] = await copyInVm();
+  const copy = await realpath(root);
+  const portRange = { min: 3100, max: 3102 };
+  const spawn = fake.system.spawn;
+  const auths: unknown[] = [];
+
+  fake.system.spawn = (request) => {
+    auths.push(request.env['DB_PORT']);
+
+    return spawn(request);
+  };
+
+  const shared: ManagedProvider = {
+    ...provider,
+    vm: () => ({
+      layers: [],
+      memory: 8,
+      hosts: [],
+      ports: ['db'],
+      support: ({ db }) => ['sh', '-c', `echo "support ${db} $PWD" >> '${join(copy, 'log')}'`],
+      refresh: ['sh', '-c', `echo "refresh $PWD" >> '${join(copy, 'log')}'`],
+      initialize: ['false'],
+      launches: (endpoints, { db }) =>
+        endpoints.map(({ service }) => ({
+          service,
+          command: 'managed-fixture',
+          args: [],
+          env: { DB_PORT: String(db) },
+        })),
+    }),
+  };
+
+  const run = (tree: string) =>
+    start(shared, { workspace: tree, services: ['web-api'], portRange }, fake.system);
+
+  const first = await run(cart);
+
+  expect(await written('log')).toEqual([`support 3101 ${copy}`, `refresh ${copy}`]);
+  fake.occupied.add(3101);
+
+  const second = await run(login);
+
+  expect([first, second].flatMap(({ services }) => services)).toEqual([
+    { service: 'web-api', port: 3100, origin: 'http://ap-1-vm.api.example.localhost' },
+    { service: 'web-api', port: 3102, origin: 'http://ap-2-vm.api.example.localhost' },
+  ]);
+  await expect(run(await addTree('AP-3-search'))).rejects.toThrow('No free port left in 3100–3102');
+
+  await stop(cart, undefined, fake.system);
+  expect(await status(login, fake.system)).toMatchObject({ running: true });
+  await run(cart);
+  expect(await written('log')).toHaveLength(2);
+  expect(auths).toEqual(['3101', '3101', '3101']);
+
+  await stop(cart, undefined, fake.system);
+  await stop(login, undefined, fake.system);
+  fake.occupied.clear();
+
+  await run(cart);
+  expect((await written('log')).slice(2)).toEqual([`support 3101 ${copy}`, `refresh ${copy}`]);
+  await stop(cart, undefined, fake.system);
+});
+
+const vmWithCopy = async () => {
+  const calls = await ownVm('');
+  const inside = join(root, 'inside');
+
+  await execa('git', ['clone', '-q', workspace, inside]);
+  await writeFile(
+    join(root, 'bin', 'ssh'),
+    [
+      '#!/bin/sh',
+      'for remote; do :; done',
+      `remote=$(printf '%s' "$remote" | sed 's#${workspace}#${await realpath(inside)}#g')`,
+      String.raw`exec bash -c "setsid() { [ \"\$1\" = -- ] && shift; \"\$@\"; }; export -f setsid; $remote"`,
+      '',
+    ].join('\n'),
+  );
+
+  const says = async (tree: string, host: string, services: object[]) => {
+    const directory = await gitDir(tree);
+
+    await writeFile(join(directory, 'managed-routing.json'), JSON.stringify({ host }));
+    await writeFile(join(directory, 'managed.json'), JSON.stringify({ services }));
+  };
+
+  return { calls, inside, says };
+};
+
+const hostsServed = async () =>
+  (
+    await Promise.all(
+      (await readdir(routeDirectory())).map((name) =>
+        readFile(join(routeDirectory(), name), 'utf8'),
+      ),
+    )
+  )
+    .flatMap((text) => /Host\(`([^`]+)`\)/.exec(text)?.[1] ?? [])
+    .sort();
+
+it('gives every worktree in a VM names here, checks them, and takes them away with the VM', async () => {
+  const { calls, inside, says } = await vmWithCopy();
   const portRange = { min: 3961, max: 4000 };
-  const says = (services: unknown[]) => writeFile(state, JSON.stringify({ services }));
-  const owner = { pid: 7, started: 'in the VM' };
   const served = { service: 'web-api', port: 3961, origin: 'http://someone-else.localhost' };
+  const cart = await addTree('AP-1-cart', inside);
+  const login = await addTree('AP-2-login', inside);
+  const open = () => publish(provider, { workspace, portRange }, fake.system);
 
-  await says([{ ...served, ...owner }]);
+  await says(inside, 'whatever', [served]);
+  await says(cart, 'ap-1-vm', [{ ...served, port: 3962 }]);
+  await says(login, 'ap-2-vm', [{ ...served, port: 3963 }]);
 
-  expect(await publish(provider, { workspace, portRange }, fake.system)).toEqual({
-    services: [{ service: 'web-api', port: 3961, origin: 'http://main.api.example.localhost' }],
+  expect(await open()).toEqual({
+    services: [
+      { service: 'web-api', port: 3961, origin: 'http://main.api.example.localhost' },
+      { service: 'web-api', port: 3962, origin: 'http://ap-1-vm.api.example.localhost' },
+      { service: 'web-api', port: 3963, origin: 'http://ap-2-vm.api.example.localhost' },
+    ],
   });
 
-  const routes = await readdir(routeDirectory());
+  const all = ['ap-1-vm', 'ap-2-vm', 'main'].map((name) => `${name}.api.example.localhost`);
 
-  await says([{ ...served, ...owner, service: '../../elsewhere' }]);
-  await expect(publish(provider, { workspace, portRange }, fake.system)).rejects.toThrow();
+  expect(await hostsServed()).toEqual(all);
 
-  await says([{ ...served, ...owner, port: 5432 }]);
-  await expect(publish(provider, { workspace, portRange }, fake.system)).rejects.toThrow(
-    'asked for ports outside 3961–4000: 5432.',
-  );
-  expect(await readdir(routeDirectory())).toEqual(routes);
-  expect(await readFile(calls, 'utf8')).not.toContain('5432');
+  await says(login, 'ap-2-vm', [{ ...served, service: '../../elsewhere' }]);
+  await expect(open()).rejects.toThrow();
+  await says(login, 'main', [{ ...served, port: 5432 }]);
+  await expect(open()).rejects.toThrow('asked for ports outside 3961–4000: 5432.');
+  await says(login, 'not a name', [served]);
+  await expect(open()).rejects.toThrow();
+  expect(await hostsServed()).toEqual(all);
 
-  expect(routes).not.toEqual([]);
+  await says(login, 'main', [{ ...served, port: 3963 }]);
+  await expect(open()).rejects.toThrow("the name main, which isn't one of its own");
+  expect(await hostsServed()).toEqual(all);
+
+  await says(login, 'ap-2-vm', [{ ...served, port: 3963 }]);
+  await open();
+  await says(cart, 'ap-1-vm', []);
+  await open();
+  expect(await hostsServed()).toEqual([
+    'ap-2-vm.api.example.localhost',
+    'main.api.example.localhost',
+  ]);
+
   expect(await runVm(['remove', JSON.stringify({ folder: workspace })])).toBe(0);
   expect(await readFile(calls, 'utf8')).toContain('devvm rm');
-  expect(await readdir(routeDirectory())).toEqual([]);
+  expect(await hostsServed()).toEqual([]);
 });

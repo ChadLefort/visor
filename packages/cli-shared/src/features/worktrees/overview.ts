@@ -18,6 +18,7 @@ import {
 } from '@visor/cli-shared/managed/workspaces/services';
 import { ownsProcess } from '@visor/cli-shared/process/process-owner';
 import { runCapture } from '@visor/cli-shared/process/shell';
+import { listVms } from '@visor/cli-shared/vms/devvm';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import type { ManagedResult } from '@visor/shared/cli/managed-protocol';
 import type { ManagedEndpoint } from '@visor/shared/cli/managed-services';
@@ -35,7 +36,7 @@ export type ServiceRoute = {
 };
 
 type ModedWorktree = Worktree &
-  Awaited<ReturnType<typeof vmStateOf>> & { mode: WorkspaceRuntime | 'new' };
+  Awaited<ReturnType<typeof vmStateOf>> & { mode: WorkspaceRuntime | 'new'; ownCopy: boolean };
 
 export type RoutedWorktree = ModedWorktree & {
   status?: ManagedResult<'status'>;
@@ -115,6 +116,7 @@ const loadWorktree = async (
     : own.filter(
         (file) =>
           !file.owner &&
+          !file.inVm &&
           (fileService(file) ? !running.includes(fileService(file)) : !running.length),
       );
 
@@ -153,10 +155,13 @@ const groupStale = (
 const exists = async (workspace: string | undefined) =>
   workspace !== undefined && (await findGitDir(workspace)) !== undefined;
 
-const withMode = async (worktree: Worktree): Promise<ModedWorktree> => {
+const withMode = async (worktree: Worktree) => {
   const { mode } = await describeWorkspace(worktree.path).catch(() => ({ mode: 'new' as const }));
 
-  const vm = await vmStateOf(worktree.path).catch(() => ({ ownVm: false, unfinished: false }));
+  const vm = await vmStateOf(worktree.path).catch(() => ({
+    ownVm: false,
+    unfinished: false,
+  }));
 
   return { ...worktree, mode, ...vm };
 };
@@ -174,6 +179,17 @@ const mainCheckout = async (repo: string): Promise<Worktree> => {
   return { name: basename(repo), path: repo, branch: branch.stdout.trim() || '(detached)' };
 };
 
+const withCopies = async (
+  worktrees: Awaited<ReturnType<typeof withMode>>[],
+): Promise<ModedWorktree[]> => {
+  const vms = worktrees.some(({ ownVm }) => ownVm) ? await listVms().catch(() => []) : [];
+
+  return worktrees.map((worktree) => ({
+    ...worktree,
+    ownCopy: worktree.ownVm && vms.some((vm) => vm.clone && vm.folder === worktree.path),
+  }));
+};
+
 export const loadWorktrees = async (
   managed: ManagedClient,
   repo: string,
@@ -187,7 +203,7 @@ export const loadWorktrees = async (
       ),
     readRouteFiles(),
     Promise.all([mainCheckout(repo), listWorktrees(repo, worktreesRoot)]).then(([main, linked]) =>
-      Promise.all([main, ...linked].map(withMode)),
+      Promise.all([main, ...linked].map(withMode)).then(withCopies),
     ),
     keysInUseElsewhere(),
     managed.services(repo).then((services) => services.map(({ id }) => id)),

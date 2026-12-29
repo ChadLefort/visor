@@ -2,7 +2,7 @@ import { afterEach, expect, it } from 'bun:test';
 import { join } from 'node:path';
 
 import { inVm } from '@visor/shared/vms/in-vm';
-import { pickedRunsIn } from '@visor/shared/vms/runs-in';
+import { pickedRunsIn, runsInLabel } from '@visor/shared/vms/runs-in';
 import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
@@ -33,11 +33,12 @@ const ownVm = vmAt(PORTAL, true);
 
 const runsIn = (
   vms: Vm[] | undefined,
-  project: { path: string; vm?: string } | undefined,
+  project: { path: string; vm?: string | null; filesPicked?: boolean } | undefined,
   hasRepository = async () => true,
 ) =>
   createRunsIn({
     hasRepository,
+    readSettings: async () => ({ jiraProjects: { SHOP: ['/work/gone', SITE] } }),
     projects: async () => (project ? [project] : []),
     vms: async () => {
       if (!vms) throw new Error('devvm isn’t installed.');
@@ -78,7 +79,8 @@ it('offers this computer first, the VMs with the folder, and a new one where it 
   expect(await labels([copy], inFolder)).toEqual(['This computer', 'site VM']);
   expect(await labels([copy], inNewWorktree)).toEqual(['This computer', 'site VM', 'New VM']);
   expect(await labels([mounted], inNewWorktree)).toEqual(['This computer', 'site VM']);
-  expect(await labels([copy], inWorktree(PORTAL))).toEqual(['This computer', 'New VM']);
+  expect(await labels([copy], inWorktree(PORTAL))).toEqual(['This computer', 'portal VM']);
+  expect(await labels([], inNewWorktree)).toEqual(['This computer', 'site VM', 'New VM']);
 });
 
 it('offers nothing outside a project or a repository, nor without devvm', async () => {
@@ -106,6 +108,7 @@ it('looks for the repository above a project, and takes a directory outside one 
 
   const labels = async (folder: string) => {
     const place = createRunsIn({
+      readSettings: async () => ({}),
       projects: async () => [{ path: folder }],
       vms: async () => [],
       vmHolding: async () => undefined,
@@ -114,8 +117,8 @@ it('looks for the repository above a project, and takes a directory outside one 
     return (await place.read({ folder, mode: 'folder' })).choices.map(({ label }) => label);
   };
 
-  expect(await labels(path)).toEqual(['This computer', 'New VM']);
-  expect(await labels(join(path, 'packages/shop'))).toEqual(['This computer', 'New VM']);
+  expect(await labels(path)).toEqual(['This computer', runsInLabel(path)]);
+  expect(await labels(join(path, 'packages/shop'))).toEqual(['This computer', 'shop VM']);
   expect(await labels(root)).toEqual([]);
 });
 
@@ -133,9 +136,10 @@ it('gives way to this computer when the project’s VM is gone, and makes the on
   expect(await gone.usual(inFolder)).toBeNull();
   expect(await unmade.read(inFolder)).toMatchObject({
     vm: SITE,
-    choices: [{}, { label: 'New VM' }],
+    choices: [{}, { label: 'site VM' }],
   });
-  expect(await unmade.usual(inNewWorktree)).toBe(NEW_VM);
+  expect(await unmade.usual(inNewWorktree)).toBe(SITE);
+  expect(await runsIn([vmAt('/work', false)], saved).usual(inNewWorktree)).toBe('/work');
 });
 
 it('runs a project’s crons in a VM that holds it, and otherwise in one of its own', async () => {
@@ -170,10 +174,44 @@ it('takes a picked VM along to the next place, or the nearest it offers', async 
   expect(pickedRunsIn(await there.read(inFolder), NEW_VM)).toBe(SITE);
 });
 
+it('asks where a project runs and for its files until each has an answer', async () => {
+  const asks = async (project: Parameters<typeof runsIn>[1]) =>
+    (await runsIn([], project).read(inNewWorktree)).asks;
+
+  expect(await asks({ path: SITE })).toEqual({ project: SITE, where: true, files: true });
+  expect(await asks({ path: SITE, vm: null })).toEqual({
+    project: SITE,
+    where: false,
+    files: true,
+  });
+  expect(await asks({ ...saved, filesPicked: true })).toBeUndefined();
+  expect(await asks(undefined)).toBeUndefined();
+
+  const withoutDevvm = runsIn(undefined, { path: SITE });
+
+  expect((await withoutDevvm.read(inNewWorktree)).asks).toBeUndefined();
+});
+
+it('runs a project that was never asked, or that chose this computer, on this computer', async () => {
+  expect(await runsIn([copy], { path: SITE }).usual(inNewWorktree)).toBeUndefined();
+  expect(await runsIn([copy], { path: SITE, vm: null }).usual(inNewWorktree)).toBeUndefined();
+});
+
+it('finds a Jira ticket’s project by its key, leaving out one that is gone', async () => {
+  const place = { mode: 'worktree' as const };
+
+  expect(await runsIn([], saved).read({ ...place, ticket: 'SHOP-7' })).toMatchObject({ vm: SITE });
+  expect(await runsIn([], saved).read({ ...place, ticket: 'NONE-7' })).toEqual({
+    vm: null,
+    choices: [],
+  });
+});
+
 it('starts no chat on this computer because devvm can’t read the VM it belongs in', async () => {
   const placeFor = (unreadable: string, vm?: string) =>
     createRunsIn({
       hasRepository: async () => true,
+      readSettings: async () => ({}),
       projects: async () => [{ path: SITE, ...(vm ? { vm } : {}) }],
       vms: unreadableVm(unreadable),
       vmHolding: async () => undefined,

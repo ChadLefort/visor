@@ -26,9 +26,10 @@ import { FeedComposer } from '~/web/panels/FeedComposer';
 import { LinkedItems } from '~/web/panels/LinkedItems';
 import { useReplyBox } from '~/web/panels/useReplyBox';
 import { useSelectedTicket } from '~/web/router/workspace-state';
-import { StartRuntimeChoice } from '~/web/runs/StartRuntimeChoice';
 import { Markdown } from '~/web/shared/markdown/Markdown';
 import { QueryErrorNotice } from '~/web/shared/QueryErrorNotice';
+import { usePickedRunsIn } from '~/web/vms/hooks';
+import { RunsInChip } from '~/web/vms/RunsInChip';
 
 import { AssigneePicker, PersonLabel, StatusMenu } from './IssueControls';
 import { IssueDescription } from './IssueDescription';
@@ -37,7 +38,7 @@ import { JiraStatus } from './JiraStatus';
 import { PersonAvatar } from './PersonAvatar';
 import { issueOptions, issues, readAssignable } from './queries';
 import { useDefaultJiraBoard } from './useJiraBoard';
-import { useStartJira } from './useStartJira';
+import { ticketPlace, useStartJira } from './useStartJira';
 import '~/web/panels/assets/panels.css';
 import './assets/jira.css';
 
@@ -59,20 +60,27 @@ const StartTicket: FC<{ issue: JiraIssueDetail }> = ({ issue }) => {
 
   const [, select] = useSelectedTicket();
   const start = useStartJira(issue.key, select);
+  const runsIn = usePickedRunsIn(startable ? ticketPlace(issue.key) : { mode: 'worktree' });
 
   if (!startable) return null;
 
   return (
     <>
-      <StartRuntimeChoice
-        value={start.workspaceRuntime}
-        onChange={start.setWorkspaceRuntime}
+      <RunsInChip
+        choices={runsIn.choices}
+        vm={runsIn.vm}
+        onChange={runsIn.pick}
         isDisabled={start.pending}
       />
-      <Button className="button button-primary" onPress={start.start} isDisabled={start.pending}>
+      <Button
+        className="button button-primary"
+        onPress={() => void start.start(runsIn.request)}
+        isDisabled={start.pending}
+      >
         <Play size={16} />
         {start.pending ? 'Starting…' : 'Start in Work'}
       </Button>
+      {start.question}
     </>
   );
 };

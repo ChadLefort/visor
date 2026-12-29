@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 
 import type { Context } from '@earendil-works/chord/context';
 import type { ConversationId, Tx } from '@earendil-works/pi-durable';
+import { apiPath } from '@visor/shared/api/api-paths';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type {
   DeleteLocalTaskInput,
+  LocalTask,
   LocalTaskInput,
   StartLocalTaskInput,
 } from '@visor/shared/tasks/local-tasks';
@@ -15,6 +17,9 @@ import { projectDirectories, projectWorkflowOf } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
+import { ticketVm } from '~/server/vm-tickets/place';
+import { answerOf } from '~/server/vm-visors/answers';
+import type { VmVisors } from '~/server/vm-visors/service';
 import { BoardDoc, ItemDoc, ticketId } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
 import { workflowStart } from '~/server/workflow/starting';
@@ -24,6 +29,7 @@ import { LocalTasksDoc, publicLocalTask, requireLocalRevision } from './document
 type LocalTaskActionOptions = FeatureContext & {
   engine: () => Engine;
   readSettings: ReadSettings;
+  vmVisors: () => Pick<VmVisors, 'tickets' | 'runsIn' | 'holds' | 'forward'>;
   owner?: OwnerPrincipal;
 };
 
@@ -103,10 +109,61 @@ export type TaskStart = { agent?: AgentSettings; workflow?: string; peer?: true 
 export const peerLimits = (start: { peer?: true }) =>
   start.peer ? { guarded: true as const, origin: 'agent' as const } : {};
 
+const admitTask = async (
+  options: LocalTaskActionOptions,
+  { id, ticketKey, title, body, images, repository }: LocalTask,
+  { vm: chosen, workspaceRuntime }: Pick<StartLocalTaskInput, 'vm' | 'workspaceRuntime'>,
+  owner: OwnerPrincipal,
+  start: TaskStart,
+) => {
+  const key = ticketKey ?? id;
+  const visors = options.vmVisors();
+
+  const { workflow, workflowChoices } = await taskWorkflow(options, repository, start.workflow);
+
+  const vm =
+    repository && (await ticketVm(visors, key, repository, { vm: chosen, workspaceRuntime }));
+
+  if (vm) {
+    return visors.tickets.start(
+      {
+        vm,
+        key,
+        summary: title,
+        description: body,
+        project: repository,
+        images,
+        workflow,
+        agent: start.agent,
+        byAgent: start.peer,
+      },
+      owner,
+    );
+  }
+
+  return options.engine().admit(
+    {
+      key,
+      source: 'local',
+      kind: repository ? 'coding' : 'general',
+      workspaceRuntime: workspaceRuntime ?? 'host',
+      summary: title,
+      description: body,
+      sourceRepo: repository,
+      images,
+      ...(workflow ? { workflow } : {}),
+      workflowChoices,
+      ...(start.agent ? { agent: start.agent } : {}),
+      ...peerLimits(start),
+    },
+    owner,
+  );
+};
+
 const startLocalTask = async (
   options: LocalTaskActionOptions,
   id: string,
-  { revision, workspaceRuntime }: StartLocalTaskInput,
+  { revision, ...place }: StartLocalTaskInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
   start: TaskStart = {},
@@ -116,24 +173,7 @@ const startLocalTask = async (
   if (task.repository) await requireTaskProject(options, task.repository);
 
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
-  const workflow = await taskWorkflow(options, task.repository, start.workflow);
-
-  const ticket = await options.engine().admit(
-    {
-      key: task.ticketKey ?? id,
-      source: 'local',
-      kind: task.repository ? 'coding' : 'general',
-      workspaceRuntime,
-      summary: task.title,
-      description: task.body,
-      sourceRepo: task.repository,
-      images: task.images,
-      ...workflow,
-      ...(start.agent ? { agent: start.agent } : {}),
-      ...peerLimits(start),
-    },
-    principal,
-  );
+  const ticket = await admitTask(options, task, place, principal, start);
 
   // The run has started, so it's recorded even if the task changed meanwhile.
   await options.root().commit(async (tx) => {
@@ -149,6 +189,21 @@ const startLocalTask = async (
   return ticket;
 };
 
+const removeRun = async (options: LocalTaskActionOptions, key: string, context: Context) => {
+  const visors = options.vmVisors();
+
+  if (await exists(options, key, context)) await options.engine().remove(key);
+  else if (await visors.holds(key)) {
+    const request = new Request(`http://visor${apiPath('removeChat', { key })}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+
+    await answerOf(await visors.forward(request, key));
+  }
+};
+
 const deleteLocalTask = async (
   options: LocalTaskActionOptions,
   id: string,
@@ -160,9 +215,7 @@ const deleteLocalTask = async (
     revision,
   );
 
-  const key = task.ticketKey ?? id;
-
-  if (await exists(options, key, context)) await options.engine().remove(key);
+  await removeRun(options, task.ticketKey ?? id, context);
 
   await options.root().commit(async (tx) => {
     const local = await tx.doc(LocalTasksDoc, options.root().id);

@@ -8,22 +8,24 @@ Every request identifies a repo via `sourceRepo` (`provider`, `services`, `prepa
 
 All paths are absolute POSIX paths, running on macOS and Linux. Full field definitions live in [shared schemas](#source-and-builds).
 
-| Command    | Input                                                                      | Result                                                                 |
-| ---------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `provider` | `{sourceRepo}`                                                             | `{id, generic}`                                                        |
-| `doctor`   | `{sourceRepo}`                                                             | `{ok, problems}` against the provider's VM plan                        |
-| `services` | `{sourceRepo}`                                                             | `[{id, kind, dependencies, setupFiles}]`                               |
-| `prepare`  | `{sourceRepo, root, name, branch, setupFiles?, host?, mode?, vm?, clone?}` | `{workspace, branch, baseCommit?, created?, copied?, installed?, vm?}` |
-| `start`    | `{workspace, services, portRange?, host?, mode?}`                          | `{services: [{service, port, origin}], notes?}`                        |
-| `publish`  | `{workspace, portRange}`                                                   | `{services: [{service, port, origin}]}`                                |
-| `restart`  | `{workspace, services?}`                                                   | Restarted services                                                     |
-| `phone`    | `{workspace, service}`                                                     | `{service, port, urls}`                                                |
-| `status`   | `{workspace}`                                                              | `{running, services, phone?}`                                          |
-| `stop`     | `{workspace, services?}`                                                   | `{stopped}`; `services` stops only those                               |
-| `remove`   | `{workspace}`                                                              | `{removed: true}`                                                      |
-| `exec`     | `{workspace, argv, cwd?}`                                                  | Raw output and child exit code                                         |
+| Command    | Input                                                                             | Result                                                                 |
+| ---------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `provider` | `{sourceRepo}`                                                                    | `{id, generic}`                                                        |
+| `doctor`   | `{sourceRepo}`                                                                    | `{ok, problems}` against the provider's VM plan                        |
+| `services` | `{sourceRepo}`                                                                    | `[{id, kind, dependencies, setupFiles}]`                               |
+| `prepare`  | `{sourceRepo, root, name, branch, base?, setupFiles?, host?, mode?, vm?, clone?}` | `{workspace, branch, baseCommit?, created?, copied?, installed?, vm?}` |
+| `start`    | `{workspace, services, portRange?, host?, mode?}`                                 | `{services: [{service, port, origin}], notes?}`                        |
+| `publish`  | `{workspace, portRange}`                                                          | `{services: [{service, port, origin}]}`                                |
+| `restart`  | `{workspace, services?}`                                                          | Restarted services                                                     |
+| `phone`    | `{workspace, service}`                                                            | `{service, port, urls}`                                                |
+| `status`   | `{workspace}`                                                                     | `{running, services, phone?}`                                          |
+| `stop`     | `{workspace, services?}`                                                          | `{stopped}`; `services` stops only those                               |
+| `remove`   | `{workspace}`                                                                     | `{removed: true}`                                                      |
+| `exec`     | `{workspace, argv, cwd?, detached?}`                                              | Raw output and child exit code                                         |
 
 - `start`'s `portRange` defaults to 3000-3999. `publish` has no default.
+- `base` is what a new branch starts from, and what `baseCommit` compares with. Without it, that's the repository's default branch.
+- `exec` also takes its JSON as an argument, for a process without stdin.
 - `remove` leaves the worktree itself in place. The caller removes it with Git afterwards, as `removeWithServices` does for the CLI.
 - Endpoints report the real listening `port` even when `origin` is a proxy URL.
 
@@ -85,12 +87,20 @@ Machine-wide state lives under `$XDG_CONFIG_HOME/visor` (default `~/.config/viso
 
 - `prepare` with `mode: "vm"` and an optional `vm` folder makes the worktree without a host install or checkout hooks. It records the VM's folder in `managed-vm.json` in the worktree's Git dir, and runs the frozen install inside the VM. Without `vm` it makes a devvm VM for the worktree's own folder. Unless the VM has its own copy, it first turns the project's Git hooks off in that worktree, since code in the VM can change what they run (`skipProjectHooks` in `packages/shared/src/git/project-hooks.node.ts`). Visor's own push hook stays. `start` and `restart` finish a setup that didn't, or whose data went with a rebuild, before they start anything. A chosen `vm` must already exist and hold the worktree. The mode stays the same across stops and removals; `start` can assert it but never change it.
 - `clone: true` makes a VM with its own copy of the folder's repository instead, for a chat that runs in the VM's own Visor. The provider's `vm` plan adds what the project needs there, and each step goes to stderr for the app to show. The `vm-copies` capability says a CLI can do this.
-- `publish` opens the dev servers of a VM with its own copy on the host, at the same ports and proxy names. It refuses a port outside the `portRange` it's given. See [VMs](vms.md#what-a-vm-may-say).
-- `start`, `restart`, `stop` and `status` use the host services code, but each service is a detached `visor vm exec` on the host that runs the launch inside the VM with `PORT` and the launch env. `devvm ports add` forwards all their leased ports to the same host ports in one call, and stopping them takes the ports out again, so readiness checks, `local` URLs and proxy routes work as on the host. Stopping the host process stops the VM command through the heartbeat supervisor.
-- `exec` runs argv in the VM at the same path. `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone. The project's Git hooks then run in the worktree again. Deleting a VM can start it to save its agents' history first, so the server waits up to 15 minutes.
+- `publish` gives the dev servers of a VM's copy and of each worktree inside it their proxy names here, at the same ports. It refuses a port outside the `portRange` it's given. See [VMs](vms.md#what-a-vm-may-say).
+- `start`, `restart`, `stop` and `status` use the host services code, but each service is a detached `visor managed exec` on the host that runs the launch inside the VM with `PORT` and the launch env. `devvm ports add` forwards all their leased ports to the same host ports in one call, and stopping them takes the ports out again, so readiness checks, `local` URLs and proxy routes work as on the host. Stopping the host process stops the VM command through the heartbeat supervisor.
+- `exec` runs argv in the VM at the same path. For a VM with its own copy, `remove` first fetches its commits and fast-forwards the branch here, then deletes the VM. If either is refused, everything stays and keeps running. Otherwise `remove` stops services and deletes the VM when it was made for this worktree alone, and succeeds when that VM is already gone. The project's Git hooks then run in the worktree again. Deleting a VM can start it to save its agents' history first, so the server waits up to 15 minutes.
 - Each install gets [the owner's registry logins](vms.md#registry-logins) as placeholders.
 - Commands run under a Bash supervisor in the VM while the CLI sends a heartbeat every 500 ms. A signal, closed stdin, 2 s without a heartbeat or the parent's exit sends SIGTERM to the command's process group, then SIGKILL 500 ms later. A child that leaves the process group escapes it.
 - Protocol errors from `exec` exit 2, and its `cwd` stays inside the worktree. It runs commands only in a VM, so in a host worktree it fails with exit 2.
+
+## Worktrees inside a VM's copy
+
+The Visor in the VM runs these as host worktrees with the provider's `vm` plan.
+
+- **Databases and emulators** are shared. The plan's `support` and `refresh` run from the folder of the VM's copy, at ports kept in its `.git/managed-support.json`, and only when nothing listens there. Stopping or removing a worktree leaves them running, and they stop with the VM. `restore` and `initialize` run once per VM.
+- **Dev server ports** are each worktree's own, from the VM's range. That range is open from the moment the VM connects, so a start or stop changes no port forwarding.
+- **Names** are `<ticket>-vm.<service>.<repo>.localhost`, or `<ticket>-<name>` in the VM of a worktree called `<name>`. The ending keeps them apart from the worktrees on this computer, and `publish` refuses a name without it.
 
 ## Source and builds
 

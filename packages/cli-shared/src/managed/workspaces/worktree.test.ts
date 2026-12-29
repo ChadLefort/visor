@@ -114,6 +114,57 @@ it('branches from the default branch, whatever its name and wherever it is', asy
   expect(await git('-C', workspace, 'status', '--short', '--branch')).toBe('## only-on-the-remote');
 });
 
+it('starts a new branch from the base it is given, not from the default branch', async () => {
+  const { root, source } = await repository();
+  const head = async (cwd: string) => (await execa('git', ['rev-parse', 'HEAD'], { cwd })).stdout;
+
+  await commitIn(source, 'sent');
+
+  const sent = await head(source);
+
+  await execa('git', ['update-ref', 'refs/remotes/origin/main', sent], { cwd: source });
+  await execa('git', ['reset', '-q', '--hard', 'HEAD~1'], { cwd: source });
+
+  const { workspace, baseCommit } = await prepare(provider, {
+    sourceRepo: source,
+    root: join(root, 'trees'),
+    name: 'ticket',
+    branch: 'ticket',
+    base: 'origin/main',
+    setupFiles: [],
+  });
+
+  expect(await head(workspace)).toBe(sent);
+  expect(baseCommit).toBe(sent);
+  expect(ManagedRequests.prepare.safeParse({ base: '--orphan' }).error?.issues).toContainEqual(
+    expect.objectContaining({ path: ['base'] }),
+  );
+});
+
+it('never writes a setup file into a directory that the branch links elsewhere', async () => {
+  const { root, source } = await repository();
+  const elsewhere = join(root, 'elsewhere');
+
+  await mkdir(elsewhere);
+  await symlink(elsewhere, join(source, 'config'));
+  await execa('git', ['add', 'config'], { cwd: source });
+  await commitIn(source, 'link');
+  await rm(join(source, 'config'));
+  await mkdir(join(source, 'config'));
+  await writeFile(join(source, 'config', '.env'), 'KEY=1');
+
+  const { copied } = await prepare(provider, {
+    sourceRepo: source,
+    root: join(root, 'trees'),
+    name: 'ticket',
+    branch: 'ticket',
+    setupFiles: ['config/.env'],
+  });
+
+  expect(copied).toEqual([]);
+  expect(await Bun.file(join(elsewhere, '.env')).exists()).toBe(false);
+});
+
 it('reuses the requested branch without overwriting its setup files', async () => {
   const { root, source } = await repository();
 

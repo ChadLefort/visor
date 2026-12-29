@@ -1,16 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { StartVm } from '@visor/shared/chats/chats';
 import { otherInstances } from '@visor/shared/composer/mentions';
 import { instanceRefusal, startLabel, todoInstanceChoices } from '@visor/shared/todos/start-words';
 import type { Todo } from '@visor/shared/todos/todo-list';
-import { todoStartRefusal } from '@visor/shared/todos/todo-start';
+import { todoStartKind, todoStartRefusal } from '@visor/shared/todos/todo-start';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import { toast } from '@visor/ui/toasts/toast';
 import { useRef, useState } from 'react';
 
 import { useDashboardPart } from '~/web/data/dashboard';
+import { ticketPlace } from '~/web/jira/useStartJira';
 import { useInstanceChoices } from '~/web/orchestration/instances';
 import { linkOptions } from '~/web/settings/instances/link-hooks';
 import { useSettings } from '~/web/settings/useSettings';
+import { runsInOptions } from '~/web/vms/hooks';
+import type { StartPlace } from '~/web/vms/hooks';
+import { useStartQuestion } from '~/web/vms/useStartQuestion';
 
 import { useStartTodoWorkflow } from './hooks';
 import { openThere } from './open-there';
@@ -63,9 +68,25 @@ export const useStartPlan = (todo: Todo, finished?: string) => {
   };
 };
 
+export const todoPlace = (
+  todo: Parameters<typeof todoStartKind>[0] & Pick<Todo, 'project' | 'start'>,
+): StartPlace => {
+  const kind = todoStartKind(todo);
+
+  if (todo.start?.instance) return { mode: 'folder' };
+
+  if (kind === 'ticket' && todo.ticket) return ticketPlace(todo.ticket);
+
+  return {
+    mode: kind === 'project' ? 'worktree' : 'folder',
+    ...(todo.project ? { folder: todo.project } : {}),
+  };
+};
+
 type RevisionOf = () => Promise<number | undefined> | number | undefined;
 
-export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
+export const useStartPress = (todo: Todo, onSelect: (key: string) => void, picked?: StartVm) => {
+  const { asksFirst, question } = useStartQuestion();
   const client = useQueryClient();
   const start = useStartTodoWorkflow(todo.id);
   const name = useInstanceNames();
@@ -89,13 +110,16 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
     }
   };
 
-  const run = async (revision: number | undefined, onStarted?: () => void) => {
+  const run = async (revision: number | undefined, vm: StartVm, onStarted?: () => void) => {
     if (revision === undefined) return;
 
-    await open(await start.mutateAsync({ revision }), onStarted);
+    await open(
+      await start.mutateAsync({ revision, ...(vm === undefined ? {} : { vm }) }),
+      onStarted,
+    );
   };
 
-  const press = (revisionOf?: RevisionOf, onStarted?: () => void) => {
+  const go = (vm: StartVm, revisionOf?: RevisionOf, onStarted?: () => void) => {
     if (going.current || isHeld()) return;
 
     going.current = true;
@@ -111,7 +135,7 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
     }, PRESS_LIMIT_MS);
 
     void Promise.resolve(revisionOf ? revisionOf() : todo.revision)
-      .then((revision) => run(revision, onStarted))
+      .then((revision) => run(revision, vm, onStarted))
       .catch(() => {})
       .finally(() => {
         clearTimeout(slow);
@@ -121,5 +145,24 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void) => {
       });
   };
 
-  return { press, pending: busy || start.isPending };
+  const press = async (revisionOf?: RevisionOf, onStarted?: () => void) => {
+    const place = todoPlace(todo);
+
+    const runsIn =
+      place.folder || place.ticket
+        ? await client.query({ ...runsInOptions(place), retry: false }).catch(() => undefined)
+        : undefined;
+
+    const asked =
+      runsIn &&
+      asksFirst({
+        runsIn,
+        picked,
+        start: (vm) => go(vm, revisionOf, onStarted),
+      });
+
+    if (!asked) go(picked, revisionOf, onStarted);
+  };
+
+  return { press, question, pending: busy || start.isPending };
 };

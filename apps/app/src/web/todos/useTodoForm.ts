@@ -8,8 +8,10 @@ import { useState } from 'react';
 import { useConversationsWith } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
+import { usePickedRunsIn } from '~/web/vms/hooks';
 
 import { useTodoActions } from './hooks';
+import { todoPlace } from './start-hooks';
 
 const useConversationChoices = (todo: Todo | undefined) => {
   const { data } = useDashboard();
@@ -41,6 +43,8 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
   });
 
   const pending = useSelector(form.store, (state) => state.isSubmitting) || actions.isPending;
+  const values = useSelector(form.store, (state) => state.values);
+  const runsIn = usePickedRunsIn(todoPlace(values));
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
   const problem = useSelector(form.store, (state) =>
@@ -79,5 +83,6 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
     saving: draftSave({ form, pending, canSave, error, problem }),
     conversations: useConversationChoices(todo),
     follow,
+    runsIn,
   };
 };

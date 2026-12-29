@@ -12,11 +12,13 @@ import {
   EditProjectSchema,
   ProjectPathSchema,
   ProjectPathsSchema,
+  ProjectSetupSchema,
 } from '@visor/shared/projects/projects';
 import type {
   EditProjectDto,
   Project,
   ProjectMetadata,
+  ProjectSetup,
   RefusedProject,
 } from '@visor/shared/projects/projects';
 import { parseRequest, RequestError } from '@visor/shared/responses';
@@ -31,6 +33,7 @@ import {
 import type { DirectoryRules } from '~/server/directories/owner-directories';
 import { checkoutOf } from '~/server/git/repository-identity';
 import { readPins } from '~/server/pins/pins';
+import { pickableFiles, requirePickable } from '~/server/project-files/pickable';
 import {
   directoryRepositories,
   isRepository,
@@ -45,7 +48,8 @@ type ProjectEntry = {
   worktreeFolder?: string;
   workflow?: string;
   memoryBudget?: number;
-  vm?: string;
+  vm?: string | null;
+  files?: string[];
   refused?: string;
   worktreeRefused?: string;
   position?: number;
@@ -68,6 +72,14 @@ export const projectDirectories = async (harness: Harness, root: Conversation, c
 
 const worktreeFolderOf = (entry: ProjectEntry | undefined) =>
   entry && !entry.worktreeRefused ? entry.worktreeFolder : undefined;
+
+export const projectsInVm = async ({ harness, root, context }: FeatureContext, vm: string) => {
+  const projects = await storedProjects(harness(), root(), context);
+  const inside = Object.keys(projects).filter((path) => contains(vm, path));
+  const holder = projectHolding(projects, [vm]);
+
+  return inside.length ? inside : holder ? [holder] : [];
+};
 
 export const checkoutsOf = (path: string, folder: string | undefined) => [
   ...new Set([path, defaultWorktreeDirectory(path), ...(folder ? [folder] : [])]),
@@ -113,7 +125,12 @@ export const projectVmOf = async (
   root: Conversation,
   context: Context,
   repository: string,
-) => (await storedEntry(harness, root, context, repository))?.vm;
+) => (await storedEntry(harness, root, context, repository))?.vm ?? undefined;
+
+export const pickedFilesOf = async (
+  { harness, root, context }: FeatureContext,
+  repository: string,
+) => (await storedEntry(harness(), root(), context, repository))?.files;
 
 type Places = readonly (string | undefined)[];
 
@@ -162,6 +179,9 @@ export const parseMoveProject = (input: unknown) =>
 export const parseEditProject = (input: unknown) =>
   parseRequest(EditProjectSchema, input, 'Choose a display name, bar color and icon.');
 
+export const parseProjectSetup = (input: unknown) =>
+  parseRequest(ProjectSetupSchema, input, 'Choose where the project runs and which files it gets.');
+
 const refused = (message: string) => new RequestError('invalid-request', message);
 
 const offeredRepositories = async (directory: string, rules: DirectoryRules) => {
@@ -186,7 +206,8 @@ const projectOf = (path: string, entry: ProjectEntry): Project => {
     ...(entry.worktreeRefused ? { worktreeFolderRefused: entry.worktreeRefused } : {}),
     ...(entry.workflow ? { workflow: entry.workflow } : {}),
     ...(entry.memoryBudget === undefined ? {} : { memoryBudget: entry.memoryBudget }),
-    ...(entry.vm ? { vm: entry.vm } : {}),
+    ...(entry.vm === undefined ? {} : { vm: entry.vm }),
+    ...(entry.files ? { filesPicked: true } : {}),
   };
 };
 
@@ -289,12 +310,17 @@ const checkStored = async (feature: FeatureContext, rules: DirectoryRules) => {
 
 type ProjectOptions = FeatureContext & { directoryRules: () => DirectoryRules };
 
-const include = (options: ProjectOptions, paths: readonly string[]) =>
+const include = (options: ProjectOptions, paths: readonly string[], inVm?: boolean) =>
   options.root().commit(async (tx) => {
     const { projects } = await tx.doc(ProjectsDoc, options.root().id);
     const addedAt = new Date().toISOString();
 
-    for (const path of paths) projects[path] ??= { addedAt };
+    for (const path of paths) {
+      projects[path] ??= {
+        addedAt,
+        ...(inVm === undefined ? {} : { vm: inVm ? path : null }),
+      };
+    }
   }, options.context);
 
 const requireRepositoryDirectory = async (options: ProjectOptions, path: string) => {
@@ -359,10 +385,38 @@ const editProject = async (options: ProjectOptions, input: EditProjectDto) => {
     if (input.memoryBudget === undefined) delete project.memoryBudget;
     else project.memoryBudget = input.memoryBudget;
 
-    if (input.vm) project.vm = input.vm;
-    else if (input.vm === null) delete project.vm;
+    if (input.vm !== undefined) project.vm = input.vm;
 
     delete project.worktreeRefused;
+  }, options.context);
+};
+
+const requireStored = async ({ harness, root, context }: FeatureContext, path: string) => {
+  const entry = await storedEntry(harness(), root(), context, path);
+
+  if (!entry || entry.refused) {
+    throw new RequestError('stale', 'This project is no longer available.');
+  }
+
+  return entry;
+};
+
+const setUpProject = async (options: ProjectOptions, { path, vm, files }: ProjectSetup) => {
+  const entry = await requireStored(options, path);
+
+  if (vm) requireVmHolds(vm, path);
+
+  if (files) await requirePickable(path, files, entry.files);
+
+  await options.root().commit(async (tx) => {
+    const { projects } = await tx.doc(ProjectsDoc, options.root().id);
+    const project = Object.hasOwn(projects, path) ? projects[path] : undefined;
+
+    if (!project) throw new RequestError('stale', 'This project is no longer available.');
+
+    if (vm !== undefined) project.vm = vm;
+
+    if (files) project.files = [...new Set(files)];
   }, options.context);
 };
 
@@ -370,7 +424,7 @@ export const leaveVm = (feature: FeatureContext, vm: string) =>
   feature.root().commit(async (tx) => {
     const { projects } = await tx.doc(ProjectsDoc, feature.root().id);
 
-    for (const project of Object.values(projects)) if (project.vm === vm) delete project.vm;
+    for (const project of Object.values(projects)) if (project.vm === vm) project.vm = null;
   }, feature.context);
 
 export const checkoutFor = async (feature: FeatureContext, repository: string) =>
@@ -391,10 +445,11 @@ export const createProjectActions = (
 
     return { ok: true as const };
   },
-  addProjects: async ({ paths }: { paths: string[] }) => {
+  addProjects: async ({ paths, inVm }: { paths: string[]; inVm?: boolean }) => {
     await include(
       options,
       await Promise.all(paths.map((path) => requireRepositoryDirectory(options, path))),
+      inVm,
     );
 
     return { ok: true as const };
@@ -403,6 +458,13 @@ export const createProjectActions = (
     offeredRepositories(directory, options.directoryRules()),
   editProject: async (input: EditProjectDto) => {
     await editProject(options, input);
+
+    return { ok: true as const };
+  },
+  readProjectFiles: async ({ path }: { path: string }) =>
+    pickableFiles(path, (await requireStored(options, path)).files),
+  setUpProject: async (input: ProjectSetup) => {
+    await setUpProject(options, input);
 
     return { ok: true as const };
   },

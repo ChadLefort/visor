@@ -7,11 +7,13 @@ import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { StartingChat } from '~/server/chats/actions';
+import { serialize } from '~/server/runtime/serialize';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import { lastWords } from '~/server/vms/last-words';
 
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
+import { untilStopped } from './guest';
 import type { Guests } from './guests';
 import type { OwnerProfile } from './owner-profile';
 import { createSavedStarts, startingTicket } from './saved-starts';
@@ -19,7 +21,7 @@ import type { SavedStarts, Start } from './saved-starts';
 import { createFollowUps } from './start-follow-ups';
 import type { FollowUps, GuestMessage } from './start-follow-ups';
 import { createMessenger, createPoster, requireHeld } from './start-post';
-import type { LinkPlanning, Poster } from './start-post';
+import type { LinkPlanning, Poster, TicketHelp } from './start-post';
 import { createStartWorktrees } from './start-worktrees';
 import type { StartWorktrees, WorktreeOptions } from './start-worktrees';
 import type { UndeliveredMessages } from './undelivered';
@@ -34,9 +36,52 @@ type RunOptions = {
   postTo: Poster['post'];
   deliver: FollowUps['deliver'];
   tidy: () => Promise<void>;
+  ticketHelp: Promise<TicketHelp>;
 };
 
-const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: RunOptions) => {
+type BringOptions = Pick<RunOptions, 'guests' | 'postTo' | 'ticketHelp'> & {
+  saved: Pick<SavedStarts, 'starts'>;
+};
+
+const bringWith =
+  ({ saved: { starts }, guests, postTo, ticketHelp }: BringOptions) =>
+  async (vm: string, start: Start) => {
+    const { key, chat, ticket } = start;
+    const guest = await guests.to(vm, { wakes: true, makes: !chat.sideOf });
+
+    if (!starts.has(key)) return;
+
+    const project = chat.folder;
+
+    if (!ticket || !project) {
+      await postTo(vm, start);
+
+      return;
+    }
+
+    const { prepare } = await ticketHelp;
+
+    await serialize(`vm-tickets:${project}`, async () => {
+      guests.signal.throwIfAborted();
+
+      if (!starts.has(key)) return;
+
+      await untilStopped(prepare(vm, guest, project), guests.signal);
+
+      if (starts.has(key)) await postTo(vm, start);
+    });
+  };
+
+const createRuns = ({
+  saved,
+  guests,
+  list,
+  worktrees,
+  postTo,
+  deliver,
+  tidy,
+  ticketHelp,
+}: RunOptions) => {
   const { starts, loaded, put } = saved;
   const running = new Map<string, Promise<void>>();
 
@@ -57,6 +102,8 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
     return path;
   };
 
+  const bring = bringWith({ saved, guests, postTo, ticketHelp });
+
   const attempt = async (key: string) => {
     const start = starts.get(key);
 
@@ -67,13 +114,7 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
 
     if (!starts.has(key)) return;
 
-    if (!made) {
-      await guests.to(vm, { wakes: true, makes: !start.chat.sideOf });
-
-      if (!starts.has(key)) return;
-
-      await postTo(vm, start);
-    }
+    if (!made) await bring(vm, start);
 
     await deliver(key, vm);
   };
@@ -90,9 +131,11 @@ const createRuns = ({ saved, guests, list, worktrees, postTo, deliver, tidy }: R
 
     const said = lastWords(error instanceof Error ? error.message : String(error));
 
+    const what = start.ticket ? 'ticket' : 'chat';
+
     const unanswered = made
-      ? 'The chat’s VM didn’t answer. Send a message to try again.'
-      : `The chat couldn’t start in its VM: ${said} Try again.`;
+      ? `The ${what}’s VM didn’t answer. Send a message to try again.`
+      : `The ${what} couldn’t start in its VM: ${said} Try again.`;
 
     await put({ ...start, error: error instanceof RequestError ? error.message : unanswered });
   };
@@ -199,7 +242,7 @@ export type VmChatInput = StartingChat & { vm: string };
 
 type StartContext = { owner?: OwnerPrincipal; origin?: ChatOrigin; key?: string } & Pick<
   Start,
-  'run' | 'limits' | 'linkedFrom'
+  'run' | 'limits' | 'linkedFrom' | 'ticket'
 >;
 
 type Options = WorktreeOptions & {
@@ -235,7 +278,46 @@ const startOf = async (
   };
 };
 
-export const createVmChatStarts = (options: Options) => {
+type StartOptions = Pick<RunOptions, 'saved' | 'guests' | 'list' | 'postTo'> &
+  Pick<Options, 'planningText'> &
+  Pick<FollowOptions, 'go'> & { ticketOf: (start: Start) => Ticket };
+
+const startWith =
+  ({ saved, guests, list, planningText, postTo, go, ticketOf }: StartOptions) =>
+  async (
+    input: VmChatInput,
+    { link, ...context }: StartContext & { link?: (() => Promise<unknown>) | undefined } = {},
+  ): Promise<Ticket> => {
+    requireHeld(input.vm, input, list);
+
+    const start: Start = await startOf(input, context, planningText);
+
+    const joins = start.linkedFrom ?? start.ticket;
+
+    await link?.();
+
+    if (!start.run && !joins && start.vm && guests.ready(start.vm)) {
+      return postTo(start.vm, start);
+    }
+
+    await saved.loaded;
+
+    const made = joins && (await list.get(start.key));
+    const pending = joins && saved.starts.get(start.key);
+
+    if (made) return made;
+
+    if (pending && !pending.error) return ticketOf(pending);
+
+    await saved.put({ ...start, ...(pending ? { followUps: pending.followUps } : {}) });
+    go(start.key);
+
+    return ticketOf(start);
+  };
+
+export const createVmChatStarts = (given: Options) => {
+  const { promise: ticketHelp, resolve: helpTickets } = Promise.withResolvers<TicketHelp>();
+  const options = { ...given, ticketHelp };
   const { guests, list } = options;
   const saved = createSavedStarts(options);
   const { starts, loaded, put, forget } = saved;
@@ -274,30 +356,17 @@ export const createVmChatStarts = (options: Options) => {
     startingTicket(start, start.vm ? guests.stateOf(start.vm) : 'making');
 
   return {
+    helpTickets,
     startingIn,
-    start: async (input: VmChatInput, context: StartContext = {}): Promise<Ticket> => {
-      requireHeld(input.vm, input, list);
-
-      const start: Start = await startOf(input, context, options.planningText);
-
-      if (!start.run && !start.linkedFrom && start.vm && guests.ready(start.vm)) {
-        return postTo(start.vm, start);
-      }
-
-      await loaded;
-
-      const made = start.linkedFrom && (await list.get(start.key));
-      const pending = start.linkedFrom && starts.get(start.key);
-
-      if (made) return made;
-
-      if (pending && !pending.error) return ticketOf(pending);
-
-      await put({ ...start, ...(pending ? { followUps: pending.followUps } : {}) });
-      go(start.key);
-
-      return ticketOf(start);
-    },
+    start: startWith({
+      saved,
+      guests,
+      list,
+      planningText: options.planningText,
+      postTo,
+      go,
+      ticketOf,
+    }),
     get: async (key: string) => {
       await loaded;
 

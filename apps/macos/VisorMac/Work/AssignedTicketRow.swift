@@ -4,7 +4,7 @@ import VisorKit
 struct AssignedTicketRow: View {
   @Environment(AppModel.self) private var app
   let candidate: Dashboard.JiraState.Candidate
-  @State private var runtime = StartRuntime.project
+  @State private var pick: RunsIn.Pick?
   @State private var starting = false
 
   var body: some View {
@@ -40,6 +40,7 @@ struct AssignedTicketRow: View {
     .frame(maxWidth: .infinity, minHeight: ConversationRowLabel.height, alignment: .leading)
     .contentShape(.rect)
     .accessibilityIdentifier("assigned-\(candidate.key)")
+    .task(id: candidate.key) { await app.queries[VmsService.runsIn(ticket: candidate.key)].load() }
     .itemActions {
       Button("Open ticket", systemImage: "ticket") { app.path.append(.jiraIssue(candidate.key)) }
       Button("Copy \(candidate.key)", systemImage: "doc.on.doc") { Clipboard.copy(candidate.key) }
@@ -61,7 +62,7 @@ struct AssignedTicketRow: View {
 
   private var controls: some View {
     HStack(spacing: Space.sm) {
-      RuntimeChoice(runtime: $runtime)
+      RuntimeChoice(key: candidate.key, pick: $pick)
         .menuStyle(.button)
         .buttonStyle(.plain)
         .font(.desk(.body))
@@ -75,7 +76,7 @@ struct AssignedTicketRow: View {
 
           defer { starting = false }
 
-          await app.startWork(on: candidate.key, runtime: runtime)
+          await app.startWork(on: candidate.key, in: pick)
         }
       } label: {
         Label(starting ? "Starting…" : "Start", systemImage: "play")

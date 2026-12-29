@@ -10,11 +10,16 @@ import type { VmVisors } from './service';
 
 type Visors = Pick<VmVisors, 'holds' | 'forward'>;
 
-export const vmChats = (visors: Visors, param: 'key' | 'id' = 'key') =>
+export const vmChats = (
+  visors: Visors & { tickets: Pick<VmVisors['tickets'], 'readsChecks'> },
+  param: 'key' | 'id' = 'key',
+) =>
   defineMiddleware<ApiEnv>(async (c, next) => {
     const key = c.req.param(param) ?? '';
 
-    if (await visors.holds(key)) return visors.forward(c.req.raw, key);
+    if ((await visors.holds(key)) && !(await visors.tickets.readsChecks(c.req.raw, key))) {
+      return visors.forward(c.req.raw, key);
+    }
 
     await next();
   });

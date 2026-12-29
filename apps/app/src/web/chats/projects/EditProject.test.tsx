@@ -39,12 +39,13 @@ type Opened = {
   others?: Project[];
   chats?: Ticket[];
   answer?: (path: string) => Response | undefined;
+  read?: (path: string) => Response | undefined;
 };
 
 const open = async (
   project: Project,
   vms = [vmFor('/home/owner'), vmFor('/elsewhere')],
-  { others = [], chats = [], answer }: Opened = {},
+  { others = [], chats = [], answer, read }: Opened = {},
 ) => {
   const saves: EditProjectDto[] = [];
   const asked: { path: string; body: unknown }[] = [];
@@ -62,6 +63,23 @@ const open = async (
     }
 
     if (pathname === '/api/vms') return Response.json(vms);
+
+    if (pathname === '/api/projects/files') {
+      return Response.json({
+        files: [
+          { path: '.env', picked: true },
+          { path: '.env.production', picked: false },
+        ],
+      });
+    }
+
+    if (pathname === '/api/projects/setup') {
+      asked.push({ path: pathname, body: await request.json() });
+
+      return Response.json({ ok: true });
+    }
+
+    if (pathname.startsWith('/api/vms/') && request.method === 'GET') return read?.(pathname);
 
     if (pathname.startsWith('/api/vms/')) {
       asked.push({ path: pathname, body: await request.json() });
@@ -163,11 +181,11 @@ it('assigns the project to a VM that holds it, and back to this computer', async
   expect(assigned.saves[0]?.vm).toBeNull();
 });
 
-it('offers a new VM to a project that has none', async () => {
+it('offers a project its own VM before it’s made', async () => {
   const page = await open(site, []);
 
   await page.user.click(await runsIn());
-  await page.user.click(await screen.findByRole('option', { name: 'New VM' }));
+  await page.user.click(await screen.findByRole('option', { name: 'site VM' }));
   await save(page);
   await waitFor(() => expect(page.saves).toHaveLength(1));
   expect(page.saves[0]?.vm).toBe('/home/owner/site');
@@ -268,3 +286,79 @@ it('keeps the VM and says why when it holds work, with the button that brings it
   await waitFor(() => expect(page.saves).toHaveLength(1));
   expect(page.saves[0]?.vm).toBe(site.path);
 });
+
+it('leaves where a project runs unanswered when something else is saved', async () => {
+  const page = await open(site);
+
+  await runsIn();
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.saves[0]).not.toHaveProperty('vm');
+  expect(page.asked).toEqual([]);
+});
+
+it('saves which files the VM gets only once one was ticked or unticked', async () => {
+  const page = await open({ ...site, vm: site.path }, []);
+  const production = await screen.findByRole('checkbox', { name: /^\.env\.production/ });
+
+  expect((production as HTMLInputElement).checked).toBe(false);
+  await page.user.click(production);
+  await save(page);
+  await waitFor(() => expect(page.saves).toHaveLength(1));
+  expect(page.asked).toEqual([
+    {
+      path: '/api/projects/setup',
+      body: { path: site.path, files: ['.env', '.env.production'] },
+    },
+  ]);
+});
+
+const ownVm = { ...vmFor(site.path), clone: true };
+const place = { folder: site.path, project: site.path };
+
+it('allows a blocked host', async () => {
+  const page = await open({ ...site, vm: site.path }, [ownVm], {
+    read: () => Response.json({ hosts: [{ host: 'fonts.example.com', port: 443 }] }),
+    answer: () => Response.json({ hosts: [] }),
+  });
+
+  await page.user.click(await screen.findByRole('button', { name: 'Allow fonts.example.com:443' }));
+  await waitFor(() => expect(screen.queryByText(/fonts.example.com/)).toBeNull());
+  expect(page.asked).toEqual([
+    { path: '/api/vms/allow', body: { folder: site.path, host: 'fonts.example.com', port: 443 } },
+  ]);
+});
+
+it.each([
+  ['Use the VM’s', '/api/vms/files/use-vms'],
+  ['Use mine', '/api/vms/files/use-mine'],
+])(
+  'shows both versions of a file changed in both places, and takes one with %s',
+  async (name, path) => {
+    const file = { path: '.env', worktree: 'PROJ-1' };
+
+    const page = await open({ ...site, vm: site.path, filesPicked: true }, [ownVm], {
+      read: (path) => {
+        if (path === '/api/vms/files') return Response.json({ kept: [file] });
+
+        return Response.json(
+          path === '/api/vms/files/both'
+            ? { mine: 'API_URL=1', theirs: 'REDIS_URL=1' }
+            : { hosts: [] },
+        );
+      },
+      answer: () => Response.json({ kept: [] }),
+    });
+
+    const changed = await screen.findByRole('listitem', {
+      name: '.env in PROJ-1 changed in both places',
+    });
+
+    await page.user.click(within(changed).getByRole('button', { name: 'See both' }));
+    expect(await within(changed).findByText('API_URL=1')).toBeTruthy();
+    expect(within(changed).getByText('REDIS_URL=1')).toBeTruthy();
+    await page.user.click(within(changed).getByRole('button', { name }));
+    await waitFor(() => expect(screen.queryByText(/changed in both places/)).toBeNull());
+    expect(page.asked).toEqual([{ path, body: { ...place, ...file } }]);
+  },
+);

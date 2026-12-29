@@ -5,12 +5,9 @@ import { RequestError } from '@visor/shared/responses';
 import * as z from 'zod/mini';
 
 import { CALL_BYTES, PING, PING_MS } from './call';
-import { noUsage } from './history';
+import { stopAlone } from './stops-alone';
 
-const WAIT_MS = 30 * 60_000;
-
-const NOBODY =
-  'Visor on your computer didn’t answer for 30 minutes, so this stopped. Open Visor there and send your message again.';
+const AWAY_MS = 5 * 60_000;
 
 const TOO_BIG = 'This chat is too big to send to your computer. Summarize it or start a new one.';
 
@@ -77,16 +74,32 @@ const linesOf = async function* (body: ReadableStream<Uint8Array>, gone: AbortSi
   }
 };
 
-const createWaiting = ({ waitMs, pingMs }: { waitMs: number; pingMs: number }) => {
+const createPresence = (awayMs: number, left: () => void) => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const stay = () => clearTimeout(timer);
+
+  const away = () => {
+    stay();
+    timer = setTimeout(left, awayMs);
+    timer.unref();
+  };
+
+  away();
+
+  return { stay, away };
+};
+
+const createWaiting = (pingMs: number, presence: ReturnType<typeof createPresence>) => {
   const calls = new Map<string, Waiting>();
   const listeners = new Set<() => void>();
 
   const hold = (id: string, body: string, keep: Waiting['keep']) => {
     const gone = new AbortController();
-    let timers: ReturnType<typeof setTimeout>[] = [];
+    let pings: ReturnType<typeof setInterval> | undefined;
 
     const settle = () => {
-      for (const timer of timers) clearTimeout(timer);
+      clearInterval(pings);
 
       calls.delete(id);
       gone.abort();
@@ -105,16 +118,7 @@ const createWaiting = ({ waitMs, pingMs }: { waitMs: number; pingMs: number }) =
           controller.close();
         };
 
-        const giveUp = () => {
-          if (calls.get(id)?.answering) return;
-
-          const event = { type: 'error', reason: 'error', errorMessage: NOBODY, usage: noUsage() };
-
-          pass(`data: ${JSON.stringify(event)}\n\n`);
-          end();
-        };
-
-        timers = [setInterval(() => pass(PING), pingMs), setTimeout(giveUp, waitMs)];
+        pings = setInterval(() => pass(PING), pingMs);
         calls.set(id, { body, answering: false, gone: gone.signal, pass, keep, end });
         pass(PING);
 
@@ -159,11 +163,14 @@ const createWaiting = ({ waitMs, pingMs }: { waitMs: number; pingMs: number }) =
     },
     watch: (listener: () => void) => {
       listeners.add(listener);
+      presence.stay();
 
       if (calls.size) listener();
 
       return () => {
         listeners.delete(listener);
+
+        if (!listeners.size) presence.away();
       };
     },
     endAll: () => {
@@ -175,12 +182,14 @@ const createWaiting = ({ waitMs, pingMs }: { waitMs: number; pingMs: number }) =
 // oxlint-disable-next-line visor/comments -- how Pi's streamProxy sends a call
 /**
  * The calls this VM's chats make to a model. Pi's `streamProxy` posts each one here, on this VM's
- * own loopback address, and it waits until the owner's computer fetches it and streams the reply in.
+ * own loopback address, and it waits until the owner's computer fetches it and streams the reply in,
+ * for as long as this Visor runs. `left` is called once the owner's computer was gone for `awayMs`.
  */
-export const createModelCalls = ({ waitMs = WAIT_MS, pingMs = PING_MS } = {}) => {
+export const createModelCalls = ({ pingMs = PING_MS, awayMs = AWAY_MS, left = stopAlone } = {}) => {
   const token = randomUUID();
   const begun = new Map<string, { facts: SessionFacts; message?: AssistantMessage }>();
-  const { hold, endAll, ...waiting } = createWaiting({ waitMs, pingMs });
+  const presence = createPresence(awayMs, left);
+  const { hold, endAll, ...waiting } = createWaiting(pingMs, presence);
 
   const server = Bun.serve({
     hostname: '127.0.0.1',
@@ -224,6 +233,7 @@ export const createModelCalls = ({ waitMs = WAIT_MS, pingMs = PING_MS } = {}) =>
       };
     },
     close: async () => {
+      presence.stay();
       endAll();
       await server.stop(true);
     },

@@ -2,8 +2,10 @@ import { expect, test } from 'bun:test';
 
 import type { Ticket } from '../chats/ticket';
 import {
+  asksAtStart,
   pickedRunsIn,
   runsInLabel,
+  startAfterAnswer,
   ticketRunsInChoices,
   ticketRunsInId,
   ticketRunsInLabel,
@@ -21,7 +23,7 @@ test('says where a chat runs, by its VM when it has one', () => {
   }
 });
 
-test('a directory without a VM can have a new one, and one with a VM can not', () => {
+test('a directory has one VM, made or still to be made', () => {
   const [made] = vmChoices([copy], '/work/site');
 
   expect(vmChoices([], '/work/site')).toMatchObject([{ folder: '/work/site', made: false }]);
@@ -38,12 +40,35 @@ test('a new worktree can have a VM of its own, unless one here already mounts th
   expect(folders(mounted)).toEqual(['/work/site']);
 });
 
-test('names a VM by its folder, and one still to be made as new', () => {
-  const choices = vmChoices([], '/work/site');
+test('names a VM by its folder, made or not', () => {
+  const choices = vmChoices([], '/work/site', true);
 
+  expect(choices.map(({ label }) => label)).toEqual(['site VM', 'New VM']);
+  expect(runsInLabel(NEW_VM, choices)).toBe('New VM');
   expect(runsInLabel('/work/site')).toBe('site VM');
-  expect(runsInLabel('/work/site', choices)).toBe('New VM');
   expect(runsInLabel(null, choices)).toBe('This computer');
+});
+
+test('asks once: for the place at any start, and for files only at a start in a VM', () => {
+  const choices = [
+    { vm: null, label: 'This computer' },
+    { vm: '/work/site', label: 'site VM', copies: true },
+    { vm: '/work', label: 'work VM', copies: false },
+  ];
+
+  for (const { asks, vm, asked } of cases.asks) {
+    const runsIn = { vm: null, choices, asks: { project: '/work/site', ...asks } };
+
+    expect(asksAtStart(runsIn, vm)).toBe(asked);
+  }
+
+  expect(asksAtStart({ vm: null, choices }, '/work/site')).toBe(false);
+});
+
+test('a start in a VM of its own stays there, unless the project now runs here', () => {
+  expect(startAfterAnswer(NEW_VM, '/work/site')).toBe(NEW_VM);
+  expect(startAfterAnswer(NEW_VM, null)).toBeNull();
+  expect(startAfterAnswer(null, '/work/site')).toBe('/work/site');
 });
 
 test("a ticket picks from one list, with the VMs that hold its folder but no other VM's clone", () => {

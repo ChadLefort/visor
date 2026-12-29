@@ -2,6 +2,7 @@ import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { Message } from '@visor/shared/chats/transcript';
 
 import { capture } from '~/lib/processes/capture';
+import type { Asks } from '~/server/vm-runs/asks';
 
 import { jiraWrites, unreadable } from './command-analysis';
 import { parsed } from './shell-execution';
@@ -67,6 +68,23 @@ export const runCommand: RunCommand = async (words, cwd) => {
 
   return { code: result.code, output: `${result.stdout}${result.stderr}`.trim() };
 };
+
+const movedIssue = ([program, noun, verb, issue, to, ...rest]: readonly string[]) =>
+  program === 'jira' && noun === 'issue' && verb === 'move' && issue && to && !rest.length
+    ? { key: issue, issue, to }
+    : undefined;
+
+export const runCommandInVm =
+  (asks: Pick<Asks, 'ticket'>, run: RunCommand = runCommand): RunCommand =>
+  async (words, cwd) => {
+    const moved = movedIssue(words);
+
+    if (!moved) return run(words, cwd);
+
+    const { status } = await asks.ticket('move', moved);
+
+    return { code: 0, output: `${moved.issue} is now ${status}.` };
+  };
 
 export const answerAside = async (
   command: string,

@@ -18,8 +18,9 @@ const FOUND = [
   site,
 ];
 
-const backend = (found = FOUND) => {
+const backend = (found = FOUND, vm = false) => {
   const added: string[][] = [];
+  const places: unknown[] = [];
 
   const handleRequest = async (request: Request) => {
     const url = new URL(request.url);
@@ -27,7 +28,7 @@ const backend = (found = FOUND) => {
     if (url.pathname === '/api/projects/repositories') return Response.json(found);
 
     if (url.pathname === '/api/projects' && request.method === 'POST') {
-      const { paths } = (await request.json()) as { paths: string[] };
+      const { paths, inVm } = (await request.json()) as { paths: string[]; inVm?: boolean };
 
       if (paths.includes('/home/owner/notes')) {
         return Response.json(
@@ -37,20 +38,23 @@ const backend = (found = FOUND) => {
       }
 
       added.push(paths);
+      places.push(inVm);
 
       return Response.json({ ok: true });
     }
+
+    if (url.pathname === '/api/tools') return Response.json({ gh: true, cli: [], vm });
 
     if (url.pathname === '/api/folders') return Response.json([]);
 
     return undefined;
   };
 
-  return { added, handleRequest };
+  return { added, places, handleRequest };
 };
 
-const open = async (desktop?: DesktopBrowserBridge, found?: typeof FOUND) => {
-  const { added, handleRequest } = backend(found);
+const open = async (desktop?: DesktopBrowserBridge, found?: typeof FOUND, vm?: boolean) => {
+  const { added, places, handleRequest } = backend(found, vm);
 
   const page = await renderWebComponent(<AddProject projects={[site]} label="Add a project" />, {
     handleRequest,
@@ -59,7 +63,7 @@ const open = async (desktop?: DesktopBrowserBridge, found?: typeof FOUND) => {
 
   await page.user.click(screen.getByRole('button', { name: 'Add a project' }));
 
-  return { ...page, added };
+  return { ...page, added, places };
 };
 
 const type = async (page: Awaited<ReturnType<typeof open>>, name: string, path: string) => {
@@ -143,4 +147,34 @@ it('checks only as many repositories as one add takes, and says so', async () =>
   );
 
   await waitFor(() => expect(page.added[0]).toHaveLength(MAX_PROJECTS_AT_ONCE));
+});
+
+it('adds a project to a VM unless this computer is picked, where devvm is installed', async () => {
+  const desktop = fakeDesktopBridge({ chooseFolder: async () => '/home/owner/development/api' });
+
+  for (const [picks, place] of [
+    [[], true],
+    [['This computer'], false],
+  ] as const) {
+    const page = await open(desktop, FOUND, true);
+
+    await screen.findByRole('radio', { name: /^VM/ });
+
+    for (const name of picks) {
+      await page.user.click(screen.getByRole('radio', { name: new RegExp(`^${name}`) }));
+    }
+
+    await page.user.click(await screen.findByRole('button', { name: /Choose a repository/ }));
+    await waitFor(() => expect(page.places).toEqual([place]));
+    page.unmount();
+  }
+});
+
+it('says nothing about where a project runs without devvm', async () => {
+  const desktop = fakeDesktopBridge({ chooseFolder: async () => '/home/owner/development/api' });
+  const page = await open(desktop);
+
+  await page.user.click(await screen.findByRole('button', { name: /Choose a repository/ }));
+  await waitFor(() => expect(page.places).toEqual([undefined]));
+  expect(screen.queryByRole('radio')).toBeNull();
 });

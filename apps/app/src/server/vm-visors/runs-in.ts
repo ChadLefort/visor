@@ -6,17 +6,21 @@ import type { RunsIn, VmChoice } from '@visor/shared/vms/runs-in';
 import { vmHolds } from '@visor/shared/vms/vm-holds';
 import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
 
+import { ticketProjects } from '~/server/jira/ticket-projects';
 import { captureGit } from '~/server/processes/git';
 import { isRepository } from '~/server/repositories/repositories';
 import type { listVms } from '~/server/vms/vm-cli';
 
-export type NewChatPlace = Pick<NewChatInput, 'folder' | 'mode' | 'worktree'>;
+export type NewChatPlace = Pick<NewChatInput, 'folder' | 'mode' | 'worktree'> & {
+  ticket?: string;
+};
 
-type SavedProject = Pick<Project, 'path' | 'vm'>;
+type SavedProject = Pick<Project, 'path' | 'vm' | 'filesPicked'>;
 
 type Options = {
   projects: () => Promise<readonly SavedProject[]>;
   vms: typeof listVms;
+  readSettings: () => Promise<Parameters<typeof ticketProjects>[0]>;
   vmHolding: (directory: string) => Promise<string | undefined>;
   hasRepository?: (project: string) => Promise<boolean>;
 };
@@ -37,20 +41,36 @@ const usualVm = (
 
   if (!project?.vm || made(project.vm)) return project?.vm ?? null;
 
-  const unmade = project.vm === directory && choices.find((choice) => !choice.made);
+  return project.vm === directory ? (choices[0]?.folder ?? null) : null;
+};
 
-  return unmade ? unmade.folder : null;
+const asksOf = (project: SavedProject, worktree?: string): RunsIn['asks'] => {
+  const asks = { where: project.vm === undefined && !worktree, files: !project.filesPicked };
+
+  return asks.where || asks.files ? { project: project.path, ...asks } : undefined;
 };
 
 export const createRunsIn = ({
   projects,
   vms,
   vmHolding,
+  readSettings,
   hasRepository = inRepository,
 }: Options) => {
   const projectAt = async (path: string) => (await projects()).find((each) => each.path === path);
 
-  const read = async ({ folder, mode, worktree }: NewChatPlace): Promise<RunsIn> => {
+  const folderFor = async ({ folder, ticket }: NewChatPlace) => {
+    if (!ticket) return folder;
+
+    const paths = (await projects()).map(({ path }) => path);
+
+    return ticketProjects(await readSettings(), ticket, paths)[0];
+  };
+
+  const read = async (place: NewChatPlace): Promise<RunsIn> => {
+    const { mode, worktree } = place;
+    const folder = await folderFor(place);
+
     if (!folder) return { vm: null, choices: [] };
 
     if (isInVm(folder)) {
@@ -78,12 +98,20 @@ export const createRunsIn = ({
     const vm = listed ? usualVm(directory, project, offered) : saved;
     const choices = withVmInUse(offered, vm);
 
+    const asks = choices.length && copied && project ? asksOf(project, worktree) : undefined;
+
     return {
+      ...(asks ? { asks } : {}),
       vm,
       choices: choices.length
         ? [
             { vm: null, label: runsInLabel(null) },
-            ...choices.map(({ folder: vm, label, description }) => ({ vm, label, description })),
+            ...choices.map(({ folder: vm, label, description, copies }) => ({
+              vm,
+              label,
+              description,
+              copies,
+            })),
           ]
         : [],
     };

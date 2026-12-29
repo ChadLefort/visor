@@ -3,7 +3,9 @@ import type { FC } from 'react';
 
 import { useInstalledTools } from '~/web/data/installed-tools';
 
+import { BlockedHosts } from './BlockedHosts';
 import { BringBack } from './BringBack';
+import { ChangedInBoth } from './ChangedInBoth';
 import { DeleteVm } from './DeleteVm';
 import { useKnownVms } from './hooks';
 import { ProjectVmField } from './ProjectVmField';
@@ -29,17 +31,23 @@ export const ProjectVm: FC<ProjectVmProps> = ({ project, value, onChange, disabl
     <div className="project-vm">
       <ProjectVmField path={project.path} value={value} onChange={onChange} disabled={disabled} />
       {vm && (
-        <div className="project-vm-actions">
-          {vm.clone && <BringBack folder={vm.folder} />}
-          <DeleteVm
-            vm={vm}
-            project={project}
-            disabled={disabled}
-            onDeleted={() => {
-              if (value === vm.folder) onChange(null);
-            }}
-          />
-        </div>
+        <>
+          <div className="project-vm-actions">
+            {vm.clone && <BringBack folder={vm.folder} />}
+            <DeleteVm
+              vm={vm}
+              project={project}
+              disabled={disabled}
+              onDeleted={() => {
+                if (value === vm.folder) onChange(null);
+              }}
+            />
+          </div>
+          {vm.clone && project.filesPicked && (
+            <ChangedInBoth folder={vm.folder} project={project.path} />
+          )}
+          <BlockedHosts folder={vm.folder} />
+        </>
       )}
     </div>
   );

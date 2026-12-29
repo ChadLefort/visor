@@ -13,6 +13,7 @@ import type { LinkedRunBundleRequest } from '~/server/orchestration/linked-runs'
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
 import type { OutsideWork } from '~/server/vm-outside/outside';
 import { outsideFixture } from '~/server/vm-outside/outside.fixture';
+import type { VmTickets } from '~/server/vm-tickets/tickets';
 import type { Guest } from '~/server/vm-visors/guest';
 import { createGuestRoutes } from '~/server/vm-visors/guest-route';
 import type { ForHost } from '~/server/vm-visors/guest-route';
@@ -71,7 +72,11 @@ const passedMove = (run: string, state: Passed['state'] = 'sent'): PassedRun => 
 
 const world = async (
   fetchBundle: FetchBundle,
-  { waitMs, answer }: { waitMs?: number; answer?: OutsideWork['answer'] } = {},
+  {
+    waitMs,
+    answer,
+    tickets = () => Promise.reject(new Error('No ticket is asked about here.')),
+  }: { waitMs?: number; answer?: OutsideWork['answer']; tickets?: VmTickets['answer'] } = {},
 ) => {
   const temp = await mkdtemp(join(tmpdir(), 'visor-vm-asks-'));
   const passed: Record<string, Passed> = { one: passedExec('one'), two: passedExec('two') };
@@ -101,6 +106,7 @@ const world = async (
     store,
     fetchBundle,
     outside: () => ({ ...outsideFixture(), ...(answer ? { answer } : {}) }),
+    tickets: () => ({ answer: tickets }),
     temp,
     retryMs: 5,
   });
@@ -425,4 +431,54 @@ test('a VM’s calls are answered a few at a time, and none of them holds up the
   expect(await Promise.all(calls)).toEqual(places.map((place) => ({ place })));
   expect(started.toSorted()).toEqual(places.toSorted());
   expect(most).toBe(8);
+});
+
+const MOVE = { key: 'PROJ-1', issue: 'PROJ-1', to: 'Done' };
+
+const move = (asks: ReturnType<typeof createAsks>, ask = MOVE) =>
+  asks.ticket('move', ask).catch((error: unknown) => (error instanceof Error ? error.message : ''));
+
+test('a ticket asks its owner’s computer, which answers, refuses or couldn’t', async () => {
+  const answers: VmTickets['answer'][] = [
+    async (vm, ask) => ({ status: `${vm} ${ask.action}` }),
+    () => Promise.reject(new RequestError('invalid-request', 'Not that status.')),
+    () => Promise.reject(new Error('ghp_secret in /Users/owner')),
+    async () => ({ log: 'Not what was asked for.' }),
+  ];
+
+  const { asks, hear } = await world(sending(''), {
+    tickets: (...asked) => answers.shift()?.(...asked) ?? Promise.reject(new Error('No more.')),
+  });
+
+  asks.watch(() => hear());
+
+  expect(await move(asks)).toEqual({ status: `${VM} move` });
+  expect(await move(asks)).toBe('Not that status.');
+  expect(await move(asks)).toBe('Visor on the owner’s computer couldn’t do that. Try again later.');
+  expect(await move(asks)).toContain('expected');
+});
+
+test('one ticket’s asks go one after another, while another ticket’s don’t wait', async () => {
+  const gate = Promise.withResolvers<void>();
+  const begun: string[] = [];
+
+  const { asks, hear } = await world(sending(''), {
+    tickets: async (_vm, { key }) => {
+      begun.push(key);
+      await gate.promise;
+
+      return { status: 'Done' };
+    },
+  });
+
+  asks.watch(() => hear());
+
+  const moving = [move(asks), move(asks), move(asks, { ...MOVE, key: 'PROJ-2' })];
+
+  await eventually(() => begun.includes('PROJ-2'));
+  expect(begun.toSorted()).toEqual(['PROJ-1', 'PROJ-2']);
+
+  gate.resolve();
+  await Promise.all(moving);
+  expect(begun).toHaveLength(3);
 });

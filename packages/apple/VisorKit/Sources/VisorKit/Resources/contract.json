@@ -222,6 +222,23 @@
       }
     },
     "planning_context": {},
+    "pull_request": {
+      "label": "Pull request",
+      "kind": "web",
+      "actionLabels": {
+        "publish": "Publish pull request",
+        "read": "Read pull request",
+        "log": "Read check log"
+      }
+    },
+    "jira_ticket": {
+      "label": "Jira ticket",
+      "kind": "web",
+      "actionLabels": {
+        "read": "Read Jira ticket",
+        "move": "Move Jira ticket"
+      }
+    },
     "todos": {
       "label": "Todos",
       "actionLabels": {
@@ -11126,29 +11143,30 @@
     "fetch"
   ],
   "startRuntimes": {
-    "project": {
-      "label": "Project default",
-      "description": "Where the project's own chats run"
-    },
     "host": {
       "label": "This computer",
       "description": "Runs beside your own files"
     },
     "vm": {
       "label": "VM",
-      "description": "A Linux VM with its own packages",
-      "needsVm": true
+      "description": "A Linux VM with its own packages"
     }
   },
   "vms": {
     "words": {
       "runsIn": "Runs in",
+      "onlyHere": "This project runs only on this computer.",
       "named": "{name} VM",
       "own": {
         "label": "Its own VM",
         "description": "Made along with its worktree"
       },
       "copy": "Works on its own copy of the code",
+      "unmade": "Made with the first start, with its own copy of the code",
+      "fresh": {
+        "label": "New VM",
+        "description": "For this work alone, made when it starts"
+      },
       "mounted": "Works on your files in {folder}",
       "runtimeFailed": "Couldn't change where it runs",
       "stopped": "This chat’s VM is stopped. Start it to carry on here.",
@@ -11160,7 +11178,41 @@
       "bringBack": "Bring commits back",
       "bringingBack": "Bringing commits back...",
       "bringBackFailed": "Couldn't bring the commits back",
-      "project": "Where new chats in this project run. A new VM is made with the first one, and works on its own copy of the code.",
+      "project": "Where new work in this project runs. Its VM is made with the first start, and works on its own copy of the code.",
+      "ask": {
+        "title": "Where should work in {project} run?",
+        "filesTitle": "Copy these into the VM?",
+        "host": "For code you trust. Agents work in your files.",
+        "vm": "Its own copy, kept away from your files.",
+        "start": "Start"
+      },
+      "files": {
+        "title": "Copy these into the VM",
+        "note": "Git ignores them, so they aren’t in the VM’s copy. Code in the VM can read what you copy. Caches and installed packages are left out.",
+        "production": "Looks like production, so it isn’t ticked.",
+        "none": "Git ignores no files here that the VM would need.",
+        "more": "There are more files than fit here.",
+        "both": "{path} changed in both places",
+        "inWorktree": "{path} in {worktree}",
+        "see": "See both",
+        "here": "On this computer",
+        "inVm": "In the VM",
+        "keepFromVm": "Use the VM’s",
+        "keepMine": "Use mine",
+        "failed": "Couldn't change {path}"
+      },
+      "blocked": {
+        "host": "{host} is blocked",
+        "note": "Allowing it applies to all work in this VM.",
+        "allow": "Allow",
+        "allowing": "Allowing...",
+        "allowLabel": "Allow {host}",
+        "failed": "Couldn't allow {host}"
+      },
+      "codeFiles": {
+        "one": "{files} can run code on your computer. Look at it before you run the project here.",
+        "more": "{files} can run code on your computer. Look at them before you run the project here."
+      },
       "council": "This council ran in a VM, so it differed from its file:",
       "updateTools": {
         "action": "Update tools",

@@ -1,11 +1,14 @@
 import { basename, join } from 'node:path';
 
+import type { FilesInVm } from '@visor/shared/projects/project-files';
 import { RequestError } from '@visor/shared/responses';
 import type { Vm, VmAction } from '@visor/shared/vms/vm-protocol';
 
 import type { Vms } from '~/server/vms/route';
 
 const DELETE_MS = 2500;
+
+const FILES: FilesInVm = { kept: [{ path: '.env', worktree: 'PROJ-12' }] };
 
 const initialVms = (home: string): Vm[] => [
   {
@@ -86,6 +89,7 @@ export const ownVm = (folder: string, clone: boolean): Vm => ({
 
 export const createDemoVms = (home: string, made: Vm[] = []): Vms => {
   const places = [initialVms(home), made];
+  const allowed = new Set<string>();
 
   const find = (folder: string) => {
     const vm = places.flat().find((entry) => entry.folder === folder);
@@ -104,6 +108,23 @@ export const createDemoVms = (home: string, made: Vm[] = []): Vms => {
 
       return { host: '127.0.0.1' as const, port: 5901, password: 'demopass' };
     },
+    blocked: async (folder) =>
+      find(folder).network === 'allowlist'
+        ? [{ host: 'fonts.example.com', port: 443 }].filter(({ host }) => !allowed.has(host))
+        : [],
+    allow: async (folder, { host }) => {
+      find(folder);
+      allowed.add(host);
+
+      return [];
+    },
+    files: {
+      read: () => FILES,
+      both: async () => ({ mine: 'API_URL=here\n', theirs: 'REDIS_URL=there\n' }),
+      keepFromVm: async () => ({ kept: [] }),
+      keepMine: async () => ({ kept: [] }),
+    },
+    codeFiles: async () => [],
     bringBack: async (folder) => {
       const vm = find(folder);
 

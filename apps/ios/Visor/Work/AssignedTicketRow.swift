@@ -4,7 +4,7 @@ import VisorKit
 struct AssignedTicketRow: View {
   @Environment(AppModel.self) private var app
   let candidate: Dashboard.JiraState.Candidate
-  @State private var runtime = StartRuntime.project
+  @State private var pick: RunsIn.Pick?
   @State private var starting = false
 
   var body: some View {
@@ -25,7 +25,7 @@ struct AssignedTicketRow: View {
       .accessibilityIdentifier("assigned-\(candidate.key)")
 
       HStack(spacing: 10) {
-        RuntimeChoice(runtime: $runtime).disabled(starting)
+        RuntimeChoice(key: candidate.key, pick: $pick).disabled(starting)
 
         Spacer()
 
@@ -35,7 +35,7 @@ struct AssignedTicketRow: View {
 
             defer { starting = false }
 
-            await app.startWork(on: candidate.key, runtime: runtime)
+            await app.startWork(on: candidate.key, in: pick)
           }
         } label: {
           Label(starting ? "Starting…" : "Start", systemImage: "play.fill").fontWeight(.semibold)
@@ -49,5 +49,6 @@ struct AssignedTicketRow: View {
       }
     }
     .listRowSurface()
+    .task(id: candidate.key) { await app.queries[VmsService.runsIn(ticket: candidate.key)].load() }
   }
 }

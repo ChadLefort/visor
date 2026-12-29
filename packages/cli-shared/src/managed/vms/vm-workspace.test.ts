@@ -20,7 +20,9 @@ import { execa } from 'execa';
 import type { VmPlan } from '../provider';
 import { saveRouting } from '../proxy/proxy';
 import { savedMode } from '../workspaces/saved-mode';
+import { removeOwnCopy } from './own-copy';
 import {
+  expectOwnVm,
   finishVm,
   openPorts,
   prepareVm,
@@ -657,4 +659,106 @@ it('a VM made by hand on a worktree turns its hooks off, and deleting it leaves 
   await writeFile(join(root, 'vms'), '');
   expect(await vm('remove')).toBe(0);
   expect(await runs()).toBe('lint\n');
+});
+
+const ownCopy = async () => {
+  const git = (cwd: string, ...args: string[]) =>
+    execa('git', ['-c', 'user.name=Ada', '-c', 'user.email=a@b.c', ...args], { cwd });
+
+  const commit = (cwd: string, message: string) =>
+    git(cwd, 'commit', '--allow-empty', '-qm', message);
+
+  const copy = join(root, 'copy');
+
+  await commit(worktree, 'start');
+  await git(root, 'clone', '-q', worktree, copy);
+  await git(worktree, 'remote', 'add', 'devvm', `devvm-fake:${worktree}`);
+
+  const works = join(root, 'bin', 'devvm-works');
+
+  await writeFile(
+    works,
+    (await readFile(join(root, 'bin', 'devvm'), 'utf8')).replace(
+      '"status":"Running"',
+      '"status":"Running","git":"clone"',
+    ),
+  );
+  await chmod(works, 0o755);
+
+  const refs = singleQuote('+refs/heads/*:refs/remotes/devvm/*');
+
+  await script('devvm', [
+    `if [ "$1 $2" = "clone fetch" ]; then echo "$*" >> ${singleQuote(join(root, 'calls'))}; git fetch -q ${singleQuote(copy)} ${refs} && echo '{}'; exit; fi`,
+    `[ "$1" = rm ] && [ -n "$(git -C ${singleQuote(copy)} status --porcelain)" ] && { echo 'devvm: this loses the uncommitted changes' >&2; exit 1; }`,
+    'exec "$0-works" "$@"',
+  ]);
+  await writeFile(join(root, 'vms'), `${worktree}\n`);
+  await writeFile(join(worktree, '.git', 'managed-vm.json'), JSON.stringify({ folder: worktree }));
+
+  const head = async (cwd: string) => (await git(cwd, 'rev-parse', 'HEAD')).stdout;
+
+  return { copy, commit, head };
+};
+
+it("removing a worktree's own copy moves the branch here to the VM's commits first", async () => {
+  const { copy, commit, head } = await ownCopy();
+
+  await commit(copy, 'in the VM');
+  await removeOwnCopy(worktree);
+
+  expect(await head(worktree)).toBe(await head(copy));
+  expect(await vms()).toEqual([]);
+});
+
+it('a copy stays while its branch went another way here, or it holds changes not committed', async () => {
+  const { copy, commit, head } = await ownCopy();
+
+  await writeFile(join(copy, 'notes.md'), 'not committed');
+  await expect(removeOwnCopy(worktree)).rejects.toThrow('loses the uncommitted changes');
+  await rm(join(copy, 'notes.md'));
+
+  await commit(copy, 'in the VM');
+  await commit(worktree, 'here');
+
+  const before = await head(worktree);
+
+  await expect(removeOwnCopy(worktree)).rejects.toThrow('nothing was removed. They came as devvm/');
+  expect(await head(worktree)).toBe(before);
+  expect(await vms()).toEqual([worktree]);
+});
+
+it('a VM that shares its folder is left to the usual removal', async () => {
+  await prepareVm({}, worktree);
+  await removeOwnCopy(worktree);
+
+  expect(await vms()).toEqual([worktree]);
+  expect((await written('calls')).some((call) => call.startsWith('clone fetch'))).toBe(false);
+});
+
+it("a new worktree's VM works on its own copy, and still does when prepared again", async () => {
+  await inVm();
+  await saveRouting(worktree, 'ticket');
+  await expectOwnVm(worktree);
+  await prepareVm({}, worktree);
+
+  const devvm = join(root, 'bin', 'devvm');
+
+  await writeFile(
+    devvm,
+    (await readFile(devvm, 'utf8')).replace(
+      '"status":"Running"',
+      '"status":"Running","git":"clone"',
+    ),
+  );
+  await prepareVm({}, worktree);
+
+  const made = (await written('calls')).filter((call) => call.startsWith('--here'));
+
+  expect(made).toHaveLength(2);
+  expect(made.every((call) => call.endsWith('--clone'))).toBe(true);
+  expect(await vmStateOf(worktree)).toEqual({ ownVm: true, unfinished: false });
+
+  const hooks = await execa('git', ['config', 'core.hooksPath'], { cwd: worktree, reject: false });
+
+  expect(hooks.stdout).toBe('');
 });

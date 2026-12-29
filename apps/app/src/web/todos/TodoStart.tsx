@@ -184,11 +184,12 @@ const OpenRowStart: FC<RowStartProps> = ({ todo, state, conversations, onSelect 
           label={plan.label}
           refusal={plan.refusal}
           pending={start.pending}
-          onPress={() => start.press()}
+          onPress={() => void start.press()}
           prominent
           iconOnly
         />
       )}
+      {start.question}
     </StartOrWork>
   );
 };

@@ -73,10 +73,11 @@ const buildRepository = async (directory: string) => {
   return { repo, root };
 };
 
-type VmKind = 'own' | 'shared' | 'unfinished';
+type VmKind = 'own' | 'copy' | 'shared' | 'unfinished';
 
 const RECORDS: Record<VmKind, (worktree: string, root: string) => object> = {
   own: (folder) => ({ folder }),
+  copy: (folder) => ({ folder }),
   shared: (_, folder) => ({ folder }),
   unfinished: (folder) => ({ folder, unfinished: { clone: false } }),
 };
@@ -118,8 +119,22 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
 
   for (const [name, kind] of Object.entries(vms)) {
     await runsInVm(join(root, name), root, kind);
-    await lock(join(root, name), 'uchg');
+
+    if (kind !== 'copy') await lock(join(root, name), 'uchg');
   }
+
+  const devvm = join(directory, 'devvm');
+
+  const listed = Object.keys(vms)
+    .filter((name) => vms[name] === 'copy')
+    .map((name) => ({
+      name: `devvm-${name}`,
+      folder: join(root, name),
+      status: 'Running',
+      git: 'clone',
+    }));
+
+  await writeFile(devvm, `#!/bin/sh\necho '${JSON.stringify({ vms: listed })}'\n`, { mode: 0o755 });
 
   const running = new Map([[join(root, 'hosted'), [endpoint('ap-1', 'api', 3001)]]]);
   const calls: [string, unknown][] = [];
@@ -200,6 +215,7 @@ export const worktreesFixture = async (given: WorktreesFixture = {}) => {
   return {
     repo,
     root,
+    devvm,
     managed: {
       ...client,
       shell: async (workspace: string) => {

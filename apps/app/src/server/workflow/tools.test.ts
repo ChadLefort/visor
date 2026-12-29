@@ -297,11 +297,11 @@ test('prepare_workspace names runnable services when refused in a read-only stag
 });
 
 const choosingAgent =
-  (to: string, unlinked: string, results: string[]) => (transcript: TranscriptContext) => {
+  (paths: readonly string[], results: string[]) => (transcript: TranscriptContext) => {
     const last = transcript.messages.findLast((message) => message.role !== 'system');
 
     if (last?.role === 'toolResult' && last.toolName === 'tool_search') {
-      return fauxAssistantMessage(fauxToolCall('choose_project', { path: to }), {
+      return fauxAssistantMessage(fauxToolCall('choose_project', { path: paths[0] }), {
         stopReason: 'toolUse',
       });
     }
@@ -311,8 +311,10 @@ const choosingAgent =
         last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
       );
 
-      return results.length === 1
-        ? fauxAssistantMessage(fauxToolCall('choose_project', { path: unlinked }), {
+      const next = paths[results.length];
+
+      return next
+        ? fauxAssistantMessage(fauxToolCall('choose_project', { path: next }), {
             stopReason: 'toolUse',
           })
         : fauxAssistantMessage('Moved.');
@@ -323,26 +325,27 @@ const choosingAgent =
     });
   };
 
-test('a ticket whose key links several projects starts in the first, and its agent moves it to another it links', async () => {
+test('a ticket whose key links several projects starts in the first, and its agent moves it to another it links that has no VM', async () => {
   const root = await mkdtemp(join(tmpdir(), 'pi-choose-project-'));
   const site = join(root, 'site');
   const api = join(root, 'api');
+  const vault = join(root, 'vault');
   const results: string[] = [];
 
   cleanup.push(() => rm(root, { recursive: true, force: true }));
 
-  for (const folder of [site, api]) {
+  for (const folder of [site, api, vault]) {
     await Bun.spawn(['git', 'init', '--quiet', folder], { env: process.env }).exited;
   }
 
   const { options, faux } = createFixtureModels();
 
-  faux.setResponses(Array.from({ length: 6 }, () => choosingAgent(api, root, results)));
+  faux.setResponses(Array.from({ length: 6 }, () => choosingAgent([api, root, vault], results)));
 
   const app = await openFixtureApplication({
     config: {
       ...loadConfig({}),
-      jiraProjects: { PROJ: [site, api] },
+      jiraProjects: { PROJ: [site, api, vault] },
       database: join(root, 'state.sqlite'),
     },
     storage: new MemoryStorage(),
@@ -352,11 +355,11 @@ test('a ticket whose key links several projects starts in the first, and its age
   cleanup.push(() => app.close());
 
   await app.projects.editProject({
-    path: site,
-    name: 'site',
+    path: vault,
+    name: 'vault',
     color: 'default',
     icon: 'auto',
-    vm: root,
+    vm: vault,
   });
 
   const started = await app.jira.createTicket({
@@ -365,7 +368,7 @@ test('a ticket whose key links several projects starts in the first, and its age
     description: '',
   });
 
-  expect(started).toMatchObject({ repository: site, workspaceRuntime: 'vm', vm: root });
+  expect(started).toMatchObject({ repository: site, workspaceRuntime: 'host' });
 
   const conversation = await app.harness.conversation(
     await app.conversations.conversationId('PROJ-1'),
@@ -377,7 +380,10 @@ test('a ticket whose key links several projects starts in the first, and its age
   expect(results[0]).toBe(
     `PROJ-1 now works in ${api}, which is your working directory until you prepare its worktree.`,
   );
-  expect(results[1]).toContain(`Choose one of the projects PROJ-1 links: ${site}, ${api}.`);
+  expect(results[1]).toContain(
+    `Choose one of the projects PROJ-1 links: ${site}, ${api}, ${vault}.`,
+  );
+  expect(results[2]).toContain(`${vault} runs in a VM, and a ticket can’t move into one.`);
 
   const moved = (await app.conversations.snapshot('PROJ-1')).ticket;
 

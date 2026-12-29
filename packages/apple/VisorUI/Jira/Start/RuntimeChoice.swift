@@ -3,18 +3,20 @@ import VisorKit
 
 struct RuntimeChoice: View {
   @Environment(AppModel.self) private var app
-  @Binding var runtime: StartRuntime
+  let key: String
+  @Binding var pick: RunsIn.Pick?
 
   var body: some View {
-    Menu {
-      Picker(VmWords.shared.runsIn, selection: $runtime) {
-        ForEach(StartRuntime.offered(app.queries[VmsService.tools].value), id: \.self) { choice in
-          Label(choice.title, systemImage: choice.symbol).tag(choice)
+    if let runsIn = app.queries[VmsService.runsIn(ticket: key)].value, !runsIn.choices.isEmpty {
+      let vm = runsIn.resolved(pick)
+
+      Menu {
+        Picker(VmWords.shared.runsIn, selection: Binding(get: { RunsIn.Pick(vm) }, set: { pick = $0 })) {
+          ForEach(runsIn.choices) { Label($0.label, systemImage: $0.symbol).tag(RunsIn.Pick($0.vm)) }
         }
+      } label: {
+        Label(runsIn.label(of: vm), systemImage: (vm == nil ? WorkspaceRuntime.host : .vm).symbol).font(.subheadline)
       }
-    } label: {
-      Label(runtime.title, systemImage: runtime.symbol).font(.subheadline)
     }
-    .task { await app.queries[VmsService.tools].load() }
   }
 }

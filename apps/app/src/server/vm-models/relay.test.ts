@@ -160,15 +160,30 @@ it('waits while the computer is away, and carries on by itself when it’s back'
   expect(calls.waiting()).toEqual([]);
 });
 
-it('gives up on a computer that stays away, with a reason that isn’t tried again', async () => {
-  const { inVm, model } = await open(undefined, { waitMs: 20 });
-  const reply = await inVm.completeSimple(model, asking('Later'));
+it('leaves once the computer stays away, and a call that waited is tried again after', async () => {
+  let gone = 0;
 
-  expect(reply).toMatchObject({
-    stopReason: 'error',
-    errorMessage: expect.stringContaining('didn’t answer for 30 minutes'),
+  const { calls, connect, inVm, model } = await open(undefined, {
+    away: { awayMs: 40, left: () => void (gone += 1) },
   });
-  expect(isRetryableAssistantError(reply)).toBe(false);
+
+  const drop = connect();
+
+  // oxlint-disable-next-line visor/test-sleeps -- only time shows that nothing happens while the computer stays connected
+  await Bun.sleep(80);
+  expect(gone).toBe(0);
+  drop();
+
+  const waiting = inVm.completeSimple(model, asking('Later'));
+
+  await eventually(() => gone === 1);
+  expect(calls.waiting()).toHaveLength(1);
+  await calls.close();
+
+  const reply = await waiting;
+
+  expect(reply.stopReason).toBe('error');
+  expect(isRetryableAssistantError(reply)).toBe(true);
 });
 
 it('ends a call that’s cut halfway as a dropped connection, and stops the model', async () => {

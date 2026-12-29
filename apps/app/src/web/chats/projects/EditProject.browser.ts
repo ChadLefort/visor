@@ -2,14 +2,16 @@ import type { Page } from '@playwright/test';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { EditProjectSchema } from '@visor/shared/projects/projects';
 import type { EditProjectDto } from '@visor/shared/projects/projects';
+import type { Vm } from '@visor/shared/vms/vm-protocol';
 import { expect, fakeBackend, keepScreen, test } from '@visor/testing/browser/browser.fixture';
 
 import { settingsFixture } from '~/web/settings/fixtures.test-utils';
 
-const projectServer = (path = '/repos/site') => {
+const projectServer = (path = '/repos/site', vms: Vm[] = []) => {
   const state = {
     project: { path, name: 'Site', color: 'default', icon: 'auto' } as EditProjectDto,
     saves: [] as EditProjectDto[],
+    setups: [] as unknown[],
     fail: true,
   };
 
@@ -21,6 +23,34 @@ const projectServer = (path = '/repos/site') => {
     }
 
     if (pathname === '/api/settings') return Response.json(settingsFixture);
+
+    if (pathname === '/api/tools') return Response.json({ gh: true, cli: [], vm: true });
+
+    if (pathname === '/api/vms') return Response.json(vms);
+
+    if (pathname === '/api/projects/files') {
+      return Response.json({
+        files: [
+          { path: '.env', picked: true },
+          { path: 'apps/api/.env.local', picked: true },
+          { path: '.env.production', picked: false },
+        ],
+      });
+    }
+
+    if (pathname === '/api/projects/setup') {
+      state.setups.push(await request.json());
+
+      return Response.json({ ok: true });
+    }
+
+    if (pathname === '/api/vms/files') return Response.json({ kept: [{ path: '.env' }] });
+
+    if (pathname === '/api/vms/blocked') {
+      return Response.json({ hosts: [{ host: 'fonts.example.com', port: 443 }] });
+    }
+
+    if (pathname === '/api/vms/allow') return Response.json({ hosts: [] });
 
     if (pathname !== '/api/projects/edit') return;
 
@@ -39,8 +69,13 @@ const projectServer = (path = '/repos/site') => {
   return { state, handleRequest };
 };
 
-const open = async (page: Page, openFixture: (entry: URL) => Promise<void>, path?: string) => {
-  const server = projectServer(path);
+const open = async (
+  page: Page,
+  openFixture: (entry: URL) => Promise<void>,
+  path?: string,
+  vms?: Vm[],
+) => {
+  const server = projectServer(path, vms);
 
   await fakeBackend(page, server.handleRequest);
   await openFixture(new URL('./EditProject.fixture.tsx', import.meta.url));
@@ -88,7 +123,7 @@ test('opens the project editor and preserves edits through a failed save and ret
   await button(page, 'Save').click();
   await expect(route(page)).toHaveText('/work');
   expect(state.saves).toEqual([
-    { path: '/repos/site', name: 'Website', color: 'blue', icon: 'globe', vm: null },
+    { path: '/repos/site', name: 'Website', color: 'blue', icon: 'globe' },
   ]);
   await expect(page.locator('.project-name').first()).toHaveText('Website');
   await openEditor(page, 'Website');
@@ -132,9 +167,7 @@ test('selects labelled appearance choices and saves the stable project path with
   await button(page, 'Save').focus();
   await page.keyboard.press(' ');
   await expect(route(page)).toHaveText('/work');
-  expect(state.saves).toEqual([
-    { path: '/repos/site', name: 'Site', color: 'blue', icon: 'code', vm: null },
-  ]);
+  expect(state.saves).toEqual([{ path: '/repos/site', name: 'Site', color: 'blue', icon: 'code' }]);
 });
 
 const fitsWidth = (page: Page) =>
@@ -194,7 +227,45 @@ test('fits narrow screens with a secondary expandable path and reachable form ac
   state.fail = false;
   await button(page, 'Save').click();
   await expect(route(page)).toHaveText('/work');
-  expect(state.saves).toEqual([
-    { path, name: 'Customer website', color: 'blue', icon: 'globe', vm: null },
-  ]);
+  expect(state.saves).toEqual([{ path, name: 'Customer website', color: 'blue', icon: 'globe' }]);
+});
+
+test('a project in a VM picks its files, and allows a blocked host, on a phone too', async ({
+  page,
+  openFixture,
+}) => {
+  const path = '/repos/site';
+
+  const vm: Vm = {
+    name: 'devvm-site',
+    folder: path,
+    running: true,
+    clone: true,
+    network: 'allowlist',
+    image: 'base',
+    desktop: false,
+  };
+
+  const state = await open(page, openFixture, path, [vm]);
+
+  Object.assign(state.project, { vm: path, filesPicked: true });
+  state.fail = false;
+  await page.reload();
+  await openEditor(page, 'Site');
+
+  const production = page.getByRole('checkbox', { name: /^\.env\.production/ });
+
+  await expect(production).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: '.env', exact: true })).toBeChecked();
+  await keepScreen(page, 'project-vm-desktop', { fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Allow fonts.example.com:443' }).click();
+  await expect(page.getByText('fonts.example.com:443 is blocked')).toHaveCount(0);
+  await keepScreen(page, 'project-vm-mobile', { fullPage: true });
+  expect(await fitsWidth(page)).toBe(true);
+  await page.getByRole('checkbox', { name: 'apps/api/.env.local' }).focus();
+  await page.keyboard.press(' ');
+  await button(page, 'Save').click();
+  await expect(route(page)).toHaveText('/work');
+  expect(state.setups).toEqual([{ path, files: ['.env'] }]);
 });

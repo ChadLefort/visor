@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/projects/projects';
 import type { FoundRepository } from '@visor/shared/projects/repositories';
+import { runsInLabel } from '@visor/shared/vms/runs-in';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call, errorText } from '@visor/ui/api';
 import { Tooltip, TooltipTrigger } from '@visor/ui/controls/controls';
 import { Loading } from '@visor/ui/feedback/ui';
@@ -22,7 +25,9 @@ import {
 
 import { DirectoryPathField } from '~/web/chats/links/DirectoryPathField';
 import { conversations } from '~/web/data/conversations';
+import { useInstalledTools } from '~/web/data/installed-tools';
 import { desktopBridge } from '~/web/shared/desktop-bridge';
+import { PlaceChoices } from '~/web/vms/PlaceChoices';
 
 import { useProjectActions } from '../hooks';
 import '@visor/ui/controls/assets/checkbox.css';
@@ -32,9 +37,18 @@ type Step = { kind: 'start' } | { kind: 'type'; scan: boolean } | { kind: 'pick'
 
 type AddProjectProps = { projects: Project[]; label?: string; className?: string };
 
-type StepProps = { close: () => void; setStep: (step: Step) => void };
+type StepProps = { close: () => void; setStep: (step: Step) => void; inVm: boolean | undefined };
 
-const StartStep: FC<StepProps> = ({ close, setStep }) => {
+type StartStepProps = StepProps & { onInVm: (inVm: boolean) => void };
+
+const VM = 'vm';
+
+const PLACES = [
+  { vm: null, label: runsInLabel(null) },
+  { vm: VM, label: START_RUNTIME_WORDS.vm.label, description: VM_WORDS.ask.vm },
+];
+
+const StartStep: FC<StartStepProps> = ({ close, setStep, inVm, onInVm }) => {
   const actions = useProjectActions();
   const dialog = desktopBridge()?.chooseFolder;
 
@@ -49,13 +63,21 @@ const StartStep: FC<StepProps> = ({ close, setStep }) => {
       if (!path) return;
 
       if (forScan) setStep({ kind: 'pick', folder: path });
-      else actions.add([path], close);
+      else actions.add({ paths: [path], inVm }, close);
     });
   };
 
   return (
     <>
       <p>A project is a Git repository anywhere on this computer.</p>
+      {inVm !== undefined && (
+        <PlaceChoices
+          choices={PLACES}
+          vm={inVm ? VM : null}
+          onChange={(vm) => onInVm(vm !== null)}
+          isDisabled={actions.isPending}
+        />
+      )}
       <ul>
         <li>
           <Button
@@ -87,7 +109,7 @@ const StartStep: FC<StepProps> = ({ close, setStep }) => {
   );
 };
 
-const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) => {
+const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, inVm, scan }) => {
   const actions = useProjectActions();
 
   return (
@@ -99,16 +121,23 @@ const TypeStep: FC<StepProps & { scan: boolean }> = ({ close, setStep, scan }) =
         label={scan ? 'Directory to look in' : 'Repository directory'}
         error={actions.error ? errorText(actions.error) : undefined}
         onChoose={(path) =>
-          scan ? setStep({ kind: 'pick', folder: path }) : actions.add([path], close)
+          scan
+            ? setStep({ kind: 'pick', folder: path })
+            : actions.add({ paths: [path], inVm }, close)
         }
       />
     </>
   );
 };
 
-type FoundListProps = { close: () => void; directory: string; found: FoundRepository[] };
+type FoundListProps = {
+  close: () => void;
+  inVm: boolean | undefined;
+  directory: string;
+  found: FoundRepository[];
+};
 
-const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
+const FoundList: FC<FoundListProps> = ({ close, inVm, directory, found }) => {
   const actions = useProjectActions();
 
   const [chosen, setChosen] = useState(() =>
@@ -138,7 +167,7 @@ const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
       <Button
         className="button"
         isDisabled={!chosen.length || tooMany || actions.isPending}
-        onPress={() => actions.add(chosen, close)}
+        onPress={() => actions.add({ paths: chosen, inVm }, close)}
       >
         {chosen.length === 1 ? 'Add 1 project' : `Add ${chosen.length} projects`}
       </Button>
@@ -154,9 +183,9 @@ const FoundList: FC<FoundListProps> = ({ close, directory, found }) => {
 
 const repositoriesKey = (directory: string) => ['projects', 'repositories', directory] as const;
 
-type PickStepProps = { projects: Project[]; close: () => void; directory: string };
+type PickStepProps = Pick<FoundListProps, 'close' | 'inVm' | 'directory'> & { projects: Project[] };
 
-const PickStep: FC<PickStepProps> = ({ projects, close, directory }) => {
+const PickStep: FC<PickStepProps> = ({ projects, close, inVm, directory }) => {
   const found = useQuery({
     queryKey: repositoriesKey(directory),
     queryFn: ({ signal }) =>
@@ -179,12 +208,14 @@ const PickStep: FC<PickStepProps> = ({ projects, close, directory }) => {
 
   if (!fresh.length) return <p>Every Git repository in {directory} is already a project.</p>;
 
-  return <FoundList close={close} directory={directory} found={fresh} />;
+  return <FoundList close={close} inVm={inVm} directory={directory} found={fresh} />;
 };
 
 export const AddProject: FC<AddProjectProps> = ({ projects, label, className }) => {
   const isMobile = useIsMobile();
   const [step, setStep] = useState<Step>({ kind: 'start' });
+  const [picked, setPicked] = useState<boolean>();
+  const inVm = useInstalledTools()?.vm ? (picked ?? true) : undefined;
 
   return (
     <DialogTrigger onOpenChange={(open) => !open && setStep({ kind: 'start' })}>
@@ -204,10 +235,14 @@ export const AddProject: FC<AddProjectProps> = ({ projects, label, className }) 
         {({ close }) => (
           <>
             {!isMobile && <Heading slot="title">Add a project</Heading>}
-            {step.kind === 'start' && <StartStep close={close} setStep={setStep} />}
-            {step.kind === 'type' && <TypeStep close={close} setStep={setStep} scan={step.scan} />}
+            {step.kind === 'start' && (
+              <StartStep close={close} setStep={setStep} inVm={inVm} onInVm={setPicked} />
+            )}
+            {step.kind === 'type' && (
+              <TypeStep close={close} setStep={setStep} inVm={inVm} scan={step.scan} />
+            )}
             {step.kind === 'pick' && (
-              <PickStep projects={projects} close={close} directory={step.folder} />
+              <PickStep projects={projects} close={close} inVm={inVm} directory={step.folder} />
             )}
           </>
         )}

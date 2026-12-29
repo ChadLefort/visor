@@ -11,7 +11,9 @@ import {
   createGuestRoutes,
   GUEST_CHATS_PATH,
   GUEST_MESSAGES_PATH,
+  GUEST_PROJECT_FILES_PATH,
   GUEST_RUNS_PATH,
+  GUEST_TICKETS_PATH,
   GUEST_UNSAVED_PATH,
 } from './guest-route';
 import type { ForHost } from './guest-route';
@@ -21,6 +23,12 @@ const OWNER = { id: 'owner', username: 'owner', name: 'Owner' };
 
 const fixture = () => {
   const startChat = mock<ForHost['startChat']>(async () => generalTicket);
+  const admitTicket = mock<ForHost['admitTicket']>(async () => generalTicket);
+
+  const takeProjectFiles = mock<ForHost['takeProjectFiles']>(async () => ({
+    kept: [{ path: '.env' }],
+  }));
+
   const start = mock<ForHost['runs']['start']>(async () => generalTicket);
   const send = mock<ForHost['runs']['send']>(async () => undefined);
   const carryOn = mock<ForHost['carryOn']>(async () => ({ key: KEY, summary: 'Mail' }));
@@ -42,6 +50,8 @@ const fixture = () => {
         places: { keep: async () => undefined },
         reportFor: () => Promise.reject(new Error('No report comes here.')),
         startChat,
+        admitTicket,
+        takeProjectFiles,
         carryOn,
         runs: { start, send },
         modelCalls: {
@@ -57,14 +67,14 @@ const fixture = () => {
       }),
     );
 
-  const post = (path: string, body: unknown) =>
+  const post = (path: string, body: unknown, method = 'POST') =>
     api.request(path, {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
 
-  return { startChat, carryOn, start, send, post };
+  return { startChat, admitTicket, takeProjectFiles, carryOn, start, send, post };
 };
 
 afterEach(removeRepos);
@@ -134,4 +144,58 @@ it('gives a chat its limits and the owner’s message by its age, also when it c
   expect(carryOn).toHaveBeenCalledWith(message);
   expect((await post(GUEST_MESSAGES_PATH, { ...message, key: '../other' })).ok).toBe(false);
   expect(carryOn).toHaveBeenCalledTimes(1);
+});
+
+it('starts a ticket for the owner, and never one under a chat’s key or without its mode', async () => {
+  const { admitTicket, post } = fixture();
+
+  const ticket = {
+    key: 'PROJ-1',
+    project: '/work/shop',
+    summary: 'Fix the cart',
+    description: 'It forgets.',
+    mode: 'manual',
+  };
+
+  expect((await post(GUEST_TICKETS_PATH, ticket)).status).toBe(201);
+  expect(admitTicket).toHaveBeenCalledWith(ticket, OWNER);
+
+  for (const change of [
+    { key: KEY },
+    { key: '../PROJ-1' },
+    { project: 'shop' },
+    { mode: undefined },
+  ]) {
+    expect((await post(GUEST_TICKETS_PATH, { ...ticket, ...change })).ok).toBe(false);
+  }
+
+  expect(admitTicket).toHaveBeenCalledTimes(1);
+});
+
+it('takes project files by paths inside the project, and says which it left alone', async () => {
+  const { takeProjectFiles, post } = fixture();
+
+  const give = (path: string, contents = 'QT0x') =>
+    post(GUEST_PROJECT_FILES_PATH, { project: '/work/shop', files: [{ path, contents }] }, 'PUT');
+
+  expect(await (await give('apps/api/.env')).json()).toEqual({ kept: [{ path: '.env' }] });
+  expect(takeProjectFiles).toHaveBeenCalledTimes(1);
+
+  for (const path of [
+    '/etc/passwd',
+    '../.env',
+    'a/../../b',
+    'a//b',
+    './a',
+    String.raw`a\b`,
+    'a\0b',
+    '',
+    '.git/hooks/pre-push',
+    'vendor/.GIT/config',
+  ]) {
+    expect((await give(path)).ok).toBe(false);
+  }
+
+  expect((await give('.env', 'not base64!')).ok).toBe(false);
+  expect(takeProjectFiles).toHaveBeenCalledTimes(1);
 });

@@ -44,7 +44,7 @@ const openWorktrees = async (options: Options = {}) => {
   const which = Bun.which.bind(Bun);
 
   spyOn(Bun, 'which').mockImplementation((command, options) =>
-    command === 'devvm' ? (devvm ? '/fixture/devvm' : null) : which(command, options),
+    command === 'devvm' ? (devvm ? fixture.devvm : null) : which(command, options),
   );
 
   const fixture = await worktreesFixture(given);
@@ -527,6 +527,17 @@ test('removing a worktree says its own VM goes too, but not one it shares', asyn
   await page.press('y');
   await page.sees('Removed box');
   expect(requests('remove')).toEqual([{ workspace: join(root, 'box') }]);
+});
+
+test('a worktree whose VM works on its own copy says so, and that its commits come back first', async () => {
+  const { page } = await openWorktrees({ devvm: true, vms: { box: 'copy' } });
+
+  await page.click('box');
+  await page.sees('Works on its own copy');
+  await page.press('x');
+  await page.sees('commits back first');
+  await page.sees('Deletes its VM too.');
+  expect(await page.frame()).not.toContain('Everything in it is committed.');
 });
 
 test('a VM left unfinished says so after a restart, and R finishes it', async () => {

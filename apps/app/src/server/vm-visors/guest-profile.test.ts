@@ -76,6 +76,8 @@ const guestRoutes = (host: Partial<ForHost>) =>
       places: { keep: async () => undefined },
       reportFor: () => Promise.reject(new Error('No report comes here.')),
       startChat: () => Promise.reject(new Error('No chat starts here.')),
+      admitTicket: () => Promise.reject(new Error('No ticket starts here.')),
+      takeProjectFiles: () => Promise.reject(new Error('No project file comes here.')),
       carryOn: () => Promise.reject(new Error('No chat goes on here.')),
       runs: {
         start: () => Promise.reject(new Error('No cron runs here.')),

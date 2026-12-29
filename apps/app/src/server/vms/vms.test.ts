@@ -5,6 +5,8 @@ import { join } from 'node:path';
 
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 
+import { noProjectFiles } from '~/server/project-files/project-files.fixture';
+
 import { putDevvmOnPath } from './devvm.fixture';
 import { createVms } from './vms';
 
@@ -60,6 +62,9 @@ const fakeCli = async () => {
 
   return {
     vms: createVms({
+      projectFiles: noProjectFiles,
+      tickets: { grantOf: async () => undefined },
+      chatInVm: async () => undefined,
       wake: async () => {},
       deleteVm: async () => ({ removed: true }),
     }),

@@ -23,7 +23,17 @@ type Agent = Parameters<typeof openInstance>[2];
 
 export const openVmVisor = async (
   folder: string,
-  { name = 'vm', agent, relays }: { name?: string; agent?: Agent; relays?: true } = {},
+  {
+    name = 'vm',
+    agent,
+    relays,
+    managedCli,
+  }: {
+    name?: string;
+    agent?: Agent;
+    relays?: true;
+    managedCli?: ApplicationOptions['managedCli'];
+  } = {},
 ) => {
   const address = `https://${name}.example.test`;
   const root = join(dirname(folder), `inside-the-${name}`);
@@ -51,6 +61,7 @@ export const openVmVisor = async (
       {
         linked: false,
         storage,
+        ...(managedCli ? { managedCli } : {}),
         ...(relays ? { modelOptions: {} } : { givenModels: { providers: [] } }),
       },
     ).finally(() => {

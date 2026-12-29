@@ -92,8 +92,12 @@ struct ProjectSheet: View {
       .listRowBackground(Palette.panel)
     }
 
-    if vm.vm(app) != nil {
-      Section { ProjectVmButtons(model: vm, chosen: $edit.vm) }.listRowBackground(Palette.panel)
+    if let known = vm.vm(app) {
+      Section {
+        ProjectVmButtons(model: vm, chosen: $edit.vm)
+        BlockedHosts(folder: known.folder)
+      }
+      .listRowBackground(Palette.panel)
     }
   }
 

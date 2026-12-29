@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
+import type { StartVm } from '@visor/shared/chats/chats';
 import type { CreateTicket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
@@ -20,6 +21,8 @@ import type { Config } from '~/server/runtime/config';
 import { durableId } from '~/server/runtime/durable-ids';
 import { ensureTask } from '~/server/runtime/harness';
 import type { ReadSettings } from '~/server/settings/repository';
+import { ticketVm } from '~/server/vm-tickets/place';
+import type { VmVisors } from '~/server/vm-visors/service';
 import type { AdmissionLink, Engine } from '~/server/workflow/engine';
 import { workflowStart } from '~/server/workflow/starting';
 
@@ -32,6 +35,7 @@ type TicketStart = {
   agent?: AgentSettings;
   workflow?: string;
   peer?: true;
+  vm?: StartVm;
 };
 
 export const createTicketAdmission =
@@ -40,6 +44,7 @@ export const createTicketAdmission =
     harness: Harness;
     root: Conversation;
     readSettings: ReadSettings;
+    vmVisors: () => Pick<VmVisors, 'tickets' | 'runsIn'>;
     owner?: OwnerPrincipal;
   }) =>
   async (
@@ -64,25 +69,49 @@ export const createTicketAdmission =
 
     if (!first) throw new NoTicketProject(ticketProjectKey(input.key));
 
+    const { workflow, workflowChoices } = workflowStart(
+      settings,
+      start.workflow === undefined
+        ? { jiraProjectKey: ticketProjectKey(input.key) }
+        : { projectWorkflow: start.workflow },
+    );
+
+    const { link, agent } = start;
+    const visors = dependencies.vmVisors();
+    const vm = await ticketVm(visors, input.key, first, { vm: start.vm, workspaceRuntime });
+
+    if (vm) {
+      return visors.tickets.start(
+        {
+          vm,
+          key: input.key,
+          summary: input.summary,
+          description: input.description,
+          project: first,
+          workflow,
+          agent,
+          byAgent: start.peer,
+          link: link && (() => root.commit((tx) => link(tx, input.key), context)),
+        },
+        owner,
+      );
+    }
+
     const ticket = await engine.admit(
       {
         ...input,
-        workspaceRuntime,
+        workspaceRuntime: workspaceRuntime ?? 'host',
         source: 'jira',
         kind: 'coding',
         sourceRepo: first,
         ...(choices.length > 1 ? { projectChoices: choices } : {}),
-        ...workflowStart(
-          settings,
-          start.workflow === undefined
-            ? { jiraProjectKey: ticketProjectKey(input.key) }
-            : { projectWorkflow: start.workflow },
-        ),
-        ...(start.agent ? { agent: start.agent } : {}),
+        ...(workflow ? { workflow } : {}),
+        workflowChoices,
+        ...(agent ? { agent } : {}),
         ...peerLimits(start),
       },
       owner,
-      start.link,
+      link,
     );
 
     const conversation = await engine.conversationFor(ticket.key);

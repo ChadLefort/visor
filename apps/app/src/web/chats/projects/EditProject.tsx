@@ -37,6 +37,9 @@ import { conversations } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { BudgetSlider } from '~/web/settings/BudgetSlider';
 import { useSettings } from '~/web/settings/useSettings';
+import { VMS_KEY } from '~/web/vms/hooks';
+import { projectFilesOptions } from '~/web/vms/project-files';
+import { ProjectFilesField } from '~/web/vms/ProjectFilesField';
 import { ProjectVm } from '~/web/vms/ProjectVm';
 
 import { ProjectAppearance } from './ProjectAppearance';
@@ -52,8 +55,14 @@ const useSaveProject = (path: string) => {
 
   const save = useMutation({
     retry: false,
-    mutationFn: (input: EditProjectDto) => call(conversations.projects.edit.$post({ json: input })),
+    mutationFn: async ({ files, ...input }: EditProjectDto & { files?: string[] }) => {
+      if (files) await call(conversations.projects.setup.$post({ json: { path, files } }));
+
+      return call(conversations.projects.edit.$post({ json: input }));
+    },
     onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: projectFilesOptions(path).queryKey });
+      void client.invalidateQueries({ queryKey: VMS_KEY });
       await refreshDashboard(client);
       close();
     },
@@ -86,7 +95,8 @@ const useProjectForm = (project: Project) => {
       worktreeFolder: project.worktreeFolder ?? '',
       workflow: project.workflow ?? DEFAULT_WORKFLOW_ID,
       memoryBudget: project.memoryBudget,
-      vm: project.vm ?? null,
+      vm: project.vm,
+      files: undefined as string[] | undefined,
     },
     onSubmit: ({ value: { worktreeFolder: worktreeDirectory, workflow, ...value } }) =>
       save.mutateAsync({
@@ -102,7 +112,8 @@ const useProjectForm = (project: Project) => {
 
   return {
     form,
-    preview: { ...project, ...values, vm: values.vm ?? undefined },
+    preview: { ...project, ...values },
+    vm: values.vm ?? null,
     workflows: { choices, error: settings.error },
     globalBudget: memoryLimits(settings.data?.settings ?? {}).project,
     error: save.error,
@@ -241,8 +252,20 @@ const ProjectFiles: FC<{ path: string }> = ({ path }) => (
   </p>
 );
 
+const EditActions: FC<{ pending: boolean; onCancel: () => void }> = ({ pending, onCancel }) => (
+  <footer className="project-edit-actions">
+    <Button className="button button-quiet" onPress={onCancel} isDisabled={pending}>
+      Cancel
+    </Button>
+    <Button type="submit" className="button button-primary" isDisabled={pending}>
+      {pending ? 'Saving…' : 'Save'}
+    </Button>
+  </footer>
+);
+
 export const EditProject: FC<EditProjectProps> = ({ project }) => {
-  const { form, preview, workflows, globalBudget, error, pending, close } = useProjectForm(project);
+  const { form, preview, vm, workflows, globalBudget, error, pending, close } =
+    useProjectForm(project);
 
   return (
     <section className="project-edit" aria-labelledby="edit-project-title">
@@ -267,12 +290,25 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
           {(field) => (
             <ProjectVm
               project={project}
-              value={field.state.value}
+              value={field.state.value ?? null}
               onChange={field.handleChange}
               disabled={pending}
             />
           )}
         </form.Field>
+        {vm && (
+          <form.Field name="files">
+            {(field) => (
+              <ProjectFilesField
+                path={project.path}
+                vm={vm}
+                value={field.state.value}
+                onChange={field.handleChange}
+                disabled={pending}
+              />
+            )}
+          </form.Field>
+        )}
         <form.Field name="workflow">
           {(field) => (
             <WorkflowField
@@ -301,14 +337,7 @@ export const EditProject: FC<EditProjectProps> = ({ project }) => {
           isDisabled={pending}
         />
         {error && <ErrorNotice>{errorText(error)}</ErrorNotice>}
-        <footer className="project-edit-actions">
-          <Button className="button button-quiet" onPress={close} isDisabled={pending}>
-            Cancel
-          </Button>
-          <Button type="submit" className="button button-primary" isDisabled={pending}>
-            {pending ? 'Saving…' : 'Save'}
-          </Button>
-        </footer>
+        <EditActions pending={pending} onCancel={close} />
       </Form>
       <ProjectFiles path={project.path} />
     </section>

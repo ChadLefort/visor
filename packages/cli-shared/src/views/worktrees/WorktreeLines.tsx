@@ -79,13 +79,13 @@ const changesText = (count: number) =>
   count ? `${counted(count, 'file')} not committed` : 'Everything committed';
 
 export const WorktreeFacts = ({ worktree }: { worktree: RoutedWorktree }) => {
-  const { path, error } = worktree;
-  const uncommitted = useQuery(useWorktreeQueries().uncommitted(path));
+  const { path, error, ownCopy } = worktree;
+  const uncommitted = useQuery({ ...useWorktreeQueries().uncommitted(path), enabled: !ownCopy });
 
-  const facts = [
-    placeLabel(worktree),
-    uncommitted.data === undefined ? uncommitted.error?.message : changesText(uncommitted.data),
-  ];
+  const changes =
+    uncommitted.data === undefined ? uncommitted.error?.message : changesText(uncommitted.data);
+
+  const facts = [placeLabel(worktree), ownCopy ? 'Works on its own copy' : changes];
 
   return (
     <box flexDirection="column">

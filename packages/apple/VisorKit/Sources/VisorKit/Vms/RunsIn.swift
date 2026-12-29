@@ -47,6 +47,8 @@ public struct RunsIn: Decodable, Sendable, Hashable {
     return picked == .computer || choices.contains { $0.vm == picked.vm } ? picked.vm : choices.last?.vm
   }
 
+  public func label(of vm: String?) -> String { choices.first { $0.vm == vm }?.label ?? Self.label(vm) }
+
   public func choices(with saved: String?) -> [Choice] {
     guard let saved, !choices.contains(where: { $0.vm == saved }) else { return choices }
 
@@ -78,6 +80,13 @@ public struct RunsIn: Decodable, Sendable, Hashable {
 }
 
 extension VmsService {
+  public static func runsIn(ticket key: String) -> Query<RunsIn> {
+    .get(
+      root.appending("runs-in", "ticket", key),
+      VisorClient.path("/api/chats/runs-in", ["ticket": key, "mode": WorkspaceMode.worktree.rawValue]),
+      fresh: Contract.shared.queryTiming.servers.fresh)
+  }
+
   public static func runsIn(folder: String, place: NewChatPlace, usual: String?) -> Query<RunsIn> {
     let query =
       [(key: "folder", value: folder), (key: "mode", value: place.mode.rawValue)]

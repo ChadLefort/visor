@@ -7,13 +7,20 @@ import type { NoteLine } from '@visor/cli-shared/popup/PickerNote';
 
 import { counted } from './words';
 
-const changesLine = (count: number): NoteLine =>
+const COPY_LINE: NoteLine = {
+  text: "Brings its VM's commits back first. Changes there that aren't committed keep it all as it is.",
+  tone: 'secondary',
+};
+
+const changesLine = (count: number, ownCopy: boolean): NoteLine =>
   count
     ? {
         text: `${counted(count, 'file')} in it ${count === 1 ? "isn't" : "aren't"} committed, and would be lost.`,
         tone: 'warn',
       }
-    : { text: 'Everything in it is committed.', tone: 'secondary' };
+    : ownCopy
+      ? COPY_LINE
+      : { text: 'Everything in it is committed.', tone: 'secondary' };
 
 type RemoveWorktreeProps = {
   worktree: RoutedWorktree;
@@ -21,7 +28,7 @@ type RemoveWorktreeProps = {
 };
 
 export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
-  const { name, path, branch, running, ownVm } = worktree;
+  const { name, path, branch, running, ownVm, ownCopy } = worktree;
 
   const {
     data: count,
@@ -54,7 +61,7 @@ export const RemoveWorktree = ({ worktree, onRemove }: RemoveWorktreeProps) => {
   const note: NoteLine[] = [
     isFetching || count === undefined
       ? { text: error?.message ?? 'Looking for files not committed...', tone: 'secondary' }
-      : changesLine(count),
+      : changesLine(count, ownCopy),
     ...(running.length
       ? [{ text: `Stops ${counted(running.length, 'service')} first.`, tone: 'secondary' as const }]
       : []),

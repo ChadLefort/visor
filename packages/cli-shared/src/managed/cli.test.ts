@@ -10,6 +10,7 @@ await mock.module('./vms/vm-workspace', () => ({
   stopPlannedVm: mock(),
   worktreeExec: mock(),
 }));
+await mock.module('./vms/own-copy', () => ({ removeOwnCopy: mock() }));
 await mock.module('./git-dir', () => ({ findGitDir: mock() }));
 await mock.module('./workspaces/services', () => ({
   phone: mock(),
@@ -30,6 +31,8 @@ const { savedMode } = await import('./workspaces/saved-mode');
 const { phone, restart, start, stop } = await import('./workspaces/services');
 const { prepare } = await import('./workspaces/worktree');
 const { findGitDir } = await import('./git-dir');
+
+const { removeOwnCopy } = await import('./vms/own-copy');
 
 const { finishVm, prepareVm, removeOwnVm, stopPlannedVm, worktreeExec } =
   await import('./vms/vm-workspace');
@@ -109,7 +112,17 @@ it('stops what a worktree runs before removing it', async () => {
     ok: true,
     result: { removed: true },
   });
-  expect(stop).toHaveBeenCalledWith('/worktrees/ticket', undefined);
+  expect(stop).toHaveBeenCalledWith('/worktrees/ticket');
+});
+
+it('keeps what a worktree runs when its VM holds work that can’t come back', async () => {
+  (removeOwnCopy as Mock<typeof removeOwnCopy>).mockRejectedValue(new Error('not committed'));
+
+  expect(await reply(provider, 'remove', { workspace: '/worktrees/ticket' })).toEqual(
+    refused('not committed'),
+  );
+  expect(stop).not.toHaveBeenCalled();
+  expect(removeOwnVm).not.toHaveBeenCalled();
 });
 
 it('keeps a VM worktree in its VM: installs, exec and removal happen there', async () => {
@@ -139,6 +152,7 @@ it('keeps a VM worktree in its VM: installs, exec and removal happen there', asy
     '/worktrees/ticket',
     '/worktrees/ticket/apps',
     ['uname'],
+    { detached: undefined },
   );
 
   await reply(provider, 'stop', { workspace: '/worktrees/ticket', services: ['web'] });
@@ -197,12 +211,13 @@ it('validates exec argv and relative cwd before executing', async () => {
   const argv = ['printf', '%s', 'a; $HOME'];
 
   (worktreeExec as Mock<typeof worktreeExec>).mockResolvedValue(exited(0));
-  await reply(provider, 'exec', { workspace, argv, cwd: 'apps/web' });
+  await reply(provider, 'exec', { workspace, argv, cwd: 'apps/web', detached: true });
   expect(worktreeExec).toHaveBeenCalledWith(
     provider,
     workspace,
     '/worktrees/ticket/apps/web',
     argv,
+    { detached: true },
   );
 
   for (const cwd of ['/tmp', '..', '../outside', 'apps/../../outside']) {

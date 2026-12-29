@@ -1,5 +1,4 @@
 import { objectKeys } from '@visor/shared/object-keys';
-import { IconButton } from '@visor/ui/controls/controls';
 import { ResponsivePopover } from '@visor/ui/responsive/ResponsivePopover';
 import { ChevronDown } from 'lucide-react';
 import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components';
@@ -8,40 +7,31 @@ import type { RuntimeOption } from './workspace-runtimes';
 
 type WorkspaceRuntimeChoiceProps<K extends string> = {
   options: Record<K, RuntimeOption>;
-  offered?: readonly K[];
   value: K;
   onChange: (value: K) => void;
   isDisabled?: boolean;
-  compact?: boolean;
 };
 
 export const WorkspaceRuntimeChoice = <K extends string>({
   options,
-  offered = objectKeys(options),
   value,
   onChange,
   isDisabled,
-  compact,
 }: WorkspaceRuntimeChoiceProps<K>) => {
   const { label, icon: Icon } = options[value];
+  const offered = objectKeys(options);
 
   return (
     <MenuTrigger>
-      {compact ? (
-        <IconButton label={`Runs in: ${label}`} isDisabled={isDisabled}>
-          <Icon size={16} aria-hidden="true" />
-        </IconButton>
-      ) : (
-        <Button
-          className="button button-quiet"
-          aria-label={`Runs in: ${label}`}
-          isDisabled={isDisabled}
-        >
-          <Icon size={15} aria-hidden="true" />
-          {label}
-          <ChevronDown size={14} aria-hidden="true" />
-        </Button>
-      )}
+      <Button
+        className="button button-quiet"
+        aria-label={`Runs in: ${label}`}
+        isDisabled={isDisabled}
+      >
+        <Icon size={15} aria-hidden="true" />
+        {label}
+        <ChevronDown size={14} aria-hidden="true" />
+      </Button>
       <ResponsivePopover title="Runs in" className="run-actions-popover" placement="bottom end">
         <Menu
           className="run-actions-menu"

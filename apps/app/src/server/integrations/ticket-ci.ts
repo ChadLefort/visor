@@ -6,14 +6,19 @@ import type { ExecutionEnv } from '@earendil-works/pi-durable/env';
 import { NodeExecutionEnv } from '@earendil-works/pi-durable/env/node';
 import { chatTickets } from '@visor/shared/chats/chats';
 import { isChat } from '@visor/shared/chats/ticket';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import { githubLink, repositoryLink, unavailableLink } from '@visor/shared/ci/external-links';
 import type { TicketExternalLinks } from '@visor/shared/ci/view';
 import { parsePullUrl } from '@visor/shared/github/github';
 import { RequestError } from '@visor/shared/responses';
+import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 
 import { runBounded, runInEnvironment } from '~/server/github/commands';
 import { JiraSourceLinkDoc } from '~/server/jira/source-links';
 import { gitCommand, gitEnvironment } from '~/server/processes/git';
+import { hasPull } from '~/server/vm-tickets/allowed';
+import type { TicketGrant } from '~/server/vm-tickets/grants';
+import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { ItemDoc } from '~/server/workflow/documents';
 import { pullRequestsOf } from '~/server/workflow/pulls';
 import { chatCheckout } from '~/server/workspaces/diff';
@@ -30,6 +35,10 @@ export type TicketCiDependencies = {
   run?: CiViewDependencies['run'];
   readJobLog: CiViewDependencies['readJobLog'];
   readJiraSite?: (signal?: AbortSignal) => Promise<string | undefined>;
+  vmVisors: () => {
+    tickets: Pick<VmTickets, 'grantOf'>;
+    chatInVm: (key: string) => Promise<Pick<Ticket, 'pullRequest'> | undefined>;
+  };
 };
 
 type TicketCiContext = TicketCiDependencies & {
@@ -87,12 +96,77 @@ const checkoutOf = async (item: Item) =>
 const chosenPull = (item: Item, pull?: string) =>
   pull ? pullRequestsOf(item).find((known) => known.url === pull) : item.pullRequest;
 
+type Commands = {
+  createEnv: (workspace: string) => ExecutionEnv;
+  run: CiViewDependencies['run'];
+};
+
+export const vmPullScope = async (
+  { createEnv, run }: Commands,
+  { key, grant, url }: { key: string; grant: TicketGrant; url: string },
+  context: Context,
+  pull?: string,
+): Promise<CiScope | undefined> => {
+  const pr = hasPull(grant, url) ? parsePullUrl(url) : undefined;
+
+  if (!pr) return undefined;
+
+  const env = createEnv(grant.project);
+  const repo = `${pr.owner}/${pr.repo}`;
+  const target = await viewPr(createGh(env, repo, grant.project, context, run), repo, pr.number);
+  const owner = `vm:${key}`;
+
+  return {
+    scopeId: createHash('sha256')
+      .update(JSON.stringify([owner, grant.vm, url, target.head]))
+      .digest('hex'),
+    attemptId: owner,
+    ownerId: owner,
+    ticketId: key,
+    ...(pull ? { pull } : {}),
+    binding: {
+      workspace: grant.project,
+      key,
+      repo,
+      pr: Number(pr.number),
+      expectedHead: target.head,
+      expectedBranch: target.branch,
+      remote: true,
+    },
+    env,
+  };
+};
+
+const vmTicket = async ({ vmVisors }: TicketCiContext, key: string) => {
+  const { tickets, chatInVm } = vmVisors();
+  const grant = await tickets.grantOf(key);
+
+  if (!grant || !hasPull(grant)) return undefined;
+
+  const shown = (await chatInVm(key))?.pullRequest?.url;
+  const newest = grant.branches.findLast(({ pull }) => pull !== undefined)?.pull;
+  const url = shown !== undefined && hasPull(grant, shown) ? shown : newest;
+
+  return url === undefined ? undefined : { grant, url };
+};
+
 const resolveScope = async (
   dependencies: TicketCiContext,
   key: string,
   context: Context,
   pull?: string,
 ): Promise<CiScope | undefined> => {
+  const inVm = await vmTicket(dependencies, key);
+
+  if (inVm) {
+    return vmPullScope(
+      dependencies,
+      { key, grant: inVm.grant, url: pull ?? inVm.url },
+      context,
+      pull,
+    );
+  }
+
   const { owner, item } = await itemFor(dependencies, key, context);
   const url = chosenPull(item, pull)?.url;
   const pr = url ? parsePullUrl(url) : undefined;
@@ -130,29 +204,40 @@ const resolveScope = async (
   };
 };
 
+const pullLinks = (key: string, url: string | undefined): TicketExternalLinks => {
+  const pr = url ? parsePullUrl(url) : undefined;
+  const repo = pr ? `${pr.owner}/${pr.repo}` : '';
+
+  return {
+    ticketId: key,
+    identity: null,
+    jira: unavailableLink('This is a local task.'),
+    github: pr
+      ? githubLink(url, repo, { pr: Number(pr.number) })
+      : unavailableLink('No pull request yet.'),
+    repository: pr ? repositoryLink(repo) : unavailableLink('No repository link yet.'),
+  };
+};
+
 const readLinks = async (
   dependencies: TicketCiContext,
   key: string,
   context: Context,
 ): Promise<TicketExternalLinks> => {
-  const { owner, item } = await itemFor(dependencies, key, context);
-  const url = item.pullRequest?.url;
-  const pr = url ? parsePullUrl(url) : undefined;
+  const inVm = await vmTicket(dependencies, key);
 
-  const result: TicketExternalLinks = {
-    ticketId: key,
-    identity: null,
-    jira: unavailableLink('This is a local task.'),
-    github: unavailableLink('No pull request yet.'),
-    repository: unavailableLink('No repository link yet.'),
-  };
+  if (inVm) {
+    const links = pullLinks(key, inVm.url);
 
-  if (url && pr) {
-    const repo = `${pr.owner}/${pr.repo}`;
+    if (!isTicketKey(key)) return links;
 
-    result.github = githubLink(url, repo, { pr: Number(pr.number) });
-    result.repository = repositoryLink(repo);
+    const site = await dependencies.readJiraSite?.(context.abortSignal);
+
+    return { ...links, jira: jiraBrowseLink(key, { key }, site) };
   }
+
+  const { owner, item } = await itemFor(dependencies, key, context);
+  const result = pullLinks(key, item.pullRequest?.url);
 
   if (isChat(item)) {
     const tickets = chatTickets(item);

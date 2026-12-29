@@ -1,6 +1,7 @@
 import { defineTool } from '@earendil-works/pi-durable';
 import { obj, str } from '@earendil-works/pi-schema';
 import { hasStages } from '@visor/shared/chats/ticket';
+import { CHAT_ID } from '@visor/shared/tasks/local-tasks';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
 import {
   firstStage,
@@ -14,6 +15,7 @@ import type {
   WorkflowSettings,
 } from '@visor/shared/workflow/workflow-config';
 
+import { vmFolder } from '~/server/runtime/vm-folder';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
 
@@ -78,6 +80,12 @@ export const createChooseWorkflowTool = (readSettings: ReadSettings, engine: () 
         const item = await requireItem(tx, api.conversationId);
 
         if (!hasStages(item)) throw new Error('A chat has no stages, so it follows no workflow.');
+
+        if (vmFolder() && !CHAT_ID.test(item.key)) {
+          throw new Error(
+            'The owner picks a ticket’s workflow in Visor when it starts, and in a VM it stays the same. Carry on with this one.',
+          );
+        }
 
         if (workflowFixed(item, workflowOf)) {
           throw new Error(

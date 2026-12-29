@@ -11,6 +11,11 @@ import { createTicketCiReaders } from './ticket-ci';
 
 const cleanup: string[] = [];
 
+const noVms = () => ({
+  tickets: { grantOf: async () => undefined },
+  chatInVm: async () => undefined,
+});
+
 afterEach(async () => {
   for (const path of cleanup.splice(0)) await rm(path, { recursive: true, force: true });
 });
@@ -63,6 +68,7 @@ test.each([
   };
 
   const readers = createTicketCiReaders({
+    vmVisors: noVms,
     harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
@@ -118,6 +124,7 @@ const checkoutFor = async (item: Record<string, unknown>) => {
   const directories: string[] = [];
 
   const readers = createTicketCiReaders({
+    vmVisors: noVms,
     harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
@@ -168,6 +175,7 @@ const firstCommand = async (item: Record<string, unknown>, pull?: string) => {
   const commands: string[][] = [];
 
   const readers = createTicketCiReaders({
+    vmVisors: noVms,
     harness: { snapshot: async () => ({ item }) },
     resolveOwner: async () => 1 as ConversationId,
     readJobLog: async () => '',
@@ -218,4 +226,61 @@ test('another linked pull request’s checks read its head from GitHub, and one 
 
   expect(stranger.command).toBeUndefined();
   expect(String(stranger.read)).toContain('No owned live PR binding');
+});
+
+test('a ticket in a VM shows the checks and links of the pull requests Visor opened for it', async () => {
+  const first = 'https://github.com/example/site/pull/4';
+  const second = 'https://github.com/example/site/pull/5';
+  const claimed = 'https://github.com/example/other/pull/9';
+  const commands: string[][] = [];
+  const shown = { url: claimed };
+
+  const readers = createTicketCiReaders({
+    vmVisors: () => ({
+      tickets: {
+        grantOf: async (key) =>
+          key === 'PROJ-7'
+            ? {
+                vm: '/work/site',
+                project: '/work/site',
+                mode: 'auto',
+                branches: [
+                  { name: 'PROJ-7', tip: 'a'.repeat(40), pull: first },
+                  { name: 'PROJ-7-next', tip: 'b'.repeat(40), pull: second },
+                ],
+              }
+            : undefined,
+      },
+      chatInVm: async () => ({ pullRequest: { number: 4, url: shown.url } }),
+    }),
+    harness: { snapshot: async () => undefined },
+    resolveOwner: () => Promise.reject(new Error('No ticket here.')),
+    readJobLog: async () => '',
+    readJiraSite: async () => 'https://jira.example.com',
+    createEnv: () => ({}) as ExecutionEnv,
+    run: (_env, argv) => {
+      commands.push([...argv]);
+
+      throw new Error('stop here');
+    },
+  });
+
+  const viewed = async (pull?: string) => {
+    commands.length = 0;
+    await readers.ci.view('PROJ-7', BACKGROUND_CONTEXT, pull).catch(() => {});
+
+    return commands[0]?.slice(0, 4);
+  };
+
+  expect(await viewed()).toEqual(['gh', 'pr', 'view', '5']);
+  expect(await viewed(first)).toEqual(['gh', 'pr', 'view', '4']);
+  expect(await viewed(claimed)).toBeUndefined();
+  expect(await readers.links('PROJ-7', BACKGROUND_CONTEXT)).toMatchObject({
+    github: { state: 'available', url: second },
+    jira: { state: 'available', url: 'https://jira.example.com/browse/PROJ-7' },
+  });
+
+  shown.url = first;
+  expect(await viewed()).toEqual(['gh', 'pr', 'view', '4']);
+  await readers.close();
 });

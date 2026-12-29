@@ -2,12 +2,17 @@ import { spawn } from 'node:child_process';
 import { closeSync, existsSync, openSync } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
-import { basename, dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { errorMessage } from '@visor/cli-shared/error-message';
-import { withJsonFileLock, writeJsonFile } from '@visor/cli-shared/json-file';
+import {
+  HELD_LOCK,
+  SHARED_LOCK_RETRIES,
+  withJsonFileLock,
+  writeJsonFile,
+} from '@visor/cli-shared/json-file';
 import { isListening, isPortFree, READY_TIMEOUT_MS } from '@visor/cli-shared/managed/ports';
 import {
   ownsProcess,
@@ -16,7 +21,6 @@ import {
   readProcessOwner,
 } from '@visor/cli-shared/process/process-owner';
 import type { ProcessOwner as Owner } from '@visor/cli-shared/process/process-owner';
-import { vmExec } from '@visor/cli-shared/vms/devvm';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { ManagedEndpointSchema } from '@visor/shared/cli/managed-services';
 import type {
@@ -24,6 +28,8 @@ import type {
   ManagedPhone as PhoneEndpoint,
 } from '@visor/shared/cli/managed-services';
 import { MANAGED_PORTS } from '@visor/shared/network';
+import type { PortRange } from '@visor/shared/network';
+import lockfile from 'proper-lockfile';
 import { z } from 'zod';
 
 import { runDocker } from '../docker/run';
@@ -31,7 +37,7 @@ import type { DockerRun } from '../docker/run';
 import { exists, hasPackages } from '../files';
 import { planServices } from '../plan';
 import { localOrigin, ManagedError } from '../provider';
-import type { Launch, ManagedProvider } from '../provider';
+import type { Launch, ManagedProvider, VmPorts } from '../provider';
 import {
   awaitRoutes,
   ensureProxy,
@@ -43,6 +49,7 @@ import {
   writeRoutes,
 } from '../proxy/proxy';
 import type { ProxyProbe, Routing } from '../proxy/proxy';
+import { copyOf } from '../vms/inside-vm';
 import {
   closePorts,
   openPorts,
@@ -130,10 +137,12 @@ const signalGroup = (system: ServiceSystem, pid: number, signal: NodeJS.Signals)
   }
 };
 
+const PortsSchema = z.record(z.string(), z.number().int());
+
 const StateSchema = z.object({
   services: z.array(RecordedSchema),
   phone: z.array(RecordedSchema).optional(),
-  support: z.record(z.string(), z.number().int()).optional(),
+  support: PortsSchema.optional(),
 });
 
 type State = z.infer<typeof StateSchema>;
@@ -162,57 +171,6 @@ const readState = async (files: WorkspaceFiles): Promise<State | undefined> =>
     (text) => StateSchema.parse(JSON.parse(text)),
     () => undefined,
   );
-
-const VM_STATE = 'cat "$(git rev-parse --absolute-git-dir)/$1"';
-
-const readVmState = async (workspace: string, files: WorkspaceFiles) => {
-  const folder = await vmFolderOf(workspace);
-
-  if (!folder) throw new ManagedError(`${workspace} doesn't run in a VM.`);
-
-  const { stdout, exitCode } = await vmExec(
-    folder,
-    folder,
-    ['sh', '-c', VM_STATE, 'state', basename(files.state)],
-    { capture: true },
-  );
-
-  return exitCode === 0 ? StateSchema.parse(JSON.parse(stdout)) : { services: [] };
-};
-
-// oxlint-disable-next-line visor/comments -- the VM writes this state, so its ports are checked and its names worked out here
-export const publish = async (
-  provider: ManagedProvider,
-  { workspace, portRange }: ManagedRequest<'publish'>,
-  system = localSystem,
-) => {
-  const state = await readVmState(workspace, await workspaceFiles(workspace));
-  const ports = portsOf(state);
-  const outside = ports.filter((port) => port < portRange.min || port > portRange.max);
-
-  if (outside.length) {
-    throw new ManagedError(
-      `${workspace}'s VM asked for ports outside ${portRange.min}–${portRange.max}: ${outside.join(', ')}.`,
-    );
-  }
-
-  await removeRoutes(workspace);
-
-  if (!state.services.length) return { services: [] };
-
-  const routing = await saveRouting(workspace);
-
-  const services = state.services.map(({ service, port }) => ({
-    service,
-    port,
-    origin: serviceOrigin(provider, routing, service, port),
-  }));
-
-  await ensureProxy(system.run);
-  await awaitRoutes(await writeRoutes(routing, services), system.run, system.proxy);
-
-  return { services };
-};
 
 export const describeWorkspace = async (workspace: string) => {
   const saved = await savedMode(workspace);
@@ -284,7 +242,7 @@ const reserve = async (
 const allocate = async (
   system: ServiceSystem,
   services: string[],
-  range: { min: number; max: number },
+  range: PortRange,
   reserved: Set<number>,
 ) => {
   const endpoints: Endpoint[] = [];
@@ -293,7 +251,11 @@ const allocate = async (
   for (const service of services) {
     while (port <= range.max && (reserved.has(port) || !(await system.isPortFree(port)))) port++;
 
-    if (port > range.max) throw new ManagedError(`No free port left in ${range.min}–${range.max}.`);
+    if (port > range.max) {
+      throw new ManagedError(
+        `No free port left in ${range.min}–${range.max}. Stop another worktree's dev servers first.`,
+      );
+    }
 
     endpoints.push({ service, port, origin: localOrigin(port) });
     port++;
@@ -482,7 +444,7 @@ const launchServices = async (
 
     if (!endpoint) throw new ManagedError(`No port for ${launch.service}.`);
 
-    const started = vm ? vmLaunch(vm, launch, endpoint.port, workspace) : launch;
+    const started = vm ? vmLaunch(launch, endpoint.port, workspace) : launch;
 
     const { pid } = spawnService(system, started, workspace, endpoint, files);
 
@@ -606,13 +568,52 @@ const proxied = async (system: ServiceSystem, routing: Routing) => {
   }
 };
 
+const sharedSupport = (copy: string) => join(copy, '.git', 'managed-support.json');
+
+const supportOf = async (workspace: string, { support = {} }: State): Promise<VmPorts> => {
+  const copy = await copyOf(workspace);
+
+  if (!copy) return support;
+
+  const saved = await readFile(sharedSupport(copy), 'utf8').catch(() => '{}');
+
+  return PortsSchema.parse(JSON.parse(saved));
+};
+
+const serveShared = async (
+  system: ServiceSystem,
+  provider: ManagedProvider,
+  copy: string,
+  support: VmPorts,
+) => {
+  const release = await lockfile.lock(sharedSupport(copy), {
+    ...HELD_LOCK,
+    realpath: false,
+    retries: SHARED_LOCK_RETRIES,
+  });
+
+  try {
+    const ports = Object.values(support);
+    const up = await Promise.all(ports.map(system.isListening));
+
+    if (ports.length && up.every(Boolean)) return;
+
+    const plan = await vmPlanOf(provider, copy);
+
+    if (plan) await serveSupport(provider, copy, plan, support);
+  } finally {
+    await release();
+  }
+};
+
 const launchesOf = async (
   provider: ManagedProvider,
   workspace: string,
   endpoints: Endpoint[],
-  { support = {} }: Pick<State, 'support'>,
+  state: State,
 ) => {
   const plan = await vmPlanOf(provider, workspace);
+  const support = await supportOf(workspace, state);
 
   return plan
     ? (await plan.launches(endpoints, support)).map((launch) => ({
@@ -635,23 +636,33 @@ const launchMissing = async (
   const self = await system.owner(process.pid);
   const kept = [...state.services, ...(state.phone ?? [])];
   const plan = await vmPlanOf(provider, input.workspace);
-  const support = state.support ? [] : (plan?.ports ?? []);
+  const copy = await copyOf(input.workspace);
+  let support: VmPorts = {};
   let added: Endpoint[] = [];
 
   await reserve(system, input.workspace, async (reserved) => {
-    for (const port of portsOf(state)) reserved.add(port);
+    support = await supportOf(input.workspace, state);
 
-    const allocated = await allocate(system, [...missing, ...support], range, reserved);
+    for (const port of [...portsOf(state), ...Object.values(support)]) reserved.add(port);
+
+    const known = support;
+    const asked = (plan?.ports ?? []).filter((name) => !(name in known));
+    const allocated = await allocate(system, [...missing, ...asked], range, reserved);
 
     added = allocated.slice(0, missing.length).map((endpoint) => ({
       ...endpoint,
       origin: serviceOrigin(provider, routing, endpoint.service, endpoint.port),
     }));
 
-    if (support.length) {
-      state.support = Object.fromEntries(
-        allocated.slice(missing.length).map(({ service, port }) => [service, port]),
-      );
+    if (asked.length) {
+      const leased = allocated
+        .slice(missing.length)
+        .map(({ service, port }) => [service, port] as const);
+
+      support = { ...support, ...Object.fromEntries(leased) };
+
+      if (copy) writeJsonFile(sharedSupport(copy), support);
+      else state.support = support;
     }
 
     return {
@@ -666,7 +677,8 @@ const launchMissing = async (
   await openPorts(input.workspace, [...portsOf(state), ...added.map(({ port }) => port)]);
 
   if (plan && !kept.length) {
-    await serveSupport(provider, input.workspace, plan, state.support ?? {});
+    if (copy) await serveShared(system, provider, copy, support);
+    else await serveSupport(provider, input.workspace, plan, support);
   }
 
   const launches = (await launchesOf(provider, input.workspace, endpoints, state)).filter(
@@ -708,8 +720,9 @@ const startWorkspace = async (
   const { keep, drop, missing } = await planStart(system, provider, routing, services, state);
   const plan = await vmPlanOf(provider, input.workspace);
 
-  const result = (endpoints: Endpoint[]) => {
-    const said = [...(plan?.notes?.(state.support ?? {}) ?? []), ...notes];
+  const result = async (endpoints: Endpoint[]) => {
+    const support = await supportOf(input.workspace, state);
+    const said = [...(plan?.notes?.(support) ?? []), ...notes];
 
     return { services: endpoints, ...(said.length ? { notes: said } : {}) };
   };
@@ -747,7 +760,7 @@ const startWorkspace = async (
 
     if (routing) await awaitRoutes(await writeRoutes(routing, endpoints), system.run, system.proxy);
 
-    return result(endpoints);
+    return await result(endpoints);
   } catch (error) {
     if (keep.length) {
       await stopProcesses(

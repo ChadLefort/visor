@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
-import { constants, copyFile, mkdir } from 'node:fs/promises';
+import { constants, copyFile, mkdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
 import { runsOffHost } from '@visor/shared/chats/ticket';
 import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import { errorCode } from '@visor/shared/fs-errors';
 import { findDefaultBranch } from '@visor/shared/git/default-branch';
+import { contains } from '@visor/shared/profile/paths.node';
 import { execa } from 'execa';
 
 import { exists } from '../files';
@@ -53,6 +54,7 @@ const relative = (file: string) => {
 
 const copySetupFiles = async (sourceRepo: string, workspace: string, files: string[]) => {
   const copied: string[] = [];
+  const inside = await realpath(workspace);
 
   for (const file of files) {
     const from = join(sourceRepo, file);
@@ -61,6 +63,8 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
     if (!(await exists(from))) continue;
 
     await mkdir(dirname(to), { recursive: true });
+
+    if (!contains(inside, await realpath(dirname(to)))) continue;
 
     // Exclusive, so a link the branch tracks there, even one to nothing, is left alone too.
     const taken = await copyFile(from, to, constants.COPYFILE_EXCL).then(
@@ -94,6 +98,9 @@ const installOnHost = async (workspace: string, command: string, args: string[])
   return { output: output.join(''), exitCode };
 };
 
+const baseOf = async ({ base, sourceRepo }: ManagedRequest<'prepare'>) =>
+  base ?? defaultBranch(sourceRepo);
+
 const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'>) => {
   const created = !(await exists(workspace));
 
@@ -114,7 +121,7 @@ const ensureWorktree = async (workspace: string, input: ManagedRequest<'prepare'
 
     const args = (await branchExists(input.sourceRepo, input.branch))
       ? [workspace, input.branch]
-      : ['--no-track', '-b', input.branch, workspace, await defaultBranch(input.sourceRepo)];
+      : ['--no-track', '-b', input.branch, workspace, await baseOf(input)];
 
     // oxlint-disable-next-line visor/comments -- pnpm 11 installs packages before it runs a script
     // A repo's checkout hooks run on the host, where one like `pnpm run clean` becomes a full host
@@ -157,7 +164,7 @@ export const prepare = async (provider: ManagedProvider, input: ManagedRequest<'
 
   const baseCommit = input.clone
     ? undefined
-    : await git(workspace, ['merge-base', 'HEAD', await defaultBranch(input.sourceRepo)]);
+    : await git(workspace, ['merge-base', 'HEAD', await baseOf(input)]);
 
   return {
     workspace,

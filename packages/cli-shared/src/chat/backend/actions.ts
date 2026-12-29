@@ -6,12 +6,11 @@ import type { ArchiveRequest } from '@visor/shared/chats/archive';
 import { chatLinkBody } from '@visor/shared/chats/chat-links';
 import type { ChatLinkChange } from '@visor/shared/chats/chat-links';
 import { RemovedSchema } from '@visor/shared/chats/chats';
-import type { NewChatSchema } from '@visor/shared/chats/chats';
+import type { NewChatSchema, StartVm } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
 import type { ChatRuntimeInput } from '@visor/shared/chats/ticket';
-import type { StartRuntime } from '@visor/shared/chats/workspace-runtimes';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { UploadedFileSchema } from '@visor/shared/composer/uploads';
 import { GIT_ROUTES } from '@visor/shared/git/git';
@@ -39,12 +38,8 @@ const StartedSchema = z.pick(TicketSchema, { key: true });
 export const startChat = (backend: ChatBackend, input: z.input<typeof NewChatSchema>) =>
   backend.post(API_PATHS.chats, input, StartedSchema);
 
-export const startTicket = (backend: ChatBackend, key: string, runtime: StartRuntime) =>
-  backend.post(
-    apiPath('startTicket', { key }),
-    runtime === 'project' ? {} : { workspaceRuntime: runtime },
-    StartedSchema,
-  );
+export const startTicket = (backend: ChatBackend, key: string, vm: StartVm) =>
+  backend.post(apiPath('startTicket', { key }), { vm }, StartedSchema);
 
 const StartedTodoSchema = z.object({
   todo: TodoSchema,

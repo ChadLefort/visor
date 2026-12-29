@@ -85,12 +85,12 @@ public enum JiraService {
       .invalidating(root.appending("issue", key), boardRoot, root.appending("assigned"))
   }
 
-  public static func startWork(on key: String, runtime: StartRuntime) -> Mutation<String> {
+  public static func startWork(on key: String, in pick: RunsIn.Pick?) -> Mutation<String> {
     nonisolated struct Started: Decodable { let key: String }
 
     return Mutation {
       try await $0.post(
-        "/api/jira/\(VisorClient.escape(key))/start", runtime.chosen.map { ["workspaceRuntime": $0.rawValue] } ?? [:],
+        "/api/jira/\(VisorClient.escape(key))/start", pick.map { ["vm": $0] } ?? [:],
         as: Started.self
       )
       .key

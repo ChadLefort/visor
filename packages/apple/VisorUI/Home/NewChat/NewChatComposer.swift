@@ -290,7 +290,7 @@ struct NewChatComposer: View {
       #endif
 
       if let runsIn, !runsIn.choices.isEmpty {
-        let label = runsIn.choices.first { $0.vm == vm }?.label ?? RunsIn.label(vm)
+        let label = runsIn.label(of: vm)
 
         Button {
           choosingRunsIn = true

@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, it, mock } from 'bun:test';
-import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join } from 'node:path';
 
 import { UNREADABLE_VM } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 
 import {
+  allowHost,
+  blockedHosts,
   createVm,
   findVm,
   forwardPorts,
@@ -18,6 +19,7 @@ import {
   releasePorts,
   removeVm,
   restartVm,
+  sendToClone,
   serveDesktop,
   startVm,
   stopVm,
@@ -167,6 +169,148 @@ const answering =
 
     return { stdout, output: stdout, exitCode: 0 };
   };
+
+const SHOWN = [
+  { last: '2026-12-28T10:02:00Z', count: 2, host: 'example.com', port: 443, allow: 'example.com' },
+  { last: '2026-12-28T10:01:00Z', count: 1, host: 'db.test', port: 5432, allow: 'db.test:5432' },
+  { last: '2026-12-28T10:00:00Z', count: 1, host: 'refused.test', port: 443 },
+  { last: '2026-12-28T10:00:00Z', count: 9, host: 'telemetry.test', port: 443, quiet: true },
+];
+
+const network = (...rules: string[]) => {
+  const said: string[] = [];
+
+  const run: DevvmRun = async (_, args) => {
+    const [first, second, third] = args;
+    const log = { version: 1, blocked: SHOWN };
+    const shown = { version: 1, allowlist: [{ rules: ['bun.sh'] }, { rules }] };
+
+    const stdout =
+      first === 'ls' ? listing({}) : JSON.stringify(third === '--blocked' ? log : shown);
+
+    if (second === 'allow') said.push(args.join(' '));
+
+    return { stdout, output: stdout, exitCode: 0 };
+  };
+
+  return { run, said };
+};
+
+it('lists the hosts that devvm blocked and has a rule for, until that rule is there', async () => {
+  const web = { host: 'example.com', port: 443, count: 2, lastAt: '2026-12-28T10:02:00Z' };
+  const database = { host: 'db.test', port: 5432, count: 1, lastAt: '2026-12-28T10:01:00Z' };
+
+  expect(await blockedHosts(folder, network().run)).toEqual({ hosts: [web, database] });
+  expect(await blockedHosts(folder, network('example.com').run)).toEqual({ hosts: [database] });
+  expect(await blockedHosts(folder, network('db.test:5432').run)).toEqual({ hosts: [web] });
+});
+
+it('allows a blocked host with devvm’s own rule for it, and nothing devvm didn’t list', async () => {
+  const { run, said } = network();
+
+  await allowHost(folder, { host: 'db.test', port: 5432 }, run);
+
+  for (const [host, port] of [
+    ['db.test', 443],
+    ['other.test', 443],
+    ['refused.test', 443],
+    ['telemetry.test', 443],
+  ] as const) {
+    await expect(allowHost(folder, { host, port }, run)).rejects.toThrow('no rule to allow');
+  }
+
+  expect(said).toEqual(['network allow --here --no-input -- db.test:5432']);
+});
+
+const git = async (cwd: string, ...args: string[]) => {
+  const author = ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test'];
+
+  return (await execa('git', [...author, ...args], { cwd })).stdout;
+};
+
+// oxlint-disable-next-line visor/comments -- git runs `ssh [options] <host> <command>`
+// Stands in for the VM: it takes a push into the copy, which a real VM keeps at the folder's path.
+const sshInto = async (copy: string) => {
+  const bin = join(folder, 'bin');
+
+  await mkdir(bin);
+  await writeFile(
+    join(bin, 'ssh'),
+    `#!/bin/sh\nprintf '%s\\n' "$*" > '${join(folder, 'ssh-args')}'\nexec git-receive-pack '${copy}'\n`,
+    { mode: 0o755 },
+  );
+
+  return bin;
+};
+
+const cloned = async () => {
+  await git(folder, 'init', '-q', '-b', 'main');
+  await writeFile(join(folder, '.gitignore'), '/bin\n/copy\n/ssh-args\n/hook-ran\n');
+  await git(folder, 'add', '.gitignore');
+  await git(folder, 'commit', '-q', '-m', 'Start');
+
+  const copy = join(folder, 'copy');
+
+  await git(folder, 'clone', '-q', folder, copy);
+  await writeFile(
+    join(folder, '.git', 'hooks', 'pre-push'),
+    `#!/bin/sh\ntouch '${join(folder, 'hook-ran')}'\nexit 1\n`,
+    { mode: 0o755 },
+  );
+  await writeFile(join(copy, '.gitignore'), 'changed there\n');
+
+  return { copy, bin: await sshInto(copy) };
+};
+
+it('sends a branch or commit into a copy with changes, also rewritten, without a hook here', async () => {
+  const { copy, bin } = await cloned();
+  const { PATH } = process.env;
+
+  process.env.PATH = `${bin}:${PATH}`;
+
+  try {
+    const run = fakeVm();
+    const there = (ref: string) => git(copy, 'rev-parse', ref);
+
+    await git(folder, 'commit', '-q', '--amend', '-m', 'Rewritten');
+
+    const rewritten = await git(folder, 'rev-parse', 'main');
+
+    expect(await sendToClone({ folder, from: 'main', branch: 'main' }, run)).toEqual({
+      commit: rewritten,
+    });
+    expect(await there('refs/remotes/origin/main')).toBe(rewritten);
+    expect(await there('refs/heads/main')).not.toBe(rewritten);
+    expect(await readFile(join(copy, '.gitignore'), 'utf8')).toBe('changed there\n');
+    expect(await readFile(join(folder, 'ssh-args'), 'utf8')).toBe(
+      `-F ${join(folder, 'data', 'devvm', 'ssh_config')} devvm-vm-1a2b git-receive-pack '${folder}'\n`,
+    );
+    expect(await Bun.file(join(folder, 'hook-ran')).exists()).toBe(false);
+
+    await sendToClone({ folder, from: rewritten, branch: 'release/1.x' }, run);
+    expect(await there('refs/remotes/origin/release/1.x')).toBe(rewritten);
+  } finally {
+    process.env.PATH = PATH;
+  }
+});
+
+it('sends nothing for a name that isn’t a branch, or into a VM that shares the folder', async () => {
+  await cloned();
+
+  const run = fakeVm();
+
+  const send = (from: string, branch: string, vm = run) =>
+    sendToClone({ folder, from, branch }, vm);
+
+  for (const branch of ['HEAD', 'a..b', 'main:refs/heads/main', '@{-1}', 'a b', '/main']) {
+    await expect(send('main', branch)).rejects.toThrow("isn't a branch name");
+  }
+
+  await expect(send('gone', 'main')).rejects.toThrow("gone isn't a branch or commit");
+  await expect(send('--all', 'main')).rejects.toThrow("--all isn't a branch or commit");
+  await expect(send('main', 'main', fakeVm({ git: 'on' }))).rejects.toThrow('not on a copy');
+  expect(changes(run)).toEqual([]);
+});
 
 it('asks for a newer devvm when the one here is too old', async () => {
   const ls = listing({});
@@ -471,20 +615,12 @@ it('never deletes the only copy of a VM’s work when its folder is gone, and sa
   expect(said.some((command) => command.startsWith('rm'))).toBe(false);
 });
 
-it('says in Visor’s words that a VM still has commits to bring back', async () => {
+it('keeps a VM that devvm won’t delete, and says why in devvm’s words', async () => {
   const { run } = deleting(
-    "==> There's no way to ask here whether to fetch the clone's work, so devvm kept the VM as it is. Run devvm clone fetch first, or devvm rm in a terminal.",
+    "devvm: Going ahead loses the uncommitted changes in the VM's clone, which can't be confirmed here.",
   );
 
-  await expect(removeVm(folder, {}, run)).rejects.toThrow('Bring them back first');
-});
-
-it('says in Visor’s words that a VM has changes nobody committed', async () => {
-  const { run } = deleting(
-    "devvm: Going ahead loses the uncommitted changes in the VM's clone, which can't be confirmed here. Run devvm rm in a terminal without --no-input to confirm.",
-  );
-
-  await expect(removeVm(folder, {}, run)).rejects.toThrow('Commit or discard them first');
+  await expect(removeVm(folder, {}, run)).rejects.toThrow('loses the uncommitted changes');
 });
 
 const damaged = (name: string, warned = true): DevvmRun => {
@@ -502,35 +638,18 @@ const damaged = (name: string, warned = true): DevvmRun => {
   };
 };
 
-const hashOf = (path: string) => createHash('sha1').update(path).digest('hex').slice(0, 14);
+const LOST = 'devvm-shop-00000000000000';
 
-it('says which file is damaged when devvm can’t read a folder’s VM, however the VM got its name', async () => {
-  const shop = join(folder, 'My shop (copy)');
-  const long = join(folder, 'a-very-long-name-for-a-folder');
+it('counts no VM as gone while devvm can’t read one, and names the damaged file', async () => {
+  const why = `${UNREADABLE_VM} ${LOST}, which could be the VM of ${folder}`;
 
-  await mkdir(shop);
-
-  for (const [name, path] of [
-    ['devvm-my-shop-copy-00000000000000', shop],
-    ['devvm-a-very-long-name-for-00000000000000', long],
-    [`devvm-a-ver-${hashOf(long)}`, long],
-  ] as const) {
-    const run = damaged(name);
-    const why = `${UNREADABLE_VM} ${name}, which looks like the VM of ${path}`;
-
-    await expect(findVm(path, run)).rejects.toThrow(why);
-    await expect(findVm(path, run)).rejects.toThrow('/vm.json can');
-    await expect(removeVm(path, {}, run)).rejects.toThrow(why);
-    await expect(createVm({ folder: path, clone: false }, {}, run)).rejects.toThrow(why);
-  }
+  await expect(findVm(folder, damaged(LOST))).rejects.toThrow(why);
+  await expect(findVm(folder, damaged(LOST))).rejects.toThrow('/vm.json can');
+  await expect(removeVm(folder, {}, damaged(LOST))).rejects.toThrow(why);
 });
 
-it('a VM of another folder that devvm can’t read, or one it didn’t finish making, blocks nothing', async () => {
-  const own = `devvm-${basename(folder).toLowerCase()}-${hashOf(folder)}`;
-
-  expect(await findVm(folder, damaged('devvm-elsewhere-00000000000000'))).toBeUndefined();
-  expect(await findVm(folder, damaged(own, false))).toBeUndefined();
-  await expect(findVm(folder, damaged(own))).rejects.toThrow(UNREADABLE_VM);
+it('a VM that devvm didn’t finish making blocks nothing', async () => {
+  expect(await findVm(folder, damaged(LOST, false))).toBeUndefined();
 });
 
 it('leaves out a login that devvm won’t let the VM use, and gives the others', async () => {

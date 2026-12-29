@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { StartVm } from '@visor/shared/chats/chats';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { withChat } from '@visor/shared/todos/planning-links';
 import { completionWords } from '@visor/shared/todos/start-words';
@@ -138,7 +139,7 @@ export const useDeleteTodo = (id: string, onDeleted?: (id: string) => void) => {
   const mutation = useMutation({
     mutationKey: todoWriteKey(id),
     retry: false,
-    mutationFn: (input: TodoRevision) =>
+    mutationFn: (input: TodoRevision & { vm?: StartVm }) =>
       call(todos[':id'].delete.$post({ param: { id }, json: input })),
     onSuccess: () => {
       const before = cachedTodo(client, client.getQueryData<Dashboard>(DASHBOARD_KEY), id);

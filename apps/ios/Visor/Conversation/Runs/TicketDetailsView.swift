@@ -196,6 +196,11 @@ struct TicketDetailsView: View {
       .task { await app.queries[VmsService.list].watch() }
     } else {
       detail(VmWords.shared.runsIn, ticket.runsInLabel)
+        .task(id: ticket.vm) {
+          if let vm = ticket.vm, inApp { await app.queries[VmsService.blocked(vm)].watch() }
+        }
+
+      if let vm = ticket.vm, inApp { BlockedHosts(folder: vm).listRowBackground(Palette.panel) }
     }
   }
 

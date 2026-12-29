@@ -130,10 +130,11 @@ export const useProjectActions = () => {
   const mutation = useMutation({
     retry: false,
     mutationFn: (
-      change: { action: 'add'; paths: string[] } | { action: 'remove'; path: string },
+      change:
+        { action: 'add'; paths: string[]; inVm?: boolean } | { action: 'remove'; path: string },
     ) =>
       change.action === 'add'
-        ? call(conversations.projects.$post({ json: { paths: change.paths } }))
+        ? call(conversations.projects.$post({ json: { paths: change.paths, inVm: change.inVm } }))
         : call(conversations.projects.remove.$post({ json: { path: change.path } })),
     onSettled: () => {
       void refreshDashboard(client, { streamed: true });
@@ -142,7 +143,7 @@ export const useProjectActions = () => {
 
   return {
     ...mutation,
-    add: (paths: string[], onAdded: () => void) =>
-      mutation.mutate({ action: 'add', paths }, { onSuccess: onAdded }),
+    add: ({ paths, inVm }: { paths: string[]; inVm?: boolean }, onAdded: () => void) =>
+      mutation.mutate({ action: 'add', paths, inVm }, { onSuccess: onAdded }),
   };
 };

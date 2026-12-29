@@ -202,13 +202,33 @@ extension StubbedNetworkTests {
     #expect(try await sent(VmsService.remove("/work")).timeout > limits.remove / 1000)
   }
 
-  private func sent<Value>(_ mutation: Mutation<Value>) async throws -> (body: [String: JSONValue], timeout: Double) {
-    StubProtocol.handler = { _ in
-      (
-        200, ["Content-Type": "application/json"],
-        #"{"name":"site-1","folder":"/work","running":true,"clone":false,"network":"internet","image":"devvm"}"#
-      )
-    }
+  @Test func aTicketSendsItsVmOnlyOncePicked() async throws {
+    let answer = #"{"key":"PROJ-1"}"#
+
+    #expect(try await sent(JiraService.startWork(on: "PROJ-1", in: nil), answer: answer).body == [:])
+    #expect(try await sent(JiraService.startWork(on: "PROJ-1", in: .computer), answer: answer).body == ["vm": .null])
+    #expect(
+      try await sent(JiraService.startWork(on: "PROJ-1", in: .vm("new")), answer: answer).body
+        == ["vm": .string("new")])
+  }
+
+  @Test func allowingAHostNamesTheVmAndThePort() async throws {
+    let host = try JSONDecoder().decode(
+      BlockedHost.self, from: Data(#"{"host":"cake.example","port":443,"count":2,"lastAt":"2026-01-01"}"#.utf8))
+
+    #expect(host.words(\.host) == "cake.example:443 is blocked")
+    #expect(
+      try await sent(VmsService.allow(host, in: "/work/site")).body
+        == ["folder": .string("/work/site"), "host": .string("cake.example"), "port": .number(443)])
+  }
+
+  private static let site =
+    #"{"name":"site-1","folder":"/work","running":true,"clone":false,"network":"internet","image":"devvm"}"#
+
+  private func sent<Value>(
+    _ mutation: Mutation<Value>, answer: String = site
+  ) async throws -> (body: [String: JSONValue], timeout: Double) {
+    StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answer) }
     defer { StubProtocol.handler = nil }
 
     let client = VisorClient(

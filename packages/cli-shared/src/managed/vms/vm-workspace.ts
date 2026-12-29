@@ -1,5 +1,5 @@
 import { readFile, realpath } from 'node:fs/promises';
-import { basename, join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 import { visorCommand } from '@visor/cli-shared/cli/visor-command';
 import { writeJsonFile } from '@visor/cli-shared/json-file';
@@ -18,6 +18,7 @@ import {
   warn,
 } from '@visor/cli-shared/vms/devvm';
 import type { DevvmRun } from '@visor/cli-shared/vms/devvm';
+import type { ManagedRequest } from '@visor/shared/cli/managed-protocol';
 import {
   LOCKED_HINT,
   restoreProjectHooks,
@@ -36,9 +37,11 @@ import { findGitDir, gitDir } from '../git-dir';
 import { getPackageManagerLockfile } from '../plan';
 import { ManagedError } from '../provider';
 import type { Launch, ManagedProvider, VmPlan, VmPorts } from '../provider';
+import { removeCopyRoutes } from '../proxy/proxy';
 import { redact } from '../redact/redact';
 import { workspaceFiles } from '../workspace-files';
 import { installPackages } from '../workspaces/install';
+import { commonDir, copyOf, INSIDE_VM } from './inside-vm';
 import { giveRegistryLogins, registryLoginsOf } from './registry-logins';
 
 type Planned = Pick<ManagedProvider, 'vm'>;
@@ -64,28 +67,22 @@ const saveVmFile = async (workspace: string, saved: z.infer<typeof VmFileSchema>
 export const vmFolderOf = async (workspace: string) => (await readVmFile(workspace))?.folder;
 
 export const expectOwnVm = async (workspace: string) =>
-  saveVmFile(workspace, { folder: await realpath(workspace), unfinished: { clone: false } });
+  saveVmFile(workspace, { folder: await realpath(workspace), unfinished: { clone: true } });
 
-const ownVmOf = async (workspace: string) => {
+export const ownVmOf = async (workspace: string) => {
   const folder = await vmFolderOf(workspace);
 
   return folder === (await realpath(workspace)) ? folder : undefined;
 };
 
-export const vmStateOf = async (workspace: string) => ({
-  ownVm: (await ownVmOf(workspace)) !== undefined,
-  unfinished: (await readVmFile(workspace))?.unfinished !== undefined,
-});
+export const vmStateOf = async (workspace: string) => {
+  const saved = await readVmFile(workspace);
 
-const INSIDE_VM = 'managed-inside-vm';
-
-const commonDir = async (workspace: string) => {
-  const args = ['rev-parse', '--path-format=absolute', '--git-common-dir'];
-
-  return (await execa('git', args, { cwd: workspace })).stdout.trim();
+  return {
+    ownVm: (await ownVmOf(workspace)) !== undefined,
+    unfinished: saved?.unfinished !== undefined,
+  };
 };
-
-const insideVm = async (workspace: string) => exists(join(await commonDir(workspace), INSIDE_VM));
 
 const madeForWorktree = async (workspace: string) =>
   (await ownVmOf(workspace)) !== undefined &&
@@ -140,7 +137,7 @@ export const forgetLostSetup = async (workspace: string) => {
 };
 
 export const vmPlanOf = async (provider: Planned, workspace: string) =>
-  provider.vm && ((await insideVm(workspace)) || (await ownVmOf(workspace)))
+  provider.vm && ((await copyOf(workspace)) || (await ownVmOf(workspace)))
     ? provider.vm(workspace)
     : undefined;
 
@@ -200,7 +197,7 @@ const step = async (
   workspace: string,
   { argv, doing }: { argv: string[]; doing: string },
 ) => {
-  const { output, exitCode } = (await insideVm(workspace))
+  const { output, exitCode } = (await copyOf(workspace))
     ? await runHere(provider, workspace, argv)
     : await worktreeExec(provider, workspace, workspace, argv, { capture: true });
 
@@ -340,6 +337,18 @@ export const createVmOf = async (request: VmRequest<'create'>, run?: DevvmRun) =
 
 type Preparing = { vm?: string; clone?: boolean; onStep?: OnStep };
 
+const makeOwnVm = async (
+  workspace: string,
+  request: { folder: string; clone: boolean },
+  plan: ReturnType<NonNullable<Planned['vm']>> | undefined,
+) =>
+  createVm(VmRequests.create.parse(request), {
+    layers: plan?.layers,
+    layer: plan?.layer,
+    memory: plan?.memory,
+    hosts: [...(await playwrightHosts(workspace)), ...(plan?.hosts ?? [])],
+  });
+
 // oxlint-disable-next-line visor/comments -- the VM runs Linux, and native packages differ from macOS ones
 // Packages install inside the VM, since native ones built for this machine won't run there.
 export const prepareVm = async (
@@ -349,11 +358,11 @@ export const prepareVm = async (
 ) => {
   const own = await realpath(workspace);
   const saved = await readVmFile(workspace);
-  const clone = asked ?? saved?.unfinished?.clone ?? false;
   const plan = provider.vm?.(workspace);
   const folder = plan ? own : await inside(workspace, own, chosen ?? saved?.folder ?? own);
 
   const vm = await findVm(folder);
+  const clone = asked ?? vm?.clone ?? saved?.unfinished?.clone ?? false;
   const kept = vm && saved?.folder === folder ? saved : undefined;
   const made = kept?.made || (!vm && folder === own) || undefined;
 
@@ -362,14 +371,7 @@ export const prepareVm = async (
   if (kept) await markSetup(workspace);
   else await saveVmFile(workspace, { folder, made, unfinished: { clone } });
 
-  if (folder === own) {
-    await createVm(VmRequests.create.parse({ folder, clone }), {
-      layers: plan?.layers,
-      layer: plan?.layer,
-      memory: plan?.memory,
-      hosts: [...(await playwrightHosts(workspace)), ...(plan?.hosts ?? [])],
-    });
-  }
+  if (folder === own) await makeOwnVm(workspace, { folder, clone }, plan);
 
   if (kept) await forgetLostSetup(workspace);
 
@@ -404,7 +406,11 @@ export const prepareVm = async (
 
   if (clone) await handOver(provider, workspace);
 
-  await saveVmFile(workspace, { ...(await readVmFile(workspace)), folder, unfinished: undefined });
+  await saveVmFile(workspace, {
+    ...(await readVmFile(workspace)),
+    folder,
+    unfinished: undefined,
+  });
 
   return { installed, shared: folder === own ? undefined : folder };
 };
@@ -429,15 +435,10 @@ export const closePorts = async (workspace: string, ports: number[]) => {
   if (folder && ports.length) await releasePorts(folder, ports.map(String));
 };
 
-export const vmLaunch = (
-  folder: string,
-  launch: Launch,
-  port: number,
-  workspace: string,
-): Launch => {
-  const request: VmRequest<'exec'> = {
-    folder,
-    cwd: launch.cwd ?? workspace,
+export const vmLaunch = (launch: Launch, port: number, workspace: string): Launch => {
+  const request: ManagedRequest<'exec'> = {
+    workspace,
+    cwd: relative(workspace, launch.cwd ?? workspace),
     argv: withEnvironment({ ...launch.env, PORT: String(port) }, [launch.command, ...launch.args]),
     detached: true,
   };
@@ -447,7 +448,7 @@ export const vmLaunch = (
   return {
     service: launch.service,
     command,
-    args: [...args, 'vm', 'exec', JSON.stringify(request)],
+    args: [...args, 'managed', 'exec', JSON.stringify(request)],
   };
 };
 
@@ -459,6 +460,8 @@ export const removeVmOf = async (folder: string, run?: DevvmRun) => {
   const repository = await findGitDir(folder);
   const savesHistory = !repository || !(await madeForWorktree(folder));
   const removed = await removeVm(folder, { savesHistory }, run);
+
+  await removeCopyRoutes(folder);
 
   if (repository) await restoreUnshared(folder, run);
 

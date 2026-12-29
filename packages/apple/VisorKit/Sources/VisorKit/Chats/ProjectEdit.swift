@@ -81,7 +81,7 @@ public struct ProjectEdit: Encodable, Sendable, Equatable {
     try container.encodeIfPresent(trimmedFolder, forKey: .worktreeFolder)
     try container.encodeIfPresent(workflow, forKey: .workflow)
     try container.encodeIfPresent(memoryBudget, forKey: .memoryBudget)
-    try container.encode(vm, forKey: .vm)
+    if vm != project.vm { try container.encode(vm, forKey: .vm) }
   }
 }
 

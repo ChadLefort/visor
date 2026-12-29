@@ -29,6 +29,7 @@ import { ModelPickerOpener, useModelPickerOpener } from '~/web/runs/model/model-
 import { capabilitiesOptions } from '~/web/settings/data';
 import { useThinkingShown } from '~/web/settings/show-thinking';
 import { useWindowLayout } from '~/web/shared/layout/useWindowLayout';
+import { useStartQuestion } from '~/web/vms/useStartQuestion';
 
 import { useGreetingPlays } from './greeting';
 import { useCreateChat } from './hooks';
@@ -58,6 +59,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const { link, prompt } = useWorkspaceSearch();
   const links = useNewChatLinks(project, link);
   const inVm = Boolean(links.runsIn.vm);
+  const { asksFirst, question } = useStartQuestion();
 
   const mentionSources = useMentionSources({
     project: project?.path,
@@ -72,14 +74,26 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
   const keep = (message: FirstMessage, left = false) =>
     keepUnsent(project?.path, { ...message, agent, setup: links.setup, about, left });
 
-  const start = (message: FirstMessage) => {
+  const start = (message: FirstMessage, sent: () => void, answered?: string | null) => {
     const { images, fileMentions } = message;
     const content = withFiles(message.content.trim(), message.files);
     const files = fileMentions.map(({ path }) => path);
 
     const intent = messageIntent(content, { ...mentionSources, files }, thinking);
 
-    if (unavailable && !intent.switchTo && opener.current?.()) return false;
+    if (unavailable && !intent.switchTo && opener.current?.()) return;
+
+    if (
+      answered === undefined &&
+      links.runsIn.known &&
+      asksFirst({
+        runsIn: links.runsIn.known,
+        picked: links.runsIn.picked,
+        start: (vm) => start(message, sent, vm),
+      })
+    ) {
+      return;
+    }
 
     create.mutate(
       {
@@ -90,13 +104,13 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
           agent,
           ...sentWith(intent),
           ...links.request(),
+          ...(answered === undefined ? {} : { vm: answered }),
         },
         giveBack: () => keep(message),
       },
       { onSuccess: links.remember },
     );
-
-    return true;
+    sent();
   };
 
   return {
@@ -110,6 +124,7 @@ const useStartChat = (project: Project | undefined, onCreated: (key: string) => 
     keep,
     mentionSources,
     opener,
+    question,
     blocked: Boolean(unavailable),
   };
 };
@@ -201,12 +216,12 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   const send = (first: string) => {
     if (!authenticated || chat.create.isPending) return;
 
-    if (!chat.start({ content: first, images, files, fileMentions: fileMentions.value })) return;
-
-    setContent('');
-    setImages([]);
-    setFiles([]);
-    fileMentions.onChange([]);
+    chat.start({ content: first, images, files, fileMentions: fileMentions.value }, () => {
+      setContent('');
+      setImages([]);
+      setFiles([]);
+      fileMentions.onChange([]);
+    });
   };
 
   const submit = (event: SyntheticEvent) => {
@@ -218,7 +233,7 @@ const useNewChatDraft = ({ project, onCreated }: NewChatProps) => {
   const sendVoice = (voice: string) => {
     if (!authenticated || chat.create.isPending) return;
 
-    chat.start({ content: voice, images: [], files: [], fileMentions: [] });
+    chat.start({ content: voice, images: [], files: [], fileMentions: [] }, () => {});
   };
 
   return {
@@ -318,6 +333,7 @@ export const NewChat: FC<NewChatProps> = (props) => {
           <NewChatStatusline value={chat.agent} inVm={chat.inVm} onChange={chat.setAgent} />
         </ComposerForm>
       </ModelPickerOpener>
+      {chat.question}
     </section>
   );
 };

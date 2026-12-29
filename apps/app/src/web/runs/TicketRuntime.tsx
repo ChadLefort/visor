@@ -11,6 +11,8 @@ import { toast } from '@visor/ui/toasts/toast';
 import { conversation, keyed } from '~/web/data/conversations';
 import { snapshotKey } from '~/web/data/query-keys';
 import { refreshDashboard } from '~/web/data/update-dashboard';
+import { BlockedHosts } from '~/web/vms/BlockedHosts';
+import { CodeFilesNote } from '~/web/vms/CodeFilesNote';
 import { useKnownVms } from '~/web/vms/hooks';
 
 import { RUNTIMES } from './workspace-runtimes';
@@ -53,12 +55,20 @@ const RuntimeChoice: React.FC<{ ticket: Ticket }> = ({ ticket }) => {
 };
 
 export const TicketRuntime: React.FC<{ ticket: Ticket }> = ({ ticket }) => (
-  <div className="context-property">
-    <span>{VM_WORDS.runsIn}</span>
-    {canChangeRuntime(ticket) ? (
-      <RuntimeChoice ticket={ticket} />
-    ) : (
-      <span>{ticketRunsInLabel(ticket)}</span>
+  <>
+    <div className="context-property">
+      <span>{VM_WORDS.runsIn}</span>
+      {canChangeRuntime(ticket) ? (
+        <RuntimeChoice ticket={ticket} />
+      ) : (
+        <span>{ticketRunsInLabel(ticket)}</span>
+      )}
+    </div>
+    {ticket.vm && (
+      <>
+        <CodeFilesNote ticket={ticket} />
+        <BlockedHosts folder={ticket.vm} />
+      </>
     )}
-  </div>
+  </>
 );

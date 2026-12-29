@@ -8,6 +8,7 @@ import {
   ManagedServiceSchema,
 } from './managed-services';
 
+const branch = z.string().check(z.regex(/^(?!-)[^\s\0]+$/));
 const absolute = z.string().check(z.startsWith('/'));
 const mode = z.optional(WorkspaceRuntimeSchema);
 const workspace = z.object({ workspace: absolute });
@@ -37,7 +38,8 @@ export const ManagedRequests = {
     sourceRepo: absolute,
     root: absolute,
     name: z.string().check(z.regex(/^(?!\.{1,2}$)[^/\0]+$/)),
-    branch: z.string().check(z.regex(/^(?!-)[^\s\0]+$/)),
+    branch,
+    base: z.optional(branch),
     setupFiles: z._default(z.array(z.string()), []),
     vm: z.optional(absolute),
     clone: z.optional(z.boolean()),
@@ -65,6 +67,7 @@ export const ManagedRequests = {
       z.refine((argv) => (argv[0]?.length ?? 0) > 0),
     ),
     cwd: z.optional(z.string().check(z.refine(insideWorkspace))),
+    detached: z.optional(z.boolean()),
   }),
 };
 

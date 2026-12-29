@@ -27,6 +27,7 @@ import { PortInUseError, runDocker } from '../docker/run';
 import type { DockerRun } from '../docker/run';
 import { localOrigin, ManagedError, PROXY_IMAGE, PROXY_NAME } from '../provider';
 import type { ManagedProvider } from '../provider';
+import { copyOf } from '../vms/inside-vm';
 import { workspaceFiles } from '../workspace-files';
 import { traefikRawData } from './traefik-raw-data';
 import type { RawData } from './traefik-raw-data';
@@ -39,11 +40,10 @@ export type Routing = {
   automatic?: boolean;
 };
 
+export const HostSchema = z.string().check(z.regex(/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/));
+
 export const validateHost = (host: unknown) => {
-  if (
-    host !== undefined &&
-    (typeof host !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host))
-  ) {
+  if (host !== undefined && !HostSchema.safeParse(host).success) {
     throw new ManagedError(
       'host must be a DNS label: 1-63 lowercase letters, digits or internal hyphens.',
     );
@@ -146,12 +146,27 @@ const defaultBase = async (workspace: string, common: string) => {
   return directory === common ? 'main' : branchHost(branch || basename(workspace));
 };
 
+const SUFFIX_LENGTH = 30;
+
+// oxlint-disable-next-line visor/comments -- the VM names its worktrees before this computer sees them, so their names end in a way that no other VM's do
+export const suffixInCopy = ({ host }: Pick<Routing, 'host'>) =>
+  host === 'main' ? '-vm' : `-${host.slice(0, SUFFIX_LENGTH).replace(/-+$/, '')}`;
+
+export const routeKey = (text: string) =>
+  createHash('sha256').update(text).digest('hex').slice(0, PROXY_ROUTE_KEY_LENGTH);
+
 export const saveRouting = async (
   workspace: string,
-  host?: string,
+  wanted?: string,
   sourceRepo?: string,
 ): Promise<Routing> => {
-  validateHost(host);
+  validateHost(wanted);
+
+  const folder = await copyOf(workspace);
+  const copy = folder === undefined ? undefined : await readRouting(folder);
+  const suffix = copy ? suffixInCopy(copy) : '';
+  const named = (base: string) => `${base.slice(0, 63 - suffix.length)}${suffix}`;
+  const host = wanted === undefined ? undefined : named(wanted);
 
   const asked = (name: string) => name === host || new RegExp(`^${host}-\\d+$`).test(name);
 
@@ -189,18 +204,15 @@ export const saveRouting = async (
     const previous: unknown = JSON.parse(await readFile(path, 'utf8').catch(() => '{}'));
     const savedRepo = z.safeParse(z.pick(SavedRoutingSchema, { repo: true }), previous).data?.repo;
 
-    const repo = savedRepo ?? dnsLabel(basename(sourceRepo ?? dirname(common)));
+    const repo = savedRepo ?? copy?.repo ?? dnsLabel(basename(sourceRepo ?? dirname(common)));
 
     const routing = {
       host: freeHost(
-        host ?? (await defaultBase(workspace, common)),
+        host ?? named(await defaultBase(workspace, common)),
         await takenHosts(workspace, repo),
       ),
       repo,
-      key: createHash('sha256')
-        .update(await realpath(workspace))
-        .digest('hex')
-        .slice(0, PROXY_ROUTE_KEY_LENGTH),
+      key: routeKey(await realpath(workspace)),
       ...(host === undefined ? { automatic: true } : {}),
     };
 
@@ -352,11 +364,14 @@ const RouteFileSchema = z.object({
 
 const WORKTREE_COMMENT = '# worktree ';
 const OWNER_COMMENT = '# owner ';
+const VM_COMMENT = '# vm';
 
 // oxlint-disable-next-line visor/comments -- the worktree and each of its services can be served by different processes
 // One file per service, so a run that serves one service never rewrites or removes another's route.
+export const routeFileName = (key: string, service: string) => `${key}.${service}.yaml`;
+
 export const routeFile = (key: string, service: string) =>
-  join(proxyDirectory(), `${key}.${service}.yaml`);
+  join(proxyDirectory(), routeFileName(key, service));
 
 const listRouteFiles = async () =>
   (
@@ -387,6 +402,7 @@ export const parseRouteFile = (text: string) => {
         )
       : [],
     workspace: comment(WORKTREE_COMMENT),
+    inVm: lines.includes(VM_COMMENT),
     owner: owner ? ProcessOwnerSchema.safeParse(JSON.parse(owner)).data : undefined,
   };
 };
@@ -481,6 +497,14 @@ const liveOwner = async (path: string) => {
   return owner && (await ownsProcess(owner)) ? owner : undefined;
 };
 
+export const removeCopyRoutes = async (folder: string, kept: readonly string[] = []) => {
+  const stale = (await readRouteFiles()).filter(
+    ({ name, workspace, inVm }) => inVm && workspace === folder && !kept.includes(name),
+  );
+
+  await removeRouteFiles(stale.map(({ name }) => name));
+};
+
 export const removeRoutes = async (workspace: string, services?: string[]) => {
   const routing = await readRouting(workspace);
 
@@ -502,7 +526,7 @@ export const removeRoutes = async (workspace: string, services?: string[]) => {
 export const writeRoutes = async (
   routing: Routing,
   endpoints: Endpoint[],
-  { owner }: { owner?: ProcessOwner } = {},
+  { owner, inVm = false }: { owner?: ProcessOwner; inVm?: boolean } = {},
 ) => {
   const routers: Record<string, { rule: string; entryPoints: string[]; service: string }> = {};
   const services: Record<string, { loadBalancer: { servers: { url: string }[] } }> = {};
@@ -540,6 +564,7 @@ export const writeRoutes = async (
       routeFile(routing.key, endpoint.service),
       [
         `${WORKTREE_COMMENT}${routing.workspace}`,
+        ...(inVm ? [VM_COMMENT] : []),
         ...(owner ? [`${OWNER_COMMENT}${JSON.stringify(owner)}`] : []),
         JSON.stringify(
           { http: { routers: { [id]: router }, services: { [id]: service } } },

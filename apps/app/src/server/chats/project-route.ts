@@ -9,6 +9,7 @@ import {
   parseMoveProject,
   parseProjectPath,
   parseProjectPaths,
+  parseProjectSetup,
 } from '~/server/chats/projects';
 
 import type { createProjectActionsView } from './project-runtime';
@@ -40,6 +41,12 @@ export const createProjectRoutes = (app: ReturnType<typeof createProjectActionsV
     )
     .post('/projects/edit', parsedBody(parseEditProject), async (c) =>
       c.json(await app.editProject(c.req.valid('json'))),
+    )
+    .get('/projects/files', queryOf(ProjectPathSchema), async (c) =>
+      c.json(await app.readProjectFiles(c.req.valid('query'))),
+    )
+    .post('/projects/setup', parsedBody(parseProjectSetup), async (c) =>
+      c.json(await app.setUpProject(c.req.valid('json'))),
     )
     .post('/projects/move', parsedBody(parseMoveProject), async (c) =>
       c.json(await app.moveProject(c.req.valid('json'))),

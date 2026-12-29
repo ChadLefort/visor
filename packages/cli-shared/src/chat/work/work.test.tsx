@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 
+import { API_PATHS } from '@visor/shared/api/api-paths';
+import { withQuery } from '@visor/shared/api/route-path';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import type { JiraIssue } from '@visor/shared/jira/jira-panel';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -83,29 +85,48 @@ const answered = (route: string, changes: Partial<Todo>) => ({
 
 const at = (action: string) => `/api/todos/${notes.id}/${action}`;
 
-test('shows a ticket before starting it, in the runtime picked', async () => {
-  const { click, press, sees, gone, posted } = await openWork(JIRA);
+const PORTAL_RUNS_IN = withQuery(API_PATHS.chatsRunIn, { ticket: 'PROJ-1', mode: 'worktree' });
+
+const siteVm = { vm: '/work/site', label: 'site VM', description: 'Has the code already' };
+
+const runsIn = (vm: string | null) => ({
+  [PORTAL_RUNS_IN]: { vm, choices: [{ vm: null, label: 'This computer' }, siteVm] },
+});
+
+test('shows a ticket before starting it, in the VM picked', async () => {
+  const { click, press, sees, gone, posted } = await openWork({ ...JIRA, ...runsIn(null) });
 
   await click('PROJ-1 Portal gun misfires');
-  await sees('It fires sideways.');
+  await sees('This computer  r');
   await press('r');
-  await click('VM');
-  await sees('VM  r');
+  await click('Has the code already');
+  await sees('site VM  r');
   await press('s');
 
-  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ workspaceRuntime: 'vm' });
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({ vm: '/work/site' });
 
   await gone('It fires sideways.');
 });
 
-test("a ticket offers no VM where devvm isn't installed", async () => {
-  const { click, press, sees, frame } = await openWork({ ...JIRA, '/api/tools': { vm: false } });
+test('a ticket starts where its project runs unless another place is picked', async () => {
+  const { click, press, sees, posted } = await openWork({ ...JIRA, ...runsIn('/work/site') });
 
   await click('PROJ-1 Portal gun misfires');
-  await sees('It fires sideways.');
-  await press('r');
-  await sees('Runs beside your own files');
-  expect(await frame()).not.toContain('A Linux VM');
+  await sees('site VM  r');
+  await press('s');
+
+  expect(await posted('/api/jira/PROJ-1/start')).toEqual({});
+});
+
+test("a ticket doesn't ask where to run without devvm", async () => {
+  const { click, sees, frame } = await openWork({
+    ...JIRA,
+    [PORTAL_RUNS_IN]: { vm: null, choices: [] },
+  });
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('Start in Work');
+  expect(await frame()).not.toContain('Runs in');
 });
 
 test('a ticket with work going opens it, and tab shows the ticket', async () => {

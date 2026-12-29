@@ -65,7 +65,7 @@ import Testing
   #expect(!ServerRanges.overview.isEmpty)
   #expect(Set(ServerRanges.overview).isSubset(of: Set(ServerRanges.all)))
   for range in ServerRanges.all { #expect(Contract.shared.beszel.rangeSpans[range] != nil, "\(range)") }
-  #expect(Set(StartRuntime.allCases.map(\.id)) == Set(Contract.shared.startRuntimes.keys))
+  #expect(Set(WorkspaceRuntime.allCases.map(\.rawValue)) == Set(Contract.shared.startRuntimes.keys))
   #expect(VmNetwork.allCases.map(\.rawValue) == Contract.shared.vmNetworks)
   #expect(VmAction.allCases.map(\.rawValue) == Contract.shared.vmActions)
   #expect(Set(WorkflowMode.allCases.map(\.rawValue)) == Set(Contract.shared.workflowModes))

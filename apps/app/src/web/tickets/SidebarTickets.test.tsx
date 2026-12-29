@@ -62,7 +62,7 @@ const renderPanel = async (
       createRoute({ getParentRoute: () => root, path: '/jira/$key', component: () => null }),
     ],
     handleRequest: async (request) => {
-      const { pathname } = new URL(request.url);
+      const { pathname, searchParams } = new URL(request.url);
 
       calls.push(pathname);
 
@@ -70,6 +70,16 @@ const renderPanel = async (
         const answer = onAssigned();
 
         return answer instanceof Response ? answer : Response.json(answer);
+      }
+
+      if (pathname === '/api/chats/runs-in' && searchParams.get('ticket') === 'PROJ-77') {
+        return Response.json({
+          vm: '/work/shop',
+          choices: [
+            { vm: null, label: 'This computer' },
+            { vm: '/work/shop', label: 'shop VM' },
+          ],
+        });
       }
 
       return Response.json({ error: 'Not found' }, { status: 404 });
@@ -137,23 +147,25 @@ test('a failed read says what went wrong and keeps refresh', async () => {
   expect(screen.getByRole('button', { name: 'Refresh assigned tickets' })).toBeTruthy();
 });
 
-test.each([
-  [true, ['Project default', 'This computer', 'VM']],
-  [false, ['Project default', 'This computer']],
-])('a ticket offers a VM only where devvm is installed (%p)', async (vm, offered) => {
-  const summary = 'Assigned outside Visor';
+const candidate = { key: 'PROJ-77', summary: 'Assigned outside Visor' };
+const withCandidate = { ...dashboard, jira: { ...dashboard.jira, candidates: [candidate] } };
 
-  await renderPanel(
-    { ...dashboard, jira: { ...dashboard.jira, candidates: [{ key: 'PROJ-77', summary }] } },
-    () => [],
-    vm,
-  );
-
-  fireEvent.click(await screen.findByRole('button', { name: 'Runs in: Project default' }));
+test('a ticket starts where its project runs, or where it is picked to', async () => {
+  await renderPanel(withCandidate, () => [candidate]);
+  fireEvent.click(await screen.findByRole('button', { name: 'Runs in' }));
 
   const labels = (await screen.findAllByRole('menuitemradio')).map(
     (item) => item.querySelector('[slot="label"]')?.textContent,
   );
 
-  expect(labels).toEqual(offered);
+  expect(labels).toEqual(['This computer', 'shop VM']);
+  fireEvent.click(screen.getByRole('menuitemradio', { name: 'This computer' }));
+  expect(await screen.findByRole('button', { name: 'Runs in: This computer' })).toBeTruthy();
+});
+
+test('a ticket offers no place to run without devvm', async () => {
+  await renderPanel(withCandidate, () => [candidate], false);
+
+  await screen.findByRole('button', { name: 'Start PROJ-77: Assigned outside Visor' });
+  expect(screen.queryByRole('button', { name: /Runs in/ })).toBeNull();
 });

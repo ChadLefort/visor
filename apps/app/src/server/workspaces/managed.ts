@@ -15,11 +15,14 @@ import { vmHolds } from '@visor/shared/vms/vm-holds';
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
 import { captureGit } from '~/server/processes/git';
+import { givenPaths } from '~/server/project-files/in-vm';
 import { listWorktrees } from '~/server/repositories/worktrees';
 import type { Config } from '~/server/runtime/config';
+import { vmHere } from '~/server/runtime/vm-folder';
 import type { listVms } from '~/server/vms/vm-cli';
 import { BoardDoc, ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
 
+import { defaultBranch } from './git-policy';
 import { managedCli, ManagedError } from './managed-cli';
 import type { ManagedCli } from './managed-cli';
 import { installPushHook } from './push-hook';
@@ -314,6 +317,22 @@ const removeUnfinished = async (
   }
 };
 
+const copyInput = async (sourceRepo: string, workspace: string) => {
+  if (!vmHere()?.copy) return { files: [] };
+
+  const found = await defaultBranch(sourceRepo);
+  const base = found && `origin/${found.name}`;
+
+  const sent =
+    base &&
+    (await gitOutput(sourceRepo, ['rev-parse', '--verify', '--quiet', `refs/remotes/${base}`]));
+
+  return {
+    files: (await exists(workspace)) ? [] : await givenPaths(sourceRepo),
+    ...(sent ? { base } : {}),
+  };
+};
+
 const prepareInput = async (
   options: WorkspaceOptions,
   owner: ConversationId,
@@ -333,6 +352,8 @@ const prepareInput = async (
 
   await refuseHeld(options, owner, join(root, name), request.branch, context);
   await removeUnfinished(options, owner, join(root, name), context);
+
+  const { files, base } = await copyInput(request.sourceRepo, join(root, name));
 
   return options.harness().commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, owner);
@@ -362,7 +383,8 @@ const prepareInput = async (
       root,
       name,
       branch: request.branch,
-      setupFiles: settings.managedSetupFiles ?? [],
+      ...(base ? { base } : {}),
+      setupFiles: [...new Set([...(settings.managedSetupFiles ?? []), ...files])],
       // oxlint-disable-next-line visor/comments -- the visor CLI refuses to rename a worktree's existing host
       // A worktree that's already checked out keeps the name its dev servers answer at.
       host: checkedOut ? undefined : ticketHost(item),

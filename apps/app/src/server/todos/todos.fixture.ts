@@ -165,6 +165,7 @@ const failingStart = (started: Fixture, when: 'before' | 'after') =>
     context: BACKGROUND_CONTEXT,
     owner: started.owner,
     readSettings: () => started.app.settings.read(),
+    vmVisors: () => started.app.vmVisors,
     ...(when === 'before' ? before : after(started)),
     agentFor: refuse,
     peers: UNLINKED,

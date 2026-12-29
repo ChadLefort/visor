@@ -103,7 +103,10 @@ import { createSkillsExtension } from '~/server/skills/catalog';
 import type { Speech } from '~/server/speech/speech';
 import { createVoiceNoteExtension } from '~/server/speech/tool';
 import type { Vault } from '~/server/vault/bitwarden';
+import { hasGithubLogin } from '~/server/vm-branches/ticket-in-vm';
+import { createTicketToolsExtension } from '~/server/vm-branches/tools';
 import type { ModelsInVm } from '~/server/vm-models/runtime';
+import type { Asks } from '~/server/vm-runs/asks';
 import type { VmRuns } from '~/server/vm-runs/vm-runs';
 import { createVmExtension } from '~/server/vm-visors/agent-section';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
@@ -180,6 +183,7 @@ type ExtensionDependencies = {
   codeFinders: ReturnType<typeof createCodeFinders>;
   vm: { copy: boolean } | undefined;
   modelsInVm: Pick<ModelsInVm, 'extension'> | undefined;
+  insideVm: { asks: Pick<Asks, 'ticket'> } | undefined;
 };
 
 const readWorkflows = (readSettings: ReadSettings) => async () =>
@@ -254,6 +258,25 @@ const createOwnerExtensions = (dependencies: ExtensionDependencies): Extension[]
   createPanesExtension(dependencies.windowPanes),
 ];
 
+const createVmExtensions = (
+  { insideVm, readSettings }: ExtensionDependencies,
+  { copy }: { copy: boolean },
+): Extension[] => [
+  createVmExtension({
+    copy,
+    ports: async () => (await readSettings()).managedPortRange,
+    githubLogin: hasGithubLogin,
+  }),
+  ...(copy && insideVm
+    ? [
+        createTicketToolsExtension({
+          asks: insideVm.asks,
+          readWorkflows: readWorkflows(readSettings),
+        }),
+      ]
+    : []),
+];
+
 const createServiceExtensions = (dependencies: ExtensionDependencies): Extension[] => [
   createDiscordExtension({
     replyTask: dependencies.discordReplyTask,
@@ -307,9 +330,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createWorkflowExtension(dependencies, handOff),
     defineExtension({ name: 'durable.crons', tasks: [dependencies.cronTask] }),
     createMemoryExtension(dependencies.agentMemory),
-    ...(vm
-      ? [createVmExtension({ ...vm, ports: async () => (await readSettings()).managedPortRange })]
-      : createOwnerExtensions(dependencies)),
+    ...(vm ? createVmExtensions(dependencies, vm) : createOwnerExtensions(dependencies)),
     defineExtension({ name: 'durable.heartbeat', tasks: [dependencies.heartbeatTask] }),
     defineExtension({ name: 'durable.memory-review', tasks: [dependencies.memoryReviewTask] }),
     defineExtension({ name: 'durable.chat-prune', tasks: [dependencies.chatPruner] }),
@@ -333,6 +354,7 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     createToolSearchExtension({
       generate_image: hasImageLogin,
       claude_artifact: canPublishClaudeArtifact(hasClaudeArtifactLogin),
+      pull_request: () => !hasGithubLogin(),
     }),
     codemodeListing(
       createCodemodeExtension({

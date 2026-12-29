@@ -22,7 +22,6 @@ import { ticketProjects } from '~/server/jira/ticket-projects';
 import { splitWait } from '~/server/orchestration/stages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
-import { followProject } from '~/server/vms/project-runtime';
 import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { RUNTIME_NAMES } from '~/server/workspaces/managed';
 import type { Workspaces } from '~/server/workspaces/managed';
@@ -401,10 +400,11 @@ const chooseProjectTool = (
         );
       }
 
-      const [from, to] = await Promise.all([
-        item.sourceRepo && runtimeOf(item.sourceRepo),
-        runtimeOf(args.path),
-      ]);
+      if (runsOffHost((await runtimeOf(args.path)).workspaceRuntime)) {
+        throw new Error(
+          `${args.path} runs in a VM, and a ticket can’t move into one. Tell the owner that ${item.key} belongs there and what you found, so they can start it again in that project.`,
+        );
+      }
 
       await api.commit(async (tx) => {
         const current = await requireItem(tx, api.conversationId);
@@ -414,8 +414,6 @@ const chooseProjectTool = (
         }
 
         current.sourceRepo = args.path;
-
-        if (from) followProject(current, from, to);
 
         await configure(tx, api.conversationId, { cwd: args.path });
       }, context);

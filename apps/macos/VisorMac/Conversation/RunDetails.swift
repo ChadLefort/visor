@@ -217,8 +217,13 @@ struct RunDetails: View {
           choices: choices.map { ($0.id, $0.label) })
       } else {
         Text(ticket.runsInLabel).foregroundStyle(Palette.text)
+          .task(id: ticket.vm) {
+            if let vm = ticket.vm, model.instance == nil { await app.queries[VmsService.blocked(vm)].watch() }
+          }
       }
     }
+
+    if let vm = ticket.vm, model.instance == nil { BlockedHosts(folder: vm) }
   }
 
   private func ticketKey(_ key: String) -> some View {

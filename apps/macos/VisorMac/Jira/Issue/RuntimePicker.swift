@@ -3,38 +3,20 @@ import VisorKit
 
 struct RuntimePicker: View {
   @Environment(AppModel.self) private var app
-  @Binding var runtime: StartRuntime
+  let key: String
+  @Binding var pick: RunsIn.Pick?
   @State private var open = false
-  @State private var keyed: StartRuntime?
 
   var body: some View {
-    let offered = StartRuntime.offered(app.queries[VmsService.tools].value)
+    if let runsIn = app.queries[VmsService.runsIn(ticket: key)].value, !runsIn.choices.isEmpty {
+      let vm = runsIn.resolved(pick)
 
-    Button(runtime.title, systemImage: runtime.symbol) { open.toggle() }
-      .buttonStyle(ToolbarButtonStyle())
-      .help("Where the work runs")
-      .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
-        PopoverPanel(width: PopoverWidth.rich) {
-          PopoverHeading(VmWords.shared.runsIn)
-
-          ForEach(offered, id: \.self) { choice in
-            PopoverRow(
-              choice.title, detail: choice.detail, selected: choice == runtime,
-              highlighted: keyed == choice
-            ) {
-              pick(choice)
-            } lead: {
-              Image(systemName: choice.symbol).font(.system(size: 14)).foregroundStyle(Palette.muted)
-            }
-          }
+      Button(runsIn.label(of: vm), systemImage: (vm == nil ? WorkspaceRuntime.host : .vm).symbol) { open.toggle() }
+        .buttonStyle(ToolbarButtonStyle())
+        .help("Where the work runs")
+        .anchoredPopover(isPresented: $open, arrowEdge: .bottom) {
+          RunsInPicker(choices: runsIn.choices, selected: vm) { pick = $0 }
         }
-        .popoverKeys(offered, highlighted: $keyed, choose: pick)
-      }
-      .task { await app.queries[VmsService.tools].load() }
-  }
-
-  private func pick(_ choice: StartRuntime) {
-    runtime = choice
-    open = false
+    }
   }
 }

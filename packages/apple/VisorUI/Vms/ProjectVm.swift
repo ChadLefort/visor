@@ -55,6 +55,7 @@ struct ProjectVmButtons: View {
         confirming = vm
       }
       .disabled(work != nil)
+      .task(id: vm.folder) { await app.queries[VmsService.blocked(vm.folder)].watch() }
       .confirmsDeletion(of: $confirming, from: model.project) { vm in
         Task { if await model.delete(vm, app), chosen == vm.folder { chosen = nil } }
       }

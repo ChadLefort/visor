@@ -3,6 +3,7 @@ import * as z from 'zod/mini';
 import { MemoryBudgetSchema } from '../agents/memory';
 import { VmFolderSchema } from '../vms/vm-protocol';
 import { WorkflowIdSchema } from '../workflow/workflow-config';
+import { ProjectFilePathsSchema } from './project-files';
 
 export const PROJECT_COLORS = [
   'default',
@@ -73,6 +74,10 @@ export const WorktreeDirectorySchema = DirectorySchema.check(
   ),
 );
 
+// oxlint-disable-next-line visor/comments -- installed iPhone and Mac apps read null as no VM
+/** Null is this computer. Without a value, the owner hasn't been asked yet. */
+const ProjectVmSchema = z.optional(z.nullable(VmFolderSchema.shape.folder));
+
 export const EditProjectSchema = z.strictObject({
   path: z.string(),
   ...ProjectMetadataSchema.shape,
@@ -80,18 +85,27 @@ export const EditProjectSchema = z.strictObject({
   workflow: z.optional(WorkflowIdSchema),
   memoryBudget: z.optional(MemoryBudgetSchema),
   // oxlint-disable-next-line visor/comments -- installed iPhone apps send this without `vm`
-  // Null runs the project on this computer again. Left out, it keeps what it has.
-  vm: z.optional(z.nullable(VmFolderSchema.shape.folder)),
+  // Null runs the project on this computer. Left out, it keeps what it has.
+  vm: ProjectVmSchema,
 });
 
 export type EditProjectDto = z.infer<typeof EditProjectSchema>;
 
 export const ProjectPathSchema = z.strictObject({ path: z.string() });
 
+export const ProjectSetupSchema = z.strictObject({
+  path: z.string(),
+  vm: ProjectVmSchema,
+  files: z.optional(ProjectFilePathsSchema),
+});
+
+export type ProjectSetup = z.infer<typeof ProjectSetupSchema>;
+
 export const MAX_PROJECTS_AT_ONCE = 200;
 
 export const ProjectPathsSchema = z.strictObject({
   paths: z.array(DirectorySchema).check(z.minLength(1), z.maxLength(MAX_PROJECTS_AT_ONCE)),
+  inVm: z.optional(z.boolean()),
 });
 
 export const ProjectSchema = z.object({
@@ -104,7 +118,8 @@ export const ProjectSchema = z.object({
   workflow: z.optional(z.string()),
   memoryBudget: z.optional(z.number()),
   worktreeFolderRefused: z.optional(z.string()),
-  vm: z.optional(z.string()),
+  vm: ProjectVmSchema,
+  filesPicked: z.optional(z.boolean()),
 });
 
 export type Project = z.infer<typeof ProjectSchema>;

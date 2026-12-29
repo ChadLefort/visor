@@ -1,9 +1,19 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { placeRequest } from '@visor/shared/chats/chat-place';
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import type { NewChatPlaceSchema } from '@visor/shared/chats/chats';
+import { pickedRunsIn } from '@visor/shared/vms/runs-in';
+import type { RunsIn } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
 import { toast } from '@visor/ui/toasts/toast';
 import { hc } from 'hono/client';
+import { useState } from 'react';
+import type * as z from 'zod/mini';
 
 import type { VmsApp } from '~/server/vms/route';
 import { conversation, conversations, keyed } from '~/web/data/conversations';
@@ -28,16 +38,38 @@ export const useKnownVms = () => {
   return installed ? list.data : undefined;
 };
 
-type NewChatPlace = ReturnType<typeof placeRequest>;
+export type StartPlace = z.infer<typeof NewChatPlaceSchema>;
 
-export const useRunsIn = (place: NewChatPlace, projectVm: string | undefined) =>
-  useQuery({
-    queryKey: [...VMS_KEY, 'runs-in', place, projectVm],
+export const runsInOptions = (place: StartPlace) =>
+  queryOptions({
+    queryKey: [...VMS_KEY, 'runs-in', place],
     queryFn: ({ signal }) =>
       call(conversations.chats['runs-in'].$get({ query: place }, { init: { signal } })),
-    enabled: place.folder !== undefined,
+  });
+
+const HERE: RunsIn = { vm: null, choices: [] };
+
+export const usePickedRunsIn = (place: StartPlace) => {
+  const [picked, pick] = useState<string | null>();
+
+  const { data, isPlaceholderData } = useQuery({
+    ...runsInOptions(place),
+    enabled: place.folder !== undefined || place.ticket !== undefined,
     placeholderData: keepPreviousData,
   });
+
+  const vm = pickedRunsIn(data ?? HERE, picked);
+  const settled = data && !isPlaceholderData ? data : undefined;
+
+  return {
+    known: settled,
+    choices: data?.choices ?? [],
+    vm,
+    picked,
+    pick,
+    request: picked === undefined || settled ? picked && vm : picked,
+  };
+};
 
 export const useStartAgain = (key: string) => {
   const client = useQueryClient();

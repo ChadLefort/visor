@@ -113,5 +113,12 @@
       "picked": "/work/site",
       "runsIn": null
     }
+  ],
+  "asks": [
+    { "asks": { "where": true, "files": true }, "vm": null, "asked": true },
+    { "asks": { "where": true, "files": false }, "vm": "/work/site", "asked": true },
+    { "asks": { "where": false, "files": true }, "vm": "/work/site", "asked": true },
+    { "asks": { "where": false, "files": true }, "vm": "/work", "asked": false },
+    { "asks": { "where": false, "files": true }, "vm": null, "asked": false }
   ]
 }

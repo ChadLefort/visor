@@ -10,6 +10,7 @@ import { IconButton, Tooltip, TooltipTrigger } from '@visor/ui/controls/controls
 import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import { Info, Play, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from 'react-aria-components';
 
 import { ConversationList } from '~/web/conversation-list/ConversationList';
@@ -18,11 +19,11 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
-import { useStartJira } from '~/web/jira/useStartJira';
+import { ticketPlace, useStartJira } from '~/web/jira/useStartJira';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
-import { StartRuntimeChoice } from '~/web/runs/StartRuntimeChoice';
 import { SectionToggle } from '~/web/shared/SectionToggle';
+import { CompactRunsIn } from '~/web/vms/RunsInChip';
 
 import { TicketItem } from './TicketItem';
 
@@ -200,6 +201,7 @@ const JiraCandidate = ({
   isDisabled = false,
 }: JiraCandidateProps) => {
   const start = useStartJira(candidate.key, onSelect);
+  const [picked, pick] = useState<string | null>();
 
   return (
     <div className="ticket-item jira-candidate" aria-busy={start.pending}>
@@ -215,20 +217,21 @@ const JiraCandidate = ({
         <span className="mono">{candidate.key}</span>
         <span className="ticket-summary">{candidate.summary}</span>
       </Link>
-      <StartRuntimeChoice
-        value={start.workspaceRuntime}
-        onChange={start.setWorkspaceRuntime}
+      <CompactRunsIn
+        place={ticketPlace(candidate.key)}
+        picked={picked}
+        onChange={pick}
         isDisabled={isDisabled || start.pending}
-        compact
       />
       <IconButton
         className="ticket-start"
         label={`Start ${candidate.key}: ${candidate.summary}`}
-        onPress={start.start}
+        onPress={() => void start.start(picked)}
         isDisabled={isDisabled || start.pending}
       >
         {start.pending ? <LoadingRing /> : <Play size={16} aria-hidden="true" />}
       </IconButton>
+      {start.question}
     </div>
   );
 };

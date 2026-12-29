@@ -45,6 +45,15 @@ public struct VmWords: Decodable, Sendable {
     public let done: String
   }
 
+  public struct Blocked: Decodable, Sendable {
+    public let host: String
+    public let note: String
+    public let allow: String
+    public let allowing: String
+    public let allowLabel: String
+    public let failed: String
+  }
+
   public struct Cron: Decodable, Sendable {
     public let label: String
     public let note: String
@@ -72,6 +81,7 @@ public struct VmWords: Decodable, Sendable {
   public let bringBackFailed: String
   public let project: String
   public let council: String
+  public let blocked: Blocked
   let updateTools: Work
   let rebuild: Rebuild
   public let delete: Delete

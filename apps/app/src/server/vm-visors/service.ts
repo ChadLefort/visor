@@ -14,11 +14,16 @@ import { runsInLabel } from '@visor/shared/vms/runs-in';
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { buildableCheckout } from '~/server/cli/executable';
 import { standingOf } from '~/server/orchestration/run-news';
+import type { ProjectFiles } from '~/server/project-files/giving';
 import { createNews } from '~/server/runtime/news';
+import type { ReadSettings } from '~/server/settings/repository';
 import type { ResponseUsed, VmWork } from '~/server/usage-history/service';
+import type { TicketWork } from '~/server/vm-branches/work';
 import { createModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { ModelCallAnswers } from '~/server/vm-models/answer-calls';
 import type { OutsideWork } from '~/server/vm-outside/outside';
+import type { TicketGrants } from '~/server/vm-tickets/grants';
+import { createVmTickets } from '~/server/vm-tickets/tickets';
 import { actOnVm, listVms } from '~/server/vms/vm-cli';
 import { publishVm } from '~/server/workspaces/managed-cli';
 
@@ -78,6 +83,8 @@ type Options = {
     count: (chat: Ticket | VmWork, used: ResponseUsed) => Promise<void>;
   };
   outside: OutsideWork;
+  tickets: { grants: TicketGrants; work: TicketWork; readSettings: ReadSettings };
+  projectFiles: ProjectFiles;
   addWorktree: (project: string, input: NewChatInput) => Promise<MadeWorktree>;
   ports: Parameters<typeof createVmPorts>[0]['owners'];
   usedHere: () => Promise<readonly string[]>;
@@ -169,7 +176,7 @@ type Chats = { list: VmChatList; guests: Guests; starts: VmChatStarts };
 type ConnectionOptions = Pick<OpenOptions, 'profile' | 'ports' | 'capabilities'> & {
   owner: OwnerProfile;
 } & Pick<Outside, 'open' | 'pause' | 'watch'> &
-  Pick<Options, 'changed' | 'passed'> &
+  Pick<Options, 'changed' | 'passed' | 'projectFiles'> &
   Pick<Chats, 'list'> & {
     modelCalls: ModelCallAnswers;
     listed: ListedVms;
@@ -184,6 +191,7 @@ const createConnections = ({
   open,
   opened,
   passed,
+  projectFiles,
   modelCalls,
   watch,
   ...options
@@ -236,6 +244,7 @@ const createConnections = ({
     },
     follow: async (vm, guest) => {
       const left = options.owner.follow(vm, guest.request);
+      const leftFiles = projectFiles.follow(vm, guest);
       const gone = new AbortController();
 
       void keepLaunched(vm, { busy, pause: pauseFor, signal: gone.signal });
@@ -249,6 +258,7 @@ const createConnections = ({
       } finally {
         gone.abort();
         left();
+        leftFiles();
       }
     },
     needed: async (vm) =>
@@ -336,7 +346,15 @@ const refusingModels = (
   };
 };
 
-const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Outside) => {
+const sendKept = (starts: Pick<VmChatStarts, 'sendKept'>, vm: string) => {
+  starts.sendKept(vm).catch((error: unknown) => {
+    logger.warning('Couldn’t send what was kept for the VM at {vm}: {error}', { vm, error });
+  });
+};
+
+type PartsOptions = Options & Outside & { movedOn: (key: string) => void };
+
+const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions) => {
   const { portsOf, forgetGone } = createVmPorts({ profile, owners: options.ports, vms });
 
   const files = createVmFiles(profile, options.uploads);
@@ -376,8 +394,11 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     changed,
     served: publishInTurn({ vms, portsOf, publish: options.publish }),
     forgotten: async (keys) => {
-      await Promise.all([files, undelivered, options.outside].map((each) => each.forget(keys)));
+      const kept = [files, undelivered, options.outside, options.tickets.grants];
+
+      await Promise.all(kept.map((each) => each.forget(keys)));
     },
+    movedOn: options.movedOn,
   });
 
   const owner = createOwnerProfile({
@@ -399,14 +420,11 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: Options & Ou
     pause: options.pause,
     changed,
     passed: options.passed,
+    projectFiles: options.projectFiles,
     watch: options.watch,
     listed,
     listAgain,
-    opened: (vm) => {
-      starts.sendKept(vm).catch((error: unknown) => {
-        logger.warning('Couldn’t send what was kept for the VM at {vm}: {error}', { vm, error });
-      });
-    },
+    opened: (vm) => sendKept(starts, vm),
   });
 
   const starts = refusingModels(options.owner.models.requireRunnable, {
@@ -437,7 +455,10 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
   const { profile, projects, usage, vms, usedHere, retireWorktree, removeVm, leaveProjects } =
     options;
 
-  const parts = createParts(options);
+  const parts = createParts({ ...options, movedOn: (key) => void tickets.movedOn(key) });
+
+  const tickets = createVmTickets({ ...options, ...parts, ...options.tickets });
+
   const { guests, connect, disconnect, files, list, made, removed, starts } = parts;
 
   starts.resume().catch((error: unknown) => {
@@ -460,13 +481,15 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
       retireWorktree(worktree, how).then(() => removed(worktree.path)),
   });
 
-  const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding });
+  const runsIn = createRunsIn({ projects, vms, vmHolding: list.vmHolding, ...options.tickets });
   const known = createKnownChats({ list, guests, starts });
   const requests = createVmRequests({ list, guests, usage, files, starts, remove });
   const { readAwake, ...turns } = createVmTurns({ ...parts, forward: requests.forward });
 
   return {
     start: starts.start,
+    tickets,
+    projectFiles: options.projectFiles,
     runsIn,
     crons: createVmCronRuns({ ...parts, profile, runsIn, holds: known.holds }),
     ...known,
@@ -478,7 +501,7 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
 
       if (vm) await parts.owner.beforeMessage(vm);
 
-      return requests.forward(request, key);
+      return tickets.passOn(request, key, () => requests.forward(request, key));
     },
     placesChanged: parts.owner.placesChanged,
     ...turns,

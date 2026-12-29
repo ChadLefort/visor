@@ -21,7 +21,7 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
   #expect(
     try sent(edit) == [
       "path": "/work/visor", "name": "Visor app", "color": "teal", "icon": "code", "worktreeFolder": "/work/trees",
-      "workflow": "ship", "vm": nil,
+      "workflow": "ship",
     ])
 
   edit.workflow = "review"
@@ -38,10 +38,15 @@ private func sent(_ edit: ProjectEdit) throws -> [String: String?] {
 
   edit.color = "blue"
   #expect(edit.isReady)
-  #expect(try sent(edit) == ["path": "/work/site", "name": "site", "color": "blue", "icon": "auto", "vm": nil])
+  #expect(try sent(edit) == ["path": "/work/site", "name": "site", "color": "blue", "icon": "auto"])
 
   edit.vm = "/work/site"
   #expect(try sent(edit)["vm"] == "/work/site")
+
+  var moved = ProjectEdit(Project(path: "/work/site", name: "site", vm: "/work/site"))
+
+  moved.vm = nil
+  #expect(try sent(moved)["vm"] == .some(nil))
 
   edit.name = "   "
   #expect(!edit.isReady)

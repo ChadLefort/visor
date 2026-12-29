@@ -119,30 +119,6 @@ it('persists display metadata without changing the repository, conversation or p
     expect(await runtimeOf({ vm: null })).toEqual({ runtime: 'host', vm: undefined });
     await expect(runtimeOf({ vm: '/elsewhere' })).rejects.toThrow('doesn’t have this folder');
 
-    const task = await storeLocalTask(app, {
-      title: 'Run it there',
-      body: '',
-      repository: root,
-    });
-
-    expect(await app.localTasks.startLocalTask(task.id, { revision: 0 })).toMatchObject({
-      workspaceRuntime: 'vm',
-      vm,
-    });
-
-    await edit({ ...valid, vm: root });
-
-    const besideCopy = await storeLocalTask(app, {
-      title: 'Leave the copy alone',
-      body: '',
-      repository: root,
-    });
-
-    const started = await app.localTasks.startLocalTask(besideCopy.id, { revision: 0 });
-
-    expect([started.workspaceRuntime, started.vm]).toEqual(['vm', undefined]);
-    await edit({ ...valid, vm });
-
     const instructions = async () =>
       (await app.harness.snapshot(AgentDoc, conversation, BACKGROUND_CONTEXT))?.instructions;
 
@@ -156,7 +132,7 @@ it('persists display metadata without changing the repository, conversation or p
     await edit(valid);
     expect((await app.dashboard()).projects?.[0]?.vm).toBe(vm);
     await edit({ ...valid, vm: null });
-    expect((await app.dashboard()).projects?.[0]).not.toHaveProperty('vm');
+    expect((await app.dashboard()).projects?.[0]?.vm).toBeNull();
 
     await app.projects.removeProject({ path: root });
     await expect(app.projects.editProject(valid)).rejects.toThrow('no longer');
@@ -519,9 +495,9 @@ esac
 
     const chosen = ((await app.dashboard()).projects ?? []).map(({ path, vm }) => [path, vm]);
 
-    expect(new Map(chosen as [string, string | undefined][])).toEqual(
+    expect(new Map(chosen as [string, string | null][])).toEqual(
       new Map([
-        [site, undefined],
+        [site, null],
         [docs, docs],
       ]),
     );

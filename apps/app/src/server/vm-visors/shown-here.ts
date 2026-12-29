@@ -1,5 +1,5 @@
 import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
-import type { ChatOrigin, LinkedFrom, Ticket } from '@visor/shared/chats/ticket';
+import type { ChatOrigin, LinkedFrom, Ticket, TicketStage } from '@visor/shared/chats/ticket';
 import type { ProviderUsageSnapshot } from '@visor/shared/models/provider-usage';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { createParser } from 'eventsource-parser';
@@ -23,6 +23,9 @@ const LinkedChatSchema = z.looseObject({ key: z.string(), instance: z.optional(z
 const TicketShapeSchema = z.looseObject({
   key: z.string(),
   conversationId: z.optional(z.string()),
+  kind: z.optional(z.string()),
+  stage: z.optional(z.string()),
+  stages: z.optional(z.array(z.object({ id: z.string() }))),
   origin: z.catch(z.optional(z.enum(CHAT_ORIGINS)), undefined),
   repository: z.optional(z.string()),
   workspace: z.optional(z.string()),
@@ -45,12 +48,17 @@ export type StartedBy = {
   runOf?: Ticket['runOf'];
 };
 
+export type Granted = Pick<Ticket, 'mode' | 'workflow' | 'pushHold'> & {
+  stageName: (id: string) => string;
+};
+
 export type VmSide = {
   vm: string;
   project?: string | undefined;
   directory: (path: string) => string | undefined;
   startedBy: (chat: { key: string; origin?: ChatOrigin | undefined }) => StartedBy;
   elsewhere: (key: string) => boolean;
+  granted: (key: string) => Granted | undefined;
   outside: OutsideSide;
 };
 
@@ -58,6 +66,12 @@ type Linked = { key: string; instance?: unknown };
 
 type Placed = {
   key: string;
+  kind?: string;
+  stage?: string;
+  stages?: { id: string }[];
+  mode?: unknown;
+  workflow?: unknown;
+  pushHold?: unknown;
   origin?: ChatOrigin | undefined;
   repository?: string;
   workspace?: string;
@@ -69,6 +83,26 @@ type Placed = {
   runOf?: Linked;
   runs?: Linked[];
   runsWaiting?: Linked[];
+};
+
+const asGranted = <T extends Placed>(
+  ticket: T,
+  { mode, workflow, pushHold, stageName }: Granted,
+): T => {
+  const { stage, stages = [] } = ticket;
+  const listed = stages.map(({ id }) => id);
+  const missing = stage && ticket.kind !== 'chat' && !listed.includes(stage) ? [stage] : [];
+  const shown = { ...ticket, mode };
+
+  delete shown.workflow;
+  delete shown.pushHold;
+
+  return {
+    ...shown,
+    ...(workflow ? { workflow } : {}),
+    ...(pushHold ? { pushHold } : {}),
+    stages: [...missing, ...listed].map((id): TicketStage => ({ id, name: stageName(id) })),
+  };
 };
 
 // oxlint-disable-next-line visor/comments -- a VM's answers aren't trusted, so they can't name another VM, project, conversation or instance, or say who started a chat
@@ -84,7 +118,13 @@ export const placedHere = <T extends Placed>(ticket: T, side: VmSide): T => {
   const repository = inside(ticket.repository);
   const workspace = inside(ticket.workspace ?? ticket.repository);
   const { origin, linkedFrom, runOf } = startedBy(ticket);
-  const placed = { ...ticket, vm, workspaceRuntime: 'vm' as const };
+  const grant = side.granted(ticket.key);
+
+  const placed = {
+    ...(grant ? asGranted(ticket, grant) : ticket),
+    vm,
+    workspaceRuntime: 'vm' as const,
+  };
 
   delete placed.origin;
   delete placed.linkedFrom;

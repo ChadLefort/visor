@@ -10,12 +10,15 @@ import { removeRoutes } from '../managed/proxy/proxy';
 import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
 import { createVmOf, forgetLostSetup, markSetup, removeVmOf } from '../managed/vms/vm-workspace';
 import {
+  allowHost,
+  blockedHosts,
   fetchClone,
   listVms,
   openPortRange,
   rebuildVm,
   requireVm,
   restartVm,
+  sendToClone,
   serveDesktop,
   startVm,
   stopVm,
@@ -84,6 +87,9 @@ const ANSWERS: { [C in Answered]: (input: VmRequest<C>) => Promise<unknown> } = 
 
     return { given: true };
   },
+  blocked: ({ folder }) => blockedHosts(folder, run),
+  allow: ({ folder, ...host }) => allowHost(folder, host, run),
+  send: (input) => sendToClone(input, run),
 };
 
 const writeReply = (reply: { ok: true; result: unknown } | { ok: false; error: string }) =>

@@ -19,6 +19,7 @@ import * as z from 'zod/mini';
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { gitAt, makeRepo, removeRepos, writeIn } from '~/server/git/repo.fixture';
 import { claudeModel } from '~/server/models/claude-model.fixture';
+import { noProjectFiles } from '~/server/project-files/project-files.fixture';
 import type { Unsaved } from '~/server/repositories/unsaved';
 import { defaultSettings } from '~/server/settings/settings';
 import { createMemorySettings } from '~/server/settings/settings.fixture';
@@ -168,6 +169,15 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
     packaged?: string[];
   } = { models: GIVEN_MODELS };
 
+  const noTicket = () => Promise.reject(new Error('No ticket runs here.'));
+
+  const noGrants = {
+    all: async () => ({}),
+    give: async () => {},
+    change: async () => {},
+    forget: async () => {},
+  };
+
   const modelState = {
     whenLoaded: async () => {},
     fromPackage: (provider: string) => given.packaged?.includes(provider) === true,
@@ -230,6 +240,22 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
           forgotten.push(...keys);
         },
       },
+      tickets: {
+        grants: noGrants,
+        work: {
+          answers: {
+            publish: noTicket,
+            pull: noTicket,
+            log: noTicket,
+            issue: noTicket,
+            move: noTicket,
+          },
+          sendDefaultBranch: noTicket,
+          bringBack: noTicket,
+        },
+        readSettings: noTicket,
+      },
+      projectFiles: noProjectFiles,
       linkPlanning: async (source, key) => {
         if (vm.refuses) throw new Error(vm.refuses);
 

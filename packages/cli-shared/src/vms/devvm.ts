@@ -1,14 +1,15 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
+import { OBJECT_ID } from '@visor/shared/git/commit-ids';
 import type { PortRange } from '@visor/shared/network';
 import { contains } from '@visor/shared/profile/paths.node';
 import { singleQuote } from '@visor/shared/terminal/shell-quote';
 import { devvmSshConfig } from '@visor/shared/vms/ssh-config.node';
 import { DEVVM_MISSING, UNREADABLE_VM, VmSchema } from '@visor/shared/vms/vm-protocol';
-import type { Vm, VmDesktop, VmRequest } from '@visor/shared/vms/vm-protocol';
+import type { Vm, VmDesktop, VmHostPort, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { execa } from 'execa';
 import * as z from 'zod/mini';
 
@@ -130,23 +131,6 @@ const DevvmListSchema = z.object({
   ),
 });
 
-const NAME_LENGTH = 20;
-
-// oxlint-disable-next-line visor/comments -- how devvm 0.2.2 names a VM: the folder's name, then the start of its path's SHA-1. One that moved keeps its name, and a path's second VM hashes a number too
-const looksLikeVmOf = (name: string, folder: string) => {
-  const [, named, hash] = /^devvm-(.+)-([0-9a-f]{14})$/.exec(name) ?? [];
-
-  const words = basename(folder)
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replace(/^-/, '');
-
-  return (
-    hash === createHash('sha1').update(folder).digest('hex').slice(0, 14) ||
-    named === words.slice(0, NAME_LENGTH).replace(/-$/, '')
-  );
-};
-
 // oxlint-disable-next-line visor/comments -- devvm warns of a state file it can't read, vms/<hash>/vm.json, and says nothing of a VM it didn't finish making
 const unreadableWarning = (name: string, output: string) => {
   const file = `/${name.slice(name.lastIndexOf('-') + 1)}/vm.json`;
@@ -171,17 +155,16 @@ export const listVms = async (
   // Without its folder, nothing in Visor can use such a VM.
   const lost = vms.filter(({ folder }) => folder === '');
 
-  for (const folder of await Promise.all(folders.map(realFolder))) {
-    if (vms.some((vm) => vm.folder === folder)) continue;
+  const asked = await Promise.all(folders.map(realFolder));
+  const unlisted = asked.find((folder) => !vms.some((vm) => vm.folder === folder));
 
-    for (const { name } of lost) {
-      const warning = looksLikeVmOf(name, folder) && unreadableWarning(name, output);
+  for (const { name } of unlisted === undefined ? [] : lost) {
+    const warning = unreadableWarning(name, output);
 
-      if (warning) {
-        throw new VmError(
-          `${UNREADABLE_VM} ${name}, which looks like the VM of ${folder}, so Visor leaves it alone. ${redact(warning)}`,
-        );
-      }
+    if (warning) {
+      throw new VmError(
+        `${UNREADABLE_VM} ${name}, which could be the VM of ${unlisted}, so Visor leaves it alone. ${redact(warning)}`,
+      );
     }
   }
 
@@ -357,7 +340,8 @@ export const createVm = async (
 
   if (layer) await writeLayer(layer);
 
-  const made = await findVm(folder, run);
+  const real = await realFolder(folder);
+  const made = (await listVms(run)).some((vm) => vm.folder === real);
 
   if (!made) {
     await makeAfresh(request, { layers, memory }, run);
@@ -404,6 +388,124 @@ export const rebuildVm = async (folder: string, run: DevvmRun = runDevvm) => {
   else await onVm('update', folder, run, ['--force', '--no-export']);
 
   return requireVm(folder, run);
+};
+
+const BlocksSchema = z.object({
+  blocked: z.array(
+    z.object({
+      last: z.string(),
+      count: z.number(),
+      host: z.string(),
+      port: z.number(),
+      allow: z.optional(z.string()),
+    }),
+  ),
+});
+
+const NetworkRulesSchema = z.object({
+  allowlist: z.array(z.object({ rules: z.array(z.string()) })),
+});
+
+const blocksIn = async (folder: string, run: DevvmRun) => {
+  const log = await inFolder(folder, ['network', 'log', '--blocked', '--json'], run);
+
+  return BlocksSchema.parse(JSON.parse(log)).blocked;
+};
+
+// oxlint-disable-next-line visor/comments -- devvm's log keeps a block after a rule allows its host, and names no rule for one that no rule can allow
+export const blockedHosts = async (folder: string, run: DevvmRun = runDevvm) => {
+  const [blocks, network] = await Promise.all([
+    blocksIn(folder, run),
+    inFolder(folder, ['network', '--json'], run),
+  ]);
+
+  const { allowlist } = NetworkRulesSchema.parse(JSON.parse(network));
+  const allowed = new Set(allowlist.flatMap(({ rules }) => rules));
+
+  return {
+    hosts: blocks.flatMap(({ allow, last, ...block }) =>
+      allow === undefined || allowed.has(allow) ? [] : [{ ...block, lastAt: last }],
+    ),
+  };
+};
+
+export const allowHost = async (
+  folder: string,
+  { host, port }: VmHostPort,
+  run: DevvmRun = runDevvm,
+) => {
+  const block = (await blocksIn(folder, run)).find(
+    (each) => each.host === host && each.port === port,
+  );
+
+  if (!block?.allow) throw new VmError(`devvm has no rule to allow ${host}:${port} with.`);
+
+  // oxlint-disable-next-line visor/comments -- devvm lists a host that a VM named `--global`, with that as its rule
+  await devvm(['network', 'allow', '--here', '--no-input', '--', block.allow], run, folder);
+
+  return { allowed: true as const };
+};
+
+const gitIn = async (folder: string, args: string[], env: Record<string, string> = {}) =>
+  execa('git', args, { cwd: folder, env, reject: false });
+
+const requireRemoteRef = async (folder: string, branch: string) => {
+  const ref = `refs/remotes/origin/${branch}`;
+
+  if (branch === 'HEAD' || (await gitIn(folder, ['check-ref-format', ref])).exitCode !== 0) {
+    throw new VmError(`${branch} isn't a branch name.`);
+  }
+
+  return ref;
+};
+
+// oxlint-disable-next-line visor/comments -- git refuses a push to the branch a clone has checked out while it has changes
+/**
+ * Sends a branch or commit of this computer into a VM's own copy as `origin/<branch>`, whatever is
+ * checked out or changed there. Starts the VM if it's stopped. No hook of the project runs here.
+ */
+export const sendToClone = async (
+  { folder, from, branch }: VmRequest<'send'>,
+  run: DevvmRun = runDevvm,
+) => {
+  const vm = await requireVm(folder, run);
+
+  if (!vm.clone) throw new VmError(`The VM for ${folder} works on the files here, not on a copy.`);
+
+  const ref = await requireRemoteRef(vm.folder, branch);
+  const source = OBJECT_ID.test(from) ? from : `refs/heads/${from}`;
+  const found = await gitIn(vm.folder, ['rev-parse', '--verify', '--quiet', `${source}^{commit}`]);
+  const commit = found.stdout.trim();
+
+  if (found.exitCode !== 0) throw new VmError(`${from} isn't a branch or commit of ${vm.folder}.`);
+
+  // oxlint-disable-next-line visor/comments -- devvm lists only running VMs in its ssh config
+  await devvm(['host', vm.folder, '--no-input'], run);
+
+  const pushed = await gitIn(
+    vm.folder,
+    [
+      '-c',
+      'core.hooksPath=/dev/null',
+      'push',
+      '--force',
+      '--no-verify',
+      '--no-follow-tags',
+      '--recurse-submodules=no',
+      // oxlint-disable-next-line visor/comments -- what devvm sets its own remote for the VM to, whose name can differ
+      `${vm.name}:${vm.folder}`,
+      `${commit}:${ref}`,
+    ],
+    { GIT_SSH_COMMAND: `ssh -F ${singleQuote(devvmSshConfig())}` },
+  );
+
+  if (pushed.exitCode !== 0) {
+    throw new VmError(
+      `Git couldn't send ${branch} to the VM: ${redact(pushed.stderr.trim().slice(-500))}`,
+    );
+  }
+
+  return { commit };
 };
 
 const SecretsSchema = z.object({
@@ -511,20 +613,6 @@ export const giveVmLogins = async (
   return { placeholders, refused };
 };
 
-const UNFETCHED = 'Run devvm clone fetch first';
-
-const UNCOMMITTED = 'loses the uncommitted changes';
-
-const whyKept = (error: unknown, folder: string) => {
-  if (String(error).includes(UNFETCHED)) {
-    return 'This VM has commits that aren’t on this computer yet. Bring them back first.';
-  }
-
-  return String(error).includes(UNCOMMITTED)
-    ? `This VM has changes that aren’t committed. Commit or discard them first, or run devvm rm in ${folder} to delete them with the VM.`
-    : undefined;
-};
-
 // oxlint-disable-next-line visor/comments -- what devvm rm does on its own
 /** devvm saves the history of a VM's coding agents here first, unless that's switched off. */
 export const removeVm = async (
@@ -544,11 +632,7 @@ export const removeVm = async (
 
   const flags = ['--force', ...(savesHistory ? [] : ['--no-export'])];
 
-  await onVm('rm', folder, run, flags).catch((error: unknown) => {
-    const kept = whyKept(error, vm.folder);
-
-    throw kept ? new VmError(kept) : error;
-  });
+  await onVm('rm', folder, run, flags);
 
   await forgetUnusedLogins(run).catch((error: unknown) => {
     warn(`Couldn't delete the registry logins that no VM uses any more: ${String(error)}`);

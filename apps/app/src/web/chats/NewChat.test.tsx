@@ -55,7 +55,11 @@ const unavailableModel = (path: string) => {
 type Options = {
   desktop?: DesktopBrowserBridge;
   answerModels?: (path: string) => Response | Promise<Response> | undefined;
-  answerApi?: (path: string, url: URL) => Response | Promise<Response> | undefined;
+  answerApi?: (
+    path: string,
+    url: URL,
+    request: Request,
+  ) => Response | Promise<Response | undefined> | undefined;
   link?: string;
   project?: Project;
   dashboard?: Dashboard;
@@ -100,7 +104,8 @@ const open = async ({
           });
         }
 
-        const models = answerModels?.(path) ?? answerApi?.(path, new URL(request.url));
+        const models =
+          answerModels?.(path) ?? (await answerApi?.(path, new URL(request.url), request));
 
         if (models) return models;
 
@@ -320,6 +325,68 @@ it.each([
 it('offers no place to run while there is only this computer', async () => {
   await open({ project: bookshop, answerApi: runsIn(() => ({ vm: null, choices: [] })) });
   await waitFor(() => expect(screen.queryByRole('button', { name: /^Runs in/ })).toBeNull());
+});
+
+const askingBackend = (files: string[]) => {
+  const setups: unknown[] = [];
+
+  const answerApi = async (path: string, _url: URL, request: Request) => {
+    if (path === '/api/chats/runs-in') {
+      return Response.json({
+        asks: { project: bookshop.path, where: true, files: true },
+        vm: null,
+        choices: [HERE, { ...vmAt(bookshop.path), copies: true }],
+      });
+    }
+
+    if (path === '/api/projects/files') {
+      return Response.json({ files: files.map((path) => ({ path, picked: true })) });
+    }
+
+    if (path !== '/api/projects/setup') return undefined;
+
+    setups.push(await request.json());
+
+    return Response.json({ ok: true });
+  };
+
+  return { setups, answerApi };
+};
+
+it('asks once where a project runs and for its files, keeps the message, then starts it', async () => {
+  const { setups, answerApi } = askingBackend(['.env', '.env.test']);
+  const page = await open({ project: bookshop, answerApi });
+
+  await screen.findByRole('button', { name: 'Runs in: This computer' });
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(page.bodies).toEqual([]);
+  await page.user.click(within(dialog).getByRole('radio', { name: /This computer/ }));
+  expect(within(dialog).queryByRole('checkbox')).toBeNull();
+  await page.user.click(within(dialog).getByRole('radio', { name: /bookshop VM/ }));
+  await page.user.click(await within(dialog).findByRole('checkbox', { name: '.env.test' }));
+  await page.user.click(within(dialog).getByRole('button', { name: 'Start' }));
+
+  await waitFor(() => expect(page.bodies).toHaveLength(1));
+  expect(setups).toEqual([{ path: bookshop.path, vm: bookshop.path, files: ['.env'] }]);
+  expect(page.bodies[0]).toMatchObject({ folder: bookshop.path, vm: bookshop.path });
+  expect(screen.queryByRole('alertdialog')).toBeNull();
+});
+
+it('starts and saves nothing when the question is closed', async () => {
+  const { setups, answerApi } = askingBackend([]);
+  const page = await open({ project: bookshop, answerApi });
+
+  await screen.findByRole('button', { name: 'Runs in: This computer' });
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  await page.user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect({ setups, bodies: page.bodies }).toEqual({ setups: [], bodies: [] });
 });
 
 it('gives back a message that could not start a chat after its page was left', async () => {

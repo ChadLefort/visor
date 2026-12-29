@@ -8,9 +8,10 @@ import { Hono } from 'hono';
 
 import type { ApiEnv } from '~/lib/http/middleware.server';
 import { captureLogs } from '~/server/logging/logging.fixture';
+import { noProjectFiles } from '~/server/project-files/project-files.fixture';
 
 import { createVmRoutes } from './route';
-import { actOnVm, listVms } from './vm-cli';
+import { actOnVm, allowHost, listVms, sendToVm } from './vm-cli';
 import { createVms } from './vms';
 
 const { lines, logAt } = captureLogs();
@@ -37,6 +38,8 @@ afterEach(async () => {
 });
 
 const answering = async (...lines: string[]) => {
+  if (root) await rm(root, { recursive: true });
+
   root = await mkdtemp(join(tmpdir(), 'vm-cli-'));
 
   const binary = join(root, 'visor');
@@ -60,11 +63,11 @@ test('what devvm warns about when a command succeeds goes to the log, without se
   expect(lines.join('\n')).not.toContain('abcdef123456');
 });
 
-test('a rebuild is confirmed only when the client says the owner has', async () => {
-  const folder = '/code/shop';
-  const asked = await answering(`echo '{"ok":false,"error":"Rebuilding it deletes data."}'`);
-
+const vmsApi = () => {
   const vms = createVms({
+    projectFiles: noProjectFiles,
+    tickets: { grantOf: async () => undefined },
+    chatInVm: async () => undefined,
     wake: async () => {},
     deleteVm: async () => ({ removed: true }),
   });
@@ -76,16 +79,50 @@ test('a rebuild is confirmed only when the client says the owner has', async () 
     })
     .route('/', createVmRoutes(vms));
 
-  const rebuild = (body: object) =>
-    api.request('/vms/rebuild', {
+  return (path: string, body: object) =>
+    api.request(path, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ folder, ...body }),
+      body: JSON.stringify(body),
     });
+};
 
-  await rebuild({});
+test('a rebuild is confirmed only when the client says the owner has', async () => {
+  const folder = '/code/shop';
+  const asked = await answering(`echo '{"ok":false,"error":"Rebuilding it deletes data."}'`);
+  const post = vmsApi();
+
+  await post('/vms/rebuild', { folder });
   expect(await asked()).toEqual({ folder, confirmed: false });
 
-  await rebuild({ confirmed: true });
+  await post('/vms/rebuild', { folder, confirmed: true });
   expect(await asked()).toEqual({ folder, confirmed: true });
+});
+
+test('allowing a host answers what is still blocked', async () => {
+  const folder = '/code/shop';
+
+  await answering(
+    `if [ "$2" = allow ]; then echo '{"ok":true,"result":{"allowed":true}}'; else`,
+    `echo '{"ok":true,"result":{"hosts":[{"host":"b.example.com","port":443,"count":2,"lastAt":"2026-12-28T10:00:00Z"}]}}'; fi`,
+  );
+
+  const post = vmsApi();
+  const allowed = await post('/vms/allow', { folder, host: 'a.example.com', port: 443 });
+
+  expect(await allowed.json()).toEqual({ hosts: [{ host: 'b.example.com', port: 443 }] });
+});
+
+test('a host to allow and a branch to send go to the visor CLI as they were asked', async () => {
+  const folder = '/code/shop';
+  const commit = 'a'.repeat(40);
+  const allowed = await answering(`echo '{"ok":true,"result":{"allowed":true}}'`);
+
+  await allowHost(folder, { host: 'example.com', port: 443 });
+  expect(await allowed()).toEqual({ folder, host: 'example.com', port: 443 });
+
+  const sent = await answering(`echo '{"ok":true,"result":{"commit":"${commit}"}}'`);
+
+  expect(await sendToVm({ folder, from: 'main', branch: 'main' })).toEqual({ commit });
+  expect(await sent()).toEqual({ folder, from: 'main', branch: 'main' });
 });

@@ -32,7 +32,7 @@ export const openRelay = async (
   providers: readonly Provider[],
   {
     about = {},
-    waitMs,
+    away,
     vm = VM,
     packaged = [],
     gate = (_path, send) => send(),
@@ -40,7 +40,7 @@ export const openRelay = async (
     retryMs = 5,
   }: {
     about?: Partial<SessionFacts>;
-    waitMs?: number;
+    away?: Pick<NonNullable<Parameters<typeof createModelCalls>[0]>, 'awayMs' | 'left'>;
     vm?: string;
     packaged?: readonly string[];
     gate?: (path: string, send: () => Promise<Response>, init?: GuestRequest) => Promise<Response>;
@@ -49,7 +49,7 @@ export const openRelay = async (
   } = {},
 ) => {
   const folder = await mkdtemp(join(tmpdir(), 'visor-vm-models-'));
-  const calls = createModelCalls({ pingMs: 5, ...(waitMs ? { waitMs } : {}) });
+  const calls = createModelCalls({ pingMs: 5, ...away });
 
   const file = join(folder, 'given-models.json');
 

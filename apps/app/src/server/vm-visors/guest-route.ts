@@ -4,7 +4,6 @@ import { CHAT_ORIGINS } from '@visor/shared/chats/ticket';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
 import { LinkedReportSchema, PassedWordSchema } from '@visor/shared/link/link';
 import { ModelChoiceSchema } from '@visor/shared/models/model-options';
-import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import * as z from 'zod/mini';
 
@@ -24,6 +23,8 @@ import {
   LinkedRunRequestSchema,
 } from '~/server/orchestration/linked-runs';
 import type { PeerRuns } from '~/server/orchestration/peer-runs';
+import { GivenProjectFilesSchema } from '~/server/project-files/given-files';
+import type { GivenProjectFiles, TakenProjectFiles } from '~/server/project-files/given-files';
 import { unsavedWork } from '~/server/repositories/unsaved';
 import type { ModelCalls } from '~/server/vm-models/calls';
 import { GivenModelsSchema } from '~/server/vm-models/offers';
@@ -32,9 +33,16 @@ import type { GivenPlaces } from '~/server/vm-outside/given-places';
 import { GivenPlacesSchema } from '~/server/vm-outside/places';
 import { AskAnswerSchema } from '~/server/vm-runs/asks';
 import type { Asks } from '~/server/vm-runs/asks';
+import { GuestTicketSchema } from '~/server/vm-tickets/admit';
+import type { createTicketAdmitter } from '~/server/vm-tickets/admit';
+import { TaskKeySchema } from '~/server/vm-tickets/ticket-asks';
 import { receivedWord } from '~/server/workflow/owners-word';
 
 export const GUEST_CHATS_PATH = '/api/vm/chats';
+
+export const GUEST_TICKETS_PATH = '/api/vm/tickets';
+
+export const GUEST_PROJECT_FILES_PATH = '/api/vm/project-files';
 
 export const GUEST_MESSAGES_PATH = '/api/vm/messages';
 
@@ -72,7 +80,7 @@ export const GUEST_MODEL_CALLS_EVENT = 'vm-model-calls';
 
 const GIVEN_BYTES = 16 * 1024 * 1024;
 
-const KeySchema = z.string().check(z.refine(isTaskKey));
+const ASK_ANSWER_BYTES = 4 * 1024 * 1024;
 
 const RUN_TEXT = {
   description: z.string(),
@@ -81,7 +89,7 @@ const RUN_TEXT = {
 };
 
 export const GuestChatSchema = z.object({
-  key: KeySchema,
+  key: TaskKeySchema,
   chat: NewChatSchema,
   asides: z.optional(z.array(z.string())),
   fromOwner: z.optional(z.literal(true)),
@@ -94,7 +102,7 @@ export const GuestChatSchema = z.object({
 });
 
 export const GuestMessageSchema = z.object({
-  key: KeySchema,
+  key: TaskKeySchema,
   content: z.string().check(z.minLength(1), z.maxLength(MAX_MESSAGE_LENGTH)),
   requestId: z.string().check(z.minLength(1), z.maxLength(300)),
   word: z.optional(PassedWordSchema),
@@ -105,7 +113,7 @@ const UnsavedAskSchema = z.object({ folder: z.string(), directories: z.array(z.s
 
 const GuestRunSchema = z.object({
   ...RUN_TEXT,
-  chat: KeySchema,
+  chat: TaskKeySchema,
   id: z.string(),
   asides: z.array(z.string()),
 });
@@ -119,6 +127,8 @@ export type ForHost = {
   places: Pick<GivenPlaces, 'keep'>;
   reportFor: LinkedChats['reportFor'];
   startChat: ChatStarter;
+  admitTicket: ReturnType<typeof createTicketAdmitter>;
+  takeProjectFiles: (given: GivenProjectFiles) => Promise<TakenProjectFiles>;
   carryOn: LinkedFromService['send'];
   runs: CronRunChats;
   modelCalls: Pick<ModelCalls, 'waiting' | 'read' | 'answer' | 'watch'>;
@@ -158,7 +168,7 @@ const workRoutes = ({ peerRuns, asks, places, reportFor }: WorkOptions) =>
       return peerRuns.bundleFor(caller, request);
     })
     .get('/vm/asks', (c) => c.json({ asks: asks.open() }))
-    .post('/vm/asks/:id', jsonBody(AskAnswerSchema), (c) => {
+    .post('/vm/asks/:id', jsonBody(AskAnswerSchema, { limit: ASK_ANSWER_BYTES }), (c) => {
       asks.answer(c.req.param('id'), c.req.valid('json'));
 
       return c.json({ ok: true });
@@ -192,6 +202,8 @@ export const createGuestRoutes = ({
   places,
   reportFor,
   startChat,
+  admitTicket,
+  takeProjectFiles,
   carryOn,
   runs,
   modelCalls,
@@ -238,6 +250,14 @@ export const createGuestRoutes = ({
 
       return c.json(await startChat(input, owner, origin, limits, key), 201);
     })
+    .post('/vm/tickets', jsonBody(GuestTicketSchema, { limit: MAX_IMAGE_BODY_BYTES }), async (c) =>
+      c.json(await admitTicket(c.req.valid('json'), c.var.session.owner), 201),
+    )
+    .put(
+      '/vm/project-files',
+      jsonBody(GivenProjectFilesSchema, { limit: GIVEN_BYTES }),
+      async (c) => c.json(await takeProjectFiles(c.req.valid('json'))),
+    )
     .post('/vm/messages', jsonBody(GuestMessageSchema), async (c) => {
       await carryOn(c.req.valid('json'));
 

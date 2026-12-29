@@ -8,6 +8,7 @@ import type { DiscordService } from '~/server/discord/service';
 import type { GithubPanel } from '~/server/github/panel';
 import type { UnattendedAgent } from '~/server/models/unattended-model';
 import type { FeatureContext } from '~/server/runtime/feature-context';
+import type { VmVisors } from '~/server/vm-visors/service';
 import type { Engine } from '~/server/workflow/engine';
 
 import { createCollector, homeCalendar } from './collect';
@@ -15,7 +16,11 @@ import { createHeartbeatTask } from './task';
 
 export const createHeartbeat = (
   dependencies: {
-    late: FeatureContext & { engine: () => Engine; discord: () => Pick<DiscordService, 'notify'> };
+    late: FeatureContext & {
+      engine: () => Engine;
+      discord: () => Pick<DiscordService, 'notify'>;
+      vmVisors: () => Pick<VmVisors, 'tickets'>;
+    };
     github: Pick<GithubPanel, 'readPulls' | 'readPull'>;
     agent: UnattendedAgent;
     calendarSources: CalendarSourcesReader;
@@ -25,8 +30,15 @@ export const createHeartbeat = (
 ) => {
   const { late, github, agent } = dependencies;
 
-  const items = async () =>
-    (await readBoard(late.harness(), late.root(), await late.engine().workflows())).items;
+  const items = async () => {
+    const { items: here } = await readBoard(
+      late.harness(),
+      late.root(),
+      await late.engine().workflows(),
+    );
+
+    return [...here, ...(await late.vmVisors().tickets.withPulls())];
+  };
 
   return createHeartbeatTask({
     collect: createCollector({
@@ -57,8 +69,12 @@ export const createHeartbeat = (
     },
     message: (chat, content, requestId) =>
       late.engine().message(chat, content, 'followUp', requestId, []),
-    handOff: (key, content, pull, requestId) =>
-      late.engine().handOff(key, content, pull, requestId),
+    handOff: async (key, content, pull, requestId) => {
+      const { tickets } = late.vmVisors();
+      const to = (await tickets.grantOf(key)) ? tickets : late.engine();
+
+      return to.handOff(key, content, pull, requestId);
+    },
     readTurn,
     waitForIdle: idleChatWait(late),
     gate,

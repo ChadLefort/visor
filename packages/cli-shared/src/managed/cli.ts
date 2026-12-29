@@ -134,15 +134,20 @@ const stopWorkspace = async (
 
   if (command === 'status') return status(path);
 
-  const result = await stop(path, services);
   const { removeOwnVm, stopPlannedVm } = await import('./vms/vm-workspace');
 
-  if (command !== 'remove') {
+  if (command === 'stop') {
+    const result = await stop(path, services);
+
     if (!services) await stopPlannedVm(provider, path);
 
     return result;
   }
 
+  const { removeOwnCopy } = await import('./vms/own-copy');
+
+  await removeOwnCopy(path);
+  await stop(path);
   await removeOwnVm(path);
 
   return { removed: true };
@@ -161,11 +166,15 @@ const phoneWorkspace = async (provider: ManagedProvider, input: unknown) => {
 };
 
 const execWorkspace = async (provider: ManagedProvider, input: unknown) => {
-  const { workspace, argv, cwd } = COMMANDS.exec.parse(input);
+  const { workspace, argv, cwd, detached } = COMMANDS.exec.parse(input);
 
   const { worktreeExec } = await import('./vms/vm-workspace');
 
-  return (await worktreeExec(provider, workspace, join(workspace, cwd || '.'), argv)).exitCode;
+  const { exitCode } = await worktreeExec(provider, workspace, join(workspace, cwd || '.'), argv, {
+    detached,
+  });
+
+  return exitCode;
 };
 
 const HostInputSchema = z.object({ host: z.optional(z.unknown()) });
@@ -197,7 +206,7 @@ const runManagedCommand = async (
     case 'start':
       return startWorkspace(provider, input);
     case 'publish': {
-      const { publish } = await import('./workspaces/services');
+      const { publish } = await import('./vms/publish');
 
       return publish(provider, COMMANDS.publish.parse(input));
     }
@@ -246,11 +255,11 @@ export const runManaged = async (select: ProviderSelect, args: string[]) => {
   const command = args[0] === undefined ? undefined : ownKey(COMMANDS, args[0]);
 
   try {
-    if (!command || args.length !== 1) {
+    if (!command || args.length > (command === 'exec' ? 2 : 1)) {
       throw new ManagedError(`Usage: managed <${Object.keys(COMMANDS).join('|')}>`);
     }
 
-    const input = await readJsonInput();
+    const input = await readJsonInput(args[1]);
 
     if (command === 'exec') {
       const provider = await select(repositoryOf(command, input));

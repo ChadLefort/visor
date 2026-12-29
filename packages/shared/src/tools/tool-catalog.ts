@@ -242,6 +242,27 @@ export const TOOL_CATALOG = {
     },
   },
   planning_context: { deferred: true, readOnly: true, mcp: 'read' },
+  pull_request: {
+    label: 'Pull request',
+    kind: 'web',
+    deferred: true,
+    scope: 'development',
+    actions: {
+      publish: { label: 'Publish pull request' },
+      read: { label: 'Read pull request', readOnly: true },
+      log: { label: 'Read check log', readOnly: true },
+    },
+  },
+  jira_ticket: {
+    label: 'Jira ticket',
+    kind: 'web',
+    deferred: true,
+    scope: 'development',
+    actions: {
+      read: { label: 'Read Jira ticket', readOnly: true },
+      move: { label: 'Move Jira ticket' },
+    },
+  },
   todos: {
     label: 'Todos',
     scope: 'personal',

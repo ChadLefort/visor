@@ -19,6 +19,7 @@ import { InstanceSelect } from '~/web/orchestration/InstancePicker';
 import { useInstanceChoices } from '~/web/orchestration/instances';
 import { ModelChoiceChips, WorkflowChoice } from '~/web/orchestration/LineChoices';
 import { linkOptions, useLinkMember } from '~/web/settings/instances/link-hooks';
+import { RunsInChip } from '~/web/vms/RunsInChip';
 
 import { useInstanceName, useStartPlan, useStartPress } from './start-hooks';
 import { useTodoStates } from './todo-state';
@@ -93,6 +94,12 @@ const StartChoices: FC<ChoicesProps> = ({ draft, title }) => {
         onChange={set}
       />
       <TodoInstancePicker draft={draft} />
+      <RunsInChip
+        choices={draft.runsIn.choices}
+        vm={draft.runsIn.vm}
+        onChange={draft.runsIn.pick}
+        isDisabled={draft.disabled}
+      />
     </div>
   );
 };
@@ -214,7 +221,7 @@ export const TodoStartGo: FC<StartBarProps> = ({ draft, todo, onStarted, onSelec
   const shown = { ...todo, ...values, start: values.start };
   const state = useTodoStates([todo]).get(todo.id);
   const plan = useStartPlan(shown, state?.finished);
-  const press = useStartPress(todo, onSelect);
+  const press = useStartPress(shown, onSelect, draft.runsIn.request);
 
   const revisionOf = () =>
     draft.changed
@@ -239,8 +246,9 @@ export const TodoStartGo: FC<StartBarProps> = ({ draft, todo, onStarted, onSelec
           label={plan.label}
           refusal={plan.refusal ?? (draft.canSave ? undefined : draft.problem)}
           pending={press.pending || draft.pending}
-          onPress={() => press.press(revisionOf, onStarted)}
+          onPress={() => void press.press(revisionOf, onStarted)}
         />
+        {press.question}
       </StartOrWork>
     </div>
   );

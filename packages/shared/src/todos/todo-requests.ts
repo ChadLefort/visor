@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { StartVmSchema } from '../chats/chats';
 import {
   repeatHasDate,
   RevisionSchema,
@@ -22,6 +23,7 @@ export type TodoRevision = z.infer<typeof TodoRevisionSchema>;
 export const TodoStartInputSchema = z.strictObject({
   revision: RevisionSchema,
   action: z.literal('run'),
+  vm: StartVmSchema,
 });
 
 export type TodoStartInput = z.infer<typeof TodoStartInputSchema>;

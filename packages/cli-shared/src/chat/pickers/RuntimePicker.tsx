@@ -1,7 +1,8 @@
 import { Picker } from '@visor/cli-shared/popup/Picker';
-import type { RuntimeWords } from '@visor/shared/chats/workspace-runtimes';
 
-type RuntimePickerProps<Choice extends RuntimeWords & { id: string }> = {
+type RunsInChoice = { id: string; label: string; description?: string };
+
+type RuntimePickerProps<Choice extends RunsInChoice> = {
   about: string;
   choices: readonly Choice[];
   picked: Choice['id'];
@@ -9,7 +10,7 @@ type RuntimePickerProps<Choice extends RuntimeWords & { id: string }> = {
   onLeave: () => void;
 };
 
-export const RuntimePicker = <Choice extends RuntimeWords & { id: string }>({
+export const RuntimePicker = <Choice extends RunsInChoice>({
   about,
   choices,
   picked,

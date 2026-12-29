@@ -8,6 +8,7 @@ import * as z from 'zod/mini';
 
 import type { FetchBundle } from '~/server/orchestration/run-bundle';
 import type { OutsideWork } from '~/server/vm-outside/outside';
+import type { VmTickets } from '~/server/vm-tickets/tickets';
 import { answerOf } from '~/server/vm-visors/answers';
 import type { Guest } from '~/server/vm-visors/guest';
 import { GUEST_ASKS_PATH } from '~/server/vm-visors/guest-route';
@@ -32,11 +33,14 @@ type AnswerOptions = {
   store: PassedStore;
   fetchBundle: FetchBundle;
   outside: () => Pick<OutsideWork, 'answer' | 'fetchOutside'>;
+  tickets: () => Pick<VmTickets, 'answer'>;
   temp: string;
   retryMs?: number;
 };
 
 type BundleAsk = Extract<Ask, { kind: 'bundle' }>;
+
+type TicketAsk = Extract<Ask, { kind: 'ticket' }>;
 
 type Reached = { guest: () => Guest; path: string };
 
@@ -59,19 +63,34 @@ const isFor = (passed: Passed, vm: string, ask: Ask) => {
         carriedAs(passed.request) === request.branch;
 };
 
-const isAway = (error: unknown) =>
-  !(error instanceof RequestError) ||
-  (error.code !== 'invalid-request' && error.code !== 'not-found');
+const isRefusal = (error: unknown): error is RequestError =>
+  error instanceof RequestError && (error.code === 'invalid-request' || error.code === 'not-found');
 
 const unlessAway = (fetching: Promise<boolean>) =>
   fetching.then(
     (sent) => ({ sent }),
     (error: unknown) => {
-      if (isAway(error)) throw error;
+      if (!isRefusal(error)) throw error;
 
-      return { refused: error instanceof Error ? error.message : UNSENT };
+      return { refused: error.message };
     },
   );
+
+const answerTicket = async ({ tickets }: AnswerOptions, vm: string, { body }: TicketAsk) => {
+  try {
+    return { answer: await tickets().answer(vm, body) };
+  } catch (error) {
+    if (isRefusal(error)) return { refused: error.message.slice(0, 2000) };
+
+    logger.warning('Couldn’t do what the VM at {vm} asks for {key}: {error}', {
+      vm,
+      key: body.key,
+      error,
+    });
+
+    return { away: 'Visor on the owner’s computer couldn’t do that. Try again later.' };
+  }
+};
 
 const sendFile = async (guest: Guest, path: string, file: string) =>
   answerOf(await guest.request(`${path}/file`, { method: 'POST', body: Bun.file(file) }));
@@ -179,6 +198,8 @@ export const createAskAnswers = (options: AnswerOptions) => {
         const answer = await options.outside().answer(vm, { id: ask.id, ...ask.body });
 
         await post(line.guest, reached.path, answer);
+      } else if (ask.kind === 'ticket') {
+        await post(line.guest, reached.path, await answerTicket(options, vm, ask));
       } else if (found) await sendBundle(options, found, ask, reached);
       else await sendOutside(options, vm, ask, reached);
     } catch (error) {
@@ -207,7 +228,7 @@ export const createAskAnswers = (options: AnswerOptions) => {
       if (line.taken.has(ask.id)) continue;
 
       const found = passed.find(([, each]) => isFor(each, vm, ask));
-      const work = found?.[0] ?? ask.id;
+      const work = found?.[0] ?? (ask.kind === 'ticket' ? ask.body.key : ask.id);
 
       const busy = line.busy[laneOf(ask)];
 

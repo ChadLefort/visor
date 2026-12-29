@@ -1,5 +1,6 @@
 import * as z from 'zod/mini';
 
+import { OBJECT_ID } from '../git/commit-ids';
 import { ManagedPortRangeSchema } from '../network';
 
 const absolute = z.string().check(z.startsWith('/'));
@@ -29,6 +30,15 @@ export type Vm = z.infer<typeof VmSchema>;
 
 export const VmFolderSchema = z.object({ folder: absolute });
 
+export const VmHostPortSchema = z.object({
+  host: z.string().check(z.minLength(1), z.maxLength(253)),
+  port: z.int().check(z.minimum(1), z.maximum(65_535)),
+});
+
+export type VmHostPort = z.infer<typeof VmHostPortSchema>;
+
+const GitNameSchema = z.string().check(z.minLength(1), z.maxLength(250));
+
 export const VmRequests = {
   list: z.object({
     whole: z._default(z.boolean(), false),
@@ -43,6 +53,9 @@ export const VmRequests = {
   fetch: VmFolderSchema,
   ports: z.extend(VmFolderSchema, { portRange: ManagedPortRangeSchema }),
   logins: z.extend(VmFolderSchema, { renews: z._default(z.boolean(), false) }),
+  blocked: VmFolderSchema,
+  allow: z.extend(VmFolderSchema, VmHostPortSchema.shape),
+  send: z.extend(VmFolderSchema, { from: GitNameSchema, branch: GitNameSchema }),
   desktop: VmFolderSchema,
   exec: z.extend(VmFolderSchema, {
     cwd: absolute,
@@ -123,6 +136,11 @@ export const VmResults = {
   }),
   ports: z.object({ opened: z.literal(true) }),
   logins: z.object({ given: z.literal(true) }),
+  blocked: z.object({
+    hosts: z.array(z.extend(VmHostPortSchema, { count: z.number(), lastAt: z.string() })),
+  }),
+  allow: z.object({ allowed: z.literal(true) }),
+  send: z.object({ commit: z.string().check(z.regex(OBJECT_ID)) }),
   desktop: VmDesktopSchema,
   exec: z.int().check(z.minimum(0), z.maximum(255)),
 };

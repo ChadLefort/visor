@@ -46,6 +46,9 @@ it('waits on a start already running elsewhere instead of starting the issue twi
           typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
         const { pathname } = new URL(url, 'http://visor.test');
+
+        if (pathname === '/api/chats/runs-in') return Response.json({ vm: null, choices: [] });
+
         const key = /^\/api\/jira\/([^/]+)\/start$/.exec(pathname)?.[1];
 
         if (init?.method !== 'POST' || !key) {
@@ -73,8 +76,8 @@ it('waits on a start already running elsewhere instead of starting the issue twi
 
     expect(start.pending).toBe(true);
     expect(other.pending).toBe(false);
-    start.start();
-    other.start();
+    await start.start();
+    await other.start();
     await eventually(() => started.length > 0 && client.isMutating() === 1);
     expect(started).toEqual(['PROJ-8']);
     expect(bodies).toEqual(['{}']);
@@ -93,7 +96,11 @@ it('says in a toast when a start fails, and offers no Try again that could start
         const url =
           typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-        tries.push(new URL(url, 'http://visor.test').pathname);
+        const { pathname } = new URL(url, 'http://visor.test');
+
+        if (pathname === '/api/chats/runs-in') return Response.json({ vm: null, choices: [] });
+
+        tries.push(pathname);
 
         return Response.json({ error: 'PROJ-9 has no worktree yet.' }, { status: 409 });
       },
@@ -102,7 +109,7 @@ it('says in a toast when a start fails, and offers no Try again that could start
   );
 
   try {
-    mount(client, 'PROJ-9').start();
+    await mount(client, 'PROJ-9').start();
 
     const failed = await eventually(() => Object.values(toastViews.getState())[0], {
       message: 'The failed start raised no toast.',

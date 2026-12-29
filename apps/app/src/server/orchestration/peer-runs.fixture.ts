@@ -243,6 +243,7 @@ type Extra = {
   linked?: false;
   keptUsage?: KeptUsageRows;
   vmVisors?: ApplicationOptions['vmVisors'];
+  managedCli?: ApplicationOptions['managedCli'];
   givenModels?: GivenModels;
   modelOptions?: ApplicationOptions['modelOptions'];
 };

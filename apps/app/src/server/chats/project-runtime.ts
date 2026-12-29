@@ -1,8 +1,10 @@
 import { isChat } from '@visor/shared/chats/ticket';
+import type { ProjectSetup } from '@visor/shared/projects/projects';
 
 import { createProjectActions } from '~/server/chats/projects';
 import { readBoardItems } from '~/server/conversations/board-items';
 import type { DirectoryRules } from '~/server/directories/owner-directories';
+import type { ProjectFiles } from '~/server/project-files/giving';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 
 import { createProjectIcons } from './project-icon';
@@ -41,6 +43,7 @@ export const createProfileProjects = ({
   ...feature
 }: FeatureContext & {
   directoryRules: () => DirectoryRules;
+  vmVisors: () => { projectFiles: Pick<ProjectFiles, 'picked'> };
   removeChat: (key: string) => Promise<void>;
 }) => {
   const projectChats = async (path: string) =>
@@ -48,13 +51,22 @@ export const createProfileProjects = ({
       (item) => isChat(item) && item.repository === path,
     );
 
+  const actions = createProjectActions({
+    ...feature,
+    removeChats: async (path) => {
+      for (const { key } of await projectChats(path)) await removeChat(key);
+    },
+  });
+
   return {
-    ...createProjectActions({
-      ...feature,
-      removeChats: async (path) => {
-        for (const { key } of await projectChats(path)) await removeChat(key);
-      },
-    }),
+    ...actions,
+    setUpProject: async (input: ProjectSetup) => {
+      const done = await actions.setUpProject(input);
+
+      if (input.files) feature.vmVisors().projectFiles.picked(input.path);
+
+      return done;
+    },
     countProjectChats: async ({ path }: { path: string }) => ({
       chats: (await projectChats(path)).length,
     }),

@@ -14,12 +14,11 @@ import { parsePullUrl } from '@visor/shared/github/github';
 import type { LinkChoice } from '@visor/shared/link-picker/link-choice';
 import type { Project } from '@visor/shared/projects/projects';
 import type { PlanningSource } from '@visor/shared/todos/planning';
-import { pickedRunsIn } from '@visor/shared/vms/runs-in';
 import { useState } from 'react';
 
 import { pullOptions, pullsOptions } from '~/web/github/queries';
 import { issueOptions } from '~/web/jira/queries';
-import { useRunsIn } from '~/web/vms/hooks';
+import { usePickedRunsIn } from '~/web/vms/hooks';
 
 import { rememberDirectory } from './directories';
 
@@ -101,25 +100,9 @@ export type NewChatSetup = {
   awaiting: string | undefined;
 };
 
-const HERE = { vm: null, choices: [] };
-
-const usePickedRunsIn = (project: Project | undefined, place: Place) => {
-  const [picked, pick] = useState<string | null>();
-  const { data, isPlaceholderData } = useRunsIn(placeRequest(project, place), project?.vm);
-  const vm = pickedRunsIn(data ?? HERE, picked);
-
-  return {
-    choices: data?.choices ?? [],
-    vm,
-    picked,
-    pick,
-    request: picked === undefined || (data && !isPlaceholderData) ? picked && vm : picked,
-  };
-};
-
 export const useNewChatLinks = (project: Project | undefined, link: string | undefined) => {
   const [place, setPlace] = useState<Place>({ kind: 'folder' });
-  const runsIn = usePickedRunsIn(project, place);
+  const runsIn = usePickedRunsIn(placeRequest(project, place));
   const { links, setLinks } = useDraftLinks(link);
   const [awaiting, setAwaiting] = useState<string>();
   const mine = useQuery({ ...pullsOptions, enabled: Boolean(awaiting) });

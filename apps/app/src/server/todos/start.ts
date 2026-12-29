@@ -1,7 +1,10 @@
 import type { Context } from '@earendil-works/chord/context';
 import type { Tx } from '@earendil-works/pi-durable';
+import type { StartVm } from '@visor/shared/chats/chats';
+import type { Ticket } from '@visor/shared/chats/ticket';
 import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
+import { newChatKey } from '@visor/shared/tasks/local-tasks';
 import { isGoing, MAX_STARTS, preferredWork } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoProgress, TodoWork } from '@visor/shared/todos/todo-list';
 import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
@@ -13,6 +16,7 @@ import {
   todoStartRefusal,
 } from '@visor/shared/todos/todo-start';
 import type { TodoStartKind } from '@visor/shared/todos/todo-start';
+import { NEW_VM } from '@visor/shared/vms/vm-protocol';
 import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 
 import { ownerOf } from '~/server/auth/owner';
@@ -28,10 +32,11 @@ import type { LocalTaskActions, TaskStart } from '~/server/local-tasks/actions';
 import { LocalTasksDoc } from '~/server/local-tasks/documents';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import type { ReadSettings } from '~/server/settings/repository';
+import type { VmVisors } from '~/server/vm-visors/service';
 import type { AdmissionLink } from '~/server/workflow/engine';
 
 import { linkTodoConversation } from './actions';
-import { conversationsIn } from './conversations';
+import { chatsInVms, conversationsIn } from './conversations';
 import {
   bumpRevision,
   OWNER_REQUIRED,
@@ -46,6 +51,7 @@ import type { SettledNotes, TodoForwards, TodoLooks, TodoPeers } from './peer-st
 type TodoStartDeps = FeatureContext & {
   owner?: OwnerPrincipal;
   now?: () => number;
+  vmVisors: () => Pick<VmVisors, 'listed' | 'runsIn' | 'start'>;
   readSettings: ReadSettings;
   startChat: (
     link: AdmissionLink,
@@ -70,9 +76,10 @@ type Run = {
   authorized: () => Promise<boolean>;
   attempt?: string;
   peer?: true;
+  vm?: StartVm;
 };
 
-type Press = Run & { todo: Todo; start: TaskStart };
+type Press = Run & { todo: Todo; start: TaskStart; inVms: readonly Ticket[] };
 
 const invalid = (message: string) => new RequestError('invalid-request', message);
 
@@ -131,8 +138,14 @@ const finishedRun = (todo: Progressed, tasks: Tasks, rows: readonly { key: strin
   return todo.started?.findLast(({ key }) => keys.has(key))?.key;
 };
 
-const progressHere = (options: TodoStartOptions, todos: readonly Progressed[], context: Context) =>
-  options.harness().commit(async (tx) => {
+const progressHere = async (
+  options: TodoStartOptions,
+  todos: readonly Progressed[],
+  context: Context,
+) => {
+  const inVms = await chatsInVms(options);
+
+  return options.harness().commit(async (tx) => {
     const { tasks } = await tx.doc(LocalTasksDoc, options.root().id);
 
     const keys = todos.flatMap((todo) => {
@@ -141,7 +154,10 @@ const progressHere = (options: TodoStartOptions, todos: readonly Progressed[], c
       return [...todoConversationKeys(todo), ...(run ? [run] : [])];
     });
 
-    const rows = await conversationsIn(tx, options.root().id, [...new Set(keys)]);
+    const rows = [
+      ...(await conversationsIn(tx, options.root().id, [...new Set(keys)])),
+      ...inVms.filter(({ key }) => keys.includes(key)),
+    ];
 
     return Object.fromEntries(
       todos.map((todo): [string, TodoProgress] => {
@@ -158,6 +174,7 @@ const progressHere = (options: TodoStartOptions, todos: readonly Progressed[], c
       }),
     );
   }, context);
+};
 
 const NOT_STARTED = { state: 'not-started' } as const;
 
@@ -187,7 +204,8 @@ const underWay = async <T>(
   }
 };
 
-const onBoard = (options: TodoStartOptions, key: string, context: Context) =>
+const onBoard = async (options: TodoStartOptions, key: string, { context, inVms }: Press) =>
+  inVms.some((chat) => chat.key === key) ||
   options
     .harness()
     .commit(
@@ -200,7 +218,7 @@ const onBoard = (options: TodoStartOptions, key: string, context: Context) =>
 const recordStart = async (
   tx: Tx,
   options: TodoStartOptions,
-  press: Pick<Press, 'todo' | 'owner' | 'attempt'>,
+  press: Pick<Press, 'todo' | 'owner' | 'attempt' | 'inVms'>,
   key: string,
 ) => {
   const todo = await storedTodo(options, tx, press.todo.id, press.owner);
@@ -210,7 +228,9 @@ const recordStart = async (
   if (started.some((made) => made.key === key)) return;
 
   todo.started = [
-    ...(started.length < MAX_STARTS ? started : await withoutOldestFinished(tx, options, started)),
+    ...(started.length < MAX_STARTS
+      ? started
+      : await withoutOldestFinished(tx, options, started, press.inVms)),
     start,
   ];
 };
@@ -219,12 +239,15 @@ const withoutOldestFinished = async (
   tx: Tx,
   options: TodoStartOptions,
   started: NonNullable<Todo['started']>,
+  inVms: readonly Ticket[],
 ) => {
-  const rows = await conversationsIn(
+  const here = await conversationsIn(
     tx,
     options.root().id,
     started.map(({ key }) => key),
   );
+
+  const rows = [...here, ...inVms];
 
   const finished = started.findIndex(
     (made) => todoProgress({ started: [made] }, rows).state === 'not-started',
@@ -304,28 +327,53 @@ const linkFrom =
     await recordStart(tx, options, press, key);
   };
 
+const chatVm = async ({ vmVisors }: TodoStartOptions, { todo, vm }: Press) =>
+  vm === undefined && todo.project
+    ? vmVisors().runsIn.usual({ folder: todo.project, mode: 'folder' })
+    : vm;
+
 const startChat = async (options: TodoStartOptions, press: Press) => {
-  const { todo, start } = press;
+  const { todo, start, owner } = press;
+  const vm = await chatVm(options, press);
 
   const how = { literal: Boolean(press.peer || !todo.ownerWrote), peer: Boolean(press.peer) };
 
-  const chat = await options.startChat(linkFrom(options, press), how)(
-    {
-      content: todoMessage(todo),
-      mode: 'folder',
-      ...(todo.project ? { folder: todo.project } : {}),
-      ...(start.agent ? { agent: start.agent } : {}),
-      ...(todo.ticket ? { links: { linkedTicket: { key: todo.ticket } } } : {}),
-      planningSource: { kind: 'todo', id: todo.id },
-    },
-    press.owner,
+  const link = linkFrom(options, press);
+
+  const input = {
+    content: todoMessage(todo),
+    mode: vm === NEW_VM ? ('worktree' as const) : ('folder' as const),
+    ...(todo.project ? { folder: todo.project } : {}),
+    ...(start.agent ? { agent: start.agent } : {}),
+    ...(todo.ticket ? { links: { linkedTicket: { key: todo.ticket } } } : {}),
+  };
+
+  if (vm) {
+    const key = newChatKey();
+
+    await options.vmVisors().start(
+      { ...input, vm },
+      {
+        key,
+        owner,
+        link: () => options.root().commit((tx) => link(tx, key), press.context),
+        ...(press.peer ? { origin: 'agent' as const, limits: { guarded: true as const } } : {}),
+      },
+    );
+
+    return key;
+  }
+
+  const chat = await options.startChat(link, how)(
+    { ...input, vm: null, planningSource: { kind: 'todo', id: todo.id } },
+    owner,
   );
 
   return chat.key;
 };
 
 const startTicket = async (options: TodoStartOptions, key: string, press: Press) => {
-  if (await onBoard(options, key, press.context)) {
+  if (await onBoard(options, key, press)) {
     await options.root().commit(async (tx) => {
       await linkTodoConversation(tx, options.root().id, press.todo.id, press.owner, key);
       await recordStart(tx, options, press, key);
@@ -340,7 +388,7 @@ const startTicket = async (options: TodoStartOptions, key: string, press: Press)
         owner: press.owner,
         authorized: press.authorized,
         signal: press.context.abortSignal ?? new AbortController().signal,
-        start: { ...press.start, link: linkFrom(options, press) },
+        start: { ...press.start, vm: press.vm, link: linkFrom(options, press) },
       }),
     );
 
@@ -396,7 +444,7 @@ const startProject = async (options: TodoStartOptions, press: Press) => {
   const run = await underWay(options, press.todo.id, id, () =>
     options.startLocalTask(
       id,
-      { revision: task.revision },
+      { revision: task.revision, vm: press.vm },
       press.owner,
       press.context,
       press.start,
@@ -462,7 +510,14 @@ const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: R
   if (refusal) throw invalid(refusal);
 
   const chosen = await chosenStart(options, todo);
-  const press = { ...run, todo, start: run.peer ? { ...chosen, peer: true as const } : chosen };
+
+  const press = {
+    ...run,
+    todo,
+    start: run.peer ? { ...chosen, peer: true as const } : chosen,
+    inVms: await chatsInVms(options),
+  };
+
   const key = await startAs(options, todoStartKind(todo), press);
 
   return { todo: await readTodo(options, todo.id, run.owner, run.context), key };
@@ -471,11 +526,11 @@ const startHere = async (options: TodoStartOptions, pressed: Todo, pressedRun: R
 const startTodo = async (
   options: TodoStartOptions,
   id: string,
-  { revision }: TodoStartInput,
+  { revision, vm }: TodoStartInput,
   run: Omit<Run, 'revision'>,
 ) => {
   const todo = await readTodo(options, id, run.owner, run.context, revision);
-  const pressed = { ...run, revision };
+  const pressed = { ...run, revision, vm };
 
   await withoutUnlinked(options, pressed, todo);
 

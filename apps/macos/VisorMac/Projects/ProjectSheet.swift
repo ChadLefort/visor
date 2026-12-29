@@ -90,6 +90,8 @@ struct ProjectSheet: View {
         .buttonStyle(BoardButtonStyle(small: true))
         .padding(.horizontal, Space.sm)
         .padding(.vertical, Space.xs)
+
+      if let known = vm.vm(app) { BlockedHosts(folder: known.folder).padding(.horizontal, Space.sm) }
     }
   }
 

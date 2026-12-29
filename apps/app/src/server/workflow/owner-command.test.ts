@@ -14,7 +14,7 @@ import {
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
-import { askableCommand, openCommand } from './owner-command';
+import { askableCommand, openCommand, runCommandInVm } from './owner-command';
 import type { RunCommand } from './owner-command';
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -232,4 +232,34 @@ test('a system row after an asked command keeps the command open', () => {
       },
     ]),
   ).toBe(COMMENT);
+});
+
+test('in a VM, moving a ticket is asked of the owner’s computer, and nothing else is', async () => {
+  const asked: unknown[] = [];
+
+  const run = runCommandInVm(
+    {
+      ticket: async (action, ask) => {
+        asked.push({ action, ...ask });
+
+        return { status: 'Done' } as never;
+      },
+    },
+    async (words) => ({ code: 1, output: words.join(' ') }),
+  );
+
+  expect(await run(['jira', 'issue', 'move', 'PROJ-1', 'Done'], '/work')).toEqual({
+    code: 0,
+    output: 'PROJ-1 is now Done.',
+  });
+  expect(asked).toEqual([{ action: 'move', key: 'PROJ-1', issue: 'PROJ-1', to: 'Done' }]);
+
+  for (const words of [
+    ['jira', 'issue', 'move', 'PROJ-1', 'Done', '--comment=x'],
+    ['jira', 'issue', 'comment', 'add', 'PROJ-1', 'Done'],
+  ]) {
+    expect((await run(words, '/work')).output).toBe(words.join(' '));
+  }
+
+  expect(asked).toHaveLength(1);
 });

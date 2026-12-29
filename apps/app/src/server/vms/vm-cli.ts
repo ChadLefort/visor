@@ -3,7 +3,13 @@ import type { PortRange } from '@visor/shared/network';
 import { RequestError } from '@visor/shared/responses';
 import { maskSecrets } from '@visor/shared/secret-text';
 import { DEVVM_MISSING, VM_ACTION_LIMITS_MS, VmResults } from '@visor/shared/vms/vm-protocol';
-import type { VmAction, VmCommand, VmRequest, VmResult } from '@visor/shared/vms/vm-protocol';
+import type {
+  VmAction,
+  VmCommand,
+  VmHostPort,
+  VmRequest,
+  VmResult,
+} from '@visor/shared/vms/vm-protocol';
 import * as z from 'zod/mini';
 
 import { capture } from '~/lib/processes/capture';
@@ -91,6 +97,16 @@ export const openVmPorts = (folder: string, portRange: PortRange, signal?: Abort
 
 export const renewVmLogins = (folder: string, signal?: AbortSignal) =>
   call('logins', { folder, renews: true }, TIMEOUT_MS, signal);
+
+export const blockedHosts = (folder: string, signal?: AbortSignal) =>
+  call('blocked', { folder }, TIMEOUT_MS, signal);
+
+export const allowHost = (folder: string, host: VmHostPort) => call('allow', { folder, ...host });
+
+const SEND_TIMEOUT_MS = 10 * 60_000;
+
+export const sendToVm = (input: VmRequest<'send'>, signal?: AbortSignal) =>
+  call('send', input, SEND_TIMEOUT_MS, signal);
 
 // oxlint-disable-next-line visor/comments -- devvm desktop starts a stopped VM and its desktop first
 // Opening a desktop can start the VM and its desktop first.

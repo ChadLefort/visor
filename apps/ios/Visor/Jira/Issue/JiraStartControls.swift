@@ -5,11 +5,11 @@ struct JiraStartControls: View {
   @Environment(AppModel.self) private var app
   let key: String
   @State private var starting = false
-  @State private var runtime = StartRuntime.project
+  @State private var pick: RunsIn.Pick?
 
   var body: some View {
     HStack(spacing: 10) {
-      RuntimeChoice(runtime: $runtime).disabled(starting)
+      RuntimeChoice(key: key, pick: $pick).disabled(starting)
 
       Spacer()
 
@@ -19,7 +19,7 @@ struct JiraStartControls: View {
 
           defer { starting = false }
 
-          await app.startWork(on: key, runtime: runtime)
+          await app.startWork(on: key, in: pick)
         }
       } label: {
         HStack(spacing: 6) {
@@ -34,5 +34,6 @@ struct JiraStartControls: View {
       .disabled(starting)
       .accessibilityIdentifier("jira-start")
     }
+    .task(id: key) { await app.queries[VmsService.runsIn(ticket: key)].load() }
   }
 }

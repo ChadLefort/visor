@@ -10,17 +10,23 @@ import * as z from 'zod/mini';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { OutsideWork } from '~/server/vm-outside/outside';
+import { NewTicketSchema } from '~/server/vm-tickets/admit';
 import { passedWord } from '~/server/workflow/owners-word';
 
 import { answerOf } from './answers';
 import type { VmChatList } from './chat-list';
 import type { VmFiles } from './files';
 import type { Guest } from './guest';
-import { GUEST_CHATS_PATH, GUEST_MESSAGES_PATH, GuestChatSchema } from './guest-route';
+import {
+  GUEST_CHATS_PATH,
+  GUEST_MESSAGES_PATH,
+  GUEST_TICKETS_PATH,
+  GuestChatSchema,
+} from './guest-route';
 import type { Guests } from './guests';
 import type { MadeWorktrees } from './made-worktrees';
 import type { OwnerProfile } from './owner-profile';
-import type { Start } from './saved-starts';
+import type { Start, StartTicket } from './saved-starts';
 import type { VmSide } from './shown-here';
 import type { GuestMessage } from './start-follow-ups';
 
@@ -83,6 +89,37 @@ const begin = async (
   return { ticket, sent };
 };
 
+type AskedTicket = Pick<Start, 'key' | 'origin'> & {
+  ticket: StartTicket;
+  agent: NewChatInput['agent'];
+  project: string;
+};
+
+const beginTicket = async (
+  guest: Guest,
+  { key, origin, ticket, agent, project }: AskedTicket,
+  files: VmFiles,
+) => {
+  await post(guest, '/api/projects', { paths: [project] });
+
+  const { stages: _stages, ...asked } = ticket;
+
+  const { content: description, sent } = await files.there(guest, key, ticket.description, {
+    shared: true,
+  });
+
+  const body = z.encode(NewTicketSchema, {
+    ...asked,
+    key,
+    project,
+    description,
+    ...(agent ? { agent } : {}),
+    ...(origin === 'agent' ? { byAgent: true as const } : {}),
+  });
+
+  return { ticket: z.parse(TicketSchema, await post(guest, GUEST_TICKETS_PATH, body)), sent };
+};
+
 export type LinkPlanning = (
   source: PlanningSource,
   key: string,
@@ -106,6 +143,11 @@ export const requireHeld = (vm: string, chat: NewChatInput, list: VmChatList) =>
   }
 };
 
+export type TicketHelp = {
+  prepare: (vm: string, guest: Guest, project: string) => Promise<void>;
+  grant: (vm: string, key: string, project: string, ticket: StartTicket) => Promise<void>;
+};
+
 type Posting = { vm: string; done: Promise<unknown> };
 
 type PosterOptions = {
@@ -116,6 +158,7 @@ type PosterOptions = {
   linkPlanning: LinkPlanning;
   ownerProfile: Pick<OwnerProfile, 'beforeChat' | 'beforeMessage'>;
   outside: Pick<OutsideWork, 'heard'>;
+  ticketHelp: Promise<TicketHelp>;
 };
 
 export const createPoster = ({
@@ -126,10 +169,11 @@ export const createPoster = ({
   linkPlanning,
   ownerProfile,
   outside,
+  ticketHelp,
 }: PosterOptions) => {
   const posting = new Map<string, Posting>();
 
-  const postTo = async (vm: string, { chat, owner, ...start }: Start) => {
+  const postTo = async (vm: string, { chat, owner, ticket: work, ...start }: Start) => {
     const { key } = start;
     const { vm: _vm, planningSource, ...asked } = chat;
     const guest = await guests.to(vm, { wakes: true, makes: !chat.sideOf });
@@ -145,20 +189,31 @@ export const createPoster = ({
 
     await ownerProfile.beforeChat(vm, guest.request);
 
-    const { ticket, sent } = await begin(
-      guest,
-      {
-        key,
-        asides,
-        fromOwner,
-        word: said && passedWord(said),
-        origin,
-        limits,
-        run,
-        chat: { ...asked, ...place },
-      },
-      { files, shared: linkedFrom !== undefined, side: list.side(vm) },
-    );
+    if (work && chat.folder) {
+      await (await ticketHelp).grant(vm, key, chat.folder, work);
+    }
+
+    const { ticket, sent } =
+      work && place.folder
+        ? await beginTicket(
+            guest,
+            { key, origin, ticket: work, agent: chat.agent, project: place.folder },
+            files,
+          )
+        : await begin(
+            guest,
+            {
+              key,
+              asides,
+              fromOwner,
+              word: said && passedWord(said),
+              origin,
+              limits,
+              run,
+              chat: { ...asked, ...place },
+            },
+            { files, shared: linkedFrom !== undefined, side: list.side(vm) },
+          );
 
     await list.keep(vm, [ticket], project);
     await sent();

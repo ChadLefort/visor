@@ -10,7 +10,7 @@ struct JiraIssueView: View {
   @State private var describing: String?
   @State private var draft = ""
   @State private var starting = false
-  @State private var runtime = StartRuntime.project
+  @State private var pick: RunsIn.Pick?
   @FocusState private var typing: Bool
 
   init(key: String) {
@@ -49,6 +49,7 @@ struct JiraIssueView: View {
     .pageTitle(key, subtitle: subtitle)
     .overlay { ResourceStatus(resource: page.issue(app), failure: "Can't read \(key)", ghosted: true) }
     .task(id: key) { await page.watch(app) }
+    .task(id: key) { await app.queries[VmsService.runsIn(ticket: key)].load() }
     .task(id: key) { await pulls.watch(seen: window.seen) }
   }
 
@@ -65,7 +66,7 @@ struct JiraIssueView: View {
     JiraLink(issue: detail.issue)
 
     if page.canStart(detail, app) {
-      RuntimePicker(runtime: $runtime).disabled(starting)
+      RuntimePicker(key: key, pick: $pick).disabled(starting)
 
       Button(starting ? "Starting…" : "Start with Visor", systemImage: "sparkles") {
         Task {
@@ -73,7 +74,7 @@ struct JiraIssueView: View {
 
           defer { starting = false }
 
-          await app.startWork(on: key, runtime: runtime)
+          await app.startWork(on: key, in: pick)
         }
       }
       .buttonStyle(ToolbarButtonStyle(prominent: true))
