@@ -12,6 +12,12 @@
       "forks": false
     },
     {
+      "kind": "coding",
+      "repository": "/work/site",
+      "workspaceRuntime": "vm",
+      "forks": false
+    },
+    {
       "kind": "chat",
       "repository": "/work/site",
       "workspace": "/work/site-worktrees/a",
@@ -25,6 +31,16 @@
     },
     {
       "kind": "chat",
+      "repository": "/work/site",
+      "workspaceRuntime": "vm",
+      "forks": false
+    },
+    {
+      "kind": "chat",
+      "forks": false
+    },
+    {
+      "kind": "general",
       "forks": false
     }
   ]

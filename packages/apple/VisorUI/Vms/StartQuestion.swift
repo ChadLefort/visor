@@ -56,13 +56,27 @@ extension View {
 
 private struct StartQuestionSheet: ViewModifier {
   @Environment(AppModel.self) private var app
+  @State private var id = UUID()
+
+  private var question: Binding<StartQuestion?> {
+    Binding {
+      app.startQuestionHosts.last == id ? app.startQuestion : nil
+    } set: {
+      if app.startQuestionHosts.last == id { app.startQuestion = $0 }
+    }
+  }
 
   func body(content: Content) -> some View {
-    @Bindable var app = app
+    content
+      .sheet(item: question) { question in
+        StartQuestionView(question: question).onDisappear {
+          question.answer(.cancelled)
 
-    content.sheet(item: $app.startQuestion) { question in
-      StartQuestionView(question: question).onDisappear { question.answer(.cancelled) }
-    }
+          if app.startQuestion === question { app.startQuestion = nil }
+        }
+      }
+      .onAppear { app.startQuestionHosts.append(id) }
+      .onDisappear { app.startQuestionHosts.removeAll { $0 == id } }
   }
 }
 
@@ -74,6 +88,7 @@ private struct StartQuestionView: View {
   @State private var list: ProjectFileList?
   @State private var ticked: Set<String> = []
   @State private var submission = Submission()
+  @State private var tries = 0
 
   init(question: StartQuestion) {
     self.question = question
@@ -87,6 +102,8 @@ private struct StartQuestionView: View {
   }
 
   private var asksFiles: Bool { question.runsIn.asksForFiles(in: goes) }
+  private var filesRead: Int? { asksFiles ? tries : nil }
+  private var filesFailed: Bool { asksFiles && list == nil && submission.problem != nil }
   private var ready: Bool { !submission.sending && (!asksFiles || list != nil) }
 
   private var title: String {
@@ -99,13 +116,15 @@ private struct StartQuestionView: View {
 
   var body: some View {
     #if os(macOS)
-      desk.task(id: asksFiles) { await load() }
+      desk.task(id: filesRead) { await load() }
     #else
-      phone.task(id: asksFiles) { await load() }
+      phone.task(id: filesRead) { await load() }
     #endif
   }
 
   private func load() async {
+    submission.problem = nil
+
     guard asksFiles, list == nil, let client = app.client else { return }
 
     do {
@@ -114,7 +133,7 @@ private struct StartQuestionView: View {
       list = read
       ticked = read.picked
     } catch {
-      submission.problem = error.localizedDescription
+      if !Task.isCancelled { submission.problem = error.localizedDescription }
     }
   }
 
@@ -168,6 +187,8 @@ private struct StartQuestionView: View {
         if asksFiles { deskFiles }
 
         if let problem = submission.problem { SheetNote("", problem: problem) }
+
+        if filesFailed { Button("Try again") { tries += 1 } }
       } actions: {
         Button("Cancel") { dismiss() }
         Button(VmWords.shared.ask.start, action: start)
@@ -231,6 +252,10 @@ private struct StartQuestionView: View {
 
           if let problem = submission.problem {
             Text(problem).foregroundStyle(Palette.red).listRowBackground(Color.clear)
+          }
+
+          if filesFailed {
+            Button("Try again") { tries += 1 }.listRowBackground(Palette.panel)
           }
         }
         .listScreen()

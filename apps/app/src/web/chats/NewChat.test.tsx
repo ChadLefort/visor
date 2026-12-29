@@ -414,6 +414,48 @@ it('starts one chat when Send is pressed again while the project’s files are c
   expect(page.bodies).toHaveLength(1);
 });
 
+const slowly = (answerApi: NonNullable<Options['answerApi']>) => {
+  const held = Promise.withResolvers<void>();
+
+  return {
+    release: held.resolve,
+    answerApi: async (...asked: Parameters<typeof answerApi>) => {
+      if (asked[0] === '/api/chats/runs-in') await held.promise;
+
+      return answerApi(...asked);
+    },
+  };
+};
+
+it('still asks when Send is pressed before the project says where it runs', async () => {
+  const { release, answerApi } = slowly(askingBackend([]).answerApi);
+  const page = await open({ project: bookshop, answerApi });
+  const send = screen.getByRole('button', { name: 'Send message' });
+
+  await page.user.click(send);
+  await waitFor(() => expect(send.hasAttribute('disabled')).toBe(true));
+  release();
+
+  const dialog = await screen.findByRole('alertdialog');
+
+  expect(page.bodies).toEqual([]);
+  expect(page.text()).toBe('Force push now');
+  await page.user.click(within(dialog).getByRole('radio', { name: /This computer/ }));
+  await page.user.click(within(dialog).getByRole('button', { name: 'Start' }));
+  await waitFor(() => expect(page.bodies).toEqual([expect.objectContaining({ vm: null })]));
+});
+
+it('starts nothing when its page is left before the project says where it runs', async () => {
+  const { release, answerApi } = slowly(inRepos);
+  const page = await open({ project: bookshop, answerApi });
+
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+  page.unmount();
+  release();
+  await waitFor(() => expect(page.queryClient.isMutating()).toBe(0));
+  expect(page.bodies).toEqual([]);
+});
+
 it('starts and saves nothing when the question is closed', async () => {
   const { setups, answerApi } = askingBackend([]);
   const page = await open({ project: bookshop, answerApi });

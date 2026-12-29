@@ -5,6 +5,7 @@ import { isTicketKey } from '@visor/shared/tasks/local-tasks';
 import { enabledStages, stageNeedsApproval } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowConfig, WorkflowStage } from '@visor/shared/workflow/workflow-config';
 import {
+  allowsJiraMove,
   jiraMoveRestriction,
   jiraWaitRestriction,
   pushHoldRefusal,
@@ -107,11 +108,7 @@ const moveRefusal = ({ to }: TicketAskOf<'move'>, grant: TicketGrant, known: Kno
     return jiraWaitRestriction(workflow);
   }
 
-  const { moveTo } = workflow.jira;
-
-  if (moveTo.length && !moveTo.some((status) => status.toLowerCase() === to.toLowerCase())) {
-    return jiraMoveRestriction(workflow);
-  }
+  if (!allowsJiraMove(workflow, to)) return jiraMoveRestriction(workflow);
 
   return approvalMissing(grant, stages, stage);
 };

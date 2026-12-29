@@ -101,7 +101,9 @@ extension Ticket {
   public var runsInLabel: String { vm.map(RunsIn.label) ?? runtime.title }
 
   public var worksInVm: Bool { workspace.map(RunsIn.isInVm) == true }
-  public var canForkToPi: Bool { (!isChat || repository != nil) && !worksInVm }
+  private var hasRepository: Bool { kind == .coding || (isChat && repository != nil) }
+  private var keepsFilesInVm: Bool { worksInVm || (workspace == nil && runsInVm) }
+  public var canForkToPi: Bool { hasRepository && !keepsFilesInVm }
   public var workingVm: String? { worksInVm ? vm ?? Contract.shared.vms.fresh : nil }
   public var shownWorkspace: String? { workspace.map(RunsIn.shown) }
 }

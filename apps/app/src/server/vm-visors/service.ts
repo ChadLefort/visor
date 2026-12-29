@@ -285,6 +285,9 @@ const createConnections = ({
   };
 };
 
+const lostItsVm = ({ vm, status }: Ticket, isDeleted: Chats['isDeleted']) =>
+  vm !== undefined && status === 'running' && isDeleted(vm);
+
 const stoppedByDeletion = (chat: Ticket): Ticket => ({
   ...chat,
   status: 'stopped',
@@ -298,9 +301,7 @@ const createKnownChats = ({ list, guests, starts, isDeleted }: Chats) => {
     const starting = (await starts.all()).filter(({ key }) => !made.has(key));
 
     const known = chats.map((chat) => {
-      if (chat.vm && chat.status === 'running' && isDeleted(chat.vm)) {
-        return stoppedByDeletion(chat);
-      }
+      if (lostItsVm(chat, isDeleted)) return stoppedByDeletion(chat);
 
       const vmState = chat.vm && guests.stateOf(chat.vm);
 
@@ -392,13 +393,18 @@ const createListing = (options: ListingOptions, watch: () => void) => {
   const { profile, vms } = options;
   const news = createNews();
 
+  const changed = () => {
+    options.changed();
+    news.tell();
+  };
+
   const listed = createListedVms({
     profile,
     vms,
     watch,
     changed: () => {
       options.vmsChanged();
-      news.tell();
+      changed();
     },
   });
 
@@ -406,10 +412,7 @@ const createListing = (options: ListingOptions, watch: () => void) => {
     news,
     listed,
     listAgain: createListAgain(listed),
-    changed: () => {
-      options.changed();
-      news.tell();
-    },
+    changed,
   };
 };
 
@@ -576,7 +579,9 @@ export const createVmVisors = (given: Options & Partial<Outside>) => {
       of: async (key: string) => {
         const chat = await list.get(key);
 
-        return chat && standingOf(chat);
+        if (!chat) return undefined;
+
+        return standingOf(lostItsVm(chat, parts.isDeleted) ? stoppedByDeletion(chat) : chat);
       },
     },
     passing: createPassing(parts),

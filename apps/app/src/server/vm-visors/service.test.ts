@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, mock } from 'bun:test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -115,6 +115,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const settings = createMemorySettings(defaultSettings());
   const remembered = new Map<string, string>();
   const remembering = new Set<() => void>();
+  const changed = mock(() => {});
 
   const vm = {
     running: true,
@@ -187,7 +188,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const openVisors = () =>
     createVmVisors({
       profile,
-      changed: () => {},
+      changed,
       vmsChanged: () => {},
       projects: async () => [{ path: PROJECT }],
       planningText: async ({ id }) => `About ${id}`,
@@ -326,7 +327,9 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
         signal.addEventListener('abort', () => quit.reject(signal.reason), { once: true });
         signal.throwIfAborted();
         vm.asked++;
-        onStep('making');
+
+        if (!vm.gone) onStep('making');
+
         await Promise.race([vm.ready, quit.promise]);
 
         if (vm.broken) throw new RequestError('unavailable', vm.broken);
@@ -408,6 +411,7 @@ const setup = async (answer: Answer = () => undefined, worktree = WORKTREE) => {
   const signsInElsewhere = (models: GivenModels) => Object.assign(given, { models });
 
   return {
+    changed,
     givesModels,
     signsInElsewhere,
     startByHand,
@@ -2444,6 +2448,7 @@ it('counts work as stopped once its VM was deleted outside Visor, and not while 
   await eventually(() => vm.closed > 0);
   expect(await listedAs(visors, KEY)).toMatchObject({ status: 'running' });
   expect(await visors.finishedTurn(KEY)).toMatchObject({ status: 'running' });
+  expect(await visors.standings.of(KEY)).toStartWith('running:');
 
   vm.gone = true;
   startByHand();
@@ -2451,4 +2456,44 @@ it('counts work as stopped once its VM was deleted outside Visor, and not while 
   expect(await listedAs(visors, KEY)).toMatchObject({ failure: { message: VM_DELETED } });
   expect(await visors.waitForIdle(KEY, 5000, BACKGROUND_CONTEXT)).toBe(true);
   await expect(visors.finishedTurn(KEY)).rejects.toThrow('VM was deleted');
+  expect(await visors.standings.of(KEY)).toStartWith('stopped:');
 });
+
+it.each(['before', 'after'] as const)(
+  'tells the apps and whoever waits that a VM was deleted outside Visor, listed %s it hangs up',
+  async (listed) => {
+    const working = { ...chat, status: 'running' as const };
+
+    const { visors, vm, stop, startByHand, changed } = await setup((path) =>
+      path === GUEST_CHATS_PATH ? Response.json(working) : undefined,
+    );
+
+    await visors.crons.start({ ...cronRun, project: PROJECT }, OWNER);
+
+    const idle = visors.waitForIdle(KEY, 5000, BACKGROUND_CONTEXT);
+
+    const steps = [
+      async () => {
+        changed.mockClear();
+        startByHand();
+        await eventually(() => changed.mock.calls.length);
+      },
+      async () => {
+        stop();
+        await eventually(() => vm.closed > 0);
+      },
+    ];
+
+    vm.gone = true;
+
+    const [first, last] = listed === 'before' ? steps : steps.toReversed();
+
+    await first?.();
+    expect(await listedAs(visors, KEY)).toMatchObject({ status: 'running' });
+    changed.mockClear();
+    await last?.();
+    await eventually(async () => (await listedAs(visors, KEY))?.status === 'stopped');
+    expect(changed).toHaveBeenCalled();
+    expect(await idle).toBe(true);
+  },
+);

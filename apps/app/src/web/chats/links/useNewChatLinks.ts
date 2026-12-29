@@ -148,7 +148,6 @@ export const useNewChatLinks = (project: Project | undefined, link: string | und
     },
     request: () => ({
       ...placeRequest(project, place),
-      vm: runsIn.request,
       links: requestLinks(
         details.tickets.map(({ key, summary, issue }) => ({
           key,

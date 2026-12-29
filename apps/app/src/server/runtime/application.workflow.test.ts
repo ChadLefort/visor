@@ -1309,6 +1309,7 @@ describe('messages taken back', () => {
     expect(await app.conversations.withdraw(chat.key, pending.id)).toEqual({
       content,
       images: [],
+      requestId: 'restore-literal',
     });
   });
 
@@ -1332,6 +1333,7 @@ describe('messages taken back', () => {
     expect(await app.conversations.withdraw(chat.key, pending.id)).toEqual({
       content: 'Edit this message.',
       images,
+      requestId: 'restore-reply',
     });
     expect((await app.conversations.snapshot(chat.key)).pending).toEqual([]);
     expect((await app.conversations.snapshot(chat.key)).tools.length).toBeGreaterThan(0);

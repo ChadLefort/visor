@@ -66,6 +66,9 @@
     { "offered": [null, "/work/site", "new"], "place": "/work/site" },
     { "offered": [null, "/work/site", "new"], "picked": "new", "place": "/work/site" },
     { "offered": [null, "/work/site", "new"], "picked": null, "place": null },
+    { "offered": [null, "/work/site", "/work"], "picked": "/work", "place": "/work" },
+    { "offered": [null, "/work/site", "new"], "picked": "/work/portal", "place": "/work/site" },
+    { "offered": [null, "new"], "picked": "/work/portal", "place": null },
     { "offered": [null, "new"], "picked": "new", "place": null }
   ],
   "answers": [

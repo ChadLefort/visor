@@ -870,6 +870,8 @@ const withdraw = async (
       throw new RequestError('stale', 'Visor has already read that message.');
     }
 
+    const requestId = (await tx.submission(item.id))?.requestId;
+
     await releaseHoldTo(tx, stored, { withdrawn: [item.id] });
 
     inbox.items.splice(index, 1);
@@ -883,6 +885,7 @@ const withdraw = async (
           : item.content.flatMap((block) =>
               block.type === 'image' ? [{ data: block.data, mimeType: block.mimeType }] : [],
             ),
+      requestId,
     });
   }, options.context);
 };

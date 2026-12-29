@@ -1,4 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
+import { useQuery } from '@tanstack/react-query';
 import { todoDateTime } from '@visor/shared/todos/todo-dates';
 import { todoDraft, todoDraftProblem, todoInput } from '@visor/shared/todos/todo-draft';
 import type { Todo } from '@visor/shared/todos/todo-list';
@@ -8,6 +9,7 @@ import { useState } from 'react';
 
 import { useConversationsWith } from '~/web/archive/archive';
 import { useDashboard } from '~/web/data/dashboard';
+import { linkOptions } from '~/web/settings/instances/link-hooks';
 import { draftSave } from '~/web/shared/markdown-editor/editor-save';
 import { usePickedRunsIn } from '~/web/vms/hooks';
 
@@ -44,7 +46,12 @@ export const useTodoForm = (todo: Todo | undefined, onClose: () => void) => {
 
   const pending = useSelector(form.store, (state) => state.isSubmitting) || actions.isPending;
   const values = useSelector(form.store, (state) => state.values);
-  const runsIn = usePickedRunsIn(todoPlace(values));
+  const link = useQuery(linkOptions).data;
+
+  const runsIn = usePickedRunsIn(
+    todoPlace({ ...values, workflow: todo?.workflow }, link?.linked ? link.self : undefined),
+  );
+
   const canSave = useSelector(form.store, (state) => state.canSubmit);
 
   const problem = useSelector(form.store, (state) =>

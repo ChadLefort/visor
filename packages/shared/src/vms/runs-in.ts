@@ -124,9 +124,10 @@ export const savablePlaces = ({ choices }: Pick<RunsIn, 'choices'>) =>
   choices.filter(({ vm }) => vm !== NEW_VM);
 
 export const suggestedPlace = (runsIn: RunsIn, picked: string | null | undefined) => {
-  if (picked !== undefined && picked !== NEW_VM) return picked;
+  const places = savablePlaces(runsIn);
+  const place = places.find(({ vm }) => vm === picked) ?? places.find(({ vm }) => vm !== null);
 
-  return savablePlaces(runsIn).find(({ vm }) => vm !== null)?.vm ?? null;
+  return place?.vm ?? null;
 };
 
 export const placeNote = ({ vm, description }: RunsIn['choices'][number]) =>

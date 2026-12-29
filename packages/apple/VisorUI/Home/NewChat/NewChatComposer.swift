@@ -465,12 +465,14 @@ struct NewChatComposer: View {
 
       chat.readMentions = true
 
-      if directory != nil {
+      if let client = app.client, let query = runsInQuery {
         chat.mode = place.mode
         chat.worktree = place.worktree
-        let picked = runsInPick.map { runsInAnswer?.value == nil ? $0 : RunsIn.Pick(vm) }
 
-        guard case .start(let place) = await app.askBeforeStart(runsInAnswer?.value, picked: picked) else { return }
+        let runsIn = try? await app.queries(for: client).known(query)
+        let picked = runsInPick.map { pick in runsIn.map { RunsIn.Pick($0.resolved(pick)) } ?? pick }
+
+        guard case .start(let place) = await app.askBeforeStart(runsIn, picked: picked) else { return }
 
         chat.vm = place
       }

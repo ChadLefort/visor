@@ -4,8 +4,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 100dvh;
-  padding: 48px 16px 32px;
+  height: 100dvh;
+  padding: 48px 16px 16px;
   background: var(--bg);
 }
 
@@ -17,9 +17,10 @@
 
 .setup-card {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  width: min(1160px, 100%);
-  min-height: min(660px, calc(100dvh - 80px));
+  grid-template: minmax(0, 1fr) / 224px minmax(0, 1fr);
+  width: min(var(--content-width), 100%);
+  min-height: min(660px, 100%);
+  max-height: 100%;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
@@ -32,6 +33,7 @@
   flex-direction: column;
   gap: var(--space-8);
   padding: 28px 18px;
+  overflow-y: auto;
   border-right: 1px solid var(--border-subtle);
   background: var(--sidebar);
 }
@@ -163,8 +165,10 @@ button.setup-step[data-focus-visible] {
   flex: 1;
   display: grid;
   align-content: start;
+  min-height: 0;
+  overflow-y: auto;
   gap: var(--space-5);
-  padding: 44px 48px 28px;
+  padding: var(--space-10) var(--space-8) var(--space-6);
   animation: setup-step-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -205,7 +209,7 @@ button.setup-step[data-focus-visible] {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 16px 48px;
+  padding: var(--space-4) var(--space-8);
   border-top: 1px solid var(--border-subtle);
 }
 
@@ -604,12 +608,15 @@ button.setup-step[data-focus-visible] {
 @media (--phone) {
   .setup-page {
     place-items: start center;
+    height: auto;
+    min-height: 100dvh;
     padding: 40px 12px 16px;
   }
 
   .setup-card {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template: auto / minmax(0, 1fr);
     min-height: 0;
+    max-height: none;
     border-radius: var(--radius-lg);
   }
 

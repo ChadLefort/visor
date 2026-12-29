@@ -38,4 +38,8 @@ const actionsOf = async (ticket: Ticket) => {
 it('offers a fork and an editor only for a chat whose files are on this computer', async () => {
   expect(await actionsOf(chat)).toHaveLength(2);
   expect(await actionsOf({ ...chat, workspace: '/in-vm/repos/bookshop' })).toEqual([]);
+
+  const { workspace: _none, ...starting } = chat;
+
+  expect(await actionsOf({ ...starting, workspaceRuntime: 'vm' })).toEqual([]);
 });

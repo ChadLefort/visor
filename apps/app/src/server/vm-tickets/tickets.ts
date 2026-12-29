@@ -87,7 +87,14 @@ const createOwnersWord = ({
       try {
         const response = await pass();
 
-        if (response.ok || response.status >= 500) await noted(key, change);
+        if (response.ok) {
+          const answer: unknown = await response
+            .clone()
+            .json()
+            .catch(() => undefined);
+
+          await noted(key, (current) => change(current, answer));
+        } else if (response.status >= 500) await noted(key, change);
 
         return response;
       } catch (error) {

@@ -129,7 +129,11 @@ export const useStartPress = (todo: Todo, onSelect: (key: string) => void, picke
   };
 
   const press = async (revisionOf?: RevisionOf, onStarted?: () => void) => {
-    const place = todoPlace(todo);
+    const link = await client
+      .query({ ...linkOptions, staleTime: 'static', retry: false })
+      .catch(() => undefined);
+
+    const place = todoPlace(todo, link?.linked ? link.self : undefined);
 
     const runsIn =
       place.folder || place.ticket

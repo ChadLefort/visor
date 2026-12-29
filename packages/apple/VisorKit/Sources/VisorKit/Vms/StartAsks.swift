@@ -36,9 +36,9 @@ extension RunsIn {
   public func asksAtStart(in vm: String?) -> Bool { asks?.place == true || asksForFiles(in: vm) }
 
   public func suggested(_ picked: Pick?) -> String? {
-    if let picked, picked.vm != Contract.shared.vms.fresh { return picked.vm }
+    let place = picked.flatMap { picked in savable.first { $0.vm == picked.vm } } ?? savable.first { $0.vm != nil }
 
-    return savable.first { $0.vm != nil }?.vm
+    return place?.vm
   }
 
   public static func afterAnswer(_ picked: String?, project: String?) -> String? {
@@ -47,9 +47,9 @@ extension RunsIn {
 }
 
 extension VmsService {
-  public static func runsIn(todo id: String) -> Query<RunsIn> {
+  public static func runsIn(todo: OwnerTodo) -> Query<RunsIn> {
     .get(
-      root.appending("runs-in", "todo", id), "/api/todos/\(VisorClient.escape(id))/runs-in",
+      root.appending("runs-in", "todo", todo.id, "\(todo.revision)"), VisorClient.todoPath(todo, "runs-in"),
       fresh: Contract.shared.queryTiming.servers.fresh)
   }
 

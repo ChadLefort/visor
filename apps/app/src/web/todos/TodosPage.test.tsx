@@ -239,6 +239,21 @@ it('a move that fails puts the row back where it was', async () => {
   close();
 });
 
+it('a move that fails goes back even when the todos cannot be read again', async () => {
+  let away = false;
+
+  const page = await openTodos('', {
+    todos: [item('a'), item('b'), item('c')],
+    refuse: 'Away.',
+    dashboardFails: () => away,
+  });
+
+  away = true;
+  await dragTo(page, 'Todo a', 'Insert after Todo c');
+  await waitFor(() => expect(page.requests).toHaveLength(1));
+  await waitFor(() => expect(rowTitles('Someday')).toEqual(['Todo a', 'Todo b', 'Todo c']));
+});
+
 it('a keyboard drag dropped where the row already is sends nothing and says nothing', async () => {
   const page = await openTodos('', { todos: [item('a'), item('b'), item('c')] });
   const focused = () => document.activeElement;

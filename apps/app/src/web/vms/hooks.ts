@@ -47,6 +47,7 @@ export const runsInOptions = (place: NewChatPlace) =>
 const HERE: RunsIn = { vm: null, choices: [] };
 
 export const usePickedRunsIn = (place: NewChatPlace) => {
+  const client = useQueryClient();
   const [picked, pick] = useState<string | null>();
 
   const asks = place.folder !== undefined || place.ticket !== undefined;
@@ -63,6 +64,8 @@ export const usePickedRunsIn = (place: NewChatPlace) => {
 
   return {
     known: settled,
+    isUnknown: asks && !settled,
+    read: () => client.query({ ...runsInOptions(place), retry: false }).catch(() => undefined),
     choices: data?.choices ?? [],
     vm,
     picked,

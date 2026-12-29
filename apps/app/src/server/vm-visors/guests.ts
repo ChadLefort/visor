@@ -140,7 +140,11 @@ export const createGuests = ({ open, follow, needed, pause, changed, ...options 
     const opening: Opening = { guest, wakes, makes };
 
     const forget = () => {
-      if (guests.get(vm) === opening) guests.delete(vm);
+      if (guests.get(vm) !== opening) return;
+
+      guests.delete(vm);
+
+      if (opening.ready && !closing.signal.aborted) changed();
     };
 
     const failed = (error: unknown) => {

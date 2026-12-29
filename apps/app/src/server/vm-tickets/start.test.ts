@@ -338,7 +338,7 @@ it('keeps the workflow a ticket started with, whoever asks for another', async (
   expect((await itemOf(vm.app, KEY)).item?.workflow).toBe(MAC_FLOW.id);
 });
 
-it('holds the push for feedback until the owner replies, and again once the reply is withdrawn', async () => {
+const busyOnFeedback = async () => {
   const busy = Promise.withResolvers<void>();
 
   releases.push(busy.resolve);
@@ -351,31 +351,42 @@ it('holds the push for feedback until the owner replies, and again once the repl
     return fauxAssistantMessage('Done.');
   });
 
-  const hold = async () => (await mac.grant(KEY))?.pushHold?.pull;
-  const { tickets } = mac.app.vmVisors;
-
   await start();
   await eventually(async () => (await mac.listed(KEY))?.status === 'waiting');
+
+  return {
+    vm,
+    mac,
+    hold: async () => (await mac.grant(KEY))?.pushHold?.pull,
+    holdInVm: async () => (await itemOf(vm.app, KEY)).item?.pushHold?.pull,
+    feedback: (requestId: string) =>
+      mac.app.vmVisors.tickets.handOff(KEY, 'Checks failed.', PULL, requestId),
+    say: async (content: string) =>
+      (await mac.post(KEY, 'messages', { content, requestId: crypto.randomUUID() })).json(),
+    takeBack: async (text: string) => {
+      const { pending } = await vm.app.conversations.snapshot(KEY);
+      const id = pending.findLast((message) => message.text.includes(text))?.id;
+
+      return (await mac.post(KEY, 'withdraw', { id })).ok;
+    },
+  };
+};
+
+it('holds the push for feedback until the owner replies, and again once the reply is withdrawn', async () => {
+  const { vm, mac, hold, holdInVm, feedback, say, takeBack } = await busyOnFeedback();
+
   vm.stop();
   await eventually(() => !vm.state.running);
 
-  expect(await tickets.handOff(KEY, 'Checks failed.', PULL, 'fix-1')).toBe(true);
+  expect(await feedback('fix-1')).toBe(true);
   expect(vm.state.running).toBe(true);
   expect(await hold()).toBe(PULL);
-  expect((await itemOf(vm.app, KEY)).item?.pushHold?.pull).toBe(PULL);
+  expect(await holdInVm()).toBe(PULL);
   expect((await mac.listed(KEY))?.pushHold?.pull).toBe(PULL);
 
-  expect(
-    await (
-      await mac.post(KEY, 'messages', { content: 'Push it.', requestId: crypto.randomUUID() })
-    ).json(),
-  ).toEqual({ ok: true });
+  expect(await say('Push it.')).toEqual({ ok: true });
   expect(await hold()).toBeUndefined();
-
-  const snapshot = await vm.app.conversations.snapshot(KEY);
-  const pending = snapshot.pending?.findLast(({ text }) => text.includes('Push it.'));
-
-  expect((await mac.post(KEY, 'withdraw', { id: pending?.id })).ok).toBe(true);
+  expect(await takeBack('Push it.')).toBe(true);
   expect(await hold()).toBe(PULL);
 
   await mac.post(KEY, 'messages', {
@@ -384,17 +395,32 @@ it('holds the push for feedback until the owner replies, and again once the repl
     requestId: crypto.randomUUID(),
   });
   expect(await hold()).toBe(PULL);
+});
 
-  for (const content of ['Push it.', 'Then look at the tests.']) {
-    await mac.post(KEY, 'messages', { content, requestId: crypto.randomUUID() });
-  }
+it('holds the push again only when the reply that let it go is withdrawn', async () => {
+  const { mac, hold, holdInVm, feedback, say, takeBack } = await busyOnFeedback();
 
-  const later = (await vm.app.conversations.snapshot(KEY)).pending?.findLast(({ text }) =>
-    text.includes('look at the tests'),
-  );
+  await feedback('fix-1');
+  await say('Check the docs too.');
+  await eventually(async () => (await mac.listed(KEY))?.status === 'running');
+  expect(await feedback('fix-2')).toBe(true);
+  expect(await hold()).toBe(PULL);
 
-  expect((await mac.post(KEY, 'withdraw', { id: later?.id })).ok).toBe(true);
+  await say('Push it.');
+  expect(await takeBack('Check the docs')).toBe(true);
   expect(await hold()).toBeUndefined();
+  expect(await holdInVm()).toBeUndefined();
+
+  await say('Then look at the tests.');
+  expect(await takeBack('look at the tests')).toBe(true);
+  expect(await hold()).toBeUndefined();
+
+  await say('And the types.');
+  expect(await takeBack('Push it.')).toBe(true);
+  expect(await hold()).toBe(PULL);
+  expect(await holdInVm()).toBe(PULL);
+  expect(await takeBack('And the types.')).toBe(true);
+  expect(await hold()).toBe(PULL);
 });
 
 it('holds no push for feedback that the ticket didn’t take', async () => {

@@ -139,6 +139,7 @@ private struct ForkCases: Decodable {
     let kind: String
     let repository: String?
     let workspace: String?
+    let workspaceRuntime: String?
     let forks: Bool
   }
 
@@ -149,6 +150,7 @@ private struct ForkCases: Decodable {
   for item in try sharedFixture("packages/shared/src/chats/pi-handoff.fixtures.json", as: ForkCases.self).cases {
     let ticket = try demoTicket([
       "kind": item.kind, "repository": item.repository ?? NSNull(), "workspace": item.workspace ?? NSNull(),
+      "workspaceRuntime": item.workspaceRuntime ?? NSNull(),
     ])
 
     #expect(ticket.canForkToPi == item.forks)
@@ -254,6 +256,33 @@ private struct ForkCases: Decodable {
 }
 
 extension StubbedNetworkTests {
+  @MainActor
+  @Test func anEditedTodoAsksAgainWhereItRuns() async throws {
+    let answers = [#"{"vm":null,"choices":[]}"#, #"{"vm":"/work/site","choices":[]}"#]
+
+    StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answers[0]) }
+    defer { StubProtocol.handler = nil }
+
+    let server = Server(origin: try #require(URL(string: "https://glados.aperture.example")))
+    let queries = QueryStore(
+      client: VisorClient(server: server, cookie: nil, configuration: stubConfiguration()), disk: nil)
+    let todo = { (revision: Int) in
+      let json = """
+        {"id":"t1","title":"Fix the lift","notes":"","revision":\(revision),"createdAt":"2026-11-01T00:00:00Z",
+        "updatedAt":"2026-11-01T00:00:00Z"}
+        """
+
+      return try JSONDecoder().decode(OwnerTodo.self, from: Data(json.utf8))
+    }
+
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(1))).vm == nil)
+    #expect(StubProtocol.seen?.url?.path == "/api/todos/t1/runs-in")
+
+    StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answers[1]) }
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(1))).vm == nil)
+    #expect(try await queries.fetch(VmsService.runsIn(todo: todo(2))).vm == "/work/site")
+  }
+
   @Test func aRebuildSaysItWasConfirmedOnlyWhenItWas() async throws {
     #expect(try await sent(VmsService.rebuild("/work", confirmed: true)).body["confirmed"] == .bool(true))
     #expect(try await sent(VmsService.rebuild("/work", confirmed: false)).body == ["folder": .string("/work")])

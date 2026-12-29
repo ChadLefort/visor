@@ -265,14 +265,6 @@ export const createLooks = (peers: TodoPeers, forwards: TodoForwards, now = Date
 
 export type TodoLooks = ReturnType<typeof createLooks>;
 
-export const targetOf = (peers: TodoPeers, todo: Todo) => {
-  const chosen = todo.start?.instance;
-
-  if (todo.workflow) return undefined;
-
-  return chosen && chosen !== peers.self() ? chosen : undefined;
-};
-
 const startRequest = async (peers: TodoPeers, todo: Todo) => {
   const record = await peers.record(todo.id);
 

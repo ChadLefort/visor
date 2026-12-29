@@ -21,12 +21,18 @@ export const todoStartKind = (
   return todo.project || todo.start?.workflow ? 'project' : 'chat';
 };
 
+export const startsElsewhere = (
+  { workflow, start }: Pick<Todo, 'workflow' | 'start'>,
+  self: string | undefined,
+) => (workflow || start?.instance === self ? undefined : start?.instance);
+
 export const todoPlace = (
-  todo: Parameters<typeof todoStartKind>[0] & Pick<Todo, 'project' | 'start'>,
+  todo: Parameters<typeof todoStartKind>[0],
+  self: string | undefined,
 ): NewChatPlace => {
   const kind = todoStartKind(todo);
 
-  if (todo.start?.instance) return { mode: 'folder' };
+  if (startsElsewhere(todo, self)) return { mode: 'folder' };
 
   if (kind === 'ticket' && todo.ticket) return ticketPlace(todo.ticket);
 

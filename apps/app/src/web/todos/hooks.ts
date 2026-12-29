@@ -192,9 +192,13 @@ export const useMoveTodo = () => {
       const list = client.getQueryData<Dashboard>(DASHBOARD_KEY)?.todos;
 
       if (list) reordered(reorder(list, id, beforeId));
+
+      return list;
     },
     onSuccess: reordered,
-    onError: (error) => {
+    onError: (error, _move, before) => {
+      if (before) reordered(before);
+
       void refreshDashboard(client);
       toast.error("Couldn't move the todo", { error });
     },

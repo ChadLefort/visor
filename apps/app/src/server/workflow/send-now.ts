@@ -45,6 +45,10 @@ const combinedEntry = (messages: Exclude<InboxItem, { mode: 'write' }>[]) => ({
   },
 });
 
+const SENT_NOW = 'send-now:';
+
+export const isSentNow = (requestId: string) => requestId.startsWith(SENT_NOW);
+
 const createInterruptTask = (harness: () => Harness) =>
   defineTask<InterruptInput, { phase: 'interrupt' } | { phase: 'send' }, null>({
     name: 'durable.send-now',
@@ -121,7 +125,7 @@ const sendNow = async (
       throw new RequestError('stale', 'Visor has already read that message.');
     }
 
-    const requestId = `send-now:${first.id}:${last.id}`;
+    const requestId = `${SENT_NOW}${first.id}:${last.id}`;
     const contents = messages.map((message) => message.content);
 
     const content = combinedContent(contents);

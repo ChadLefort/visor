@@ -2,10 +2,10 @@ import SwiftUI
 import VisorKit
 
 struct SetupFlow: View {
-  private static let column: CGFloat = 920
-  private static let height: CGFloat = 860
+  private static let shortest: CGFloat = 680
 
   @Environment(AppModel.self) private var app
+  @Environment(\.desktopLayout) private var desktopLayout
   let snapshot: SettingsSnapshot
   let finished: (SettingsSnapshot) -> Void
   @State private var current = 0
@@ -14,6 +14,7 @@ struct SetupFlow: View {
   @State private var draft = SetupDraft()
   @State private var logins = ModelLogins()
   @State private var room = CGSize(width: 1440, height: 900)
+  @State private var needed = Self.shortest
   @State private var scroll = ScrollPosition(edge: .top)
 
   var body: some View {
@@ -29,24 +30,29 @@ struct SetupFlow: View {
           SetupStepBody(step: step, draft: draft, logins: logins) {
             go(to: place(of: $0))
           }
-          .frame(maxWidth: Self.column)
+          .frame(maxWidth: desktopLayout.page)
           .id(step)
           .transition(.opacity)
         }
         .padding(.horizontal, Space.pageMargin)
         .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) {
+          $0.size.height
+        } action: {
+          needed = $0
+        }
       }
       .scrollPosition($scroll)
       .scrollIndicators(.never)
       .scrollBounceBehavior(.basedOnSize)
       .scrollEdgeFades()
+      .frame(maxHeight: max(needed, Self.shortest))
 
       footer(step)
-        .frame(maxWidth: Self.column)
+        .frame(maxWidth: desktopLayout.page)
         .padding(.horizontal, Space.pageMargin)
         .padding(.top, Space.xl)
     }
-    .frame(maxHeight: Self.height)
     .padding(.vertical, Space.xl)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .onGeometryChange(for: CGSize.self) {
@@ -84,7 +90,7 @@ struct SetupFlow: View {
 
   private var progress: some View {
     let steps = SetupStep.allCases
-    let named = room.width >= Self.column + Space.pageMargin * 2
+    let named = room.width >= desktopLayout.page + Space.pageMargin * 2
 
     return StepRow(steps: steps, current: steps[current], finished: { place(of: $0) < reached }) { index, step in
       Button {
@@ -107,7 +113,7 @@ struct SetupFlow: View {
       .accessibilityAddTraits(index == current ? .isSelected : [])
     } badge: { _ in
     }
-    .frame(maxWidth: Self.column)
+    .frame(maxWidth: desktopLayout.page)
   }
 
   private func mark(_ index: Int) -> StepMark {
@@ -146,7 +152,7 @@ struct SetupFlow: View {
         Label(onward(step), systemImage: step == .done ? "sparkles" : "arrow.right").labelStyle(TrailingIconLabel())
       }
       .buttonStyle(BoardButtonStyle(prominent: true))
-      .keyboardShortcut(nothingToConnect(step) ? nil : .defaultAction)
+      .keyboardShortcut(step == .jira ? nil : .defaultAction)
     }
   }
 

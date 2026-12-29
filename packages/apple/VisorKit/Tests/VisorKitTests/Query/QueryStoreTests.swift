@@ -82,6 +82,28 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
 }
 
 @MainActor
+@Test func aKnownAnswerIsUsedAsItIsAndAMissingOneIsWaitedFor() async throws {
+  let clock = Clock()
+  let reads = Reads()
+  let queries = store(clock)
+  let query = counted(QueryKey("runs-in"), reads)
+
+  await reads.hold()
+
+  async let answer = queries.known(query)
+
+  try await until { await reads.count > 0 }
+  #expect(queries[query].value == nil)
+
+  await reads.release()
+  #expect(try await answer == 1)
+
+  clock.pass(60)
+  #expect(try await queries.known(query) == 1)
+  #expect(await reads.count == 1)
+}
+
+@MainActor
 @Test func screensAskingForTheSameKeyAtOnceShareOneRead() async throws {
   let reads = Reads()
   let queries = store(Clock())
@@ -195,6 +217,11 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
 
   #expect(cell.value == 43)
   watching.cancel()
+
+  relaunched.clear(QueryKey("usage"))
+  #expect(cell.value == nil)
+  try await until { saved(in: folder) == 0 }
+
   try? FileManager.default.removeItem(at: folder)
 }
 

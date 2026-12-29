@@ -189,6 +189,7 @@ export const SendAllMessagesInputSchema = z.object({
 export const RestoredMessageSchema = z.object({
   content: z.string(),
   images: z.array(ImageAttachmentSchema),
+  requestId: z.optional(z.string()),
 });
 
 export type RestoredMessage = z.infer<typeof RestoredMessageSchema>;

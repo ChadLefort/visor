@@ -95,6 +95,23 @@ test('Start on Mac runs there, never here, and a retry answers the same chat', a
   expect(await tower.todos.todoProgress(other.id)).toEqual({ state: 'not-started' });
 });
 
+test('a todo sent to this instance runs where its project does, and one sent away says nothing', async () => {
+  const { mac: folder } = await checkouts();
+  const mac = await openMac(folder, {}, { vmVisors: { vms: async () => [] } });
+
+  const placeOf = async (start?: TodoInput['start']) => {
+    const { id } = await mac.todos.createTodo({ title: 'Tidy', notes: '', project: folder, start });
+
+    return mac.todos.todoRunsIn(id);
+  };
+
+  const usual = await placeOf();
+
+  expect(usual.asks).toMatchObject({ project: folder, where: true });
+  expect(await placeOf({ instance: MAC })).toEqual(usual);
+  expect(await placeOf({ instance: TOWER })).toEqual({ vm: null, choices: [] });
+});
+
 test("Mac starts nothing for a todo it lacks, holds at another version, or can't be asked about", async () => {
   const { tower, mac } = await pair(checkouts);
   const unsynced = await onMac(tower);

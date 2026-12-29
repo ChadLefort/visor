@@ -3,6 +3,7 @@ import {
   ApproveInputSchema,
   ConversationMessageSchema,
   ModeInputSchema,
+  RestoredMessageSchema,
 } from '@visor/shared/chats/conversation';
 import { agentToken, messageIntent } from '@visor/shared/composer/mentions';
 import { MAX_IMAGE_BODY_BYTES } from '@visor/shared/images/attachments';
@@ -11,11 +12,12 @@ import { workflowChoices } from '@visor/shared/workflow/workflow-config';
 import type { WorkflowSettings } from '@visor/shared/workflow/workflow-config';
 
 import { readBody } from '~/lib/http/response.server';
+import { isSentNow } from '~/server/workflow/send-now';
 
 import type { TicketGrant } from './grants';
 import { knownStage } from './shown';
 
-type Change = (grant: TicketGrant) => void;
+type Change = (grant: TicketGrant, answer?: unknown) => void;
 
 type Known = { grant: TicketGrant; settings: WorkflowSettings };
 
@@ -48,10 +50,7 @@ const modeChange = (body: unknown): Change | undefined => {
 
 const AGENT = agentToken({ id: '' });
 
-const message = (
-  body: unknown,
-  { grant: { pushHold, releasedHold }, settings }: Known,
-): Change | undefined => {
+const message = (body: unknown, { grant: { pushHold }, settings }: Known): Change | undefined => {
   const sent = ConversationMessageSchema.safeParse(body).data;
 
   if (!sent) return undefined;
@@ -62,26 +61,31 @@ const message = (
     throw refused('A ticket in a VM keeps the workflow it started with.');
   }
 
-  if (!pushHold && !releasedHold) return undefined;
+  if (!pushHold) return undefined;
 
   if (sent.readMentions && sent.content.split('\n').some((line) => line.startsWith(AGENT))) {
     return undefined;
   }
 
   return (grant) => {
-    if (pushHold) grant.releasedHold = pushHold;
-    else delete grant.releasedHold;
+    if (grant.pushHold?.since !== pushHold.since) return;
 
+    grant.releasedHold = { ...pushHold, requestId: sent.requestId };
     delete grant.pushHold;
   };
 };
 
-const withdrawal = (_body: unknown, { grant: { releasedHold } }: Known): Change | undefined =>
-  releasedHold &&
-  ((grant) => {
-    grant.pushHold = releasedHold;
-    delete grant.releasedHold;
-  });
+const withdrawal = (): Change => (grant, answer) => {
+  if (!grant.releasedHold) return;
+
+  const { requestId, ...hold } = grant.releasedHold;
+  const withdrawn = RestoredMessageSchema.safeParse(answer).data?.requestId;
+
+  if (withdrawn && withdrawn !== requestId && !isSentNow(withdrawn)) return;
+
+  grant.pushHold = hold;
+  delete grant.releasedHold;
+};
 
 export const ownersChange = async (request: Request, key: string, known: Known) => {
   if (request.method !== 'POST') return undefined;

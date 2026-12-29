@@ -67,6 +67,7 @@ final class AppModel {
   var conversationAsk: ConversationAsk?
   var failure: String?
   var startQuestion: StartQuestion?
+  var startQuestionHosts: [UUID] = []
   private(set) var wakes = 0
 
   var viewing: LinkMember?

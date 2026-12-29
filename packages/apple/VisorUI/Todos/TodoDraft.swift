@@ -60,7 +60,7 @@ final class TodoDraft {
 
     todo = saved
 
-    return await app.attempt("Couldn't start the todo") { try await $0.start(saved) } ?? nil
+    return await app.askThenStart(saved)
   }
 
   func begin(_ app: AppModel, started done: () -> Void) async {
@@ -112,14 +112,17 @@ final class TodoDraft {
 
 extension AppModel {
   func start(_ todo: OwnerTodo, in navigation: Navigation) async {
-    let runsIn = try? await queries.fetch(VmsService.runsIn(todo: todo.id))
-
-    guard
-      case .start(let pick) = await askBeforeStart(runsIn, picked: nil),
-      let started = await attempt("Couldn't start the todo", { try await $0.start(todo, in: pick) }) ?? nil
-    else { return }
+    guard let started = await askThenStart(todo) else { return }
 
     await openStarted(started, in: navigation)
+  }
+
+  fileprivate func askThenStart(_ todo: OwnerTodo) async -> TodoStarted? {
+    let runsIn = try? await queries.fetch(VmsService.runsIn(todo: todo))
+
+    guard case .start(let pick) = await askBeforeStart(runsIn, picked: nil) else { return nil }
+
+    return await attempt("Couldn't start the todo") { try await $0.start(todo, in: pick) } ?? nil
   }
 
   func openStarted(_ started: TodoStarted, in navigation: Navigation) async {
@@ -150,6 +153,7 @@ private struct TodoDrafting: ViewModifier {
       #if !os(macOS)
         .sheet(isPresented: $draft.linking) { TodoLinkPicker(draft: draft) }
       #endif
+      .startQuestion()
       .task { await draft.loadEvents(app) }
       .task { await app.queries[SettingsService.snapshot].watch() }
   }

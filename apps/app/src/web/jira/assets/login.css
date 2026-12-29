@@ -1,7 +1,6 @@
 .jira-login {
   display: grid;
   gap: var(--space-4);
-  max-width: 32rem;
 }
 
 .jira-login .field {

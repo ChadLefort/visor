@@ -153,9 +153,63 @@ test('the first start of a ticket asks which files to copy, and leaving starts n
   expect(await posted('/api/jira/PROJ-1/start')).toEqual({ vm: '/work/site' });
 });
 
+test('leaving a ticket while its start is still being checked starts nothing', async () => {
+  const held = Promise.withResolvers<void>();
+  const isAsked = Promise.withResolvers<void>();
+
+  const { click, press, sees, wasPosted } = await openWork({
+    ...JIRA,
+    [PORTAL_RUNS_IN]: FIRST_START,
+    [API_PATHS.projectFiles]: async () => {
+      isAsked.resolve();
+      await held.promise;
+
+      return { files: [] };
+    },
+  });
+
+  await click('PROJ-1 Portal gun misfires');
+  await sees('site VM  r');
+  await press('s');
+  await isAsked.promise;
+  await press('ESCAPE');
+  await sees('Your tickets and todos');
+  held.resolve();
+  await click('PROJ-1 Portal gun misfires');
+  await sees('Start in Work');
+  expect(wasPosted(API_PATHS.setUpProject)).toBe(false);
+  expect(wasPosted('/api/jira/PROJ-1/start')).toBe(false);
+});
+
+test('a todo sent to this very Visor asks too', async () => {
+  const self = 'https://here.example.test';
+  const inSite = { ...notes, project: '/work/site', start: { instance: self } };
+
+  const { click, press, sees, wasPosted } = await openWork(
+    {
+      ...FILES,
+      '/api/link': {
+        linked: true,
+        self,
+        master: self,
+        members: [{ url: self, name: 'Here' }],
+        sync: { todos: true, calendar: false },
+      },
+      [API_PATHS.chatsRunIn]: FIRST_START,
+    },
+    { todos: [inSite] },
+  );
+
+  await click(notes.title);
+  await sees('Start in site');
+  await press('s');
+  await sees('1 of 1 ticked');
+  expect(wasPosted(at('start'))).toBe(false);
+});
+
 test('the first start of a todo asks too, and starts in the VM answered', async () => {
   const inSite = { ...notes, project: '/work/site' };
-  const place = withQuery(API_PATHS.chatsRunIn, todoPlace(inSite));
+  const place = withQuery(API_PATHS.chatsRunIn, todoPlace(inSite, undefined));
 
   const { click, enter, press, sees, posted } = await openWork(
     {

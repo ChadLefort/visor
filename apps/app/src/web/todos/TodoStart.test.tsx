@@ -18,6 +18,7 @@ import {
   expectStartsFree,
   item,
   later,
+  linkedToGlados,
   openTodos,
   projects,
   projectTodo,
@@ -52,6 +53,34 @@ it('Start names what it starts, and one press sends one Start and opens the chat
   expect(page.requests).toEqual([
     { path: `/api/todos/${chatTodo.id}/start`, body: { revision: 0, action: 'run' } },
   ]);
+});
+
+it('asks where a todo sent to this very instance runs, from its row and its editor', async () => {
+  const mine = { ...projectTodo, start: { instance: linkedToGlados.self } };
+
+  const seed = {
+    todos: [mine],
+    dashboard: { projects },
+    link: linkedToGlados,
+    runsIn: {
+      asks: { project: '/repos/visor', where: true, files: false },
+      vm: null,
+      choices: [
+        { vm: null, label: 'This computer' },
+        { vm: '/repos/visor', label: 'visor VM', copies: true },
+      ],
+    },
+  };
+
+  const page = await openTodos('', seed);
+
+  await page.click(await screen.findByRole('button', { name: 'Start in visor' }));
+  expect(await screen.findByRole('alertdialog')).toBeTruthy();
+  expect(page.requests).toEqual([]);
+  page.unmount();
+
+  await openTodos(`?todo=${mine.id}`, seed);
+  expect(await screen.findByRole('button', { name: 'Runs in: This computer' })).toBeTruthy();
 });
 
 it('a started todo shows where its work stands and leads to it', async () => {

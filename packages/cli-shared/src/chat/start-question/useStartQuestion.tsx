@@ -30,8 +30,6 @@ type Start = {
 
 type Step = (signal: AbortSignal) => Promise<void>;
 
-const NOT_ASKED = "Not started yet. Start it again to answer its project's question.";
-
 const useRunsInNow = () => {
   const { chats } = useApp();
   const client = useQueryClient();
@@ -47,25 +45,13 @@ const useRunsInNow = () => {
   };
 };
 
-const useIsShown = () => {
-  const isShown = useRef(false);
-
-  useEffect(() => {
-    isShown.current = true;
-
-    return () => {
-      isShown.current = false;
-    };
-  }, []);
-
-  return isShown;
-};
-
 const useSteps = (about: string) => {
   const { toast } = useToast();
   const client = useQueryClient();
   const answering = useRef<AbortController>(undefined);
   const mutationKey = startQuestionKey(about);
+
+  useEffect(() => () => answering.current?.abort(), []);
 
   const { mutate } = useMutation({
     mutationKey,
@@ -95,15 +81,11 @@ const useSteps = (about: string) => {
 export const useStartQuestion = (about: string, onShown?: (isOpen: boolean) => void) => {
   const { chats } = useApp();
   const client = useQueryClient();
-  const { toast } = useToast();
   const runsInNow = useRunsInNow();
-  const isShown = useIsShown();
   const [question, setQuestion] = useState<Question>();
   const { isBusy, attempt, stop } = useSteps(about);
 
   const show = (next: Question) => {
-    if (!isShown.current) return toast(NOT_ASKED, 'info');
-
     setQuestion(next);
     onShown?.(true);
   };
@@ -145,6 +127,8 @@ export const useStartQuestion = (about: string, onShown?: (isOpen: boolean) => v
     setQuestion(undefined);
 
     const runsIn = await runsInNow(place);
+
+    if (signal.aborted) return;
 
     if (!runsIn) return start(picked);
 

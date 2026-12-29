@@ -3,7 +3,7 @@ import { useEditorLaunch } from '@visor/editor/open-in/useEditorLaunch';
 import { OPEN_GIT } from '@visor/editor/tab-commands';
 import { isArchived } from '@visor/shared/chats/archive';
 import { canForkToPi } from '@visor/shared/chats/pi-handoff';
-import { hasRepository, isChat, worksInVm } from '@visor/shared/chats/ticket';
+import { hasRepository, isChat, keepsFilesInVm } from '@visor/shared/chats/ticket';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -108,7 +108,7 @@ export const useToolbarState = (ticket: Ticket, dashboard?: Dashboard) => {
     canFork,
     openCode,
     editor,
-    offersEditor: editor.native && !worksInVm(ticket),
+    offersEditor: editor.native && !keepsFilesInVm(ticket),
     forkLabel: chat ? 'this chat' : ticket.key,
     folder: coding ? (ticket.workspace ?? ticket.repository) : undefined,
     localTask: ticket.source === 'local' ? task : undefined,

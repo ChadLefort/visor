@@ -52,6 +52,7 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
   const { latest, place } = useTodoCache();
   const openStarted = useOpenStarted();
   const openWork = useOpenWork();
+  const { self } = useLinked(true);
   const { ask, isAsking, question } = useStartQuestion(todo.id);
   const isStarting = useIsMutating({ mutationKey: TODO_START_KEY }) > 0;
 
@@ -80,7 +81,7 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
       if (!isFree()) return;
 
       ask({
-        place: todoPlace(latest(todo)),
+        place: todoPlace(latest(todo), self?.url),
         start: (vm) => {
           if (isFree()) mutate(vm);
         },
