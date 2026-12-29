@@ -1,3 +1,4 @@
+import { CODE_SKELETON } from '@visor/shared/code/code-skeleton';
 import { Bone, range, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
@@ -5,38 +6,14 @@ import { rowsToFill } from './rows-to-fill';
 import './assets/diff.css';
 
 const TREE_ROW = 30;
+const TREE = CODE_SKELETON.tree;
 
-const TREE: readonly (readonly [number, boolean, number])[] = [
-  [0, true, 7],
-  [0, true, 3],
-  [1, true, 7],
-  [1, true, 5],
-  [2, false, 11],
-  [2, false, 8],
-  [1, false, 9],
-  [1, false, 14],
-  [1, false, 10],
-  [1, false, 7],
-  [1, true, 6],
-  [2, true, 4],
-  [3, false, 12],
-  [3, false, 9],
-  [2, false, 13],
-  [1, false, 8],
-  [0, true, 6],
-  [1, false, 9],
-  [1, false, 12],
-  [0, false, 9],
-  [0, false, 14],
-  [0, false, 12],
-  [0, false, 10],
-  [0, false, 9],
-];
+const NO_ROW = { depth: 0, directory: false, length: 8 };
 
 export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW) }) => (
   <div className="tree-skeleton">
     {range(rows).map((row) => {
-      const [depth, directory, name] = TREE[row % TREE.length] ?? [0, false, 8];
+      const { depth, directory, length } = TREE[row % TREE.length] ?? NO_ROW;
 
       return (
         <div
@@ -50,7 +27,7 @@ export const TreeSkeleton: FC<{ rows?: number }> = ({ rows = rowsToFill(TREE_ROW
             </span>
           )}
           <Bone width={16} height={16} className="bone-icon" />
-          <Bone width={`${name}ch`} />
+          <Bone width={`${length}ch`} />
         </div>
       );
     })}

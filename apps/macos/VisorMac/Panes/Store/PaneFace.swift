@@ -76,9 +76,11 @@ extension AppModel {
   private func fallbackTitle(of route: Route) -> PaneTitle? {
     switch route {
     case .conversation(let key):
-      let summary = conversation(key)?.summary.prefix { !$0.isNewline }
+      guard let ticket = conversation(key) else { return PaneTitle(title: key, subtitle: key) }
 
-      return PaneTitle(title: summary.map(String.init) ?? key, subtitle: key)
+      return PaneTitle(
+        title: String(ticket.summary.prefix { !$0.isNewline }),
+        subtitle: ticket.shownKey ?? project(at: ticket.repository)?.name)
     case .pull(let repository, let number):
       return PaneTitle(title: repository, subtitle: "Pull request #\(number)")
     case .run(let repository, let id):

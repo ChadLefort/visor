@@ -66,6 +66,7 @@ final class AppModel {
   var mascot: MascotRequest?
   var replying: ReplyRequest?
   var conversationAsk: ConversationAsk?
+  var startedChat: String?
   var failure: String?
   var startQuestion: StartQuestion?
   var startQuestionHosts: [UUID] = []

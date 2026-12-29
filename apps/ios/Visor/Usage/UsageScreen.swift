@@ -32,7 +32,9 @@ struct UsageScreen: View {
       }
 
       if reading && cards.isEmpty {
-        GhostSections(label: "Reading this account's limits", rows: [3, 2])
+        GhostSections(
+          label: "Reading this account's limits",
+          sections: [GhostSection("Limits", [.meter, .meter, .meter]), GhostSection("Spend", [.meter, .meter])])
       } else if cards.isEmpty && coming.isEmpty {
         Text("Visor can't read any account's limits or spend right now.").foregroundStyle(Palette.muted)
           .listRowBackground(Palette.panel)
@@ -49,7 +51,9 @@ struct UsageScreen: View {
         ForEach(cards) { card in providerSection(card) }
 
         if !coming.isEmpty {
-          GhostSections(label: "Reading remaining accounts", rows: Array(repeating: 2, count: coming.count))
+          GhostSections(
+            label: "Reading remaining accounts",
+            sections: Array(repeating: GhostSection("Limits", [.meter, .meter]), count: coming.count))
         }
       }
     }

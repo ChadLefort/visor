@@ -495,19 +495,19 @@ diffs-container.themed-diff {
   flex: 1;
   padding: var(--space-1) 0;
   overflow: hidden;
-  line-height: 23px;
+  line-height: var(--code-line-height);
 }
 
 .code-lines-skeleton[data-fill] > .code-line-skeleton {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: var(--code-gutter) minmax(0, 1fr);
   align-items: center;
-  height: 23px;
+  height: var(--code-line-height);
 }
 
 .code-lines-skeleton[data-fill] .code-line-skeleton-number {
   width: auto;
-  padding-right: 38px;
+  padding-right: var(--code-number-room);
   opacity: 1;
 }
 

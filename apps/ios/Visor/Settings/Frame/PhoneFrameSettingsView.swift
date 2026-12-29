@@ -27,7 +27,13 @@ struct PhoneFrameSettingsView: View {
         }
         .listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading Frame settings", rows: [2, 3, 2])
+        GhostSections(
+          label: "Loading Frame settings",
+          sections: [
+            GhostSection("On the wall now", [.area(200)]),
+            GhostSection("Where it shows", [.item, .item]),
+            GhostSection("Brightness", [.toggle("Automatic"), .meter]),
+          ])
       }
     }
     .pageTitle("Frame")

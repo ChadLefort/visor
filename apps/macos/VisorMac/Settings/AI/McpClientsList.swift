@@ -10,7 +10,7 @@ struct McpClientsList: View {
   var body: some View {
     SettingsList {
       Section {
-        if clients.loading { GhostRows(label: "Loading the clients", count: 2) }
+        if clients.loading { GhostRows(label: "Loading the clients", count: 2, row: .itemToggle) }
 
         ForEach(clients.value ?? []) { client in
           HStack(spacing: Space.md) {

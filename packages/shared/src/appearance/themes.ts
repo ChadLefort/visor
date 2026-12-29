@@ -557,36 +557,25 @@ export const READABLE_SURFACES = [
 
 export const READABLE_CONTRAST = 4.5;
 
-type Nudge = {
-  scheme: Scheme;
-  surfaces: readonly string[];
-  floor?: number;
-  step?: number;
-};
-
-export const nudgeColor = (
+export const readableColor = (
   color: string,
-  { scheme, surfaces, floor = READABLE_CONTRAST, step = 0.05 }: Nudge,
+  { palette, scheme }: Pick<Theme, 'palette' | 'scheme'>,
 ) => {
   const toward = scheme === 'light' ? '#000000' : '#ffffff';
 
-  const reads = (value: string) => surfaces.every((surface) => contrast(value, surface) >= floor);
+  const reads = (value: string) =>
+    READABLE_SURFACES.every((surface) => contrast(value, palette[surface]) >= READABLE_CONTRAST);
 
   let adjusted = color;
   let share = 0;
 
   while (!reads(adjusted) && share < 1) {
-    share = Math.min(1, share + step);
+    share = Math.min(1, share + 0.05);
     adjusted = mixHex(color, toward, share);
   }
 
   return adjusted;
 };
-
-export const readableColor = (
-  color: string,
-  { palette, scheme }: Pick<Theme, 'palette' | 'scheme'>,
-) => nudgeColor(color, { scheme, surfaces: READABLE_SURFACES.map((surface) => palette[surface]) });
 
 export const readablePalette = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const adjusted = { ...theme.palette };

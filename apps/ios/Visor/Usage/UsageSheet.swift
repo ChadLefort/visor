@@ -33,7 +33,9 @@ struct UsageSheet: View {
         }
 
         if accounts.loading && accounts.all.isEmpty {
-          GhostSections(label: "Reading account limits", rows: [3, 2])
+          GhostSections(
+            label: "Reading account limits",
+            sections: [GhostSection("Limits", [.meter, .meter, .meter]), GhostSection("Spend", [.meter, .meter])])
         } else if accounts.reported.isEmpty && accounts.signedOut.isEmpty {
           Text("Visor can't read this account's limits right now.").foregroundStyle(Palette.muted)
             .listRowBackground(Palette.panel)

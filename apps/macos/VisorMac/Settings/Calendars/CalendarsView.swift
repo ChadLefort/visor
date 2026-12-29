@@ -15,7 +15,14 @@ struct CalendarsView: View {
       } else if let problem = list.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading the calendars", rows: [1, 1, 5])
+        GhostSections(
+          label: "Loading the calendars",
+          sections: [
+            GhostSection("New events", [.button("New events go to")]),
+            GhostSection("Visor", [.toggle("Visor")]),
+            GhostSection(
+              "Google", [.toggle("Personal"), .toggle("Work"), .toggle("Family"), .toggle("Birthdays")]),
+          ])
       }
     }
     .task {

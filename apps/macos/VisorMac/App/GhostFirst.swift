@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GhostFirst<Page: View, Ghost: View>: View {
   var title: String?
+  var skipped = false
   @ViewBuilder let page: () -> Page
   @ViewBuilder let ghost: () -> Ghost
   @Environment(\.launchFrames) private var launch
@@ -9,7 +10,7 @@ struct GhostFirst<Page: View, Ghost: View>: View {
   @State private var follows = false
 
   var body: some View {
-    if built || !launch.opened(.overlays) {
+    if built || skipped || !launch.opened(.overlays) {
       page()
         .followsGhost(follows)
         .background { if follows { AfterFrames(count: 2) { follows = false } } }

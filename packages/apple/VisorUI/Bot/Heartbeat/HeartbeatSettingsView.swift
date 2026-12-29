@@ -12,7 +12,14 @@ struct HeartbeatSettingsView<Sections: View>: View {
       if store.saved != nil {
         sections(store)
       } else if store.read.loading {
-        GhostSections(label: "Loading the heartbeat", rows: [2, 3, 2])
+        GhostSections(
+          label: "Loading the heartbeat",
+          sections: [
+            GhostSection([.toggle("Message me on Discord"), .button("Last check")]),
+            GhostSection("When", [.value("Days"), .value("Hours")]),
+            GhostSection("Watch", [.toggle("Calendar"), .toggle("Todos"), .toggle("GitHub")]),
+            GhostSection("HEARTBEAT.md", [.area(180)]),
+          ])
       }
     }
     .paneTitle("Heartbeat")

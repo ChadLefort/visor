@@ -22,7 +22,7 @@ struct ConversationHeader: View {
     if let ticket = model.ticket {
       let hasLinks =
         (model.instance == nil && ticket.vmFolder != nil) || !ticket.pulls.isEmpty || !ticket.chatTickets.isEmpty
-        || hasPlanning
+        || hasPlanning || model.starting != nil
         || (!ticket.isChat && (external?.jira.available != nil || ticket.source == "jira"))
       let hasStages = ticket.kind.hasStages
 
@@ -83,6 +83,7 @@ private struct HeaderLinks: View {
           ScrollView(.horizontal) { chips(.dots) }.scrollIndicators(.hidden).scrollEdgeFades(.horizontal)
         }
       }
+      .animation(Motion.handover, value: ticket.vmFolder)
       .buttonStyle(.plain)
       .task(id: "\(ticket.key) \(jiraKeys) \(ticket.pulls.map(\.url)) \(ticket.updatedAt)") { await load() }
   }
@@ -90,7 +91,7 @@ private struct HeaderLinks: View {
   private func chips(_ fit: ChipFit) -> some View {
     HStack(spacing: Space.xs) {
       if model.instance == nil, let vmFolder = ticket.vmFolder {
-        VmChip(folder: vmFolder, compact: fit != .full)
+        VmChip(folder: vmFolder, compact: fit != .full).transition(.opacity)
       }
 
       ForEach(jiraKeys, id: \.self) { key in jiraChip(key, fit: fit) }
@@ -120,6 +121,7 @@ private struct HeaderLinks: View {
           Label("Link", systemImage: "plus").labelStyle(HeaderChipLabelStyle())
         }
         .headerChip(open: linking)
+        .disabled(model.opener != nil)
         .help("Link a ticket, pull request, todo or event")
         .anchoredPopover(isPresented: $linking, arrowEdge: .bottom) { ChatLinkPicker().environment(model) }
       }

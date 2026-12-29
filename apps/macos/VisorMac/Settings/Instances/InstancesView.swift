@@ -21,7 +21,16 @@ struct InstancesView: View {
       } else if let problem = sharing?.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading sharing", rows: [5])
+        GhostSections(
+          label: "Loading sharing",
+          sections: [
+            GhostSection(
+              "On this network",
+              [
+                .toggle("Share on this network"), .value("Status"), .value("Address"), .button("Name on the network"),
+                .button("Phones"),
+              ])
+          ])
       }
 
       if sharing?.value?.available == true { NearbySection() }

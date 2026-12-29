@@ -32,34 +32,123 @@ struct AvatarBone: View {
   }
 }
 
+struct GhostSection {
+  let title: String?
+  let rows: [GhostRow]
+
+  init(_ title: String, _ rows: [GhostRow]) {
+    self.title = title
+    self.rows = rows
+  }
+
+  init(_ rows: [GhostRow]) {
+    title = nil
+    self.rows = rows
+  }
+}
+
+enum GhostRow {
+  case text
+  case value(String)
+  case toggle(String)
+  case button(String)
+  case item
+  case itemToggle
+  case step
+  case meter
+  case area(CGFloat)
+}
+
 struct GhostRows: View {
   let label: String
   var count = 4
-  var offset = 0
+  var row = GhostRow.text
 
   var body: some View {
-    ForEach(offset..<offset + count, id: \.self) { index in
-      GhostLines(index: index)
-        .ghost(index, label: index == offset && !label.isEmpty ? label : nil)
-        .listRowBackground(Palette.panel)
-    }
+    ForEach(0..<count, id: \.self) { GhostRowView(row: row, index: $0, label: $0 == 0 ? label : nil) }
   }
 }
 
 struct GhostSections: View {
   let label: String
-  var rows = [2, 4]
+  let sections: [GhostSection]
 
   var body: some View {
-    ForEach(rows.indices, id: \.self) { section in
-      let offset = rows.prefix(section).reduce(0, +)
+    ForEach(sections.indices, id: \.self) { place in
+      let section = sections[place]
+      let offset = sections.prefix(place).reduce(0) { $0 + $1.rows.count }
 
       Section {
-        GhostRows(label: section == 0 ? label : "", count: rows[section], offset: offset)
+        ForEach(section.rows.indices, id: \.self) { row in
+          GhostRowView(row: section.rows[row], index: offset + row, label: offset + row == 0 ? label : nil)
+        }
       } header: {
-        GhostTitle(section: section, wave: offset)
+        if let title = section.title { Text(title).ghost(offset) }
       }
     }
+  }
+}
+
+private struct GhostRowView: View {
+  let row: GhostRow
+  let index: Int
+  let label: String?
+
+  #if os(macOS)
+    private static let toggle = CGSize(width: 40, height: 24)
+    private static let button = CGSize(width: 104, height: ControlHeight.regular)
+    private static let mark: CGFloat = 32
+  #else
+    private static let toggle = CGSize(width: 51, height: 31)
+    private static let button = CGSize(width: 76, height: 20)
+    private static let mark: CGFloat = 28
+  #endif
+
+  var body: some View {
+    content
+      .lineLimit(1)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .ghost(index, label: label)
+      .listRowBackground(Palette.panel)
+  }
+
+  @ViewBuilder private var content: some View {
+    switch row {
+    case .text: GhostLines(index: index)
+    case .value(let title): LabeledContent(title) { Text(GhostSamples.line(index).prefix(16)) }
+    case .toggle(let title): LabeledContent(title) { bone(Self.toggle) }
+    case .button(let title): LabeledContent(title) { bone(Self.button) }
+    case .item:
+      HStack(spacing: 12) {
+        AvatarBone(size: Self.mark)
+        GhostLines(index: index)
+        Spacer(minLength: 24)
+        bone(CGSize(width: Self.button.width, height: 20))
+      }
+    case .itemToggle:
+      HStack {
+        GhostLines(index: index)
+        Spacer(minLength: 24)
+        bone(Self.toggle)
+      }
+    case .step:
+      HStack(spacing: 10) {
+        bone(CGSize(width: 16, height: 16))
+        Text(GhostSamples.line(index))
+        Spacer(minLength: 24)
+        Text("12s").font(.caption)
+      }
+    case .meter:
+      VStack(spacing: 8) {
+        LabeledContent(String(GhostSamples.line(index).prefix(14))) { Text("42%") }
+        bone(CGSize(width: CGFloat.infinity, height: 6))
+      }
+    case .area(let height): RoundedRectangle(cornerRadius: 12).fill(Palette.border.opacity(0.5)).frame(height: height)
+    }
+  }
+
+  private func bone(_ size: CGSize) -> some View {
+    Capsule().fill(Palette.border).frame(maxWidth: size.width).frame(height: size.height)
   }
 }
 
@@ -235,7 +324,7 @@ private final class GhostMarker: NativeView {
     let page: NativeView = sequence(first: left, next: \.superview).first { $0 is NativeScroll } ?? left
     let layer: CALayer? = page.layer
 
-    layer?.crossfade(from: shown)
+    layer?.crossfade(from: shown, for: Motion.crossfadeDuration)
   }
 }
 
@@ -252,13 +341,13 @@ extension Color {
 }
 
 extension CALayer {
-  fileprivate func crossfade(from shown: Double) {
+  func crossfade(from shown: Double = 1, for duration: TimeInterval) {
     guard shown > 0, animation(forKey: kCATransition) == nil else { return }
 
     let fade = CATransition()
 
     fade.type = .fade
-    fade.duration = Motion.crossfadeDuration * shown
+    fade.duration = duration * shown
     fade.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
     add(fade, forKey: kCATransition)
   }

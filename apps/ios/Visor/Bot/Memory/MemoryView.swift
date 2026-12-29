@@ -41,7 +41,13 @@ struct MemoryView: View {
           PhoneMemoryBudgetsSection(settings: settings, overview: overview)
         }
       } else if overview.loading {
-        GhostRows(label: "Loading memory", count: 4)
+        GhostSections(
+          label: "Loading memory",
+          sections: [
+            GhostSection([.toggle("Use memory")]),
+            GhostSection("Review", [.text]),
+            GhostSection("Projects", [.itemToggle, .itemToggle, .itemToggle, .itemToggle]),
+          ])
       }
     }
     .paneTitle("Memory")

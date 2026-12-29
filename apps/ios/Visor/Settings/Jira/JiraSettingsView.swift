@@ -38,7 +38,12 @@ struct JiraSettingsView: View {
           stageBoard(next, isDefault: mapped.isDefault)
         }
       } else if store.problem == nil {
-        GhostSections(label: "Loading Jira settings", rows: [2, 3])
+        GhostSections(
+          label: "Loading Jira settings",
+          sections: [
+            GhostSection("Board", [.value("Default board"), .step]),
+            GhostSection("Project keys Visor links", [.text, .text, .text]),
+          ])
       }
     }
     .pageTitle("Jira")

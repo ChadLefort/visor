@@ -75,18 +75,13 @@ private struct GitPrompts: ViewModifier {
       #if !os(macOS)
         .gitBranchPrompts(git, client: client, naming: showing(\.namingBranch), deleting: showing(\.deletingBranch))
       #endif
-      .overlay(alignment: .bottom) {
-        if let undo = shown(git.undo) {
-          GitUndoToast(undo: undo) { Task { await git.undo(client) } }
-            .padding(.bottom, 84)
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-            .task(id: undo) {
-              try? await Task.sleep(for: .seconds(8))
-              if git.undo == undo { git.undo = nil }
-            }
-        }
-      }
-      .animation(.snappy, value: git.undo)
+      .toast(
+        Binding(
+          get: { shown(git.done)?.toast },
+          set: { if isActive, $0 == nil { git.done = nil } }),
+        bottom: 84,
+        undo: git.done?.entry == nil ? nil : { Task { await git.undo(client) } }
+      )
   }
 }
 
@@ -553,25 +548,5 @@ private struct GitBranchPicker: View {
     } catch {
       problem = VisorError.reaching(client.host, failed: error)?.message
     }
-  }
-}
-
-private struct GitUndoToast: View {
-  let undo: GitModel.Undone
-  let action: () -> Void
-
-  var body: some View {
-    HStack(spacing: 12) {
-      Text(undo.message).font(.subheadline).foregroundStyle(Palette.text).lineLimit(2)
-      if undo.entry != nil {
-        Button("Undo", action: action).font(.subheadline.weight(.semibold)).tint(Palette.accent)
-      }
-    }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 12)
-    .controlGlass(in: .capsule, interactive: false)
-    .padding(.horizontal, 16)
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("git-undo")
   }
 }

@@ -39,7 +39,12 @@ struct BackupsView: View {
       } else if let problem = view.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading the backups", rows: [3, 1])
+        GhostSections(
+          label: "Loading the backups",
+          sections: [
+            GhostSection([.toggle("Back up before updates"), .button("Keep"), .button("Back up now")]),
+            GhostSection("Saved", [.item, .item, .item]),
+          ])
       }
     }
     .disabled(waiting != nil)

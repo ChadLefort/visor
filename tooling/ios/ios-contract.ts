@@ -238,6 +238,7 @@ import {
 } from '@visor/shared/cli/cli-capabilities';
 import type { CliCapability } from '@visor/shared/cli/cli-capabilities';
 import { PROXY_DASHBOARD_HOST } from '@visor/shared/cli/managed-services';
+import { CODE_SKELETON } from '@visor/shared/code/code-skeleton';
 import { COMMENT_HINTS, COMMENT_ID_LINE } from '@visor/shared/code/comment-ids';
 import { MAX_SNIPPETS } from '@visor/shared/code/comments';
 import { EDITOR_LAUNCH_TIMEOUT_MS, EDITORS, SSH_HOST } from '@visor/shared/code/editor';
@@ -1747,6 +1748,7 @@ const promptToolsContract = () => ({
   commentIds: { line: pattern(COMMENT_ID_LINE), hints: COMMENT_HINTS },
   ...githubContract(),
   shimmer: WORKING_SHIMMER,
+  codeSkeleton: CODE_SKELETON,
 });
 
 const vmsContract = () => ({

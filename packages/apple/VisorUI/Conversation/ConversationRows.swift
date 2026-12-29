@@ -106,9 +106,9 @@ struct ConversationRows: View {
   #endif
 
   private var entries: [TranscriptEntry] {
-    if let starting = model.starting {
-      return [.item(.message(Message(id: "starting", role: .user, text: starting.message)))]
-        + (starting.error == nil ? [.activity] : [])
+    if let opener = model.opener {
+      return [.item(.message(Message(id: "starting", role: .user, text: opener.message)))]
+        + (opener.error == nil ? [.activity] : [])
     }
 
     guard model.loaded else { return [] }

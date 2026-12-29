@@ -204,6 +204,11 @@ public struct Ticket: Decodable, Sendable, Hashable, Identifiable {
   public struct Starting: Decodable, Sendable, Hashable {
     public let message: String
     public let error: String?
+
+    public init(message: String, error: String? = nil) {
+      self.message = message
+      self.error = error
+    }
   }
 
   public struct RunOf: Decodable, Sendable, Hashable {

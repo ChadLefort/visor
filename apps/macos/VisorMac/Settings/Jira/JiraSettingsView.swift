@@ -70,7 +70,12 @@ struct JiraSettingsView: View {
           )
           .id("jira-workflow")
         } else if store.problem == nil {
-          GhostSections(label: "Loading Jira settings", rows: [2, 3])
+          GhostSections(
+            label: "Loading Jira settings",
+            sections: [
+              GhostSection("Board", [.button("Default board"), .button("Refresh boards")]),
+              GhostSection("Workflow", [.button("Board to map"), .area(320)]),
+            ])
         }
       }
     }

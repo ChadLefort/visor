@@ -23,7 +23,13 @@ struct RunView: View {
 
         ForEach(detail.jobs) { job in jobSection(job, running: detail.run.state == .running) }
       } else if run.loading {
-        GhostSections(label: "Loading the run", rows: [1, 4, 3])
+        GhostSections(
+          label: "Loading the run",
+          sections: [
+            GhostSection([.text]),
+            GhostSection("Checks", [.step, .step, .step, .step, .step]),
+            GhostSection("Tests", [.step, .step, .step, .step]),
+          ])
       }
     }
     .listScreen()

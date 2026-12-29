@@ -75,6 +75,8 @@
 
   private final class ListSelectionProbeView: NSView {
     private weak var found: NSTableView?
+    private weak var held: NSTableView?
+    private var hold: NSKeyValueObservation?
     private var observers: [NSObjectProtocol] = []
 
     isolated deinit { stopObserving() }
@@ -104,6 +106,7 @@
 
       found = table
       strip(table)
+      keep(table)
     }
 
     private func enclosingTable() -> NSTableView? {
@@ -146,6 +149,17 @@
       else { return nil }
 
       return abs(box.width - mine.width) + abs(box.height - mine.height)
+    }
+
+    // oxlint-disable-next-line visor/comments -- SwiftUI's List sets its table's style again whenever it likes, as on the way back to a page
+    /// Turns the highlight off again each time the List turns it on, also while its page is out of the window.
+    private func keep(_ table: NSTableView) {
+      guard table !== held else { return }
+
+      held = table
+      hold = table.observe(\.selectionHighlightStyle) { [weak self] table, _ in
+        MainActor.assumeIsolated { self?.strip(table) }
+      }
     }
 
     private func strip(_ table: NSTableView) {

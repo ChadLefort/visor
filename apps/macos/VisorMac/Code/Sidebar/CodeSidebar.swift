@@ -76,7 +76,7 @@ struct CodeSidebar: View {
         })
     ) {
       if session.files.loading, session.directory != nil || session.directories.loading {
-        ForEach(Array(GhostSamples.fileRows.enumerated()), id: \.offset) { index, row in
+        ForEach(Array(CodeSidebarGhost.rows.enumerated()), id: \.offset) { index, row in
           CodeTreeRow(row: row, shown: false, selected: false, area: area).ghostRow(index, label: "Loading the files")
             .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             .listRowSeparator(.hidden)
@@ -183,16 +183,9 @@ struct CodeSidebar: View {
   }
 }
 
-extension GhostSamples {
-  fileprivate static let fileRows =
-    decode(
-      #"{"files":[{"path":"designs/board.png"},{"path":"src/app.ts"},{"path":"styles/site.css"},{"path":"AGENTS.md"},{"path":"chambers.html"},{"path":"CHANGELOG.md"},{"path":"index.html"},{"path":"README.md"}]}"#,
-      as: CodeTree.self
-    )
-    .map { FileTree($0).rows(FileTree.Browsing()) } ?? []
-}
-
 struct CodeSidebarGhost: View {
+  fileprivate static let rows = CodeSkeleton.shared.files(48)
+
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       RoundedRectangle(cornerRadius: 14).fill(Palette.text.opacity(0.065)).frame(height: 44)
@@ -202,11 +195,15 @@ struct CodeSidebarGhost: View {
         .padding(.horizontal, SidebarSectionInsets.header)
         .padding(.vertical, Space.xs)
 
-      ForEach(Array(GhostSamples.fileRows.enumerated()), id: \.offset) { index, row in
-        CodeTreeRow(row: row, shown: false, selected: false, area: .sidebar).ghost(index)
-      }
-
-      Spacer(minLength: 0)
+      Color.clear
+        .overlay(alignment: .top) {
+          VStack(spacing: 0) {
+            ForEach(Array(Self.rows.enumerated()), id: \.offset) { index, row in
+              CodeTreeRow(row: row, shown: false, selected: false, area: .sidebar).ghost(index)
+            }
+          }
+        }
+        .clipped()
     }
     .padding(.horizontal, SidebarSectionInsets.pane)
   }

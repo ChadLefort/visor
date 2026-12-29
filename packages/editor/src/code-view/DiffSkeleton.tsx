@@ -1,3 +1,4 @@
+import { CODE_SKELETON } from '@visor/shared/code/code-skeleton';
 import { Bone, skeleton, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC, ReactNode } from 'react';
 
@@ -36,8 +37,10 @@ export const DiffSkeleton: FC<DiffSkeletonProps> = ({ label, tree = true, lead }
     <div className="diff-skeleton-main">
       {lead}
       <div className="diff-skeleton-files">
-        <FileSkeleton index={0} lines={10} />
-        <FileSkeleton index={1} lines={6} />
+        {CODE_SKELETON.diffFiles.map((lines, index) => (
+          // oxlint-disable-next-line react-doctor/no-array-index-as-key -- Bones have nothing else to tell them apart.
+          <FileSkeleton key={index} index={index} lines={lines} />
+        ))}
       </div>
     </div>
   </div>

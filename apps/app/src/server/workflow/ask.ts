@@ -70,14 +70,14 @@ const checkReplies = ({ question, options, command }: AskInput) => {
 };
 
 const JIRA_CHANGES = `
-- To ask permission for a Jira change, wait with that one change as \`command\`, and leave out options. The owner sees it word for word with Allow and Decline, and if they allow it Visor makes it once and tells you how it went. Write it in one of these forms: ${JIRA_CHANGE_FORMS}. Markdown works in TEXT, and a new ticket's description goes on the lines below its summary.`;
+- For one Jira change, wait with it as \`command\`, no options. If allowed, Visor makes it once. Forms: ${JIRA_CHANGE_FORMS}. TEXT takes Markdown; a new ticket's description goes below its summary.`;
 
 export const createAskTool = ({ inVm }: { inVm: boolean }) =>
   defineTool({
     ...toolRegistration('ask'),
-    description: `Ask the owner and end your turn; they can always type their own answer, so leave out an "Other" option.
+    description: `Ask the owner and end your turn. They can always type an answer, so skip "Other".
 - \`waiting: false\` offers 1 to 4 \`options\` as buttons under your answer, each only a \`label\` worded as they'd say it, like { label: "Go with the second approach" }, with an optional \`question\` of at most 120 characters like "Force push now?" heading them. Nothing waits. Write the answer as message text before the call. If you used another tool this turn, make the call with no text before it and write the answer after it instead, since longer text ahead of a call doesn't reach the owner then.
-- Leave \`waiting\` true only for a choice that is theirs to make and you can't go on without: 2 to 6 \`options\` with optional descriptions, and the run stops until they answer. Put all they need to decide in \`question\` and the descriptions. Keep blockers for \`stage\`.${inVm ? '' : JIRA_CHANGES}`,
+- Leave \`waiting\` true only for a choice that is theirs and you can't go on without: 2 to 6 \`options\` with optional descriptions. The run stops until they answer. \`question\` and the descriptions hold all they need to decide. Keep blockers for \`stage\`.${inVm ? '' : JIRA_CHANGES}`,
     parameters: obj({
       waiting: opt(bool({ description: 'Default true.' })),
       question: opt(label(1000)),

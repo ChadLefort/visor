@@ -15,12 +15,14 @@ extension ConversationModel {
     return vm.stopped ? vm.state ?? .stopped : loaded ? nil : vm.state
   }
 
-  var opening: Bool { !loaded && starting == nil && vmNotice == nil }
+  var opener: Ticket.Starting? { loaded ? nil : lastStarting }
+
+  var opening: Bool { !loaded && opener == nil && vmNotice == nil }
 
   var trouble: StreamTrouble? { starting == nil && vmNotice == nil ? status.trouble : nil }
 
   var shownActivity: ResponseActivity? {
-    starting == nil ? activity : ResponseActivity(id: "starting", since: ticket?.createdAt)
+    opener == nil ? activity : ResponseActivity(id: "starting", since: ticket?.createdAt)
   }
 
   func attempt<T>(

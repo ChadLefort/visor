@@ -74,6 +74,7 @@ struct ProjectSheet: View {
         }
       }
     }
+    .toast($vm.toast)
     .failureAlert()
     .drawer()
   }

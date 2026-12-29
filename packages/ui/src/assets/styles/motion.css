@@ -127,6 +127,7 @@
 }
 
 .timeline-content > [data-new],
+.new-chat-starting .message-user,
 .message-partial {
   animation: message-in var(--motion-slow) var(--ease-out);
 }

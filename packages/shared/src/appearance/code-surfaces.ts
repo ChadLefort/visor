@@ -24,7 +24,7 @@ const fadeUntil = (reads: (color: string) => boolean, at: (share: number) => str
 
 export const codeSurfaces = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const { scheme } = theme;
-  const { bg, panel, panelDark, green, red, orange } = readablePalette(theme);
+  const { panel, green, red, orange } = readablePalette(theme);
   const added = mixHex(panel, green, LINE_TINT[scheme]);
   const removed = mixHex(panel, red, LINE_TINT[scheme]);
 
@@ -38,15 +38,6 @@ export const codeSurfaces = (theme: Pick<Theme, 'palette' | 'scheme'>) => {
   const word = (color: string) => fadeUntil(roomy, (share) => mixHex(color, PAPER[scheme], share));
 
   return {
-    bg,
-    panel,
-    panelDark,
-    added,
-    removed,
-    phoneAdded: mixHex(bg, green, PHONE_LINE_TINT),
-    phoneRemoved: mixHex(bg, red, PHONE_LINE_TINT),
-    terminalAdded: mixHex(panelDark, green, TERMINAL_LINE_TINT),
-    terminalRemoved: mixHex(panelDark, red, TERMINAL_LINE_TINT),
     addedWord: word(green),
     removedWord: word(red),
     selected: fadeUntil(roomy, (share) => mixHex(panel, orange, SELECTED_TINT * (1 - share))),

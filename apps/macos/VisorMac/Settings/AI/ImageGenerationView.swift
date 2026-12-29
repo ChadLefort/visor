@@ -33,7 +33,7 @@ struct ImageGenerationView: View {
           Text(problem).foregroundStyle(Palette.muted)
         }
       } else {
-        GhostSections(label: "Loading the image sign-in", rows: [1])
+        GhostSections(label: "Loading the image sign-in", sections: [GhostSection([.item])])
       }
     }
     .task { await logins.load(app) }

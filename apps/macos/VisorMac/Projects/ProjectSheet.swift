@@ -68,6 +68,7 @@ struct ProjectSheet: View {
       .padding(.vertical, Space.xs)
     }
     .disabled(saving)
+    .toast($vm.toast, bottom: 64)
     .failureAlert()
     .task { await settings.watch() }
     .task { await vm.watch(app) }

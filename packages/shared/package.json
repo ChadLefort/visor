@@ -110,6 +110,7 @@
     "./cli/managed-services": "./src/cli/managed-services.ts",
     "./cli/managed-workspace": "./src/cli/managed-workspace.ts",
     "./code/code": "./src/code/code.ts",
+    "./code/code-skeleton": "./src/code/code-skeleton.ts",
     "./code/comment-ids": "./src/code/comment-ids.ts",
     "./code/comments": "./src/code/comments.ts",
     "./code/copilot": "./src/code/copilot.ts",

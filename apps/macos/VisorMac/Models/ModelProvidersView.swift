@@ -23,7 +23,12 @@ struct ModelProvidersView: View {
           Text(problem).foregroundStyle(Palette.muted)
         }
       } else {
-        GhostSections(label: "Loading the providers", rows: [2, 3])
+        GhostSections(
+          label: "Loading the providers",
+          sections: [
+            GhostSection("Connected", [.item, .item, .item]),
+            GhostSection("Add a provider", [.item, .item, .item, .item]),
+          ])
       }
     }
     .task { await logins.load(app) }

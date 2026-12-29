@@ -12,7 +12,13 @@ struct HomeAssistantView: View {
         connection(saved)
         HomeAssistantVoiceSection(saved: saved, form: form)
       } else if form.read.loading {
-        GhostSections(label: "Loading Home Assistant", rows: [1, 2, 2])
+        GhostSections(
+          label: "Loading Home Assistant",
+          sections: [
+            GhostSection([.value("Status"), .value("Version"), .value("Voice")]),
+            GhostSection("Address and access token", [.value("Address"), .value("Token")]),
+            GhostSection("Voice", [.step]),
+          ])
       }
     }
     .pageTitle("Home Assistant")

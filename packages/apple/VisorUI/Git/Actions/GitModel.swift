@@ -13,7 +13,7 @@ final class GitModel {
   private(set) var authors: [GitPerson] = []
   private(set) var matchIndex = 0
   var pending: Pending?
-  var undo: Undone?
+  var done: Done?
   var failure: String?
   var asked: String?
   var composingCommit = false
@@ -52,10 +52,9 @@ final class GitModel {
     var id: Self { self }
   }
 
-  struct Undone: Identifiable, Equatable {
-    let id = UUID()
-    let message: String
-    let entry: String?
+  struct Done {
+    let toast: Toast
+    var entry: String?
   }
 
   init(target: GitTarget, filters: GitHistoryFilters = .init()) {
@@ -208,7 +207,7 @@ final class GitModel {
           commitDraft = ""
           commitMessageError = nil
         }
-        undo = Undone(message: message, entry: entry)
+        done = Done(toast: Toast(message: message), entry: entry)
       case .refused(.agentRunning, _):
         pending = Pending(action: request.action, confirm: request.confirm, reason: .agents)
       case .refused(.confirm, _), .refused(.changed, _):
@@ -227,9 +226,9 @@ final class GitModel {
   }
 
   func undo(_ client: VisorClient?) async {
-    guard let client, let entry = undo?.entry else { return }
+    guard let client, let entry = done?.entry else { return }
 
-    undo = nil
+    done = nil
 
     do {
       switch try await client.gitUndo(target, entry: entry) {

@@ -21,7 +21,7 @@ struct PersonaView: View {
         if files.value != nil {
           editor
         } else if files.loading {
-          GhostRows(label: "Loading the persona", count: 3)
+          GhostRows(label: "Loading the persona", count: 1, row: .area(240))
         }
       }
     }

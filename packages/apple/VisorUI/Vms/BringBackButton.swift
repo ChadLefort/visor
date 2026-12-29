@@ -4,38 +4,25 @@ import VisorKit
 struct BringBackButton: View {
   @Environment(AppModel.self) private var app
   let vm: Vm
-  var done: () async -> Void = {}
+  let done: (Toast?) async -> Void
   @State private var bringing = false
-  @State private var brought: VmBroughtBack?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Button(
-        bringing ? VmWords.shared.bringingBack : VmWords.shared.bringBack, systemImage: "arrow.down", action: bringBack
-      )
-      .disabled(bringing)
-
-      if let brought {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(brought.message).foregroundStyle(Palette.text)
-          if let detail = brought.detail { Text(detail).foregroundStyle(Palette.muted) }
-        }
-        .font(.footnote)
-        .textSelection(.enabled)
-        .fixedSize(horizontal: false, vertical: true)
-      }
-    }
+    Button(
+      bringing ? VmWords.shared.bringingBack : VmWords.shared.bringBack, systemImage: "arrow.down", action: bringBack
+    )
+    .disabled(bringing)
   }
 
   private func bringBack() {
     bringing = true
-    brought = nil
 
     Task {
       defer { bringing = false }
 
-      brought = await app.attempt(VmWords.shared.bringBackFailed, VmsService.bringBack(vm.folder))
-      await done()
+      let brought = await app.attempt(VmWords.shared.bringBackFailed, VmsService.bringBack(vm.folder))
+
+      await done(brought.map { Toast(message: $0.message, detail: $0.detail) })
     }
   }
 }
@@ -55,14 +42,17 @@ struct ChatCommitsBar: View {
     Group {
       if let vm {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-          Text(VmWords.shared.commitsStay).foregroundStyle(Palette.muted)
+          Text(VmWords.shared.commitsStay).foregroundStyle(Palette.muted).lineLimit(1)
           Spacer(minLength: 0)
-          BringBackButton(vm: vm) { await git.reload(model.client.map { app.queries(for: $0) }) }
-            #if os(macOS)
-              .buttonStyle(BoardButtonStyle(small: true))
-            #else
-              .buttonStyle(.bordered)
-            #endif
+          BringBackButton(vm: vm) { toast in
+            git.done = toast.map { .init(toast: $0) }
+            await git.reload(model.client.map { app.queries(for: $0) })
+          }
+          #if os(macOS)
+            .buttonStyle(BoardButtonStyle(small: true))
+          #else
+            .buttonStyle(.bordered)
+          #endif
         }
         .font(.footnote)
       }

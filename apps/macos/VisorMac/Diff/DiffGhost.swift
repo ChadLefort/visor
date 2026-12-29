@@ -1,11 +1,12 @@
 import SwiftUI
+import VisorKit
 
 struct DiffGhost: View {
   let label: String
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(0..<2, id: \.self) { file in
+      ForEach(Array(CodeSkeleton.shared.diffFiles.enumerated()), id: \.offset) { file, lines in
         HStack(spacing: 10) {
           Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
           Text("src/\(GhostSamples.line(file + 5).prefix(18)).ts").font(.mono(.body))
@@ -19,10 +20,10 @@ struct DiffGhost: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Palette.borderSubtle).frame(height: 1) }
 
         VStack(alignment: .leading, spacing: 0) {
-          ForEach(0..<(file == 0 ? 12 : 8), id: \.self) { line in
-            Text(GhostSamples.line(file + line).prefix(14 + (line * 7) % 30))
+          ForEach(0..<lines, id: \.self) { line in
+            CodeLineGhost(index: line)
               .font(.mono(DiffMetrics.fontSize))
-              .padding(.leading, DiffMetrics.gutter + CGFloat(line % 3) * 16)
+              .padding(.leading, DiffMetrics.gutter)
               .frame(height: DiffMetrics.height)
           }
         }

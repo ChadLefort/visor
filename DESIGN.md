@@ -39,7 +39,7 @@ Default palette values (reference only, do not hardcode in feature CSS):
 | Teal, blue       | `--teal`, `--blue`           | `#4ec9b0`, `#569cd6`            |
 | Yellow, red      | `--yellow`, `--red`          | `#dcdcaa`, `#ff8e87`            |
 
-Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and diffs use Neovim diff colors. A code color that reads below 4.5:1 on any of the backgrounds in `code-surfaces.ts` is nudged toward white or black once, where the theme loads (`packages/editor/src/code-view/readable-code.ts`), and every app gets the result.
+Code and diffs sit on `--panel`. Code defaults to VS Code Dark Plus colors, and diffs use Neovim diff colors. Code keeps the colors its theme's author gave it.
 
 ### Type, spacing and controls
 

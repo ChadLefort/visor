@@ -61,7 +61,13 @@ struct MemoryView: View {
 
         MemoryBudgetSection(settings: settings, overview: overview)
       } else if overview.loading {
-        GhostRows(label: "Loading memory", count: 4)
+        GhostSections(
+          label: "Loading memory",
+          sections: [
+            GhostSection([.toggle("Use memory")]),
+            GhostSection("Review", [.text]),
+            GhostSection("Projects", [.itemToggle, .itemToggle, .itemToggle, .itemToggle]),
+          ])
       }
     }
     .overlay { ResourceStatus(resource: overview, failure: "Couldn't load", ghosted: true) }

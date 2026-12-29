@@ -271,7 +271,7 @@ private struct CapabilityList<Content: View>: View {
 
   var body: some View {
     SettingsList {
-      if resource.loading { GhostSections(label: "Loading the list", rows: [5]) }
+      if resource.loading { GhostRows(label: "Loading the list", count: 10, row: .itemToggle) }
 
       content
     }

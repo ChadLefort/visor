@@ -39,7 +39,7 @@ struct ImageGenerationView: View {
         }
         .listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading the image sign-in", rows: [1])
+        GhostSections(label: "Loading the image sign-in", sections: [GhostSection("Image generation", [.item])])
       }
     }
     .pageTitle("Image generation")

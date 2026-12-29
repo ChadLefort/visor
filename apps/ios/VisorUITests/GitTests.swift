@@ -109,7 +109,7 @@ final class GitTests: DemoTestCase {
     app.typeText("TEST-431: Stage from the phone")
     app.buttons["Commit"].firstMatch.tap()
 
-    let undo = app.descendants(matching: .any)["git-undo"].buttons["Undo"]
+    let undo = app.descendants(matching: .any)["toast"].buttons["Undo"]
 
     XCTAssertTrue(undo.waitForExistence(timeout: 15), "Committing showed no undo")
     undo.tap()
@@ -121,7 +121,7 @@ final class GitTests: DemoTestCase {
     XCTAssertTrue(app.navigationBars["Push to origin"].waitForExistence(timeout: 10), "Push didn't preview")
     app.buttons["git-confirm"].tap()
     XCTAssertTrue(
-      app.descendants(matching: .any)["git-undo"].waitForExistence(timeout: 15), "Pushing said nothing")
+      app.descendants(matching: .any)["toast"].waitForExistence(timeout: 15), "Pushing said nothing")
 
     let ask = app.buttons["Ask Visor to commit"].firstMatch
 

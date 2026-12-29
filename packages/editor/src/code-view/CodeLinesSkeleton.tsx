@@ -1,55 +1,30 @@
+import { cssVars } from '@visor/shared/appearance/css-vars';
+import { CODE_SKELETON } from '@visor/shared/code/code-skeleton';
 import { Bone, range, wave } from '@visor/ui/feedback/Skeleton';
 import type { FC } from 'react';
 
 import { rowsToFill } from './rows-to-fill';
 import './assets/diff.css';
 
-const CODE_LINE = 23;
+const { lineHeight, gutter, numberEnd, tab, lines: CODE } = CODE_SKELETON;
 
-const CODE: readonly (readonly [number, number])[] = [
-  [0, 38],
-  [0, 44],
-  [0, 31],
-  [0, 0],
-  [0, 26],
-  [1, 18],
-  [1, 24],
-  [1, 15],
-  [0, 2],
-  [0, 0],
-  [0, 52],
-  [1, 34],
-  [1, 0],
-  [1, 22],
-  [2, 41],
-  [2, 29],
-  [1, 1],
-  [1, 0],
-  [1, 46],
-  [2, 33],
-  [3, 27],
-  [2, 2],
-  [1, 18],
-  [0, 2],
-  [0, 0],
-  [0, 40],
-  [1, 57],
-  [1, 30],
-  [0, 2],
-  [0, 0],
-];
+const SIZES = cssVars({
+  '--code-line-height': `${lineHeight}px`,
+  '--code-gutter': `${gutter}px`,
+  '--code-number-room': `${gutter - numberEnd}px`,
+});
 
 export const CodeLinesSkeleton: FC<{ lines?: number }> = ({ lines }) => (
-  <div className="code-lines-skeleton" data-fill={lines === undefined || undefined}>
-    {range(lines ?? rowsToFill(CODE_LINE)).map((line) => {
-      const [indent, length] = CODE[line % CODE.length] ?? [0, 0];
+  <div className="code-lines-skeleton" data-fill={lines === undefined || undefined} style={SIZES}>
+    {range(lines ?? rowsToFill(lineHeight)).map((line) => {
+      const { indent, length } = CODE[line % CODE.length] ?? { indent: 0, length: 0 };
 
       return (
         <div key={line} className="code-line-skeleton" style={wave(line)}>
           <span className="code-line-skeleton-number" aria-hidden="true">
             {line + 1}
           </span>
-          <span className="code-line-skeleton-text" style={{ paddingLeft: `${indent * 2}ch` }}>
+          <span className="code-line-skeleton-text" style={{ paddingLeft: `${indent * tab}ch` }}>
             {length > 0 && <Bone width={`${length}ch`} />}
           </span>
         </div>

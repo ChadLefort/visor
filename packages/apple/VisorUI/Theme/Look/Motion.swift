@@ -5,6 +5,8 @@ enum Motion {
   static let unfold = Animation.spring(duration: unfoldDuration, bounce: 0)
   static let crossfadeDuration = 0.2
   static let crossfade = Animation.easeInOut(duration: crossfadeDuration)
+  static let handoverDuration = 0.3
+  static let handover = Animation.easeInOut(duration: handoverDuration)
   static let stagger = 0.05
 
   static let handOff = AnyTransition.asymmetric(

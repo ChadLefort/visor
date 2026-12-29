@@ -31,6 +31,7 @@ struct NewChatComposer: View {
   #if os(macOS)
     @State private var mentionLists = MentionLists()
     @State private var hold = ComposerHold()
+    @State private var fade = PageFade()
     @Environment(\.paneFocused) private var paneFocused
     @Environment(\.vimCovered) private var covered
     private var leads: Bool { paneFocused && !covered }
@@ -81,6 +82,7 @@ struct NewChatComposer: View {
     }
     #if os(macOS)
       .environment(\.composerHold, hold)
+      .background { PageFadeAnchor(fade: fade) }
       .onAppear { hold.release = { refocus in if refocus { focusRequest += 1 } } }
     #else
       .sheet(isPresented: $choosingDirectory, onDismiss: { focused = true }) { directoryPicker }
@@ -371,12 +373,6 @@ struct NewChatComposer: View {
     links.follow(next)
   }
 
-  private func answers(_ request: NewChatRequest) -> Bool {
-    guard request.page == project?.path else { return false }
-
-    return docked ? leads : !NewChatDock.shared.answers
-  }
-
   private func take(_ request: NewChatRequest?) {
     guard let request else {
       if !docked, dictation.active { dictation.cancel() }
@@ -418,14 +414,6 @@ struct NewChatComposer: View {
     draft.buffer.moveCaretToEnd()
 
     if docked { app.compose = nil }
-  }
-
-  private func dismiss() {
-    if dictation.active { dictation.cancel() }
-
-    focused = false
-    blurRequest += 1
-    app.compose = nil
   }
 
   private func send() { send(runCommands: true) }
@@ -479,6 +467,19 @@ struct NewChatComposer: View {
 
       guard let key = await app.attempt("Couldn't start the chat", { try await $0.startChat(chat).key }) else { return }
 
+      await open(key, with: chat.content)
+
+      #if os(macOS)
+        fade.armed = docked
+        show(key, in: navigation)
+
+        if docked { try? await Task.sleep(for: .seconds(Motion.handoverDuration)) }
+
+        fade.armed = false
+      #else
+        show(key, in: navigation)
+      #endif
+
       draft.clear()
       links = NewChatDraft()
       place = .directory
@@ -486,7 +487,6 @@ struct NewChatComposer: View {
       picked = nil
       ask()
       dismiss()
-      show(key, in: navigation)
     }
   }
 }
@@ -494,6 +494,33 @@ struct NewChatComposer: View {
 extension NewChatComposer {
   fileprivate var canSend: Bool {
     draft.buffer.hasContent || !draft.images.isEmpty || !draft.files.isEmpty
+  }
+
+  fileprivate func answers(_ request: NewChatRequest) -> Bool {
+    guard request.page == project?.path else { return false }
+
+    return docked ? leads : !NewChatDock.shared.answers
+  }
+
+  fileprivate func dismiss() {
+    if dictation.active { dictation.cancel() }
+
+    focused = false
+    blurRequest += 1
+    app.compose = nil
+  }
+
+  fileprivate func open(_ key: String, with message: String) async {
+    if app.conversation(key) == nil { await app.live.refresh() }
+
+    let chat = RecentChats.shared.chat(key, on: nil, in: app.queries)
+
+    chat.model.open(with: message, from: app)
+    RecentChats.shared.keep(chat)
+
+    #if os(macOS)
+      app.startedChat = key
+    #endif
   }
 
   fileprivate var tray: AttachmentTray? {

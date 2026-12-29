@@ -4,6 +4,7 @@ import VisorKit
 @Observable
 final class ProjectVmModel {
   let project: Project
+  var toast: Toast?
 
   init(_ project: Project) { self.project = project }
 
@@ -49,7 +50,7 @@ struct ProjectVmButtons: View {
 
       let work = app.work(on: vm)
 
-      if vm.clone { BringBackButton(vm: vm).disabled(work != nil) }
+      if vm.clone { BringBackButton(vm: vm) { model.toast = $0 }.disabled(work != nil) }
 
       Button(work == .remove ? words.pending : words.action, systemImage: "trash", role: .destructive) {
         confirming = vm

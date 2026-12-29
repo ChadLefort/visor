@@ -81,11 +81,14 @@ struct GitCommitBox: View {
   private var modelMenu: some View {
     ViewThatFits(in: .horizontal) {
       modelMenu(named: true)
+        .buttonStyle(.plain)
         .help(
           model.map { "Commit messages are written by \(name($0))" }
             ?? "Commit messages are written by the default model")
 
-      modelMenu(named: false).hint("Commit message model")
+      modelMenu(named: false)
+        .buttonStyle(ToolbarButtonStyle(iconOnly: true, diameter: Self.tool))
+        .hint("Commit message model")
     }
   }
 
@@ -93,9 +96,8 @@ struct GitCommitBox: View {
     Button {
       pickingModel = true
     } label: {
-      modelLabel(named: named)
+      if named { modelChip } else { modelMark(size: 17) }
     }
-    .buttonStyle(.plain)
     .disabled(git.working || git.generatingCommitMessage)
     .anchoredPopover(isPresented: $pickingModel, arrowEdge: .top) {
       ModelPopover(
@@ -116,20 +118,27 @@ struct GitCommitBox: View {
     }
   }
 
-  private func modelLabel(named: Bool) -> some View {
+  private var modelChip: some View {
     HStack(spacing: Space.xxs + 2) {
+      modelMark(size: 13)
+
       if let model {
-        ProviderMark(provider: model.provider, size: 13)
-
-        if named { Text(name(model)).font(.mono(.caption)).lineLimit(1) }
+        Text(name(model)).font(.mono(.caption)).lineLimit(1)
       } else {
-        Image(systemName: "cpu")
-
-        if named { Text("Default model").lineLimit(1) }
+        Text("Default model").lineLimit(1)
       }
     }
     .font(.desk(.caption))
     .chip()
+  }
+
+  @ViewBuilder
+  private func modelMark(size: CGFloat) -> some View {
+    if let model {
+      ProviderMark(provider: model.provider, size: size)
+    } else {
+      Image(systemName: "cpu")
+    }
   }
 
   private func name(_ model: ModelReference) -> String {

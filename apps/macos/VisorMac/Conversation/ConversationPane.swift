@@ -25,7 +25,7 @@ struct ConversationPane: View {
 
     return Color.clear
       .background {
-        GhostFirst {
+        GhostFirst(skipped: app.startedChat == model.key) {
           ConversationRows(
             model: model, scroll: scroll,
             tapped: {
@@ -37,6 +37,7 @@ struct ConversationPane: View {
             composing.wrappedValue = true
           }
           .onAppear { filled = true }
+          .task { if app.startedChat == model.key { app.startedChat = nil } }
         } ghost: {
           TranscriptGhost().transcriptRoom()
         }
@@ -82,6 +83,7 @@ struct ConversationPane: View {
     .animation(DeskMotion.enter, value: model.suggestedReplies?.id)
     .animation(DeskMotion.enter, value: bars)
     .animation(DeskMotion.enter, value: model.vmNotice)
+    .animation(Motion.handover, value: model.starting == nil)
     .overlay(alignment: .topTrailing) {
       LatestButtonOverlay(scroll: scroll)
     }

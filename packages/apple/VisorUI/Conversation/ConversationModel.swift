@@ -51,6 +51,7 @@ final class ConversationModel {
   private(set) var isThinking = false
   private(set) var awaitsReply = false
   private(set) var loaded = false
+  private(set) var lastStarting: Ticket.Starting?
   private(set) var latestClaudeArtifacts: [String: ClaudeArtifact] = [:]
   private(set) var handOffs: [HandOff] = []
   private(set) var stages: [TicketStage] = []
@@ -86,6 +87,11 @@ final class ConversationModel {
     didSet { if let ticket { markSeen(ticket) } }
   }
 
+  func open(with message: String, from app: AppModel) {
+    lastStarting = Ticket.Starting(message: message)
+    learn(from: app)
+  }
+
   func learn(from app: AppModel) {
     guard instance == nil, let known = app.conversation(key) else { return }
 
@@ -96,7 +102,8 @@ final class ConversationModel {
       show(known.status == .running, in: \.working)
     }
 
-    if starting != nil {
+    if let starting {
+      show(starting, in: \.lastStarting)
       stop()
       status = .connecting
     }

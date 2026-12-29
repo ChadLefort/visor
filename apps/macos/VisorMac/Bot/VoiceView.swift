@@ -19,7 +19,8 @@ struct VoiceView: View {
       } else if let problem = status.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }
       } else {
-        Section { GhostRows(label: "Loading voices", count: 3) }
+        GhostSections(
+          label: "Loading voices", sections: [GhostSection([.button("Voice")]), GhostSection([.button("Dictation")])])
       }
 
       AppDictationSection()

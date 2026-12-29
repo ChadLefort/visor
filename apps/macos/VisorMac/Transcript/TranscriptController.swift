@@ -766,7 +766,7 @@ extension TranscriptController {
     if scroll.typingVisible != typingVisible { scroll.typingVisible = typingVisible }
 
     let line = viewport.minY + (viewport.height - insets.top - insets.bottom) / 3
-    let readingIndex = rows.indexes(from: line, to: line).first
+    let readingIndex = rows.index(at: line)
     let mark = readingIndex.flatMap(outlineMarks.current).map { ids[$0] }
 
     if scroll.readingMark != mark { scroll.readingMark = mark }

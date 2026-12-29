@@ -137,6 +137,7 @@ struct Contract: Decodable, Sendable {
   let githubRepositories: [String]
   let jiraBoardTypes: [String: String]
   let shimmer: ThinkingLabel.Shimmer
+  let codeSkeleton: CodeSkeleton
   let thinkingFold: ThinkingFold.Rules
   let projects: ProjectRules
   let agentTones: AgentTones

@@ -52,7 +52,7 @@ To make your own theme, pick the one closest to it and click **New theme from** 
 
 The app's icon wears your theme's colors. On Windows that covers the window, the taskbar, the tray and Visor's shortcuts, also while Visor is closed. In the Mac and iPhone apps the icon changes when you pick a theme, and stays as it was made with **Auto**. An iPhone can't draw an icon for a theme you made. Turn off **App icon matches the theme** in either app to keep the standard icon. On Linux and in a browser the icon is always the same.
 
-Code colors follow the theme too. Ones that would be hard to read on a built-in theme's diffs are drawn a little lighter or darker, the same in every app.
+Code colors follow the theme too, and are the same ones its author chose.
 
 **Background** is **Dots**, faint dots behind every page, or **Plain**, with none. It applies on every device and linked instance, and the Mac and iPhone apps have the same choice.
 

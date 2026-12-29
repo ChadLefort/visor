@@ -2,6 +2,48 @@
 
 Each version's section becomes its GitHub release notes, so write it for the people installing it.
 
+## 0.4.0
+
+Work in a VM is safer and takes less setup. A VM uses the models you already set up in Visor without getting your logins, tickets get their own branch in the project's VM, and their commits come back by themselves. `visor chat` can print a reply for your scripts, and locks and garage doors wait for a yes when you ask by voice. Jira connects with an API token now, with no command-line tool.
+
+**If you have tickets running in a VM, read this first.** Those from 0.3.0 can't carry on in 0.4.0. Commit and push their work before you update, then remove each one and start it again.
+
+**If you use Jira,** paste an API token once in Settings, **Jira** after you update, or run setup again if you only use the terminal. Your board and stages stay.
+
+Update all your computers and the iPhone app together. A 0.3.0 app can turn off a cron's new report setting when it saves that cron, or fail to save it.
+
+### VMs
+
+- **Your models work in every VM.** You no longer sign in inside one. Visor on your computer asks the model for the VM's agent, so logins and API keys never go in. Antigravity isn't available in a VM. A council or subagent that names it uses the same Gemini model through your Google API key if you have one, and otherwise says what it used instead.
+- **Tickets run inside the VM.** Each gets its own branch and folder in the project's VM, and many can share one. You approve, answer and review in Visor as before. Their commits come back to a matching branch on your computer by themselves.
+- **Pick where work runs.** **This computer**, a VM the project has or **New VM** is beside the start button of chats and tickets, and **Edit project** sets it for the whole project. The first start in a project that has no choice yet asks you.
+- **Your files stay yours.** A VM gets its own copy of the project. Visor asks once which ignored files to copy, such as `.env`. A change you make to one later goes to the VM by itself, and Visor never overwrites a file the agent changed.
+- **See what's blocked.** A chat shows each site its VM couldn't reach, with an **Allow** button.
+- **A VM can do less to your computer.** Its Git hooks don't run on it, it can't push over other branches, and it can't freeze Visor.
+- **Deleting is careful.** Visor won't delete a VM that holds commits or changes you'd lose, and says what they are.
+
+### Crons
+
+- **A cron can show only its report.** Turn on **Show only the report** and each run's chat opens on what it wrote, with any voice notes, artifacts and pictures it made. The prompt, script output and tool calls fold into **Prompt and steps**. This replaces **Hide script output in the chat**, and crons that had that on switch over.
+- **Run now says it's working.** It shows **Starting…** until the run begins, then whether it started, failed or had nothing to send. Pressing it again while a run is starting joins that run. The iPhone and Mac apps no longer give up on a script that takes longer than 30 seconds.
+
+### Jira
+
+- **Connect with your email and an API token** in setup or in Settings, **Jira**, on the web, Mac and iPhone. Visor no longer needs the `jira` command-line tool.
+- **Agents use Jira through Visor.** They can read and search tickets, move their own ticket, and ask you before any other change. An agent in a VM reaches only its own ticket.
+
+### Everywhere
+
+- **`visor chat` works in scripts.** `visor chat -p "What changed?"` prints the reply and exits. Pipe text in, attach files with `@path`, pick a model with `--model`, and go on with a chat with `--continue` or `--resume`.
+- **Locks, garage doors and alarms wait for a yes** when you ask by voice. Visor holds the call itself, whichever model you use.
+- **Starting a chat is smoother in the Mac app.** The page fades into the chat instead of jumping, and your message stays where it is while the reply comes in, on the iPhone too.
+- **Pushes wait for your reply.** After review feedback comes in, an agent's pushes stay held until you answer. Stopping it holds them again.
+- **Code has its theme's own colors again,** in the editor, chats and diffs.
+- **Bring commits back answers in a small note** over the page instead of a line that pushed everything down.
+- **Smaller fixes on the Mac.** The map beside a chat no longer flickers as you scroll, rows stay the right color after you swipe back, and setup keeps its steps and buttons in place.
+- **What failed recovers.** Many saves, links and restarts that got stuck after an error now try again or say what went wrong.
+- **Chat mode follows Claude Code** when it moves a session to the background.
+
 ## 0.3.0
 
 Visor can update itself now, and all your linked machines with it. Agents show charts and small pages right in the chat. The Bot page shows what Visor did today and what comes next, the Mac app scrolls smoothly, and Usage counts what your agents spent outside Visor. Claude Code, Codex and other agents get more out of Visor's tools.

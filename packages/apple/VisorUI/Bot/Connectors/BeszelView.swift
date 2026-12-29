@@ -15,7 +15,12 @@ struct BeszelView: View {
           Section { BeszelDisconnectButton(form: form) }.listRowBackground(Palette.panel)
         }
       } else if form.read.loading {
-        GhostSections(label: "Loading Beszel", rows: [2, 2])
+        GhostSections(
+          label: "Loading Beszel",
+          sections: [
+            GhostSection([.value("Status"), .value("Systems"), .value("Token good until")]),
+            GhostSection("Address and API token", [.value("Address"), .value("Token")]),
+          ])
       }
     }
     .pageTitle("Beszel")

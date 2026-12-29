@@ -9,6 +9,7 @@ struct PhoneVmSheet: View {
   @State private var deleting: Vm?
   @State private var rebuilding: Vm?
   @State private var openingShell = false
+  @State private var toast: Toast?
 
   private var vms: Cached<[Vm]> { app.queries[VmsService.list] }
   private var vm: Vm? { vms.value?.first { $0.folder == folder } }
@@ -21,7 +22,12 @@ struct PhoneVmSheet: View {
           actionsSection(vm)
           dangerSection(vm)
         } else if vms.loading {
-          GhostSections(label: "Loading VM", rows: [3, 2])
+          GhostSections(
+            label: "Loading VM",
+            sections: [
+              GhostSection("Details", [.value("Status"), .value("Network"), .value("Image"), .value("Folder")]),
+              GhostSection("Controls", [.step, .step]),
+            ])
         } else {
           Section {
             Text("No VM found for \(shortPath(folder)).")
@@ -42,6 +48,7 @@ struct PhoneVmSheet: View {
       .confirmsDeletion(of: $deleting) { model.perform(.remove, on: $0, app) }
       .confirmsRebuild(of: $rebuilding) { model.perform(.rebuild, on: $0, confirmed: true, app) }
     }
+    .toast($toast)
     .drawer()
   }
 
@@ -110,7 +117,7 @@ struct PhoneVmSheet: View {
           }
         }
 
-        if vm.clone, vm.running { BringBackButton(vm: vm) }
+        if vm.clone, vm.running { BringBackButton(vm: vm) { toast = $0 } }
 
         rebuildButton(vm)
       }

@@ -3,6 +3,7 @@ import VisorKit
 
 struct RouteScreen: View {
   let route: Route
+  @Environment(AppModel.self) private var app
 
   var body: some View { screen.id(identity) }
 
@@ -15,7 +16,7 @@ struct RouteScreen: View {
   @ViewBuilder private var screen: some View {
     switch route {
     case .conversation(let key):
-      GhostFirst {
+      GhostFirst(skipped: app.startedChat == key) {
         ConversationView(key: key)
       } ghost: {
         transcript

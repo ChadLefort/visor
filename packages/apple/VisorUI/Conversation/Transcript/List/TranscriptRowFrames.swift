@@ -163,6 +163,12 @@ final class TranscriptRowFrames {
     return new - old + gap
   }
 
+  #if os(macOS)
+    func index(at y: CGFloat) -> Int? {
+      frames.isEmpty ? nil : min(indexes(from: y, to: y).lowerBound, frames.count - 1)
+    }
+  #endif
+
   func indexes(from minY: CGFloat, to maxY: CGFloat) -> Range<Int> {
     var low = 0
     var high = frames.count

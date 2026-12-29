@@ -91,6 +91,7 @@ private struct ConversationPage: View {
             .environment(model)
           }
         }
+        .animation(Motion.handover, value: model.starting == nil)
         .composerFade()
       }
       // A Live Activity's Reply: an intent there can't take text, so the composer opens here.

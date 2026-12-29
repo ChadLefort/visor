@@ -26,7 +26,14 @@ struct AuthenticationView: View {
       } else if let problem = details.problem {
         Section { Text(problem).foregroundStyle(Palette.muted) }.listRowBackground(Palette.panel)
       } else {
-        GhostSections(label: "Loading how you sign in", rows: [1, 1, 1, 1])
+        GhostSections(
+          label: "Loading how you sign in",
+          sections: [
+            GhostSection("Password", [.button("Password"), .value("This session signed in with")]),
+            GhostSection("Two-factor authentication", [.button("Two-factor codes")]),
+            GhostSection("Passkeys", [.item]),
+            GhostSection("Computer Visor runs on", [.button("Sign in without a password")]),
+          ])
       }
     }
     .sheet(item: $password) { kind in PasswordSheet(kind: kind) { await reload() } }
@@ -106,7 +113,7 @@ struct AuthenticationView: View {
   private func passkeySection(_ details: AuthenticationDetails) -> some View {
     Section {
       if passkeys.loading {
-        GhostRows(label: "Loading passkeys", count: 1)
+        GhostRows(label: "Loading passkeys", count: 1, row: .item)
       } else if let list = passkeys.value, !list.isEmpty {
         ForEach(list) { passkey in passkeyRow(passkey) }
       } else {
