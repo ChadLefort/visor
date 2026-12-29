@@ -7,21 +7,11 @@ import { post, request } from '@visor/ui/api';
 
 import { useSession } from '~/web/auth/queries';
 import { SESSION_KEY } from '~/web/data/query-keys';
+import { blobBase64 } from '~/web/shared/blob-base64';
 
 const PHOTO_KEY = ['owner-photo'] as const;
 const PHOTO_SIZE = 256;
 const PROFILE_SAVE_KEY = ['profile-save'] as const;
-
-const readAsDataUrl = (blob: Blob) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.addEventListener('load', () =>
-      resolve(typeof reader.result === 'string' ? reader.result : ''),
-    );
-    reader.addEventListener('error', () => reject(new Error('The photo could not be read.')));
-    reader.readAsDataURL(blob);
-  });
 
 const photoKey = (version: string | undefined) => [...PHOTO_KEY, version] as const;
 
@@ -41,7 +31,9 @@ export const useOwnerPhoto = () => {
         throw new Error('The photo is unavailable.');
       }
 
-      return readAsDataUrl(await response.blob());
+      const photo = await response.blob();
+
+      return `data:${photo.type};base64,${await blobBase64(photo)}`;
     },
     enabled: version !== undefined,
     placeholderData: keepPreviousData,
