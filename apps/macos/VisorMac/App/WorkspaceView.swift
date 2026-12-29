@@ -40,6 +40,7 @@ struct WorkspaceView: View {
     .onOpenURL { app.open($0) }
     .environment(\.openURL, OpenURLAction { app.openLink($0) })
     .failureAlert()
+    .startQuestion()
     .changingServer()
     .confirmationDialog(
       LocalBackendLifecycle.stopConfirmationTitle(runningCount: app.runningChatCount),

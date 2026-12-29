@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
+import { ticketPlace } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { conversationsOf } from '@visor/shared/home/dashboard';
 import type { Dashboard } from '@visor/shared/home/dashboard';
@@ -19,7 +20,7 @@ import { DASHBOARD_KEY } from '~/web/data/query-keys';
 import { updateDashboard } from '~/web/data/update-dashboard';
 import { JIRA_ASSIGNED_KEY } from '~/web/jira/queries';
 import { useDefaultJiraBoard } from '~/web/jira/useJiraBoard';
-import { ticketPlace, useStartJira } from '~/web/jira/useStartJira';
+import { useStartJira } from '~/web/jira/useStartJira';
 import { layout, setFold } from '~/web/preferences/layout';
 import { useSectionFold } from '~/web/preferences/useSectionFold';
 import { SectionToggle } from '~/web/shared/SectionToggle';

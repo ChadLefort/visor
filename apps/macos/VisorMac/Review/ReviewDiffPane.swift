@@ -150,7 +150,7 @@ struct ReviewDiffPane: View {
   }
 
   private func openInEditor(_ file: PatchFile) -> (() -> Void)? {
-    guard let client = model.client, let folder = model.folder else { return nil }
+    guard let client = model.client, let folder = model.folder, ExternalEditor.reaches(folder) else { return nil }
 
     let path = file.path
 

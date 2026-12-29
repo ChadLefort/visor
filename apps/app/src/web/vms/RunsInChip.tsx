@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { NewChatPlace } from '@visor/shared/chats/chats';
 import { pickedRunsIn, runsInLabel } from '@visor/shared/vms/runs-in';
 import type { RunsIn } from '@visor/shared/vms/runs-in';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
@@ -13,7 +14,6 @@ import { Button, Menu, MenuItem, MenuTrigger, Text } from 'react-aria-components
 import { useInstalledTools } from '~/web/data/installed-tools';
 
 import { runsInOptions } from './hooks';
-import type { StartPlace } from './hooks';
 
 const HOST = 'host';
 
@@ -85,7 +85,7 @@ export const RunsInChip: FC<RunsInChipProps> = ({ choices, vm, onChange, isDisab
 };
 
 type CompactRunsInProps = {
-  place: StartPlace;
+  place: NewChatPlace;
   picked: string | null | undefined;
   onChange: (vm: string | null) => void;
   isDisabled?: boolean;

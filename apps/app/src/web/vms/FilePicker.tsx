@@ -1,4 +1,3 @@
-import { namesProduction } from '@visor/shared/projects/project-files';
 import type { ProjectFileList } from '@visor/shared/projects/project-files';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { errorText } from '@visor/ui/api';
@@ -53,7 +52,7 @@ export const FilePicker: FC<FilePickerProps> = ({
         {list.more && ` ${WORDS.more}`}
       </Text>
       <div className="project-files-list">
-        {list.files.map(({ path }) => (
+        {list.files.map(({ path, production }) => (
           <CheckboxField key={path} value={path}>
             <CheckboxButton className="checkbox">
               <span className="checkbox-indicator" aria-hidden="true">
@@ -61,7 +60,7 @@ export const FilePicker: FC<FilePickerProps> = ({
               </span>
               <span className="vm-choice">
                 <span className="mono">{path}</span>
-                {namesProduction(path) && <small>{WORDS.production}</small>}
+                {production && <small>{WORDS.production}</small>}
               </span>
             </CheckboxButton>
           </CheckboxField>

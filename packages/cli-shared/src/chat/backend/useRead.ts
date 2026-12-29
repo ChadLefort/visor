@@ -6,6 +6,8 @@ import { readAnswer } from './client';
 import type { ChatBackend } from './client';
 import { answerKey } from './query-keys';
 
+export const FRESH_MS = 60_000;
+
 type Answer<T> = { path: string; schema: z.core.$ZodType<T> };
 
 export const answerQuery = <T>(chats: ChatBackend, { path, schema }: Answer<T>) =>
@@ -21,7 +23,7 @@ export const useReadQuery = <T>({ path, schema, wanted = true }: ReadOptions<T>)
   useQuery({
     ...answerQuery(useApp().chats, { path, schema }),
     enabled: wanted,
-    staleTime: 60_000,
+    staleTime: FRESH_MS,
     retry: false,
   });
 

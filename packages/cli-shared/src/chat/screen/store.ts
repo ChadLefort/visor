@@ -59,6 +59,7 @@ export type Overlay =
   | 'model'
   | 'thinking'
   | 'where'
+  | 'start-question'
   | 'link'
   | 'context'
   | 'usage'

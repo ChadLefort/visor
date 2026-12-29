@@ -114,7 +114,9 @@ struct RunDetails: View {
       Text(branch).font(.mono(.caption)).foregroundStyle(Palette.text).truncationMode(.middle).textSelection(.enabled)
     }
     .itemActions {
-      if let folder = ticket.workspace ?? ticket.checkout, let client = model.client, model.instance == nil {
+      if let folder = ticket.workspace ?? ticket.checkout, ExternalEditor.reaches(folder), let client = model.client,
+        model.instance == nil
+      {
         Button("Open in editor", systemImage: "square.and.pencil") {
           Task {
             do { try await ExternalEditor.open(client: client, folder: folder) } catch {

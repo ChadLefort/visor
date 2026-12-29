@@ -61,5 +61,16 @@
     { "asks": { "where": false, "files": true }, "vm": "/work/site", "asked": true },
     { "asks": { "where": false, "files": true }, "vm": "/work", "asked": false },
     { "asks": { "where": false, "files": true }, "vm": null, "asked": false }
+  ],
+  "suggested": [
+    { "offered": [null, "/work/site", "new"], "place": "/work/site" },
+    { "offered": [null, "/work/site", "new"], "picked": "new", "place": "/work/site" },
+    { "offered": [null, "/work/site", "new"], "picked": null, "place": null },
+    { "offered": [null, "new"], "picked": "new", "place": null }
+  ],
+  "answers": [
+    { "picked": "new", "project": "/work/site", "starts": "new" },
+    { "picked": "new", "project": null, "starts": null },
+    { "picked": null, "project": "/work/site", "starts": "/work/site" }
   ]
 }

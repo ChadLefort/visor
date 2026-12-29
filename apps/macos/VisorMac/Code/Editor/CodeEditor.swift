@@ -190,7 +190,9 @@ private struct CodeEditor: View {
         if unpicked {
           PickFile(shortcut: shortcut(.findFiles)) { CodeFinderState.shared.show(.files) }
         } else if let unreadable {
-          CannotPreview(file: unreadable, finder: showsFinder(client)) {
+          CannotPreview(
+            file: unreadable, opens: ExternalEditor.reaches(directory.path), finder: showsFinder(client, directory)
+          ) {
             openInEditor(unreadable.path)
           } reveal: {
             NSWorkspace.shared.activateFileViewerSelecting([
@@ -201,8 +203,9 @@ private struct CodeEditor: View {
       }
   }
 
-  private func showsFinder(_ client: VisorClient) -> Bool {
-    ExternalEditor.isThisMac(client.server.origin) && ExternalEditorPreferences.saved.editor != .system
+  private func showsFinder(_ client: VisorClient, _ directory: CodeDirectory) -> Bool {
+    ExternalEditor.reaches(directory.path) && ExternalEditor.isThisMac(client.server.origin)
+      && ExternalEditorPreferences.saved.editor != .system
   }
 
   private func showInTree(_ path: String) {
@@ -462,6 +465,7 @@ private struct PickFile: View {
 
 private struct CannotPreview: View {
   let file: EditorUnavailable
+  let opens: Bool
   let finder: Bool
   let open: () -> Void
   let reveal: () -> Void
@@ -473,11 +477,13 @@ private struct CannotPreview: View {
       Text(file.reason)
     } actions: {
       HStack(spacing: Space.sm) {
-        Button(action: open) {
-          Label {
-            Text("Open in \(ExternalEditor.name)")
-          } icon: {
-            ExternalEditor.mark.resizable().renderingMode(.template).scaledToFit().frame(width: 15, height: 15)
+        if opens {
+          Button(action: open) {
+            Label {
+              Text("Open in \(ExternalEditor.name)")
+            } icon: {
+              ExternalEditor.mark.resizable().renderingMode(.template).scaledToFit().frame(width: 15, height: 15)
+            }
           }
         }
 

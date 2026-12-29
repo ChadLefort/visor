@@ -3,10 +3,11 @@ import { useApp } from '@visor/cli-shared/app/context';
 import { useToast } from '@visor/cli-shared/components/Toast';
 import { errorMessage } from '@visor/cli-shared/error-message';
 import { API_PATHS } from '@visor/shared/api/api-paths';
+import type { StartVm } from '@visor/shared/chats/chats';
 import { keyPage } from '@visor/shared/navigation/web-shell';
 import { instanceRefusal, startLabel, todoInstanceChoices } from '@visor/shared/todos/start-words';
 import type { Todo, TodoWork } from '@visor/shared/todos/todo-list';
-import { finishedWork, todoStartRefusal } from '@visor/shared/todos/todo-start';
+import { finishedWork, todoPlace, todoStartRefusal } from '@visor/shared/todos/todo-start';
 
 import { todoActions } from '../backend/actions';
 import { useProjects } from '../backend/live';
@@ -14,6 +15,7 @@ import { answerKey, TODO_START_KEY } from '../backend/query-keys';
 import { useInstances, useLinked } from '../runs/useInstances';
 import { useOpenThere } from '../runs/useOpenThere';
 import { useRunWorkflows } from '../runs/useRunWorkflows';
+import { useStartQuestion } from '../start-question/useStartQuestion';
 import { useOpenStarted } from './useOpenStarted';
 import { TODO_WRITES, useTodoCache } from './useTodoWrites';
 
@@ -50,12 +52,13 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
   const { latest, place } = useTodoCache();
   const openStarted = useOpenStarted();
   const openWork = useOpenWork();
+  const { ask, isAsking, question } = useStartQuestion(todo.id);
   const isStarting = useIsMutating({ mutationKey: TODO_START_KEY }) > 0;
 
   const { mutate } = useMutation({
     mutationKey: TODO_START_KEY,
     scope: TODO_WRITES,
-    mutationFn: () => todoActions(chats).start(latest(todo)),
+    mutationFn: (vm: StartVm) => todoActions(chats).start(latest(todo), vm),
     onSuccess: async ({ todo: started, key, on }) => {
       place({ id: started.id, todo: started, before: todo });
 
@@ -69,9 +72,19 @@ export const useStartTodo = (todo: Todo, work: TodoWork | undefined) => {
   return {
     label: startLabel(todo, projects, workflows, finishedWork(todo, work)),
     refusal: useRefusal(todo),
-    isStarting,
+    isStarting: isStarting || isAsking,
+    question,
     start: () => {
-      if (client.isMutating({ mutationKey: TODO_START_KEY }) === 0) mutate();
+      const isFree = () => client.isMutating({ mutationKey: TODO_START_KEY }) === 0;
+
+      if (!isFree()) return;
+
+      ask({
+        place: todoPlace(latest(todo)),
+        start: (vm) => {
+          if (isFree()) mutate(vm);
+        },
+      });
     },
   };
 };

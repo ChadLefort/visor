@@ -1,4 +1,5 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
+import { ticketPlace } from '@visor/shared/chats/chats';
 import type { StartVm } from '@visor/shared/chats/chats';
 import type { JiraIssueDetail } from '@visor/shared/jira/jira-panel';
 import { call } from '@visor/ui/api';
@@ -7,12 +8,9 @@ import { toast } from '@visor/ui/toasts/toast';
 import { conversations, keyed } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 import { runsInOptions } from '~/web/vms/hooks';
-import type { StartPlace } from '~/web/vms/hooks';
 import { useStartQuestion } from '~/web/vms/useStartQuestion';
 
 import { issueOptions } from './queries';
-
-export const ticketPlace = (ticket: string): StartPlace => ({ ticket, mode: 'worktree' });
 
 export const useStartJira = (key: string, onStarted: (ticket: string) => void) => {
   const client = useQueryClient();

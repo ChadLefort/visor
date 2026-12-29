@@ -360,7 +360,7 @@ private struct MoreActions: View {
         .help("Link a ticket, pull request, todo or event")
     }
 
-    if ticket.repository != nil {
+    if ticket.canForkToPi {
       Button("Fork to Pi", systemImage: "arrow.up.forward.app") { visit.forking = true }
         .help("Copy this conversation into the Pi CLI")
     }

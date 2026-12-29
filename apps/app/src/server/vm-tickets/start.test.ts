@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from 'bun:test';
+import { afterEach, expect, it, spyOn } from 'bun:test';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
@@ -384,6 +384,34 @@ it('holds the push for feedback until the owner replies, and again once the repl
     requestId: crypto.randomUUID(),
   });
   expect(await hold()).toBe(PULL);
+
+  for (const content of ['Push it.', 'Then look at the tests.']) {
+    await mac.post(KEY, 'messages', { content, requestId: crypto.randomUUID() });
+  }
+
+  const later = (await vm.app.conversations.snapshot(KEY)).pending?.findLast(({ text }) =>
+    text.includes('look at the tests'),
+  );
+
+  expect((await mac.post(KEY, 'withdraw', { id: later?.id })).ok).toBe(true);
+  expect(await hold()).toBeUndefined();
+});
+
+it('holds no push for feedback that the ticket didn’t take', async () => {
+  const { vm, mac, start } = await world(() => fauxAssistantMessage('Done.'));
+
+  await start();
+  await eventually(async () => (await mac.listed(KEY))?.status === 'waiting');
+
+  const engine = vm.app.context.engine();
+  const refuses = spyOn(engine, 'handOff').mockResolvedValue(false);
+
+  const { tickets } = mac.app.vmVisors;
+
+  expect(await tickets.handOff(KEY, 'Checks failed.', PULL, 'fix-1')).toBe(false);
+  expect(refuses).toHaveBeenCalledTimes(1);
+  expect((await mac.grant(KEY))?.pushHold).toBeUndefined();
+  refuses.mockRestore();
 });
 
 it('hands over only feedback on a pull request that the ticket published', async () => {
@@ -550,4 +578,22 @@ it('starts a todo’s chat where the start says', async () => {
   expect((await itemOf(mac.app, there.key)).item).toBeUndefined();
   await eventually(async () => (await itemOf(vm.app, there.key)).item);
   expect(await there.progress()).toMatchObject({ key: there.key });
+});
+
+it('says where a todo would run, as its ticket or its project does', async () => {
+  const { folder, mac } = await world();
+  const { todos, vmVisors } = mac.app;
+
+  const placeOf = async (todo: { project?: string; ticket?: string }) => {
+    const { id } = await todos.createTodo({ title: 'Look around', notes: '', ...todo }, mac.owner);
+
+    return todos.todoRunsIn(id, mac.owner);
+  };
+
+  const inProject = await vmVisors.runsIn.read({ folder, mode: 'worktree' });
+
+  expect(inProject.vm).toBe(folder);
+  expect(await placeOf({ project: folder })).toEqual(inProject);
+  expect(await placeOf({ ticket: KEY })).toEqual(inProject);
+  expect(await placeOf({})).toEqual({ vm: null, choices: [] });
 });

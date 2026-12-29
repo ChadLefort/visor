@@ -11,7 +11,16 @@ const choices: RunsIn['choices'] = [
   { vm: 'new', label: 'New VM', description: 'For this work alone', copies: true },
 ];
 
-const open = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
+const FEW = [
+  { path: '.env', picked: true },
+  { path: '.env.production', picked: false, production: true },
+];
+
+const open = async (
+  page: Page,
+  openFixture: (entry: URL) => Promise<void>,
+  files: object[] = FEW,
+) => {
   const setups: unknown[] = [];
 
   await fakeBackend(page, async (request) => {
@@ -28,12 +37,7 @@ const open = async (page: Page, openFixture: (entry: URL) => Promise<void>) => {
     }
 
     if (pathname === '/api/projects/files') {
-      return Response.json({
-        files: [
-          { path: '.env', picked: true },
-          { path: '.env.production', picked: false },
-        ],
-      });
+      return Response.json({ files });
     }
 
     if (pathname !== '/api/projects/setup') return;
@@ -89,4 +93,34 @@ test('one start can go into a VM of its own while the project keeps its VM', asy
   await page.getByRole('alertdialog').getByRole('button', { name: 'Start' }).click();
   await expect(page.getByText('Started: new')).toBeVisible();
   expect(setups).toEqual([{ path: SITE, vm: SITE, files: ['.env'] }]);
+});
+
+test('a long list of files scrolls inside the question, with Start still on screen', async ({
+  page,
+  openFixture,
+}) => {
+  const many = Array.from({ length: 500 }, (_, index) => ({
+    path: `config/local/settings-${index}.json`,
+    picked: true,
+  }));
+
+  await open(page, openFixture, many);
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  const dialog = page.getByRole('alertdialog');
+  const list = dialog.locator('.project-files-list');
+
+  await expect(dialog.getByRole('checkbox')).toHaveCount(500);
+
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    expect((await list.boundingBox())?.height).toBeLessThanOrEqual(280);
+    await expect(dialog.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
+  }
+
+  await dialog.getByRole('checkbox', { name: 'settings-499' }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
 });

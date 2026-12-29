@@ -5,13 +5,16 @@ public struct RunsIn: Decodable, Sendable, Hashable {
     public let vm: String?
     public let label: String
     public let description: String?
+    public let copies: Bool?
 
-    public init(vm: String?, label: String, description: String? = nil) {
+    public init(vm: String?, label: String, description: String? = nil, copies: Bool? = nil) {
       self.vm = vm
       self.label = label
       self.description = description
+      self.copies = copies
     }
 
+    public var note: String? { vm == nil ? VmWords.shared.ask.host : description }
     public var id: String { vm ?? "host" }
     public var symbol: String { (vm == nil ? WorkspaceRuntime.host : .vm).symbol }
   }
@@ -33,10 +36,12 @@ public struct RunsIn: Decodable, Sendable, Hashable {
     }
   }
 
+  public let asks: Asks?
   public let vm: String?
   public let choices: [Choice]
 
-  public init(vm: String?, choices: [Choice]) {
+  public init(vm: String?, choices: [Choice], asks: Asks? = nil) {
+    self.asks = asks
     self.vm = vm
     self.choices = choices
   }
@@ -56,6 +61,8 @@ public struct RunsIn: Decodable, Sendable, Hashable {
 
     return (choices.isEmpty ? [computer] : choices) + [Choice(vm: saved, label: Self.label(saved), description: saved)]
   }
+
+  public static func isInVm(_ path: String) -> Bool { path.hasPrefix(Contract.shared.vms.filesIn) }
 
   static func shown(_ path: String) -> String {
     let prefix = Contract.shared.vms.filesIn
@@ -83,7 +90,7 @@ extension NewChat {
   public static func about(_ directory: String, _ content: String) -> NewChat {
     var chat = NewChat(content: content, folder: directory)
 
-    if !directory.hasPrefix(Contract.shared.vms.filesIn) { chat.vm = .computer }
+    if !RunsIn.isInVm(directory) { chat.vm = .computer }
 
     return chat
   }
@@ -93,7 +100,8 @@ extension Ticket {
   public var runtime: WorkspaceRuntime { runsInVm ? .vm : .host }
   public var runsInLabel: String { vm.map(RunsIn.label) ?? runtime.title }
 
-  public var worksInVm: Bool { workspace?.hasPrefix(Contract.shared.vms.filesIn) == true }
+  public var worksInVm: Bool { workspace.map(RunsIn.isInVm) == true }
+  public var canForkToPi: Bool { (!isChat || repository != nil) && !worksInVm }
   public var workingVm: String? { worksInVm ? vm ?? Contract.shared.vms.fresh : nil }
   public var shownWorkspace: String? { workspace.map(RunsIn.shown) }
 }

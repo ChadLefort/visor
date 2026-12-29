@@ -66,6 +66,7 @@ final class AppModel {
   var replying: ReplyRequest?
   var conversationAsk: ConversationAsk?
   var failure: String?
+  var startQuestion: StartQuestion?
   private(set) var wakes = 0
 
   var viewing: LinkMember?

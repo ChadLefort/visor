@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FileInVm, ProjectFileList, VmProject } from '@visor/shared/projects/project-files';
+import type { FileInVm, VmProject } from '@visor/shared/projects/project-files';
 import type { ProjectSetup } from '@visor/shared/projects/projects';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import { call } from '@visor/ui/api';
@@ -9,9 +9,6 @@ import { conversations } from '~/web/data/conversations';
 import { refreshDashboard } from '~/web/data/update-dashboard';
 
 import { vms, VMS_KEY } from './hooks';
-
-export const pickedIn = ({ files }: ProjectFileList) =>
-  files.flatMap(({ path, picked }) => (picked ? [path] : []));
 
 const projectFilesKey = (path: string) => ['project-files', path] as const;
 

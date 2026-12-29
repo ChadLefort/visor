@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
+import { pickedFiles } from '@visor/shared/projects/project-files';
 import { vmsSharing } from '@visor/shared/vms/vm-holds';
 import type { FC } from 'react';
 
 import { FilePicker } from './FilePicker';
 import { useKnownVms } from './hooks';
-import { pickedIn, projectFilesOptions } from './project-files';
+import { projectFilesOptions } from './project-files';
 
 type ProjectFilesFieldProps = {
   path: string;
@@ -32,7 +33,7 @@ export const ProjectFilesField: FC<ProjectFilesFieldProps> = ({
       list={list.data}
       error={list.error}
       onRetry={() => void list.refetch()}
-      value={value ?? (list.data ? pickedIn(list.data) : [])}
+      value={value ?? (list.data ? pickedFiles(list.data) : [])}
       onChange={onChange}
       isDisabled={disabled}
     />

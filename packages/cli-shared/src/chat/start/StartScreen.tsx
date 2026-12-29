@@ -75,7 +75,7 @@ export const StartScreen = ({ place, connection, layout, leave }: StartScreenPro
   useDrawn({});
 
   if (chat.starting) {
-    return <Starting content={chat.starting.shown} />;
+    return <Starting content={chat.starting} />;
   }
 
   const { tall } = layout;

@@ -99,9 +99,11 @@ extension VisorClient {
     try await post(Self.todoPath(todo, "edit"), body)
   }
 
-  public func start(_ todo: OwnerTodo) async throws -> TodoStarted? {
-    try await post(
-      Self.todoPath(todo, "start"), ["revision": JSONValue.number(Double(todo.revision)), "action": .string("run")],
-      as: TodoStarted?.self)
+  public func start(_ todo: OwnerTodo, in pick: RunsIn.Pick? = nil) async throws -> TodoStarted? {
+    var body: [String: JSONValue] = ["revision": .number(Double(todo.revision)), "action": .string("run")]
+
+    body["vm"] = pick.map { $0.vm.map(JSONValue.string) ?? .null }
+
+    return try await post(Self.todoPath(todo, "start"), body, as: TodoStarted?.self)
   }
 }

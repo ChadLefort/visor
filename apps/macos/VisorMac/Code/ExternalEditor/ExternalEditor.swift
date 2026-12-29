@@ -173,6 +173,8 @@ enum ExternalEditor {
     try await EditorLaunch(target: target, origin: client.server.origin).run()
   }
 
+  static func reaches(_ folder: String?) -> Bool { folder.map(RunsIn.isInVm) == false }
+
   static func message(_ error: any Error) -> String {
     (error as? EditorProblem)?.message ?? error.localizedDescription
   }

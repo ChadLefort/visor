@@ -34,6 +34,21 @@ public struct VmWords: Decodable, Sendable {
     let stays: String
   }
 
+  public struct Ask: Decodable, Sendable {
+    public let title: String
+    public let filesTitle: String
+    public let host: String
+    public let start: String
+  }
+
+  public struct Files: Decodable, Sendable {
+    public let title: String
+    public let note: String
+    public let production: String
+    public let none: String
+    public let more: String
+  }
+
   public struct Delete: Decodable, Sendable {
     public let action: String
     public let pending: String
@@ -80,6 +95,8 @@ public struct VmWords: Decodable, Sendable {
   public let bringBackFailed: String
   public let project: String
   public let council: String
+  public let ask: Ask
+  public let files: Files
   public let blocked: Blocked
   let updateTools: Work
   let rebuild: Rebuild

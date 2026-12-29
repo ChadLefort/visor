@@ -40,8 +40,45 @@ private struct RunsInCases: Decodable {
     }
   }
 
+  struct Asked: Decodable {
+    struct What: Decodable {
+      let files: Bool
+      let `where`: Bool
+    }
+
+    let asks: What
+    let vm: String?
+    let asked: Bool
+  }
+
+  struct Suggested: Decodable {
+    let offered: [String?]
+    let picked: RunsIn.Pick?
+    let place: String?
+
+    private enum CodingKeys: String, CodingKey { case offered, picked, place }
+
+    init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+
+      offered = try container.decode([String?].self, forKey: .offered)
+      picked =
+        container.contains(.picked) ? RunsIn.Pick(try container.decodeIfPresent(String.self, forKey: .picked)) : nil
+      place = try container.decodeIfPresent(String.self, forKey: .place)
+    }
+  }
+
+  struct Answer: Decodable {
+    let picked: String?
+    let project: String?
+    let starts: String?
+  }
+
   let labels: [Label]
   let picks: [Pick]
+  let asks: [Asked]
+  let suggested: [Suggested]
+  let answers: [Answer]
 }
 
 private let runsInCases = "packages/shared/src/vms/runs-in.fixtures.json"
@@ -71,6 +108,50 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
     let answer = RunsIn(vm: item.usual, choices: item.offered.map { RunsIn.Choice(vm: $0, label: $0 ?? "") })
 
     #expect(answer.resolved(item.picked) == item.runsIn)
+  }
+}
+
+@Test func aStartAsksWhatTheWebAsks() throws {
+  let cases = try sharedFixture(runsInCases, as: RunsInCases.self)
+
+  for item in cases.asks {
+    let json = """
+      {"asks":{"project":"/work/site","where":\(item.asks.where),"files":\(item.asks.files)},"vm":null,"choices":[
+        {"vm":null,"label":"This computer"},{"vm":"/work/site","label":"site VM","copies":true},
+        {"vm":"/work","label":"work VM","copies":false}]}
+      """
+    let runsIn = try JSONDecoder().decode(RunsIn.self, from: Data(json.utf8))
+
+    #expect(runsIn.asksAtStart(in: item.vm) == item.asked)
+  }
+
+  for item in cases.suggested {
+    let runsIn = RunsIn(vm: nil, choices: item.offered.map { RunsIn.Choice(vm: $0, label: $0 ?? "") })
+
+    #expect(runsIn.suggested(item.picked) == item.place)
+  }
+
+  for item in cases.answers { #expect(RunsIn.afterAnswer(item.picked, project: item.project) == item.starts) }
+}
+
+private struct ForkCases: Decodable {
+  struct Case: Decodable {
+    let kind: String
+    let repository: String?
+    let workspace: String?
+    let forks: Bool
+  }
+
+  let cases: [Case]
+}
+
+@Test func onlyWorkOnThisComputerForksToPi() throws {
+  for item in try sharedFixture("packages/shared/src/chats/pi-handoff.fixtures.json", as: ForkCases.self).cases {
+    let ticket = try demoTicket([
+      "kind": item.kind, "repository": item.repository ?? NSNull(), "workspace": item.workspace ?? NSNull(),
+    ])
+
+    #expect(ticket.canForkToPi == item.forks)
   }
 }
 
@@ -197,6 +278,14 @@ extension StubbedNetworkTests {
     #expect(try await sent(again).timeout > limit)
     #expect(try await sent(message(true)).timeout > limit)
     #expect(try await sent(message(false)).timeout < limit)
+  }
+
+  @Test func settingUpAProjectSendsOnlyWhatWasAsked() async throws {
+    let files = VmsService.setUp("/work/site", files: [".env"])
+    let both = VmsService.setUp("/work/site", place: .computer)
+
+    #expect(try await sent(files).body == ["path": .string("/work/site"), "files": .array([.string(".env")])])
+    #expect(try await sent(both).body == ["path": .string("/work/site"), "vm": .null])
   }
 
   @Test func aTicketSendsItsVmOnlyOncePicked() async throws {

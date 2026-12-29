@@ -35,6 +35,8 @@ type Search = { placeholder?: string; first?: string; onText: (text: string) => 
 
 type Field = Search & { icon: string; placeholder: string; hidden?: boolean };
 
+type Confirm = { label: string; key: string; run: () => void };
+
 type PickerProps = {
   title: string;
   about?: string;
@@ -46,6 +48,8 @@ type PickerProps = {
   searching?: boolean;
   search?: Search;
   field?: Field;
+  confirm?: Confirm;
+  maxRows?: number;
   empty: string;
   onKey?: (key: string, item?: PickerItem) => boolean;
   onReach?: (item: PickerItem) => void;
@@ -59,6 +63,9 @@ const EDGES = 4;
 const NOTE_LINES = 5;
 const INDENT = 2;
 const HEADING_GAP = 1;
+const CONFIRM_LINES = 2;
+const NAME_ROOM = 24;
+const NAME_SHRINKS_FIRST = 1000;
 
 const MOVES: Record<string, number> = {
   down: 1,
@@ -129,21 +136,27 @@ const PickerRow = ({ item, lit, first, heading, onPress, onKey }: PickerRowProps
         onMouseUp={press(onPress)}
         {...hover}
       >
-        <Line fg={color} attributes={lit ? TextAttributes.BOLD : undefined}>
+        <Line
+          fg={color}
+          attributes={lit ? TextAttributes.BOLD : undefined}
+          flexShrink={NAME_SHRINKS_FIRST}
+          minWidth={Math.min(NAME_ROOM, Bun.stringWidth(label))}
+        >
           {mark}
           {mark ? '  ' : ''}
           {label}
         </Line>
-        <box flexDirection="row" gap={2} flexShrink={0}>
-          <text fg={hex.muted} wrapMode="none">
-            {detail}
-            {current !== undefined && (
-              <span fg={hex.primary}>{current ? `  ${icons.checkmark}` : '   '}</span>
-            )}
-          </text>
+        <box flexDirection="row" gap={2} flexShrink={1}>
+          {detail && <Line fg={hex.muted}>{detail}</Line>}
+          {current !== undefined && (
+            <text fg={hex.primary} flexShrink={0}>
+              {current ? icons.checkmark : ' '}
+            </text>
+          )}
           {key && (
             <text
               fg={hex.blue}
+              flexShrink={0}
               onMouseUp={press(() => {
                 if (!onKey?.(key, item)) onPress();
               })}
@@ -163,7 +176,7 @@ const writeKeyOf = ({ field }: PickerProps) => (field ? 'i' : '/');
 
 const usePicker = (props: PickerProps) => {
   const { items, initial, searchable = true, searching, search, field, onKey, onReach } = props;
-  const { onLeave } = props;
+  const { confirm, onLeave } = props;
   const box = useRef<ScrollBoxRenderable>(null);
   const note = useRef<ScrollBoxRenderable>(null);
   const [query, setQuery] = useState('');
@@ -186,13 +199,6 @@ const usePicker = (props: PickerProps) => {
     setChosen(next.id);
     onReach?.(next);
   };
-
-  const lit = shown[at];
-  const litId = lit && rowId(lit);
-
-  useEffect(() => {
-    if (litId) box.current?.scrollChildIntoView(litId);
-  }, [litId]);
 
   const leave = onLeave ?? close;
 
@@ -223,6 +229,7 @@ const usePicker = (props: PickerProps) => {
     if (onKey?.(key, shown[at]) || scrollNote(note.current, key)) return true;
 
     if (direct) choose(direct);
+    else if (!writing && confirm && key === confirm.key) confirm.run();
     else if (key === 'escape' && writing && vim) setWriting(false);
     else if (key === 'escape') leave();
     else if (key === 'return') choose(shown[at]);
@@ -283,10 +290,37 @@ const WritingLine = (props: WritingLineProps) => {
   );
 };
 
-const usePickerRoom = ({ note, wide = false }: PickerProps, rows: number) => {
+const ConfirmLine = ({ confirm: { label, key, run } }: { confirm: Confirm }) => {
+  const hex = useHex();
+  const { fill, ...hover } = useHover();
+
+  return (
+    <box
+      flexDirection="row"
+      justifyContent="space-between"
+      flexShrink={0}
+      border={['top']}
+      borderColor={hex.border}
+      backgroundColor={fill}
+      onMouseUp={press(run)}
+      {...hover}
+    >
+      <text fg={hex.primary} attributes={TextAttributes.BOLD}>
+        {label}
+      </text>
+      <text fg={hex.blue}>{key}</text>
+    </box>
+  );
+};
+
+const usePickerRoom = (
+  { note, wide = false, searchable = true, confirm, maxRows = Infinity }: PickerProps,
+  listed: number,
+) => {
   const window = useTerminalDimensions();
   const width = wide ? WIDE : WIDTH;
-  const room = window.height - CHROME;
+  const rows = Math.min(listed, maxRows);
+  const room = window.height - CHROME - (confirm && searchable ? CONFIRM_LINES : 0);
 
   if (!note) {
     return { width, lines: [], noteLines: 0, rows: Math.max(1, Math.min(rows, room)) };
@@ -306,11 +340,17 @@ const usePickerRoom = ({ note, wide = false }: PickerProps, rows: number) => {
 
 export const Picker = (props: PickerProps) => {
   const { title, about, note, items, empty, search, field, searchable = true } = props;
-  const { onKey, onLeave } = props;
+  const { onKey, onLeave, confirm } = props;
   const hex = useHex();
   const { box, note: noteBox, shown, at, choose, write, writing, startWriting } = usePicker(props);
 
   const room = usePickerRoom(props, Math.max(1, linesOf(shown)));
+  const lit = shown[at];
+  const litId = lit && rowId(lit);
+
+  useEffect(() => {
+    if (litId) box.current?.scrollChildIntoView(litId);
+  }, [box, litId, room.rows]);
 
   return (
     <Popup
@@ -350,6 +390,7 @@ export const Picker = (props: PickerProps) => {
           />
         ))}
       </scrollbox>
+      {confirm && <ConfirmLine confirm={confirm} />}
     </Popup>
   );
 };

@@ -25,28 +25,26 @@ export const FileInVmSchema = z.object({
 export type FileInVm = z.infer<typeof FileInVmSchema>;
 
 export const ProjectFileListSchema = z.object({
-  files: z.array(z.object({ path: z.string(), picked: z.boolean() })),
+  files: z.array(
+    z.object({
+      path: z.string(),
+      picked: z.boolean(),
+      production: z.optional(z.literal(true)),
+    }),
+  ),
   more: z.optional(z.literal(true)),
 });
 
 export type ProjectFileList = z.infer<typeof ProjectFileListSchema>;
+
+export const pickedFiles = ({ files }: ProjectFileList) =>
+  files.flatMap(({ path, picked }) => (picked ? [path] : []));
 
 export const FilesInVmSchema = z.object({ kept: z.array(FileInVmSchema) });
 
 export type FilesInVm = z.infer<typeof FilesInVmSchema>;
 
 export type BothVersions = { mine: string; theirs: string };
-
-const PRODUCTION = /^(?:pre)?prod(?:uction)?\d*$|^prd\d*$|^live\d*$/;
-
-const wordsOf = (path: string) =>
-  path
-    .replaceAll(/([a-z\d])([A-Z])/g, '$1 $2')
-    .toLowerCase()
-    .split(/[^a-z\d]+/);
-
-export const namesProduction = (path: string) =>
-  wordsOf(path).some((word) => PRODUCTION.test(word));
 
 export const VmProjectSchema = z.object({ ...VmFolderSchema.shape, project: z.string() });
 

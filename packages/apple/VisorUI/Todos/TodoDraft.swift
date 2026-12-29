@@ -111,6 +111,17 @@ final class TodoDraft {
 }
 
 extension AppModel {
+  func start(_ todo: OwnerTodo, in navigation: Navigation) async {
+    let runsIn = try? await queries.fetch(VmsService.runsIn(todo: todo.id))
+
+    guard
+      case .start(let pick) = await askBeforeStart(runsIn, picked: nil),
+      let started = await attempt("Couldn't start the todo", { try await $0.start(todo, in: pick) }) ?? nil
+    else { return }
+
+    await openStarted(started, in: navigation)
+  }
+
   func openStarted(_ started: TodoStarted, in navigation: Navigation) async {
     if let on = started.on {
       await openLinkedConversation(started.key, at: on, in: navigation)

@@ -478,7 +478,7 @@ extension Composer {
         }
       }
       let showDiff = KeyMonitor.shared.commands?.gitKeys?.toggle
-      let canFork = model.instance == nil && model.ticket?.repository != nil
+      let canFork = model.instance == nil && model.ticket?.canForkToPi == true
       let showFork: (() -> Void)? = canFork ? { showsFork = true } : nil
       let showKeys: () -> Void = { Keyboard.shared.guideOpen = true }
       let toggleProgress = KeyMonitor.shared.commands?.conversationKeys?.toggleChecklist

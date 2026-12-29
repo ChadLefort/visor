@@ -252,9 +252,13 @@ struct TodoListRow: View {
       if shown {
         HStack(spacing: TodoActionLabel.gap) {
           if starts {
-            Button("Start chat", systemImage: "play") { Task { await app.startChat(todo) } }
-              .buttonStyle(TodoStartStyle())
-              .hint("Start a chat")
+            Button("Start chat", systemImage: "play") {
+              let navigation = app.navigation
+
+              Task { await app.start(todo, in: navigation) }
+            }
+            .buttonStyle(TodoStartStyle())
+            .hint("Start a chat")
           }
 
           Menu("More", systemImage: "ellipsis") {

@@ -134,7 +134,7 @@ enum SlashCommands {
       commands.append(.init(name: "diff", description: "Show the diff") { _ in showDiff() })
     }
 
-    if let showFork = sources.showFork, ticket.repository != nil {
+    if let showFork = sources.showFork {
       commands.append(.init("fork") { _ in showFork() })
     }
 

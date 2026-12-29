@@ -44,6 +44,9 @@ const createTodoStartRoutes = (app: TodoStartActions) =>
     .get('/progress/linked', signedIn, async (c) =>
       c.json(await app.linkedProgress(c.var.session.owner, requestContext(c))),
     )
+    .get('/:id/runs-in', todo, signedIn, async (c) =>
+      c.json(await app.todoRunsIn(c.req.valid('param').id, c.var.session.owner, requestContext(c))),
+    )
     .get('/:id/progress', todo, signedIn, async (c) =>
       c.json(
         await app.todoProgress(c.req.valid('param').id, c.var.session.owner, requestContext(c)),

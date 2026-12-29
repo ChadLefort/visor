@@ -11,6 +11,7 @@ import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
 import {
   todoConversationKeys,
   todoMessage,
+  todoPlace,
   todoProgress,
   todoStartKind,
   todoStartRefusal,
@@ -667,6 +668,13 @@ export const createTodoStart = (deps: TodoStartDeps) => {
           authorized,
         }),
       ),
+    todoRunsIn: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
+      const principal = ownerOf(options, OWNER_REQUIRED, owner);
+
+      return options
+        .vmVisors()
+        .runsIn.read(todoPlace(await readTodo(options, id, principal, context)));
+    },
     todoProgress: async (id: string, owner?: OwnerPrincipal, context = options.context) => {
       const principal = ownerOf(options, OWNER_REQUIRED, owner);
       const todo = await readTodo(options, id, principal, context);

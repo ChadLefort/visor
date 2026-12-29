@@ -31,6 +31,8 @@ export const StartPickers = ({ place, chat }: StartPickersProps) => {
 
   if (overlay === 'where') return <WherePicker launch={place} chat={chat} />;
 
+  if (overlay === 'start-question') return chat.question;
+
   if (overlay === 'link') return <StartLinks links={links} />;
 
   return (

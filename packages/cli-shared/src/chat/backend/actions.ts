@@ -19,9 +19,11 @@ import type { ImageAttachment } from '@visor/shared/images/attachments';
 import type { AgentSettings } from '@visor/shared/models/model-options';
 import type { NeedDismissalsRequest } from '@visor/shared/needs-you/needs-you-dismissals';
 import type { SnoozeRequest } from '@visor/shared/notifications/snooze';
+import type { ProjectSetup } from '@visor/shared/projects/projects';
 import type { RowChange } from '@visor/shared/sections/row-change';
 import { TodoSchema, TodoWorkSchema } from '@visor/shared/todos/todo-list';
 import type { Todo, TodoInput } from '@visor/shared/todos/todo-list';
+import type { TodoStartInput } from '@visor/shared/todos/todo-requests';
 import { VmBroughtBackSchema } from '@visor/shared/vms/vm-protocol';
 import type { CombineRuns, SplitLine } from '@visor/shared/workflow/orchestration';
 import * as z from 'zod/mini';
@@ -59,10 +61,17 @@ export const todoActions = (backend: ChatBackend) => {
     reopen: (todo: Todo) => revised('reopenTodo', todo),
     remove: ({ id, revision }: Todo) =>
       backend.post(apiPath('deleteTodo', { id }), { revision }, AnySchema),
-    start: ({ id, revision }: Todo) =>
-      backend.post(apiPath('startTodo', { id }), { revision, action: 'run' }, StartedTodoSchema),
+    start: ({ id, revision }: Todo, vm: StartVm) =>
+      backend.post(
+        apiPath('startTodo', { id }),
+        { revision, action: 'run', vm } satisfies TodoStartInput,
+        StartedTodoSchema,
+      ),
   };
 };
+
+export const setUpProject = (backend: ChatBackend, setup: ProjectSetup) =>
+  backend.post(API_PATHS.setUpProject, setup, AnySchema);
 
 type EventLink = {
   id: string;
