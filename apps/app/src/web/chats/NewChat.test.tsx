@@ -456,6 +456,37 @@ it('starts nothing when its page is left before the project says where it runs',
   expect(page.bodies).toEqual([]);
 });
 
+it('starts and saves nothing when its page is left while the project files are read', async () => {
+  const files = Promise.withResolvers<Response>();
+  const asked: string[] = [];
+
+  const page = await open({
+    project: bookshop,
+    answerApi: (path) => {
+      asked.push(path);
+
+      if (path === '/api/chats/runs-in') {
+        return Response.json({
+          asks: { project: bookshop.path, where: false, files: true },
+          vm: bookshop.path,
+          choices: [HERE, { ...vmAt(bookshop.path), copies: true }],
+        });
+      }
+
+      return path === '/api/projects/files' ? files.promise : undefined;
+    },
+  });
+
+  await screen.findByRole('button', { name: 'Runs in: bookshop VM' });
+  await page.user.click(screen.getByRole('button', { name: 'Send message' }));
+  await waitFor(() => expect(asked).toContain('/api/projects/files'));
+  page.unmount();
+  files.resolve(Response.json({ files: [] }));
+  await waitFor(() => expect(page.queryClient.isFetching()).toBe(0));
+  expect(asked).not.toContain('/api/projects/setup');
+  expect(page.bodies).toEqual([]);
+});
+
 it('starts and saves nothing when the question is closed', async () => {
   const { setups, answerApi } = askingBackend([]);
   const page = await open({ project: bookshop, answerApi });

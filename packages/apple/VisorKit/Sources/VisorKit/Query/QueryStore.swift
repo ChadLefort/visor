@@ -167,7 +167,7 @@ public final class QueryStore {
 
     for key in gone.keys { settling[key] = nil }
 
-    Task { await disk?.remove(Array(gone.keys)) }
+    Task { await disk?.remove(group: prefix.fileGroup) }
 
     for cell in gone.values { cell.clear() }
   }

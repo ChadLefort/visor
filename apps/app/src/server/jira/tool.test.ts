@@ -78,6 +78,9 @@ test('moves its own ticket when the workflow allows it, and asks about the rest'
   await expect(run(CHAT, { ...move, key: 'PROJ-7' })).rejects.toThrow(
     'PROJ-7 isn’t this conversation’s ticket. For any other Jira change, ask the owner',
   );
+  await expect(run({ ...CHAT, selfLinked: ['PROJ-1'] }, move)).rejects.toThrow(
+    'You linked PROJ-1 yourself',
+  );
   await expect(run(TICKET, move, true)).rejects.toThrow('Only the primary moves tickets');
 });
 

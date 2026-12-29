@@ -93,7 +93,7 @@ const createOwnersWord = ({
             .json()
             .catch(() => undefined);
 
-          await noted(key, (current) => change(current, answer));
+          await noted(key, (current) => change(current, { answer }));
         } else if (response.status >= 500) await noted(key, change);
 
         return response;

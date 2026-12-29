@@ -39,7 +39,7 @@ export const jiraBackend = (
     jiraLogins: {
       view: async () => (await logins).view(),
       save: async (input) => {
-        await (await logins).save(input);
+        await (await logins).save(input, async () => {});
         isConnected = !('remove' in input);
       },
     },

@@ -182,18 +182,22 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   watching.cancel()
 }
 
-@MainActor
-@Test func aSavedAnswerIsShownByTheNextLaunchBeforeTheNetworkAnswers() async throws {
-  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
-  let reads = Reads()
-  let query = Query<Int>(
-    QueryKey("usage", "30d"), fresh: .seconds(30), kept: .seconds(300), every: nil,
+private func savedCount(_ key: QueryKey, _ reads: Reads) -> Query<Int> {
+  Query(
+    key, fresh: .seconds(30), kept: .seconds(300), every: nil,
     read: { _, _ in
       let value = await reads.read(41)
 
       return .init(value: value, version: .init(tag: nil, data: Data("\(value)".utf8)), saved: true)
     },
     restore: { Int(String(decoding: $0, as: UTF8.self)) ?? -1 })
+}
+
+@MainActor
+@Test func aSavedAnswerIsShownByTheNextLaunchBeforeTheNetworkAnswers() async throws {
+  let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+  let reads = Reads()
+  let query = savedCount(QueryKey("usage", "30d"), reads)
   let first = store(Clock(), disk: QueryDisk(folder: folder))
 
   #expect(try await first.fetch(query) == 42)
@@ -221,6 +225,15 @@ private func counted(_ key: QueryKey, _ reads: Reads, fresh: Duration = .seconds
   relaunched.clear(QueryKey("usage"))
   #expect(cell.value == nil)
   try await until { saved(in: folder) == 0 }
+
+  let other = savedCount(QueryKey("todos"), reads)
+
+  _ = try await relaunched.fetch(query)
+  _ = try await relaunched.fetch(other)
+  try await until { saved(in: folder) == 2 }
+
+  store(Clock(), disk: QueryDisk(folder: folder)).clear(QueryKey("usage"))
+  try await until { saved(in: folder) == 1 }
 
   try? FileManager.default.removeItem(at: folder)
 }

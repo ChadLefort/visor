@@ -17,7 +17,7 @@ import { isSentNow } from '~/server/workflow/send-now';
 import type { TicketGrant } from './grants';
 import { knownStage } from './shown';
 
-type Change = (grant: TicketGrant, answer?: unknown) => void;
+type Change = (grant: TicketGrant, passed?: { answer: unknown }) => void;
 
 type Known = { grant: TicketGrant; settings: WorkflowSettings };
 
@@ -67,19 +67,19 @@ const message = (body: unknown, { grant: { pushHold }, settings }: Known): Chang
     return undefined;
   }
 
-  return (grant) => {
-    if (grant.pushHold?.since !== pushHold.since) return;
+  return (grant, passed) => {
+    if (!passed || grant.pushHold?.since !== pushHold.since) return;
 
     grant.releasedHold = { ...pushHold, requestId: sent.requestId };
     delete grant.pushHold;
   };
 };
 
-const withdrawal = (): Change => (grant, answer) => {
+const withdrawal = (): Change => (grant, passed) => {
   if (!grant.releasedHold) return;
 
   const { requestId, ...hold } = grant.releasedHold;
-  const withdrawn = RestoredMessageSchema.safeParse(answer).data?.requestId;
+  const withdrawn = RestoredMessageSchema.safeParse(passed?.answer).data?.requestId;
 
   if (withdrawn && withdrawn !== requestId && !isSentNow(withdrawn)) return;
 

@@ -143,6 +143,10 @@ const backend = ({ jira, readWorkflows }: JiraToolOptions): Backend => ({
       throw new Error(`${key} isn’t this conversation’s ticket. ${JIRA_ASK}`);
     }
 
+    if (item.selfLinked?.includes(key)) {
+      throw new Error(`You linked ${key} yourself, so moving it is the owner’s call. ${JIRA_ASK}`);
+    }
+
     const refused = jiraMoveRefusal(item, itemWorkflow(await readWorkflows(), item), to);
 
     if (refused) throw new Error(`${refused} ${JIRA_ASK}`);
@@ -151,7 +155,7 @@ const backend = ({ jira, readWorkflows }: JiraToolOptions): Backend => ({
   },
 });
 
-const REACH = `It moves only this conversation's own tickets. ${JIRA_ASK}`;
+const REACH = `It moves only this conversation's own tickets, not ones you linked yourself. ${JIRA_ASK}`;
 
 export const createJiraToolExtension = (options: JiraToolOptions) =>
   defineExtension({

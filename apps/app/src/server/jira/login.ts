@@ -38,6 +38,10 @@ const requireAccepted = async (rest: JiraRest, login: JiraLogin) => {
   }
 };
 
+type Changed = { account: boolean; site: boolean };
+
+type Leave = (changed: Changed) => Promise<void>;
+
 type JiraLoginsOptions = {
   row: SecretRow;
   connect?: (login: JiraLogin) => JiraRest;
@@ -80,13 +84,37 @@ export const openJiraLogins = async ({
     return { url, email, token };
   };
 
-  const change = async (input: JiraLoginUpdate) => {
-    if ('remove' in input) {
-      last = last && { url: last.url };
-      await row.write(last);
-      current = undefined;
+  // oxlint-disable-next-line visor/comments -- a poll of Jira may be under way, and its answer is dropped once the login it asked with is gone
+  /** Clears what the old login left behind while no login is in place, so a failure leaves the old one to try again from. */
+  const replace = async (
+    next: typeof current,
+    kept: typeof last | JiraLogin,
+    leave: () => Promise<void>,
+  ) => {
+    const before = current;
 
-      return { account: true, site: false };
+    current = undefined;
+
+    try {
+      await leave();
+      await row.write(kept);
+    } catch (error) {
+      current = before;
+
+      throw error;
+    }
+
+    current = next;
+  };
+
+  const change = async (input: JiraLoginUpdate, leave: Leave) => {
+    if ('remove' in input) {
+      const kept = last && { url: last.url };
+
+      await replace(undefined, kept, () => leave({ account: true, site: false }));
+      last = kept;
+
+      return;
     }
 
     const next = connected(loginFrom(input));
@@ -96,24 +124,19 @@ export const openJiraLogins = async ({
 
     const before = last ?? (await cliLogin());
 
-    await row.write(next.login);
-    current = next;
-    last = { url, email };
-
     const site = before !== undefined && before.url !== url;
+    const changed = { account: site || before?.email !== email, site };
 
-    return { account: site || before?.email !== email, site };
+    await replace(next, next.login, () => leave(changed));
+    last = { url, email };
   };
 
-  const save = (input: JiraLoginUpdate) => {
-    const changed = saving.then(() => change(input));
+  const save = (input: JiraLoginUpdate, leave: Leave) => {
+    const saved = saving.then(() => change(input, leave));
 
-    saving = changed.then(
-      () => {},
-      () => {},
-    );
+    saving = saved.catch(() => {});
 
-    return changed;
+    return saved;
   };
 
   return { rest: () => current?.rest, site: () => current?.login.url, view, save };

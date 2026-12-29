@@ -75,7 +75,7 @@ import {
 } from './documents';
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
-import { relinkTickets } from './linked-tickets';
+import { ownerLinksTickets } from './linked-tickets';
 import { answerAside, openChange } from './owner-change';
 import type { MakeChange } from './owner-change';
 import { firstWords, hearWord, readWords } from './owners-word';
@@ -1174,7 +1174,7 @@ const startStages = async (options: EngineOptions, key: string, task: StagesTask
 
 const link = async (options: EngineOptions, key: string, links: ItemLinks) =>
   update(options, await conversationFor(options, key), (item) => {
-    relinkTickets(item, links);
+    ownerLinksTickets(item, links);
 
     if (links.pullRequest === null && item.pullRequest) removePull(item, item.pullRequest.url);
     else if (links.pullRequest) addPull(item, links.pullRequest);

@@ -37,7 +37,7 @@ test.each([
   const grant = grantWith({ releasedHold: { ...HOLD, requestId: 'push-it-1' } });
   const change = await changeOf('withdrawMessage', { id: '1' }, grant);
 
-  change?.(grant, { content: 'Push it.', images: [], ...named });
+  change?.(grant, { answer: { content: 'Push it.', images: [], ...named } });
   expect(grant.pushHold).toEqual(pushHold);
 });
 
@@ -55,6 +55,17 @@ test('a reply lets go only the hold it was sent under', async () => {
   const change = await changeOf('sendMessage', body, { ...grant });
 
   grant.pushHold = newer;
-  change?.(grant);
+  change?.(grant, { answer: undefined });
   expect(grant.pushHold).toEqual(newer);
+});
+
+test.each([
+  ['answered', { answer: undefined }, undefined],
+  ['never answered', undefined, HOLD],
+])('a reply the VM %s', async (_what, passed, pushHold) => {
+  const grant = grantWith({ pushHold: HOLD });
+  const body = { content: 'Push it.', requestId: 'push-it-1' };
+
+  (await changeOf('sendMessage', body, grant))?.(grant, passed);
+  expect(grant.pushHold).toEqual(pushHold);
 });

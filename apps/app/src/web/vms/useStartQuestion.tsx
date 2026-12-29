@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { asksAtStart, pickedRunsIn } from '@visor/shared/vms/runs-in';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { projectFilesOptions, useSetUpProject } from './project-files';
 import { StartQuestion } from './StartQuestion';
@@ -11,19 +11,28 @@ export const useStartQuestion = () => {
   const save = useSetUpProject();
   const [question, setQuestion] = useState<Question>();
   const checking = useRef(false);
+  const left = useRef(false);
   const [isChecking, setIsChecking] = useState(false);
   const asks = question?.runsIn.asks;
+
+  useEffect(() => {
+    left.current = false;
+
+    return () => {
+      left.current = true;
+    };
+  }, []);
 
   const hasNoFiles = async (project: string) => {
     const list = await client
       .query({ ...projectFilesOptions(project), retry: false })
       .catch(() => undefined);
 
-    if (!list || list.files.length) return false;
+    if (left.current || !list || list.files.length) return false;
 
     await save.mutateAsync({ path: project, files: [] }).catch(() => undefined);
 
-    return true;
+    return !left.current;
   };
 
   const check = async (project: string, next: Question, vm: string | null) => {

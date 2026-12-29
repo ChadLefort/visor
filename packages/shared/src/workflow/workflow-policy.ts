@@ -49,7 +49,6 @@ export const workflowRestrictions = (workflow: WorkflowConfig) =>
     ...(enabledStages(workflow).some((stage) => stage.movesJira)
       ? [jiraMoveRestriction(workflow)]
       : []),
-    JIRA_ASK,
   ].join(' ');
 
 type StageAction = 'mutate' | 'prepareWorkspace' | 'startChat';

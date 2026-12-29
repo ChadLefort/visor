@@ -16,7 +16,11 @@ public struct QueryKey: Hashable, Sendable, CustomStringConvertible {
 
   var logLabel: String { Log.safePath(description) }
 
-  var fileName: String {
+  var fileGroup: String { Self.hash(parts.prefix(1)).prefix(16) + "-" }
+
+  var fileName: String { fileGroup + Self.hash(parts[...]) }
+
+  private static func hash(_ parts: ArraySlice<String>) -> String {
     SHA256.hash(data: Data(parts.joined(separator: "\u{1F}").utf8)).hex
   }
 }

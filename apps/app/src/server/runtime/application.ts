@@ -1819,14 +1819,13 @@ const panelsOf = (
     {
       view: core.jiraLogins.view,
       save: async (input) => {
-        const changed = await core.jiraLogins.save(input);
+        await core.jiraLogins.save(input, async ({ account, site }) => {
+          if (site) await forgetBoards(settings);
+
+          if (account) await forgetJiraAccount(core.root);
+        });
 
         core.integrations.findTicket.forget();
-
-        if (changed.site) await forgetBoards(settings);
-
-        if (changed.account) await forgetJiraAccount(core.root);
-
         parts.commits.settle();
       },
     },

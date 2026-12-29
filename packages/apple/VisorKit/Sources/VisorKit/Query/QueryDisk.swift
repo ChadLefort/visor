@@ -62,12 +62,14 @@ public actor QueryDisk {
     store(data, as: key.fileName, in: folder)
   }
 
-  func remove(_ keys: [QueryKey]) {
-    for key in keys {
-      waiting[key.fileName] = nil
+  func remove(group: String) {
+    waiting = waiting.filter { !$0.key.hasPrefix(group) }
 
-      if let folder { try? FileManager.default.removeItem(at: file(key.fileName, in: folder)) }
-    }
+    guard let folder else { return }
+
+    let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+
+    for file in files where file.lastPathComponent.hasPrefix(group) { try? FileManager.default.removeItem(at: file) }
   }
 
   func claim(_ user: String) -> Bool {

@@ -4,10 +4,12 @@ import { chatTickets } from '@visor/shared/chats/chats';
 import type { ItemLinks } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 
+import { vmHere } from '~/server/runtime/vm-folder';
+
 export const TICKET_CONTEXT_ENTRY = 'visor.ticket-context';
 
 export const ticketContext = ({ key, summary }: NonNullable<Ticket['linkedTicket']>) =>
-  `This chat is about Jira ${key}${summary ? ` (${summary})` : ''}. Read it with the \`jira\` tool when you need details.`;
+  `This chat is about Jira ${key}${summary ? ` (${summary})` : ''}.${vmHere() ? '' : ' Read it with the `jira` tool when you need details.'}`;
 
 const pullContext = (url: string) => `This chat is about pull request ${url}.`;
 
