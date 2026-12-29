@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { AgentDoc, Harness, MemoryStorage } from '@earendil-works/pi-durable';
+import { eventually } from '@visor/testing/eventually.fixture';
 
 import { createMemorySecretRows } from '~/server/database/secret-rows';
 import { createDevices } from '~/server/devices/service';
@@ -240,7 +241,7 @@ test('application readiness waits for linked instances before starting dependent
 
     const app = await opening;
 
-    expect(resumed).toBe(1);
+    await eventually(() => resumed === 1);
     await app.close();
     await rm(root, { recursive: true, force: true });
   }

@@ -12,7 +12,7 @@ export const VENDOR_KEY =
 export const SECRET_PATTERNS: readonly { pattern: RegExp; replacement: string }[] = [
   {
     pattern: new RegExp(
-      String.raw`(?<![a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\.)([a-zA-Z0-9_-]*?)${JWT.source}`,
+      String.raw`((?:^|[^a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\.[a-zA-Z0-9_-]*\.)[a-zA-Z0-9_-]*?)${JWT.source}`,
       'g',
     ),
     replacement: '$1[JWT REDACTED]',
@@ -21,7 +21,7 @@ export const SECRET_PATTERNS: readonly { pattern: RegExp; replacement: string }[
   { pattern: new RegExp(VENDOR_KEY, 'g'), replacement: REDACTED },
   {
     pattern:
-      /(?<![\w-])([\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi,
+      /((?:^|[^\w-])[\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)["']?\s*[:=]\s*["']?)[^\s"'&,;]+/gi,
     replacement: `$1${REDACTED}`,
   },
 ];

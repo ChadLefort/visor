@@ -98,6 +98,8 @@ it('neither lists nothing_to_add in Settings nor lets Settings turn it off', () 
   expect(toolCatalog(visorOwn).map(({ name }) => name)).not.toContain(TOOL_NAMES.nothing_to_add);
 });
 
+const ONLY_IN_VMS = new Set<string>([TOOL_NAMES.pull_request, TOOL_NAMES.jira_ticket]);
+
 it('keeps the registered model tools and deferred flags aligned with the shared catalog, code mode first in Settings', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'pi-tool-catalog-'));
 
@@ -112,7 +114,7 @@ it('keeps the registered model tools and deferred flags aligned with the shared 
 
     expect(tools.map(({ name }) => name).sort()).toEqual(
       Object.keys(TOOL_CATALOG)
-        .filter((name) => !offeredByVisor(name))
+        .filter((name) => !offeredByVisor(name) && !ONLY_IN_VMS.has(name))
         .sort(),
     );
 

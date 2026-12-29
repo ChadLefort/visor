@@ -134,6 +134,6 @@ esac
 
   expect(removed.stderr).toBe('');
   expect(removed.code).toBe(0);
-  expect(await readFile(join(root, 'calls'), 'utf8')).toContain('rm --force');
+  expect(await readFile(join(root, 'calls'), 'utf8')).toMatch(/^rm .*--force/m);
   expect(existsSync(box)).toBe(false);
 });

@@ -12578,7 +12578,7 @@
         "replacement": "<ticket>"
       },
       {
-        "pattern": "(?<![a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.)([a-zA-Z0-9_-]*?)eyJ[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*",
+        "pattern": "((?:^|[^a-zA-Z0-9_-])(?=[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.)[a-zA-Z0-9_-]*?)eyJ[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*\\.[a-zA-Z0-9_-]*",
         "replacement": "$1[JWT REDACTED]"
       },
       {
@@ -12590,7 +12590,7 @@
         "replacement": "[REDACTED]"
       },
       {
-        "pattern": "(?i)(?<![\\w-])([\\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"'&,;]+",
+        "pattern": "(?i)((?:^|[^\\w-])[\\w-]*(?:token|secret|password|passwd|api[_-]?key|authorization|cookie)[\"']?\\s*[:=]\\s*[\"']?)[^\\s\"'&,;]+",
         "replacement": "$1[REDACTED]"
       }
     ],
