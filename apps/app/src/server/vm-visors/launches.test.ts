@@ -21,6 +21,8 @@ const connectedFor = async (
   const start = Date.now();
   let hour = 0;
 
+  setSystemTime(start);
+
   await keepLaunched(VM, {
     signal: gone.signal,
     busy: async () => busy(hour),

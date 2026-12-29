@@ -11,6 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
   // oxlint-disable-next-line visor/comments -- UNUserNotificationCenter needs its delegate before launch finishes
   // Before launch finishes, so a notification that launched the app reaches it.
   func applicationWillFinishLaunching(_ notification: Notification) {
+    // oxlint-disable-next-line visor/comments -- macOS shows a held letter's accents instead of repeating it, unless an app's defaults say no
+    UserDefaults.standard.register(defaults: ["ApplePressAndHoldEnabled": false])
+
     let center = UNUserNotificationCenter.current()
 
     center.delegate = self

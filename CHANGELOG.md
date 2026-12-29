@@ -43,9 +43,20 @@ Update all your computers and the iPhone app together, and reload any Visor tab 
 - **Loading looks like what's coming.** The Mac's editor, diffs, file tree and settings now fill in from an outline of the real page, as they do on the web.
 - **Code has its theme's own colors again,** in the editor, chats and diffs.
 - **Bring commits back answers in a small note** over the page instead of a line that pushed everything down.
+- **Hold a key and it repeats** in the Mac app, so `e` or `j` moves on in Vim mode instead of opening the accent menu.
 - **Smaller fixes on the Mac.** The map beside a chat no longer flickers as you scroll, rows stay the right color after you swipe back, and setup keeps its steps and buttons in place.
 - **What failed recovers.** Many saves, links and restarts that got stuck after an error now try again or say what went wrong.
 - **Chat mode follows Claude Code** when it moves a session to the background.
+
+### Install or upgrade
+
+| For                             | New install                                                                                              | Upgrade                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Mac, Apple silicon and macOS 27 | `brew install --cask chadlefort/visor/visor`                                                             | `brew upgrade --cask visor`                                                            |
+| Windows (WSL), x64              | [`Visor-Setup.exe`](https://visor.chadlefort.com/docs/install/windows/) in `Visor-0.4.0-windows-x64.zip` | Choose **Stop Visor and its agents** from the tray, then run the new `Visor-Setup.exe` |
+| The terminal, on a Mac or Linux | `brew install --cask chadlefort/visor/visor-cli`                                                         | `brew upgrade --cask visor-cli && visor durable start`                                 |
+
+Without Homebrew, use the files below: `Visor-0.4.0.dmg` for the Mac app, the `.deb`, `.rpm` or Arch package for Linux on x86-64, a `Visor-Terminal` file for the terminal, and `Visor-Frame-0.4.0.apk` for a photo frame. The [install docs](https://visor.chadlefort.com/docs/install/macos/) have the steps for each. Apple has notarized the Mac files, and every file has a `.sha256` beside it.
 
 ## 0.3.0
 
