@@ -3,19 +3,11 @@ import { desktopBrowserMarker } from '@visor/shared/browser/browser-marker';
 import { DESKTOP_DEBUG_PORT } from '@visor/shared/build/desktop-runtime';
 import type { BrowserFrameInput } from '@visor/shared/chats/conversation';
 import { LRUCache } from 'lru-cache';
-import * as z from 'zod/mini';
 
 import { fetchPageIcon } from '~/server/images/remote-image';
 
-import {
-  BrowserUnreachable,
-  debuggerUrl,
-  endpointUrl,
-  navigateTo,
-  openCdp,
-  targetList,
-} from './cdp';
-import type { CdpConnect, CdpTargetHandle, CdpTransport } from './cdp';
+import { BrowserUnreachable, endpointUrl, httpCdpTransport, navigateTo } from './cdp';
+import type { CdpConnect, CdpPageTarget, CdpTransport } from './cdp';
 import { agreesToLeave, answerDialogs } from './dialogs';
 import { deliverInFrame } from './frame-delivery';
 import { pageOrigin, TooLate } from './frames';
@@ -34,8 +26,7 @@ export type Target = {
   title: string;
   url: string;
   favicon?: string;
-  debuggerUrl?: URL;
-  connect?: CdpConnect;
+  connect: CdpConnect;
 };
 
 type Admit = (target: Target, owner: string, signal: AbortSignal) => Promise<boolean>;
@@ -57,62 +48,18 @@ const MAX_FAVICONS = 500;
 
 const isPage = (url: string) => /^https?:/.test(url);
 
-const targetHandle = (target: Target): CdpTargetHandle => {
-  if (target.connect) return target.connect;
-
-  if (target.debuggerUrl) return target.debuggerUrl;
-
-  throw new Error('Browser target has no debugger connection.');
-};
-
-const TargetSchema = z.object({
-  type: z.literal('page'),
-  id: z.string(),
-  title: z.string(),
-  url: z.string(),
-  webSocketDebuggerUrl: z.string(),
-  faviconUrl: z.catch(z.optional(z.string()), undefined),
+const toTarget = ({ id, title, url, faviconUrl, connect }: CdpPageTarget): Target => ({
+  id,
+  title,
+  url,
+  ...(faviconUrl && isPage(faviconUrl) ? { favicon: faviconUrl } : {}),
+  connect,
 });
 
-const toTarget = (
-  page: { id: string; title: string; url: string; faviconUrl?: string },
-  connection: Pick<Target, 'connect' | 'debuggerUrl'>,
-): Target => {
-  const favicon = page.faviconUrl && isPage(page.faviconUrl) ? page.faviconUrl : undefined;
-
-  return {
-    id: page.id,
-    title: page.title,
-    url: page.url,
-    ...(favicon ? { favicon } : {}),
-    ...connection,
-  };
-};
-
 const listTargets = async (
-  { origin, transport }: Pick<Registry, 'origin' | 'transport'>,
+  { origin, transport = httpCdpTransport(origin) }: Pick<Registry, 'origin' | 'transport'>,
   signal: AbortSignal,
-): Promise<Target[]> => {
-  if (transport) {
-    return (await transport.listTargets(signal)).map((page) =>
-      toTarget(page, { connect: page.connect }),
-    );
-  }
-
-  const list = await targetList(origin, signal);
-
-  return list.flatMap((value) => {
-    const parsed = TargetSchema.safeParse(value);
-
-    if (!parsed.success) return [];
-
-    const page = parsed.data;
-
-    return [
-      toTarget(page, { debuggerUrl: debuggerUrl(page.webSocketDebuggerUrl, origin, page.id) }),
-    ];
-  });
-};
+): Promise<Target[]> => (await transport.listTargets(signal)).map(toTarget);
 
 export class PaneMissing extends BrowserRefusal {
   constructor(message: string, options?: ErrorOptions) {
@@ -129,7 +76,7 @@ const paneMissing = () =>
 
 const startHistory = async (target: Target, signal: AbortSignal) => {
   try {
-    const cdp = await openCdp(targetHandle(target), signal);
+    const cdp = await target.connect(signal);
 
     try {
       await cdp.send('Page.resetNavigationHistory');
@@ -222,9 +169,7 @@ const navigate = async (
   pane: 'new' | 'reused',
   signal: AbortSignal,
 ) => {
-  const cdp = await logged('connecting to the pane', pane, () =>
-    openCdp(targetHandle(target), signal),
-  );
+  const cdp = await logged('connecting to the pane', pane, () => target.connect(signal));
 
   try {
     await answerDialogs(cdp, agreesToLeave);
@@ -341,7 +286,7 @@ const changeTab = async (
 };
 
 const targetOrigin = async (target: Target, signal: AbortSignal) => {
-  const cdp = await openCdp(targetHandle(target), signal);
+  const cdp = await target.connect(signal);
 
   try {
     return await pageOrigin(cdp.send);
@@ -413,7 +358,7 @@ const frameMessage = async (
     }
 
     const delivery = await step('delivering in the frame', deadline, () =>
-      deliverInFrame(targetHandle(page), frame, verified, data, { signal: deadline, until }),
+      deliverInFrame(page.connect, frame, verified, data, { signal: deadline, until }),
     );
 
     if (!delivery.found) return stopped('no frame target');
@@ -584,13 +529,8 @@ export const createDesktopBrowsers = (
 
       return page ? fetchPageIcon(url, page, signal) : undefined;
     },
-    target: async (owner: string, signal: AbortSignal, tab?: string) => {
-      const found = await findLiveTarget(registry, owner, signal, tab);
-
-      return found ? targetHandle(found) : undefined;
-    },
-    debuggerUrl: async (owner: string, signal: AbortSignal, tab?: string) =>
-      (await findLiveTarget(registry, owner, signal, tab))?.debuggerUrl,
+    target: async (owner: string, signal: AbortSignal, tab?: string) =>
+      (await findLiveTarget(registry, owner, signal, tab))?.connect,
     stop: (owner: string) => {
       browsers.delete(owner);
       registry.admitted.delete(owner);

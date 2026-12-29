@@ -1,5 +1,8 @@
 import { afterEach, expect, test, vi } from 'bun:test';
 
+import { connect } from '~/server/browser/cdp';
+import type { CdpConnect } from '~/server/browser/cdp';
+
 import { createPaneChecks } from './check';
 import { MAC, PARTITION } from './link.fixture';
 import type { PaneSeen } from './pane-check';
@@ -12,6 +15,11 @@ afterEach(async () => {
 
   for (const stop of stops.splice(0)) await stop();
 });
+
+const connectTo =
+  (url: URL): CdpConnect =>
+  (signal, options) =>
+    connect(url, signal, options);
 
 const setup = () => {
   let seen = (_report: PaneSeen) => {};
@@ -30,7 +38,7 @@ const setup = () => {
 
     debuggerUrl.protocol = 'ws:';
 
-    return { id: view.id, title: view.title, url: view.url, debuggerUrl };
+    return { id: view.id, title: view.title, url: view.url, connect: connectTo(debuggerUrl) };
   };
 
   return { pane, checks, target };
@@ -43,7 +51,7 @@ test("a target whose CDP can't be reached is refused without waiting for a repor
     id: 'gone',
     title: 'gone',
     url: 'about:blank',
-    debuggerUrl: new URL('ws://127.0.0.1:1/devtools/page/gone'),
+    connect: connectTo(new URL('ws://127.0.0.1:1/devtools/page/gone')),
   };
 
   expect(await checks.admit(unreachable, PARTITION, new AbortController().signal)).toBe(false);

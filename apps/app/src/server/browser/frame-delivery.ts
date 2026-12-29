@@ -1,7 +1,7 @@
 import * as z from 'zod/mini';
 
-import { frameTree, openCdp } from './cdp';
-import type { CdpTargetHandle } from './cdp';
+import { frameTree } from './cdp';
+import type { CdpConnect } from './cdp';
 import { postInFrame, topFrame } from './frames';
 import type { FrameSend } from './frames';
 
@@ -17,13 +17,13 @@ const sameAddress = (one: string | undefined, other: string) =>
 type Delivery = { found: false } | { found: true; reply: unknown };
 
 export const deliverInFrame = async (
-  page: CdpTargetHandle,
+  connect: CdpConnect,
   url: string,
   origin: string,
   data: unknown,
   { signal, until }: { signal: AbortSignal; until: number },
 ): Promise<Delivery> => {
-  const cdp = await openCdp(page, signal);
+  const cdp = await connect(signal);
 
   try {
     const attached: string[] = [];

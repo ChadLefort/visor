@@ -10,6 +10,7 @@ import { noDeviceScreens } from '~/server/devices/screens.fixture';
 import { createConfinement } from '~/server/files/confinement';
 import { captureLogs } from '~/server/logging/logging.fixture';
 
+import type { CdpConnect } from './cdp';
 import { createDesktopBrowsers } from './desktop';
 import { evaluated } from './page-answers.fixture';
 import { createBrowserTools } from './tools';
@@ -416,6 +417,13 @@ test('each ticket owns its own desktop browser and stopping one leaves the other
   expect(browsers.get('item-b')?.url).toBe(`${site}/item-b`);
 });
 
+const resetHistory = async (connect: CdpConnect | undefined, signal: AbortSignal) => {
+  const cdp = await connect!(signal);
+
+  await cdp.send('Page.resetNavigationHistory');
+  cdp.close();
+};
+
 test('tabs join the browser, the open one takes tools and opens, and closing the last ends it', async () => {
   const cef = fakeCef();
   const browsers = createDesktopBrowsers(cef.endpoint);
@@ -438,9 +446,11 @@ test('tabs join the browser, the open one takes tools and opens, and closing the
   ]);
   expect(browsers.get('item-a')).toMatchObject({ active: second, tabs: [{ id }, { id: second }] });
   expect(browsers.pages('item-a')).toEqual(new Set([`target-${id}`, `target-${second}`]));
-  expect(String(await browsers.debuggerUrl('item-a', signal))).toEndWith(`target-${second}`);
-  expect(String(await browsers.debuggerUrl('item-a', signal, id))).toEndWith(`target-${id}`);
-  expect(await browsers.debuggerUrl('item-a', signal, 'not-a-tab')).toBeUndefined();
+  await resetHistory(await browsers.target('item-a', signal), signal);
+  expect(cef.commands.at(-1)?.target).toBe(`target-${second}`);
+  await resetHistory(await browsers.target('item-a', signal, id), signal);
+  expect(cef.commands.at(-1)?.target).toBe(`target-${id}`);
+  expect(await browsers.target('item-a', signal, 'not-a-tab')).toBeUndefined();
 
   expect(await browsers.open('item-a', `${site}/second`, signal)).toBe(`target-${second}`);
 

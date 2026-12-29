@@ -21,20 +21,18 @@ import {
   captureScreenshot,
   CommandFailed,
   CommandTimedOut,
-  debuggerUrl,
   endpointUrl,
   evaluate,
   frameTree,
+  httpCdpTransport,
   isolatedWorld,
   navigateTo,
   NavigationFailed,
-  openCdp,
   parseReply,
   resolveNode,
   ResponseTooLarge,
-  targetList,
 } from './cdp';
-import type { Cdp, CdpTargetHandle, CdpTransport } from './cdp';
+import type { Cdp, CdpConnect, CdpPageTarget, CdpTransport } from './cdp';
 import { agreesToLeave, answerDialogs } from './dialogs';
 import { matching, noneMatch, notASelector, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
@@ -65,7 +63,7 @@ export type BrowserConfig = Pick<Config, 'chromeEndpoint'> & {
   vault?: Vault;
 };
 
-type Page = { id: string; url: string; target: CdpTargetHandle };
+type Page = { id: string; url: string; connect: CdpConnect };
 
 type TooLongPage = { id: string; url: undefined };
 
@@ -265,13 +263,6 @@ export const assertBrowser = (config: BrowserConfig) => {
   browserEndpoint(config);
 };
 
-const PageEntrySchema = z.object({
-  type: z.optional(z.unknown()),
-  id: z.optional(z.unknown()),
-  url: z.optional(z.unknown()),
-  webSocketDebuggerUrl: z.optional(z.unknown()),
-});
-
 const validateTargetId = (raw: unknown) => {
   const id = text(raw, TargetIdSchema);
 
@@ -283,8 +274,7 @@ const validateTargetId = (raw: unknown) => {
 const listedPage = async (
   config: BrowserConfig,
   id: string,
-  value: unknown,
-  target: () => CdpTargetHandle,
+  { url: value, connect }: CdpPageTarget,
 ): Promise<Page | TooLongPage | undefined> => {
   const tooLong = isTooLong(value);
   const url = tooLong ? value : text(value, AddressSchema);
@@ -292,63 +282,29 @@ const listedPage = async (
   try {
     await webUrl(url, config);
 
-    const page = { id, url, target: target() };
-
-    return tooLong ? { id, url: undefined } : page;
+    return tooLong ? { id, url: undefined } : { id, url, connect };
   } catch {
     return undefined;
   }
 };
 
-const transportPages = async (
+const listPages = async (
   config: BrowserConfig,
-  transport: CdpTransport,
   owned: Set<string> | undefined,
   signal: AbortSignal,
 ) => {
-  const list = await transport.listTargets(signal);
+  const transport = config.transport ?? httpCdpTransport(browserEndpoint(config));
   const result: (Page | TooLongPage)[] = [];
 
-  for (const entry of list) {
+  for (const entry of await transport.listTargets(signal)) {
     if (result.length === 200) break;
 
     const id = validateTargetId(entry.id);
 
-    if (owned && !owned.has(id)) continue;
-
-    const page = await listedPage(config, id, entry.url, () => entry.connect);
-
-    if (page) result.push(page);
-  }
-
-  return result;
-};
-
-const chromePages = async (
-  config: BrowserConfig,
-  owned: Set<string> | undefined,
-  deadline: AbortSignal,
-) => {
-  const endpoint = browserEndpoint(config);
-  const list = await targetList(endpoint, deadline);
-
-  const result: (Page | TooLongPage)[] = [];
-
-  for (const entry of list) {
-    if (result.length === 200) break;
-
-    const reported = parseReply(PageEntrySchema, entry);
-
-    if (reported.type !== 'page') continue;
-
-    const id = validateTargetId(reported.id);
-
     // oxlint-disable-next-line visor/comments -- Chrome lists a page it just opened before it has its address
-    if ((owned && !owned.has(id)) || reported.url === '') continue;
+    if ((owned && !owned.has(id)) || entry.url === '') continue;
 
-    const page = await listedPage(config, id, reported.url, () =>
-      debuggerUrl(text(reported.webSocketDebuggerUrl, AddressSchema), endpoint, id),
-    );
+    const page = await listedPage(config, id, entry);
 
     if (page) result.push(page);
   }
@@ -366,10 +322,7 @@ const allPages = async (config: BrowserConfig, signal?: AbortSignal) => {
 
   const deadline = signal ?? AbortSignal.timeout(10_000);
 
-  const found = await (config.transport
-    ? transportPages(config, config.transport, owned, deadline)
-    : chromePages(config, owned, deadline));
-
+  const found = await listPages(config, owned, deadline);
   const order = [...(owned ?? [])];
 
   return found.sort((one, two) => order.indexOf(one.id) - order.indexOf(two.id));
@@ -391,7 +344,7 @@ const connected = async <T>(
   work: (
     cdp: Cdp,
     current: PageFrame,
-    target: CdpTargetHandle,
+    connect: CdpConnect,
     known: ReadonlySet<string>,
   ) => Promise<T>,
   maxBytes?: number,
@@ -408,10 +361,10 @@ const connected = async <T>(
 
   if (page.url === undefined) throw addressTooLong();
 
-  const cdp = await openCdp(page.target, signal ?? AbortSignal.timeout(30_000), { maxBytes });
+  const cdp = await page.connect(signal ?? AbortSignal.timeout(30_000), { maxBytes });
 
   try {
-    return await work(cdp, await frame(cdp), page.target, new Set(listed.map(({ id }) => id)));
+    return await work(cdp, await frame(cdp), page.connect, new Set(listed.map(({ id }) => id)));
   } finally {
     cdp.close();
   }
@@ -440,12 +393,12 @@ export const withPage = <T>(
     config,
     pageId,
     signal,
-    async (cdp, current, target, known) => {
+    async (cdp, current, connect, known) => {
       if (couldNotLoad(current)) throw new NavigationFailed(undefined);
 
       await webUrl(current.url, config);
 
-      if (isAwake(pageId) || (await isHidden(cdp, current))) await keepAwake(pageId, target);
+      if (isAwake(pageId) || (await isHidden(cdp, current))) await keepAwake(pageId, connect);
 
       return work(cdp, current, known);
     },
@@ -904,8 +857,9 @@ export const snapshotPage = async (
     : `${header}\nunchanged since your last snapshot`;
 };
 
-// True once the document has loaded and drawn a frame since. A hidden page draws none, so the
-// timer answers for it, well inside the time Chrome gets to reply to a command.
+// oxlint-disable-next-line visor/comments -- Chrome draws no frames for a hidden page
+// True once the document has loaded and drawn a frame since, or is hidden and draws none. The timer
+// answers for a shown page that draws nothing, well inside the time Chrome gets to reply.
 const PAINTED = `new Promise((resolve) => {
   if (document.readyState !== 'complete') return resolve(false);
   if (document.hidden) return resolve(true);

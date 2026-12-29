@@ -1,6 +1,6 @@
 import { ADDRESS_REFUSED, SCREENSHOT_TOO_LARGE, SNAPSHOT_TOO_LARGE } from '~/server/browser/page';
-import { REFUSALS } from '~/server/browser/refusal';
 
+import { REFUSALS } from './pane-refusal';
 import type { PaneRefusal } from './pane-refusal';
 import type { PaneOperation } from './pane-relay';
 

@@ -50,11 +50,9 @@ const pickFromTarget = async (
   signal: AbortSignal,
   tab?: string,
 ) => {
-  const target =
-    (await desktopBrowsers.target?.(id, signal, tab)) ??
-    (await desktopBrowsers.debuggerUrl(id, signal, tab));
+  const connect = await desktopBrowsers.target(id, signal, tab);
 
-  if (!target) {
+  if (!connect) {
     throw new RequestError(
       'unavailable',
       tab && desktopBrowsers.get(id)
@@ -63,7 +61,7 @@ const pickFromTarget = async (
     );
   }
 
-  return mode === 'view' ? captureView(target, signal) : pickElement(target, signal);
+  return mode === 'view' ? captureView(connect, signal) : pickElement(connect, signal);
 };
 
 export const createBrowserActions = (options: BrowserActionsOptions) => {

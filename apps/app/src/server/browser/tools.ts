@@ -82,6 +82,7 @@ import {
 } from './relay/tools';
 import { inTurn } from './turns';
 import { credentialKey, fillCredential, vaultTool } from './vault-tools';
+import type { ScopeResolver } from './vault-tools';
 
 const CONNECTED =
   'The connected_tab tool is only for a tab the user connected through the Chrome extension, and loads with its own search.';
@@ -538,7 +539,7 @@ const forCaller = (api: ToolExecutionApi, result: ToolExecutionResult): ToolExec
   };
 };
 
-const screenTool = (scope: DeviceScope, relay?: PaneRelay) =>
+const screenTool = (resolve: ScopeResolver<DeviceScope>) =>
   defineTool({
     ...toolRegistration('screen'),
     description: DESCRIPTION,
@@ -552,21 +553,13 @@ const screenTool = (scope: DeviceScope, relay?: PaneRelay) =>
     },
     executionMode: 'sequential',
     execute: async (args, api, context) => {
+      const { scope, relay } = await resolve(api, context);
+
       refuseExtraFields(args.action, args, FIELDS);
 
       return forCaller(api, await runAction(scope, relay, args, api, context));
     },
   });
-
-const createScopedBrowserTools = (
-  settings: BrowserConfig,
-  state: Omit<DeviceScope, 'config'>,
-  relay?: PaneRelay,
-): ToolRegistration[] => {
-  const scope: DeviceScope = { ...state, config: settings };
-
-  return [screenTool(scope, relay), vaultTool(scope, relay)];
-};
 
 export type BrowserScope = BrowserConfig &
   ({ relay?: undefined } | { relay: PaneRelay; relayed: true });
@@ -588,37 +581,26 @@ export const createBrowserTools = (
 
   const shared = { privateValues, counter, patienceMs, confinement, devices, shown };
 
-  const tools: ToolRegistration[] = createScopedBrowserTools({}, { ...shared, ...newPageMemory() });
-
   const scopes = new LRUCache<string, PageMemory>({ max: 32 });
 
-  return tools.map((tool): ToolRegistration => ({
-    ...tool,
-    execute: async (args, api, context) => {
-      const scoped = await resolveScope(api, context);
+  const resolve: ScopeResolver<DeviceScope> = async (api, context) => {
+    const { relay, ...config } = await resolveScope(api, context);
 
-      const key = JSON.stringify([
-        scoped.transport ? 'native-relay' : scoped.chromeEndpoint,
-        scoped.workspace,
-        Boolean(scoped.vault),
-      ]);
+    const key = JSON.stringify([
+      config.transport ? 'native-relay' : config.chromeEndpoint,
+      config.workspace,
+      Boolean(config.vault),
+    ]);
 
-      let memory = scopes.get(key);
+    let memory = scopes.get(key);
 
-      if (!memory) {
-        memory = newPageMemory();
-        scopes.set(key, memory);
-      }
+    if (!memory) {
+      memory = newPageMemory();
+      scopes.set(key, memory);
+    }
 
-      const { relay, ...config } = scoped;
-      const state = { ...shared, ...memory };
-      const scopedTools: ToolRegistration[] = createScopedBrowserTools(config, state, relay);
+    return { scope: { ...shared, ...memory, config }, relay };
+  };
 
-      const selected = scopedTools.find((candidate) => candidate.name === tool.name);
-
-      if (!selected) throw new Error('Browser tool unavailable.');
-
-      return selected.execute(args, api, context);
-    },
-  }));
+  return [screenTool(resolve), vaultTool(resolve)];
 };

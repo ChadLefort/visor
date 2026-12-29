@@ -71,7 +71,7 @@ export const endpointUrl = (value: string) => {
   return url;
 };
 
-export const debuggerUrl = (value: string, endpoint: URL, target: string) => {
+const debuggerUrl = (value: string, endpoint: URL, target: string) => {
   const url = localUrl(value, ['ws:', 'wss:']);
 
   if (
@@ -416,14 +416,6 @@ export type Cdp = Awaited<ReturnType<typeof connect>>;
 
 export type CdpConnect = (signal: AbortSignal, options?: { maxBytes?: number }) => Promise<Cdp>;
 
-export type CdpTargetHandle = URL | CdpConnect;
-
-export const openCdp = (
-  target: CdpTargetHandle,
-  signal: AbortSignal,
-  options?: { maxBytes?: number },
-) => (typeof target === 'function' ? target(signal, options) : connect(target, signal, options));
-
 export type CdpPageTarget = {
   id: string;
   title: string;
@@ -446,12 +438,39 @@ export const navigateTo = async (cdp: Cdp, url: string) => {
 
 const TargetListSchema = z.array(JsonObjectSchema);
 
-export const targetList = async (endpoint: URL, signal: AbortSignal) =>
-  parseOrThrow(
-    TargetListSchema,
-    await metadata(endpoint, signal),
-    () => new Error('Invalid Chrome page list.'),
-  );
+const HttpTargetSchema = z.object({
+  type: z.literal('page'),
+  id: z.string(),
+  title: z.catch(z.string(), ''),
+  url: z.string(),
+  webSocketDebuggerUrl: z.string(),
+  faviconUrl: z.catch(z.optional(z.string()), undefined),
+});
+
+const httpTarget = (endpoint: URL, value: unknown): CdpPageTarget | undefined => {
+  const parsed = HttpTargetSchema.safeParse(value);
+
+  if (!parsed.success) return undefined;
+
+  const { type: _page, webSocketDebuggerUrl, ...page } = parsed.data;
+
+  try {
+    const url = debuggerUrl(webSocketDebuggerUrl, endpoint, page.id);
+
+    return { ...page, connect: (signal, options) => connect(url, signal, options) };
+  } catch {
+    return undefined;
+  }
+};
+
+export const httpCdpTransport = (endpoint: URL): CdpTransport => ({
+  listTargets: async (signal) =>
+    parseOrThrow(
+      TargetListSchema,
+      await metadata(endpoint, signal),
+      () => new Error('Invalid Chrome page list.'),
+    ).flatMap((value) => httpTarget(endpoint, value) ?? []),
+});
 
 export const FrameSchema = z.catch(
   z.optional(z.object({ id: z.string(), url: z.string() })),

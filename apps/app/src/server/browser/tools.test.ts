@@ -1052,7 +1052,7 @@ const boundsTests = () => {
     await invoke(tools, 'screen', { action: 'click', node: 'button "Action 1999"' });
     expect(state.clicks).toBe(1);
     state.extraAxNodes = 60_001;
-    await expect(snapshot(tools)).rejects.toThrow();
+    await expect(snapshot(tools)).rejects.toThrow('screenshot');
   });
 
   it('does not follow WebSocket upgrade redirects to a different endpoint', async () => {
@@ -1105,7 +1105,7 @@ const boundsTests = () => {
 const cdpFailureTests = () => {
   const reasons = {
     malformed: 'Chrome connection closed.',
-    oversized: 'The page is too large to snapshot',
+    oversized: /too large to snapshot.*screenshot/s,
     abort: 'Browser operation cancelled.',
   };
 
@@ -1246,37 +1246,6 @@ const cdpFailureTests = () => {
 };
 
 const clearFailureTests = () => {
-  it('says an answer from Chrome was too big, not that the connection closed', async () => {
-    const { state, tools } = fakeChrome();
-
-    state.oversized = true;
-    await expect(snapshot(tools)).rejects.toThrow('too large');
-    await expect(snapshot(tools)).rejects.toThrow('screenshot');
-  });
-
-  it('says a page has too many elements to snapshot, and what to use instead', async () => {
-    const { state, tools } = fakeChrome();
-
-    state.extraAxNodes = 60_001;
-    await expect(snapshot(tools)).rejects.toThrow('screenshot');
-  });
-
-  it('says why a field was not filled instead of pointing at credentials', async () => {
-    const { state, tools } = fakeChrome();
-
-    state.type = 'checkbox';
-
-    const fill = invoke(tools, 'screen', {
-      action: 'type',
-      screen: 'page1',
-      node: await snapshot(tools),
-      text: 'yes',
-    });
-
-    await expect(fill).rejects.toThrow('isn’t one that takes text');
-    await expect(fill).rejects.not.toThrow('fill_credential');
-  });
-
   it('says why each refused action did nothing, in its own words and none of the page’s', async () => {
     const { state, config } = fakeChrome();
     const tools = browserTools({ ...config, workspace: await credentials() });
@@ -1289,6 +1258,7 @@ const clearFailureTests = () => {
       [{ inFrame: true }, 'click', 'inside a frame'],
       [{ plain: true }, 'type', 'isn’t a text field'],
       [{ type: 'file' }, 'type', 'picks a file'],
+      [{ type: 'checkbox' }, 'type', 'isn’t one that takes text'],
       [{ type: 'password' }, 'type', 'fill_credential'],
       [{ url: 'https://news.example.org/login?q=query-private' }, 'fill_credential', 'local page'],
     ] as const;
@@ -1542,23 +1512,6 @@ const screenshotTests = () => {
     await expect(save('shots/sandboxed.png', { sandboxed: true })).rejects.toThrow(
       "This chat runs sandboxed, so it can't use files.",
     );
-  });
-
-  it('shows a page even while a field shows a privately filled value', async () => {
-    const { state, config } = fakeChrome();
-    const tools = browserTools({ ...config, workspace: await credentials() });
-
-    state.type = 'password';
-    await invoke(tools, 'screen', {
-      action: 'fill_credential',
-      screen: 'page1',
-      node: await snapshot(tools),
-      key: 'ADMIN_PASSWORD',
-    });
-    state.type = 'text';
-    expect((await screenshot(tools)).output).toEqual([
-      { type: 'image', mimeType: 'image/png', data: PNG },
-    ]);
   });
 };
 

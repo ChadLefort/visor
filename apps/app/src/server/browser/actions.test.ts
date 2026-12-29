@@ -254,7 +254,7 @@ test('pickInBrowser forwards the requested tab and reports when that tab is not 
   const own = {
     available: () => true,
     get: () => paneBrowser(),
-    debuggerUrl: async (_id: string, _signal: AbortSignal, tab?: string) => {
+    target: async (_id: string, _signal: AbortSignal, tab?: string) => {
       seen.push(tab);
 
       return undefined;

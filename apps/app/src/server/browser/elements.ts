@@ -1,4 +1,4 @@
-import type { Snapshot, SnapshotElement } from './snapshot';
+import type { Snapshot, SnapshotElement, SnapshotItem } from './snapshot';
 
 type Named = { role?: string; name: string };
 
@@ -6,12 +6,11 @@ type Sought = Named & { inside?: Named };
 
 export type Wanted = { ref: string } | (Sought & { or?: Named; selector?: true });
 
-type Tree = Pick<Snapshot, 'lines' | 'elements'>;
+type Tree = Pick<Snapshot, 'items' | 'lines' | 'elements'>;
 
 const NUMBER = /^[@[]?(?:ref=)?(e\d+)\]?$/;
 const UNNAMED = /^(?:- )?[a-z]+\s+\[(?:ref=)?(e\d+)\]/i;
 const NUMBER_LAST = /[([](?:ref=)?(e\d+)[)\]]$/;
-const QUOTED = /"(?:[^"\\]|\\.)*"/;
 const ASKED = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/;
 
 const NAMED = new RegExp(
@@ -99,59 +98,55 @@ export const readWanted = (node: string): Wanted => {
 
 const plain = (value: string) => value.replaceAll(/\s+/g, ' ').trim().toLowerCase();
 
-const indentOf = (line = '') => line.length - line.trimStart().length;
+const heldBy = (items: readonly SnapshotItem[], at: number) => {
+  const depth = items[at]?.depth ?? 0;
+  const end = items.findIndex((item, below) => below > at && item.depth <= depth);
 
-const roleOf = (line: string) => /^\s*- ([a-z]+)/i.exec(line)?.[1]?.toLowerCase();
-
-const nameIn = (line: string) => {
-  const quoted = QUOTED.exec(line)?.[0];
-
-  return quoted === undefined ? undefined : unquoted(quoted);
+  return items.slice(at, end === -1 ? undefined : end);
 };
 
-const heldBy = (lines: readonly string[], at: number) => {
-  const indent = indentOf(lines[at]);
-  const end = lines.findIndex((line, below) => below > at && indentOf(line) <= indent);
+const holds = (held: readonly SnapshotItem[], name: string) =>
+  held.some((item) => plain(item.name).includes(plain(name)));
 
-  return lines.slice(at, end === -1 ? undefined : end);
-};
+const surroundings = (items: readonly SnapshotItem[], at: number) => {
+  const found: { role: string; items: readonly SnapshotItem[] }[] = [];
+  let depth = items[at]?.depth ?? 0;
 
-const holds = (held: readonly string[], name: string) =>
-  held.some((line) => plain(nameIn(line) ?? '').includes(plain(name)));
+  for (let above = at - 1; above >= 0 && depth > 0; above--) {
+    const outer = items[above];
 
-const surroundings = (lines: readonly string[], at: number) => {
-  const found: { role: string | undefined; lines: readonly string[] }[] = [];
-  let indent = indentOf(lines[at]);
+    if (!outer || outer.depth >= depth) continue;
 
-  for (let above = at - 1; above >= 0 && indent > 0; above--) {
-    if (indentOf(lines[above]) >= indent) continue;
+    depth = outer.depth;
 
-    indent = indentOf(lines[above]);
-
-    found.push({ role: roleOf(lines[above] ?? ''), lines: heldBy(lines, above) });
+    found.push({ role: outer.role.toLowerCase(), items: heldBy(items, above) });
   }
 
   return found;
 };
 
-const says = (held: readonly string[], name: string) =>
-  held.some((line) => plain(nameIn(line) ?? '') === plain(name));
+const says = (held: readonly SnapshotItem[], name: string) =>
+  held.some((item) => plain(item.name) === plain(name));
 
-type Holds = (held: readonly string[], name: string) => boolean;
+type Holds = (held: readonly SnapshotItem[], name: string) => boolean;
 
-const isInside = (lines: readonly string[], at: number, { role, name }: Named, holding: Holds) =>
-  surroundings(lines, at).some((outer) => outer.role === role && holding(outer.lines, name));
+const isInside = (
+  items: readonly SnapshotItem[],
+  at: number,
+  { role, name }: Named,
+  holding: Holds,
+) => surroundings(items, at).some((outer) => outer.role === role && holding(outer.items, name));
 
 // oxlint-disable-next-line visor/comments -- why a looser match can't stand in once one row says exactly this
 /** A row that says exactly "Customer 1" is the one meant, so "Customer 10" never gets its click. */
 const heldInside = (
-  { lines, elements }: Tree,
+  { items, elements }: Tree,
   inside: Named | undefined,
 ): readonly SnapshotElement[] => {
   if (!inside) return elements;
 
   const within = (holding: Holds) =>
-    elements.filter((element) => isInside(lines, element.at, inside, holding));
+    elements.filter((element) => isInside(items, element.at, inside, holding));
 
   const exact = within(says);
 
@@ -163,7 +158,6 @@ export const matching = (
   { role, name, inside }: Sought,
   { wholeName = false } = {},
 ) => {
-  const { lines } = tree;
   const wanted = plain(name);
 
   const fits = heldInside(tree, inside).filter(
@@ -176,7 +170,7 @@ export const matching = (
     fits.filter((element) => plain(element.name) === wanted),
     fits.filter((element) => !wholeName && wanted !== '' && plain(element.name).includes(wanted)),
     fits.filter(
-      (element) => role && wanted && !element.name && holds(heldBy(lines, element.at), name),
+      (element) => role && wanted && !element.name && holds(heldBy(tree.items, element.at), name),
     ),
   ].find((found) => found.length);
 
@@ -197,15 +191,15 @@ const TELLING = new Set([
   'form',
 ]);
 
-const placeOf = (lines: readonly string[], { at, name }: SnapshotElement) => {
-  const inIt = name ? undefined : heldBy(lines, at).map(nameIn).find(Boolean);
+const placeOf = (items: readonly SnapshotItem[], { at, name }: SnapshotElement) => {
+  const inIt = name ? undefined : heldBy(items, at).find((item) => item.name)?.name;
 
   if (inIt) return ` with ${JSON.stringify(inIt)}`;
 
-  for (const outer of surroundings(lines, at)) {
-    if (!outer.role || !TELLING.has(outer.role)) continue;
+  for (const outer of surroundings(items, at)) {
+    if (!TELLING.has(outer.role)) continue;
 
-    const said = outer.lines.map(nameIn).find((each) => each && each !== name);
+    const said = outer.items.find((item) => item.name && item.name !== name)?.name;
 
     if (said) return ` in ${outer.role} ${JSON.stringify(said)}`;
   }
@@ -215,30 +209,26 @@ const placeOf = (lines: readonly string[], { at, name }: SnapshotElement) => {
 
 const SHOWN = 12;
 
-const listed = (lines: readonly string[], elements: readonly SnapshotElement[]) =>
+const listed = ({ items, lines }: Tree, elements: readonly SnapshotElement[]) =>
   [
     ...elements
       .slice(0, SHOWN)
-      .map((element) => `${(lines[element.at] ?? '').trim()}${placeOf(lines, element)}`),
+      .map((element) => `${(lines[element.at] ?? '').trim()}${placeOf(items, element)}`),
     ...(elements.length > SHOWN ? [`and ${elements.length - SHOWN} more`] : []),
   ].join('\n');
 
-export const severalMatch = (node: string, { lines }: Tree, found: readonly SnapshotElement[]) =>
-  `${found.length} elements match ${node}, so nothing happened. Pass one of these, by its number or with what it's in:\n${listed(lines, found)}`;
+export const severalMatch = (node: string, tree: Tree, found: readonly SnapshotElement[]) =>
+  `${found.length} elements match ${node}, so nothing happened. Pass one of these, by its number or with what it's in:\n${listed(tree, found)}`;
 
-export const noneMatch = (
-  node: string,
-  { lines, elements }: Tree,
-  wanted: Sought,
-  seconds: number,
-) => {
-  const close = matching({ lines, elements }, wanted);
-  const alike = elements.filter((element) => element.role.toLowerCase() === wanted.role);
+export const noneMatch = (node: string, tree: Tree, wanted: Sought, seconds: number) => {
+  const close = matching(tree, wanted);
+  const alike = tree.elements.filter((element) => element.role.toLowerCase() === wanted.role);
 
   const shown =
-    [close, alike].find((found) => found.length) ?? elements.filter((element) => element.control);
+    [close, alike].find((found) => found.length) ??
+    tree.elements.filter((element) => element.control);
 
-  return `Nothing on the page matched ${node} within ${seconds} seconds, so nothing happened. ${shown.length ? `The page has:\n${listed(lines, shown)}` : 'The page has nothing to click or type into yet.'}`;
+  return `Nothing on the page matched ${node} within ${seconds} seconds, so nothing happened. ${shown.length ? `The page has:\n${listed(tree, shown)}` : 'The page has nothing to click or type into yet.'}`;
 };
 
 export const notASelector = (node: string) =>

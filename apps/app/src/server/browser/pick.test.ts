@@ -2,6 +2,8 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { eventually } from '@visor/testing/eventually.fixture';
 
+import { connect } from './cdp';
+import type { CdpConnect } from './cdp';
 import { captureView, pickElement } from './pick';
 
 const servers: { stop: (force?: boolean) => unknown }[] = [];
@@ -86,12 +88,17 @@ const fakePage = ({ click = true, reload = false } = {}) => {
 
   servers.push(server);
 
-  return { url: new URL(`ws://127.0.0.1:${server.port}/devtools/page/one`), commands };
+  const url = new URL(`ws://127.0.0.1:${server.port}/devtools/page/one`);
+
+  return {
+    connect: ((signal, options) => connect(url, signal, options)) satisfies CdpConnect,
+    commands,
+  };
 };
 
 test('a click in the pane picks the element with its details and a screenshot around it', async () => {
   const page = fakePage();
-  const pick = await pickElement(page.url, AbortSignal.timeout(5000));
+  const pick = await pickElement(page.connect, AbortSignal.timeout(5000));
 
   expect(pick).toMatchObject({
     kind: 'element',
@@ -121,7 +128,7 @@ test('a click in the pane picks the element with its details and a screenshot ar
 test('leaving before a click turns the picker off and picks nothing', async () => {
   const page = fakePage({ click: false });
   const leave = new AbortController();
-  const picking = pickElement(page.url, leave.signal);
+  const picking = pickElement(page.connect, leave.signal);
 
   await eventually(() =>
     page.commands.some((command) => command.method === 'Overlay.setInspectMode'),
@@ -141,7 +148,7 @@ test('leaving before the picker is even on still turns it off', async () => {
 
   leave.abort();
 
-  expect(await pickElement(page.url, leave.signal)).toBeUndefined();
+  expect(await pickElement(page.connect, leave.signal)).toBeUndefined();
   expect(page.commands.at(-1)).toMatchObject({
     method: 'Overlay.setInspectMode',
     params: { mode: 'none' },
@@ -150,7 +157,7 @@ test('leaving before the picker is even on still turns it off', async () => {
 
 test('capturing the view takes what the pane shows, with no element', async () => {
   const page = fakePage();
-  const pick = await captureView(page.url, AbortSignal.timeout(5000));
+  const pick = await captureView(page.connect, AbortSignal.timeout(5000));
 
   expect(pick).toMatchObject({
     kind: 'view',
@@ -163,7 +170,7 @@ test('capturing the view takes what the pane shows, with no element', async () =
 
 test('re-arms inspect mode after a document reload while waiting for a click', async () => {
   const page = fakePage({ reload: true });
-  const pick = await pickElement(page.url, AbortSignal.timeout(5000));
+  const pick = await pickElement(page.connect, AbortSignal.timeout(5000));
 
   expect(pick?.kind).toBe('element');
   expect(

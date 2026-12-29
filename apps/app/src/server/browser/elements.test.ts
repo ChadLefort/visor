@@ -2,6 +2,7 @@ import { expect, it } from 'bun:test';
 
 import { matching, noneMatch, readWanted, severalMatch } from './elements';
 import type { Wanted } from './elements';
+import type { SnapshotItem } from './snapshot';
 
 const LINES = [
   '- main',
@@ -17,16 +18,26 @@ const LINES = [
   '  - button "Save as" [e9]',
 ];
 
+const items: SnapshotItem[] = LINES.map((line) => {
+  const [, indent = '', role = '', name = '""', ref] =
+    /^( *)- (\w+)(?: ("(?:[^"\\]|\\.)*"))?(?: \[(e\d+)\])?/.exec(line) ?? [];
+
+  return {
+    depth: indent.length / 2,
+    role,
+    name: String(JSON.parse(name)),
+    ref,
+    flags: [],
+    control: role === 'button',
+  };
+});
+
 const tree = {
+  items,
   lines: LINES,
-  elements: LINES.flatMap((line, at) => {
-    const [, role = '', name = '""', ref] =
-      /- (\w+)(?: ("(?:[^"\\]|\\.)*"))?(?: \[(e\d+)\])?/.exec(line) ?? [];
-
-    const shown = String(JSON.parse(name));
-
-    return ref ? [{ ref, role, name: shown, control: role === 'button', at }] : [];
-  }),
+  elements: items.flatMap(({ ref, role, name, control }, at) =>
+    ref ? [{ ref, role, name, control, at }] : [],
+  ),
 };
 
 const found = (node: string) => {

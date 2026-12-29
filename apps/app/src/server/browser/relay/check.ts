@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
 
-import { openCdp } from '~/server/browser/cdp';
 import type { Target } from '~/server/browser/desktop';
 
 import { PANE_CHECK_WAIT_MS, paneCheckUrl } from './pane-check';
@@ -29,8 +28,7 @@ export const createPaneChecks = (origin: string) => {
 
   return {
     admit: async (target: Target, partition: string, signal: AbortSignal) => {
-      const handle = target.connect ?? target.debuggerUrl;
-      const cdp = handle ? await openCdp(handle, signal).catch(() => undefined) : undefined;
+      const cdp = await target.connect(signal).catch(() => undefined);
 
       if (!cdp) return false;
 

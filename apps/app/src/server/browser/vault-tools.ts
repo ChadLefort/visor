@@ -3,8 +3,10 @@ import { open, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 
+import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
 import { defineTool } from '@earendil-works/pi-durable';
+import type { ToolExecutionApi } from '@earendil-works/pi-durable';
 import { obj, opt, str } from '@earendil-works/pi-schema';
 import type { Static } from '@earendil-works/pi-schema';
 import { isLoopbackHost } from '@visor/shared/network';
@@ -245,13 +247,20 @@ const DESCRIPTION = [
   "`save_login` signs up with a password you never see: it makes a strong one, saves it with `name` and `username` to your vault (in the collection shared with the owner, when one is set) for this page's site, and fills it into the new-password `node`. Fill a confirm field afterwards with fill_login, field password.",
 ].join(' ');
 
-export const vaultTool = (scope: Scope, relay?: PaneRelay) =>
+export type ScopeResolver<S extends Scope> = (
+  api: ToolExecutionApi,
+  context: Context,
+) => Promise<{ scope: S; relay?: PaneRelay }>;
+
+export const vaultTool = (resolve: ScopeResolver<Scope>) =>
   defineTool({
     ...toolRegistration('vault'),
     description: DESCRIPTION,
     parameters: PARAMETERS,
     executionMode: 'sequential',
     execute: async (args, api, context) => {
+      const { scope, relay } = await resolve(api, context);
+
       refuseExtraFields(args.action, args, FIELDS);
 
       if (args.action === 'logins') return listLogins(scope, args.search);

@@ -92,42 +92,23 @@ export const screenshotScreen = async (
   };
 };
 
-export const clickScreen = async (
-  scope: Scope,
-  { screen, node, accept, report }: PaneRequest<'click'>,
-  signal: AbortSignal,
-): Promise<PaneResponse<'click'>> => ({
-  text: await mutate(scope, screen, node, 'click', '', signal, { accept, report }),
-});
+type Step = { screen: string; node?: string; accept?: boolean; report?: boolean };
 
-export const typeScreen = async (
-  scope: Scope,
-  { screen, node, text, report }: PaneRequest<'type'>,
-  signal: AbortSignal,
-): Promise<PaneResponse<'type'>> => ({
-  text: await mutate(scope, screen, node, 'fill', text, signal, { report }),
-});
+const step =
+  <Input extends Step>(
+    action: 'click' | 'fill' | 'hover' | 'choose' | 'press',
+    valueOf: (input: Input) => string,
+  ) =>
+  async (scope: Scope, input: Input, signal: AbortSignal) => {
+    const { screen, node, accept, report } = input;
 
-export const hoverScreen = async (
-  scope: Scope,
-  { screen, node, report }: PaneRequest<'hover'>,
-  signal: AbortSignal,
-): Promise<PaneResponse<'hover'>> => ({
-  text: await mutate(scope, screen, node, 'hover', '', signal, { report }),
-});
+    return {
+      text: await mutate(scope, screen, node, action, valueOf(input), signal, { accept, report }),
+    };
+  };
 
-export const chooseScreen = async (
-  scope: Scope,
-  { screen, node, text, report }: PaneRequest<'choose'>,
-  signal: AbortSignal,
-): Promise<PaneResponse<'choose'>> => ({
-  text: await mutate(scope, screen, node, 'choose', text, signal, { report }),
-});
-
-export const pressScreen = async (
-  scope: Scope,
-  { screen, node, keys, accept, report }: PaneRequest<'press'>,
-  signal: AbortSignal,
-): Promise<PaneResponse<'press'>> => ({
-  text: await mutate(scope, screen, node, 'press', keys, signal, { accept, report }),
-});
+export const clickScreen = step<PaneRequest<'click'>>('click', () => '');
+export const typeScreen = step<PaneRequest<'type'>>('fill', ({ text }) => text);
+export const hoverScreen = step<PaneRequest<'hover'>>('hover', () => '');
+export const chooseScreen = step<PaneRequest<'choose'>>('choose', ({ text }) => text);
+export const pressScreen = step<PaneRequest<'press'>>('press', ({ keys }) => keys);

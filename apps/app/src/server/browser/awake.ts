@@ -1,7 +1,6 @@
 import { getLogger } from '@logtape/logtape';
 
-import { openCdp } from './cdp';
-import type { Cdp, CdpTargetHandle } from './cdp';
+import type { Cdp, CdpConnect } from './cdp';
 
 const logger = getLogger(['visor', 'browser', 'awake']);
 
@@ -43,10 +42,10 @@ const release = (pageId: string) => {
   letting.set(pageId, gone);
 };
 
-const wake = async (pageId: string, target: CdpTargetHandle) => {
+const wake = async (pageId: string, connect: CdpConnect) => {
   await letting.get(pageId);
 
-  const cdp = await openCdp(target, new AbortController().signal);
+  const cdp = await connect(new AbortController().signal);
 
   try {
     await focus(cdp, true);
@@ -61,7 +60,7 @@ const wake = async (pageId: string, target: CdpTargetHandle) => {
 
 export const isAwake = (pageId: string) => held.has(pageId);
 
-export const keepAwake = async (pageId: string, target: CdpTargetHandle) => {
+export const keepAwake = async (pageId: string, connect: CdpConnect) => {
   const known = held.get(pageId);
   const timer = setTimeout(() => release(pageId), HELD_MS);
 
@@ -75,7 +74,7 @@ export const keepAwake = async (pageId: string, target: CdpTargetHandle) => {
     return;
   }
 
-  const entry = { cdp: wake(pageId, target), timer };
+  const entry = { cdp: wake(pageId, connect), timer };
 
   const forget = () => {
     clearTimeout(entry.timer);

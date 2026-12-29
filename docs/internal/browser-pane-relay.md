@@ -54,7 +54,7 @@ Mac side (`apps/app/src/server/browser/relay`):
 
 - [`pane-relay.ts`](../../apps/app/src/server/browser/relay/pane-relay.ts) for `PANE_LINK_PATH`, `PANE_OPERATIONS`, schemas, limits, and deadlines
 - [`pane-check.ts`](../../apps/app/src/server/browser/relay/pane-check.ts) for the check URL, timeout, and `PaneSeenSchema`, which the desktop host reads too
-- [`pane-refusal.ts`](../../apps/app/src/server/browser/relay/pane-refusal.ts) for refusal codes and HTTP statuses
+- [`pane-refusal.ts`](../../apps/app/src/server/browser/relay/pane-refusal.ts) for refusal codes, what the page ones say, and HTTP statuses
 - [`host.ts`](../../apps/app/src/server/browser/relay/host.ts) (`createLentPanes`, single gate for all operations) and [`host-route.ts`](../../apps/app/src/server/browser/relay/host-route.ts) (keyed routes)
 - [`check.ts`](../../apps/app/src/server/browser/relay/check.ts), [`check-route.ts`](../../apps/app/src/server/browser/relay/check-route.ts), [`page-operations.ts`](../../apps/app/src/server/browser/relay/page-operations.ts), and [`partition.ts`](../../apps/app/src/server/browser/relay/partition.ts)
 - [`refusal.ts`](../../apps/app/src/server/browser/refusal.ts) (`BrowserRefusal` with wire code)
