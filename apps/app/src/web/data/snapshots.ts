@@ -51,7 +51,9 @@ export const useLiveSnapshot = (key: string, paused = false) => {
   // oxlint-disable-next-line visor/comments -- A VM can be stopped or deleted while Visor itself runs
   // So its chat is streamed only once it can be read, and never counts as Visor's connection.
   useEventStream(
-    paused || covered || (inVm && !snapshot.isSuccess) ? null : apiPath('chatEvents', { key }),
+    paused || covered || listed?.starting || (inVm && !snapshot.isSuccess)
+      ? null
+      : apiPath('chatEvents', { key }),
     VIEW_STREAMS.snapshot.event,
     snapshotKey(key),
     ConversationSnapshotSchema,

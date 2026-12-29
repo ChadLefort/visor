@@ -20,7 +20,7 @@ const chat: Ticket = {
 
 const Chat = () => <p>{useLiveSnapshot(chat.key).status}</p>;
 
-const openUnreadable = async (ticket: Ticket) => {
+const openUnreadable = async (ticket: Ticket, status = 'error') => {
   const paths: string[] = [];
 
   await renderWebComponent(<Chat />, {
@@ -31,13 +31,19 @@ const openUnreadable = async (ticket: Ticket) => {
       return Response.json({ error: 'It is stopped.', code: 'unavailable' }, { status: 503 });
     },
   });
-  await screen.findByText('error');
+  await screen.findByText(status);
 
   return paths.filter((path) => path.endsWith('/events'));
 };
 
 it('streams a chat in a VM only once it can be read', async () => {
   expect(await openUnreadable({ ...chat, workspace: '/in-vm/repos/bookshop' })).toEqual([]);
+});
+
+it('streams a chat only after its VM is made', async () => {
+  const starting = { ...chat, starting: { message: 'Hi' } };
+
+  expect(await openUnreadable(starting, 'pending')).toEqual([]);
 });
 
 it('streams a chat on this computer from the start', async () => {
