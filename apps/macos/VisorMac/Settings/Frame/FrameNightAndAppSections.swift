@@ -242,7 +242,7 @@ private struct NightBandHandle: View {
             onCommit(next)
           }
       )
-      .focusable()
+      .keyboardFocusable()
       .focused($focused)
       .vimFocusRing(focused && vimFocus.showsRing, in: RoundedRectangle(cornerRadius: 7))
       .onKeyPress(.leftArrow) { stepBy(-Self.step) }

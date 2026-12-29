@@ -116,7 +116,7 @@ private struct EditorChoiceRow: View {
         }
       }
     }
-    .focusable()
+    .keyboardFocusable()
     .accessibilityAddTraits(chosen ? .isSelected : [])
   }
 

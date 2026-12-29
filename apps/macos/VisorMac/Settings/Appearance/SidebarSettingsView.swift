@@ -32,7 +32,7 @@ struct SidebarSettingsView: View {
             }
           }
           .reorderItem(String(at))
-          .focusable()
+          .keyboardFocusable()
           .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             guard press.modifiers.contains(.option) else { return .ignored }
 

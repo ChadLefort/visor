@@ -44,7 +44,7 @@ Update all your computers and the iPhone app together, and reload any Visor tab 
 - **Code has its theme's own colors again,** in the editor, chats and diffs.
 - **Bring commits back answers in a small note** over the page instead of a line that pushed everything down.
 - **Hold a key and it repeats** in the Mac app, so `e` or `j` moves on in Vim mode instead of opening the accent menu.
-- **Smaller fixes on the Mac.** The map beside a chat no longer flickers as you scroll, rows stay the right color after you swipe back, and setup keeps its steps and buttons in place.
+- **Smaller fixes on the Mac.** The map beside a chat no longer flickers as you scroll, rows stay the right color after you swipe back, clicking a row in Settings no longer draws a ring around it, and setup keeps its steps and buttons in place.
 - **What failed recovers.** Many saves, links and restarts that got stuck after an error now try again or say what went wrong.
 - **Chat mode follows Claude Code** when it moves a session to the background.
 

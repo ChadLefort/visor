@@ -52,7 +52,18 @@
     }
   }
 
+  // oxlint-disable-next-line visor/comments -- macOS rings a focusable view however it got focus, also from a click
+  private struct KeyboardFocusable: ViewModifier {
+    @Environment(\.vimKeys) private var vim
+
+    func body(content: Content) -> some View {
+      content.focusable().focusEffectDisabled(vim?.keyboardFocused == false)
+    }
+  }
+
   extension View {
+    func keyboardFocusable() -> some View { modifier(KeyboardFocusable()) }
+
     func vimFocusRing<S: InsettableShape>(_ active: Bool, in shape: S) -> some View {
       modifier(VimFocusRingModifier(active: active, shape: shape))
     }

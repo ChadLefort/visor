@@ -62,8 +62,9 @@
           .onEnded { _ in onCommit() }
       )
       .focusable()
+      .focusEffectDisabled()
       .focused($focused)
-      .vimFocusRing(focused, in: Capsule())
+      .vimFocusRing(focused && vim?.keyboardFocused != false, in: Capsule())
       .onKeyPress(.leftArrow) { step(-1) }
       .onKeyPress(.rightArrow) { step(1) }
       .onKeyPress(keys: [.leftArrow, .rightArrow], phases: .up) { _ in

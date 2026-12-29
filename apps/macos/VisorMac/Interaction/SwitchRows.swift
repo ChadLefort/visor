@@ -29,7 +29,7 @@ struct SwitchRows: View {
         line(row)
           .contentShape(.rect)
           .contentShape(.focusEffect, shape)
-          .focusable()
+          .keyboardFocusable()
           .onKeyPress(keys: [.upArrow, .downArrow]) { press in
             guard press.modifiers.contains(.option),
               let place = Order.stepPlacement([order], row.id, by: press.key == .upArrow ? -1 : 1),

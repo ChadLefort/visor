@@ -230,7 +230,7 @@ private struct AttachedFileClip: View {
     }
     .accessibilityIdentifier("attached-file")
     #if os(macOS)
-      .focusable()
+      .keyboardFocusable()
       .onKeyPress(.space) {
         guard let client = app.client else { return .ignored }
 

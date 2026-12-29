@@ -7,6 +7,7 @@
     var on: Bool { get }
     var map: KeyMap { get }
     var showsRing: Bool { get }
+    var keyboardFocused: Bool { get }
     var mode: PromptMode { get }
     var pending: String { get }
 
