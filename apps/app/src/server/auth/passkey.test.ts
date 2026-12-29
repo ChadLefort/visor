@@ -5,10 +5,9 @@ import { eq } from 'drizzle-orm';
 
 import { passkey, session } from '~/server/database/schema';
 
-import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
+import { fromThisMachine, mergeCookies } from './local.fixture';
 import { createSoftwareAuthenticator } from './passkey.fixture';
-import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
-import { createAuthRoutes } from './route';
+import { createAuthRoutesFixture, expectShortSessionLifetime } from './sign-in.fixture';
 import { totpCode } from './totp.fixture';
 
 const PASSWORD = 'fixture-passkey-password';
@@ -18,46 +17,15 @@ afterEach(async () => {
   for (const close of cleanups.splice(0).reverse()) await close();
 });
 
-const expectShortSessionLifetime = (row: { createdAt: Date; expiresAt: Date } | undefined) => {
-  const lifetimeMs = row!.expiresAt.getTime() - row!.createdAt.getTime();
-  const targetMs = SHORT_SESSION_LIFETIME_SECONDS * 1000;
-
-  expect(lifetimeMs).toBeGreaterThanOrEqual(targetMs - 2000);
-  expect(lifetimeMs).toBeLessThanOrEqual(targetMs + 2000);
-};
-
 const setupPasskeyFixture = async (
   origin = 'http://localhost:4310',
-  publicOrigins = async (): Promise<string[]> => [],
+  publicOrigins?: () => Promise<string[]>,
 ) => {
-  const f = await createLocalFixture({ origin });
+  const f = await createAuthRoutesFixture({ origin, publicOrigins });
 
   cleanups.push(f.close);
 
-  const routes = createAuthRoutes({
-    auth: f.auth,
-    authenticated: async (request) =>
-      Boolean(await f.auth.session(request.headers, request.signal)),
-    closeStreams: () => {},
-    signedOut: () => {},
-    publicOrigins,
-  });
-
-  const send = (path: string, options: { method?: string; body?: object; cookie?: string } = {}) =>
-    routes.app.fetch(
-      new Request(`${f.origin}${path}`, {
-        method: options.method ?? 'POST',
-        headers: fromThisMachine({
-          origin: f.origin,
-          ...(options.cookie ? { cookie: options.cookie } : {}),
-          ...(options.body ? { 'content-type': 'application/json' } : {}),
-        }),
-        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-      }),
-      { address: '127.0.0.1' },
-    );
-
-  return { ...f, send };
+  return f;
 };
 
 it('registers, lists, renames, authenticates (rememberMe true & false), and revokes passkey sessions on delete', async () => {

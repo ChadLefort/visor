@@ -5,10 +5,9 @@ import { eq } from 'drizzle-orm';
 
 import { session, twoFactor } from '~/server/database/schema';
 
-import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
+import { fromThisMachine, mergeCookies } from './local.fixture';
 import { storePasswordHash } from './passwords/password-hash';
-import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
-import { createAuthRoutes } from './route';
+import { createAuthRoutesFixture, expectShortSessionLifetime } from './sign-in.fixture';
 import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -18,34 +17,11 @@ afterEach(async () => {
 });
 
 const setupFixture = async () => {
-  const f = await createLocalFixture();
+  const f = await createAuthRoutesFixture();
 
   cleanups.push(f.close);
 
-  const routes = createAuthRoutes({
-    auth: f.auth,
-    authenticated: async (request) =>
-      Boolean(await f.auth.session(request.headers, request.signal)),
-    closeStreams: () => {},
-    signedOut: () => {},
-    publicOrigins: async () => [],
-  });
-
-  const send = (path: string, options: { method?: string; body?: object; cookie?: string } = {}) =>
-    routes.app.fetch(
-      new Request(`${f.origin}${path}`, {
-        method: options.method ?? 'POST',
-        headers: fromThisMachine({
-          origin: f.origin,
-          ...(options.cookie ? { cookie: options.cookie } : {}),
-          ...(options.body ? { 'content-type': 'application/json' } : {}),
-        }),
-        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-      }),
-      { address: '127.0.0.1' },
-    );
-
-  return { ...f, send, clearAttempts: routes.clearAttempts };
+  return f;
 };
 
 it('requires an owner password before enabling 2FA and exposes unauthenticated auth methods', async () => {
@@ -192,11 +168,7 @@ it('completes 2FA setup preserving trusted-local provenance, enforces TOTP + tru
     .where(eq(session.id, browserSession!.sessionId))
     .get();
 
-  const shortLifetimeMs = storedShort!.expiresAt.getTime() - storedShort!.createdAt.getTime();
-  const targetShortMs = SHORT_SESSION_LIFETIME_SECONDS * 1000;
-
-  expect(shortLifetimeMs).toBeGreaterThanOrEqual(targetShortMs - 2000);
-  expect(shortLifetimeMs).toBeLessThanOrEqual(targetShortMs + 2000);
+  expectShortSessionLifetime(storedShort);
 
   const trustedSignIn = await f.send('/api/auth/sign-in', {
     cookie: trustCookie!.split(';')[0],

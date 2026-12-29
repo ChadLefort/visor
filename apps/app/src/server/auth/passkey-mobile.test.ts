@@ -1,18 +1,12 @@
 import { afterEach, expect, it } from 'bun:test';
-import { createHash, randomBytes } from 'node:crypto';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { MOBILE_SSO_CALLBACK } from '@visor/shared/auth/oidc';
 
-import { createApiHandler } from '~/server/api/api';
 import { session } from '~/server/database/schema';
-import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { openApplication } from '~/server/runtime/application';
-import { loadConfig } from '~/server/runtime/config.fixture';
-import { createMemorySettings } from '~/server/settings/settings.fixture';
 
-import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
+import { fromThisMachine, mergeCookies } from './local.fixture';
 import { createSoftwareAuthenticator } from './passkey.fixture';
+import { createAuthApiFixture, createPkcePair } from './sign-in.fixture';
 import { totpCode } from './totp.fixture';
 
 const PASSWORD = 'fixture-passkey-password';
@@ -28,67 +22,16 @@ const NAVIGATION = {
   'sec-fetch-dest': 'document',
 };
 
-const createPkcePair = () => {
-  const verifier = randomBytes(32).toString('base64url');
-
-  return {
-    verifier,
-    challenge: createHash('sha256').update(verifier, 'ascii').digest('base64url'),
-  };
-};
-
 const setupApi = async (origin = 'https://visor.example.test') => {
-  const f = await createLocalFixture({ origin });
+  const f = await createAuthApiFixture({ origin });
 
   cleanups.push(f.close);
-
-  const config = loadConfig({ PUBLIC_ORIGIN: origin });
-
-  const app = await openApplication({
-    config,
-    settings: createMemorySettings(config),
-    secrets: createMemorySecretRows(),
-    storage: new MemoryStorage(),
-  });
-
-  const api = createApiHandler(app, config, f.auth);
-
-  cleanups.push(async () => {
-    await api.close();
-    await app.close();
-  });
-
-  const host = new URL(f.origin).host;
-
-  const send = (
-    path: string,
-    options: {
-      method?: string;
-      body?: object;
-      cookie?: string;
-      headers?: Record<string, string>;
-    } = {},
-  ) =>
-    api.fetch(
-      new Request(`${f.origin}${path}`, {
-        method: options.method ?? 'POST',
-        headers: {
-          host,
-          ...(options.method === 'GET' ? {} : { origin: f.origin }),
-          ...(options.cookie ? { cookie: options.cookie } : {}),
-          ...(options.body ? { 'content-type': 'application/json' } : {}),
-          ...options.headers,
-        },
-        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-      }),
-      '127.0.0.1',
-    );
 
   const local = await f.login();
 
   await f.auth.setPassword(local.headers, PASSWORD);
 
-  return { ...f, send, ownerCookie: local.headers.get('cookie') ?? '' };
+  return { ...f, ownerCookie: local.headers.get('cookie') ?? '' };
 };
 
 type Api = Awaited<ReturnType<typeof setupApi>>;

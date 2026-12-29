@@ -3,14 +3,9 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
-
-import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { createSettingsRepository } from '~/server/settings/repository';
 
-import { createApiHandler } from './api';
+import { openProjectApi } from './api.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
 
@@ -35,55 +30,14 @@ const fixture = async () => {
     VISOR_DATABASE: join(root, 'profile', 'state.sqlite'),
   });
 
-  const owner = await createAuthFixture(config.origin);
-  const settings = await createSettingsRepository(owner.store);
-  const initial = await settings.read();
-
-  await settings.update({
-    revision: initial.revision,
-    settings: { ...initial.settings, jiraProjects: { PROJ: [project] }, agentsRoot: global },
-  });
-
-  const app = await openFixtureApplication({
-    config,
-    storage: new MemoryStorage(),
-    modelOptions: createFixtureModels().options,
-    settings,
-  });
-
-  const api = createApiHandler(app, config, owner.auth);
+  const api = await openProjectApi(config, { project, global });
 
   cleanups.push(async () => {
     await api.close();
-    await app.close();
-    await owner.close();
     await rm(root, { recursive: true, force: true });
   });
 
-  const request = (path: string, body?: object, cookie?: string) =>
-    api.fetch(
-      new Request(`${config.origin}${path}`, {
-        method: body ? 'POST' : 'GET',
-        headers: {
-          Host: new URL(config.origin).host,
-          Origin: config.origin,
-          ...(cookie ? { Cookie: cookie } : {}),
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      }),
-    );
-
-  const signedIn = await request('/api/auth/sign-in', owner.credentials);
-  const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
-
-  if (!cookie) throw new Error('Expected a session cookie.');
-
-  return {
-    root,
-    project,
-    read: (path: string) => request(path, undefined, cookie),
-    send: (path: string, body: object) => request(path, body, cookie),
-  };
+  return { ...api, root, project };
 };
 
 test("reads and saves a project's AGENTS.md, for the owner's projects only", async () => {

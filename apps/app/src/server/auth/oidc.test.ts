@@ -1,24 +1,22 @@
 import { afterEach, expect, it } from 'bun:test';
-import { createHash, createSign, generateKeyPairSync, randomBytes } from 'node:crypto';
+import { createSign, generateKeyPairSync } from 'node:crypto';
 import type { KeyObject } from 'node:crypto';
 
-import { MemoryStorage } from '@earendil-works/pi-durable';
 import { EMPTY_OIDC_STATUS } from '@visor/shared/auth/oidc';
 import { eq } from 'drizzle-orm';
 
-import { createApiHandler } from '~/server/api/api';
 import { createAuthRoutes } from '~/server/auth/route';
 import { account, session, user } from '~/server/database/schema';
-import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { openApplication } from '~/server/runtime/application';
-import { loadConfig } from '~/server/runtime/config.fixture';
-import { createMemorySettings } from '~/server/settings/settings.fixture';
 import { createAuthority, issueOwnLeaf } from '~/server/sharing/authority';
 import { startLanSharing } from '~/server/sharing/sharing';
 
 import { createLocalFixture, fromThisMachine, mergeCookies } from './local.fixture';
 import { createOidcStore, OIDC_PROVIDER_ID, writeStoredOidc } from './oidc-store';
-import { SHORT_SESSION_LIFETIME_SECONDS } from './policy';
+import {
+  createAuthApiFixture,
+  createPkcePair,
+  expectShortSessionLifetime,
+} from './sign-in.fixture';
 import { totpCode } from './totp.fixture';
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -31,13 +29,6 @@ const ISSUER = 'https://idp.example.invalid';
 const CLIENT_ID = 'visor-test-client';
 const CLIENT_SECRET = 'super-secret-client-secret';
 const MOBILE_CALLBACK = 'https://visor.chadlefort.com/app/sso';
-
-const createPkcePair = () => {
-  const verifier = randomBytes(32).toString('base64url');
-  const challenge = createHash('sha256').update(verifier, 'ascii').digest('base64url');
-
-  return { verifier, challenge };
-};
 
 const signRs256Jwt = (claims: Record<string, unknown>, privateKey: KeyObject) => {
   const header = Buffer.from(
@@ -169,61 +160,11 @@ const createMockIdp = async ({ issuer = ISSUER }: { issuer?: string } = {}) => {
 };
 
 const setupOidcApi = async (options?: { origin?: string }) => {
-  const f = await createLocalFixture(options);
+  const f = await createAuthApiFixture(options);
 
   cleanups.push(f.close);
 
-  const config = loadConfig({ PUBLIC_ORIGIN: f.origin });
-
-  const app = await openApplication({
-    config,
-    settings: createMemorySettings(config),
-    secrets: createMemorySecretRows(),
-    storage: new MemoryStorage(),
-  });
-
-  const api = createApiHandler(app, config, f.auth);
-
-  cleanups.push(async () => {
-    await api.close();
-    await app.close();
-  });
-
-  const host = new URL(f.origin).host;
-
-  const send = (
-    path: string,
-    options: {
-      method?: string;
-      body?: object;
-      cookie?: string;
-      headers?: Record<string, string>;
-    } = {},
-  ) =>
-    api.fetch(
-      new Request(`${f.origin}${path}`, {
-        method: options.method ?? 'POST',
-        headers: {
-          host,
-          ...(options.method === 'GET' ? {} : { origin: f.origin }),
-          ...(options.cookie ? { cookie: options.cookie } : {}),
-          ...(options.body ? { 'content-type': 'application/json' } : {}),
-          ...options.headers,
-        },
-        ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-      }),
-      '127.0.0.1',
-    );
-
-  return { ...f, send };
-};
-
-const expectShortSessionLifetime = (row: { createdAt: Date; expiresAt: Date } | undefined) => {
-  const lifetimeMs = row!.expiresAt.getTime() - row!.createdAt.getTime();
-  const targetMs = SHORT_SESSION_LIFETIME_SECONDS * 1000;
-
-  expect(lifetimeMs).toBeGreaterThanOrEqual(targetMs - 2000);
-  expect(lifetimeMs).toBeLessThanOrEqual(targetMs + 2000);
+  return f;
 };
 
 it('links a single owner OIDC identity through createApiHandler, enforces strict sub binding, PKCE mobile redeem, and rememberMe across 2FA rotation', async () => {

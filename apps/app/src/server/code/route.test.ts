@@ -18,6 +18,7 @@ import { MemoryStorage } from '@earendil-works/pi-durable';
 import { CodeDirectoriesSchema } from '@visor/shared/code/code';
 
 import { createApiHandler } from '~/server/api/api';
+import { signInToApi } from '~/server/api/api.fixture';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { fakeCodeIndexes } from '~/server/code/search/code-index.fixture';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
@@ -80,26 +81,7 @@ const fixture = async ({ bigPicture = false } = {}) => {
     await rm(repository, { recursive: true, force: true });
   });
 
-  const request = (path: string, cookie?: string, init: RequestInit = {}) =>
-    api.fetch(
-      new Request(`${config.origin}${path}`, {
-        ...init,
-        headers: {
-          Host: new URL(config.origin).host,
-          Origin: config.origin,
-          ...(cookie ? { Cookie: cookie } : {}),
-        },
-      }),
-    );
-
-  const signedIn = await request('/api/auth/sign-in', undefined, {
-    method: 'POST',
-    body: JSON.stringify(owner.credentials),
-  });
-
-  const cookie = signedIn.headers.get('set-cookie')?.split(';')[0];
-
-  if (!cookie) throw new Error('Expected an owner session.');
+  const { request, cookie } = await signInToApi(api, config.origin, owner.credentials);
 
   return { app, repository, request, cookie };
 };
