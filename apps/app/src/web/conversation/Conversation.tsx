@@ -27,7 +27,6 @@ import { ConnectedTab } from '~/web/browser/extension/ConnectedTab';
 import { useDirectoryComments } from '~/web/code/comment-threads';
 import { useEarlierMessages } from '~/web/conversation/useEarlierMessages';
 import { CouncilCard } from '~/web/council/CouncilCard';
-import { useDashboardPart } from '~/web/data/dashboard';
 import { snapshotKey } from '~/web/data/query-keys';
 import { commitMarkdown } from '~/web/git/commit-markdown';
 import { SplitCard } from '~/web/orchestration/SplitCard';
@@ -48,6 +47,7 @@ import { ConversationOutline } from './ConversationOutline';
 import { ConversationProgress } from './ConversationProgress';
 import { MessageSkeleton } from './ConversationSkeleton';
 import { JumpToLatest } from './JumpToLatest';
+import { useMessageSides } from './message-sides';
 import { LiveReplyMessage } from './messages/LiveReplyMessage';
 import { MessageItem } from './messages/MessageItem';
 import { ThinkingTrace } from './messages/ThinkingTrace';
@@ -416,14 +416,10 @@ const Timeline = ({ snapshot, activity, outline, anchorPrefix, earlier }: Timeli
 
   const running = snapshot.ticket.status === 'running';
   const anchors = new Set(outline.map((item) => item.index));
-  const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
+  const sides = useMessageSides();
 
   return (
-    <div
-      className="timeline-content"
-      data-timeline-content
-      data-message-sides={sides ? '' : undefined}
-    >
+    <div className="timeline-content" data-timeline-content {...sides}>
       <EarlierMessages earlier={earlier} />
       {messages.length === 0 && !partial && <ConversationWelcome />}
       <TimelineItems

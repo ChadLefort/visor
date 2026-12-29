@@ -17,7 +17,12 @@ extension Snapshots {
     let candidates = captured + [another]
     let assigned = app.queries[JiraService.assigned]
 
+    let runsIn = RunsIn(
+      vm: "/work/test-chambers",
+      choices: [.init(vm: nil, label: "This computer"), .init(vm: "/work/test-chambers", label: "test-chambers VM")])
+
     app.queries.set(JiraService.assigned, candidates)
+    for candidate in candidates { app.queries.set(VmsService.runsIn(ticket: candidate.key), runsIn) }
 
     try assertLook(
       NavigationStack {

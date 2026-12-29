@@ -33,6 +33,24 @@ extension Snapshots {
       named: "transcript", screen: false)
   }
 
+  @Test func waitingMessageStandsWhereItIsSent() async throws {
+    let app = try await FixtureVisor.app()
+    let decoder = JSONDecoder()
+    let sent = #"{"id":"sent","role":"user","text":"Can you bake one more cake?"}"#
+    let waiting = #"{"id":"waiting","text":"Can you bake one more cake?","mode":"followUp"}"#
+    let message = try decoder.decode(Message.self, from: Data(sent.utf8))
+    let pending = try decoder.decode(PendingMessage.self, from: Data(waiting.utf8))
+
+    try assertLook(
+      VStack(alignment: .leading, spacing: 18) {
+        PendingBubble(pending: pending, sendNow: {}, withdraw: {})
+        UserBubble(message: message)
+      }
+      .padding(16)
+      .environment(app),
+      named: "waiting", screen: false)
+  }
+
   @Test(arguments: [false, true])
   func chatComposer(open: Bool) async throws {
     let (app, model) = try await conversation()

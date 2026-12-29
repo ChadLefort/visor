@@ -5,6 +5,7 @@ import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 
+import { useMessageSides } from '~/web/conversation/message-sides';
 import { MessageItem } from '~/web/conversation/messages/MessageItem';
 import { WorkingMessage } from '~/web/conversation/WorkingMessage';
 import { RemoveTicket } from '~/web/runs/RemoveTicket';
@@ -39,11 +40,12 @@ type StartingChatProps = {
 export const StartingChat: FC<StartingChatProps> = ({ ticket, starting, title }) => {
   const { vmState, createdAt } = ticket;
   const { message, error } = starting;
+  const sides = useMessageSides();
 
   return (
     <div className="starting-chat">
       {title}
-      <div className="timeline-content">
+      <div className="timeline-content" {...sides}>
         <MessageItem message={{ id: 'first', role: 'user', text: message }} />
         {error ? (
           <Failed ticket={ticket} error={error} />

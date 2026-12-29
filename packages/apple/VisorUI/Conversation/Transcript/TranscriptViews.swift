@@ -170,6 +170,12 @@ enum AssistantMark {
   static let gap = ProseLook.avatarGap
 }
 
+enum OwnerPhoto {
+  static let size: CGFloat = 26
+  static let gap: CGFloat = 10
+  static let room: CGFloat = 40
+}
+
 extension View {
   func underAssistant() -> some View { padding(.leading, AssistantMark.size + AssistantMark.gap) }
 }

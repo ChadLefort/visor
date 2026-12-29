@@ -20,16 +20,16 @@ struct OwnerRow<Content: View>: View {
   var body: some View {
     let sides = app.dashboard?.messageSides ?? false
 
-    HStack(alignment: .top, spacing: sides ? 10 : AssistantMark.gap) {
+    HStack(alignment: .top, spacing: sides ? OwnerPhoto.gap : AssistantMark.gap) {
       if sides {
-        Spacer(minLength: 40)
+        Spacer(minLength: OwnerPhoto.room)
         bubble.frame(maxWidth: widest, alignment: .trailing)
 
-        if app.ownerPhoto != nil { picture(26).padding(.top, 2) }
+        if app.ownerPhoto != nil { picture(OwnerPhoto.size).padding(.top, 2) }
       } else {
         picture(AssistantMark.size)
         bubble.frame(maxWidth: widest, alignment: .leading)
-        Spacer(minLength: 40)
+        Spacer(minLength: OwnerPhoto.room)
       }
     }
   }

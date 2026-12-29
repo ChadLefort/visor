@@ -18,11 +18,11 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-import { useDashboardPart } from '~/web/data/dashboard';
 import { opensFolded, useRunShape } from '~/web/runs/run-shape';
 import type { DetailsSection, DetailsSectionId } from '~/web/runs/run-shape';
 import { StatuslineSkeleton } from '~/web/runs/statusline/StatuslineSkeleton';
 
+import { useMessageSides } from './message-sides';
 import './assets/composer.css';
 import './assets/messages.css';
 import './assets/layout.css';
@@ -103,7 +103,7 @@ const ToolRowSkeleton = ({ width, index }: { width: string; index: number }) => 
 );
 
 export const MessagesSkeleton = ({ label }: { label?: string }) => {
-  const sides = useDashboardPart(({ appearance }) => appearance?.messageSides).data;
+  const sides = useMessageSides();
 
   return (
     <div
@@ -111,7 +111,7 @@ export const MessagesSkeleton = ({ label }: { label?: string }) => {
       {...(label ? skeleton(label) : {})}
       data-timeline-content
       data-messages-skeleton
-      data-message-sides={sides ? '' : undefined}
+      {...sides}
     >
       {MESSAGES.map((row, index) =>
         row.kind === 'tool' ? (

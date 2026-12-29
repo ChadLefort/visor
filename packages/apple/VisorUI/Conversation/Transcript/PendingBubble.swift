@@ -12,29 +12,44 @@ struct PendingText: View {
   }
 }
 
-struct PendingBubble: View {
+struct WaitingMessage<Message: View, Actions: View>: View {
+  @Environment(AppModel.self) private var app
   @Environment(\.ownerMessageWidth) private var widest
+  @ViewBuilder let message: Message
+  @ViewBuilder let actions: Actions
+
+  var body: some View {
+    let sides = app.dashboard?.messageSides ?? false
+    let photo = app.ownerPhoto == nil ? 0 : OwnerPhoto.size + OwnerPhoto.gap
+
+    VStack(alignment: sides ? .trailing : .leading, spacing: 6) {
+      message.frame(maxWidth: widest, alignment: sides ? .trailing : .leading)
+      HStack(spacing: 14) { actions }
+        .font(ChatFont.caption)
+        .buttonStyle(.plain)
+    }
+    .padding(.leading, sides ? OwnerPhoto.room : AssistantMark.size + AssistantMark.gap)
+    .padding(.trailing, sides ? photo : OwnerPhoto.room)
+    .frame(maxWidth: .infinity, alignment: sides ? .trailing : .leading)
+  }
+}
+
+struct PendingBubble: View {
   let pending: PendingMessage
   let sendNow: () -> Void
   let withdraw: () -> Void
 
   var body: some View {
-    VStack(alignment: .trailing, spacing: 6) {
+    WaitingMessage {
       PendingText(content: pending.content)
-        .frame(maxWidth: widest, alignment: .trailing)
         .rowActions {
           Button("Send now", systemImage: "paperplane", action: sendNow)
           Button("Withdraw", systemImage: "arrow.uturn.backward", action: withdraw)
         }
-
-      HStack(spacing: 14) {
-        Text(pending.steers ? "Queued to steer" : "Queued for after this turn").foregroundStyle(Palette.dim)
-        Button("Send now", action: sendNow).foregroundStyle(Palette.accent)
-        Button("Withdraw", action: withdraw).foregroundStyle(Palette.muted)
-      }
-      .font(ChatFont.caption)
-      .buttonStyle(.plain)
+    } actions: {
+      Text(pending.steers ? "Queued to steer" : "Queued for after this turn").foregroundStyle(Palette.dim)
+      Button("Send now", action: sendNow).foregroundStyle(Palette.accent)
+      Button("Withdraw", action: withdraw).foregroundStyle(Palette.muted)
     }
-    .frame(maxWidth: .infinity, alignment: .trailing)
   }
 }
