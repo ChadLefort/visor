@@ -123,15 +123,20 @@ export const openHarness = async (
     return close(closeContext);
   };
 
-  const root = await harness.root(context, {
-    init: async (tx, id) => {
-      await tx.doc(BoardDoc, id);
-    },
-  });
+  try {
+    const root = await harness.root(context, {
+      init: async (tx, id) => {
+        await tx.doc(BoardDoc, id);
+      },
+    });
 
-  await root.commit((tx) => setUp(tx, root.id), context);
+    await root.commit((tx) => setUp(tx, root.id), context);
 
-  return { harness, root };
+    return { harness, root };
+  } catch (error) {
+    await harness.close(context);
+    throw error;
+  }
 };
 
 export const abortTask = <I, S, R, H extends object>(

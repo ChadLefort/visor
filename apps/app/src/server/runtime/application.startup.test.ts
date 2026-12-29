@@ -97,6 +97,63 @@ test('local readiness and task recovery do not wait for Discord login', async ()
   }
 });
 
+const openedHarness = () => {
+  const openHarness = Harness.open;
+  const closed: string[] = [];
+
+  spyOn(Harness, 'open').mockImplementation(async (...args) => {
+    const harness = await openHarness(...args);
+    const close = harness.close.bind(harness);
+
+    harness.close = async (context) => {
+      closed.push('harness');
+
+      return close(context);
+    };
+
+    return harness;
+  });
+
+  return closed;
+};
+
+test.each([
+  ['a connector', 'discord', []],
+  ['a part built on the runtime', 'browser-extension', []],
+  ['the last assembly', 'git-avatars', ['terminals']],
+])('startup that fails at %s closes what was already open', async (_, failing, parts) => {
+  const root = await mkdtemp(join(tmpdir(), 'visor-failed-startup-'));
+  const rows = createMemorySecretRows();
+  const closed = openedHarness();
+  const terminals = createTerminals();
+
+  try {
+    await expect(
+      openFixtureApplication({
+        config: { ...loadConfig({}), database: join(root, 'state.sqlite') },
+        storage: new MemoryStorage(),
+        modelOptions: createFixtureModels().options,
+        terminals: {
+          ...terminals,
+          closeAll: () => {
+            closed.push('terminals');
+
+            return terminals.closeAll();
+          },
+        },
+        secrets: (name) => {
+          if (name === failing) throw new Error(`No ${name}.`);
+
+          return rows(name);
+        },
+      }),
+    ).rejects.toThrow(`No ${failing}.`);
+    expect(closed).toEqual([...parts, 'harness']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('turning Jira off stops the watcher a profile already has, and on starts it again', async () => {
   const root = await mkdtemp(join(tmpdir(), 'visor-jira-watcher-'));
   let reads = 0;

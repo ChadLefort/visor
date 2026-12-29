@@ -12,12 +12,13 @@ import { assertPiStorageOutside, openPiForkArtifacts } from '~/server/pi-handoff
 import { createPiForkCapture } from '~/server/pi-handoff/capture';
 import type { Config } from '~/server/runtime/config';
 import { homeDirectory } from '~/server/runtime/home';
-import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
+import type { Lifecycle } from '~/server/runtime/lifecycle';
 import { serialize } from '~/server/runtime/serialize';
 
 const context = BACKGROUND_CONTEXT;
 
 type PiForkDependencies = {
+  lifecycle: Lifecycle;
   config: Config;
   options: { piForkRoot?: string };
   harness: Harness;
@@ -50,11 +51,11 @@ const openPiForkActions = async ({ config, options, harness, root }: PiForkDepen
 
 const isDirectory = (path: string | undefined): path is string => Boolean(path && existsSync(path));
 
-export const createPiFork = (core: PiForkDependencies, lifecycle: ApplicationLifecycle) => {
+export const createPiFork = (core: PiForkDependencies) => {
   const piForkActions = memoPromise(() => openPiForkActions(core), { cacheErrors: true });
 
   return async () => {
-    if (lifecycle.closing) throw new Error('Application is closing.');
+    if (core.lifecycle.isClosing()) throw new Error('Application is closing.');
 
     const { actions, storage } = await piForkActions();
 

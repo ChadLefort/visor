@@ -190,7 +190,8 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { openHarness, openStorage } from '~/server/runtime/harness';
 import type { ProfileSetup } from '~/server/runtime/harness';
 import { homeDirectory } from '~/server/runtime/home';
-import type { ApplicationLifecycle } from '~/server/runtime/lifecycle';
+import { createLifecycle } from '~/server/runtime/lifecycle';
+import type { Lifecycle } from '~/server/runtime/lifecycle';
 import type { ApplicationOptions } from '~/server/runtime/options';
 import { reviveCutOffTasks } from '~/server/runtime/revive';
 import { startupBuild, timeStartupAsync } from '~/server/runtime/startup-timing';
@@ -335,7 +336,11 @@ const createLateServices = () => {
   return { opened, late };
 };
 
-const createLocalServices = (options: ApplicationOptions, store: FeatureContext) => {
+const createLocalServices = (
+  options: ApplicationOptions,
+  store: FeatureContext,
+  lifecycle: Lifecycle,
+) => {
   const { config, secrets } = options;
   const homeConfig = createHomeAssistantConfigStore(secrets('home-assistant'));
   const homeClient = createHomeAssistantClient(homeConfig.read, options.homeAssistantFetch);
@@ -369,6 +374,8 @@ const createLocalServices = (options: ApplicationOptions, store: FeatureContext)
     row: secrets('beszel'),
     ...(options.beszelFetch ? { fetch: options.beszelFetch } : {}),
   });
+
+  lifecycle.closes(() => beszel.close());
 
   const vaultConfig = createVaultConfigStore(secrets('vault'));
 
@@ -706,6 +713,7 @@ const createAgentServices = (
   }: Pick<ApplicationOptions, 'config' | 'owner' | 'turnParts' | 'mcpClients'>,
   late: Pick<LateServices, 'engine' | 'harness'>,
   readSettings: ReadSettings,
+  lifecycle: Lifecycle,
 ) => {
   const access = createMcpAccess(mcpClients, (tokens) =>
     visorTools({
@@ -720,6 +728,9 @@ const createAgentServices = (
     tokens: access.tokens,
     ...(turnParts ? { parts: turnParts } : {}),
   });
+
+  lifecycle.closes(() => access.mcp.close());
+  lifecycle.closes(() => antigravity.close());
 
   return {
     agentMcp: access.mcp,
@@ -738,6 +749,7 @@ const createCaching = ({ promptCache, summarizeEarly }: SettingsValues) => ({
 
 type OpenedWith = {
   options: ApplicationOptions;
+  lifecycle: Lifecycle;
   readSettings: ReadSettings;
   modelState: ApplicationModelState;
   late: LateServices;
@@ -746,17 +758,16 @@ type OpenedWith = {
 
 const prepareServices = async ({
   options,
+  lifecycle,
   readSettings,
   modelState,
   late,
   modelsInVm,
 }: OpenedWith) => {
-  const local = createLocalServices(options, late);
+  const local = createLocalServices(options, late, lifecycle);
   const sandbox = prepareSandbox(options.config);
 
   const integrations = createIntegrations(options, readSettings);
-
-  const piEvents = createCalendarActions({ ...late, owner: options.owner });
 
   const calendars = createCalendarServices({
     late,
@@ -766,7 +777,7 @@ const prepareServices = async ({
     googleConfig: local.googleConfig,
     googleCalendar: local.googleCalendar,
     readSettings,
-    piEvents,
+    piEvents: createCalendarActions({ ...late, owner: options.owner }),
   });
 
   const background = createBackgroundTasks({
@@ -783,12 +794,13 @@ const prepareServices = async ({
 
   const fast = createFastMode();
   const sendNow = createSendNow(late.harness);
-  const agent = createAgentServices(options, late, readSettings);
+  const agent = createAgentServices(options, late, readSettings, lifecycle);
   const shellTask = createOwnerShell(late);
 
   const tools = await timeStartupAsync('tools', () =>
     createToolRegistry(
       {
+        lifecycle,
         vm: vmHere(),
         modelsInVm,
         ...local,
@@ -839,7 +851,7 @@ const setUpProfile: ProfileSetup = async (tx, root) => {
 };
 
 const openRuntime = async (
-  { options, readSettings, modelState, late }: OpenedWith,
+  { options, lifecycle, readSettings, modelState, late }: OpenedWith,
   services: PreparedServices,
 ) => {
   const { config } = options;
@@ -864,6 +876,9 @@ const openRuntime = async (
     ),
   );
 
+  lifecycle.closesAfterServices(() => services.insideVm?.asks.end());
+  lifecycle.closesAfterServices(() => harness.close(context));
+
   const { workspaces, engine } = createWorkflow({
     ...late,
     config,
@@ -883,6 +898,8 @@ const openRuntime = async (
       releaseRemote(peersOf(services.instanceRoute), origin, runs, remove),
   });
 
+  lifecycle.closes(() => workspaces.close());
+
   const createTicket = createTicketAdmission({
     ...late,
     engine,
@@ -899,7 +916,7 @@ type Runtime = Awaited<ReturnType<typeof openRuntime>>;
 
 const openConnectors = (
   runtime: Runtime,
-  { options, readSettings, modelState, late }: OpenedWith,
+  { options, lifecycle, readSettings, modelState, late }: OpenedWith,
   services: PreparedServices,
 ) => {
   const { engine } = runtime;
@@ -918,6 +935,8 @@ const openConnectors = (
     agent: services.unattendedAgent,
   });
 
+  lifecycle.closes(() => discord.close());
+
   const homeAssistant = openHomeAssistant({
     ...late,
     engine,
@@ -932,6 +951,8 @@ const openConnectors = (
     appearance: options.settings.appearance,
     live: options.homeAssistantLive,
   });
+
+  lifecycle.closes(() => homeAssistant.close());
 
   const heartbeat = createHeartbeatService({
     ...late,
@@ -998,11 +1019,14 @@ const createReleases = (
 const openApplicationCore = async (
   options: ApplicationOptions,
   lateServices: ReturnType<typeof createLateServices>,
+  lifecycle: Lifecycle,
 ) => {
   const { config, settings } = options;
   const readSettings = async () => (await settings.read()).settings;
 
   const modelsInVm = vmFolder() ? createModelsInVm(profilePaths(config.database).root) : undefined;
+
+  if (modelsInVm) lifecycle.closesAfterServices(() => modelsInVm.calls.close());
 
   const modelState = createApplicationModelState(
     config,
@@ -1013,10 +1037,14 @@ const openApplicationCore = async (
 
   const { opened, late } = lateServices;
 
-  const openedWith: OpenedWith = { options, readSettings, modelState, late, modelsInVm };
+  const openedWith: OpenedWith = { options, lifecycle, readSettings, modelState, late, modelsInVm };
   const errorReports = createErrorReports(settings);
 
+  lifecycle.closes(() => errorReports.close());
+
   const { latestHeard, updater, newRelease } = createReleases(options, () => late.link().view());
+
+  lifecycle.closes(() => newRelease.close());
 
   const services = await timeStartupAsync('services', () => prepareServices(openedWith));
 
@@ -1293,6 +1321,7 @@ const createInstanceServices = (
     core.late.vmVisors().placesChanged();
   };
 
+  core.lifecycle.closes(() => link.close());
   link.watchVms(offerVms);
 
   allowed.load().catch((error: unknown) => {
@@ -1301,8 +1330,15 @@ const createInstanceServices = (
 
   const push = createInstancePush(core, link, dashboard.shared.read, commits, agentPanes);
 
+  core.lifecycle.closes(() => push.close());
+
   const instanceStatus = linkedInstanceStatus(core, link);
+
+  core.lifecycle.closes(() => instanceStatus.close());
+
   const shared = createSharingParts(core, link);
+
+  core.lifecycle.closes(() => shared.close());
 
   later.sharing = shared;
 
@@ -1351,6 +1387,7 @@ const createExternalSurfaces = (
     link: instances.link,
   });
 
+  core.lifecycle.closes(() => browserExtension.close());
   opened.connectedTabs = browserExtension.control;
 
   const lentPanes = createLentPanes({
@@ -1368,14 +1405,19 @@ const createExternalSurfaces = (
 
   const devices = core.options.devices ?? createDevices();
 
+  core.lifecycle.closes(() => devices.close());
   opened.deviceScreens = createDeviceScreens(devices);
+
+  const sites = sitesOf(core, board.conversations, board.projects);
+
+  core.lifecycle.closes(() => sites.close());
 
   return {
     browserExtension,
     lentPanes,
     homepage,
     devices,
-    sites: sitesOf(core, board.conversations, board.projects),
+    sites,
   };
 };
 
@@ -1385,6 +1427,12 @@ const createDeveloperServices = (
   usage: ReturnType<typeof createUsageReader>,
 ) => {
   const terminals = core.options.terminals ?? createTerminals();
+  const rex = createRexBridge(rexSocket(process.env, homeDirectory()));
+  const lspSessions = createLspSessions();
+
+  core.lifecycle.closes(() => terminals.closeAll());
+  core.lifecycle.closes(() => rex.close());
+  core.lifecycle.closes(() => lspSessions.closeAll());
 
   const copilot = createCopilotServer({
     folder: profilePaths(core.options.config.database).copilotServer,
@@ -1396,7 +1444,7 @@ const createDeveloperServices = (
       projects: async () => (await projects.readProjects()).map(({ path }) => path),
       directoryOf: terminals.folder,
     }),
-    rex: createRexBridge(rexSocket(process.env, homeDirectory())),
+    rex,
     terminalChat: createTerminalChatService({
       models: {
         piModels: async () =>
@@ -1408,7 +1456,7 @@ const createDeveloperServices = (
       },
       providerUsage: usage.read,
     }),
-    lspSessions: createLspSessions(),
+    lspSessions,
     copilot,
     languageServer:
       core.options.languageServer ??
@@ -1568,13 +1616,19 @@ const vmVisorsOf = ({ core, projects, usage, changed, vmsChanged }: VmVisorsOpti
 };
 
 const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts>) => {
-  const { harness, options, late } = core;
+  const { harness, options, late, lifecycle } = core;
   const usage = createUsageReader(core.config, options.modelOptions);
-  const ticketCi = ticketCiOf(core);
-  const projects = projectsOf(core);
 
-  const lifecycle: ApplicationLifecycle = {};
+  lifecycle.closes(() => usage.close());
+
+  const ticketCi = ticketCiOf(core);
+
+  lifecycle.closes(() => ticketCi.close());
+
+  const projects = projectsOf(core);
   const commits = countCommits(harness);
+
+  lifecycle.closes(() => commits.stop());
 
   commits.watch((touched) => {
     opened.link?.sharedChanged();
@@ -1592,6 +1646,7 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     vmsChanged: () => opened.link?.vmsChanged(),
   });
 
+  lifecycle.closes(() => vmVisors.close());
   opened.vmVisors = vmVisors;
 
   core.vmRuns.resume().catch((error: unknown) => {
@@ -1639,6 +1694,8 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     agents: agentPanes,
   });
 
+  lifecycle.closes(() => rexNotifications.close());
+
   return {
     usage,
     ticketCi,
@@ -1648,7 +1705,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
     agentPanes,
     projects,
     views,
-    lifecycle,
     commits,
     dashboard: dashboardReader.read,
     sharedDashboard: dashboardReader.shared,
@@ -1662,69 +1718,6 @@ const createApplicationParts = (core: ApplicationCore, opened: Partial<LateParts
 };
 
 type ApplicationParts = ReturnType<typeof createApplicationParts>;
-
-const closeApplication = async (
-  {
-    tools,
-    workspaces,
-    harness,
-    discord,
-    homeAssistant,
-    beszel,
-    agentMcp,
-    antigravity,
-    errorReports,
-    newRelease,
-    insideVm,
-    modelsInVm,
-  }: ApplicationCore,
-  parts: ApplicationParts,
-  assembled: readonly (() => void)[] = [],
-) => {
-  const closers: readonly (() => unknown)[] = [
-    ...assembled,
-    () => parts.sharing.close(),
-    () => parts.commits.stop(),
-    () => newRelease.close(),
-    () => homeAssistant.close(),
-    () => beszel.close(),
-    () => parts.browserExtension.close(),
-    () => parts.devices.close(),
-    () => parts.sites.close(),
-    () => parts.instanceStatus.close(),
-    () => parts.terminals.closeAll(),
-    () => parts.lspSessions.closeAll(),
-    () => parts.rexNotifications.close(),
-    () => parts.push.close(),
-    () => parts.link.close(),
-    () => tools.codeFinders.close(),
-    () => discord.close(),
-    () => errorReports.close(),
-    () => parts.ticketCi.close(),
-    () => parts.usage.close(),
-    () => parts.rex.close(),
-    () => parts.vmVisors.close(),
-    () => workspaces.close(),
-    () => tools.mcp.close(),
-    () => agentMcp.close(),
-    () => antigravity.close(),
-    () => tools.codemodeSandbox.close(),
-  ];
-
-  const closed = await Promise.allSettled(closers.map(async (close) => close()));
-
-  for (const result of closed) {
-    if (result.status === 'rejected') {
-      logger.warning('Part of Visor did not close: {error}', { error: result.reason });
-    }
-  }
-
-  const closing = harness.close(context);
-
-  insideVm?.asks.end();
-  await modelsInVm?.calls.close();
-  await closing;
-};
 
 const subagentFilesOf = (
   core: ApplicationCore,
@@ -1822,7 +1815,7 @@ const createApplicationReads = (
     context: core.late,
     ticketCi: parts.ticketCi,
     browserExtension: parts.browserExtension,
-    piFork: createPiFork(core, parts.lifecycle),
+    piFork: createPiFork(core),
     root,
     repositoryProvider: core.integrations.repositoryProvider,
     jira: createJiraFeature(core, jiraSyncSignal),
@@ -2133,7 +2126,7 @@ const startApplicationServices = async (
     .then(() => holdOldVmWork(core.late))
     .then(() => core.harness.resume())
     .catch((error: unknown) => {
-      if (parts.lifecycle.closing) {
+      if (core.lifecycle.isClosing()) {
         logger.debug('Skipped resuming runs because Visor is closing: {error}', { error });
       } else logger.warning('Recovered runs could not resume: {error}', { error });
     });
@@ -2197,7 +2190,11 @@ const assembleApplication = (
   parts: ApplicationParts,
   lateOpened: Partial<LateParts>,
 ) => {
+  const { lifecycle } = core;
   const jiraSync = new AbortController();
+
+  lifecycle.closes(() => jiraSync.abort());
+
   const reads = createApplicationReads(core, parts, jiraSync.signal);
 
   const opened = {
@@ -2214,10 +2211,17 @@ const assembleApplication = (
     appDirectory: profile.frameApp,
   });
 
+  lifecycle.closes(() => frame.close());
+
   const needs = openNeeds(opened, core.integrations.ghInstalled);
   const git = openGit(core, profile, opened);
   const windowPanes = openWindowPanes(core, opened);
+
+  lifecycle.closes(() => windowPanes.hosts.close());
+
   const browserRelay = createBrowserRelay(core.tools.desktopBrowsers.connect);
+
+  lifecycle.closes(() => browserRelay.close());
 
   lateOpened.needs = needs;
   lateOpened.windowPanes = windowPanes;
@@ -2228,6 +2232,8 @@ const assembleApplication = (
     merged: () => opened.panels.github.readPulls(undefined, 'merged'),
     archive: (reasons) => autoArchive(core.late, reasons),
   });
+
+  lifecycle.closes(() => shipped.close());
 
   if (!core.insideVm) shipped.start();
 
@@ -2261,30 +2267,25 @@ const assembleApplication = (
     paneHosts: windowPanes.hosts,
     browserRelay,
     background: createBackground(),
-    close: () =>
-      (parts.lifecycle.closing ??= closeApplication(core, parts, [
-        () => jiraSync.abort(),
-        () => shipped.close(),
-        () => browserRelay.close(),
-        () => windowPanes.hosts.close(),
-        () => frame.close(),
-      ])),
+    close: lifecycle.close,
   };
 };
 
 export const openApplication = async (options: ApplicationOptions) => {
   options.signal?.throwIfAborted();
 
-  const lateServices = createLateServices();
-  const core = await openApplicationCore(options, lateServices);
-  const parts = createApplicationParts(core, lateServices.opened);
+  const lifecycle = createLifecycle();
 
   try {
+    const lateServices = createLateServices();
+    const core = await openApplicationCore(options, lateServices, lifecycle);
+    const parts = createApplicationParts(core, lateServices.opened);
+
     await startApplicationServices(options, core, parts);
 
     return assembleApplication(options, core, parts, lateServices.opened);
   } catch (error) {
-    await closeApplication(core, parts);
+    await lifecycle.close();
     throw error;
   }
 };

@@ -128,6 +128,8 @@ import { subagentTasks } from '~/server/workflow/subagents/follow-up';
 import { createWorkspaceTools, linkTool, tidyUpTool } from '~/server/workflow/tools';
 import type { Workspaces } from '~/server/workspaces/managed';
 
+import type { Lifecycle } from './lifecycle';
+
 type ExtensionDependencies = {
   shellTask: ShellTask;
   sendNow: Pick<SendNow, 'extension'>;
@@ -389,10 +391,11 @@ type RegistryOptions = Pick<ApplicationOptions, 'desktopBrowsers' | 'codeFinders
 export const createToolRegistry = async (
   dependencies: Omit<ExtensionDependencies, keyof ToolServices> & {
     agentMcp: Pick<AgentMcp, 'toolsChanged'>;
+    lifecycle: Pick<Lifecycle, 'closes'>;
   },
   options: RegistryOptions = {},
 ) => {
-  const { readSettings, agentMcp } = dependencies;
+  const { lifecycle, readSettings, agentMcp } = dependencies;
   const { desktopBrowsers = createDesktopBrowsers(), extensions: added = [] } = options;
   const registry = createRegistry();
 
@@ -403,6 +406,11 @@ export const createToolRegistry = async (
 
   const codemodeSandbox = new CodemodeSandbox({ memoryLimitBytes: 256 * 1024 * 1024 });
   const codeFinders = createCodeFinders(options.codeFinders);
+
+  lifecycle.closes(() => codemodeSandbox.close());
+  lifecycle.closes(() => mcp.close());
+  lifecycle.closes(() => codeFinders.close());
+
   const panes = createChatPanes(desktopBrowsers, dependencies.relayedPanes);
   const services: ToolServices = { desktopBrowsers, panes, mcp, codemodeSandbox, codeFinders };
 
