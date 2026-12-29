@@ -65,7 +65,7 @@ const fixture = async (
     if (path === '/api/github/pulls/fixture/ready/1') {
       await held;
 
-      return Response.json(await panel.readPull('fixture/ready', 1));
+      return Response.json(await panel.readPull({ repository: 'fixture/ready', number: 1 }));
     }
 
     if (path === '/api/github/pulls/fixture/ready/1/comments' && request.method === 'POST') {
@@ -76,7 +76,7 @@ const fixture = async (
       }
 
       try {
-        await panel.comment('fixture/ready', 1, body.body);
+        await panel.comment({ repository: 'fixture/ready', number: 1 }, body.body);
 
         return Response.json({ ok: true });
       } catch {

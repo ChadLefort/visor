@@ -5,6 +5,8 @@ import type { Project } from '@visor/shared/projects/projects';
 
 import { captureGit } from '~/server/processes/git';
 
+import type { PullRef } from './panel';
+
 const HOT_SPOTS = 12;
 const PATCH_LIMIT = 10_000;
 const DESCRIPTION_LIMIT = 3000;
@@ -153,29 +155,19 @@ const firstMessage = (pull: GithubPull, guided: boolean) =>
 
 type PullSource = {
   readPull: (
-    repository: string,
-    number: number,
+    pull: PullRef,
     signal?: AbortSignal,
   ) => Promise<Pick<GithubPullDetail, 'pull' | 'body'>>;
-  readPullDiff: (
-    repository: string,
-    number: number,
-    signal?: AbortSignal,
-  ) => Promise<{ patch: string }>;
+  readPullDiff: (pull: PullRef, signal?: AbortSignal) => Promise<{ patch: string }>;
 };
 
 export const createPullChat =
   (github: PullSource, projects: () => Promise<Project[]>) =>
-  async (
-    repository: string,
-    number: number,
-    guided: boolean,
-    signal?: AbortSignal,
-  ): Promise<GithubPullChat> => {
+  async (pull: PullRef, guided: boolean, signal?: AbortSignal): Promise<GithubPullChat> => {
     const [detail, { patch }, directory] = await Promise.all([
-      github.readPull(repository, number, signal),
-      github.readPullDiff(repository, number, signal),
-      projects().then((list) => repositoryCheckout(list, repository)),
+      github.readPull(pull, signal),
+      github.readPullDiff(pull, signal),
+      projects().then((list) => repositoryCheckout(list, pull.repository)),
     ]);
 
     const files = patchStats(patch);

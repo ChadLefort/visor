@@ -44,7 +44,7 @@ export const createHeartbeat = (
     collect: createCollector({
       pulls: () => github.readPulls(),
       items,
-      pull: (repository, number) => github.readPull(repository, number),
+      pull: (repository, number) => github.readPull({ repository, number }),
       calendar: homeCalendar(dependencies.calendarSources),
     }),
     startChat: async (chat, day, content, settings, owner) => {

@@ -11,6 +11,8 @@ import type { GhCommand } from './commands';
 import { ghFailure, GithubFailure } from './failures';
 import { createGithubPanel } from './panel';
 
+const PULL = { repository: 'example/site', number: 4 };
+
 const node = (number: number, repository = 'example/site', state = 'SUCCESS') => ({
   number,
   title: `Change ${number}`,
@@ -184,7 +186,7 @@ test.each(['merged', 'closed'] as const)(
     expect(query(calls[1] ?? [])).toContain('pullRequests(states: OPEN');
     expect(calls.some((args) => query(args).includes('search('))).toBe(false);
 
-    await panel.comment('example/site', 1, 'Thanks');
+    await panel.comment({ repository: 'example/site', number: 1 }, 'Thanks');
     await panel.readPulls(undefined, state);
     expect(
       calls.filter((args) => query(args).includes(`states: ${state.toUpperCase()}`)),
@@ -426,11 +428,11 @@ test('the pulls and runs views share one read of the owner pull requests until a
   expect(reads()).toHaveLength(1);
   expect(calls.filter((args) => query(args).includes('search('))).toHaveLength(1);
 
-  await panel.comment('example/site', 1, 'Thanks');
+  await panel.comment({ repository: 'example/site', number: 1 }, 'Thanks');
   await panel.readPulls();
   expect(reads()).toHaveLength(2);
 
-  await panel.merge('example/site', 1, { method: 'SQUASH', head: HEAD });
+  await panel.merge({ repository: 'example/site', number: 1 }, { method: 'SQUASH', head: HEAD });
   await panel.readRuns();
   expect(reads()).toHaveLength(3);
 });
@@ -638,7 +640,7 @@ test('marking ready rechecks the draft, uses explicit gh arguments and refreshes
 
   await panel.readPulls();
   expect(calls.some((args) => args[0] === 'pr')).toBe(false);
-  await panel.ready('example/site', 4);
+  await panel.ready(PULL);
   expect(calls.at(-1)).toEqual(['pr', 'ready', '4', '--repo', 'example/site']);
   expect(calls.at(-2)).toContain('number=4');
   await panel.readPulls();
@@ -660,7 +662,7 @@ test.each([
 
   const { calls, panel } = fake(() => detail);
 
-  await expect(panel.ready('example/site', 4)).rejects.toThrow('Only an editable open draft');
+  await expect(panel.ready(PULL)).rejects.toThrow('Only an editable open draft');
   expect(calls.every((args) => args[0] === 'api')).toBe(true);
 });
 
@@ -680,7 +682,7 @@ test('resolving a thread checks it belongs to the pull request, then resolves it
     query(args).startsWith('query=mutation') ? '{}' : threadNode(),
   );
 
-  await panel.resolveThread('example/site', 4, 'PRRT_a');
+  await panel.resolveThread(PULL, 'PRRT_a');
 
   expect(calls).toHaveLength(2);
   expect(calls[0]).toContain('id=PRRT_a');
@@ -703,7 +705,7 @@ test.each([
 ])('resolving refuses a thread from elsewhere or not open to the viewer: %j', async (extra) => {
   const { calls, panel } = fake(() => threadNode(extra));
 
-  await expect(panel.resolveThread('example/site', 4, 'PRRT_a')).rejects.toThrow(
+  await expect(panel.resolveThread(PULL, 'PRRT_a')).rejects.toThrow(
     'Only an open thread on this pull request can be resolved',
   );
   expect(calls).toHaveLength(1);
@@ -716,7 +718,7 @@ test('reopening a resolved thread checks it belongs to the pull request, then un
       : threadNode({ isResolved: true, viewerCanUnresolve: true }),
   );
 
-  await panel.unresolveThread('example/site', 4, 'PRRT_a');
+  await panel.unresolveThread(PULL, 'PRRT_a');
 
   expect(calls).toHaveLength(2);
   expect(query(calls[1] ?? [])).toContain('unresolveReviewThread(input: { threadId: $id })');
@@ -736,7 +738,7 @@ test.each([
   async (extra) => {
     const { calls, panel } = fake(() => threadNode(extra));
 
-    await expect(panel.unresolveThread('example/site', 4, 'PRRT_a')).rejects.toThrow(
+    await expect(panel.unresolveThread(PULL, 'PRRT_a')).rejects.toThrow(
       'Only a resolved thread on this pull request can be reopened',
     );
     expect(calls).toHaveLength(1);
@@ -750,7 +752,7 @@ test('a reply goes to the thread as the owner wrote it, once the thread takes re
     query(args).startsWith('query=mutation') ? '{}' : threadNode({ viewerCanReply: true }),
   );
 
-  await panel.replyToThread('example/site', 4, { thread: 'PRRT_a', body });
+  await panel.replyToThread(PULL, { thread: 'PRRT_a', body });
 
   expect(calls).toHaveLength(2);
   expect(query(calls[1] ?? [])).toContain('addPullRequestReviewThreadReply');
@@ -769,9 +771,9 @@ test.each([
 ])('a reply is refused for a thread that takes none or is elsewhere: %j', async (extra) => {
   const { calls, panel } = fake(() => threadNode(extra));
 
-  await expect(
-    panel.replyToThread('example/site', 4, { thread: 'PRRT_a', body: 'Thanks' }),
-  ).rejects.toThrow('Only a thread on this pull request that takes replies can be answered');
+  await expect(panel.replyToThread(PULL, { thread: 'PRRT_a', body: 'Thanks' })).rejects.toThrow(
+    'Only a thread on this pull request that takes replies can be answered',
+  );
   expect(calls).toHaveLength(1);
 });
 
@@ -780,7 +782,7 @@ test('converting to draft rechecks state and uses gh ready --undo', async () => 
   const { calls, panel } = fake((args) => (args[0] === 'pr' ? '' : detail));
 
   detail.data.repository.pullRequest.isDraft = false;
-  await panel.draft('example/site', 4);
+  await panel.draft(PULL);
   expect(calls.at(-1)).toEqual(['pr', 'ready', '4', '--repo', 'example/site', '--undo']);
 });
 
@@ -797,14 +799,14 @@ test.each([
 
   const { calls, panel } = fake(() => detail);
 
-  await expect(panel.draft('example/site', 4)).rejects.toThrow('Only an editable open non-draft');
+  await expect(panel.draft(PULL)).rejects.toThrow('Only an editable open non-draft');
   expect(calls.every((args) => args[0] === 'api')).toBe(true);
 });
 
 test('marking ready never writes after a failed read and sanitizes a failed write', async () => {
   const unreadable = fake(() => 'not JSON');
 
-  await expect(unreadable.panel.ready('example/site', 4)).rejects.toThrow('GitHub read failed');
+  await expect(unreadable.panel.ready(PULL)).rejects.toThrow('GitHub read failed');
   expect(unreadable.calls).toHaveLength(1);
 
   const detail = pullDetail();
@@ -817,29 +819,29 @@ test('marking ready never writes after a failed read and sanitizes a failed writ
     return detail;
   });
 
-  await expect(failed.panel.ready('example/site', 4)).rejects.toThrow("GitHub didn't accept that.");
+  await expect(failed.panel.ready(PULL)).rejects.toThrow("GitHub didn't accept that.");
   expect(failed.calls).toHaveLength(2);
 });
 
 test('a pull request opened again soon asks gh once, and afresh after a change to it', async () => {
   const { calls, panel } = fake(pullDetail);
 
-  await panel.readPull('example/site', 4);
-  await panel.readPull('example/site', 4);
+  await panel.readPull(PULL);
+  await panel.readPull(PULL);
   expect(calls).toHaveLength(1);
 
-  await panel.comment('example/site', 4, 'Looks right.');
+  await panel.comment(PULL, 'Looks right.');
 
   const changed = calls.length;
 
-  await panel.readPull('example/site', 4);
+  await panel.readPull(PULL);
   expect(calls).toHaveLength(changed + 1);
 });
 
 test('a pull request detail orders the conversation and leaves out empty reviews', async () => {
   const { calls, panel } = fake(pullDetail);
 
-  const detail = await panel.readPull('example/site', 4);
+  const detail = await panel.readPull(PULL);
 
   expect(calls[0]).toContain('number=4');
   expect(detail.merge).toEqual({
@@ -954,7 +956,7 @@ test('deleted or missing comment and review authors fall back to ghost without a
   });
 
   const { panel } = fake(() => response);
-  const detail = await panel.readPull('example/site', 4);
+  const detail = await panel.readPull(PULL);
 
   expect(detail.comments).toEqual([
     {
@@ -1004,7 +1006,7 @@ test('the cancelled copy of a workflow that a newer run replaced is not one of t
   });
 
   const { panel } = fake(() => detail);
-  const { checks } = await panel.readPull('example/site', 4);
+  const { checks } = await panel.readPull(PULL);
 
   expect(checks.map(({ runId, state }) => [runId, state])).toEqual([
     [7, 'passed'],
@@ -1026,7 +1028,7 @@ test('a merged pull request says when, who merged it and the merge commit', asyn
   });
 
   const { panel } = fake(() => merged);
-  const detail = await panel.readPull('example/site', 4);
+  const detail = await panel.readPull(PULL);
 
   expect(detail.pull.state).toBe('merged');
   expect(detail.merge.merged).toEqual({
@@ -1065,7 +1067,7 @@ test('merging goes through the API with the method and the head commit the owner
     details: { message: 'Merged.', sha: 'b'.repeat(40) },
   });
 
-  expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+  expect(await panel.merge(PULL, { method: 'SQUASH', head: HEAD })).toEqual({
     status: 'merged',
   });
   expect(calls).toEqual([
@@ -1080,7 +1082,7 @@ test('merging goes through the API with the method and the head commit the owner
     throw new Error('405 Pull Request is not mergeable');
   });
 
-  await expect(refused.merge('example/site', 4, { method: 'REBASE', head: HEAD })).rejects.toThrow(
+  await expect(refused.merge(PULL, { method: 'REBASE', head: HEAD })).rejects.toThrow(
     "GitHub didn't accept that.",
   );
 });
@@ -1088,9 +1090,9 @@ test('merging goes through the API with the method and the head commit the owner
 test('a merge that skips requirements asks GitHub to bypass its rules', async () => {
   const { calls, panel } = asyncMerge({ status: 'enqueued', details: { message: 'Queued.' } });
 
-  expect(
-    await panel.merge('example/site', 4, { method: 'REBASE', head: HEAD, bypass: true }),
-  ).toEqual({ status: 'enqueued' });
+  expect(await panel.merge(PULL, { method: 'REBASE', head: HEAD, bypass: true })).toEqual({
+    status: 'enqueued',
+  });
   expect(JSON.parse(calls[0]?.input ?? '{}')).toMatchObject({ bypass_rules: true });
 });
 
@@ -1100,7 +1102,7 @@ test('a merge GitHub fails once it runs shows its reason', async () => {
     details: { message: 'Required status check "verify" is failing.' },
   });
 
-  await expect(panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
+  await expect(panel.merge(PULL, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
     'GitHub said no: Required status check "verify" is failing.',
   );
 });
@@ -1114,7 +1116,7 @@ test('a merge GitHub accepted outlasts a check on it that fails', async () => {
     { status: 'merged', details: {} },
   );
 
-  expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+  expect(await panel.merge(PULL, { method: 'SQUASH', head: HEAD })).toEqual({
     status: 'merged',
   });
 });
@@ -1127,7 +1129,7 @@ test.each(['rate-limited', 'signed-out', 'missing', 'not-found', 'other'] as con
       details: {},
     });
 
-    expect(await panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).toEqual({
+    expect(await panel.merge(PULL, { method: 'SQUASH', head: HEAD })).toEqual({
       status: 'pending',
     });
     expect(calls).toHaveLength(2);
@@ -1143,8 +1145,8 @@ test('closing and reopening set the state through the API and leave the branch a
     return '{}';
   });
 
-  await panel.close('example/site', 4);
-  await panel.reopen('example/site', 4);
+  await panel.close(PULL);
+  await panel.reopen(PULL);
 
   const args = ['api', '--method', 'PATCH', 'repos/example/site/pulls/4', '--input', '-'];
 
@@ -1163,7 +1165,7 @@ test('a review is pinned to the head commit the owner saw', async () => {
     return '{}';
   });
 
-  await panel.review('example/site', 4, {
+  await panel.review(PULL, {
     event: 'COMMENT',
     head: HEAD,
     body: '',
@@ -1204,8 +1206,8 @@ test('a description is written through the API, and can be emptied', async () =>
     return '{}';
   });
 
-  await panel.describe('example/site', 4, '- One\n- Two');
-  await panel.describe('example/site', 4, '');
+  await panel.describe(PULL, '- One\n- Two');
+  await panel.describe(PULL, '');
 
   expect(calls).toEqual([
     {
@@ -1335,7 +1337,7 @@ test.each([
   },
 ])('opening a pull request says what gh reported: $case', async ({ stderr, code, message }) => {
   const panel = await failingGh(stderr, code);
-  const failure = panel.readPull('example/site', 999);
+  const failure = panel.readPull({ repository: 'example/site', number: 999 });
 
   await expect(failure).rejects.toThrow(message);
   await expect(failure).rejects.toEqual(expect.objectContaining({ message }));
@@ -1344,7 +1346,9 @@ test.each([
 test('an answer with no pull request in it says it was not found', async () => {
   const { panel } = fake(() => ({ data: { repository: { pullRequest: null } } }));
 
-  await expect(panel.readPull('example/site', 999)).rejects.toThrow(NOT_FOUND);
+  await expect(panel.readPull({ repository: 'example/site', number: 999 })).rejects.toThrow(
+    NOT_FOUND,
+  );
 });
 
 test('a run that does not exist says so, not to check the sign-in', async () => {
@@ -1360,7 +1364,7 @@ test('a run that does not exist says so, not to check the sign-in', async () => 
 test('a change GitHub refuses shows its reason', async () => {
   const panel = await failingGh('gh: Pull Request is not mergeable (HTTP 405)');
 
-  await expect(panel.merge('example/site', 4, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
+  await expect(panel.merge(PULL, { method: 'SQUASH', head: HEAD })).rejects.toThrow(
     /^GitHub said no: Pull Request is not mergeable$/,
   );
 });
@@ -1368,7 +1372,7 @@ test('a change GitHub refuses shows its reason', async () => {
 test('a missing gh says to install it', async () => {
   const panel = createGithubPanel(ghAt(join(tmpdir(), 'visor-no-gh', 'gh')));
 
-  await expect(panel.readPull('example/site', 4)).rejects.toThrow(
+  await expect(panel.readPull(PULL)).rejects.toThrow(
     "The GitHub CLI, gh, isn't installed. Install it and run `gh auth login`.",
   );
 });
@@ -1477,32 +1481,40 @@ test("the GitHub page shows only your own repositories, or only your organizatio
   await panel.readRuns();
   expect(calls.filter((args) => args[0] === 'run').map((args) => args[3])).toEqual(['Owner/site']);
 
-  await expect(panel.readPull('acme/app', 2)).rejects.toThrow('your own GitHub account');
+  await expect(panel.readPull({ repository: 'acme/app', number: 2 })).rejects.toThrow(
+    'your own GitHub account',
+  );
   await expect(
     panel.readImage(
-      'acme/app',
-      2,
+      { repository: 'acme/app', number: 2 },
       'https://user-images.githubusercontent.com/123/456-screen.png',
       new AbortController().signal,
     ),
   ).rejects.toThrow('your own GitHub account');
-  await expect(panel.comment('acme/app', 2, 'Looks good')).rejects.toThrow(
+  await expect(panel.comment({ repository: 'acme/app', number: 2 }, 'Looks good')).rejects.toThrow(
     'your own GitHub account',
   );
   await expect(
-    panel.merge('acme/app', 2, {
-      method: 'SQUASH',
-      head: 'a'.repeat(40),
-    }),
+    panel.merge(
+      { repository: 'acme/app', number: 2 },
+      {
+        method: 'SQUASH',
+        head: 'a'.repeat(40),
+      },
+    ),
   ).rejects.toThrow('your own GitHub account');
-  await expect(panel.ready('acme/app', 2)).rejects.toThrow('your own GitHub account');
+  await expect(panel.ready({ repository: 'acme/app', number: 2 })).rejects.toThrow(
+    'your own GitHub account',
+  );
   expect(calls.some((args) => args.includes('ready'))).toBe(false);
   expect(calls.some((args) => args.includes('comment'))).toBe(false);
   expect(calls.some((args) => args.includes('PUT'))).toBe(false);
 
   scope = 'organizations';
   expect(await repositories()).toEqual(['acme/app', 'acme/api']);
-  await expect(panel.readPullDiff('owner/tools', 4)).rejects.toThrow("organizations' repositories");
+  await expect(panel.readPullDiff({ repository: 'owner/tools', number: 4 })).rejects.toThrow(
+    "organizations' repositories",
+  );
 
   scope = undefined;
   expect(await repositories()).toHaveLength(4);
@@ -1553,9 +1565,8 @@ const pushed = () => {
       return held.resolve;
     },
     diffs: () => calls.filter((what) => what === 'diff').length,
-    fresh: () => panel.readPull('example/site', 4, undefined, { fresh: true }),
-    diff: async (signal?: AbortSignal) =>
-      (await panel.readPullDiff('example/site', 4, signal)).patch,
+    fresh: () => panel.readPull(PULL, undefined, { fresh: true }),
+    diff: async (signal?: AbortSignal) => (await panel.readPullDiff(PULL, signal)).patch,
   };
 };
 
@@ -1567,7 +1578,7 @@ test('a diff is read once for every client until the pull request moves', async 
   expect(diffs()).toBe(1);
 
   answers.head = 'b'.repeat(40);
-  await panel.comment('example/site', 4, 'Pushed.');
+  await panel.comment(PULL, 'Pushed.');
 
   const next = `diff of ${answers.head} on main`;
 
@@ -1575,7 +1586,7 @@ test('a diff is read once for every client until the pull request moves', async 
   expect(diffs()).toBe(2);
 
   answers.base = 'release';
-  await panel.comment('example/site', 4, 'Moved.');
+  await panel.comment(PULL, 'Moved.');
   expect(await diff()).toBe(`diff of ${answers.head} on release`);
   expect(diffs()).toBe(3);
 });
@@ -1598,7 +1609,7 @@ test("a pull request known to be past GitHub's limit is read by its files at onc
   const { answers, calls, diff, fresh, panel } = pushed();
 
   answers.files = 301;
-  await panel.readPull('example/site', 4);
+  await panel.readPull(PULL);
   expect(await diff()).toContain('+++ b/a.ts');
   answers.head = 'b'.repeat(40);
   await fresh();
@@ -1632,8 +1643,8 @@ test("a diff is shown but not kept while the pull request itself can't be read",
     return `diff ${diffs}`;
   });
 
-  expect((await panel.readPullDiff('example/site', 4)).patch).toBe('diff 1');
-  expect((await panel.readPullDiff('example/site', 4)).patch).toBe('diff 2');
+  expect((await panel.readPullDiff(PULL)).patch).toBe('diff 1');
+  expect((await panel.readPullDiff(PULL)).patch).toBe('diff 2');
 });
 
 test("a pull request too big for GitHub's diff still shows, from each file's own patch", async () => {
@@ -1667,7 +1678,7 @@ test("a pull request too big for GitHub's diff still shows, from each file's own
     ];
   });
 
-  const { patch } = await panel.readPullDiff('example/site', 7);
+  const { patch } = await panel.readPullDiff({ repository: 'example/site', number: 7 });
 
   expect(calls.at(-1)).toEqual([
     'api',
@@ -1885,17 +1896,17 @@ test('Viewed marks come from GitHub page by page and are set on the pull request
         : { data: {} },
   );
 
-  expect(await panel.readViewedFiles('example/site', 4)).toEqual({ paths: ['a.ts', 'c.ts'] });
+  expect(await panel.readViewedFiles(PULL)).toEqual({ paths: ['a.ts', 'c.ts'] });
   expect(calls[1]).toContain('after=next');
 
   const before = calls.length;
 
-  await panel.setViewedFile('example/site', 4, 'b.ts', true);
+  await panel.setViewedFile(PULL, 'b.ts', true);
   expect(calls.length - before).toBe(2);
   expect(query(calls.at(-1) ?? [])).toContain('markFileAsViewed');
   expect(calls.at(-1)).toEqual(expect.arrayContaining(['id=PR_1', 'path=b.ts']));
 
-  await panel.setViewedFile('example/site', 4, 'a.ts', false);
+  await panel.setViewedFile(PULL, 'a.ts', false);
   expect(query(calls.at(-1) ?? [])).toContain('unmarkFileAsViewed');
 });
 
@@ -1923,7 +1934,7 @@ test('a pull request shows the review threads past the first hundred', async () 
     },
   }));
 
-  const { threads } = await panel.readPull('example/site', 4);
+  const { threads } = await panel.readPull(PULL);
 
   expect(threads.map(({ line }) => line)).toEqual([1, 2]);
 });
@@ -1943,11 +1954,11 @@ test('labels go on and come off through the API, a name with spaces escaped in t
       : '{}';
   });
 
-  await panel.changeLabel('example/site', 4, {
+  await panel.changeLabel(PULL, {
     action: 'add',
     name: 'needs review',
   });
-  await panel.changeLabel('example/site', 4, {
+  await panel.changeLabel(PULL, {
     action: 'remove',
     name: 'needs review/#2',
   });
@@ -2027,11 +2038,11 @@ test('asking for a review, again, or taking a request back goes through the API'
     return '{}';
   });
 
-  await panel.changeReviewer('example/site', 4, {
+  await panel.changeReviewer(PULL, {
     action: 'request',
     login: 'sam',
   });
-  await panel.changeReviewer('example/site', 4, {
+  await panel.changeReviewer(PULL, {
     action: 'remove',
     login: 'frontend',
     team: 'frontend-team',
@@ -2107,7 +2118,7 @@ test('private images resolve from the selected PR description, comments, reviews
   );
 
   try {
-    const detail = await panel.readPull('example/site', 4);
+    const detail = await panel.readPull(PULL);
 
     expect(detail.body).toBe(imageBody(0).body);
     expect(JSON.stringify(detail)).not.toContain('jwt=');
@@ -2115,14 +2126,8 @@ test('private images resolve from the selected PR description, comments, reviews
 
     for (const index of [0, 1, 2, 3]) {
       expect(
-        (
-          await panel.readImage(
-            'example/site',
-            4,
-            imageAddress(index).original,
-            new AbortController().signal,
-          )
-        )?.bytes.byteLength,
+        (await panel.readImage(PULL, imageAddress(index).original, new AbortController().signal))
+          ?.bytes.byteLength,
       ).toBe(3);
       expect(upstream.mock.calls.at(-1)?.[0]).toBe(imageAddress(index).signed);
     }
@@ -2150,8 +2155,7 @@ test('images absent from that PR, plain links and mismatched API associations ne
     for (const number of [4, 5]) {
       expect(
         await panel.readImage(
-          'example/site',
-          number,
+          { repository: 'example/site', number },
           imageAddress(0).original,
           new AbortController().signal,
         ),
@@ -2177,12 +2181,7 @@ test('an API representation for another PR or repository cannot authorize an ima
       { repository: 'example/other', number: 4 },
     ]) {
       await expect(
-        panel.readImage(
-          context.repository,
-          context.number,
-          imageAddress(0).original,
-          new AbortController().signal,
-        ),
+        panel.readImage(context, imageAddress(0).original, new AbortController().signal),
       ).rejects.toThrow('GitHub read failed.');
     }
 
@@ -2216,12 +2215,7 @@ for (const status of [401, 403, 404]) {
 
     try {
       expect(
-        await panel.readImage(
-          'example/site',
-          4,
-          imageAddress(0).original,
-          new AbortController().signal,
-        ),
+        await panel.readImage(PULL, imageAddress(0).original, new AbortController().signal),
       ).toBeUndefined();
       expect(calls).toHaveLength(2);
       expect(upstream).toHaveBeenCalledTimes(2);
@@ -2263,8 +2257,7 @@ test('expiry recovery uses the refreshed source and refuses an image removed fro
 
     try {
       const image = await panel.readImage(
-        'example/site',
-        4,
+        PULL,
         imageAddress(0).original,
         new AbortController().signal,
       );
@@ -2291,12 +2284,7 @@ test('unsafe redirects and non-raster answers never trigger a fresh authenticate
 
     try {
       expect(
-        await panel.readImage(
-          'example/site',
-          4,
-          imageAddress(0).original,
-          new AbortController().signal,
-        ),
+        await panel.readImage(PULL, imageAddress(0).original, new AbortController().signal),
       ).toBeUndefined();
       expect(calls).toHaveLength(1);
       expect(upstream).toHaveBeenCalledTimes(1);
@@ -2332,11 +2320,11 @@ test('people to ask come with GitHub’s suggestions first, and a search leaves 
 
   const { calls, panel } = fake((args) => people(!args.includes('search=sa')));
 
-  expect(await panel.readReviewerCandidates('example/site', 4, '')).toEqual([
+  expect(await panel.readReviewerCandidates(PULL, '')).toEqual([
     { login: 'ana', name: 'Ana', suggested: true },
     { login: 'sam', name: 'Sam', suggested: false },
   ]);
-  expect(await panel.readReviewerCandidates('example/site', 4, 'sa')).toEqual([
+  expect(await panel.readReviewerCandidates(PULL, 'sa')).toEqual([
     { login: 'ana', suggested: false },
     { login: 'sam', name: 'Sam', suggested: false },
   ]);

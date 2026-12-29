@@ -182,9 +182,8 @@ it('private pull images require an owner session and reject cross-origin reads b
 
   expect(response.status).toBe(200);
   expect(response.headers.get('cache-control')).toBe('private, no-store');
-  expect(readImage.mock.calls[0]?.slice(0, 3)).toEqual([
-    'example/site',
-    4,
+  expect(readImage.mock.calls[0]?.slice(0, 2)).toEqual([
+    { repository: 'example/site', number: 4 },
     'https://user-images.githubusercontent.com/123/456-screen.png',
   ]);
 });

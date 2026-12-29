@@ -125,10 +125,10 @@ it('opens a pull request that shows the component first and counts its lines rig
 
   const lines = patch.split('\n');
 
-  const { pull, threads } = await createGithubPanel(createDemoGh()).readPull(
-    'aperture/test-chambers',
-    OPEN_TICKET_PULL,
-  );
+  const { pull, threads } = await createGithubPanel(createDemoGh()).readPull({
+    repository: 'aperture/test-chambers',
+    number: OPEN_TICKET_PULL,
+  });
 
   expect(pull.additions).toBe(lines.filter((line) => /^\+(?!\+\+ )/.test(line)).length);
   expect(pull.deletions).toBe(lines.filter((line) => /^-(?!-- )/.test(line)).length);

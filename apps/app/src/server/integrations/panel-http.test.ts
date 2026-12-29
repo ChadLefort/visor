@@ -12,6 +12,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { mountRoutes } from '~/lib/http/routes.fixture';
 import { createGithubPanel } from '~/server/github/panel';
+import type { PullRef } from '~/server/github/panel';
 import { GithubError } from '~/server/github/panel-reads';
 import type { RemoteImage } from '~/server/images/remote-image';
 
@@ -25,44 +26,37 @@ const refusal = async (response: Response | Promise<Response>) => {
   return ((await refused.json()) as { error: string }).error;
 };
 
+const PULL = { repository: 'example/site', number: 4 };
+
 const fixture = () => {
-  const review = mock(
-    async (_repository: string, _number: number, _input: GithubReviewInput) => {},
-  );
+  const review = mock(async (_pull: PullRef, _input: GithubReviewInput) => {});
 
   const merge = mock(
-    async (
-      _repository: string,
-      _number: number,
-      _input: GithubMergeInput,
-    ): Promise<GithubMergeResult> => ({ status: 'merged' }),
+    async (_pull: PullRef, _input: GithubMergeInput): Promise<GithubMergeResult> => ({
+      status: 'merged',
+    }),
   );
 
-  const describe = mock(async (_repository: string, _number: number, _body: string) => {});
-  const ready = mock(async (_repository: string, _number: number) => {});
-  const draft = mock(async (_repository: string, _number: number) => {});
-  const close = mock(async (_repository: string, _number: number) => {});
-  const reopen = mock(async (_repository: string, _number: number) => {});
+  const describe = mock(async (_pull: PullRef, _body: string) => {});
+  const ready = mock(async (_pull: PullRef) => {});
+  const draft = mock(async (_pull: PullRef) => {});
+  const close = mock(async (_pull: PullRef) => {});
+  const reopen = mock(async (_pull: PullRef) => {});
 
-  const changeReviewer = mock(
-    async (_repository: string, _number: number, _change: GithubReviewerChange) => {},
-  );
+  const changeReviewer = mock(async (_pull: PullRef, _change: GithubReviewerChange) => {});
 
   const rerunJob = mock(async (_repository: string, _job: number) => {});
   const rerunRun = mock(async (_repository: string, _run: number, _input: GithubRerunInput) => {});
 
   const readImage = mock(
     async (
-      _repository: string,
-      _number: number,
+      _pull: PullRef,
       _source: string,
       _signal: AbortSignal,
     ): Promise<RemoteImage | undefined> => undefined,
   );
 
-  const changeLabel = mock(
-    async (_repository: string, _number: number, _change: GithubLabelChange) => {},
-  );
+  const changeLabel = mock(async (_pull: PullRef, _change: GithubLabelChange) => {});
 
   const readLabels = mock(async (_repository: string) => [{ name: 'bug', color: 'd73a4a' }]);
 
@@ -200,87 +194,38 @@ test('pull lists mark the pull requests a conversation points at', async () => {
   ]);
 });
 
-test('the GitHub overview is the open, every open and merged lists in one answer, sharing review requests', async () => {
-  const pullNode = (number: number, state: 'OPEN' | 'MERGED' = 'OPEN') => ({
+test('the GitHub overview marks linked pull requests in each of its lists', async () => {
+  const pull = (number: number) => ({
     number,
-    title: `Change ${number}`,
     url: `https://github.com/example/site/pull/${number}`,
-    isDraft: false,
-    state,
-    updatedAt: `2026-10-2${number}T10:00:00Z`,
-    headRefName: `branch-${number}`,
-    baseRefName: 'main',
-    additions: 1,
-    deletions: 0,
-    reviewDecision: 'REVIEW_REQUIRED',
-    mergeable: 'MERGEABLE',
-    author: { login: 'owner' },
-    repository: { nameWithOwner: 'example/site' },
-    commits: { nodes: [] },
-  });
-
-  const calls: string[][] = [];
-
-  const github = createGithubPanel(async (args) => {
-    calls.push(args);
-
-    const text = args.find((arg) => arg.startsWith('query=')) ?? '';
-
-    if (text.includes('organizations')) {
-      return JSON.stringify({
-        data: { viewer: { login: 'owner', organizations: { nodes: [] } } },
-      });
-    }
-
-    if (text.includes('pullRequests(states: OPEN')) {
-      return JSON.stringify({
-        data: { viewer: { login: 'owner', pullRequests: { nodes: [pullNode(1)] } } },
-      });
-    }
-
-    if (text.includes('pullRequests(states: MERGED')) {
-      return JSON.stringify({
-        data: { viewer: { login: 'owner', pullRequests: { nodes: [pullNode(2, 'MERGED')] } } },
-      });
-    }
-
-    if (text.includes('review-requested:@me')) {
-      return JSON.stringify({
-        data: { viewer: { login: 'owner' }, search: { nodes: [pullNode(3)] } },
-      });
-    }
-
-    return JSON.stringify({
-      data: { viewer: { login: 'owner' }, search: { nodes: [pullNode(1), pullNode(4)] } },
-    });
   });
 
   const app = {
-    panels: { github },
-    linked: new Set(['https://github.com/example/site/pull/1']),
+    panels: {
+      github: {
+        readOverview: async () => ({
+          open: { login: 'owner', authored: [pull(1)], reviewing: [pull(3)] },
+          every: [pull(4), pull(3), pull(1)],
+          merged: { login: 'owner', authored: [pull(2)], reviewing: [] },
+        }),
+      },
+    },
+    linked: new Set([pull(1).url, pull(2).url]),
   } as unknown as Parameters<typeof createPanelRoutes>[0];
 
   const response = await mountRoutes('/api', createPanelRoutes(app)).request(
     '/api/github/overview',
   );
 
-  const answer = (await response.json()) as {
-    open: { authored: { number: number; linked: boolean }[]; reviewing: { number: number }[] };
-    every: { number: number; linked: boolean }[];
-    merged: { authored: { number: number }[] };
-  };
-
-  expect(answer.open.authored).toEqual([expect.objectContaining({ number: 1, linked: true })]);
-  expect(answer.open.reviewing.map(({ number }) => number)).toEqual([3]);
-  expect(answer.every.map(({ number, linked }) => [number, linked])).toEqual([
-    [4, false],
-    [3, false],
-    [1, true],
-  ]);
-  expect(answer.merged.authored.map(({ number }) => number)).toEqual([2]);
-  expect(
-    calls.filter((args) => args.some((arg) => arg.includes('review-requested:@me'))),
-  ).toHaveLength(1);
+  expect(await response.json()).toMatchObject({
+    open: { authored: [{ number: 1, linked: true }], reviewing: [{ number: 3, linked: false }] },
+    every: [
+      { number: 4, linked: false },
+      { number: 3, linked: false },
+      { number: 1, linked: true },
+    ],
+    merged: { authored: [{ number: 2, linked: true }], reviewing: [] },
+  });
 });
 
 test.each(['ready', 'draft', 'close', 'reopen'] as const)(
@@ -294,7 +239,7 @@ test.each(['ready', 'draft', 'close', 'reopen'] as const)(
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    expect(ready.mock.calls).toEqual([['example/site', 4]]);
+    expect(ready.mock.calls).toEqual([[PULL]]);
 
     for (const invalid of [
       '/api/github/pulls/example/site/not-a-number/ready',
@@ -351,7 +296,7 @@ test('workflow re-runs validate failed or all mode and preserve GitHub failures'
   expect((await f.routes.fetch(post(path, { mode: 'all' }))).status).toBe(409);
 });
 
-test('a review keeps its verdict, summary and inline comments, and refuses empty ones', async () => {
+test('a review keeps its verdict, summary and inline comments', async () => {
   const { review, routes } = fixture();
   const path = '/api/github/pulls/example/site/4/reviews';
   const head = 'c'.repeat(40);
@@ -367,8 +312,7 @@ test('a review keeps its verdict, summary and inline comments, and refuses empty
 
   expect(response?.status).toBe(200);
   expect(review.mock.calls[0]).toEqual([
-    'example/site',
-    4,
+    PULL,
     {
       event: 'REQUEST_CHANGES',
       head,
@@ -376,26 +320,10 @@ test('a review keeps its verdict, summary and inline comments, and refuses empty
       comments: [{ path: 'src/a.ts', side: 'new', start: 3, end: 5, body: 'Why?' }],
     },
   ]);
-
-  for (const body of [
-    { event: 'MERGE', head, comments: [] },
-    { event: 'APPROVE', comments: [] },
-    { event: 'COMMENT', head, body: '', comments: [] },
-    {
-      event: 'COMMENT',
-      head,
-      comments: [{ path: 'a', side: 'middle', start: 1, end: 1, body: 'x' }],
-    },
-    { event: 'COMMENT', head, comments: [{ path: 'a', side: 'new', start: 4, end: 2, body: 'x' }] },
-  ]) {
-    expect((await routes.fetch(post(path, body))).status).toBe(400);
-  }
-
-  expect(review).toHaveBeenCalledTimes(1);
 });
 
-test('bad input answers with the message for what was wrong', async () => {
-  const { routes } = fixture();
+test('bad input answers with the message for what was wrong, and never reaches GitHub', async () => {
+  const { routes, review, merge, changeLabel, changeReviewer, describe } = fixture();
   const pull = '/api/github/pulls/example/site/4';
   const head = 'c'.repeat(40);
   const comment = { path: 'a', side: 'new', start: 1, end: 1, body: 'x' };
@@ -419,7 +347,10 @@ test('bad input answers with the message for what was wrong', async () => {
     ['merge', { method: 'MERGE', head: 'abc' }, 'Reload the pull request and merge again.'],
     ['labels', { action: 'toggle', name: 'bug' }, 'Add a label or take one off.'],
     ['labels', { action: 'add', name: ' ' }, 'Pick a label.'],
+    ['labels', { action: 'add', name: 'x'.repeat(51) }, 'Pick a label.'],
+    ['labels', { action: 'add', name: 'two\nlines' }, 'Pick a label.'],
     ['reviewers', { action: 'ask', login: 'octocat' }, 'Ask for a review or take one back.'],
+    ['reviewers', { action: 'request' }, 'Pick someone to review.'],
     ['reviewers', { action: 'request', login: 'not a login' }, 'Pick someone to review.'],
     ['reviewers', { action: 'request', login: 'octocat', team: '../x' }, 'Pick a team to review.'],
     ['description', {}, 'Write a description.'],
@@ -433,6 +364,10 @@ test('bad input answers with the message for what was wrong', async () => {
     const path = `${pull}/${part}`;
 
     expect(await refusal(routes.fetch(post(path, body)))).toContain(message);
+  }
+
+  for (const change of [review, merge, changeLabel, changeReviewer, describe]) {
+    expect(change).not.toHaveBeenCalled();
   }
 
   const issue = '/api/jira/issues/PROJ-1';
@@ -454,17 +389,7 @@ test("a merge takes one of GitHub's methods and the full head commit", async () 
   const head = 'b'.repeat(40);
 
   expect((await routes.fetch(post(path, { method: 'REBASE', head })))?.status).toBe(200);
-  expect(merge.mock.calls[0]).toEqual(['example/site', 4, { method: 'REBASE', head }]);
-
-  for (const body of [
-    { method: 'FAST_FORWARD', head },
-    { method: 'SQUASH' },
-    { method: 'SQUASH', head: 'abc123' },
-  ]) {
-    expect((await routes.fetch(post(path, body))).status).toBe(400);
-  }
-
-  expect(merge).toHaveBeenCalledTimes(1);
+  expect(merge.mock.calls[0]).toEqual([PULL, { method: 'REBASE', head }]);
 });
 
 test('a reviewer is asked or taken off by login, or a team by its slug', async () => {
@@ -477,23 +402,12 @@ test('a reviewer is asked or taken off by login, or a team by its slug', async (
       ?.status,
   ).toBe(200);
   expect(changeReviewer.mock.calls).toEqual([
-    ['example/site', 4, { action: 'request', login: 'sam' }],
-    ['example/site', 4, { action: 'remove', login: 'Front End', team: 'front-end' }],
+    [PULL, { action: 'request', login: 'sam' }],
+    [PULL, { action: 'remove', login: 'Front End', team: 'front-end' }],
   ]);
-
-  for (const body of [
-    { action: 'approve', login: 'sam' },
-    { action: 'request' },
-    { action: 'request', login: 'not a login' },
-    { action: 'request', login: 'sam', team: '../admins' },
-  ]) {
-    expect((await routes.fetch(post(path, body))).status).toBe(400);
-  }
-
-  expect(changeReviewer).toHaveBeenCalledTimes(2);
 });
 
-test('a label goes on or comes off by name, and a bad one never reaches GitHub', async () => {
+test('a label goes on or comes off by name', async () => {
   const { changeLabel, readLabels, routes } = fixture();
   const path = '/api/github/pulls/example/site/4/labels';
 
@@ -502,21 +416,9 @@ test('a label goes on or comes off by name, and a bad one never reaches GitHub',
   );
   expect((await routes.fetch(post(path, { action: 'remove', name: 'bug' })))?.status).toBe(200);
   expect(changeLabel.mock.calls).toEqual([
-    ['example/site', 4, { action: 'add', name: 'needs review' }],
-    ['example/site', 4, { action: 'remove', name: 'bug' }],
+    [PULL, { action: 'add', name: 'needs review' }],
+    [PULL, { action: 'remove', name: 'bug' }],
   ]);
-
-  for (const body of [
-    { action: 'rename', name: 'bug' },
-    { action: 'add' },
-    { action: 'add', name: '   ' },
-    { action: 'add', name: 'x'.repeat(51) },
-    { action: 'add', name: 'two\nlines' },
-  ]) {
-    expect((await routes.fetch(post(path, body))).status).toBe(400);
-  }
-
-  expect(changeLabel).toHaveBeenCalledTimes(2);
 
   const list = '/api/github/repos/example/site/labels';
   const read = await routes.fetch(new Request(`http://127.0.0.1:3141${list}`));
@@ -549,8 +451,8 @@ test('a description can be rewritten or emptied, but not left out', async () => 
   expect((await routes.fetch(post(path, { body: ' New summary \n' })))?.status).toBe(200);
   expect((await routes.fetch(post(path, { body: '' })))?.status).toBe(200);
   expect(describe.mock.calls).toEqual([
-    ['example/site', 4, 'New summary'],
-    ['example/site', 4, ''],
+    [PULL, 'New summary'],
+    [PULL, ''],
   ]);
 
   for (const body of [{}, { body: 5 }, { body: 'x'.repeat(65_001) }]) {

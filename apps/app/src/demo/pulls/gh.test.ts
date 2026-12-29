@@ -36,9 +36,10 @@ it('has the Jira issue for every scripted ticket and the pull request each one o
   }
 
   for (const number of opened) {
-    expect((await github.readPull('aperture/test-chambers', Number(number))).pull.number).toBe(
-      Number(number),
-    );
+    expect(
+      (await github.readPull({ repository: 'aperture/test-chambers', number: Number(number) })).pull
+        .number,
+    ).toBe(Number(number));
   }
 });
 
@@ -72,7 +73,11 @@ it("lists a ticket's pull request on the ticket, once it is open", async () => {
 it('dates everything on a pull request from when the agent opened it', async () => {
   const opened = new Date().toISOString();
   const github = createGithubPanel(createDemoGh(0, { openedPulls: new Map([[135, opened]]) }));
-  const { pull, comments, threads } = await github.readPull('aperture/test-chambers', 135);
+
+  const { pull, comments, threads } = await github.readPull({
+    repository: 'aperture/test-chambers',
+    number: 135,
+  });
 
   const said = [...comments, ...threads.flatMap((thread) => thread.comments)];
 
@@ -84,8 +89,12 @@ it('has a pull request at the size of diff GitHub still sends, and one past it',
   const github = createGithubPanel(createDemoGh());
 
   for (const number of [LARGE_PULL, OVERSIZE_PULL]) {
-    const { pull, threads } = await github.readPull('aperture/test-chambers', number);
-    const { patch } = await github.readPullDiff('aperture/test-chambers', number);
+    const { pull, threads } = await github.readPull({
+      repository: 'aperture/test-chambers',
+      number,
+    });
+
+    const { patch } = await github.readPullDiff({ repository: 'aperture/test-chambers', number });
     const files = parsePatch(patch);
     const shown = new Map(files.map((file) => [file.name, file]));
 
@@ -101,7 +110,7 @@ it('has a pull request at the size of diff GitHub still sends, and one past it',
 
 it('merges a pull request that is approved with its checks green', async () => {
   const github = createGithubPanel(createDemoGh());
-  const { merge } = await github.readPull('aperture/test-chambers', 124);
+  const { merge } = await github.readPull({ repository: 'aperture/test-chambers', number: 124 });
 
   expect(merge).toMatchObject({
     methods: ['MERGE', 'SQUASH'],
@@ -109,22 +118,37 @@ it('merges a pull request that is approved with its checks green', async () => {
     status: 'clean',
   });
   expect(
-    await github.merge('aperture/test-chambers', 124, {
-      method: 'SQUASH',
-      head: merge?.head ?? '',
-    }),
+    await github.merge(
+      { repository: 'aperture/test-chambers', number: 124 },
+      {
+        method: 'SQUASH',
+        head: merge?.head ?? '',
+      },
+    ),
   ).toEqual({ status: 'merged' });
-  expect((await github.readPull('aperture/test-chambers', 124)).pull.state).toBe('merged');
+  expect(
+    (await github.readPull({ repository: 'aperture/test-chambers', number: 124 })).pull.state,
+  ).toBe('merged');
 });
 
 it('remembers which files of a pull request were viewed', async () => {
   const github = createGithubPanel(createDemoGh());
-  const viewed = async () => (await github.readViewedFiles('aperture/test-chambers', 124)).paths;
 
-  await github.setViewedFile('aperture/test-chambers', 124, 'src/board.ts', true);
+  const viewed = async () =>
+    (await github.readViewedFiles({ repository: 'aperture/test-chambers', number: 124 })).paths;
+
+  await github.setViewedFile(
+    { repository: 'aperture/test-chambers', number: 124 },
+    'src/board.ts',
+    true,
+  );
   expect(await viewed()).toEqual(['src/board.ts']);
 
-  await github.setViewedFile('aperture/test-chambers', 124, 'src/board.ts', false);
+  await github.setViewedFile(
+    { repository: 'aperture/test-chambers', number: 124 },
+    'src/board.ts',
+    false,
+  );
   expect(await viewed()).toEqual([]);
 });
 
@@ -141,17 +165,17 @@ it('keeps what happens to its pull requests to itself', async () => {
 
     return Promise.all([
       github.readPulls(),
-      github.readPull(repository, 121),
-      github.readPull(repository, 124),
+      github.readPull({ repository, number: 121 }),
+      github.readPull({ repository, number: 124 }),
       demo(['run', 'list', '--repo', repository]),
     ]);
   };
 
   const before = [await seen(gh), await seen(other)];
   const github = createGithubPanel(gh);
-  const { merge } = await github.readPull(repository, 124);
+  const { merge } = await github.readPull({ repository, number: 124 });
 
-  await github.merge(repository, 124, { method: 'SQUASH', head: merge?.head ?? '' });
+  await github.merge({ repository, number: 124 }, { method: 'SQUASH', head: merge?.head ?? '' });
   await github.rerunRun(repository, 9001, { mode: 'failed' });
   await gh(['api', '--method', 'POST', `repos/${repository}/issues/121/labels`], {
     input: JSON.stringify({ labels: ['performance'] }),

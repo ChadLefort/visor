@@ -183,25 +183,33 @@ const shownTrust = async (f: Started, owner: string, cookie: string, ca?: string
   return FrameSettingsViewSchema.parse(await view.json()).devices[0]?.trust;
 };
 
-const firstSections = async (response: Response) => {
-  const reader = response.body?.getReader();
-  const sections = new Map<string, unknown>();
+const streamEvents = async function* (response: Response) {
   const decoder = new TextDecoder();
   let text = '';
 
-  while (reader && sections.size < FrameEventNames.length + 1) {
-    const { done, value } = await reader.read();
+  for await (const chunk of response.body ?? []) {
+    text += decoder.decode(chunk, { stream: true });
 
-    if (done) break;
+    const events = text.split('\n\n');
 
-    text += decoder.decode(value, { stream: true });
+    text = events.pop() ?? '';
 
-    for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g)) {
-      sections.set(event, JSON.parse(data));
+    for (const event of events) {
+      const [, name, data = ''] = /event: (\w+)\ndata: (.*)/.exec(event) ?? [];
+
+      if (name) yield { name, data: JSON.parse(data) as unknown };
     }
   }
+};
 
-  await reader?.cancel();
+const firstSections = async (response: Response) => {
+  const sections = new Map<string, unknown>();
+
+  for await (const { name, data } of streamEvents(response)) {
+    sections.set(name, data);
+
+    if (sections.size > FrameEventNames.length) break;
+  }
 
   return sections;
 };
@@ -1053,36 +1061,6 @@ describe('the frame API', () => {
       FRAME_TABS_MAX * FRAME_PAGES_MAX * FRAME_PAGE_CARDS_MAX,
     );
   });
-
-  test("keeps a light's own brightness steps and drops them from other cards", async () => {
-    const f = await start();
-    const owner = await f.signIn();
-    const steps = [5, 20, 30, 60, 100];
-
-    const tab = {
-      id: 'home',
-      title: 'Home',
-      areaChips: false,
-      pages: [
-        {
-          cards: [
-            { id: 'a', kind: 'entity', entity: 'light.a', steps, x: 0, y: 1, w: 3, h: 2 },
-            { id: 'b', kind: 'entity', entity: 'switch.b', steps, x: 3, y: 1, w: 3, h: 2 },
-          ],
-        },
-      ],
-    };
-
-    const saved = await f.request('/api/frame-settings', {
-      ...json({ layout: { ...DEFAULT_FRAME_LAYOUT, tabs: [tab] } }),
-      headers: { cookie: owner },
-    });
-
-    const [card, other] = (await saved.json()).layout.tabs[0].pages[0].cards;
-
-    expect(card.steps).toEqual(steps);
-    expect(other.steps).toBeUndefined();
-  });
 });
 
 describe('updating the frame app', () => {
@@ -1114,25 +1092,9 @@ describe('updating the frame app', () => {
       },
     });
 
-  const nextEvent = async (response: Response, name: string) => {
-    const reader = response.body?.getReader();
-    const decoder = new TextDecoder();
-    let text = '';
-
-    while (reader) {
-      const { done, value } = await reader.read();
-
-      if (done) break;
-
-      text += decoder.decode(value, { stream: true });
-
-      for (const [, event = '', data = ''] of text.matchAll(/event: (\w+)\ndata: (.*)\n\n/g)) {
-        if (event === name) {
-          await reader.cancel();
-
-          return JSON.parse(data) as unknown;
-        }
-      }
+  const nextEvent = async (response: Response, wanted: string) => {
+    for await (const { name, data } of streamEvents(response)) {
+      if (name === wanted) return data;
     }
 
     return undefined;

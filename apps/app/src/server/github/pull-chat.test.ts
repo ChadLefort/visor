@@ -71,7 +71,10 @@ const git = (cwd: string, ...args: string[]) =>
   });
 
 it('counts lines per file, even removed lines that look like headers', async () => {
-  const { context } = await createPullChat(source(patch), async () => [])('owner/app', 7, false);
+  const { context } = await createPullChat(source(patch), async () => [])(
+    { repository: 'owner/app', number: 7 },
+    false,
+  );
 
   expect(context).toContain('db/migrations/0004_users.sql (+1 -1; migration)');
 });
@@ -96,7 +99,7 @@ it('ranks migrations and public API first, then churn, then size, leaving lockfi
       { path: directory, name: 'Storefront', color: 'default', icon: 'auto' },
     ]);
 
-    const { context, folder: chosen } = await chat('owner/app', 7, false);
+    const { context, folder: chosen } = await chat({ repository: 'owner/app', number: 7 }, false);
 
     expect(spots(context)).toEqual([
       'db/migrations/0004_users.sql',
@@ -121,7 +124,10 @@ it('ranks without churn and starts in no directory when no single project holds 
     { path: '/work/app', name: 'app' },
   ];
 
-  const chat = await createPullChat(source(patch), twins)('owner/app', 7, false);
+  const chat = await createPullChat(source(patch), twins)(
+    { repository: 'owner/app', number: 7 },
+    false,
+  );
 
   expect(chat.context).not.toContain('commits in six months');
   expect(chat.folder).toBeUndefined();
@@ -129,8 +135,8 @@ it('ranks without churn and starts in no directory when no single project holds 
 
 it('a guided review opens with its own first message and the guide, and an ask with an overview', async () => {
   const chat = createPullChat(source(patch), async () => []);
-  const guided = await chat('owner/app', 7, true);
-  const ask = await chat('owner/app', 7, false);
+  const guided = await chat({ repository: 'owner/app', number: 7 }, true);
+  const ask = await chat({ repository: 'owner/app', number: 7 }, false);
 
   expect(guided.content).toStartWith('Guided review of #7 Add email');
   expect(guided.context).toContain('Answer the first message with a guided review');
@@ -145,7 +151,7 @@ it('cuts a long description and diff short', async () => {
   );
 
   const chat = createPullChat(source(long, 'x'.repeat(4000)), async () => []);
-  const { context } = await chat('owner/app', 7, false);
+  const { context } = await chat({ repository: 'owner/app', number: 7 }, false);
 
   expect(context).toContain(`${'x'.repeat(3000)}…`);
   expect(context).toContain('cut short; read the rest with gh pr diff');

@@ -109,7 +109,7 @@ const githubPanel = () => {
 
     if (path === '/api/github/pulls/fixture/ready/1') {
       return Response.json(
-        await panel.readPull('fixture/ready', 1, undefined, {
+        await panel.readPull({ repository: 'fixture/ready', number: 1 }, undefined, {
           fresh: url.searchParams.get('fresh') === '1',
         }),
       );
@@ -118,7 +118,7 @@ const githubPanel = () => {
     if (path === '/api/github/pulls/fixture/ready/1/threads/resolve') {
       const { thread } = (await request.json()) as { thread: string };
 
-      await panel.resolveThread('fixture/ready', 1, thread);
+      await panel.resolveThread({ repository: 'fixture/ready', number: 1 }, thread);
 
       return Response.json({ ok: true });
     }
@@ -126,7 +126,7 @@ const githubPanel = () => {
     if (path === '/api/github/pulls/fixture/ready/1/threads/unresolve') {
       const { thread } = (await request.json()) as { thread: string };
 
-      await panel.unresolveThread('fixture/ready', 1, thread);
+      await panel.unresolveThread({ repository: 'fixture/ready', number: 1 }, thread);
 
       return Response.json({ ok: true });
     }
@@ -145,7 +145,7 @@ const githubPanel = () => {
     reads: () => reads,
     writes: () => writes,
     asked,
-    comment: () => panel.comment('fixture/ready', 1, 'Looks good.'),
+    comment: () => panel.comment({ repository: 'fixture/ready', number: 1 }, 'Looks good.'),
     hold: (until: Promise<void>) => {
       held = until;
     },

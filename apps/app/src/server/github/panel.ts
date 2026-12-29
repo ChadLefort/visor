@@ -76,6 +76,8 @@ const HIDDEN: Record<GithubRepositories, string> = {
   organizations: "This instance shows only your organizations' repositories.",
 };
 
+export type PullRef = { repository: string; number: number };
+
 const own = (login: string, repository: string) =>
   Boolean(login) && splitRepository(repository).owner.toLowerCase() === login.toLowerCase();
 
@@ -302,8 +304,7 @@ export const createGithubPanel = (
     readPulls: visiblePulls,
     readEveryPull: everyPull,
     readPull: (
-      repository: string,
-      number: number,
+      { repository, number }: PullRef,
       signal?: AbortSignal,
       { fresh = false }: { fresh?: boolean } = {},
     ) =>
@@ -312,7 +313,7 @@ export const createGithubPanel = (
 
         return abortable(detailOf(repository, number, fresh), signal);
       }),
-    readImage: (repository: string, number: number, source: string, signal: AbortSignal) =>
+    readImage: ({ repository, number }: PullRef, source: string, signal: AbortSignal) =>
       shown(repository, async () => {
         const original = githubImageUrl(source);
 
@@ -331,11 +332,11 @@ export const createGithubPanel = (
 
         return target ? fetchGithubImage(target, signal, fetch, resolve) : undefined;
       }),
-    readViewedFiles: (repository: string, number: number, signal?: AbortSignal) =>
+    readViewedFiles: ({ repository, number }: PullRef, signal?: AbortSignal) =>
       shown(repository, async () => ({
         paths: await readViewedFiles(command, repository, number, signal),
       })),
-    setViewedFile: (repository: string, number: number, path: string, viewed: boolean) =>
+    setViewedFile: ({ repository, number }: PullRef, path: string, viewed: boolean) =>
       shown(repository, async () => {
         const id = await readPullId(command, repository, number);
 
@@ -343,7 +344,7 @@ export const createGithubPanel = (
 
         await markViewed(command, id, path, viewed);
       }),
-    readPullDiff: (repository: string, number: number, signal?: AbortSignal) =>
+    readPullDiff: ({ repository, number }: PullRef, signal?: AbortSignal) =>
       shown(repository, () => abortable(diffOf(repository, number), signal)),
     readRuns: async (signal?: AbortSignal) => readRuns(command, await visibleAuthored(), signal),
     readTicketPulls: async (key: string, signal?: AbortSignal) => {
@@ -368,33 +369,33 @@ export const createGithubPanel = (
       shown(repository, () => readRun(command, repository, id, signal)),
     readJobLog: (repository: string, job: number, signal?: AbortSignal) =>
       shown(repository, () => readPanelJobLog(github, repository, job, signal)),
-    comment: (repository: string, number: number, body: string) =>
+    comment: ({ repository, number }: PullRef, body: string) =>
       wrote(repository, () => comment(command, repository, number, body)),
-    ready: (repository: string, number: number) =>
+    ready: ({ repository, number }: PullRef) =>
       wrote(repository, () => ready(command, repository, number)),
-    draft: (repository: string, number: number) =>
+    draft: ({ repository, number }: PullRef) =>
       wrote(repository, () => ready(command, repository, number, true)),
-    close: (repository: string, number: number) =>
+    close: ({ repository, number }: PullRef) =>
       wrote(repository, () => setState(command, repository, number, 'closed')),
-    reopen: (repository: string, number: number) =>
+    reopen: ({ repository, number }: PullRef) =>
       wrote(repository, () => setState(command, repository, number, 'open')),
-    describe: (repository: string, number: number, body: string) =>
+    describe: ({ repository, number }: PullRef, body: string) =>
       wrote(repository, () => describe(command, repository, number, body)),
-    review: (repository: string, number: number, input: GithubReviewInput) =>
+    review: ({ repository, number }: PullRef, input: GithubReviewInput) =>
       wrote(repository, () => review(command, repository, number, input)),
-    merge: (repository: string, number: number, input: GithubMergeInput) =>
+    merge: ({ repository, number }: PullRef, input: GithubMergeInput) =>
       wrote(repository, () => merge(command, repository, number, input)),
-    changeReviewer: (repository: string, number: number, change: GithubReviewerChange) =>
+    changeReviewer: ({ repository, number }: PullRef, change: GithubReviewerChange) =>
       wrote(repository, () => changeReviewer(command, repository, number, change)),
     readLabels: (repository: string, signal?: AbortSignal) =>
       shown(repository, () => readLabels(command, repository, signal)),
-    changeLabel: (repository: string, number: number, change: GithubLabelChange) =>
+    changeLabel: ({ repository, number }: PullRef, change: GithubLabelChange) =>
       wrote(repository, () => changeLabel(command, repository, number, change)),
-    resolveThread: (repository: string, number: number, thread: string) =>
+    resolveThread: ({ repository, number }: PullRef, thread: string) =>
       wrote(repository, () => changeThread(command, repository, number, thread, 'resolve')),
-    unresolveThread: (repository: string, number: number, thread: string) =>
+    unresolveThread: ({ repository, number }: PullRef, thread: string) =>
       wrote(repository, () => changeThread(command, repository, number, thread, 'unresolve')),
-    replyToThread: (repository: string, number: number, { thread, body }: GithubThreadReply) =>
+    replyToThread: ({ repository, number }: PullRef, { thread, body }: GithubThreadReply) =>
       wrote(repository, () =>
         changeThread(command, repository, number, thread, 'reply', ['-f', `body=${body}`]),
       ),
@@ -403,8 +404,7 @@ export const createGithubPanel = (
     rerunRun: (repository: string, id: number, input: GithubRerunInput) =>
       wrote(repository, () => rerunRun(command, repository, id, input)),
     readReviewerCandidates: (
-      repository: string,
-      number: number,
+      { repository, number }: PullRef,
       query: string,
       signal?: AbortSignal,
     ) =>

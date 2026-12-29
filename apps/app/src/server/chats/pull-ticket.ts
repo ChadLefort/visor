@@ -25,8 +25,7 @@ export const createPullTicketLinker =
     if (!pull) return;
 
     const detail = await readPull(
-      `${pull.owner}/${pull.repo}`,
-      Number(pull.number),
+      { repository: `${pull.owner}/${pull.repo}`, number: Number(pull.number) },
       AbortSignal.timeout(READ_MS),
     );
 

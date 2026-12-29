@@ -1,9 +1,11 @@
 import { logSections } from '@visor/shared/ci/log';
 import {
+  ACTION_RUN_FIELDS,
   AUTHORED_PULLS_LIMIT,
   GITHUB_REVIEW_STATES,
   githubJob,
   githubRun,
+  parseActionRun,
   parseGithubCheck,
   splitRepository,
   uniquePulls,
@@ -24,7 +26,6 @@ import type { GithubRepositories } from '@visor/shared/settings/settings';
 import { lenient, LooseCountSchema, looseList, LooseTextSchema } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { readActionRun, readActionRuns } from './actions';
 import { cleanJobLog } from './commands';
 import type { GhCommand } from './commands';
 import {
@@ -551,15 +552,28 @@ export const readRuns = async (
   const repositories = [...new Set(authored.map((pull) => pull.repository))].slice(0, 8);
 
   const runs = await Promise.all(
-    repositories.map(async (repository) =>
-      (
-        await readActionRuns((args) => read(command, args, signal, 'run'), repository, [
+    repositories.map(async (repository) => {
+      const listed = await read(
+        command,
+        [
+          'run',
+          'list',
+          '--repo',
+          repository,
           ...(login ? ['--user', login] : []),
           '--limit',
           '15',
-        ])
-      ).flatMap((run) => githubRun(repository, run) ?? []),
-    ),
+          '--json',
+          ACTION_RUN_FIELDS,
+        ],
+        signal,
+        'run',
+      );
+
+      return looseList(z.unknown())
+        .parse(listed)
+        .flatMap((run) => githubRun(repository, parseActionRun(run)) ?? []);
+    }),
   );
 
   return runs.flat().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -571,11 +585,13 @@ export const readRun = async (
   id: number,
   signal?: AbortSignal,
 ): Promise<GithubRunDetail> => {
-  const observed = await readActionRun(
-    (args) => read(command, args, signal, 'run'),
-    repository,
-    id,
-    true,
+  const observed = parseActionRun(
+    await read(
+      command,
+      ['run', 'view', String(id), '--repo', repository, '--json', `${ACTION_RUN_FIELDS},jobs`],
+      signal,
+      'run',
+    ),
   );
 
   const run = githubRun(repository, observed);

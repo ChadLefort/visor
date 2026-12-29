@@ -245,7 +245,7 @@ it('reads GitHub and Jira again for Needs you after a write through Visor', asyn
   expect((await request('/api/github/pulls/owner/app/1/ready', cookie, 'POST', {})).status).toBe(
     200,
   );
-  expect(ready).toHaveBeenCalledWith('owner/app', 1);
+  expect(ready).toHaveBeenCalledWith({ repository: 'owner/app', number: 1 });
   await needs();
   expect(pulls).toHaveBeenCalledTimes(pullReads + 1);
   expect(issues).toHaveBeenCalledTimes(issueReads);
