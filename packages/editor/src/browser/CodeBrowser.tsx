@@ -1,4 +1,3 @@
-import { FILE_TREE_TAG_NAME } from '@pierre/trees';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { cssVars } from '@visor/shared/appearance/css-vars';
@@ -200,23 +199,14 @@ const useTreeToggle = (isMobile: boolean, linkedFile: string | undefined, embedd
 
 const usePaneFocus = () => {
   const [pane, setPane] = useState<'tree' | 'code'>('code');
-  const treePane = useRef<HTMLDivElement>(null);
   const codePane = useRef<HTMLDivElement>(null);
-
-  const focusTree = () => {
-    setPane('tree');
-    treePane.current
-      ?.querySelector(FILE_TREE_TAG_NAME)
-      ?.shadowRoot?.querySelector<HTMLElement>('button[tabindex="0"]')
-      ?.focus();
-  };
 
   const focusCode = (which?: PaneName) => {
     setPane('code');
     focusCodePane(codePane.current, which);
   };
 
-  return { pane, setPane, treePane, codePane, focusTree, focusCode };
+  return { pane, setPane, codePane, focusCode };
 };
 
 const leaveCodePane = (
@@ -452,11 +442,7 @@ const useCodeFiles = ({ directory, directories, search, navigate, embedded }: Co
 
 const useCodeBrowser = (
   props: CodeBrowserProps,
-  {
-    setPane,
-    focusCode,
-    focusTree,
-  }: Pick<ReturnType<typeof usePaneFocus>, 'setPane' | 'focusCode' | 'focusTree'>,
+  { setPane, focusCode }: Pick<ReturnType<typeof usePaneFocus>, 'setPane' | 'focusCode'>,
 ) => {
   const { search, directory, directories, docked, closeDocked } = props;
   const files = useCodeFiles(props);
@@ -481,8 +467,6 @@ const useCodeBrowser = (
   const onKeyDownCapture = useSplitKeys({
     split: panes.split,
     moveTo: panes.moveTo,
-    focusTree,
-    focusCode,
     leave: (target, direction) => leaveCodePane(target, direction, setPane),
     movePane,
   });
@@ -652,7 +636,6 @@ const CodeDirectoryContent: FC<CodeBrowserBodyProps & { folder: string }> = ({
         directory={directory}
         data={tree.data ?? EMPTY_TREE}
         pane={panes.pane}
-        treePane={panes.treePane}
         codePane={panes.codePane}
       />
     </>
@@ -679,13 +662,10 @@ type CodeContentProps = {
   directory: string;
   data: CodeTree;
   pane: 'tree' | 'code';
-  treePane: RefObject<HTMLDivElement | null>;
   codePane: RefObject<HTMLDivElement | null>;
 };
 
-type CodeFilePaneProps = Omit<CodeContentProps, 'treePane'>;
-
-const CodeFilePane: FC<CodeFilePaneProps> = ({ code, directory, data, pane, codePane }) => {
+const CodeFilePane: FC<CodeContentProps> = ({ code, directory, data, pane, codePane }) => {
   const { file, open, inApp } = code;
 
   return (
@@ -745,7 +725,7 @@ const useSidebarFiles = (file: string | undefined) => {
   return { git, view, back: () => setProjectFor(file) };
 };
 
-const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, treePane, codePane }) => {
+const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, codePane }) => {
   const { commitNavigation } = useEditorLayout();
   const { search, isMobile, treeWidth, setTreeWidth, file, open, inApp } = code;
   const sidebar = useSidebarFiles(file);
@@ -761,7 +741,7 @@ const CodeContent: FC<CodeContentProps> = ({ code, directory, data, pane, treePa
         style={cssVars({ '--diff-tree-width': `${treeWidth}px` })}
       >
         {showTree && (
-          <CodeSidebar ref={treePane}>
+          <CodeSidebar>
             {sidebar.view && sidebar.git && (
               <Suspense fallback={null}>
                 <sidebar.git.Files

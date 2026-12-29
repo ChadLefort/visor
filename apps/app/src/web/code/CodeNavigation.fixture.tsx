@@ -80,8 +80,6 @@ const Editor = () => {
   const onKeyDownCapture = useSplitKeys({
     split: undefined,
     moveTo: () => {},
-    focusTree: () => {},
-    focusCode: () => {},
     leave: focusPane,
   });
 

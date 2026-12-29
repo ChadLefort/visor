@@ -39,7 +39,6 @@
     "./queries": "./src/queries.ts",
     "./settings/store": "./src/settings/store.ts",
     "./git/jump": "./src/git/jump.ts",
-    "./keys/pane-keys": "./src/keys/pane-keys.ts",
     "./tab-commands": "./src/tab-commands.ts",
     "./tree/FileTypeIcon": "./src/tree/FileTypeIcon.tsx",
     "./tree/tree-css": "./src/tree/tree-css.ts",
@@ -52,7 +51,6 @@
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
     "@codemirror/commands": "6.11.2",
-    "@codemirror/lang-markdown": "6.5.3",
     "@codemirror/language": "6.13.1",
     "@codemirror/language-data": "6.5.2",
     "@codemirror/lint": "6.9.8",
@@ -83,6 +81,7 @@
     "zustand": "5.1.0"
   },
   "devDependencies": {
+    "@codemirror/lang-markdown": "6.5.3",
     "@playwright/test": "1.66.1",
     "@visor/testing": "workspace:*",
     "fake-indexeddb": "6.2.9"

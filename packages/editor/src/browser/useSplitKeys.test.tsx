@@ -8,16 +8,16 @@ import type { FC } from 'react';
 
 import { useSplitKeys } from './useSplitKeys';
 
-type Moves = Pick<Parameters<typeof useSplitKeys>[0], 'moveTo' | 'movePane' | 'leave'>;
+type Keys = Parameters<typeof useSplitKeys>[0];
 
-const Editor: FC<Moves> = ({ moveTo, movePane, leave }) => {
+type Moves = Pick<Keys, 'moveTo' | 'movePane'> & Partial<Pick<Keys, 'leave'>>;
+
+const Editor: FC<Moves> = ({ moveTo, movePane, leave = () => false }) => {
   const onKeyDownCapture = useSplitKeys({
     split: { direction: 'right' } as never,
     moveTo,
     movePane,
     leave,
-    focusTree: () => {},
-    focusCode: () => {},
   });
 
   return (

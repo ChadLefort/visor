@@ -75,9 +75,7 @@ const paneKeysAvailable = (target: Element) => {
 type SplitKeys = {
   split: CodeSplit | undefined;
   moveTo: (pane: PaneName) => void;
-  focusTree: () => void;
-  focusCode: () => void;
-  leave?: (target: Element, move: PaneMove) => boolean;
+  leave: (target: Element, move: PaneMove) => boolean;
   movePane?: ((action: KeyAction) => void) | undefined;
 };
 
@@ -90,16 +88,11 @@ const moveToward = ({ split, moveTo }: SplitKeys, target: Element, move: PaneMov
   return Boolean(to);
 };
 
-const moveOut = ({ focusTree, focusCode }: SplitKeys, move: PaneMove) => {
-  if (move === 'left') focusTree();
-  else if (move === 'right') focusCode();
-};
-
 const terminalKeys = (keys: SplitKeys, event: KeyboardEvent<HTMLElement>, target: Element) => {
   const action = objectKeys(MOVES).find((move) => matchesAction(event, move));
   const move = action && MOVES[action];
 
-  if (move && (moveToward(keys, target, move) || keys.leave?.(target, move))) claim(event);
+  if (move && (moveToward(keys, target, move) || keys.leave(target, move))) claim(event);
   else if (matchesAction(event, 'app.code-terminal') && runCommand(CODE_TERMINAL_PANE)) {
     claim(event);
   }
@@ -125,13 +118,7 @@ const runAction = (keys: SplitKeys, action: SplitAction, target: Element, sequen
 
   const direction = MOVES[action];
 
-  if (moveToward(keys, target, direction)) return true;
-
-  if (keys.leave) return keys.leave(target, direction) || sequence;
-
-  if (sequence) moveOut(keys, direction);
-
-  return sequence;
+  return moveToward(keys, target, direction) || keys.leave(target, direction) || sequence;
 };
 
 export const useSplitKeys = (keys: SplitKeys) => {

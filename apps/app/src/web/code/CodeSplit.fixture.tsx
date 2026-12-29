@@ -80,8 +80,11 @@ const App = () => {
   const onKeyDownCapture = useSplitKeys({
     split: panes.split,
     moveTo: panes.moveTo,
-    focusTree: () => Object.assign(window, { wentToTree: true }),
-    focusCode: () => focusCodePane(root.current),
+    leave: (_target, move) => {
+      if (move === 'left') Object.assign(window, { wentToTree: true });
+
+      return false;
+    },
   });
 
   useEffect(() => {
