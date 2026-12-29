@@ -1141,7 +1141,7 @@ it('sends a linked pull request the way a page does', async () => {
 });
 
 it('opens a VM’s dev servers here when they start or change, and not for any other news', async () => {
-  const { visors, lists, published } = await setup();
+  const { visors, lists, published, restart } = await setup();
 
   const served = (port: number, summary = chat.summary) => ({
     ...chat,
@@ -1160,6 +1160,11 @@ it('opens a VM’s dev servers here when they start or change, and not for any o
 
   await eventually(() => published.length > 1);
   expect(published).toEqual([`${PROJECT} 3960-3999`, `${PROJECT} 3960-3999`]);
+
+  const restarted = await restart();
+
+  await restarted.forward(new Request(`http://here${CHAT_PATH}`), KEY);
+  await eventually(() => published.length === 3);
 });
 
 it('passes data on from a VM without its cookies, and refuses a page', async () => {

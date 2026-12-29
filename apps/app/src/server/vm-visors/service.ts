@@ -346,9 +346,19 @@ const refusingModels = (
   };
 };
 
-const sendKept = (starts: Pick<VmChatStarts, 'sendKept'>, vm: string) => {
+type Opened = {
+  starts: Pick<VmChatStarts, 'sendKept'>;
+  list: Pick<VmChatList, 'chatsIn'>;
+  serve: (vm: string) => void;
+};
+
+const carryOnIn = (vm: string, { starts, list, serve }: Opened) => {
   starts.sendKept(vm).catch((error: unknown) => {
     logger.warning('Couldn’t send what was kept for the VM at {vm}: {error}', { vm, error });
+  });
+
+  void list.chatsIn(vm).then((chats) => {
+    if (chats.some(({ services }) => services?.length)) serve(vm);
   });
 };
 
@@ -374,6 +384,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
   });
 
   const listAgain = createListAgain(listed);
+  const serve = publishInTurn({ vms, portsOf, publish: options.publish });
 
   const removed = (vm: string) => {
     listed.remove(vm);
@@ -392,7 +403,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     ownKeys: options.ownKeys,
     outside: options.outside,
     changed,
-    served: publishInTurn({ vms, portsOf, publish: options.publish }),
+    served: serve,
     forgotten: async (keys) => {
       const kept = [files, undelivered, options.outside, options.tickets.grants];
 
@@ -424,7 +435,7 @@ const createParts = ({ profile, vms, discardWorktree, ...options }: PartsOptions
     watch: options.watch,
     listed,
     listAgain,
-    opened: (vm) => sendKept(starts, vm),
+    opened: (vm) => carryOnIn(vm, { starts, list, serve }),
   });
 
   const starts = refusingModels(options.owner.models.requireRunnable, {
