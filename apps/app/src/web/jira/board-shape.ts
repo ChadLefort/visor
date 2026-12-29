@@ -1,9 +1,11 @@
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
-import { persistedStore } from '@visor/ui/state/persisted';
 import * as z from 'zod/mini';
 import { useStore } from 'zustand';
 
-const BoardShapeSchema = z.object({
+import { recentShapes } from '~/web/shared/remembered-heights';
+
+const RememberedBoardSchema = z.object({
+  key: z.string(),
   columns: z.record(z.string(), z.number()),
   people: z.array(z.string()),
   types: z.boolean(),
@@ -11,13 +13,7 @@ const BoardShapeSchema = z.object({
   heights: z.optional(z.record(z.string(), z.array(z.number()))),
 });
 
-export type BoardShape = z.infer<typeof BoardShapeSchema>;
-
-const BoardShapesSchema = z.object({ boards: z.record(z.string(), BoardShapeSchema) });
-
-type BoardShapes = z.infer<typeof BoardShapesSchema>;
-
-const BOARDS = 10;
+export type BoardShape = Omit<z.infer<typeof RememberedBoardSchema>, 'key'>;
 
 export const FIRST_BOARD: BoardShape = {
   columns: {},
@@ -26,35 +22,19 @@ export const FIRST_BOARD: BoardShape = {
   backlog: 0,
 };
 
-const boardShapes = persistedStore<BoardShapes>({
-  key: 'visor:jira:board-shapes',
-  defaults: { boards: {} },
-  schema: BoardShapesSchema,
-});
+const boardShapes = recentShapes('visor:jira:board-shapes', RememberedBoardSchema);
 
 export const useBoardShape = (board: string): BoardShape | undefined =>
-  useStore(boardShapes, (state) => state.boards[board]);
+  useStore(boardShapes.store, ({ shapes }) => shapes.find((item) => item.key === board));
 
-export const rememberBoard = (board: string, loaded: BoardShape) => {
-  const { boards } = boardShapes.getState();
-  const shape = { ...loaded, heights: loaded.heights ?? boards[board]?.heights };
-
-  if (JSON.stringify(boards[board]) === JSON.stringify(shape)) return;
-
-  const others = Object.entries(boards).filter(([key]) => key !== board);
-
-  boardShapes.setState({
-    boards: Object.fromEntries([[board, shape], ...others.slice(0, BOARDS - 1)]),
-  });
-};
+export const rememberBoard = (board: string, loaded: Omit<BoardShape, 'heights'>) =>
+  boardShapes.remember({ key: board, ...loaded });
 
 export const boardKey = (board: JiraBoard) =>
   board.id === undefined ? 'built-in' : String(board.id);
 
 export const rememberCardHeights = (board: string, heights: Record<string, number[]>) => {
-  const shape = boardShapes.getState().boards[board];
+  const shape = boardShapes.store.getState().shapes.find((item) => item.key === board);
 
-  if (shape && JSON.stringify(shape.heights) !== JSON.stringify(heights)) {
-    rememberBoard(board, { ...shape, heights });
-  }
+  if (shape) boardShapes.remember({ ...shape, heights });
 };
