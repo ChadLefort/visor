@@ -647,7 +647,7 @@ const READ_ONLY: Record<string, Check> = {
   readlink: READS,
   realpath: READS,
   // --pre runs a command on every file.
-  rg: writingOption(['--pre']),
+  rg: writingOption(['--pre', '--hostname-bin']),
   sed: unless(sedReads),
   sha256sum: READS,
   shasum: READS,
@@ -667,15 +667,82 @@ const READ_ONLY: Record<string, Check> = {
   which: READS,
 };
 
-const CURL_WRITES =
-  /^-[a-zA-Z]*[oOcDK]|^--(?:output|remote-name|dump-header|cookie-jar|trace|stderr|libcurl|hsts|alt-svc|etag-save|config|create-dirs)/;
+const CURL_READ: Grammar = {
+  flags: [
+    ...Array.from('sSfLIivgkGNnq0#46', (letter) => `-${letter}`),
+    '--compressed',
+    '--disable',
+    '--fail',
+    '--fail-early',
+    '--fail-with-body',
+    '--get',
+    '--globoff',
+    '--head',
+    '--http1.0',
+    '--http1.1',
+    '--http2',
+    '--http3',
+    '--include',
+    '--insecure',
+    '--ipv4',
+    '--ipv6',
+    '--location',
+    '--netrc',
+    '--no-buffer',
+    '--no-progress-meter',
+    '--path-as-is',
+    '--progress-bar',
+    '--retry-all-errors',
+    '--retry-connrefused',
+    '--show-error',
+    '--silent',
+    '--tlsv1.2',
+    '--tlsv1.3',
+    '--verbose',
+  ],
+  values: [
+    ...Array.from('AHbemruwx', (letter) => `-${letter}`),
+    '--cacert',
+    '--connect-timeout',
+    '--connect-to',
+    '--cookie',
+    '--header',
+    '--max-filesize',
+    '--max-redirs',
+    '--max-time',
+    '--noproxy',
+    '--oauth2-bearer',
+    '--proxy',
+    '--range',
+    '--referer',
+    '--resolve',
+    '--retry',
+    '--retry-delay',
+    '--retry-max-time',
+    '--unix-socket',
+    '--url',
+    '--user',
+    '--user-agent',
+    '--write-out',
+  ],
+};
 
-const CURL_SENDS = /^-[a-zA-Z]*[XdFTK]|^--(?:request|data|form|json|upload-file|config)/;
+const CURL_FORMAT = /^(?:--write-out=?|-[^-w]*w)(.*)$/s;
+
+// oxlint-disable-next-line visor/comments -- curl's own format syntax
+// -w's text can name a file to write, as `%output{file}`, or be read from a file or a variable.
+const formatWrites = (args: string[]) =>
+  args.some((arg, at) => {
+    const format = CURL_FORMAT.exec(arg);
+
+    return !!format && /^@|%output|[$`]/.test(format[1] || (args[at + 1] ?? ''));
+  });
 
 // A GET that writes no file. A variable is fine in its URL when it's quoted and doesn't start the
 // word, so it can't split off or turn into an option like `-X POST`.
 const curlReads = (args: string[], split: boolean) =>
-  !args.some((arg) => CURL_SENDS.test(arg) || CURL_WRITES.test(arg)) &&
+  !!readArgs(args, CURL_READ) &&
+  !formatWrites(args) &&
   !(args.some(expands) && (split || args.some((arg) => /^[$`]/.test(arg))));
 
 // test's -v and -R read a variable's name, and bash evaluates a subscript in it, so
