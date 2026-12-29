@@ -177,6 +177,11 @@ fun View.pad(ui: Ui, horizontal: Float, vertical: Float) =
 fun View.pad(ui: Ui, left: Float, top: Float, right: Float, bottom: Float) =
   setPadding(ui.px(left), ui.px(top), ui.px(right), ui.px(bottom))
 
+fun View.usable(on: Boolean) {
+  isEnabled = on
+  alpha = if (on) 1f else 0.5f
+}
+
 /**
  * Shows or hides a view, laid out or not. One a [FitColumn] left out for want of room is shown
  * with a new layout, which Android skips going from invisible to visible, so the column decides

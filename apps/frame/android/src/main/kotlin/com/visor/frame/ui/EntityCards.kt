@@ -254,7 +254,6 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     val t = ui.tokens
     val shown = actions.pending.number(ClimateTarget.key(entity), entity.target, at)
     val tone = t[Entities.modeColor(entity)]
-    val statusInfo = Entities.climateStatus(entity)
     status.say(Entities.climateAction(entity))
     status.setTextColor(t[when (entity.state) { "cool" -> "blue"; "heat" -> "orange"; else -> "muted" }])
     target.say(shown?.let { Formats.halfDegrees(it).removeSuffix("°") } ?: "Off")
@@ -264,8 +263,7 @@ class DialCard(ui: Ui, actions: Actions, private val deps: CardDeps) : Tile(ui, 
     val off = entity.state == "off"
     dial.set(if (off) null else shown, Dial.range(entity.unit), Entities.climateStep(entity), tone, entity.state == "cool" || entity.hvacAction == "cooling")
     for (button in listOf(lower, raise)) {
-      button.isEnabled = !off && shown != null
-      button.alpha = if (button.isEnabled) 1f else 0.5f
+      button.usable(!off && shown != null)
     }
   }
 
@@ -324,13 +322,11 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
   private var height = 0
   private var wordsWidth = 0
   private val face = object : HeaderTile(ui, actions) {
-    override val current get() = entity
-
     init {
       place(range)
     }
 
-    override fun bind(entity: Entity, now: Long) = this@SensorCard.bind(entity, now)
+    override fun show(entity: Entity, now: Long) = draw(entity, now)
 
     fun header(name: String, iconName: String, tint: Int, value: String) {
       icon.name = iconName
@@ -387,7 +383,9 @@ class SensorCard(ui: Ui, actions: Actions, private val deps: CardDeps, private v
     range.shown(height >= ui.px(200) && range.text.isNotEmpty() && range.widthOf(range.text) <= wordsWidth)
   }
 
-  override fun bind(entity: Entity, now: Long) {
+  override fun bind(entity: Entity, now: Long) = face.bind(entity, now)
+
+  private fun draw(entity: Entity, now: Long) {
     this.entity = entity
     val reading = SensorText.number(entity.state) ?: return
     val series = deps.store.history[entity.id]

@@ -99,8 +99,7 @@ class EntitySheet(
         setCompoundDrawablesWithIntrinsicBounds(IconView.drawable(name, ui.pxf(22f), ui.tokens[if (primary) "on-accent" else "text"]), null, null, null)
         compoundDrawablePadding = ui.px(10)
       }
-      isEnabled = enabled
-      alpha = if (enabled) 1f else 0.5f
+      usable(enabled)
       setOnClickListener { onPress() }
     }
 
@@ -186,8 +185,7 @@ class EntitySheet(
               setOnClickListener { typed(code.dropLast(1)) }
             }
             else -> {
-              isEnabled = !full
-              alpha = if (full) 0.5f else 1f
+              usable(!full)
               setOnClickListener { typed(code + key) }
             }
           }

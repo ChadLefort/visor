@@ -186,8 +186,7 @@ class CoverDetail(private val ui: Ui, private val store: Store, private val acti
     stop.first.shown(entity.canStop == true)
     val enabled = !Entities.unavailable(entity)
     for ((button, label) in listOf(up, stop, down)) {
-      button.isEnabled = enabled
-      button.alpha = if (enabled) 1f else 0.5f
+      button.usable(enabled)
       button.contentDescription = label.text
     }
     val at = actions.pending.number(key(entity), entity.position, now)?.roundToInt()
@@ -266,8 +265,7 @@ class LockDetail(private val ui: Ui, private val store: Store, private val actio
     actionText.say(if (locked) "Unlock" else "Lock")
     actionIcon.name = if (locked) "unlock" else "lock"
     action.contentDescription = "${actionText.text} ${entity.name}"
-    action.isEnabled = !off
-    action.alpha = if (off) 0.5f else 1f
+    action.usable(!off)
     note.say(if (locked) FrameCopy.UNLOCK_ASKS_FIRST else FrameCopy.LOCKS_RIGHT_AWAY)
     renderFacts(entity)
   }
@@ -417,8 +415,6 @@ class FanDetail(private val ui: Ui, private val store: Store, private val action
 }
 
 class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen get() = entity?.let(Devices::fanHasView) == true
   private val toggle = SwitchView(ui.context, ui).apply { top = ui.dp(ControlRow.INSET).toFloat() }
   private val speeds = ui.row(2f)
@@ -457,8 +453,7 @@ class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) 
     speeds.shown(width > 0 && Devices.speedsFit(entity, inner.toFloat(), ui.pxf(1f)))
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
     val percent = if (on) actions.pending.number("${entity.id}#percentage", entity.percentage, now) else 0.0
     icon.name = iconFor("fan")
@@ -470,10 +465,7 @@ class FanTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) 
     toggle.set(on)
     toggle.contentDescription = entity.name
     val enabled = !Entities.unavailable(entity)
-    for (part in listOf(box, toggle, speeds)) {
-      part.isEnabled = enabled
-      part.alpha = if (enabled) 1f else 0.5f
-    }
+    for (part in listOf(box, toggle, speeds)) part.usable(enabled)
     renderSpeeds(entity, Devices.fanSpeedAt(entity, percent))
     placeSpeeds(entity)
     if (width > 0) chevron(width)

@@ -421,8 +421,7 @@ class ClimateDetail(private val ui: Ui, private val store: Store, private val ac
     target.say(if (off || shown == null) "Off" else Formats.halfDegrees(shown))
     target.setTextColor(t[if (off || shown == null) "dim" else "text"])
     for (button in listOf(lower, raise)) {
-      button.isEnabled = !off && shown != null
-      button.alpha = if (button.isEnabled) 1f else 0.5f
+      button.usable(!off && shown != null)
     }
     val reading = Entities.climateReading(entity)
     this.now.say(reading)

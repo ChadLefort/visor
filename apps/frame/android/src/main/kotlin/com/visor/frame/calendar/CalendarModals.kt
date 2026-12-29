@@ -3,8 +3,6 @@ package com.visor.frame.calendar
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.text.TextPaint
 import android.view.Gravity
 import android.view.MotionEvent
@@ -14,7 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ScrollView
 import com.visor.frame.generated.CalendarKind
 import com.visor.frame.logic.Formats
-import com.visor.frame.theme.Tokens
+import com.visor.frame.ui.CheckView
 import com.visor.frame.ui.IconView
 import com.visor.frame.ui.ModalFrame
 import com.visor.frame.ui.Ui
@@ -372,7 +370,10 @@ class CalendarFilterModal(
     row.contentDescription = label
     ui.surface(row, null, 8f, pressed = if (enabled) "surface-active" else null)
     if (enabled) row.setOnClickListener { onTap() }
-    val check = TriCheckView(ui.context, ui).apply { this.state = state }
+    val check = CheckView(ui.context, ui).apply {
+      checked = state != CheckState.OFF
+      mixed = state == CheckState.MIXED
+    }
     row.addView(check, ui.linear(ui.px(24), ui.px(24)))
     if (icon != null) {
       row.addView(IconView(ui.context, icon, ui.pxf(18f)).apply { color = iconColor }, ui.linear(ui.px(18), ui.px(18)))
@@ -383,44 +384,3 @@ class CalendarFilterModal(
 }
 
 private enum class CheckState { OFF, ON, MIXED }
-
-private class TriCheckView(context: Context, private val ui: Ui) : View(context) {
-  private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-  private val rect = RectF()
-  private val tick = Path()
-
-  var state: CheckState = CheckState.OFF
-    set(value) {
-      field = value
-      invalidate()
-    }
-
-  override fun onDraw(canvas: Canvas) {
-    val t = ui.tokens
-    val active = state != CheckState.OFF
-    val inset = ui.pxf(1f)
-    rect.set(inset, inset, width - inset, height - inset)
-    val radius = ui.pxf(6f)
-    paint.style = Paint.Style.FILL
-    paint.color = if (active) t["accent"] else t["panel-light"]
-    canvas.drawRoundRect(rect, radius, radius, paint)
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = ui.pxf(2f)
-    paint.color = if (active) t["accent"] else t["border-strong"]
-    canvas.drawRoundRect(rect, radius, radius, paint)
-    if (!active) return
-    paint.color = t["on-accent"]
-    paint.strokeCap = Paint.Cap.ROUND
-    paint.strokeJoin = Paint.Join.ROUND
-    if (state == CheckState.MIXED) {
-      val y = height * 0.5f
-      canvas.drawLine(width * 0.28f, y, width * 0.72f, y, paint)
-    } else {
-      tick.reset()
-      tick.moveTo(width * 0.27f, height * 0.52f)
-      tick.lineTo(width * 0.43f, height * 0.68f)
-      tick.lineTo(width * 0.74f, height * 0.34f)
-      canvas.drawPath(tick, paint)
-    }
-  }
-}

@@ -655,8 +655,6 @@ class ActiveScreen(
   }
 
   fun renderConfirm(visible: Boolean) = confirm.render(store.confirm, visible)
-
-  fun details(): List<TabView> = listOf(light, climate)
 }
 
 class ConfirmDialog(private val ui: Ui, private val actions: Actions) {

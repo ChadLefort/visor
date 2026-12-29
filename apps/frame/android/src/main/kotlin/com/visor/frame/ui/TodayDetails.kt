@@ -235,8 +235,7 @@ class ItemModal(
     markAgain.shown(done)
     markAgain.isSelected = done
     for (button in listOf(mark, markAgain)) {
-      button.isEnabled = !busy
-      button.alpha = if (busy) 0.5f else 1f
+      button.usable(!busy)
     }
     facts(todo, listOfNotNull("List" to FrameCopy.TODOS, if (todo.repeats) "Repeats" to "Comes back once it's done" else null), todo.notes, todo.links)
   }
@@ -462,11 +461,9 @@ class ChatDetail(private val ui: Ui, private val store: Store, private val actio
 
   private fun listen() {
     val current = key ?: return
-    talk.isEnabled = false
-    talk.alpha = 0.5f
+    talk.usable(false)
     actions.listen(current) { satellite ->
-      talk.isEnabled = true
-      talk.alpha = 1f
+      talk.usable(true)
       if (satellite == null || current != key) return@listen
       listening = satellite to store.voice?.at
       listeningSince = System.currentTimeMillis()

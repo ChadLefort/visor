@@ -186,8 +186,7 @@ class ToggleTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     more.contentDescription = "${entity.name} settings"
     face.end = if (light) ui.touch(48f) else 0
     face.endHeight = if (light) ui.touch(48f) else 0
-    view.isEnabled = !Entities.unavailable(entity)
-    view.alpha = if (view.isEnabled) 1f else 0.5f
+    view.usable(!Entities.unavailable(entity))
     view.isSelected = on
     view.contentDescription = entity.name
   }
@@ -356,6 +355,8 @@ fun Ui.rowButton(label: String, primary: Boolean = false): TextView = button(lab
 
 abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   override val view = ui.column()
+  protected var entity: Entity? = null
+    private set
   private val header = CardHeader(ui)
   protected val icon = header.icon
   protected val box = header.box
@@ -379,10 +380,15 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
   init {
     view.setPadding(ui.px(CardHeader.LEFT), ui.px(CardHeader.TOP), ui.px(CardHeader.LEFT), ui.px(8))
     view.addView(header.view, ui.linear(ui.match(), ui.wrap()))
-    ui.bind(view) { current?.let { bind(it, System.currentTimeMillis()) } }
+    ui.bind(view) { entity?.let { bind(it, System.currentTimeMillis()) } }
   }
 
-  protected abstract val current: Entity?
+  final override fun bind(entity: Entity, now: Long) {
+    this.entity = entity
+    show(entity, now)
+  }
+
+  protected abstract fun show(entity: Entity, now: Long)
 
   protected fun place(control: View, extra: View? = null) {
     this.control = control
@@ -407,8 +413,8 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
 
   fun reserveRight(width: Int) = header.reserveRight(width)
 
-  protected fun opensSheet(onScreen: (Screen) -> Unit, entity: () -> Entity?) {
-    val open = View.OnClickListener { entity()?.takeIf(Entities::hasSheet)?.let { onScreen(Screen(detail = Detail(DetailKind.SHEET, it.id))) } }
+  protected fun opensSheet(onScreen: (Screen) -> Unit) {
+    val open = View.OnClickListener { entity?.takeIf(Entities::hasSheet)?.let { onScreen(Screen(detail = Detail(DetailKind.SHEET, it.id))) } }
     label.setOnClickListener(open)
     more.setOnClickListener(open)
   }
@@ -429,8 +435,6 @@ abstract class HeaderTile(ui: Ui, actions: Actions) : Tile(ui, actions) {
 }
 
 class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, private val buttons: Boolean, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private var dragging: Int? = null
   private val levels = LightLevel(actions)
@@ -464,8 +468,7 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
     more.setOnClickListener(open)
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val on = Entities.isOn(actions.pending.state(entity.id, entity.state, now))
     icon.name = iconFor("bulb")
     paint(on, tint = if (on) Entities.bulbColor(entity) else null)
@@ -475,10 +478,7 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
     more.contentDescription = "${entity.name} settings"
     slider.contentDescription = "${entity.name} brightness"
     val enabled = !Entities.unavailable(entity)
-    for (part in listOf(box, slider)) {
-      part.isEnabled = enabled
-      part.alpha = if (enabled) 1f else 0.5f
-    }
+    for (part in listOf(box, slider)) part.usable(enabled)
     bindLevel(entity, now)
   }
 
@@ -493,8 +493,6 @@ class LightSliderTile(ui: Ui, actions: Actions, private val steps: List<Int>, pr
 }
 
 class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen get() = entity?.let { it.kind == EntityKind.LIGHT || Entities.hasSheet(it) } == true
   private val toggle = SwitchView(ui.context, ui).apply { top = ui.dp(ControlRow.INSET).toFloat() }
   private val controls = ui.row().apply {
@@ -519,8 +517,7 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     more.setOnClickListener(open)
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val shown = actions.pending.state(entity.id, entity.state, now)
     val on = Entities.isOn(shown)
     icon.name = iconFor(Tile.ICONS[entity.kind] ?: "fan")
@@ -534,17 +531,12 @@ class SwitchTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     toggle.set(on)
     toggle.contentDescription = "${entity.name} power"
     val enabled = !Entities.unavailable(entity)
-    for (part in listOf(box, toggle)) {
-      part.isEnabled = enabled
-      part.alpha = if (enabled) 1f else 0.5f
-    }
+    for (part in listOf(box, toggle)) part.usable(enabled)
   }
 }
 
 /** Keeps open/close always enabled without optimistic state because Home Assistant template covers may report guessed state and sensitive covers confirm first. */
 class CoverTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen get() = entity?.let { Entities.hasSheet(it) || Devices.coverHasView(it) } == true
   private val open = ui.squareButton("arrowUp", "Open", fill = true)
   private val stop = ui.squareButton("stop", "Stop", fill = true)
@@ -584,8 +576,7 @@ class CoverTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
     if (!wanted && stop.parent != null) controls.removeView(stop)
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val opened = Entities.isOpen(entity)
     icon.name = iconFor(Entities.coverIcon(entity))
     paint(false, alert = opened)
@@ -604,8 +595,6 @@ class CoverTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
 }
 
 class LockTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private val button = ui.rowButton("Lock")
   private val controls = ui.row().apply {
@@ -619,8 +608,7 @@ class LockTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit)
     more.setOnClickListener { entity?.let { onScreen(Screen(detail = Detail(DetailKind.LOCK, it.id))) } }
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val opened = Entities.isOpen(entity)
     icon.name = iconFor(if (opened) "unlock" else "lock")
     paint(false, alert = opened)
@@ -631,8 +619,7 @@ class LockTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit)
     button.text = if (call?.service == "unlock") "Unlock" else "Lock"
     button.contentDescription = "${button.text} ${entity.name}"
     more.contentDescription = "${entity.name} settings"
-    button.isEnabled = !Entities.unavailable(entity) && call != null
-    button.alpha = if (button.isEnabled) 1f else 0.5f
+    button.usable(!Entities.unavailable(entity) && call != null)
   }
 }
 
@@ -693,16 +680,11 @@ class ClimateTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Un
     state.shown(words != null)
     link.contentDescription = entity.name
     val enabled = shown != null && entity.state != "off"
-    for (button in listOf(lower, raise)) {
-      button.isEnabled = enabled
-      button.alpha = if (enabled) 1f else 0.5f
-    }
+    for (button in listOf(lower, raise)) button.usable(enabled)
   }
 }
 
 class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private val play = ui.squareButton("play", "Play")
   private val previous = ui.squareButton("previous", "Previous").optional()
@@ -726,8 +708,7 @@ class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
     }
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val shown = actions.pending.state(entity.id, entity.state, now)
     val playing = shown == "playing"
     icon.name = iconFor("speaker")
@@ -741,8 +722,6 @@ class MediaTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
 }
 
 class SceneTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private val run = ui.rowButton("Run", primary = true)
   private val controls = ui.row().apply {
@@ -753,11 +732,10 @@ class SceneTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit) : HeaderTi
   init {
     place(controls)
     run.setOnClickListener { entity?.let { actions.home(HomeCall(it.id, "turn_on"), it.name) } }
-    opensSheet(onScreen) { entity }
+    opensSheet(onScreen)
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     icon.name = iconFor("scene")
     paint(false)
     name.say(entity.name)
@@ -768,14 +746,12 @@ class SceneTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit) : HeaderTi
 }
 
 class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private val formats: Formats) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen get() = entity?.let(Entities::hasSheet) == true
 
   private var room = 0
 
   init {
-    opensSheet(onScreen) { entity }
+    opensSheet(onScreen)
   }
 
   override fun fit(width: Int, height: Int) {
@@ -784,8 +760,7 @@ class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private v
     entity?.let { bind(it, System.currentTimeMillis()) }
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     icon.name = iconFor(Tile.ICONS[entity.kind] ?: "gauge")
     paint(false)
     name.say(entity.name)
@@ -799,8 +774,6 @@ class SensorTile(ui: Ui, actions: Actions, onScreen: (Screen) -> Unit, private v
 }
 
 class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private val first = ui.rowButton("Arm home")
   private val second = ui.rowButton("Arm away")
@@ -814,7 +787,7 @@ class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
 
   init {
     place(controls)
-    opensSheet(onScreen) { entity }
+    opensSheet(onScreen)
     first.setOnClickListener { press(0) }
     second.setOnClickListener { press(1) }
   }
@@ -832,8 +805,7 @@ class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
     entity?.let { bind(it, System.currentTimeMillis()) }
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val armed = Entities.isArmed(entity)
     val triggered = entity.state == "triggered"
     icon.name = iconFor(if (armed) "shieldCheck" else "shield")
@@ -853,8 +825,7 @@ class AlarmTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit
       button.shown(label != null)
       button.text = label ?: ""
       button.contentDescription = label?.let { "$it ${entity.name}" }
-      button.isEnabled = enabled
-      button.alpha = if (enabled) 1f else 0.5f
+      button.usable(enabled)
     }
   }
 }

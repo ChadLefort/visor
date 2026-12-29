@@ -145,8 +145,7 @@ class NeedsCard(deps: CardDeps, idle: Boolean = false, titled: Boolean = true) :
       val buttons = if (side) ui.row() else FlowRow(ui.context, ui, 10f)
       for (action in need.actions) {
         val button = ui.button(action.label, action.primary)
-        button.isEnabled = need.id !in busy
-        button.alpha = if (need.id in busy) 0.5f else 1f
+        button.usable(need.id !in busy)
         button.setOnClickListener {
           busy += need.id
           bind(System.currentTimeMillis())
@@ -438,6 +437,12 @@ class CheckView(context: android.content.Context, private val ui: Ui) : View(con
       invalidate()
     }
 
+  var mixed = false
+    set(value) {
+      field = value
+      invalidate()
+    }
+
   override fun onDraw(canvas: android.graphics.Canvas) {
     val t = ui.tokens
     val inset = ui.pxf(1f)
@@ -454,6 +459,10 @@ class CheckView(context: android.content.Context, private val ui: Ui) : View(con
     paint.color = t["on-accent"]
     paint.strokeCap = android.graphics.Paint.Cap.ROUND
     paint.strokeJoin = android.graphics.Paint.Join.ROUND
+    if (mixed) {
+      canvas.drawLine(width * 0.28f, height * 0.5f, width * 0.72f, height * 0.5f, paint)
+      return
+    }
     tick.reset()
     tick.moveTo(width * 0.27f, height * 0.52f)
     tick.lineTo(width * 0.43f, height * 0.68f)

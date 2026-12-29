@@ -223,15 +223,12 @@ private class Squares(ui: Ui, private val actions: Actions, private val press: (
     locate.contentDescription = "Locate ${entity.name}"
     val off = Entities.unavailable(entity)
     for (square in all) {
-      square.isEnabled = !off && !(square === home && phase == Phase.DOCKED)
-      square.alpha = if (square.isEnabled) 1f else 0.5f
+      square.usable(!off && !(square === home && phase == Phase.DOCKED))
     }
   }
 }
 
 class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Unit, private val controls: Boolean = false) : HeaderTile(ui, actions) {
-  private var entity: Entity? = null
-  override val current get() = entity
   override val hasScreen = true
   private val robot = RobotView(ui.context, ui, mini = true)
   private val first = ui.rowButton("Start", primary = true)
@@ -306,8 +303,7 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     actions.home(HomeCall(entity.id, service), entity.name, optimistic, entity.state)
   }
 
-  override fun bind(entity: Entity, now: Long) {
-    this.entity = entity
+  override fun show(entity: Entity, now: Long) {
     val shownState = actions.pending.state(entity.id, entity.state, now)
     val phase = Vacuums.phase(shownState)
     val needs = phase == Phase.NEEDS
@@ -348,10 +344,8 @@ class VacuumTile(ui: Ui, actions: Actions, private val onScreen: (Screen) -> Uni
     first.contentDescription = "${first.text} ${entity.name}"
     second.contentDescription = "Dock ${entity.name}"
     val off = Entities.unavailable(entity)
-    first.isEnabled = !off
-    second.isEnabled = !off && phase != Phase.DOCKED
-    first.alpha = if (first.isEnabled) 1f else 0.5f
-    second.alpha = if (second.isEnabled) 1f else 0.5f
+    first.usable(!off)
+    second.usable(!off && phase != Phase.DOCKED)
   }
 
   private fun renderRoutines(entity: Entity, row: LinearLayout) {
@@ -596,8 +590,7 @@ class VacuumDetail(
       },
     )
     pickAll.shown(!drawn)
-    clear.isEnabled = if (drawn) zone != null else chosen.isNotEmpty()
-    clear.alpha = if (clear.isEnabled) 1f else 0.5f
+    clear.usable(if (drawn) zone != null else chosen.isNotEmpty())
   }
 
   private fun renderRoutines(entity: Entity) {
@@ -641,10 +634,8 @@ class VacuumDetail(
       else -> "Clean ${chosen.size} rooms"
     }
     val off = Entities.unavailable(entity)
-    primary.isEnabled = !off
-    dock.isEnabled = !off && phase != Phase.DOCKED
-    primary.alpha = if (primary.isEnabled) 1f else 0.5f
-    dock.alpha = if (dock.isEnabled) 1f else 0.5f
+    primary.usable(!off)
+    dock.usable(!off && phase != Phase.DOCKED)
   }
 
   private companion object {
