@@ -153,6 +153,21 @@ it.each(['PROJ-1-Mine', 'PROJ-1-mine', 'PROJ-1-theirs'])(
   },
 );
 
+it('publishes no branch of the owner that the VM got with its copy', async () => {
+  const { there, project, github, onGithub, tipOf, publish } = await openBranches();
+  const mine = await commitIn(project, 'Mine', { 'b.ts': '1\n' });
+
+  gitAt(project, 'branch', 'PROJ-1-mine');
+  gitAt(there, 'fetch', '-q', project, 'PROJ-1-mine');
+  gitAt(there, 'branch', 'PROJ-1-mine', mine);
+
+  await expect(publish({ branch: 'PROJ-1-mine', commit: mine })).rejects.toThrow(
+    'already has a branch',
+  );
+  expect(tipOf(github, 'PROJ-1-mine')).toBe('');
+  expect(onGithub.changes).toEqual([]);
+});
+
 it('publishes only the commit the VM’s branch is at, to the repository of the grant', async () => {
   const world = await openBranches();
   const { project, github, there, tipOf, commit, publish } = world;

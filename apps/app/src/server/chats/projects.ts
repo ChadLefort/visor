@@ -147,9 +147,13 @@ export const holderOf = (
 
   if (exact) return exact;
 
-  return projects.find(({ folders }) =>
-    folders.some((folder) => named.some((place) => contains(folder, place))),
-  )?.path;
+  const holding = projects.flatMap(({ path, folders }) =>
+    folders
+      .filter((folder) => named.some((place) => contains(folder, place)))
+      .map((folder) => ({ path, folder })),
+  );
+
+  return holding.toSorted((one, other) => other.folder.length - one.folder.length)[0]?.path;
 };
 
 export const projectHolding = (projects: Readonly<Record<string, ProjectEntry>>, places: Places) =>

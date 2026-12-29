@@ -533,6 +533,7 @@ it('gives a VM no files of a project inside its folder that runs somewhere else'
 
     expect(await projectsInVm(late, '/work')).toEqual(['/work', '/work/shared']);
     expect(await projectsInVm(late, '/work/own')).toEqual(['/work/own']);
+    expect(await projectsInVm(late, '/work/own.worktrees/fix')).toEqual(['/work/own']);
   } finally {
     await app.close();
     await rm(directory, { recursive: true, force: true });

@@ -181,7 +181,7 @@ const createMovedOn = (
   { work, guests }: Pick<Options, 'work' | 'guests'>,
   grantOf: (key: string) => Promise<TicketGrant | undefined>,
 ) => {
-  const bringBack = async (key: string, grant: TicketGrant) => {
+  const bringBackOrNote = async (key: string, grant: TicketGrant) => {
     try {
       await work.bringBack(key, grant);
     } catch (error) {
@@ -197,12 +197,34 @@ const createMovedOn = (
     try {
       const grant = await grantOf(key);
 
-      if (grant) await bringBack(key, grant);
+      if (grant) await bringBackOrNote(key, grant);
     } catch (error) {
       logger.warning('Couldn’t bring back the commits of {key}: {error}', { key, error });
     }
   };
 };
+
+const createBringLast =
+  ({ work }: Pick<Options, 'work'>, grantOf: (key: string) => Promise<TicketGrant | undefined>) =>
+  async (key: string) => {
+    const grant = await grantOf(key);
+
+    try {
+      if (grant) await work.bringBack(key, grant);
+
+      return [];
+    } catch (error) {
+      const why = error instanceof Error ? error.message : String(error);
+
+      if (error instanceof RequestError && error.code === 'stale') return [why];
+
+      throw new RequestError(
+        'unavailable',
+        `The ticket stays, because its commits couldn’t come back from the VM. ${why}`,
+        { cause: error },
+      );
+    }
+  };
 
 export const createVmTickets = (options: Options) => {
   const { grants, work, readSettings, starts, list, ownKeys } = options;
@@ -296,6 +318,7 @@ export const createVmTickets = (options: Options) => {
       return grant ? passOn(request, key, grant, pass) : pass();
     },
     movedOn: createMovedOn(options, grantOf),
+    bringLast: createBringLast(options, grantOf),
   };
 };
 

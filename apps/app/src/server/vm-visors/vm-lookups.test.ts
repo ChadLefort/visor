@@ -78,7 +78,7 @@ const setup = async (vms: typeof listVms, keys = [KEY]) => {
       removed: async () => {},
     }),
     removeChat: createVmChatRemoval({
-      bringBack: async () => {},
+      bringLast: async () => [],
       profile,
       list,
       guests,

@@ -33,7 +33,7 @@ type Options = {
   starts: Pick<VmChatStarts, 'startingIn' | 'settled' | 'drop'>;
   usedHere: () => Promise<readonly string[]>;
   retireWorktree: typeof retireVmWorktree;
-  bringBack: (key: string) => Promise<void>;
+  bringLast: (key: string) => Promise<string[]>;
 };
 
 const deletedBy = ({ name, folder, clone, missing }: Vm) => {
@@ -93,7 +93,7 @@ export const createVmChatRemoval = ({
   starts,
   usedHere,
   retireWorktree,
-  bringBack,
+  bringLast,
 }: Options) => {
   const retire = async (worktree: MadeWorktree, keepsWorktree: boolean) => {
     await made.forget(worktree.path);
@@ -143,7 +143,7 @@ export const createVmChatRemoval = ({
 
     if (retiring && !keepsWorktree) await requireCommitted(vm);
 
-    if (guest) await bringBack(key);
+    const left = guest ? await bringLast(key) : [];
 
     const removed = guest
       ? await removeThere(guest, request, key, vm)
@@ -152,6 +152,8 @@ export const createVmChatRemoval = ({
     if (!removed.ok) return removed;
 
     const { stayed } = z.parse(RemovedSchema, await removed.json());
+
+    stayed.push(...left);
 
     await list.forget([key]);
     await starts.drop(key);

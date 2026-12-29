@@ -53,6 +53,8 @@ const world = async (agent: (transcript: Transcript) => unknown = researching) =
   const vm = await openVmVisor(folder, { agent });
   const mac = await openOwner(folder, vm);
 
+  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+
   const start = (key = KEY, how: { vm?: string | null } = {}) =>
     mac.app.jira.createTicket(
       { key, summary: 'Fix the cart', description: 'It forgets.' },
@@ -407,7 +409,6 @@ it('says in the ticket that a branch you changed too was left alone', async () =
 
   await start();
   await ready();
-  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
   git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
 
   const yours = git(folder, 'commit-tree', '-p', 'HEAD', '-m', 'Mine', 'HEAD^{tree}');
@@ -427,6 +428,31 @@ it('says in the ticket that a branch you changed too was left alone', async () =
   ]);
   expect(ticket.status).toBe('approval');
   expect(git(folder, 'rev-parse', branch)).toBe(yours);
+});
+
+it('removes a ticket only once its commits are back, and says where they are when you changed the branch', async () => {
+  const { folder, mac, start, ready } = await world();
+  const branch = 'PROJ-7-cart';
+  const url = `http://127.0.0.1:3000/api/tickets/${KEY}/remove`;
+
+  const remove = async () =>
+    (await mac.app.vmVisors.forward(new Request(url, { method: 'POST' }), KEY))?.json();
+
+  await start();
+  await ready();
+  git(folder, 'remote', 'remove', 'vm');
+  await expect(remove()).rejects.toThrow('The ticket stays');
+  expect(await mac.listed(KEY)).toBeDefined();
+
+  git(folder, 'remote', 'add', 'vm', `devvm-vm:${folder}`);
+  git(folder, 'update-ref', `refs/remotes/vm/${branch}`, 'HEAD');
+  git(folder, 'branch', branch, git(folder, 'commit-tree', '-m', 'Mine', 'HEAD^{tree}'));
+
+  expect(await remove()).toEqual({
+    ok: true,
+    stayed: [expect.stringContaining(`The VM’s commits are in vm/${branch}.`)],
+  });
+  expect(await mac.listed(KEY)).toBeUndefined();
 });
 
 it('starts a local task in the VM, and deletes it there too', async () => {

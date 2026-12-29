@@ -84,7 +84,9 @@ export const publishTicket = async (
 
   const brought = await bringBranch(git, written, { key, branch, commit });
 
-  if (!brought && !known) {
+  const ours = brought && (await written.branchesOf(key)).get(branch)?.includes(commit);
+
+  if (!ours && !known) {
     throw refuse(`The owner already has a branch named ${branch}. Rename yours and publish again.`);
   }
 

@@ -182,7 +182,7 @@ struct TicketDetailsView: View {
   @ViewBuilder
   private var runsIn: some View {
     detail(VmWords.shared.runsIn, ticket.runsInLabel)
-      .task(id: ticket.vm) {
+      .task(id: ticket.updatedAt) {
         if let vm = ticket.vm, inApp { await app.queries[VmsService.blocked(vm)].watch() }
       }
 

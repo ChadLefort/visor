@@ -206,7 +206,7 @@ struct RunDetails: View {
 
     Fact(VmWords.shared.runsIn) {
       Text(ticket.runsInLabel).foregroundStyle(Palette.text)
-        .task(id: ticket.vm) {
+        .task(id: ticket.updatedAt) {
           if let vm = ticket.vm, model.instance == nil { await app.queries[VmsService.blocked(vm)].watch() }
         }
     }
