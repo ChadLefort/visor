@@ -35,6 +35,12 @@ final class CronStarts {
 
   func latest(_ cron: Cron) -> CronRun? { started[cron.id] }
 
+  func status(_ cron: Cron) -> String? {
+    if isStarting(cron) { return "Starting…" }
+
+    return latest(cron).map { [$0.label, $0.error ?? BotTime.text($0.at)].joined(separator: " · ") }
+  }
+
   func forgetFinished() { started = [:] }
 
   func run(_ cron: Cron, app: AppModel) {
@@ -91,7 +97,9 @@ struct CronRow: View {
         VStack(alignment: .leading, spacing: 3) {
           Text(cron.title).foregroundStyle(Palette.text)
           Text(cron.summary ?? "").font(.footnote).foregroundStyle(Palette.muted)
-          status.font(.footnote)
+          Text(app.cronStarts.status(cron) ?? CronRow.next(cron, enabled: enabled))
+            .font(.footnote)
+            .foregroundStyle(tone)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
@@ -103,15 +111,10 @@ struct CronRow: View {
     .cronStartFeedback(cron, in: app.cronStarts)
   }
 
-  @ViewBuilder private var status: some View {
-    if app.cronStarts.isStarting(cron) {
-      Text("Starting…").foregroundStyle(Palette.dim)
-    } else if let run = app.cronStarts.latest(cron) {
-      Text([run.label, run.error ?? BotTime.text(run.at)].joined(separator: " · "))
-        .foregroundStyle(run.failed ? Palette.red : Palette.green)
-    } else {
-      Text(CronRow.next(cron, enabled: enabled)).foregroundStyle(Palette.dim)
-    }
+  private var tone: Color {
+    guard let run = app.cronStarts.latest(cron) else { return Palette.dim }
+
+    return run.failed ? Palette.red : Palette.green
   }
 
   static func next(_ cron: Cron, enabled: Bool) -> String {

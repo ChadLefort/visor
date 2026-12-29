@@ -286,3 +286,24 @@ private func namesAndJudgesRunsAsTheWebDoes(_ test: RunCase) {
         "times": .array([.string("07:00")]),
       ]))
 }
+
+extension StubbedNetworkTests {
+  @Test func aRunOutlastsItsScriptAndItsVMsBuild() async throws {
+    let answer = #"{"id":"cron-1","runs":[{"at":"2026-12-29T12:00:00Z","status":"started","chat":"chat-1"}]}"#
+    let vm = Contract.shared.vms.limitsMs.rebuild / 1000
+
+    for (fields, limit) in [
+      (#","scriptTimeoutMinutes":20"#, 20.0 * 60), (#","scriptTimeoutMinutes":20,"inVm":true"#, 20.0 * 60 + vm),
+    ] {
+      StubProtocol.handler = { _ in (200, ["Content-Type": "application/json"], answer) }
+      defer { StubProtocol.handler = nil }
+
+      let client = VisorClient(
+        server: Server(origin: try #require(URL(string: "https://glados.aperture.example"))), cookie: nil,
+        configuration: stubConfiguration())
+
+      #expect(try await client.runCron(try cron(fields))?.chat == "chat-1")
+      #expect(try #require(StubProtocol.seen).timeoutInterval > limit)
+    }
+  }
+}

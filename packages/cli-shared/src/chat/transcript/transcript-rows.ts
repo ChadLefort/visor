@@ -44,7 +44,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'message'; message: Message; open: boolean }
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
-    | { type: 'run'; calls: ToolCall[]; open: boolean; working: boolean }
+    | { type: 'run'; calls: ToolCall[]; batches: string[]; open: boolean; working: boolean }
     | { type: 'attachment'; attachment: ShownAttachment; open: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
     | { type: 'card'; card: Card; open: boolean }
@@ -121,6 +121,8 @@ const attachmentRows = (message: Message): TranscriptRow[] => {
   }));
 };
 
+const batchId = (key: string) => `batch-${key}`;
+
 type BatchOptions = {
   key: string;
   calls: ToolCall[];
@@ -144,7 +146,7 @@ const batchRows = ({ key, calls, heading, folds, source, last }: BatchOptions): 
     streaming: Boolean(partial || partialThinking),
   });
 
-  const id = `batch-${key}`;
+  const id = batchId(key);
   const open = folds[id] ?? (working || stoppedOnFailure);
 
   return [
@@ -172,7 +174,7 @@ const councilRows = (
   );
 
 const runRow = (
-  { key, calls, ended }: RunItem,
+  { key, items, calls, ended }: RunItem,
   { running, partial, partialThinking }: TranscriptSource,
   folds: Folds,
   heading?: Speaker,
@@ -190,6 +192,9 @@ const runRow = (
     id,
     heading,
     calls,
+    batches: items.flatMap((item) =>
+      item.type === 'batch' && item.calls.length > 1 ? [batchId(item.key)] : [],
+    ),
     open: folds[id] ?? false,
     working,
   } satisfies TranscriptRow;
@@ -239,9 +244,7 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
       return [
         row,
         ...(row.open
-          ? item.items.flatMap((inner, at) =>
-              itemRows(inner, !item.ended && at === item.items.length - 1),
-            )
+          ? item.items.flatMap((inner, at) => itemRows(inner, last && at === item.items.length - 1))
           : []),
       ];
     }
@@ -295,7 +298,9 @@ export const foldsForAll = (rows: readonly TranscriptRow[]) => {
   const calls = rows.flatMap((row) => {
     if (row.type === 'tool') return [row.id];
 
-    return row.type === 'batch' || row.type === 'run' ? [row.id, ...row.calls.map(callId)] : [];
+    if (row.type === 'run') return [row.id, ...row.batches, ...row.calls.map(callId)];
+
+    return row.type === 'batch' ? [row.id, ...row.calls.map(callId)] : [];
   });
 
   const shown = new Set(

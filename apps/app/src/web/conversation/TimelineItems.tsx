@@ -39,7 +39,7 @@ export const TimelineItems = ({
       if (item.type === 'run') {
         return (
           <RunSteps key={item.key} run={item} running={running} streaming={streaming}>
-            {item.items.map((inner, at) => row(inner, !item.ended && at === item.items.length - 1))}
+            {item.items.map((inner, at) => row(inner, last && at === item.items.length - 1))}
           </RunSteps>
         );
       }

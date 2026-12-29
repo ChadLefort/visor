@@ -27,7 +27,7 @@ final class AppModel {
   let connectivity = Connectivity()
   let reviewDrafts = PullReviewDrafts()
   let seen = SeenAnswers()
-  let cronStarts = CronStarts()
+  private(set) var cronStarts = CronStarts()
   var vmWork: [VmPlace: VmAction] = [:]
   #if os(macOS)
     let localBackend = LocalBackendState()
@@ -622,7 +622,7 @@ extension AppModel {
     show(nil)
     sites.forget()
     terminals.forget()
-    cronStarts.forgetFinished()
+    cronStarts = CronStarts()
     pullComment = nil
     DraftStore.shared.forget()
     WaitingSnippets.shared.forget()

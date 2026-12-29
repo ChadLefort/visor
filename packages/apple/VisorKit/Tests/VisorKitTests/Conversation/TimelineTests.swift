@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import VisorKit
@@ -225,5 +226,22 @@ private struct ShownImageCase: Decodable {
   for (index, (messages, tools, changes)) in steps.enumerated() {
     #expect(builder.update(messages, tools: tools) == changes, "step \(index)")
     #expect(builder.items == Timeline.items(messages, tools: silent(tools)), "step \(index)")
+  }
+}
+
+@Test func aRunEndsOnceTheOwnerWritesAgain() throws {
+  let start = #"{"id":"asked","role":"user","text":"Go.","reportOnly":true}"#
+  let next = #"{"id":"next","role":"user","text":"Hi"}"#
+
+  for (json, ended) in [("[\(start)]", false), ("[\(start),\(next)]", true)] {
+    let messages = try JSONDecoder().decode([Message].self, from: Data(json.utf8))
+
+    guard case .run(let run) = Timeline.items(messages, tools: []).first else {
+      Issue.record("The run isn't folded.")
+
+      return
+    }
+
+    #expect(run.ended == ended)
   }
 }

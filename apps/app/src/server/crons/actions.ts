@@ -214,7 +214,30 @@ const editCron = async (
   });
 };
 
-const runCron = async (options: CronActionOptions, id: string, caller?: CronCaller) => {
+const startByHand = async (options: CronActionOptions, cron: StoredCron) => {
+  const root = options.root();
+  const { id } = cron;
+  const at = new Date(options.now()).toISOString();
+  const { chat, day, follow } = await runChat(cron, at, newChatKey(), options.chatState);
+  const run = await startRun(options.startChat, cron, chat, { at, manual: true, follow });
+
+  return root.commit(async (tx) => {
+    const stored = requireCron((await tx.doc(CronsDoc, root.id)).crons[id]);
+
+    recordRun(stored, run, day);
+
+    return publicCron(stored);
+  }, options.context);
+};
+
+type Starting = Map<string, ReturnType<typeof startByHand>>;
+
+const runCron = async (
+  options: CronActionOptions,
+  starting: Starting,
+  id: string,
+  caller?: CronCaller,
+) => {
   refuseSandboxed(caller);
 
   const root = options.root();
@@ -229,17 +252,15 @@ const runCron = async (options: CronActionOptions, id: string, caller?: CronCall
 
   if (held) throw new RequestError('unavailable', held);
 
-  const at = new Date(options.now()).toISOString();
-  const { chat, day, follow } = await runChat(cron, at, newChatKey(), options.chatState);
-  const run = await startRun(options.startChat, cron, chat, { at, manual: true, follow });
+  const joined = starting.get(id);
 
-  return root.commit(async (tx) => {
-    const stored = requireCron((await tx.doc(CronsDoc, root.id)).crons[id]);
+  if (joined) return joined;
 
-    recordRun(stored, run, day);
+  const started = startByHand(options, cron).finally(() => starting.delete(id));
 
-    return publicCron(stored);
-  }, options.context);
+  starting.set(id, started);
+
+  return started;
 };
 
 const deleteCron = async (options: CronActionOptions, id: string, caller?: CronCaller) => {
@@ -330,31 +351,35 @@ const followEvent = async (
   };
 };
 
-export const createCronActions = (options: CronActionOptions) => ({
-  listCrons: () => listCrons(options),
-  createCron: (input: CronInput, owner?: OwnerPrincipal, caller?: CronCaller) =>
-    createCron(options, input, owner, caller),
-  editCron: (id: string, edit: CronEdit, caller?: CronCaller) =>
-    editCron(options, id, edit, caller),
-  setCronEnabled: (id: string, { enabled }: CronEnabled, caller?: CronCaller) =>
-    change(options, id, undefined, (cron) => {
-      if (enabled) refuseSandboxed(caller);
+export const createCronActions = (options: CronActionOptions) => {
+  const starting: Starting = new Map();
 
-      cron.enabled = enabled;
-    }),
-  runCron: (id: string, caller?: CronCaller) => runCron(options, id, caller),
-  deleteCron: (id: string, caller?: CronCaller) => deleteCron(options, id, caller),
-  reviveCrons: () => reviveCrons(options),
-  previewCron: ({ schedule, timeZone }: CronPreview) =>
-    nextRuns(schedule, timeZone, new Date(options.now()), UPCOMING_RUNS).map((run) =>
-      run.toISOString(),
-    ),
-  followEvent: (
-    tx: Tx,
-    eventId: string,
-    move: (at: string, timeZone: string) => string | undefined,
-    pastRun: PastRun,
-  ) => followEvent(options, tx, eventId, move, pastRun),
-});
+  return {
+    listCrons: () => listCrons(options),
+    createCron: (input: CronInput, owner?: OwnerPrincipal, caller?: CronCaller) =>
+      createCron(options, input, owner, caller),
+    editCron: (id: string, edit: CronEdit, caller?: CronCaller) =>
+      editCron(options, id, edit, caller),
+    setCronEnabled: (id: string, { enabled }: CronEnabled, caller?: CronCaller) =>
+      change(options, id, undefined, (cron) => {
+        if (enabled) refuseSandboxed(caller);
+
+        cron.enabled = enabled;
+      }),
+    runCron: (id: string, caller?: CronCaller) => runCron(options, starting, id, caller),
+    deleteCron: (id: string, caller?: CronCaller) => deleteCron(options, id, caller),
+    reviveCrons: () => reviveCrons(options),
+    previewCron: ({ schedule, timeZone }: CronPreview) =>
+      nextRuns(schedule, timeZone, new Date(options.now()), UPCOMING_RUNS).map((run) =>
+        run.toISOString(),
+      ),
+    followEvent: (
+      tx: Tx,
+      eventId: string,
+      move: (at: string, timeZone: string) => string | undefined,
+      pastRun: PastRun,
+    ) => followEvent(options, tx, eventId, move, pastRun),
+  };
+};
 
 export type CronActions = ReturnType<typeof createCronActions>;

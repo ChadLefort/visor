@@ -12,7 +12,8 @@ struct RunStepsRow: View {
 
   var body: some View {
     let open = rows.isOpen(key)
-    let working = model.working && !model.hasPartial && !run.ended
+    let live = run.calls.contains { $0.live != nil }
+    let working = !run.ended && (live || model.working && !model.hasPartial)
 
     VStack(alignment: .leading, spacing: 18) {
       Button(action: toggle) {

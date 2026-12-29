@@ -39,7 +39,7 @@ struct CronsView: View {
       }
     }
     .pageTitle("Crons")
-    .onAppear { app.cronStarts.forgetFinished() }
+    .onDisappear { app.cronStarts.forgetFinished() }
     .toggleStyle(.switch)
     .toolbar {
       ToolbarItem(placement: .barTrailing) {

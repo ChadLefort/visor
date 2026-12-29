@@ -1030,6 +1030,37 @@ test('an edit keeps a project that has gone, but a new project has to exist', as
   ).rejects.toThrow('Choose one of your projects');
 });
 
+test('Run now pressed again while its script runs joins that run', async () => {
+  const { app, clock, root } = await openCronApp();
+  const scripts = join(root, 'scripts');
+  const started = join(root, 'started');
+  const release = join(root, 'release');
+
+  await mkdir(scripts, { recursive: true });
+  await writeFile(
+    join(scripts, 'slow.sh'),
+    `echo started >> "${started}"\nwhile [ ! -e "${release}" ]; do sleep 0.02; done\necho result\n`,
+  );
+
+  const cron = await app.crons.createCron(dueSoon(clock, { script: 'slow.sh' }));
+  const first = app.crons.runCron(cron.id);
+
+  await eventually(() => Bun.file(started).exists(), { interval: 20 });
+
+  const again = app.crons.runCron(cron.id);
+
+  await writeFile(release, '');
+
+  const [one, two] = await Promise.all([first, again]);
+
+  expect(two.runs).toEqual(one.runs);
+  expect(one.runs).toHaveLength(1);
+  expect(await Bun.file(started).text()).toBe('started\n');
+
+  await app.crons.runCron(cron.id);
+  expect(await Bun.file(started).text()).toBe('started\nstarted\n');
+});
+
 test('a scheduled script holds later ticks while Run now starts independently', async () => {
   const { app, clock, root } = await openCronApp();
   const scripts = join(root, 'scripts');

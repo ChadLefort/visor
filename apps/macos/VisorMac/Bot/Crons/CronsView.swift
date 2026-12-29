@@ -42,6 +42,7 @@ struct CronsView: View {
     .sheet(item: $editing) { MacCronEditor(cron: $0).failureAlert() }
     .sheet(item: $detailed) { cron in CronRunsSheet(cron: crons.first { $0.id == cron.id } ?? cron).failureAlert() }
     .onChange(of: dashboard?.crons) { switches.settle(crons) }
+    .onDisappear { app.cronStarts.forgetFinished() }
   }
 
   private var lines: some View {

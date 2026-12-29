@@ -78,6 +78,7 @@ struct CronLineShell<Name: View, Runs: View, Actions: View>: View {
 struct CronLine: View {
   private static let shownRuns = 7
 
+  @Environment(AppModel.self) private var app
   let cron: Cron
   @Binding var enabled: Bool
   let edit: () -> Void
@@ -87,7 +88,7 @@ struct CronLine: View {
   var body: some View {
     CronLineShell(
       title: cron.title, prompt: cron.prompt, enabled: $enabled, when: cron.scheduleText(),
-      next: cron.next(enabled: enabled, Self.time)
+      next: app.cronStarts.status(cron) ?? cron.next(enabled: enabled, Self.time)
     ) {
       Button(cron.title, action: details).buttonStyle(.plain).pointerStyle(.link)
       ForEach(cron.notes, id: \.self) { CronNoteMark(note: $0) }

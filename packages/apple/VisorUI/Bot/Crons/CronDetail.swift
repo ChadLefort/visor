@@ -14,7 +14,7 @@ struct CronDetail: View {
       if let cron { content(cron) }
     }
     .pageTitle(cron?.title ?? "Cron")
-    .onAppear { app.cronStarts.forgetFinished() }
+    .onDisappear { app.cronStarts.forgetFinished() }
     .toggleStyle(.switch)
     .overlay {
       if cron == nil {
