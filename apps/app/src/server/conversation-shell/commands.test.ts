@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { constants } from 'node:fs';
-import { chmod, mkdtemp, open, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, open, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -17,7 +17,6 @@ import { createAuthFixture } from '~/server/auth/auth.fixture';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import { WorkspaceDoc } from '~/server/workflow/documents';
 
 const context = BACKGROUND_CONTEXT;
 const cleanups: (() => Promise<void>)[] = [];
@@ -353,44 +352,6 @@ test('the retained tail is capped by bytes and lines and only shared commands en
   expect(
     (await f.app.conversations.snapshot('PROJ-1')).messages.filter((message) => message.shell),
   ).toHaveLength(2);
-});
-
-test('owner shell uses the same managed VM routing as bash', async () => {
-  const f = await fixture();
-
-  await Bun.write(
-    f.executable,
-    `#!/bin/sh\ncat > '${f.root}/exec-input'\nprintf vm-output\nexit 3\n`,
-  );
-  await chmod(f.executable, 0o755);
-
-  const named = process.env.VISOR_CLI_PATH;
-
-  cleanups.push(async () => {
-    if (named === undefined) delete process.env.VISOR_CLI_PATH;
-    else process.env.VISOR_CLI_PATH = named;
-  });
-  process.env.VISOR_CLI_PATH = f.executable;
-  await f.app.harness.commit(async (tx) => {
-    Object.assign(await tx.doc(WorkspaceDoc, f.id), {
-      mode: 'vm',
-      workspace: f.root,
-      sourceRepo: f.root,
-    });
-  }, context);
-
-  const sent = input('printf vm-command');
-
-  await f.app.conversations.runShell('PROJ-1', sent);
-
-  const done = await waitShell(f.app, sent.requestId, (command) => command.status === 'done');
-  const managed = await Bun.file(join(f.root, 'exec-input')).json();
-
-  expect(done.output).toBe('vm-output');
-  expect(done.exitCode).toBe(3);
-  expect(managed.workspace).toBe(f.root);
-  expect(managed.cwd).toBe('.');
-  expect(managed.argv.at(-1)).toBe(sent.command);
 });
 
 test('entries survive restart and an interrupted command is stopped rather than replayed', async () => {

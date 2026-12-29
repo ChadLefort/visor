@@ -11,8 +11,8 @@ import {
 import type { HookApi } from '@earendil-works/pi-durable';
 
 import { providerTraits } from '~/server/models/provider-traits';
-
-import { sandboxedConversation } from './tools';
+import { waitsForPlace } from '~/server/vms/runs-here';
+import { readOwnedItem } from '~/server/workflow/documents';
 
 const UNSANDBOXED_ONLY =
   "This provider's own tools work outside the sandbox, so only a conversation without one can use it, and only to answer a message. Pick another model.";
@@ -90,7 +90,9 @@ export const createNativeToolsGate = () => {
 
     if (!session) return undefined;
 
-    if (await sandboxedConversation(api, context)) open.delete(session);
+    const { item } = await readOwnedItem(api, api.conversationId, context);
+
+    if (item?.sandboxed || waitsForPlace(item)) open.delete(session);
     else open.add(session);
 
     return undefined;

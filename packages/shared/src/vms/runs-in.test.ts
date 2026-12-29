@@ -6,8 +6,6 @@ import {
   pickedRunsIn,
   runsInLabel,
   startAfterAnswer,
-  ticketRunsInChoices,
-  ticketRunsInId,
   ticketRunsInLabel,
   vmChoices,
 } from './runs-in';
@@ -69,15 +67,6 @@ test('a start in a VM of its own stays there, unless the project now runs here',
   expect(startAfterAnswer(NEW_VM, '/work/site')).toBe(NEW_VM);
   expect(startAfterAnswer(NEW_VM, null)).toBeNull();
   expect(startAfterAnswer(null, '/work/site')).toBe('/work/site');
-});
-
-test("a ticket picks from one list, with the VMs that hold its folder but no other VM's clone", () => {
-  for (const { ticket, vms, ids, picked } of cases.choices) {
-    const item = ticket as Pick<Ticket, 'repository' | 'vm' | 'workspaceRuntime'>;
-
-    expect(ticketRunsInChoices(item, vms).map(({ id }) => id)).toEqual(ids);
-    expect(ticketRunsInId(item)).toBe(picked);
-  }
 });
 
 test('a picked VM stays picked, and one not offered in the next place gives way to the nearest', () => {

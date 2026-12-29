@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { AgentDoc, InboxDoc, MemoryStorage } from '@earendil-works/pi-durable';
+import { InboxDoc, MemoryStorage } from '@earendil-works/pi-durable';
 import { RenameChatSchema } from '@visor/shared/chats/chats';
 import type { Ticket } from '@visor/shared/chats/ticket';
 import { parseRequest } from '@visor/shared/responses';
@@ -1560,16 +1560,10 @@ test('switching the repository before the worktree exists moves the agent there 
   });
   await start(app, 'PROJ-11');
   await settle(app, 'PROJ-11');
-  await app.workspaces.setRepository('PROJ-11', { path: second });
-
-  expect(await settle(app, 'PROJ-11')).toMatchObject({
-    repository: second,
-    workspaceRuntime: 'vm',
-  });
-
-  const id = (await app.harness.snapshot(BoardDoc, app.root.id, context))?.tickets['PROJ-11'];
-
-  expect(id && (await app.harness.snapshot(AgentDoc, id, context))?.cwd).toBe(second);
+  await expect(app.workspaces.setRepository('PROJ-11', { path: second })).rejects.toThrow(
+    'runs in a VM',
+  );
+  expect((await settle(app, 'PROJ-11')).repository).not.toBe(second);
 });
 
 test('a stale delete leaves a started card and its conversation alone', async () => {

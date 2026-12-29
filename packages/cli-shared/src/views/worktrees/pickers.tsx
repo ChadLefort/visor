@@ -1,6 +1,7 @@
 import { Picker } from '@visor/cli-shared/popup/Picker';
+import { runtimeLabel } from '@visor/shared/chats/ticket';
 import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
-import { ticketRunsInChoices } from '@visor/shared/vms/runs-in';
+import { VM_WORDS } from '@visor/shared/vms/vm-words';
 
 type RunsInPickerProps = { name: string; onPick: (runtime: WorkspaceRuntime) => void };
 
@@ -9,12 +10,20 @@ export const RunsInPicker = ({ name, onPick }: RunsInPickerProps) => (
     title={`Where should ${name} run?`}
     wide
     searchable={false}
-    items={ticketRunsInChoices({}).map(({ id, label, description, runtime }) => ({
-      id,
-      label,
-      detail: description,
-      run: () => onPick(runtime),
-    }))}
+    items={[
+      {
+        id: 'host',
+        label: runtimeLabel('host'),
+        detail: 'Runs beside your own files',
+        run: () => onPick('host'),
+      },
+      {
+        id: 'vm',
+        label: VM_WORDS.own.label,
+        detail: VM_WORDS.own.description,
+        run: () => onPick('vm'),
+      },
+    ]}
     empty=""
   />
 );

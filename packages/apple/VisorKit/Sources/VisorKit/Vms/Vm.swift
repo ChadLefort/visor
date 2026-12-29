@@ -96,6 +96,8 @@ public struct Vm: Decodable, Sendable, Hashable, Identifiable {
   }
 
   public var shortImage: String { ServerText.shortImage(image) }
+
+  func holds(_ path: String) -> Bool { path == folder || path.hasPrefix(folder + "/") }
 }
 
 public struct VmFetchResult: Decodable, Sendable, Hashable {

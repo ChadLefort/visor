@@ -322,11 +322,6 @@ export const parsed = (script: string, loops = true, assigns = false): ShellComm
 
 export const commands = (script: string): string[][] => parsed(script).map(({ words }) => words);
 
-export const shellCommandWords = (script: string) =>
-  commands(script)
-    .map(commandWords)
-    .filter((words) => words.length > 0);
-
 export const invocations = (script: string, tool: string) =>
   commands(script).flatMap((words) => {
     const [name = '', ...args] = commandWords(words);

@@ -1,17 +1,18 @@
 ---
 title: VMs
-description: Run chats and crons inside devvm Linux VMs, give worktrees a VM, and set devvm up for Visor.
+description: Run chats, tickets and crons inside devvm Linux VMs, give a worktree its own VM, and set devvm up for Visor.
 ---
 
-A chat can run in a Linux VM instead of on your computer. The agent, its commands and the files it edits are all inside the VM, which has its own copy of the project. You read and answer the chat in Visor like any other.
+A chat, a ticket or a cron can run in a Linux VM instead of on your computer. The agent, its commands and the files it edits are all inside the VM, which has its own copy of the project. You start work, answer questions and review in Visor as you do now.
 
 Visor doesn't run VMs itself. It uses [devvm](https://devvm.dev), an open source command line tool by [w3cj](https://github.com/w3cj) that makes one VM for each folder.
 
-Three things can use a VM, and they use it differently:
+These can use a VM:
 
-- **A chat** runs in the VM completely, the agent included. See [run a chat in a VM](#run-a-chat-in-a-vm).
-- **A ticket's or todo's worktree** has its commands, packages and dev servers in a VM. The agent stays on your computer and edits the worktree's files there. See [run a ticket's worktree in a VM](#run-a-tickets-worktree-in-a-vm).
-- **A cron**'s runs are chats in a VM, the agent included. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
+- **A chat.** See [run a chat in a VM](#run-a-chat-in-a-vm).
+- **A ticket or a todo.** Each gets its own branch and folder in the project's VM, and its commits come back to your computer. See [run a ticket in a VM](#run-a-ticket-in-a-vm).
+- **A cron.** Its runs are chats in a VM. That suits a cron that reads untrusted text, such as mail, web pages or issue comments. See [run a cron in a VM](#run-a-cron-in-a-vm).
+- **A worktree you make with `visor wt`.** It can get [its own VM](/docs/settings/cli/) with its own copy.
 
 A chat without a project always runs on your computer. Such a chat is mostly for your todos, calendar and home, which an agent in a VM can't reach.
 
@@ -42,7 +43,7 @@ There's nothing to log in to. A chat in a VM uses the models you're [signed in t
 
 The VM asks your Visor for each answer, and your computer runs the model with your login. That means:
 
-- **Visor has to be running on your computer.** If it restarts or the connection drops, a chat in a VM waits up to 30 minutes and carries on when Visor is back. An answer that was cut off halfway starts again.
+- **Visor has to be running on your computer.** If you quit it, work in a VM stops within a few minutes. It carries on when Visor is back, and an answer that was cut off halfway starts again.
 - **Code in the VM can use your models while Visor is connected**, and that counts toward your plan or API bill. It can't read a login or an API key, because those never go to the VM.
 - **The answers count in the VM chat's [usage](/docs/connect/models/#usage)** on your computer. What a VM uses outside a chat, such as for a commit message, is listed as **Other work in a VM**. An answer that's cut off halfway counts what the provider had reported by then, or an estimate if it had reported nothing.
 
@@ -67,7 +68,9 @@ The council's card says what was swapped or left out before you start it, and it
 
 ### When a host is blocked
 
-Run these in the VM's folder:
+VMs reach GitHub, package registries and other common developer sites. Anything else is blocked until you allow it. A chat or ticket in a VM shows the hosts it couldn't reach, each with an **Allow** button. Allowing one applies to all work in that VM.
+
+You can also run these in the VM's folder:
 
 - `devvm network log --blocked` lists the hosts the VM couldn't reach, each with the command that allows it.
 - `devvm network allow HOST` allows one.
@@ -111,7 +114,7 @@ It reads and saves the same [memory](/docs/using/memory/#in-a-vm) as the project
 
 ### Run a project in a VM
 
-To start every new chat in a project in its VM, open **Edit project** from the project's menu, pick a VM or **New VM** under **Runs in**, and save. Visor makes a new VM with the first chat. Chats you already have stay where they were, and you can still pick another place for a single new chat.
+Visor asks where a project runs, on this computer or in a VM, when you add it or start its first work. To change the answer, open **Edit project** from the project's menu, pick under **Runs in**, and save. New chats, tickets and todos then start there. Visor makes a new VM with the first of them. Work you already have stays where it is, and you can still pick another place for a single start.
 
 ### Start a chat in a VM from another chat
 
@@ -131,15 +134,23 @@ This lets the agent work outside the VM, on this computer too, so it's off until
 
 With **In the directory**, the copy starts with your branches and the changes you haven't committed to tracked files. With **New worktree**, it starts on a new branch from the project's default branch, without your other branches or uncommitted changes.
 
-Untracked and ignored files, such as `.env` and `node_modules`, stay on your computer, and Visor installs the project's packages inside the VM. After that, the two copies are separate. Nothing the agent does changes your checkout.
+Visor installs the project's packages inside the VM. After that, the two copies are separate, and nothing the agent does changes your checkout.
+
+Untracked and ignored files stay on your computer, except the ones [you pick](#copy-ignored-files).
 
 Worktrees the agent makes in the VM go in `.worktrees` inside the copy, and Git there ignores that folder.
 
 A VM you made by running `devvm` in the project's folder is different. It works on your own files, and the picker says so. One you made with `devvm --clone` has its own copy, like Visor's. See [devvm's clone docs](https://devvm.dev/docs/using/clone/).
 
+### Copy ignored files
+
+Git ignores files such as `.env`, so they aren't in the VM's copy. Visor asks once per project which of them to copy. Names that look like production aren't ticked, and caches and installed packages aren't listed. To change the list, open **Edit project**. Code in the VM can read what you copy.
+
+A change you make on your computer goes to the VM by itself while it runs. Visor never overwrites a file the agent changed. **Edit project** then says it changed in both places, and you can see both, keep yours or use the VM's. Nothing comes from the VM to your computer unless you choose it.
+
 ### Get the work back
 
-Commits stay in the VM until you bring them back. Choose **Bring commits back** on the chat's **Changes** tab. In the terminal chat, press `m` on the **Changes** or **History** tab and pick **Bring commits back from the VM**. Changes that aren't committed in the VM stay there.
+A chat's commits stay in the VM until you bring them back. A [ticket's](#run-a-ticket-in-a-vm) come back by themselves. Choose **Bring commits back** on the chat's **Changes** tab. In the terminal chat, press `m` on the **Changes** or **History** tab and pick **Bring commits back from the VM**. Changes that aren't committed in the VM stay there.
 
 - **A worktree with its own VM.** The commits go onto that worktree's branch on your computer. Visor refuses if files there aren't committed. If the branch has commits the VM doesn't, Visor leaves it alone and names the branch that holds the VM's commits, so you can merge them yourself.
 - **A project's VM.** Visor lists the branches that have new commits, such as `devvm/main`, and doesn't touch your own. `git merge` with one of those names brings it into yours. If another VM took the name `devvm` first, the names start with `devvm-` and the folder instead.
@@ -188,32 +199,48 @@ A cron in a VM can use any of your models except Antigravity's and ones a Pi pac
 
 Crons from before this switch have it on if they used a VM or the sandbox. If one had a model that VMs can't run, it now uses your default.
 
-## Run a ticket's worktree in a VM
+## Run a ticket in a VM
 
-A ticket starts on **Project default**. If its project runs in a VM, the ticket's worktree gets a VM of its own when Visor prepares it. If that VM's folder already holds the worktree, the ticket shares it instead. A todo's worktree follows its project the same way, with no choice when you start it. To give one ticket a VM, change **Project default** to **VM** beside its start button. Until the worktree exists, a ticket that gets its own VM runs its commands on your computer.
+A ticket starts where its project runs, and so does a todo. To run a single one somewhere else, pick **This computer**, the project's VM or **New VM** beside its start button. **New VM** is for that ticket alone, which suits one you don't trust.
 
-When a ticket or chat in a VM [splits its work](/docs/using/orchestration/) or its agent starts another chat here, that work runs in a VM too. It shares the VM if the VM's folder holds its worktree, and otherwise gets one of its own. Each part's own VM uses memory while it runs, so a split into six parts can mean six more VMs, and devvm runs at most 17 at once. If a part's VM can't be made, the part says why, and its agent can't move it to your computer. A part you send to a linked instance runs where that instance's own project settings say.
+Each ticket gets its own branch and folder in the VM, from your computer's default branch. Many tickets can share one VM:
 
-For a chat that's already on your computer, choose the VM under **Runs in** in its details, before its worktree exists:
+- **Set up once.** The VM's packages, allowed hosts, logins, Docker and test databases are shared by its tickets. Heavy test runs share its memory too.
+- **Dev servers.** Each ticket's servers get their own ports and `.localhost` names.
+- **Tickets can see each other's folders.** They can't see your computer or another project's VM.
 
-- **Its own VM.** Visor makes a VM just for this worktree and deletes it when you remove the worktree. Each one costs a VM's memory while it runs.
-- **A VM whose folder holds the worktree.** Removing the worktree leaves the VM for the others. See [one VM for several projects](#one-vm-for-several-projects).
+The agent works through your workflow's stages in the VM. The project's Git hooks run there too, so a failed check goes straight back to the agent. You approve stages, answer questions and ask for changes in Visor as usual. A ticket keeps the workflow it started with, and it can't move to another project.
 
-Preparing the worktree then:
+### Commits and pull requests
 
-1. Creates it without installing packages or running Git hooks on your computer.
-2. Makes the VM when it needs one.
-3. Installs packages inside the VM, with the repository's own package manager and lockfile. Native packages built for macOS wouldn't run in Linux, so they never install on your computer for a VM worktree.
+When a stage or the whole ticket is done, its commits come to your computer, onto a branch with the same name. If you have changed that branch yourself, Visor leaves yours alone and tells you where the VM's commits are.
 
-The VM shares the worktree's folder with your computer, at the same path. Dev servers run in the VM, and devvm forwards each one's port to the same port on your computer, so `.localhost` names and `localhost:PORT` work as they do for other worktrees.
+A VM needs no GitHub login. When your workflow allows it, the agent asks Visor on your computer to push its branch and open or update its pull request, with the project's hooks skipped because they already ran in the VM. It can also read that pull request's checks, logs and reviews, and read and move its own Jira ticket. It can't comment, merge, push the default branch or reach another ticket's pull request. If you give devvm a [GitHub token](#what-a-vm-doesnt-protect), `gh` and `git push` work in the VM as well, without these checks.
 
-The agent's shell commands run in the VM. Git, `gh`, `jira` and `visor managed` run on your computer, which has your sign-ins. The agent keeps the two apart in separate shell calls, and Visor refuses a call that mixes them, such as `git status && bun test`. In a call that runs on your computer, Visor also refuses a redirect it recognizes as writing outside the worktree or a temporary directory. That check isn't a sandbox: Git's own options can still write files and run programs on your computer.
+Visor points out files that can run code on your computer, such as `package.json`. Look at them before you run the project there.
 
-Git doesn't run the project's hooks in such a worktree, or your own from `core.hooksPath`. Hooks would run on your computer, where code in the VM could change what they do. That goes for commits and pushes by the agent, from the **Changes** tab and in your own terminal, and for `visor wt` worktrees in a VM. Visor's own check that keeps the agent from pushing the default branch still runs. If the VM works on a folder that holds the repository itself, as in [one VM for several projects](#one-vm-for-several-projects), and devvm's Git protection is off, code in the VM can switch the hooks back on. With protection on, Visor may ask you to turn it off for a moment to prepare the worktree. Turn it on again after. The agent is told to run the project's format, lint and check commands in the VM before it commits. When you commit there yourself, run them too. Git LFS uploads files from a hook too, so a push from such a worktree leaves LFS files behind. Run `git lfs push origin <branch>` yourself, after you've checked that the worktree's `.lfsconfig` names no server you don't know.
+### Split and remove a ticket
+
+Parts of a ticket in a VM run in the same VM, each in its own folder. A [council](/docs/using/councils/) that makes changes works there too.
+
+Removing a ticket brings its commits back first, then removes its folder. It refuses while the folder has changes that aren't committed. The project's VM stays for the next one. A VM made for that ticket alone goes with it.
+
+### Tickets from Visor 0.3.0
+
+Visor 0.3.0 ran a ticket's agent on your computer and only its commands in a VM. Visor doesn't do that any more. A ticket or chat that started that way keeps its conversation and files, and does nothing until you choose:
+
+- **Carry on on this computer**, in its details. The agent then also runs its commands on your computer. Packages in its folder were installed for Linux, so on a Mac it has to install them again. Dev servers that Visor starts for it still run in its old VM.
+- **Remove it and start it again.** It then runs where its project runs.
+
+### Worktrees that share a VM's folder
+
+A worktree can also be in a folder that a VM shares with your computer: one that `visor wt` in Visor 0.3.0 made with a VM, or one inside [a VM you made on your own files](#one-vm-for-several-projects). They keep working.
+
+Git on your computer doesn't run the project's hooks in such a worktree, or your own from `core.hooksPath`, because code in the VM could change what they do. That goes for commits and pushes by an agent, from the **Changes** tab and in your own terminal. Visor's own check that keeps agents from pushing the default branch still runs. Run the project's format, lint and check commands yourself before you commit. Git LFS uploads files from a hook too, so run `git lfs push origin <branch>` yourself, after you've checked that the worktree's `.lfsconfig` names no server you don't know.
+
+If the VM works on a folder that holds the repository itself and devvm's Git protection is off, code in the VM can switch the hooks back on. With protection on, Visor may ask you to turn it off for a moment to prepare the worktree. Turn it on again after.
 
 The hooks run again once Visor deletes the VM and the worktree stays. They come back as the VM left them, so look at the hook files, such as those in `.husky`, before you commit. If you deleted it with `devvm rm`, run `visor vm remove '{"folder":"/path/to/worktree"}'` to get them back.
-
-You can't change where it runs once the worktree exists. If preparing it fails, you can pick again and retry. **Open on phone**, in the web app and the terminal chat, isn't available for VM worktrees yet.
 
 ### One VM for several projects
 
@@ -227,9 +254,9 @@ A VM whose folder holds several repositories can serve all of them and every wor
    ```
 
 2. Add the toolchains your repositories need, such as `devvm tools add node`. If they need hosts that devvm blocks, [allow those](#when-a-host-is-blocked).
-3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**. Crons in those projects can run in it too.
+3. In Visor, pick the `development` VM under **Runs in** in each project's **Edit project**. Tickets, chats and crons in those projects then run in it.
 
-This VM works on your own files, not a copy. Chats and commands in it change your checkouts directly, and packages it installs there are built for Linux, so they stop working on a Mac. Use worktrees to keep the two apart, and keep Visor's worktree folder inside the VM's folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
+This VM works on your own files, not a copy. Work in it changes your checkouts directly, so there's nothing to bring back, and packages it installs there are built for Linux, so they stop working on a Mac. Use worktrees to keep the two apart, and keep Visor's worktree folder inside the VM's folder too. See [projects and worktrees](/docs/using/projects-and-worktrees/).
 
 `--no-git-protect` keeps Git on your Mac working as usual in those repositories. See [Git on your Mac](#git-on-your-mac) for what it gives up.
 
@@ -269,7 +296,7 @@ On a Mac, devvm's [Git protection](https://devvm.dev/docs/safety/git-protection/
 - `git config` and `git remote add` can't save to the repository.
 - `git worktree remove` deletes the worktree's folder but not Git's record of it, so you can't delete its branch. `visor wt remove` checks for the lock first and leaves the worktree as it was. If the VM is the worktree's own, it deletes the VM first, which takes the locks off.
 
-A VM Visor makes for a ticket's worktree doesn't lock your repository. To take the locks off a VM you already have, stop it and run this in its folder:
+To take the locks off a VM, stop it and run this in its folder:
 
 ```sh
 devvm git-protect off
@@ -282,11 +309,12 @@ devvm remembers the choice when the VM restarts. With the locks off, an agent in
 - With [Let VMs use your instances](/docs/settings/instances/#let-vms-use-your-instances) on, an agent in a VM can run commands on this computer and your linked instances, where it has your files and logins.
 - A chat in a VM can change the memory it was given, and later chats on your computer read what it saved. If a cron reads untrusted text, look at its entries in **Settings, Memory** now and then, or switch those memories off.
 - A VM that shares a folder can read and write all of it. One for `~/development` can change every repository there, Git hooks included. A chat's VM with its own copy can't.
-- A project's Git hooks run on your computer, so Visor [skips them](#run-a-tickets-worktree-in-a-vm) in a worktree that runs in a VM. They still run in a checkout that isn't such a worktree but is in a folder a VM shares, and in submodules. Code in the VM can change what those hooks do.
-- On a Mac, devvm locks the `.git` file of a ticket's worktree, so code in the VM can't change it. On a Linux host where devvm can't lock files, it can. Git on your computer reads that file when you, Visor or the agent runs it there, so malicious code could use it to run a program on your computer.
-- Opening a VM ticket's files on the **Code** page runs that project's lint, format and language server setup on your computer, not in the VM. Malicious code in the worktree could use that the same way.
+- A project's Git hooks run on your computer, so Visor [skips them](#worktrees-that-share-a-vms-folder) in a worktree whose folder a VM shares. They still run in a checkout that isn't such a worktree but is in a folder a VM shares, and in submodules. Code in the VM can change what those hooks do.
+- On a Mac, devvm locks the `.git` file of a worktree it shares, so code in the VM can't change it. On a Linux host where devvm can't lock files, it can. Git on your computer reads that file when you, Visor or the agent runs it there, so malicious code could use it to run a program on your computer.
+- Code you bring back runs like any other code once you run it on your computer. Review it first. Opening a shared worktree's files on the **Code** page runs that project's lint, format and language server setup on your computer too.
 - A VM reaches whatever its network tier allows, so an agent in it can send what it reads to those hosts.
-- A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. A running VM gets a new one within about a day, once nothing is working in it, or right away with `devvm host` in its folder. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in.
+- A VM has only the logins you give devvm, such as a coding agent's login or a [secret](https://devvm.dev/docs/cli/devvm_secret/) like a GitHub token. A running VM gets a new one within about a day, once nothing is working in it, or right away with `devvm host` in its folder. Without a secret, `git push`, `gh`, `npm publish` and `ssh` from inside fail as if you never signed in. With a GitHub token, code in the VM can push wherever that token allows, so limit it to the repositories you need.
+- Anything in a VM can read the [ignored files you copy](#copy-ignored-files) there.
 - Code in a VM can use your models for as long as your Visor is connected, but can't read their logins. See [models in a VM](#models-in-a-vm).
 - If you gave devvm a Claude login yourself, code in a VM that has Claude Code can use the connectors you added in claude.ai, unless you run `devvm network deny mcp-proxy.anthropic.com` in the VM's folder.
 - Visor gives a VM your login for a private registry when the project's `.npmrc` or `.yarnrc.yml` names one, so both Visor and the agent can install packages. For GitHub Packages that's `gh`'s token. Visor saves the login as a devvm secret, which devvm keeps on your computer (in the Keychain on a Mac). The VM only gets a placeholder, and devvm swaps in the login as requests leave for that registry.

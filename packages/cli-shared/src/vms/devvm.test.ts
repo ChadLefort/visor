@@ -18,6 +18,7 @@ import {
   rebuildVm,
   releasePorts,
   removeVm,
+  requireSharedVm,
   restartVm,
   sendToClone,
   serveDesktop,
@@ -382,9 +383,7 @@ it('refuses a folder without a VM and a cwd the VM cannot see', async () => {
     'No VM belongs',
   );
   await expect(vmExec(folder, tmpdir(), ['true'], {}, run)).rejects.toThrow("isn't inside");
-  await expect(vmExec(folder, folder, ['true'], { shared: true }, run)).rejects.toThrow(
-    "can't work on the files here",
-  );
+  await expect(requireSharedVm(folder, run)).rejects.toThrow("can't work on the files here");
   expect(run.mock.calls.some(([command]) => command === 'ssh')).toBe(false);
 });
 

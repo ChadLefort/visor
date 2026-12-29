@@ -11143,14 +11143,8 @@
     "fetch"
   ],
   "startRuntimes": {
-    "host": {
-      "label": "This computer",
-      "description": "Runs beside your own files"
-    },
-    "vm": {
-      "label": "VM",
-      "description": "A Linux VM with its own packages"
-    }
+    "host": "This computer",
+    "vm": "VM"
   },
   "vms": {
     "words": {
@@ -11161,6 +11155,7 @@
         "label": "Its own VM",
         "description": "Made along with its worktree"
       },
+      "carryOnHere": "Carry on on this computer",
       "copy": "Works on its own copy of the code",
       "unmade": "Made with the first start, with its own copy of the code",
       "fresh": {

@@ -66,7 +66,7 @@ export const createTicketAdmitter = ({
         source: isTicketKey(ticket.key) ? 'jira' : 'local',
         kind: 'coding',
         sourceRepo,
-        workspaceRuntime: 'host',
+        runsHere: true,
         ...(byAgent ? { guarded: true, origin: 'agent' } : {}),
       },
       owner,

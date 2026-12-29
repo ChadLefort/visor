@@ -9,7 +9,6 @@ import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
 import { defaultWorktreeDirectory } from '@visor/shared/projects/projects';
 import type { Vm } from '@visor/shared/vms/vm-protocol';
 
-import { runKey, SplitDoc } from '~/server/orchestration/documents';
 import { createProjectFilesInVm } from '~/server/project-files/in-vm';
 import type { Application } from '~/server/runtime/application';
 import { createFixtureModels, openFixtureApplication } from '~/server/runtime/application.fixture';
@@ -117,13 +116,11 @@ const openApp = async (parent: string, cli: ManagedCli) => {
       services?: string[];
       mode?: WorkspaceRuntime;
     },
-    workspaceRuntime: WorkspaceRuntime = 'host',
   ) => {
     await app.jira.createTicket({
       key,
       summary: `Ticket ${key}`,
       description: '',
-      workspaceRuntime,
     });
 
     const id = (await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT))?.tickets[
@@ -799,8 +796,7 @@ test('closing while dev servers start waits for them, then stops them', async ()
   expect(calls).toEqual([`stop ${directory}`]);
 });
 
-const modeFixture = async (
-  mode: WorkspaceRuntime,
+const preparedFixture = async (
   vms: Parameters<typeof createWorkspaces>[0]['vms'] = async () => [],
 ) => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-workspace-mode-'));
@@ -809,7 +805,7 @@ const modeFixture = async (
   const requests: Parameters<ManagedCli['prepare']>[0][] = [];
   const starts: Parameters<ManagedCli['start']>[0][] = [];
   const { app, config, ticket } = await openApp(parent, cli);
-  const owner = await ticket('PROJ-1', undefined, mode);
+  const owner = await ticket('PROJ-1');
   const directory = join(defaultWorktreeDirectory(site), 'change');
 
   const workspaces = createWorkspaces({
@@ -857,58 +853,48 @@ const modeFixture = async (
   return { app, site, owner, workspaces, prepare, requests, starts, calls, folder: directory };
 };
 
-test.each(['host', 'vm'] as const)(
-  '%s mode is fixed at preparation and controls ports and cleanup',
-  async (mode) => {
-    const {
-      app,
-      owner,
-      workspaces,
-      prepare,
-      requests,
-      starts,
-      calls,
-      folder: directory,
-    } = await modeFixture(mode);
+test('preparing here gives dev servers their ports, and closing and removing stop them', async () => {
+  const {
+    app,
+    workspaces,
+    prepare,
+    requests,
+    starts,
+    calls,
+    folder: directory,
+  } = await preparedFixture();
 
-    await prepare();
-    expect(requests[0]?.mode).toBe(mode);
-    expect(requests[0]?.host).toBe('proj-1');
-    expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toEqual([
-      {
-        service: 'web',
-        kind: 'client',
-        origin: 'http://proj-1.app.example.localhost',
-        local: 'http://localhost:3001',
-      },
-    ]);
-    expect((await app.harness.snapshot(WorkspaceDoc, owner, BACKGROUND_CONTEXT))?.mode).toBe(mode);
-    await app.harness.commit(async (tx) => {
-      (await requireItem(tx, owner)).workspaceRuntime = mode === 'host' ? 'vm' : 'host';
-    }, BACKGROUND_CONTEXT);
-    await prepare();
-    expect(requests).toHaveLength(1);
-    expect(starts).toHaveLength(2);
+  await prepare();
+  expect(requests[0]).toMatchObject({ mode: 'host', host: 'proj-1' });
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toEqual([
+    {
+      service: 'web',
+      kind: 'client',
+      origin: 'http://proj-1.app.example.localhost',
+      local: 'http://localhost:3001',
+    },
+  ]);
+  await prepare();
+  expect(requests).toHaveLength(1);
+  expect(starts).toHaveLength(2);
 
-    for (const input of starts) {
-      expect(input.mode).toBe(mode);
-      expect(Object.hasOwn(input, 'host')).toBe(false);
-      expect(input.portRange).toEqual({ min: 4000, max: 4100 });
-    }
+  for (const input of starts) {
+    expect(input).toMatchObject({ mode: 'host', portRange: { min: 4000, max: 4100 } });
+    expect(Object.hasOwn(input, 'host')).toBe(false);
+  }
 
-    await workspaces.close();
-    expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
-    expect(calls).toEqual([`stop ${directory}`]);
-    await app.chats.remove('PROJ-1');
-    expect(calls.at(-1)).toBe(`${mode === 'host' ? 'stop' : 'remove'} ${directory}`);
-  },
-);
+  await workspaces.close();
+  expect((await app.conversations.snapshot('PROJ-1')).ticket.services).toBeUndefined();
+  expect(calls).toEqual([`stop ${directory}`]);
+  await app.chats.remove('PROJ-1');
+  expect(calls.at(-1)).toBe(`stop ${directory}`);
+});
 
 test('a worktree on this computer skips hooks while a VM shares it, or Visor can’t tell', async () => {
   const listed: Vm[] = [];
   let broken = false;
 
-  const { prepare, folder } = await modeFixture('host', async () => {
+  const { prepare, folder } = await preparedFixture(async () => {
     if (broken) throw new Error('devvm didn’t finish in 2 minutes.');
 
     return listed;
@@ -936,48 +922,6 @@ test('a worktree on this computer skips hooks while a VM shares it, or Visor can
   expect(await passesOn()).toBe(false);
 });
 
-test("a worktree outside its chat's VM gets a VM of its own", async () => {
-  const { app, owner, prepare, requests } = await modeFixture('vm');
-
-  await app.harness.commit(async (tx) => {
-    (await requireItem(tx, owner)).vm = '/elsewhere';
-  }, BACKGROUND_CONTEXT);
-  await prepare();
-
-  expect(requests[0]?.mode).toBe('vm');
-  expect(requests[0]).not.toHaveProperty('vm');
-  expect((await app.conversations.snapshot('PROJ-1')).ticket.vm).toBeUndefined();
-});
-
-test("a part of a ticket in a VM that can't see the part's worktree gets a VM of its own", async () => {
-  const { app, site, owner, prepare, requests } = await modeFixture('vm');
-  const key = runKey('PROJ-1', 'api', false);
-
-  await app.harness.commit(async (tx) => {
-    Object.assign(await requireItem(tx, owner), { sourceRepo: site, vm: site });
-    (await tx.doc(SplitDoc, owner)).runs.push({
-      key,
-      line: 'api',
-      title: 'API part',
-      brief: 'Change the API.',
-      project: site,
-      state: 'working',
-    });
-  }, BACKGROUND_CONTEXT);
-  await app.split.startSplit('PROJ-1');
-
-  const part = async () => (await app.conversations.snapshot(key)).ticket;
-
-  expect(await part()).toMatchObject({ workspaceRuntime: 'vm', vm: site });
-
-  await prepare([], await app.conversations.conversationId(key));
-
-  expect(requests[0]?.mode).toBe('vm');
-  expect(requests[0]).not.toHaveProperty('vm');
-  expect((await part()).workspaceRuntime).toBe('vm');
-  expect((await part()).vm).toBeUndefined();
-});
-
 test('Stop leaves a VM running like host services, and Remove deletes one without requested services', async () => {
   const parent = await mkdtemp(join(tmpdir(), 'pi-vm-stop-'));
   const { cli, calls } = fakeCli();
@@ -998,136 +942,10 @@ test('Stop leaves a VM running like host services, and Remove deletes one withou
   expect(calls).toEqual([`remove ${directory}`]);
 });
 
-test('closing during VM preparation waits, and a failed one removes what it started', async () => {
-  const parent = await mkdtemp(join(tmpdir(), 'pi-vm-preparing-'));
-  const site = await repository('site', parent);
-  const { cli, calls } = fakeCli();
-  const { app, config, ticket } = await openApp(parent, cli);
-  const owner = await ticket('PROJ-1');
-  const entered = Promise.withResolvers<void>();
-  const finish = Promise.withResolvers<void>();
-  const directory = join(defaultWorktreeDirectory(site), 'change');
-
-  await app.harness.commit(async (tx) => {
-    (await requireItem(tx, owner)).workspaceRuntime = 'vm';
-  }, BACKGROUND_CONTEXT);
-
-  const workspaces = createWorkspaces({
-    vms: async () => [],
-    config,
-    settings: async () => config,
-    harness: () => app.harness,
-    root: () => app.root,
-    cliFor: () => ({
-      ...cli,
-      prepare: async () => {
-        await mkdir(directory, { recursive: true });
-        entered.resolve();
-        await finish.promise;
-        throw new Error('install failed');
-      },
-    }),
-  });
-
-  const preparing = workspaces.prepare(
-    owner,
-    {
-      key: 'PROJ-1',
-      sourceRepo: site,
-      branch: 'change',
-      services: [],
-    },
-    () => {},
-    BACKGROUND_CONTEXT,
-  );
-
-  const failed = preparing.catch((error: unknown) => error);
-
-  await entered.promise;
-
-  const closing = workspaces.close();
-
-  expect(calls).toEqual([]);
-  finish.resolve();
-  expect(await failed).toEqual(new Error('install failed'));
-  await closing;
-  expect(calls).toEqual([`remove ${directory}`]);
-  expect(await app.harness.snapshot(WorkspaceDoc, owner, BACKGROUND_CONTEXT)).not.toHaveProperty(
-    'workspace',
-  );
-  await app.chats.remove('PROJ-1');
-  expect(calls).toEqual([`remove ${directory}`]);
-});
-
-test.each([false, true])(
-  'retrying a failed VM prepare on another branch removes both claims (missing directory: %s)',
-  async (missing) => {
-    const parent = await mkdtemp(join(tmpdir(), 'pi-vm-retry-'));
-    const site = await repository('site', parent);
-    const { cli, calls } = fakeCli();
-    const { app, config, ticket } = await openApp(parent, cli);
-    const owner = await ticket('PROJ-1', undefined, 'vm');
-    const first = join(defaultWorktreeDirectory(site), 'first');
-    const second = join(defaultWorktreeDirectory(site), 'second');
-
-    const workspaces = createWorkspaces({
-      vms: async () => [],
-      config,
-      settings: async () => config,
-      harness: () => app.harness,
-      root: () => app.root,
-      cliFor: () => ({
-        ...cli,
-        prepare: async ({ root, name, branch }) => {
-          calls.push(`prepare ${name}`);
-
-          const workspace = join(root, name);
-
-          if (branch === 'first') {
-            if (!missing) await mkdir(workspace, { recursive: true });
-
-            throw new Error('install failed');
-          }
-
-          git(site, 'worktree', 'add', '-q', '-b', branch, workspace);
-
-          return { workspace, branch, baseCommit: 'abc123' };
-        },
-        remove: async (workspace) => {
-          const result = await cli.remove(workspace);
-
-          if (!(await isDirectory(workspace))) throw new Error('checkout missing');
-
-          return result;
-        },
-        start: async () => ({ services: [] }),
-      }),
-    });
-
-    const prepare = (branch: string) =>
-      workspaces.prepare(
-        owner,
-        { key: 'PROJ-1', sourceRepo: site, branch, services: [] },
-        () => {},
-        BACKGROUND_CONTEXT,
-      );
-
-    await expect(prepare('first')).rejects.toThrow('install failed');
-    await prepare('second');
-    await workspaces.remove(owner, BACKGROUND_CONTEXT);
-    expect(calls).toEqual([
-      'prepare first',
-      `remove ${first}`,
-      'prepare second',
-      `remove ${second}`,
-    ]);
-  },
-);
-
 test.each([undefined, 'PROJ-9'])(
   'prepare sends the ticket key of local work linked to %s, and starts leave the name to the CLI',
   async (key) => {
-    const { app, owner, prepare, requests, starts } = await modeFixture('host');
+    const { app, owner, prepare, requests, starts } = await preparedFixture();
 
     await app.harness.commit(async (tx) => {
       const item = await requireItem(tx, owner);
@@ -1145,7 +963,7 @@ test.each([undefined, 'PROJ-9'])(
 );
 
 test('a ticket linked after preparing sends no new name, so the worktree keeps its own', async () => {
-  const { app, owner, prepare, requests, starts } = await modeFixture('host');
+  const { app, owner, prepare, requests, starts } = await preparedFixture();
 
   await app.harness.commit(async (tx) => {
     (await requireItem(tx, owner)).key = 'task-fixture';
@@ -1160,8 +978,8 @@ test('a ticket linked after preparing sends no new name, so the worktree keeps i
   expect(starts.map((input) => input.host)).toEqual([undefined, undefined]);
 });
 
-test('an unfinished claim in another runtime is removed before preparing in the new one', async () => {
-  const { app, owner, prepare, requests, calls, folder: directory } = await modeFixture('host');
+test('an unfinished claim in an old VM is removed before preparing here', async () => {
+  const { app, owner, prepare, requests, calls, folder: directory } = await preparedFixture();
 
   await app.harness.commit(async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
@@ -1176,7 +994,7 @@ test('an unfinished claim in another runtime is removed before preparing in the 
 });
 
 test('phone records each host client once and clears URLs when services stop or are removed', async () => {
-  const { app, owner, workspaces, prepare } = await modeFixture('host');
+  const { app, owner, workspaces, prepare } = await preparedFixture();
 
   await expect(workspaces.phone(owner, 'web-client', BACKGROUND_CONTEXT)).rejects.toThrow(
     'Prepare a host worktree',

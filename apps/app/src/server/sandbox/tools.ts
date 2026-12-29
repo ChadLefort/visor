@@ -24,6 +24,7 @@ import { canonicalPath, FileAccessDenied, fileEnvironment } from '~/server/files
 import type { Confinement } from '~/server/files/confinement';
 import { imageProcessor } from '~/server/images/processor';
 import type { DirectoryInstructionsNote } from '~/server/instructions/project-instructions';
+import { requireRunsHere } from '~/server/vms/runs-here';
 import { readOwnedItem } from '~/server/workflow/documents';
 import { keepsToWorktree } from '~/server/workflow/guard';
 
@@ -40,11 +41,6 @@ type ReadableOptions = {
 
 type SandboxOptions = {
   confinement: Confinement;
-  prepareWorkspace?: (
-    execution: BashExecution,
-    api: ShellPreparationApi,
-    context: Context,
-  ) => void | Promise<void>;
   onFileUse?: DirectoryInstructionsNote;
 };
 
@@ -247,13 +243,7 @@ const workingDirectory = section<never>('cwd', ({ env }) =>
   env ? `Your working directory is ${env.cwd}, not any other you're told of.` : undefined,
 );
 
-export const createSandboxedCodingTools = ({
-  confinement,
-  prepareWorkspace,
-  onFileUse,
-}: SandboxOptions) => {
-  const options = { confinement, onFileUse };
-
+export const createSandboxedCodingTools = (options: SandboxOptions) => {
   return defineExtension({
     name: 'coding-tools',
     sections: [workingDirectory],
@@ -261,17 +251,19 @@ export const createSandboxedCodingTools = ({
       guarded(createReadTool({ images: imageProcessor }), options),
       guarded(createWriteTool(), options),
       guarded(createEditTool(), options),
-      answering(createBashTool({ prepare: prepareShellExecution({ prepareWorkspace }) })),
+      answering(createBashTool({ prepare: prepareShellExecution })),
     ],
   });
 };
 
-export const prepareShellExecution =
-  ({ prepareWorkspace }: Pick<SandboxOptions, 'prepareWorkspace'>) =>
-  async (execution: BashExecution, api: ShellPreparationApi, context: Context) => {
-    const { item } = await readOwnedItem(api, api.conversationId, context);
+export const prepareShellExecution = async (
+  _execution: BashExecution,
+  api: ShellPreparationApi,
+  context: Context,
+) => {
+  const { item } = await readOwnedItem(api, api.conversationId, context);
 
-    if (item?.sandboxed) throw new Error(NO_COMMANDS);
+  if (item?.sandboxed) throw new Error(NO_COMMANDS);
 
-    await prepareWorkspace?.(execution, api, context);
-  };
+  requireRunsHere(item);
+};

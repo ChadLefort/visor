@@ -99,7 +99,6 @@
     "./chats/ticket-path": "./src/chats/ticket-path.ts",
     "./chats/transcript": "./src/chats/transcript.ts",
     "./chats/turn": "./src/chats/turn.ts",
-    "./chats/workspace-runtimes": "./src/chats/workspace-runtimes.ts",
     "./ci/checks": "./src/ci/checks.ts",
     "./ci/ci-timing": "./src/ci/ci-timing.ts",
     "./ci/external-links": "./src/ci/external-links.ts",

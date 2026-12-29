@@ -23,7 +23,7 @@ import { projectWorkflowOf } from '~/server/chats/projects';
 import { inheritedBy } from '~/server/chats/start-chat-tool';
 import type { StartChat } from '~/server/chats/start-chat-tool';
 import type { FeatureContext } from '~/server/runtime/feature-context';
-import { inheritedRuntime } from '~/server/vms/project-runtime';
+import { requireRunsHere } from '~/server/vms/runs-here';
 import { ItemDoc, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import type { Engine } from '~/server/workflow/engine';
@@ -360,6 +360,9 @@ export const modelOf = async (
   };
 };
 
+const besideParent = (item: StoredItem, run: StoredRun) =>
+  run.project === item.sourceRepo ? { runsHere: true as const } : {};
+
 const admitStaged = async (
   dependencies: SplitDependencies,
   item: StoredItem,
@@ -386,7 +389,7 @@ const admitStaged = async (
       runOf: { key: item.key, summary: item.summary, ...(run.stem ? { stem: run.stem } : {}) },
       origin: 'agent',
       ...inheritedBy(item),
-      ...inheritedRuntime(item, run.project),
+      ...besideParent(item, run),
       ...(model ? { agent: await dependencies.agentFor(model) } : {}),
     },
     item.owner,
@@ -413,7 +416,7 @@ const admitChat = async (
       mode: run.project ? 'worktree' : 'folder',
       ...(run.project ? { folder: run.project } : {}),
     },
-    { ...inheritedBy(item), ...inheritedRuntime(item, run.project) },
+    { ...inheritedBy(item), ...besideParent(item, run) },
     model,
     run.key,
   );
@@ -476,6 +479,8 @@ export const admitHere = async (
   run: StoredRun,
   carry?: string,
 ) => {
+  requireRunsHere(item);
+
   const model = await modelOf(dependencies, conversation, run);
 
   if (run.chat) return admitChat(dependencies, item, run, model, carry);
@@ -667,7 +672,10 @@ export const startSplit = async (
   key: string,
   lines?: readonly SplitLine[],
 ) => {
-  await recordRuns(dependencies, await orchestratorOf(dependencies, key), lines);
+  const found = await orchestratorOf(dependencies, key);
+
+  requireRunsHere(found.item);
+  await recordRuns(dependencies, found, lines);
 
   return startRecorded(dependencies, key);
 };

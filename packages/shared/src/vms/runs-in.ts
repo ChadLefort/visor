@@ -1,9 +1,7 @@
 import * as z from 'zod/mini';
 
 import { runtimeLabel, worksInVm } from '../chats/ticket';
-import type { Ticket, WorkspaceRuntime } from '../chats/ticket';
-import { START_RUNTIME_WORDS } from '../chats/workspace-runtimes';
-import type { RuntimeWords } from '../chats/workspace-runtimes';
+import type { Ticket } from '../chats/ticket';
 import { repositoryName } from '../projects/project-groups';
 import { vmsSharing } from './vm-holds';
 import { NEW_VM } from './vm-protocol';
@@ -83,28 +81,6 @@ export const withVmInUse = (choices: readonly VmChoice[], vm: string | null): Vm
 
   return [...choices, inUse];
 };
-
-export type TicketRunsIn = RuntimeWords & { id: string; runtime: WorkspaceRuntime; vm?: string };
-
-export const ticketRunsInChoices = (
-  { repository, vm }: Pick<Ticket, 'repository' | 'vm'>,
-  vms: readonly Listed[] = [],
-): TicketRunsIn[] => [
-  { id: 'host', runtime: 'host', ...START_RUNTIME_WORDS.host },
-  { id: 'vm', runtime: 'vm', ...VM_WORDS.own },
-  ...withVmInUse((repository ? vmsSharing(vms, repository) : []).map(madeChoice), vm ?? null).map(
-    ({ folder, label, description }) => ({
-      id: folder,
-      runtime: 'vm' as const,
-      vm: folder,
-      label,
-      description,
-    }),
-  ),
-];
-
-export const ticketRunsInId = ({ vm, workspaceRuntime }: Pick<Ticket, 'vm' | 'workspaceRuntime'>) =>
-  vm ?? workspaceRuntime ?? 'host';
 
 const AsksSchema = z.object({
   project: z.string(),

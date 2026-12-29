@@ -669,7 +669,6 @@ const sshTo = async (vm: Vm, run: DevvmRun) => {
 };
 
 type ExecOptions = {
-  shared?: boolean;
   detached?: boolean;
   capture?: boolean;
   tty?: boolean;
@@ -699,10 +698,10 @@ export const vmExec = async (
   folder: string,
   cwd: string,
   argv: string[],
-  { shared = false, detached = false, capture = false, tty = false, input }: ExecOptions = {},
+  { detached = false, capture = false, tty = false, input }: ExecOptions = {},
   run: DevvmRun = runDevvm,
 ) => {
-  const vm = await (shared ? requireSharedVm : requireVm)(folder, run);
+  const vm = await requireVm(folder, run);
   const reached = await reach(vm, cwd, argv, run);
 
   // oxlint-disable-next-line visor/comments -- ssh hangs up a terminal's processes when it closes

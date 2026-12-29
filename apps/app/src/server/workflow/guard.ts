@@ -13,6 +13,7 @@ import { jiraHandoff, pushHoldRefusal, stageRefusal } from '@visor/shared/workfl
 
 import { councilMemberRule, ownWorktree } from '~/server/council/access';
 import type { MemberRule } from '~/server/council/access';
+import { OLD_VM_WORK, waitsForPlace } from '~/server/vms/runs-here';
 
 import { pushesCode } from './command-analysis';
 import { forbiddenCommand, pushBlock, rerunBlock } from './command-blocks';
@@ -103,6 +104,8 @@ export const createGuardExtension = (readWorkflows: ReadWorkflows) =>
 
             return block && explained(block, refused);
           };
+
+          if (waitsForPlace(item)) return { block: OLD_VM_WORK };
 
           if (connectedTab && item?.sandboxed) return { block: SANDBOXED_TABS };
 

@@ -1,17 +1,10 @@
 import { expect, test } from 'bun:test';
 
-import { parsed, shellCommandWords } from './shell-execution';
+import { invocations, parsed } from './shell-execution';
 
 test.each([
   ['env -u TOKEN timeout 5 git -C repo status', [['git', '-C', 'repo', 'status']]],
-  [
-    "sh -c 'cd repo && git push'",
-    [
-      ['sh', '-c', 'cd repo && git push'],
-      ['cd', 'repo'],
-      ['git', 'push'],
-    ],
-  ],
+  ["sh -c 'cd repo && git push'", [['git', 'push']]],
   [
     "git rebase --exec 'git status' main",
     [
@@ -19,22 +12,10 @@ test.each([
       ['git', 'status'],
     ],
   ],
-  [
-    String.raw`find src -exec git show {} \;`,
-    [
-      ['find', 'src', '-exec', 'git', 'show', '{}', ';'],
-      ['git', 'show', '$(found)'],
-    ],
-  ],
-  [
-    'printf x | xargs git show',
-    [
-      ['printf', 'x'],
-      ['git', 'show', '$(xargs input)'],
-    ],
-  ],
-])('expands executable words in %s', (script, words) => {
-  expect(shellCommandWords(script)).toEqual(words);
+  [String.raw`find src -exec git show {} \;`, [['git', 'show', '$(found)']]],
+  ['printf x | xargs git show', [['git', 'show', '$(xargs input)']]],
+])('finds what runs git in %s', (script, words) => {
+  expect(invocations(script, 'git')).toEqual(words);
 });
 
 test.each([

@@ -10,7 +10,6 @@ import type { TicketService, WorkspaceRuntime } from '@visor/shared/chats/ticket
 import type { ManagedEndpoint, ManagedService } from '@visor/shared/cli/managed-services';
 import { ticketHost } from '@visor/shared/cli/managed-workspace';
 import type { SettingsValues } from '@visor/shared/settings/settings';
-import { vmHolds } from '@visor/shared/vms/vm-holds';
 
 import { worktreeDirectoryOf } from '~/server/chats/projects';
 import { profilePaths } from '~/server/database/profile-paths';
@@ -30,11 +29,6 @@ import { installPushHook } from './push-hook';
 import { sharesWithVm } from './vm-worktrees';
 
 const logger = getLogger(['visor', 'workspaces', 'managed']);
-
-export const RUNTIME_NAMES: Record<WorkspaceRuntime, string> = {
-  host: 'the host',
-  vm: 'a VM',
-};
 
 type WorkspaceRequest = {
   key: string;
@@ -298,10 +292,8 @@ const removeUnfinished = async (
 
   if (!claimed?.workspace || claimed.branch || !claimed.sourceRepo) return;
 
-  const item = (await options.harness().snapshot(ItemDoc, owner, context))?.item;
-
   if (
-    (claimed.mode ?? 'host') === (item?.workspaceRuntime ?? 'host') &&
+    !runsOffHost(claimed.mode) &&
     (await canonical(claimed.workspace)) === (await canonical(target))
   ) {
     return;
@@ -363,19 +355,10 @@ const prepareInput = async (
 
     const existing = await tx.doc(WorkspaceDoc, owner);
 
-    const mode =
-      existing.workspace && existing.branch
-        ? (existing.mode ?? 'host')
-        : (item.workspaceRuntime ?? 'host');
-
-    // oxlint-disable-next-line visor/comments -- devvm mounts one folder per VM
-    // A VM only sees its own folder, so a worktree outside it gets a VM of its own.
-    if (item.vm && !vmHolds(item.vm, root)) delete item.vm;
-
+    delete existing.mode;
     Object.assign(existing, {
       sourceRepo: request.sourceRepo,
       workspace: join(root, name),
-      mode,
       services: request.services,
     });
 
@@ -389,36 +372,9 @@ const prepareInput = async (
       // oxlint-disable-next-line visor/comments -- the visor CLI refuses to rename a worktree's existing host
       // A worktree that's already checked out keeps the name its dev servers answer at.
       host: checkedOut ? undefined : ticketHost(item),
-      mode,
-      ...(mode === 'vm' && item.vm ? { vm: item.vm } : {}),
+      mode: 'host' as const,
     };
   }, context);
-};
-
-const abandon = async (
-  state: ManagedState,
-  owner: ConversationId,
-  input: Awaited<ReturnType<typeof prepareInput>>,
-  error: unknown,
-  context: Context,
-): Promise<never> => {
-  if (runsOffHost(input.mode)) {
-    const workspace = join(input.root, input.name);
-    const cli = cliFor(state.options, input.sourceRepo);
-
-    const removed = await cli.remove(workspace, context.abortSignal).then(
-      () => true,
-      async () => !(await isWorktree(workspace)),
-    );
-
-    if (!removed) throw error;
-
-    state.started.delete(owner);
-  }
-
-  await unclaim(state.options, owner);
-
-  throw error;
 };
 
 const setHooks = async (options: WorkspaceOptions, worktree: string, mode?: WorkspaceRuntime) =>
@@ -437,20 +393,18 @@ const createWorktree = async (
 ) => {
   const { options } = state;
   const input = await prepareInput(options, owner, request, context, checkedOut);
-  const mode = input.mode;
-
-  // Prepare can start infrastructure before returning, so even a failed prepare needs cleanup.
-  if (runsOffHost(mode)) state.started.add(owner);
 
   progress('Creating the worktree and installing dependencies');
 
   const cli = cliFor(options, request.sourceRepo);
 
-  const prepared = await cli
-    .prepare(input, context.abortSignal)
-    .catch((error: unknown) => abandon(state, owner, input, error, context));
+  const prepared = await cli.prepare(input, context.abortSignal).catch(async (error: unknown) => {
+    await unclaim(options, owner);
 
-  await setHooks(options, prepared.workspace, mode);
+    throw error;
+  });
+
+  await setHooks(options, prepared.workspace);
   await commit(options, async (tx) => {
     Object.assign(await tx.doc(WorkspaceDoc, owner), {
       sourceRepo: request.sourceRepo,
@@ -458,7 +412,6 @@ const createWorktree = async (
       branch: prepared.branch,
       baseCommit: prepared.baseCommit,
       services: request.services,
-      mode,
     });
   });
 
@@ -466,7 +419,7 @@ const createWorktree = async (
 
   const started = await startServices(state, owner, context);
 
-  return { workspace: prepared.workspace, branch: prepared.branch, mode, ...started };
+  return { workspace: prepared.workspace, branch: prepared.branch, ...started };
 };
 
 const chooseBranch = async (
@@ -505,9 +458,9 @@ const prepare = async (
   if (moving && live) {
     await refuseHeld(state.options, owner, checkedOut, request.branch, context);
 
-    if (existing?.mode && runsOffHost(existing.mode)) {
+    if (runsOffHost(existing?.mode)) {
       throw new ManagedError(
-        `This conversation's worktree runs in ${RUNTIME_NAMES[existing.mode]}, so it can't move to ${checkedOut}. Remove it first.`,
+        `This conversation's worktree has a VM, so it can't move to ${checkedOut}. Remove it first.`,
       );
     }
 
@@ -535,7 +488,6 @@ const prepare = async (
   return {
     workspace: live,
     branch: existing.branch,
-    mode: existing.mode ?? 'host',
     ...(await startServices(state, owner, context)),
   };
 };

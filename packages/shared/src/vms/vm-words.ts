@@ -5,6 +5,7 @@ export const VM_WORDS = {
   onlyHere: 'This project runs only on this computer.',
   named: '{name} VM',
   own: { label: 'Its own VM', description: 'Made along with its worktree' },
+  carryOnHere: 'Carry on on this computer',
   copy: 'Works on its own copy of the code',
   unmade: 'Made with the first start, with its own copy of the code',
   fresh: { label: 'New VM', description: 'For this work alone, made when it starts' },

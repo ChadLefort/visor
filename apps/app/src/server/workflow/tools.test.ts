@@ -8,7 +8,6 @@ import type { TranscriptContext } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
 import { MemoryStorage } from '@earendil-works/pi-durable';
 import type { ToolExecutionApi } from '@earendil-works/pi-durable';
-import { DEVVM_MISSING } from '@visor/shared/vms/vm-protocol';
 import { DEFAULT_WORKFLOW, workflowLookup } from '@visor/shared/workflow/workflow-config';
 import type { NamedWorkflow } from '@visor/shared/workflow/workflow-config';
 
@@ -19,7 +18,6 @@ import {
   seedProjects,
 } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
-import type { ItemRuntime } from '~/server/vms/project-runtime';
 import type { Workspaces } from '~/server/workspaces/managed';
 import type { ManagedCli } from '~/server/workspaces/managed-cli';
 
@@ -28,7 +26,7 @@ import { createWorkspaceTools } from './tools';
 
 const cleanup: (() => Promise<void>)[] = [];
 
-const onHost = async (): Promise<ItemRuntime> => ({ workspaceRuntime: 'host' });
+const noVm = async () => undefined;
 const noCouncil = async () => undefined;
 
 afterEach(async () => {
@@ -106,7 +104,7 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
-    onHost,
+    noVm,
     noCouncil,
   );
 
@@ -114,49 +112,6 @@ test('a sandboxed chat cannot prepare a workspace, which runs on the host', asyn
     tool.execute({ branch: 'fix', services: [] }, api, BACKGROUND_CONTEXT),
   ).rejects.toThrow("A sandboxed chat can't prepare a workspace");
   expect(asked).toEqual([]);
-});
-
-test('work Visor started in a VM says why it has none, and its agent cannot take it to the host', async () => {
-  const item = { kind: 'chat', origin: 'agent', sourceRepo: '/repo', workspaceRuntime: 'vm' };
-  let prepares = 0;
-
-  const workspaces = {
-    listServices: async () => [],
-    prepare: async () => {
-      prepares += 1;
-
-      throw new Error(DEVVM_MISSING);
-    },
-  } as unknown as Workspaces;
-
-  const api = {
-    conversationId: 'chat',
-    snapshot: async () => ({ item }),
-    commit: async (change: (tx: unknown) => Promise<unknown>) =>
-      change({ doc: async () => ({ item }) }),
-    output: () => undefined,
-  } as unknown as ToolExecutionApi;
-
-  const [tool] = createWorkspaceTools(
-    () => workspaces,
-    async () => loadConfig({}),
-    async () => [],
-    async () => () => DEFAULT_WORKFLOW,
-    onHost,
-    noCouncil,
-  );
-
-  const prepare = (runtime?: 'host') =>
-    tool.execute(
-      { branch: 'fix', services: [], ...(runtime ? { runtime } : {}) },
-      api,
-      BACKGROUND_CONTEXT,
-    );
-
-  await expect(prepare()).rejects.toThrow(DEVVM_MISSING);
-  await expect(prepare('host')).rejects.toThrow('was started to run in a VM');
-  expect(prepares).toBe(1);
-  expect(item.workspaceRuntime).toBe('vm');
 });
 
 const SERVICES = [
@@ -188,7 +143,7 @@ const prepareIn = (services: string[]) => {
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
-    onHost,
+    noVm,
     noCouncil,
   );
 
@@ -247,7 +202,7 @@ test("prepare_workspace waits for a stage that can change files in the item's ow
       async () => loadConfig({}),
       async () => [],
       async () => workflowOf,
-      onHost,
+      noVm,
       noCouncil,
     );
 
@@ -284,7 +239,7 @@ test('prepare_workspace names runnable services when refused in a read-only stag
     async () => loadConfig({}),
     async () => [],
     async () => () => DEFAULT_WORKFLOW,
-    onHost,
+    noVm,
     noCouncil,
   );
 
@@ -519,16 +474,13 @@ test.each([
 });
 
 test.each([
-  { runtime: 'vm', fails: true, running: false },
-  { runtime: 'vm', fails: false, running: false },
-  { runtime: 'vm', fails: false, running: true },
-  { runtime: 'host', fails: false, running: false },
-  { runtime: 'host', fails: false, running: true },
-  { runtime: 'host', fails: false, running: false, unmanaged: true },
-  { runtime: 'vm', fails: false, running: false, unmanaged: true },
-])('prepare runtime and recovery (%j)', async ({ runtime, fails, running, unmanaged }) => {
+  { fails: true, running: false },
+  { fails: false, running: false },
+  { fails: false, running: true },
+  { fails: false, running: false, unmanaged: true },
+])('prepares a worktree, and again after a failure (%j)', async ({ fails, running, unmanaged }) => {
   const root = await mkdtemp(join(tmpdir(), 'pi-runtime-'));
-  const modes: string[] = [];
+  let prepares = 0;
   const results: string[] = [];
 
   cleanup.push(
@@ -553,10 +505,10 @@ test.each([
   const cli: ManagedCli = {
     services: async () =>
       unmanaged ? [] : [{ id: 'astro-site', kind: 'client', dependencies: [], setupFiles: [] }],
-    prepare: async ({ root: parent, name, branch, mode }) => {
+    prepare: async ({ root: parent, name, branch }) => {
       const workspace = join(parent, name);
 
-      modes.push(mode ?? 'host');
+      prepares += 1;
 
       if (fails) throw new Error('install failed');
 
@@ -564,7 +516,7 @@ test.each([
 
       return { workspace, branch, baseCommit: 'abc123' };
     },
-    start: async (input) => ({
+    start: async () => ({
       services: running
         ? [
             {
@@ -574,7 +526,7 @@ test.each([
             },
           ]
         : [],
-      ...(input.mode === 'vm' ? { notes: ['Test users sign in with `password`.'] } : {}),
+      notes: running ? ['Test users sign in with `password`.'] : [],
     }),
     status: async () => ({ running: false, services: [], phone: [] }),
     phone: async (_workspace, service) => ({
@@ -588,12 +540,11 @@ test.each([
 
   const { options, faux } = createFixtureModels();
 
-  const prepare = (runtime: string) =>
+  const prepare = () =>
     fauxAssistantMessage(
       fauxToolCall('prepare_workspace', {
         branch: 'change',
         services: running ? ['astro-site'] : [],
-        runtime,
       }),
       {
         stopReason: 'toolUse',
@@ -601,21 +552,19 @@ test.each([
     );
 
   faux.setResponses(
-    [
-      prepare(runtime),
-      prepare(runtime === 'host' ? 'vm' : 'host'),
-      fauxAssistantMessage('Done.'),
-    ].map((response) => (transcript: TranscriptContext) => {
-      const last = transcript.messages.findLast((message) => message.role !== 'system');
+    [prepare(), prepare(), fauxAssistantMessage('Done.')].map(
+      (response) => (transcript: TranscriptContext) => {
+        const last = transcript.messages.findLast((message) => message.role !== 'system');
 
-      if (last?.role === 'toolResult') {
-        results.push(
-          last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
-        );
-      }
+        if (last?.role === 'toolResult') {
+          results.push(
+            last.content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n'),
+          );
+        }
 
-      return response;
-    }),
+        return response;
+      },
+    ),
   );
 
   const app = await openFixtureApplication({
@@ -633,7 +582,7 @@ test.each([
   await seedProjects(app, [root]);
 
   const chat = await app.chats.createChat(
-    { content: `Prepare a ${runtime} worktree.`, folder: root, mode: 'folder' },
+    { content: 'Prepare a worktree.', folder: root, mode: 'folder' },
     FIXTURE_OWNER,
   );
 
@@ -644,11 +593,8 @@ test.each([
 
   await conversation?.waitForIdle(BACKGROUND_CONTEXT);
 
-  const other = runtime === 'host' ? 'vm' : 'host';
-
   if (fails) {
-    expect(modes).toEqual([runtime, other]);
-    expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(other);
+    expect(prepares).toBe(2);
     expect(results[0]).toContain('install failed');
     expect(results[0]).not.toContain('Host CLI path');
     expect(results[1]).toContain('install failed');
@@ -656,17 +602,13 @@ test.each([
     return;
   }
 
-  expect(modes).toEqual([runtime]);
-  expect((await app.conversations.snapshot(chat.key)).ticket.workspaceRuntime).toBe(runtime);
-  expect(results[1]).toContain('its runtime is fixed once it exists');
+  expect(prepares).toBe(1);
+  expect(results[1]).toContain('Worktree ready');
 
   if (unmanaged) {
     expect(results[0]).toContain("start the project's own dev script in the background");
     expect(results[0]).not.toContain('managed restart');
     expect(results[0]).not.toContain('Only `prepare_workspace` starts services');
-    expect(results[0]?.includes('It runs inside the VM, so check it from there')).toBe(
-      runtime === 'vm',
-    );
 
     return;
   }
@@ -685,15 +627,7 @@ test.each([
   );
   expect(results[0]).not.toContain('Do not start them by hand');
 
-  if (runtime === 'vm') expect(results[0]).toContain('Shell commands run in a Linux VM');
-
-  expect(results[0]?.includes("The project's Git hooks don't run in this worktree")).toBe(
-    runtime === 'vm',
-  );
-
-  if (runtime === 'vm' && running) {
-    expect(results[0]).toContain('Test users sign in with `password`.');
-  }
+  if (running) expect(results[0]).toContain('Test users sign in with `password`.');
 
   expect(results[0]).toContain(
     'After changing API source, migrations or env files, run `managed restart` for that service',

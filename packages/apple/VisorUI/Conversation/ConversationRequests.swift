@@ -9,10 +9,8 @@ extension ConversationModel {
     }
   }
 
-  func run(in choice: TicketRunsIn) {
-    perform(VmWords.shared.runtimeFailed) { [key] in
-      try await $0.setWorkspaceRuntime(choice.runtime, vm: choice.vm, of: key)
-    }
+  func carryOnHere() {
+    perform(VmWords.shared.runtimeFailed) { [key] in try await $0.carryOnHere(key) }
   }
 
   func choose(model: ModelOption? = nil, thinking: ThinkingLevel? = nil, fast: Bool? = nil) {

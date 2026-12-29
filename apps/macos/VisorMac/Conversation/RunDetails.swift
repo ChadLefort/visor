@@ -30,9 +30,8 @@ struct RunDetails: View {
     .task(id: ticket.key) {
       async let planned: Void? = read(ChatsService.planning(ticket.key))?.watch()
       async let missed: Void? = read(ChatsService.cacheMisses(ticket.key))?.watch()
-      async let vms: Void? = ticket.canChangeRuntime ? app.queries[VmsService.list].watch() : nil
 
-      _ = await (planned, missed, vms)
+      _ = await (planned, missed)
     }
     .alert(
       "Couldn't open the editor", isPresented: Binding(get: { editorFailure != nil }, set: { _ in editorFailure = nil })
@@ -206,21 +205,14 @@ struct RunDetails: View {
     if let branch = ticket.branch { branchFact(branch) }
 
     Fact(VmWords.shared.runsIn) {
-      if ticket.canChangeRuntime, model.instance == nil {
-        let choices = ticket.runsInChoices(among: app.queries[VmsService.list].value ?? [])
+      Text(ticket.runsInLabel).foregroundStyle(Palette.text)
+        .task(id: ticket.vm) {
+          if let vm = ticket.vm, model.instance == nil { await app.queries[VmsService.blocked(vm)].watch() }
+        }
+    }
 
-        BoardPicker(
-          title: VmWords.shared.runsIn,
-          selection: Binding(
-            get: { ticket.runsInId },
-            set: { id in if let choice = choices.first(where: { $0.id == id }) { model.run(in: choice) } }),
-          choices: choices.map { ($0.id, $0.label) })
-      } else {
-        Text(ticket.runsInLabel).foregroundStyle(Palette.text)
-          .task(id: ticket.vm) {
-            if let vm = ticket.vm, model.instance == nil { await app.queries[VmsService.blocked(vm)].watch() }
-          }
-      }
+    if ticket.canCarryOnHere, model.instance == nil {
+      Button(VmWords.shared.carryOnHere) { model.carryOnHere() }.buttonStyle(BoardButtonStyle())
     }
 
     if let vm = ticket.vm, model.instance == nil { BlockedHosts(folder: vm) }

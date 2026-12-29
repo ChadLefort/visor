@@ -1,15 +1,5 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from 'bun:test';
-import {
-  chmod,
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rename,
-  rm,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { chmod, mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -19,6 +9,7 @@ import { execa } from 'execa';
 
 import type { VmPlan } from '../provider';
 import { saveRouting } from '../proxy/proxy';
+import { workspaceFiles } from '../workspace-files';
 import { savedMode } from '../workspaces/saved-mode';
 import { removeOwnCopy } from './own-copy';
 import {
@@ -129,7 +120,10 @@ it("Visor's own hooks stay in a VM's worktree, as the ones that don't run the pr
   expect(await used()).toBe(join(hooks, 'passing'));
 });
 
-it('a worktree in a chosen VM gets its hooks back once that VM is gone', async () => {
+const inSharedVm = async (folder: string) =>
+  writeFile((await workspaceFiles(worktree)).vm, JSON.stringify({ folder }));
+
+it('an older worktree in a shared VM gets its hooks back once that VM is gone', async () => {
   const shared = join(root, 'trees');
 
   const used = () =>
@@ -138,7 +132,8 @@ it('a worktree in a chosen VM gets its hooks back once that VM is gone', async (
     );
 
   await writeFile(join(root, 'vms'), `${shared}\n`);
-  await prepareVm({}, worktree, { vm: shared });
+  await inSharedVm(shared);
+  await prepareVm({}, worktree);
   await removeOwnVm(worktree);
   expect(await used()).toBe('/dev/null');
 
@@ -154,32 +149,18 @@ it('a repository that Git protection locks says to turn the protection on again'
   await expect(prepareVm({}, worktree)).rejects.toThrow('Then run `devvm git-protect on` there');
 });
 
-it('a chosen VM is found through a symlink, kept when prepared again and left alone by Remove', async () => {
+it('an older worktree stays in its shared VM when prepared again, and Remove leaves that alone', async () => {
   const shared = join(root, 'trees');
-  const link = join(root, 'link');
+
+  await inSharedVm(shared);
+  await expect(prepareVm({}, worktree)).rejects.toThrow('No VM belongs to');
 
   await writeFile(join(root, 'vms'), `${shared}\n`);
-  await symlink(shared, link);
-  await prepareVm({}, worktree, { vm: link });
   await prepareVm({}, worktree);
-
   expect(await vmFolderOf(worktree)).toBe(shared);
 
   await removeOwnVm(worktree);
   expect(await vms()).toEqual([shared]);
-});
-
-it('a chosen VM that is gone or mounts another folder is refused, and nothing is made', async () => {
-  const other = join(root, 'other');
-
-  await mkdir(other);
-  await expect(prepareVm({}, worktree, { vm: other })).rejects.toThrow('No VM belongs to');
-
-  await writeFile(join(root, 'vms'), `${other}\n`);
-  await expect(prepareVm({}, worktree, { vm: other })).rejects.toThrow("that VM can't see it");
-
-  expect(await vms()).toEqual([other]);
-  expect(await savedMode(worktree)).toBeUndefined();
 });
 
 it('a failed install in the VM shows what the package manager said', async () => {
@@ -489,13 +470,14 @@ it('deletes without saving history only the VM it made for one worktree', async 
   ]);
 });
 
-it('a worktree with a plan gets its own VM even when a shared one is chosen', async () => {
+it('an older worktree in a shared VM gets its own once its project has a plan', async () => {
   const shared = join(root, 'trees');
 
   await inVm();
   await writeFile(join(root, 'vms'), `${shared}\n`);
 
-  expect((await prepareVm(stack(), worktree, { vm: shared })).shared).toBeUndefined();
+  await inSharedVm(shared);
+  await prepareVm(stack(), worktree);
   expect(await vms()).toEqual([shared, worktree]);
 });
 

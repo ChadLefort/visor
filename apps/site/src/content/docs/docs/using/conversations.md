@@ -152,7 +152,7 @@ Press Option+S, or Alt+S off macOS, to park your current text, mentions, and att
 
 Type `!` in an empty composer, or use **+** on a phone, to enter shell mode with monospace bash highlighting. Press Enter to run, Shift+Enter for newlines, and Backspace when empty, Escape, or **Exit shell mode** to leave.
 
-Commands run on the owning instance in the conversation's worktree, directory, or VM, with Git and managed commands routed to the host. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
+Commands run on the owning instance in the conversation's worktree or directory, inside the VM if it runs in one. The conversation's sandbox still applies, but the agent's stage and workflow guard do not restrict your commands. You must be signed in as the owner to run or stop commands.
 
 Output streams live, under **Output** in the web app, keeping the last 2000 lines or 50 KB, with exit code and duration. The Mac and iPhone apps show only its first 12 lines. Stop a command from its entry, the stop button, or Ctrl+C. Commands run independently of active agent responses and do not interrupt them.
 

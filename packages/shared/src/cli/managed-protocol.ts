@@ -41,7 +41,6 @@ export const ManagedRequests = {
     branch,
     base: z.optional(branch),
     setupFiles: z._default(z.array(z.string()), []),
-    vm: z.optional(absolute),
     clone: z.optional(z.boolean()),
   }),
   publish: z.extend(workspace, { portRange: ManagedPortRangeSchema }),
@@ -88,7 +87,6 @@ export const ManagedResults = {
     created: z.optional(z.boolean()),
     copied: z.optional(z.array(z.string())),
     installed: z.optional(z.string()),
-    vm: z.optional(absolute),
   }),
   start: z.object({
     services: z.array(ManagedEndpointSchema),

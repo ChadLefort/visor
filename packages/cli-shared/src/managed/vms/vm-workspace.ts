@@ -25,7 +25,6 @@ import {
   skipProjectHooks,
 } from '@visor/shared/git/project-hooks.node';
 import { worktreeRecord } from '@visor/shared/git/worktree-record.node';
-import { contains } from '@visor/shared/profile/paths.node';
 import { vmsSharing } from '@visor/shared/vms/vm-holds';
 import { VmFolderSchema, VmRequests } from '@visor/shared/vms/vm-protocol';
 import type { VmRequest, VmSetupStep } from '@visor/shared/vms/vm-protocol';
@@ -256,16 +255,6 @@ const playwrightHosts = async (workspace: string) => {
   return text.includes('playwright-core') ? PLAYWRIGHT_HOSTS : [];
 };
 
-const inside = async (workspace: string, own: string, asked: string) => {
-  const folder = asked === own ? own : (await requireSharedVm(asked)).folder;
-
-  if (!contains(folder, own)) {
-    throw new ManagedError(`${workspace} isn't inside ${folder}, so that VM can't see it.`);
-  }
-
-  return folder;
-};
-
 // oxlint-disable-next-line visor/comments -- devvm's clone has only what Git tracks
 // The files the plan names that Git doesn't track go in beside the clone.
 const copyIn = async (workspace: string, files: string[]) => {
@@ -335,7 +324,7 @@ export const createVmOf = async (request: VmRequest<'create'>, run?: DevvmRun) =
   }
 };
 
-type Preparing = { vm?: string; clone?: boolean; onStep?: OnStep };
+type Preparing = { clone?: boolean; onStep?: OnStep };
 
 const makeOwnVm = async (
   workspace: string,
@@ -354,12 +343,14 @@ const makeOwnVm = async (
 export const prepareVm = async (
   provider: Planned,
   workspace: string,
-  { vm: chosen, clone: asked, onStep = () => {} }: Preparing = {},
+  { clone: asked, onStep = () => {} }: Preparing = {},
 ) => {
   const own = await realpath(workspace);
   const saved = await readVmFile(workspace);
   const plan = provider.vm?.(workspace);
-  const folder = plan ? own : await inside(workspace, own, chosen ?? saved?.folder ?? own);
+  const folder = plan ? own : (saved?.folder ?? own);
+
+  if (folder !== own) await requireSharedVm(folder);
 
   const vm = await findVm(folder);
   const clone = asked ?? vm?.clone ?? saved?.unfinished?.clone ?? false;
@@ -412,7 +403,7 @@ export const prepareVm = async (
     unfinished: undefined,
   });
 
-  return { installed, shared: folder === own ? undefined : folder };
+  return installed;
 };
 
 export const finishVm = async (provider: Planned, workspace: string) => {

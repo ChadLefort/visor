@@ -57,7 +57,6 @@ const world = async (agent: (transcript: Transcript) => unknown = researching) =
     mac.app.jira.createTicket(
       { key, summary: 'Fix the cart', description: 'It forgets.' },
       mac.owner,
-      undefined,
       how,
     );
 

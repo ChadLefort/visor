@@ -50,6 +50,7 @@ import { createProfileProjects, createProjectActionsView } from '~/server/chats/
 import { checkProjectSettings } from '~/server/chats/project-settings';
 import {
   leaveVm,
+  projectVmOf,
   readNamedProjects,
   readProjectDirectories,
   worktreeDirectoryOf,
@@ -245,7 +246,7 @@ import { cronsVmPath } from '~/server/vm-visors/paths';
 import { createVmVisors } from '~/server/vm-visors/service';
 import type { VmVisors } from '~/server/vm-visors/service';
 import { addVmWorktree } from '~/server/vm-visors/worktree';
-import { projectRuntime } from '~/server/vms/project-runtime';
+import { holdOldVmWork } from '~/server/vms/runs-here';
 import { listVms } from '~/server/vms/vm-cli';
 import { createVms } from '~/server/vms/vms';
 import { createPaneHosts } from '~/server/window-panes/hosts';
@@ -255,7 +256,6 @@ import { runCommand, runCommandInVm } from '~/server/workflow/owner-command';
 import { createWorkflow } from '~/server/workflow/runtime';
 import { createSendNow } from '~/server/workflow/send-now';
 import { createWorkspaceActions } from '~/server/workspaces/actions';
-import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
 import { createHookSkipping, skipHooksOfVmTickets } from '~/server/workspaces/vm-worktrees';
 
@@ -695,10 +695,7 @@ const prepareSandbox = (config: ApplicationOptions['config']) => ({
 });
 
 const createOwnerShell = (late: LateServices) =>
-  createShellTask(
-    late.harness,
-    prepareShellExecution({ prepareWorkspace: prepareWorkspaceExecution }),
-  );
+  createShellTask(late.harness, prepareShellExecution);
 
 const createAgentServices = (
   {
@@ -806,8 +803,7 @@ const prepareServices = async ({
         workspaces: late.workspaces,
         engine: late.engine,
         projectDirectories: readProjectDirectories(late),
-        projectRuntime: (project) =>
-          projectRuntime(late.harness(), late.root(), late.context, project),
+        projectVm: (project) => projectVmOf(late.harness(), late.root(), late.context, project),
         connectedTabs: late.connectedTabs,
         windowPanes: late.windowPanes,
         deviceScreens: late.deviceScreens,
@@ -2134,6 +2130,7 @@ const startApplicationServices = async (
   await abandonVoiceWaits(core.late);
   void core.modelState.ready
     .then(() => core.modelsInVm?.had)
+    .then(() => holdOldVmWork(core.late))
     .then(() => core.harness.resume())
     .catch((error: unknown) => {
       if (parts.lifecycle.closing) {

@@ -48,18 +48,10 @@ struct TicketKindRules: Decodable, Sendable {
   let stages: String
 }
 
-public struct RuntimeWords: Decodable, Sendable {
-  public let label: String
-  public let description: String
-}
-
 public enum WorkspaceRuntime: String, Sendable, CaseIterable {
   case host, vm
 
-  private var words: RuntimeWords? { Contract.shared.startRuntimes[rawValue] }
-
-  public var title: String { words?.label ?? rawValue }
-  public var detail: String { words?.description ?? "" }
+  public var title: String { Contract.shared.startRuntimes[rawValue] ?? rawValue }
 
   public var symbol: String {
     switch self {

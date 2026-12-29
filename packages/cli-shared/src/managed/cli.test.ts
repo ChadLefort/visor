@@ -126,22 +126,18 @@ it('keeps what a worktree runs when its VM holds work that can’t come back', a
 });
 
 it('keeps a VM worktree in its VM: installs, exec and removal happen there', async () => {
-  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue({
-    installed: 'bun install --frozen-lockfile',
-    shared: '/worktrees',
-  });
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue('bun install --frozen-lockfile');
 
-  expect(await reply(provider, 'prepare', { ...input, mode: 'vm', vm: '/worktrees' })).toEqual({
+  expect(await reply(provider, 'prepare', { ...input, mode: 'vm', clone: true })).toEqual({
     ok: true,
     result: expect.objectContaining({
       installed: 'bun install --frozen-lockfile in the VM',
-      vm: '/worktrees',
     }),
   });
   expect(prepareVm).toHaveBeenCalledWith(
     provider,
     '/worktrees/ticket',
-    expect.objectContaining({ vm: '/worktrees' }),
+    expect.objectContaining({ clone: true }),
   );
 
   (savedMode as Mock<typeof savedMode>).mockResolvedValue('vm');
@@ -182,10 +178,7 @@ it("copies a VM plan's own files and refuses one that no longer fits the repo be
     }),
   };
 
-  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue({
-    installed: undefined,
-    shared: undefined,
-  });
+  (prepareVm as Mock<typeof prepareVm>).mockResolvedValue(undefined);
 
   await reply(planned, 'prepare', { ...input, setupFiles: ['notes.md'], mode: 'vm' });
   expect(prepare).toHaveBeenCalledWith(
@@ -267,7 +260,7 @@ it('tells the caller how far a VM is, and prints it only as a command', async ()
   (prepareVm as Mock<typeof prepareVm>).mockImplementation(async (_, __, { onStep } = {}) => {
     onStep?.('packages');
 
-    return { installed: undefined, shared: undefined };
+    return undefined;
   });
 
   const steps: string[] = [];

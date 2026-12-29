@@ -883,7 +883,7 @@ const commandRefusal = (command: ShellCommand): Refused | undefined => {
   return programRefusal({ ...command, words: command.words.slice(assignments.length) });
 };
 
-export const writesOutsideTemporary = (target: string) =>
+const writesOutsideTemporary = (target: string) =>
   target !== '/dev/null' &&
   !(
     !expands(target) &&

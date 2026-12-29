@@ -20,7 +20,6 @@ import type { PlanningActions } from '~/server/planning/actions';
 import { isRepository, PROJECT_ERROR } from '~/server/repositories/repositories';
 import { listWorktrees } from '~/server/repositories/worktrees';
 import { expandSkillCommand } from '~/server/skills/catalog';
-import { requireVmHolds } from '~/server/vms/holds';
 import type { Engine } from '~/server/workflow/engine';
 import type { SaidBy } from '~/server/workflow/owners-word';
 import {
@@ -134,18 +133,6 @@ const placeOf = async (
 };
 
 export type StartingChat = NewChatInput & { asides?: string[]; said?: SaidBy };
-
-const runsIn = (vm: NewChatInput['vm'], place: Place) => {
-  if (vm === undefined) return {};
-
-  if (vm === null) return { workspaceRuntime: 'host' as const };
-
-  if (!place.sourceRepo) throw refuseDirectory();
-
-  requireVmHolds(vm, place.workspace ?? place.sourceRepo);
-
-  return { workspaceRuntime: 'vm' as const, vm };
-};
 
 const firstMessage = async (
   options: ChatActionOptions,
@@ -311,6 +298,8 @@ export const createChatStarter =
   ) => {
     if (!owner) throw new RequestError('invalid-request', 'Sign in to start a chat.');
 
+    if (input.vm) throw new RequestError('invalid-request', 'This chat can’t start in a VM.');
+
     const planning = planningLink(options, planningSource, owner, limits);
     const content = raw.trim();
     const opening = await chatOpening(options, { ...input, content }, origin);
@@ -338,7 +327,7 @@ export const createChatStarter =
           ...council?.note,
         },
         ...place,
-        ...runsIn(input.vm, place),
+        ...(input.vm === null ? { runsHere: true as const } : {}),
         images: input.images ?? [],
         workspaceMode: input.mode,
         agent: input.agent,

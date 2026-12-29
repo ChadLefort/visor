@@ -21,18 +21,6 @@ private struct RunsInCases: Decodable {
     let label: String
   }
 
-  struct Choices: Decodable {
-    struct Known: Decodable {
-      let folder: String
-      let clone: Bool
-    }
-
-    let ticket: Place
-    let vms: [Known]
-    let ids: [String]
-    let picked: String
-  }
-
   struct Pick: Decodable {
     let usual: String?
     let offered: [String?]
@@ -53,7 +41,6 @@ private struct RunsInCases: Decodable {
   }
 
   let labels: [Label]
-  let choices: [Choices]
   let picks: [Pick]
 }
 
@@ -73,13 +60,13 @@ private func vm(_ folder: String, clone: Bool = false) -> Vm {
   }
 }
 
-@Test func aTicketPicksFromTheSameListAsTheWeb() throws {
-  for item in try sharedFixture(runsInCases, as: RunsInCases.self).choices {
-    let ticket = try item.ticket.ticket()
-
-    #expect(ticket.runsInChoices(among: item.vms.map { vm($0.folder, clone: $0.clone) }).map(\.id) == item.ids)
-    #expect(ticket.runsInId == item.picked)
+@Test func onlyOldWorkInAVmCanCarryOnHere() throws {
+  let ticket = { (workspace: String) in
+    try demoTicket(["repository": "/work/site", "workspaceRuntime": "vm", "workspace": workspace])
   }
+
+  #expect(try ticket("/work/site.worktrees/fix").canCarryOnHere)
+  #expect(try !ticket("/in-vm/work/site").canCarryOnHere)
 }
 
 @Test func aPathInAVmReadsAsTheVmHasIt() {

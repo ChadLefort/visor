@@ -181,27 +181,16 @@ struct TicketDetailsView: View {
 
   @ViewBuilder
   private var runsIn: some View {
-    if ticket.canChangeRuntime, inApp {
-      let choices = ticket.runsInChoices(among: app.queries[VmsService.list].value ?? [])
-
-      Picker(
-        VmWords.shared.runsIn,
-        selection: Binding(
-          get: { ticket.runsInId },
-          set: { id in if let choice = choices.first(where: { $0.id == id }) { model.run(in: choice) } })
-      ) {
-        ForEach(choices) { Text($0.label).tag($0.id) }
+    detail(VmWords.shared.runsIn, ticket.runsInLabel)
+      .task(id: ticket.vm) {
+        if let vm = ticket.vm, inApp { await app.queries[VmsService.blocked(vm)].watch() }
       }
-      .listRowBackground(Palette.panel)
-      .task { await app.queries[VmsService.list].watch() }
-    } else {
-      detail(VmWords.shared.runsIn, ticket.runsInLabel)
-        .task(id: ticket.vm) {
-          if let vm = ticket.vm, inApp { await app.queries[VmsService.blocked(vm)].watch() }
-        }
 
-      if let vm = ticket.vm, inApp { BlockedHosts(folder: vm).listRowBackground(Palette.panel) }
+    if ticket.canCarryOnHere, inApp {
+      Button(VmWords.shared.carryOnHere) { model.carryOnHere() }.listRowBackground(Palette.panel)
     }
+
+    if let vm = ticket.vm, inApp { BlockedHosts(folder: vm).listRowBackground(Palette.panel) }
   }
 
   @ViewBuilder

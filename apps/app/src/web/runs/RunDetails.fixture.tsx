@@ -6,7 +6,6 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import { Toasts } from '@visor/ui/toasts/Toasts';
-import { Button } from 'react-aria-components';
 import { createRoot } from 'react-dom/client';
 
 import { PreferencesProvider } from '~/web/preferences/PreferencesProvider';
@@ -32,16 +31,6 @@ const Fixture = () => {
     <main>
       <RunHeader ticket={data.ticket} />
       <EvidencePanel snapshot={data} />
-      <Button
-        onPress={() =>
-          client.setQueryData(options.queryKey, {
-            ...data,
-            ticket: { ...data.ticket, workspace: '/repo/worktrees/change', branch: 'change' },
-          })
-        }
-      >
-        Prepare fixture worktree
-      </Button>
     </main>
   );
 };

@@ -655,14 +655,14 @@ const assignedRefreshAndStartTests = () => {
     const first = await request(path, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ workspaceRuntime: 'vm' }),
+      body: '{}',
     });
 
     expect(first.status).toBe(201);
 
     const ticket = await first.json();
 
-    expect(ticket).toMatchObject({ ...source, workspaceRuntime: 'vm' });
+    expect(ticket).toMatchObject({ ...source, workspaceRuntime: 'host' });
     expect(
       await app.harness.snapshot(
         JiraSourceLinkDoc,
@@ -676,26 +676,29 @@ const assignedRefreshAndStartTests = () => {
     expect(repeated.status).toBe(201);
     expect(await repeated.json()).toMatchObject({
       conversationId: ticket.conversationId,
-      workspaceRuntime: 'vm',
+      workspaceRuntime: 'host',
     });
     expect((await app.dashboard()).tickets).toHaveLength(1);
   });
 };
 
-it('rejects an invalid Jira workspace runtime before intake', async () => {
-  const reader = mock(async () => [source]);
-  const { request, login } = await start({ jiraReader: reader });
-  const { cookie } = await login();
+it.each(['host', 'vm'])(
+  'rejects the old field of an older app before intake (%s)',
+  async (workspaceRuntime) => {
+    const reader = mock(async () => [source]);
+    const { request, login } = await start({ jiraReader: reader });
+    const { cookie } = await login();
 
-  const response = await request(`/api/jira/${source.key}/start`, {
-    method: 'POST',
-    headers: { Cookie: cookie },
-    body: JSON.stringify({ workspaceRuntime: 'docker' }),
-  });
+    const response = await request(`/api/jira/${source.key}/start`, {
+      method: 'POST',
+      headers: { Cookie: cookie },
+      body: JSON.stringify({ workspaceRuntime }),
+    });
 
-  expect(response.status).toBe(400);
-  expect(reader).not.toHaveBeenCalled();
-});
+    expect(response.status).toBe(400);
+    expect(reader).not.toHaveBeenCalled();
+  },
+);
 
 const assignedStartRejectionTests = () => {
   it('rejects unauthenticated, cross-origin, forged, foreign, and revoked Starts before intake', async () => {

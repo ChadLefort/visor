@@ -2,7 +2,7 @@ import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import type { Conversation, Harness, TaskId } from '@earendil-works/pi-durable';
 import { getLogger } from '@logtape/logtape';
 import type { StartVm } from '@visor/shared/chats/chats';
-import type { CreateTicket, WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import type { CreateTicket } from '@visor/shared/chats/ticket';
 import { ticketProjectKey } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import type { AgentSettings } from '@visor/shared/models/model-options';
@@ -47,12 +47,7 @@ export const createTicketAdmission =
     vmVisors: () => Pick<VmVisors, 'tickets' | 'runsIn'>;
     owner?: OwnerPrincipal;
   }) =>
-  async (
-    input: CreateTicket,
-    owner = dependencies.owner,
-    workspaceRuntime = input.workspaceRuntime,
-    start: TicketStart = {},
-  ) => {
+  async (input: CreateTicket, owner = dependencies.owner, start: TicketStart = {}) => {
     const { engine, harness, root, readSettings } = dependencies;
 
     if (!owner) throw new RequestError('invalid-request', 'Sign in to start a ticket.');
@@ -78,7 +73,7 @@ export const createTicketAdmission =
 
     const { link, agent } = start;
     const visors = dependencies.vmVisors();
-    const vm = await ticketVm(visors, input.key, first, { vm: start.vm, workspaceRuntime });
+    const vm = await ticketVm(visors, input.key, first, start.vm);
 
     if (vm) {
       return visors.tickets.start(
@@ -100,7 +95,7 @@ export const createTicketAdmission =
     const ticket = await engine.admit(
       {
         ...input,
-        workspaceRuntime: workspaceRuntime ?? 'host',
+        runsHere: true,
         source: 'jira',
         kind: 'coding',
         sourceRepo: first,
@@ -189,7 +184,6 @@ export const startJiraTicket = async (
     owner?: OwnerPrincipal;
     authorized: () => Promise<boolean>;
     signal: AbortSignal;
-    workspaceRuntime?: WorkspaceRuntime;
     start?: TicketStart;
   },
 ) => {
@@ -200,8 +194,7 @@ export const startJiraTicket = async (
     async (input) => {
       if (!(await run.authorized())) throw new JiraIntakeError('Sign in again before starting.');
 
-      // The source link is keyed on this exact ticket object, so pass the runtime beside it.
-      return jira.createTicket(input, run.owner, run.workspaceRuntime, run.start);
+      return jira.createTicket(input, run.owner, run.start);
     },
     run.signal,
     (signal) => jira.readAssignedJiraTickets(signal, board),

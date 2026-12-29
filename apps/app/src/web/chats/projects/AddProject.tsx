@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
+import { runtimeLabel } from '@visor/shared/chats/ticket';
 import { MAX_PROJECTS_AT_ONCE } from '@visor/shared/projects/projects';
 import type { Project } from '@visor/shared/projects/projects';
 import type { FoundRepository } from '@visor/shared/projects/repositories';
@@ -45,7 +45,7 @@ const VM = 'vm';
 
 const PLACES = [
   { vm: null, label: runsInLabel(null) },
-  { vm: VM, label: START_RUNTIME_WORDS.vm.label, description: VM_WORDS.ask.vm },
+  { vm: VM, label: runtimeLabel('vm'), description: VM_WORDS.ask.vm },
 ];
 
 const StartStep: FC<StartStepProps> = ({ close, setStep, inVm, onInVm }) => {

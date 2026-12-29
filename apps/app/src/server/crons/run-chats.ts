@@ -46,6 +46,7 @@ export const createCronRunChats = ({
         sendNote: { asides },
         sourceRepo: project,
         workspaceMode: 'folder',
+        runsHere: true,
         origin: 'cron',
         ...(ownersPrompt ? { said: 'cron' as const } : {}),
         ...given,

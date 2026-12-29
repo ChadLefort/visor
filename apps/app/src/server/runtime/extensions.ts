@@ -109,7 +109,6 @@ import type { ModelsInVm } from '~/server/vm-models/runtime';
 import type { Asks } from '~/server/vm-runs/asks';
 import type { VmRuns } from '~/server/vm-runs/vm-runs';
 import { createVmExtension } from '~/server/vm-visors/agent-section';
-import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { createWebTools } from '~/server/web/tools';
 import { createPanesExtension } from '~/server/window-panes/tools';
 import type { WindowPanes } from '~/server/window-panes/tools';
@@ -127,7 +126,6 @@ import { createStageTool } from '~/server/workflow/stage-tool';
 import { createAgentsSection } from '~/server/workflow/subagents/delegation';
 import { subagentTasks } from '~/server/workflow/subagents/follow-up';
 import { createWorkspaceTools, linkTool, tidyUpTool } from '~/server/workflow/tools';
-import { prepareWorkspaceExecution } from '~/server/workspaces/execution';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 type ExtensionDependencies = {
@@ -177,7 +175,7 @@ type ExtensionDependencies = {
   workspaces: () => Workspaces;
   engine: () => Engine;
   projectDirectories: () => Promise<string[]>;
-  projectRuntime: (project: string) => Promise<ItemRuntime>;
+  projectVm: (project: string) => Promise<string | undefined>;
   mcp: McpServers;
   codemodeSandbox: CodemodeSandbox;
   codeFinders: ReturnType<typeof createCodeFinders>;
@@ -219,7 +217,7 @@ const createWorkflowExtension = (dependencies: ExtensionDependencies, handOff: H
         dependencies.readSettings,
         dependencies.projectDirectories,
         readWorkflows(dependencies.readSettings),
-        dependencies.projectRuntime,
+        dependencies.projectVm,
         dependencies.council.worktreeCouncil,
       ),
       createCommentTool(dependencies.codeFinders, dependencies.confinement),
@@ -310,7 +308,6 @@ const createExtensions = (dependencies: ExtensionDependencies, handOff: HandOffT
     }),
     createSandboxedCodingTools({
       confinement,
-      prepareWorkspace: prepareWorkspaceExecution,
       onFileUse: createDirectoryInstructionsNote(places),
     }),
     defineExtension({ name: 'owner-shell', tasks: [dependencies.shellTask] }),

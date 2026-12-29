@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { canChangeProject, canChangeRuntime } from './before-worktree';
+import { canCarryOnHere, canChangeProject } from './before-worktree';
 
 const ticket = { kind: 'coding', repository: '/work/site' } as const;
 
@@ -11,9 +11,12 @@ test('a coding ticket moves to another project until it has a worktree', () => {
   expect(canChangeProject({ ...ticket, kind: 'chat' })).toBe(false);
 });
 
-test('a chat picks where it runs until it has a worktree, and a ticket never does', () => {
-  expect(canChangeRuntime({ kind: 'chat' })).toBe(true);
-  expect(canChangeRuntime({ kind: 'chat', workspace: '/worktrees/site' })).toBe(false);
-  expect(canChangeRuntime({ kind: 'chat', starting: { message: 'Hi' } })).toBe(false);
-  expect(canChangeRuntime(ticket)).toBe(false);
+test('only work whose agent ran here for an old VM can carry on here', () => {
+  const old = { ...ticket, workspaceRuntime: 'vm', workspace: '/worktrees/site' } as const;
+
+  expect(canCarryOnHere(old)).toBe(true);
+  expect(canCarryOnHere({ ...old, workspaceRuntime: 'host' })).toBe(false);
+  expect(canCarryOnHere({ ...old, workspace: '/in-vm/work/site' })).toBe(false);
+  expect(canCarryOnHere({ ...old, starting: { message: 'Hi' } })).toBe(false);
+  expect(canCarryOnHere({ workspaceRuntime: 'vm' })).toBe(false);
 });

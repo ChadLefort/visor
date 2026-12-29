@@ -1,6 +1,11 @@
 import { RepositoryInputSchema } from '@visor/shared/chats/conversation';
-import { ChatRuntimeInputSchema, PhoneInputSchema } from '@visor/shared/chats/ticket';
+import {
+  PhoneInputSchema,
+  runsOffHost,
+  WorkspaceRuntimeInputSchema,
+} from '@visor/shared/chats/ticket';
 import { wantsImageRefs } from '@visor/shared/images/attachments';
+import { RequestError } from '@visor/shared/responses';
 import { isTaskKey } from '@visor/shared/tasks/local-tasks';
 import { Hono } from 'hono';
 import * as z from 'zod';
@@ -12,16 +17,21 @@ import type { Application } from '~/server/runtime/application.ts';
 
 export const createWorkspaceRoutes = (app: Application['workspaces']) =>
   new Hono<ApiEnv>()
-    .post(`${TICKET}/workspace-runtime`, jsonBody(ChatRuntimeInputSchema), async (c) =>
-      c.json(
-        await app.setWorkspaceRuntime(
+    .post(`${TICKET}/workspace-runtime`, jsonBody(WorkspaceRuntimeInputSchema), async (c) => {
+      if (runsOffHost(c.req.valid('json').workspaceRuntime)) {
+        throw new RequestError(
+          'invalid-request',
+          'A chat can’t move into a VM. Start a new one, and pick the VM there.',
+        );
+      }
+
+      return c.json(
+        await app.carryOnHere(
           c.req.param('key'),
-          c.req.valid('json').workspaceRuntime ?? 'host',
-          c.req.valid('json').vm,
           wantsImageRefs(c.req.raw.headers) ? { imageRefs: true } : undefined,
         ),
-      ),
-    )
+      );
+    })
     .post(
       `${TICKET}/phone`,
       paramOf(z.object({ key: z.string().refine(isTaskKey) })),

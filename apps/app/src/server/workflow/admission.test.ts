@@ -258,11 +258,11 @@ test('admission separates transient model and image inputs from persisted runtim
   const f = await fixture();
 
   f.faux.setResponses([
-    fauxAssistantMessage('Default runtime.'),
-    fauxAssistantMessage('Selected runtime.'),
+    fauxAssistantMessage('Unplaced.'),
+    fauxAssistantMessage('Chosen to run here.'),
   ]);
 
-  for (const workspaceRuntime of [undefined, 'vm'] as const) {
+  for (const runsHere of [undefined, true] as const) {
     const key = `chat-${randomUUID()}`;
 
     const ticket = await f.engine.admit(
@@ -275,7 +275,7 @@ test('admission separates transient model and image inputs from persisted runtim
         description: 'Inspect this image.',
         sourceRepo: f.folder,
         workspaceMode: 'folder',
-        workspaceRuntime,
+        runsHere,
         agent: { provider: 'fixture', modelId: 'fixture', thinkingLevel: 'off' },
         images: [{ mimeType: 'image/png', data: 'iVBORw0KGgo=' }],
         guarded: true,
@@ -294,12 +294,13 @@ test('admission separates transient model and image inputs from persisted runtim
     expect(item).toMatchObject({
       sourceRepo: f.folder,
       workspaceMode: 'folder',
-      workspaceRuntime: workspaceRuntime ?? 'host',
+      workspaceRuntime: 'host',
       guarded: true,
       sandboxed: true,
       origin: 'agent',
       planningSources: { todoIds: [] },
     });
+    expect(item).not.toHaveProperty('runsHere');
     expect(item).not.toHaveProperty('agent');
     expect(item).not.toHaveProperty('images');
     expect(Object.keys(item?.planningSources ?? {})).toEqual(['todoIds']);

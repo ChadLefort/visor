@@ -225,9 +225,8 @@ import { PI_FORK_WORDS } from '@visor/shared/chats/pi-handoff';
 import { REMOVAL_WORDS, TASK_CHANGED } from '@visor/shared/chats/removal';
 import { FAILURE_ADVICE } from '@visor/shared/chats/stage-activity';
 import { THINKING_FOLD } from '@visor/shared/chats/thinking';
-import { TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
+import { RUNTIME_LABELS, TICKET_KINDS, TicketStatusSchema } from '@visor/shared/chats/ticket';
 import { MessageSchema } from '@visor/shared/chats/transcript';
-import { START_RUNTIME_WORDS } from '@visor/shared/chats/workspace-runtimes';
 import { CHECK_STATE } from '@visor/shared/ci/checks';
 import { RUN_POLL_MS } from '@visor/shared/ci/ci-timing';
 import {
@@ -1748,7 +1747,7 @@ const promptToolsContract = () => ({
 const vmsContract = () => ({
   vmNetworks: VmNetworkSchema.options,
   vmActions: [...VM_ACTIONS],
-  startRuntimes: START_RUNTIME_WORDS,
+  startRuntimes: RUNTIME_LABELS,
   vms: {
     words: VM_WORDS,
     limitsMs: VM_ACTION_LIMITS_MS,

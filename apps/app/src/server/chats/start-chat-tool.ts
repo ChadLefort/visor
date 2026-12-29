@@ -13,8 +13,6 @@ import { pushHoldRefusal, stageRefusal } from '@visor/shared/workflow/workflow-p
 
 import { isUnattended } from '~/server/automation/gate';
 import { repositoryIdentity } from '~/server/git/repository-identity';
-import { inheritedRuntime } from '~/server/vms/project-runtime';
-import type { ItemRuntime } from '~/server/vms/project-runtime';
 import { readOwnedItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -27,7 +25,7 @@ import { RemoteChatsDoc } from './remote-chats';
 
 export type ChatLimits = { guarded?: true; sandboxed?: true; unattended?: true };
 
-export type StartedUnder = ChatLimits & Partial<ItemRuntime>;
+export type StartedUnder = ChatLimits & { runsHere?: true };
 
 export type StartChat = (
   input: Record<string, unknown> & { asides?: string[]; said?: SaidBy },
@@ -76,13 +74,9 @@ export const inheritedBy = (item: StoredItem): ChatLimits => ({
   ...(isUnattended(item) ? { unattended: true as const } : {}),
 });
 
-const startedOutput = (chat: Parameters<typeof startedChatText>[0], where?: string) => ({
-  output: [
-    { type: 'text' as const, text: [startedChatText(chat), where].filter(Boolean).join(' ') },
-  ],
+const startedOutput = (chat: Parameters<typeof startedChatText>[0]) => ({
+  output: [{ type: 'text' as const, text: startedChatText(chat) }],
 });
-
-const OWN_VM = 'It works in a worktree of its own, which gets its own VM.';
 
 const MODEL_FORMAT =
   'Name the model as provider/model or provider/model:level, like anthropic/claude-opus-5-6:high.';
@@ -200,9 +194,7 @@ export const startChatFor =
       return startedOutput(await startOn(args.instance, remote));
     }
 
-    const runtime = inheritedRuntime(item, item.sourceRepo);
-    const ownVm = runtime.workspaceRuntime !== undefined && !runtime.vm;
-    const mode = hasStages(item) || ownVm ? 'worktree' : (args.workspace ?? 'folder');
+    const mode = hasStages(item) ? 'worktree' : (args.workspace ?? 'folder');
 
     if (mode === 'worktree' && !item.sourceRepo) {
       throw new Error('A worktree needs a project; start the chat in `folder` mode.');
@@ -218,10 +210,10 @@ export const startChatFor =
         ...(item.sourceRepo ? { folder: item.sourceRepo } : {}),
         ...(ticket ? { links: { linkedTicket: ticket } } : {}),
       },
-      { ...inheritedBy(item), ...runtime },
+      { ...inheritedBy(item), runsHere: true },
       model,
       key,
     );
 
-    return startedOutput(chat, ownVm ? OWN_VM : undefined);
+    return startedOutput(chat);
   };

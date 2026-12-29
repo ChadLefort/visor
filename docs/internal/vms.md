@@ -1,17 +1,20 @@
 # VMs
 
-How chats and crons run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/site/src/content/docs/docs/using/vms.md) say what it does for people; this page is how it's built.
+How chats, tickets and crons run inside [devvm](https://devvm.dev) VMs. The [user docs](../../apps/site/src/content/docs/docs/using/vms.md) say what it does for people; this page is how it's built.
 
-## Two ways to use a VM
+## What runs in a VM
 
-| What             | Where the agent runs | Files in the VM                       | Code                                             |
-| ---------------- | -------------------- | ------------------------------------- | ------------------------------------------------ |
-| A chat, a cron   | The VM's own Visor   | A clone, or the folder if it's shared | `apps/app/src/server/vm-visors`                  |
-| A ticket, a todo | This computer        | The folder, shared with this computer | `packages/cli-shared/src/managed/vms`, `vm exec` |
+The VM's own Visor runs the agent, for chats, tickets, todos and crons (`apps/app/src/server/vm-visors`). The files are the VM's own copy, or the folder itself if the VM shares it. This computer never runs an agent whose commands go into a VM.
 
-One devvm VM belongs to one folder. A chat's VM belongs to its project's folder, or to a worktree that Visor makes for it.
+| What                  | Its worktree in the VM's copy           | Code                                  |
+| --------------------- | --------------------------------------- | ------------------------------------- |
+| A chat, a cron        | The copy itself, or one the chat makes  | `vm-visors`                           |
+| A ticket, a todo      | One of its own, in `.worktrees/`        | `vm-tickets`, `vm-branches`           |
+| A `visor wt` worktree | The copy of a VM made for that worktree | `packages/cli-shared/src/managed/vms` |
 
-`GET /api/chats/runs-in` says where a new chat can run and where it does when nothing is picked. Every client shows that answer, so the rules live only in `vm-visors/runs-in.ts`. A client sends `vm` only once a person picked one.
+One devvm VM belongs to one folder: a project's, or a worktree that Visor makes for **New VM** or `visor wt`.
+
+`GET /api/chats/runs-in` says where a new chat or ticket can run and where it does when nothing is picked. Every client shows that answer, so the rules live only in `vm-visors/runs-in.ts`. A client sends `vm` only once a person picked one.
 
 ## A chat in a VM
 
@@ -62,7 +65,7 @@ A VM has no model login. Its Visor asks this computer for each answer (`server/v
 
 `streamProxy` drops fields that a provider needs when its reply comes back as history, such as redacted thinking and Claude Code's replay record. So the last event also carries the whole message, and the VM uses that one.
 
-Bun ends a request that's silent for 5 minutes, so both sides send a comment line every 15 seconds. It also gives up on an answer after 5 minutes while the body is still being sent, so `guest.ts` turns that timeout off for a streamed body. A call waits 30 minutes for this computer. One that's cut off ends as a dropped connection, which the usual retry picks up.
+Bun ends a request that's silent for 5 minutes, so both sides send a comment line every 15 seconds. It also gives up on an answer after 5 minutes while the body is still being sent, so `guest.ts` turns that timeout off for a streamed body. A call waits for this computer as long as the VM's Visor runs. That Visor stops itself once this computer has been gone for 5 minutes, and the next connect starts it again, so its work carries on. A call that's cut off ends as a dropped connection, which the usual retry picks up.
 
 Antigravity isn't available in VMs yet. Its agent runs its own tools, so it would have to run inside the VM, and there's no safe way to give it the owner's Google sign-in there. A model that VMs can't run is refused before anything is made. `requireModelForVm` in `offers.ts` does that wherever a chat, run, part or cron can name one, and waits until Pi's packages are loaded. `packages/shared/src/vms/vm-models.ts` has the reasons, and clients show them from there.
 
@@ -111,13 +114,29 @@ With **Let VMs use your instances** on in Settings, Instances, a chat in a VM ca
 
 `vm-runs` also starts runs and commands inside a VM, for this computer and linked instances.
 
-## A worktree in a VM
+## A ticket in a VM
 
-A ticket's agent edits files here and runs only commands in the VM, so it needs a VM that shares its folder. `visor vm exec` refuses a VM with its own copy.
+The VM's Visor runs the whole ticket, with the same engine and stages as here. This computer keeps a small grant per ticket (`vm-tickets/grants.ts`): its VM, project, repository, workflow, mode, last approved stage, and the branches and pull requests it published. The owner's own requests change it (`owners-changes.ts`), never the VM.
+
+1. `place.ts` picks the VM: the one the start names, or the project's. A ticket that's on this computer's board already stays here. `tickets.ts` then starts it through `vm-visors/start.ts`, so it's saved and listed like a chat.
+2. Before each start in a VM with its own copy, `vm-branches/work.ts` sends the owner's local default branch, without a fetch, as `refs/remotes/origin/<branch>` in the copy. New worktrees start from it. `project-files` gives the ignored files the owner picked, watches them here, and gives them again when they change. A file that the agent changed is never overwritten.
+3. When a ticket moves to another stage or finishes, `bring-ticket.ts` fetches its commits and moves the branch of the same name here. It moves only a branch that Visor put where it is and that no worktree has checked out. Otherwise the commits stay in the VM's remote-tracking branch, and the ticket gets a note.
+4. Without a GitHub token in the VM, the agent's `pull_request` and `jira_ticket` tools send an ask (`ticket-asks.ts`). `allowed.ts` checks it against the grant, and `publish.ts` and `read-pull.ts` do the work with this computer's logins. The push skips the project's hooks, because they ran in the VM.
+5. Removing one brings its commits back, then removes its worktree in the VM.
+
+### Work from before
+
+Visor 0.3.0 ran a ticket's agent here and sent its shell commands into a VM that shared the worktree. Such an item still has `workspaceRuntime: 'vm'` in its own `ItemDoc`, which nothing sets any more. `vms/runs-here.ts` holds it: before the harness resumes, a run under way is stopped, and staged work is marked blocked. After that, messages, approvals, shell commands, councils, splits and every tool call are refused with one sentence, until `POST /api/tickets/:key/workspace-runtime` with `host` lets it run here. Its `WorkspaceDoc` keeps `mode: 'vm'`, so its dev servers still start in the VM, its hooks stay off and removing it deletes a VM made for it.
+
+An older app can still send `workspaceRuntime` when it starts a ticket. That's refused too. So is work that nobody placed, such as a chat an agent starts, in a project that runs in a VM (`requireProjectHere`).
+
+## A worktree that shares a VM's folder
+
+`visor wt` in Visor 0.3.0 made these, and a VM that a person made on a parent folder holds any worktree inside it.
 
 Git on this computer skips the project's hooks in a worktree while a VM shares its folder, because code in the VM can change what they run. That's the one rule, whether Visor or a person made the VM (`vmsSharing` in `packages/shared/src/vms/vm-holds.ts`). `packages/shared/src/git/project-hooks.node.ts` turns the hooks off and on again:
 
-- `visor managed prepare`, `visor wt` and `visor vm create` turn them off before they make the VM.
+- `visor managed prepare` and `visor vm create` turn them off before they make or prepare a VM that shares the folder.
 - Visor turns them off when it starts, and when it notices a new VM (`workspaces/vm-worktrees.ts`). That covers a VM made with `devvm` itself.
 - When a ticket's worktree is prepared again, Visor asks devvm whether a VM shares it. If devvm can't say, the hooks stay off.
 - `visor vm remove` and `visor managed remove` turn them on again if no other VM shares the folder, also when the VM is already gone. So run `visor vm remove` in a worktree whose VM was deleted with `devvm rm`.

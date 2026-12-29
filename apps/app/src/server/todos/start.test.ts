@@ -549,7 +549,6 @@ it('a ticket started for another instance runs guarded, as Visor started it', as
   const ticket = await app.jira.createTicket(
     { key: 'PROJ-8', summary: 'Fix the login', description: '' },
     owner,
-    'host',
     { peer: true },
   );
 

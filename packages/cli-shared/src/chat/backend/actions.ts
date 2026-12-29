@@ -10,7 +10,6 @@ import type { NewChatSchema, StartVm } from '@visor/shared/chats/chats';
 import { RestoredMessageSchema } from '@visor/shared/chats/conversation';
 import type { CommentChange } from '@visor/shared/chats/conversation';
 import { TicketSchema } from '@visor/shared/chats/ticket';
-import type { ChatRuntimeInput } from '@visor/shared/chats/ticket';
 import type { FileMention } from '@visor/shared/code/file-mentions';
 import { UploadedFileSchema } from '@visor/shared/composer/uploads';
 import { GIT_ROUTES } from '@visor/shared/git/git';
@@ -190,7 +189,7 @@ export const conversationActions = (backend: ChatBackend, key: string) => {
     rename: (title: string) => post(apiPath('chatTitle', chat), { title }),
     moveToProject: (folder: string) => post(apiPath('moveToProject', chat), { folder }),
     setProject: (path: string) => post(apiPath('chatRepository', chat), { path }),
-    setRuntime: (runtime: ChatRuntimeInput) => post(apiPath('chatRuntime', chat), runtime),
+    carryOnHere: () => post(apiPath('chatRuntime', chat), { workspaceRuntime: 'host' }),
     continueAsChat: () => post(apiPath('continueAsChat', chat)),
     finish: () => post(apiPath('finishChat', chat)),
     link: (change: ChatLinkChange) => post(apiPath('chatLinks', chat), chatLinkBody(change)),

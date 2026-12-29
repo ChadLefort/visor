@@ -86,7 +86,7 @@ const opening = (
   const ticketIn = (app: Application) => async (key: string, mode: WorkspaceRuntime) => {
     const workspace = worktree(key);
 
-    await app.jira.createTicket({ key, summary: key, description: '', workspaceRuntime: mode });
+    await app.jira.createTicket({ key, summary: key, description: '' });
 
     const board = await app.harness.snapshot(BoardDoc, app.root.id, BACKGROUND_CONTEXT);
     const id = board?.tickets[key];

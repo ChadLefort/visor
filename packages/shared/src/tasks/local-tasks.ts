@@ -1,7 +1,6 @@
 import * as z from 'zod/mini';
 
 import type { StartVm } from '../chats/chats';
-import type { WorkspaceRuntime } from '../chats/ticket';
 import { ImageAttachmentsSchema } from '../images/attachments';
 import { JIRA_KEY } from '../jira/jira-panel';
 
@@ -28,7 +27,6 @@ const TASK_FIELDS = {
 
 export type StartLocalTaskInput = {
   revision: number;
-  workspaceRuntime?: WorkspaceRuntime;
   vm?: StartVm;
 };
 

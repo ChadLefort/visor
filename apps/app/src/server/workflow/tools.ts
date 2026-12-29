@@ -1,10 +1,8 @@
-import type { Context } from '@earendil-works/chord/context';
 import { StringEnum } from '@earendil-works/pi-ai';
 import { configure, defineTool } from '@earendil-works/pi-durable';
-import type { ConversationId, ToolExecutionApi, Tx } from '@earendil-works/pi-durable';
+import type { ConversationId, Tx } from '@earendil-works/pi-durable';
 import { arr, bool, obj, opt, str } from '@earendil-works/pi-schema';
-import { hasStages, isChat, runsOffHost, WorkspaceRuntimeSchema } from '@visor/shared/chats/ticket';
-import type { WorkspaceRuntime } from '@visor/shared/chats/ticket';
+import { hasStages, isChat } from '@visor/shared/chats/ticket';
 import { BRANCH_NAME, PULL_REQUEST_IN_TEXT } from '@visor/shared/github/github';
 import { JIRA_KEY } from '@visor/shared/jira/jira-panel';
 import { toolRegistration } from '@visor/shared/tools/tool-catalog';
@@ -22,12 +20,10 @@ import { ticketProjects } from '~/server/jira/ticket-projects';
 import { splitWait } from '~/server/orchestration/stages';
 import type { ReadSettings } from '~/server/settings/repository';
 import { textOutput } from '~/server/tools/text-output';
-import type { ItemRuntime } from '~/server/vms/project-runtime';
-import { RUNTIME_NAMES } from '~/server/workspaces/managed';
 import type { Workspaces } from '~/server/workspaces/managed';
 
 import { clearCompletedTodos } from './checklist';
-import { ItemDoc, readOwner, requireItem, TodosDoc, WorkspaceDoc } from './documents';
+import { ItemDoc, readOwner, requireItem, TodosDoc } from './documents';
 import type { StoredItem } from './documents';
 import { itemWorkflow } from './item-workflow';
 import { relinkTickets } from './linked-tickets';
@@ -214,16 +210,8 @@ const managingLines = (workspace: string) => [
   MANAGED_RESTART_GUIDANCE,
 ];
 
-const ownServerLine = (mode: WorkspaceRuntime) =>
-  [
-    "Visor manages no dev servers for this repository. If the work needs one, start the project's own dev script in the background on a free port, and stop it when you're done.",
-    ...(mode === 'vm'
-      ? [
-          "It runs inside the VM, so check it from there, with curl: neither the owner nor the browser tools can open it, and don't give them its address.",
-        ]
-      : []),
-    "Never kill a process you didn't start.",
-  ].join(' ');
+const OWN_SERVER =
+  "Visor manages no dev servers for this repository. If the work needs one, start the project's own dev script in the background on a free port, and stop it when you're done. Never kill a process you didn't start.";
 
 const workspaceReport = (
   prepared: Awaited<ReturnType<Workspaces['prepare']>>,
@@ -242,17 +230,11 @@ const workspaceReport = (
     : [
         services.length
           ? `No dev servers are running. This repository can run ${serviceWords(services)}. To start any, call \`prepare_workspace\` again with this branch and their IDs.`
-          : ownServerLine(prepared.mode),
+          : OWN_SERVER,
       ];
 
   return [
     `Worktree ready at ${prepared.workspace} on branch ${prepared.branch}.`,
-    ...(prepared.mode === 'vm'
-      ? [
-          'Shell commands run in a Linux VM that sees the worktree at the same path. Run git, gh, jira and managed commands in separate shell calls, which Visor runs on the host, in code mode too.',
-          "The project's Git hooks don't run in this worktree, because code in the VM could change them. Before you commit or push, run the project's own format, lint and check commands in the VM and fix what they report.",
-        ]
-      : []),
     ...running,
     `Host CLI path (checkout-built or bundled, not PATH; shown as JSON, not shell syntax): ${JSON.stringify(executable)}`,
     ...(services.length ? managingLines(prepared.workspace) : []),
@@ -261,38 +243,15 @@ const workspaceReport = (
   ].join('\n');
 };
 
-const chooseRuntime = (api: ToolExecutionApi, runtime: WorkspaceRuntime, context: Context) =>
-  api.commit(async (tx) => {
-    const item = await requireItem(tx, api.conversationId);
-    const workspace = await tx.doc(WorkspaceDoc, api.conversationId);
-    const current = workspace.mode ?? 'host';
-
-    if (item.origin === 'agent' && runsOffHost(item.workspaceRuntime) && !runsOffHost(runtime)) {
-      throw new Error(
-        "This conversation was started to run in a VM, so you can't move it to the computer. If its VM can't be made, say why and stop.",
-      );
-    }
-
-    // A claim without a branch is a prepare that never finished, not a worktree.
-    if (workspace.workspace && workspace.branch && current !== runtime) {
-      throw new Error(
-        `This worktree already runs on ${RUNTIME_NAMES[current]}; its runtime is fixed once it exists.`,
-      );
-    }
-
-    item.workspaceRuntime = runtime;
-  }, context);
-
 const recordWorkspace = async (
   tx: Tx,
   id: ConversationId,
-  prepared: Pick<Awaited<ReturnType<Workspaces['prepare']>>, 'workspace' | 'branch' | 'mode'>,
+  prepared: Pick<Awaited<ReturnType<Workspaces['prepare']>>, 'workspace' | 'branch'>,
 ) => {
   const current = await requireItem(tx, id);
 
   current.workspace = prepared.workspace;
   current.branch = prepared.branch;
-  current.workspaceRuntime = prepared.mode;
 
   if (isChat(current)) current.workspaceMode = 'worktree';
 
@@ -310,11 +269,10 @@ const prepareWorkspaceTool = (
   defineTool({
     ...toolRegistration('prepare_workspace'),
     description:
-      'Prepare the workspace: create or reuse its worktree, install dependencies, start selected services and move into it. A branch already checked out in another worktree of the repository, under any folder name, moves the conversation into that worktree, so pass its branch to work there. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Pass `runtime` only if the owner requested one; otherwise use their app choice. Runtime is fixed once the worktree exists. Call it again only to start services, never to restart them; its result says how to manage them.',
+      'Prepare the workspace: create or reuse its worktree, install dependencies, start selected services and move into it. A branch already checked out in another worktree of the repository, under any folder name, moves the conversation into that worktree, so pass its branch to work there. Pass the IDs of the dev services the work needs, or an empty list (`[]`): an ID the repository lacks is refused with the ones it can run, and with an empty list the result lists them. Call it again only to start services, never to restart them; its result says how to manage them.',
     parameters: obj({
       branch: str({ pattern: BRANCH_NAME.source }),
       services: arr(str({ maxLength: 60 }), { maxItems: 10 }),
-      runtime: opt(StringEnum(WorkspaceRuntimeSchema.options)),
     }),
     execute: async (args, api, context) => {
       await refuseSubagent(api, api.conversationId, 'prepare_workspace', context);
@@ -347,8 +305,6 @@ const prepareWorkspaceTool = (
 
       if (unknown) throw new Error(unknown);
 
-      if (args.runtime) await chooseRuntime(api, args.runtime, context);
-
       const prepared = await workspaces().prepare(
         api.conversationId,
         {
@@ -374,7 +330,7 @@ const prepareWorkspaceTool = (
 const chooseProjectTool = (
   readSettings: ReadSettings,
   projectDirectories: () => Promise<string[]>,
-  runtimeOf: (project: string) => Promise<ItemRuntime>,
+  vmOf: (project: string) => Promise<string | undefined>,
 ) =>
   defineTool({
     ...toolRegistration('choose_project'),
@@ -400,7 +356,7 @@ const chooseProjectTool = (
         );
       }
 
-      if (runsOffHost((await runtimeOf(args.path)).workspaceRuntime)) {
+      if (await vmOf(args.path)) {
         throw new Error(
           `${args.path} runs in a VM, and a ticket can’t move into one. Tell the owner that ${item.key} belongs there and what you found, so they can start it again in that project.`,
         );
@@ -429,12 +385,12 @@ export const createWorkspaceTools = (
   readSettings: ReadSettings,
   projectDirectories: () => Promise<string[]>,
   readWorkflows: ReadWorkflows,
-  runtimeOf: (project: string) => Promise<ItemRuntime>,
+  vmOf: (project: string) => Promise<string | undefined>,
   worktreeCouncil: WorktreeCouncil,
 ) =>
   [
     prepareWorkspaceTool(workspaces, readWorkflows, worktreeCouncil),
-    chooseProjectTool(readSettings, projectDirectories, runtimeOf),
+    chooseProjectTool(readSettings, projectDirectories, vmOf),
   ] as const;
 
 const countText = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;

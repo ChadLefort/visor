@@ -143,8 +143,8 @@ const before: Starts = {
 const after = ({ app, readJira }: Fixture): Starts => ({
   startChat: () => refuse,
   jira: {
-    createTicket: async (input, owner, runtime) => {
-      await app.jira.createTicket(input, owner, runtime);
+    createTicket: async (input, owner) => {
+      await app.jira.createTicket(input, owner);
 
       return refuse();
     },

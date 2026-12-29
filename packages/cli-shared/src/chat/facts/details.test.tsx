@@ -362,42 +362,18 @@ test('a chat in a VM names it, and shows its directory as the VM has it', async 
   await gone('/in-vm');
 });
 
-test('a chat picks where it runs, and which VM, until it has a worktree', async () => {
-  const ticket = { ...chatTicket, repository: '/work/portals' };
+test('old work in a VM carries on on this computer once you say so', async () => {
+  const ticket = {
+    ...chatTicket,
+    repository: '/work/portals',
+    workspace: '/work/portals.worktrees/color',
+    workspaceRuntime: 'vm' as const,
+  };
 
-  const { click, sees, sent, sentAll, show, gone } = await openDetails(
-    { ticket },
-    {
-      '/api/tools': { vm: true },
-      '/api/vms': [
-        {
-          folder: '/work',
-          name: 'work',
-          clone: false,
-          running: true,
-          network: 'open',
-          image: 'linux',
-          desktop: false,
-        },
-      ],
-    },
-  );
+  const { click, sent, show, gone } = await openDetails({ ticket });
 
-  await click('Runs in ');
-  await sees('work VM');
-  await click('Its own VM');
-  expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'vm' });
-  show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'vm' } }));
-  await click('Runs in ');
-  await click('work VM');
-  expect((await sentAll('workspace-runtime', 2))[1]).toEqual({
-    workspaceRuntime: 'vm',
-    vm: '/work',
-  });
-  show(
-    conversationFixture({
-      ticket: { ...ticket, workspaceRuntime: 'vm', workspace: '/work/portals.worktrees/color' },
-    }),
-  );
-  await gone('Change ');
+  await click('Carry on on this computer');
+  expect(await sent('workspace-runtime')).toEqual({ workspaceRuntime: 'host' });
+  show(conversationFixture({ ticket: { ...ticket, workspaceRuntime: 'host' } }));
+  await gone('Carry on on this computer');
 });

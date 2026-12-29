@@ -4,7 +4,7 @@ import type { VmCommand, VmRequest } from '@visor/shared/vms/vm-protocol';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
 import * as z from 'zod/mini';
 
-import { commandError, failExec, readJsonInput } from '../cli/json-command';
+import { commandError, readJsonInput } from '../cli/json-command';
 import { findGitDir } from '../managed/git-dir';
 import { removeRoutes } from '../managed/proxy/proxy';
 import { giveRegistryLogins, registryLoginsOf } from '../managed/vms/registry-logins';
@@ -24,11 +24,10 @@ import {
   stopVm,
   tellingWarnings,
   VmError,
-  vmExec,
   warn,
 } from './devvm';
 
-type Answered = Exclude<VmCommand, 'desktop' | 'exec'>;
+type Answered = Exclude<VmCommand, 'desktop'>;
 
 const REQUESTS: { [C in VmCommand]: z.core.$ZodType<VmRequest<C>> } = VmRequests;
 
@@ -103,28 +102,8 @@ const answer = async <C extends Answered>(command: C, input: unknown) => {
   return 0;
 };
 
-const execInVm = async (inline?: string) => {
-  try {
-    const { folder, cwd, argv, detached } = VmRequests.exec.parse(await readJsonInput(inline));
-
-    const { exitCode } = await vmExec(
-      folder,
-      cwd,
-      argv,
-      { shared: true, detached },
-      detached ? run : undefined,
-    );
-
-    return VmResults.exec.parse(exitCode);
-  } catch (error) {
-    return failExec(error);
-  }
-};
-
 export const runVm = async ([name = '', inline, ...rest]: string[]) => {
   const command = ownKey(VmRequests, name);
-
-  if (command === 'exec') return execInVm(inline);
 
   try {
     if (!command || rest.length) {

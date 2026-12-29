@@ -45,7 +45,7 @@ const resourceRequest = (snapshot: Snapshot, changes: unknown[]) => async (reque
   }
 
   if (path.endsWith('/workspace-runtime')) {
-    const input = (await request.json()) as { workspaceRuntime: 'host' | 'vm' };
+    const input = (await request.json()) as { workspaceRuntime: 'host' };
 
     changes.push(input);
     snapshot.ticket.workspaceRuntime = input.workspaceRuntime;
@@ -75,7 +75,7 @@ const resourceSnapshot = (phone: boolean) => {
     key: 'chat-fixture',
     kind: 'chat',
     repository: '/repo/site',
-    workspaceRuntime: 'host',
+    workspaceRuntime: 'vm',
     services: [
       { service: 'App', origin: 'http://proj-5011.app.example.localhost' },
       { service: 'API', origin: 'http://proj-5011.api.example.localhost' },
@@ -89,6 +89,7 @@ const resourceSnapshot = (phone: boolean) => {
   if (phone) {
     Object.assign(snapshot.ticket, {
       workspace: '/repo/worktrees/change',
+      workspaceRuntime: 'host',
       branch: 'change',
       services: [
         { service: 'store-client', kind: 'client', origin: 'http://store.localhost' },
@@ -148,17 +149,15 @@ const expectResourcesAtWidth = async (page: Page, width: number) => {
   await expect(menu).toHaveCount(0);
 };
 
-const changeRuntime = async (page: Page) => {
-  await page.getByRole('button', { name: 'Runs in: This computer' }).click();
-  await menuSettled(page);
-  await page.locator('[role="menuitemradio"][data-key="vm"]').click();
-  await expect(page.getByRole('button', { name: 'Runs in: Its own VM' })).toBeVisible();
-  await page.getByRole('button', { name: 'Prepare fixture worktree', exact: true }).click();
-  await expect(page.locator('button[aria-label^="Runs in:"]')).toHaveCount(0);
-  await expect(evidence(page)).toContainText('VM');
+const carryOnHere = async (page: Page) => {
+  const carryOn = evidence(page).getByRole('button', { name: 'Carry on on this computer' });
+
+  await carryOn.click();
+  await expect(carryOn).toHaveCount(0);
+  await expect(evidence(page)).toContainText('This computer');
 };
 
-test('header and details expose resources at desktop and phone widths, and lock the chat runtime', async ({
+test('header and details expose resources at desktop and phone widths, and old work carries on here', async ({
   page,
   openFixture,
 }) => {
@@ -169,8 +168,8 @@ test('header and details expose resources at desktop and phone widths, and lock 
 
   for (const width of [1280, 390]) await expectResourcesAtWidth(page, width);
 
-  await changeRuntime(page);
-  expect(changes).toEqual([{ workspaceRuntime: 'vm' }]);
+  await carryOnHere(page);
+  expect(changes).toEqual([{ workspaceRuntime: 'host' }]);
 });
 
 const openPhoneFromDetails = async (page: Page) => {

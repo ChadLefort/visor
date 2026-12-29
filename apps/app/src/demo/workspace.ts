@@ -518,7 +518,7 @@ type Prepared = (branch: string, workspace: string) => void;
 
 export const demoManagedCli = (prepared?: Prepared, madeVms?: Vm[]): ManagedCli => ({
   services: async () => [{ id: 'chamber-api', kind: 'api', dependencies: [], setupFiles: [] }],
-  prepare: async ({ mode, vm, clone = false, sourceRepo, root, name, branch }) => {
+  prepare: async ({ mode, clone = false, sourceRepo, root, name, branch }) => {
     const workspace = join(root, name);
 
     if (!existsSync(workspace)) {
@@ -534,7 +534,7 @@ export const demoManagedCli = (prepared?: Prepared, madeVms?: Vm[]): ManagedCli 
       );
     }
 
-    if (mode === 'vm' && !vm) madeVms?.push(ownVm(workspace, clone));
+    if (mode === 'vm') madeVms?.push(ownVm(workspace, clone));
 
     prepared?.(branch, workspace);
 

@@ -57,13 +57,6 @@ export const VmRequests = {
   allow: z.extend(VmFolderSchema, VmHostPortSchema.shape),
   send: z.extend(VmFolderSchema, { from: GitNameSchema, branch: GitNameSchema }),
   desktop: VmFolderSchema,
-  exec: z.extend(VmFolderSchema, {
-    cwd: absolute,
-    argv: z
-      .array(z.string().check(z.refine((value) => !value.includes('\0'))))
-      .check(z.minLength(1)),
-    detached: z._default(z.boolean(), false),
-  }),
 };
 
 export const VmDesktopSchema = z.object({
@@ -142,7 +135,6 @@ export const VmResults = {
   allow: z.object({ allowed: z.literal(true) }),
   send: z.object({ commit: z.string().check(z.regex(OBJECT_ID)) }),
   desktop: VmDesktopSchema,
-  exec: z.int().check(z.minimum(0), z.maximum(255)),
 };
 
 export type VmResult<C extends VmCommand> = z.infer<(typeof VmResults)[C]>;

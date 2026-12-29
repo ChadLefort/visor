@@ -3,14 +3,12 @@ import { configure } from '@earendil-works/pi-durable';
 import type { Conversation, Harness } from '@earendil-works/pi-durable';
 import type { ConversationSnapshot, RepositoryInput } from '@visor/shared/chats/conversation';
 import { isChat, requiresRepository } from '@visor/shared/chats/ticket';
-import type { Ticket } from '@visor/shared/chats/ticket';
 import { RequestError } from '@visor/shared/responses';
 
 import { projectDirectories } from '~/server/chats/projects';
 import { requireProject } from '~/server/repositories/repositories';
-import { requireVmHolds } from '~/server/vms/holds';
-import { followProject, projectRuntime, setRuntime } from '~/server/vms/project-runtime';
-import { ItemDoc, WorkspaceDoc } from '~/server/workflow/documents';
+import { OLD_VM_WORK, requireProjectHere, waitsForPlace } from '~/server/vms/runs-here';
+import { ItemDoc, requireItem } from '~/server/workflow/documents';
 import { chatInstructions } from '~/server/workflow/engine';
 import type { Engine } from '~/server/workflow/engine';
 import type { Workspaces } from '~/server/workspaces/managed';
@@ -28,44 +26,30 @@ type SnapshotOptions = { imageRefs?: boolean };
 
 type SnapshotReader = (key: string, options?: SnapshotOptions) => Promise<ConversationSnapshot>;
 
-const setWorkspaceRuntime = async (
+const carryOnHere = async (
   { harness, engine }: WorkspaceActionDependencies,
   snapshot: SnapshotReader,
   key: string,
-  mode: NonNullable<Ticket['workspaceRuntime']>,
-  vm: string | undefined,
   options?: SnapshotOptions,
 ) => {
   const conversation = await engine.conversationFor(key);
 
   await harness.commit(async (tx) => {
-    const { item } = await tx.doc(ItemDoc, conversation.id);
+    const item = await requireItem(tx, conversation.id);
 
-    if (!item || !isChat(item)) {
-      throw new RequestError('invalid-request', 'Only chats can change their workspace runtime.');
+    if (!waitsForPlace(item)) return;
+
+    item.workspaceRuntime = 'host';
+    delete item.vm;
+
+    if (item.blocker === OLD_VM_WORK) {
+      item.status = 'running';
+      delete item.blocker;
     }
 
-    if (item.sandboxed) {
-      throw new RequestError(
-        'invalid-request',
-        'A sandboxed chat runs no commands, so it has no workspace runtime to change.',
-      );
-    }
-
-    const workspace = await tx.doc(WorkspaceDoc, conversation.id);
-
-    if (item.workspace || workspace.workspace) {
-      throw new RequestError('stale', 'The worktree runtime is already fixed.');
-    }
-
-    const chosen = mode === 'vm' ? vm : undefined;
-
-    if (chosen && item.sourceRepo) requireVmHolds(chosen, item.sourceRepo);
-
-    setRuntime(item, { workspaceRuntime: mode, ...(chosen ? { vm: chosen } : {}) });
     item.updatedAt = new Date().toISOString();
 
-    if (item.sourceRepo) {
+    if (isChat(item) && item.sourceRepo) {
       await configure(tx, conversation.id, { instructions: chatInstructions(item) });
     }
   }, context);
@@ -82,10 +66,8 @@ const setRepository = async (
 ) => {
   const path = requireProject(await projectDirectories(harness, root, context), input.path);
   const conversation = await engine.conversationFor(key);
-  const before = (await harness.snapshot(ItemDoc, conversation.id, context))?.item?.sourceRepo;
-  const runtime = (project: string) => projectRuntime(harness, root, context, project);
-  const [from, to] = await Promise.all([before && runtime(before), runtime(path)]);
 
+  await requireProjectHere(harness, root, context, path);
   await harness.commit(async (tx) => {
     const { item } = await tx.doc(ItemDoc, conversation.id);
 
@@ -102,8 +84,6 @@ const setRepository = async (
 
     item.sourceRepo = path;
 
-    if (from) followProject(item, from, to);
-
     await configure(tx, conversation.id, { cwd: path });
   }, context);
 
@@ -114,12 +94,8 @@ export const createWorkspaceActions = (
   core: WorkspaceActionDependencies,
   snapshot: SnapshotReader,
 ) => ({
-  setWorkspaceRuntime: (
-    key: string,
-    mode: NonNullable<Ticket['workspaceRuntime']>,
-    vm?: string,
-    options?: SnapshotOptions,
-  ) => setWorkspaceRuntime(core, snapshot, key, mode, vm, options),
+  carryOnHere: (key: string, options?: SnapshotOptions) =>
+    carryOnHere(core, snapshot, key, options),
   phone: async (key: string, service: string, signal: AbortSignal, options?: SnapshotOptions) => {
     const conversation = await core.engine.conversationFor(key);
 

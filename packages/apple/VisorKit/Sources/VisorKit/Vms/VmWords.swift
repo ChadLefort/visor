@@ -66,7 +66,7 @@ public struct VmWords: Decodable, Sendable {
 
   public let runsIn: String
   public let named: String
-  public let own: RuntimeWords
+  public let carryOnHere: String
   public let copy: String
   public let mounted: String
   public let runtimeFailed: String

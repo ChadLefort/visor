@@ -333,7 +333,7 @@ const ticketActionTests = () => {
 };
 
 const jiraStartActionTests = () => {
-  it("refuses a chosen VM for an assigned ticket's Start, which makes its own", async () => {
+  it('refuses the place an older app picks for an assigned ticket’s Start', async () => {
     const { app, request, login } = await start();
     const cookie = await login();
 
@@ -345,10 +345,10 @@ const jiraStartActionTests = () => {
 
     const response = await request('/api/jira/PROJ-1234/start', cookie, 'POST', {
       workspaceRuntime: 'vm',
-      vm: '/fixture/vm',
     });
 
     expect(response.status).toBe(400);
+    expect((await response.json()).error).toContain('Update it');
     expect(createTicket).not.toHaveBeenCalled();
   });
 

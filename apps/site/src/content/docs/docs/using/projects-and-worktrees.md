@@ -51,7 +51,7 @@ Jira tickets use their key's workflow from [Settings, Jira](/docs/connect/jira/#
 
 ### Where a project runs
 
-**Runs in** in **Edit project** picks whether new chats in the project run in a [VM](/docs/using/vms/#run-a-project-in-a-vm) or on this computer, and the composer's **Runs in** changes it for one chat. Tickets and todos in a project with a VM get [a VM for their worktree](/docs/using/vms/#run-a-tickets-worktree-in-a-vm), or share the project's when its folder holds the worktree. The field appears once devvm is installed.
+**Runs in** in **Edit project** picks whether new chats, tickets and todos in the project run in a [VM](/docs/using/vms/#run-a-project-in-a-vm) or on this computer. You can pick another place for a single one when you start it. Work on this computer can't move into a project that runs in a VM, so start it there instead. The field appears once devvm is installed.
 
 ## Work in the directory or a worktree
 
@@ -73,9 +73,9 @@ Set **Worktree directory** in **Edit project** to store them elsewhere. It follo
 
 Two items cannot share a branch's worktree. If another conversation already holds that branch, preparation stops and names the conflicting conversation and branch.
 
-An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one. A conversation whose worktree runs in a VM can't move until you remove it.
+An agent that prepares a branch already checked out in another worktree of the project, under any folder name, moves its conversation into that worktree, stopping the old worktree's dev servers. A worktree deleted outside Visor is made again the next time the agent prepares one. A conversation whose worktree has a VM from Visor 0.3.0 can't move until you remove it.
 
-Worktrees run on your computer, or in a [VM](/docs/using/vms/#run-a-tickets-worktree-in-a-vm) if you pick one.
+Worktrees are on your computer, or in the project's [VM](/docs/using/vms/#run-a-ticket-in-a-vm) if the work runs there.
 
 ## Open a worktree's dev servers
 

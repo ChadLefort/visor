@@ -49,8 +49,7 @@ const prepareInVm = async (
 
   await assertPlanFits(provider, result.workspace);
 
-  const { installed, shared } = await prepareVm(provider, result.workspace, {
-    vm: input.vm,
+  const installed = await prepareVm(provider, result.workspace, {
     clone: input.clone,
     onStep,
   });
@@ -58,7 +57,6 @@ const prepareInVm = async (
   return {
     ...result,
     ...(installed ? { installed: `${installed} in the VM` } : {}),
-    ...(shared ? { vm: shared } : {}),
   };
 };
 

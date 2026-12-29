@@ -647,7 +647,7 @@ test('honors X-Visor-Images on workspace snapshot mutations', async () => {
     await request(`/api/tickets/${chat.key}/workspace-runtime`, {
       method: 'POST',
       headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ workspaceRuntime: 'vm' }),
+      body: JSON.stringify({ workspaceRuntime: 'host' }),
     })
   ).json();
 

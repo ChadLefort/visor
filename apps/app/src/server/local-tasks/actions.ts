@@ -112,7 +112,7 @@ export const peerLimits = (start: { peer?: true }) =>
 const admitTask = async (
   options: LocalTaskActionOptions,
   { id, ticketKey, title, body, images, repository }: LocalTask,
-  { vm: chosen, workspaceRuntime }: Pick<StartLocalTaskInput, 'vm' | 'workspaceRuntime'>,
+  chosen: StartLocalTaskInput['vm'],
   owner: OwnerPrincipal,
   start: TaskStart,
 ) => {
@@ -121,8 +121,7 @@ const admitTask = async (
 
   const { workflow, workflowChoices } = await taskWorkflow(options, repository, start.workflow);
 
-  const vm =
-    repository && (await ticketVm(visors, key, repository, { vm: chosen, workspaceRuntime }));
+  const vm = repository && (await ticketVm(visors, key, repository, chosen));
 
   if (vm) {
     return visors.tickets.start(
@@ -146,7 +145,7 @@ const admitTask = async (
       key,
       source: 'local',
       kind: repository ? 'coding' : 'general',
-      workspaceRuntime: workspaceRuntime ?? 'host',
+      runsHere: true,
       summary: title,
       description: body,
       sourceRepo: repository,
@@ -163,7 +162,7 @@ const admitTask = async (
 const startLocalTask = async (
   options: LocalTaskActionOptions,
   id: string,
-  { revision, ...place }: StartLocalTaskInput,
+  { revision, vm }: StartLocalTaskInput,
   owner: OwnerPrincipal | undefined,
   context: Context,
   start: TaskStart = {},
@@ -173,7 +172,7 @@ const startLocalTask = async (
   if (task.repository) await requireTaskProject(options, task.repository);
 
   const principal = ownerOf(options, OWNER_REQUIRED, owner);
-  const ticket = await admitTask(options, task, place, principal, start);
+  const ticket = await admitTask(options, task, vm, principal, start);
 
   // The run has started, so it's recorded even if the task changed meanwhile.
   await options.root().commit(async (tx) => {

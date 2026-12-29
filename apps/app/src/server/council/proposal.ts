@@ -12,7 +12,7 @@ import type {
   SlotNote,
 } from '@visor/shared/agents/council';
 import { councilWorking } from '@visor/shared/agents/council-progress';
-import { hasStages, runsOffHost } from '@visor/shared/chats/ticket';
+import { hasStages } from '@visor/shared/chats/ticket';
 import { modelReference } from '@visor/shared/models/model-options';
 import { RequestError } from '@visor/shared/responses';
 import { TOOL_NAMES } from '@visor/shared/tools/tool-catalog';
@@ -25,6 +25,7 @@ import { durableId } from '~/server/runtime/durable-ids';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { offerTools } from '~/server/runtime/offer-tools';
 import { requireVmModel } from '~/server/vm-visors/require-model';
+import { requireRunsHere } from '~/server/vms/runs-here';
 import { ItemDoc, markChanged, requireItem, WORKFLOW_ENTRY } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { itemWorkflow } from '~/server/workflow/item-workflow';
@@ -309,10 +310,6 @@ const runOf = (
 });
 
 const changesRefusal = async (dependencies: CouncilDependencies, item: StoredItem | undefined) => {
-  if (runsOffHost(item?.workspaceRuntime)) {
-    return "A council that makes changes can't run for work in a VM: its workers would install and run on your computer instead.";
-  }
-
   if (!item?.workspace) return 'Prepare the worktree first, so the workers have something to copy.';
 
   if (!hasStages(item)) return undefined;
@@ -357,6 +354,8 @@ export const startCouncil = async <S extends { phase: string }, R, H extends obj
 ) => {
   const conversation = await conversationOf(dependencies, key);
   const sources = await conversationSources(dependencies, conversation.id);
+
+  requireRunsHere(sources.item);
 
   const { problems, notes, replaced } = await checkLineup(
     await dependencies.models(),

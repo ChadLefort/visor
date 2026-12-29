@@ -129,11 +129,7 @@ export const WorkspaceRuntimeInputSchema = z.strictObject({
   workspaceRuntime: z.optional(WorkspaceRuntimeSchema),
 });
 
-export const ChatRuntimeInputSchema = z.extend(WorkspaceRuntimeInputSchema, {
-  vm: z.optional(z.string().check(z.startsWith('/'))),
-});
-
-export type ChatRuntimeInput = z.infer<typeof ChatRuntimeInputSchema>;
+export type WorkspaceRuntimeInput = z.infer<typeof WorkspaceRuntimeInputSchema>;
 
 const ItemLinkSchema = z.object({
   kind: z.enum(['url', 'container']),
@@ -427,4 +423,4 @@ export const CreateTicketSchema = z.object({
   description: z.string(),
 });
 
-export type CreateTicket = z.infer<typeof CreateTicketSchema>;
+export type CreateTicket = Omit<z.infer<typeof CreateTicketSchema>, 'workspaceRuntime'>;

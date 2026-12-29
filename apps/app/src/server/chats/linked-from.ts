@@ -17,6 +17,7 @@ import type { AgentSettings, ModelChoice } from '@visor/shared/models/model-opti
 import { parseRequest, RequestError } from '@visor/shared/responses';
 
 import { configureModel } from '~/server/models/agent-model';
+import { requireRunsHere } from '~/server/vms/runs-here';
 import { requireItem } from '~/server/workflow/documents';
 import type { StoredItem } from '~/server/workflow/documents';
 import { hearWord, receivedWord } from '~/server/workflow/owners-word';
@@ -99,6 +100,7 @@ export const createLinkedFrom = (options: LinkedFromOptions) => {
       const item = await requireItem(tx, conversation.id);
 
       check?.(item);
+      requireRunsHere(item);
 
       if (!(await tx.submissionByRequest(conversation.id, requestId))) {
         await hearWord(tx, item, requestId, word && receivedWord(word));
