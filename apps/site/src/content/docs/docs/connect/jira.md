@@ -28,7 +28,7 @@ It should print your email, and setup's Tools step will mark **Jira CLI** as **R
 
 ## Turn on the Jira page
 
-The Jira page, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in the backend's environment. Export it in your shell profile (such as `~/.zshrc`):
+The Jira page, assigned tickets, Needs you rows and Jira settings also require `JIRA_API_TOKEN` in the backend's environment. Export it in your shell profile (such as `~/.zshrc`):
 
 ```sh
 export JIRA_API_TOKEN=your-token
@@ -130,15 +130,15 @@ On a ticket's Jira page, click the status to move the ticket, or the assignee fo
 
 ## When it fails
 
-| Problem                        | What to do                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile, then [turn on the Jira page](#turn-on-the-jira-page).         |
-| Jira read failed               | Run `jira me` and verify the token is valid and matches the CLI's login email.                               |
-| Assigned ticket sync failed    | Run `jira me` (or `jira init` if it fails), and confirm the default board's Building statuses exist in Jira. |
-| `jira` CLI not found           | Follow [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend.          |
-| Jira timed out                 | The CLI exceeded 30 seconds. Retry or check whether Jira is reachable.                                       |
-| Status transition rejected     | Your Jira workflow does not allow moving from the ticket's current status.                                   |
-| Board columns cannot be mapped | The board has no readable projects or has a status name containing a double quote.                           |
-| Ticket no longer assignable    | Someone moved or reassigned the ticket. Refresh assigned tickets.                                            |
+| Problem                        | What to do                                                                                           |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `JIRA_API_TOKEN` missing       | Export `JIRA_API_TOKEN` in your shell profile, then [turn on the Jira page](#turn-on-the-jira-page). |
+| Jira read failed               | Run `jira me` and verify the token is valid and matches the CLI's login email.                       |
+| Assigned ticket sync failed    | Check `JIRA_API_TOKEN`, and confirm the default board's Building statuses exist in Jira.             |
+| `jira` CLI not found           | Follow [Install and sign in to the CLI](#install-and-sign-in-to-the-cli), then restart the backend.  |
+| Jira timed out                 | Jira didn't answer in time. Retry or check whether Jira is reachable.                                |
+| Status transition rejected     | Your Jira workflow does not allow moving from the ticket's current status.                           |
+| Board columns cannot be mapped | The board has no readable projects or has a status name containing a double quote.                   |
+| Ticket no longer assignable    | Someone moved or reassigned the ticket. Refresh assigned tickets.                                    |
 
 When automatic starts are on and ticket sync fails, Visor shows the error after **Jira sync:**, at the top of the page in the web app and on Home in the Mac and iPhone apps.

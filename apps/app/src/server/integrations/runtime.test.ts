@@ -90,7 +90,11 @@ test('a Jira token that comes while Visor runs turns the Jira view on, and one t
 
   const shown = async () => (await app.dashboard()).jira.panel;
 
+  const assigned = async () =>
+    app.jira.readAssignedJiraTickets(AbortSignal.timeout(5000), await app.jira.readJiraBoard());
+
   expect(await shown()).toBe(false);
+  await expect(assigned()).rejects.toMatchObject({ kind: 'token' });
   expect(() => app.panels.jira()).toThrow('Set JIRA_API_TOKEN to use the Jira view.');
 
   const changed = mock(() => {});
@@ -104,6 +108,7 @@ test('a Jira token that comes while Visor runs turns the Jira view on, and one t
   expect(changed).toHaveBeenCalled();
   expect(await shown()).toBe(true);
   await expect(app.panels.jira().board()).rejects.toThrow('Jira read failed.');
+  await expect(assigned()).rejects.toMatchObject({ kind: 'rest' });
 
   found = false;
   await app.setup.refresh();

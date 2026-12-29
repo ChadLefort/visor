@@ -92,6 +92,27 @@ test('a board keys its mapping by status id, with ignored statuses off the board
   expect(board({ projectKeys: [] })).toBe(false);
 });
 
+test('intake reads every project and building lane of a board', () => {
+  const board: JiraBoard = {
+    name: 'Platform Ops',
+    projectKeys: ['TEST', 'CORE'],
+    columns: [
+      {
+        name: 'Doing',
+        statuses: [
+          { id: '3', name: 'In Progress' },
+          { id: '4', name: 'Blocked' },
+        ],
+      },
+    ],
+    stages: { 3: 'building', 4: 'building' },
+  };
+
+  expect(jiraInProgressJql(board)).toBe(
+    'project IN (TEST, CORE) AND assignee = currentUser() AND status IN ("In Progress", "Blocked")',
+  );
+});
+
 test('a board without a building lane gives intake nothing to read', () => {
   expect(jiraInProgressJql({ ...DEFAULT_JIRA_BOARD, stages: { 1: 'new' } })).toBeUndefined();
 });

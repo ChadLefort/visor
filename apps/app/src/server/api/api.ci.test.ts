@@ -15,7 +15,7 @@ import type {
 import * as z from 'zod/mini';
 
 import { createAuthFixture } from '~/server/auth/auth.fixture';
-import { parseJiraIssues } from '~/server/jira/jira';
+import { parseJiraIssueRecord } from '~/server/jira/jira';
 import { openFixtureApplication } from '~/server/runtime/application.fixture';
 import { loadConfig } from '~/server/runtime/config.fixture';
 
@@ -293,19 +293,11 @@ it('API close aborts and drains a running CI reader before application storage c
 it('persists only original parser-proven live Jira admission links through the real application', async () => {
   const { app, request } = await start(true);
 
-  const source = parseJiraIssues(
-    JSON.stringify([
-      {
-        key: 'PROJ-1',
-        self: 'https://jira.fixture.invalid/rest/api/3/issue/1',
-        fields: { summary: 'Fixture', description: '' },
-      },
-    ]),
-  )[0];
-
-  if (!source) {
-    throw new Error('Missing parsed fixture.');
-  }
+  const source = parseJiraIssueRecord({
+    key: 'PROJ-1',
+    self: 'https://jira.fixture.invalid/rest/api/3/issue/1',
+    fields: { summary: 'Fixture', description: '' },
+  });
 
   await app.jira.createTicket(source);
 

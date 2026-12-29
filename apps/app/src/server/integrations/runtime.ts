@@ -14,7 +14,8 @@ import { createGithubFetch } from '~/server/github/rest';
 import type { InstalledTools } from '~/server/integrations/installed-tools-route';
 import { createJiraView } from '~/server/jira/board-reads';
 import { createJiraBoards } from '~/server/jira/boards';
-import { createInProgressReader } from '~/server/jira/jira';
+import { JiraReadFailure } from '~/server/jira/jira';
+import type { JiraReader } from '~/server/jira/jira';
 import { createTicketFinder } from '~/server/jira/tickets';
 import { which } from '~/server/processes/search-path';
 import { createRepositoryProvider } from '~/server/repositories/repositories';
@@ -62,7 +63,14 @@ export const createIntegrations = (
 
   const jiraRestView = jiraRest ? createJiraView(jiraRest, jiraBoard) : undefined;
   const jiraView = () => (commands?.jiraReady?.() === false ? undefined : jiraRestView);
-  const readInProgress = createInProgressReader();
+
+  const readAssigned: JiraReader = async (signal, board) => {
+    const view = jiraView();
+
+    if (!view) throw new JiraReadFailure('token');
+
+    return view.assigned(board, signal);
+  };
 
   return {
     cliCapabilities,
@@ -87,9 +95,7 @@ export const createIntegrations = (
       };
     },
     jiraView,
-    jiraReader:
-      options.jiraReader ??
-      ((signal, board) => jiraView()?.assigned(board, signal) ?? readInProgress(signal, board)),
+    jiraReader: options.jiraReader ?? readAssigned,
     jiraTicketReader: () => (options.jiraReader ? undefined : jiraView()?.assignedIssue),
     findTicket: createTicketFinder({
       keys: async () => {

@@ -2,14 +2,12 @@ import type { Context } from '@earendil-works/chord/context';
 import { defineDoc, defineTask } from '@earendil-works/pi-durable';
 import type { TaskRuntime } from '@earendil-works/pi-durable';
 import type { CreateTicket } from '@visor/shared/chats/ticket';
-import { isMissing } from '@visor/shared/fs-errors';
 import { JIRA_KEY, jiraInProgressJql } from '@visor/shared/jira/jira-panel';
 import type { JiraBoard } from '@visor/shared/jira/jira-panel';
 import { RequestError } from '@visor/shared/responses';
 import { lenient, LooseFlagSchema, LooseTextSchema, parseOrThrow } from '@visor/shared/wire';
 import * as z from 'zod/mini';
 
-import { capture } from '~/lib/processes/capture';
 import { LATEST_DOC_OPTIONS } from '~/server/database/document-options';
 import { abortTask } from '~/server/runtime/harness';
 
@@ -37,18 +35,6 @@ export const JiraDoc = defineDoc<JiraWatch>({
 
 export const JIRA_PAGE_LIMIT = 100;
 
-const jiraArgs = (jql: string) => [
-  'issue',
-  'list',
-  '--jql',
-  jql,
-  '--order-by',
-  'updated',
-  '--raw',
-  '--paginate',
-  `0:${JIRA_PAGE_LIMIT}`,
-];
-
 const IssueTypeSchema = lenient({
   subtask: LooseFlagSchema,
   hierarchyLevel: z.catch(z.optional(z.number()), undefined),
@@ -64,14 +50,6 @@ const isPartOrContainer = (issuetype: unknown) => {
 
   return hierarchyLevel === undefined ? name === 'Epic' : hierarchyLevel > 0;
 };
-
-const IssuesSchema = z.union([
-  z.array(z.unknown()),
-  z.pipe(
-    z.object({ issues: z.array(z.unknown()) }),
-    z.transform(({ issues }) => issues),
-  ),
-]);
 
 const IssueSchema = z.looseObject({
   key: z.string().check(z.regex(JIRA_KEY)),
@@ -109,24 +87,9 @@ export const parseJiraIssueRecord = (value: unknown, server?: string): CreateTic
   return ticket;
 };
 
-export const parseJiraIssues = (raw: string): CreateTicket[] => {
-  const issues = parseOrThrow(
-    IssuesSchema,
-    JSON.parse(raw),
-    () => new Error('Unexpected Jira response; cursor was not advanced.'),
-  );
-
-  return issues.map((value) => parseJiraIssueRecord(value));
-};
-
 export const JIRA_READ_FAILED = 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.';
 
-// oxlint-disable-next-line visor/comments
-/**
- * How a Jira read failed, told apart only by how the call ended. jira exits 1 for a refused
- * token, no network and a bad query alike, and what it prints can hold credentials.
- */
-export type JiraReadFailureKind = 'missing' | 'slow' | 'rest' | 'other';
+type JiraReadFailureKind = 'token' | 'slow' | 'rest';
 
 export class JiraReadFailure extends Error {
   constructor(
@@ -139,56 +102,13 @@ export class JiraReadFailure extends Error {
 }
 
 const READ_FAILED: Record<JiraReadFailureKind, string> = {
-  missing: "Visor can't find the Jira CLI, jira. Install it and run `jira init`.",
+  token: 'Set JIRA_API_TOKEN to read your assigned tickets.',
   slow: "Jira didn't answer in time.",
   rest: JIRA_READ_FAILED,
-  other:
-    "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
 };
 
 export const jiraReadMessage = (error: unknown) =>
-  READ_FAILED[error instanceof JiraReadFailure ? error.kind : 'other'];
-
-// jira-cli, from 1.0 to at least 1.7, answers a query that matches nothing with a newline, this one
-// red-crossed line on stderr and exit 1, never an empty list. Only that exact line counts, and it's
-// only tested, never kept.
-const NO_RESULT = /^✗ No result found for given query in project "[^"\n]*"$/;
-
-const foundNothing = ({ code, stdout, stderr }: { code: number; stdout: string; stderr: string }) =>
-  code === 1 && stdout.trim() === '' && NO_RESULT.test(Bun.stripANSI(stderr).trim());
-
-const readIssues = async (jira: string, jql: string, signal: AbortSignal) => {
-  signal.throwIfAborted();
-
-  let ended: Awaited<ReturnType<typeof capture>>;
-
-  try {
-    ended = await capture([jira, ...jiraArgs(jql)], {
-      signal,
-      timeout: 30_000,
-      maxBuffer: 8 * 1024 * 1024,
-    });
-  } catch (error) {
-    // Bun can't start a command it can't find, and says so with ENOENT.
-    throw new JiraReadFailure(isMissing(error) ? 'missing' : 'other', {
-      cause: error,
-    });
-  }
-
-  signal.throwIfAborted();
-
-  const { ok, code, signal: stoppedBy, overLimit, stdout } = ended;
-
-  if (ok) return parseJiraIssues(stdout);
-
-  if (!stoppedBy && foundNothing(ended)) return [];
-
-  // The CLI's stderr can hold credentials, so the cause says only how it ended. Visor stops it only
-  // when it runs too long or prints too much.
-  throw new JiraReadFailure(stoppedBy && !overLimit ? 'slow' : 'other', {
-    cause: { code, signal: stoppedBy, overLimit },
-  });
-};
+  READ_FAILED[error instanceof JiraReadFailure ? error.kind : 'rest'];
 
 export type JiraReader = (signal: AbortSignal, board: JiraBoard) => Promise<CreateTicket[]>;
 
@@ -197,14 +117,6 @@ export type JiraTicketReader = (
   board: JiraBoard,
   signal: AbortSignal,
 ) => Promise<CreateTicket | undefined>;
-
-export const createInProgressReader =
-  (jira = 'jira'): JiraReader =>
-  async (signal, board) => {
-    const jql = jiraInProgressJql(board);
-
-    return jql ? readIssues(jira, jql, signal) : [];
-  };
 
 type WatchState = { phase: 'poll'; at: number };
 
@@ -268,7 +180,7 @@ const pollJira = async (
   if (issues.length >= JIRA_PAGE_LIMIT) {
     throw new RequestError(
       'unavailable',
-      'Jira result reached the CLI page limit; narrow the query before enabling intake.',
+      'Jira result reached the page limit; narrow the query before enabling intake.',
     );
   }
 
@@ -305,8 +217,9 @@ const nextPoll = (runtime: WatchRuntime, intervalMs: number) => {
   return { status: 'sleeping' as const, until: at, checkpoint: { phase: 'poll' as const, at } };
 };
 
+// oxlint-disable-next-line visor/comments -- what a Jira error can hold
 // Messages written for the owner, like a missing repository setting, are shown as they are, and a
-// failed read says what it can. Anything else may carry CLI output, so it stays generic.
+// failed read says what it can. Anything else may carry request details, so it stays generic.
 const pollFailure = (error: unknown) => {
   if (error instanceof RequestError) return error.message;
 

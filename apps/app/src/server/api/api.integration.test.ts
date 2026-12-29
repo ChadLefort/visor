@@ -18,7 +18,7 @@ import { eventually } from '@visor/testing/eventually.fixture';
 import { createAuthFixture } from '~/server/auth/auth.fixture';
 import { session } from '~/server/database/schema';
 import { createMemorySecretRows } from '~/server/database/secret-rows';
-import { createInProgressReader, JiraDoc } from '~/server/jira/jira';
+import { JiraDoc } from '~/server/jira/jira';
 import type { JiraReader } from '~/server/jira/jira';
 import { JiraSourceLinkDoc, rememberJiraSource } from '~/server/jira/source-links';
 import { openApplication } from '~/server/runtime/application';
@@ -587,28 +587,6 @@ const assignedRefreshAndStartTests = () => {
     expect(after.started).toBe(true);
   });
 
-  it("answers an empty list when the Jira CLI finds nothing in the board's building lanes", async () => {
-    const directory = await mkdtemp(join(tmpdir(), 'visor-jira-cli-'));
-    const jira = join(directory, 'jira');
-
-    cleanups.push(() => rm(directory, { recursive: true, force: true }));
-    await writeFile(
-      jira,
-      `#!/bin/sh\nprintf '\\n'\nprintf '\\033[0;31m✗\\033[0m No result found for given query in project "PROJ"\\n' >&2\nexit 1\n`,
-      { mode: 0o755 },
-    );
-
-    const { request, login } = await start({
-      jiraReader: mock(createInProgressReader(jira)),
-    });
-
-    const { cookie } = await login();
-    const response = await request('/api/jira/assigned', { headers: { Cookie: cookie } });
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual([]);
-  });
-
   it('leaves out a ticket already started, archived or not, when refreshed', async () => {
     const reader = mock(async () => [source]);
     const { request, login } = await start({ jiraReader: reader });
@@ -752,8 +730,7 @@ const assignedStartRejectionTests = () => {
 
     expect(failed.status).toBe(503);
     expect(await failed.json()).toEqual({
-      error:
-        "The Jira CLI couldn't read your assigned tickets. Run `jira me` to check it can reach Jira.",
+      error: 'Jira read failed. Check JIRA_API_TOKEN and the jira CLI login.',
     });
     reader.mockResolvedValue(Array.from({ length: 100 }, () => source));
     expect((await request('/api/jira/assigned', { headers })).status).toBe(400);
