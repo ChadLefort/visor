@@ -1,6 +1,6 @@
+import type { GraphDomain, Point } from '@visor/frame-shared/devices/graph';
 import type { FrameSensorDays } from '@visor/frame-shared/wire/devices';
 
-import type { GraphDomain, Point } from '../cards/graph';
 import { midnight, monthDay, shortWeekday } from '../time/format';
 import type { IconName } from '../ui/Icon';
 import { hourText, timeWithPeriod } from '../weather/forecast';

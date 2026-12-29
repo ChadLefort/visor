@@ -1,3 +1,4 @@
+import { thresholdGradient } from '@visor/frame-shared/devices/graph';
 import type { FrameServer } from '@visor/frame-shared/wire/servers';
 import { formatBytes } from '@visor/shared/bytes';
 import {
@@ -19,7 +20,6 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 
 import { GradientDefs } from '../cards/GradientDefs';
-import { thresholdGradient } from '../cards/graph';
 import { DetailHeader } from '../home/DetailHeader';
 import { clock } from '../time/format';
 import { FRAME_COPY } from '../ui/copy';

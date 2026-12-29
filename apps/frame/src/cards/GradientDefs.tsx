@@ -1,4 +1,4 @@
-import type { ThresholdGradient } from './graph';
+import type { ThresholdGradient } from '@visor/frame-shared/devices/graph';
 
 export const GradientDefs = ({ id, gradient }: { id: string; gradient: ThresholdGradient }) => (
   <defs>

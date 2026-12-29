@@ -1,4 +1,6 @@
 import type { FrameIconElement } from '../icons/icons';
+import { cardBox } from '../layout/cards';
+import type { CardSize, nowLook } from '../layout/cards';
 import { frameCondition } from './conditions';
 
 export const FRAME_BACKDROPS = [
@@ -16,6 +18,25 @@ export const FRAME_BACKDROPS = [
 export type FrameBackdrop = (typeof FRAME_BACKDROPS)[number];
 
 export const FRAME_BACKDROP_SIZE = { width: 296, height: 200, artLeft: 86 } as const;
+
+// Clear of the temperature and condition (about half an em per letter at 22 px); the foot sits under the shapes.
+export const skyArtWidth = (
+  size: CardSize,
+  look: ReturnType<typeof nowLook>,
+  condition: string,
+) => {
+  const { width } = cardBox(size);
+
+  const text = look.pad + Math.max(1.65 * look.temperature, 11 * condition.length) + 16;
+
+  return Math.max(
+    0,
+    Math.min(
+      (look.sky * FRAME_BACKDROP_SIZE.width) / FRAME_BACKDROP_SIZE.height,
+      (width - text) / (1 - FRAME_BACKDROP_SIZE.artLeft / FRAME_BACKDROP_SIZE.width),
+    ),
+  );
+};
 
 export type FrameBackdropArt = { sky: string; shapes: readonly FrameIconElement[] };
 

@@ -1,10 +1,10 @@
 import { DIAL, dialFooter, dialPaths, dialPlan } from '@visor/frame-shared/devices/dial';
-import { climateAction, climateStatus } from '@visor/frame-shared/devices/entity-text';
+import { climateAction, climateStatus, humanize } from '@visor/frame-shared/devices/entity-text';
 import { dueLabel } from '@visor/frame-shared/devices/format';
-import { bulbColor, dimmable, lightSteps } from '@visor/frame-shared/devices/lights';
+import { sparkPaths } from '@visor/frame-shared/devices/graph';
+import { activeStep, bulbColor, dimmable, lightSteps } from '@visor/frame-shared/devices/lights';
 import {
   busyRows,
-  cardBox,
   dialRange,
   hoursShown,
   nowLook,
@@ -15,6 +15,7 @@ import { cardLook, listRows } from '@visor/frame-shared/layout/editor';
 import type { CardLook } from '@visor/frame-shared/layout/editor';
 import { entityDomain } from '@visor/frame-shared/layout/layout';
 import { frameCondition, sunDown } from '@visor/frame-shared/weather/conditions';
+import { skyArtWidth } from '@visor/frame-shared/weather/weather';
 import type { FrameCard, FrameEntity, FrameEntityOption } from '@visor/frame-shared/wire/frame';
 import { formatPercent, meterTone } from '@visor/shared/integrations/beszel-format';
 import {
@@ -58,12 +59,6 @@ const degrees = (value: number | undefined, fallback: number) =>
 
 const entityOf = ({ card, live }: FaceProps): FrameEntity | undefined =>
   live.home?.entities.find((entity) => entity.id === card.entity);
-
-const words = (text: string) => {
-  const spaced = text.replaceAll('_', ' ');
-
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-};
 
 type Thermostat = Pick<
   FrameEntity,
@@ -181,34 +176,9 @@ const SAMPLE_DAY = [44, 42, 41, 41, 43, 47, 52, 56, 58, 57, 54, 50, 47, 45].map(
   (value, index): [number, number] => [index, value],
 );
 
-const smooth = (points: readonly [number, number][]) =>
-  points
-    .map(([x, y], index) => {
-      if (index === 0) return `M ${x.toFixed(1)} ${y.toFixed(1)}`;
-
-      const [x0, y0] = points[index - 1] ?? [x, y];
-      const [xb, yb] = points[index - 2] ?? [x0, y0];
-      const [xn, yn] = points[index + 1] ?? [x, y];
-      const c1 = [x0 + (x - xb) / 6, y0 + (y - yb) / 6];
-      const c2 = [x - (xn - x0) / 6, y - (yn - y0) / 6];
-
-      return `C ${c1.map((n) => n.toFixed(1)).join(' ')} ${c2.map((n) => n.toFixed(1)).join(' ')} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
-    .join(' ');
-
 const Graph: FC<{ points?: [number, number][] }> = ({ points }) => {
   const mask = useId();
-  const series = points?.length ? points : SAMPLE_DAY;
-  const values = series.map(([, value]) => value);
-  const low = Math.min(...values);
-  const span = Math.max(...values) - low || 1;
-
-  const shape = values.map((value, index): [number, number] => [
-    (index / Math.max(1, values.length - 1)) * 100,
-    38 - ((value - low) / span) * 30,
-  ]);
-
-  const line = smooth(shape);
+  const graph = sparkPaths(points?.length ? points : SAMPLE_DAY);
 
   return (
     <svg className="fc-graph" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
@@ -222,8 +192,8 @@ const Graph: FC<{ points?: [number, number][] }> = ({ points }) => {
         </mask>
       </defs>
       <g mask={`url(#${mask})`}>
-        <path d={`${line} L 100 40 L 0 40 Z`} className="fc-graph-area" />
-        <path d={line} className="fc-graph-line" />
+        <path d={graph?.area} className="fc-graph-area" />
+        <path d={graph?.line} className="fc-graph-line" />
       </g>
     </svg>
   );
@@ -263,7 +233,10 @@ const listItems = ({ card, live }: FaceProps, now: number): Row[] => {
   const today = live.today;
 
   const lists: Record<string, Row[] | undefined> = {
-    needs: today?.needs.map((need) => ({ meta: need.ref ?? words(need.kind), text: need.title })),
+    needs: today?.needs.map((need) => ({
+      meta: need.ref ?? humanize(need.kind),
+      text: need.title,
+    })),
     events: today?.events.map((event) => ({
       meta: event.allDay ? 'All day' : rowTime(event.start),
       text: event.title,
@@ -335,15 +308,19 @@ const Marks: FC<{ steps: readonly number[]; axis: 'x' | 'y' }> = ({ steps, axis 
     />
   ));
 
-const StepButtons: FC<{ steps: readonly number[]; level: number }> = ({ steps, level }) => (
-  <span className="fc-step-buttons">
-    {steps.map((step) => (
-      <span key={step} data-on={Math.abs(step - level) <= 2 ? '' : undefined}>
-        {step}
-      </span>
-    ))}
-  </span>
-);
+const StepButtons: FC<{ steps: readonly number[]; level: number }> = ({ steps, level }) => {
+  const lit = activeStep(level, steps);
+
+  return (
+    <span className="fc-step-buttons">
+      {steps.map((step) => (
+        <span key={step} data-on={step === lit ? '' : undefined}>
+          {step}
+        </span>
+      ))}
+    </span>
+  );
+};
 
 const BulbChip: FC<FaceProps> = (props) => {
   const color = bulbColor(entityOf(props));
@@ -512,15 +489,6 @@ const Tile: FC<FaceProps> = (props) => {
   );
 };
 
-const artWidth = (card: CardSize, look: ReturnType<typeof nowLook>, label: string) => {
-  const text = look.pad + Math.max(1.65 * look.temperature, 11 * label.length) + 16;
-
-  return Math.max(
-    0,
-    Math.min(look.sky * (296 / 200), (cardBox(card).width - text) / (1 - 86 / 296)),
-  );
-};
-
 const WeatherNow: FC<FaceProps & { details?: boolean }> = ({ card, live, details = false }) => {
   const forecast = live.weather;
   const now = forecast?.now;
@@ -536,7 +504,11 @@ const WeatherNow: FC<FaceProps & { details?: boolean }> = ({ card, live, details
         className="fc-sky-band"
         style={{ padding: look.pad, ...(details ? { height: look.sky } : {}) }}
       >
-        <WeatherBackdrop condition={condition} night={night} width={artWidth(card, look, label)} />
+        <WeatherBackdrop
+          condition={condition}
+          night={night}
+          width={skyArtWidth(card, look, label)}
+        />
         <span className="fc-weather-temp" style={{ fontSize: look.temperature }}>
           {degrees(now?.temperature, 74)}
         </span>

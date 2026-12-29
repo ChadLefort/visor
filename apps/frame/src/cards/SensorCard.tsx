@@ -1,4 +1,5 @@
 import { readingText } from '@visor/frame-shared/devices/format';
+import { sparkPaths, thresholdGradient } from '@visor/frame-shared/devices/graph';
 import type { FrameIconName } from '@visor/frame-shared/icons/icons';
 import { sensorVariant } from '@visor/frame-shared/layout/cards';
 import type { CardSize } from '@visor/frame-shared/layout/cards';
@@ -13,7 +14,6 @@ import { sensorThresholds } from '../home/sensor-graph';
 import { CardHead } from '../home/SmallCards';
 import { CardIcon } from '../ui/OwnerIcon';
 import { GradientDefs } from './GradientDefs';
-import { sparkPaths, thresholdGradient } from './graph';
 
 const round = (value: number) => Math.round(value * 10) / 10;
 

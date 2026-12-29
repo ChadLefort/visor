@@ -8,6 +8,7 @@
     "./devices/dial-text": "./src/devices/dial-text.ts",
     "./devices/entity-text": "./src/devices/entity-text.ts",
     "./devices/format": "./src/devices/format.ts",
+    "./devices/graph": "./src/devices/graph.ts",
     "./devices/lights": "./src/devices/lights.ts",
     "./devices/vacuum": "./src/devices/vacuum.ts",
     "./icons/icon-names": "./src/icons/icon-names.ts",

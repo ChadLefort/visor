@@ -1,11 +1,11 @@
 import { readingText } from '@visor/frame-shared/devices/format';
+import type { GraphDomain, Point } from '@visor/frame-shared/devices/graph';
+import { sparkPaths, thresholdGradient, thresholdTokenAt } from '@visor/frame-shared/devices/graph';
 import type { FrameEntity } from '@visor/frame-shared/wire/frame';
 import { useId, useState } from 'react';
 
 import type { DetailKind } from '../active/view';
 import { GradientDefs } from '../cards/GradientDefs';
-import type { GraphDomain, Point } from '../cards/graph';
-import { sparkPaths, thresholdGradient, thresholdTokenAt } from '../cards/graph';
 import { useFrame } from '../data/store';
 import { useMinute } from '../time/clock';
 import { degrees } from '../today/weather';

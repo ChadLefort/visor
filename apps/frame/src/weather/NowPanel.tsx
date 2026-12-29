@@ -1,7 +1,7 @@
-import { cardBox, nowLook, weatherNowVariant } from '@visor/frame-shared/layout/cards';
+import { nowLook, weatherNowVariant } from '@visor/frame-shared/layout/cards';
 import type { CardSize } from '@visor/frame-shared/layout/cards';
 import { sunDown } from '@visor/frame-shared/weather/conditions';
-import { backdropFor, FRAME_BACKDROP_SIZE } from '@visor/frame-shared/weather/weather';
+import { backdropFor, skyArtWidth } from '@visor/frame-shared/weather/weather';
 import type { FrameForecast } from '@visor/frame-shared/wire/frame';
 
 import { rgba } from '../theme/derived';
@@ -36,21 +36,6 @@ export const NoWeather = () => (
     <p>It shows here once Home Assistant has a weather entity.</p>
   </section>
 );
-
-// Clear of the temperature and condition (about half an em per letter at 22 px); the foot sits under the shapes.
-const skyArtWidth = (size: CardSize, look: Look, condition: string) => {
-  const { width } = cardBox(size);
-
-  const text = look.pad + Math.max(1.65 * look.temperature, 11 * condition.length) + 16;
-
-  return Math.max(
-    0,
-    Math.min(
-      (look.sky * FRAME_BACKDROP_SIZE.width) / FRAME_BACKDROP_SIZE.height,
-      (width - text) / (1 - FRAME_BACKDROP_SIZE.artLeft / FRAME_BACKDROP_SIZE.width),
-    ),
-  );
-};
 
 const Readings = ({ now, look }: { now: Now | undefined; look: Look }) => {
   const shown = readings(now).slice(0, look.readings);

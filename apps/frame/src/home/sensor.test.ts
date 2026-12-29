@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { Point } from '../cards/graph';
+import type { Point } from '@visor/frame-shared/devices/graph';
+
 import { plotAt, sensorDomain, sensorMarks, sensorStats } from './sensor';
 
 const NOW = new Date(2026, 10, 12, 19, 42);

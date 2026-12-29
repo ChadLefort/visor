@@ -6,7 +6,11 @@ import {
   FRAME_WEATHER_GLYPH_PARTS,
   FRAME_WEATHER_GLYPHS,
 } from '@visor/frame-shared/weather/glyphs';
-import { backdropFor, backdropParts } from '@visor/frame-shared/weather/weather';
+import {
+  backdropFor,
+  backdropParts,
+  FRAME_BACKDROP_SIZE,
+} from '@visor/frame-shared/weather/weather';
 import { createElement } from 'react';
 import type { FC } from 'react';
 
@@ -68,6 +72,8 @@ export const WeatherIcon: FC<{ condition: string; size?: number }> = ({ conditio
   );
 };
 
+const BACKDROP_BOX = `0 0 ${FRAME_BACKDROP_SIZE.width} ${FRAME_BACKDROP_SIZE.height}`;
+
 type BackdropProps = { condition: string; night: boolean; width: number };
 
 export const WeatherBackdrop: FC<BackdropProps> = ({ condition, night, width }) => {
@@ -76,12 +82,12 @@ export const WeatherBackdrop: FC<BackdropProps> = ({ condition, night, width }) 
 
   return (
     <span className="fc-backdrop" style={{ background: art.sky }} aria-hidden="true">
-      <svg className="fc-ground" viewBox="0 0 296 200" preserveAspectRatio="none">
+      <svg className="fc-ground" viewBox={BACKDROP_BOX} preserveAspectRatio="none">
         {draw(ground)}
       </svg>
       <svg
         className="fc-shapes"
-        viewBox="0 0 296 200"
+        viewBox={BACKDROP_BOX}
         preserveAspectRatio="xMaxYMax meet"
         style={{ width }}
       >
