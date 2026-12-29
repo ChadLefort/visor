@@ -37,15 +37,9 @@ export const FrameUpdateSendSchema = z.strictObject({
   reinstall: z.optional(z.boolean()),
 });
 
-export const FrameUpdatePushSchema = z.object({
-  versionCode,
-  versionName,
-  size: z.int().check(z.minimum(1), z.maximum(FRAME_APK_MAX_BYTES)),
-  sha256,
-  reinstall: z.boolean(),
-});
-
-export type FrameUpdatePush = z.infer<typeof FrameUpdatePushSchema>;
+export type FrameUpdatePush = Pick<FrameApp, 'versionCode' | 'versionName' | 'size' | 'sha256'> & {
+  reinstall: boolean;
+};
 
 /**
  * Where a frame's update stands. `downloading` and `downloaded` are the frame's; `waiting` for a

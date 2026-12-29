@@ -4,15 +4,17 @@ import {
   SHORT_REMINDER_LABELS,
 } from '@visor/shared/calendar/calendar';
 import type { Reminder } from '@visor/shared/calendar/calendar';
-import { CALENDAR_ICONS, CALENDAR_SOURCES } from '@visor/shared/calendar/calendar-sources';
-import type { CalendarColor } from '@visor/shared/calendar/calendar-sources';
+import type {
+  CalendarColor,
+  CalendarIcon,
+  CalendarSource,
+} from '@visor/shared/calendar/calendar-sources';
 import { CalendarViewSchema } from '@visor/shared/calendar/calendar-view';
 import type { CalendarView } from '@visor/shared/calendar/calendar-view';
 import { PLANNED_KINDS } from '@visor/shared/calendar/planned';
-import { objectKeys } from '@visor/shared/object-keys';
 import * as z from 'zod/mini';
 
-import { FRAME_LIMITS, FrameTodoLinkSchema } from './frame';
+import type { FrameToday } from './frame';
 
 export const FRAME_CALENDAR_LIMITS = {
   calendars: 60,
@@ -28,8 +30,6 @@ export const FRAME_CALENDAR_KINDS = {
   google: { label: 'Google', color: 'rose' },
   ...PLANNED_KINDS,
 } as const satisfies Record<string, { label: string; color: CalendarColor }>;
-
-const kindSchema = z.enum(objectKeys(FRAME_CALENDAR_KINDS));
 
 export const FRAME_CALENDAR_VIEWS = [
   { id: 'month', label: 'Month' },
@@ -48,22 +48,13 @@ export const FrameCalendarParamsSchema = z.strictObject({
   day: CalendarDateSchema,
 });
 
-const text = z.string().check(z.maxLength(FRAME_LIMITS.title));
-const notes = z.string().check(z.maxLength(FRAME_LIMITS.notes));
-const id = z.string().check(z.minLength(1), z.maxLength(640));
-const instant = z.string().check(z.maxLength(40));
-const hexColor = z.string().check(z.regex(/^#[\da-f]{6}$/i));
-const calendarIcon = z.enum(CALENDAR_ICONS);
-
-export const FrameCalendarSourceInfoSchema = z.object({
-  key: id,
-  source: z.literal(CALENDAR_SOURCES.map((source) => source.id)),
-  name: text,
-  color: hexColor,
-  icon: calendarIcon,
-});
-
-export type FrameCalendarSourceInfo = z.infer<typeof FrameCalendarSourceInfoSchema>;
+export type FrameCalendarSourceInfo = {
+  key: string;
+  source: CalendarSource;
+  name: string;
+  color: string;
+  icon: CalendarIcon;
+};
 
 type FrameCalendarSchedule = {
   id: string;
@@ -72,60 +63,38 @@ type FrameCalendarSchedule = {
   enabled: boolean;
 };
 
-export const FrameCalendarTodoSchema = z.object({
-  id,
-  due: z.optional(CalendarDateSchema),
-  overdue: z.boolean(),
-  done: z.boolean(),
-  repeats: z.optional(z.boolean()),
-  notes: z.optional(notes),
-  links: z.optional(z.array(FrameTodoLinkSchema).check(z.maxLength(6))),
-});
+export type FrameCalendarItem = {
+  id: string;
+  kind: keyof typeof FRAME_CALENDAR_KINDS;
+  title: string;
+  day: string;
+  start?: string;
+  end?: string;
+  allDay?: boolean;
+  continues?: boolean;
+  chipTime?: string;
+  color: string;
+  icon?: CalendarIcon;
+  calendarKey?: string;
+  calendar?: string;
+  location?: string;
+  notes?: string;
+  reminder?: string;
+  reminderLabel?: string;
+  reminderOff?: boolean;
+  todo?: Omit<FrameToday['todos'][number], 'title'>;
+  chat?: { key: string; ref?: string; readable: boolean };
+  cron?: {
+    id: string;
+    schedule: string;
+    timeZone: string;
+    nextRun?: string;
+    runsLabel?: string;
+    runTimes?: string[];
+  };
+};
 
-export const FrameCalendarChatSchema = z.object({
-  key: id,
-  ref: z.optional(text),
-  readable: z.boolean(),
-});
-
-export const FrameCalendarCronSchema = z.object({
-  id,
-  schedule: text,
-  timeZone: text,
-  nextRun: z.optional(instant),
-  runsLabel: z.optional(text),
-  runTimes: z.optional(z.array(instant).check(z.maxLength(FRAME_CALENDAR_LIMITS.runs))),
-});
-
-export const FrameCalendarItemSchema = z.object({
-  id,
-  kind: kindSchema,
-  title: text,
-  day: CalendarDateSchema,
-  start: z.optional(instant),
-  end: z.optional(instant),
-  allDay: z.optional(z.boolean()),
-  continues: z.optional(z.boolean()),
-  chipTime: z.optional(text),
-  color: hexColor,
-  icon: z.optional(calendarIcon),
-  calendarKey: z.optional(id),
-  calendar: z.optional(text),
-  location: z.optional(text),
-  notes: z.optional(notes),
-  reminder: z.optional(text),
-  reminderLabel: z.optional(text),
-  reminderOff: z.optional(z.boolean()),
-  todo: z.optional(FrameCalendarTodoSchema),
-  chat: z.optional(FrameCalendarChatSchema),
-  cron: z.optional(FrameCalendarCronSchema),
-});
-
-export type FrameCalendarItem = z.infer<typeof FrameCalendarItemSchema>;
-
-export const FrameCalendarKindColorsSchema = z.record(kindSchema, hexColor);
-
-export type FrameCalendarKindColors = z.infer<typeof FrameCalendarKindColorsSchema>;
+export type FrameCalendarKindColors = Record<keyof typeof FRAME_CALENDAR_KINDS, string>;
 
 export type FrameCalendar = {
   start: string;
