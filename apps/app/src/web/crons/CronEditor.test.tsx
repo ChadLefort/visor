@@ -175,22 +175,15 @@ it('runs start new chats and archive by default, and the options keep or continu
   expect(editor.saved[1]).toMatchObject({ keepFinishedRuns: true, reuseChat: 'unresolved' });
 });
 
-it("offers to hide a script's output only with a script, and saves it only with one", async () => {
+it('saves showing only the report when it is on', async () => {
   const editor = await openEditor();
-  const label = { name: 'Hide script output in the chat' };
+  const report = screen.getByRole<HTMLInputElement>('switch', { name: 'Show only the report' });
 
-  expect(screen.queryByRole('switch', label)).toBeNull();
-  await editor.chooseScript('bench.sh');
-  await editor.user.click(screen.getByRole('switch', label));
+  expect(report.checked).toBe(false);
+  await editor.user.click(report);
   await editor.user.click(editor.submit());
   await waitFor(() => expect(editor.saved).toHaveLength(1));
-  expect(editor.saved[0]).toMatchObject({ script: 'bench.sh', hideScriptOutput: true });
-
-  await waitFor(() => expect(editor.submit().disabled).toBe(false));
-  await editor.chooseScript('No script');
-  await editor.user.click(editor.submit());
-  await waitFor(() => expect(editor.saved).toHaveLength(2));
-  expect(editor.saved[1]).not.toHaveProperty('hideScriptOutput');
+  expect(editor.saved[0]).toMatchObject({ reportOnly: true });
 });
 
 it('a schedule made from a todo or event reads as a schedule when it is edited too', async () => {

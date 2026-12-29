@@ -1,12 +1,29 @@
 import type { LiveTool, Message } from '../chats/transcript';
-import { callAction, hiddenCall, mcpToolParts, toolInfo, toolKind } from '../tools/tool-catalog';
+import {
+  callAction,
+  hiddenCall,
+  mcpToolParts,
+  TOOL_NAMES,
+  toolInfo,
+  toolKind,
+} from '../tools/tool-catalog';
 import { callArguments, finishedAttachment } from './tool-details';
 
 export type ToolCall = { message: Message; liveTool?: LiveTool };
 
-type TimelineItem =
+type ShownItem =
   | { type: 'message'; message: Message; liveTool?: LiveTool; index: number }
   | { type: 'batch'; key: string; calls: ToolCall[] };
+
+export type RunItem = {
+  type: 'run';
+  key: string;
+  items: ShownItem[];
+  calls: ToolCall[];
+  ended: boolean;
+};
+
+type TimelineItem = ShownItem | RunItem;
 
 const liveMessage = (tool: LiveTool): Message => ({
   id: tool.id,
@@ -37,12 +54,77 @@ export const standsAlone = (message: Message, callArguments?: string) => {
   );
 };
 
-export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
+const callsIn = (items: readonly ShownItem[]) =>
+  items.flatMap((item): ToolCall[] => {
+    if (item.type === 'batch') return item.calls;
+
+    const { message, liveTool } = item;
+
+    return message.role === 'tool' ? [{ message, liveTool }] : [];
+  });
+
+const reports = (item: ShownItem) =>
+  item.type === 'message' && item.message.role === 'assistant' && Boolean(item.message.text.trim());
+
+const startsTurn = (item: ShownItem) =>
+  item.type === 'message' && item.message.role === 'user' && !item.message.source;
+
+type CallArguments = ReturnType<typeof callArguments>;
+
+const staysWithReport = (item: ShownItem, called: CallArguments) => {
+  if (item.type === 'batch') return false;
+
+  const { message } = item;
+
+  if (message.role !== 'tool') return message.role === 'system' && Boolean(message.error);
+
+  return (
+    message.toolName === TOOL_NAMES.generate_image ||
+    standsAlone({ ...message, images: undefined }, called.get(message.toolCallId ?? ''))
+  );
+};
+
+const foldRun = (
+  key: string,
+  turn: ShownItem[],
+  ended: boolean,
+  called: CallArguments,
+): TimelineItem[] => {
+  const report = turn.findLast(reports);
+  const kept = turn.filter((item) => item !== report && staysWithReport(item, called));
+  const items = turn.filter((item) => item !== report && !kept.includes(item));
+
+  return [
+    { type: 'run', key, items, calls: callsIn(items), ended },
+    ...(report ? [report] : []),
+    ...kept,
+  ];
+};
+
+const withFoldedRuns = (items: ShownItem[], called: CallArguments) => {
+  const starts = items.flatMap((item, index) => (startsTurn(item) ? [index] : []));
+  const [first = items.length] = starts;
+
+  return [
+    ...items.slice(0, first),
+    ...starts.flatMap((start, at): TimelineItem[] => {
+      const end = starts[at + 1];
+      const turn = items.slice(start, end);
+      const [asked] = turn;
+
+      return asked?.type === 'message' && asked.message.reportOnly
+        ? foldRun(asked.message.id, turn, end !== undefined, called)
+        : turn;
+    }),
+  ];
+};
+
+export const timelineItems = (messages: Message[], tools: LiveTool[]): TimelineItem[] => {
   const live = new Map(tools.map((tool) => [tool.id, tool]));
   const shown = new Set(messages.map((message) => message.toolCallId));
   const started = tools.filter((tool) => !shown.has(tool.id)).map(liveMessage);
   const called = callArguments(messages);
-  const items: TimelineItem[] = [];
+  const items: ShownItem[] = [];
 
   for (const [index, message] of [...messages, ...started].entries()) {
     if (hiddenCall(message.toolName ?? '', message.toolArguments) && !message.error) continue;
@@ -63,7 +145,7 @@ export const timelineItems = (messages: Message[], tools: LiveTool[]) => {
     }
   }
 
-  return items;
+  return withFoldedRuns(items, called);
 };
 
 type BatchTurn = { last: boolean; running: boolean; streaming: boolean };
@@ -108,6 +190,8 @@ export const batchSummary = (calls: ToolCall[]) => {
 
   return summary.charAt(0).toUpperCase() + summary.slice(1);
 };
+
+export const RUN_STEPS = 'Prompt and steps';
 
 export const batchKinds = (calls: ToolCall[]) => [
   ...new Set(calls.map(({ message }) => toolKind(message.toolName ?? ''))),

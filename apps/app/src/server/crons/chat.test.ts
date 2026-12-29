@@ -413,24 +413,21 @@ test("a timed-out script still starts the chat, naming the cron's limit and keep
   }
 });
 
-test("a cron that hides its script's output gives it to the model and keeps it out of the chat", async () => {
-  const { start, admit, run } = fixture();
-  const quiet = { ...cron, context: undefined, script: 'briefing.ts', hideScriptOutput: true };
+test('a cron that shows only the report marks its message, here, in a VM and in a chat it continues', async () => {
+  const { start, admit, message, vms } = fixture();
+  const quiet = { ...cron, context: undefined, reportOnly: true };
 
   await start(quiet, 'chat-quiet', { at: cron.createdAt });
+  expect(admit.mock.calls[0]?.[0].sendNote?.reportOnly).toBe(true);
 
-  const sent = admit.mock.calls[0]?.[0];
+  await start(quiet, 'chat-quiet', { at: cron.createdAt, follow: true });
+  expect(message.mock.calls[0]?.[5]?.reportOnly).toBe(true);
 
-  expect(sent?.description).toBe(cron.prompt);
-  expect(sent?.sendNote?.asides?.join('\n')).toContain('script output');
+  await start({ ...quiet, inVm: true }, 'chat-vm', { at: cron.createdAt });
+  expect(vms.start.mock.calls[0]?.[0]).toMatchObject({ reportOnly: true });
 
-  run.mockResolvedValue({ exitCode: 1, stdout: '', stderr: 'No network', timedOut: false });
-  await start(quiet, 'chat-broken', { at: cron.createdAt });
-
-  const broken = admit.mock.calls[1]?.[0];
-
-  expect(broken?.description).toContain('No network');
-  expect(broken?.sendNote?.asides?.join('\n')).not.toContain('No network');
+  await start({ ...quiet, reportOnly: undefined }, 'chat-plain', { at: cron.createdAt });
+  expect(admit.mock.calls[1]?.[0].sendNote).not.toHaveProperty('reportOnly');
 });
 
 test('a run archives once it finishes unless its cron keeps finished runs visible', async () => {

@@ -290,3 +290,16 @@ test('a council the owner named says what Visor did, and the page reads the mess
     );
   }
 });
+
+test("a message shows only its report unless the owner's own went with it", () => {
+  const cron = sendEntry('Write the briefing.', { reportOnly: true });
+
+  expect(readSendMessage('', cron)).toMatchObject({ reportOnly: true });
+
+  const together = {
+    ...cron,
+    data: { messages: [...cron.data.messages, { text: 'And tomorrow?' }] },
+  };
+
+  expect(readSendMessage('', together)).not.toHaveProperty('reportOnly');
+});

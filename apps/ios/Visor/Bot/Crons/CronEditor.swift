@@ -78,6 +78,7 @@ struct CronEditor: View {
       }
 
       Toggle("Keep finished runs visible", isOn: $draft.keepFinishedRuns)
+      Toggle("Show only the report", isOn: $draft.reportOnly)
     } footer: {
       if let problem = draft.problem() { Text(problem).foregroundStyle(Palette.red) }
     }

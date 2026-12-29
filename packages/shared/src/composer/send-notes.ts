@@ -141,6 +141,7 @@ export const SendNoteSchema = z.object({
   context: z.optional(z.string()),
   asides: z.optional(z.array(z.string())),
   spoken: z.optional(z.literal(true)),
+  reportOnly: z.optional(z.literal(true)),
 });
 
 export type SendNote = z.infer<typeof SendNoteSchema>;
@@ -280,5 +281,8 @@ export const readSendMessage = (text: string, entry?: { kind: string; data?: unk
       ...(switched ? { switched } : {}),
       ...(workflow ? { workflow } : {}),
     } satisfies SendOutcome,
+    ...(parsed.data.messages.every(({ note }) => note?.reportOnly)
+      ? { reportOnly: true as const }
+      : {}),
   };
 };

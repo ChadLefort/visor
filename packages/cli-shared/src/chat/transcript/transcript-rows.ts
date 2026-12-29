@@ -6,7 +6,7 @@ import type { TicketStage } from '@visor/shared/chats/ticket';
 import type { LiveTool, Message } from '@visor/shared/chats/transcript';
 import { stageContext } from '@visor/shared/transcript/conversation-messages';
 import { batchState, timelineItems } from '@visor/shared/transcript/tool-batches';
-import type { ToolCall } from '@visor/shared/transcript/tool-batches';
+import type { RunItem, ToolCall } from '@visor/shared/transcript/tool-batches';
 import type { Run } from '@visor/shared/workflow/orchestration';
 
 import { cardOpens, handOffCards, linkCards, toolCard } from '../cards/cards';
@@ -44,6 +44,7 @@ export type TranscriptRow = RowPlace &
     | { type: 'message'; message: Message; open: boolean }
     | { type: 'tool'; call: ToolCall; open: boolean; nested: boolean }
     | { type: 'batch'; calls: ToolCall[]; open: boolean; working: boolean }
+    | { type: 'run'; calls: ToolCall[]; open: boolean; working: boolean }
     | { type: 'attachment'; attachment: ShownAttachment; open: boolean }
     | { type: 'carry-on'; run: string; open: boolean }
     | { type: 'card'; card: Card; open: boolean }
@@ -62,7 +63,7 @@ const speakerOf = (message: Message): Speaker => {
   return message.role === 'system' ? 'system' : 'visor';
 };
 
-const OWN_ROWS = ['message', 'tool', 'batch', 'attachment', 'carry-on', 'card'] as const;
+const OWN_ROWS = ['message', 'tool', 'batch', 'run', 'attachment', 'carry-on', 'card'] as const;
 
 type OwnRow = (typeof OWN_ROWS)[number];
 
@@ -170,6 +171,30 @@ const councilRows = (
     row.type === 'council' ? { ...row, heading: 'council' } : row,
   );
 
+const runRow = (
+  { key, calls, ended }: RunItem,
+  { running, partial, partialThinking }: TranscriptSource,
+  folds: Folds,
+  heading?: Speaker,
+) => {
+  const { working } = batchState(calls, {
+    last: !ended,
+    running,
+    streaming: Boolean(partial || partialThinking),
+  });
+
+  const id = `run-${key}`;
+
+  return {
+    type: 'run',
+    id,
+    heading,
+    calls,
+    open: folds[id] ?? false,
+    working,
+  } satisfies TranscriptRow;
+};
+
 type PlacedCards = ReturnType<typeof handOffCards>;
 
 const cardRows = (cards: PlacedCards, heading?: Speaker): TranscriptRow[] =>
@@ -207,10 +232,22 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
     return next;
   };
 
-  return items.flatMap((item, index): TranscriptRow[] => {
-    if (item.type !== 'message') {
+  const itemRows = (item: (typeof items)[number], last: boolean): TranscriptRow[] => {
+    if (item.type === 'run') {
+      const row = runRow(item, source, folds, heading('visor'));
+
+      return [
+        row,
+        ...(row.open
+          ? item.items.flatMap((inner, at) =>
+              itemRows(inner, !item.ended && at === item.items.length - 1),
+            )
+          : []),
+      ];
+    }
+
+    if (item.type === 'batch') {
       const { key, calls } = item;
-      const last = index === items.length - 1;
 
       return batchRows({ key, calls, heading: heading('visor'), folds, source, last });
     }
@@ -243,7 +280,9 @@ export const transcriptRows = (source: TranscriptSource, folds: Folds): Transcri
       ...cardRows(handOffCards(message, handOffs)),
       ...carryOnRows(message, runs),
     ];
-  });
+  };
+
+  return items.flatMap((item, index) => itemRows(item, index === items.length - 1));
 };
 
 export const currentStop = (rows: readonly TranscriptRow[], source: Stops, chosen?: string) => {

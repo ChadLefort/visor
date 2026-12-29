@@ -212,5 +212,332 @@
       "error": false,
       "standsAlone": true
     }
+  ],
+  "runs": [
+    {
+      "name": "a briefing keeps its report and voice note",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "first",
+          "role": "assistant",
+          "text": "Looking at the door."
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result"
+        },
+        {
+          "id": "door",
+          "role": "tool",
+          "text": "",
+          "toolName": "read",
+          "toolCallId": "door",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "door-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "read",
+          "toolCallId": "door",
+          "toolPhase": "result",
+          "images": [
+            {
+              "mimeType": "image/jpeg",
+              "data": "eA=="
+            }
+          ]
+        },
+        {
+          "id": "note",
+          "role": "tool",
+          "text": "",
+          "toolName": "voice_note",
+          "toolCallId": "note",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "note-result",
+          "role": "tool",
+          "text": "🎙️ A joke.",
+          "toolName": "voice_note",
+          "toolCallId": "note",
+          "toolPhase": "result"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "Dry and sunny."
+        }
+      ],
+      "folded": ["asked", "first", "lamp", "door"],
+      "shown": ["report", "note"]
+    },
+    {
+      "name": "a picture it made stays",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "made",
+          "role": "tool",
+          "text": "",
+          "toolName": "generate_image",
+          "toolCallId": "made",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "made-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "generate_image",
+          "toolCallId": "made",
+          "toolPhase": "result",
+          "images": [
+            {
+              "mimeType": "image/jpeg",
+              "data": "eA=="
+            }
+          ]
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "Here it is."
+        }
+      ],
+      "folded": ["asked"],
+      "shown": ["report", "made"]
+    },
+    {
+      "name": "a run that failed says so",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result",
+          "error": true
+        },
+        {
+          "id": "failed",
+          "role": "system",
+          "text": "The model stopped.",
+          "error": true
+        }
+      ],
+      "folded": ["asked", "lamp"],
+      "shown": ["failed"]
+    },
+    {
+      "name": "a question to the owner stays",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result"
+        },
+        {
+          "id": "which",
+          "role": "tool",
+          "text": "",
+          "toolName": "ask",
+          "toolCallId": "which",
+          "toolPhase": "call",
+          "toolArguments": "{\"question\":\"Which one?\",\"options\":[{\"label\":\"This\"}]}"
+        },
+        {
+          "id": "which-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "ask",
+          "toolCallId": "which",
+          "toolPhase": "result"
+        }
+      ],
+      "folded": ["asked", "lamp"],
+      "shown": ["which"]
+    },
+    {
+      "name": "a subagent's report is part of the run",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "agent",
+          "role": "user",
+          "text": "Found it.",
+          "source": "agent"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "All clear."
+        }
+      ],
+      "folded": ["asked", "agent"],
+      "shown": ["report"]
+    },
+    {
+      "name": "what the owner asks next shows as usual",
+      "messages": [
+        {
+          "id": "asked",
+          "role": "user",
+          "text": "Write the briefing.",
+          "reportOnly": true
+        },
+        {
+          "id": "lamp",
+          "role": "tool",
+          "text": "",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "lamp-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "codemode",
+          "toolCallId": "lamp",
+          "toolPhase": "result"
+        },
+        {
+          "id": "report",
+          "role": "assistant",
+          "text": "All clear."
+        },
+        {
+          "id": "next",
+          "role": "user",
+          "text": "And tomorrow?"
+        },
+        {
+          "id": "look",
+          "role": "tool",
+          "text": "",
+          "toolName": "read",
+          "toolCallId": "look",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "look-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "read",
+          "toolCallId": "look",
+          "toolPhase": "result"
+        },
+        {
+          "id": "answer",
+          "role": "assistant",
+          "text": "Rain."
+        }
+      ],
+      "folded": ["asked", "lamp"],
+      "shown": ["report", "next", "look", "answer"]
+    },
+    {
+      "name": "an ordinary chat folds nothing",
+      "messages": [
+        {
+          "id": "hi",
+          "role": "user",
+          "text": "Hi"
+        },
+        {
+          "id": "look",
+          "role": "tool",
+          "text": "",
+          "toolName": "read",
+          "toolCallId": "look",
+          "toolPhase": "call",
+          "toolArguments": "{}"
+        },
+        {
+          "id": "look-result",
+          "role": "tool",
+          "text": "done",
+          "toolName": "read",
+          "toolCallId": "look",
+          "toolPhase": "result"
+        },
+        {
+          "id": "answer",
+          "role": "assistant",
+          "text": "Hello."
+        }
+      ],
+      "folded": [],
+      "shown": ["hi", "look", "answer"]
+    }
   ]
 }

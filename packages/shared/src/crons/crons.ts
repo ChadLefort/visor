@@ -169,7 +169,7 @@ const CRON_FIELDS = {
   discordDm: z.optional(z.boolean()),
   script: z.optional(z.string().check(z.regex(SCRIPT))),
   scriptTimeoutMinutes: z.optional(z.int().check(z.gte(1), z.lte(MAX_SCRIPT_TIMEOUT_MINUTES))),
-  hideScriptOutput: z.optional(z.boolean()),
+  reportOnly: z.optional(z.boolean()),
   model: z.optional(AgentSettingsSchema),
   fast: z.optional(z.boolean()),
   inVm: z.optional(z.boolean()),

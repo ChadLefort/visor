@@ -113,6 +113,7 @@ public struct ConversationPicture: Sendable, Hashable, Identifiable {
 
     for item in items {
       switch item {
+      case .run(let run): result += collect(from: run.items)
       case .tool(let call):
         append(call.result?.images, messageID: call.result?.id ?? call.message.id, kind: "tool", into: &result)
       case .batch(_, let calls):

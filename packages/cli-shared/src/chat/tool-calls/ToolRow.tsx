@@ -9,7 +9,7 @@ import { icons } from '@visor/cli-shared/theme/icons';
 import type { TicketStage } from '@visor/shared/chats/ticket';
 import { toolInfo } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
-import { batchSummary, workingSummary } from '@visor/shared/transcript/tool-batches';
+import { workingSummary } from '@visor/shared/transcript/tool-batches';
 import type { ToolCall } from '@visor/shared/transcript/tool-batches';
 import { toolPresentation } from '@visor/shared/transcript/tool-presentation';
 import type { ToolPresentation } from '@visor/shared/transcript/tool-presentation';
@@ -147,9 +147,9 @@ export const ToolRow = (props: ToolRowProps) => {
   );
 };
 
-type BatchRowProps = RowProps & { calls: ToolCall[]; working: boolean };
+type BatchRowProps = RowProps & { calls: ToolCall[]; summary: string; working: boolean };
 
-export const BatchRow = ({ calls, working, open, selected, onPress }: BatchRowProps) => {
+export const BatchRow = ({ calls, summary, working, open, selected, onPress }: BatchRowProps) => {
   const hex = useHex();
   const failed = calls.filter(({ message, liveTool }) => message.error && !liveTool).length;
 
@@ -162,7 +162,7 @@ export const BatchRow = ({ calls, working, open, selected, onPress }: BatchRowPr
     >
       <Line fg={selected ? hex.primary : hex.secondary}>
         {working ? <Spin color={hex.info} /> : <span fg={hex.muted}>{icons.checklist}</span>}
-        {`  ${working ? workingSummary(calls) : batchSummary(calls)}`}
+        {`  ${working ? workingSummary(calls) : summary}`}
       </Line>
       <text fg={hex.muted} flexShrink={0}>
         {failed > 0 && <span fg={hex.error}>{` ${failed} failed`}</span>}

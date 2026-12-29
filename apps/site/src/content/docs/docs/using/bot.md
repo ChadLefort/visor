@@ -24,6 +24,8 @@ Scheduled ticks skip if the continued chat is still busy; **Run now** queues beh
 
 Clean runs [archive automatically](/docs/using/sidebar-and-needs-you/#archive) so they stay out of Needs you and the Chats and Work lists. Continued chats re-archive after each clean run and reopen when they need you. Enable **Keep finished runs visible** in the cron editor to keep them in the sidebar and be notified. An agent that makes a cron for you turns it on for reminders and briefings.
 
+Turn on **Show only the report** for a briefing you read each day. Each run's chat then shows just what the run wrote last, with any voice notes, artifacts and pictures it made. The prompt, the script's output and the tool calls are folded into **Prompt and steps**. A question for you and an error always show. What a cron posts to Discord doesn't change.
+
 Pi Durable manages schedules across restarts. Missed ticks start late if within one hour or half the interval; otherwise they record as missed. On startup, Visor restarts crons and the heartbeat if repeated crashes previously terminated their schedule.
 
 ### Unavailable models
@@ -75,4 +77,4 @@ Place scripts at the top level of `~/.config/visor/scripts`. They need no exec b
 
 Scripts run in that directory with a 5-minute timeout, configurable up to one hour on crons, and receive `~/.config/visor/scripts/.env`, `VISOR_SCRIPTS` (the scripts directory), `HASS_URL`, `HASS_TOKEN`, and a 1-hour `GOOGLE_WORKSPACE_CLI_TOKEN`.
 
-A cron pre-run script receives `VISOR_CRON_AT`, plus `VISOR_CRON_MANUAL=1` on **Run now**, and prepends its output to the prompt. Turn on **Hide script output in the chat** in the cron editor to leave that output out of the chat. The model still reads it. Failed scripts still start a chat to report the error, with their output shown either way; silent scripts skip the run with "Nothing to send". Scheduled ticks skip if an earlier scheduled tick is still running, while **Run now** runs independently. General chats can also call scripts directly via `run_script` with the 5-minute limit.
+A cron pre-run script receives `VISOR_CRON_AT`, plus `VISOR_CRON_MANUAL=1` on **Run now**, and prepends its output to the prompt. Failed scripts still start a chat to report the error; silent scripts skip the run with "Nothing to send". Scheduled ticks skip if an earlier scheduled tick is still running, while **Run now** runs independently. General chats can also call scripts directly via `run_script` with the 5-minute limit.

@@ -10,6 +10,7 @@ type CronRunText = {
   asides: string[];
   archives: boolean;
   ownersPrompt?: true;
+  reportOnly?: true;
 };
 
 export type NewCronRun = CronRunText & {
@@ -20,6 +21,11 @@ export type NewCronRun = CronRunText & {
 };
 
 export type NextCronRun = CronRunText & { id: string };
+
+const sendNote = ({ asides, reportOnly }: Pick<CronRunText, 'asides' | 'reportOnly'>) => ({
+  asides,
+  ...(reportOnly ? { reportOnly } : {}),
+});
 
 type CronRunChatOptions = {
   engine: () => Pick<Engine, 'admit' | 'message'>;
@@ -33,7 +39,17 @@ export const createCronRunChats = ({
   noteContinuedRun,
 }: CronRunChatOptions) => ({
   start: async (
-    { chat, title, description, asides, archives, project, ownersPrompt, ...given }: NewCronRun,
+    {
+      chat,
+      title,
+      description,
+      asides,
+      reportOnly,
+      archives,
+      project,
+      ownersPrompt,
+      ...given
+    }: NewCronRun,
     owner: OwnerPrincipal,
   ) => {
     const started = await engine().admit(
@@ -43,7 +59,7 @@ export const createCronRunChats = ({
         kind: 'chat',
         summary: title,
         description,
-        sendNote: { asides },
+        sendNote: sendNote({ asides, reportOnly }),
         sourceRepo: project,
         workspaceMode: 'folder',
         runsHere: true,
@@ -58,14 +74,14 @@ export const createCronRunChats = ({
 
     return started;
   },
-  send: async ({ chat, id, description, asides, archives, ownersPrompt }: NextCronRun) => {
+  send: async ({ chat, id, description, archives, ownersPrompt, ...note }: NextCronRun) => {
     if (archives) await archiveWhenFinished(chat, true);
 
     await noteContinuedRun(chat);
 
     const said = ownersPrompt ? 'cron' : undefined;
 
-    await engine().message(chat, description, 'followUp', id, [], { asides }, said);
+    await engine().message(chat, description, 'followUp', id, [], sendNote(note), said);
   },
 });
 

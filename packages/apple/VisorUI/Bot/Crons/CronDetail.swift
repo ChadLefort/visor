@@ -51,6 +51,9 @@ struct CronDetail: View {
 
     Section {
       CronRunButton(cron: cron)
+
+      if let run = app.cronStarts.latest(cron) { CronRunRow(run: run, open: open) }
+
       Button("Edit", systemImage: "pencil") { editing = true }
     }
     .listRowBackground(Palette.panel)

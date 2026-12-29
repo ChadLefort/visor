@@ -52,6 +52,7 @@ export const MessageSchema = z.object({
   role: z.enum(['user', 'assistant', 'tool', 'system']),
   text: z.string(),
   sendOutcome: z.optional(SendOutcomeSchema),
+  reportOnly: z.optional(z.literal(true)),
   shell: z.optional(ShellCommandSchema),
   toolName: z.optional(z.string()),
   toolCallId: z.optional(z.string()),

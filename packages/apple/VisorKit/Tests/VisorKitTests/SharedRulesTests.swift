@@ -216,6 +216,14 @@ private struct BatchCases: Decodable {
   let standsAlone: [Alone]
   let labels: [Labeled]
   let results: [Finished]
+  let runs: [Run]
+
+  struct Run: Decodable {
+    let name: String
+    let messages: [Message]
+    let folded: [String]
+    let shown: [String]
+  }
 }
 
 private let batchCases = "packages/shared/src/transcript/tool-batches.fixtures.json"
@@ -266,6 +274,30 @@ private let batchCases = "packages/shared/src/transcript/tool-batches.fixtures.j
 
     #expect(items.count == 1, "\(item.name)")
     #expect(items.first.map { if case .tool = $0 { true } else { false } } == item.standsAlone, "\(item.name)")
+  }
+}
+
+private func messageIDs(_ item: TimelineItem) -> [String] {
+  switch item {
+  case .message(let message): [message.id]
+  case .tool(let call): [call.message.id]
+  case .batch(_, let calls): calls.map(\.message.id)
+  case .run(let run): run.items.flatMap(messageIDs)
+  }
+}
+
+@Test func foldsARunBehindItsReportLikeTypeScript() throws {
+  let cases = try sharedFixture(batchCases, as: BatchCases.self).runs
+
+  try #require(!cases.isEmpty)
+
+  for item in cases {
+    let items = Timeline.items(item.messages, tools: [])
+    let runs = items.filter { if case .run = $0 { true } else { false } }
+    let rest = items.filter { if case .run = $0 { false } else { true } }
+
+    #expect(runs.flatMap(messageIDs) == item.folded, "\(item.name)")
+    #expect(rest.flatMap(messageIDs) == item.shown, "\(item.name)")
   }
 }
 

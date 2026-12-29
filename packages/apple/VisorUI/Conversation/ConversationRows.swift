@@ -245,6 +245,7 @@ private enum TranscriptEntry: Identifiable, Equatable {
       case .sites: return "sites"
       case .item(.batch): return "tool-batch"
       case .item(.tool): return "tool-single"
+      case .item(.run): return "run-steps"
       case .item(.message(let message)): return message.reuseKind
       }
     }

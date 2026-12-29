@@ -93,7 +93,12 @@ public struct CronRun: Decodable, Sendable, Hashable {
 extension VisorClient {
   private static func cronPath(_ id: String, _ action: String) -> String { "/api/crons/\(escape(id))/\(action)" }
 
-  public func runCron(_ id: String) async throws { try await send(Self.cronPath(id, "run")) }
+  public func runCron(_ cron: Cron) async throws -> CronRun? {
+    let minutes = cron.stored["scriptTimeoutMinutes"]?.number ?? Double(CronDraft.defaultScriptMinutes)
+    let ran: Cron = try await post(Self.cronPath(cron.id, "run"), timeout: (minutes + 1) * 60)
+
+    return ran.runs?.first
+  }
 
   public func setCron(_ id: String, enabled: Bool) async throws {
     try await send(Self.cronPath(id, "enabled"), ["enabled": enabled])

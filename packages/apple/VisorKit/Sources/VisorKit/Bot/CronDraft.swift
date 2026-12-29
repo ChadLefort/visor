@@ -45,10 +45,10 @@ public struct CronDraft: Sendable, Hashable {
   public var project: String?
   public var discord = Discord.off
   public var keepFinishedRuns = false
+  public var reportOnly = false
   public var reuseChat = ReuseChat.new
   public var script: String?
   public var scriptMinutes = Self.defaultScriptMinutes
-  public var hidesScriptOutput = false
   public var model: ChosenModel?
   public var fast = false
   public var inVm: Bool?
@@ -78,10 +78,10 @@ public struct CronDraft: Sendable, Hashable {
     enabled = cron.isEnabled
     project = cron.stored["project"]?.string
     keepFinishedRuns = cron.stored["keepFinishedRuns"]?.bool == true
+    reportOnly = cron.stored["reportOnly"]?.bool == true
     reuseChat = cron.stored["reuseChat"]?.string.flatMap(ReuseChat.init) ?? .new
     script = cron.stored["script"]?.string
     scriptMinutes = cron.stored["scriptTimeoutMinutes"]?.number.map { Int($0) } ?? Self.defaultScriptMinutes
-    hidesScriptOutput = cron.stored["hideScriptOutput"]?.bool == true
     model = ChosenModel(cron.stored["model"])
     fast = cron.stored["fast"]?.bool == true
     inVm = cron.stored["inVm"]?.bool == true
@@ -180,10 +180,10 @@ public struct CronDraft: Sendable, Hashable {
     for (flag, on) in Self.discordTargets[discord.rawValue] ?? [:] { body[flag] = .bool(on) }
 
     body["keepFinishedRuns"] = keepFinishedRuns ? .bool(true) : nil
+    body["reportOnly"] = reportOnly ? .bool(true) : nil
     body["reuseChat"] = reuseChat == .new ? nil : .string(reuseChat.rawValue)
     body["script"] = script.map(JSONValue.string)
     body["scriptTimeoutMinutes"] = script == nil ? nil : .number(Double(scriptMinutes))
-    body["hideScriptOutput"] = script != nil && hidesScriptOutput ? .bool(true) : nil
     body["model"] = model?.json
     body["fast"] = fast ? .bool(true) : nil
     body["inVm"] = inVm.map(JSONValue.bool)

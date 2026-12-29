@@ -35,11 +35,11 @@ export type StoredCron = Omit<Cron, 'summary'> & {
   unaskedPrompt?: true;
 };
 
-type OldCron = StoredCron & { sandboxed?: boolean; vm?: string };
+type OldCron = StoredCron & { sandboxed?: boolean; vm?: string; hideScriptOutput?: boolean };
 
 export const CronsDoc = defineDoc<{ crons: Record<string, StoredCron> }>({
   kind: 'durable.crons',
-  version: 2,
+  version: 3,
   ...LATEST_DOC_OPTIONS,
   initial: () => ({ crons: {} }),
   migrate: (value) => {
@@ -54,8 +54,11 @@ export const CronsDoc = defineDoc<{ crons: Record<string, StoredCron> }>({
         if (cron.model && !runsInVm(cron.model)) delete cron.model;
       }
 
+      if (cron.hideScriptOutput) cron.reportOnly = true;
+
       delete cron.sandboxed;
       delete cron.vm;
+      delete cron.hideScriptOutput;
     }
 
     return { crons };
@@ -92,14 +95,13 @@ export const publicCrons = (crons: StoredCron[]) =>
 
 const CRON_ERROR = `Provide a name (1 to ${MAX_CRON_NAME} characters), a prompt (up to 20000 characters), a schedule, a time zone, an optional project, script and model, and whether the cron is on.`;
 
-const normalized = ({ discordDm, hideScriptOutput, ...input }: CronInput) =>
+const normalized = ({ discordDm, ...input }: CronInput) =>
   z.parse(
     CronInputSchema,
     Object.fromEntries(
       Object.entries({
         ...input,
         ...(input.discord ? { discordDm } : {}),
-        ...(input.script ? { hideScriptOutput } : {}),
       }).filter(
         ([key, value]) =>
           value !== undefined && (value !== false || key === 'enabled' || key === 'inVm'),

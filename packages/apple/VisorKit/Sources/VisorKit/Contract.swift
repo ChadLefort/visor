@@ -153,6 +153,7 @@ struct Contract: Decodable, Sendable {
   let cli: InstalledCli.Words
   let notifications: NotificationButtons
   let savedImage: String
+  let runSteps: String
   let imageRefs: ImageRefsHeader
   let patchGrowth: [String: String]
   let voiceReplyMs: Double

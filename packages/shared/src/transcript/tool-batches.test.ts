@@ -1,6 +1,8 @@
 import { expect, it } from 'bun:test';
 
+import { MessageSchema } from '../chats/transcript';
 import type { LiveTool, Message } from '../chats/transcript';
+import { conversationMessages } from './conversation-messages';
 import {
   batchKinds,
   batchState,
@@ -26,10 +28,14 @@ const call = (id: string, toolName = 'bash', extra: Partial<Message> = {}): Mess
 
 const live = (id: string): LiveTool => ({ id, name: 'bash', arguments: '{}', output: '' });
 
+const ids = (item: ReturnType<typeof timelineItems>[number]): string | string[] => {
+  if (item.type === 'run') return item.items.flatMap(ids);
+
+  return item.type === 'batch' ? item.calls.map(({ message }) => message.id) : item.message.id;
+};
+
 const shape = (messages: Message[], tools: LiveTool[] = []) =>
-  timelineItems(messages, tools).map((item) =>
-    item.type === 'batch' ? item.calls.map(({ message }) => message.id) : item.message.id,
-  );
+  timelineItems(messages, tools).map(ids);
 
 it('gathers each unbroken run of calls, split by anything that is not a call', () => {
   expect(shape([pi('a'), call('b'), call('c'), pi('d'), call('e')])).toEqual([
@@ -244,4 +250,31 @@ it('labels a call by its action as the phone does', () => {
   for (const { name, toolName, toolArguments, label } of fixtures.labels) {
     expect([name, toolPresentation(toolName, toolArguments, '').label]).toEqual([name, label]);
   }
+});
+
+it("folds a run's prompt and work behind its report, as the phone does", () => {
+  for (const { name, messages, folded, shown } of fixtures.runs) {
+    const items = timelineItems(
+      conversationMessages(messages.map((message) => MessageSchema.parse(message))),
+      [],
+    );
+
+    expect([
+      name,
+      items.filter(({ type }) => type === 'run').flatMap(ids),
+      items.filter(({ type }) => type !== 'run').flatMap(ids),
+    ]).toEqual([name, folded, shown]);
+  }
+});
+
+it('keeps a run going until the owner writes again', () => {
+  const asked: Message = { id: 'asked', role: 'user', text: 'Go.', reportOnly: true };
+
+  expect(timelineItems([asked], [live('b')])).toMatchObject([
+    { type: 'run', ended: false, calls: [{ liveTool: { id: 'b' } }] },
+  ]);
+  expect(timelineItems([asked, { id: 'next', role: 'user', text: 'Hi' }], [])).toMatchObject([
+    { type: 'run', ended: true },
+    { type: 'message' },
+  ]);
 });

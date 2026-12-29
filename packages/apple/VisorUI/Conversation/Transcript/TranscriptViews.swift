@@ -22,6 +22,8 @@ struct TimelineRow: View {
     let artifacts = item.claudeArtifacts(latest: model.latestClaudeArtifacts)
 
     switch item {
+    case .run(let run):
+      RunStepsRow(run: run)
     case .batch(_, let calls):
       ToolBatchView(calls: calls, onAsk: ask)
     case .tool(let call):

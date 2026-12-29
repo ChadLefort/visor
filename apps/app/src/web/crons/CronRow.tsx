@@ -5,8 +5,8 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
-import { toast } from '@visor/ui/toasts/toast';
 import { Ellipsis, FileCode, FolderGit2, Pencil, Play, Rows3, Shield, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FC, ReactNode } from 'react';
@@ -17,7 +17,7 @@ import { useNow } from '~/web/shared/useNow';
 import { discordWords, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCronDialog } from './DeleteCron';
-import { useCronAction, useCronEnabled } from './hooks';
+import { useCronEnabled, useRunCron } from './hooks';
 import { nextTime, runTime } from './next-run';
 
 import '~/web/bot/assets/day-timeline.css';
@@ -128,10 +128,10 @@ export const CronRowShell: FC<CronRowShellProps> = ({
 type CronRowProps = { cron: Cron; onEdit: () => void; onDetails: () => void };
 
 export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails }) => {
-  const actions = useCronAction();
   const now = useNow();
   const [deleting, setDeleting] = useState(false);
   const { cron, setEnabled } = useCronEnabled(reported);
+  const { run, starting } = useRunCron(cron);
   const { name } = cron;
 
   return (
@@ -155,15 +155,10 @@ export const CronRow: FC<CronRowProps> = ({ cron: reported, onEdit, onDetails })
           <Button
             className="icon-button"
             aria-label={`Run ${name} now`}
-            isDisabled={actions.pending}
-            onPress={() =>
-              actions.mutate(
-                { action: 'run', id: cron.id },
-                { onError: (error) => toast.error(`Couldn't run ${name}`, { error }) },
-              )
-            }
+            isDisabled={starting}
+            onPress={run}
           >
-            <Play size={17} aria-hidden="true" />
+            {starting ? <LoadingRing size={17} /> : <Play size={17} aria-hidden="true" />}
           </Button>
           <MenuTrigger>
             <Button className="icon-button" aria-label={`More for ${name}`}>

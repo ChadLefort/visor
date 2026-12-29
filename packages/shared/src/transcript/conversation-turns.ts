@@ -22,7 +22,7 @@ export const conversationTurns = (
       return [{ index, kind: 'stage', lead, text: context.ticket }];
     }
 
-    if (message.role !== 'user' || message.source) return [];
+    if (message.role !== 'user' || message.source || message.reportOnly) return [];
 
     return [{ index, kind: 'user', lead: 'User: ', text: message.text }];
   });

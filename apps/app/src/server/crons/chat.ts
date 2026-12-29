@@ -154,11 +154,9 @@ const prepareCronChat = async (
   const context =
     cron.script && script ? [scriptContext(cron.script, script, cron.scriptTimeoutMinutes)] : [];
 
-  const hidden = Boolean(cron.hideScriptOutput && script && succeeded(script));
-
   const parts = [
     ...(note ? [note] : []),
-    ...(hidden ? [] : context),
+    ...context,
     cron.prompt,
     ...(linked.text ? [linkedSourceNote(linked.text)] : []),
   ];
@@ -166,7 +164,7 @@ const prepareCronChat = async (
   return {
     status: 'ready' as const,
     description: parts.join('\n\n'),
-    asides: [runNote(cron.name, follow), ...(hidden ? context : [])],
+    asides: [runNote(cron.name, follow)],
     agent,
   };
 };
@@ -175,8 +173,10 @@ type Prepared = Extract<Awaited<ReturnType<typeof prepareCronChat>>, { status: '
 
 type Target = { cron: StoredCron; chat: string; run: Parameters<StartCronChat>[2] };
 
-const ownersPrompt = (cron: StoredCron) =>
-  cron.unaskedPrompt ? {} : { ownersPrompt: true as const };
+const runFlags = ({ unaskedPrompt, reportOnly }: StoredCron) => ({
+  ...(unaskedPrompt ? {} : { ownersPrompt: true as const }),
+  ...(reportOnly ? { reportOnly: true as const } : {}),
+});
 
 const continueChat = async (
   options: CronChatOptions,
@@ -190,7 +190,7 @@ const continueChat = async (
     description,
     asides,
     archives: !cron.keepFinishedRuns && !asking,
-    ...ownersPrompt(cron),
+    ...runFlags(cron),
   };
 
   const vms = options.inVms();
@@ -212,7 +212,7 @@ const startChat = async (
     description,
     asides,
     archives: !cron.keepFinishedRuns,
-    ...ownersPrompt(cron),
+    ...runFlags(cron),
     ...(cron.project ? { project: cron.project } : {}),
     ...(agent ? { agent } : {}),
   };

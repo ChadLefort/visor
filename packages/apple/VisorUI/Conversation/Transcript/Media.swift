@@ -32,7 +32,7 @@ extension TimelineItem {
     switch self {
     case .message(let message): message.id
     case .tool(let call): call.result?.id ?? call.message.id
-    case .batch: nil
+    case .batch, .run: nil
     }
   }
 }

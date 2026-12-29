@@ -4,8 +4,8 @@ import { repositoryName } from '@visor/shared/projects/project-groups';
 import { displayTime } from '@visor/shared/time/display-time';
 import { plainText } from '@visor/shared/transcript/plain-text';
 import { VM_WORDS } from '@visor/shared/vms/vm-words';
+import { LoadingRing } from '@visor/ui/feedback/LoadingRing';
 import { DiscordIcon } from '@visor/ui/marks/BrandIcons';
-import { toast } from '@visor/ui/toasts/toast';
 import { FileCode, FolderGit2, Pencil, Play, Shield } from 'lucide-react';
 import type { FC } from 'react';
 import { Button } from 'react-aria-components';
@@ -15,7 +15,7 @@ import { useSelectedTicket } from '~/web/router/workspace-state';
 import { discordWords, whenWords } from './cron-words';
 import { CronSwitch } from './CronSwitch';
 import { DeleteCron } from './DeleteCron';
-import { useCronAction, useCronEnabled } from './hooks';
+import { useCronEnabled, useRunCron } from './hooks';
 import { nextLabel } from './next-run';
 
 type RunRowProps = { run: CronRun };
@@ -101,8 +101,8 @@ const CronMeta: FC<{ cron: Cron }> = ({ cron }) => (
 type CronCardProps = { cron: Cron; onEdit: () => void; onDeleted?: () => void };
 
 export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted }) => {
-  const actions = useCronAction();
   const { cron, setEnabled } = useCronEnabled(reported);
+  const { run, starting } = useRunCron(cron);
 
   return (
     <li className="cron-card card" data-enabled={cron.enabled || undefined}>
@@ -120,27 +120,22 @@ export const CronCard: FC<CronCardProps> = ({ cron: reported, onEdit, onDeleted 
           <Button
             className="button button-quiet"
             aria-label={`Run ${cron.name} now`}
-            isDisabled={actions.pending}
-            onPress={() => {
-              actions.mutate(
-                { action: 'run', id: cron.id },
-                { onError: (error) => toast.error(`Couldn't run ${cron.name}`, { error }) },
-              );
-            }}
+            isDisabled={starting}
+            onPress={run}
           >
-            <Play size={16} />
-            Run now
+            {starting ? <LoadingRing size={16} /> : <Play size={16} />}
+            {starting ? 'Starting…' : 'Run now'}
           </Button>
           <Button
             className="button button-quiet"
             aria-label={`Edit ${cron.name}`}
             onPress={onEdit}
-            isDisabled={actions.pending}
+            isDisabled={starting}
           >
             <Pencil size={16} />
             Edit
           </Button>
-          <DeleteCron cron={cron} isDisabled={actions.pending} onDeleted={onDeleted} />
+          <DeleteCron cron={cron} isDisabled={starting} onDeleted={onDeleted} />
         </div>
       </footer>
     </li>

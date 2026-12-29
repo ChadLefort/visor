@@ -98,6 +98,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public let thinking: String?
   public let council: CouncilReportNote?
   public let run: Ticket.RunRow?
+  public let reportOnly: Bool?
   let sendOutcome: SendOutcome?
 
   struct SendOutcome: Decodable, Sendable, Hashable { let ids: [String] }
@@ -137,6 +138,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
     thinking = nil
     council = nil
     run = nil
+    reportOnly = nil
     sendOutcome = nil
   }
 

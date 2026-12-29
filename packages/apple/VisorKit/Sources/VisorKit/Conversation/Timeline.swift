@@ -19,16 +19,33 @@ public struct ToolCall: Sendable, Hashable, Identifiable {
   public func with(live: LiveTool) -> ToolCall { ToolCall(message: message, live: live, result: result) }
 }
 
+public struct TimelineRun: Sendable, Hashable, Identifiable {
+  public let id: String
+  public let items: [TimelineItem]
+
+  public var calls: [ToolCall] {
+    items.flatMap { item -> [ToolCall] in
+      switch item {
+      case .batch(_, let calls): calls
+      case .tool(let call): [call]
+      case .message, .run: []
+      }
+    }
+  }
+}
+
 public enum TimelineItem: Sendable, Hashable, Identifiable {
   case message(Message)
   case batch(id: String, calls: [ToolCall])
   case tool(ToolCall)
+  case run(TimelineRun)
 
   public var id: String {
     switch self {
     case .message(let message): message.id
     case .batch(let id, _): "batch:\(id)"
     case .tool(let call): "tool:\(call.id)"
+    case .run(let run): "run:\(run.id)"
     }
   }
 
@@ -86,12 +103,14 @@ public enum Timeline {
     standsAlone(message, action: action, hidden: ToolCatalog.hidden(message))
   }
 
-  private static func standsAlone(_ message: Message, action: String?, hidden: Bool) -> Bool {
+  private static func standsAlone(
+    _ message: Message, action: String?, hidden: Bool, pictures: Bool = true
+  ) -> Bool {
     let info = ToolCatalog.info(message.toolName ?? "")
     let actionAlone = action.map { info?.standaloneActions?.contains($0) == true } ?? false
     let attachment = info?.attachment == true || action.map { info?.attachmentActions?.contains($0) == true } ?? false
 
-    return (info?.standalone == true && !hidden) || actionAlone || !(message.images ?? []).isEmpty
+    return (info?.standalone == true && !hidden) || actionAlone || (pictures && !(message.images ?? []).isEmpty)
       || !(message.artifacts ?? []).isEmpty
       || (attachment && message.toolPhase == "result" && !message.failed)
   }
@@ -172,8 +191,68 @@ public enum Timeline {
       }
     }
 
-    return items
+    return withFoldedRuns(items)
   }
+
+  private static func withFoldedRuns(_ items: [TimelineItem]) -> [TimelineItem] {
+    let starts = items.indices.filter { startsTurn(items[$0]) }
+
+    guard let first = starts.first else { return items }
+
+    let ends = starts.dropFirst() + [items.endIndex]
+
+    return zip(starts, ends).reduce(into: Array(items[..<first])) { shown, turn in
+      let turn = Array(items[turn.0..<turn.1])
+
+      if case .message(let asked) = turn.first, asked.reportOnly == true {
+        shown += foldRun(asked.id, turn)
+      } else {
+        shown += turn
+      }
+    }
+  }
+
+  private static func startsTurn(_ item: TimelineItem) -> Bool {
+    guard case .message(let message) = item else { return false }
+
+    return message.role == .user && message.source == nil
+  }
+
+  private static func foldRun(_ id: String, _ turn: [TimelineItem]) -> [TimelineItem] {
+    let report = turn.lastIndex(where: reports)
+    var kept: [TimelineItem] = []
+    var folded: [TimelineItem] = []
+
+    for (index, item) in turn.enumerated() where index != report {
+      if staysWithReport(item) { kept.append(item) } else { folded.append(item) }
+    }
+
+    return [.run(TimelineRun(id: id, items: folded))] + (report.map { [turn[$0]] } ?? []) + kept
+  }
+
+  private static func reports(_ item: TimelineItem) -> Bool {
+    guard case .message(let message) = item, message.role == .assistant else { return false }
+
+    return !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+  }
+
+  private static func staysWithReport(_ item: TimelineItem) -> Bool {
+    switch item {
+    case .batch, .run: false
+    case .message(let message):
+      message.role == .tool
+        ? stays(message, action: ToolCatalog.action(message)) : message.role == .system && message.failed
+    case .tool(let call):
+      [call.message, call.result].compactMap { $0 }.contains { stays($0, action: ToolCatalog.action(call.message)) }
+    }
+  }
+
+  private static func stays(_ message: Message, action: String?) -> Bool {
+    message.toolName == "generate_image"
+      || standsAlone(message, action: action, hidden: ToolCatalog.hidden(message), pictures: false)
+  }
+
+  public static var runSteps: String { Contract.shared.runSteps }
 
   static func withoutShownImages(_ messages: [Message]) -> [Message] {
     let saved = Contract.regex(Contract.shared.savedImage)

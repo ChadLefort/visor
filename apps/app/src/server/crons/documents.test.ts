@@ -78,3 +78,14 @@ test('a cron that ran sandboxed moves to a VM, in a chat of its own, and others 
     ordinary: { ...input, last, model: other },
   });
 });
+
+test("a cron that hid its script's output now shows only the report", () => {
+  const migrated = CronsDoc.definition.migrate?.(
+    { crons: { briefing: { ...input, hideScriptOutput: true }, ordinary: { ...input } } },
+    2,
+  );
+
+  const crons: unknown = migrated?.crons;
+
+  expect(crons).toEqual({ briefing: { ...input, reportOnly: true }, ordinary: { ...input } });
+});

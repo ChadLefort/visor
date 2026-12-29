@@ -267,11 +267,11 @@ test('a cron in a VM can’t be saved with a model VMs don’t run', async () =>
 
 test('clearing a script forgets that its output was hidden', async () => {
   const { actions, tool } = await fixture();
-  const cron = await actions.createCron({ ...draft, script: 'bench.sh', hideScriptOutput: true });
+  const cron = await actions.createCron({ ...draft, reportOnly: true });
   const save = tool('save');
 
   await save.execute({ id: cron.id, name: 'Renamed' }, apiFor(false), context);
-  expect((await actions.listCrons())[0]?.hideScriptOutput).toBe(true);
+  expect((await actions.listCrons())[0]?.reportOnly).toBe(true);
   await save.execute({ id: cron.id, script: null }, apiFor(false), context);
   await save.execute({ id: cron.id, script: 'other.sh' }, apiFor(false), context);
   expect((await actions.listCrons())[0]).not.toHaveProperty('hideScriptOutput');

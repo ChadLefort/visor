@@ -11365,7 +11365,7 @@
       "discordDm",
       "script",
       "scriptTimeoutMinutes",
-      "hideScriptOutput",
+      "reportOnly",
       "model",
       "fast",
       "inVm",
@@ -12487,6 +12487,7 @@
     }
   },
   "savedImage": "Saved the image to (.+?\\.(?:png|jpg|webp))\\.",
+  "runSteps": "Prompt and steps",
   "imageRefs": {
     "header": "X-Visor-Images",
     "value": "refs"

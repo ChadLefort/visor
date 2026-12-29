@@ -2,7 +2,7 @@
 import { expect, it } from 'bun:test';
 
 import { screen, waitFor, within } from '@testing-library/react';
-import type { Cron } from '@visor/shared/crons/crons';
+import type { Cron, CronRun } from '@visor/shared/crons/crons';
 import type { Dashboard } from '@visor/shared/home/dashboard';
 import { dashboard } from '@visor/shared/home/dashboard.fixture';
 import { toastViews } from '@visor/ui/toasts/toast';
@@ -35,7 +35,11 @@ type Held = { label: string; settle: (outcome: 'ok' | 'fail') => void };
 const heldBackend = () => {
   const crons = [cron('Morning notes', 0), cron('Inbox sweep', 1)];
   const held: Held[] = [];
-  const state = { holdReads: false };
+
+  const state: { holdReads: boolean; run: CronRun } = {
+    holdReads: false,
+    run: { at: NEXT, status: 'started', chat: 'chat-ran', manual: true },
+  };
 
   const hold = (label: string) =>
     new Promise<'ok' | 'fail'>((settle) => {
@@ -70,6 +74,15 @@ const heldBackend = () => {
       else delete found.nextRunAt;
 
       return Response.json(found);
+    }
+
+    const ran = crons.find(({ id }) => pathname === `/api/crons/${id}/run`);
+
+    if (ran) {
+      await hold(`run ${ran.name}`);
+      ran.runs = [state.run];
+
+      return Response.json(ran);
     }
 
     if (pathname.startsWith('/api/')) {
@@ -193,4 +206,44 @@ it('quick flips end on the last one, past a read that started before them', asyn
   await waitFor(() => expect(f.backend.held).toEqual([]));
   expect(f.backend.crons[0]?.enabled).toBe(false);
   expect(f.on('Morning notes')).toBe(false);
+});
+
+it('says a run is starting until its chat has, then links to it', async () => {
+  const f = await renderCrons();
+
+  const run = within(f.card('Morning notes')).getByRole('button', {
+    name: 'Run Morning notes now',
+  });
+
+  await f.user.click(run);
+  await waitFor(() => expect(run.textContent).toBe('Starting…'));
+  await f.user.click(run);
+  expect(f.backend.held.map((entry) => entry.label)).toEqual(['run Morning notes']);
+
+  await f.backend.answer('run Morning notes');
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({
+        kind: 'success',
+        title: 'Morning notes started',
+        action: expect.objectContaining({ label: 'Open chat' }),
+      }),
+    ),
+  );
+  expect(run.textContent).toBe('Run now');
+});
+
+it('says so when a run had nothing to send', async () => {
+  const f = await renderCrons();
+
+  f.backend.state.run = { at: NEXT, status: 'skipped', manual: true };
+  await f.user.click(
+    within(f.card('Inbox sweep')).getByRole('button', { name: 'Run Inbox sweep now' }),
+  );
+  await f.backend.answer('run Inbox sweep');
+  await waitFor(() =>
+    expect(Object.values(toastViews.getState())).toContainEqual(
+      expect.objectContaining({ kind: 'info', title: 'Inbox sweep: Nothing to send' }),
+    ),
+  );
 });

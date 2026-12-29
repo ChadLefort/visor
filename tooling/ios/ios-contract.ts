@@ -625,6 +625,7 @@ import {
 } from '@visor/shared/tools/capabilities';
 import { MCP_TOOL_NAME, TOOL_CATALOG } from '@visor/shared/tools/tool-catalog';
 import type { ToolMetadata } from '@visor/shared/tools/tool-catalog';
+import { RUN_STEPS } from '@visor/shared/transcript/tool-batches';
 import { PROMPT_KEYS, PROMPT_MODES } from '@visor/shared/vim/prompt-vim';
 import { inVm } from '@visor/shared/vms/in-vm';
 import { NOT_IN_VM, NOT_IN_VMS, PACKAGE_NOT_IN_VM } from '@visor/shared/vms/vm-models';
@@ -1569,6 +1570,7 @@ const ownContract = () => ({
   },
   notifications: notificationsContract(),
   savedImage: pattern(SAVED_IMAGE),
+  runSteps: RUN_STEPS,
   imageRefs: { header: IMAGE_REFS_HEADER, value: IMAGE_REFS_VALUE },
   patchGrowth: PATCH_GROWTH_HEADERS,
   voiceReplyMs: HOME_ASSISTANT_VOICE_REPLY_MS,

@@ -86,6 +86,7 @@ const RUN_TEXT = {
   description: z.string(),
   archives: z.boolean(),
   ownersPrompt: z.optional(z.literal(true)),
+  reportOnly: z.optional(z.literal(true)),
 };
 
 export const GuestChatSchema = z.object({

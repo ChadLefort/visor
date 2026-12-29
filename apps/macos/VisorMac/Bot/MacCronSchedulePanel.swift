@@ -55,6 +55,8 @@ struct MacCronSchedulePanel: View {
 
         MacCronToggle(label: "Keep finished runs visible", isOn: $draft.keepFinishedRuns).disabled(disabled)
 
+        MacCronToggle(label: "Show only the report", isOn: $draft.reportOnly).disabled(disabled)
+
         upcomingSection
       }
       .padding(Space.xl)

@@ -10,6 +10,7 @@ import { agentTone } from '@visor/shared/agents/agent-tones';
 import { councilWorking } from '@visor/shared/agents/council-progress';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
+import { batchSummary, RUN_STEPS } from '@visor/shared/transcript/tool-batches';
 import { useEffect, useRef, useState } from 'react';
 
 import { toneColor } from '../agents/agent-look';
@@ -108,10 +109,11 @@ const RowContent = ({ row, stages, selected, onPress, stop }: RowContentProps) =
   const show = useChat((state) => state.open);
   const { open } = row;
 
-  if (row.type === 'batch') {
+  if (row.type === 'batch' || row.type === 'run') {
     const { calls, working } = row;
+    const summary = row.type === 'run' ? RUN_STEPS : batchSummary(calls);
 
-    return <BatchRow {...{ calls, working, open, selected, onPress }} />;
+    return <BatchRow {...{ calls, summary, working, open, selected, onPress }} />;
   }
 
   if (row.type === 'tool') {
