@@ -1,4 +1,4 @@
-import { readFile, realpath } from 'node:fs/promises';
+import { readFile, realpath, rm } from 'node:fs/promises';
 import { basename, join, relative } from 'node:path';
 
 import { visorCommand } from '@visor/cli-shared/cli/visor-command';
@@ -445,6 +445,17 @@ export const vmLaunch = (launch: Launch, port: number, workspace: string): Launc
 
 export const stopPlannedVm = async (provider: Planned, workspace: string) => {
   if (provider.vm && (await ownVmOf(workspace))) await stopVm(workspace);
+};
+
+export const leaveGoneVm = async (workspace: string) => {
+  const own = await ownVmOf(workspace);
+
+  if (own && (await findVm(own))) return false;
+
+  await rm((await workspaceFiles(workspace)).vm, { force: true });
+  await restoreUnshared(workspace);
+
+  return true;
 };
 
 export const removeVmOf = async (folder: string, run?: DevvmRun) => {

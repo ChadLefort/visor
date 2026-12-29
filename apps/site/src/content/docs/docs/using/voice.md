@@ -51,7 +51,7 @@ With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) s
 
 Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking.
 
-Speech gets misheard, so locks, garage doors, gates, doors and alarms wait for your yes. Visor holds the call itself, whichever model you use, and asks something like "Unlock the front door?" Your next message has to answer within five minutes, and the model reads whether that answer was a yes. One yes covers what Visor asked about, once. This also applies when a group, a scene, a script or an automation would reach one of them. Stopping a door that's moving never waits.
+Speech gets misheard, so locks, garage doors, gates, doors and alarms wait for your yes. Visor holds the call itself, whichever model you use, and asks something like "Unlock the front door?" Your next message has to answer within five minutes, and the model reads whether that answer was a yes. One yes covers what Visor asked about, once. This also applies when a group, a scene, a script or an automation would reach one of them. Stopping a door that's moving never waits. A chat that an agent started waits the same way, so handing the request to another chat doesn't skip your yes.
 
 The same goes for a Discord voice message, and for what you say to a chat open on the wall frame. What you type in other chats runs right away.
 

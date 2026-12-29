@@ -18,7 +18,16 @@ afterEach(async () => {
   await removeRepos();
 });
 
-const setup = async () => {
+const VM = {
+  name: 'devvm-1',
+  running: true,
+  clone: true,
+  network: '',
+  image: '',
+  desktop: false,
+};
+
+const setup = async ({ hasVm = false } = {}) => {
   const { root, path: project } = await makeRepo({ '.gitignore': 'dist\n', 'a.ts': '1\n' });
   const path = join(root, 'repo.worktrees', 'PROJ-1');
   const cli = join(root, 'visor');
@@ -30,7 +39,8 @@ const setup = async () => {
 cat > /dev/null
 echo "$2" >> '${asked}'
 case "$2" in
-  list) echo '{"ok":true,"result":[]}' ;;
+  list) echo '${JSON.stringify({ ok: true, result: hasVm ? [{ ...VM, folder: path }] : [] })}' ;;
+  fetch) echo '{"ok":true,"result":{"repos":[],"branches":[]}}' ;;
   remove) echo '{"ok":true,"result":{"removed":true}}' ;;
 esac
 `,
@@ -79,6 +89,22 @@ it('never deletes changes on this computer, nor the VM before them', async () =>
   expect(await asked()).not.toContain('remove');
   expect(await there()).toBe(true);
   expect(await Bun.file(join(path, 'notes.md')).text()).toBe('edited here');
+});
+
+it('keeps the VM while its commits can’t join the branch on this computer', async () => {
+  const { path, made, asked, there } = await setup({ hasVm: true });
+
+  gitAt(made.project, 'remote', 'add', 'devvm', `devvm-1:${path}`);
+  await commitIn(path, 'In the VM', { 'vm.ts': '1\n' });
+  gitAt(path, 'update-ref', 'refs/remotes/devvm/PROJ-1', 'HEAD');
+  gitAt(path, 'reset', '-q', '--hard', 'main');
+  await commitIn(path, 'Here', { 'here.ts': '1\n' });
+
+  await expect(retireVmWorktree(made, { keepsWorktree: false })).rejects.toThrow(
+    'They’re in devvm/PROJ-1',
+  );
+  expect(await asked()).not.toContain('remove');
+  expect(await there()).toBe(true);
 });
 
 it('takes only the VM away when the worktree is still used here', async () => {

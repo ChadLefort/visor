@@ -21,7 +21,7 @@ afterEach(async () => {
 
 const MINUTE = 60_000;
 
-const chat = async (origin?: 'voice') => {
+const chat = async (origin?: 'voice' | 'agent') => {
   const harness = await Harness.open(
     new MemoryStorage(),
     { registry: createRegistry(), models: createModels() },
@@ -134,6 +134,16 @@ test("another agent's report is no answer, a typed one is", async () => {
   await say('Unlock the front door');
   await act();
   await report('Yes, unlock it.');
+  expect(await act()).toBe('held');
+
+  await type('Yes');
+  expect(await act()).toBe('ran');
+});
+
+test('a chat that an agent started waits for a yes too', async () => {
+  const { report, act, type } = await chat('agent');
+
+  await report('Unlock the front door');
   expect(await act()).toBe('held');
 
   await type('Yes');

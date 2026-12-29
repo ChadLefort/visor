@@ -42,7 +42,7 @@ const spokenIn = (entry: EntryRecord | undefined) =>
   );
 
 const ask = (guarded: readonly Guarded[]) =>
-  `Held, nothing has changed. This reaches ${guarded.map(({ name }) => name).join(' and ')}, and speech is misheard, so Visor waits for the owner's yes. End your turn with one short question that names it, like "Unlock the front door?", and make this same call again once they say yes.`;
+  `Held, nothing has changed. This reaches ${guarded.map(({ name }) => name).join(' and ')}, so Visor waits for the owner's yes. End your turn with one short question that names it, like "Unlock the front door?", and make this same call again once they say yes.`;
 
 export const requireOwnersYes = async (
   api: Pick<ToolExecutionApi, 'commit' | 'now'>,
@@ -51,13 +51,13 @@ export const requireOwnersYes = async (
   findGuarded: () => Promise<Guarded[]>,
   context: Context,
 ) => {
-  const spoken = await api.commit(async (tx) => {
+  const waits = await api.commit(async (tx) => {
     const { origin } = await requireItem(tx, owner);
 
-    return origin === 'voice' || spokenIn((await lastMessages(tx, owner))[0]);
+    return origin === 'voice' || origin === 'agent' || spokenIn((await lastMessages(tx, owner))[0]);
   }, context);
 
-  if (!spoken) return;
+  if (!waits) return;
 
   const guarded = await findGuarded();
 

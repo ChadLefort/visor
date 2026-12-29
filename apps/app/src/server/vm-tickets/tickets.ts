@@ -338,14 +338,14 @@ export const createVmTickets = (options: Options) => {
 
       return perform(ask.action, ask, allowed.grant);
     },
-    readsChecks: async ({ url }: Request, key: string) => {
+    readsChecks: async ({ method, url }: Request, key: string) => {
       const { pathname } = new URL(url);
       const ci = `${apiPath('chat', { key })}/ci`;
 
       const reads =
         pathname === ci ||
         pathname.startsWith(`${ci}/`) ||
-        pathname === apiPath('chatLinks', { key });
+        (method === 'GET' && pathname === apiPath('chatLinks', { key }));
 
       if (!reads) return false;
 

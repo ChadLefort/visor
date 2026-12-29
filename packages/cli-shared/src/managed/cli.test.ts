@@ -6,6 +6,7 @@ await mock.module('./workspaces/worktree', () => ({ prepare: mock() }));
 await mock.module('./vms/vm-workspace', () => ({
   finishVm: mock(),
   prepareVm: mock(),
+  leaveGoneVm: mock(async () => false),
   removeOwnVm: mock(),
   stopPlannedVm: mock(),
   worktreeExec: mock(),

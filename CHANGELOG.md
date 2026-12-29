@@ -12,7 +12,7 @@ Work in a VM is safer and takes less setup. A VM uses the models you already set
 
 **If you use Jira,** paste an API token once in Settings, **Jira** after you update, or run setup again if you only use the terminal. Your board and stages stay.
 
-Update all your computers and the iPhone app together. A 0.3.0 app can turn off a cron's new report setting when it saves that cron, or fail to save it.
+Update all your computers and the iPhone app together, and reload any Visor tab you left open in a browser. A 0.3.0 app can turn off a cron's new report setting when it saves that cron, or fail to save it.
 
 ### VMs
 

@@ -81,6 +81,9 @@ test('moves its own ticket when the workflow allows it, and asks about the rest'
   await expect(run({ ...CHAT, selfLinked: ['PROJ-1'] }, move)).rejects.toThrow(
     'You linked PROJ-1 yourself',
   );
+  await expect(run({ ...CHAT, origin: 'agent' }, move)).rejects.toThrow(
+    'An agent started this chat',
+  );
   await expect(run(TICKET, move, true)).rejects.toThrow('Only the primary moves tickets');
 });
 

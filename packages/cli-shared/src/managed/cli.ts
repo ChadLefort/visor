@@ -60,17 +60,25 @@ const prepareInVm = async (
   };
 };
 
+const leftVm = async (workspace: string) => {
+  const { leaveGoneVm } = await import('./vms/vm-workspace');
+
+  return leaveGoneVm(workspace);
+};
+
 const prepareWorkspace = async (provider: ManagedProvider, input: unknown, onStep?: OnStep) => {
   const parsed = COMMANDS.prepare.parse(input);
-  const saved = await savedMode(join(parsed.root, parsed.name)).catch(() => undefined);
+  const workspace = join(parsed.root, parsed.name);
+  const saved = await savedMode(workspace).catch(() => undefined);
+  const moves = saved && parsed.mode && parsed.mode !== saved;
 
-  if (saved && parsed.mode && parsed.mode !== saved) {
+  if (moves && !(await leftVm(workspace))) {
     throw new ManagedError(
       `This worktree was prepared in ${saved} mode and stays that way. Prepare it in ${saved} mode, or use another branch for a ${parsed.mode} worktree.`,
     );
   }
 
-  const request = { ...parsed, mode: saved ?? parsed.mode };
+  const request = { ...parsed, mode: moves ? parsed.mode : (saved ?? parsed.mode) };
 
   if (request.mode === 'vm') return prepareInVm(provider, request, onStep);
 

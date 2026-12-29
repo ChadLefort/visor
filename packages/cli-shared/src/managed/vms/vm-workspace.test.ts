@@ -15,6 +15,7 @@ import { removeOwnCopy } from './own-copy';
 import {
   expectOwnVm,
   finishVm,
+  leaveGoneVm,
   openPorts,
   prepareVm,
   removeOwnVm,
@@ -76,11 +77,27 @@ it("a worktree's own VM is made once and goes with it, even after devvm already 
   expect(await vms()).toEqual([worktree]);
   expect(await savedMode(worktree)).toBe('vm');
 
+  expect(await leaveGoneVm(worktree)).toBe(false);
+
   await removeOwnVm(worktree);
   expect(await vms()).toEqual([]);
 
   await removeOwnVm(worktree);
   expect(await vms()).toEqual([]);
+
+  expect(await leaveGoneVm(worktree)).toBe(true);
+  expect(await savedMode(worktree)).toBeUndefined();
+});
+
+it('an older worktree in a shared VM can move to this computer while that VM stays', async () => {
+  const shared = join(root, 'trees');
+
+  await writeFile(join(root, 'vms'), `${shared}\n`);
+  await inSharedVm(shared);
+
+  expect(await leaveGoneVm(worktree)).toBe(true);
+  expect(await savedMode(worktree)).toBeUndefined();
+  expect(await vms()).toEqual([shared]);
 });
 
 it.each([false, true])(

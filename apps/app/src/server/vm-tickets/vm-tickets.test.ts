@@ -233,6 +233,14 @@ it('reads the checks of a pull request it opened, and asks the VM about any othe
   await asOwner(MAC, checks);
   await asOwner(MAC, `${checks}/runs/1/jobs`);
   expect(passedOn()).toBe(2);
+
+  const links = `/tickets/${KEY}/links`;
+  const linked = () => vm.sent.filter(({ path }) => path === `/api${links}`).length;
+
+  await asOwner(MAC, links);
+  expect(linked()).toBe(0);
+  await post(MAC, links, { linkedTickets: [{ key: 'PROJ-9' }] });
+  expect(linked()).toBe(1);
 });
 
 it('counts a ticket in a VM as started, and forgets its grant with it', async () => {

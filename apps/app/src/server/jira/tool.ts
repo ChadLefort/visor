@@ -147,6 +147,12 @@ const backend = ({ jira, readWorkflows }: JiraToolOptions): Backend => ({
       throw new Error(`You linked ${key} yourself, so moving it is the owner’s call. ${JIRA_ASK}`);
     }
 
+    if (isChat(item) && item.origin === 'agent') {
+      throw new Error(
+        `An agent started this chat, so moving ${key} is the owner’s call. ${JIRA_ASK}`,
+      );
+    }
+
     const refused = jiraMoveRefusal(item, itemWorkflow(await readWorkflows(), item), to);
 
     if (refused) throw new Error(`${refused} ${JIRA_ASK}`);

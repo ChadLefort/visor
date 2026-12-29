@@ -85,6 +85,18 @@ export const remoteOf = async (project: string, vm: Pick<Vm, 'name'>) =>
 export const fastForward = (path: string, ref: string) =>
   git(path, [...WITHOUT_HOOKS, 'merge', '--ff-only', ref]);
 
+const requireBrought = async (path: string, remote: string, branch: string) => {
+  const ref = `refs/remotes/${remote}/${branch}`;
+  const known = await git(path, ['rev-parse', '--verify', '--quiet', ref]);
+
+  if (!known.ok || (await fastForward(path, ref)).ok) return;
+
+  throw new RequestError(
+    'invalid-request',
+    `${branch} on this computer has work the VM doesn’t, so Git couldn’t add the VM’s commits to it. They’re in ${remote}/${branch}.`,
+  );
+};
+
 // oxlint-disable-next-line visor/comments -- devvm rm refuses to lose uncommitted changes, and keeps unmerged branches as saved/
 /**
  * Brings a VM's commits back to its branch on this computer, then takes the VM and the worktree
@@ -101,7 +113,7 @@ export const retireVmWorktree = async (
 
   if (remote) {
     await actOnVm('fetch', path);
-    await fastForward(path, `refs/remotes/${remote}/${branch}`);
+    await requireBrought(path, remote, branch);
   }
 
   if (keepsWorktree) await actOnVm('remove', path);

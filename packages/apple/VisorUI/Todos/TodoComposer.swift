@@ -71,7 +71,7 @@ struct TodoComposer: View {
   }
 
   private func add() {
-    guard canSend else { return }
+    guard canSend, !sending else { return }
 
     let todo = NewTodo(title: title, notes: notes, links: links)
 
