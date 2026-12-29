@@ -86,7 +86,7 @@ const UNKNOWN_CLIENT = 'unknown';
  */
 const IDLE_SECONDS = 120;
 
-// oxlint-disable-next-line visor/comments -- devvm can build an image first, and saves an agent's history before it deletes a VM; a cron's script can take an hour
+// oxlint-disable-next-line visor/comments -- devvm can build an image first, and saves an agent's history before it deletes a VM; a cron's script can take an hour; removing archived chats can delete many VMs
 const mayTakeLong = ({ method, url }: Request) => {
   const { pathname } = new URL(url);
 
@@ -94,7 +94,7 @@ const mayTakeLong = ({ method, url }: Request) => {
     method === 'POST' &&
     (pathname === API_PATHS.chats ||
       pathname.startsWith(`${API_PATHS.vms}/`) ||
-      /^\/api\/crons\/[^/]+\/run$/.test(pathname))
+      /^\/api\/(crons\/[^/]+\/run|storage\/[^/]+\/remove)$/.test(pathname))
   );
 };
 

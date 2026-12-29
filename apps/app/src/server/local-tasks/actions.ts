@@ -28,6 +28,7 @@ import { LocalTasksDoc, publicLocalTask, requireLocalRevision } from './document
 
 type LocalTaskActionOptions = FeatureContext & {
   engine: () => Engine;
+  removeChat: (key: string) => Promise<unknown>;
   readSettings: ReadSettings;
   vmVisors: () => Pick<VmVisors, 'tickets' | 'runsIn' | 'holds' | 'forward'>;
   owner?: OwnerPrincipal;
@@ -191,7 +192,7 @@ const startLocalTask = async (
 const removeRun = async (options: LocalTaskActionOptions, key: string, context: Context) => {
   const visors = options.vmVisors();
 
-  if (await exists(options, key, context)) await options.engine().remove(key);
+  if (await exists(options, key, context)) await options.removeChat(key);
   else if (await visors.holds(key)) {
     const request = new Request(`http://visor${apiPath('removeChat', { key })}`, {
       method: 'POST',
@@ -226,6 +227,15 @@ const deleteLocalTask = async (
   return { deleted: true };
 };
 
+const removeConversation = async (options: LocalTaskActionOptions, key: string) => {
+  const { harness, root, context } = options;
+  const { tasks = {} } = (await harness().snapshot(LocalTasksDoc, root().id, context)) ?? {};
+  const task = Object.values(tasks).find(({ id, ticketKey }) => (ticketKey ?? id) === key);
+
+  if (task) await deleteLocalTask(options, task.id, { revision: task.revision }, context);
+  else await options.removeChat(key);
+};
+
 export const createLocalTaskActions = (options: LocalTaskActionOptions) => ({
   startLocalTask: (
     id: string,
@@ -236,6 +246,7 @@ export const createLocalTaskActions = (options: LocalTaskActionOptions) => ({
   ) => startLocalTask(options, id, input, owner, context, start),
   deleteLocalTask: (id: string, input: DeleteLocalTaskInput, context = options.context) =>
     deleteLocalTask(options, id, input, context),
+  removeConversation: (key: string) => removeConversation(options, key),
 });
 
 export type LocalTaskActions = ReturnType<typeof createLocalTaskActions>;

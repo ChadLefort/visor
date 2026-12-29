@@ -1,6 +1,9 @@
 import { statfs } from 'node:fs/promises';
 
 import type { ConversationId } from '@earendil-works/pi-durable';
+import { chatCount } from '@visor/shared/chats/bulk-actions';
+import { REMOVAL_WORDS, removeAllNote, removeNote } from '@visor/shared/chats/removal';
+import type { TicketState } from '@visor/shared/chats/ticket';
 import type { Backup } from '@visor/shared/profile/backups';
 import type {
   StorageChat,
@@ -12,12 +15,13 @@ import type {
 } from '@visor/shared/profile/storage';
 import { RequestError } from '@visor/shared/responses';
 
-import { readArchiveMarks } from '~/server/archive/archive';
+import { readArchivedTickets } from '~/server/archive/archive';
 import { sizeOf } from '~/server/backups/contents';
+import { readTicketStates } from '~/server/conversations/tickets';
 import type { profileDirectories } from '~/server/database/profile-paths';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { visorsRoot } from '~/server/vm-visors/paths';
-import { BoardDoc, ItemDoc } from '~/server/workflow/documents';
+import { BoardDoc } from '~/server/workflow/documents';
 
 import type { Measured } from './measure.worker';
 import type { StorageRows } from './rows';
@@ -29,7 +33,7 @@ type StorageDependencies = FeatureContext & {
   removeChat: (key: string) => Promise<unknown>;
 };
 
-type ListedChat = { key: string; id: ConversationId; title: string; updatedAt: string };
+type ListedChat = TicketState & { id: ConversationId };
 
 type Listed = { archived: ListedChat[]; open: ListedChat[] };
 
@@ -50,24 +54,44 @@ const byChat = (measured: Measured) => {
   return ({ id }: ListedChat) => ({ bytes: bytes.get(id) ?? 0, screenshots: images.get(id) ?? 0 });
 };
 
+const removable = (archived: readonly ListedChat[]) =>
+  archived.filter(({ status }) => status !== 'running');
+
+const archivedRemoval = (chats: readonly ListedChat[]): StoragePart['remove'] => {
+  const [first, ...others] = chats;
+
+  if (!first) return undefined;
+
+  const words = REMOVAL_WORDS[others.length ? 'several' : 'one'];
+
+  return {
+    label: 'Remove archived',
+    title: others.length ? `Remove ${chats.length} archived chats?` : 'Remove 1 archived chat?',
+    body: [
+      others.length ? removeAllNote(chats) : removeNote(first),
+      ...(chats.some(({ kind, source }) => kind !== 'chat' && source === 'local')
+        ? [words.tasks]
+        : []),
+      "This can't be undone. Usage keeps the spend.",
+    ].join(' '),
+    keys: chats.map(({ key }) => key),
+  };
+};
+
 const partsOf = (measured: Measured, { archived, open }: Listed): StoragePart[] => {
   const sizeOfChat = byChat(measured);
   const inArchived = sum(archived.map((chat) => sizeOfChat(chat).bytes));
   const screenshots = sum(open.map((chat) => sizeOfChat(chat).screenshots));
   const messages = sum(open.map((chat) => sizeOfChat(chat).bytes)) - screenshots;
-  const count = archived.length;
+  const remove = archivedRemoval(removable(archived));
 
   return [
     {
       id: 'archived',
       name: 'Archived chats',
-      about: `${count} ${count === 1 ? 'chat' : 'chats'}, with their screenshots and messages`,
+      about: `${chatCount(archived.length)}, with their screenshots and messages`,
       bytes: inArchived,
-      remove: {
-        label: 'Remove archived',
-        title: count === 1 ? 'Remove 1 archived chat?' : `Remove ${count} archived chats?`,
-        body: "They can't be brought back. Their files, worktrees and branches stay on disk, and Usage keeps what they spent.",
-      },
+      ...(remove ? { remove } : {}),
     },
     {
       id: 'screenshots',
@@ -78,6 +102,7 @@ const partsOf = (measured: Measured, { archived, open }: Listed): StoragePart[] 
         label: 'Remove screenshots',
         title: 'Remove screenshots from open chats?',
         body: "The chats keep their words, but you and the agent can't look at these pictures again.",
+        keys: open.map(({ key }) => key),
       },
     },
     {
@@ -101,7 +126,7 @@ const largestOf = (measured: Measured, open: readonly ListedChat[]): StorageChat
   return open
     .map((chat) => ({
       key: chat.key,
-      title: chat.title,
+      title: chat.summary,
       updatedAt: chat.updatedAt,
       ...sizeOfChat(chat),
     }))
@@ -179,27 +204,28 @@ export const createStorageService = ({
     throw new RequestError('invalid-request', "This Visor doesn't keep its chats on disk.");
   };
 
-  const readListed = () =>
+  const readChats = (only?: string) =>
     root().commit(async (tx) => {
       const { tickets } = await tx.doc(BoardDoc, root().id);
-      const marks = await readArchiveMarks(tx, root().id);
-      const listed: Listed = { archived: [], open: [] };
+      const id = only && tickets[only];
+      const states = await readTicketStates(tx, only ? (id ? { [only]: id } : {}) : tickets);
+      const marked = await readArchivedTickets(tx, root().id, states);
 
-      for (const [key, id] of Object.entries(tickets)) {
-        const { item } = await tx.doc(ItemDoc, id);
+      return marked.flatMap((ticket): ListedChat[] => {
+        const listed = tickets[ticket.key];
 
-        if (item) {
-          listed[marks[key] ? 'archived' : 'open'].push({
-            key,
-            id,
-            title: item.summary,
-            updatedAt: item.updatedAt,
-          });
-        }
-      }
-
-      return listed;
+        return listed ? [{ ...ticket, id: listed }] : [];
+      });
     }, context);
+
+  const readListed = async (): Promise<Listed> => {
+    const chats = await readChats();
+
+    return {
+      archived: chats.filter(({ archivedAt }) => archivedAt),
+      open: chats.filter(({ archivedAt }) => !archivedAt),
+    };
+  };
 
   const view = async (): Promise<StorageView> => {
     const [measured, listed, files, disk] = await Promise.all([
@@ -219,23 +245,33 @@ export const createStorageService = ({
     };
   };
 
-  const removals: Record<StorageRemoval, () => Promise<string[]>> = {
-    archived: async () => {
+  const removals: Record<StorageRemoval, (keys: readonly string[]) => Promise<string[]>> = {
+    archived: async (keys) => {
       const kept: string[] = [];
 
-      for (const { key, title } of (await readListed()).archived) {
-        await removeChat(key).catch((error: unknown) => {
-          kept.push(`${title}: ${error instanceof Error ? error.message : String(error)}`);
-        });
+      for (const key of keys) {
+        const [chat] = await readChats(key);
+
+        if (!chat?.archivedAt) continue;
+
+        if (removable([chat]).length === 0) kept.push(`${chat.summary}: it's still working.`);
+        else {
+          await removeChat(key).catch((error: unknown) => {
+            kept.push(`${chat.summary}: ${error instanceof Error ? error.message : String(error)}`);
+          });
+        }
       }
 
       return kept;
     },
-    screenshots: async () => {
-      const [{ images }, { open }] = await Promise.all([stored().measure(), readListed()]);
-      const chats = new Set<number>(open.map(({ id }) => id));
+    screenshots: async (keys) => {
+      const [{ images }, chats] = await Promise.all([stored().measure(), readChats()]);
 
-      await stored().removeImages(images.filter(({ chat }) => chats.has(chat)));
+      const from = new Set<number>(
+        chats.flatMap(({ key, id }) => (keys.includes(key) ? [id] : [])),
+      );
+
+      await stored().removeImages(images.filter(({ chat }) => from.has(chat)));
 
       return [];
     },
@@ -243,8 +279,8 @@ export const createStorageService = ({
 
   return {
     view,
-    remove: async (part: StorageRemoval): Promise<StorageRemoved> => {
-      const kept = await removals[part]();
+    remove: async (part: StorageRemoval, keys: readonly string[]): Promise<StorageRemoved> => {
+      const kept = await removals[part](keys);
 
       return { view: await view(), kept };
     },

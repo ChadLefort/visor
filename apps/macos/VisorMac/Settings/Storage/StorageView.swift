@@ -2,24 +2,21 @@ import SwiftUI
 import VisorKit
 
 struct StorageView: View {
-  private enum Choice: Identifiable {
-    case part(StoragePart, StoragePart.Removal)
-    case chat(StorageChat)
+  private struct Choice: Identifiable {
+    let part: StoragePart
+    let removal: StoragePart.Removal
 
-    var id: String {
-      switch self {
-      case .part(let part, _): "part \(part.id)"
-      case .chat(let chat): "chat \(chat.key)"
-      }
-    }
+    var id: String { part.id }
   }
 
   @Environment(AppModel.self) private var app
   @Environment(\.desktopLayout) private var desktopLayout
   let store: SettingsStore
-  @State private var view = Resource<StorageSnapshot>()
   @State private var choice: Choice?
   @State private var removing = false
+  @State private var prompts = ConversationPromptHost()
+
+  private var view: Cached<StorageSnapshot> { app.queries[StorageService.view] }
 
   var body: some View {
     SettingsList {
@@ -34,23 +31,19 @@ struct StorageView: View {
           label: "Measuring what Visor stores",
           sections: [
             GhostSection("Database", [.item, .item, .item, .item]),
-            GhostSection("Open chats", [.button("Keep screenshots")]),
+            GhostSection("Chats", [.button("Keep screenshots")]),
           ])
       }
     }
     .disabled(removing)
-    .confirmationDialog(title, isPresented: $choice.shown(), titleVisibility: .visible, presenting: choice) { choice in
-      switch choice {
-      case .part(let part, let removal): Button(removal.label, role: .destructive) { empty(part) }
-      case .chat(let chat): Button("Remove", role: .destructive) { remove(chat) }
-      }
+    .confirmationDialog(
+      choice?.removal.title ?? "", isPresented: $choice.shown(), titleVisibility: .visible, presenting: choice
+    ) { choice in
+      Button(choice.removal.label, role: .destructive) { empty(choice) }
     } message: { choice in
-      switch choice {
-      case .part(let part, let removal): Text("It frees \(Self.size(part.bytes)). \(removal.body)")
-      case .chat(let chat):
-        Text("It frees \(Self.size(chat.bytes)). Its files, worktree and branch stay on disk.")
-      }
+      Text("It frees \(Self.size(choice.part.bytes)). \(choice.removal.body)")
     }
+    .conversationPromptHost(prompts)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       if !store.pending.isEmpty {
         SaveBar(count: store.pending.count, discard: store.discard) { await store.save(app.queries) }
@@ -58,15 +51,7 @@ struct StorageView: View {
           .frame(maxWidth: desktopLayout.pageWidth)
       }
     }
-    .task { await view.load(app.homeClient) { try await $0.storage() } }
-  }
-
-  private var title: String {
-    switch choice {
-    case .part(_, let removal): removal.title
-    case .chat(let chat): "Remove \(chat.title)?"
-    case nil: ""
-    }
+    .task(id: app.client?.server.origin) { await view.watch() }
   }
 
   private func database(_ shown: StorageSnapshot) -> some View {
@@ -90,7 +75,7 @@ struct StorageView: View {
           Spacer(minLength: Space.md)
 
           if let removal = part.remove, part.bytes > 0 {
-            Button("\(removal.label)…") { choice = .part(part, removal) }
+            Button("\(removal.label)…") { choice = Choice(part: part, removal: removal) }
           }
 
           size(part.bytes)
@@ -120,20 +105,23 @@ struct StorageView: View {
           ), unit: "days")
       } label: {
         Text("Keep screenshots")
-        Text("Older ones leave their chat, and its words stay. 0 keeps them.")
+        Text("Older ones leave every chat, pinned and archived too. The words stay. 0 keeps them.")
       }
 
       ForEach(largest) { chat in
-        HStack(spacing: Space.sm) {
-          about(chat.title, Self.detail(chat))
-          Spacer(minLength: Space.md)
-          Button("Remove…") { choice = .chat(chat) }.accessibilityLabel("Remove \(chat.title)")
-          size(chat.bytes)
+        if let item = app.conversation(chat.key) {
+          HStack(spacing: Space.sm) {
+            about(chat.title, Self.detail(chat))
+            Spacer(minLength: Space.md)
+            Button("Remove…") { prompts.ask(.removing(item, in: app.dashboard), for: item, on: chat.key) }
+              .accessibilityLabel("Remove \(chat.title)")
+            size(chat.bytes)
+          }
+          .buttonStyle(BoardButtonStyle())
         }
-        .buttonStyle(BoardButtonStyle())
       }
     } header: {
-      Text("Open chats")
+      Text("Chats")
     }
     .listRowBackground(Palette.panel)
   }
@@ -164,37 +152,17 @@ struct StorageView: View {
     Text(Self.size(bytes)).monospacedDigit().frame(minWidth: 72, alignment: .trailing)
   }
 
-  private func empty(_ part: StoragePart) {
-    change("Couldn't remove \(part.name.lowercased())") { client in
-      let removed = try await client.emptyStorage(part.id)
-
-      return (removed.view, removed.kept)
-    }
-  }
-
-  private func remove(_ chat: StorageChat) {
-    change("Couldn't remove \(chat.title)") { client in
-      try await client.remove(chat.key)
-
-      return (try await client.storage(), [])
-    }
-  }
-
-  private func change(
-    _ failure: String, _ work: @escaping @Sendable (VisorClient) async throws -> (StorageSnapshot, [String])
-  ) {
-    guard let client = app.homeClient else { return }
-
+  private func empty(_ choice: Choice) {
     removing = true
 
     Task {
       defer { removing = false }
 
-      guard let (left, kept) = await app.attempt(failure, on: client, work) else { return }
+      let removed = await app.attempt(
+        "Couldn't remove \(choice.part.name.lowercased())",
+        StorageService.remove(choice.part.id, from: choice.removal.keys))
 
-      view.set(left)
-
-      if !kept.isEmpty { app.failure = kept.joined(separator: "\n") }
+      if let kept = removed?.kept, !kept.isEmpty { app.failure = kept.joined(separator: "\n") }
     }
   }
 

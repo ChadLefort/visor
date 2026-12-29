@@ -3,6 +3,8 @@ import Foundation
 public enum ChatsService {
   public static let root = QueryKey("chats")
 
+  static let archivedRoot = root.appending("archived")
+
   static let conversations = QueryKey("conversation")
 
   public static func conversation(_ key: String) -> QueryKey { conversations.appending(key) }
@@ -46,7 +48,7 @@ public enum ChatsService {
     let trimmed = query?.trimmingCharacters(in: .whitespacesAndNewlines)
     let filter = trimmed?.isEmpty == false ? trimmed : nil
 
-    return PagedQuery(root.appending("archived", "pages", filter ?? ""), next: \.next) { client, cursor in
+    return PagedQuery(archivedRoot.appending("pages", filter ?? ""), next: \.next) { client, cursor in
       var params: [(key: String, value: String)] = []
 
       if let filter { params.append(("q", filter)) }
@@ -60,7 +62,7 @@ public enum ChatsService {
 
   public static func archived(matching query: String) -> Query<[Ticket]> {
     .get(
-      root.appending("archived", query), VisorClient.path(archivedPath, ["q": query]), as: ArchivedPage.self,
+      archivedRoot.appending(query), VisorClient.path(archivedPath, ["q": query]), as: ArchivedPage.self,
       saved: false
     ) { $0.items }
   }
@@ -92,7 +94,7 @@ public enum ChatsService {
           }
         }
       }
-      .invalidating(root.appending("archived"))
+      .invalidating(archivedRoot)
   }
 
   public static func archived(keys: [String]) -> [Query<[Ticket]>] {
@@ -102,7 +104,7 @@ public enum ChatsService {
       let asked = keys[start..<min(start + most, keys.count)].map { (key: "keys", value: $0) }
 
       return .get(
-        root.appending("archived", "keys", asked.map(\.value).joined(separator: " ")),
+        archivedRoot.appending("keys", asked.map(\.value).joined(separator: " ")),
         VisorClient.path(archivedPath, asked), as: ArchivedPage.self, saved: false
       ) { $0.items }
     }
@@ -110,7 +112,7 @@ public enum ChatsService {
 
   public static func archived(linkedTo target: String) -> Query<[Ticket]> {
     .get(
-      root.appending("archived", "linked", target), VisorClient.path(archivedPath, ["linked": target]),
+      archivedRoot.appending("linked", target), VisorClient.path(archivedPath, ["linked": target]),
       as: ArchivedPage.self, saved: false
     ) { $0.items }
   }

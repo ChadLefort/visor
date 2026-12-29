@@ -25,7 +25,7 @@ Visor stores all local data in `~/.config/visor/` on macOS and Linux, readable o
 
 Images attach inline to messages; other files save to `uploads/` on attach (10 per message) and delete when the conversation is removed.
 
-Removing a conversation deletes its messages, images and tool output from `state.sqlite`. Its remaining records go the next time Visor starts, which also shrinks the file once a quarter of it is empty. Backups made earlier still hold it.
+Removing a conversation deletes its messages, images and tool output from `state.sqlite`. Its remaining records go the next time Visor starts, and Visor shrinks the file soon after a start once a quarter of it is empty. Backups made earlier still hold it.
 
 Normal conversations run unsandboxed with your user permissions. Chats, tickets and crons that run in a [VM](/docs/using/vms/) can't read the profile directory or model sign-ins.
 
@@ -33,9 +33,9 @@ Normal conversations run unsandboxed with your user permissions. Chats, tickets 
 
 Settings, Storage shows how much space `state.sqlite` uses and what fills it: archived chats, screenshots and messages in open chats, and everything else. The iPhone app doesn't have this page.
 
-- **Remove archived** removes every archived chat, like **Remove** on each one. A chat with unsaved work stays, and the page says why.
+- **Remove archived** removes every archived chat that isn't working, like **Remove** on each one. This can't be undone. If one can't be removed, such as a chat in a VM with unsaved work, it stays and the page says why.
 - **Remove screenshots** takes the pictures out of open chats. The words stay, but neither you nor the agent can look at the pictures again.
-- **Keep screenshots** does the same each hour for pictures older than the days you choose. It covers archived chats too. `0`, the default, keeps them.
+- **Keep screenshots** does the same each hour for pictures older than the days you choose, in every chat, pinned and archived ones too. `0`, the default, keeps them.
 - **Largest chats** lists up to five open chats over 1 MB, each with **Remove**.
 
 **Other files** lists what Visor keeps beside the database, such as backups and speech models. Backups share space with your data, so the disk holds less than their size.

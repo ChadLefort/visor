@@ -67,12 +67,15 @@ const EmptyPart: FC<EmptyPartProps> = ({ part: { id, remove, bytes }, onClose, o
       pendingLabel="Removing…"
       action={empty}
       onConfirm={() =>
-        empty.mutate(id, {
-          onSuccess: ({ kept }) => {
-            onKept(kept);
-            onClose();
+        empty.mutate(
+          { part: id, keys: remove.keys },
+          {
+            onSuccess: ({ kept }) => {
+              onKept(kept);
+              onClose();
+            },
           },
-        })
+        )
       }
     >
       <p>
@@ -182,7 +185,7 @@ const KeepScreenshots: FC<SettingsGroupProps> = ({ value, onChange, disabled }) 
     className="settings-narrow"
     label="Keep screenshots"
     unit={{ one: 'day', other: 'days' }}
-    description="Older ones leave their chat, and its words stay. 0 keeps them."
+    description="Older ones leave every chat, pinned and archived too. The words stay. 0 keeps them."
     name="screenshotRetentionDays"
     data-setting-id="screenshotRetentionDays"
     value={value.screenshotRetentionDays}
@@ -239,7 +242,7 @@ export const StorageSettings: FC<SectionProps> = ({ value, onChange, disabled })
       )}
       {view ? <DatabaseCard view={view} /> : storage.isPending && <DatabaseBones />}
       <fieldset className="settings-section">
-        <legend>Open chats</legend>
+        <legend>Chats</legend>
         <div className="storage-stack">
           <KeepScreenshots value={value} onChange={onChange} disabled={disabled} />
           {view && view.largest.length > 0 && (

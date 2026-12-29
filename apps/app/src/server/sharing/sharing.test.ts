@@ -838,6 +838,7 @@ it('waits for as long as it takes to start a chat, run a cron or change a VM, an
   await ask('/api/vms/remove', 'POST');
   await ask('/api/vms/bring-back', 'POST');
   await ask('/api/crons/cron-one/run', 'POST');
+  await ask('/api/storage/archived/remove', 'POST');
   await ask('/api/chats', 'GET');
   await ask('/api/vms', 'GET');
   await ask('/api/vmsomething', 'POST');
@@ -849,8 +850,10 @@ it('waits for as long as it takes to start a chat, run a cron or change a VM, an
     '/api/vms/remove 0',
     '/api/vms/bring-back 0',
     '/api/crons/cron-one/run 0',
+    '/api/storage/archived/remove 0',
   ]);
   expect(waits).toEqual([
+    false,
     false,
     false,
     false,

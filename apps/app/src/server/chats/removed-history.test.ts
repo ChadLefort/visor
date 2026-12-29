@@ -30,12 +30,12 @@ const said = (message: Message | undefined) => JSON.stringify(message?.content ?
 
 const answer = ({ messages }: { messages: Message[] }) =>
   messages.at(-1)?.role === 'user' &&
-  said(messages.find(({ role }) => role === 'user')).includes('Forget the walrus.')
+  said(messages.find(({ role }) => role === 'user')).includes('Ask for a review.')
     ? fauxAssistantMessage(
         fauxToolCall('hand_off', {
           action: 'subagent',
           role: 'reviewer',
-          prompt: 'Look for a walrus.',
+          prompt: 'Review it.',
           background: false,
         }),
         { stopReason: 'toolUse' },
@@ -113,7 +113,7 @@ const mentions = (store: OwnedStore, text: string) =>
 
 test('removing a chat deletes its messages and its subagents at once, and other chats go on', async () => {
   const { store, app } = await openProfile();
-  const removed = await startChat(app, 'Forget the walrus.');
+  const removed = await startChat(app, 'Forget the walrus. Ask for a review.');
   const kept = await startChat(app, 'Remember the heron.');
   const subagent = await subagentOf(app, removed.id);
   const before = entriesOf(store, kept.id);
@@ -131,25 +131,73 @@ test('removing a chat deletes its messages and its subagents at once, and other 
   expect(entriesOf(store, next.id)).toBeGreaterThan(0);
 });
 
-test('the next start deletes everything else a removed chat left, and shrinks the file', async () => {
+const rowsOf = (store: OwnedStore, id: ConversationId) =>
+  ['entries', 'tasks', 'submissions'].map((table) =>
+    store.connection
+      .query(`SELECT id, record FROM ${table} WHERE conversation_id = ? ORDER BY id`)
+      .all(id),
+  );
+
+test('the next start deletes everything else a removed chat left, and nothing of the others', async () => {
   const { store, database, app } = await openProfile();
-  const removed = await startChat(app, `Forget the walrus. ${'walrus '.repeat(200_000)}`);
-  const kept = await startChat(app, 'Remember the heron.');
+  const removed = await startChat(app, 'Forget the walrus. Ask for a review.');
+  const kept = await startChat(app, 'Remember the heron. Ask for a review.');
+  const subagent = await subagentOf(app, kept.id);
 
   await app.chats.remove(removed.key);
 
-  const entries = entriesOf(store, kept.id);
+  const before = [kept.id, subagent].map((id) => rowsOf(store, id));
 
+  expect(before.flat().every((rows) => rows.length > 0)).toBe(true);
   expect(mentions(store, 'walrus')).toBeGreaterThan(0);
 
   await app.close();
   await store.close();
 
-  const size = statSync(database).size;
   const reopened = await reopenProfile(database);
 
   expect(mentions(reopened.store, 'walrus')).toBe(0);
-  expect(entriesOf(reopened.store, kept.id)).toBe(entries);
-  expect(await reopened.app.conversations.conversationId(kept.key)).toBe(kept.id);
+  expect([kept.id, subagent].map((id) => rowsOf(reopened.store, id))).toEqual(before);
+  expect(await subagentOf(reopened.app, kept.id)).toBe(subagent);
+
+  const conversation = await reopened.app.harness.conversation(kept.id, BACKGROUND_CONTEXT);
+
+  await conversation?.submit({ type: 'input', content: 'Go on.' }, BACKGROUND_CONTEXT);
+  await waitForIdle(reopened.app, kept.id);
+
+  expect(entriesOf(reopened.store, kept.id)).toBeGreaterThan(before[0]?.[0]?.length ?? 0);
+});
+
+test('a removed chat whose work has not ended yet waits for a later start', async () => {
+  const { store, app } = await openProfile();
+  const { id } = await startChat(app, 'Forget the walrus.');
+  const history = createRemovedHistory(store);
+  const count = () => rowsOf(store, id).map((rows) => rows.length);
+  const before = count();
+
+  await app.close();
+
+  const setStatus = (status: string) =>
+    store.connection.query('UPDATE tasks SET status = ? WHERE conversation_id = ?').run(status, id);
+
+  setStatus('running');
+  await history.sweep([]);
+  expect(count()).toEqual(before);
+
+  setStatus('terminal');
+  await history.sweep([]);
+  expect(count()).toEqual([0, 0, 0]);
+});
+
+test('shrinking gives the disk back what removed chats left empty', async () => {
+  const { store, database, app } = await openProfile();
+  const { key } = await startChat(app, `Forget the walrus. ${'walrus '.repeat(200_000)}`);
+
+  await app.chats.remove(key);
+
+  const size = statSync(database).size;
+
+  await createRemovedHistory(store).shrink();
+
   expect(statSync(database).size).toBeLessThan(size / 2);
 });

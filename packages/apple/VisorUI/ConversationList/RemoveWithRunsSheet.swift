@@ -110,6 +110,7 @@ struct RemoveWithRunsSheet: View {
 
         if !stayed.isEmpty { app.failure = stayed.joined(separator: " ") }
 
+        app.queries.invalidate(StorageService.view.key)
         dismiss()
         removed()
       } catch {

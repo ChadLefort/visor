@@ -14,6 +14,7 @@ public struct StoragePart: Decodable, Sendable, Hashable, Identifiable {
     public let label: String
     public let title: String
     public let body: String
+    public let keys: [String]
   }
 
   public let id: String
@@ -45,11 +46,17 @@ public struct StorageRemoved: Decodable, Sendable, Hashable {
   public let kept: [String]
 }
 
-extension VisorClient {
-  public func storage() async throws -> StorageSnapshot { try await get("/api/storage") }
+public enum StorageService {
+  public static let view = Query<StorageSnapshot>.get(
+    QueryKey("storage"), "/api/storage", fresh: .zero, saved: false)
 
-  public func emptyStorage(_ part: String) async throws -> StorageRemoved {
-    try await Self.decoder.decode(
-      StorageRemoved.self, from: data(for: request("/api/storage/\(Self.escape(part))", method: "DELETE")).0)
+  public static func remove(_ part: String, from keys: [String]) -> Mutation<StorageRemoved> {
+    Mutation {
+      try await $0.post(
+        "/api/storage/\(VisorClient.escape(part))/remove", ["keys": keys], as: StorageRemoved.self,
+        timeout: VisorClient.removalTimeout)
+    }
+    .settling { $0.set(view, $1.view) }
+    .invalidating(ChatsService.archivedRoot)
   }
 }

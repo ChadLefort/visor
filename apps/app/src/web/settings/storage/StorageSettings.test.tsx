@@ -9,7 +9,7 @@ import { storage } from './storage.fixture';
 
 const openStorage = async (kept: string[] = []) => {
   let view = storage;
-  const sent: string[] = [];
+  const sent: [string, unknown][] = [];
   const settings = fakeSettings();
 
   const page = await renderSettings('/settings/storage', async (request) => {
@@ -17,12 +17,12 @@ const openStorage = async (kept: string[] = []) => {
 
     if (!pathname.startsWith('/api/storage')) return settings.handleRequest(request);
 
-    if (request.method !== 'DELETE') return Response.json(view);
+    if (request.method !== 'POST') return Response.json(view);
 
-    sent.push(pathname);
+    sent.push([pathname, await request.json()]);
     view = {
       ...view,
-      parts: view.parts.map((part) => (pathname.endsWith(part.id) ? { ...part, bytes: 0 } : part)),
+      parts: view.parts.map((part) => (pathname.includes(part.id) ? { ...part, bytes: 0 } : part)),
     };
 
     return Response.json({ view, kept });
@@ -52,7 +52,9 @@ it('removing archived chats asks first, then leaves nothing to remove', async ()
   expect(sent).toEqual([]);
 
   await user.click(within(asked).getByRole('button', { name: 'Remove archived' }));
-  await waitFor(() => expect(sent).toEqual(['/api/storage/archived']));
+  await waitFor(() =>
+    expect(sent).toEqual([['/api/storage/archived/remove', { keys: ['chat-a', 'chat-b'] }]]),
+  );
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove archived' })).toBeNull());
   expect(screen.getByRole('button', { name: 'Remove screenshots' })).toBeTruthy();
 });

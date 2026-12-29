@@ -8,6 +8,7 @@ import { ItemDoc } from '~/server/workflow/documents';
 export type RemovedHistory = {
   deleteMessages: (chat: ConversationId) => Promise<void>;
   sweep: (listed: readonly ConversationId[]) => Promise<void>;
+  shrink: () => Promise<void>;
 };
 
 const SHRINK_AT_FREE = 0.25;
@@ -107,8 +108,7 @@ export const createRemovedHistory = ({
         // The profile lock goes stale unless its timer runs between chats.
         await nextTurn();
       }
-
-      await access.run(shrink);
     },
+    shrink: () => access.run(shrink),
   };
 };

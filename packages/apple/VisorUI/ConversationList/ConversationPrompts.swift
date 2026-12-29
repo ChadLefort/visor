@@ -7,6 +7,12 @@ enum ConversationPrompt: String, Identifiable, CaseIterable {
   var id: String { rawValue }
 
   var anchored: Bool { self == .rename || self == .snooze }
+
+  static func removing(_ item: Ticket, in dashboard: Dashboard?) -> Self {
+    if dashboard?.localTask(item.key) != nil { return .deleteTask }
+
+    return item.removeTakesRuns(among: dashboard?.conversations ?? []) ? .removeWithRuns : .remove
+  }
 }
 
 @Observable @MainActor

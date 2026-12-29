@@ -1796,7 +1796,7 @@ const keptOnDisk = (core: ApplicationCore) => {
     rows: core.options.storageRows,
     paths,
     backups: async () => (await backups.view()).backups,
-    removeChat: core.removeChat,
+    removeChat: localTaskActions(core).removeConversation,
   });
 
   return { backups, storage };

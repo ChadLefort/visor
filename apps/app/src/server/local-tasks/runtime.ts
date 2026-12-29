@@ -10,7 +10,11 @@ export const localTaskActions = ({
   options,
   readSettings,
 }: {
-  late: FeatureContext & { engine: () => Engine; vmVisors: () => VmVisors };
+  late: FeatureContext & {
+    engine: () => Engine;
+    vmVisors: () => VmVisors;
+    removeChat: (key: string) => Promise<unknown>;
+  };
   options: { owner?: OwnerPrincipal };
   readSettings: ReadSettings;
 }) => createLocalTaskActions({ ...late, readSettings, owner: options.owner });

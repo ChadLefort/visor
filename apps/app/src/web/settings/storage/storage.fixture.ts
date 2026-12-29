@@ -2,7 +2,12 @@ import type { StorageView } from '@visor/shared/profile/storage';
 
 const MB = 1024 ** 2;
 
-const removal = (label: string, title: string) => ({ label, title, body: 'It says why.' });
+const removal = (label: string, title: string) => ({
+  label,
+  title,
+  body: 'It says why.',
+  keys: ['chat-a', 'chat-b'],
+});
 
 export const storage: StorageView = {
   used: 500 * MB,

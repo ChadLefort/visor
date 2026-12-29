@@ -338,8 +338,18 @@ const openRuntimeApplication = async (
   { store, auth, settings, configuration: config }: PreparedLocalProfile,
   options: RuntimeOptions | undefined,
   signal: AbortSignal,
-) =>
-  openApplication({
+) => {
+  const removedHistory = createRemovedHistory(store);
+
+  void listening()
+    .promise.then(removedHistory.shrink)
+    .catch((error: unknown) => {
+      logger.warning('The database could not be shrunk; the next start tries again: {error}', {
+        error,
+      });
+    });
+
+  return openApplication({
     config,
     storage: await store.openStorage(),
     signal,
@@ -348,7 +358,7 @@ const openRuntimeApplication = async (
     gitAvatars: { rows: createAvatarRows(store) },
     mcpClients: createMcpClientRows(store),
     keptUsage: createKeptUsageRows(store),
-    removedHistory: createRemovedHistory(store),
+    removedHistory,
     storageRows: createStorageRows(store),
     owner: auth.owner,
     linkedProfile: {
@@ -385,6 +395,7 @@ const openRuntimeApplication = async (
       : {}),
     ...options?.overrides,
   });
+};
 
 const abandonStartup = async (
   error: unknown,

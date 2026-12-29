@@ -109,15 +109,16 @@ extension AppModel {
     let archive = requesting(
       ConversationAction.Ids.archive, item.isArchived ? "Unarchive" : "Archive",
       symbol: item.isArchived ? "tray.and.arrow.up" : "archivebox", .archive(item.key, !item.isArchived))
+    let prompt = ConversationPrompt.removing(item, in: dashboard)
     let remove =
-      dashboard?.localTask(item.key) != nil
+      prompt == .deleteTask
       ? ConversationAction(
         id: ConversationAction.Ids.deleteTask, label: "Delete local task", symbol: "trash", destructive: true,
-        perform: .ask(.deleteTask))
+        perform: .ask(prompt))
       : ConversationAction(
         id: ConversationAction.Ids.remove, label: item.isChat ? "Remove chat" : "Remove", symbol: "trash",
         destructive: true,
-        perform: .ask(item.removeTakesRuns(among: dashboard?.conversations ?? []) ? .removeWithRuns : .remove))
+        perform: .ask(prompt))
     let stop = ConversationAction(id: "stop", label: "Stop", symbol: "stop", perform: .run { self.stop(item.key) })
 
     return (item.status == .running ? [stop] : []) + [archive, remove]

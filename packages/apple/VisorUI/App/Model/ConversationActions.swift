@@ -137,7 +137,9 @@ struct ClientRequest: Sendable {
   }
 
   static func remove(_ key: String) -> Self {
-    Self(failure: "Couldn't remove the chat") { try await $0.remove(key) }
+    Self(
+      failure: "Couldn't remove the chat",
+      mutation: Mutation { try await $0.remove(key) }.invalidating(StorageService.view.key))
   }
 
   static func remove(_ key: String, runs: Bool, seen: [String]) -> Self {
@@ -149,6 +151,9 @@ struct ClientRequest: Sendable {
   }
 
   static func deleteLocalTask(_ task: LocalTask) -> Self {
-    Self(failure: "Couldn't delete the local task") { try await $0.deleteLocalTask(task.id, revision: task.revision) }
+    Self(
+      failure: "Couldn't delete the local task",
+      mutation: Mutation { try await $0.deleteLocalTask(task.id, revision: task.revision) }
+        .invalidating(StorageService.view.key))
   }
 }
