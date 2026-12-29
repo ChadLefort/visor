@@ -102,9 +102,9 @@ Endpoint and frame timings also fail against hard ceilings in `ENDPOINT_BUDGETS`
 The `shift` group loads each page in [`shift-pages.ts`](../../apps/app/src/build/bench/shift-pages.ts) at `wide` 2576x1408, `laptop` 1440x900, and `phone` 390x844, holding non-session/settings API reads until loading settles for 600 ms.
 
 - **First visit** starts with empty storage; **return visit** pre-loads once so remembered skeletons paint.
-- `shift: <page> <size> <visit> visit` checks Chrome CLS against per-page budgets in `shift-pages.ts`.
+- `shift: <page> <size> <visit> visit` checks Chrome CLS against the budgets in `shift-pages.ts`: one for every page, and a higher one for the phone's first visit to three.
 - `parts moved` counts named regions shifting or resizing >1 px or appearing late; any increase regresses, catching wrong-sized skeletons Chrome scores as 0.
-- Return visits should move nothing. Lower a page's budget in the same commit that fixes its shift.
+- Return visits should move nothing. Lower or remove a page's own budget in the same commit that fixes its shift.
 - `bun run bench:shift` writes screenshots, `shift.md`, and `shift.json` to ignored `apps/app/perf/shift/` (or `--out <dir>`, ~7 min total). Narrow with `--pages jira,github`, `--sizes phone`, `--visits return`, or `--origin <url>`.
 
 ## Interactions

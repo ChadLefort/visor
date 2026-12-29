@@ -338,88 +338,33 @@ const PAGES: PageDefinition[] = [
   },
 ];
 
+const STRICT: Budget = { wide: 0.015, laptop: 0.015, phone: 0.015 };
+
+// oxlint-disable-next-line visor/comments -- how Chrome scores layout shift, and what the sweep measured
 /**
- * The most layout shift each page may show on a first visit and on a return visit, at the wide,
- * laptop and phone sizes, whatever the baseline holds: the worst the sweep measured, with a margin
- * of 15% or 0.005, and never under 0.015, which Chrome's scoring of the sidebar's lists landing can
- * reach. A return visit, which finds the shapes the app remembered, should move nothing. A first
- * visit keeps a few leftovers that only a remembered shape fixes: a phone's summary that wraps to a
- * second line (new chat), a phone's composer that opens for a usage warning (project) and a path that wraps over several lines (settings projects). A
- * change that stops a page shifting lowers its line here.
+ * The most layout shift a phone may show on a first visit to the pages that keep a leftover only a
+ * remembered shape fixes: a summary that wraps to a second line (new chat), a composer that opens
+ * for a usage warning (project) and a path that wraps over several lines (settings projects). Each
+ * is the worst the sweep measured, with a margin of 15% or 0.005. Everything else gets 0.015,
+ * whatever the baseline holds, which Chrome's scoring of the sidebar's lists landing can reach. A
+ * change that stops a page shifting removes its line here.
  */
-type Sized = [wide: number, laptop: number, phone: number];
-
-const BUDGETS: Record<string, Record<Visit, Sized>> = {
-  'new chat': { first: [0.015, 0.015, 0.081], return: [0.015, 0.015, 0.015] },
-  chat: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  ticket: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  work: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'jira board': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'jira search': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'jira issue': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  github: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github review': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github all': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github actions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github deploy': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github pull request': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'github actions run': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  project: { first: [0.015, 0.015, 0.186], return: [0.015, 0.015, 0.015] },
-  'project edit': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  code: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'to-dos': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  calendar: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  usage: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot overview': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot crons': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot heartbeat': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot persona': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot connectors': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'bot voice': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  servers: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  server: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  settings: { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings account': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings appearance': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings sidebar': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings keyboard': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings notifications': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings devices': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings frame': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings models': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings image-generation': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings instructions': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings memory': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings tools': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings workflow': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings stages': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings projects': { first: [0.015, 0.015, 0.077], return: [0.015, 0.015, 0.015] },
-  'settings editor': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings browser': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings browser-extension': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings jira': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings github': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings calendars': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings instances': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'settings advanced': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
-  'frame screens': { first: [0.015, 0.015, 0.015], return: [0.015, 0.015, 0.015] },
+const FIRST_PHONE_VISIT: Record<string, number> = {
+  'new chat': 0.081,
+  project: 0.186,
+  'settings projects': 0.077,
 };
 
-const sized = ([wide, laptop, phone]: Sized): Budget => ({
-  wide,
-  laptop,
-  phone,
-});
-
-const budgetOf = (name: string): Record<Visit, Budget> => {
-  const budget = BUDGETS[name];
-
-  if (!budget) throw new Error(`The shift page ${name} has no budget.`);
-
-  return { first: sized(budget.first), return: sized(budget.return) };
-};
+for (const name of Object.keys(FIRST_PHONE_VISIT)) {
+  if (!PAGES.some((page) => page.name === name)) {
+    throw new Error(`The shift budget for ${name} names no page.`);
+  }
+}
 
 export const SHIFT_PAGES: ShiftPage[] = PAGES.map((page) => ({
   ...page,
-  budget: budgetOf(page.name),
+  budget: {
+    first: { ...STRICT, phone: FIRST_PHONE_VISIT[page.name] ?? STRICT.phone },
+    return: STRICT,
+  },
 }));

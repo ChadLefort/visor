@@ -52,6 +52,12 @@ type Reading = {
   optional?: true;
 };
 
+const workReadings = (test: string, label: string): Reading[] => [
+  { test, matches: CPU_TIME, name: `${label} cpu`, kind: 'ios cpu' },
+  { test, matches: INSTRUCTIONS, name: `${label} instructions`, kind: 'ios instructions' },
+  { test, matches: HITCHES, name: `${label} hitch ratio`, kind: 'ios hitch', optional: true },
+];
+
 const IOS_READINGS: Reading[] = [
   { test: 'testColdLaunch', matches: LAUNCH, name: 'cold launch', kind: 'ios timing' },
   { test: 'testLaunchToContent', matches: CLOCK, name: 'launch to content', kind: 'ios timing' },
@@ -63,53 +69,9 @@ const IOS_READINGS: Reading[] = [
     kind: 'ios hitch',
     optional: true,
   },
-  { test: 'testScrollLongChat', matches: CPU_TIME, name: 'scroll cpu', kind: 'ios cpu' },
-  {
-    test: 'testScrollLongChat',
-    matches: INSTRUCTIONS,
-    name: 'scroll instructions',
-    kind: 'ios instructions',
-  },
-  {
-    test: 'testScrollLongChat',
-    matches: HITCHES,
-    name: 'scroll hitch ratio',
-    kind: 'ios hitch',
-    optional: true,
-  },
-  {
-    test: 'testStreamReplyWhileScrolling',
-    matches: CPU_TIME,
-    name: 'scroll while replying cpu',
-    kind: 'ios cpu',
-  },
-  {
-    test: 'testStreamReplyWhileScrolling',
-    matches: INSTRUCTIONS,
-    name: 'scroll while replying instructions',
-    kind: 'ios instructions',
-  },
-  {
-    test: 'testStreamReplyWhileScrolling',
-    matches: HITCHES,
-    name: 'scroll while replying hitch ratio',
-    kind: 'ios hitch',
-    optional: true,
-  },
-  { test: 'testStreamReply', matches: CPU_TIME, name: 'streaming cpu', kind: 'ios cpu' },
-  {
-    test: 'testStreamReply',
-    matches: INSTRUCTIONS,
-    name: 'streaming instructions',
-    kind: 'ios instructions',
-  },
-  {
-    test: 'testStreamReply',
-    matches: HITCHES,
-    name: 'streaming hitch ratio',
-    kind: 'ios hitch',
-    optional: true,
-  },
+  ...workReadings('testScrollLongChat', 'scroll'),
+  ...workReadings('testStreamReplyWhileScrolling', 'scroll while replying'),
+  ...workReadings('testStreamReply', 'streaming'),
   {
     test: 'testMemoryAfterBrowsing',
     matches: MEMORY,
@@ -129,30 +91,20 @@ const chatReadings = (
   label: string,
   optional?: true,
 ): Reading[] => {
+  const open = `testOpen${chat}Chat`;
   const pass = `testStreamInto${chat}Chat`;
-  const hitch = { matches: HITCHES, kind: 'ios hitch', optional: true } as const;
 
-  const kept: Omit<Reading, 'optional'>[] = [
-    { test: `testOpen${chat}Chat`, matches: CLOCK, name: `open ${label}`, kind: 'ios timing' },
+  const readings: Reading[] = [
+    { test: open, matches: CLOCK, name: `open ${label}`, kind: 'ios timing' },
     {
-      test: `testScroll${chat}Chat`,
-      matches: CPU_TIME,
-      name: `scroll ${label} cpu`,
-      kind: 'ios cpu',
+      test: open,
+      matches: HITCHES,
+      name: `open ${label} hitch ratio`,
+      kind: 'ios hitch',
+      optional: true,
     },
-    {
-      test: `testScroll${chat}Chat`,
-      matches: INSTRUCTIONS,
-      name: `scroll ${label} instructions`,
-      kind: 'ios instructions',
-    },
-    { test: pass, matches: CPU_TIME, name: `${label} live pass cpu`, kind: 'ios cpu' },
-    {
-      test: pass,
-      matches: INSTRUCTIONS,
-      name: `${label} live pass instructions`,
-      kind: 'ios instructions',
-    },
+    ...workReadings(`testScroll${chat}Chat`, `scroll ${label}`),
+    ...workReadings(pass, `${label} live pass`),
     { test: pass, matches: MEMORY, name: `memory after a ${label} live pass`, kind: 'ios memory' },
     {
       test: pass,
@@ -162,12 +114,7 @@ const chatReadings = (
     },
   ];
 
-  return [
-    ...kept.map((reading) => ({ ...reading, ...(optional ? { optional } : {}) })),
-    { ...hitch, test: `testOpen${chat}Chat`, name: `open ${label} hitch ratio` },
-    { ...hitch, test: `testScroll${chat}Chat`, name: `scroll ${label} hitch ratio` },
-    { ...hitch, test: pass, name: `${label} live pass hitch ratio` },
-  ];
+  return optional ? readings.map((reading) => ({ ...reading, optional })) : readings;
 };
 
 const unitOf = (unit: string) => {

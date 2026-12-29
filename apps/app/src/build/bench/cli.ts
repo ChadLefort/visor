@@ -1,6 +1,7 @@
 import { mkdir, readdir } from 'node:fs/promises';
 import { arch, cpus, loadavg, platform, release, totalmem } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 
 import { objectKeys } from '@visor/shared/object-keys';
 
@@ -89,60 +90,43 @@ const parseCount = (flag: string, value: string) => {
   return count > 0 ? count : fail(`${flag} needs a positive number.`);
 };
 
-const readFlags = (args: string[]) => {
-  const flags: {
-    only?: Group[];
-    compare?: string;
-    record: boolean;
-    history: string;
-    baseline?: string;
-    device?: string;
-    last: number;
-    runs: number;
-  } = {
-    record: false,
-    history: DEFAULT_HISTORY,
-    last: 10,
-    runs: 3,
-  };
+const FLAGS = {
+  only: { type: 'string' },
+  compare: { type: 'string' },
+  'no-fail': { type: 'boolean' },
+  record: { type: 'boolean', default: false },
+  history: { type: 'string', default: DEFAULT_HISTORY },
+  baseline: { type: 'string' },
+  device: { type: 'string' },
+  last: { type: 'string', default: '10' },
+  runs: { type: 'string', default: '3' },
+} as const;
 
-  const value = (index: number) =>
-    args[index + 1]?.startsWith('--') ? undefined : args[index + 1];
-
-  for (let index = 0; index < args.length; index += 1) {
-    const flag = args[index];
-    const given = value(index);
-
-    if (flag === '--no-fail') {
-      continue;
-    } else if (flag === '--record') {
-      flags.record = true;
-    } else if (flag === '--compare') {
-      flags.compare = given ?? '';
-    } else if (given === undefined) {
-      fail(`Unknown option ${flag}, or it needs a value.`);
-    } else if (flag === '--only') {
-      flags.only = parseGroups(given);
-    } else if (flag === '--baseline') {
-      flags.baseline = resolve(given);
-    } else if (flag === '--history') {
-      flags.history = resolve(given);
-    } else if (flag === '--last') {
-      flags.last = parseCount(flag, given);
-    } else if (flag === '--runs') {
-      flags.runs = parseCount(flag, given);
-    } else if (flag === '--device') {
-      flags.device = given;
-    } else {
-      fail(`Unknown option ${flag}.`);
-    }
-
-    if (given !== undefined && flag !== '--record') {
-      index += 1;
-    }
+const parseValues = (args: string[]) => {
+  try {
+    return parseArgs({ args, options: FLAGS }).values;
+  } catch (error) {
+    return fail(error instanceof Error ? error.message : String(error));
   }
+};
 
-  return flags;
+const readFlags = (args: string[]) => {
+  // oxlint-disable-next-line visor/comments -- node:util's parseArgs has no optional values
+  // parseArgs has no option whose value may be left out, as --compare's may.
+  const { only, baseline, history, last, runs, ...flags } = parseValues(
+    args.map((arg, index) =>
+      arg === '--compare' && (args[index + 1] ?? '--').startsWith('--') ? '--compare=' : arg,
+    ),
+  );
+
+  return {
+    ...flags,
+    only: only === undefined ? undefined : parseGroups(only),
+    baseline: baseline === undefined ? undefined : resolve(baseline),
+    history: resolve(history),
+    last: parseCount('--last', last),
+    runs: parseCount('--runs', runs),
+  };
 };
 
 const parseFlags = (args: string[]) => {
