@@ -4,7 +4,7 @@ import type { FC, RefObject } from 'react';
 
 import { RenameChat } from '~/web/chats/RenameChat';
 import { DeleteLocalTask } from '~/web/local-tasks/DeleteLocalTask';
-import { PiForkButton } from '~/web/pi-handoff/PiForkButton';
+import { PiForkDialog } from '~/web/pi-handoff/PiForkDialog';
 
 import { RemoveTicket } from '../RemoveTicket';
 import type { ToolbarState } from './toolbar-state';
@@ -47,10 +47,10 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
   return (
     <>
       {toolbar.canFork && (
-        <PiForkButton
+        <PiForkDialog
+          key={ticket.key}
           ticketKey={ticket.key}
           label={toolbar.forkLabel}
-          hideTrigger
           isOpen={toolbar.forkOpen}
           onOpenChange={toolbar.setForkOpen}
         />
@@ -58,8 +58,6 @@ export const ToolbarDialogs: FC<ToolbarDialogsProps> = ({
       {toolbar.localTask && toolbar.deleteOpen && (
         <DeleteLocalTask
           task={toolbar.localTask}
-          hideTrigger
-          isOpen
           onOpenChange={toolbar.setDeleteOpen}
           onDeleted={onLocalTaskDeleted}
         />

@@ -3,7 +3,7 @@ import type { PiFork, PiForkInput } from '@visor/shared/chats/pi-handoff';
 import { errorText } from '@visor/ui/api';
 import { IconButton, Modal } from '@visor/ui/controls/controls';
 import { copyText } from '@visor/ui/controls/useCopy';
-import { GitFork, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FC } from 'react';
 import { Dialog, Heading, ModalOverlay } from 'react-aria-components';
@@ -129,68 +129,42 @@ const usePiForkPanel = (ticketKey: string, isOpen: boolean): PiForkPanelProps =>
   };
 };
 
-type PiForkButtonProps = {
+type PiForkDialogProps = {
   ticketKey: string;
-  label?: string;
-  hideTrigger?: boolean;
-  isOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
+  label: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
-const PiForkController: FC<PiForkButtonProps> = ({
-  ticketKey,
-  label = ticketKey,
-  hideTrigger,
-  isOpen: controlledOpen,
-  onOpenChange,
-}) => {
-  const [localOpen, setLocalOpen] = useState(false);
-  const isOpen = controlledOpen ?? localOpen;
-
-  const setIsOpen = (open: boolean) => {
-    setLocalOpen(open);
-    onOpenChange?.(open);
-  };
-
+export const PiForkDialog: FC<PiForkDialogProps> = ({ ticketKey, label, isOpen, onOpenChange }) => {
   const dialog = useRef<HTMLDivElement>(null);
   const panel = usePiForkPanel(ticketKey, isOpen);
 
   return (
-    <>
-      {!hideTrigger && (
-        <IconButton label="Fork to Pi" onPress={() => setIsOpen(true)}>
-          <GitFork size={18} />
-        </IconButton>
-      )}
-      <ModalOverlay
-        className="pi-fork-overlay dialog-overlay"
-        isDismissable
-        isOpen={isOpen}
-        onOpenChange={setIsOpen}
-      >
-        <Modal className="pi-fork-modal dialog-modal">
-          <Dialog ref={dialog} className="pi-fork-dialog">
-            <header className="pi-fork-heading">
-              <Heading slot="title">Fork {label} to Pi</Heading>
-              <IconButton label="Close Pi fork" slot="close">
-                <X size={18} />
-              </IconButton>
-            </header>
-            <PiForkPanel
-              {...panel}
-              onFork={() => {
-                // Keep focus in the dialog before the create action disables or disappears.
-                dialog.current?.querySelector<HTMLButtonElement>('[slot="close"]')?.focus();
-                panel.onFork();
-              }}
-            />
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
-    </>
+    <ModalOverlay
+      className="pi-fork-overlay dialog-overlay"
+      isDismissable
+      isOpen={isOpen}
+      onOpenChange={onOpenChange}
+    >
+      <Modal className="pi-fork-modal dialog-modal">
+        <Dialog ref={dialog} className="pi-fork-dialog">
+          <header className="pi-fork-heading">
+            <Heading slot="title">Fork {label} to Pi</Heading>
+            <IconButton label="Close Pi fork" slot="close">
+              <X size={18} />
+            </IconButton>
+          </header>
+          <PiForkPanel
+            {...panel}
+            onFork={() => {
+              // Keep focus in the dialog before the create action disables or disappears.
+              dialog.current?.querySelector<HTMLButtonElement>('[slot="close"]')?.focus();
+              panel.onFork();
+            }}
+          />
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
   );
 };
-
-export const PiForkButton: FC<PiForkButtonProps> = (props) => (
-  <PiForkController key={props.ticketKey} {...props} />
-);

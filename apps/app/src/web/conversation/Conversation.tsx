@@ -2,7 +2,6 @@ import type { PermissionRequest } from '@visor/shared/agents/agent-access';
 import { openQuestion } from '@visor/shared/agents/ask-question';
 import type { StageAgentProgress } from '@visor/shared/agents/stage-agents';
 import type { ConversationSnapshot } from '@visor/shared/chats/conversation';
-import { canForkToPi } from '@visor/shared/chats/pi-handoff';
 import type { PendingMessage } from '@visor/shared/chats/transcript';
 import { conversationDirectory } from '@visor/shared/code/file-mentions';
 import { reviewFiles } from '@visor/shared/comment-threads/open-threads';
@@ -31,7 +30,6 @@ import { snapshotKey } from '~/web/data/query-keys';
 import { commitMarkdown } from '~/web/git/commit-markdown';
 import { SplitCard } from '~/web/orchestration/SplitCard';
 import { useAddRun } from '~/web/orchestration/useAddRun';
-import { PiForkButton } from '~/web/pi-handoff/PiForkButton';
 import { runHeaderProps } from '~/web/runs/header-pane';
 import { StageActivity } from '~/web/runs/StageActivity';
 import { RunStatusline } from '~/web/runs/statusline/RunStatusline';
@@ -71,8 +69,7 @@ import './assets/messages.css';
 
 type ConversationProps = {
   snapshot: ConversationSnapshot;
-  focusControl?: ReactNode;
-  controls?: ReactNode;
+  controls: ReactNode;
   navigation?: ReactNode;
   title?: ReactNode;
   onNewChat?: () => void;
@@ -164,7 +161,6 @@ const useTimelineScroll = () => {
 
 export const Conversation = ({
   snapshot: latest,
-  focusControl,
   controls,
   navigation,
   title,
@@ -197,7 +193,6 @@ export const Conversation = ({
             <ConversationHeading
               titleId={titleId}
               snapshot={snapshot}
-              focusControl={focusControl}
               controls={controls}
               navigation={navigation}
               title={title}
@@ -297,13 +292,12 @@ const TimelineRegion = ({
 
 type ConversationHeadingProps = Pick<
   ConversationProps,
-  'snapshot' | 'focusControl' | 'controls' | 'navigation' | 'title'
+  'snapshot' | 'controls' | 'navigation' | 'title'
 > & { titleId: string };
 
 const ConversationHeading = ({
   titleId,
   snapshot,
-  focusControl,
   controls,
   navigation,
   title,
@@ -322,12 +316,7 @@ const ConversationHeading = ({
         )}
         <ConnectedTab conversationKey={snapshot.ticket.key} />
       </div>
-      {controls ?? (
-        <div className="pi-fork-header-actions">
-          {focusControl}
-          {canForkToPi(snapshot.ticket) && <PiForkButton ticketKey={snapshot.ticket.key} />}
-        </div>
-      )}
+      {controls}
     </div>
   );
 };

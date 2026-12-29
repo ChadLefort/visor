@@ -562,7 +562,6 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
       <FilterSelect
         label="Repository"
         all="All repositories"
-        clearable={false}
         options={narrowed.repositories}
         value={listOf(search.repo)}
         onChange={(repo) => onChange({ repo: listValue(repo), workflow: undefined })}
@@ -575,7 +574,6 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
       <FilterSelect
         label="Label"
         all="All labels"
-        clearable={false}
         options={narrowed.labels}
         value={listOf(search.label)}
         onChange={change('label')}
@@ -587,7 +585,6 @@ const FilterControl: FC<Omit<GithubFiltersProps, 'reading'> & { slot: FilterSlot
     <FilterSelect
       label="Workflow"
       all="All workflows"
-      clearable={false}
       options={narrowed.workflows}
       value={listOf(search.workflow)}
       onChange={change('workflow')}

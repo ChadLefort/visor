@@ -111,7 +111,7 @@ const Fixture = () => {
         <main id="main-content" className="main-content" tabIndex={-1}>
           <section className="active-run">
             <div className="run-workspace" data-details={details ? undefined : 'hidden'}>
-              <Conversation snapshot={snapshot} />
+              <Conversation snapshot={snapshot} controls={null} />
               <div className="desktop-run-details">
                 <EvidencePanel snapshot={snapshot} />
               </div>

@@ -49,17 +49,9 @@ type FilterSelectProps = {
   options: FilterOption[];
   value: readonly string[];
   onChange: (value: string[]) => void;
-  clearable?: boolean;
 };
 
-export const FilterSelect = ({
-  label,
-  all,
-  options,
-  value,
-  onChange,
-  clearable,
-}: FilterSelectProps) => {
+export const FilterSelect = ({ label, all, options, value, onChange }: FilterSelectProps) => {
   if (!showsSelect(options, value)) return null;
 
   return (
@@ -69,7 +61,7 @@ export const FilterSelect = ({
       options={options}
       value={value}
       onChange={onChange}
-      clearable={clearable}
+      clearable={false}
     />
   );
 };

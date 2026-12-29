@@ -172,6 +172,7 @@ const Fixture = () => {
             <div className="run-workspace" data-details="hidden">
               <Conversation
                 snapshot={snapshot}
+                controls={null}
                 title={
                   <RunTitle
                     ticket={ticket}

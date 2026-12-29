@@ -76,8 +76,7 @@
   color: var(--muted);
 }
 
-.run-toolbar .focus-toggle[aria-pressed='true'],
-.pi-fork-header-actions .focus-toggle[aria-pressed='true'] {
+.run-toolbar .focus-toggle[aria-pressed='true'] {
   background: var(--panel-light);
 }
 

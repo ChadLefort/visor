@@ -100,7 +100,6 @@
     "apps/app/src/server/jira/jira.test.ts": 70,
     "apps/app/src/desktop/webkitgtk.test.ts": 70,
     "apps/app/src/server/memory/memory.test.ts": 69,
-    "apps/app/src/web/pi-handoff/PiForkButton.test.tsx": 69,
     "apps/app/src/server/push/service.test.ts": 68,
     "packages/editor/src/run/test-commands.test.ts": 65,
     "apps/app/src/server/models/stall-guard.test.ts": 64,

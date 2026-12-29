@@ -11,7 +11,8 @@ import { useRememberedFilter } from '~/web/router/remembered-search';
 import { VimKeys } from '~/web/vim/VimKeys.fixture';
 
 import { SidebarFilters, SidebarSearch } from '../SidebarSearch';
-import { FilterBar, FilterSelect } from './FilterChips';
+import { FilterBar } from './FilterChips';
+import { FilterMenu } from './FilterMenu';
 
 const OPTIONS = [
   { id: 'attention', label: 'Needs attention', count: 2 },
@@ -58,9 +59,9 @@ export const FilterMenuFixture = () => {
           onFilter={setQuery}
           chips={{ options: OPTIONS, total: 5, value: shown, onChange: setShown }}
         />
-        <FilterSelect
+        <FilterMenu
           label="Repository"
-          all="All repositories"
+          placeholder="All repositories"
           options={[
             { id: 'owner/pi', label: 'owner/pi', count: 2 },
             { id: 'owner/notes', label: 'owner/notes', count: 3 },

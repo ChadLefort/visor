@@ -98,5 +98,5 @@ export const openFixtureStream = (client: QueryClient) => {
 export const StreamFixture = () => {
   const { data = initial } = useQuery<typeof initial>({ queryKey: key, queryFn: skipToken });
 
-  return <Conversation snapshot={data} />;
+  return <Conversation snapshot={data} controls={null} />;
 };

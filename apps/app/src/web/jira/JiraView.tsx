@@ -508,7 +508,6 @@ const PeopleFilters: FC<PeopleFiltersProps> = ({
       options={types}
       value={type}
       onChange={onType}
-      clearable={false}
     />
     <span className="jira-filters-divider" aria-hidden="true" />
     {people.map(({ id, person }) => (
@@ -576,7 +575,7 @@ const JiraBoard: FC<JiraBoardProps> = ({ issues, shown, hidden, linked, move }) 
   );
 
   return (
-    <BoardColumns ref={drawn} className="jira-board">
+    <BoardColumns ref={drawn}>
       {columns.map((column) => {
         const held = shown.filter(inColumn(column));
 

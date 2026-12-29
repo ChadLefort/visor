@@ -143,6 +143,7 @@ export const ToolBatchFixture = () => {
       `}</style>
       <div style={{ display: 'flex', flexDirection: 'column', height: 780, overflow: 'hidden' }}>
         <Conversation
+          controls={null}
           snapshot={{
             ...base,
             messages: [...messages],

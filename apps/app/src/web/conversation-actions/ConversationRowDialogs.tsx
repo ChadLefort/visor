@@ -22,15 +22,7 @@ export const ConversationRowDialogs = ({
       {snooze.error && <ErrorNotice>{errorText(snooze.error)}</ErrorNotice>}
       <SnoozeDialog conversationKeys={[ticket.key]} isOpen={snoozing} onOpenChange={setSnoozing} />
       {task ? (
-        removing && (
-          <DeleteLocalTask
-            task={task}
-            hideTrigger
-            isOpen
-            onOpenChange={setRemoving}
-            onDeleted={onRemoved}
-          />
-        )
+        removing && <DeleteLocalTask task={task} onOpenChange={setRemoving} onDeleted={onRemoved} />
       ) : (
         <RemoveTicket
           ticket={ticket}

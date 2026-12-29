@@ -85,7 +85,7 @@ export const ActivityFixture = () => {
           </div>
         </aside>
         <div style={{ width: 700, maxWidth: '100%', height: 500 }}>
-          <Conversation snapshot={snapshot} />
+          <Conversation snapshot={snapshot} controls={null} />
         </div>
       </div>
     </main>
