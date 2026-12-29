@@ -9,8 +9,14 @@
 }
 
 .project-files .checkbox {
+  align-items: start;
   min-width: 0;
+  padding-block: var(--space-2);
   overflow-wrap: anywhere;
+}
+
+.project-files .checkbox .mono {
+  line-height: 20px;
 }
 
 .vm-choice {
