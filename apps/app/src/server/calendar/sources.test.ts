@@ -123,15 +123,15 @@ test('callers share one read per range until it goes stale, or Home Assistant ch
   expect(asked).toHaveLength(2);
 
   await sources.read({ ...range, end: '2026-03-10' });
-  expect(asked).toHaveLength(4);
+  expect(asked).toHaveLength(3);
 
   later(2 * 60_000);
   await sources.read(range);
-  expect(asked).toHaveLength(6);
+  expect(asked).toHaveLength(5);
 
   sources.clear();
   await sources.read(range);
-  expect(asked).toHaveLength(8);
+  expect(asked).toHaveLength(7);
 });
 
 test('a glance shows what Home Assistant last said and never waits long on it', async () => {

@@ -1,11 +1,9 @@
-import type { CalendarRange } from '@visor/shared/calendar/calendar';
 import { HomeCalendarEventSchema } from '@visor/shared/calendar/calendar-sources';
-import type { CalendarSources, HomeCalendarEvent } from '@visor/shared/calendar/calendar-sources';
+import type { HomeCalendarEvent } from '@visor/shared/calendar/calendar-sources';
 import * as z from 'zod/mini';
 
 import type { HomeAssistantClient } from '~/server/home-assistant/client';
 
-import { calendarRangeInstants } from './actions';
 import { sourceEventTime } from './source-time';
 
 const HomeCalendarsSchema = z.array(
@@ -28,8 +26,6 @@ const HomeEventSchema = z.object({
 });
 
 type HomeEvent = z.infer<typeof HomeEventSchema>;
-
-export type HomeRead = Pick<CalendarSources, 'home' | 'homeError'>;
 
 const homeEvent = (
   calendar: HomeCalendarEvent['calendar'],
@@ -56,47 +52,19 @@ const homeEvent = (
 
 export type HomeCalendars = Pick<HomeAssistantClient, 'configured' | 'calendars' | 'events'>;
 
-export const failure = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-export const homeCalendars = async (client: HomeCalendars) =>
-  HomeCalendarsSchema.parse(await client.calendars()).map(({ entity_id: id, name }) => ({
-    id,
-    name: name?.trim() || id,
-  }));
-
-export const readHome = async (client: HomeCalendars, range: CalendarRange): Promise<HomeRead> => {
-  const { start, end } = calendarRangeInstants(range);
-  let calendars: z.infer<typeof HomeCalendarsSchema>;
-
-  try {
-    calendars = HomeCalendarsSchema.parse(await client.calendars());
-  } catch (error) {
-    return {
-      home: [],
-      homeError: `Home Assistant's calendars couldn't be read: ${failure(error)}`,
-    };
-  }
-
-  const reads = await Promise.allSettled(
-    calendars.map(async ({ entity_id: id, name }) => {
-      const calendar = { id, name: name?.trim() || id };
-
-      const events = z
-        .array(HomeEventSchema)
-        .parse(await client.events(id, new Date(start), new Date(end)));
-
-      return events.flatMap((event) => homeEvent(calendar, event) ?? []);
-    }),
-  );
-
-  const failed = calendars.filter((_, index) => reads[index]?.status === 'rejected');
-
-  return {
-    home: reads.flatMap((read) => (read.status === 'fulfilled' ? read.value : [])),
-    ...(failed.length
-      ? {
-          homeError: `Couldn't read ${failed.map(({ name, entity_id: id }) => name?.trim() || id).join(', ')} from Home Assistant.`,
-        }
-      : {}),
-  };
-};
+export const homeSource = (client: HomeCalendars) => ({
+  source: 'home-assistant' as const,
+  label: 'Home Assistant',
+  configured: () => client.configured(),
+  calendars: async () =>
+    HomeCalendarsSchema.parse(await client.calendars()).map(({ entity_id: id, name }) => ({
+      id,
+      name: name?.trim() || id,
+      writable: false,
+    })),
+  events: async ({ id, name }: HomeCalendarEvent['calendar'], start: Date, end: Date) =>
+    z
+      .array(HomeEventSchema)
+      .parse(await client.events(id, start, end))
+      .flatMap((event) => homeEvent({ id, name }, event) ?? []),
+});

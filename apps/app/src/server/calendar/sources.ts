@@ -13,12 +13,11 @@ import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import { createPromiseCache, within } from '~/server/cache/promises';
-import type { GoogleCalendar } from '~/server/google/calendar';
+import type { GoogleCalendarClient } from '~/server/google/calendar';
 
-import { googleListError, readGoogle } from './google-source';
-import type { GoogleRead, GoogleSource } from './google-source';
-import { failure, homeCalendars, readHome } from './home-source';
-import type { HomeCalendars, HomeRead } from './home-source';
+import { calendarRangeInstants } from './actions';
+import { homeSource } from './home-source';
+import type { HomeCalendars } from './home-source';
 
 const TTL_MS = 2 * 60_000;
 // Reads kept at once: each source's list, the dashboard's range, a month or two the Calendar
@@ -45,7 +44,10 @@ type CalendarSourcesOptions = {
     context?: Context,
   ) => Promise<CalendarEvent[]>;
   home: HomeCalendars;
-  google: GoogleSource;
+  google: {
+    configured: () => Promise<boolean>;
+    client: Pick<GoogleCalendarClient, 'calendars' | 'events'>;
+  };
   reminders: (owner?: OwnerPrincipal, context?: Context) => Promise<Record<string, Reminder>>;
   reminder: () => Promise<Reminder>;
   hidden: () => Promise<readonly string[]>;
@@ -78,65 +80,121 @@ const createReads = <T>(now: () => number, firstReadMs: number) => {
   };
 };
 
-type Reads<T> = ReturnType<typeof createReads<T>>;
+type SourceCalendar = Pick<CalendarInfo, 'name' | 'writable' | 'color'> & { id: string };
 
-type Reading = Pick<CalendarSources, 'reading'>;
+type ExternalSource<Calendar extends SourceCalendar, Event> = {
+  source: CalendarSource;
+  label: string;
+  configured: () => Promise<boolean>;
+  calendars: () => Promise<Calendar[]>;
+  events: (calendar: Calendar, start: Date, end: Date) => Promise<Event[]>;
+};
 
-const createReadCache = (now: () => number, firstReadMs: number) => ({
-  home: createReads<HomeRead & Reading>(now, firstReadMs),
-  google: createReads<GoogleRead & Reading>(now, firstReadMs),
-  homeCalendars: createReads<Awaited<ReturnType<typeof homeCalendars>>>(now, firstReadMs),
-  googleCalendars: createReads<GoogleCalendar[]>(now, firstReadMs),
-});
+type SourceRead<Event> = { events: Event[]; error?: string; reading?: boolean };
 
-type ReadCache = ReturnType<typeof createReadCache>;
+type Listed = { calendars: Omit<CalendarInfo, 'hidden'>[]; error?: string };
 
-type Remember = <T>(reads: Reads<T>, key: string, read: () => Promise<T>, missing: T) => Promise<T>;
+type ReadMode = 'wait' | 'glance';
 
-const rangeKey = (range: CalendarRange) => `${range.start}/${range.end}/${range.timeZone}`;
+const readSource = <Calendar extends SourceCalendar, Event>(
+  { source, label, configured, calendars, events }: ExternalSource<Calendar, Event>,
+  now: () => number,
+  firstReadMs: number,
+) => {
+  const lists = createReads<Calendar[]>(now, firstReadMs);
+  const ranges = createReads<SourceRead<Event>>(now, firstReadMs);
+  const listed = () => lists.remember(source, calendars);
 
-const homeRead = async (
-  options: CalendarSourcesOptions,
-  cache: ReadCache,
-  remember: Remember,
-  range: CalendarRange,
-): Promise<HomeRead & Reading> =>
-  (await options.home.configured())
-    ? remember(cache.home, rangeKey(range), () => readHome(options.home, range), {
-        home: [],
-        reading: true,
-      })
-    : { home: [] };
+  const listError = (error: unknown) =>
+    `${label}'s calendars couldn't be read: ${error instanceof Error ? error.message : String(error)}`;
 
-const googleCalendars = (source: GoogleSource, cache: ReadCache) =>
-  cache.googleCalendars.remember('google', () => source.client.calendars());
+  const readRange = async (range: CalendarRange): Promise<SourceRead<Event>> => {
+    const { start, end } = calendarRangeInstants(range);
+    let found: Calendar[];
 
-const googleRead = async (
-  { google }: CalendarSourcesOptions,
-  cache: ReadCache,
-  remember: Remember,
-  range: CalendarRange,
-): Promise<GoogleRead & Reading> => {
-  if (!(await google.configured())) return { google: [] };
+    try {
+      found = await listed();
+    } catch (error) {
+      return { events: [], error: listError(error) };
+    }
 
-  return remember(
-    cache.google,
-    rangeKey(range),
-    async (): Promise<GoogleRead> => {
+    const reads = await Promise.allSettled(
+      found.map((calendar) => events(calendar, new Date(start), new Date(end))),
+    );
+
+    const failed = found.filter((_, index) => reads[index]?.status === 'rejected');
+
+    return {
+      events: reads.flatMap((read) => (read.status === 'fulfilled' ? read.value : [])),
+      ...(failed.length
+        ? { error: `Couldn't read ${failed.map(({ name }) => name).join(', ')} from ${label}.` }
+        : {}),
+    };
+  };
+
+  return {
+    configured,
+    listed,
+    read: async (range: CalendarRange, mode: ReadMode): Promise<SourceRead<Event>> => {
+      if (!(await configured())) return { events: [] };
+
+      const key = `${range.start}/${range.end}/${range.timeZone}`;
+      const read = () => readRange(range);
+
+      return mode === 'glance'
+        ? ranges.glance(key, read, { events: [], reading: true })
+        : ranges.remember(key, read);
+    },
+    list: async (): Promise<Listed> => {
+      if (!(await configured())) return { calendars: [] };
+
       try {
-        return await readGoogle(google.client, await googleCalendars(google, cache), range);
+        return {
+          calendars: (await listed()).map(({ id, name, writable, color }) => ({
+            key: calendarKey(source, id),
+            source,
+            name,
+            writable,
+            ...(color ? { color } : {}),
+          })),
+        };
       } catch (error) {
-        return { google: [], googleError: googleListError(error) };
+        return { calendars: [], error: listError(error) };
       }
     },
-    { google: [], reading: true },
-  );
+    clear: () => {
+      lists.clear();
+      ranges.clear();
+    },
+  };
 };
+
+const openSources = ({
+  home,
+  google,
+  now = Date.now,
+  firstReadMs = FIRST_READ_MS,
+}: CalendarSourcesOptions) => ({
+  home: readSource(homeSource(home), now, firstReadMs),
+  google: readSource(
+    {
+      source: 'google',
+      label: 'Google',
+      configured: () => google.configured(),
+      calendars: () => google.client.calendars(),
+      events: (calendar, start, end) => google.client.events(calendar, start, end),
+    },
+    now,
+    firstReadMs,
+  ),
+});
+
+type ExternalSources = ReturnType<typeof openSources>;
 
 const collect = async (
   options: CalendarSourcesOptions,
-  cache: ReadCache,
-  remember: Remember,
+  external: ExternalSources,
+  mode: ReadMode,
   read: {
     range: CalendarRange;
     owner?: OwnerPrincipal;
@@ -146,8 +204,8 @@ const collect = async (
 ): Promise<CalendarSources> => {
   const [events, home, google, reminders, reminder, hiddenList] = await Promise.all([
     options.events(read.range, read.owner, read.context),
-    homeRead(options, cache, remember, read.range),
-    googleRead(options, cache, remember, read.range),
+    external.home.read(read.range, mode),
+    external.google.read(read.range, mode),
     options.reminders(read.owner, read.context),
     options.reminder(),
     read.hidden,
@@ -158,75 +216,27 @@ const collect = async (
   const shown = (source: CalendarSource) => (event: { calendar: { id: string } }) =>
     !calendarHidden(hidden, source, event.calendar.id);
 
-  const { reading: homeReading, ...homeRest } = home;
-  const { reading: googleReading, ...googleRest } = google;
-
   return {
     events: hidden.has('pi') ? [] : events,
-    ...homeRest,
-    home: withReminders(home.home.filter(shown('home-assistant')), reminders),
-    ...googleRest,
-    google: withReminders(google.google.filter(shown('google')), reminders),
+    home: withReminders(home.events.filter(shown('home-assistant')), reminders),
+    ...(home.error ? { homeError: home.error } : {}),
+    google: withReminders(google.events.filter(shown('google')), reminders),
+    ...(google.error ? { googleError: google.error } : {}),
     reminder,
-    ...(homeReading || googleReading ? { reading: true } : {}),
+    ...(home.reading || google.reading ? { reading: true } : {}),
   };
-};
-
-type Listed = { calendars: Omit<CalendarInfo, 'hidden'>[]; error?: string };
-
-const listHome = async (options: CalendarSourcesOptions, cache: ReadCache): Promise<Listed> => {
-  if (!(await options.home.configured())) return { calendars: [] };
-
-  try {
-    const calendars = await cache.homeCalendars.remember('home', () => homeCalendars(options.home));
-
-    return {
-      calendars: calendars.map(({ id, name }) => ({
-        key: calendarKey('home-assistant', id),
-        source: 'home-assistant',
-        name,
-        writable: false,
-      })),
-    };
-  } catch (error) {
-    return {
-      calendars: [],
-      error: `Home Assistant's calendars couldn't be read: ${failure(error)}`,
-    };
-  }
-};
-
-const listGoogle = async (
-  { google }: CalendarSourcesOptions,
-  cache: ReadCache,
-): Promise<Listed> => {
-  if (!(await google.configured())) return { calendars: [] };
-
-  try {
-    return {
-      calendars: (await googleCalendars(google, cache)).map(({ id, name, writable, color }) => ({
-        key: calendarKey('google', id),
-        source: 'google',
-        name,
-        writable,
-        ...(color ? { color } : {}),
-      })),
-    };
-  } catch (error) {
-    return { calendars: [], error: googleListError(error) };
-  }
 };
 
 const listCalendars = async (
   options: CalendarSourcesOptions,
-  cache: ReadCache,
+  external: ExternalSources,
 ): Promise<CalendarList> => {
   const [hidden, chosen, styles, home, google] = await Promise.all([
     options.hidden(),
     options.newEvents(),
     options.styles(),
-    listHome(options, cache),
-    listGoogle(options, cache),
+    external.home.list(),
+    external.google.list(),
   ]);
 
   const hiddenKeys = new Set(hidden);
@@ -259,36 +269,36 @@ const listCalendars = async (
 };
 
 export const createCalendarSources = (options: CalendarSourcesOptions) => {
-  const cache = createReadCache(options.now ?? Date.now, options.firstReadMs ?? FIRST_READ_MS);
-  const waiting: Remember = (reads, key, read) => reads.remember(key, read);
-  const glancing: Remember = (reads, key, read, missing) => reads.glance(key, read, missing);
+  const external = openSources(options);
 
   return {
     read: (range: CalendarRange, owner?: OwnerPrincipal, context?: Context) =>
-      collect(options, cache, waiting, {
+      collect(options, external, 'wait', {
         range,
         owner,
         context,
         hidden: options.hidden(),
       }),
     glance: (range: CalendarRange) =>
-      collect(options, cache, glancing, {
+      collect(options, external, 'glance', {
         range,
         hidden: options.hidden(),
       }),
     readAll: (range: CalendarRange) =>
-      collect(options, cache, waiting, { range, hidden: NOTHING_HIDDEN }),
-    external: async () => (await options.home.configured()) || (await options.google.configured()),
-    calendars: () => listCalendars(options, cache),
+      collect(options, external, 'wait', { range, hidden: NOTHING_HIDDEN }),
+    external: async () =>
+      (await external.home.configured()) || (await external.google.configured()),
+    calendars: () => listCalendars(options, external),
     writableGoogle: async (id: string) => {
-      if (!(await options.google.configured())) return undefined;
+      if (!(await external.google.configured())) return undefined;
 
-      return (await googleCalendars(options.google, cache)).find(
+      return (await external.google.listed()).find(
         (calendar) => calendar.id === id && calendar.writable,
       );
     },
     clear: () => {
-      for (const reads of Object.values(cache)) reads.clear();
+      external.home.clear();
+      external.google.clear();
     },
   };
 };
