@@ -4,6 +4,7 @@ import type { FC } from 'react';
 import { useStore } from 'zustand';
 
 import { TreeSkeleton } from '../code-view/TreeSkeleton';
+import { useEditorHost } from '../host';
 import { workspace } from '../workspace/store';
 import { CodeSidebar } from './CodeSidebar';
 import { EditorSkeleton } from './CodeSkeleton';
@@ -45,22 +46,26 @@ type CodeContentSkeletonProps = {
   tree: boolean;
 };
 
-export const CodeContentSkeleton: FC<CodeContentSkeletonProps> = ({ label, tree }) => (
-  <div
-    ref={codeGrid}
-    className={`diff-content code-content${tree ? '' : ' diff-tree-hidden'}`}
-    data-tree={tree ? 'open' : 'closed'}
-    {...skeleton(label)}
-  >
-    {tree && (
-      <CodeSidebar>
-        <TreeSkeleton />
-      </CodeSidebar>
-    )}
-    {tree && <span />}
-    <div className="code-file-pane" data-code-file-pane>
-      <TabsSkeleton />
-      <EditorSkeleton />
+export const CodeContentSkeleton: FC<CodeContentSkeletonProps> = ({ label, tree }) => {
+  const hostTabs = useEditorHost().surface?.tabs;
+
+  return (
+    <div
+      ref={codeGrid}
+      className={`diff-content code-content${tree ? '' : ' diff-tree-hidden'}`}
+      data-tree={tree ? 'open' : 'closed'}
+      {...skeleton(label)}
+    >
+      {tree && (
+        <CodeSidebar>
+          <TreeSkeleton />
+        </CodeSidebar>
+      )}
+      {tree && <span />}
+      <div className="code-file-pane" data-code-file-pane>
+        {!hostTabs && <TabsSkeleton />}
+        <EditorSkeleton />
+      </div>
     </div>
-  </div>
-);
+  );
+};

@@ -53,6 +53,7 @@ private struct CodeLinesGhost: View {
         ForEach(0..<max(Int((room.size.height / look.lineHeight).rounded(.up)), 1), id: \.self) { index in
           HStack(spacing: 0) {
             Text("\(index + 1)")
+              .textRenderer(PlainText())
               .frame(width: look.numberEnd, alignment: .trailing)
               .frame(width: look.gutter, alignment: .leading)
 
@@ -68,6 +69,10 @@ private struct CodeLinesGhost: View {
     }
     .clipped()
   }
+}
+
+private struct PlainText: TextRenderer {
+  func draw(layout: Text.Layout, in context: inout GraphicsContext) { for line in layout { context.draw(line) } }
 }
 
 struct CodeLineGhost: View {

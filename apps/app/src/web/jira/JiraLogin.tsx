@@ -5,6 +5,7 @@ import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
+import { ButtonBone } from '@visor/ui/feedback/Skeleton';
 import { draftForm, onDraftSubmit, resetDraft } from '@visor/ui/forms/form';
 import { PasswordInput } from '@visor/ui/forms/PasswordField';
 import { useState } from 'react';
@@ -163,6 +164,13 @@ const Disconnect: FC = () => {
     </>
   );
 };
+
+export const JiraLoginBones: FC = () => (
+  <div className="jira-login-actions">
+    <ButtonBone label="Change" />
+    <ButtonBone label={JIRA_LOGIN_COPY.disconnect} className="button button-quiet" />
+  </div>
+);
 
 export const JiraLogin: FC<LoginProps> = ({ connection }) => {
   const [changing, setChanging] = useState(false);

@@ -29,7 +29,7 @@ import {
   useJiraConnection,
   useRefreshBoards,
 } from '~/web/jira/board-queries';
-import { JiraLogin } from '~/web/jira/JiraLogin';
+import { JiraLogin, JiraLoginBones } from '~/web/jira/JiraLogin';
 import { PersonAvatar } from '~/web/jira/PersonAvatar';
 import { WorkflowMapping } from '~/web/jira/WorkflowMapping';
 
@@ -78,7 +78,12 @@ const Connection: FC = () => {
     <fieldset className="settings-section" data-setting-id="jira.connection">
       <legend>Connection</legend>
       {connection.error && <ErrorNotice>{errorText(connection.error)}</ErrorNotice>}
-      {connection.isPending && <ConnectionBones />}
+      {connection.isPending && (
+        <>
+          <ConnectionBones />
+          <JiraLoginBones />
+        </>
+      )}
       {data?.connected && (
         <dl className="jira-connection">
           <div>
