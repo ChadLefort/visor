@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { formatDuration } from '@visor/cli-shared/cli/history';
 import { Spinner } from '@visor/cli-shared/components/Spinner';
 import type { BranchPull } from '@visor/cli-shared/features/github/api';
 import { mergeableColor } from '@visor/cli-shared/features/github/status';
@@ -11,6 +10,7 @@ import { Says } from '@visor/cli-shared/page/Says';
 import { useHex } from '@visor/cli-shared/theme/colors';
 import type { CliColors } from '@visor/cli-shared/theme/colors';
 import { runtimeLabel } from '@visor/shared/chats/ticket';
+import { elapsedText } from '@visor/shared/time/display-time';
 
 import type { Run } from './useRuns';
 import { counted } from './words';
@@ -45,7 +45,7 @@ export const ServicesUp = ({ count }: { count: number }) => {
 export const RunProgress = ({ doing, since }: { doing: string; since: number }) => {
   const now = useNow(true);
 
-  return <Spinner label={`${doing}  ${formatDuration(now - since)}`} />;
+  return <Spinner label={`${doing}  ${elapsedText(now - since)}`} />;
 };
 
 const placeLabel = ({ mode, unfinished }: RoutedWorktree) => {

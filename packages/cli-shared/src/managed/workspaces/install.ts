@@ -7,7 +7,7 @@ import { ManagedError } from '../provider';
 type InstallRun = (
   command: string,
   args: string[],
-) => Promise<{ output: string; exitCode: number | null }>;
+) => Promise<{ output: string; exitCode?: number }>;
 
 export const installPackages = async (workspace: string, run: InstallRun) => {
   if (!(await exists(join(workspace, 'package.json')))) return undefined;

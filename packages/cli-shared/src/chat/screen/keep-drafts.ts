@@ -1,9 +1,10 @@
-import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
 import { FileMentionSchema } from '@visor/shared/code/file-mentions';
 import { SentCommentSchema } from '@visor/shared/comment-threads/sent-comments';
+import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import * as z from 'zod/mini';
 
 import { ParentChatSchema } from '../drafts/asides';
@@ -133,8 +134,7 @@ const draftFile = (folder: string) => {
       }
 
       openFolder(folder);
-      writeFileSync(`${path}.new`, JSON.stringify(kept), { mode: 0o600 });
-      renameSync(`${path}.new`, path);
+      writeFileAtomicSync(path, JSON.stringify(kept));
 
       return true;
     },

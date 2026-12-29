@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
-import { execFile } from 'node:child_process';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { promisify } from 'node:util';
 
-const exec = promisify(execFile);
+import { execa } from 'execa';
 
 let home: string;
 
@@ -21,33 +19,19 @@ const entries = ['src/index.ts', 'bin/visor.ts'].map((path) => ({
   entry: resolve(import.meta.dir, '..', path),
 }));
 
-const run = async (entry: string, args: string[]) => {
-  try {
-    const result = await exec('bun', ['--no-env-file', entry, ...args], {
-      cwd: home,
-      env: { PATH: process.env.PATH, HOME: home },
-    });
-
-    return { code: 0, ...result };
-  } catch (error) {
-    if (
-      !(error instanceof Error) ||
-      !('code' in error) ||
-      !('stdout' in error) ||
-      !('stderr' in error)
-    ) {
-      throw error;
-    }
-
-    return { code: error.code, stdout: String(error.stdout), stderr: String(error.stderr) };
-  }
-};
+const run = (entry: string, args: string[]) =>
+  execa('bun', ['--no-env-file', entry, ...args], {
+    cwd: home,
+    env: { PATH: process.env.PATH, HOME: home },
+    extendEnv: false,
+    reject: false,
+  });
 
 describe.each(entries)('$entry', ({ entry }) => {
   it('lists the commands it hands to the backend and MCP in the main help', async () => {
     const result = await run(entry, ['--help']);
 
-    expect(result.code).toBe(0);
+    expect(result.exitCode).toBe(0);
 
     const help = Bun.stripANSI(result.stdout);
 
@@ -68,7 +52,7 @@ describe.each(entries)('$entry', ({ entry }) => {
     async ({ args }) => {
       const result = await run(entry, ['durable', ...args]);
 
-      expect(result.code).toBe(1);
+      expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain('Visor is unavailable.');
       expect(result.stdout).toBe('');
       expect(await readdir(home)).not.toContain('.config');

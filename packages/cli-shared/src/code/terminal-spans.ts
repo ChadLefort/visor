@@ -1,10 +1,9 @@
+import { ansi256IndexToRgb } from '@opentui/core';
 import type { CliColor, CliColors } from '@visor/cli-shared/theme/colors';
 
 const COLORS = /\p{Control}\[([0-9;]*)m/gu;
 
 const NORMAL: CliColor[] = ['muted', 'error', 'success', 'warn', 'blue', 'purple', 'info', 'text'];
-
-const CUBE = [0, 95, 135, 175, 215, 255];
 
 export type TerminalLook = {
   color?: string;
@@ -19,19 +18,8 @@ export type TerminalSpan = TerminalLook & { text: string };
 const rgb = (...parts: number[]) =>
   `#${parts.map((part) => (part & 255).toString(16).padStart(2, '0')).join('')}`;
 
-const indexed = (hex: CliColors, index: number) => {
-  if (index < 16) return hex[NORMAL[index % 8] ?? 'text'];
-
-  if (index >= 232) {
-    const gray = 8 + (index - 232) * 10;
-
-    return rgb(gray, gray, gray);
-  }
-
-  const at = index - 16;
-
-  return rgb(CUBE[Math.floor(at / 36)] ?? 0, CUBE[Math.floor(at / 6) % 6] ?? 0, CUBE[at % 6] ?? 0);
-};
+const indexed = (hex: CliColors, index: number) =>
+  index < 16 ? hex[NORMAL[index % 8] ?? 'text'] : rgb(...ansi256IndexToRgb(index & 255));
 
 const TURNS: Record<number, TerminalLook> = {
   1: { bold: true },

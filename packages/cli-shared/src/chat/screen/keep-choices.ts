@@ -1,7 +1,8 @@
-import { mkdirSync, readFileSync, renameSync, watch, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, watch } from 'node:fs';
 import { dirname } from 'node:path';
 
 import { sharedStatePath } from '@visor/cli-shared/cli/state';
+import { writeFileAtomicSync } from '@visor/shared/files/write-atomic.node';
 import * as z from 'zod/mini';
 
 import { sidebarFits } from './layout';
@@ -34,12 +35,10 @@ const withFolds = (saved: Folded, before: Folded, now: Folded) => [
 
 const saveChoices = (change: (saved: Choices) => Choices) => {
   const path = sharedStatePath(FILE);
-  const written = `${path}.${process.pid}.new`;
   const saved = readChoices();
 
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(written, JSON.stringify({ ...saved, ...change(saved) }));
-  renameSync(written, path);
+  writeFileAtomicSync(path, JSON.stringify({ ...saved, ...change(saved) }));
 };
 
 const followAlerts = (store: ChatStore) => {

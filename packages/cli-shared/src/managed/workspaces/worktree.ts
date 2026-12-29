@@ -1,4 +1,3 @@
-import { spawn } from 'node:child_process';
 import { constants, copyFile, mkdir, realpath } from 'node:fs/promises';
 import { dirname, isAbsolute, join, normalize } from 'node:path';
 
@@ -84,19 +83,14 @@ const copySetupFiles = async (sourceRepo: string, workspace: string, files: stri
 };
 
 const installOnHost = async (workspace: string, command: string, args: string[]) => {
-  const output: string[] = [];
-  const child = spawn(command, args, { cwd: workspace, stdio: ['ignore', 'pipe', 'pipe'] });
-
-  for (const stream of [child.stdout, child.stderr]) {
-    stream.on('data', (chunk: Buffer) => output.push(chunk.toString()));
-  }
-
-  const exitCode = await new Promise<number | null>((resolve, reject) => {
-    child.once('error', reject);
-    child.once('close', resolve);
+  const { all, exitCode, shortMessage } = await execa(command, args, {
+    cwd: workspace,
+    stdin: 'ignore',
+    all: true,
+    reject: false,
   });
 
-  return { output: output.join(''), exitCode };
+  return { output: all || (shortMessage ?? ''), exitCode };
 };
 
 const baseOf = async ({ base, sourceRepo }: ManagedRequest<'prepare'>) =>

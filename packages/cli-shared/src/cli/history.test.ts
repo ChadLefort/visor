@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { appendHistory, formatDuration, loadHistory } from '@visor/cli-shared/cli/history';
+import { appendHistory, loadHistory } from '@visor/cli-shared/cli/history';
 
 import { restoreEnv } from '../env.fixture';
 
@@ -135,25 +135,5 @@ describe('appendHistory', () => {
     expect(capped).toHaveLength(200);
     expect(capped.at(-1)?.command).toBe('visor cmd-200');
     expect(capped[0].command).toBe('visor cmd-1');
-  });
-});
-
-describe('formatDuration', () => {
-  it('returns "< 1s" for sub-second durations', () => {
-    expect(formatDuration(500)).toBe('< 1s');
-    expect(formatDuration(0)).toBe('< 1s');
-    expect(formatDuration(999)).toBe('< 1s');
-  });
-
-  it('returns seconds only when under a minute', () => {
-    expect(formatDuration(1000)).toBe('1s');
-    expect(formatDuration(5000)).toBe('5s');
-    expect(formatDuration(59_000)).toBe('59s');
-  });
-
-  it('returns minutes and seconds', () => {
-    expect(formatDuration(60_000)).toBe('1m 0s');
-    expect(formatDuration(90_000)).toBe('1m 30s');
-    expect(formatDuration(135_000)).toBe('2m 15s');
   });
 });

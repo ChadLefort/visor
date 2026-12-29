@@ -22,6 +22,7 @@ import { colors } from '@visor/cli-shared/theme/colors';
 import { icons } from '@visor/cli-shared/theme/icons';
 import { parsePortRange } from '@visor/shared/network';
 import { docsUrl } from '@visor/shared/site';
+import { elapsedText } from '@visor/shared/time/display-time';
 import { defineCommand, runMain, showUsage } from 'citty';
 import type { ArgsDef, CommandDef, SubCommandsDef } from 'citty';
 
@@ -30,7 +31,7 @@ import { completionScript } from './completion';
 import type { CliConfig } from './config';
 import { ConfigError, configErrorHint, editConfig } from './config';
 import { FORWARDED_COMMANDS } from './forwarded';
-import { formatDuration, loadHistory } from './history';
+import { loadHistory } from './history';
 import { fail, succeed } from './output';
 import { resolveValue } from './resolve';
 import { formatProcess, printStatus } from './status';
@@ -350,7 +351,7 @@ const timelineCommand = (cli: string) =>
               ? colors.success(icons.success)
               : colors.error(icons.error);
 
-        const duration = entry.duration === undefined ? '' : formatDuration(entry.duration);
+        const duration = entry.duration === undefined ? '' : elapsedText(entry.duration);
 
         console.log(
           `  ${colors.muted(time)}  ${colors.text(entry.command.padEnd(35))}  ${colors.muted(duration.padStart(8))}  ${status}`,

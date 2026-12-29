@@ -25,6 +25,7 @@ test('reads indexed and exact colors, and skips backgrounds without losing what 
     { text: 'a', color: '#ff8700' },
     { text: 'b', color: '#010203' },
   ]);
+  expect(read('\u001b[38;5;300mx')[0]?.color).toMatch(/^#[0-9a-f]{6}$/);
   expect(read('\u001b[48;5;31;3mc')).toEqual([{ text: 'c', italic: true }]);
 });
 

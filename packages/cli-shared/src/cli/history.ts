@@ -40,13 +40,3 @@ export const loadHistory = (cli: string): HistoryEntry[] => {
 export const appendHistory = (cli: string, entry: HistoryEntry) => {
   writeState(cli, FILE, JSON.stringify([...loadHistory(cli), entry].slice(-MAX_ENTRIES), null, 2));
 };
-
-export const formatDuration = (ms: number): string => {
-  if (ms < 1000) return '< 1s';
-
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-
-  return minutes === 0 ? `${seconds}s` : `${minutes}m ${seconds}s`;
-};
