@@ -594,44 +594,46 @@ const readTransitions = (rest: JiraRest, key: string, signal?: AbortSignal) =>
     }),
   );
 
-const transition = async (panel: PanelContext, key: string, id: string) => {
+type IssueChange = { path?: string; method?: 'POST' | 'PUT'; body: unknown };
+
+const writeIssue = async (
+  panel: PanelContext,
+  key: string,
+  { path = '', method = 'PUT', body }: IssueChange,
+  refused: string,
+) => {
   try {
-    await panel.rest.request(`/issue/${key}/transitions`, {
-      method: 'POST',
-      body: { transition: { id } },
-    });
+    await panel.rest.request(`/issue/${key}${path}`, { method, body });
   } catch (error) {
-    throw changeFailure(
-      error,
-      "Jira didn't accept that status change. Check the issue's workflow.",
-    );
+    throw changeFailure(error, refused);
   }
 
   panel.reconciler.markWritten(key);
 };
 
-const assign = async (panel: PanelContext, key: string, accountId: string | null) => {
-  try {
-    await panel.rest.request(`/issue/${key}/assignee`, { method: 'PUT', body: { accountId } });
-  } catch (error) {
-    throw changeFailure(
-      error,
-      "Jira didn't accept that assignee. Check they can work on the issue.",
-    );
-  }
+const transition = (panel: PanelContext, key: string, id: string) =>
+  writeIssue(
+    panel,
+    key,
+    { path: '/transitions', method: 'POST', body: { transition: { id } } },
+    "Jira didn't accept that status change. Check the issue's workflow.",
+  );
 
-  panel.reconciler.markWritten(key);
-};
+const assign = (panel: PanelContext, key: string, accountId: string | null) =>
+  writeIssue(
+    panel,
+    key,
+    { path: '/assignee', body: { accountId } },
+    "Jira didn't accept that assignee. Check they can work on the issue.",
+  );
 
-const rename = async (panel: PanelContext, key: string, summary: string) => {
-  try {
-    await panel.rest.request(`/issue/${key}`, { method: 'PUT', body: { fields: { summary } } });
-  } catch (error) {
-    throw changeFailure(error, "Jira didn't accept that summary. Check the issue.");
-  }
-
-  panel.reconciler.markWritten(key);
-};
+const rename = (panel: PanelContext, key: string, summary: string) =>
+  writeIssue(
+    panel,
+    key,
+    { body: { fields: { summary } } },
+    "Jira didn't accept that summary. Check the issue.",
+  );
 
 export type NewJiraIssue = {
   type: string;

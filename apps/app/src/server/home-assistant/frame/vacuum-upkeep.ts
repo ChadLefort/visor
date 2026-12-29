@@ -1,11 +1,10 @@
 import type { FrameVacuumPart, FrameVacuumUpkeep } from '@visor/frame-shared/devices/vacuum';
-import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveEntity } from '../live';
 import { deviceEntities, domainOf } from '../registry';
 import { text } from '../socket';
 import { entityName, shortName } from './entity';
-import { HistorySchema } from './history';
+import { readHistoryRows } from './history';
 import { number } from './values';
 
 export type UpkeepHome = Pick<HomeAssistantLive, 'entities' | 'registry'>;
@@ -265,24 +264,15 @@ const cleansOf = (samples: readonly Sample[], now: number) => {
 
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 
-// History rows are compressed: `s` state, `lu` and `lc` in seconds.
 const readCleans = async (
   live: Pick<HomeAssistantLive, 'command'>,
   vacuumId: string,
   now: number,
 ) => {
-  const result = z.parse(
-    HistorySchema,
-    await live.command({
-      type: 'history/history_during_period',
-      start_time: new Date(now - WEEK_MS).toISOString(),
-      end_time: new Date(now).toISOString(),
-      entity_ids: [vacuumId],
-      minimal_response: true,
-      no_attributes: true,
-      significant_changes_only: false,
-    }),
-  );
+  const result = await readHistoryRows(live, [vacuumId], {
+    start_time: new Date(now - WEEK_MS).toISOString(),
+    end_time: new Date(now).toISOString(),
+  });
 
   const samples = (result[vacuumId] ?? []).flatMap(({ s, lu, lc }): Sample[] => {
     const seconds = number(lu) ?? number(lc);

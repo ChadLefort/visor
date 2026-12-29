@@ -4,7 +4,7 @@ import { RequestError } from '@visor/shared/responses';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { checkChosenModel } from '~/server/chats/chosen-model';
+import { checkedModel, schedule } from '~/server/automation/scheduled-task';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask } from '~/server/runtime/harness';
 import { reviveCutOff } from '~/server/runtime/revive';
@@ -22,12 +22,6 @@ type HeartbeatServiceOptions = FeatureContext & {
 
 const OWNER_REQUIRED = 'Sign in to set up the heartbeat.';
 
-const checkedModel = async (options: HeartbeatServiceOptions, settings: HeartbeatSettings) => {
-  if (!settings.model) return settings;
-
-  return { ...settings, model: await checkChosenModel(options.checkModel, settings.model) };
-};
-
 const firstCheck = (now: number, settings: HeartbeatSettings) =>
   currentWindow(now, settings) ? now : nextWindowStart(now, settings);
 
@@ -35,7 +29,7 @@ const firstCheck = (now: number, settings: HeartbeatSettings) =>
 // the model still delivers its answer, and one asleep retires when it wakes to a newer revision.
 const save = async (options: HeartbeatServiceOptions, input: HeartbeatInput) => {
   const owner = ownerOf(options, OWNER_REQUIRED);
-  const settings = await checkedModel(options, heartbeatSettings(input));
+  const settings = await checkedModel(options.checkModel, heartbeatSettings(input));
   const root = options.root();
 
   return root.commit(async (tx) => {
@@ -45,11 +39,7 @@ const save = async (options: HeartbeatServiceOptions, input: HeartbeatInput) => 
     state.settings = settings;
     state.revision++;
     state.owner = { ...owner };
-    state.nextAt = at;
-    state.task =
-      at === undefined
-        ? undefined
-        : await startBackgroundTask(tx, options.task, { revision: state.revision, at });
+    await schedule(tx, options.task, state, at);
 
     return publicHeartbeat(state, options.now());
   }, options.context);
@@ -91,11 +81,7 @@ const revive = async (options: HeartbeatServiceOptions) => {
       const now = options.now();
       const at = state.nextAt && state.nextAt > now ? state.nextAt : firstCheck(now, settings);
 
-      state.nextAt = at;
-      state.task =
-        at === undefined
-          ? undefined
-          : await startBackgroundTask(tx, options.task, { revision: state.revision, at });
+      await schedule(tx, options.task, state, at);
     });
   }, options.context);
 };

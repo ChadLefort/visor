@@ -26,7 +26,7 @@ const StatisticsSchema = z.catch(
   {},
 );
 
-export const HistorySchema = z.catch(
+const HistorySchema = z.catch(
   z.record(
     z.string(),
     z.catch(
@@ -156,6 +156,26 @@ const readStatistics = async (
   return Object.fromEntries(ids.map((id) => [id, statisticSamples(statistics[id] ?? [])]));
 };
 
+// oxlint-disable-next-line visor/comments -- Home Assistant's own short names
+// History rows are compressed: `s` state, `lu` and `lc` in seconds.
+export const readHistoryRows = async (
+  live: Pick<HomeAssistantLive, 'command'>,
+  ids: string[],
+  window: Window,
+  { attributes = false }: { attributes?: boolean } = {},
+) =>
+  z.parse(
+    HistorySchema,
+    await live.command({
+      type: 'history/history_during_period',
+      ...window,
+      entity_ids: ids,
+      minimal_response: !attributes,
+      no_attributes: !attributes,
+      significant_changes_only: false,
+    }),
+  );
+
 const readHistory = async (
   live: FrameHistoryOptions['live'],
   ids: string[],
@@ -165,17 +185,7 @@ const readHistory = async (
   if (!ids.length) return {};
 
   // A thermostat's reading is an attribute, so its rows keep their attributes.
-  const result = z.parse(
-    HistorySchema,
-    await live.command({
-      type: 'history/history_during_period',
-      ...window,
-      entity_ids: ids,
-      minimal_response: !climate,
-      no_attributes: !climate,
-      significant_changes_only: false,
-    }),
-  );
+  const result = await readHistoryRows(live, ids, window, { attributes: climate });
 
   return Object.fromEntries(ids.map((id) => [id, historySamples(result[id] ?? [], climate)]));
 };

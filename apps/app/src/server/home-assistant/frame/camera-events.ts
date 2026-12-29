@@ -1,13 +1,12 @@
 import { getLogger } from '@logtape/logtape';
 import { FRAME_QUIET_MS } from '@visor/frame-shared/wire/camera';
 import type { FrameCameraInfo, FrameCameraToday, FrameRing } from '@visor/frame-shared/wire/camera';
-import * as z from 'zod/mini';
 
 import type { HomeAssistantLive, LiveChange, LiveEntity } from '../live';
 import { deviceEntities } from '../registry';
 import { text } from '../socket';
 import { entityName } from './entity';
-import { HistorySchema } from './history';
+import { readHistoryRows } from './history';
 import { followHome } from './watch';
 
 const logger = getLogger(['visor', 'home-assistant', 'frame']);
@@ -129,17 +128,10 @@ const readToday = async (
 
   if (!ids.length) return { events: [] };
 
-  const result = z.parse(
-    HistorySchema,
-    await live.command({
-      type: 'history/history_during_period',
-      start_time: new Date(since).toISOString(),
-      end_time: new Date(now).toISOString(),
-      entity_ids: ids.map(([, id]) => id),
-      minimal_response: true,
-      no_attributes: true,
-      significant_changes_only: false,
-    }),
+  const result = await readHistoryRows(
+    live,
+    ids.map(([, id]) => id),
+    { start_time: new Date(since).toISOString(), end_time: new Date(now).toISOString() },
   );
 
   const events = ids.flatMap(([kind, id]) => {

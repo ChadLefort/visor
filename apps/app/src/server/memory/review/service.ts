@@ -6,7 +6,7 @@ import { localTimeZone } from '@visor/shared/time/time-zone';
 
 import { ownerOf } from '~/server/auth/owner';
 import type { OwnerPrincipal } from '~/server/auth/principal';
-import { checkChosenModel } from '~/server/chats/chosen-model';
+import { checkedModel, schedule } from '~/server/automation/scheduled-task';
 import { MemoryDoc } from '~/server/memory/documents';
 import type { FeatureContext } from '~/server/runtime/feature-context';
 import { startBackgroundTask, taskLive } from '~/server/runtime/harness';
@@ -30,21 +30,12 @@ const reviewSettings = ({ model, days, ...input }: MemoryReviewInput): MemoryRev
   ...(days && days.length < 7 ? { days: days.toSorted((a, b) => a - b) } : {}),
 });
 
-const checkedModel = async (
-  options: MemoryReviewServiceOptions,
-  settings: MemoryReviewSettings,
-) => {
-  if (!settings.model) return settings;
-
-  return { ...settings, model: await checkChosenModel(options.checkModel, settings.model) };
-};
-
 // Each save gets a fresh task for its revision. The one it replaces isn't aborted: one checking
 // entries still records what it found, and one asleep retires when it wakes to a newer revision.
 // Switching it on waits for the time, since Review now is there to see it work.
 const save = async (options: MemoryReviewServiceOptions, input: MemoryReviewInput) => {
   const owner = ownerOf(options, OWNER_REQUIRED);
-  const settings = await checkedModel(options, reviewSettings(input));
+  const settings = await checkedModel(options.checkModel, reviewSettings(input));
   const root = options.root();
 
   await root.commit(async (tx) => {
@@ -54,11 +45,7 @@ const save = async (options: MemoryReviewServiceOptions, input: MemoryReviewInpu
     review.settings = settings;
     review.revision++;
     review.owner = { ...owner };
-    review.nextAt = at;
-    review.task =
-      at === undefined
-        ? undefined
-        : await startBackgroundTask(tx, options.task, { revision: review.revision, at });
+    await schedule(tx, options.task, review, at);
   }, options.context);
 };
 
@@ -102,11 +89,7 @@ const revive = async (options: MemoryReviewServiceOptions) => {
       const now = options.now();
       const at = review.nextAt && review.nextAt > now ? review.nextAt : nextReview(now, settings);
 
-      review.nextAt = at;
-      review.task =
-        at === undefined
-          ? undefined
-          : await startBackgroundTask(tx, options.task, { revision: review.revision, at });
+      await schedule(tx, options.task, review, at);
     });
   }, options.context);
 };
