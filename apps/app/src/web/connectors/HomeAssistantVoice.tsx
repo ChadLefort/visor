@@ -4,11 +4,11 @@ import type {
   HomeAssistantUpdate,
   VoicePeRing,
 } from '@visor/shared/integrations/home-assistant';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Label, RadioGroup } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { ModelField } from '~/web/runs/model/ModelField';
 import { SettingSwitch } from '~/web/settings/SettingSwitch';
@@ -103,6 +103,11 @@ const Voice: FC<Pick<VoiceProps, 'saved'> & Partial<VoiceProps>> = ({ saved, onC
   );
 };
 
+const IDLE_LIGHTS = [
+  { id: 'off', label: 'Off' },
+  { id: 'glow', label: 'Glow' },
+] as const;
+
 const VoicePe: FC<VoiceProps> = ({ saved: { voicePe }, onChange }) => {
   const change = (ring: Partial<VoicePeRing>) =>
     onChange({ voicePe: { ...voicePe, ...ring } }, "Couldn't change the light ring");
@@ -118,20 +123,12 @@ const VoicePe: FC<VoiceProps> = ({ saved: { voicePe }, onChange }) => {
       {voicePe.enabled && (
         <>
           <div className="connector-ring">
-            <RadioGroup
-              className="field"
+            <Segmented
+              label="While idle"
+              options={IDLE_LIGHTS}
               value={voicePe.idle}
-              orientation="horizontal"
-              onChange={(idle) => {
-                if (idle === 'off' || idle === 'glow') change({ idle });
-              }}
-            >
-              <Label>While idle</Label>
-              <div className="segmented">
-                <Segment value="off">Off</Segment>
-                <Segment value="glow">Glow</Segment>
-              </div>
-            </RadioGroup>
+              onChange={(idle) => change({ idle })}
+            />
             <UnitNumberField
               label="Brightness"
               unit="%"

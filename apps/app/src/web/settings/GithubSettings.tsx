@@ -1,47 +1,36 @@
-import { GITHUB_REPOSITORIES } from '@visor/shared/settings/settings';
 import type { GithubRepositories } from '@visor/shared/settings/settings';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import type { FC } from 'react';
-import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useSettingChanges } from './setting-changes';
 
-const REPOSITORY_LABELS: Record<GithubRepositories | 'all', string> = {
-  all: 'All',
-  mine: 'Only mine',
-  organizations: "Only my organizations'",
-};
+const REPOSITORIES: readonly { id: GithubRepositories | 'all'; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'mine', label: 'Only mine' },
+  { id: 'organizations', label: "Only my organizations'" },
+];
 
 const RepositoryFilter: FC<SettingsGroupProps> = ({ value, disabled }) => {
   const changes = useSettingChanges();
 
   return (
-    <RadioGroup
-      className="field"
+    <Segmented
       name="githubRepositories"
       data-setting-id="githubRepositories"
+      label="Repositories"
+      description="This instance only."
+      options={REPOSITORIES}
       value={value.githubRepositories ?? 'all'}
-      orientation="horizontal"
       isDisabled={disabled}
       onChange={(choice) =>
         changes.set(
           'githubRepositories',
-          GITHUB_REPOSITORIES.find((repositories) => repositories === choice),
+          choice === 'all' ? undefined : choice,
           'change whose repositories show',
         )
       }
-    >
-      <Label>Repositories</Label>
-      <div className="segmented">
-        {(['all', ...GITHUB_REPOSITORIES] as const).map((id) => (
-          <Segment value={id} key={id}>
-            {REPOSITORY_LABELS[id]}
-          </Segment>
-        ))}
-      </div>
-      <Text slot="description">This instance only.</Text>
-    </RadioGroup>
+    />
   );
 };
 

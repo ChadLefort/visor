@@ -5,7 +5,8 @@ import {
   SYNTAX_THEMES,
 } from '@visor/shared/appearance/themes';
 import type { PaletteKey, Theme } from '@visor/shared/appearance/themes';
-import { Input, Segment } from '@visor/ui/controls/controls';
+import { Input } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ChevronDown } from 'lucide-react';
 import { useEffect } from 'react';
 import type { FC } from 'react';
@@ -20,7 +21,6 @@ import {
   ListBox,
   ListBoxItem,
   Popover,
-  RadioGroup,
   Select,
   SelectValue,
   TextField,
@@ -57,6 +57,11 @@ const PaletteColor: FC<PaletteColorProps> = ({ label, value, onChange }) => (
   </ColorPicker>
 );
 
+const SCHEMES = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+] as const;
+
 type ThemeFieldsProps = { draft: Theme; onChange: (draft: Theme) => void };
 
 const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
@@ -70,17 +75,12 @@ const ThemeFields: FC<ThemeFieldsProps> = ({ draft, onChange }) => (
       <Label>Name</Label>
       <Input />
     </TextField>
-    <RadioGroup
-      className="field"
+    <Segmented
+      label="Kind"
+      options={SCHEMES}
       value={draft.scheme}
-      onChange={(scheme) => onChange({ ...draft, scheme: scheme === 'light' ? 'light' : 'dark' })}
-    >
-      <Label>Kind</Label>
-      <div className="segmented">
-        <Segment value="dark">Dark</Segment>
-        <Segment value="light">Light</Segment>
-      </div>
-    </RadioGroup>
+      onChange={(scheme) => onChange({ ...draft, scheme })}
+    />
     <SyntaxChoice draft={draft} onChange={onChange} />
   </>
 );

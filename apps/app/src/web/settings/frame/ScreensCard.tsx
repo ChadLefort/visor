@@ -8,12 +8,11 @@ import {
   SCALES,
 } from '@visor/frame-shared/layout/editor';
 import type { FrameLayout, FrameSettingsView } from '@visor/frame-shared/wire/frame';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { LayoutGrid, Plus } from 'lucide-react';
 import { useId } from 'react';
 import type { FC, ReactNode } from 'react';
 import { Button } from 'react-aria-components';
-
-import { Segmented } from '~/web/layout-editor/Segmented';
 
 import type { useFrameChange } from './frame-save';
 import { IdleSelect } from './IdleSelect';
@@ -51,8 +50,8 @@ const ScreensFoot: FC<{ layout: FrameLayout; change: CardProps['change'] }> = ({
       <span className="sp-row sp-size">
         <span className="sp-label">Size</span>
         <Segmented
-          inline
-          label="Size"
+          className="frame-segmented-inline"
+          aria-label="Size"
           options={SCALES}
           value={layout.scale}
           onChange={(scale) =>
@@ -61,7 +60,6 @@ const ScreensFoot: FC<{ layout: FrameLayout; change: CardProps['change'] }> = ({
               `Everything on the frame is ${scale === 'standard' ? 'standard size' : scale}.`,
             )
           }
-          disabled={false}
         />
       </span>
       <span className="sp-row sp-size">

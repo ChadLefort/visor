@@ -23,6 +23,7 @@
     "./controls/controls": "./src/controls/controls.tsx",
     "./controls/disclosure-motion": "./src/controls/disclosure-motion.ts",
     "./controls/PropertyChip": "./src/controls/PropertyChip.tsx",
+    "./controls/Segmented": "./src/controls/Segmented.tsx",
     "./controls/tab-focus": "./src/controls/tab-focus.ts",
     "./controls/tooltip-inset": "./src/controls/tooltip-inset.ts",
     "./controls/useCopy": "./src/controls/useCopy.ts",

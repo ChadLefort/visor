@@ -1,7 +1,6 @@
 import { WINDOW_BLUR, WINDOW_OPACITY } from '@visor/shared/appearance/window-look';
 import type { WindowLook } from '@visor/shared/appearance/window-look';
 import type { FC } from 'react';
-import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
 
 import {
   changeWindowLook,
@@ -9,48 +8,7 @@ import {
   useWindowLook,
 } from '~/web/window-look/useWindowLook';
 
-type LookSliderProps = {
-  id: string;
-  label: string;
-  value: number;
-  minValue: number;
-  maxValue: number;
-  unit: string;
-  onChange: (value: number) => void;
-};
-
-const LookSlider: FC<LookSliderProps> = ({
-  id,
-  label,
-  value,
-  minValue,
-  maxValue,
-  unit,
-  onChange,
-}) => (
-  <Slider
-    className="settings-slider"
-    data-setting-id={id}
-    value={value}
-    minValue={minValue}
-    maxValue={maxValue}
-    onChange={onChange}
-  >
-    <Label>{label}</Label>
-    <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <SliderTrack className="settings-slider-track">
-      {({ state }) => (
-        <>
-          <span
-            className="settings-slider-fill"
-            style={{ width: `${state.getThumbPercent(0) * 100}%` }}
-          />
-          <SliderThumb className="settings-slider-thumb" />
-        </>
-      )}
-    </SliderTrack>
-  </Slider>
-);
+import { LookSlider } from '../SettingsSlider';
 
 export const WindowSettings: FC = () => {
   const look = useWindowLook();

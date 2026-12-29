@@ -3,16 +3,9 @@ import type { FrameBrightness, FrameSettingsView } from '@visor/frame-shared/wir
 import { Sun } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Label,
-  Slider,
-  SliderOutput,
-  SliderThumb,
-  SliderTrack,
-  SwitchButton,
-  SwitchField,
-} from 'react-aria-components';
+import { Label, Slider, SliderOutput, SwitchButton, SwitchField } from 'react-aria-components';
 
+import { SettingsSliderTrack } from '../SettingsSlider';
 import type { useFrameChange } from './frame-save';
 
 const { day: DAY, night: NIGHT } = FRAME_BRIGHTNESS_RANGE;
@@ -37,17 +30,7 @@ const Level: FC<LevelProps> = ({ label, value, range, disabled = false, onMove, 
     onChangeEnd={onCommit}
   >
     <Label className="sp-label">{label}</Label>
-    <SliderTrack className="settings-slider-track">
-      {({ state }) => (
-        <>
-          <span
-            className="settings-slider-fill"
-            style={{ width: `${state.getThumbPercent(0) * 100}%` }}
-          />
-          <SliderThumb className="settings-slider-thumb" />
-        </>
-      )}
-    </SliderTrack>
+    <SettingsSliderTrack />
     <SliderOutput>{({ state }) => (disabled ? 'Auto' : `${state.getThumbValue(0)}%`)}</SliderOutput>
   </Slider>
 );

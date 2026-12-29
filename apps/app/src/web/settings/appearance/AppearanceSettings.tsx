@@ -10,7 +10,7 @@ import {
   MAX_THEME_NAME,
 } from '@visor/shared/appearance/themes';
 import type { Appearance, Theme } from '@visor/shared/appearance/themes';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { Bone } from '@visor/ui/feedback/Skeleton';
 import { systemScheme } from '@visor/ui/themes/system-scheme';
@@ -19,13 +19,11 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import type { FC } from 'react';
 import {
   Button,
-  Label,
   RadioButton,
   RadioField,
   RadioGroup,
   SwitchButton,
   SwitchField,
-  Text,
 } from 'react-aria-components';
 import { useStore } from 'zustand';
 
@@ -175,68 +173,58 @@ const SidesSwitch: FC = () => {
   );
 };
 
+const DENSITIES = [
+  { id: 'comfortable', label: 'Comfortable' },
+  { id: 'compact', label: 'Compact' },
+] as const;
+
 const CardSize: FC = () => {
   const appearance = useAppearance();
   const save = useSaveAppearance();
 
   return (
-    <>
-      <RadioGroup
-        className="field"
-        value={appearance?.sidebarDensity ?? 'compact'}
-        data-setting-id="appearance.sidebar"
-        isDisabled={!appearance || save.isPending}
-        orientation="horizontal"
-        onChange={(size) =>
-          mutateWithRetry(
-            save.mutate,
-            (saved: Appearance): Appearance => ({
-              ...saved,
-              sidebarDensity: size === 'compact' ? 'compact' : 'comfortable',
-            }),
-            "Couldn't change the sidebar size",
-          )
-        }
-      >
-        <Label>Sidebar</Label>
-        <div className="segmented">
-          <Segment value="comfortable">Comfortable</Segment>
-          <Segment value="compact">Compact</Segment>
-        </div>
-      </RadioGroup>
-    </>
+    <Segmented
+      label="Sidebar"
+      data-setting-id="appearance.sidebar"
+      options={DENSITIES}
+      value={appearance?.sidebarDensity ?? 'compact'}
+      isDisabled={!appearance || save.isPending}
+      onChange={(sidebarDensity) =>
+        mutateWithRetry(
+          save.mutate,
+          (saved: Appearance): Appearance => ({ ...saved, sidebarDensity }),
+          "Couldn't change the sidebar size",
+        )
+      }
+    />
   );
 };
+
+const BACKGROUNDS = (['dots', 'plain'] as const).map((id) => ({
+  id,
+  label: BACKGROUND_LABELS[id],
+}));
 
 const BackgroundChoice: FC = () => {
   const appearance = useAppearance();
   const save = useSaveAppearance();
 
   return (
-    <RadioGroup
-      className="field"
-      value={backgroundOf(appearance)}
+    <Segmented
+      label="Background"
+      description="Faint dots behind every page. All devices."
       data-setting-id="appearance.background"
+      options={BACKGROUNDS}
+      value={backgroundOf(appearance)}
       isDisabled={!appearance || save.isPending}
-      orientation="horizontal"
-      onChange={(chosen) =>
+      onChange={(background) =>
         mutateWithRetry(
           save.mutate,
-          (saved: Appearance): Appearance => ({
-            ...saved,
-            background: chosen === 'plain' ? 'plain' : 'dots',
-          }),
+          (saved: Appearance): Appearance => ({ ...saved, background }),
           "Couldn't change the background",
         )
       }
-    >
-      <Label>Background</Label>
-      <div className="segmented">
-        <Segment value="dots">{BACKGROUND_LABELS.dots}</Segment>
-        <Segment value="plain">{BACKGROUND_LABELS.plain}</Segment>
-      </div>
-      <Text slot="description">Faint dots behind every page. All devices.</Text>
-    </RadioGroup>
+    />
   );
 };
 

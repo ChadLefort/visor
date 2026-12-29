@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Label, Slider, SliderOutput, SliderThumb, SliderTrack } from 'react-aria-components';
+import { Label, Slider, SliderOutput } from 'react-aria-components';
+
+import { SettingsSliderTrack } from './SettingsSlider';
 
 const meta = {
   title: 'Settings/Slider',
@@ -17,17 +19,7 @@ const meta = {
       <SliderOutput style={{ opacity: 1 }}>
         {({ state }) => `${state.getThumbValue(0)}%`}
       </SliderOutput>
-      <SliderTrack className="settings-slider-track">
-        {({ state }) => (
-          <>
-            <span
-              className="settings-slider-fill"
-              style={{ width: `${state.getThumbPercent(0) * 100}%` }}
-            />
-            <SliderThumb className="settings-slider-thumb" />
-          </>
-        )}
-      </SliderTrack>
+      <SettingsSliderTrack />
     </Slider>
   ),
 } satisfies Meta<typeof Slider>;

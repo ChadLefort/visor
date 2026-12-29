@@ -1,9 +1,8 @@
 import type { Project } from '@visor/shared/projects/projects';
 import type { WorkState } from '@visor/shared/todos/todo-filters';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { VIM_ATTRIBUTE as VIM } from '@visor/ui/vim/dom';
 import type { ComponentType, FC } from 'react';
-import { RadioGroup } from 'react-aria-components';
 
 import { ProjectIcon } from '~/web/chats/projects/ProjectIcon';
 import { useDashboardPart } from '~/web/data/dashboard';
@@ -114,19 +113,19 @@ const applyChoice = (controls: TodoFilterControls, before: readonly string[], ne
   }
 };
 
+const GROUPS = [
+  { id: 'when', label: 'When' },
+  { id: 'project', label: 'Project' },
+] as const;
+
 export const GroupBy: FC<{ controls: TodoFilterControls }> = ({ controls }) => (
-  <RadioGroup
+  <Segmented
     className="todo-group-by"
     aria-label="Group by"
-    orientation="horizontal"
+    options={GROUPS}
     value={controls.byProject ? 'project' : 'when'}
-    onChange={(value) => controls.setGroup(value === 'project' ? 'project' : 'when')}
-  >
-    <div className="segmented">
-      <Segment value="when">When</Segment>
-      <Segment value="project">Project</Segment>
-    </div>
-  </RadioGroup>
+    onChange={controls.setGroup}
+  />
 );
 
 export const TodoFilterBar: FC<BarProps> = ({ controls, counts }) => {

@@ -4,38 +4,31 @@ import type { CalendarInfo } from '@visor/shared/calendar/calendar-sources';
 import { periodLabel, showsDay } from '@visor/shared/calendar/calendar-view';
 import type { CalendarView as View } from '@visor/shared/calendar/calendar-view';
 import type { Cron } from '@visor/shared/crons/crons';
-import { IconButton, Segment } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ChevronLeft, ChevronRight, PanelRightClose, PanelRightOpen, Plus } from 'lucide-react';
 import { useRef } from 'react';
 import type { FC } from 'react';
-import { Button, RadioGroup } from 'react-aria-components';
+import { Button } from 'react-aria-components';
 
 import { CalendarDateJump } from './CalendarDateJump';
 import { CalendarLegend } from './CalendarLegend';
 
-const VIEW_LABELS = { month: 'Month', week: 'Week', agenda: 'Agenda' } as const;
+const MONTH = { id: 'month', label: 'Month' } as const;
+const AGENDA = { id: 'agenda', label: 'Agenda' } as const;
+const VIEWS = [MONTH, { id: 'week', label: 'Week' }, AGENDA] as const;
+const MOBILE_VIEWS = [AGENDA, MONTH] as const;
 
 type CalendarViewSelectionProps = { view: View; onView: (view: View) => void; mobile: boolean };
 
 const CalendarViewSelection: FC<CalendarViewSelectionProps> = ({ view, onView, mobile }) => (
-  <RadioGroup
+  <Segmented<View>
     className="calendar-view-selection"
     aria-label="Calendar view"
+    options={mobile ? MOBILE_VIEWS : VIEWS}
     value={view}
-    onChange={(next) => {
-      if (next === 'month' || next === 'week' || next === 'agenda') onView(next);
-    }}
-  >
-    <div className="segmented">
-      {(mobile ? (['agenda', 'month'] as const) : (['month', 'week', 'agenda'] as const)).map(
-        (option) => (
-          <Segment value={option} key={option}>
-            {VIEW_LABELS[option]}
-          </Segment>
-        ),
-      )}
-    </div>
-  </RadioGroup>
+    onChange={onView}
+  />
 );
 
 type CalendarHeaderProps = {

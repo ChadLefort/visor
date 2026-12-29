@@ -7,19 +7,13 @@ import {
   MAX_MONTH_DAY,
   MIN_INTERVAL_MINUTES,
 } from '@visor/shared/crons/crons';
-import { IconButton, Segment } from '@visor/ui/controls/controls';
+import { IconButton } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { DatePickerField } from '@visor/ui/forms/DatePickerField';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { Plus, X } from 'lucide-react';
 import type { FC } from 'react';
-import {
-  Button,
-  DateInput,
-  DateSegment,
-  Label,
-  RadioGroup,
-  TimeField,
-} from 'react-aria-components';
+import { Button, DateInput, DateSegment, TimeField } from 'react-aria-components';
 
 import { DayPicker } from '~/web/shared/DayPicker';
 
@@ -128,6 +122,11 @@ const DayOfMonthField: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
   />
 );
 
+const UNITS = [
+  { id: 'minutes', label: 'Minutes' },
+  { id: 'hours', label: 'Hours' },
+] as const;
+
 const IntervalFields: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
   <div className="cron-interval">
     <UnitNumberField
@@ -141,20 +140,14 @@ const IntervalFields: FC<DraftProps> = ({ draft, onChange, isDisabled }) => (
       isRequired
       steppers
     />
-    <RadioGroup
+    <Segmented
       className="field"
       aria-label="Unit"
+      options={UNITS}
       value={draft.unit}
-      onChange={(unit) => {
-        if (unit === 'minutes' || unit === 'hours') onChange({ ...draft, unit });
-      }}
+      onChange={(unit) => onChange({ ...draft, unit })}
       isDisabled={isDisabled}
-    >
-      <div className="segmented">
-        <Segment value="minutes">Minutes</Segment>
-        <Segment value="hours">Hours</Segment>
-      </div>
-    </RadioGroup>
+    />
   </div>
 );
 
@@ -186,25 +179,13 @@ export const ScheduleFields: FC<DateTimeFieldProps> = (props) => {
 
   return (
     <div className="cron-schedule-fields">
-      <RadioGroup
-        className="field"
+      <Segmented
+        label="Repeats"
+        options={KINDS}
         value={draft.kind}
-        onChange={(kind) => {
-          const next = KINDS.find((item) => item.id === kind);
-
-          if (next) onChange({ ...draft, kind: next.id });
-        }}
+        onChange={(kind) => onChange({ ...draft, kind })}
         isDisabled={isDisabled}
-      >
-        <Label>Repeats</Label>
-        <div className="segmented">
-          {KINDS.map(({ id, label }) => (
-            <Segment value={id} key={id}>
-              {label}
-            </Segment>
-          ))}
-        </div>
-      </RadioGroup>
+      />
       <KindFields {...props} />
       {draft.kind !== 'interval' && (
         <p className="cron-zone">Times are in {timeZone.replaceAll('_', ' ')}.</p>

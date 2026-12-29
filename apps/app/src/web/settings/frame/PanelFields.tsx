@@ -2,17 +2,7 @@ import { FRAME_LIGHT_STEPS, FrameLightStepsSchema } from '@visor/frame-shared/wi
 import { Input } from '@visor/ui/controls/controls';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Group,
-  Label,
-  NumberField,
-  Slider,
-  SliderOutput,
-  SliderThumb,
-  SliderTrack,
-  TextField,
-} from 'react-aria-components';
+import { Button, Group, Label, NumberField, TextField } from 'react-aria-components';
 import * as z from 'zod/mini';
 
 type NameProps = {
@@ -48,49 +38,6 @@ export const NameField: FC<NameProps> = ({ label, value, maxLength, onCommit }) 
     </TextField>
   );
 };
-
-type SliderProps = {
-  label: string;
-  value: number;
-  minValue: number;
-  maxValue: number;
-  unit: string;
-  onDraft: (value: number) => void;
-  onCommit: (value: number) => void;
-};
-
-export const LookSlider: FC<SliderProps> = ({
-  label,
-  value,
-  minValue,
-  maxValue,
-  unit,
-  onDraft,
-  onCommit,
-}) => (
-  <Slider
-    className="settings-slider"
-    value={value}
-    minValue={minValue}
-    maxValue={maxValue}
-    onChange={onDraft}
-    onChangeEnd={onCommit}
-  >
-    <Label className="se-label">{label}</Label>
-    <SliderOutput>{({ state }) => `${state.getThumbValue(0)}${unit}`}</SliderOutput>
-    <SliderTrack className="settings-slider-track">
-      {({ state }) => (
-        <>
-          <span
-            className="settings-slider-fill"
-            style={{ width: `${state.getThumbPercent(0) * 100}%` }}
-          />
-          <SliderThumb className="settings-slider-thumb" />
-        </>
-      )}
-    </SliderTrack>
-  </Slider>
-);
 
 type StepsProps = {
   value: readonly number[] | undefined;

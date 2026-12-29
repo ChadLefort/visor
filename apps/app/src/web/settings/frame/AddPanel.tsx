@@ -7,6 +7,7 @@ import type {
   FrameEntityOption,
 } from '@visor/frame-shared/wire/frame';
 import { Input } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { useState } from 'react';
 import type { FC } from 'react';
@@ -25,7 +26,6 @@ import {
 
 import { ConnectorSettingsLink } from '~/web/connectors/ConnectorSettingsLink';
 import { CardLibrary } from '~/web/layout-editor/CardLibrary';
-import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { CardIcon } from './CardIcon';
 import { KINDS, stateText } from './kinds';
@@ -263,12 +263,11 @@ export const AddPanel: FC<PanelProps> = (props) => {
     <aside className="se-panel se-add-panel" aria-label={`Add to ${props.title}`}>
       {!props.idle && (
         <Segmented
-          inline
-          label="Add"
+          className="frame-segmented-inline"
+          aria-label="Add"
           options={SOURCES}
           value={source}
           onChange={setSource}
-          disabled={false}
         />
       )}
       {shown === 'cards' ? <Cards {...props} /> : <Devices {...props} />}

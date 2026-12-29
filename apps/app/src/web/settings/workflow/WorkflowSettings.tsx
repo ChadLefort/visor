@@ -4,12 +4,11 @@ import {
   JIRA_INTERVAL_MS,
   MAX_AUTOMATIC_SPEND_CAP,
 } from '@visor/shared/settings/settings';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ConfirmDialog } from '@visor/ui/dialogs/ConfirmDialog';
 import { UnitNumberField } from '@visor/ui/forms/UnitNumberField';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from '../draft';
 import { useJiraSet } from '../jira-set';
@@ -184,25 +183,20 @@ const ChatCleanupFields: FC<SettingsGroupProps> = (group) => (
   </div>
 );
 
+const MODES = [
+  { id: 'manual', label: 'Manual' },
+  { id: 'auto', label: 'Auto' },
+] as const;
+
 export const DefaultModeField: FC<SettingsGroupProps> = ({ value, onChange, disabled }) => (
-  <RadioGroup
-    className="field"
+  <Segmented
     name="workflowDefaultMode"
     data-setting-id="workflowDefaultMode"
+    label="Default mode for new tasks"
+    description="Manual pauses after each stage. Auto runs until Visor needs you."
+    options={MODES}
     value={value.workflowDefaultMode}
-    orientation="horizontal"
     isDisabled={disabled}
-    onChange={(workflowDefaultMode) => {
-      if (workflowDefaultMode === 'manual' || workflowDefaultMode === 'auto') {
-        onChange({ workflowDefaultMode });
-      }
-    }}
-  >
-    <Label>Default mode for new tasks</Label>
-    <div className="segmented">
-      <Segment value="manual">Manual</Segment>
-      <Segment value="auto">Auto</Segment>
-    </div>
-    <Text slot="description">Manual pauses after each stage. Auto runs until Visor needs you.</Text>
-  </RadioGroup>
+    onChange={(workflowDefaultMode) => onChange({ workflowDefaultMode })}
+  />
 );

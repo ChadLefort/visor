@@ -14,6 +14,7 @@ import type {
 } from '@visor/frame-shared/wire/frame';
 import { errorText } from '@visor/ui/api';
 import { Input } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ImmichIcon } from '@visor/ui/marks/BrandIcons';
 import { ChevronDown, ChevronRight, Image, Info, Minus, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
@@ -38,7 +39,6 @@ import { ConnectorDialog } from '~/web/connectors/ConnectorDialog';
 import { ConnectorMark } from '~/web/connectors/ConnectorMark';
 import { ConnectorProblem } from '~/web/connectors/ConnectorProblems';
 import { ConnectorStatus } from '~/web/connectors/ConnectorStatus';
-import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { useFrameAlbums } from './frame-hooks';
 import type { useFrameChange } from './frame-save';
@@ -179,8 +179,8 @@ const Order: FC<CardProps> = ({ view, change }) => (
   <div className="sp-stack">
     <span className="sp-label">Order</span>
     <Segmented
-      inline
-      label="Order"
+      className="frame-segmented-inline"
+      aria-label="Order"
       options={FRAME_PHOTO_ORDERS}
       value={view.photoOrder}
       onChange={(photoOrder) =>
@@ -189,7 +189,6 @@ const Order: FC<CardProps> = ({ view, change }) => (
           `Photos show ${FRAME_PHOTO_ORDERS.find((order) => order.id === photoOrder)?.label.toLowerCase()}.`,
         )
       }
-      disabled={false}
     />
   </div>
 );

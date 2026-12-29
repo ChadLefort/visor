@@ -3,12 +3,13 @@ import {
   PROMPT_CACHE_LABELS,
   PROMPT_CACHES,
 } from '@visor/shared/settings/settings';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import type { FC } from 'react';
-import { Label, RadioGroup, Text } from 'react-aria-components';
 
 import type { SettingsGroupProps } from './draft';
 import { useSettingChanges } from './setting-changes';
+
+const OPTIONS = PROMPT_CACHES.map((id) => ({ id, label: PROMPT_CACHE_LABELS[id] }));
 
 export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> = ({
   value,
@@ -17,34 +18,21 @@ export const CacheSettings: FC<Pick<SettingsGroupProps, 'value' | 'disabled'>> =
   const changes = useSettingChanges();
 
   return (
-    <RadioGroup
-      className="field"
+    <Segmented
       name="promptCache"
       data-setting-id="promptCache"
+      label="Keep conversations cached for"
+      description="The hour costs a little more."
+      options={OPTIONS}
       value={value.promptCache ?? DEFAULT_PROMPT_CACHE}
-      orientation="horizontal"
       isDisabled={disabled}
-      onChange={(promptCache) => {
-        const picked = PROMPT_CACHES.find((cache) => cache === promptCache);
-
-        if (picked) {
-          changes.set(
-            'promptCache',
-            picked,
-            `keep conversations cached for ${PROMPT_CACHE_LABELS[picked]}`,
-          );
-        }
-      }}
-    >
-      <Label>Keep conversations cached for</Label>
-      <div className="segmented">
-        {PROMPT_CACHES.map((cache) => (
-          <Segment key={cache} value={cache}>
-            {PROMPT_CACHE_LABELS[cache]}
-          </Segment>
-        ))}
-      </div>
-      <Text slot="description">The hour costs a little more.</Text>
-    </RadioGroup>
+      onChange={(picked) =>
+        changes.set(
+          'promptCache',
+          picked,
+          `keep conversations cached for ${PROMPT_CACHE_LABELS[picked]}`,
+        )
+      }
+    />
   );
 };

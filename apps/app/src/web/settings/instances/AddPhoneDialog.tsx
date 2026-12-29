@@ -1,10 +1,10 @@
 import { shortFingerprint } from '@visor/shared/sharing/certificates';
 import { errorText } from '@visor/ui/api';
-import { Segment } from '@visor/ui/controls/controls';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ErrorNotice } from '@visor/ui/feedback/ErrorNotice';
 import { useState } from 'react';
 import type { FC } from 'react';
-import { Button, Heading, Label, RadioGroup } from 'react-aria-components';
+import { Button, Heading } from 'react-aria-components';
 
 import { InstancesDialog } from './InstancesDialog';
 import { useAddPhone } from './sharing-hooks';
@@ -13,6 +13,11 @@ const HINTS = {
   ios: "Open it in Safari: other browsers can't install profiles.",
   android: 'Open it in Chrome.',
 } as const;
+
+const PHONES = [
+  { id: 'ios', label: 'iPhone or iPad' },
+  { id: 'android', label: 'Android or other' },
+] as const;
 
 type AddPhoneDialogProps = { onClose: () => void };
 
@@ -23,17 +28,7 @@ export const AddPhoneDialog: FC<AddPhoneDialogProps> = ({ onClose }) => {
   return (
     <InstancesDialog onClose={onClose} className="settings-phone">
       <Heading slot="title">Add a phone</Heading>
-      <RadioGroup
-        value={kind}
-        onChange={(value) => setKind(value === 'android' ? 'android' : 'ios')}
-        orientation="horizontal"
-      >
-        <Label className="sr-only">Phone</Label>
-        <div className="segmented">
-          <Segment value="ios">iPhone or iPad</Segment>
-          <Segment value="android">Android or other</Segment>
-        </div>
-      </RadioGroup>
+      <Segmented aria-label="Phone" options={PHONES} value={kind} onChange={setKind} />
       {phone.error && <ErrorNotice>{errorText(phone.error)}</ErrorNotice>}
       {phone.data ? (
         <figure className="settings-phone-code">

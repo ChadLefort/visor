@@ -1,17 +1,9 @@
 import { aboutTokens } from '@visor/shared/agents/memory';
 import { useState } from 'react';
 import type { FC } from 'react';
-import {
-  Button,
-  Label,
-  Slider,
-  SliderOutput,
-  SliderThumb,
-  SliderTrack,
-  Text,
-} from 'react-aria-components';
+import { Button, Label, Slider, SliderOutput, Text } from 'react-aria-components';
 
-import './assets/settings-slider.css';
+import { SettingsSliderTrack } from './SettingsSlider';
 import './assets/budget-slider.css';
 
 type Range = { min: number; max: number; step: number };
@@ -63,22 +55,13 @@ export const BudgetSlider: FC<BudgetSliderProps> = ({
       >
         <Label>{label}</Label>
         <SliderOutput>{({ state }) => sizeOf(state.getThumbValue(0))}</SliderOutput>
-        <SliderTrack className="settings-slider-track">
-          {({ state }) => (
-            <>
-              <span
-                className="settings-slider-fill"
-                style={{ width: `${state.getThumbPercent(0) * 100}%` }}
-              />
-              <span
-                className="budget-slider-fallback"
-                style={{ left: `${state.getValuePercent(fallback) * 100}%` }}
-                aria-hidden="true"
-              />
-              <SliderThumb className="settings-slider-thumb" />
-            </>
-          )}
-        </SliderTrack>
+        <SettingsSliderTrack>
+          <span
+            className="budget-slider-fallback"
+            style={{ left: `${((fallback - range.min) / (range.max - range.min)) * 100}%` }}
+            aria-hidden="true"
+          />
+        </SettingsSliderTrack>
         <Text slot="description" className="budget-slider-about">
           {fallbackName} {fallback.toLocaleString()} characters
         </Text>

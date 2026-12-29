@@ -22,6 +22,7 @@ import type {
   FrameLayout,
   FrameScreen,
 } from '@visor/frame-shared/wire/frame';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { Check, ChevronDown, Trash2 } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { FC } from 'react';
@@ -37,11 +38,10 @@ import {
   SelectValue,
 } from 'react-aria-components';
 
-import { Segmented } from '~/web/layout-editor/Segmented';
-
+import { LookSlider } from '../SettingsSlider';
 import { IconPicker } from './IconPicker';
 import { MoveToPage, TabPages } from './PageControls';
-import { LookSlider, NameField, StepsField } from './PanelFields';
+import { NameField, StepsField } from './PanelFields';
 import { RoomIcons } from './RoomIcons';
 
 import '@visor/ui/controls/assets/checkbox.css';
@@ -171,7 +171,6 @@ const VacuumRow: FC<Omit<OptionProps, 'entityKind'>> = ({ card, shown, onChange 
           row === 'controls' ? `${shown} shows its buttons.` : `${shown} shows its routines.`,
         )
       }
-      disabled={false}
     />
   );
 };
@@ -186,7 +185,6 @@ const CardOption: FC<OptionProps> = ({ card, entityKind, shown, onChange }) => {
         options={WEATHER}
         value={card.kind}
         onChange={(kind) => onChange({ ...card, kind }, `${shown} shows ${kind.slice(8)} now.`)}
-        disabled={false}
       />
     );
   }
@@ -256,8 +254,8 @@ const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
         Size, {card.w} by {card.h} now
       </span>
       <Segmented
-        inline
-        label="Size"
+        className="frame-segmented-inline"
+        aria-label="Size"
         options={presets}
         value={preset?.id}
         onChange={(id) => {
@@ -270,7 +268,6 @@ const SizeField: FC<SizeProps> = ({ card, shown, where, onChange }) => {
             );
           }
         }}
-        disabled={false}
       />
       {hint && <span className="se-note">{hint}</span>}
     </div>
@@ -482,22 +479,24 @@ const PanelLook: FC<Pick<PanelProps, 'layout' | 'onLayout' | 'onDraft'>> = ({
   return (
     <div className="se-stack">
       <LookSlider
+        labelClassName="se-label"
         label="Card opacity"
         value={opacity}
         minValue={FRAME_PANEL.opacity.min}
         maxValue={FRAME_PANEL.opacity.max}
         unit="%"
-        onDraft={(panelOpacity) => move({ panelOpacity })}
-        onCommit={(panelOpacity) => commit({ panelOpacity })}
+        onChange={(panelOpacity) => move({ panelOpacity })}
+        onChangeEnd={(panelOpacity) => commit({ panelOpacity })}
       />
       <LookSlider
+        labelClassName="se-label"
         label="Blur behind the cards"
         value={blur}
         minValue={FRAME_PANEL.blur.min}
         maxValue={FRAME_PANEL.blur.max}
         unit=" px"
-        onDraft={(panelBlur) => move({ panelBlur })}
-        onCommit={(panelBlur) => commit({ panelBlur })}
+        onChange={(panelBlur) => move({ panelBlur })}
+        onChangeEnd={(panelBlur) => commit({ panelBlur })}
       />
       <span className="se-note">Blur gives the frame more to draw each time a photo changes.</span>
     </div>

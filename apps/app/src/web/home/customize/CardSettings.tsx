@@ -2,6 +2,7 @@ import type { HomeWeatherShows } from '@visor/shared/home/home-cards';
 import type { HomeCardPreset } from '@visor/shared/home/home-grid';
 import { viewById } from '@visor/shared/navigation/views';
 import type { ViewId } from '@visor/shared/navigation/views';
+import { Segmented } from '@visor/ui/controls/Segmented';
 import { ChevronDown, Trash2 } from 'lucide-react';
 import type { FC } from 'react';
 import {
@@ -13,8 +14,6 @@ import {
   Select,
   SelectValue,
 } from 'react-aria-components';
-
-import { Segmented } from '~/web/layout-editor/Segmented';
 
 import { presetOf } from './home-edit';
 import type { PlacedCard } from './home-edit';
@@ -48,14 +47,13 @@ const SizeField: FC<{ card: PlacedCard; onChange: CardChanges['size'] }> = ({ ca
         Size, {card.w} wide and {card.h} tall
       </span>
       <Segmented
-        inline
-        label="Size"
+        className="frame-segmented-inline"
+        aria-label="Size"
         options={options}
         value={preset ?? 'custom'}
         onChange={(id) => {
           if (id !== 'custom') onChange(id);
         }}
-        disabled={false}
       />
     </div>
   );
@@ -116,7 +114,6 @@ export const CardSettings: FC<CardSettingsProps> = ({ card, hidden, systems, cha
         options={SHOWS}
         value={card.shows ?? 'now'}
         onChange={changes.shows}
-        disabled={false}
       />
     )}
     {card.kind === 'server' && (
