@@ -319,11 +319,7 @@ test('an unrelated source disconnect does not invalidate this source capture', a
 test('forget aborts an in-flight backend request without retaining its capability', async () => {
   const f = chromeFixture();
   const backend = createBackend(f.api, createAuthority(), f.fetcher);
-  let reached = () => {};
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
+  const { promise: paused, resolve: reached } = Promise.withResolvers<void>();
 
   f.state.onFetch = async (url, init) =>
     url.pathname.endsWith('/disconnect')
@@ -401,11 +397,7 @@ test('forget clears local state even when server revocation is offline', async (
 
 test('disconnect aborts the pending desktop acknowledgment request', async () => {
   const f = await connected();
-  let reached = () => {};
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
+  const { promise: paused, resolve: reached } = Promise.withResolvers<void>();
 
   let aborted = false;
 

@@ -109,7 +109,7 @@ test('a push shows what goes up, starts on Cancel, and sends it once confirmed',
 });
 
 test('a new file is only discarded once chosen, though Git loses nothing it knew', async () => {
-  let answer = (_preview: object) => {};
+  const { promise, resolve: answer } = Promise.withResolvers<object>();
 
   const preview = {
     summary: 'Discard notes.md',
@@ -120,10 +120,7 @@ test('a new file is only discarded once chosen, though Git loses nothing it knew
   };
 
   const { press, enter, sees, gone, postedAll } = await open({
-    [PREVIEW]: () =>
-      new Promise((resolve) => {
-        answer = resolve;
-      }),
+    [PREVIEW]: () => promise,
   });
 
   await press('j');
@@ -385,13 +382,10 @@ test('picks the model that writes commit messages, and saves it', async () => {
 });
 
 test('the message is locked while it commits, and what is typed meanwhile runs nothing', async () => {
-  let finish = () => {};
+  const { promise, resolve: finish } = Promise.withResolvers<object>();
 
   const { press, enter, type, sees, frame, postedAll } = await open({
-    [ACTION]: () =>
-      new Promise((resolve) => {
-        finish = () => resolve(fixtures.results.done);
-      }),
+    [ACTION]: () => promise,
   });
 
   await press('c');
@@ -404,7 +398,7 @@ test('the message is locked while it commits, and what is typed meanwhile runs n
   await enter();
   await sees('Add the banner ');
   expect(await frame()).not.toContain('bannerusa');
-  finish();
+  finish(fixtures.results.done);
   await sees('Press u to undo it.');
   await press('u');
   await postedAll(GIT_ROUTES.undo.path, 1);
@@ -493,13 +487,10 @@ test('every action refused while Visor works is named, and all of them run anywa
 });
 
 test('a commit that finishes while you are in a pop-up leaves you there', async () => {
-  let finish = () => {};
+  const { promise, resolve: finish } = Promise.withResolvers<object>();
 
   const { press, enter, searchFor, type, sees, frame, postedAll } = await open({
-    [ACTION]: () =>
-      new Promise((resolve) => {
-        finish = () => resolve(fixtures.results.done);
-      }),
+    [ACTION]: () => promise,
   });
 
   await press('c');
@@ -511,7 +502,7 @@ test('a commit that finishes while you are in a pop-up leaves you there', async 
   await sees('Switch chats, find work or run a command');
   await searchFor('qx');
   await sees('Nothing matches.');
-  finish();
+  finish(fixtures.results.done);
   await sees('Press u to undo it.');
   await type('au');
   await sees('qxau');
@@ -549,13 +540,10 @@ const comeBack = async ({ press, click, searchFor, sees }: GitChat) => {
 };
 
 test('a commit still running when you come back keeps its message locked', async () => {
-  let finish = () => {};
+  const { promise, resolve: finish } = Promise.withResolvers<object>();
 
   const chat = await open({
-    [ACTION]: () =>
-      new Promise((resolve) => {
-        finish = () => resolve(fixtures.results.done);
-      }),
+    [ACTION]: () => promise,
   });
 
   const { press, enter, type, sees, gone, postedAll } = chat;
@@ -570,25 +558,19 @@ test('a commit still running when you come back keeps its message locked', async
   await press('c');
   await sees('Committing...');
   await enter();
-  finish();
+  finish(fixtures.results.done);
   await sees('Press u to undo it.');
   await gone('Committing...');
   expect(await postedAll(ACTION, 1)).toHaveLength(1);
 });
 
 test('a commit that finishes while you are away names its chat, and can be undone there', async () => {
-  let commit = () => {};
-  let undo = () => {};
+  const commit = Promise.withResolvers<object>();
+  const undo = Promise.withResolvers<object>();
 
   const chat = await open({
-    [ACTION]: () =>
-      new Promise((resolve) => {
-        commit = () => resolve(fixtures.results.done);
-      }),
-    [GIT_ROUTES.undo.path]: () =>
-      new Promise((resolve) => {
-        undo = () => resolve({ outcome: 'done', message: 'Undid it.' });
-      }),
+    [ACTION]: () => commit.promise,
+    [GIT_ROUTES.undo.path]: () => undo.promise,
   });
 
   const { press, enter, type, sees, gone, frame, postedAll } = chat;
@@ -599,7 +581,7 @@ test('a commit that finishes while you are away names its chat, and can be undon
   await enter();
   await sees('Committing...');
   await leaveChat(chat);
-  commit();
+  commit.resolve(fixtures.results.done);
   await sees('In "Fix the login redirect": Committed');
   expect(await frame()).not.toContain('Press u');
   await comeBack(chat);
@@ -610,7 +592,7 @@ test('a commit that finishes while you are away names its chat, and can be undon
   await leaveChat(chat);
   await comeBack(chat);
   await press('u');
-  undo();
+  undo.resolve({ outcome: 'done', message: 'Undid it.' });
   await sees('Undid it.');
   await gone('u Undo');
 

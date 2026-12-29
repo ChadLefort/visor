@@ -62,12 +62,9 @@ it("names the server that closed, so a chat's previous one closing late is told 
   const closed: LiveSession[] = [];
   const sessions = createLiveSessions({ onClosed: (_chat, live) => closed.push(live) });
   const previous = session(sessions.generation('1'));
-  let finish = () => {};
+  const { promise, resolve: finish } = Promise.withResolvers<void>();
 
-  previous.live.connection.close = () =>
-    new Promise<void>((resolve) => {
-      finish = resolve;
-    });
+  previous.live.connection.close = () => promise;
 
   sessions.begin('1', previous.live);
 

@@ -72,11 +72,7 @@ test('clearing the field forgets the draft', async () => {
 test('granting host access pairs the saved code after the prompt closed the popup', async () => {
   const f = firstRun();
   const worker = createWorker(f.api, f.fetcher);
-  let redeemed = () => {};
-
-  const redeeming = new Promise<void>((resolve) => {
-    redeemed = resolve;
-  });
+  const { promise: redeeming, resolve: redeemed } = Promise.withResolvers<void>();
 
   f.state.onFetch = async (url) => {
     if (url.pathname.endsWith('/redeem')) redeemed();
@@ -175,27 +171,23 @@ test('a late failure for an older code leaves the newer draft alone', async () =
   const f = firstRun();
   const draft = standalone(f);
   const older = encodeExtensionCode({ origin: 'http://localhost:3141', claim: 'o'.repeat(43) });
-  let fail = () => {};
-  let reached = () => {};
-
-  const redeeming = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
+  const { promise: redeeming, resolve: reached } = Promise.withResolvers<void>();
+  const answer = Promise.withResolvers<Response>();
 
   f.state.granted = true;
-  f.state.onFetch = (url) =>
-    url.pathname.endsWith('/redeem')
-      ? new Promise((resolve) => {
-          fail = () => resolve(new Response(null, { status: 400 }));
-          reached();
-        })
-      : Promise.resolve(undefined);
+  f.state.onFetch = async (url) => {
+    if (!url.pathname.endsWith('/redeem')) return undefined;
+
+    reached();
+
+    return answer.promise;
+  };
 
   const pairing = draft.pair(older);
 
   await redeeming;
   await draft.save(f.code);
-  fail();
+  answer.resolve(new Response(null, { status: 400 }));
   await expect(pairing).rejects.toThrow();
   expect((await draft.status()).draft).toEqual({ code: f.code, error: null });
 });

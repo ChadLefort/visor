@@ -218,6 +218,10 @@ test('commands dispatch once and results cannot be replayed or cross grants/pair
 
   try {
     const result = f.broker.execute(origin, key, f.grant.grantId, click);
+
+    await queued();
+    await expect(f.broker.execute(origin, key, f.grant.grantId, click)).rejects.toThrow();
+
     const command = await dispatch(f);
 
     expect(command.expiresAt).toBe(start + CONTROL_COMMAND_MS);

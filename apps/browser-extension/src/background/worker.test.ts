@@ -372,16 +372,8 @@ test.each([
   ['permission', 'pair'],
 ] as const)('cancels capture when %s pauses before a late %s', async (boundary, action) => {
   const f = await connected();
-  let release = () => {};
-  let reached = () => {};
-
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
+  const { promise: pending, resolve: release } = Promise.withResolvers<void>();
+  const { promise: paused, resolve: reached } = Promise.withResolvers<void>();
 
   let finalImport = false;
 
@@ -448,16 +440,9 @@ test.each(
   const f = await connected();
 
   await f.worker.handle({ action: 'pick', tabId: 1 }, f.popup);
-  let release = () => {};
-  let reached = () => {};
 
-  const pending = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-
-  const paused = new Promise<void>((resolve) => {
-    reached = resolve;
-  });
+  const { promise: pending, resolve: release } = Promise.withResolvers<void>();
+  const { promise: paused, resolve: reached } = Promise.withResolvers<void>();
 
   const pause = async () => {
     reached();
