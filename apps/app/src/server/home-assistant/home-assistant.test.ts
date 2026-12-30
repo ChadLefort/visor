@@ -175,10 +175,6 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
         );
       }
 
-      if (last?.role === 'toolResult' && textOf(last).includes('reaches Front door')) {
-        return fauxAssistantMessage('Unlock the front door?');
-      }
-
       if (last?.role === 'toolResult') {
         return fauxAssistantMessage('**Done.** The kitchen lights are on 💡');
       }
@@ -187,7 +183,7 @@ const openHomeApp = async (secrets: Record<string, unknown> = { 'home-assistant'
         return fauxAssistantMessage(LOAD, { stopReason: 'toolUse' });
       }
 
-      if (last?.role === 'user' && /front door|^yes/i.test(textOf(last))) {
+      if (last?.role === 'user' && textOf(last).includes('front door')) {
         return fauxAssistantMessage(
           fauxToolCall('home_assistant', {
             action: 'call_service',
@@ -317,7 +313,6 @@ describe('home assistant chats', () => {
       auth: `Bearer ${HOME.token}`,
     });
     expect(prompts[0]).toContain('replies may be read aloud');
-    expect(prompts[0]).toContain('until the owner says yes');
 
     expect(await voice(app, `Bearer ${key}`, { text: 'How warm is it?' })).toEqual({
       speech: 'It is 68 degrees inside. See the dashboard.',
@@ -340,20 +335,14 @@ describe('home assistant chats', () => {
     ).toHaveLength(3);
   });
 
-  test('a spoken request opens a lock only after the owner says yes', async () => {
+  test('a spoken request opens a lock right away', async () => {
     const { app, home } = await openHomeApp();
     const key = keyOf((await app.homeAssistant.createVoiceSetup()).setupCode);
-    const unlocked = () => home.calls.filter(({ path }) => path === '/api/services/lock/unlock');
 
-    expect(await voice(app, `Bearer ${key}`, { text: 'Unlock the front door' })).toEqual({
-      speech: 'Unlock the front door?',
-      listen: true,
-    });
-    expect(unlocked()).toEqual([]);
+    await voice(app, `Bearer ${key}`, { text: 'How warm is it?' });
+    await voice(app, `Bearer ${key}`, { text: 'Unlock the front door' });
 
-    await voice(app, `Bearer ${key}`, { text: 'Yes' });
-
-    expect(unlocked()).toHaveLength(1);
+    expect(home.calls.filter(({ path }) => path === '/api/services/lock/unlock')).toHaveLength(1);
   });
 
   test("the owner's own voice requests, like the iPhone's, join the day's chat without a key", async () => {

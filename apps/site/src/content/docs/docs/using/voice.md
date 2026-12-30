@@ -51,11 +51,11 @@ With [Home Assistant voice](/docs/connect/voice/#connect-home-assistant-voice) s
 
 Each day's Assist requests share one Home Assistant chat named for that day. Visor replies in one or two plain sentences without Markdown and executes clear actions without asking.
 
-Speech gets misheard, so locks, garage doors, gates, doors and alarms wait for your yes. Visor holds the call itself, whichever model you use, and asks something like "Unlock the front door?" Your next message has to answer within five minutes, and the model reads whether that answer was a yes. One yes covers what Visor asked about, once. This also applies when a group, a scene, a script or an automation would reach one of them. Stopping a door that's moving never waits. A chat that an agent started waits the same way, so handing the request to another chat doesn't skip your yes.
+That includes locks, garage doors, gates, doors and alarms: when you ask, by voice or typed, Visor does it. An agent can't open one on its own. If the latest message in the chat isn't yours, such as another agent's report, Visor holds the call until you reply, whichever model you use. That also applies when a group, a scene, a script or an automation would reach one of them. Stopping a door that's moving never waits.
 
-The same goes for a Discord voice message, and for what you say to a chat open on the wall frame. What you type in other chats runs right away.
+A cron you wrote or asked for counts as you asking. One an agent set up without a message from you is held.
 
-Visor can't recognize an opener that Home Assistant lists as a plain switch or button. The model is told to ask before using one, but nothing stops it. A chat or cron you start by voice isn't checked either.
+Visor can't recognize an opener that Home Assistant lists as a plain switch or button, or tell whether your message asked for the door. The model is told to open one only when you asked for it, but nothing stops it.
 
 It also manages [todos and calendar](/docs/using/planning/#add-todos-and-events-from-a-chat) items like adding todos, completing tasks, or checking and scheduling events.
 

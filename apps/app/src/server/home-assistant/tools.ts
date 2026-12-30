@@ -10,7 +10,8 @@ import { howToReach, LOADED, offersCodemode } from '~/server/runtime/codemode-gu
 import { sandboxedConversation } from '~/server/sandbox/tools';
 import { refuseExtraFields, requireField } from '~/server/tools/action-fields';
 import { textOutput } from '~/server/tools/text-output';
-import { ItemDoc, readOwnedItem, readOwner } from '~/server/workflow/documents';
+import { ItemDoc, readOwnedItem } from '~/server/workflow/documents';
+import { isOwnersTurn } from '~/server/workflow/owners-word';
 
 import { ServiceRefusedError } from './client';
 import type { EntityState, HomeAssistantClient } from './client';
@@ -18,8 +19,6 @@ import { changedLine, entityLine, homeUnits, localTimes } from './entity-text';
 import type { HomeUnits } from './entity-text';
 import { ENTITY_ID, guardedBy } from './guarded';
 import type { ServiceCall } from './guarded';
-import { requireOwnersYes } from './owners-yes';
-import { ASK_FIRST } from './speech';
 
 const LISTED = 150;
 const ATTRIBUTES_LIMIT = 4000;
@@ -161,9 +160,19 @@ const answerText = (answered: unknown, home: HomeUnits) => {
     : written;
 };
 
-type Allow = (call: ServiceCall) => Promise<void>;
+type OwnersTurn = () => Promise<boolean>;
 
-const callService = async (client: HomeAssistantClient, args: Args, allow: Allow) => {
+const holdForOwner = async (client: HomeAssistantClient, call: ServiceCall) => {
+  const guarded = await guardedBy(client, call);
+
+  if (!guarded.length) return;
+
+  throw new Error(
+    `Held, nothing has changed. This reaches ${guarded.join(' and ')}, and the owner didn't send the latest message here. End your turn with one short question that names it, like "Unlock the front door?", and make this same call again once they say yes. A subagent says so in its report instead.`,
+  );
+};
+
+const callService = async (client: HomeAssistantClient, args: Args, ownersTurn: OwnersTurn) => {
   // Home Assistant finds a service whatever its case, so the block list is asked the same way.
   const domain = requireField(args.domain, args.action, 'domain').trim().toLowerCase();
   const service = requireField(args.service, args.action, 'service').trim().toLowerCase();
@@ -177,7 +186,7 @@ const callService = async (client: HomeAssistantClient, args: Args, allow: Allow
 
   const data = { ...args.data, ...(args.entity_id ? { entity_id: args.entity_id } : {}) };
 
-  await allow({ domain, service, data });
+  if (!(await ownersTurn())) await holdForOwner(client, { domain, service, data });
 
   let changed: EntityState[];
 
@@ -209,7 +218,7 @@ const callService = async (client: HomeAssistantClient, args: Args, allow: Allow
 
 const ACTIONS: Record<
   Action,
-  (client: HomeAssistantClient, args: Args, allow: Allow) => Promise<string>
+  (client: HomeAssistantClient, args: Args, ownersTurn: OwnersTurn) => Promise<string>
 > = {
   list: async (client, args) => {
     const [states, home] = await Promise.all([client.states(), units(client)]);
@@ -231,6 +240,7 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
       "`get_state` reads one `entity_id`'s state and attributes, such as a thermostat's target, a light's brightness or a sensor's reading.",
       "`list_services` lists the services a `domain` offers and the fields they take, before calling one you haven't used.",
       '`call_service` runs a `domain`\'s `service`, such as light.turn_on, climate.set_temperature or lock.lock, with optional `data` and an `entity_id` or a list of them. It answers with the new states, so read again only when it gives none. weather.get_forecasts with data {"type": "daily"} reads a forecast.',
+      'Reach a lock, a door, a gate or an alarm, also through a scene, a script or a switch that opens one, only when the owner asked for it.',
       'Entity ids, domains and service names are only for calls; never say them to the owner. Name things by their friendly names and say how they are now, like "The bedroom lamp is on", not how they changed, like "from off to on".',
       "Readings already come in the home's own time zone and units, so repeat them as they are.",
     ].join(' '),
@@ -244,16 +254,9 @@ const homeAssistantTool = (client: HomeAssistantClient) =>
 
       refuseExtraFields(args.action, args, FIELDS);
 
-      const allow = async (call: ServiceCall) =>
-        requireOwnersYes(
-          api,
-          await readOwner(api, api.conversationId, context),
-          call,
-          () => guardedBy(client, call),
-          context,
-        );
+      const ownersTurn = () => api.commit((tx) => isOwnersTurn(tx, api.conversationId), context);
 
-      return textOutput(await ACTIONS[args.action](client, args, allow));
+      return textOutput(await ACTIONS[args.action](client, args, ownersTurn));
     },
   });
 
@@ -261,7 +264,6 @@ const ASSIST = [
   "You're talking through the owner's Home Assistant assistant, by voice or typed in Assist, and your replies may be read aloud.",
   'Answer in one or two short, plain sentences: no Markdown, lists, links, code or emoji.',
   'Act on clear requests right away without asking to confirm, and say briefly what you did.',
-  ASK_FIRST,
 ].join(' ');
 
 const FIRST_CALL =

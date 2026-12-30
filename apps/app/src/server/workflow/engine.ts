@@ -78,7 +78,7 @@ import { itemWorkflow } from './item-workflow';
 import { ownerLinksTickets } from './linked-tickets';
 import { answerAside, openChange } from './owner-change';
 import type { MakeChange } from './owner-change';
-import { firstWords, hearWord, readWords } from './owners-word';
+import { firstWords, hearWord, kickoffRequest, readWords } from './owners-word';
 import type { SaidBy } from './owners-word';
 import { addPull, pullRequestsOf, removePull } from './pulls';
 import type { SendNow } from './send-now';
@@ -484,7 +484,7 @@ const kickoff = async (
     if (!input.quiet) {
       await send(options, conversation, {
         content: input.description,
-        requestId: `kickoff:${id}`,
+        requestId: kickoffRequest(id),
         images: input.images,
         note: kickoffNote ? await kickoffNote() : input.sendNote,
       });
@@ -511,7 +511,7 @@ const kickoff = async (
             )
           : kickoffPrompt({ ...input, kind }, workflow),
       ),
-      `kickoff:${id}`,
+      kickoffRequest(id),
       workflowContext(first, input),
       input.images,
     );
@@ -535,7 +535,10 @@ const admit = async (
   if (
     existing &&
     (await harness.snapshot(ItemDoc, existing, context))?.item &&
-    (await harness.commit((tx) => tx.submissionByRequest(existing, `kickoff:${existing}`), context))
+    (await harness.commit(
+      (tx) => tx.submissionByRequest(existing, kickoffRequest(existing)),
+      context,
+    ))
   ) {
     return harness.commit((tx) => readTicket(tx, existing, workflowOf), context);
   }

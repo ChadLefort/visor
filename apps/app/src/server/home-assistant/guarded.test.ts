@@ -49,7 +49,7 @@ const client = {
 const reached = async (name: string, data: Record<string, unknown> = {}) => {
   const [domain = '', service = ''] = name.split('.');
 
-  return (await guardedBy(client, { domain, service, data })).map((found) => found.name);
+  return guardedBy(client, { domain, service, data });
 };
 
 test('locks, alarms and garage doors are guarded, lights and blinds are not', async () => {

@@ -96,12 +96,10 @@ const reachedBy = async (words: readonly string[], home: Home): Promise<string[]
 
 export type ServiceCall = { domain: string; service: string; data: Record<string, unknown> };
 
-export type Guarded = { id: string; name: string };
-
 export const guardedBy = async (
   client: Pick<HomeAssistantClient, 'states' | 'steps'>,
   { domain, service, data }: ServiceCall,
-): Promise<Guarded[]> => {
+): Promise<string[]> => {
   const words = [`${domain}.${service}`, ...wordsIn(data)];
 
   if (words[0] === STOPS_A_MOVING_DOOR) return [];
@@ -114,6 +112,6 @@ export const guardedBy = async (
   return [...new Set(ids)].toSorted().map((id) => {
     const name = states.get(id)?.attributes.friendly_name;
 
-    return { id, name: typeof name === 'string' ? name : (ALWAYS_GUARDED.get(id) ?? id) };
+    return typeof name === 'string' ? name : (ALWAYS_GUARDED.get(id) ?? id);
   });
 };

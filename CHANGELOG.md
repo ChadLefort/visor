@@ -34,6 +34,7 @@ This release is about doing less, better. Visor is about 68,000 lines smaller, a
 - **Compare with working tree** in a chat's History on the iPhone shows the commit you picked, not the last comparison.
 - **Nothing you typed disappears quietly.** The iPhone asks before it drops an edited todo, event, cron, persona or memory, and removing a memory asks first.
 - **Read-only stages run fewer commands.** They refuse every `curl` and `rg` option that could write a file or start a program.
+- **Locks, garage doors and alarms open when you ask, by voice too.** An agent acting without a message from you now has to ask first, in every chat.
 - **The wall frame reads its controls aloud properly** and names cameras in words.
 
 ### Gone

@@ -6,12 +6,12 @@ import { createRegistry, Harness, MemoryStorage } from '@earendil-works/pi-durab
 
 import { ItemDoc, requireItem } from './documents';
 import type { StoredItem } from './documents';
-import { hearWord, readWords } from './owners-word';
+import { firstWords, hearWord, isOwnersTurn, kickoffRequest, readWords } from './owners-word';
 import type { SaidBy } from './owners-word';
 
 const context = BACKGROUND_CONTEXT;
 
-const fixture = async () => {
+const fixture = async (startedBy?: SaidBy) => {
   const harness = await Harness.open(
     new MemoryStorage(),
     { registry: createRegistry(), models: createModels() },
@@ -23,17 +23,33 @@ const fixture = async () => {
   const { id, submit } = await harness.root(context).then((root) => ({
     id: root.id,
     submit: (requestId: string) =>
-      root.submit({ type: 'write', requestId, entry: { kind: 'test.message' } }, context),
+      root.submit(
+        {
+          type: 'write',
+          requestId,
+          entry: {
+            kind: 'test.message',
+            model: [{ role: 'user', content: requestId, timestamp: 1 }],
+          },
+        },
+        context,
+      ),
   }));
 
   await harness.commit(async (tx) => {
-    (await tx.doc(ItemDoc, id)).item = { key: 'chat-1', conversationId: id } as StoredItem;
+    (await tx.doc(ItemDoc, id)).item = {
+      key: 'chat-1',
+      conversationId: id,
+      ...firstWords('chat-1', startedBy),
+    } as StoredItem;
   }, context);
 
   return {
     hear: (request: string, by?: SaidBy) =>
       harness.commit(async (tx) => hearWord(tx, await requireItem(tx, id), request, by), context),
     arrive: submit,
+    kickoff: () => submit(kickoffRequest(id)),
+    ownersTurn: () => harness.commit((tx) => isOwnersTurn(tx, id), context),
     use: () =>
       harness.commit(async (tx) => {
         const { asked, owner, spend } = await readWords(tx, await requireItem(tx, id));
@@ -106,4 +122,40 @@ test("any message ends what a cron's prompt allowed, and the prompt is never the
   await arrive('cron-2');
   await hear('someone else');
   expect(await use()).toEqual({ asked: false, from: undefined });
+});
+
+test("it's the owner's turn only while their own message is the latest", async () => {
+  const { hear, arrive, ownersTurn } = await fixture();
+
+  await hear('typed', 'owner');
+  expect(await ownersTurn()).toBe(false);
+  await arrive('typed');
+  expect(await ownersTurn()).toBe(true);
+
+  await hear("an agent's report");
+  await arrive("an agent's report");
+  expect(await ownersTurn()).toBe(false);
+
+  await hear('passed on', { id: 'said elsewhere', at: 1 });
+  await arrive('passed on');
+  expect(await ownersTurn()).toBe(false);
+
+  await hear('yes', 'owner');
+  await arrive('yes');
+  expect(await ownersTurn()).toBe(true);
+});
+
+test("a chat's first message is the owner's, their cron's, or an agent's", async () => {
+  const startedBy = async (by?: SaidBy) => {
+    const { kickoff, ownersTurn } = await fixture(by);
+
+    await kickoff();
+
+    return ownersTurn();
+  };
+
+  expect(await startedBy('owner')).toBe(true);
+  expect(await startedBy('cron')).toBe(true);
+  expect(await startedBy({ id: 'said elsewhere', at: 1 })).toBe(false);
+  expect(await startedBy()).toBe(false);
 });

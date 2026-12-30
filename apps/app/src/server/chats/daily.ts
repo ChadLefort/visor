@@ -4,6 +4,7 @@ import type { AgentSettings } from '@visor/shared/models/model-options';
 
 import type { OwnerPrincipal } from '~/server/auth/principal';
 import type { Engine } from '~/server/workflow/engine';
+import type { SaidBy } from '~/server/workflow/owners-word';
 
 type DailyChat = {
   key: string;
@@ -13,6 +14,7 @@ type DailyChat = {
   sendNote?: SendNote;
   agent: AgentSettings;
   origin: ChatOrigin;
+  said?: SaidBy;
 };
 
 export const dailyTitle = (name: string, day: string) =>
@@ -20,7 +22,7 @@ export const dailyTitle = (name: string, day: string) =>
 
 export const startDailyChat = async (
   engine: Engine,
-  { key, name, day, description, sendNote, agent, origin }: DailyChat,
+  { key, name, day, description, sendNote, agent, origin, said }: DailyChat,
   owner: OwnerPrincipal,
 ) => {
   await engine.admit(
@@ -34,6 +36,7 @@ export const startDailyChat = async (
       workspaceMode: 'folder',
       agent,
       origin,
+      ...(said ? { said } : {}),
     },
     owner,
   );

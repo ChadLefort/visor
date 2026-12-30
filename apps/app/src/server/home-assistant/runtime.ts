@@ -58,6 +58,7 @@ const startVoiceChat =
         sendNote: { asides },
         agent,
         origin: 'voice',
+        said: 'owner',
       },
       owner,
     );
@@ -123,7 +124,7 @@ export const openHomeAssistant = (
     root: dependencies.root,
     startChat: startVoiceChat(engine, voiceAgent, dependencies.owner),
     message: (chat, { text, asides }, requestId, whenBusy) =>
-      engine.message(chat, { content: text, whenBusy, requestId, note: { asides, spoken: true } }),
+      engine.message(chat, { content: text, whenBusy, requestId, note: { asides }, said: 'owner' }),
     readTurn: dependencies.readTurn,
     context: dependencies.context,
     onExchange: frame.voice.exchange,

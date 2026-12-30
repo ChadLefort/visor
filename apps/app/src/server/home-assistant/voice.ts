@@ -16,7 +16,7 @@ import type { FeatureContext } from '~/server/runtime/feature-context';
 import { createSerial } from '~/server/runtime/serialize';
 import { localDay } from '~/server/time/local-day';
 
-import { ASK_FIRST, spokenQuestion, spokenReply } from './speech';
+import { spokenQuestion, spokenReply } from './speech';
 
 const VoiceDoc = defineDoc<{ days: Record<string, string>; spoken?: string[] }>({
   kind: 'durable.voice',
@@ -191,7 +191,7 @@ const sendToFollowedChat = async (
 
   if (!turn) return undefined;
 
-  const spoken = { ...request, asides: [...request.asides, `(Spoken aloud. ${ASK_FIRST})`] };
+  const spoken = { ...request, asides: [...request.asides, '(Spoken aloud.)'] };
 
   await askOnSurface(options, chat, asked, () => options.message(chat, spoken, asked, 'steer'));
 

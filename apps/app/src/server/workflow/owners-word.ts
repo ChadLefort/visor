@@ -4,6 +4,7 @@ import type { PassedWord } from '@visor/shared/link/link';
 
 import { ItemDoc } from './documents';
 import type { StoredItem } from './documents';
+import { startsTurn } from './repeated-blocks';
 
 export type OwnersMessage = { id: string; at: number };
 
@@ -13,11 +14,14 @@ export type StoredWord = OwnersMessage & { from: 'owner' | 'cron'; request?: str
 
 const KEPT = 10;
 const KEPT_PASSED = 50;
+const PAGE = 20;
 
 const wordOf = (by: SaidBy, request: string): StoredWord =>
   typeof by === 'string'
     ? { id: request, at: Date.now(), from: by }
     : { id: by.id, at: by.at, from: 'owner' };
+
+export const kickoffRequest = (id: ConversationId) => `kickoff:${id}`;
 
 export const firstWords = (key: string, by?: SaidBy) => ({
   ...(by ? { words: [wordOf(by, key)] } : {}),
@@ -73,6 +77,35 @@ export const readWords = async (tx: Tx, item: StoredItem): Promise<Words> => {
       item.words = (item.words ?? []).filter(({ id }) => !read.has(id));
     },
   };
+};
+
+const latestMessage = async (tx: Tx, conversationId: ConversationId) => {
+  let page = await tx.scanEntries({ conversationId, order: 'descending' }, PAGE);
+
+  for (;;) {
+    const found = page.items.find(startsTurn);
+
+    if (found || !page.next) return found?.id;
+
+    page = await tx.scanEntries({ conversationId, order: 'descending' }, PAGE, page.next);
+  }
+};
+
+export const isOwnersTurn = async (tx: Tx, id: ConversationId) => {
+  const { item } = await tx.doc(ItemDoc, id);
+  const latest = await latestMessage(tx, id);
+
+  if (!item || latest === undefined) return false;
+
+  for (const word of item.words ?? []) {
+    if (item.passed?.includes(word.id)) continue;
+
+    const sent = await tx.submissionByRequest(id, word.request ?? kickoffRequest(id));
+
+    if (sent?.entry === latest) return true;
+  }
+
+  return false;
 };
 
 export const moveWords = async (
