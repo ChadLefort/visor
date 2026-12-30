@@ -351,7 +351,7 @@ test('opens Claude artifact cards in the conversation desktop browser pane and e
         onClose={() => {}}
       />,
       {
-        desktop: fakeDesktopBridge({ restartBackend: async () => {} }),
+        desktop: fakeDesktopBridge({ restartBackend: () => {} }),
         queryClient: shellRuns(claudeHarness),
         handleRequest: async (request) => {
           const url = new URL(request.url);
